@@ -198,32 +198,38 @@ export function renderSidebar(activePath = '/') {
 
       <!-- Console Telemetry Dock -->
       <div class="console-status-dock">
-        <div class="telemetry-row" style="font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px;">TELEMETRY LINK</div>
+        <div class="telemetry-row" style="font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px;">PLATFORM RUNTIME</div>
         <div class="telemetry-row">
-          <span>CPU THREAD</span>
-          <span class="telemetry-value" id="telemetry-cpu">2.4%</span>
+          <span>CATALOG</span>
+          <span class="telemetry-value">50 TITLES</span>
         </div>
         <div class="telemetry-row">
           <span>PLAYTIME</span>
           <span class="telemetry-value" id="telemetry-playtime">${localStorage.getItem('nexora_total_playtime') || '0'} MIN</span>
         </div>
         <div class="telemetry-row">
-          <span>PWA CACHE</span>
+          <span>SANDBOX</span>
           <span class="telemetry-secure">
             <span class="telemetry-secure-dot"></span>
-            SECURE
+            ACTIVE
           </span>
         </div>
         <div class="telemetry-row">
-          <span>LATENCY</span>
-          <span class="telemetry-value" id="telemetry-ping">4 ms</span>
+          <span>CLIENT</span>
+          <span class="telemetry-value" id="telemetry-online">${navigator.onLine ? 'ONLINE' : 'OFFLINE'}</span>
         </div>
       </div>
 
       <!-- Portal Footer Info -->
       <div class="sidebar-footer">
-        NexoraGames Engine v1.0.4<br/>
-        © 2026 NexoraGames
+        <div class="sidebar-legal-links" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: 0.76rem; color: var(--text-dim);">
+          <a href="/privacy" data-link style="color: var(--text-dim); text-decoration: none;">Privacy</a> &bull;
+          <a href="/terms" data-link style="color: var(--text-dim); text-decoration: none;">Terms</a> &bull;
+          <a href="/about" data-link style="color: var(--text-dim); text-decoration: none;">About</a> &bull;
+          <a href="/dmca" data-link style="color: var(--text-dim); text-decoration: none;">DMCA</a>
+        </div>
+        Nexora Labs v1.0.4<br/>
+        &copy; 2026 Nexora Labs
       </div>
     </aside>
   `;

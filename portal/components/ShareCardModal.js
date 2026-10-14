@@ -285,7 +285,7 @@ export class ShareCardModal {
       // Branding & Verified Stamp
       ctx.fillStyle = '#00f3ff';
       ctx.font = 'bold 13px "Outfit", sans-serif';
-      ctx.fillText('NEXORA OS // ZERO VIDEO ADS', 340, 305);
+      ctx.fillText('NEXORA OS // INSTANT PLAY', 340, 305);
 
       ctx.fillStyle = '#718096';
       ctx.font = '11px monospace';

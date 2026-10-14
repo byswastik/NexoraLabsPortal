@@ -163,8 +163,8 @@ function generatePreRenderedRoutes() {
   // Generate for Categories
   const categories = ['arcade', 'action', 'puzzle', 'racing'];
   categories.forEach(cat => {
-    const title = `Free ${cat.charAt(0).toUpperCase() + cat.slice(1)} Games Online (Zero Video Ads) | NexoraGames`;
-    const desc = `Explore the best collection of ${cat} games on NexoraGames. Sleek futuristic layouts, instant loading, and absolutely ZERO video ads.`;
+    const title = `Free ${cat.charAt(0).toUpperCase() + cat.slice(1)} Games Online (Instant Play) | NexoraGames`;
+    const desc = `Explore the best collection of ${cat} games on NexoraGames. Sleek futuristic layouts, instant loading, and no downloads required.`;
     
     let html = template
       .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
@@ -184,8 +184,8 @@ function generatePreRenderedRoutes() {
 
   // Generate for Games
   GAMES_DATABASE.forEach(game => {
-    const title = `${game.title} - Play Free Online (Zero Video Ads) | NexoraGames`;
-    const desc = `Play ${game.title} for free instantly on NexoraGames. A premium HTML5 game with absolutely ZERO video ads.`;
+    const title = `${game.title} - Play Free Online (Instant Play) | NexoraGames`;
+    const desc = `Play ${game.title} for free instantly on NexoraGames. A high-performance HTML5 game with instant play and no downloads.`;
     const image = game.thumbnail.startsWith('http') ? game.thumbnail : `https://nexora.io${game.thumbnail}`;
     
     const schema = {
@@ -197,12 +197,7 @@ function generatePreRenderedRoutes() {
           "applicationCategory": "GameApplication",
           "operatingSystem": "Web Browser",
           "description": desc,
-          "offers": { "@type": "Offer", "price": "0.00", "priceCurrency": "USD" },
-          "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "4.8",
-            "ratingCount": "1250"
-          }
+          "offers": { "@type": "Offer", "price": "0.00", "priceCurrency": "USD" }
         },
         {
           "@type": "VideoGame",
@@ -231,7 +226,7 @@ function generatePreRenderedRoutes() {
             {
               "@type": "Question",
               "name": `Is ${game.title} free to play?`,
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is completely free with zero video ads." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is completely free to play directly in your web browser with no downloads required." }
             }
           ]
         }

@@ -60,7 +60,7 @@ export function updatePageSEO(title, description, schemaData = null) {
  */
 export function generateGameSchema(game) {
   if (!game) return null;
-  const descriptionText = `Play ${game.title} for free instantly on NexoraGames. ${game.description || 'A premium, fast HTML5 game with absolutely zero video ads.'}`;
+  const descriptionText = `Play ${game.title} for free instantly on NexoraGames. ${game.description || 'A high-performance HTML5 browser game with instant play and no downloads.'}`;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -70,12 +70,7 @@ export function generateGameSchema(game) {
         "applicationCategory": "GameApplication",
         "operatingSystem": "Web Browser",
         "description": descriptionText,
-        "offers": { "@type": "Offer", "price": "0.00", "priceCurrency": "USD" },
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": "4.8",
-          "ratingCount": "1250"
-        }
+        "offers": { "@type": "Offer", "price": "0.00", "priceCurrency": "USD" }
       },
       {
         "@type": "VideoGame",
@@ -115,7 +110,7 @@ export function generateGameSchema(game) {
           {
             "@type": "Question",
             "name": `Is ${game.title} free to play?`,
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is completely free with zero video ads." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is completely free to play directly in your web browser with no downloads required." }
           }
         ]
       }

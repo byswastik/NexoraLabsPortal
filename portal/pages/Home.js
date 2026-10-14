@@ -394,8 +394,8 @@ export class HomeView {
             <a href="/category/puzzle" data-link class="btn-cyber-3d" style="width: 100%; text-align: center;">View Playlist</a>
           </div>
           <div class="glass-panel" style="padding: 16px; border-radius: var(--radius-md);">
-            <h4 style="margin: 0 0 8px 0; color: var(--accent-pink);">Zero Ad Poki Killers</h4>
-            <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 12px;">High-quality games with zero video ads.</p>
+            <h4 style="margin: 0 0 8px 0; color: var(--accent-pink);">Speed Demons</h4>
+            <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 12px;">High-octane action and reflex challenges.</p>
             <a href="/category/action" data-link class="btn-cyber-3d" style="width: 100%; text-align: center;">View Playlist</a>
           </div>
         </div>
@@ -534,8 +534,8 @@ export class HomeView {
 
     // ── SEO ──
     updatePageSEO(
-      'NexoraGames | Play Free Premium HTML5 Games (Zero Video Ads)',
-      'Play 40+ highly responsive, premium HTML5 games instantly with ZERO video ads. Mobile-friendly, instant play!',
+      'NexoraGames | Play Free HTML5 Games Online (Instant Play)',
+      'Play 50+ highly responsive, premium HTML5 games instantly with no downloads and no pop-ups. Mobile-friendly, instant play!',
       {
         "@context": "https://schema.org",
         "@type": "WebSite",

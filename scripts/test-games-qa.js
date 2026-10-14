@@ -74,16 +74,17 @@ gameDirs.forEach(slug => {
   assert(hasCanvas, `[${slug}] Hardware-accelerated canvas element present`);
 
   // C. Nexora SDK Handshake
-  const hasSdkReady = html.includes('NEXORA_SDK_READY');
-  const hasSdkMute = html.includes('NEXORA_SDK_MUTE_TOGGLE');
-  const hasSdkDestroy = html.includes('NEXORA_DESTROY_GAME');
+  const usesSharedSdk = html.includes('nexora-sdk.js') || html.includes('NexoraSDK');
+  const hasSdkReady = usesSharedSdk || html.includes('NEXORA_SDK_READY');
+  const hasSdkMute = usesSharedSdk || html.includes('NEXORA_SDK_MUTE_TOGGLE');
+  const hasSdkDestroy = usesSharedSdk || html.includes('NEXORA_DESTROY_GAME');
   assert(hasSdkReady, `[${slug}] SDK Handshake: NEXORA_SDK_READY`);
   assert(hasSdkMute, `[${slug}] SDK Audio: NEXORA_SDK_MUTE_TOGGLE`);
   assert(hasSdkDestroy, `[${slug}] SDK Memory Purge: NEXORA_DESTROY_GAME`);
 
   // D. Score and XP Reporting
-  const hasScoreSubmit = html.includes('NEXORA_HIGHSCORE') || html.includes('NEXORA_SUBMIT_SCORE');
-  const hasGameOver = html.includes('NEXORA_GAME_OVER') || html.includes('NEXORA_GAME_XP');
+  const hasScoreSubmit = usesSharedSdk || html.includes('NEXORA_HIGHSCORE') || html.includes('NEXORA_SUBMIT_SCORE');
+  const hasGameOver = usesSharedSdk || html.includes('NEXORA_GAME_OVER') || html.includes('NEXORA_GAME_XP');
   assert(hasScoreSubmit, `[${slug}] Score Sync: NEXORA_HIGHSCORE`);
   assert(hasGameOver, `[${slug}] Lifecycle: Game Over / XP reporting`);
 });

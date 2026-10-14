@@ -18,6 +18,9 @@ import { CommandPalette } from './components/CommandPalette.js';
 import { DailyQuestsModal } from './components/DailyQuestsModal.js';
 import { XPManager } from './utils/xpManager.js';
 import { escapeHtml } from './utils/escapeHtml.js';
+import { LegalView } from './pages/Legal.js';
+import { renderFooter } from './components/Footer.js';
+import { initConsentManager } from './components/ConsentBanner.js';
 
 // Define SPA Routes mapping pathways to corresponding view controllers
 const ROUTES = [
@@ -25,7 +28,13 @@ const ROUTES = [
   { path: '/game/:id', view: GamePlayerView },
   { path: '/category/:id', view: CategoryView },
   { path: '/search', view: SearchView },
-  { path: '/favorites', view: FavoritesView }
+  { path: '/favorites', view: FavoritesView },
+  { path: '/privacy', view: LegalView },
+  { path: '/terms', view: LegalView },
+  { path: '/about', view: LegalView },
+  { path: '/contact', view: LegalView },
+  { path: '/dmca', view: LegalView },
+  { path: '/legal/:section', view: LegalView }
 ];
 
 /**
@@ -419,6 +428,7 @@ function initLayout() {
       <main class="main-viewport">
         <div id="portal-header-mount"></div>
         <div id="app-viewport-mount"></div>
+        <div id="portal-footer-mount"></div>
       </main>
     </div>
     <div id="portal-mobile-nav-mount"></div>
@@ -437,6 +447,9 @@ function boot() {
   // 2. Scaffold global DOM layout structures
   initLayout();
 
+  // 2.2 Initialize Consent Manager (GDPR / CCPA / ePrivacy CMP)
+  initConsentManager();
+
   // 2.3 Register Service Worker for PWA / offline support
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js')
@@ -444,7 +457,7 @@ function boot() {
       .catch(err => console.error('[ PWA ] Service Worker registration failed:', err));
   }
 
-  //  // Initialize PWA Prompts overlay
+  // Initialize PWA Prompts overlay
   initPwaPrompt();
   
   // Initialize Global Components
@@ -461,7 +474,12 @@ function boot() {
   const sidebarMount = document.getElementById('portal-sidebar-mount');
   const headerMount = document.getElementById('portal-header-mount');
   const appViewport = document.getElementById('app-viewport-mount');
+  const footerMount = document.getElementById('portal-footer-mount');
   const mobileNavMount = document.getElementById('portal-mobile-nav-mount');
+
+  if (footerMount) {
+    footerMount.innerHTML = renderFooter();
+  }
 
   if (!appViewport) {
     console.error('Critical Boot Failure: App viewport mount node not allocated.');

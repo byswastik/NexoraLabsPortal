@@ -376,8 +376,8 @@ export class GamePlayerView {
 
     // Dynamically update Search Engine Optimization tags & structured schema JSON-LD
     updatePageSEO(
-      `${this.game.title} - Play Free Online (Zero Video Ads) | NexoraGames`,
-      `Play ${this.game.title} for free instantly on NexoraGames. A premium HTML5 game with absolutely ZERO video ads. Mobile-optimized, ultra-smooth responsive controls.`,
+      `${this.game.title} - Play Free Online (Instant Play) | NexoraGames`,
+      `Play ${this.game.title} for free instantly on NexoraGames. A high-performance HTML5 game with instant play and no downloads. Mobile-optimized, ultra-smooth responsive controls.`,
       generateGameSchema(this.game)
     );
 
