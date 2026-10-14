@@ -7,7 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
+import { GAMES_DATABASE, TAGS_METADATA, getTagDetails } from '../portal/metadata/games-db.js';
 import { SITE_CONFIG } from '../site.config.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -67,6 +67,16 @@ function generateSitemap() {
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+  </url>\n`;
+  });
+
+  // Render controlled tag landing pages (P2-26)
+  Object.keys(TAGS_METADATA).forEach(tag => {
+    xml += `  <url>
+    <loc>${domain}/tag/${tag}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>\n`;
   });
 
@@ -342,6 +352,56 @@ function generatePreRenderedRoutes() {
     const catDir = path.join(distDir, 'category', cat);
     if (!fs.existsSync(catDir)) fs.mkdirSync(catDir, { recursive: true });
     fs.writeFileSync(path.join(catDir, 'index.html'), html, 'utf8');
+  });
+
+  // 2b. Generate for Controlled Tags (P2-26)
+  Object.keys(TAGS_METADATA).forEach(tag => {
+    const details = getTagDetails(tag);
+    const title = `Free ${details.title} Online (Instant Play) | ${SITE_CONFIG.name}`;
+    const desc = `Explore the best collection of free online ${tag} games on ${SITE_CONFIG.name}. ${details.description} Instant loading, high-FPS canvas graphics, and no downloads required.`;
+    const tagGames = GAMES_DATABASE.filter(g => Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === tag.toLowerCase()));
+
+    const tagHtml = `
+      <main class="tag-prerender-layout" style="max-width: 1200px; margin: 0 auto; padding: 24px 16px; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+        <nav aria-label="Breadcrumb" style="font-size: 0.85rem; color: #64748b; margin-bottom: 16px;">
+          <a href="/" style="color: #00f3ff; text-decoration: none;">Home</a> &gt; 
+          <span style="color: #ffffff;">${escapeHtml(details.title)}</span>
+        </nav>
+        <header style="margin-bottom: 28px;">
+          <h1 style="font-size: 2.2rem; font-weight: 800; color: #ffffff; margin: 0 0 8px 0;">Free Online ${escapeHtml(details.title)}</h1>
+          <p style="color: #94a3b8; font-size: 1rem; margin: 0; max-width: 800px; line-height: 1.6;">${escapeHtml(desc)}</p>
+        </header>
+        <section aria-label="${escapeHtml(details.title)} Catalog">
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;">
+            ${tagGames.map(g => `
+              <a href="/game/${g.id}" style="display: block; background: #0d111c; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; overflow: hidden; text-decoration: none; transition: transform 0.2s ease;">
+                <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" style="width: 100%; height: 140px; object-fit: cover; display: block;" />
+                <div style="padding: 12px;">
+                  <h2 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin: 0 0 6px 0;">${escapeHtml(g.title)}</h2>
+                  <p style="font-size: 0.8rem; color: #94a3b8; margin: 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${escapeHtml(g.description)}</p>
+                </div>
+              </a>
+            `).join('')}
+          </div>
+        </section>
+      </main>
+    `;
+
+    let html = template
+      .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
+      .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
+      .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${domain}/tag/${tag}">`)
+      .replace(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${title}">`)
+      .replace(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${desc}">`)
+      .replace(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${domain}/tag/${tag}">`)
+      .replace(/<meta property="twitter:title" content=".*?">/, `<meta property="twitter:title" content="${title}">`)
+      .replace(/<meta property="twitter:description" content=".*?">/, `<meta property="twitter:description" content="${desc}">`)
+      .replace(/<meta property="twitter:url" content=".*?">/, `<meta property="twitter:url" content="${domain}/tag/${tag}">`)
+      .replace('<div id="app"></div>', `<div id="app">${tagHtml}</div>`);
+
+    const tagDir = path.join(distDir, 'tag', tag);
+    if (!fs.existsSync(tagDir)) fs.mkdirSync(tagDir, { recursive: true });
+    fs.writeFileSync(path.join(tagDir, 'index.html'), html, 'utf8');
   });
 
   // 3. Generate for Games

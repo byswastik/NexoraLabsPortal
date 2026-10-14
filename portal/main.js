@@ -20,6 +20,7 @@ import { XPManager } from './utils/xpManager.js';
 import { escapeHtml } from './utils/escapeHtml.js';
 import { AchievementsManager } from './utils/achievements.js';
 import { LegalView } from './pages/Legal.js';
+import { TagView } from './pages/Tag.js';
 import { renderFooter } from './components/Footer.js';
 import { initConsentManager } from './components/ConsentBanner.js';
 
@@ -28,6 +29,7 @@ const ROUTES = [
   { path: '/', view: HomeView },
   { path: '/game/:id', view: GamePlayerView },
   { path: '/category/:id', view: CategoryView },
+  { path: '/tag/:tag', view: TagView },
   { path: '/search', view: SearchView },
   { path: '/favorites', view: FavoritesView },
   { path: '/privacy', view: LegalView },

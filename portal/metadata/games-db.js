@@ -17,11 +17,9 @@ export const GAMES_DATABASE = [
       "/thumbs/cyber-drifter-2099.webp"
     ],
     "tags": [
-      "Drifting",
-      "Pseudo-3D",
-      "Outrun",
-      "Racing",
-      "Parallax"
+      "racing",
+      "arcade",
+      "runner"
     ],
     "src": "/games/active/cyber-drifter-2099/index.html",
     "mobile": true,
@@ -81,11 +79,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-knight.webp"
     ],
     "tags": [
-      "Platformer",
-      "Sword",
-      "Adventure",
-      "Action",
-      "Drones"
+      "action",
+      "arcade",
+      "runner"
     ],
     "src": "/games/active/neon-knight/index.html",
     "mobile": true,
@@ -143,11 +139,9 @@ export const GAMES_DATABASE = [
       "/thumbs/cosmic-swarm.webp"
     ],
     "tags": [
-      "Shooter",
-      "Space",
-      "Upgrades",
-      "Rockets",
-      "Shields"
+      "shooter",
+      "arcade",
+      "action"
     ],
     "src": "/games/active/cosmic-swarm/index.html",
     "mobile": true,
@@ -206,11 +200,9 @@ export const GAMES_DATABASE = [
       "/thumbs/laser-path.webp"
     ],
     "tags": [
-      "Physics",
-      "Slinger",
-      "Drawing",
-      "Puzzle",
-      "High-Retention"
+      "puzzle",
+      "physics",
+      "casual"
     ],
     "src": "/games/active/laser-path/index.html",
     "mobile": true,
@@ -261,11 +253,9 @@ export const GAMES_DATABASE = [
       "/thumbs/grid-overload.webp"
     ],
     "tags": [
-      "Roguelike",
-      "Survival",
-      "Shooter",
-      "Mutators",
-      "Adrenaline"
+      "shooter",
+      "action",
+      "arcade"
     ],
     "src": "/games/active/grid-overload/index.html",
     "mobile": true,
@@ -325,9 +315,9 @@ export const GAMES_DATABASE = [
       "/thumbs/galaxy-dash.webp"
     ],
     "tags": [
-      "Space",
-      "Arcade",
-      "Fast-Paced"
+      "runner",
+      "arcade",
+      "action"
     ],
     "src": "/games/active/galaxy-dash/index.html",
     "mobile": true,
@@ -380,9 +370,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-racer.webp"
     ],
     "tags": [
-      "Drifting",
-      "Retro-Future",
-      "Speed"
+      "racing",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/neon-racer/index.html",
     "mobile": true,
@@ -440,9 +430,9 @@ export const GAMES_DATABASE = [
       "/thumbs/retro-blocks.webp"
     ],
     "tags": [
-      "Matching",
-      "Blocks",
-      "Mind-Game"
+      "puzzle",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/retro-blocks/index.html",
     "mobile": true,
@@ -501,9 +491,9 @@ export const GAMES_DATABASE = [
       "/thumbs/cyber-runner.webp"
     ],
     "tags": [
-      "Platformer",
-      "Parkour",
-      "Survival"
+      "runner",
+      "action",
+      "arcade"
     ],
     "src": "/games/active/cyber-runner/index.html",
     "mobile": true,
@@ -561,9 +551,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-chess.webp"
     ],
     "tags": [
-      "Board",
-      "Strategic",
-      "Classic"
+      "board",
+      "strategy",
+      "2-player"
     ],
     "src": "/games/active/neon-chess/index.html",
     "mobile": true,
@@ -606,9 +596,9 @@ export const GAMES_DATABASE = [
       "/thumbs/cyber-drift.webp"
     ],
     "tags": [
-      "Drifting",
-      "Loops",
-      "Hologram"
+      "racing",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/cyber-drift/index.html",
     "mobile": true,
@@ -666,9 +656,9 @@ export const GAMES_DATABASE = [
       "/thumbs/grid-shooter.webp"
     ],
     "tags": [
-      "Shooter",
-      "Wave-Defense",
-      "Sci-Fi"
+      "shooter",
+      "arcade",
+      "action"
     ],
     "src": "/games/active/grid-shooter/index.html",
     "mobile": true,
@@ -721,9 +711,9 @@ export const GAMES_DATABASE = [
       "/thumbs/void-ping.webp"
     ],
     "tags": [
-      "Paddle",
-      "Retro",
-      "Physics"
+      "arcade",
+      "sports",
+      "2-player"
     ],
     "src": "/games/active/void-ping/index.html",
     "mobile": true,
@@ -775,10 +765,9 @@ export const GAMES_DATABASE = [
       "/thumbs/quantum-flapper.webp"
     ],
     "tags": [
-      "Physics",
-      "Action",
-      "Arcade",
-      "Reflexes"
+      "arcade",
+      "physics",
+      "casual"
     ],
     "src": "/games/active/quantum-flapper/index.html",
     "mobile": true,
@@ -823,10 +812,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-pulse.webp"
     ],
     "tags": [
-      "Rhythm",
-      "Cyberpunk",
-      "Reflex",
-      "Synth"
+      "rhythm",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/neon-pulse/index.html",
     "mobile": true,
@@ -870,11 +858,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-fusion.webp"
     ],
     "tags": [
-      "Puzzle",
-      "Merge",
-      "Suika",
-      "Physics",
-      "Adrenaline"
+      "merge",
+      "puzzle",
+      "casual"
     ],
     "src": "/games/active/neon-fusion/index.html",
     "mobile": true,
@@ -918,9 +904,9 @@ export const GAMES_DATABASE = [
       "/thumbs/drive-protocol.webp"
     ],
     "tags": [
-      "Physics",
-      "Racing",
-      "Stunts"
+      "racing",
+      "physics",
+      "casual"
     ],
     "src": "/games/active/drive-protocol/index.html",
     "mobile": true,
@@ -978,9 +964,9 @@ export const GAMES_DATABASE = [
       "/thumbs/glitch-dungeon.webp"
     ],
     "tags": [
-      "Platformer",
-      "Troll",
-      "Hardcore"
+      "action",
+      "arcade",
+      "runner"
     ],
     "src": "/games/active/glitch-dungeon/index.html",
     "mobile": true,
@@ -1034,9 +1020,9 @@ export const GAMES_DATABASE = [
       "/thumbs/grapple-node.webp"
     ],
     "tags": [
-      "Physics",
-      "Swing",
-      "Momentum"
+      "physics",
+      "action",
+      "arcade"
     ],
     "src": "/games/active/grapple-node/index.html",
     "mobile": true,
@@ -1087,9 +1073,9 @@ export const GAMES_DATABASE = [
       "/thumbs/hex-stack.webp"
     ],
     "tags": [
-      "Puzzle",
-      "Hexagon",
-      "Merge"
+      "puzzle",
+      "merge",
+      "casual"
     ],
     "src": "/games/active/hex-stack/index.html",
     "mobile": true,
@@ -1139,9 +1125,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-moto.webp"
     ],
     "tags": [
-      "Racing",
-      "Stunts",
-      "Physics"
+      "racing",
+      "physics",
+      "sports"
     ],
     "src": "/games/active/neon-moto/index.html",
     "mobile": true,
@@ -1206,9 +1192,9 @@ export const GAMES_DATABASE = [
       "/thumbs/orbit-dash.webp"
     ],
     "tags": [
-      "Arcade",
-      "Reflex",
-      "Orbit"
+      "arcade",
+      "runner",
+      "casual"
     ],
     "src": "/games/active/orbit-dash/index.html",
     "mobile": true,
@@ -1252,9 +1238,9 @@ export const GAMES_DATABASE = [
       "/thumbs/shadow-tag.webp"
     ],
     "tags": [
-      "Maze",
-      "Chase",
-      "AI"
+      "action",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/shadow-tag/index.html",
     "mobile": true,
@@ -1313,9 +1299,9 @@ export const GAMES_DATABASE = [
       "/thumbs/grid-claim.webp"
     ],
     "tags": [
-      "Multiplayer",
-      "Territory",
-      "Arcade"
+      "strategy",
+      "arcade",
+      "2-player"
     ],
     "src": "/games/active/grid-claim/index.html",
     "mobile": true,
@@ -1361,9 +1347,9 @@ export const GAMES_DATABASE = [
       "/thumbs/pixel-gridiron.webp"
     ],
     "tags": [
-      "Sports",
-      "Football",
-      "Retro"
+      "sports",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/pixel-gridiron/index.html",
     "mobile": true,
@@ -1416,9 +1402,9 @@ export const GAMES_DATABASE = [
       "/thumbs/dual-circuit.webp"
     ],
     "tags": [
-      "Puzzle",
-      "Co-op",
-      "Sync"
+      "puzzle",
+      "casual",
+      "2-player"
     ],
     "src": "/games/active/dual-circuit/index.html",
     "mobile": true,
@@ -1462,9 +1448,9 @@ export const GAMES_DATABASE = [
       "/thumbs/grid-connect-4.webp"
     ],
     "tags": [
-      "Grid",
-      "Connect",
-      "Futuristic"
+      "board",
+      "strategy",
+      "2-player"
     ],
     "src": "/games/active/grid-connect-4/index.html",
     "mobile": true,
@@ -1579,7 +1565,7 @@ export const GAMES_DATABASE = [
     "tags": [
       "arcade",
       "casual",
-      "retro"
+      "action"
     ],
     "src": "/games/active/neon-snake/index.html",
     "mobile": true,
@@ -1683,9 +1669,9 @@ export const GAMES_DATABASE = [
       "/thumbs/cyber-rogue.webp"
     ],
     "tags": [
-      "Roguelike",
-      "RPG",
-      "Action"
+      "action",
+      "strategy",
+      "arcade"
     ],
     "src": "/games/active/cyber-rogue/index.html",
     "mobile": true,
@@ -1738,9 +1724,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-drift-3d.webp"
     ],
     "tags": [
-      "Racing",
-      "3D",
-      "Retro"
+      "racing",
+      "arcade",
+      "action"
     ],
     "src": "/games/active/neon-drift-3d/index.html",
     "mobile": true,
@@ -1805,9 +1791,9 @@ export const GAMES_DATABASE = [
       "/thumbs/gravity-shift.webp"
     ],
     "tags": [
-      "Platformer",
-      "Puzzle",
-      "Physics"
+      "physics",
+      "puzzle",
+      "action"
     ],
     "src": "/games/active/gravity-shift/index.html",
     "mobile": true,
@@ -1852,9 +1838,9 @@ export const GAMES_DATABASE = [
       "/thumbs/hex-defense.webp"
     ],
     "tags": [
-      "Tower Defense",
-      "Strategy",
-      "Grid"
+      "strategy",
+      "puzzle",
+      "arcade"
     ],
     "src": "/games/active/hex-defense/index.html",
     "mobile": true,
@@ -1904,9 +1890,9 @@ export const GAMES_DATABASE = [
       "/thumbs/rhythm-tap.webp"
     ],
     "tags": [
-      "Rhythm",
-      "Music",
-      "Reflex"
+      "rhythm",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/rhythm-tap/index.html",
     "mobile": true,
@@ -1954,9 +1940,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-strike-force.webp"
     ],
     "tags": [
-      "Shooter",
-      "Tactical",
-      "Top-Down"
+      "shooter",
+      "action",
+      "strategy"
     ],
     "src": "/games/active/neon-strike-force/index.html",
     "mobile": true,
@@ -2016,9 +2002,9 @@ export const GAMES_DATABASE = [
       "/thumbs/cyber-city-builder.webp"
     ],
     "tags": [
-      "Simulation",
-      "City-Building",
-      "Strategy"
+      "strategy",
+      "puzzle",
+      "casual"
     ],
     "src": "/games/active/cyber-city-builder/index.html",
     "mobile": true,
@@ -2071,9 +2057,9 @@ export const GAMES_DATABASE = [
       "/thumbs/synthwave-tennis.webp"
     ],
     "tags": [
-      "Sports",
-      "Tennis",
-      "Synthwave"
+      "sports",
+      "arcade",
+      "2-player"
     ],
     "src": "/games/active/synthwave-tennis/index.html",
     "mobile": true,
@@ -2126,9 +2112,9 @@ export const GAMES_DATABASE = [
       "/thumbs/glitch-typing.webp"
     ],
     "tags": [
-      "Typing",
-      "Educational",
-      "Fast-Paced"
+      "word",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/glitch-typing/index.html",
     "mobile": false,
@@ -2178,9 +2164,9 @@ export const GAMES_DATABASE = [
       "/thumbs/quantum-pinball.webp"
     ],
     "tags": [
-      "Pinball",
-      "Physics",
-      "Classic"
+      "physics",
+      "arcade",
+      "casual"
     ],
     "src": "/games/active/quantum-pinball/index.html",
     "mobile": true,
@@ -2240,10 +2226,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-drops.webp"
     ],
     "tags": [
-      "Merge",
-      "Physics",
-      "Puzzle",
-      "Casual"
+      "merge",
+      "puzzle",
+      "casual"
     ],
     "src": "/games/active/neon-drops/index.html",
     "mobile": true,
@@ -2298,11 +2283,9 @@ export const GAMES_DATABASE = [
       "/thumbs/neon-grid-runner.webp"
     ],
     "tags": [
-      "Runner",
-      "Endless",
-      "3-Lane",
-      "Speed",
-      "Reflexes"
+      "runner",
+      "action",
+      "arcade"
     ],
     "src": "/games/active/neon-grid-runner/index.html",
     "mobile": true,
@@ -2360,11 +2343,9 @@ export const GAMES_DATABASE = [
       "/thumbs/stickman-rope.webp"
     ],
     "tags": [
-      "Physics",
-      "Swing",
-      "Stickman",
-      "Rope",
-      "Agility"
+      "physics",
+      "action",
+      "arcade"
     ],
     "src": "/games/active/stickman-rope/index.html",
     "mobile": true,
@@ -2409,11 +2390,9 @@ export const GAMES_DATABASE = [
       "/thumbs/territory-io.webp"
     ],
     "tags": [
-      "Capture",
-      "Arena",
-      "Multiplayer-Style",
-      "Strategy",
-      "IO"
+      "strategy",
+      "action",
+      "arcade"
     ],
     "src": "/games/active/territory-io/index.html",
     "mobile": true,
@@ -2460,11 +2439,9 @@ export const GAMES_DATABASE = [
       "/thumbs/singularity-io.webp"
     ],
     "tags": [
-      "Grow",
-      "Eat",
-      "Arena",
-      "IO",
-      "Time Attack"
+      "arcade",
+      "action",
+      "casual"
     ],
     "src": "/games/active/singularity-io/index.html",
     "mobile": true,
@@ -2511,11 +2488,9 @@ export const GAMES_DATABASE = [
       "/thumbs/hex-merge.webp"
     ],
     "tags": [
-      "Math",
-      "Hexagon",
-      "Merge",
-      "2048",
-      "Strategy"
+      "merge",
+      "puzzle",
+      "strategy"
     ],
     "src": "/games/active/hex-merge/index.html",
     "mobile": true,
@@ -2561,11 +2536,9 @@ export const GAMES_DATABASE = [
       "/thumbs/water-sort.webp"
     ],
     "tags": [
-      "Sort",
-      "Color",
-      "Logic",
-      "Relaxing",
-      "Puzzle"
+      "puzzle",
+      "casual",
+      "strategy"
     ],
     "src": "/games/active/water-sort/index.html",
     "mobile": true,
@@ -2608,11 +2581,9 @@ export const GAMES_DATABASE = [
       "/thumbs/word-block.webp"
     ],
     "tags": [
-      "Word",
-      "Search",
-      "Blocks",
-      "Brain",
-      "Vocabulary"
+      "word",
+      "puzzle",
+      "casual"
     ],
     "src": "/games/active/word-block/index.html",
     "mobile": true,
@@ -2656,11 +2627,9 @@ export const GAMES_DATABASE = [
       "/thumbs/draw-to-smash.webp"
     ],
     "tags": [
-      "Drawing",
-      "Physics",
-      "Smash",
-      "Logic",
-      "Creative"
+      "physics",
+      "puzzle",
+      "casual"
     ],
     "src": "/games/active/draw-to-smash/index.html",
     "mobile": true,
@@ -2704,11 +2673,9 @@ export const GAMES_DATABASE = [
       "/thumbs/tower-defense-neon.webp"
     ],
     "tags": [
-      "Tower Defense",
-      "Strategy",
-      "Waves",
-      "Economy",
-      "Tactics"
+      "strategy",
+      "action",
+      "arcade"
     ],
     "src": "/games/active/tower-defense-neon/index.html",
     "mobile": true,
@@ -2758,4 +2725,75 @@ export function getCategoryDetails(id) {
     'Offline Ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play 50+ games 100% offline with zero lag, instant caching, and zero data usage.' }
   };
   return cats[id] || { title: id.toUpperCase(), description: 'Explore ' + id + ' games.' };
+}
+
+export const TAGS_METADATA = {
+  '2-player': {
+    title: '2 Player Games',
+    description: 'Play head-to-head with friends on one device! Challenge your rivals in local multiplayer board, sports, and reflex duels with no downloads needed.'
+  },
+  'arcade': {
+    title: 'Arcade Games',
+    description: 'High-score chasing, coin-op nostalgia, and instant pick-up-and-play thrills. Test your lightning reflexes in classic arcade challenges.'
+  },
+  'runner': {
+    title: 'Endless Runner Games',
+    description: 'Dash, jump, and weave through fast-paced obstacle courses. Survive as long as you can in intense 3D and side-scrolling endless runners.'
+  },
+  'shooter': {
+    title: 'Shooter Games',
+    description: 'Lock and load! Blast through incoming alien swarms, dodge bullet storms, and unleash smart bombs in high-octane space and arena shooters.'
+  },
+  'strategy': {
+    title: 'Strategy & Tower Defense Games',
+    description: 'Deploy defensive turrets, manage resources, and outwit smart opponents in tactical tower defense and grid conquest games.'
+  },
+  'board': {
+    title: 'Board Games',
+    description: 'Timeless strategy favorites reimagined with sleek modern visuals. Play classic chess, four-in-a-row, and grid tactics online.'
+  },
+  'puzzle': {
+    title: 'Brain & Puzzle Games',
+    description: 'Exercise your mind with spatial logic puzzles, beam reflection, liquid sorting, and chain reactions designed to test your problem-solving skills.'
+  },
+  'merge': {
+    title: 'Merge Games',
+    description: 'Drop, combine, and match matching energy spheres and number tiles to create larger combos. Relaxing physics-based merge puzzles.'
+  },
+  'physics': {
+    title: 'Physics Games',
+    description: 'Experiment with momentum, gravity, ragdoll swings, and bouncing trajectories in interactive physics sandbox games.'
+  },
+  'racing': {
+    title: 'Racing & Drifting Games',
+    description: 'Burn rubber and hit top speeds! Master hairpin drifts, boost past rival cars, and set record lap times across neon tracks.'
+  },
+  'rhythm': {
+    title: 'Rhythm & Music Games',
+    description: 'Feel the beat! Tap and groove along with synthwave soundtracks to land perfect tempo streaks and master melodic flow.'
+  },
+  'word': {
+    title: 'Word & Typing Games',
+    description: 'Expand your vocabulary and speed up your typing speed with fast-action cipher blocks and keyboard typing challenges.'
+  },
+  'casual': {
+    title: 'Casual & Relaxing Games',
+    description: 'Easy to pick up, satisfying to play, and stress-free. Enjoy quick gaming sessions anytime with soothing mechanics and smooth controls.'
+  },
+  'sports': {
+    title: 'Sports Games',
+    description: 'Compete in high-energy retro football, cyber tennis, and motor sports showdowns with fast physics and quick matches.'
+  },
+  'action': {
+    title: 'Action & Adventure Games',
+    description: 'Engage in fast-paced sword battles, stealth chases, and dynamic survival encounters where quick thinking keeps you alive.'
+  }
+};
+
+export function getTagDetails(tagSlug) {
+  const normalized = (tagSlug || '').toLowerCase().trim();
+  return TAGS_METADATA[normalized] || {
+    title: `${tagSlug.charAt(0).toUpperCase() + tagSlug.slice(1)} Games`,
+    description: `Play free ${tagSlug} games online instantly at Nexora. No downloads, zero pop-ups, and smooth performance on all devices.`
+  };
 }

@@ -65,6 +65,34 @@ export class RecommendationEngine {
       return { game, score: (Math.abs(hash) % 10000) + isNew };
     }).sort((a, b) => b.score - a.score).map(item => item.game);
   }
+
+  /**
+   * Returns related games by computing tag overlap and category affinity (P3-04).
+   * Excludes the current active game.
+   * @param {Object} currentGame 
+   * @param {Array} allGames 
+   * @param {number} limit 
+   * @returns {Array} Array of related game objects
+   */
+  static getRelatedGames(currentGame, allGames, limit = 6) {
+    if (!currentGame || !Array.isArray(allGames)) return [];
+    const currentTags = new Set((currentGame.tags || []).map(t => String(t).toLowerCase()));
+    
+    return allGames
+      .filter(game => game.id !== currentGame.id)
+      .map(game => {
+        let score = 0;
+        const candidateTags = (game.tags || []).map(t => String(t).toLowerCase());
+        candidateTags.forEach(t => {
+          if (currentTags.has(t)) score += 3; // Tag overlap bonus
+        });
+        if (game.category === currentGame.category) score += 2; // Category match bonus
+        return { game, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map(entry => entry.game);
+  }
 }
 
 // Global hook for iframe postMessage

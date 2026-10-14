@@ -67,16 +67,13 @@ export class GamePlayerView {
       `;
     }
 
-    // Generate dynamic category-based related games carousel using shared component
-    const relatedGames = GAMES_DATABASE
-      .filter(item => item.category === this.game.category && item.id !== this.game.id)
-      .slice(0, 6);
-
+    // Generate dynamic tag and category-based related games carousel using RecommendationEngine (P3-04)
+    const relatedGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 6);
     const relatedMarkup = relatedGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i })).join('');
 
-    // Dynamic Tags
-    const tagsMarkup = this.game.tags.map(tag => `
-      <span class="player-tag">#${escapeHtml(tag)}</span>
+    // Dynamic Tags with crawlable deep links to /tag/:tag (P2-26)
+    const tagsMarkup = (this.game.tags || []).map(tag => `
+      <a href="/tag/${encodeURIComponent(tag.toLowerCase())}" data-link class="player-tag" style="text-decoration: none;">#${escapeHtml(tag)}</a>
     `).join('');
 
     // Determine if mobile for fullscreen prompt
