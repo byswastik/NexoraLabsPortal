@@ -17,7 +17,7 @@ import { initPwaPrompt } from './components/PwaPrompt.js';
 import { CommandPalette } from './components/CommandPalette.js';
 import { DailyQuestsModal } from './components/DailyQuestsModal.js';
 import { XPManager } from './utils/xpManager.js';
-
+import { escapeHtml } from './utils/escapeHtml.js';
 
 // Define SPA Routes mapping pathways to corresponding view controllers
 const ROUTES = [
@@ -308,10 +308,10 @@ window.openProfileModal = function() {
       </button>
 
       <span style="font-size: 0.65rem; font-weight: 800; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.15em; text-shadow: var(--glow-cyan-sm);">
-        [ NEURAL SYSTEM CONTROL PANEL ]
+        [ PLAYER PROFILE ]
       </span>
       <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.4rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-high); margin-bottom: 8px; margin-top: -6px;">
-        ID NODE: <span style="color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm);">${profile.username}</span>
+        PLAYER: <span style="color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm);">${escapeHtml(profile.username || 'Player')}</span>
       </h2>
 
       <!-- Avatar Selection Grid -->
@@ -328,12 +328,6 @@ window.openProfileModal = function() {
         <div class="achievements-grid">
           ${badgesGridMarkup}
         </div>
-      </div>
-
-      <!-- Detailed Node Logs -->
-      <div style="font-family: 'Courier New', monospace; font-size: 0.68rem; color: var(--text-medium); border-top: 1px solid rgba(255,255,255,0.04); padding-top: 12px; display: flex; justify-content: space-between;">
-        <span>integrity status: 100% SECURED</span>
-        <span>sector priority: CORE EDGE</span>
       </div>
     </div>
   `;

@@ -1,4 +1,5 @@
 import { showToast } from './Toast.js';
+import { escapeHtml } from '../utils/escapeHtml.js';
 
 export class Reviews {
     constructor(gameId) {
@@ -21,24 +22,21 @@ export class Reviews {
         if (stored) {
             try {
                 this.reviews = JSON.parse(stored);
+                if (!Array.isArray(this.reviews)) this.reviews = [];
             } catch(e) {
-                this.reviews = this.getDefaultReviews();
+                this.reviews = [];
             }
         } else {
-            this.reviews = this.getDefaultReviews();
+            this.reviews = [];
         }
     }
 
-    getDefaultReviews() {
-        return [
-            { user: 'NeonValkyrie', rating: 5, text: 'Absolutely breathtaking! The cyber aesthetic and 60fps performance are perfectly nailed.', tags: ['Vibrant Aesthetics', 'Ultra Smooth 60FPS'], date: '2 days ago' },
-            { user: 'CipherZero', rating: 4, text: 'Great gameplay loop with instant responsive controls. Highly replayable!', tags: ['High Skill Ceiling', 'Addictive Gameplay'], date: '1 week ago' }
-        ];
-    }
-
     saveReview(rating, text, tags) {
-        const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-        const username = userProfile.username || localStorage.getItem('nexora_username') || 'You (Operative)';
+        let userProfile = {};
+        try {
+            userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
+        } catch(e) {}
+        const username = userProfile.username || 'Player';
         
         this.reviews.unshift({
             user: username,
@@ -49,53 +47,57 @@ export class Reviews {
         });
         localStorage.setItem('nexora_reviews_' + this.gameId, JSON.stringify(this.reviews));
         this.render();
-        showToast('Review Transmission Broadcasted!');
+        showToast('Review submitted successfully!');
     }
 
     render() {
         const avgRating = this.reviews.length > 0
-            ? (this.reviews.reduce((a, b) => a + b.rating, 0) / this.reviews.length).toFixed(1)
+            ? (this.reviews.reduce((a, b) => a + Number(b.rating || 5), 0) / this.reviews.length).toFixed(1)
             : '5.0';
 
         this.element.innerHTML = `
             <div class="reviews-card">
                 <div class="rev-header">
-                    <h3>Community Reviews & Transmissions</h3>
+                    <h3>Player Reviews</h3>
                     <div class="rev-summary">
                         <span class="rev-score">${avgRating}</span>
                         <div class="rev-stars-summary">
                             ${this.getStarsHtml(Math.round(parseFloat(avgRating)))}
                         </div>
-                        <span class="rev-count">(${this.reviews.length} transmissions)</span>
+                        <span class="rev-count">(${this.reviews.length} ${this.reviews.length === 1 ? 'review' : 'reviews'})</span>
                     </div>
                 </div>
 
                 <div class="rev-form">
-                    <h4 style="color: var(--text-high); font-size: 0.95rem; margin-bottom: 8px;">Transmit Your Review</h4>
+                    <h4 style="color: var(--text-high); font-size: 0.95rem; margin-bottom: 8px;">Leave a Review</h4>
                     <div class="rev-input-stars" id="rev-input-stars">
                         ${[1, 2, 3, 4, 5].map(i => `<span data-val="${i}" class="${i <= this.selectedRating ? 'filled' : ''}">★</span>`).join('')}
                     </div>
-                    <textarea id="rev-text" placeholder="Share your gameplay experience, tips, or tactics with other operatives..."></textarea>
+                    <textarea id="rev-text" placeholder="Share your gameplay thoughts, tips, or favorite strategies..."></textarea>
                     <div class="rev-tags-select">
-                        <span class="rev-tag-opt selected">Ultra Smooth 60FPS</span>
-                        <span class="rev-tag-opt">Addictive Gameplay</span>
-                        <span class="rev-tag-opt">Vibrant Aesthetics</span>
-                        <span class="rev-tag-opt">High Skill Ceiling</span>
+                        <span class="rev-tag-opt selected">Smooth 60FPS</span>
+                        <span class="rev-tag-opt">Fun Gameplay</span>
+                        <span class="rev-tag-opt">Great Art</span>
+                        <span class="rev-tag-opt">Challenging</span>
                     </div>
-                    <button id="submit-review" class="btn-cyber">Transmit Review ➜</button>
+                    <button id="submit-review" class="btn-cyber">Submit Review ➜</button>
                 </div>
 
                 <div class="rev-list">
-                    ${this.reviews.map(r => `
+                    ${this.reviews.length === 0 ? `
+                        <div style="text-align: center; padding: 24px 12px; color: var(--text-medium); font-size: 0.9rem;">
+                            No player reviews submitted yet. Be the first to share your review!
+                        </div>
+                    ` : this.reviews.map(r => `
                         <div class="rev-item">
                             <div class="rev-item-header">
-                                <span class="rev-user">${r.user}</span>
-                                <span class="rev-date">${r.date}</span>
+                                <span class="rev-user">${escapeHtml(r.user || 'Player')}</span>
+                                <span class="rev-date">${escapeHtml(r.date || 'Recently')}</span>
                             </div>
-                            <div class="rev-item-stars">${this.getStarsHtml(r.rating)}</div>
-                            <p class="rev-text">${r.text}</p>
+                            <div class="rev-item-stars">${this.getStarsHtml(r.rating || 5)}</div>
+                            <p class="rev-text">${escapeHtml(r.text || '')}</p>
                             <div class="rev-item-tags">
-                                ${(r.tags || []).map(t => `<span class="rev-tag">${t}</span>`).join('')}
+                                ${(r.tags || []).map(t => `<span class="rev-tag">${escapeHtml(t)}</span>`).join('')}
                             </div>
                         </div>
                     `).join('')}
@@ -115,7 +117,7 @@ export class Reviews {
     updateStarsForm() {
         const stars = this.element.querySelectorAll('#rev-input-stars span');
         stars.forEach(s => {
-            if (parseInt(s.dataset.val) <= this.selectedRating) s.classList.add('filled');
+            if (parseInt(s.dataset.val, 10) <= this.selectedRating) s.classList.add('filled');
             else s.classList.remove('filled');
         });
     }
@@ -124,7 +126,7 @@ export class Reviews {
         this.element.addEventListener('click', (e) => {
             const starSpan = e.target.closest('#rev-input-stars span');
             if (starSpan) {
-                this.selectedRating = parseInt(starSpan.dataset.val);
+                this.selectedRating = parseInt(starSpan.dataset.val, 10);
                 this.updateStarsForm();
                 return;
             }
@@ -135,13 +137,15 @@ export class Reviews {
             }
             
             if (e.target.id === 'submit-review') {
-                const text = this.element.querySelector('#rev-text').value;
+                const textInput = this.element.querySelector('#rev-text');
+                const text = textInput ? textInput.value : '';
                 const tags = Array.from(this.element.querySelectorAll('.rev-tag-opt.selected')).map(el => el.innerText.trim());
                 if (!text || text.trim() === '') {
                     showToast('Please type a review message first.');
                     return;
                 }
                 this.saveReview(this.selectedRating, text.trim(), tags);
+                if (textInput) textInput.value = '';
             }
         });
     }

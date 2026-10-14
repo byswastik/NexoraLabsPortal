@@ -1,33 +1,16 @@
+import { escapeHtml } from '../utils/escapeHtml.js';
+
 export class Leaderboard {
     constructor(gameId) {
         this.gameId = gameId;
         this.element = document.createElement('div');
         this.element.className = 'leaderboard-container';
-        this.activeTab = 'all-time';
         this.init();
     }
 
     init() {
-        this.generateMockData();
         this.render();
         this.bindEvents();
-    }
-
-    generateMockData() {
-        // Base seed from gameId string length
-        const base = (this.gameId.length * 450) + 1200;
-        this.mockData = [
-            { rank: 1, name: 'GhostRunner_99', score: base * 4 + 750, badge: 'Grandmaster' },
-            { rank: 2, name: 'NeonValkyrie', score: base * 3 + 850, badge: 'Master' },
-            { rank: 3, name: 'QuantumGlitch', score: base * 3 + 120, badge: 'Elite' },
-            { rank: 4, name: 'CipherZero', score: base * 2 + 680, badge: 'Diamond' },
-            { rank: 5, name: 'HyperNova', score: base * 2 + 350, badge: 'Diamond' },
-            { rank: 6, name: 'SynthRider', score: base * 2 + 100, badge: 'Platinum' },
-            { rank: 7, name: 'ChromeHeart', score: base + 890, badge: 'Platinum' },
-            { rank: 8, name: 'VoidWalker', score: base + 540, badge: 'Gold' },
-            { rank: 9, name: 'DataStream', score: base + 210, badge: 'Gold' },
-            { rank: 10, name: 'PixelSamurai', score: base + 50, badge: 'Silver' }
-        ];
     }
 
     getMyScore() {
@@ -37,93 +20,71 @@ export class Leaderboard {
 
     getMyRank() {
         const myScore = this.getMyScore();
-        if (myScore === 0) return 'Operative';
-        
-        let rank = 1;
-        for (const entry of this.mockData) {
-            if (myScore >= entry.score) break;
-            rank++;
-        }
-        return rank <= 1 ? 'Grandmaster' : rank <= 3 ? 'Master' : rank <= 7 ? 'Diamond' : 'Gold';
+        if (myScore >= 10000) return 'Grandmaster';
+        if (myScore >= 5000) return 'Master';
+        if (myScore >= 2000) return 'Diamond';
+        if (myScore >= 1000) return 'Platinum';
+        if (myScore >= 500) return 'Gold';
+        if (myScore > 0) return 'Silver';
+        return 'Operative';
     }
 
     render() {
         const myScore = this.getMyScore();
-        const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-        const myName = userProfile.username || localStorage.getItem('nexora_username') || 'You (Operative)';
-
-        let displayData = [...this.mockData];
-        if (this.activeTab === 'today') {
-            displayData = displayData.map(d => ({
-                ...d,
-                score: Math.floor(d.score * 0.85)
-            }));
-        }
-
-        if (myScore > 0) {
-            displayData.push({ rank: 0, name: myName, score: myScore, badge: 'Current', isMe: true });
-            displayData.sort((a, b) => b.score - a.score);
-            displayData.forEach((d, i) => d.rank = i + 1);
-        }
-
-        if (this.activeTab === 'me') {
-            displayData = displayData.filter(d => d.isMe);
-            if (displayData.length === 0) {
-                displayData.push({ rank: '-', name: myName, score: 0, badge: 'Operative', isMe: true });
-            }
-        } else {
-            displayData = displayData.slice(0, 10);
-        }
+        let userProfile = {};
+        try {
+            userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
+        } catch (e) {}
+        const myName = userProfile.username || 'Player';
+        const rankBadge = this.getMyRank();
 
         this.element.innerHTML = `
             <div class="leaderboard-card">
                 <div class="lb-header">
-                    <h3>Matrix High Score Leaderboard</h3>
+                    <h3>Personal Record & Rank</h3>
                     <div class="lb-tabs">
-                        <button class="lb-tab ${this.activeTab === 'all-time' ? 'active' : ''}" data-tab="all-time">All-Time</button>
-                        <button class="lb-tab ${this.activeTab === 'today' ? 'active' : ''}" data-tab="today">Today</button>
-                        <button class="lb-tab ${this.activeTab === 'me' ? 'active' : ''}" data-tab="me">My Record</button>
+                        <button class="lb-tab active" data-tab="record">Your Best</button>
                     </div>
                 </div>
                 <div class="lb-content">
-                    <table class="lb-table">
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Operative</th>
-                                <th>Score</th>
-                                <th>Badge</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${displayData.map(d => `
-                                <tr class="${d.isMe ? 'lb-me' : ''}">
-                                    <td>#${d.rank}</td>
+                    ${myScore > 0 ? `
+                        <table class="lb-table">
+                            <thead>
+                                <tr>
+                                    <th>Player</th>
+                                    <th>Personal Best</th>
+                                    <th>Rank Tier</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="lb-me">
                                     <td>
                                         <div class="lb-user">
-                                            <div class="lb-avatar">${d.name.substring(0, 2).toUpperCase()}</div>
-                                            <span style="font-weight: ${d.isMe ? '800' : '500'}; color: ${d.isMe ? 'var(--accent-cyan)' : 'var(--text-high)'};">${d.name}</span>
+                                            <div class="lb-avatar">${escapeHtml(myName.substring(0, 2).toUpperCase())}</div>
+                                            <span style="font-weight: 800; color: var(--accent-cyan);">${escapeHtml(myName)}</span>
                                         </div>
                                     </td>
-                                    <td class="lb-score" style="font-family: monospace; font-weight: bold; color: var(--accent-cyan);">${d.score.toLocaleString()}</td>
-                                    <td><span class="lb-badge ${d.badge.toLowerCase()}">${d.badge}</span></td>
+                                    <td class="lb-score" style="font-family: monospace; font-weight: bold; color: var(--accent-cyan);">${myScore.toLocaleString()}</td>
+                                    <td><span class="lb-badge ${rankBadge.toLowerCase()}">${escapeHtml(rankBadge)}</span></td>
+                                    <td style="color: var(--accent-cyan); font-size: 0.8rem; font-weight: 600;">Verified Local</td>
                                 </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
+                            </tbody>
+                        </table>
+                    ` : `
+                        <div style="text-align: center; padding: 28px 16px; color: var(--text-medium); font-size: 0.9rem;">
+                            <div style="font-size: 1.5rem; margin-bottom: 8px;">🎮</div>
+                            <div style="font-weight: 600; color: var(--text-high); margin-bottom: 4px;">No Record Yet</div>
+                            <div>Play a round and complete the game to record your personal best!</div>
+                        </div>
+                    `}
                 </div>
             </div>
         `;
     }
 
     bindEvents() {
-        this.element.addEventListener('click', (e) => {
-            const tabBtn = e.target.closest('.lb-tab');
-            if (tabBtn) {
-                this.activeTab = tabBtn.dataset.tab;
-                this.render();
-            }
-        });
+        // Tab switching or refresh hooks
     }
 
     getElement() {
