@@ -277,9 +277,11 @@ export class GamePlayerView {
               <svg viewBox="0 0 24 24" width="16" height="16" id="cinema-icon"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
               <span>Lights Out</span>
             </button>
+            ${this.game.supportsVirtualPad ? `
             <button class="control-btn" id="ctrl-touch-btn" title="Toggle Virtual Touch Controller" aria-label="Toggle Touch">
               TouchHUD
             </button>
+            ` : ''}
             <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="Share Card">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
               <span>Share</span>
@@ -315,10 +317,16 @@ export class GamePlayerView {
         <div class="player-meta-grid">
           <div class="glass-panel" style="padding: 24px; border-radius: var(--radius-md); display: flex; flex-direction: column; justify-content: space-between;">
             <div>
-              <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 12px;">SYSTEM SYNOPSIS</h2>
+              <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 12px;">ABOUT THIS GAME</h2>
               <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.6; margin-bottom: 16px;">
                 ${escapeHtml(this.game.description)}
               </p>
+              ${this.game.howToPlay ? `
+              <h3 style="font-size: 0.95rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-top: 16px; margin-bottom: 8px;">HOW TO PLAY & STRATEGY</h3>
+              <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px;">
+                ${escapeHtml(this.game.howToPlay)}
+              </p>
+              ` : ''}
             </div>
             
             <!-- High Score Personal Record Box -->
@@ -332,14 +340,14 @@ export class GamePlayerView {
           
           <div class="glass-panel" style="padding: 24px; border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 16px;">
             <div>
-              <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px;">Developer Core</div>
+              <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px;">Developer</div>
               <div style="display: flex; align-items: center; gap: 8px;">
                 <div style="font-size: 1rem; font-weight: 700; color: var(--text-high);">${escapeHtml(this.game.creator)}</div>
-                <span style="background: rgba(0, 243, 255, 0.1); color: var(--accent-cyan); font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0, 243, 255, 0.25);">VERIFIED DEV</span>
+                <span style="background: rgba(0, 243, 255, 0.08); color: var(--accent-cyan); font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0, 243, 255, 0.2);">Kid-Safe • Rated Everyone</span>
               </div>
             </div>
             <div>
-              <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px;">Index Classifiers</div>
+              <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px;">Tags</div>
               <div style="display: flex; flex-wrap: wrap; gap: 6px;">
                 ${tagsMarkup}
               </div>
@@ -356,7 +364,7 @@ export class GamePlayerView {
         <div class="glass-panel" style="padding: 24px; border-radius: var(--radius-md);">
           <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
-            SYSTEMS RECOMMENDED / UP NEXT
+            MORE GAMES LIKE THIS
           </h2>
           <div class="related-scroller">
             ${relatedMarkup}
