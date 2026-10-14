@@ -59,28 +59,28 @@ export class HomeView {
         title: "GRID OVERLOAD",
         desc: "Neural survivors combat arena. Defeat swarms of virus bugs, harvest glowing green XP cores, and dynamically level up to choose mutator weapon expansions like orbital shield rings or plasma blast rounds!",
         btnText: "Launch Arena: Grid Overload",
-        image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80"
+        image: "/thumbs/grid-overload-lg.webp"
       },
       {
         id: "laser-path",
         title: "LASER PATH",
         desc: "Research-baked drawing physics slinger puzzle. Draw glowing vector elastic paths to guide energy sphere targets safely to goals. Avoid Snapping matrices!",
         btnText: "Deploy Slinger: Laser Path",
-        image: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80"
+        image: "/thumbs/laser-path-lg.webp"
       },
       {
         id: "quantum-flapper",
         title: "QUANTUM FLAPPER",
         desc: "Flagship physics gravity flapper cruiser. Fly glowing spacecraft through dangerous moving laser gate matrices. Near-miss events trigger extreme adrenaline double multipliers!",
         btnText: "Launch Cruiser: Quantum Flapper",
-        image: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80"
+        image: "/thumbs/quantum-flapper-lg.webp"
       },
       {
         id: "neon-pulse",
         title: "NEON PULSE",
         desc: "Concentric rhythm reflex tapping challenger. Tap target targets the millisecond expanding circles overlap. Synchronizes rich programmatic retro audio chords!",
         btnText: "Synapse Rhythm: Neon Pulse",
-        image: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80"
+        image: "/thumbs/neon-pulse-lg.webp"
       }
     ];
 

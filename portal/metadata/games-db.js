@@ -11,7 +11,7 @@ export const GAMES_DATABASE = [
     "category": "racing",
     "creator": "Antigravity Premium",
     "description": "Speed through high-octane pseudo-3D curves under neon cyberpunk skyscrapers. Avoid structural hazards, steer past competitor vehicles, and drift on dynamic curves using real generated sprites and scrolling city parallax backgrounds!",
-    "thumbnail": "/assets/images/logo_cyber_drifter.png",
+    "thumbnail": "/thumbs/cyber-drifter-2099.webp",
     "tags": [
       "Drifting",
       "Pseudo-3D",
@@ -60,7 +60,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Antigravity Premium",
     "description": "An action-packed futuristic platformer featuring a cybernetic knight. Jump over spiked hazards, collect gold data-chips, and use a sword attack with neon particle trails to delete hovering hover drones!",
-    "thumbnail": "/assets/images/logo_neon_knight.png",
+    "thumbnail": "/thumbs/neon-knight.webp",
     "tags": [
       "Platformer",
       "Sword",
@@ -107,7 +107,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Antigravity Premium",
     "description": "A vertical-scrolling tactical space shooter. Navigate a cyber fighter ship, dodge bio-mechanical insectoid alien fire, and harvest glowing energy cores to unlock Double Lasers, Plasma Shields, and Exploding Rockets!",
-    "thumbnail": "/assets/images/logo_cosmic_swarm.png",
+    "thumbnail": "/thumbs/cosmic-swarm.webp",
     "tags": [
       "Shooter",
       "Space",
@@ -155,7 +155,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Core",
     "description": "An addictive, research-baked physics slinger puzzle. Draw glowing vector elastic bridges to guide an energy sphere. Snapping bridges trigger shock ripple cascades and gravity shifts!",
-    "thumbnail": "/assets/images/logo_laser_path.png",
+    "thumbnail": "/thumbs/laser-path.webp",
     "tags": [
       "Physics",
       "Slinger",
@@ -195,7 +195,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Antigravity Core",
     "description": "A high-octane twin-stick survivors roguelike arena. Dodge swarms of virus bugs, harvest glowing green XP gems, level up, and dynamically choose lethal weapon mutators like Orbital Shield and Laser Whip!",
-    "thumbnail": "/assets/images/logo_grid_overload.png",
+    "thumbnail": "/thumbs/grid-overload.webp",
     "tags": [
       "Roguelike",
       "Survival",
@@ -244,7 +244,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Nexora Labs",
     "description": "Pilot an agile cyber-cruiser through an intense, shifting neon asteroid belt. Dodge laser blockades, grab power cells, and survive in space.",
-    "thumbnail": "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/galaxy-dash.webp",
     "tags": [
       "Space",
       "Arcade",
@@ -284,7 +284,7 @@ export const GAMES_DATABASE = [
     "category": "racing",
     "creator": "Apex Systems",
     "description": "Speed through cyber-grid highways under towering glass skyscrapers. Outrun challenger bots in high-speed, futuristic retro drift racing.",
-    "thumbnail": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-racer.webp",
     "tags": [
       "Drifting",
       "Retro-Future",
@@ -329,7 +329,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Pixel Forge",
     "description": "Solve cyber block puzzles by clearing horizontal energy rows. Strategically rotate and lock descending geometry in an 8-column neon mainframe.",
-    "thumbnail": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/retro-blocks.webp",
     "tags": [
       "Matching",
       "Blocks",
@@ -375,7 +375,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Ghost Networks",
     "description": "Dash, jump, and slide along rooftops in an endless cyberpunk sky-city. Avoid static security barriers and collect system integrity files.",
-    "thumbnail": "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/cyber-runner.webp",
     "tags": [
       "Platformer",
       "Parkour",
@@ -420,7 +420,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Grandmaster AI",
     "description": "Experience the classic game of strategy fully re-imagined with glowing cyber pieces, holographic boards, and responsive AI adversaries.",
-    "thumbnail": "https://images.unsplash.com/photo-1529699211952-734e80c4d42b?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-chess.webp",
     "tags": [
       "Board",
       "Strategic",
@@ -450,7 +450,7 @@ export const GAMES_DATABASE = [
     "category": "racing",
     "creator": "Vector Wheels",
     "description": "Perform extreme drift maneuvers on glowing neon loops suspended over deep blue obsidian horizons. Beat the speed records.",
-    "thumbnail": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/cyber-drift.webp",
     "tags": [
       "Drifting",
       "Loops",
@@ -495,7 +495,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Retro Synapse",
     "description": "Blast waves of neon red bugs in a high-octane twin-stick space shooter layout. Gather shields and scale weapon lasers.",
-    "thumbnail": "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/grid-shooter.webp",
     "tags": [
       "Shooter",
       "Wave-Defense",
@@ -535,7 +535,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Quantum Byte",
     "description": "An elegant cybernetic re-imagination of classic arcade table tennis. Play against smart physics engines with bending cyan ball trails.",
-    "thumbnail": "https://images.unsplash.com/photo-1544652478-6653e09f18a2?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/void-ping.webp",
     "tags": [
       "Paddle",
       "Retro",
@@ -574,7 +574,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Nexora Labs",
     "description": "Pilot a quantum neon flyer through scrolling laser blockades. Master slipstream gravity and precision pulse thrusters in a futuristic corridor.",
-    "thumbnail": "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/quantum-flapper.webp",
     "tags": [
       "Physics",
       "Action",
@@ -607,7 +607,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Antigravity Core",
     "description": "A glowing, high-contrast Cyberpunk rhythm/reflex game. Tap circular target nodes the exact millisecond expanding cyber-concentric rings overlap. Programmatic retro sound chords.",
-    "thumbnail": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-pulse.webp",
     "tags": [
       "Rhythm",
       "Cyberpunk",
@@ -639,7 +639,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Core",
     "description": "An addictive subatomic drop-and-merge physics puzzle. Drop quarks, hadrons, and electrons to merge them into larger elements. Double-click to trigger the Gravity EMP Well!",
-    "thumbnail": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-fusion.webp",
     "tags": [
       "Puzzle",
       "Merge",
@@ -672,7 +672,7 @@ export const GAMES_DATABASE = [
     "category": "racing",
     "creator": "Antigravity Premium",
     "description": "Physics-based racing on dynamic terrain. Balance your vehicle over dangerous gaps and loops.",
-    "thumbnail": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/drive-protocol.webp",
     "tags": [
       "Physics",
       "Racing",
@@ -717,7 +717,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Antigravity Premium",
     "description": "A troll platformer where the level itself works against you. Floors vanish and spikes appear out of nowhere.",
-    "thumbnail": "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/glitch-dungeon.webp",
     "tags": [
       "Platformer",
       "Troll",
@@ -758,7 +758,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Antigravity Premium",
     "description": "Swing through a neon cityscape using a physics-based grappling hook. Build momentum to go further.",
-    "thumbnail": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/grapple-node.webp",
     "tags": [
       "Physics",
       "Swing",
@@ -796,7 +796,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Premium",
     "description": "Drop and merge hexagonal blocks by color to cause massive chain reactions and high scores.",
-    "thumbnail": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/hex-stack.webp",
     "tags": [
       "Puzzle",
       "Hexagon",
@@ -833,7 +833,7 @@ export const GAMES_DATABASE = [
     "category": "racing",
     "creator": "Antigravity Premium",
     "description": "Perform physics-defying stunts on a neon motorcycle. Backflip over gaps for extra points.",
-    "thumbnail": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-moto.webp",
     "tags": [
       "Racing",
       "Stunts",
@@ -885,7 +885,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Antigravity Premium",
     "description": "Dodge incoming obstacles by quickly switching between inner and outer orbital paths.",
-    "thumbnail": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/orbit-dash.webp",
     "tags": [
       "Arcade",
       "Reflex",
@@ -916,7 +916,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Antigravity Premium",
     "description": "Navigate a procedurally generated maze while avoiding relentless AI shadow pursuers.",
-    "thumbnail": "https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/shadow-tag.webp",
     "tags": [
       "Maze",
       "Chase",
@@ -962,7 +962,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Antigravity Premium",
     "description": "Expand your territory by drawing lines and returning to your base. Don't let opponents cut your trail!",
-    "thumbnail": "https://images.unsplash.com/photo-1529699211952-734e80c4d42b?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/grid-claim.webp",
     "tags": [
       "Multiplayer",
       "Territory",
@@ -995,7 +995,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Antigravity Premium",
     "description": "A fast-paced retro football simulator. Lead your receivers and dodge interceptions.",
-    "thumbnail": "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/pixel-gridiron.webp",
     "tags": [
       "Sports",
       "Football",
@@ -1035,7 +1035,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Premium",
     "description": "Control two characters simultaneously on separate puzzle tracks. Sync their movements to reach the exits.",
-    "thumbnail": "https://images.unsplash.com/photo-1544652478-6653e09f18a2?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/dual-circuit.webp",
     "tags": [
       "Puzzle",
       "Co-op",
@@ -1066,7 +1066,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Apex Systems",
     "description": "Slide and merge glowing tiles in this addictive 2048-style cyberpunk puzzler.",
-    "thumbnail": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/grid-connect-4.webp",
     "tags": [
       "Grid",
       "Connect",
@@ -1103,7 +1103,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Neon Labs",
     "description": "Blast waves of alien threats in this vertical shoot-em-up with auto-fire.",
-    "thumbnail": "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/plasma-assault-5.webp",
     "tags": [
       "Plasma",
       "Assault",
@@ -1149,7 +1149,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Vector Wheels",
     "description": "Classic snake reimagined with glowing cyberpunk aesthetics and wrap-around mechanics.",
-    "thumbnail": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-snake-7.webp",
     "tags": [
       "Neon",
       "Snake",
@@ -1182,7 +1182,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Neon Labs",
     "description": "Smash through colorful brick walls with precision paddle control and a bouncing energy ball.",
-    "thumbnail": "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/shatter-crush-8.webp",
     "tags": [
       "Shatter",
       "Crush",
@@ -1213,7 +1213,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Nexora Deep Core",
     "description": "A top-down procedural dungeon crawler with real-time combat.",
-    "thumbnail": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/cyber-rogue.webp",
     "tags": [
       "Roguelike",
       "RPG",
@@ -1253,7 +1253,7 @@ export const GAMES_DATABASE = [
     "category": "racing",
     "creator": "Nexora Deep Core",
     "description": "A high-speed pseudo-3D Outrun-style racing game with infinite scaling tracks.",
-    "thumbnail": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-drift-3d.webp",
     "tags": [
       "Racing",
       "3D",
@@ -1305,7 +1305,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Nexora Deep Core",
     "description": "A mind-bending puzzle platformer where you flip gravity to traverse rooms.",
-    "thumbnail": "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/gravity-shift.webp",
     "tags": [
       "Platformer",
       "Puzzle",
@@ -1337,7 +1337,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Nexora Deep Core",
     "description": "Strategic tower defense on a glowing hexagonal grid matrix.",
-    "thumbnail": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/hex-defense.webp",
     "tags": [
       "Tower Defense",
       "Strategy",
@@ -1374,7 +1374,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Nexora Deep Core",
     "description": "A fast-paced rhythm game synchronizing Web Audio API beats with falling neon notes.",
-    "thumbnail": "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/rhythm-tap.webp",
     "tags": [
       "Rhythm",
       "Music",
@@ -1409,7 +1409,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Nexora Deep Core",
     "description": "Tactical top-down cyber-squad shooter. Coordinate movements and breach glowing enemy strongholds with advanced weaponry.",
-    "thumbnail": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-strike-force.webp",
     "tags": [
       "Shooter",
       "Tactical",
@@ -1456,7 +1456,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Nexora Deep Core",
     "description": "Construct and manage a sprawling cyberpunk metropolis. Balance power grids, traffic flow, and population happiness.",
-    "thumbnail": "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/cyber-city-builder.webp",
     "tags": [
       "Simulation",
       "City-Building",
@@ -1496,7 +1496,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Nexora Deep Core",
     "description": "Fast-paced future sports. Hit trick shots with curving ball physics across neon-lit retro-future courts.",
-    "thumbnail": "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/synthwave-tennis.webp",
     "tags": [
       "Sports",
       "Tennis",
@@ -1536,7 +1536,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Nexora Deep Core",
     "description": "Defend your terminal from invading viruses by typing command codes as fast as possible. Tests WPM and accuracy.",
-    "thumbnail": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/glitch-typing.webp",
     "tags": [
       "Typing",
       "Educational",
@@ -1573,7 +1573,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Nexora Deep Core",
     "description": "A stunning physics-driven pinball simulation with teleporting ramps, multi-ball gravity wells, and massive neon jackpots.",
-    "thumbnail": "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/quantum-pinball.webp",
     "tags": [
       "Pinball",
       "Physics",
@@ -1620,7 +1620,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Nexora Labs",
     "description": "Drop glowing neon orbs and merge them into larger elements. Carefully manage physics collisions to reach the ultimate massive orb before the container overflows!",
-    "thumbnail": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-drops.webp",
     "tags": [
       "Merge",
       "Physics",
@@ -1663,7 +1663,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Nexora Labs",
     "description": "An endless 3-lane adrenaline dash through a cyberpunk tunnel. Dodge barriers, switch lanes instantly, and collect crypto-coins as the speed continuously increases.",
-    "thumbnail": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/neon-grid-runner.webp",
     "tags": [
       "Runner",
       "Endless",
@@ -1710,7 +1710,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Antigravity Core",
     "description": "Deploy your magnetic grapple wire to swing from ceiling nodes. Maintain momentum, release at the perfect angle, and don't fall into the digital abyss.",
-    "thumbnail": "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/stickman-rope.webp",
     "tags": [
       "Physics",
       "Swing",
@@ -1744,7 +1744,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "Nexora Labs",
     "description": "Expand your neon territory. Draw lines outside your zone and connect back to capture area. Cut enemy lines to destroy them, but protect your own trail!",
-    "thumbnail": "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/territory-io.webp",
     "tags": [
       "Capture",
       "Arena",
@@ -1780,7 +1780,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "Nexora Labs",
     "description": "Control a wandering black hole in a micro-city. Absorb small items to expand your event horizon. Grow massive and consume entire buildings and rivals before time runs out.",
-    "thumbnail": "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/singularity-io.webp",
     "tags": [
       "Grow",
       "Eat",
@@ -1816,7 +1816,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Brain",
     "description": "Slide numbered tiles across a hexagonal grid. Match identical numbers to synthesize them into the next power. Plan your moves to prevent gridlock.",
-    "thumbnail": "https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/hex-merge.webp",
     "tags": [
       "Math",
       "Hexagon",
@@ -1851,7 +1851,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Brain",
     "description": "A relaxing yet challenging sorting puzzle. Pour glowing neon liquid between test tubes until every tube contains only a single unified color.",
-    "thumbnail": "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/water-sort.webp",
     "tags": [
       "Sort",
       "Color",
@@ -1883,7 +1883,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Brain",
     "description": "Swipe across adjacent letter blocks to form hidden words. Valid words dissolve the blocks, causing gravity to shift the remaining grid. Clear everything to advance.",
-    "thumbnail": "https://images.unsplash.com/photo-1516259762381-22954d7d3ad2?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/word-block.webp",
     "tags": [
       "Word",
       "Search",
@@ -1916,7 +1916,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Core",
     "description": "Draw shapes and lines in mid-air. Once released, physics takes over and drops your creation. Smash the rogue data-eggs while avoiding the hazard spikes.",
-    "thumbnail": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/draw-to-smash.webp",
     "tags": [
       "Drawing",
       "Physics",
@@ -1949,7 +1949,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "Antigravity Tactics",
     "description": "Defend the mainframe against waves of creeping malware. Build laser, plasma, and frost towers along the neon path. Manage your energy economy to survive.",
-    "thumbnail": "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=400&q=80",
+    "thumbnail": "/thumbs/tower-defense-neon.webp",
     "tags": [
       "Tower Defense",
       "Strategy",
