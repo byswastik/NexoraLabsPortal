@@ -436,6 +436,20 @@ function boot() {
   // 1. Apply active theme settings
   applySavedTheme();
 
+  // 1.1 Reconcile username storage key (P1-27)
+  try {
+    const legacyUsername = localStorage.getItem('nexora_username');
+    if (legacyUsername) {
+      const pStr = localStorage.getItem('nexora_user_profile');
+      const profile = pStr ? JSON.parse(pStr) : {};
+      if (!profile.username || profile.username === 'Cyber Operative') {
+        profile.username = legacyUsername;
+        localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
+      }
+      localStorage.removeItem('nexora_username');
+    }
+  } catch (e) {}
+
   // 2. Scaffold global DOM layout structures
   initLayout();
 

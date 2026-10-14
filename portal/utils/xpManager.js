@@ -22,7 +22,9 @@ export const XP_RANKS = [
 
 export class XPManager {
   static getXP() {
-    return parseInt(localStorage.getItem('nexora_player_xp') || '0', 10);
+    const raw = localStorage.getItem('nexora_player_xp');
+    const val = parseInt(raw || '0', 10);
+    return Number.isFinite(val) ? val : 0;
   }
 
   static setXP(xp) {
@@ -36,17 +38,19 @@ export class XPManager {
    * @returns {number}
    */
   static getStreak() {
-    return parseInt(localStorage.getItem('nexora_login_streak') || '1', 10);
+    const raw = localStorage.getItem('nexora_login_streak');
+    const val = parseInt(raw || '1', 10);
+    return Number.isFinite(val) && val > 0 ? val : 1;
   }
 
   /**
-   * Daily streak multiplier formula:
-   * 1.0x at Day 1, scaling up to 2.5x at Day 7+ (+0.25x per consecutive day)
-   * @returns {number} Float multiplier between 1.0 and 2.5
+   * Daily streak multiplier formula (P1-24):
+   * 1.0x at Day 1, gently scaling up to 1.5x at Day 6+ (+0.10x per consecutive day)
+   * @returns {number} Float multiplier between 1.0 and 1.5
    */
   static getStreakMultiplier() {
     const streak = this.getStreak();
-    return +(1.0 + Math.min(Math.max(0, streak - 1), 6) * 0.25).toFixed(2);
+    return +(1.0 + Math.min(Math.max(0, streak - 1), 5) * 0.1).toFixed(2);
   }
 
   /**
@@ -74,21 +78,35 @@ export class XPManager {
   }
 
   /**
-   * Evaluates and updates daily consecutive login streak.
-   * Awards scaled daily streak bonus with streak multiplier and celebratory toasts.
+   * Evaluates and updates daily consecutive login streak (P1-24, P1-25).
+   * Includes streak freeze protection to prevent punishing missed days.
    * @returns {number} Current consecutive streak count
    */
   static checkStreak() {
     const today = new Date().toDateString();
     let lastLogin = localStorage.getItem('nexora_last_login');
     let streak = parseInt(localStorage.getItem('nexora_login_streak') || '0', 10);
+    if (!Number.isFinite(streak)) streak = 0;
     
     if (lastLogin !== today) {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
+
+      const twoDaysAgo = new Date();
+      twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
       
+      let protectedByFreeze = false;
       if (lastLogin === yesterday.toDateString()) {
         streak += 1;
+      } else if (lastLogin === twoDaysAgo.toDateString() && streak > 1) {
+        // Streak freeze protection (P1-25)
+        const freezes = parseInt(localStorage.getItem('nexora_streak_freezes') ?? '1', 10);
+        if (freezes > 0) {
+          localStorage.setItem('nexora_streak_freezes', (freezes - 1).toString());
+          protectedByFreeze = true;
+        } else {
+          streak = 1;
+        }
       } else {
         streak = 1;
       }
@@ -96,9 +114,8 @@ export class XPManager {
       localStorage.setItem('nexora_login_streak', streak.toString());
       localStorage.setItem('nexora_last_login', today);
       
-      const multiplier = this.getStreakMultiplier();
-      const baseBonus = 50 * Math.min(streak, 7);
-      const bonusXP = Math.round(baseBonus * multiplier);
+      // Daily login bonus: 25 * min(streak, 7) without compounding double multipliers (P1-24)
+      const bonusXP = 25 * Math.min(streak, 7);
       
       // Update streak milestone badges
       this.checkStreakBadges(streak);
@@ -112,7 +129,11 @@ export class XPManager {
         this.triggerLevelUpCelebration(newRank);
       }
 
-      showToast(`🔥 DAY ${streak} LOGIN STREAK! ${multiplier}x XP MULTIPLIER ACTIVATED (+${bonusXP} XP) 🔥`);
+      if (protectedByFreeze) {
+        showToast(`❄️ STREAK FREEZE ACTIVATED! Your ${streak}-day login streak was protected.`);
+      } else {
+        showToast(`🔥 DAY ${streak} LOGIN STREAK! (+${bonusXP} XP)`);
+      }
     }
     return streak;
   }
@@ -158,14 +179,18 @@ export class XPManager {
   }
 
   /**
-   * Triggers the full-screen level-up celebration modal, sound feedback,
-   * rank badge unlock, and celebration toast.
+   * Triggers level-up celebration toast and modal (polite, non-intrusive) (P2-19)
    * @param {Object} newRank
    */
   static triggerLevelUpCelebration(newRank) {
     this.unlockBadge(`RANK_${newRank.level}`, `${newRank.title} (Level ${newRank.level})`);
     showToast(`✨ LEVEL UP! You are now a Level ${newRank.level} ${newRank.title}! ✨`);
-    LevelUpModal.show(newRank);
+
+    // Never disrupt an active in-game session with an unexpected full-screen takeover modal (P2-19)
+    const activeGameFrame = document.getElementById('nexora-game-frame');
+    if (!activeGameFrame) {
+      LevelUpModal.show(newRank);
+    }
   }
 
   static getCurrentRank() {

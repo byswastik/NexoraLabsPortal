@@ -279,7 +279,7 @@ export class ShareCardModal {
       ctx.fillStyle = '#a0aec0';
       ctx.font = '14px "Outfit", sans-serif';
       const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-      const pName = userProfile.username || localStorage.getItem('nexora_username') || 'Cyber Operative';
+      const pName = userProfile.username || 'Cyber Operative';
       ctx.fillText(`Operative: ${pName}`, 32, 258);
 
       // Branding & Verified Stamp
