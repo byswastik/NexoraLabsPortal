@@ -8,29 +8,14 @@ export const MONETIZATION_CONFIG = {
   // Master toggle: Set to false to disable all ads and run 100% ad-free
   enabled: true,
 
-  // Network Identifiers & Toggles
   networks: {
-    // A-ADS (Bitcoin/Crypto, zero-KYC, no personal information or banking credentials required)
+    // A-ADS (Bitcoin/Crypto ad network)
     aads: {
       enabled: true,
       bannerId: '2642598',             // Default banner ID (728x90)
       bannerIdDesktop: '2642598',      // 728x90 desktop leaderboard
       bannerIdMobile: '2642598',       // 320x50 mobile banner
       interstitialId: '2642599'        // 300x250 intermission / game-over overlay
-    },
-
-    // Monetag (High CPM alternative; zero-KYC optional web push/interstitial)
-    monetag: {
-      enabled: false,
-      zoneId: '',                      // Monetag direct zone ID
-      inPagePushId: ''                 // In-Page Push widget ID
-    },
-
-    // Adsterra (Alternative multi-format network)
-    adsterra: {
-      enabled: false,
-      placementId: '',                 // Adsterra banner placement key
-      bannerKey: ''
     }
   },
 

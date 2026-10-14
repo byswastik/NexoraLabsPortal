@@ -4,22 +4,6 @@
 # Specification: IAB Tech Lab Ads.txt v1.1
 
 # ----------------------------------------------------------------------
-# A-ADS (Anonymous Ads) - Zero-KYC Bitcoin & Crypto Ad Network
+# A-ADS (Anonymous Ads) - Crypto Ad Network
 # ----------------------------------------------------------------------
 a-ads.com, 2642598, DIRECT
-
-# ----------------------------------------------------------------------
-# Monetag / PropellerAds (Placeholder - activate upon account registration)
-# ----------------------------------------------------------------------
-# monetag.com, PUBLISHER_ID, DIRECT
-# propellerads.com, PUBLISHER_ID, DIRECT
-
-# ----------------------------------------------------------------------
-# Adsterra Network (Placeholder - activate upon account registration)
-# ----------------------------------------------------------------------
-# adsterra.com, PUBLISHER_ID, DIRECT
-
-# ----------------------------------------------------------------------
-# Additional Certified Ad Exchanges (Optional)
-# ----------------------------------------------------------------------
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

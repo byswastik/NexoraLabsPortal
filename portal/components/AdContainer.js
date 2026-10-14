@@ -612,12 +612,6 @@ export async function mountBannerAd(target, options = {}) {
         container.innerHTML = renderOperaGxBannerMarkup(isMobile);
       };
     }
-  } else if (MONETIZATION_CONFIG.networks.monetag && MONETIZATION_CONFIG.networks.monetag.enabled) {
-    // Monetag zone container placeholder
-    container.innerHTML = `<div id="monetag-banner-slot" style="width:100%; height:100%;"></div>`;
-  } else if (MONETIZATION_CONFIG.networks.adsterra && MONETIZATION_CONFIG.networks.adsterra.enabled) {
-    // Adsterra zone container placeholder
-    container.innerHTML = `<div id="adsterra-banner-slot" style="width:100%; height:100%;"></div>`;
   } else {
     // No networks enabled: fallback to affiliate
     container.innerHTML = renderOperaGxBannerMarkup(isMobile);
@@ -731,23 +725,6 @@ export function initMonetization() {
   // Run on current DOM state
   if (typeof document !== 'undefined') {
     handleExistingSlots();
-
-    // Observe future dynamic insertions (e.g. view transitions in SPA)
-    if (typeof MutationObserver !== 'undefined' && document.body) {
-      const observer = new MutationObserver(() => {
-        handleExistingSlots();
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-    }
-  }
-}
-
-// Auto-run initialization when loaded as module script
-if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => initMonetization());
-  } else {
-    initMonetization();
   }
 }
 

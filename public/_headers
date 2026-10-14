@@ -1,18 +1,23 @@
 # Cloudflare Pages Edge Security Headers & CDN Caching Configurations for Nexora
-# Production Zero-KYC Ad Network Compatible CSP Rules
 
 # Global Edge Security Headers & CSP for all routes
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), microphone=(), payment=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://*.a-ads.com https://*.monetag.com https://*.alwingulla.com https://*.adsterra.com https://*.pages.dev; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src 'self' https://ad.a-ads.com https://*.a-ads.com https://*.monetag.com https://*.adsterra.com https://*.pages.dev; connect-src 'self' https:; worker-src 'self' blob:;
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.a-ads.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src 'self' https://ad.a-ads.com https://*.a-ads.com; connect-src 'self' https:; worker-src 'self' blob:;
 
 # Disable caching for root index.html to ensure clients fetch layout updates immediately
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
   Cloudflare-CDN-Cache-Control: no-cache
+
+# Short cache for games so updates propagate quickly
+/games/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
 
 # Disable caching for dynamic sitemap
 /sitemap.xml
