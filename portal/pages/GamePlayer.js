@@ -16,6 +16,8 @@ import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { mountBannerAd, mountIntermissionAd } from '../components/AdContainer.js';
 import { showToast } from '../components/Toast.js';
 import { NextGameDrawer } from '../components/NextGameDrawer.js';
+import { escapeHtml } from '../utils/escapeHtml.js';
+import { awardFirstPlayToday, awardRoundCompleted, clampGameXp, XP_AWARDS } from '../utils/xpRules.js';
 
 // Student Zero-KYC Monetization: Opera GX affiliate tracking link
 export const OPERA_GX_AFFILIATE_LINK = MONETIZATION_CONFIG?.affiliates?.operaGx?.url || 'https://opera.pxf.io/nexora';
@@ -201,29 +203,14 @@ export class GamePlayerView {
 
         <!-- Dynamic Game Player Iframe Container -->
         <div class="iframe-container" id="player-viewport-frame">
-          <!-- Cyberpunk booting loading overlay -->
+          <!-- Clean loading overlay -->
           <div id="player-loading-overlay" class="player-loading-overlay">
-            <!-- Interactive Loading Minigame -->
-            <div id="loading-minigame" style="display: flex; flex-direction: column; align-items: center; margin-bottom: 16px; cursor: pointer; user-select: none;">
-              <div id="loading-core" class="player-loading-spinner" style="width: 60px; height: 60px; border-top-color: var(--accent-magenta);"></div>
-              <div style="font-size: 0.75rem; color: var(--text-high); margin-top: 12px; font-weight: bold; letter-spacing: 0.1em; text-transform: uppercase;">
-                TAP CORE TO BOOST LOAD: <span id="loading-score" style="color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm);">0</span>%
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;">
+              <div class="player-loading-spinner" style="width: 48px; height: 48px; border-top-color: var(--accent-cyan);"></div>
+              <div style="font-size: 1rem; color: var(--text-high); font-weight: 600; letter-spacing: 0.05em;">
+                Loading ${escapeHtml(this.game.title)}...
               </div>
             </div>
-            
-            <div class="player-progress-bar" style="width: 80%;"><div class="player-progress-fill" id="loading-progress-fill"></div></div>
-            <div id="boot-log-terminal" style="font-family: 'Courier New', monospace; font-size: 0.8rem; color: var(--text-medium); max-width: 480px; width: 100%; height: 130px; background: rgba(0,0,0,0.55); border: var(--border-glass); border-radius: var(--radius-sm); padding: 14px; overflow-y: auto; text-align: left; line-height: 1.6; box-shadow: inset 0 0 12px rgba(0,0,0,0.85); margin-top: 16px;">
-            </div>
-          </div>
-          
-          <!-- System Diagnostics Performance Monitor Overlay -->
-          <div id="player-diag-overlay" class="player-diag-overlay" style="display: none;">
-            <div style="font-weight: bold; border-bottom: 1px solid rgba(57,255,20,0.2); padding-bottom: 2px; margin-bottom: 2px; color: #39ff14;">[ NEXORA OS DIAGNOSTICS ]</div>
-            <div>STABILITY : SECURE MATRIX</div>
-            <div>LATENCY   : 0.08 ms (LOCAL CDN)</div>
-            <div>HEAP STACK: EXCELLENT</div>
-            <div>FPS RATE  : <span id="diag-fps-val" style="font-weight: bold;">60</span></div>
-            <div>GFX VECTOR: HTML5 WebGL</div>
           </div>
 
           ${isMobile ? `
@@ -267,34 +254,30 @@ export class GamePlayerView {
           </div>
 
           <div class="control-group">
-            <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume" aria-label="Toggle Mute">
+            <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="Toggle Mute">
               <svg viewBox="0 0 24 24" id="volume-icon" width="16" height="16"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
               <span>Mute</span>
             </button>
-            <button class="control-btn" id="ctrl-reload-btn" title="Reset Console Link" aria-label="Reload Game">
+            <button class="control-btn" id="ctrl-reload-btn" title="Restart Game" aria-label="Reload Game">
               <svg viewBox="0 0 24 24" width="16" height="16"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
               Reload
             </button>
-            <button class="control-btn" id="ctrl-diag-btn" title="Toggle System Diagnostics" aria-label="Toggle Diagnostics">
-              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-4-4h2v2h-2v-2zm-4-4h2v6h-2v-6zm-4 2h2v4H7v-4z"/></svg>
-              Diag
-            </button>
-            <button class="control-btn" id="ctrl-fs-btn" style="border-color: var(--accent-cyan-bright); color: var(--accent-cyan);" title="Maximize Viewport (Shortcut: F)" aria-label="Toggle Fullscreen">
+            <button class="control-btn" id="ctrl-fs-btn" style="border-color: var(--accent-cyan-bright); color: var(--accent-cyan);" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="Toggle Fullscreen">
               <svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
               <span>Fullscreen</span>
             </button>
-            <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: T)" aria-label="Theater Mode">
+            <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="Theater Mode">
               <svg viewBox="0 0 24 24" width="16" height="16"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
               <span>Theater</span>
             </button>
-            <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: C)" aria-label="Cinema Lights-Out">
+            <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="Cinema Lights-Out">
               <svg viewBox="0 0 24 24" width="16" height="16" id="cinema-icon"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
               <span>Lights Out</span>
             </button>
             <button class="control-btn" id="ctrl-touch-btn" title="Toggle Virtual Touch Controller" aria-label="Toggle Touch">
               TouchHUD
             </button>
-            <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: S)" aria-label="Share Card">
+            <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="Share Card">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
               <span>Share</span>
             </button>
@@ -303,30 +286,21 @@ export class GamePlayerView {
 
         <!-- Graphical Shortcuts Diagram Bar -->
         <div class="shortcuts-diagram-bar">
-          <div class="shortcut-item"><kbd class="cyber-keycap">F</kbd> <span>Fullscreen</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">T</kbd> <span>Theater Mode</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">C</kbd> <span>Lights Out</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">M</kbd> <span>Mute Audio</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">R</kbd> <span>Restart Console</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">P</kbd> <span>Pause / Resume</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">S</kbd> <span>Share Card</span></div>
+          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+F</kbd> <span>Fullscreen</span></div>
+          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+T</kbd> <span>Theater Mode</span></div>
+          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+C</kbd> <span>Lights Out</span></div>
+          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+M</kbd> <span>Mute Audio</span></div>
+          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+S</kbd> <span>Share Card</span></div>
         </div>
 
-        <!-- Sleek Cyberpunk A-Ads Ad Slot -->
+        <!-- Clean Zero-CLS Advertisement Slot -->
         <div style="margin: 24px 0; width: 100%; max-width: 728px; margin-left: auto; margin-right: auto;">
           <div class="ad-cyber-frame" id="aads-banner-container" style="min-height: 120px; width: 100%;">
             <div class="ad-cyber-corners"></div>
             <div class="ad-cyber-header">
-              <span>[ SPONSOR SECURE FEED ]</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span class="ad-cyber-header-dot"></span>
-                <span>A-ADS PANEL ONLINE</span>
-              </div>
+              <span style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim);">Advertisement</span>
             </div>
             <div id="aads-banner-slot" style="display: flex; align-items: center; justify-content: center; width: 100%; min-height: 90px;">
-              <span style="font-family: 'Courier New', monospace; font-size: 0.72rem; color: var(--text-medium); letter-spacing: 0.05em; font-weight: 600; opacity: 0.6;">
-                LOADING SECURE DIRECTORY CONSOLE...
-              </span>
             </div>
           </div>
         </div>
@@ -429,72 +403,78 @@ export class GamePlayerView {
         : `<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>`;
     }
 
-    // Trigger Cyber Terminal Progressive Log Sequence
-    this.runBootLogs();
-    this.initLoadingMinigame();
+    // Immediate overlay hiding on iframe load or SDK game ready
+    const hideLoadingOverlay = () => {
+      if (loadingOverlay && !loadingOverlay.classList.contains('hidden')) {
+        loadingOverlay.classList.add('hidden');
+      }
+    };
 
-    // Fast loading simulation overlay removal linked to log outputs
     if (this.iframeElement && loadingOverlay) {
-      this.iframeElement.addEventListener('load', () => {
+      this.iframeLoadHandler = () => {
         // Send initial mute state to the newly booted game frame
-        if (this.iframeElement.contentWindow) {
+        if (this.iframeElement && this.iframeElement.contentWindow) {
           this.iframeElement.contentWindow.postMessage({
             type: 'NEXORA_SDK_MUTE_TOGGLE',
             payload: { isMuted: this.isMuted }
           }, '*');
+          try {
+            this.iframeElement.focus();
+          } catch (e) {}
         }
         
-        setTimeout(() => {
-          loadingOverlay.classList.add('hidden');
-        }, 1250);
+        hideLoadingOverlay();
 
-        // Dynamically mount Zero-CLS ad container with dual-probe adblock fallback
+        // Dynamically mount Zero-CLS ad container
         const slot = document.getElementById('aads-banner-slot');
         if (slot) {
           mountBannerAd(slot);
         }
 
-        // Add game launch XP (+100 XP)
-        if (typeof window.addPlayerXp === 'function') {
-          window.addPlayerXp(100);
-        }
+        // Award first play of this game today (capped and balanced)
+        awardFirstPlayToday(this.game.id, window.addPlayerXp);
         
         // Record category play for recommendations
         RecommendationEngine.recordPlay(this.game.category);
 
-        // Quest Progress: Play 3 different games
-        let quests = JSON.parse(localStorage.getItem('nexora_quests') || '[]');
-        let q1 = quests.find(q => q.id === 'q1');
-        if (q1 && !q1.done) {
-          let playedGames = JSON.parse(localStorage.getItem('nexora_played_unique') || '[]');
-          if (!playedGames.includes(this.game.id)) {
-            playedGames.push(this.game.id);
-            localStorage.setItem('nexora_played_unique', JSON.stringify(playedGames));
-            q1.progress = playedGames.length;
-            if (q1.progress >= q1.target) {
-              q1.progress = q1.target;
-              q1.done = true;
-              if (typeof window.addPlayerXp === 'function') {
-                window.addPlayerXp(q1.reward);
-                showToast(`QUEST COMPLETE: ${q1.title} (+${q1.reward} XP)`);
-              }
-            }
-            localStorage.setItem('nexora_quests', JSON.stringify(quests));
-          }
-          
-          // Track recently played games (up to 10)
+        // Safe storage handling for recents and quests
+        try {
+          // Track recently played games (up to 10) - ALWAYS runs!
           let recentGames = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]');
           recentGames = recentGames.filter(id => id !== this.game.id);
           recentGames.unshift(this.game.id);
           if (recentGames.length > 10) recentGames.pop();
           localStorage.setItem('nexora_recent_games', JSON.stringify(recentGames));
+
+          // Quest Progress: Play 3 different games
+          let quests = JSON.parse(localStorage.getItem('nexora_quests') || '[]');
+          let q1 = quests.find(q => q.id === 'q1');
+          if (q1 && !q1.done) {
+            let playedGames = JSON.parse(localStorage.getItem('nexora_played_unique') || '[]');
+            if (!playedGames.includes(this.game.id)) {
+              playedGames.push(this.game.id);
+              localStorage.setItem('nexora_played_unique', JSON.stringify(playedGames));
+              q1.progress = playedGames.length;
+              if (q1.progress >= q1.target) {
+                q1.progress = q1.target;
+                q1.done = true;
+                if (typeof window.addPlayerXp === 'function') {
+                  window.addPlayerXp(q1.reward);
+                  showToast(`QUEST COMPLETE: ${q1.title} (+${q1.reward} XP)`);
+                }
+              }
+              localStorage.setItem('nexora_quests', JSON.stringify(quests));
+            }
+          }
+        } catch (err) {
+          console.warn('Storage parsing error in load handler:', err);
         }
-      });
+      };
+      this.iframeElement.addEventListener('load', this.iframeLoadHandler);
     }
 
     // Attach control listeners
     const reloadBtn = document.getElementById('ctrl-reload-btn');
-    const diagBtn = document.getElementById('ctrl-diag-btn');
     const fsBtn = document.getElementById('ctrl-fs-btn');
     const mobileFsPrompt = document.getElementById('mobile-fs-prompt');
 
@@ -515,10 +495,6 @@ export class GamePlayerView {
 
     if (muteBtn) {
       muteBtn.addEventListener('click', () => this.toggleMute());
-    }
-
-    if (diagBtn) {
-      diagBtn.addEventListener('click', () => this.toggleDiagnostics());
     }
 
     const theaterBtn = document.getElementById('ctrl-theater-btn');
@@ -696,120 +672,7 @@ export class GamePlayerView {
     }, 50);
   }
 
-  /**
-   * Typewriter simulated OS boot logs
-   */
-  runBootLogs() {
-    const terminal = document.getElementById('boot-log-terminal');
-    if (!terminal) return;
-    terminal.innerHTML = '';
 
-    const logs = [
-      { text: '[ CONNECTING ] Allocating graphics context...', delay: 80 },
-      { text: '[    OK    ] WebGL surface mapped (800x600 px)', delay: 240 },
-      { text: '[ CONNECTING ] Initializing synth nodes...', delay: 420 },
-      { text: '[    OK    ] Sound drivers loaded securely', delay: 580 },
-      { text: '[ CONNECTING ] Syncing Nexora SDK handshake...', delay: 750 },
-      { text: '[    OK    ] Safe sandboxed frame connected', delay: 900 },
-      { text: '[ BOOT OK ] Running core system file.', delay: 1100 }
-    ];
-
-    logs.forEach(log => {
-      setTimeout(() => {
-        const line = document.createElement('div');
-        line.style.cssText = 'margin-bottom: 4px; font-size: 0.78rem;';
-        
-        if (log.text.includes('BOOT OK')) {
-          line.innerHTML = log.text.replace('BOOT OK', '<span style="color: var(--accent-cyan); font-weight: bold; text-shadow: var(--glow-cyan-sm);">BOOT OK</span>');
-        } else if (log.text.includes('OK')) {
-          line.innerHTML = log.text.replace('OK', '<span style="color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm); font-weight: bold;">OK</span>');
-        } else {
-          line.textContent = log.text;
-        }
-
-        if (terminal) {
-          terminal.appendChild(line);
-          terminal.scrollTop = terminal.scrollHeight;
-        }
-
-        const progressFill = document.getElementById('loading-progress-fill');
-        if (progressFill) {
-          const percent = ((logs.indexOf(log) + 1) / logs.length) * 100;
-          progressFill.style.width = `${percent}%`;
-        }
-      }, log.delay);
-    });
-  }
-
-  /**
-   * Initialize interactive loading minigame
-   */
-  initLoadingMinigame() {
-    const minigame = document.getElementById('loading-minigame');
-    const scoreVal = document.getElementById('loading-score');
-    const core = document.getElementById('loading-core');
-    if (!minigame || !scoreVal || !core) return;
-
-    let taps = 0;
-    const maxTaps = 20;
-
-    minigame.addEventListener('click', (e) => {
-      if (taps >= maxTaps) return;
-      taps++;
-      scoreVal.textContent = Math.floor((taps / maxTaps) * 100);
-      
-      // Visual feedback
-      core.style.transform = `scale(${1 + (taps * 0.05)}) rotate(${taps * 45}deg)`;
-      core.style.boxShadow = `0 0 ${taps * 2}px var(--accent-magenta)`;
-
-      // Play beep
-      if (typeof window.playConsoleBeep === 'function') window.playConsoleBeep('click');
-
-      if (taps === maxTaps) {
-        scoreVal.textContent = "MAXIMUM OVERDRIVE";
-        scoreVal.style.color = "var(--accent-magenta)";
-        if (typeof window.addPlayerXp === 'function') {
-          window.addPlayerXp(25);
-          showToast(`BOOT OVERDRIVE ENGAGED (+25 XP)`);
-        }
-      }
-    });
-  }
-
-  /**
-   * Toggle visual diagnostics monitor
-   */
-  toggleDiagnostics() {
-    const diagOverlay = document.getElementById('player-diag-overlay');
-    if (!diagOverlay) return;
-
-    this.diagActive = !this.diagActive;
-    diagOverlay.style.display = this.diagActive ? 'flex' : 'none';
-
-    if (this.diagActive) {
-      this.diagTime = performance.now();
-      this.diagFrames = 0;
-      this.runDiagnosticsLoop();
-    }
-  }
-
-  runDiagnosticsLoop() {
-    if (!this.diagActive || !this.iframeElement) return;
-
-    this.diagFrames++;
-    const now = performance.now();
-    const fpsVal = document.getElementById('diag-fps-val');
-
-    if (now >= this.diagTime + 1000) {
-      if (fpsVal) {
-        fpsVal.textContent = Math.min(240, this.diagFrames);
-      }
-      this.diagFrames = 0;
-      this.diagTime = now;
-    }
-
-    requestAnimationFrame(() => this.runDiagnosticsLoop());
-  }
 
   /**
    * Ratings localStorage memory sync with CSS class toggling
@@ -979,20 +842,23 @@ export class GamePlayerView {
       case 'NEXORA_SDK_READY':
         console.log('Nexora SDK Handshake succeeded inside game frame:', this.game.id);
         break;
+      case 'NEXORA_SDK_READY':
+      case 'NEXORA_GAME_READY':
+        {
+          const overlay = document.getElementById('player-loading-overlay');
+          if (overlay) overlay.classList.add('hidden');
+        }
+        break;
       case 'NEXORA_SCREENSHOT_DATA':
         {
           const dataUrl = data.payload?.dataUrl || data.dataUrl;
           if (dataUrl && this.shareCardModal) {
-            console.log('Received game screenshot capture for achievement card:', this.game.id);
             this.shareCardModal.setScreenshot(dataUrl);
           }
         }
         break;
       case 'NEXORA_GAME_OVER':
-        console.log('Game Over Event registered. Triggering Next Game retention loop...');
-        if (typeof window.addPlayerXp === 'function') {
-          window.addPlayerXp(50);
-        }
+        awardRoundCompleted(this.game.id, window.addPlayerXp);
         if (this.nextGameDrawer) {
           this.nextGameDrawer.destroy();
         }
@@ -1003,14 +869,13 @@ export class GamePlayerView {
       case 'NEXORA_HIGHSCORE':
         {
           const score = data.payload ? data.payload.score : data.score;
-          console.log('Player score committed to cloud pipeline:', score);
           this.registerNewScore(score);
         }
         break;
       case 'NEXORA_GAME_XP':
         {
-          const xp = data.payload?.xp ?? data.xp ?? data.payload?.score ?? data.score;
-          if (xp && typeof window.addPlayerXp === 'function') {
+          const xp = clampGameXp(data.payload?.xp ?? data.xp);
+          if (xp > 0 && typeof window.addPlayerXp === 'function') {
             window.addPlayerXp(xp);
           }
         }
@@ -1040,7 +905,6 @@ export class GamePlayerView {
             stateObj = null;
           }
           if (this.iframeElement && this.iframeElement.contentWindow) {
-            // Post both events and formats for backwards and forwards compatibility
             this.iframeElement.contentWindow.postMessage({
               type: 'NEXORA_STATE_LOADED',
               payload: { state: stateObj },
@@ -1063,20 +927,15 @@ export class GamePlayerView {
    * Processes score handshakes, commits best to localStorage and triggers neon toasts
    */
   registerNewScore(submittedScore) {
-    const scoreVal = parseInt(submittedScore || '0');
+    const scoreVal = parseInt(submittedScore || '0', 10);
     if (isNaN(scoreVal) || scoreVal <= 0) return;
 
     const gameId = this.game.id;
-    const currentHigh = parseInt(localStorage.getItem(`nexora_highscore_${gameId}`) || '0');
-
-    // Add score submit XP points (+50 XP)
-    if (typeof window.addPlayerXp === 'function') {
-      window.addPlayerXp(50);
-    }
+    const currentHigh = parseInt(localStorage.getItem(`nexora_highscore_${gameId}`) || '0', 10);
 
     if (scoreVal > currentHigh) {
       // 1. Save locally
-      localStorage.setItem(`nexora_highscore_${gameId}`, scoreVal);
+      localStorage.setItem(`nexora_highscore_${gameId}`, scoreVal.toString());
 
       // 2. Commit to Profile scoreboards
       let profile = localStorage.getItem('nexora_user_profile');
@@ -1098,187 +957,30 @@ export class GamePlayerView {
       }
 
       // 3.5 Quest Progress: Earn a high score
-      let quests = JSON.parse(localStorage.getItem('nexora_quests') || '[]');
-      let q2 = quests.find(q => q.id === 'q2');
-      if (q2 && !q2.done) {
-        q2.progress = 1;
-        q2.done = true;
-        localStorage.setItem('nexora_quests', JSON.stringify(quests));
-        setTimeout(() => {
-          if (typeof window.addPlayerXp === 'function') {
-            window.addPlayerXp(q2.reward);
-            showToast(`QUEST COMPLETE: ${q2.title} (+${q2.reward} XP)`);
-          }
-        }, 1500);
-      }
+      try {
+        let quests = JSON.parse(localStorage.getItem('nexora_quests') || '[]');
+        let q2 = quests.find(q => q.id === 'q2');
+        if (q2 && !q2.done) {
+          q2.progress = 1;
+          q2.done = true;
+          localStorage.setItem('nexora_quests', JSON.stringify(quests));
+          setTimeout(() => {
+            if (typeof window.addPlayerXp === 'function') {
+              window.addPlayerXp(q2.reward);
+              showToast(`QUEST COMPLETE: ${q2.title} (+${q2.reward} XP)`);
+            }
+          }, 1500);
+        }
+      } catch (e) {}
 
-      // 4. Dispatch new record XP bonus (+100 XP) and alert toasts
+      // 4. Dispatch new record XP bonus
       setTimeout(() => {
         if (typeof window.addPlayerXp === 'function') {
-          window.addPlayerXp(100);
+          window.addPlayerXp(XP_AWARDS.NEW_PERSONAL_BEST);
         }
         showToast(`🏆 NEW HIGH SCORE RECORDED: ${scoreVal}! 🏆`);
       }, 500);
     }
-  }
-
-  /**
-   * Generates a dynamic interstitial full-screen intermission modal overlay with a 3s countdown dismiss loop
-   */
-  triggerAdIntermission() {
-    // Prevent duplicated panels
-    if (document.getElementById('nexora-intermission')) return;
-
-    // Add game over XP (+50 XP)
-    if (typeof window.addPlayerXp === 'function') {
-      window.addPlayerXp(50);
-    }
-
-    // Interstitial simulated A-Ads banner (300x250 Medium rectangle)
-    const INTERSTITIAL_AADS_ID = this.INTERSTITIAL_AADS_ID; 
-
-    // Get 3 recommended quick play games
-    const sortedGames = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
-    const quickPlayGames = sortedGames.filter(g => g.id !== this.game.id).slice(0, 3);
-    const quickPlayMarkup = quickPlayGames.map((g, i) => renderGameCard(g, { staggerIndex: i })).join('');
-
-    const intermission = document.createElement('div');
-    intermission.id = 'nexora-intermission';
-    intermission.className = 'intermission-overlay';
-    // Use a slightly different style to accommodate games
-    intermission.innerHTML = `
-      <div class="intermission-box" style="max-width: 800px; width: 90%;">
-        <div class="intermission-grid-glow"></div>
-        <h2 style="color: var(--accent-cyan); font-weight: 800; font-size: 1.5rem; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; text-shadow: var(--glow-cyan-sm);">
-          GAME OVER
-        </h2>
-        <p style="color: var(--text-medium); font-size: 0.9rem; line-height: 1.5; max-width: 480px; margin: 0 auto 24px auto;">
-          Your telemetry has been synced. Choose your next node.
-        </p>
-
-        <div class="ad-cyber-frame ad-slot-intermission" id="aads-intermission-slot" style="max-width: 300px; width: 100%; min-height: 250px; margin: 20px auto; padding: 12px; box-sizing: border-box;">
-          <div class="ad-cyber-corners"></div>
-          <div class="ad-cyber-header">
-            <span>[ CONSOLE INTERMISSION ]</span>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span class="ad-cyber-header-dot"></span>
-              <span>LIVE</span>
-            </div>
-          </div>
-          <div id="aads-intermission-ad-container" style="display: flex; align-items: center; justify-content: center; width: 300px; height: 250px;">
-            <span style="font-family: 'Courier New', monospace; font-size: 0.72rem; color: var(--text-medium); opacity: 0.6;">
-              BUFFERING DATA UNIT...
-            </span>
-          </div>
-        </div>
-
-        <!-- Quick Play Game Grid -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;" class="quick-play-grid">
-          ${quickPlayMarkup}
-        </div>
-        <!-- Intermission Like/Dislike Rating -->
-        <div style="margin: 20px 0; text-align: center;">
-          <div style="font-size: 0.9rem; color: var(--text-dim); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.1em;">Rate this game</div>
-          <div style="display: flex; justify-content: center; gap: 16px;">
-            <button class="btn-cyber-3d intermission-rate-btn" data-rate="like" style="padding: 8px 16px; min-width: 100px;">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 8px;"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg> LIKE
-            </button>
-            <button class="btn-cyber-3d intermission-rate-btn" data-rate="dislike" style="padding: 8px 16px; min-width: 100px;">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 8px; transform: scaleY(-1);"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg> DISLIKE
-            </button>
-          </div>
-        </div>
-
-        <div class="countdown-number" id="intermission-countdown" style="font-size: 2rem;">3</div>
-        
-        <button class="btn-cyber-3d" id="intermission-dismiss-btn" style="display: none; width: 100%; justify-content: center; margin-top: 16px; max-width: 300px; margin-left: auto; margin-right: auto;">
-          REPLAY CURRENT NODE
-        </button>
-      </div>
-    `;
-
-    document.body.appendChild(intermission);
-    
-    // Dynamically mount Zero-CLS intermission ad container with fallback
-    const intermissionSlot = document.getElementById('aads-intermission-ad-container');
-    if (intermissionSlot) {
-      mountIntermissionAd(intermissionSlot);
-    }
-    
-    // Initialize 3D cards
-    const qpGrid = intermission.querySelector('.quick-play-grid');
-    if (qpGrid) initGameCards(qpGrid);
-
-    // Countdown interval cycle
-    let timeLeft = 3;
-    const countdownNode = document.getElementById('intermission-countdown');
-    const dismissBtn = document.getElementById('intermission-dismiss-btn');
-
-    // Bind intermission rating buttons
-    const rateBtns = intermission.querySelectorAll('.intermission-rate-btn');
-    rateBtns.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const type = btn.dataset.rate;
-        localStorage.setItem(`nexora_rating_${this.game.id}`, type);
-        btn.style.boxShadow = type === 'like' ? 'var(--glow-cyan-pulse)' : '0 0 15px var(--color-danger)';
-        btn.style.borderColor = type === 'like' ? 'var(--accent-cyan)' : 'var(--color-danger)';
-        showToast(`RATING SAVED: ${type.toUpperCase()}`);
-        // Re-sync main player UI buttons if they exist
-        const mainLikeBtn = document.getElementById('ctrl-like-btn');
-        const mainDislikeBtn = document.getElementById('ctrl-dislike-btn');
-        if (mainLikeBtn) mainLikeBtn.classList.toggle('active', type === 'like');
-        if (mainDislikeBtn) mainDislikeBtn.classList.toggle('active', type === 'dislike');
-      });
-    });
-
-    const countdownTimer = setInterval(() => {
-      timeLeft--;
-      if (countdownNode) {
-        countdownNode.textContent = timeLeft;
-      }
-
-      if (timeLeft <= 0) {
-        clearInterval(countdownTimer);
-        
-        // Hide countdown and unlock dismissal
-        if (countdownNode) countdownNode.style.display = 'none';
-        if (dismissBtn) {
-          dismissBtn.style.display = 'flex';
-          dismissBtn.style.animation = 'cyberFadeInSlide 0.3s forwards';
-        }
-      }
-    }, 1000);
-
-    // Dismiss click action
-    if (dismissBtn) {
-      dismissBtn.addEventListener('click', () => {
-        intermission.style.opacity = '0';
-        intermission.style.transition = 'opacity 0.4s ease';
-        setTimeout(() => {
-          if (intermission.parentNode) {
-            intermission.parentNode.removeChild(intermission);
-          }
-          this.reloadGame(); // Replay the current game
-        }, 400);
-      });
-    }
-
-    // Intercept clicks on Quick Play links to do SPA routing and clean up overlay
-    intermission.addEventListener('click', (e) => {
-      const link = e.target.closest('[data-link]');
-      if (link) {
-        e.preventDefault();
-        const url = link.getAttribute('href');
-        intermission.style.opacity = '0';
-        setTimeout(() => {
-          if (intermission.parentNode) {
-            intermission.parentNode.removeChild(intermission);
-          }
-          this.router.navigateTo(url);
-        }, 300);
-      }
-    });
   }
 
   /**
@@ -1288,13 +990,9 @@ export class GamePlayerView {
     if (!this.iframeElement || !this.iframeElement.contentWindow) return;
 
     if (document.hidden) {
-      console.log('Tab hidden: triggering pause handshakes...');
       this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_PAUSE_GAME' }, '*');
-      showToast('OS Alert: Console throttled (Paused)');
     } else {
-      console.log('Tab visible: triggering resume handshakes...');
       this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_RESUME_GAME' }, '*');
-      showToast('OS Alert: Console online (Resumed)');
     }
   }
 
@@ -1365,26 +1063,21 @@ export class GamePlayerView {
 
     if (this.iframeElement) {
       try {
+        if (this.iframeLoadHandler) {
+          this.iframeElement.removeEventListener('load', this.iframeLoadHandler);
+          this.iframeLoadHandler = null;
+        }
         if (this.iframeElement.contentWindow) {
           this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*');
         }
         this.iframeElement.src = 'about:blank';
-        this.iframeElement.parentNode.removeChild(this.iframeElement);
+        if (this.iframeElement.parentNode) {
+          this.iframeElement.parentNode.removeChild(this.iframeElement);
+        }
         this.iframeElement = null;
-        console.log('Purge successful: sandbox context deleted.');
       } catch (err) {
         console.error('Iframe memory cleanup failed:', err);
       }
     }
   }
-}
-
-/**
- * Simple HTML escaper for safe text insertion
- */
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
 }
