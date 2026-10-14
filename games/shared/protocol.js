@@ -1,0 +1,63 @@
+/**
+ * Nexora Platform - Unified Game SDK postMessage Protocol (P1-13)
+ * Authoritative constants and message factory for portal <-> sandboxed game communication.
+ */
+
+export const PROTOCOL_VERSION = '1.0.0';
+
+/**
+ * Messages sent from the Sandboxed Game to the Parent Portal
+ */
+export const GAME_TO_PORTAL = {
+  SDK_READY: 'NEXORA_SDK_READY',
+  GAME_READY: 'NEXORA_GAME_READY',
+  GAMEPLAY_START: 'NEXORA_GAMEPLAY_START',
+  GAMEPLAY_STOP: 'NEXORA_GAMEPLAY_STOP',
+  SUBMIT_SCORE: 'NEXORA_SUBMIT_SCORE',
+  HIGHSCORE: 'NEXORA_HIGHSCORE',
+  GAME_XP: 'NEXORA_GAME_XP',
+  GAME_OVER: 'NEXORA_GAME_OVER',
+  SAVE_STATE: 'NEXORA_SAVE_STATE',
+  LOAD_STATE: 'NEXORA_LOAD_STATE',
+  COMMERCIAL_BREAK: 'NEXORA_COMMERCIAL_BREAK',
+  REWARDED_BREAK: 'NEXORA_REWARDED_BREAK'
+};
+
+/**
+ * Messages sent from the Parent Portal to the Sandboxed Game
+ */
+export const PORTAL_TO_GAME = {
+  PAUSE_GAME: 'NEXORA_PAUSE_GAME',
+  RESUME_GAME: 'NEXORA_RESUME_GAME',
+  SET_MUTE: 'NEXORA_SET_MUTE',
+  MUTE_TOGGLE: 'NEXORA_SDK_MUTE_TOGGLE',
+  RESTART_GAME: 'NEXORA_RESTART_GAME',
+  DESTROY_GAME: 'NEXORA_DESTROY_GAME',
+  STATE_LOADED: 'NEXORA_STATE_LOADED',
+  GAMEPAD_INPUT: 'NEXORA_GAMEPAD_INPUT'
+};
+
+/**
+ * Formats a standardized protocol message envelope
+ * @param {string} type Protocol message type constant
+ * @param {Object} payload Message payload body
+ * @returns {Object} Standardized envelope
+ */
+export function createProtocolMessage(type, payload = {}) {
+  return {
+    version: PROTOCOL_VERSION,
+    type,
+    payload,
+    timestamp: Date.now()
+  };
+}
+
+// CommonJS export fallback for Node test environments
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    PROTOCOL_VERSION,
+    GAME_TO_PORTAL,
+    PORTAL_TO_GAME,
+    createProtocolMessage
+  };
+}

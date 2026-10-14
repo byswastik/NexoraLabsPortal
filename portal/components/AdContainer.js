@@ -356,8 +356,8 @@ export async function detectAdBlock(options = {}) {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timeoutId = setTimeout(() => {
         if (controller) controller.abort();
-        // If timeout reached without resolving, treat as potentially filtered network
-        resolve(true);
+        // Slow mobile network or CDN latency should not falsely penalize user as ad blocker (P1-20)
+        resolve(false);
       }, timeoutMs);
 
       // Canary URL pointing to known ad network favicon / tracker endpoint
@@ -420,10 +420,11 @@ export async function detectAdBlock(options = {}) {
       networkBlocked = netResult;
       domBlocked = domResult;
     } catch (e) {
-      networkBlocked = true;
+      networkBlocked = false;
     }
 
-    const isBlocked = networkBlocked || domBlocked;
+    // Ground truth: DOM bait is reliable; require DOM bait confirmation to avoid false positives (P1-20)
+    const isBlocked = domBlocked || (networkBlocked && domBlocked);
     cachedAdBlockStatus = isBlocked;
     probePromise = null;
     return isBlocked;
@@ -467,7 +468,7 @@ export function renderOperaGxBannerMarkup(isMobile = false) {
 
   if (isMobile) {
     return `
-      <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser">
+      <a href="${targetUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser">
         <div style="display:flex; align-items:center; min-width:0;">
           <div class="opera-gx-icon-box">
             ${getOperaGxIconSvg(18)}
@@ -483,7 +484,7 @@ export function renderOperaGxBannerMarkup(isMobile = false) {
   }
 
   return `
-    <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser for 60FPS">
+    <a href="${targetUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser for 60FPS">
       <div style="display:flex; align-items:center; min-width:0;">
         <div class="opera-gx-icon-box">
           ${getOperaGxIconSvg(24)}
@@ -531,7 +532,7 @@ export function renderIntermissionFallbackMarkup() {
   const targetUrl = affiliate.url || affiliate.affiliateUrl || 'https://opera.pxf.io/nexora';
 
   return `
-    <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="opera-gx-intermission-card" title="Install Opera GX Gaming Browser">
+    <a href="${targetUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-intermission-card" title="Install Opera GX Gaming Browser">
       <div class="intermission-card-header">
         <div class="opera-gx-icon-box" style="width:44px; height:44px;">
           ${getOperaGxIconSvg(26)}
