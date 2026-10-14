@@ -17,11 +17,8 @@ export class CategoryView {
 
   async render() {
     const details = getCategoryDetails(this.categoryId);
-    const isOffline = this.categoryId === 'offline-ready' || this.categoryId === 'Offline Ready';
-    const categoryGames = isOffline
-      ? GAMES_DATABASE
-      : GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
-    const filteredGames = navigator.onLine ? categoryGames : categoryGames.filter(g => localStorage.getItem(`nexora_cached_${g.id}`) || true);
+    const categoryGames = GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
+    const filteredGames = categoryGames;
     const visibleGames = filteredGames.slice(0, this.visibleCount);
 
     // Dynamic Game Cards List
@@ -108,8 +105,8 @@ export class CategoryView {
   }
 
   _loadMore() {
-    const categoryGames = GAMES_DATABASE.filter(game => game.category === this.categoryId);
-    const filteredGames = navigator.onLine ? categoryGames : categoryGames.filter(g => localStorage.getItem(`nexora_cached_${g.id}`));
+    const categoryGames = GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
+    const filteredGames = categoryGames;
     this.visibleCount += 24;
 
     const visibleGames = filteredGames.slice(0, this.visibleCount);

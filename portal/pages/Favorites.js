@@ -26,9 +26,7 @@ export class FavoritesView {
   async render() {
     const favIds = this.getFavoriteIds();
     const favGames = GAMES_DATABASE.filter(game => favIds.includes(game.id));
-    
-    // Fallback filter offline games if needed
-    const filteredGames = navigator.onLine ? favGames : favGames.filter(g => localStorage.getItem(`nexora_cached_${g.id}`));
+    const filteredGames = favGames;
     const visibleGames = filteredGames.slice(0, this.visibleCount);
 
     let cardsMarkup = '';
@@ -100,7 +98,7 @@ export class FavoritesView {
   _loadMore() {
     const favIds = this.getFavoriteIds();
     const favGames = GAMES_DATABASE.filter(game => favIds.includes(game.id));
-    const filteredGames = navigator.onLine ? favGames : favGames.filter(g => localStorage.getItem(`nexora_cached_${g.id}`));
+    const filteredGames = favGames;
     
     const prevCount = this.visibleCount;
     this.visibleCount = Math.min(this.visibleCount + 24, filteredGames.length);

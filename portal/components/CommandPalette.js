@@ -36,7 +36,7 @@ export class CommandPalette {
                     <button class="cp-cat-btn" data-cat="racing">Racing</button>
                     <button class="cp-cat-btn" data-cat="puzzle">Puzzle</button>
                     <button class="cp-cat-btn" data-cat="arcade">Arcade</button>
-                    <button class="cp-cat-btn" data-cat="Offline Ready">Offline Ready</button>
+                    <button class="cp-cat-btn" data-cat="2-player">2-Player</button>
                 </div>
                 <div class="cp-results" id="cp-results"></div>
                 <div class="cp-footer">
@@ -105,9 +105,10 @@ export class CommandPalette {
         const scoredGames = [];
 
         for (const game of this.games) {
+            const cat = this.activeCategory.toLowerCase();
             const matchesCat = this.activeCategory === 'All' || 
-                (this.activeCategory === 'Offline Ready' && (localStorage.getItem(`nexora_cached_${game.id}`) || true)) ||
-                game.category.toLowerCase() === this.activeCategory.toLowerCase();
+                game.category.toLowerCase() === cat ||
+                (Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === cat));
             
             if (!matchesCat) continue;
 

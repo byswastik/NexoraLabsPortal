@@ -243,7 +243,7 @@ export class HomeView {
 
     // Paginated game cards using shared component with dynamic masonry cadence (R2)
     const sortedGames = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
-    const availableGames = navigator.onLine ? sortedGames : sortedGames.filter(g => localStorage.getItem(`nexora_cached_${g.id}`));
+    const availableGames = sortedGames;
     const gamesToShow = availableGames.slice(0, this.visibleCount);
     const hasMore = availableGames.length > this.visibleCount;
     const gameCardsArray = gamesToShow.map((game, i) => {
@@ -628,7 +628,7 @@ export class HomeView {
       this.visibleCount = Math.min(this.visibleCount + 24, GAMES_DATABASE.length);
 
       const sortedGames = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
-      const availableGames = navigator.onLine ? sortedGames : sortedGames.filter(g => localStorage.getItem(`nexora_cached_${g.id}`));
+      const availableGames = sortedGames;
       const newGames = availableGames.slice(prevCount, this.visibleCount);
       const grid = document.querySelector('.game-grid');
       if (grid && newGames.length) {
