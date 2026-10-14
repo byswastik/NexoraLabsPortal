@@ -29,6 +29,8 @@ temp/
 
 # generated runtime files
 coverage/
+test-results/
+playwright-report/
 
 # wallet / sensitive files
 wallet.txt

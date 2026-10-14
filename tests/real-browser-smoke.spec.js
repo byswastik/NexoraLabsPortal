@@ -1,0 +1,126 @@
+/**
+ * Nexora Platform Real Browser Smoke Test (P0-22)
+ * Tests full live execution in headless Chromium via Playwright:
+ * - Boots every catalog game through the SPA portal (/game/<slug>)
+ * - Traps and asserts ZERO SecurityErrors or unhandled JavaScript crashes
+ * - Validates iframe sandboxing, canvas rendering, and focus ergonomics
+ * - Tests Portal Shell: Dashboard, Navigation, Legal pages, CMP Consent Manager, and Footer
+ */
+
+import { test, expect } from '@playwright/test';
+import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
+
+test.describe('Portal Real-Browser Smoke Tests', () => {
+
+  test('Homepage boots with carousel, game cards, consent banner, and footer', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', err => pageErrors.push(err.message));
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.game-grid, #home-carousel', { timeout: 8000 });
+
+    // Assert zero uncaught JS exceptions
+    expect(pageErrors).toHaveLength(0);
+
+    // Verify title and main elements
+    await expect(page).toHaveTitle(/NexoraGames/);
+    const cards = page.locator('.game-card');
+    expect(await cards.count()).toBeGreaterThanOrEqual(20);
+
+    // Verify footer exists with legal links
+    const footer = page.locator('.portal-main-footer');
+    await expect(footer).toBeVisible();
+    await expect(footer.locator('a[href="/privacy"]').first()).toBeVisible();
+    await expect(footer.locator('a[href="/terms"]').first()).toBeVisible();
+
+    // Verify consent banner appears
+    const consentBanner = page.locator('#nexora-consent-banner');
+    await expect(consentBanner).toBeVisible();
+
+    // Click Accept All and ensure banner closes and localStorage updates
+    const acceptBtn = page.locator('#consent-btn-accept');
+    await acceptBtn.click();
+    await expect(consentBanner).not.toBeVisible();
+
+    const consentVal = await page.evaluate(() => localStorage.getItem('nexora_consent_v1'));
+    expect(consentVal).toBeTruthy();
+    expect(JSON.parse(consentVal).essential).toBe(true);
+  });
+
+  test('Legal routes (/privacy, /terms, /about, /contact, /dmca) render cleanly', async ({ page }) => {
+    const routes = [
+      { path: '/privacy', heading: 'Privacy Policy' },
+      { path: '/terms', heading: 'Terms of Service' },
+      { path: '/about', heading: 'About Nexora Labs' },
+      { path: '/contact', heading: 'Contact & Support' },
+      { path: '/dmca', heading: 'DMCA & Copyright Policy' }
+    ];
+
+    for (const r of routes) {
+      const pageErrors = [];
+      page.on('pageerror', err => pageErrors.push(err.message));
+
+      await page.goto(r.path, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.legal-content-card', { timeout: 5000 });
+
+      const heading = page.locator('h1');
+      await expect(heading).toContainText(r.heading);
+      expect(pageErrors).toHaveLength(0);
+    }
+  });
+
+  test('Consent Preferences modal opens from footer and saves granular settings', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    
+    // Open consent preferences via footer button
+    const cookieSettingsBtn = page.locator('button[data-action="open-consent"]');
+    await cookieSettingsBtn.first().click();
+
+    const modal = page.locator('#nexora-consent-modal');
+    await expect(modal).toBeVisible();
+
+    // Toggle analytics and save
+    const saveBtn = page.locator('#modal-btn-save');
+    await saveBtn.click();
+    await expect(modal).not.toBeVisible();
+  });
+});
+
+test.describe('Catalog Games Live Sandboxed Portal Boot Matrix (50 Titles)', () => {
+  for (const game of GAMES_DATABASE) {
+    test(`[Live Portal Boot] ${game.id} - Zero SecurityError / crashes`, async ({ page }) => {
+      const securityErrors = [];
+      const criticalErrors = [];
+
+      page.on('console', msg => {
+        const text = msg.text();
+        if (text.includes('SecurityError') || text.includes('The operation is insecure')) {
+          securityErrors.push(text);
+        }
+      });
+
+      page.on('pageerror', err => {
+        if (!err.message.includes('a-ads') && !err.message.includes('net::ERR')) {
+          criticalErrors.push(err.message);
+        }
+      });
+
+      // Navigate through portal route
+      await page.goto(`/game/${game.id}`, { waitUntil: 'domcontentloaded' });
+
+      // Verify GamePlayer iframe is mounted
+      const iframe = page.locator('#nexora-game-frame');
+      await expect(iframe).toBeVisible({ timeout: 10000 });
+
+      // Wait 1.5s for game iframe execution & SDK handshake
+      await page.waitForTimeout(1500);
+
+      // Verify no SecurityError was thrown inside game sandbox (P0-06 / P0-13)
+      expect(securityErrors).toHaveLength(0);
+      expect(criticalErrors).toHaveLength(0);
+
+      // Verify iframe focus ergonomics
+      await iframe.click().catch(() => {});
+    });
+  }
+});

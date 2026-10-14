@@ -93,32 +93,31 @@ export class ConsentManager {
     this.bannerEl.id = 'nexora-consent-banner';
     this.bannerEl.setAttribute('role', 'region');
     this.bannerEl.setAttribute('aria-label', 'Cookie and Privacy Consent');
+    this.bannerEl.style.cssText = `
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      max-width: 640px;
+      margin: 0 auto;
+      background: rgba(11, 15, 25, 0.95);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 243, 255, 0.15);
+      z-index: 99999;
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    `;
     this.bannerEl.innerHTML = `
-      <div class="consent-inner" style="
-        position: fixed;
-        bottom: 20px;
-        left: 20px;
-        right: 20px;
-        max-width: 640px;
-        margin: 0 auto;
-        background: rgba(11, 15, 25, 0.95);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(0, 243, 255, 0.3);
-        border-radius: 14px;
-        padding: 18px 22px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 243, 255, 0.15);
-        z-index: 99999;
-        color: #e2e8f0;
-        font-family: 'Inter', -apple-system, sans-serif;
-        font-size: 0.88rem;
-        line-height: 1.5;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        animation: consentSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      ">
-        <div style="display: flex; align-items: flex-start; gap: 12px;">
+      <div style="display: flex; align-items: flex-start; gap: 12px;">
           <div style="color: #00f3ff; font-size: 1.4rem; line-height: 1; flex-shrink: 0; margin-top: 2px;">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
           </div>
@@ -170,7 +169,6 @@ export class ConsentManager {
             transition: all 0.2s;
           ">Accept All</button>
         </div>
-      </div>
     `;
 
     document.body.appendChild(this.bannerEl);
@@ -199,21 +197,20 @@ export class ConsentManager {
     this.modalEl.setAttribute('role', 'dialog');
     this.modalEl.setAttribute('aria-modal', 'true');
     this.modalEl.setAttribute('aria-label', 'Manage Privacy Preferences');
+    this.modalEl.style.cssText = `
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 100000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    `;
     this.modalEl.innerHTML = `
-      <div class="consent-modal-backdrop" style="
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.75);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        z-index: 100000;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-        animation: fadeIn 0.2s ease;
-      ">
-        <div class="consent-modal-card" style="
+      <div class="consent-modal-card" style="
           background: #0d121f;
           border: 1px solid rgba(0, 243, 255, 0.3);
           border-radius: 16px;

@@ -49,7 +49,7 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
   }
 
   // 2. 60fps Frame Stability Benchmark on Flagship Titles
-  const flagshipSlugs = ['cyber-runner', 'floppy-league-x', 'galaxy-dash', 'neon-drift-3d', 'suika-merge'];
+  const flagshipSlugs = ['cyber-runner', 'quantum-flapper', 'galaxy-dash', 'neon-drift-3d', 'neon-drops'];
   for (const slug of flagshipSlugs) {
     test(`[FPS Benchmark] ${slug} - Maintains stable 60fps rendering`, async ({ page }) => {
       await page.goto(`/games/active/${slug}/index.html`, { waitUntil: 'domcontentloaded' });
@@ -137,7 +137,7 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
 
   // 5. Portal Shell Integration: Theater & Cinema Modes
   test('[Portal Shell UX] Theater Mode & Cinema Lights-Out Toggles', async ({ page }) => {
-    await page.goto('/#/game/cyber-runner', { waitUntil: 'domcontentloaded' });
+    await page.goto('/game/cyber-runner', { waitUntil: 'domcontentloaded' });
 
     // Check player container exists
     const playerContainer = page.locator('#game-player, .player-container, .game-viewport-wrapper');
@@ -157,7 +157,7 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
 
   // 6. Zero-CLS Ad Containers & CSP Validation
   test('[Monetization] AdContainer adheres to rigid 728x90 layout envelope', async ({ page }) => {
-    await page.goto('/#/game/neon-drift-3d', { waitUntil: 'domcontentloaded' });
+    await page.goto('/game/neon-drift-3d', { waitUntil: 'domcontentloaded' });
 
     const adContainer = page.locator('#aads-banner-container, .ad-cyber-frame, .ad-zone-leaderboard');
     if (await adContainer.count() > 0) {
