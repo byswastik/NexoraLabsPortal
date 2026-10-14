@@ -83,7 +83,7 @@ const titleScr=document.getElementById('titleScreen'),goScr=document.getElementB
 const scanEl=document.getElementById('scanlines'),touchEl=document.getElementById('touchControls');
 let W,H,GW=600,GH=400,scale=1,offX=0,offY=0;
 let state='title',muted=false,deaths=0,currentRoom=0,totalRooms=10;
-let player,platforms,spikes,door,roomTimer,roomFlags,shakeAmt=0,glitchTimer=0;
+let player=null,platforms=[],spikes=[],door={x:540,y:GH-60,w:22,h:40,glow:0},roomTimer=0,roomFlags={ceilY:0,ceilDrop:false,doorMoveDir:0,doorMoved:0,gravFlipped:false,wallClose:0,wallSpeed:0},shakeAmt=0,glitchTimer=0;
 const keys={};
 const audioCtx=new(window.AudioContext||window.webkitAudioContext)();
 function playTone(f,d,t,v=.15){if(muted)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}
@@ -351,6 +351,7 @@ function loop(t){
   if(state==='play')update(dt);
   draw();
 }
+loadRoom(0);
 rafId=requestAnimationFrame(t=>{lastTime=t;loop(t)});
 </script>
 </body>

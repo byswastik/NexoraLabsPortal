@@ -67,6 +67,7 @@
         // Nexora SDK
         let isMuted = false;
         let reqId = null;
+        let gameState = 'PLAYING';
         window.addEventListener("message", (event) => {
             if (!event.data) return;
             if (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || event.data === 'NEXORA_SDK_MUTE_TOGGLE') {

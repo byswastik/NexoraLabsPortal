@@ -295,12 +295,12 @@ export class GamePlayerView {
 
         <!-- Clean Zero-CLS Advertisement Slot -->
         <div style="margin: 24px 0; width: 100%; max-width: 728px; margin-left: auto; margin-right: auto;">
-          <div class="ad-cyber-frame" id="aads-banner-container" style="min-height: 120px; width: 100%;">
+          <div class="ad-cyber-frame" id="aads-banner-container" style="height: 114px; max-height: 120px; min-height: 90px; width: 100%; box-sizing: border-box; padding: 6px 12px;">
             <div class="ad-cyber-corners"></div>
-            <div class="ad-cyber-header">
+            <div class="ad-cyber-header" style="margin-bottom: 2px;">
               <span style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim);">Advertisement</span>
             </div>
-            <div id="aads-banner-slot" style="display: flex; align-items: center; justify-content: center; width: 100%; min-height: 90px;">
+            <div id="aads-banner-slot" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 90px;">
             </div>
           </div>
         </div>

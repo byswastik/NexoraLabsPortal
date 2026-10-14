@@ -63,7 +63,7 @@ function sndMilestone(){playTone(880,0.1,'sine',0.12);setTimeout(()=>playTone(11
 
 // --- Game State ---
 const GRAVITY=980,NODE_RANGE=280,NODE_SPACING_X=160,NODE_SPACING_Y=80;
-let state='title',player,camera,nodes,trail,particles,score,bestScore=0,lastMilestone,swingTimer,destroyed=false,rafId=null;
+let state='title',player={x:150,y:200,vx:0,vy:0,r:8,attached:false,nodeIdx:-1,angle:0,angVel:0,ropeLen:0},camera={x:0},nodes=[],trail=[],particles=[],score=0,bestScore=0,lastMilestone=0,swingTimer=0,destroyed=false,rafId=null;
 
 function initGame(){
   player={x:150,y:H*0.5,vx:0,vy:0,r:8,attached:false,nodeIdx:-1,angle:0,angVel:0,ropeLen:0};
@@ -318,6 +318,7 @@ function draw(time){
 
   rafId=requestAnimationFrame(draw);
 }
+initGame();
 rafId=requestAnimationFrame(draw);
 
 // --- Nexora SDK ---

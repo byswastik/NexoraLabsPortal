@@ -332,7 +332,7 @@ let gridOffsetX = 0, gridOffsetY = 0;
 let pathPoints = [];
 
 function computeGridDimensions() {
-  cellSize = Math.min(Math.floor((W - 20) / cols), Math.floor((H - 120) / rows), 52);
+  cellSize = Math.max(16, Math.min(Math.floor((W - 20) / cols), Math.floor((H - 120) / rows), 52));
   gridOffsetX = Math.floor((W - cols * cellSize) / 2);
   gridOffsetY = Math.floor((H - rows * cellSize) / 2) - 20;
 
@@ -792,7 +792,7 @@ function drawGame() {
   ctx.shadowColor = '#ff007f';
   ctx.shadowBlur = 18;
   ctx.beginPath();
-  ctx.arc(coreX, coreY, cellSize * 0.45, 0, Math.PI * 2);
+  ctx.arc(coreX, coreY, Math.max(1, cellSize * 0.45), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -803,7 +803,7 @@ function drawGame() {
     ctx.fillStyle = 'rgba(0, 243, 255, 0.08)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(inspectedTower.x, inspectedTower.y, inspectedTower.range, 0, Math.PI * 2);
+    ctx.arc(inspectedTower.x, inspectedTower.y, Math.max(1, inspectedTower.range), 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
@@ -827,7 +827,7 @@ function drawGame() {
     // Turret Core
     ctx.fillStyle = t.color;
     ctx.beginPath();
-    ctx.arc(0, 0, cellSize * 0.18, 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.max(1, cellSize * 0.18), 0, Math.PI * 2);
     ctx.fill();
 
     // Level Badges
@@ -860,11 +860,11 @@ function drawGame() {
     ctx.shadowBlur = e.isBoss ? 20 : 10;
 
     ctx.beginPath();
-    ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.max(1, e.radius), 0, Math.PI * 2);
     ctx.fill();
 
     // Health Bar
-    const barW = e.radius * 2;
+    const barW = Math.max(2, e.radius * 2);
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.fillRect(-barW / 2, -e.radius - 8, barW, 4);
     ctx.fillStyle = '#00ff88';
@@ -885,7 +885,7 @@ function drawGame() {
     ctx.fillStyle = p.color;
     ctx.globalAlpha = p.life * 2;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, Math.max(0.1, p.size), 0, Math.PI * 2);
     ctx.fill();
   });
   ctx.globalAlpha = 1;

@@ -461,8 +461,10 @@ function render() {
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, height/2, width, height/2);
     
-    let baseSegIndex = Math.floor(position/segmentLength) % trackLengthSegments;
-    let baseSeg = segments[baseSegIndex];
+    if (!segments || segments.length === 0) return;
+    let baseSegIndex = ((Math.floor(position/segmentLength) % trackLengthSegments) + trackLengthSegments) % trackLengthSegments;
+    let baseSeg = segments[baseSegIndex] || segments[0];
+    if (!baseSeg || !baseSeg.p1) return;
     let basePercent = (position % segmentLength) / segmentLength;
     let playerY = baseSeg.p1.world.y + (baseSeg.p2.world.y - baseSeg.p1.world.y) * basePercent;
     
@@ -555,6 +557,7 @@ document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('restartBtn').addEventListener('click', startGame);
 
 // Initialize empty renderer
+resetRoad();
 render();
 animFrame = requestAnimationFrame(loop);
 </script>
