@@ -19,6 +19,7 @@ import { NextGameDrawer } from '../components/NextGameDrawer.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { awardFirstPlayToday, awardRoundCompleted, clampGameXp, XP_AWARDS } from '../utils/xpRules.js';
 import { QuestManager } from '../utils/questManager.js';
+import { analytics } from '../utils/analytics.js';
 
 // Student Zero-KYC Monetization: Opera GX affiliate tracking link
 export const OPERA_GX_AFFILIATE_LINK = MONETIZATION_CONFIG?.affiliates?.operaGx?.url || 'https://opera.pxf.io/nexora';
@@ -38,6 +39,7 @@ export class GamePlayerView {
     this.diagTime = 0;
     this.diagFrames = 0;
     this.diagActive = false;
+    this.loadStartTime = Date.now();
 
     if (this.game) {
       this.touchController = new TouchController();
@@ -217,7 +219,7 @@ export class GamePlayerView {
           ${isMobile ? `
           <button class="fullscreen-prompt" id="mobile-fs-prompt" aria-label="Enter fullscreen">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-            TAP FOR FULLSCREEN
+            <span id="mobile-fs-prompt-text">${typeof document !== 'undefined' && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? 'TAP FOR FULLSCREEN' : 'TAP TO EXPAND'}</span>
           </button>
           ` : ''}
 
@@ -385,6 +387,9 @@ export class GamePlayerView {
     this.iframeElement = document.getElementById('nexora-game-frame');
     const loadingOverlay = document.getElementById('player-loading-overlay');
 
+    // P1-40: Track privacy-compliant game open event
+    analytics.trackGameOpen(this.game.id);
+
     // Mark as locally cached for offline mode filtering
     localStorage.setItem(`nexora_cached_${this.game.id}`, 'true');
 
@@ -536,6 +541,13 @@ export class GamePlayerView {
           if (document.body.classList.contains('cinema-lights-active')) {
             this.toggleCinemaMode();
           }
+          const container = document.getElementById('player-viewport-frame');
+          if (container && container.classList.contains('is-pseudo-fullscreen')) {
+            this._exitPseudoFullscreen(container);
+          }
+          if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+          }
         }
 
         // Require Shift modifier for portal shortcuts to prevent hijacking in-game WASD/actions
@@ -679,12 +691,14 @@ export class GamePlayerView {
           favoriteBtn.classList.remove('active');
           favoriteBtn.style.color = '';
           favoriteBtn.style.borderColor = '';
+          analytics.trackFavorite(this.game.id, false);
         } else {
           currentFavs.push(this.game.id);
           favoriteBtn.classList.add('active');
           favoriteBtn.style.color = 'var(--accent-pink)';
           favoriteBtn.style.borderColor = 'var(--accent-pink)';
           showToast(`Saved to My Collection`);
+          analytics.trackFavorite(this.game.id, true);
         }
         localStorage.setItem('nexora_favorites', JSON.stringify(currentFavs));
       });
@@ -723,6 +737,8 @@ export class GamePlayerView {
    */
   reloadGame() {
     if (this.iframeElement) {
+      this.loadStartTime = Date.now();
+      analytics.trackGameRestart(this.game.id);
       const loadingOverlay = document.getElementById('player-loading-overlay');
       if (loadingOverlay) {
         loadingOverlay.classList.remove('hidden');
@@ -733,20 +749,54 @@ export class GamePlayerView {
   }
 
   /**
-   * Fullscreen API Orchestrator
+   * Fullscreen API Orchestrator with iOS Safari Pseudo-Fullscreen Fallback (P1-15)
    */
   toggleFullscreen() {
     const container = document.getElementById('player-viewport-frame');
     if (!container) return;
 
-    if (!document.fullscreenElement) {
-      container.requestFullscreen().catch(err => {
-        console.error('Fullscreen allocation fault:', err);
-      });
+    const isFullscreen = document.fullscreenElement || 
+                         document.webkitFullscreenElement || 
+                         container.classList.contains('is-pseudo-fullscreen');
+
+    if (!isFullscreen) {
+      if (document.fullscreenEnabled && container.requestFullscreen) {
+        container.requestFullscreen().catch(() => this._enterPseudoFullscreen(container));
+      } else if (document.webkitFullscreenEnabled && container.webkitRequestFullscreen) {
+        container.webkitRequestFullscreen();
+      } else {
+        this._enterPseudoFullscreen(container);
+      }
     } else {
-      document.exitFullscreen().catch(err => {
-        console.error('Exit fullscreen fault:', err);
-      });
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+      this._exitPseudoFullscreen(container);
+    }
+  }
+
+  _enterPseudoFullscreen(container) {
+    container.classList.add('is-pseudo-fullscreen');
+    document.body.classList.add('has-pseudo-fullscreen');
+    const fsBtn = document.getElementById('ctrl-fs-btn');
+    if (fsBtn) {
+      fsBtn.classList.add('active');
+      const label = fsBtn.querySelector('span');
+      if (label) label.textContent = 'Collapse';
+    }
+    showToast('Expanded Viewport Engaged (Tap Collapse or Esc to exit)');
+  }
+
+  _exitPseudoFullscreen(container) {
+    container.classList.remove('is-pseudo-fullscreen');
+    document.body.classList.remove('has-pseudo-fullscreen');
+    const fsBtn = document.getElementById('ctrl-fs-btn');
+    if (fsBtn) {
+      fsBtn.classList.remove('active');
+      const label = fsBtn.querySelector('span');
+      if (label) label.textContent = 'Fullscreen';
     }
   }
 
@@ -797,6 +847,7 @@ export class GamePlayerView {
     const score = localStorage.getItem(`nexora_highscore_${this.game.id}`) || 0;
     const rank = this.leaderboard?.getMyRank() || 'Operative';
     if (this.shareCardModal) {
+      analytics.trackShare(this.game.id, 'share_card');
       this.shareCardModal.open(this.game, score, rank);
     }
   }
@@ -823,13 +874,12 @@ export class GamePlayerView {
 
     switch (data.type) {
       case 'NEXORA_SDK_READY':
-        console.log('Nexora SDK Handshake succeeded inside game frame:', this.game.id);
-        break;
-      case 'NEXORA_SDK_READY':
       case 'NEXORA_GAME_READY':
         {
           const overlay = document.getElementById('player-loading-overlay');
           if (overlay) overlay.classList.add('hidden');
+          const duration = Date.now() - (this.loadStartTime || Date.now());
+          analytics.trackGameReady(this.game.id, duration);
         }
         break;
       case 'NEXORA_SCREENSHOT_DATA':
@@ -842,6 +892,11 @@ export class GamePlayerView {
         break;
       case 'NEXORA_GAME_OVER':
         awardRoundCompleted(this.game.id, window.addPlayerXp);
+        {
+          const finalScore = data.payload?.score ?? data.score ?? 0;
+          const playDuration = (Date.now() - (this.loadStartTime || Date.now())) / 1000;
+          analytics.trackGameOver(this.game.id, finalScore, playDuration);
+        }
         if (this.nextGameDrawer) {
           this.nextGameDrawer.destroy();
         }
@@ -1006,8 +1061,13 @@ export class GamePlayerView {
       document.removeEventListener('fullscreenchange', this.onFullscreenChanged);
     }
 
-    // Clean up cinema mode
+    // Clean up cinema and pseudo-fullscreen modes
     document.body.classList.remove('cinema-lights-active');
+    document.body.classList.remove('has-pseudo-fullscreen');
+    const container = document.getElementById('player-viewport-frame');
+    if (container) {
+      container.classList.remove('is-pseudo-fullscreen');
+    }
 
     if (this.touchController) {
       this.touchController.hide();

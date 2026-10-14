@@ -84,6 +84,61 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
     await saveBtn.click();
     await expect(modal).not.toBeVisible();
   });
+
+  test('GamePlayer mobile pseudo-fullscreen engages and cleans up on Escape', async ({ page }) => {
+    await page.goto('/game/cyber-runner', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#player-viewport-frame', { timeout: 8000 });
+
+    const container = page.locator('#player-viewport-frame');
+    await expect(container).toBeVisible();
+
+    // Trigger toggleFullscreen via click
+    const fsBtn = page.locator('#ctrl-fs-btn');
+    await fsBtn.click();
+
+    // Check if either native fullscreen or pseudo-fullscreen is activated
+    await page.waitForFunction(() => {
+      const frame = document.getElementById('player-viewport-frame');
+      return !!document.fullscreenElement || (frame && frame.classList.contains('is-pseudo-fullscreen'));
+    }, { timeout: 3000 });
+
+    // Press Escape to exit
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => {
+      const frame = document.getElementById('player-viewport-frame');
+      return !document.fullscreenElement && frame && !frame.classList.contains('is-pseudo-fullscreen') && !document.body.classList.contains('has-pseudo-fullscreen');
+    }, { timeout: 3000 });
+  });
+
+  test('Privacy-first analytics dispatches events when consent is granted', async ({ page }) => {
+    // Grant analytics consent in localStorage
+    await page.addInitScript(() => {
+      localStorage.setItem('nexora_consent_v1', JSON.stringify({
+        essential: true,
+        analytics: true,
+        marketing: false,
+        timestamp: new Date().toISOString()
+      }));
+    });
+
+    const analyticsEvents = [];
+    await page.exposeFunction('onAnalyticsEvent', (ev) => {
+      analyticsEvents.push(ev);
+    });
+
+    await page.addInitScript(() => {
+      window.addEventListener('nexora:analytics', (e) => {
+        window.onAnalyticsEvent(e.detail);
+      });
+    });
+
+    await page.goto('/game/cyber-runner', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#player-viewport-frame', { timeout: 8000 });
+
+    // Verify analytics events were tracked
+    expect(analyticsEvents.some(e => e.event === 'page_view')).toBe(true);
+    expect(analyticsEvents.some(e => e.event === 'game_open' && e.gameId === 'cyber-runner')).toBe(true);
+  });
 });
 
 test.describe('Catalog Games Live Sandboxed Portal Boot Matrix (50 Titles)', () => {

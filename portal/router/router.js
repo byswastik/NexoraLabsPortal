@@ -5,6 +5,7 @@
  */
 
 import { NotFoundView } from '../pages/NotFound.js';
+import { analytics } from '../utils/analytics.js';
 
 export class Router {
   constructor(routes, mountNode) {
@@ -133,6 +134,9 @@ export class Router {
           view: match.view.name
         }
       }));
+
+      // P1-40: Track privacy-compliant page view
+      analytics.trackPageView(path);
     } catch (err) {
       console.error('Failed to resolve route view:', err);
       const safeMessage = (err.message || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
