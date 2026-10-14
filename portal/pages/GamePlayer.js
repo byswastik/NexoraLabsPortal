@@ -77,117 +77,68 @@ export class GamePlayerView {
     // Determine if mobile for fullscreen prompt
     const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
 
-    // Generate graphical controls diagram markup
-    const controlsData = this.game.controls || {
-      keyboard: ['WASD', 'Space'],
-      keybindings: [
-        { keys: ['W', 'A', 'S', 'D'], label: 'Steer / Move' },
-        { keys: ['Space'], label: 'Primary Action' }
-      ],
-      touch: 'Virtual Analog Stick / Touch',
-      summary: 'Use keyboard or touch gestures to play.'
-    };
-
-    const keybindingsMarkup = (controlsData.keybindings || []).map(kb => `
-      <div class="controls-binding-row">
-        <div class="controls-keycap-cluster">
-          ${kb.keys.map(k => `<kbd class="cyber-keycap">${escapeHtml(k)}</kbd>`).join('')}
-        </div>
-        <span class="controls-binding-label">${escapeHtml(kb.label)}</span>
-      </div>
-    `).join('');
-
-    const visualIconGuidesMarkup = `
-      <div class="visual-icon-guide-banner">
-        <div class="visual-guide-item" title="Move / Steer">
-          <div class="visual-glyph-box glyph-steer">
-            <svg viewBox="0 0 24 24" class="visual-glyph-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2v6m0 8v6M2 12h6m8 0h6"/>
-              <path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>
-              <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
-            </svg>
+    // Generate authentic controls diagram markup (P1-17, P1-18)
+    let controlsContent = '';
+    if (typeof this.game.controls === 'string') {
+      controlsContent = `
+        <div style="font-size: 0.95rem; line-height: 1.7; color: var(--text-medium); padding: 8px 0;">
+          <p style="margin: 0 0 12px 0;">${escapeHtml(this.game.controls)}</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: rgba(0, 243, 255, 0.08); border: 1px solid rgba(0, 243, 255, 0.2); font-size: 0.8rem; color: #00f3ff;">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
+              Desktop Keyboard
+            </span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: rgba(57, 255, 20, 0.08); border: 1px solid rgba(57, 255, 20, 0.2); font-size: 0.8rem; color: #39ff14;">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
+              Touchscreen & Mobile
+            </span>
           </div>
-          <span class="visual-guide-label">STEER / MOVE</span>
-          <span class="visual-guide-sub">WASD • ARROWS • STICK</span>
         </div>
-
-        <div class="visual-guide-item" title="Jump / Evade">
-          <div class="visual-glyph-box glyph-jump">
-            <svg viewBox="0 0 24 24" class="visual-glyph-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="5" r="2" fill="currentColor"/>
-              <path d="M12 7v5l3 3m-3-3l-3 3M8 10l4-2 4 2"/>
-              <path d="M6 21c2-3 4-4 6-4s4 1 6 4" stroke-dasharray="2 2"/>
-            </svg>
+      `;
+    } else if (this.game.controls && typeof this.game.controls === 'object') {
+      const kb = this.game.controls.keybindings || [];
+      controlsContent = `
+        <div class="controls-diagram-grid">
+          <div class="controls-group-box">
+            <div class="controls-group-title">Keyboard Commands</div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              ${kb.map(b => `
+                <div class="controls-binding-row">
+                  <div class="controls-keycap-cluster">${b.keys.map(k => `<kbd class="cyber-keycap">${escapeHtml(k)}</kbd>`).join('')}</div>
+                  <span class="controls-binding-label">${escapeHtml(b.label)}</span>
+                </div>
+              `).join('')}
+            </div>
           </div>
-          <span class="visual-guide-label">JUMP / LEAP</span>
-          <span class="visual-guide-sub">UP • SPACE • B</span>
-        </div>
-
-        <div class="visual-guide-item" title="Action / Fire">
-          <div class="visual-glyph-box glyph-action">
-            <svg viewBox="0 0 24 24" class="visual-glyph-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2l2.5 6.5L21 11l-5.5 4.5L17 22l-5-3.5L7 22l1.5-6.5L3 11l6.5-2.5z" fill="rgba(255, 230, 0, 0.2)"/>
-              <circle cx="12" cy="12" r="2" fill="currentColor"/>
-            </svg>
+          <div class="controls-group-box">
+            <div class="controls-group-title">Mobile & Touch Gestures</div>
+            <div class="touch-control-badge">
+              <span>${escapeHtml(this.game.controls.touch || 'Touchscreen Tap / Swipe')}</span>
+            </div>
+            <div style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.5; margin-top: 6px;">
+              ${escapeHtml(this.game.controls.summary || 'Tap or drag on the canvas to interact.')}
+            </div>
           </div>
-          <span class="visual-guide-label">ACTION / FIRE</span>
-          <span class="visual-guide-sub">SPACE • ENTER • A</span>
         </div>
-
-        <div class="visual-guide-item" title="Touch / Drag">
-          <div class="visual-glyph-box glyph-touch">
-            <svg viewBox="0 0 24 24" class="visual-glyph-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 11V7.5a2 2 0 0 1 4 0v3.74c1.21-.81 2-2.18 2-3.74C18 5.01 16 3 13.5 3S9 5.01 9 7.5c0 1.56.79 2.93 2 3.74zm6.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.02-.24-.02-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.43 1.06.43h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z" fill="rgba(0, 243, 255, 0.2)"/>
-              <path d="M2 12h4m-2-2l2 2-2 2M22 12h-4m2-2l-2 2 2 2"/>
-            </svg>
-          </div>
-          <span class="visual-guide-label">TOUCH / GESTURE</span>
-          <span class="visual-guide-sub">TAP • SWIPE • THUMBSTICK</span>
-        </div>
-      </div>
-    `;
+      `;
+    } else {
+      controlsContent = `
+        <p style="color: var(--text-dim); font-size: 0.95rem; margin: 0;">See in-game tutorial for controls and navigation instructions.</p>
+      `;
+    }
 
     const controlsMarkup = `
       <div class="glass-panel controls-diagram-card">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 12px;">
           <h2 style="font-size: 1.05rem; font-weight: 700; text-transform: uppercase; color: var(--accent-cyan); display: flex; align-items: center; gap: 8px; margin: 0;">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
-            SYSTEM CONTROLS & COMMAND SCHEMAS
+            GAME CONTROLS
           </h2>
           <span style="font-size: 0.72rem; color: #39ff14; background: rgba(57,255,20,0.1); border: 1px solid rgba(57,255,20,0.3); border-radius: 4px; padding: 3px 8px; font-weight: 700; letter-spacing: 0.05em;">
-            ALL-AGES NON-VERBAL &amp; KEYBOARD OPTIMIZED
+            KEYBOARD &amp; TOUCH OPTIMIZED
           </span>
         </div>
-
-        ${visualIconGuidesMarkup}
-
-        <div class="controls-diagram-grid">
-          <!-- Keyboard Bindings Column -->
-          <div class="controls-group-box">
-            <div class="controls-group-title">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
-              Keyboard Commands
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              ${keybindingsMarkup}
-            </div>
-          </div>
-
-          <!-- Touch & Gestures Column -->
-          <div class="controls-group-box">
-            <div class="controls-group-title">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.02-.24-.02-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.43 1.06.43h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
-              Mobile & Touch Gestures
-            </div>
-            <div class="touch-control-badge">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent-cyan)"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
-              <span>${escapeHtml(controlsData.touch)}</span>
-            </div>
-            <div style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.5; margin-top: 6px;">
-              ${escapeHtml(controlsData.summary)}
-            </div>
-          </div>
-        </div>
+        ${controlsContent}
       </div>
     `;
 
@@ -643,37 +594,69 @@ export class GamePlayerView {
   }
 
   /**
-   * Hardware Gamepad Controller API Integration
+   * Hardware Gamepad Controller API Integration (P1-16)
+   * Event-driven RAF polling: only polls when a physical gamepad is connected
    */
   initGamepadSupport() {
     this.lastGamepadCommands = null;
-    this.gamepadInterval = setInterval(() => {
-      if (document.hidden) return;
+    this.gamepadRaf = null;
+
+    const pollGamepad = () => {
+      if (!this.iframeElement || !this.iframeElement.contentWindow) return;
       const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-      const gp = gamepads[0];
-      if (!gp || !this.iframeElement || !this.iframeElement.contentWindow) return;
+      const gp = [...gamepads].find(Boolean);
 
-      const axes = gp.axes;
-      const buttons = gp.buttons;
+      if (gp && !document.hidden) {
+        const axes = gp.axes || [];
+        const buttons = gp.buttons || [];
 
-      let commands = {
-        up: axes[1] < -0.5 || buttons[12]?.pressed,
-        down: axes[1] > 0.5 || buttons[13]?.pressed,
-        left: axes[0] < -0.5 || buttons[14]?.pressed,
-        right: axes[0] > 0.5 || buttons[15]?.pressed,
-        action: buttons[0]?.pressed || buttons[1]?.pressed,
-        pause: buttons[9]?.pressed
-      };
+        const commands = {
+          up: axes[1] < -0.5 || buttons[12]?.pressed,
+          down: axes[1] > 0.5 || buttons[13]?.pressed,
+          left: axes[0] < -0.5 || buttons[14]?.pressed,
+          right: axes[0] > 0.5 || buttons[15]?.pressed,
+          action: buttons[0]?.pressed || buttons[1]?.pressed,
+          pause: buttons[9]?.pressed
+        };
 
-      const cmdStr = JSON.stringify(commands);
-      if (cmdStr !== this.lastGamepadCommands) {
-        this.iframeElement.contentWindow.postMessage({
-          type: 'NEXORA_GAMEPAD_INPUT',
-          payload: commands
-        }, '*');
-        this.lastGamepadCommands = cmdStr;
+        const cmdStr = JSON.stringify(commands);
+        if (cmdStr !== this.lastGamepadCommands) {
+          this.iframeElement.contentWindow.postMessage({
+            type: 'NEXORA_GAMEPAD_INPUT',
+            payload: commands
+          }, '*');
+          this.lastGamepadCommands = cmdStr;
+        }
       }
-    }, 50);
+
+      // Continue polling if any gamepad remains connected
+      if ([...navigator.getGamepads()].some(Boolean)) {
+        this.gamepadRaf = requestAnimationFrame(pollGamepad);
+      } else {
+        this.gamepadRaf = null;
+      }
+    };
+
+    this.onGamepadConnected = () => {
+      if (!this.gamepadRaf) {
+        this.gamepadRaf = requestAnimationFrame(pollGamepad);
+      }
+    };
+
+    this.onGamepadDisconnected = () => {
+      if (![...navigator.getGamepads()].some(Boolean) && this.gamepadRaf) {
+        cancelAnimationFrame(this.gamepadRaf);
+        this.gamepadRaf = null;
+      }
+    };
+
+    window.addEventListener('gamepadconnected', this.onGamepadConnected);
+    window.addEventListener('gamepaddisconnected', this.onGamepadDisconnected);
+
+    // Initial check in case a gamepad is already plugged in
+    if ([...navigator.getGamepads()].some(Boolean)) {
+      this.gamepadRaf = requestAnimationFrame(pollGamepad);
+    }
   }
 
 
@@ -1095,8 +1078,17 @@ export class GamePlayerView {
       clearInterval(this.playtimeHeartbeat);
     }
     
-    if (this.gamepadInterval) {
-      clearInterval(this.gamepadInterval);
+    if (this.gamepadRaf) {
+      cancelAnimationFrame(this.gamepadRaf);
+      this.gamepadRaf = null;
+    }
+    if (this.onGamepadConnected) {
+      window.removeEventListener('gamepadconnected', this.onGamepadConnected);
+      this.onGamepadConnected = null;
+    }
+    if (this.onGamepadDisconnected) {
+      window.removeEventListener('gamepaddisconnected', this.onGamepadDisconnected);
+      this.onGamepadDisconnected = null;
     }
 
     if (this.iframeElement) {
