@@ -66,9 +66,10 @@ export function renderMobileNav(activePath = '/') {
     const tag = item.path.startsWith('#') ? 'button' : 'a';
     const hrefAttr = item.path.startsWith('#') ? '' : `href="${item.path}" data-link`;
     const dataAction = item.path.startsWith('#') ? `data-action="${item.path.slice(1)}"` : '';
+    const dataMatch = item.matchPaths ? `data-match="${item.matchPaths.join(',')}"` : '';
 
     return `
-      <${tag} class="mobile-nav-item ${isActive ? 'active' : ''}" ${hrefAttr} ${dataAction} aria-label="${item.label}">
+      <${tag} class="mobile-nav-item ${isActive ? 'active' : ''}" ${hrefAttr} ${dataAction} ${dataMatch} aria-label="${item.label}">
         ${item.icon}
         <span>${item.label}</span>
       </${tag}>
@@ -82,6 +83,31 @@ export function renderMobileNav(activePath = '/') {
       </div>
     </nav>
   `;
+}
+
+/**
+ * Updates active navigation link states in mobile nav without re-rendering the DOM
+ * @param {string} [activePath='/']
+ */
+export function updateMobileNavActive(activePath = '/') {
+  const nav = document.getElementById('mobile-bottom-nav');
+  if (!nav) return;
+  const items = nav.querySelectorAll('.mobile-nav-item');
+  items.forEach(el => {
+    const href = el.getAttribute('href');
+    if (!href) {
+      el.classList.remove('active');
+      return;
+    }
+    const matchAttr = el.getAttribute('data-match');
+    const matches = matchAttr ? matchAttr.split(',').filter(Boolean) : [];
+    const isActive = matches.some(p => activePath.startsWith(p)) || activePath === href;
+    if (isActive) {
+      el.classList.add('active');
+    } else {
+      el.classList.remove('active');
+    }
+  });
 }
 
 // ── Init ───────────────────────────────────────────────────────────────

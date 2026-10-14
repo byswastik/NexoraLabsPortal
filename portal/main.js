@@ -10,9 +10,9 @@ import { GamePlayerView } from './pages/GamePlayer.js';
 import { CategoryView } from './pages/Category.js';
 import { SearchView } from './pages/Search.js';
 import { FavoritesView } from './pages/Favorites.js';
-import { renderSidebar, initSidebar, AVATAR_SVGS } from './components/Sidebar.js';
+import { renderSidebar, initSidebar, updateSidebarActive, AVATAR_SVGS } from './components/Sidebar.js';
 import { renderHeader, initHeader } from './components/Header.js';
-import { renderMobileNav, initMobileNav } from './components/MobileNav.js';
+import { renderMobileNav, initMobileNav, updateMobileNavActive } from './components/MobileNav.js';
 import { initPwaPrompt } from './components/PwaPrompt.js';
 import { CommandPalette } from './components/CommandPalette.js';
 import { DailyQuestsModal } from './components/DailyQuestsModal.js';
@@ -489,45 +489,45 @@ function boot() {
   // 3. Initialize Router and bind matching routes
   const router = new Router(ROUTES, appViewport);
 
-  // 4. Define navigation sidebar and header updates during transitions
-  const originalHistoryPush = window.history.pushState;
-  window.history.pushState = function(...args) {
-    originalHistoryPush.apply(this, args);
-    updateShellUI(window.location.pathname);
-  };
+  // 4. Initial shell mount
+  const searchParams = new URLSearchParams(window.location.search);
+  const searchQuery = searchParams.get('q') || '';
 
-  window.addEventListener('popstate', () => {
-    updateShellUI(window.location.pathname);
-  });
-
-  /**
-   * Synchronizes Sidebar & Header states with the active router path
-   */
-  function updateShellUI(path) {
-    const searchParams = new URLSearchParams(window.location.search);
-    const searchQuery = searchParams.get('q') || '';
-
-    // Re-render sidebar active anchors
-    if (sidebarMount) {
-      sidebarMount.innerHTML = renderSidebar(path);
-      initSidebar();
-    }
-
-    // Re-render search bar headers
-    if (headerMount) {
-      headerMount.innerHTML = renderHeader(searchQuery);
-      initHeader(router);
-    }
-
-    // Re-render mobile nav
-    if (mobileNavMount) {
-      mobileNavMount.innerHTML = renderMobileNav(path);
-      initMobileNav(router);
-    }
+  if (sidebarMount) {
+    sidebarMount.innerHTML = renderSidebar(window.location.pathname);
+    initSidebar();
   }
 
-  // Initial UI Render Sync
-  updateShellUI(window.location.pathname);
+  if (headerMount) {
+    headerMount.innerHTML = renderHeader(searchQuery);
+    initHeader(router);
+  }
+
+  if (mobileNavMount) {
+    mobileNavMount.innerHTML = renderMobileNav(window.location.pathname);
+    initMobileNav(router);
+  }
+
+  // 5. Update active link states on route change without destroying shell DOM (P1-06)
+  window.addEventListener('nexora:route', (e) => {
+    const { path, query } = e.detail || {};
+    const currentPath = path || window.location.pathname;
+
+    updateSidebarActive(currentPath);
+    updateMobileNavActive(currentPath);
+
+    // Sync header search input value if navigated away from search or to new query
+    const searchInput = document.getElementById('global-search-input');
+    if (searchInput) {
+      if (currentPath === '/search') {
+        if (query !== undefined && searchInput.value !== query) {
+          searchInput.value = query;
+        }
+      } else if (searchInput.value) {
+        searchInput.value = '';
+      }
+    }
+  });
 
 
 

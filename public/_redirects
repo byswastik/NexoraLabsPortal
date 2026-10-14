@@ -12,5 +12,10 @@
 /games/active/hole-io-clone/*   /games/active/singularity-io/:splat     301
 /games/active/floppy-league-x/* /games/active/quantum-flapper/:splat    301
 
+# Prevent portal-in-portal loops: return 404 for missing static game assets
+/games/*    /404.html   404
+/assets/*   /404.html   404
+/thumbs/*   /404.html   404
+
 # Fallback all dynamic page paths to the root index.html, allowing the JS router to match routes.
 /*    /index.html   200

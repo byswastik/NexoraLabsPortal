@@ -4,6 +4,8 @@
  * Features page transition animations and scroll restoration.
  */
 
+import { NotFoundView } from '../pages/NotFound.js';
+
 export class Router {
   constructor(routes, mountNode) {
     this.routes = routes;
@@ -11,6 +13,7 @@ export class Router {
     this.currentView = null;
     this.currentPath = null;
     this.scrollPositions = new Map();
+    this._navId = 0;
 
     // Handle back/forward actions
     window.addEventListener('popstate', () => this.handleRoute());
@@ -37,6 +40,7 @@ export class Router {
    * Resolves current pathname to its matching route handler
    */
   async handleRoute() {
+    const currentNavId = ++this._navId;
     const path = window.location.pathname;
     const searchParams = new URLSearchParams(window.location.search);
 
@@ -60,9 +64,12 @@ export class Router {
     // Exit animation before swapping content
     if (this.mountNode.firstChild) {
       this.mountNode.classList.add('page-transition-exit');
-      await new Promise(r => setTimeout(r, 200));
+      await new Promise(r => setTimeout(r, 150));
       this.mountNode.classList.remove('page-transition-exit');
     }
+
+    // Race condition guard: if a newer navigation was requested, abort this one
+    if (currentNavId !== this._navId) return;
 
     // Find matching route
     let match = this.routes.find(route => {
@@ -71,9 +78,9 @@ export class Router {
       return matchRegex.test(path);
     });
 
-    // Fallback to home if route not found
+    // P1-07: Use NotFoundView instead of silently redirecting to home
     if (!match) {
-      match = this.routes.find(route => route.path === '/');
+      match = { path, view: NotFoundView };
     }
 
     // Parse path parameters
@@ -96,7 +103,12 @@ export class Router {
     // Instantiation
     try {
       this.currentView = new match.view(routeParams, this);
-      this.mountNode.innerHTML = await this.currentView.render();
+      const renderedHtml = await this.currentView.render();
+
+      // Guard check again after async render
+      if (currentNavId !== this._navId) return;
+
+      this.mountNode.innerHTML = renderedHtml;
       
       if (typeof this.currentView.init === 'function') {
         this.currentView.init();
@@ -104,7 +116,7 @@ export class Router {
 
       // Entrance animation
       this.mountNode.classList.add('page-transition-enter');
-      setTimeout(() => this.mountNode.classList.remove('page-transition-enter'), 350);
+      setTimeout(() => this.mountNode.classList.remove('page-transition-enter'), 300);
 
       // Restore scroll position on back/forward navigation
       const viewport = document.querySelector('.main-viewport');
@@ -112,6 +124,15 @@ export class Router {
       if (savedScroll !== undefined && viewport) {
         viewport.scrollTop = savedScroll;
       }
+
+      // P1-06: Emit nexora:route event to notify shell components without re-rendering DOM
+      window.dispatchEvent(new CustomEvent('nexora:route', {
+        detail: {
+          path,
+          query: routeParams.query || '',
+          view: match.view.name
+        }
+      }));
     } catch (err) {
       console.error('Failed to resolve route view:', err);
       const safeMessage = (err.message || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

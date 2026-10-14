@@ -236,6 +236,21 @@ export function renderSidebar(activePath = '/') {
 }
 
 /**
+ * Updates active navigation link states in the sidebar without re-rendering the DOM
+ */
+export function updateSidebarActive(path) {
+  const links = document.querySelectorAll('#portal-sidebar-mount a[data-link]');
+  links.forEach(link => {
+    const href = link.getAttribute('href');
+    if (href === path || (href !== '/' && path.startsWith(href))) {
+      link.classList.add('active');
+    } else {
+      link.classList.remove('active');
+    }
+  });
+}
+
+/**
  * Attaches event handlers to the sidebar components (username, scoreboard togglers, profile modal)
  */
 export function initSidebar() {
