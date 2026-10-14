@@ -1,118 +1,135 @@
 /**
- * Nexora OS - Progressive Web App Service Worker
- * Employs a runtime-caching scheme to deliver sub-100ms load speeds and full offline capability.
+ * Nexora Platform - Progressive Web App Service Worker (P1-46)
+ * Employs Network-First with Cache Fallback for navigation routes,
+ * Cache-First for static hashed assets, and Stale-While-Revalidate for game packages.
+ * Automatically cleans up obsolete cache versions on activate.
  */
 
-const CACHE_VERSION = 3;
-const CACHE_NAME = `nexora-core-v${CACHE_VERSION}`;
-const GAME_CACHE_NAME = `nexora-games-v${CACHE_VERSION}`;
+const CACHE_VERSION = 'v1.1.0';
+const SHELL_CACHE = `nexora-shell-${CACHE_VERSION}`;
+const ASSETS_CACHE = `nexora-assets-${CACHE_VERSION}`;
+const GAMES_CACHE = `nexora-games-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [
   '/',
-  '/index.html',
-  '/robots.txt',
-  '/sitemap.xml',
   '/offline.html',
-  '/games/active/cyber-drifter-2099/index.html',
-  '/games/active/neon-knight/index.html',
-  '/games/active/cosmic-swarm/index.html'
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/robots.txt',
+  '/sitemap.xml'
 ];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('[ Service Worker ] Pre-caching core portal shell...');
-      return cache.addAll(PRECACHE_ASSETS);
-    }).then(() => self.skipWaiting())
+// Install: Cache core offline fallback and shell assets
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE)
+      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME && key !== GAME_CACHE_NAME) {
-            console.log('[ Service Worker ] Deleting obsolete cache registry:', key);
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+// Activate: Purge obsolete cache buckets immediately and claim clients
+self.addEventListener('activate', (event) => {
+  const activeCaches = [SHELL_CACHE, ASSETS_CACHE, GAMES_CACHE];
+
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => {
+        return Promise.all(
+          keys
+            .filter((key) => !activeCaches.includes(key))
+            .map((key) => caches.delete(key))
+        );
+      })
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url);
+// Fetch: Strategy routing based on request type
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
 
-  if (e.request.method !== 'GET' || !url.protocol.startsWith('http')) return;
+  // Only handle GET requests from same origin
+  if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith('/games/active/')) {
-    e.respondWith(
-      caches.match(e.request).then((cachedResponse) => {
-        const fetchPromise = fetch(e.request).then((networkResponse) => {
-          if (networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(GAME_CACHE_NAME).then((cache) => cache.put(e.request, clone));
+  // 1. Navigations & HTML Pages (Network-First to prevent stale SPA white screens)
+  if (req.mode === 'navigate' || req.headers.get('Accept')?.includes('text/html')) {
+    event.respondWith(
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const clone = networkRes.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(req, clone));
           }
-          return networkResponse;
-        }).catch(() => {});
-        
-        if (cachedResponse) {
-          return cachedResponse;
-        }
+          return networkRes;
+        })
+        .catch(() => {
+          return caches.match(req).then((cached) => {
+            return cached || caches.match('/offline.html');
+          });
+        })
+    );
+    return;
+  }
 
-        return fetchPromise.catch(() => {
-          if (e.request.mode === 'navigate') {
-            return caches.match('/offline.html');
-          }
+  // 2. Game Files (/games/*) - Stale-While-Revalidate
+  if (url.pathname.startsWith('/games/')) {
+    event.respondWith(
+      caches.open(GAMES_CACHE).then((cache) => {
+        return cache.match(req).then((cachedResponse) => {
+          const fetchPromise = fetch(req)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.status === 200) {
+                cache.put(req, networkResponse.clone());
+              }
+              return networkResponse;
+            })
+            .catch(() => cachedResponse);
+
+          return cachedResponse || fetchPromise;
         });
       })
     );
     return;
   }
 
-  if (PRECACHE_ASSETS.includes(url.pathname) || url.pathname.endsWith('.xml') || url.pathname.endsWith('.txt')) {
-    e.respondWith(
-      fetch(e.request)
-        .then((response) => {
-          if (response.status === 200) {
-            const resClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(e.request, resClone));
+  // 3. Static Hashed Assets (/assets/*) & Images (/thumbs/*) - Cache-First
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/thumbs/')) {
+    event.respondWith(
+      caches.open(ASSETS_CACHE).then((cache) => {
+        return cache.match(req).then((cachedResponse) => {
+          if (cachedResponse) {
+            return cachedResponse;
           }
-          return response;
-        })
-        .catch(() => caches.match(e.request).then(res => res || caches.match('/offline.html')))
+          return fetch(req)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.status === 200) {
+                cache.put(req, networkResponse.clone());
+              }
+              return networkResponse;
+            })
+            .catch(() => cachedResponse);
+        });
+      })
     );
     return;
   }
 
-  e.respondWith(
-    caches.match(e.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        fetch(e.request).then((networkResponse) => {
-          if (networkResponse.status === 200) {
-            caches.open(CACHE_NAME).then((cache) => cache.put(e.request, networkResponse));
+  // 4. Default: Network with Cache Fallback
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      return (
+        cached ||
+        fetch(req).then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const clone = networkRes.clone();
+            caches.open(ASSETS_CACHE).then((cache) => cache.put(req, clone));
           }
-        }).catch(() => {});
-        return cachedResponse;
-      }
-
-      return fetch(e.request)
-        .then((response) => {
-          if (!response || response.status !== 200 || (response.type !== 'basic' && response.type !== 'cors')) {
-            return response;
-          }
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
-          return response;
+          return networkRes;
         })
-        .catch(() => {
-          if (e.request.mode === 'navigate') {
-            return caches.match('/offline.html');
-          }
-        });
+      );
     })
   );
 });

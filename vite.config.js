@@ -8,10 +8,7 @@ export default defineConfig({
     minify: 'esbuild',
     cssMinify: true,
     emptyOutDir: true,
-    target: 'esnext',
-    modulePreload: {
-      polyfill: true
-    },
+    target: 'es2020',
     rollupOptions: {
       input: {
         main: './index.html'
@@ -29,6 +26,6 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    open: true
+    open: false
   }
 });

@@ -524,22 +524,34 @@ function boot() {
 
 
 
-  // Performance Prefetching: Prefetch game index.html on card hover
+  // Performance Prefetching: Prefetch game index.html only after pointer rests 150ms (P2-03)
+  let prefetchTimer = null;
   document.addEventListener('mouseover', (e) => {
+    if (navigator.connection && navigator.connection.saveData) return;
     const card = e.target.closest('a[href^="/game/"]');
-    if (card) {
-      const gameUrl = card.getAttribute('href');
-      const gameId = gameUrl.split('/').pop();
-      const prefetchUrl = `/games/active/${gameId}/index.html`;
+    if (!card) return;
 
+    const gameUrl = card.getAttribute('href');
+    const gameId = gameUrl.split('/').filter(Boolean).pop();
+    if (!gameId) return;
+    const prefetchUrl = `/games/active/${gameId}/index.html`;
+
+    clearTimeout(prefetchTimer);
+    prefetchTimer = setTimeout(() => {
       if (!document.querySelector(`link[rel="prefetch"][href="${prefetchUrl}"]`)) {
         const link = document.createElement('link');
         link.rel = 'prefetch';
         link.href = prefetchUrl;
         link.as = 'document';
         document.head.appendChild(link);
-        console.log(`[ Prefetch ] Prefetched core index for game: ${gameId}`);
       }
+    }, 150);
+  }, { capture: true, passive: true });
+
+  document.addEventListener('mouseout', (e) => {
+    const card = e.target.closest('a[href^="/game/"]');
+    if (card) {
+      clearTimeout(prefetchTimer);
     }
   }, { capture: true, passive: true });
 

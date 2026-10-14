@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Matrix Station | NexoraGames</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #05070a;
+      color: #00f3ff;
+      font-family: 'Outfit', -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      box-sizing: border-box;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      text-shadow: 0 0 15px rgba(0, 243, 255, 0.4);
+    }
+    p {
+      color: #8e9bb0;
+      font-size: 1rem;
+      max-width: 500px;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    .btn {
+      background: #00f3ff;
+      color: #05070a;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+      transition: transform 0.15s ease;
+    }
+    .btn:hover {
+      transform: scale(1.05);
+    }
+    canvas {
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      border-radius: 8px;
+      margin-bottom: 20px;
+      background: #090d14;
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 243, 255, 0.1);
+      border: 1px solid rgba(0, 243, 255, 0.2);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      margin-bottom: 16px;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: #00f3ff;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #00f3ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="status-badge">
+    <span class="status-dot"></span>
+    <span>LOCAL OFFLINE PROTOCOL ENGAGED</span>
+  </div>
+  <h1>Matrix Offline Mode</h1>
+  <p>You are currently disconnected from the global network, but the local matrix is active! Play the emergency game below or return home to play cached titles.</p>
+  
+  <canvas id="offline-game" width="400" height="200"></canvas>
+  
+  <div>
+    <a href="/" class="btn">Launch Offline Catalog</a>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('offline-game');
+    const ctx = canvas.getContext('2d');
+    
+    let x = 50, y = 100, vy = 0, gravity = 0.3;
+    let pipes = [];
+    let score = 0;
+    let gameOver = false;
+    
+    function reset() {
+      x = 50; y = 100; vy = 0;
+      pipes = [{ x: 300, top: 50, bottom: 80 }];
+      score = 0;
+      gameOver = false;
+    }
+    
+    function jump() {
+      if (gameOver) { reset(); return; }
+      vy = -5;
+    }
+    
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        jump();
+      }
+    });
+    canvas.addEventListener('pointerdown', jump);
+    
+    reset();
+    
+    function loop() {
+      ctx.fillStyle = '#070a10';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      if (!gameOver) {
+        vy += gravity;
+        y += vy;
+        
+        if (y < 0) y = 0;
+        if (y > canvas.height - 15) {
+          gameOver = true;
+        }
+        
+        pipes.forEach(p => {
+          p.x -= 2;
+          if (p.x + 30 < 0) {
+            p.x = canvas.width;
+            p.top = 20 + Math.random() * 80;
+            p.bottom = canvas.height - p.top - 70;
+            score++;
+          }
+          
+          // Collision
+          if (x + 15 > p.x && x < p.x + 30) {
+            if (y < p.top || y + 15 > canvas.height - p.bottom) {
+              gameOver = true;
+            }
+          }
+        });
+      }
+      
+      // Draw pipes
+      ctx.fillStyle = '#00f3ff';
+      pipes.forEach(p => {
+        ctx.fillRect(p.x, 0, 30, p.top);
+        ctx.fillRect(p.x, canvas.height - p.bottom, 30, p.bottom);
+      });
+      
+      // Draw player
+      ctx.fillStyle = '#ff007a';
+      ctx.shadowColor = '#ff007a';
+      ctx.shadowBlur = 10;
+      ctx.fillRect(x, y, 15, 15);
+      ctx.shadowBlur = 0;
+      
+      // Draw Score
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillText('SCORE: ' + score, 15, 25);
+      
+      if (gameOver) {
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#00f3ff';
+        ctx.font = 'bold 18px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('REBOOT MATRIX (TAP / SPACE)', canvas.width / 2, canvas.height / 2);
+        ctx.textAlign = 'left';
+      }
+      
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
