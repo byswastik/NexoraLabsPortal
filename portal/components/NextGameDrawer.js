@@ -195,6 +195,7 @@ export class NextGameDrawer {
       });
     }
 
+    if (cancelBtn) {
       cancelBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
