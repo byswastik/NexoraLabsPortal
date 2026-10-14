@@ -351,7 +351,7 @@ export class HomeView {
     `;
 
     // Quick filter pills
-    const categories = ['action', 'racing', 'puzzle', 'arcade', 'Offline Ready'];
+    const categories = ['action', 'racing', 'puzzle', 'arcade'];
     const filterPillsMarkup = `
       <div class="filter-pills" style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
         <button id="home-cmd-palette-btn" class="btn-cyber-3d" style="padding: 8px 16px; font-size: 0.75rem; background: var(--accent-magenta); color: #fff;">

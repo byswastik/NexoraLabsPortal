@@ -559,28 +559,6 @@ export class GamePlayerView {
     this.onVisibilityChanged = this.handleVisibilityChange.bind(this);
     document.addEventListener('visibilitychange', this.onVisibilityChanged);
 
-    // Attach PiP scroll listener
-    const viewportNode = document.querySelector('.main-viewport');
-    this.pipScrollHandler = () => {
-      const container = document.getElementById('player-viewport-frame');
-      if (!container) return;
-
-      const rect = container.parentElement.getBoundingClientRect(); // Use parent as anchor
-      // If we scroll past the parent, snap to PiP
-      if (rect.bottom < window.innerHeight * 0.3) {
-        if (!container.classList.contains('pip-mode')) {
-          container.classList.add('pip-mode');
-        }
-      } else {
-        if (container.classList.contains('pip-mode')) {
-          container.classList.remove('pip-mode');
-        }
-      }
-    };
-    if (viewportNode) {
-      viewportNode.addEventListener('scroll', this.pipScrollHandler);
-    }
-
     // Heartbeat logic for Playtime tracking (Award 15 XP per minute of active play)
     this.playtimeHeartbeat = setInterval(() => {
       if (document.hidden) return;
@@ -1075,11 +1053,6 @@ export class GamePlayerView {
 
     if (this.shareCardModal) {
       this.shareCardModal.close();
-    }
-
-    const viewportNode = document.querySelector('.main-viewport');
-    if (viewportNode && this.pipScrollHandler) {
-      viewportNode.removeEventListener('scroll', this.pipScrollHandler);
     }
 
     if (this.playtimeHeartbeat) {

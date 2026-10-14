@@ -4635,3 +4635,23 @@ body.on-game-page .cyber-grid-overlay {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   P2-25: Poki-Style High-Density Mobile Home Grid Optimization
+   ========================================================================== */
+@media (max-width: 600px) {
+  .quests-banner {
+    display: none !important;
+  }
+  .carousel-hero {
+    height: 160px !important;
+    margin-bottom: 16px !important;
+  }
+  .filter-pills {
+    margin-bottom: 16px !important;
+  }
+  .filter-pills a, .filter-pills button {
+    padding: 6px 12px !important;
+    font-size: 0.72rem !important;
+  }
+}
