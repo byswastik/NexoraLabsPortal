@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Pulse</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; }
+  canvas { display: block; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #0ff; text-shadow: 0 0 10px #0ff; }
+  .screen { display: none; flex-direction: column; align-items: center; text-align: center; background: rgba(4, 5, 8, 0.9); padding: 20px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  .screen.active { display: flex; }
+  h1 { font-size: 3em; margin: 0 0 20px 0; color: #f0f; text-shadow: 0 0 10px #f0f, 0 0 20px #f0f; }
+  button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 1.5em; padding: 10px 30px; cursor: pointer; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; font-family: inherit; }
+  button:hover { background: rgba(255, 0, 255, 0.2); }
+  #hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 1.5em; color: #0ff; text-shadow: 0 0 5px #0ff; pointer-events: none; }
+  .combo { color: #f0f; font-weight: bold; font-size: 2em; text-shadow: 0 0 10px #f0f; }
+  #controls { position: absolute; bottom: 0; left: 0; width: 100%; height: 30%; display: flex; pointer-events: auto; }
+  .lane-btn { flex: 1; height: 100%; background: transparent; border: none; outline: none; -webkit-tap-highlight-color: transparent; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="hud">
+  <div>Score: <span id="scoreDisplay">0</span></div>
+  <div id="judgementDisplay" class="combo"></div>
+  <div class="combo">Combo: <span id="comboDisplay">0</span></div>
+</div>
+<div id="controls">
+  <div class="lane-btn" id="btn0"></div>
+  <div class="lane-btn" id="btn1"></div>
+  <div class="lane-btn" id="btn2"></div>
+  <div class="lane-btn" id="btn3"></div>
+</div>
+<div id="ui">
+  <div id="startScreen" class="screen active">
+    <h1>NEON PULSE</h1>
+    <p>Tap to the rhythm. D, F, J, K or Touch.</p>
+    <button id="startBtn">SYNC</button>
+  </div>
+  <div id="gameOverScreen" class="screen">
+    <h1>TRACK COMPLETE</h1>
+    <p>Score: <span id="finalScore">0</span></p>
+    <button id="restartBtn">REPLAY</button>
+  </div>
+</div>
+
+<script>
+// Nexora SDK
+let sdkMuted = false;
+window.addEventListener("message", (e) => {
+    if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+        sdkMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    } else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        gameState = 'DESTROYED';
+        if (typeof animId !== 'undefined' && animId) cancelAnimationFrame(animId);
+        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(err){}
+        }
+        const cvs = document.getElementById('canvas');
+        if (cvs) { cvs.width = 0; cvs.height = 0; }
+    }
+});
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+// Audio Context & Sync
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function initAudio() {
+    if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playHitSound(lane) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    
+    // Different pitches for different lanes
+    const freqs = [300, 400, 500, 600];
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freqs[lane], now);
+    osc.frequency.exponentialRampToValueAtTime(freqs[lane]/2, now + 0.1);
+    gain.gain.setValueAtTime(0.4, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.start(now); osc.stop(now + 0.1);
+}
+
+// Visuals
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+let width, height;
+function resize() {
+    width = window.innerWidth; height = window.innerHeight;
+    canvas.width = width; canvas.height = height;
+}
+window.addEventListener('resize', resize); resize();
+
+// Game State
+let gameState = 'START';
+let animId, startTime = 0;
+let score = 0, combo = 0;
+let notes = [];
+let particles = [];
+let laneKeys = ['d', 'f', 'j', 'k'];
+let laneActive = [0, 0, 0, 0];
+
+// Track Data
+const BPM = 120;
+const CROCHET = 60 / BPM;
+const SPEED = 500; // pixels per second
+const TARGET_Y_OFFSET = 150; // pixels from bottom
+
+let trackDuration = 30; // seconds
+
+function generateTrack() {
+    notes = [];
+    let currentTime = 2.0; // Wait 2s before first note
+    while (currentTime < trackDuration) {
+        let lane = Math.floor(Math.random() * 4);
+        notes.push({ lane: lane, time: currentTime, hit: false, missed: false, y: -100 });
+        
+        // Add double notes sometimes
+        if (Math.random() < 0.2) {
+            let lane2 = (lane + 1 + Math.floor(Math.random() * 2)) % 4;
+            notes.push({ lane: lane2, time: currentTime, hit: false, missed: false, y: -100 });
+        }
+        
+        currentTime += CROCHET * (Math.random() > 0.5 ? 0.5 : 1); // 8th or 4th notes
+    }
+}
+
+function handleInput(lane) {
+    if (gameState !== 'PLAYING') return;
+    laneActive[lane] = 0.1; // for visual feedback
+    
+    let nowTime = audioCtx.currentTime - startTime;
+    
+    // Find closest note
+    let closest = null;
+    let minDiff = 0.3; // Hit window
+    
+    for (let note of notes) {
+        if (!note.hit && !note.missed && note.lane === lane) {
+            let diff = Math.abs(note.time - nowTime);
+            if (diff < minDiff) {
+                closest = note;
+                minDiff = diff;
+            }
+        }
+    }
+    
+    if (closest) {
+        closest.hit = true;
+        playHitSound(lane);
+        let judgement = '';
+        if (minDiff < 0.05) { score += 100; combo++; judgement = 'PERFECT'; }
+        else if (minDiff < 0.1) { score += 50; combo++; judgement = 'GOOD'; }
+        else { score += 10; combo++; judgement = 'OK'; }
+        
+        showJudgement(judgement, '#0ff');
+        createParticles(getLaneX(lane), height - TARGET_Y_OFFSET, 15, '#0ff');
+    } else {
+        // Punish spam
+        combo = 0;
+        showJudgement('MISS', '#f00');
+    }
+    updateHud();
+}
+
+function showJudgement(text, color) {
+    const el = document.getElementById('judgementDisplay');
+    el.innerText = text;
+    el.style.color = color;
+    el.style.textShadow = `0 0 10px ${color}`;
+    el.style.transform = 'scale(1.5)';
+    setTimeout(() => el.style.transform = 'scale(1)', 50);
+}
+
+function updateHud() {
+    document.getElementById('scoreDisplay').innerText = score;
+    document.getElementById('comboDisplay').innerText = combo;
+}
+
+window.addEventListener('keydown', e => {
+    let key = e.key.toLowerCase();
+    let lane = laneKeys.indexOf(key);
+    if (lane !== -1 && !e.repeat) handleInput(lane);
+});
+['btn0', 'btn1', 'btn2', 'btn3'].forEach((id, idx) => {
+    let el = document.getElementById(id);
+    el.addEventListener('touchstart', e => { e.preventDefault(); handleInput(idx); }, {passive: false});
+    el.addEventListener('mousedown', e => { e.preventDefault(); handleInput(idx); });
+});
+
+function getLaneX(lane) {
+    let laneWidth = width / 4;
+    return laneWidth * lane + laneWidth / 2;
+}
+
+function createParticles(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x: x, y: y,
+            vx: (Math.random() - 0.5) * 400, vy: (Math.random() - 0.5) * 400,
+            life: 1, color: color
+        });
+    }
+}
+
+function update(dt) {
+    if (gameState !== 'PLAYING') return;
+    
+    let nowTime = audioCtx.currentTime - startTime;
+    
+    if (nowTime > trackDuration + 2) {
+        gameOver();
+        return;
+    }
+    
+    // Schedule bg music beats (procedural)
+    // Very simple metronome for background
+    
+    for (let i = 0; i < 4; i++) {
+        if (laneActive[i] > 0) laneActive[i] -= dt;
+    }
+    
+    for (let note of notes) {
+        if (note.hit || note.missed) continue;
+        
+        let timeDiff = note.time - nowTime;
+        note.y = (height - TARGET_Y_OFFSET) - (timeDiff * SPEED);
+        
+        if (timeDiff < -0.2) {
+            note.missed = true;
+            combo = 0;
+            showJudgement('MISS', '#f00');
+            updateHud();
+        }
+    }
+    
+    for (let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.life -= dt * 3;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+}
+
+let lastTimestamp = 0;
+function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+    if (gameState === 'START') return;
+    
+    let laneWidth = width / 4;
+    let targetY = height - TARGET_Y_OFFSET;
+    
+    // Lanes
+    for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = laneActive[i] > 0 ? 'rgba(0, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.02)';
+        ctx.fillRect(i * laneWidth, 0, laneWidth, height);
+        ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
+        ctx.beginPath(); ctx.moveTo(i * laneWidth, 0); ctx.lineTo(i * laneWidth, height); ctx.stroke();
+    }
+    
+    // Target line
+    ctx.strokeStyle = '#f0f';
+    ctx.lineWidth = 4;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#f0f';
+    ctx.beginPath();
+    ctx.moveTo(0, targetY);
+    ctx.lineTo(width, targetY);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    
+    // Hit areas
+    for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = laneActive[i] > 0 ? '#fff' : '#0ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.rect(i * laneWidth + 10, targetY - 20, laneWidth - 20, 40);
+        ctx.stroke();
+    }
+    
+    // Notes
+    notes.forEach(note => {
+        if (note.hit || note.missed) return;
+        if (note.y > -50 && note.y < height + 50) {
+            ctx.fillStyle = '#0ff';
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#0ff';
+            ctx.fillRect(note.lane * laneWidth + 20, note.y - 10, laneWidth - 40, 20);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(note.lane * laneWidth + 25, note.y - 5, laneWidth - 50, 10);
+            ctx.shadowBlur = 0;
+        }
+    });
+    
+    // Particles
+    particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    });
+}
+
+function loop(timestamp) {
+    if (gameState === 'DESTROYED') return;
+    let dt = (timestamp - lastTimestamp) / 1000;
+    lastTimestamp = timestamp;
+    if (dt > 0.1) dt = 0.1;
+    
+    update(dt);
+    draw();
+    animId = requestAnimationFrame(loop);
+}
+
+function startGame() {
+    initAudio();
+    document.getElementById('startScreen').classList.remove('active');
+    document.getElementById('gameOverScreen').classList.remove('active');
+    gameState = 'PLAYING';
+    score = 0; combo = 0;
+    updateHud();
+    document.getElementById('judgementDisplay').innerText = '';
+    
+    startTime = audioCtx.currentTime;
+    generateTrack();
+    lastTimestamp = performance.now();
+}
+
+function gameOver() {
+    gameState = 'GAMEOVER';
+    document.getElementById('gameOverScreen').classList.add('active');
+    document.getElementById('finalScore').innerText = score;
+    try {
+       const GAME_ID = 'neon-pulse';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+
+requestAnimationFrame((t) => { lastTimestamp = t; loop(t); });
+</script>
+</body>
+</html>

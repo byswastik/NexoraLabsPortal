@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gravity Shift</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  let cw = canvas.width = window.innerWidth;
+  let ch = canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    cw = canvas.width = window.innerWidth;
+    ch = canvas.height = window.innerHeight;
+  });
+
+  // Nexora SDK Integration
+  let isMuted = false;
+  let animationFrameId = null;
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type) {
+      if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+        isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+      } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        state = 'DESTROYED';
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+          try { audioCtx.close(); } catch(err){}
+        }
+        if (canvas) { canvas.width = 0; canvas.height = 0; }
+      } else if (e.data.type === 'NEXORA_LOAD_STATE') {
+        if (e.data.state && e.data.state.highScore) {
+          highScore = e.data.state.highScore;
+        }
+      }
+    }
+  });
+  window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+  // Audio Setup
+  let audioCtx;
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    const now = audioCtx.currentTime;
+    if (type === 'shift') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === 'crash') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(100, now);
+      osc.frequency.exponentialRampToValueAtTime(10, now + 0.5);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    }
+  }
+
+  // Game State
+  const STATE_MENU = 0;
+  const STATE_PLAYING = 1;
+  const STATE_GAMEOVER = 2;
+  let state = STATE_MENU;
+  let score = 0;
+  let highScore = 0;
+  // animationFrameId declared above
+  let lastTime = 0;
+
+  let player = { x: 100, y: ch / 2, vy: 0, size: 20 };
+  let gravity = 1500;
+  let isGravityFlipped = false;
+  let scrollSpeed = 300;
+  let obstacles = [];
+  let particles = [];
+
+  class Particle {
+    constructor(x, y, color) {
+      this.x = x;
+      this.y = y;
+      this.vx = (Math.random() - 0.5) * 300;
+      this.vy = (Math.random() - 0.5) * 300;
+      this.life = 0.5 + Math.random() * 0.5;
+      this.color = color;
+      this.size = Math.random() * 4 + 2;
+    }
+    update(dt) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.life -= dt;
+    }
+    draw(ctx) {
+      ctx.fillStyle = this.color;
+      ctx.globalAlpha = Math.max(0, this.life);
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1.0;
+    }
+  }
+
+  function spawnObstacle() {
+    let w = 30 + Math.random() * 50;
+    let h = 50 + Math.random() * 150;
+    let isTop = Math.random() < 0.5;
+    let y = isTop ? 0 : ch - h;
+    obstacles.push({ x: cw + 100, y: y, w: w, h: h, passed: false });
+  }
+
+  function flipGravity() {
+    isGravityFlipped = !isGravityFlipped;
+    player.vy = 0;
+    playSound('shift');
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      if (state === STATE_MENU) startGame();
+      else if (state === STATE_GAMEOVER) state = STATE_MENU;
+      else if (state === STATE_PLAYING) flipGravity();
+    }
+  });
+
+  canvas.addEventListener('touchstart', e => {
+    initAudio();
+    if (state === STATE_MENU) startGame();
+    else if (state === STATE_GAMEOVER) state = STATE_MENU;
+    else if (state === STATE_PLAYING) flipGravity();
+  });
+
+  function startGame() {
+    initAudio();
+    state = STATE_PLAYING;
+    score = 0;
+    player = { x: 100, y: ch / 2, vy: 0, size: 20 };
+    isGravityFlipped = false;
+    obstacles = [];
+    particles = [];
+    scrollSpeed = 300;
+  }
+
+  function gameOver() {
+    state = STATE_GAMEOVER;
+    playSound('crash');
+    for (let i = 0; i < 20; i++) particles.push(new Particle(player.x, player.y, '#0ff'));
+    let finalScore = Math.floor(score);
+    if (score > highScore) {
+      highScore = score;
+      window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');
+    }
+    const GAME_ID = 'gravity-shift';
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: finalScore, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(finalScore / 10))), score: finalScore, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: finalScore, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score: finalScore }, '*');
+  }
+
+  let spawnTimer = 0;
+  function update(dt) {
+    if (state === STATE_PLAYING) {
+      scrollSpeed += dt * 5; // slowly increase speed
+      score += dt * 10;
+      
+      // Physics
+      let currentGravity = isGravityFlipped ? -gravity : gravity;
+      player.vy += currentGravity * dt;
+      player.y += player.vy * dt;
+
+      // Bounds
+      if (player.y - player.size < 0) {
+        player.y = player.size;
+        player.vy = 0;
+      }
+      if (player.y + player.size > ch) {
+        player.y = ch - player.size;
+        player.vy = 0;
+      }
+
+      // Obstacles
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnObstacle();
+        spawnTimer = 1.0 + Math.random() * 1.5 - (scrollSpeed - 300) / 1000;
+        if (spawnTimer < 0.5) spawnTimer = 0.5;
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        let obs = obstacles[i];
+        obs.x -= scrollSpeed * dt;
+        
+        if (!obs.passed && obs.x + obs.w < player.x) {
+          obs.passed = true;
+          score += 50;
+        }
+
+        // Collision
+        let px = player.x - player.size;
+        let py = player.y - player.size;
+        let pw = player.size * 2;
+        let ph = player.size * 2;
+
+        if (px < obs.x + obs.w && px + pw > obs.x && py < obs.y + obs.h && py + ph > obs.y) {
+          gameOver();
+        }
+
+        if (obs.x + obs.w < 0) {
+          obstacles.splice(i, 1);
+        }
+      }
+      
+      // Particles trail
+      if (Math.random() < 0.3) {
+        particles.push(new Particle(player.x - player.size, player.y, '#f0f'));
+      }
+
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      particles[i].update(dt);
+      if (particles[i].life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, cw, ch);
+
+    if (state === STATE_MENU) {
+      ctx.fillStyle = '#0ff';
+      ctx.textAlign = 'center';
+      ctx.font = '40px "Courier New"';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#0ff';
+      ctx.fillText('GRAVITY SHIFT', cw / 2, ch / 2 - 40);
+      ctx.font = '20px "Courier New"';
+      ctx.fillStyle = '#fff';
+      ctx.shadowBlur = 0;
+      ctx.fillText('Tap or press Space to Start', cw / 2, ch / 2 + 20);
+      ctx.fillText('Tap/Space to flip gravity', cw / 2, ch / 2 + 60);
+    } else if (state === STATE_PLAYING || state === STATE_GAMEOVER) {
+      
+      // Draw grid background
+      ctx.strokeStyle = '#050a14';
+      ctx.lineWidth = 2;
+      let offsetX = (score * 5) % 100;
+      for (let x = -offsetX; x < cw; x += 100) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke();
+      }
+
+      // Draw Obstacles
+      ctx.fillStyle = '#f0f';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#f0f';
+      for (let obs of obstacles) {
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+      }
+      ctx.shadowBlur = 0;
+
+      // Draw Player
+      if (state === STATE_PLAYING) {
+        ctx.fillStyle = '#0ff';
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#0ff';
+        ctx.fillRect(player.x - player.size, player.y - player.size, player.size * 2, player.size * 2);
+        ctx.shadowBlur = 0;
+      }
+
+      for (let p of particles) p.draw(ctx);
+
+      // HUD
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'left';
+      ctx.font = '20px "Courier New"';
+      ctx.fillText(`SCORE: ${Math.floor(score)}`, 20, 30);
+
+      if (state === STATE_GAMEOVER) {
+        ctx.fillStyle = '#f00';
+        ctx.textAlign = 'center';
+        ctx.font = '40px "Courier New"';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#f00';
+        ctx.fillText('CRUSHED', cw / 2, ch / 2 - 40);
+        ctx.font = '20px "Courier New"';
+        ctx.fillStyle = '#fff';
+        ctx.shadowBlur = 0;
+        ctx.fillText(`Final Score: ${Math.floor(score)}`, cw / 2, ch / 2 + 10);
+        ctx.fillText(`High Score: ${Math.floor(highScore)}`, cw / 2, ch / 2 + 40);
+        ctx.fillText('Tap to Restart', cw / 2, ch / 2 + 80);
+      }
+    }
+  }
+
+  function loop(time) {
+    if (state === 'DESTROYED') return;
+    animationFrameId = requestAnimationFrame(loop);
+    let dt = (time - lastTime) / 1000;
+    lastTime = time;
+    if (dt > 0.1) dt = 0.1;
+
+    update(dt);
+    draw();
+  }
+
+  window.parent.postMessage({ type: 'NEXORA_LOAD_STATE' }, '*');
+  animationFrameId = requestAnimationFrame((time) => {
+    lastTime = time;
+    loop(time);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Draw to Smash Neon</title>
+<style>
+    body { margin: 0; padding: 0; background: #040508; overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .screen { display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.85); width: 100%; height: 100%; pointer-events: auto; }
+    .active { display: flex; }
+    h1 { font-size: 48px; color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; margin-bottom: 20px; text-align: center; }
+    button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 24px; padding: 15px 40px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 0 10px #f0f inset, 0 0 10px #f0f; transition: all 0.2s; border-radius: 5px; margin-top: 20px;}
+    button:hover { background: #f0f; color: #000; box-shadow: 0 0 20px #f0f; }
+    .score-display { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
+</style>
+<script src="../../shared/vendor/matter.min.js"></script>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+    <div id="startScreen" class="screen active">
+        <h1>DRAW TO SMASH</h1>
+        <p>Draw a shape to drop and smash the targets. Avoid spikes!</p>
+        <button id="startBtn">START SYSTEM</button>
+    </div>
+    <div id="gameOverScreen" class="screen">
+        <h1 id="endTitle">SYSTEM FAILURE</h1>
+        <p>Score: <span id="finalScore">0</span></p>
+        <button id="restartBtn">REBOOT</button>
+    </div>
+</div>
+<div class="score-display">SCORE: <span id="scoreUI">0</span></div>
+
+<script>
+// Nexora SDK & Teardown Lifecycle
+let isMuted = false;
+let isDestroyed = false;
+let rafId = null;
+
+// Audio Context
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+try {
+    audioCtx = new AudioContext();
+} catch(e) {}
+
+window.addEventListener("message", (e) => {
+    if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !!(e.data.payload?.isMuted ?? e.data.muted);
+    if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        isDestroyed = true;
+        if(rafId) cancelAnimationFrame(rafId);
+        if(audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(err){}
+        }
+        const cvs = document.getElementById('gameCanvas');
+        if(cvs) { cvs.width = 0; cvs.height = 0; }
+    }
+});
+window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    if(isMuted) return;
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    if (type === 'smash') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+    } else if (type === 'draw') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+    } else if (type === 'fail') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+    } else if (type === 'win') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+    }
+}
+
+// Matter.js
+const Engine = Matter.Engine,
+      Bodies = Matter.Bodies,
+      Composite = Matter.Composite,
+      Body = Matter.Body,
+      Events = Matter.Events;
+
+const engine = Engine.create();
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+
+function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Game Data
+let gameState = 'START'; // START, PLAYING (DRAWING), SIMULATING, GAMEOVER
+let score = 0;
+let level = 1;
+let currentPath = [];
+let drawnBody = null;
+let targets = [];
+let obstacles = [];
+let spikes = [];
+
+function createLevel() {
+    Matter.Composite.clear(engine.world);
+    Engine.clear(engine);
+    
+    targets = [];
+    obstacles = [];
+    spikes = [];
+    currentPath = [];
+    drawnBody = null;
+    
+    // Bounds
+    const ground = Bodies.rectangle(width/2, height + 50, width, 100, { isStatic: true });
+    const wallL = Bodies.rectangle(-50, height/2, 100, height, { isStatic: true });
+    const wallR = Bodies.rectangle(width + 50, height/2, 100, height, { isStatic: true });
+    Composite.add(engine.world, [ground, wallL, wallR]);
+    
+    // Add targets and obstacles based on level
+    let targetCount = Math.min(1 + Math.floor(level/2), 5);
+    for(let i=0; i<targetCount; i++) {
+        let tx = width * 0.2 + Math.random() * width * 0.6;
+        let ty = height * 0.6 + Math.random() * height * 0.2;
+        let t = Bodies.circle(tx, ty, 20, {
+            isStatic: false,
+            restitution: 0.5,
+            label: 'target',
+            render: { fillStyle: '#0ff' }
+        });
+        targets.push(t);
+        Composite.add(engine.world, t);
+    }
+    
+    // Add platforms
+    let obsCount = Math.min(level, 4);
+    for(let i=0; i<obsCount; i++) {
+        let ox = width * 0.2 + Math.random() * width * 0.6;
+        let oy = height * 0.4 + Math.random() * height * 0.3;
+        let o = Bodies.rectangle(ox, oy, 150, 20, {
+            isStatic: true,
+            label: 'obstacle',
+            angle: (Math.random() - 0.5) * Math.PI / 4
+        });
+        obstacles.push(o);
+        Composite.add(engine.world, o);
+    }
+    
+    // Add Spikes
+    let spikeCount = Math.min(level - 1, 3);
+    for(let i=0; i<spikeCount; i++) {
+        let sx = width * 0.2 + Math.random() * width * 0.6;
+        let sy = height * 0.5 + Math.random() * height * 0.3;
+        let s = Bodies.polygon(sx, sy, 3, 25, {
+            isStatic: true,
+            label: 'spike'
+        });
+        spikes.push(s);
+        Composite.add(engine.world, s);
+    }
+}
+
+// Drawing Logic
+window.addEventListener('pointerdown', e => {
+    if(gameState !== 'PLAYING') return;
+    gameState = 'DRAWING';
+    currentPath = [{x: e.clientX, y: e.clientY}];
+});
+
+window.addEventListener('pointermove', e => {
+    if(gameState !== 'DRAWING') return;
+    let last = currentPath[currentPath.length - 1];
+    let dist = Math.hypot(e.clientX - last.x, e.clientY - last.y);
+    if(dist > 10) {
+        currentPath.push({x: e.clientX, y: e.clientY});
+        if(currentPath.length % 5 === 0) playSound('draw');
+    }
+});
+
+window.addEventListener('pointerup', e => {
+    if(gameState !== 'DRAWING') return;
+    gameState = 'SIMULATING';
+    
+    if(currentPath.length > 2) {
+        let parts = [];
+        for(let i=0; i<currentPath.length-1; i++) {
+            let p1 = currentPath[i];
+            let p2 = currentPath[i+1];
+            let dx = p2.x - p1.x;
+            let dy = p2.y - p1.y;
+            let dist = Math.hypot(dx, dy);
+            let angle = Math.atan2(dy, dx);
+            let cx = (p1.x + p2.x) / 2;
+            let cy = (p1.y + p2.y) / 2;
+            parts.push(Bodies.rectangle(cx, cy, dist + 10, 10, { angle: angle }));
+        }
+        
+        drawnBody = Body.create({
+            parts: parts,
+            friction: 0.5,
+            restitution: 0.2,
+            density: 0.05,
+            label: 'drawn'
+        });
+        
+        Composite.add(engine.world, drawnBody);
+    } else {
+        gameState = 'PLAYING';
+    }
+});
+
+// Collision Logic
+Events.on(engine, 'collisionStart', function(event) {
+    if(gameState !== 'SIMULATING') return;
+    let pairs = event.pairs;
+    for (let i = 0; i < pairs.length; i++) {
+        let bodyA = pairs[i].bodyA;
+        let bodyB = pairs[i].bodyB;
+        
+        // Target smashed
+        if ((bodyA.label === 'drawn' && bodyB.label === 'target') ||
+            (bodyB.label === 'drawn' && bodyA.label === 'target')) {
+            let target = bodyA.label === 'target' ? bodyA : bodyB;
+            if(!target.isSensor) {
+                target.isSensor = true; // Mark as smashed
+                playSound('smash');
+                score += 100;
+                document.getElementById('scoreUI').innerText = score;
+            }
+        }
+        
+        // Spike hit
+        if ((bodyA.label === 'drawn' && bodyB.label === 'spike') ||
+            (bodyB.label === 'drawn' && bodyA.label === 'spike')) {
+            gameOver(false);
+        }
+    }
+});
+
+// Main Loop
+function update() {
+    if (isDestroyed) return;
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+    
+    if(gameState !== 'START') {
+        Engine.update(engine, 1000 / 60);
+        
+        if(gameState === 'SIMULATING') {
+            let allSmashed = true;
+            for(let t of targets) {
+                if(!t.isSensor) allSmashed = false;
+            }
+            if(allSmashed) {
+                gameOver(true);
+            } else {
+                if(drawnBody && Math.abs(drawnBody.velocity.x) < 0.1 && Math.abs(drawnBody.velocity.y) < 0.1 && Math.abs(drawnBody.angularVelocity) < 0.01) {
+                    if(!drawnBody.settleTime) drawnBody.settleTime = Date.now();
+                    if(Date.now() - drawnBody.settleTime > 1500 && !allSmashed) {
+                        gameOver(false);
+                    }
+                } else if(drawnBody) {
+                    drawnBody.settleTime = null;
+                }
+            }
+        }
+        
+        // Draw Obstacles
+        ctx.fillStyle = '#112';
+        ctx.strokeStyle = '#f0f';
+        ctx.lineWidth = 2;
+        for(let o of obstacles) {
+            ctx.beginPath();
+            let verts = o.vertices;
+            ctx.moveTo(verts[0].x, verts[0].y);
+            for(let j=1; j<verts.length; j++) ctx.lineTo(verts[j].x, verts[j].y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+        
+        // Draw Spikes
+        ctx.fillStyle = '#f00';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#f00';
+        for(let s of spikes) {
+            ctx.beginPath();
+            let verts = s.vertices;
+            ctx.moveTo(verts[0].x, verts[0].y);
+            for(let j=1; j<verts.length; j++) ctx.lineTo(verts[j].x, verts[j].y);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        
+        // Draw Targets
+        ctx.fillStyle = '#0ff';
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#0ff';
+        for(let t of targets) {
+            if(t.isSensor) continue; 
+            ctx.beginPath();
+            ctx.arc(t.position.x, t.position.y, t.circleRadius, 0, Math.PI*2);
+            ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        
+        // Draw current path
+        if(gameState === 'DRAWING' && currentPath.length > 0) {
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(currentPath[0].x, currentPath[0].y);
+            for(let i=1; i<currentPath.length; i++) ctx.lineTo(currentPath[i].x, currentPath[i].y);
+            ctx.stroke();
+        }
+        
+        // Draw simulated body
+        if(gameState === 'SIMULATING' && drawnBody) {
+            ctx.fillStyle = '#fff';
+            for(let p of drawnBody.parts) {
+                if(p === drawnBody) continue; 
+                ctx.beginPath();
+                let verts = p.vertices;
+                ctx.moveTo(verts[0].x, verts[0].y);
+                for(let j=1; j<verts.length; j++) ctx.lineTo(verts[j].x, verts[j].y);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+    }
+    
+    rafId = requestAnimationFrame(update);
+}
+
+function gameOver(win) {
+    gameState = 'GAMEOVER';
+    if(win) {
+        playSound('win');
+        document.getElementById('endTitle').innerText = "LEVEL CLEARED";
+        document.getElementById('restartBtn').innerText = "NEXT LEVEL";
+        score += 500;
+        level++;
+    } else {
+        playSound('fail');
+        document.getElementById('endTitle').innerText = "SYSTEM FAILURE";
+        document.getElementById('restartBtn').innerText = "RETRY";
+        try {
+       const GAME_ID = 'draw-to-smash';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+        window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+    }
+    document.getElementById('finalScore').innerText = score;
+    document.getElementById('gameOverScreen').classList.add('active');
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+    document.getElementById('startScreen').classList.remove('active');
+    level = 1;
+    score = 0;
+    document.getElementById('scoreUI').innerText = score;
+    createLevel();
+    gameState = 'PLAYING';
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+    document.getElementById('gameOverScreen').classList.remove('active');
+    if(document.getElementById('restartBtn').innerText === "RETRY") {
+        score = 0;
+        level = 1;
+        document.getElementById('scoreUI').innerText = score;
+    }
+    createLevel();
+    gameState = 'PLAYING';
+});
+
+rafId = requestAnimationFrame(update);
+</script>
+</body>
+</html>

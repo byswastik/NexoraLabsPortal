@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Strike Force</title>
+<style>
+  body { margin: 0; padding: 0; background-color: #040508; color: #fff; overflow: hidden; font-family: 'Courier New', Courier, monospace; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
+  .screen { display: none; text-align: center; background: rgba(4, 5, 8, 0.8); padding: 40px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  .screen.active { display: block; }
+  h1 { color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; font-size: 48px; margin-top: 0; }
+  button { background: transparent; color: #f0f; border: 2px solid #f0f; padding: 15px 30px; font-size: 24px; cursor: pointer; font-family: inherit; text-transform: uppercase; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; outline: none; }
+  button:hover, button:active { background: #f0f; color: #000; box-shadow: 0 0 20px inset #f0f, 0 0 20px #f0f; }
+  #scoreDisplay { position: absolute; top: 20px; left: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; z-index: 5; display: none; }
+  #healthDisplay { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #f0f; text-shadow: 0 0 5px #f0f; z-index: 5; display: none; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="scoreDisplay">SCORE: <span id="scoreVal">0</span></div>
+<div id="healthDisplay">HP: <span id="healthVal">100</span></div>
+<div id="ui">
+  <div id="startScreen" class="screen active">
+    <h1>NEON STRIKE FORCE</h1>
+    <p>WASD to Move. Mouse/Touch to Shoot.</p>
+    <button id="startBtn">START MISSION</button>
+  </div>
+  <div id="gameOverScreen" class="screen">
+    <h1 style="color:#f0f; text-shadow: 0 0 10px #f0f, 0 0 20px #f0f; border-color: #f0f;">MISSION FAILED</h1>
+    <p style="font-size: 24px; margin-bottom: 30px;">SCORE: <span id="finalScore">0</span></p>
+    <button id="restartBtn" style="color:#0ff; border-color:#0ff; box-shadow: 0 0 10px inset #0ff, 0 0 10px #0ff;">RETRY</button>
+  </div>
+</div>
+
+<script>
+// --- Nexora SDK ---
+let muted = false;
+let isGameRunning = false;
+let gameLoopId = null;
+
+window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+        muted = event.data.muted;
+    }
+    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {
+        isGameRunning = false;
+        cancelAnimationFrame(gameLoopId);
+    }
+});
+window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');
+
+// --- Audio ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    if (muted) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    if (type === 'shoot') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'explosion') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.3);
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+    } else if (type === 'hit') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(150, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    }
+}
+
+// --- Game Setup ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- Game Objects ---
+let player = { x: 0, y: 0, radius: 15, speed: 200, hp: 100, maxHp: 100 };
+let bullets = [];
+let enemies = [];
+let particles = [];
+let score = 0;
+let lastTime = 0;
+let keys = { w: false, a: false, s: false, d: false, ArrowUp: false, ArrowLeft: false, ArrowDown: false, ArrowRight: false };
+let isShooting = false;
+let targetX = 0, targetY = 0;
+let shootTimer = 0;
+const shootInterval = 0.15;
+let enemySpawnTimer = 0;
+let enemySpawnInterval = 1.0;
+
+// --- Input ---
+window.addEventListener('keydown', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = true; });
+window.addEventListener('keyup', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+canvas.addEventListener('mousedown', e => { isShooting = true; targetX = e.clientX; targetY = e.clientY; });
+canvas.addEventListener('mousemove', e => { targetX = e.clientX; targetY = e.clientY; });
+window.addEventListener('mouseup', () => { isShooting = false; });
+canvas.addEventListener('touchstart', e => { isShooting = true; targetX = e.touches[0].clientX; targetY = e.touches[0].clientY; e.preventDefault(); }, {passive: false});
+canvas.addEventListener('touchmove', e => { targetX = e.touches[0].clientX; targetY = e.touches[0].clientY; e.preventDefault(); }, {passive: false});
+window.addEventListener('touchend', () => { isShooting = false; });
+
+// --- UI ---
+const uiStart = document.getElementById('startScreen');
+const uiOver = document.getElementById('gameOverScreen');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const scoreVal = document.getElementById('scoreVal');
+const healthDisplay = document.getElementById('healthDisplay');
+const healthVal = document.getElementById('healthVal');
+const finalScore = document.getElementById('finalScore');
+
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', startGame);
+
+function startGame() {
+    uiStart.classList.remove('active');
+    uiOver.classList.remove('active');
+    scoreDisplay.style.display = 'block';
+    healthDisplay.style.display = 'block';
+    
+    player.x = width / 2;
+    player.y = height / 2;
+    player.hp = player.maxHp;
+    bullets = [];
+    enemies = [];
+    particles = [];
+    score = 0;
+    enemySpawnInterval = 1.0;
+    
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    isGameRunning = true;
+    lastTime = performance.now();
+    gameLoopId = requestAnimationFrame(update);
+}
+
+function gameOver() {
+    isGameRunning = false;
+    uiOver.classList.add('active');
+    scoreDisplay.style.display = 'none';
+    healthDisplay.style.display = 'none';
+    finalScore.innerText = score;
+    try {
+       const GAME_ID = 'neon-strike-force';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+    window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');
+}
+
+function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 150 + 50;
+        particles.push({
+            x: x, y: y,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            life: 1.0, color: color
+        });
+    }
+}
+
+// --- Main Loop ---
+function update(time) {
+    if (!isGameRunning) return;
+    const dt = (time - lastTime) / 1000;
+    lastTime = time;
+
+    // Move player
+    let dx = 0, dy = 0;
+    if (keys.w || keys.ArrowUp) dy -= 1;
+    if (keys.s || keys.ArrowDown) dy += 1;
+    if (keys.a || keys.ArrowLeft) dx -= 1;
+    if (keys.d || keys.ArrowRight) dx += 1;
+    
+    if (dx !== 0 || dy !== 0) {
+        const len = Math.sqrt(dx*dx + dy*dy);
+        player.x += (dx/len) * player.speed * dt;
+        player.y += (dy/len) * player.speed * dt;
+        player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
+        player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
+    }
+
+    // Shooting
+    shootTimer -= dt;
+    if (isShooting && shootTimer <= 0) {
+        const angle = Math.atan2(targetY - player.y, targetX - player.x);
+        bullets.push({
+            x: player.x, y: player.y,
+            vx: Math.cos(angle) * 600, vy: Math.sin(angle) * 600,
+            radius: 4, life: 2.0
+        });
+        shootTimer = shootInterval;
+        playSound('shoot');
+    }
+
+    // Update bullets
+    for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.life -= dt;
+        if (b.life <= 0 || b.x < 0 || b.x > width || b.y < 0 || b.y > height) {
+            bullets.splice(i, 1);
+        }
+    }
+
+    // Spawn enemies
+    enemySpawnTimer -= dt;
+    if (enemySpawnTimer <= 0) {
+        const side = Math.floor(Math.random() * 4);
+        let ex, ey;
+        if (side === 0) { ex = Math.random() * width; ey = -30; }
+        else if (side === 1) { ex = width + 30; ey = Math.random() * height; }
+        else if (side === 2) { ex = Math.random() * width; ey = height + 30; }
+        else { ex = -30; ey = Math.random() * height; }
+        
+        enemies.push({ x: ex, y: ey, radius: 12, speed: Math.random() * 50 + 50, hp: 1 });
+        enemySpawnTimer = enemySpawnInterval;
+        enemySpawnInterval = Math.max(0.2, enemySpawnInterval - 0.01);
+    }
+
+    // Update enemies
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        const angle = Math.atan2(player.y - e.y, player.x - e.x);
+        e.x += Math.cos(angle) * e.speed * dt;
+        e.y += Math.sin(angle) * e.speed * dt;
+
+        // Player collision
+        const distToPlayer = Math.hypot(player.x - e.x, player.y - e.y);
+        if (distToPlayer < player.radius + e.radius) {
+            player.hp -= 10;
+            enemies.splice(i, 1);
+            playSound('hit');
+            spawnParticles(player.x, player.y, '#f0f', 20);
+            if (player.hp <= 0) {
+                gameOver();
+                return;
+            }
+            continue;
+        }
+
+        // Bullet collision
+        for (let j = bullets.length - 1; j >= 0; j--) {
+            const b = bullets[j];
+            const dist = Math.hypot(b.x - e.x, b.y - e.y);
+            if (dist < e.radius + b.radius) {
+                spawnParticles(e.x, e.y, '#0ff', 10);
+                playSound('explosion');
+                enemies.splice(i, 1);
+                bullets.splice(j, 1);
+                score += 10;
+                break;
+            }
+        }
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // UI update
+    scoreVal.innerText = score;
+    healthVal.innerText = player.hp;
+
+    draw();
+    gameLoopId = requestAnimationFrame(update);
+}
+
+// --- Drawing ---
+function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    for(let i=0; i<width; i+=50) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, height); ctx.stroke(); }
+    for(let i=0; i<height; i+=50) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(width, i); ctx.stroke(); }
+
+    // Player
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#0ff';
+    ctx.fillStyle = '#0ff';
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Aim line
+    if (isShooting) {
+        ctx.strokeStyle = 'rgba(0, 255, 255, 0.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+    }
+
+    // Bullets
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = '#fff';
+    bullets.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Enemies
+    ctx.fillStyle = '#f0f';
+    ctx.shadowColor = '#f0f';
+    enemies.forEach(e => {
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Particles
+    particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1.0;
+    ctx.shadowBlur = 0;
+}
+
+window.addEventListener("message", ()=>{});
+</script>
+</body>
+</html>

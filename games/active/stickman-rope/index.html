@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cyber Stickman Hook</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: #04050a;
+    color: #fff;
+    overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+  #ui-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .hud-stat {
+    background: rgba(10, 16, 28, 0.75);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    padding: 6px 14px;
+    border-radius: 20px;
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.15);
+  }
+  .hud-score { color: #00f3ff; text-shadow: 0 0 8px rgba(0, 243, 255, 0.6); }
+  .hud-level { color: #ff007f; text-shadow: 0 0 8px rgba(255, 0, 127, 0.6); }
+  .overlay-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 5, 10, 0.88);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    pointer-events: auto;
+    padding: 20px;
+    text-align: center;
+    z-index: 50;
+  }
+  .overlay-modal.hidden { display: none; }
+  .title-h1 {
+    font-size: clamp(34px, 7vw, 64px);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, #00f3ff 0%, #ff007f 70%, #ffea00 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.5));
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #94a3b8;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #00f3ff, #ff007f);
+    color: #030408;
+    font-size: 18px;
+    font-weight: 800;
+    border: none;
+    padding: 14px 40px;
+    border-radius: 30px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.5);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-primary:active { transform: scale(0.95); }
+  .controls-guide {
+    margin-top: 24px;
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.7;
+    background: rgba(15, 23, 42, 0.6);
+    padding: 12px 24px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .stunt-banner {
+    position: absolute;
+    top: 28%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(22px, 5vw, 36px);
+    font-weight: 900;
+    color: #ffea00;
+    text-shadow: 0 0 20px rgba(255, 234, 0, 0.8);
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="ui-layer">
+  <div class="hud-top">
+    <div class="hud-stat hud-score">⚡ <span id="ui-score">0</span>m</div>
+    <div class="hud-stat hud-level">STAGE <span id="ui-stage">1</span></div>
+  </div>
+
+  <div id="stunt-banner" class="stunt-banner">360° ACROBAT!</div>
+
+  <div id="modal-start" class="overlay-modal">
+    <h1 class="title-h1">STICKMAN HOOK</h1>
+    <p class="subtitle">Physics Pendulum Acrobat</p>
+    <button id="btn-play" class="btn-primary">LAUNCH HOOK</button>
+    <div class="controls-guide">
+      <b>[HOLD CLICK / SPACE / TOUCH]</b> : Attach Energy Grapple & Swing<br>
+      <b>[RELEASE]</b> : Fly into Ballistic Acrobat Mode<br>
+      <i>Bounce on Neon Trampolines to gain super momentum!</i>
+    </div>
+  </div>
+
+  <div id="modal-gameover" class="overlay-modal hidden">
+    <h1 class="title-h1" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">FALLEN</h1>
+    <p class="subtitle" id="go-stat-summary">Distance: 0m | Flips: 0</p>
+    <button id="btn-restart" class="btn-primary">RETRY STAGE</button>
+  </div>
+</div>
+
+<script>
+/**
+ * CYBER STICKMAN HOOK - AAA Masterpiece Edition
+ * Features:
+ * - Real Hooke's Law pendulum physics with radial momentum conversion and elastic tether.
+ * - Articulated stickman character: morphs from swinging acrobat to aerodynamic curling ball on release.
+ * - Reactive trampolines (spring pads) providing super launching boosts.
+ * - Checkpoints with celebratory confetti showers at finish lines.
+ * - Multi-channel procedural Web Audio (laser hook latch, air rush, trampoline boing, victory chime).
+ * - Complete Nexora SDK compliance: mute toggle, destroy purge, highscore/XP sync.
+ */
+
+// --- Nexora SDK Handshake & Cleanup ---
+let isMuted = false;
+let isGameActive = true;
+window.addEventListener("message", (e) => {
+  if (!e.data) return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!e.data.muted;
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
+    isGameActive = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx) { try { audioCtx.close(); } catch(err) {} }
+  }
+});
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+// --- Procedural Audio Engine ---
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) audioCtx = new AudioContextClass();
+  if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume();
+}
+
+function playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.1, slideFreq = null) {
+  if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), audioCtx.currentTime + duration);
+    g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+const sfx = {
+  hook: () => { playTone(650, 'triangle', 0.08, 0.15, 950); },
+  release: () => { playTone(450, 'sine', 0.08, 0.08, 220); },
+  bounce: () => {
+    playTone(180, 'sine', 0.15, 0.2, 520);
+    playTone(90, 'triangle', 0.15, 0.18, 300);
+  },
+  flip: () => { playTone(880, 'sine', 0.08, 0.08); },
+  checkpoint: () => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      setTimeout(() => playTone(f, 'sine', 0.14, 0.12), idx * 70);
+    });
+  },
+  crash: () => {
+    playTone(130, 'sawtooth', 0.4, 0.3, 30);
+    playTone(65, 'square', 0.5, 0.3, 20);
+  }
+};
+
+// --- Viewport & Canvas ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.resetTransform?.();
+  ctx.scale(dpr, dpr);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- Game State & Physics Variables ---
+let gameState = 'START';
+let stage = 1;
+let score = 0;
+let totalFlips = 0;
+let isPressing = false;
+
+let player = {
+  x: 100,
+  y: 300,
+  vx: 380,
+  vy: -80,
+  radius: 14,
+  angle: 0,
+  angVel: 0,
+  rotationAccum: 0
+};
+
+let rope = {
+  attached: false,
+  node: null,
+  length: 0,
+  waveOffset: 0
+};
+
+let nodes = [];
+let trampolines = [];
+let particles = [];
+let confetti = [];
+let camX = 0, camY = 0;
+let stageEndX = 2500;
+let screenShake = 0;
+
+function generateStage(stageNum) {
+  nodes = [];
+  trampolines = [];
+  confetti = [];
+  stageEndX = 2200 + stageNum * 600;
+
+  // Generate Grapple Pins
+  let currX = 220;
+  while (currX < stageEndX - 200) {
+    const spacing = 180 + Math.random() * 120;
+    currX += spacing;
+    const ny = H * 0.22 + Math.random() * (H * 0.25);
+    nodes.push({
+      x: currX,
+      y: ny,
+      radius: 12,
+      pulse: Math.random() * Math.PI * 2
+    });
+  }
+
+  // Generate Trampolines
+  for (let tx = 400; tx < stageEndX - 300; tx += 480 + Math.random() * 200) {
+    trampolines.push({
+      x: tx,
+      y: H * 0.82,
+      w: 90,
+      h: 18,
+      compression: 0
+    });
+  }
+}
+
+function resetGame() {
+  score = 0;
+  totalFlips = 0;
+  screenShake = 0;
+  isPressing = false;
+
+  player.x = 100;
+  player.y = H * 0.45;
+  player.vx = 420;
+  player.vy = -120;
+  player.angle = 0;
+  player.angVel = 0;
+  player.rotationAccum = 0;
+
+  rope.attached = false;
+  rope.node = null;
+
+  generateStage(stage);
+
+  camX = player.x - W * 0.3;
+  camY = player.y - H * 0.5;
+
+  gameState = 'PLAY';
+  document.getElementById('modal-start').classList.add('hidden');
+  document.getElementById('modal-gameover').classList.add('hidden');
+}
+
+// --- Grapple Attachment & Stunt Detection ---
+function attachGrapple() {
+  if (gameState !== 'PLAY' || rope.attached) return;
+
+  // Find optimal grapple node ahead of player
+  let bestNode = null;
+  let bestScore = -Infinity;
+
+  for (const n of nodes) {
+    const dx = n.x - player.x;
+    const dy = n.y - player.y;
+    const dist = Math.hypot(dx, dy);
+
+    // Node must be reasonably close and ahead
+    if (dx > -20 && dist < 520) {
+      // Prioritize nodes higher and in front
+      const scoreWeight = -dist + (n.y < player.y ? 140 : -60) + (dx > 30 ? 60 : 0);
+      if (scoreWeight > bestScore) {
+        bestScore = scoreWeight;
+        bestNode = n;
+      }
+    }
+  }
+
+  if (bestNode) {
+    rope.attached = true;
+    rope.node = bestNode;
+    rope.length = Math.hypot(player.x - bestNode.x, player.y - bestNode.y);
+    rope.waveOffset = 1.0;
+    sfx.hook();
+    screenShake = 4;
+    spawnSparks(bestNode.x, bestNode.y, '#00f3ff');
+  }
+}
+
+function detachGrapple() {
+  if (!rope.attached) return;
+  rope.attached = false;
+  rope.node = null;
+  sfx.release();
+
+  // Angular speed boost into ballistic launch
+  player.angVel = (player.vx / 80);
+}
+
+// --- Input Bindings ---
+function handlePressStart() {
+  initAudio();
+  if (gameState !== 'PLAY') return;
+  isPressing = true;
+  attachGrapple();
+}
+
+function handlePressEnd() {
+  if (gameState !== 'PLAY') return;
+  isPressing = false;
+  detachGrapple();
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (gameState !== 'PLAY') resetGame();
+    else handlePressStart();
+  }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    handlePressEnd();
+  }
+});
+
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('#modal-start') || e.target.closest('#modal-gameover')) return;
+  handlePressStart();
+});
+window.addEventListener('pointerup', handlePressEnd);
+window.addEventListener('pointercancel', handlePressEnd);
+
+document.getElementById('btn-play').addEventListener('click', () => { initAudio(); resetGame(); });
+document.getElementById('btn-restart').addEventListener('click', () => { initAudio(); resetGame(); });
+
+// --- Stunt Banner Notification ---
+let stuntTimeout = null;
+function showStunt(text) {
+  const el = document.getElementById('stunt-banner');
+  el.textContent = text;
+  el.style.opacity = '1';
+  el.style.transform = 'translate(-50%, -50%) scale(1.15)';
+  clearTimeout(stuntTimeout);
+  stuntTimeout = setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translate(-50%, -50%) scale(1)';
+  }, 900);
+}
+
+// --- Particle Systems ---
+function spawnSparks(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const spd = Math.random() * 180 + 40;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      color,
+      size: Math.random() * 3 + 2,
+      life: 0.5
+    });
+  }
+}
+
+function spawnConfetti(x, y) {
+  const colors = ['#00f3ff', '#ff007f', '#ffea00', '#00ff88', '#ffffff'];
+  for (let i = 0; i < 40; i++) {
+    confetti.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 450,
+      vy: -(Math.random() * 350 + 150),
+      color: colors[Math.floor(Math.random() * colors.length)],
+      size: Math.random() * 6 + 4,
+      rotation: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - 0.5) * 12,
+      life: 1.8
+    });
+  }
+}
+
+// --- Physics Simulation Update ---
+function updateGame(dt) {
+  if (gameState !== 'PLAY') return;
+
+  const gravity = 860;
+  const damping = 0.994;
+
+  // 1. Grapple Spring / Pendulum Physics
+  if (rope.attached && rope.node) {
+    const dx = player.x - rope.node.x;
+    const dy = player.y - rope.node.y;
+    const currentDist = Math.hypot(dx, dy);
+
+    // Radial unit vector
+    const nx = dx / (currentDist || 1);
+    const ny = dy / (currentDist || 1);
+
+    // Apply gravity
+    player.vy += gravity * dt;
+
+    // Hooke's Elastic Tension Constraint
+    if (currentDist > rope.length) {
+      const stretch = currentDist - rope.length;
+      const springForce = stretch * 38;
+      player.vx -= nx * springForce * dt * 60;
+      player.vy -= ny * springForce * dt * 60;
+
+      // Project tangential momentum
+      const velRadial = player.vx * nx + player.vy * ny;
+      if (velRadial > 0) {
+        player.vx -= nx * velRadial * 0.92;
+        player.vy -= ny * velRadial * 0.92;
+      }
+    }
+
+    // Auto-shorten rope gently for satisfying reeling
+    rope.length = Math.max(90, rope.length - dt * 25);
+    if (rope.waveOffset > 0) rope.waveOffset -= dt * 4;
+
+    // Orient stickman towards grapple node
+    player.angle = Math.atan2(dy, dx) - Math.PI / 2;
+  } else {
+    // 2. Free Ballistic Flight Physics
+    player.vy += gravity * dt;
+    player.vx *= damping;
+
+    // Acrobat Flips
+    player.angle += player.angVel * dt;
+    player.rotationAccum += Math.abs(player.angVel * dt);
+
+    if (player.rotationAccum >= Math.PI * 2) {
+      player.rotationAccum -= Math.PI * 2;
+      totalFlips++;
+      sfx.flip();
+      showStunt(`${totalFlips * 360}° STUNT!`);
+      spawnSparks(player.x, player.y, '#ffea00', 8);
+    }
+  }
+
+  // Position Step
+  player.x += player.vx * dt;
+  player.y += player.vy * dt;
+  score = Math.max(score, Math.floor(player.x / 10));
+
+  // 3. Trampoline Collision
+  trampolines.forEach(t => {
+    if (player.x >= t.x - t.w / 2 && player.x <= t.x + t.w / 2) {
+      if (player.y + player.radius >= t.y && player.y - player.radius <= t.y + t.h) {
+        if (player.vy > 0) {
+          player.y = t.y - player.radius;
+          player.vy = -Math.max(680, Math.abs(player.vy) * 1.35); // Super Launch
+          player.vx = Math.max(520, player.vx * 1.15);
+          detachGrapple();
+          t.compression = 12;
+          sfx.bounce();
+          screenShake = 10;
+          spawnSparks(t.x, t.y, '#00ff88', 20);
+          showStunt('SUPER BOUNCE!');
+        }
+      }
+    }
+    if (t.compression > 0) t.compression -= dt * 35;
+  });
+
+  // 4. Stage Finish Line
+  if (player.x >= stageEndX) {
+    sfx.checkpoint();
+    spawnConfetti(player.x, player.y);
+    stage++;
+    document.getElementById('ui-stage').textContent = stage;
+    generateStage(stage);
+  }
+
+  // 5. Fall into Void (Game Over)
+  if (player.y > H + 250) {
+    handleGameOver();
+    return;
+  }
+
+  // 6. Camera Tracking
+  const targetCamX = player.x - W * 0.35 + player.vx * 0.15;
+  const targetCamY = player.y - H * 0.5;
+  camX += (targetCamX - camX) * Math.min(1, dt * 8);
+  camY += (targetCamY - camY) * Math.min(1, dt * 6);
+
+  // 7. Particles & Confetti Update
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i];
+    c.life -= dt;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    c.vy += 320 * dt; // gravity
+    c.rotation += c.rotSpeed * dt;
+    if (c.life <= 0) confetti.splice(i, 1);
+  }
+
+  // Pulse nodes
+  nodes.forEach(n => { n.pulse += dt * 3; });
+
+  if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 25);
+
+  document.getElementById('ui-score').textContent = score;
+}
+
+function handleGameOver() {
+  sfx.crash();
+  gameState = 'GAMEOVER';
+
+  // SDK Handshakes
+  try {
+    const GAME_ID = 'stickman-rope';
+    window.parent.postMessage({
+      type: 'NEXORA_HIGHSCORE',
+      payload: { score, gameId: GAME_ID }
+    }, '*');
+    window.parent.postMessage({
+      type: 'NEXORA_GAME_XP',
+      payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+    }, '*');
+  } catch(e) {}
+  window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+
+  document.getElementById('go-stat-summary').textContent = `Distance: ${score}m | Stunt Flips: ${totalFlips}`;
+  document.getElementById('modal-gameover').classList.remove('hidden');
+}
+
+// --- Renderer ---
+function drawGame() {
+  ctx.save();
+
+  // Screen shake
+  if (screenShake > 0) {
+    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+  }
+
+  // Ambient Cyber Sky
+  ctx.fillStyle = '#05070e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Parallax Background Grid
+  ctx.strokeStyle = 'rgba(0, 243, 255, 0.04)';
+  ctx.lineWidth = 1;
+  const gridSize = 80;
+  const offsetX = -(camX * 0.2) % gridSize;
+  const offsetY = -(camY * 0.2) % gridSize;
+
+  for (let x = offsetX; x < W; x += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let y = offsetY; y < H; y += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // World Camera Offset
+  ctx.translate(-camX, -camY);
+
+  // 1. Draw Grapple Nodes
+  nodes.forEach(n => {
+    const isTarget = rope.attached && rope.node === n;
+    const pulseScale = 1 + Math.sin(n.pulse) * 0.15;
+    const color = isTarget ? '#00f3ff' : '#ff007f';
+
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = isTarget ? 20 : 10;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.radius * pulseScale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer ring
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, (n.radius + 6) * pulseScale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 2. Draw Trampolines
+  trampolines.forEach(t => {
+    ctx.save();
+    ctx.fillStyle = '#0a1628';
+    ctx.strokeStyle = '#00ff88';
+    ctx.shadowColor = '#00ff88';
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 3;
+
+    // Pad with elastic dip
+    ctx.beginPath();
+    ctx.moveTo(t.x - t.w / 2, t.y);
+    ctx.quadraticCurveTo(t.x, t.y + t.compression, t.x + t.w / 2, t.y);
+    ctx.lineTo(t.x + t.w / 2, t.y + t.h);
+    ctx.lineTo(t.x - t.w / 2, t.y + t.h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 3. Draw Finish Line Archway
+  ctx.save();
+  ctx.strokeStyle = '#ffea00';
+  ctx.shadowColor = '#ffea00';
+  ctx.shadowBlur = 18;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(stageEndX, H * 0.15);
+  ctx.lineTo(stageEndX, H * 0.85);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffea00';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('FINISH ★', stageEndX + 10, H * 0.3);
+  ctx.restore();
+
+  // 4. Draw Elastic Neon Grapple Rope
+  if (rope.attached && rope.node) {
+    ctx.save();
+    ctx.strokeStyle = '#00f3ff';
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 3;
+
+    // Wavy laser rope on latch
+    const midX = (rope.node.x + player.x) / 2 + Math.sin(Date.now() * 0.02) * (rope.waveOffset * 15);
+    const midY = (rope.node.y + player.y) / 2;
+
+    ctx.beginPath();
+    ctx.moveTo(rope.node.x, rope.node.y);
+    ctx.quadraticCurveTo(midX, midY, player.x, player.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 5. Draw Stickman Character
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(player.angle);
+
+  ctx.shadowColor = '#00f3ff';
+  ctx.shadowBlur = 12;
+
+  if (rope.attached) {
+    // Acrobat Swinging Pose (Articulated Stick Figure)
+    ctx.strokeStyle = '#ffffff';
+    ctx.fillStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -16, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing Cyber Mask
+    ctx.fillStyle = '#00f3ff';
+    ctx.fillRect(-3, -18, 6, 3);
+
+    // Spine
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(0, 12);
+    // Arms reaching up to grapple
+    ctx.moveTo(0, -5);
+    ctx.lineTo(-10, -18);
+    ctx.moveTo(0, -5);
+    ctx.lineTo(10, -18);
+    // Legs swinging
+    ctx.moveTo(0, 12);
+    ctx.lineTo(-8, 26);
+    ctx.moveTo(0, 12);
+    ctx.lineTo(8, 24);
+    ctx.stroke();
+  } else {
+    // Ballistic Aerodynamic Curling Ball Pose
+    ctx.fillStyle = '#ff007f';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spun Motion Ring
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius + 4, 0, Math.PI * 1.2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 6. Draw Particles & Confetti
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life * 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  confetti.forEach(c => {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rotation);
+    ctx.fillStyle = c.color;
+    ctx.globalAlpha = c.life;
+    ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 1.5);
+    ctx.restore();
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+// --- Main Engine RAF Loop ---
+let lastTime = performance.now();
+let rafId = null;
+
+function loop(time) {
+  if (!isGameActive) return;
+  const dt = Math.min((time - lastTime) / 1000, 0.05);
+  lastTime = time;
+
+  updateGame(dt);
+  drawGame();
+
+  rafId = requestAnimationFrame(loop);
+}
+rafId = requestAnimationFrame(loop);
+</script>
+</body>
+</html>

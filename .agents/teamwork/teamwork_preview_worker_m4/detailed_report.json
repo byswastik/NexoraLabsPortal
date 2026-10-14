@@ -1,0 +1,1777 @@
+[
+  {
+    "slug": "cosmic-swarm",
+    "audioContextLines": [
+      "100: if (audioCtx) audioCtx.close();",
+      "105: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "106: let audioCtx;",
+      "108: if (!audioCtx) audioCtx = new AudioContext();",
+      "109: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "118: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "119: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "121: const osc = audioCtx.createOscillator();",
+      "122: const gain = audioCtx.createGain();",
+      "124: gain.connect(audioCtx.destination);",
+      "126: const t = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "99: cancelAnimationFrame(animationId);",
+      "678: animationId = requestAnimationFrame(loop);",
+      "680: animationId = requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "79: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "85: window.addEventListener('message', (e) => {",
+      "86: if (e.data && e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "97: } else if (e.data && e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "258: type: 'NEXORA_HIGHSCORE',",
+      "262: type: 'NEXORA_GAME_XP',",
+      "266: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "683: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "cyber-city-builder",
+    "audioContextLines": [
+      "95: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "102: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "103: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "106: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "107: const osc = audioCtx.createOscillator();",
+      "108: const gainNode = audioCtx.createGain();",
+      "110: gainNode.connect(audioCtx.destination);",
+      "114: osc.frequency.setValueAtTime(400, audioCtx.currentTime);",
+      "115: osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);",
+      "116: gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "117: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "119: osc.stop(audioCtx.currentTime + 0.1);",
+      "122: osc.frequency.setValueAtTime(200, audioCtx.currentTime);",
+      "123: osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 0.2);",
+      "124: gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);",
+      "125: gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);",
+      "127: osc.stop(audioCtx.currentTime + 0.2);",
+      "130: osc.frequency.setValueAtTime(1000, audioCtx.currentTime);",
+      "131: gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);",
+      "132: gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);",
+      "134: osc.stop(audioCtx.currentTime + 0.05);",
+      "270: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "89: cancelAnimationFrame(gameLoopId);",
+      "273: gameLoopId = requestAnimationFrame(update);",
+      "330: gameLoopId = requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "83: window.addEventListener('message', (event) => {",
+      "84: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "87: if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {",
+      "92: window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');",
+      "285: type: 'NEXORA_HIGHSCORE',",
+      "289: type: 'NEXORA_GAME_XP',",
+      "293: window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');",
+      "374: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "cyber-drift",
+    "audioContextLines": [
+      "81: audioCtx?.close();",
+      "87: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "88: let audioCtx;",
+      "90: if (!audioCtx) audioCtx = new AudioContext();",
+      "91: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "99: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "100: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "102: const osc = audioCtx.createOscillator();",
+      "103: const gain = audioCtx.createGain();",
+      "104: osc.connect(gain); gain.connect(audioCtx.destination);",
+      "105: const now = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "80: cancelAnimationFrame(animId);",
+      "354: animId = requestAnimationFrame(loop);",
+      "389: requestAnimationFrame((t) => { lastTime = t; loop(t); });"
+    ],
+    "msgLines": [
+      "76: window.addEventListener('message', (e) => {",
+      "77: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') sdkMuted = !!e.data.muted;",
+      "78: else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "84: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "375: type: 'NEXORA_HIGHSCORE',",
+      "379: type: 'NEXORA_GAME_XP',",
+      "383: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "391: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "cyber-drifter-2099",
+    "audioContextLines": [
+      "93: if (audioCtx) audioCtx.close();",
+      "98: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "99: let audioCtx;",
+      "101: if(!audioCtx) audioCtx = new AudioContext();",
+      "102: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "106: const osc = audioCtx.createOscillator();",
+      "107: const gain = audioCtx.createGain();",
+      "109: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "110: osc.frequency.exponentialRampToValueAtTime(Math.max(10, freq/2), audioCtx.currentTime + duration);",
+      "111: gain.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "112: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);",
+      "114: gain.connect(audioCtx.destination);",
+      "116: osc.stop(audioCtx.currentTime + duration);",
+      "120: if (isMuted || !audioCtx) return;",
+      "121: const bufferSize = audioCtx.sampleRate * duration;",
+      "122: const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);",
+      "125: const noise = audioCtx.createBufferSource();",
+      "127: const filter = audioCtx.createBiquadFilter();",
+      "130: const gain = audioCtx.createGain();",
+      "131: gain.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "132: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);",
+      "135: gain.connect(audioCtx.destination);",
+      "141: if(!audioCtx || engineOsc) return;",
+      "142: engineOsc = audioCtx.createOscillator();",
+      "143: engineGain = audioCtx.createGain();",
+      "148: engineGain.connect(audioCtx.destination);",
+      "155: engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);",
+      "158: engineOsc.frequency.setTargetAtTime(50 + speedRatio * 150, audioCtx.currentTime, 0.1);",
+      "159: engineGain.gain.setTargetAtTime(0.02 + speedRatio * 0.08, audioCtx.currentTime, 0.1);"
+    ],
+    "rafLines": [
+      "92: cancelAnimationFrame(animFrame);",
+      "512: animFrame = requestAnimationFrame(loop);",
+      "548: animFrame = requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "76: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "78: window.addEventListener('message', (e) => {",
+      "79: if (e.data && e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "91: if (e.data && e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "525: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score: Math.floor(score)}, '*');",
+      "526: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "550: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "cyber-rogue",
+    "audioContextLines": [
+      "71: let audioCtx;",
+      "73: if (!audioCtx) {",
+      "74: audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "76: if (audioCtx.state === 'suspended') {",
+      "77: audioCtx.resume();",
+      "87: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "88: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "90: const osc = audioCtx.createOscillator();",
+      "91: const gain = audioCtx.createGain();",
+      "93: gain.connect(audioCtx.destination);",
+      "95: const now = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "59: cancelAnimationFrame(animationFrameId);",
+      "444: animationFrameId = requestAnimationFrame(loop);",
+      "448: requestAnimationFrame((time) => {"
+    ],
+    "msgLines": [
+      "54: window.addEventListener('message', (e) => {",
+      "56: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "58: } else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "60: } else if (e.data.type === 'NEXORA_LOAD_STATE') {",
+      "68: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "340: window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');",
+      "342: window.parent.postMessage({ type: 'NEXORA_GAME_OVER', score }, '*');",
+      "343: window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');",
+      "447: window.parent.postMessage({ type: 'NEXORA_LOAD_STATE' }, '*');",
+      "453: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "cyber-runner",
+    "audioContextLines": [
+      "280: let audioCtx = null;",
+      "286: if (!audioCtx) {",
+      "288: const AC = window.AudioContext || window.webkitAudioContext;",
+      "289: audioCtx = new AC();",
+      "290: masterGain = audioCtx.createGain();",
+      "291: masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);",
+      "292: masterGain.connect(audioCtx.destination);",
+      "295: if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();",
+      "300: if (masterGain && audioCtx) {",
+      "301: masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.05);",
+      "306: if (isMuted || !audioCtx || !masterGain) return;",
+      "308: const osc = audioCtx.createOscillator();",
+      "309: const gain = audioCtx.createGain();",
+      "311: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "313: osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);",
+      "315: gain.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "316: gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);",
+      "320: osc.stop(audioCtx.currentTime + duration);",
+      "336: if (!isGameOver && !isMuted && audioCtx) {",
+      "367: if (audioCtx) {",
+      "368: try { audioCtx.close(); } catch(err){}"
+    ],
+    "rafLines": [
+      "805: requestAnimationFrame(loop);",
+      "1280: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "351: window.addEventListener(\"message\", (e) => {",
+      "356: if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {",
+      "358: } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {",
+      "360: } else if (type === 'NEXORA_RESUME_GAME') {",
+      "362: } else if (type === 'NEXORA_RESTART_GAME') {",
+      "364: } else if (type === 'NEXORA_DESTROY_GAME') {",
+      "370: } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {",
+      "373: window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');",
+      "375: } else if (type === 'NEXORA_GAMEPAD_INPUT') {",
+      "381: window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'cyber-runner' }, '*');",
+      "392: let upgrades = JSON.parse(localStorage.getItem('nexora_cyber_upgrades') || '{}');",
+      "395: let byteCoins = parseInt(localStorage.getItem('nexora_cyber_coins') || '0', 10);",
+      "399: localStorage.setItem('nexora_cyber_coins', byteCoins);",
+      "400: localStorage.setItem('nexora_cyber_upgrades', JSON.stringify(upgrades));",
+      "471: let selectedSkinIdx = parseInt(localStorage.getItem('nexora_cyber_skin') || '0', 10);",
+      "475: localStorage.setItem('nexora_cyber_skin', idx);",
+      "790: type: 'NEXORA_HIGHSCORE',",
+      "794: type: 'NEXORA_GAME_XP',",
+      "797: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');"
+    ]
+  },
+  {
+    "slug": "draw-to-smash",
+    "audioContextLines": [
+      "76: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "77: const audioCtx = new AudioContext();",
+      "85: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "86: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "89: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "90: const osc = audioCtx.createOscillator();",
+      "91: const gain = audioCtx.createGain();",
+      "93: gain.connect(audioCtx.destination);",
+      "97: osc.frequency.setValueAtTime(200, audioCtx.currentTime);",
+      "98: osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.2);",
+      "99: gain.gain.setValueAtTime(0.3, audioCtx.currentTime);",
+      "100: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);",
+      "101: osc.start(); osc.stop(audioCtx.currentTime + 0.2);",
+      "104: osc.frequency.setValueAtTime(800, audioCtx.currentTime);",
+      "105: gain.gain.setValueAtTime(0.05, audioCtx.currentTime);",
+      "106: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);",
+      "107: osc.start(); osc.stop(audioCtx.currentTime + 0.05);",
+      "110: osc.frequency.setValueAtTime(100, audioCtx.currentTime);",
+      "111: gain.gain.setValueAtTime(0.3, audioCtx.currentTime);",
+      "112: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);",
+      "113: osc.start(); osc.stop(audioCtx.currentTime + 0.5);",
+      "116: osc.frequency.setValueAtTime(400, audioCtx.currentTime);",
+      "117: osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);",
+      "118: osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2);",
+      "119: gain.gain.setValueAtTime(0.3, audioCtx.currentTime);",
+      "120: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);",
+      "121: osc.start(); osc.stop(audioCtx.currentTime + 0.5);",
+      "424: if(audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "70: cancelAnimationFrame(rafId);",
+      "385: rafId = requestAnimationFrame(update);",
+      "438: rafId = requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "45: window.addEventListener(\"message\", ()=>{});",
+      "67: window.addEventListener('message', (e) => {",
+      "68: if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;",
+      "69: if(e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "73: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "403: type: 'NEXORA_HIGHSCORE',",
+      "407: type: 'NEXORA_GAME_XP',",
+      "411: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');"
+    ]
+  },
+  {
+    "slug": "drive-protocol",
+    "audioContextLines": [
+      "51: let audioCtx=null,muted=false,engineOsc=null,engineGain=null,masterGain=null;",
+      "53: if(audioCtx)return;",
+      "54: audioCtx=new(window.AudioContext||window.webkitAudioContext)();",
+      "55: masterGain=audioCtx.createGain();masterGain.connect(audioCtx.destination);",
+      "56: engineGain=audioCtx.createGain();engineGain.gain.value=0;",
+      "57: engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=55;",
+      "58: const lp=audioCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=200;",
+      "64: if(!audioCtx||muted)return;",
+      "65: const o=audioCtx.createOscillator(),g=audioCtx.createGain();",
+      "68: g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);",
+      "69: o.stop(audioCtx.currentTime+dur);",
+      "73: if(!audioCtx||muted)return;",
+      "74: const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.3,audioCtx.sampleRate);",
+      "76: const s=audioCtx.createBufferSource(),g=audioCtx.createGain();g.gain.value=0.35;",
+      "84: if(e.data==='NEXORA_DESTROY_GAME'){destroyed=true;if(engineOsc){engineOsc.stop();engineOsc=null}if(audioCtx){audioCtx.close();audioCtx=null}}"
+    ],
+    "rafLines": [
+      "415: if(state==='title'){drawTitle();requestAnimationFrame(loop);return}",
+      "420: drawGameOver();requestAnimationFrame(loop);return;",
+      "432: requestAnimationFrame(loop);",
+      "434: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "81: window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');",
+      "82: window.addEventListener('message',e=>{",
+      "83: if(e.data==='NEXORA_SDK_MUTE_TOGGLE')setMute(!muted);",
+      "84: if(e.data==='NEXORA_DESTROY_GAME'){destroyed=true;if(engineOsc){engineOsc.stop();engineOsc=null}if(audioCtx){audioCtx.close();audioCtx=null}}",
+      "247: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE',score},'*');",
+      "248: window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');",
+      "437: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "dual-circuit",
+    "audioContextLines": [
+      "83: let audioCtx = null, muted = false;",
+      "84: function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }",
+      "91: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "92: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "94: if(muted || !audioCtx) return;",
+      "96: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "97: const o = audioCtx.createOscillator(), g = audioCtx.createGain();",
+      "98: o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);",
+      "99: g.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "100: g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);",
+      "101: o.connect(g); g.connect(audioCtx.destination);",
+      "102: o.start(); o.stop(audioCtx.currentTime + d);",
+      "108: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }"
+    ],
+    "rafLines": [
+      "242: requestAnimationFrame(anim);",
+      "245: requestAnimationFrame(anim);",
+      "291: requestAnimationFrame(loop);",
+      "347: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "106: window.addEventListener('message', e => {",
+      "107: if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;",
+      "108: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }",
+      "110: if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "188: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score: 500}}, '*');",
+      "189: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "258: if(window.parent) window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "349: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "floppy-league-x",
+    "audioContextLines": [
+      "230: if (masterGain && audioCtx) {",
+      "231: masterGain.gain.setTargetAtTime(sdkMuted ? 0 : 0.85, audioCtx.currentTime, 0.05);",
+      "243: if (audioCtx) {",
+      "244: try { audioCtx.close(); } catch(err){}",
+      "261: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "262: let audioCtx = null;",
+      "267: if (!audioCtx) {",
+      "269: audioCtx = new AudioContext();",
+      "270: masterGain = audioCtx.createGain();",
+      "271: masterGain.gain.setValueAtTime(sdkMuted ? 0 : 0.85, audioCtx.currentTime);",
+      "272: masterGain.connect(audioCtx.destination);",
+      "275: if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();",
+      "279: if (sdkMuted || !audioCtx || !masterGain) return;",
+      "281: const osc = audioCtx.createOscillator();",
+      "282: const gain = audioCtx.createGain();",
+      "284: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "286: osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);",
+      "288: gain.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "289: gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);",
+      "293: osc.stop(audioCtx.currentTime + duration);",
+      "309: if (gameState === 'PLAYING' && !sdkMuted && audioCtx && !isGamePaused) {"
+    ],
+    "rafLines": [
+      "241: cancelAnimationFrame(animId);",
+      "875: animId = requestAnimationFrame(loop);",
+      "920: animId = requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "223: window.addEventListener(\"message\", (e) => {",
+      "228: if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {",
+      "233: } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {",
+      "235: } else if (type === 'NEXORA_RESUME_GAME') {",
+      "237: } else if (type === 'NEXORA_RESTART_GAME') {",
+      "239: } else if (type === 'NEXORA_DESTROY_GAME') {",
+      "246: } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {",
+      "249: window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');",
+      "251: } else if (type === 'NEXORA_GAMEPAD_INPUT') {",
+      "257: window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'floppy-league-x' }, '*');",
+      "332: let upgrades = JSON.parse(localStorage.getItem('nexora_floppy_upgrades') || '{}');",
+      "335: let plasmaShards = parseInt(localStorage.getItem('nexora_floppy_shards') || '0', 10);",
+      "340: localStorage.setItem('nexora_floppy_shards', plasmaShards);",
+      "341: localStorage.setItem('nexora_floppy_upgrades', JSON.stringify(upgrades));",
+      "412: let activeDroneIdx = parseInt(localStorage.getItem('nexora_floppy_drone') || '0', 10);",
+      "416: localStorage.setItem('nexora_floppy_drone', idx);",
+      "909: type: 'NEXORA_HIGHSCORE',",
+      "913: type: 'NEXORA_GAME_XP',",
+      "916: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');"
+    ]
+  },
+  {
+    "slug": "galaxy-dash",
+    "audioContextLines": [
+      "260: let audioCtx = null;",
+      "266: if (!audioCtx) {",
+      "268: const AC = window.AudioContext || window.webkitAudioContext;",
+      "269: audioCtx = new AC();",
+      "270: masterGain = audioCtx.createGain();",
+      "271: masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);",
+      "272: masterGain.connect(audioCtx.destination);",
+      "275: if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();",
+      "280: if (masterGain && audioCtx) {",
+      "281: masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.05);",
+      "286: if (isMuted || !audioCtx || !masterGain) return;",
+      "288: const osc = audioCtx.createOscillator();",
+      "289: const gain = audioCtx.createGain();",
+      "291: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "293: osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);",
+      "295: gain.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "296: gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);",
+      "300: osc.stop(audioCtx.currentTime + duration);",
+      "323: if (!isGameOver && !isMuted && audioCtx && !isGamePaused) {",
+      "357: if (audioCtx) {",
+      "358: try { audioCtx.close(); } catch(err){}"
+    ],
+    "rafLines": [
+      "857: requestAnimationFrame(loop);",
+      "1249: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "341: window.addEventListener(\"message\", (e) => {",
+      "346: if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {",
+      "348: } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {",
+      "350: } else if (type === 'NEXORA_RESUME_GAME') {",
+      "352: } else if (type === 'NEXORA_RESTART_GAME') {",
+      "354: } else if (type === 'NEXORA_DESTROY_GAME') {",
+      "360: } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {",
+      "363: window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');",
+      "365: } else if (type === 'NEXORA_GAMEPAD_INPUT') {",
+      "371: window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'galaxy-dash' }, '*');",
+      "382: let upgrades = JSON.parse(localStorage.getItem('nexora_galaxy_upgrades') || '{}');",
+      "385: let spaceCredits = parseInt(localStorage.getItem('nexora_galaxy_credits') || '0', 10);",
+      "389: localStorage.setItem('nexora_galaxy_credits', spaceCredits);",
+      "390: localStorage.setItem('nexora_galaxy_upgrades', JSON.stringify(upgrades));",
+      "842: type: 'NEXORA_HIGHSCORE',",
+      "846: type: 'NEXORA_GAME_XP',",
+      "849: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');"
+    ]
+  },
+  {
+    "slug": "glitch-dungeon",
+    "audioContextLines": [
+      "88: const audioCtx=new(window.AudioContext||window.webkitAudioContext)();",
+      "89: function playTone(f,d,t,v=.15){if(muted)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}",
+      "93: function sfxTrap(){if(muted)return;const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.08,audioCtx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.2;const s=audioCtx.createBufferSource();s.buffer=buf;s.connect(audioCtx.destination);s.start()}",
+      "107: function clickHandler(){if(audioCtx.state==='suspended')audioCtx.resume();if(state==='title')startGame();else if(state==='gameover')startGame()}"
+    ],
+    "rafLines": [
+      "111: window.addEventListener('message',e=>{if(!e.data||!e.data.type)return;if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;if(e.data.type==='NEXORA_DESTROY_GAME'){state='destroyed';cancelAnimationFrame(rafId)}});",
+      "335: rafId=requestAnimationFrame(loop);",
+      "340: requestAnimationFrame(t=>{lastTime=t;loop(t)});"
+    ],
+    "msgLines": [
+      "110: window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');",
+      "111: window.addEventListener('message',e=>{if(!e.data||!e.data.type)return;if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;if(e.data.type==='NEXORA_DESTROY_GAME'){state='destroyed';cancelAnimationFrame(rafId)}});",
+      "184: type: 'NEXORA_HIGHSCORE',",
+      "188: type: 'NEXORA_GAME_XP',",
+      "192: window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');",
+      "342: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "glitch-typing",
+    "audioContextLines": [
+      "112: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "119: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "120: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "123: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "124: const osc = audioCtx.createOscillator();",
+      "125: const gainNode = audioCtx.createGain();",
+      "127: gainNode.connect(audioCtx.destination);",
+      "131: osc.frequency.setValueAtTime(800, audioCtx.currentTime);",
+      "132: osc.frequency.exponentialRampToValueAtTime(1000, audioCtx.currentTime + 0.05);",
+      "133: gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);",
+      "134: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);",
+      "136: osc.stop(audioCtx.currentTime + 0.05);",
+      "139: osc.frequency.setValueAtTime(200, audioCtx.currentTime);",
+      "140: osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);",
+      "141: gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "142: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);",
+      "144: osc.stop(audioCtx.currentTime + 0.2);",
+      "147: osc.frequency.setValueAtTime(400, audioCtx.currentTime);",
+      "148: osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.1);",
+      "149: gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "150: gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "152: osc.stop(audioCtx.currentTime + 0.1);",
+      "289: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "106: cancelAnimationFrame(gameLoopId);",
+      "292: gameLoopId = requestAnimationFrame(update);",
+      "349: gameLoopId = requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "100: window.addEventListener('message', (event) => {",
+      "101: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "104: if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {",
+      "109: window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');",
+      "304: type: 'NEXORA_HIGHSCORE',",
+      "308: type: 'NEXORA_GAME_XP',",
+      "312: window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');",
+      "399: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "grapple-node",
+    "audioContextLines": [
+      "47: let audioCtx,muted=false,audioReady=false;",
+      "48: function initAudio(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioReady=true}",
+      "51: const o=audioCtx.createOscillator(),g=audioCtx.createGain();",
+      "52: o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);",
+      "53: if(slide)o.frequency.linearRampToValueAtTime(freq+slide,audioCtx.currentTime+dur);",
+      "54: g.gain.setValueAtTime(vol,audioCtx.currentTime);",
+      "55: g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);",
+      "56: o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);"
+    ],
+    "rafLines": [
+      "315: requestAnimationFrame(draw);",
+      "317: requestAnimationFrame(draw);",
+      "323: if(e.data?.type==='NEXORA_DESTROY_GAME'){state='title';cancelAnimationFrame(draw)}"
+    ],
+    "msgLines": [
+      "194: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE',score},'*');",
+      "195: window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');",
+      "320: window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');",
+      "321: window.addEventListener('message',e=>{",
+      "322: if(e.data?.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;",
+      "323: if(e.data?.type==='NEXORA_DESTROY_GAME'){state='title';cancelAnimationFrame(draw)}",
+      "326: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "gravity-shift",
+    "audioContextLines": [
+      "70: let audioCtx;",
+      "72: if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "73: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "82: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "83: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "85: const osc = audioCtx.createOscillator();",
+      "86: const gain = audioCtx.createGain();",
+      "88: gain.connect(audioCtx.destination);",
+      "90: const now = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "59: cancelAnimationFrame(animationFrameId);",
+      "347: animationFrameId = requestAnimationFrame(loop);",
+      "351: requestAnimationFrame((time) => {"
+    ],
+    "msgLines": [
+      "54: window.addEventListener('message', (e) => {",
+      "56: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "58: } else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "60: } else if (e.data.type === 'NEXORA_LOAD_STATE') {",
+      "67: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "198: window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');",
+      "200: window.parent.postMessage({ type: 'NEXORA_GAME_OVER', score: Math.floor(score) }, '*');",
+      "201: window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score: Math.floor(score) }, '*');",
+      "350: window.parent.postMessage({ type: 'NEXORA_LOAD_STATE' }, '*');",
+      "356: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "grid-claim",
+    "audioContextLines": [
+      "72: let audioCtx = null;",
+      "76: if(!audioCtx) {",
+      "77: try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}",
+      "86: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "87: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "89: if(muted || !audioCtx) return;",
+      "91: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "92: const o = audioCtx.createOscillator();",
+      "93: const g = audioCtx.createGain();",
+      "95: o.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "96: g.gain.setValueAtTime(0.05, audioCtx.currentTime);",
+      "97: g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);",
+      "98: o.connect(g); g.connect(audioCtx.destination);",
+      "99: o.start(); o.stop(audioCtx.currentTime + dur);",
+      "106: if(muted && audioCtx) audioCtx.suspend();",
+      "107: else if(!muted && audioCtx) audioCtx.resume();",
+      "111: if(audioCtx) audioCtx.close();"
+    ],
+    "rafLines": [
+      "315: requestAnimationFrame(loop);",
+      "394: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "103: window.addEventListener('message', e => {",
+      "104: if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "109: if(e.data?.type === 'NEXORA_DESTROY_GAME') {",
+      "114: if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "262: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score: Math.floor(parseFloat(document.getElementById('score-val').textContent)*100)}}, '*');",
+      "263: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "396: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "grid-connect-4",
+    "audioContextLines": [
+      "57: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "65: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "66: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "68: const osc = audioCtx.createOscillator();",
+      "69: const gain = audioCtx.createGain();",
+      "71: gain.connect(audioCtx.destination);",
+      "72: const now = audioCtx.currentTime;",
+      "142: audioCtx.resume();"
+    ],
+    "rafLines": [
+      "107: cancelAnimationFrame(rafId);",
+      "143: rafId = requestAnimationFrame(loop);",
+      "265: rafId = requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "102: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "103: window.addEventListener('message', (e) => {",
+      "104: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "106: } else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "226: window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');",
+      "227: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "308: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "grid-overload",
+    "audioContextLines": [
+      "85: window.AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "86: if (!this.ctx) this.ctx = new AudioContext();"
+    ],
+    "rafLines": [
+      "151: cancelAnimationFrame(gameLoopId);",
+      "260: updateHUD(); requestAnimationFrame(loop);",
+      "270: if (gameState !== 'START') gameLoopId = requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "137: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "138: window.addEventListener('message', e => {",
+      "139: if (e.data && e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "150: } else if (e.data && e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "407: type: 'NEXORA_HIGHSCORE',",
+      "411: type: 'NEXORA_GAME_XP',",
+      "415: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "422: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "grid-shooter",
+    "audioContextLines": [
+      "78: let audioCtx = null, muted = false;",
+      "79: function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }",
+      "81: if(muted||!audioCtx) return;",
+      "83: if(audioCtx.state==='suspended') audioCtx.resume();",
+      "84: const o=audioCtx.createOscillator(), g=audioCtx.createGain();",
+      "85: o.type=t; o.frequency.setValueAtTime(f, audioCtx.currentTime);",
+      "86: g.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "87: g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+d);",
+      "88: o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);",
+      "94: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }"
+    ],
+    "rafLines": [
+      "223: requestAnimationFrame(loop);",
+      "361: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "92: window.addEventListener('message', e => {",
+      "93: if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;",
+      "94: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }",
+      "96: if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "338: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score}}, '*');",
+      "339: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "363: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "hex-defense",
+    "audioContextLines": [
+      "71: let audioCtx;",
+      "73: if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "74: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "83: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "84: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "86: const osc = audioCtx.createOscillator();",
+      "87: const gain = audioCtx.createGain();",
+      "89: gain.connect(audioCtx.destination);",
+      "91: const now = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "60: cancelAnimationFrame(animationFrameId);",
+      "497: animationFrameId = requestAnimationFrame(loop);",
+      "501: requestAnimationFrame((time) => {"
+    ],
+    "msgLines": [
+      "55: window.addEventListener('message', (e) => {",
+      "57: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "59: } else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "61: } else if (e.data.type === 'NEXORA_LOAD_STATE') {",
+      "68: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "370: window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');",
+      "372: window.parent.postMessage({ type: 'NEXORA_GAME_OVER', score }, '*');",
+      "373: window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');",
+      "500: window.parent.postMessage({ type: 'NEXORA_LOAD_STATE' }, '*');",
+      "506: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "hex-merge",
+    "audioContextLines": [
+      "73: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "74: const audioCtx = new AudioContext();",
+      "82: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "83: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "86: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "87: const osc = audioCtx.createOscillator();",
+      "88: const gain = audioCtx.createGain();",
+      "90: gain.connect(audioCtx.destination);",
+      "94: osc.frequency.setValueAtTime(400, audioCtx.currentTime);",
+      "95: osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);",
+      "96: gain.gain.setValueAtTime(0.3, audioCtx.currentTime);",
+      "97: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "98: osc.start(); osc.stop(audioCtx.currentTime + 0.1);",
+      "101: osc.frequency.setValueAtTime(200, audioCtx.currentTime);",
+      "102: gain.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "103: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);",
+      "104: osc.start(); osc.stop(audioCtx.currentTime + 0.05);",
+      "107: osc.frequency.setValueAtTime(150, audioCtx.currentTime);",
+      "108: osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.5);",
+      "109: gain.gain.setValueAtTime(0.3, audioCtx.currentTime);",
+      "110: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);",
+      "111: osc.start(); osc.stop(audioCtx.currentTime + 0.5);",
+      "381: if(audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "67: cancelAnimationFrame(rafId);",
+      "360: rafId = requestAnimationFrame(update);",
+      "384: requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "64: window.addEventListener('message', (e) => {",
+      "65: if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;",
+      "66: if(e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "70: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "290: type: 'NEXORA_HIGHSCORE',",
+      "294: type: 'NEXORA_GAME_XP',",
+      "298: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "386: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "hex-stack",
+    "audioContextLines": [
+      "49: function initAudio(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)()}"
+    ],
+    "rafLines": [
+      "221: if(e.data.type==='NEXORA_DESTROY_GAME'){state=STATE.TITLE;initGrid();cancelAnimationFrame(animFrame)}",
+      "356: animFrame=requestAnimationFrame(loop);",
+      "390: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "142: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE',score},'*');",
+      "143: window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');",
+      "218: window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');",
+      "219: window.addEventListener('message',e=>{",
+      "220: if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;",
+      "221: if(e.data.type==='NEXORA_DESTROY_GAME'){state=STATE.TITLE;initGrid();cancelAnimationFrame(animFrame)}",
+      "392: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "hole-io-clone",
+    "audioContextLines": [
+      "55: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "56: const audioCtx = new AudioContext();",
+      "58: const osc = audioCtx.createOscillator();",
+      "59: const gainNode = audioCtx.createGain();",
+      "61: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "62: gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "63: gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);",
+      "64: osc.connect(gainNode); gainNode.connect(audioCtx.destination);",
+      "65: osc.start(); osc.stop(audioCtx.currentTime + duration);",
+      "131: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "151: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "164: requestAnimationFrame(loop);",
+      "387: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "48: window.addEventListener('message', (event) => {",
+      "49: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = event.data.muted;",
+      "50: else if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') gameRunning = false;",
+      "52: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "178: type: 'NEXORA_HIGHSCORE',",
+      "182: type: 'NEXORA_GAME_XP',",
+      "186: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "273: type: 'NEXORA_HIGHSCORE',",
+      "277: type: 'NEXORA_GAME_XP',",
+      "281: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "389: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "laser-path",
+    "audioContextLines": [
+      "69: let audioCtx = null;",
+      "79: if (audioCtx) { audioCtx.close(); audioCtx = null; }",
+      "86: if (!audioCtx) {",
+      "87: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "88: audioCtx = new AudioContext();",
+      "90: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "94: if (isMuted || !audioCtx) return;",
+      "96: let osc = audioCtx.createOscillator();",
+      "97: let gain = audioCtx.createGain();",
+      "99: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "100: gain.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "101: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);",
+      "103: gain.connect(audioCtx.destination);",
+      "105: osc.stop(audioCtx.currentTime + duration);",
+      "110: if (isMuted || !audioCtx) return;",
+      "112: let bufferSize = audioCtx.sampleRate * duration;",
+      "113: let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);",
+      "116: let noise = audioCtx.createBufferSource();",
+      "118: let gain = audioCtx.createGain();",
+      "119: gain.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "120: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);",
+      "121: let filter = audioCtx.createBiquadFilter();",
+      "126: gain.connect(audioCtx.destination);"
+    ],
+    "rafLines": [
+      "78: if (rafId) cancelAnimationFrame(rafId);",
+      "503: rafId = requestAnimationFrame(loop);",
+      "511: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "73: window.addEventListener('message', (e) => {",
+      "75: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "77: } else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "83: window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');",
+      "210: type: 'NEXORA_HIGHSCORE',",
+      "214: type: 'NEXORA_GAME_XP',",
+      "218: window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');",
+      "513: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "neon-chess",
+    "audioContextLines": [
+      "87: let audioCtx = null, muted = false;",
+      "88: function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }",
+      "90: if(muted||!audioCtx) return;",
+      "92: if(audioCtx.state==='suspended') audioCtx.resume();",
+      "93: const o=audioCtx.createOscillator(), g=audioCtx.createGain();",
+      "94: o.frequency.value=f; g.gain.setValueAtTime(0.05, audioCtx.currentTime);",
+      "95: g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+d);",
+      "96: o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);",
+      "102: if(e.data?.type === 'NEXORA_DESTROY_GAME') { if(audioCtx) audioCtx.close(); }"
+    ],
+    "rafLines": [],
+    "msgLines": [
+      "100: window.addEventListener('message', e => {",
+      "101: if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;",
+      "102: if(e.data?.type === 'NEXORA_DESTROY_GAME') { if(audioCtx) audioCtx.close(); }",
+      "104: if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "304: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score:s}}, '*');",
+      "305: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "318: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "neon-drift-3d",
+    "audioContextLines": [
+      "269: let audioCtx = null;",
+      "277: if (!audioCtx) {",
+      "279: const AC = window.AudioContext || window.webkitAudioContext;",
+      "280: audioCtx = new AC();",
+      "281: masterGain = audioCtx.createGain();",
+      "282: masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);",
+      "283: masterGain.connect(audioCtx.destination);",
+      "286: if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();",
+      "287: if (!engineOsc && audioCtx && masterGain) {",
+      "288: engineOsc = audioCtx.createOscillator();",
+      "289: engineGain = audioCtx.createGain();",
+      "291: engineOsc.frequency.setValueAtTime(45, audioCtx.currentTime);",
+      "292: engineGain.gain.setValueAtTime(0.001, audioCtx.currentTime);",
+      "301: if (masterGain && audioCtx) {",
+      "302: masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.05);",
+      "307: if (!audioCtx || !engineGain || !engineOsc || isMuted) return;",
+      "309: engineOsc.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.05);",
+      "311: engineGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.05);",
+      "315: if (isMuted || !audioCtx || !masterGain) return;",
+      "317: const osc = audioCtx.createOscillator();",
+      "318: const gain = audioCtx.createGain();",
+      "320: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "322: osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);",
+      "324: gain.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "325: gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);",
+      "329: osc.stop(audioCtx.currentTime + duration);",
+      "339: if (!isGameOver && !isMuted && audioCtx && !isGamePaused) {",
+      "379: if (audioCtx) {",
+      "380: try { audioCtx.close(); } catch(err){}"
+    ],
+    "rafLines": [
+      "822: requestAnimationFrame(loop);",
+      "1141: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "360: window.addEventListener(\"message\", (e) => {",
+      "365: if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {",
+      "367: } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {",
+      "369: } else if (type === 'NEXORA_RESUME_GAME') {",
+      "371: } else if (type === 'NEXORA_RESTART_GAME') {",
+      "373: } else if (type === 'NEXORA_DESTROY_GAME') {",
+      "382: } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {",
+      "385: window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');",
+      "387: } else if (type === 'NEXORA_GAMEPAD_INPUT') {",
+      "393: window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'neon-drift-3d' }, '*');",
+      "404: let upgrades = JSON.parse(localStorage.getItem('nexora_drift_upgrades') || '{}');",
+      "407: let driftCredits = parseInt(localStorage.getItem('nexora_drift_credits') || '0', 10);",
+      "411: localStorage.setItem('nexora_drift_credits', driftCredits);",
+      "412: localStorage.setItem('nexora_drift_upgrades', JSON.stringify(upgrades));",
+      "729: type: 'NEXORA_HIGHSCORE',",
+      "733: type: 'NEXORA_GAME_XP',",
+      "736: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');"
+    ]
+  },
+  {
+    "slug": "neon-fusion",
+    "audioContextLines": [
+      "73: audioCtx?.close();",
+      "79: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "80: let audioCtx;",
+      "82: if (!audioCtx) audioCtx = new AudioContext();",
+      "83: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "91: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "92: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "94: const osc = audioCtx.createOscillator();",
+      "95: const gain = audioCtx.createGain();",
+      "96: osc.connect(gain); gain.connect(audioCtx.destination);",
+      "97: const now = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "72: cancelAnimationFrame(animId);",
+      "419: animId = requestAnimationFrame(loop);",
+      "453: requestAnimationFrame((t) => { lastTime = t; loop(t); });"
+    ],
+    "msgLines": [
+      "68: window.addEventListener('message', (e) => {",
+      "69: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') sdkMuted = !!e.data.muted;",
+      "70: else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "76: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "439: type: 'NEXORA_HIGHSCORE',",
+      "443: type: 'NEXORA_GAME_XP',",
+      "447: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "455: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "neon-knight",
+    "audioContextLines": [
+      "76: if (audioCtx) {",
+      "77: audioCtx.close();",
+      "84: let audioCtx = null;",
+      "86: if (!audioCtx) {",
+      "87: audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "89: if (audioCtx.state === 'suspended') {",
+      "90: audioCtx.resume();",
+      "100: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "101: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "103: const osc = audioCtx.createOscillator();",
+      "104: const gain = audioCtx.createGain();",
+      "106: gain.connect(audioCtx.destination);",
+      "108: const now = audioCtx.currentTime;",
+      "127: const bufferSize = audioCtx.sampleRate * 0.3;",
+      "128: const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);",
+      "131: const noiseSource = audioCtx.createBufferSource();",
+      "133: const filter = audioCtx.createBiquadFilter();"
+    ],
+    "rafLines": [
+      "75: cancelAnimationFrame(reqId);",
+      "613: reqId = requestAnimationFrame(loop);",
+      "616: reqId = requestAnimationFrame((t) => {"
+    ],
+    "msgLines": [
+      "70: window.addEventListener('message', (event) => {",
+      "72: if (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "74: } else if (event.data.type === 'NEXORA_DESTROY_GAME') {",
+      "81: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "287: type: 'NEXORA_HIGHSCORE',",
+      "291: type: 'NEXORA_GAME_XP',",
+      "295: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "621: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "neon-moto",
+    "audioContextLines": [
+      "99: let audioCtx,muted=false;",
+      "100: function initAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)()}",
+      "102: if(muted||!audioCtx)return;try{",
+      "103: const o=audioCtx.createOscillator(),g=audioCtx.createGain();",
+      "105: g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);",
+      "106: o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch(e){}}",
+      "108: if(muted||!audioCtx)return;try{",
+      "109: const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate),d=buf.getChannelData(0);",
+      "111: const s=audioCtx.createBufferSource(),g=audioCtx.createGain();",
+      "112: s.buffer=buf;g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);",
+      "113: s.connect(g);g.connect(audioCtx.destination);s.start()}catch(e){}}",
+      "475: if(e.data?.type==='NEXORA_DESTROY_GAME'){state='title';if(audioCtx){audioCtx.close();audioCtx=null}}"
+    ],
+    "rafLines": [
+      "437: update(dt);draw();requestAnimationFrame(loop);",
+      "439: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "196: type: 'NEXORA_HIGHSCORE',",
+      "200: type: 'NEXORA_GAME_XP',",
+      "204: window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');",
+      "472: window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');",
+      "473: addEventListener('message',e=>{",
+      "474: if(e.data?.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;",
+      "475: if(e.data?.type==='NEXORA_DESTROY_GAME'){state='title';if(audioCtx){audioCtx.close();audioCtx=null}}",
+      "478: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "neon-pulse",
+    "audioContextLines": [
+      "82: audioCtx?.close();",
+      "88: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "89: let audioCtx;",
+      "91: if (!audioCtx) audioCtx = new AudioContext();",
+      "92: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "96: const osc = audioCtx.createOscillator();",
+      "97: const gain = audioCtx.createGain();",
+      "98: osc.connect(gain); gain.connect(audioCtx.destination);",
+      "99: const now = audioCtx.currentTime;",
+      "159: let nowTime = audioCtx.currentTime - startTime;",
+      "236: let nowTime = audioCtx.currentTime - startTime;",
+      "354: startTime = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "81: cancelAnimationFrame(animId);",
+      "342: animId = requestAnimationFrame(loop);",
+      "380: requestAnimationFrame((t) => { lastTimestamp = t; loop(t); });"
+    ],
+    "msgLines": [
+      "77: window.addEventListener('message', (e) => {",
+      "78: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') sdkMuted = !!e.data.muted;",
+      "79: else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "85: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "366: type: 'NEXORA_HIGHSCORE',",
+      "370: type: 'NEXORA_GAME_XP',",
+      "374: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "382: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "neon-racer",
+    "audioContextLines": [
+      "86: audioCtx?.close();",
+      "92: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "93: let audioCtx;",
+      "95: if (!audioCtx) {",
+      "96: audioCtx = new AudioContext();",
+      "98: if (audioCtx.state === 'suspended') {",
+      "99: audioCtx.resume();",
+      "108: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "109: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "111: const osc = audioCtx.createOscillator();",
+      "112: const gain = audioCtx.createGain();",
+      "114: gain.connect(audioCtx.destination);",
+      "115: const now = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "85: cancelAnimationFrame(animId);",
+      "346: animId = requestAnimationFrame(loop);",
+      "381: requestAnimationFrame((t) => { lastTime = t; loop(t); });"
+    ],
+    "msgLines": [
+      "80: window.addEventListener('message', (e) => {",
+      "81: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "83: } else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "89: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "367: type: 'NEXORA_HIGHSCORE',",
+      "371: type: 'NEXORA_GAME_XP',",
+      "375: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "384: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "neon-snake-7",
+    "audioContextLines": [
+      "56: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "64: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "65: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "67: const osc = audioCtx.createOscillator();",
+      "68: const gain = audioCtx.createGain();",
+      "70: gain.connect(audioCtx.destination);",
+      "71: const now = audioCtx.currentTime;",
+      "139: audioCtx.resume();"
+    ],
+    "rafLines": [
+      "93: else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);",
+      "141: rafId = requestAnimationFrame(loop);",
+      "157: rafId = requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "90: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "91: window.addEventListener('message', (e) => {",
+      "92: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !isMuted;",
+      "93: else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);",
+      "204: window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');",
+      "205: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "246: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "neon-strike-force",
+    "audioContextLines": [
+      "81: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "88: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "89: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "92: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "93: const osc = audioCtx.createOscillator();",
+      "94: const gainNode = audioCtx.createGain();",
+      "96: gainNode.connect(audioCtx.destination);",
+      "100: osc.frequency.setValueAtTime(800, audioCtx.currentTime);",
+      "101: osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);",
+      "102: gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "103: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "105: osc.stop(audioCtx.currentTime + 0.1);",
+      "108: osc.frequency.setValueAtTime(100, audioCtx.currentTime);",
+      "109: osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.3);",
+      "110: gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);",
+      "111: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);",
+      "113: osc.stop(audioCtx.currentTime + 0.3);",
+      "116: osc.frequency.setValueAtTime(200, audioCtx.currentTime);",
+      "117: osc.frequency.linearRampToValueAtTime(150, audioCtx.currentTime + 0.1);",
+      "118: gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);",
+      "119: gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "121: osc.stop(audioCtx.currentTime + 0.1);",
+      "193: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "75: cancelAnimationFrame(gameLoopId);",
+      "196: gameLoopId = requestAnimationFrame(update);",
+      "341: gameLoopId = requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "69: window.addEventListener('message', (event) => {",
+      "70: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "73: if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {",
+      "78: window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');",
+      "208: type: 'NEXORA_HIGHSCORE',",
+      "212: type: 'NEXORA_GAME_XP',",
+      "216: window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');",
+      "404: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "orbit-dash",
+    "audioContextLines": [
+      "57: let audioCtx=null;",
+      "58: function ensureAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)()}",
+      "60: if(muted||!audioCtx)return;",
+      "61: const o=audioCtx.createOscillator(),g=audioCtx.createGain();",
+      "63: g.gain.setValueAtTime(vol,audioCtx.currentTime);",
+      "64: g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);",
+      "65: o.connect(g);g.connect(audioCtx.destination);",
+      "66: o.start();o.stop(audioCtx.currentTime+dur);"
+    ],
+    "rafLines": [
+      "144: if(e.data.type==='NEXORA_DESTROY_GAME'){state='over';cancelAnimationFrame(rafId)}",
+      "324: rafId=requestAnimationFrame(frame);",
+      "349: requestAnimationFrame(frame);"
+    ],
+    "msgLines": [
+      "126: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE',score:Math.floor(score)},'*');",
+      "127: window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');",
+      "141: window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');",
+      "142: window.addEventListener('message',e=>{",
+      "143: if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE'){muted=!muted}",
+      "144: if(e.data.type==='NEXORA_DESTROY_GAME'){state='over';cancelAnimationFrame(rafId)}",
+      "351: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "paper-io-clone",
+    "audioContextLines": [
+      "55: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "56: const audioCtx = new AudioContext();",
+      "58: const osc = audioCtx.createOscillator();",
+      "59: const gainNode = audioCtx.createGain();",
+      "61: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "62: gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "63: gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);",
+      "64: osc.connect(gainNode); gainNode.connect(audioCtx.destination);",
+      "65: osc.start(); osc.stop(audioCtx.currentTime + duration);",
+      "260: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "273: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "294: requestAnimationFrame(loop);",
+      "399: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "48: window.addEventListener('message', (event) => {",
+      "49: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = event.data.muted;",
+      "50: else if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') gameRunning = false;",
+      "52: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "140: type: 'NEXORA_HIGHSCORE',",
+      "144: type: 'NEXORA_GAME_XP',",
+      "148: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "401: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "pixel-gridiron",
+    "audioContextLines": [
+      "73: let audioCtx = null, muted = false;",
+      "74: function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }",
+      "81: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "82: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "84: if(muted || !audioCtx) return;",
+      "86: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "87: const o = audioCtx.createOscillator(), g = audioCtx.createGain();",
+      "88: o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);",
+      "89: g.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "90: g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);",
+      "91: o.connect(g); g.connect(audioCtx.destination);",
+      "92: o.start(); o.stop(audioCtx.currentTime + d);",
+      "98: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }"
+    ],
+    "rafLines": [
+      "211: requestAnimationFrame(loop);",
+      "331: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "96: window.addEventListener('message', e => {",
+      "97: if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;",
+      "98: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }",
+      "100: if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "171: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score}}, '*');",
+      "172: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "333: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "plasma-assault-5",
+    "audioContextLines": [
+      "57: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "65: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "66: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "68: const osc = audioCtx.createOscillator();",
+      "69: const gain = audioCtx.createGain();",
+      "71: gain.connect(audioCtx.destination);",
+      "72: const now = audioCtx.currentTime;",
+      "148: audioCtx.resume();"
+    ],
+    "rafLines": [
+      "104: else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);",
+      "150: rafId = requestAnimationFrame(loop);",
+      "171: rafId = requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "101: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "102: window.addEventListener('message', (e) => {",
+      "103: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !isMuted;",
+      "104: else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);",
+      "229: window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');",
+      "230: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "328: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "quantum-pinball",
+    "audioContextLines": [
+      "90: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "97: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "98: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "101: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "102: const osc = audioCtx.createOscillator();",
+      "103: const gainNode = audioCtx.createGain();",
+      "105: gainNode.connect(audioCtx.destination);",
+      "109: osc.frequency.setValueAtTime(150, audioCtx.currentTime);",
+      "110: osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);",
+      "111: gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "112: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "114: osc.stop(audioCtx.currentTime + 0.1);",
+      "117: osc.frequency.setValueAtTime(600, audioCtx.currentTime);",
+      "118: osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);",
+      "119: gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);",
+      "120: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "122: osc.stop(audioCtx.currentTime + 0.1);",
+      "125: osc.frequency.setValueAtTime(400, audioCtx.currentTime);",
+      "126: gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "127: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);",
+      "129: osc.stop(audioCtx.currentTime + 0.05);",
+      "132: osc.frequency.setValueAtTime(200, audioCtx.currentTime);",
+      "133: osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.5);",
+      "134: gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);",
+      "135: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);",
+      "137: osc.stop(audioCtx.currentTime + 0.5);",
+      "251: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "84: cancelAnimationFrame(gameLoopId);",
+      "254: gameLoopId = requestAnimationFrame(update);",
+      "430: gameLoopId = requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "78: window.addEventListener('message', (event) => {",
+      "79: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "82: if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {",
+      "87: window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');",
+      "274: type: 'NEXORA_HIGHSCORE',",
+      "278: type: 'NEXORA_GAME_XP',",
+      "282: window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');",
+      "503: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "retro-blocks",
+    "audioContextLines": [
+      "75: let audioCtx = null, muted = false;",
+      "76: function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }",
+      "78: if(muted||!audioCtx) return;",
+      "80: if(audioCtx.state==='suspended') audioCtx.resume();",
+      "81: const o=audioCtx.createOscillator(), g=audioCtx.createGain();",
+      "82: o.type=t; o.frequency.setValueAtTime(f, audioCtx.currentTime);",
+      "83: g.gain.setValueAtTime(0.05, audioCtx.currentTime);",
+      "84: g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+d);",
+      "85: o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);",
+      "91: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }"
+    ],
+    "rafLines": [
+      "239: requestAnimationFrame(update);",
+      "286: requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "89: window.addEventListener('message', e => {",
+      "90: if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;",
+      "91: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }",
+      "93: if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "132: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score}}, '*');",
+      "133: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "288: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "rhythm-tap",
+    "audioContextLines": [
+      "70: let audioCtx;",
+      "72: if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "73: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "77: const osc = audioCtx.createOscillator();",
+      "78: const gain = audioCtx.createGain();",
+      "80: gain.connect(audioCtx.destination);",
+      "93: const osc = audioCtx.createOscillator();",
+      "94: const gain = audioCtx.createGain();",
+      "97: gain.connect(audioCtx.destination);",
+      "110: const osc = audioCtx.createOscillator();",
+      "111: const gain = audioCtx.createGain();",
+      "114: gain.connect(audioCtx.destination);",
+      "160: nextBeatTime = audioCtx.currentTime + 1.0;",
+      "224: if (!audioCtx) return;",
+      "226: while (nextBeatTime < audioCtx.currentTime + lookahead) {",
+      "251: if (state !== STATE_PLAYING || !audioCtx) return;",
+      "253: let time = audioCtx.currentTime;",
+      "322: let time = audioCtx.currentTime;",
+      "390: if (state === STATE_PLAYING && audioCtx) {",
+      "391: let time = audioCtx.currentTime;"
+    ],
+    "rafLines": [
+      "59: cancelAnimationFrame(animationFrameId);",
+      "449: animationFrameId = requestAnimationFrame(loop);",
+      "453: requestAnimationFrame((time) => {"
+    ],
+    "msgLines": [
+      "54: window.addEventListener('message', (e) => {",
+      "56: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "58: } else if (e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "60: } else if (e.data.type === 'NEXORA_LOAD_STATE') {",
+      "67: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "167: window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');",
+      "169: window.parent.postMessage({ type: 'NEXORA_GAME_OVER', score }, '*');",
+      "170: window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');",
+      "452: window.parent.postMessage({ type: 'NEXORA_LOAD_STATE' }, '*');",
+      "458: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "shadow-tag",
+    "audioContextLines": [
+      "62: const actx=new(window.AudioContext||window.webkitAudioContext)();"
+    ],
+    "rafLines": [
+      "496: requestAnimationFrame(loop);",
+      "498: requestAnimationFrame(ts=>{last=ts;loop(ts);});"
+    ],
+    "msgLines": [
+      "290: type: 'NEXORA_HIGHSCORE',",
+      "294: type: 'NEXORA_GAME_XP',",
+      "298: window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');}catch(e){}",
+      "501: try{window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');}catch(e){}",
+      "502: window.addEventListener('message',e=>{",
+      "504: if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;",
+      "505: if(e.data.type==='NEXORA_DESTROY_GAME'){gameOver=true;screen='over';}",
+      "508: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "shatter-crush-8",
+    "audioContextLines": [
+      "57: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "65: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "66: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "68: const osc = audioCtx.createOscillator();",
+      "69: const gain = audioCtx.createGain();",
+      "71: gain.connect(audioCtx.destination);",
+      "72: const now = audioCtx.currentTime;",
+      "143: audioCtx.resume();"
+    ],
+    "rafLines": [
+      "101: else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);",
+      "145: rafId = requestAnimationFrame(loop);",
+      "195: rafId = requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "98: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "99: window.addEventListener('message', (e) => {",
+      "100: if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !isMuted;",
+      "101: else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);",
+      "224: window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');",
+      "225: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "325: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "stickman-rope",
+    "audioContextLines": [
+      "55: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "56: const audioCtx = new AudioContext();",
+      "58: const osc = audioCtx.createOscillator();",
+      "59: const gainNode = audioCtx.createGain();",
+      "61: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "62: gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "63: gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);",
+      "64: osc.connect(gainNode); gainNode.connect(audioCtx.destination);",
+      "65: osc.start(); osc.stop(audioCtx.currentTime + duration);",
+      "146: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "156: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "168: requestAnimationFrame(loop);",
+      "309: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "48: window.addEventListener('message', (event) => {",
+      "49: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = event.data.muted;",
+      "50: else if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') gameRunning = false;",
+      "52: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "222: type: 'NEXORA_HIGHSCORE',",
+      "226: type: 'NEXORA_GAME_XP',",
+      "230: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "311: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "subway-runner",
+    "audioContextLines": [
+      "55: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "56: const audioCtx = new AudioContext();",
+      "58: const osc = audioCtx.createOscillator();",
+      "59: const gainNode = audioCtx.createGain();",
+      "61: osc.frequency.setValueAtTime(freq, audioCtx.currentTime);",
+      "62: gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "63: gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);",
+      "64: osc.connect(gainNode); gainNode.connect(audioCtx.destination);",
+      "65: osc.start(); osc.stop(audioCtx.currentTime + duration);",
+      "112: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "127: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "157: requestAnimationFrame(loop);",
+      "315: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "48: window.addEventListener('message', (event) => {",
+      "49: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = event.data.muted;",
+      "50: else if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') gameRunning = false;",
+      "52: window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');",
+      "255: type: 'NEXORA_HIGHSCORE',",
+      "259: type: 'NEXORA_GAME_XP',",
+      "263: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');",
+      "317: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "suika-merge",
+    "audioContextLines": [
+      "227: let audioCtx = null;",
+      "233: if (!audioCtx) {",
+      "235: const AC = window.AudioContext || window.webkitAudioContext;",
+      "236: audioCtx = new AC();",
+      "237: masterGain = audioCtx.createGain();",
+      "238: masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);",
+      "239: masterGain.connect(audioCtx.destination);",
+      "242: if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();",
+      "247: if (masterGain && audioCtx) {",
+      "248: masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.05);",
+      "256: if (isMuted || !audioCtx || !masterGain) return;",
+      "259: const osc = audioCtx.createOscillator();",
+      "260: const gain = audioCtx.createGain();",
+      "262: osc.frequency.setValueAtTime(root, audioCtx.currentTime);",
+      "263: gain.gain.setValueAtTime(0.12, audioCtx.currentTime);",
+      "264: gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.38);",
+      "268: osc.stop(audioCtx.currentTime + 0.38);",
+      "271: const osc2 = audioCtx.createOscillator();",
+      "272: const gain2 = audioCtx.createGain();",
+      "274: osc2.frequency.setValueAtTime(root * 1.5, audioCtx.currentTime);",
+      "275: gain2.gain.setValueAtTime(0.08, audioCtx.currentTime);",
+      "276: gain2.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);",
+      "280: osc2.stop(audioCtx.currentTime + 0.3);",
+      "285: if (isMuted || !audioCtx || !masterGain) return;",
+      "287: const osc = audioCtx.createOscillator();",
+      "288: const gain = audioCtx.createGain();",
+      "290: osc.frequency.setValueAtTime(420, audioCtx.currentTime);",
+      "291: osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.12);",
+      "292: gain.gain.setValueAtTime(0.08, audioCtx.currentTime);",
+      "293: gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.12);",
+      "297: osc.stop(audioCtx.currentTime + 0.12);",
+      "312: if (!isGameOver && !isMuted && audioCtx && !isGamePaused) {",
+      "318: const osc = audioCtx.createOscillator();",
+      "319: const gain = audioCtx.createGain();",
+      "321: osc.frequency.setValueAtTime(note, audioCtx.currentTime);",
+      "322: gain.gain.setValueAtTime(0.02, audioCtx.currentTime);",
+      "323: gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.45);",
+      "327: osc.stop(audioCtx.currentTime + 0.45);",
+      "333: const kOsc = audioCtx.createOscillator();",
+      "334: const kGain = audioCtx.createGain();",
+      "336: kOsc.frequency.setValueAtTime(65, audioCtx.currentTime);",
+      "337: kOsc.frequency.exponentialRampToValueAtTime(35, audioCtx.currentTime + 0.2);",
+      "338: kGain.gain.setValueAtTime(0.035, audioCtx.currentTime);",
+      "339: kGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);",
+      "343: kOsc.stop(audioCtx.currentTime + 0.2);",
+      "369: if (audioCtx) {",
+      "370: try { audioCtx.close(); } catch(err){}"
+    ],
+    "rafLines": [
+      "745: requestAnimationFrame(loop);",
+      "1051: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "353: window.addEventListener(\"message\", (e) => {",
+      "358: if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {",
+      "360: } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {",
+      "362: } else if (type === 'NEXORA_RESUME_GAME') {",
+      "364: } else if (type === 'NEXORA_RESTART_GAME') {",
+      "366: } else if (type === 'NEXORA_DESTROY_GAME') {",
+      "372: } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {",
+      "375: window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');",
+      "377: } else if (type === 'NEXORA_GAMEPAD_INPUT') {",
+      "383: window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'suika-merge' }, '*');",
+      "394: let upgrades = JSON.parse(localStorage.getItem('nexora_suika_upgrades') || '{}');",
+      "397: let quantumShards = parseInt(localStorage.getItem('nexora_suika_shards') || '0', 10);",
+      "401: localStorage.setItem('nexora_suika_shards', quantumShards);",
+      "402: localStorage.setItem('nexora_suika_upgrades', JSON.stringify(upgrades));",
+      "730: type: 'NEXORA_HIGHSCORE',",
+      "734: type: 'NEXORA_GAME_XP',",
+      "737: window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');"
+    ]
+  },
+  {
+    "slug": "synthwave-tennis",
+    "audioContextLines": [
+      "79: const audioCtx = new (window.AudioContext || window.webkitAudioContext)();",
+      "86: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "87: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "90: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "91: const osc = audioCtx.createOscillator();",
+      "92: const gainNode = audioCtx.createGain();",
+      "94: gainNode.connect(audioCtx.destination);",
+      "98: osc.frequency.setValueAtTime(400, audioCtx.currentTime);",
+      "99: osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.1);",
+      "100: gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "101: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "103: osc.stop(audioCtx.currentTime + 0.1);",
+      "106: osc.frequency.setValueAtTime(150, audioCtx.currentTime);",
+      "107: osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.4);",
+      "108: gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);",
+      "109: gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);",
+      "111: osc.stop(audioCtx.currentTime + 0.4);",
+      "188: if (audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "73: cancelAnimationFrame(gameLoopId);",
+      "191: gameLoopId = requestAnimationFrame(update);",
+      "294: gameLoopId = requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "67: window.addEventListener('message', (event) => {",
+      "68: if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {",
+      "71: if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {",
+      "76: window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');",
+      "212: type: 'NEXORA_HIGHSCORE',",
+      "216: type: 'NEXORA_GAME_XP',",
+      "220: window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');",
+      "363: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "tower-defense-neon",
+    "audioContextLines": [
+      "95: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "96: const audioCtx = new AudioContext();",
+      "104: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "105: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "108: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "109: const osc = audioCtx.createOscillator();",
+      "110: const gain = audioCtx.createGain();",
+      "112: gain.connect(audioCtx.destination);",
+      "114: let now = audioCtx.currentTime;",
+      "524: if(audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "89: cancelAnimationFrame(rafId);",
+      "491: rafId = requestAnimationFrame(update);",
+      "527: rafId = requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "86: window.addEventListener('message', (e) => {",
+      "87: if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;",
+      "88: if(e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "92: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "256: type: 'NEXORA_HIGHSCORE',",
+      "260: type: 'NEXORA_GAME_XP',",
+      "264: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "529: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "void-ping",
+    "audioContextLines": [
+      "70: let audioCtx = null, muted = false;",
+      "71: function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }",
+      "78: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "79: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "81: if(muted||!audioCtx) return;",
+      "83: if(audioCtx.state==='suspended') audioCtx.resume();",
+      "84: const o=audioCtx.createOscillator(), g=audioCtx.createGain();",
+      "85: o.type=t; o.frequency.setValueAtTime(f, audioCtx.currentTime);",
+      "86: g.gain.setValueAtTime(vol, audioCtx.currentTime);",
+      "87: g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+d);",
+      "88: o.connect(g); g.connect(audioCtx.destination);",
+      "89: o.start(); o.stop(audioCtx.currentTime+d);",
+      "95: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }"
+    ],
+    "rafLines": [
+      "156: requestAnimationFrame(loop);",
+      "275: requestAnimationFrame(loop);"
+    ],
+    "msgLines": [
+      "93: window.addEventListener('message', e => {",
+      "94: if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;",
+      "95: if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }",
+      "97: if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "243: window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score:s}}, '*');",
+      "244: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "277: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "water-sort",
+    "audioContextLines": [
+      "73: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "74: const audioCtx = new AudioContext();",
+      "82: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "83: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "86: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "87: const osc = audioCtx.createOscillator();",
+      "88: const gain = audioCtx.createGain();",
+      "90: gain.connect(audioCtx.destination);",
+      "94: osc.frequency.setValueAtTime(600, audioCtx.currentTime);",
+      "95: gain.gain.setValueAtTime(0.2, audioCtx.currentTime);",
+      "96: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "97: osc.start(); osc.stop(audioCtx.currentTime + 0.1);",
+      "100: osc.frequency.setValueAtTime(400, audioCtx.currentTime);",
+      "101: osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.2);",
+      "102: gain.gain.setValueAtTime(0.2, audioCtx.currentTime);",
+      "103: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);",
+      "104: osc.start(); osc.stop(audioCtx.currentTime + 0.2);",
+      "107: osc.frequency.setValueAtTime(300, audioCtx.currentTime);",
+      "108: osc.frequency.setValueAtTime(400, audioCtx.currentTime + 0.1);",
+      "109: osc.frequency.setValueAtTime(500, audioCtx.currentTime + 0.2);",
+      "110: gain.gain.setValueAtTime(0.2, audioCtx.currentTime);",
+      "111: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);",
+      "112: osc.start(); osc.stop(audioCtx.currentTime + 0.4);",
+      "381: if(audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "67: cancelAnimationFrame(rafId);",
+      "371: rafId = requestAnimationFrame(update);",
+      "391: requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "64: window.addEventListener('message', (e) => {",
+      "65: if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;",
+      "66: if(e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "70: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "283: type: 'NEXORA_HIGHSCORE',",
+      "287: type: 'NEXORA_GAME_XP',",
+      "291: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "393: window.addEventListener(\"message\", ()=>{});"
+    ]
+  },
+  {
+    "slug": "word-block",
+    "audioContextLines": [
+      "73: const AudioContext = window.AudioContext || window.webkitAudioContext;",
+      "74: const audioCtx = new AudioContext();",
+      "82: if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;",
+      "83: if (audioCtx.state === 'suspended') audioCtx.resume();",
+      "86: if(audioCtx.state === 'suspended') audioCtx.resume();",
+      "87: const osc = audioCtx.createOscillator();",
+      "88: const gain = audioCtx.createGain();",
+      "90: gain.connect(audioCtx.destination);",
+      "94: osc.frequency.setValueAtTime(400 + Math.random()*200, audioCtx.currentTime);",
+      "95: gain.gain.setValueAtTime(0.1, audioCtx.currentTime);",
+      "96: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);",
+      "97: osc.start(); osc.stop(audioCtx.currentTime + 0.1);",
+      "100: osc.frequency.setValueAtTime(500, audioCtx.currentTime);",
+      "101: osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.2);",
+      "102: gain.gain.setValueAtTime(0.2, audioCtx.currentTime);",
+      "103: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);",
+      "104: osc.start(); osc.stop(audioCtx.currentTime + 0.2);",
+      "107: osc.frequency.setValueAtTime(400, audioCtx.currentTime);",
+      "108: osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);",
+      "109: osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2);",
+      "110: gain.gain.setValueAtTime(0.3, audioCtx.currentTime);",
+      "111: gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);",
+      "112: osc.start(); osc.stop(audioCtx.currentTime + 0.5);",
+      "366: if(audioCtx.state === 'suspended') audioCtx.resume();"
+    ],
+    "rafLines": [
+      "67: cancelAnimationFrame(rafId);",
+      "356: rafId = requestAnimationFrame(update);",
+      "376: requestAnimationFrame(update);"
+    ],
+    "msgLines": [
+      "64: window.addEventListener('message', (e) => {",
+      "65: if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;",
+      "66: if(e.data.type === 'NEXORA_DESTROY_GAME') {",
+      "70: window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');",
+      "282: type: 'NEXORA_HIGHSCORE',",
+      "286: type: 'NEXORA_GAME_XP',",
+      "290: window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');",
+      "378: window.addEventListener(\"message\", ()=>{});"
+    ]
+  }
+]

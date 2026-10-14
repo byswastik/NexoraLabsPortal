@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cyber City Builder</title>
+<style>
+  body { margin: 0; padding: 0; background-color: #040508; color: #fff; overflow: hidden; font-family: 'Courier New', Courier, monospace; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
+  .screen { display: none; text-align: center; background: rgba(4, 5, 8, 0.85); padding: 40px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  .screen.active { display: block; }
+  h1 { color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; font-size: 48px; margin-top: 0; }
+  button { background: transparent; color: #f0f; border: 2px solid #f0f; padding: 15px 30px; font-size: 24px; cursor: pointer; font-family: inherit; text-transform: uppercase; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; outline: none; }
+  button:hover, button:active { background: #f0f; color: #000; box-shadow: 0 0 20px inset #f0f, 0 0 20px #f0f; }
+  
+  #hud { position: absolute; top: 0; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 20px; box-sizing: border-box; display: none; pointer-events: none; }
+  .hud-text { font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
+  
+  #toolbar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 20px; display: none; pointer-events: auto; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px; border: 1px solid #0ff; }
+  .tool-btn { padding: 10px 20px; font-size: 18px; border: 1px solid #fff; background: transparent; color: #fff; cursor: pointer; transition: 0.2s; }
+  .tool-btn.active { box-shadow: 0 0 10px #0ff inset, 0 0 10px #0ff; border-color: #0ff; color: #0ff; }
+  .tool-btn:hover { background: rgba(0, 255, 255, 0.2); }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="hud">
+  <div class="hud-text">SCORE: <span id="scoreVal">0</span></div>
+  <div class="hud-text">TIME: <span id="timeVal">60</span>s</div>
+</div>
+<div id="toolbar">
+  <button class="tool-btn active" data-tool="1">ROAD</button>
+  <button class="tool-btn" data-tool="2">RESIDENTIAL</button>
+  <button class="tool-btn" data-tool="3">POWER</button>
+  <button class="tool-btn" data-tool="0" style="color:#f0f; border-color:#f0f;">DEMOLISH</button>
+</div>
+<div id="ui">
+  <div id="startScreen" class="screen active">
+    <h1>CYBER CITY BUILDER</h1>
+    <p>Connect Power to Residential via Roads.<br>Powered zones generate score.</p>
+    <button id="startBtn">START</button>
+  </div>
+  <div id="gameOverScreen" class="screen">
+    <h1 style="color:#f0f; text-shadow: 0 0 10px #f0f;">CITY ARCHIVED</h1>
+    <p style="font-size: 24px; margin-bottom: 30px;">FINAL SCORE: <span id="finalScore">0</span></p>
+    <button id="restartBtn" style="color:#0ff; border-color:#0ff;">REBUILD</button>
+  </div>
+</div>
+
+<script>
+// --- Nexora SDK ---
+let muted = false;
+let isGameRunning = false;
+let gameLoopId = null;
+
+window.addEventListener("message", (event) => {
+    if (event.data && (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || event.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
+        muted = !!(event.data?.payload?.isMuted ?? event.data?.muted);
+    }
+    if (event.data && (event.data.type === 'NEXORA_DESTROY_GAME' || event.data === 'NEXORA_DESTROY_GAME')) {
+        isGameRunning = false;
+        if (gameLoopId) cancelAnimationFrame(gameLoopId);
+        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(err){}
+        }
+        const cvs = document.getElementById('gameCanvas');
+        if (cvs) { cvs.width = 0; cvs.height = 0; }
+    }
+});
+window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');
+
+// --- Audio ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    if (muted) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    if (type === 'place') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'powerup') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 0.2);
+        gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.2);
+    } else if (type === 'tick') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+    }
+}
+
+// --- Game Setup ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+let tileSize = 40;
+let cols, rows;
+
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+    cols = Math.ceil(width / tileSize);
+    rows = Math.ceil(height / tileSize);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- Game Logic ---
+let grid = [];
+let poweredGrid = [];
+let currentTool = 1; // 0=Empty, 1=Road, 2=Res, 3=Power
+let score = 0;
+let timeLeft = 60;
+let lastTime = 0;
+let tickTimer = 0;
+
+function initGrid() {
+    grid = [];
+    poweredGrid = [];
+    for(let i=0; i<cols; i++){
+        grid[i] = [];
+        poweredGrid[i] = [];
+        for(let j=0; j<rows; j++){
+            grid[i][j] = 0;
+            poweredGrid[i][j] = false;
+        }
+    }
+}
+
+function updatePower() {
+    for(let i=0; i<cols; i++) for(let j=0; j<rows; j++) poweredGrid[i][j] = false;
+    
+    let queue = [];
+    for(let i=0; i<cols; i++) {
+        for(let j=0; j<rows; j++) {
+            if (grid[i][j] === 3) {
+                queue.push({x: i, y: j});
+                poweredGrid[i][j] = true;
+            }
+        }
+    }
+
+    const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+    let poweredResCount = 0;
+
+    while(queue.length > 0) {
+        let curr = queue.shift();
+        for(let d of dirs) {
+            let nx = curr.x + d[0];
+            let ny = curr.y + d[1];
+            if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !poweredGrid[nx][ny]) {
+                if (grid[nx][ny] === 1 || grid[nx][ny] === 2) {
+                    poweredGrid[nx][ny] = true;
+                    if (grid[nx][ny] === 1) { // Roads propagate power
+                        queue.push({x: nx, y: ny});
+                    }
+                }
+            }
+        }
+    }
+}
+
+// --- Input ---
+document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        currentTool = parseInt(e.target.dataset.tool);
+    });
+});
+
+let isDragging = false;
+
+function handleInteraction(x, y) {
+    if (!isGameRunning) return;
+    if (y > height - 80) return; // Ignore toolbar area
+    
+    let col = Math.floor(x / tileSize);
+    let row = Math.floor(y / tileSize);
+    if (col >= 0 && col < cols && row >= 0 && row < rows) {
+        if (grid[col][row] !== currentTool) {
+            grid[col][row] = currentTool;
+            playSound('place');
+            updatePower();
+        }
+    }
+}
+
+canvas.addEventListener('mousedown', e => { isDragging = true; handleInteraction(e.clientX, e.clientY); });
+canvas.addEventListener('mousemove', e => { if(isDragging) handleInteraction(e.clientX, e.clientY); });
+window.addEventListener('mouseup', () => { isDragging = false; });
+
+canvas.addEventListener('touchstart', e => { isDragging = true; handleInteraction(e.touches[0].clientX, e.touches[0].clientY); }, {passive: true});
+canvas.addEventListener('touchmove', e => { if(isDragging) handleInteraction(e.touches[0].clientX, e.touches[0].clientY); }, {passive: true});
+window.addEventListener('touchend', () => { isDragging = false; });
+
+// --- UI Logic ---
+const uiStart = document.getElementById('startScreen');
+const uiOver = document.getElementById('gameOverScreen');
+const hud = document.getElementById('hud');
+const toolbar = document.getElementById('toolbar');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scoreVal = document.getElementById('scoreVal');
+const timeVal = document.getElementById('timeVal');
+const finalScore = document.getElementById('finalScore');
+
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', startGame);
+
+function startGame() {
+    uiStart.classList.remove('active');
+    uiOver.classList.remove('active');
+    hud.style.display = 'flex';
+    toolbar.style.display = 'flex';
+    
+    initGrid();
+    score = 0;
+    timeLeft = 60;
+    tickTimer = 1.0;
+    
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    isGameRunning = true;
+    lastTime = performance.now();
+    gameLoopId = requestAnimationFrame(update);
+}
+
+function gameOver() {
+    isGameRunning = false;
+    uiOver.classList.add('active');
+    hud.style.display = 'none';
+    toolbar.style.display = 'none';
+    finalScore.innerText = score;
+    try {
+       const GAME_ID = 'cyber-city-builder';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+    window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');
+}
+
+// --- Main Loop ---
+function update(time) {
+    if (!isGameRunning) return;
+    const dt = (time - lastTime) / 1000;
+    lastTime = time;
+
+    tickTimer -= dt;
+    if (tickTimer <= 0) {
+        tickTimer = 1.0;
+        timeLeft--;
+        timeVal.innerText = timeLeft;
+        
+        let powerGenerated = 0;
+        for(let i=0; i<cols; i++) {
+            for(let j=0; j<rows; j++) {
+                if (grid[i][j] === 2 && poweredGrid[i][j]) {
+                    powerGenerated++;
+                }
+            }
+        }
+        
+        if (powerGenerated > 0) {
+            score += powerGenerated * 10;
+            playSound('tick');
+        }
+        scoreVal.innerText = score;
+
+        if (timeLeft <= 0) {
+            gameOver();
+            return;
+        }
+    }
+
+    draw();
+    gameLoopId = requestAnimationFrame(update);
+}
+
+// --- Drawing ---
+function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+            let x = i * tileSize;
+            let y = j * tileSize;
+            
+            ctx.strokeRect(x, y, tileSize, tileSize);
+            
+            let val = grid[i][j];
+            let powered = poweredGrid[i][j];
+            
+            if (val !== 0) {
+                ctx.shadowBlur = 10;
+                if (val === 1) { // Road
+                    ctx.fillStyle = powered ? '#0aa' : '#044';
+                    ctx.shadowColor = powered ? '#0aa' : '#000';
+                    ctx.fillRect(x + 5, y + 5, tileSize - 10, tileSize - 10);
+                } else if (val === 2) { // Residential
+                    ctx.fillStyle = powered ? '#0f0' : '#f00';
+                    ctx.shadowColor = powered ? '#0f0' : '#f00';
+                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                } else if (val === 3) { // Power
+                    ctx.fillStyle = '#f0f';
+                    ctx.shadowColor = '#f0f';
+                    ctx.beginPath();
+                    ctx.arc(x + tileSize/2, y + tileSize/2, tileSize/2 - 4, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+        }
+    }
+    ctx.shadowBlur = 0;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Neon Chess</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+    body { background: #040508; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: 'Courier New', monospace; color: #00f3ff; }
+    #board { display: grid; grid-template-columns: repeat(8, 1fr); width: 90vw; max-width: 500px; height: 90vw; max-height: 500px; border: 2px solid #00f3ff; box-shadow: 0 0 20px rgba(0,243,255,0.4); }
+    .sq { display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; position: relative; }
+    .sq.l { background: rgba(0,243,255,0.05); }
+    .sq.d { background: rgba(0,243,255,0.2); }
+    .sq.sel { background: rgba(255,204,0,0.4); box-shadow: inset 0 0 10px #ffcc00; }
+    .sq.high { background: rgba(52,199,89,0.4); box-shadow: inset 0 0 10px #34c759; }
+    .w { color: #00f3ff; text-shadow: 0 0 10px #00f3ff; }
+    .b { color: #ff00ff; text-shadow: 0 0 10px #ff00ff; }
+    #hud { width: 90vw; max-width: 500px; display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: bold; text-transform: uppercase; }
+    .modal { position: absolute; inset: 0; background: rgba(4,5,8,0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 100; }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .cyber-btn { background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; padding: 10px 20px; cursor: pointer; border-radius: 4px; font-weight: bold; margin-top: 15px; }
+    .cyber-btn:hover { background: #00f3ff; color: #040508; }
+  </style>
+</head>
+<body>
+<canvas></canvas>
+  <div id="hud">
+    <div id="status">White's Turn</div>
+    <div class="cyber-btn" style="padding:5px 10px; margin:0;" onclick="reset()">REBOOT</div>
+  </div>
+  <div id="board"></div>
+
+  <div id="gameover" class="modal">
+    <h2 id="go-title" style="color:#00f3ff; text-shadow:0 0 10px #00f3ff; margin-bottom:10px;">CHECKMATE</h2>
+    <button class="cyber-btn" onclick="reset()">PLAY AGAIN</button>
+  </div>
+
+  <script>
+    const EMPTY = 0, PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
+    const WHITE = 8, BLACK = 16;
+    
+    // Initial board
+    const initialBoard = [
+      BLACK|ROOK, BLACK|KNIGHT, BLACK|BISHOP, BLACK|QUEEN, BLACK|KING, BLACK|BISHOP, BLACK|KNIGHT, BLACK|ROOK,
+      BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN,
+      0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0,
+      WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN,
+      WHITE|ROOK, WHITE|KNIGHT, WHITE|BISHOP, WHITE|QUEEN, WHITE|KING, WHITE|BISHOP, WHITE|KNIGHT, WHITE|ROOK
+    ];
+
+    const piecesHtml = {
+      [WHITE|KING]: '♔', [WHITE|QUEEN]: '♕', [WHITE|ROOK]: '♖', [WHITE|BISHOP]: '♗', [WHITE|KNIGHT]: '♘', [WHITE|PAWN]: '♙',
+      [BLACK|KING]: '♚', [BLACK|QUEEN]: '♛', [BLACK|ROOK]: '♜', [BLACK|BISHOP]: '♝', [BLACK|KNIGHT]: '♞', [BLACK|PAWN]: '♟'
+    };
+
+    let board = [...initialBoard];
+    let turn = WHITE;
+    let selectedIdx = -1;
+    let possibleMoves = [];
+
+    let audioCtx = null, muted = false;
+    function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+    function playSnd(f, d=0.1) {
+      if(muted||!audioCtx) return;
+      try {
+        if(audioCtx.state==='suspended') audioCtx.resume();
+        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        o.frequency.value=f; g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+d);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);
+      } catch(e){}
+    }
+
+    let isDestroyed = false, rafId = null;
+    window.addEventListener("message", e => {
+      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+        muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+      }
+      if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        isDestroyed = true;
+        if(rafId) cancelAnimationFrame(rafId);
+        if(audioCtx && audioCtx.state !== 'closed') {
+          try { audioCtx.close(); } catch(err){}
+        }
+      }
+    });
+    if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+
+    function render() {
+      const bEl = document.getElementById('board');
+      bEl.innerHTML = '';
+      for(let i=0; i<64; i++) {
+        let r = Math.floor(i/8), c = i%8;
+        let d = document.createElement('div');
+        d.className = 'sq ' + ((r+c)%2===0 ? 'l' : 'd');
+        if(i === selectedIdx) d.classList.add('sel');
+        if(possibleMoves.includes(i)) d.classList.add('high');
+        
+        let p = board[i];
+        if(p) {
+          let s = document.createElement('span');
+          s.innerHTML = piecesHtml[p];
+          s.className = (p&WHITE) ? 'w' : 'b';
+          d.appendChild(s);
+        }
+        d.onclick = () => onSquareClick(i);
+        bEl.appendChild(d);
+      }
+      document.getElementById('status').innerText = turn === WHITE ? "White's Turn" : "AI Thinking...";
+    }
+
+    function getMoves(b, color) {
+      let moves = [];
+      let opp = color === WHITE ? BLACK : WHITE;
+      let dir = color === WHITE ? -1 : 1;
+      
+      for(let i=0; i<64; i++) {
+        if((b[i]&color) === color) {
+          let pType = b[i] & 7;
+          let r = Math.floor(i/8), c = i%8;
+
+          const addIfValid = (nr, nc) => {
+            if(nr>=0 && nr<8 && nc>=0 && nc<8) {
+              let t = nr*8+nc;
+              if(b[t] === 0 || (b[t]&opp)) moves.push({from:i, to:t});
+              if(b[t] !== 0) return false; // blocked
+              return true;
+            }
+            return false;
+          };
+
+          if(pType === PAWN) {
+            if(r+dir >= 0 && r+dir < 8) {
+              if(b[(r+dir)*8+c] === 0) {
+                moves.push({from:i, to:(r+dir)*8+c});
+                if((color===WHITE && r===6) || (color===BLACK && r===1)) {
+                  if(b[(r+dir*2)*8+c] === 0) moves.push({from:i, to:(r+dir*2)*8+c});
+                }
+              }
+              if(c>0 && (b[(r+dir)*8+c-1]&opp)) moves.push({from:i, to:(r+dir)*8+c-1});
+              if(c<7 && (b[(r+dir)*8+c+1]&opp)) moves.push({from:i, to:(r+dir)*8+c+1});
+            }
+          } else if(pType === KNIGHT) {
+            const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+            jumps.forEach(j => addIfValid(r+j[0], c+j[1]));
+          } else if(pType === KING) {
+            const steps = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+            steps.forEach(s => addIfValid(r+s[0], c+s[1]));
+          } else {
+            const dirs = [];
+            if(pType===ROOK || pType===QUEEN) dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+            if(pType===BISHOP || pType===QUEEN) dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+            dirs.forEach(d => {
+              for(let step=1; step<8; step++) {
+                if(!addIfValid(r+d[0]*step, c+d[1]*step)) break;
+              }
+            });
+          }
+        }
+      }
+      return moves;
+    }
+
+    function isKingDead(b, color) {
+      for(let i=0; i<64; i++) if(b[i] === (color|KING)) return false;
+      return true;
+    }
+
+    function makeMove(b, m) {
+      let nb = [...b];
+      nb[m.to] = nb[m.from];
+      nb[m.from] = 0;
+      // promotion
+      if((nb[m.to]&7) === PAWN) {
+        if(m.to < 8) nb[m.to] = WHITE|QUEEN;
+        if(m.to > 55) nb[m.to] = BLACK|QUEEN;
+      }
+      return nb;
+    }
+
+    // Minimax AI
+    const val = { [PAWN]:10, [KNIGHT]:30, [BISHOP]:30, [ROOK]:50, [QUEEN]:90, [KING]:900 };
+    function evalBoard(b) {
+      let score = 0;
+      for(let i=0; i<64; i++) {
+        if(b[i]) {
+          let v = val[b[i]&7];
+          // simple position bonus (center control)
+          let r = Math.floor(i/8), c = i%8;
+          let center = (3.5 - Math.abs(r-3.5)) + (3.5 - Math.abs(c-3.5));
+          v += center * 0.5;
+          score += (b[i]&WHITE) ? -v : v; // positive is good for black
+        }
+      }
+      return score;
+    }
+
+    function minimax(b, depth, alpha, beta, isMax) {
+      if(isKingDead(b, WHITE)) return 10000;
+      if(isKingDead(b, BLACK)) return -10000;
+      if(depth === 0) return evalBoard(b);
+
+      let moves = getMoves(b, isMax ? BLACK : WHITE);
+      if(moves.length === 0) return 0; // stalemate
+
+      if(isMax) {
+        let maxEval = -Infinity;
+        for(let m of moves) {
+          let ev = minimax(makeMove(b, m), depth-1, alpha, beta, false);
+          maxEval = Math.max(maxEval, ev);
+          alpha = Math.max(alpha, ev);
+          if(beta <= alpha) break;
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for(let m of moves) {
+          let ev = minimax(makeMove(b, m), depth-1, alpha, beta, true);
+          minEval = Math.min(minEval, ev);
+          beta = Math.min(beta, ev);
+          if(beta <= alpha) break;
+        }
+        return minEval;
+      }
+    }
+
+    function doAIMove() {
+      setTimeout(() => {
+        let moves = getMoves(board, BLACK);
+        if(moves.length === 0 || isKingDead(board, BLACK)) { gameOver("WHITE WINS!"); return; }
+        
+        let bestScore = -Infinity;
+        let bestMoves = [];
+        
+        for(let m of moves) {
+          let nb = makeMove(board, m);
+          let score = minimax(nb, 2, -Infinity, Infinity, false);
+          if(score > bestScore) { bestScore = score; bestMoves = [m]; }
+          else if(score === bestScore) { bestMoves.push(m); }
+        }
+        
+        let chosen = bestMoves[Math.floor(Math.random()*bestMoves.length)];
+        board = makeMove(board, chosen);
+        playSnd(300);
+        if(isKingDead(board, WHITE)) { gameOver("BLACK WINS!"); return; }
+        turn = WHITE;
+        render();
+      }, 100);
+    }
+
+    function onSquareClick(i) {
+      initAudio();
+      if(turn !== WHITE) return;
+
+      if(selectedIdx === -1) {
+        if((board[i]&WHITE) === WHITE) {
+          selectedIdx = i;
+          let allMoves = getMoves(board, WHITE);
+          possibleMoves = allMoves.filter(m => m.from === i).map(m => m.to);
+          playSnd(800, 0.05);
+        }
+      } else {
+        if(possibleMoves.includes(i)) {
+          // move
+          board = makeMove(board, {from: selectedIdx, to: i});
+          playSnd(600);
+          selectedIdx = -1; possibleMoves = [];
+          
+          if(isKingDead(board, BLACK)) { gameOver("WHITE WINS!"); return; }
+          
+          turn = BLACK;
+          render();
+          doAIMove();
+        } else {
+          selectedIdx = -1; possibleMoves = [];
+          if((board[i]&WHITE) === WHITE) onSquareClick(i);
+        }
+      }
+      render();
+    }
+
+    function gameOver(msg) {
+      document.getElementById('go-title').innerText = msg;
+      document.getElementById('gameover').classList.add('show');
+      if(window.parent) {
+        let s = msg.includes("WHITE") ? 1000 : 100;
+        const GAME_ID = 'neon-chess';
+        window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score:s, gameId: GAME_ID}}, '*');
+        window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: s > 500 ? 50 : 15, score: s, gameId: GAME_ID}}, '*');
+        window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score:s}}, '*');
+        window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score:s, gameId: GAME_ID}}, '*');
+      }
+    }
+
+    window.reset = function() {
+      board = [...initialBoard];
+      turn = WHITE; selectedIdx = -1; possibleMoves = [];
+      document.getElementById('gameover').classList.remove('show');
+      render();
+    }
+    
+    render();
+</script>
+</body>
+</html>

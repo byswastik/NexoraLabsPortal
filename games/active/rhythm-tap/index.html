@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rhythm Tap</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  let cw = canvas.width = window.innerWidth;
+  let ch = canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    cw = canvas.width = window.innerWidth;
+    ch = canvas.height = window.innerHeight;
+  });
+
+  // Nexora SDK Integration
+  let isMuted = false;
+  let animationFrameId = null;
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type) {
+      if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+        isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+      } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        state = 'DESTROYED';
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+          try { audioCtx.close(); } catch(err){}
+        }
+        if (canvas) { canvas.width = 0; canvas.height = 0; }
+      } else if (e.data.type === 'NEXORA_LOAD_STATE') {
+        if (e.data.state && e.data.state.highScore) {
+          highScore = e.data.state.highScore;
+        }
+      }
+    }
+  });
+  window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+  // Audio Setup
+  let audioCtx;
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playKick(time) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc.frequency.setValueAtTime(150, time);
+    osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
+    
+    gain.gain.setValueAtTime(1, time);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+    
+    osc.start(time);
+    osc.stop(time + 0.5);
+  }
+
+  function playHit(time) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc.frequency.setValueAtTime(800, time);
+    osc.frequency.exponentialRampToValueAtTime(400, time + 0.1);
+    
+    gain.gain.setValueAtTime(0.3, time);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+    
+    osc.start(time);
+    osc.stop(time + 0.1);
+  }
+
+  function playMiss(time) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc.frequency.setValueAtTime(100, time);
+    osc.frequency.linearRampToValueAtTime(50, time + 0.2);
+    
+    gain.gain.setValueAtTime(0.3, time);
+    gain.gain.linearRampToValueAtTime(0.01, time + 0.2);
+    
+    osc.start(time);
+    osc.stop(time + 0.2);
+  }
+
+  // Game State
+  const STATE_MENU = 0;
+  const STATE_PLAYING = 1;
+  const STATE_GAMEOVER = 2;
+  let state = STATE_MENU;
+  let score = 0;
+  let combo = 0;
+  let highScore = 0;
+  let hp = 100;
+  // animationFrameId declared above
+
+  let notes = [];
+  let particles = [];
+  let popups = [];
+
+  const LANE_COLORS = ['#0ff', '#f0f', '#ff0', '#0f0'];
+  const KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+  const TARGET_Y = ch - 150;
+  const NOTE_SPEED = 400; // pixels per second
+  const TRAVEL_TIME = TARGET_Y / NOTE_SPEED;
+
+  let bpm = 120;
+  let beatInterval = 60 / bpm;
+  let nextBeatTime = 0;
+
+  function startGame() {
+    initAudio();
+    state = STATE_PLAYING;
+    score = 0;
+    combo = 0;
+    hp = 100;
+    notes = [];
+    particles = [];
+    popups = [];
+    nextBeatTime = audioCtx.currentTime + 1.0;
+  }
+
+  function gameOver() {
+    state = STATE_GAMEOVER;
+    if (score > highScore) {
+      highScore = score;
+      window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');
+    }
+    const GAME_ID = 'rhythm-tap';
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 50))), score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+  }
+
+  class Particle {
+    constructor(x, y, color) {
+      this.x = x;
+      this.y = y;
+      this.vx = (Math.random() - 0.5) * 200;
+      this.vy = (Math.random() - 0.5) * 200;
+      this.life = 0.5;
+      this.color = color;
+      this.size = Math.random() * 3 + 2;
+    }
+    update(dt) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.life -= dt;
+    }
+    draw(ctx) {
+      ctx.fillStyle = this.color;
+      ctx.globalAlpha = Math.max(0, this.life * 2);
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1.0;
+    }
+  }
+
+  class Popup {
+    constructor(text, x, y, color) {
+      this.text = text;
+      this.x = x;
+      this.y = y;
+      this.color = color;
+      this.life = 1.0;
+    }
+    update(dt) {
+      this.y -= 50 * dt;
+      this.life -= dt;
+    }
+    draw(ctx) {
+      ctx.fillStyle = this.color;
+      ctx.globalAlpha = Math.max(0, this.life);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 24px "Courier New"';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = this.color;
+      ctx.fillText(this.text, this.x, this.y);
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1.0;
+    }
+  }
+
+  function scheduleBeats() {
+    if (!audioCtx) return;
+    let lookahead = 0.5;
+    while (nextBeatTime < audioCtx.currentTime + lookahead) {
+      playKick(nextBeatTime);
+      
+      // Spawn notes for this beat
+      let numNotes = Math.random() < 0.2 ? 2 : 1;
+      for (let i = 0; i < numNotes; i++) {
+        let lane = Math.floor(Math.random() * 4);
+        notes.push({
+          lane: lane,
+          targetTime: nextBeatTime, // time it should hit target
+          hit: false
+        });
+      }
+      
+      nextBeatTime += beatInterval;
+      
+      // Increase difficulty slightly over time
+      if (Math.random() < 0.05 && bpm < 240) {
+        bpm += 2;
+        beatInterval = 60 / bpm;
+      }
+    }
+  }
+
+  function handleHit(lane) {
+    if (state !== STATE_PLAYING || !audioCtx) return;
+
+    let time = audioCtx.currentTime;
+    // Find the oldest note in this lane that hasn't been hit
+    let targetNote = null;
+    let minDiff = Infinity;
+    for (let n of notes) {
+      if (!n.hit && n.lane === lane) {
+        let diff = Math.abs(n.targetTime - time);
+        if (diff < 0.2 && diff < minDiff) {
+          minDiff = diff;
+          targetNote = n;
+        }
+      }
+    }
+
+    let laneX = cw / 2 - 150 + lane * 100;
+    if (targetNote) {
+      targetNote.hit = true;
+      playHit(time);
+      
+      let text, color;
+      if (minDiff < 0.05) { text = 'PERFECT'; color = '#0f0'; score += 100; }
+      else if (minDiff < 0.1) { text = 'GREAT'; color = '#0ff'; score += 50; }
+      else { text = 'GOOD'; color = '#ff0'; score += 20; }
+      
+      combo++;
+      score += combo * 10;
+      hp = Math.min(100, hp + 2);
+      
+      popups.push(new Popup(text, laneX, TARGET_Y - 50, color));
+      for (let i = 0; i < 15; i++) particles.push(new Particle(laneX, TARGET_Y, LANE_COLORS[lane]));
+    } else {
+      // Missed
+      playMiss(time);
+      combo = 0;
+      hp -= 10;
+      popups.push(new Popup('MISS', laneX, TARGET_Y - 50, '#f00'));
+      if (hp <= 0) gameOver();
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (state === STATE_MENU && e.code === 'Enter') startGame();
+    else if (state === STATE_GAMEOVER && e.code === 'Enter') state = STATE_MENU;
+    else if (state === STATE_PLAYING) {
+      let lane = KEYS.indexOf(e.code);
+      if (lane !== -1) handleHit(lane);
+    }
+  });
+
+  canvas.addEventListener('touchstart', e => {
+    initAudio();
+    if (state === STATE_MENU) startGame();
+    else if (state === STATE_GAMEOVER) state = STATE_MENU;
+    else if (state === STATE_PLAYING) {
+      for (let i = 0; i < e.touches.length; i++) {
+        let tx = e.touches[i].clientX;
+        // Map touch x to lane
+        let laneW = cw / 4;
+        let lane = Math.floor(tx / laneW);
+        if (lane >= 0 && lane < 4) handleHit(lane);
+      }
+    }
+  });
+
+  let lastDtTime = 0;
+  function update(dt) {
+    if (state === STATE_PLAYING) {
+      scheduleBeats();
+      
+      let time = audioCtx.currentTime;
+      for (let i = notes.length - 1; i >= 0; i--) {
+        let n = notes[i];
+        if (n.hit) {
+          notes.splice(i, 1);
+          continue;
+        }
+        if (time - n.targetTime > 0.2) {
+          // Note missed at bottom
+          notes.splice(i, 1);
+          combo = 0;
+          hp -= 10;
+          let laneX = cw / 2 - 150 + n.lane * 100;
+          popups.push(new Popup('MISS', laneX, TARGET_Y + 50, '#f00'));
+          playMiss(time);
+          if (hp <= 0) gameOver();
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update(dt);
+        if (particles[i].life <= 0) particles.splice(i, 1);
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].update(dt);
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+    }
+  }
+
+  function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, cw, ch);
+
+    if (state === STATE_MENU) {
+      ctx.fillStyle = '#0ff';
+      ctx.textAlign = 'center';
+      ctx.font = '40px "Courier New"';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#0ff';
+      ctx.fillText('RHYTHM TAP', cw / 2, ch / 2 - 40);
+      ctx.font = '20px "Courier New"';
+      ctx.fillStyle = '#fff';
+      ctx.shadowBlur = 0;
+      ctx.fillText('Tap or press Enter to Start', cw / 2, ch / 2 + 20);
+      ctx.fillText('D F J K or Tap screen columns', cw / 2, ch / 2 + 60);
+    } else if (state === STATE_PLAYING || state === STATE_GAMEOVER) {
+      
+      // Draw lanes
+      for (let i = 0; i < 4; i++) {
+        let laneX = cw / 2 - 200 + i * 100 + 50;
+        // Line
+        ctx.strokeStyle = '#112233';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(laneX, 0);
+        ctx.lineTo(laneX, ch);
+        ctx.stroke();
+
+        // Target box
+        ctx.strokeStyle = LANE_COLORS[i];
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = LANE_COLORS[i];
+        ctx.strokeRect(laneX - 30, TARGET_Y - 20, 60, 40);
+        ctx.shadowBlur = 0;
+      }
+
+      // Draw notes
+      if (state === STATE_PLAYING && audioCtx) {
+        let time = audioCtx.currentTime;
+        for (let n of notes) {
+          if (n.hit) continue;
+          let laneX = cw / 2 - 200 + n.lane * 100 + 50;
+          let y = TARGET_Y - (n.targetTime - time) * NOTE_SPEED;
+          
+          if (y > -50 && y < ch + 50) {
+            ctx.fillStyle = LANE_COLORS[n.lane];
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = LANE_COLORS[n.lane];
+            ctx.fillRect(laneX - 25, y - 10, 50, 20);
+            ctx.shadowBlur = 0;
+          }
+        }
+      }
+
+      for (let p of particles) p.draw(ctx);
+      for (let p of popups) p.draw(ctx);
+
+      // HUD
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'left';
+      ctx.font = '20px "Courier New"';
+      ctx.fillText(`SCORE: ${score}`, 20, 30);
+      ctx.fillText(`COMBO: ${combo}`, 20, 60);
+      ctx.fillText(`BPM: ${bpm}`, 20, 90);
+      
+      // HP Bar
+      ctx.fillStyle = '#f00';
+      ctx.fillRect(20, 110, 200, 10);
+      ctx.fillStyle = '#0f0';
+      ctx.fillRect(20, 110, hp * 2, 10);
+
+      if (state === STATE_GAMEOVER) {
+        ctx.fillStyle = '#f0f';
+        ctx.textAlign = 'center';
+        ctx.font = '40px "Courier New"';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#f0f';
+        ctx.fillText('TRACK ENDED', cw / 2, ch / 2 - 40);
+        ctx.font = '20px "Courier New"';
+        ctx.fillStyle = '#fff';
+        ctx.shadowBlur = 0;
+        ctx.fillText(`Final Score: ${score}`, cw / 2, ch / 2 + 10);
+        ctx.fillText(`High Score: ${highScore}`, cw / 2, ch / 2 + 40);
+        ctx.fillText('Tap to Restart', cw / 2, ch / 2 + 80);
+      }
+    }
+  }
+
+  function loop(time) {
+    if (state === 'DESTROYED') return;
+    animationFrameId = requestAnimationFrame(loop);
+    let dt = (time - lastDtTime) / 1000;
+    lastDtTime = time;
+    if (dt > 0.1) dt = 0.1;
+
+    update(dt);
+    draw();
+  }
+
+  window.parent.postMessage({ type: 'NEXORA_LOAD_STATE' }, '*');
+  animationFrameId = requestAnimationFrame((time) => {
+    lastDtTime = time;
+    loop(time);
+  });
+</script>
+</body>
+</html>

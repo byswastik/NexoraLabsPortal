@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Grid Connect 4</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', monospace; user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
+  .hud { color: #00f3ff; font-size: 24px; text-shadow: 0 0 10px #00f3ff; pointer-events: auto; }
+  #screens { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.8); z-index: 10; }
+  .title { color: #00f3ff; font-size: 48px; font-weight: bold; text-shadow: 0 0 20px #00f3ff; margin-bottom: 20px; text-align: center; }
+  .btn { padding: 15px 30px; background: transparent; border: 2px solid #00f3ff; color: #00f3ff; font-size: 20px; cursor: pointer; text-shadow: 0 0 10px #00f3ff; box-shadow: 0 0 15px inset #00f3ff; text-transform: uppercase; margin-top: 10px; pointer-events: auto; }
+  .btn:hover { background: #00f3ff; color: #040508; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+  <div class="hud">SCORE: <span id="scoreEl">0</span></div>
+</div>
+<div id="screens">
+  <div class="title" id="screenTitle">GRID CONNECT</div>
+  <div class="hud" id="finalScore" style="display:none; margin-bottom: 20px;"></div>
+  <button class="btn" id="startBtn">INITIALIZE</button>
+</div>
+
+<script>
+// --- Audio System ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let isMuted = false;
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+  
+  if (type === 'merge') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  } else if (type === 'slide') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.linearRampToValueAtTime(200, now + 0.05);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.05);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  } else if (type === 'over') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(100, now);
+    osc.frequency.exponentialRampToValueAtTime(10, now + 0.5);
+    gain.gain.setValueAtTime(0.5, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  }
+}
+
+// --- SDK Integration ---
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+window.addEventListener("message", (e) => {
+  if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+  } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
+    gameState = 'over';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(err){}
+    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  }
+});
+
+// --- Game Logic (2048 Style) ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('scoreEl');
+const screens = document.getElementById('screens');
+const startBtn = document.getElementById('startBtn');
+const screenTitle = document.getElementById('screenTitle');
+const finalScore = document.getElementById('finalScore');
+
+let width, height;
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const GRID_SIZE = 4;
+let grid = [];
+let score = 0;
+let gameState = 'title'; // title, play, over
+let rafId;
+
+function initGame() {
+  grid = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(0));
+  score = 0;
+  scoreEl.innerText = score;
+  addRandomTile();
+  addRandomTile();
+  gameState = 'play';
+  screens.style.display = 'none';
+  audioCtx.resume();
+  rafId = requestAnimationFrame(loop);
+}
+
+function addRandomTile() {
+  const empty = [];
+  for(let r=0; r<GRID_SIZE; r++){
+    for(let c=0; c<GRID_SIZE; c++){
+      if(grid[r][c] === 0) empty.push({r,c});
+    }
+  }
+  if(empty.length > 0) {
+    const {r,c} = empty[Math.floor(Math.random() * empty.length)];
+    grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+  }
+}
+
+function slide(row) {
+  let arr = row.filter(val => val);
+  let merged = [];
+  let scoreAdd = 0;
+  for(let i=0; i<arr.length; i++){
+    if(arr[i] === arr[i+1]){
+      merged.push(arr[i]*2);
+      scoreAdd += arr[i]*2;
+      i++;
+    } else {
+      merged.push(arr[i]);
+    }
+  }
+  while(merged.length < GRID_SIZE) merged.push(0);
+  return { newRow: merged, scoreAdd };
+}
+
+function move(dir) {
+  if (gameState !== 'play') return;
+  let scoreAdd = 0;
+  let oldGrid = JSON.stringify(grid);
+  
+  if(dir === 'Left' || dir === 'Right') {
+    for(let r=0; r<GRID_SIZE; r++) {
+      let row = grid[r];
+      if(dir === 'Right') row.reverse();
+      let res = slide(row);
+      if(dir === 'Right') res.newRow.reverse();
+      grid[r] = res.newRow;
+      scoreAdd += res.scoreAdd;
+    }
+  } else if (dir === 'Up' || dir === 'Down') {
+    for(let c=0; c<GRID_SIZE; c++) {
+      let col = [grid[0][c], grid[1][c], grid[2][c], grid[3][c]];
+      if(dir === 'Down') col.reverse();
+      let res = slide(col);
+      if(dir === 'Down') res.newRow.reverse();
+      for(let r=0; r<GRID_SIZE; r++) grid[r][c] = res.newRow[r];
+      scoreAdd += res.scoreAdd;
+    }
+  }
+  
+  if(oldGrid !== JSON.stringify(grid)) {
+    playSound(scoreAdd > 0 ? 'merge' : 'slide');
+    score += scoreAdd;
+    scoreEl.innerText = score;
+    addRandomTile();
+    checkGameOver();
+  }
+}
+
+function checkGameOver() {
+  for(let r=0; r<GRID_SIZE; r++){
+    for(let c=0; c<GRID_SIZE; c++){
+      if(grid[r][c] === 0) return;
+      if(c < GRID_SIZE-1 && grid[r][c] === grid[r][c+1]) return;
+      if(r < GRID_SIZE-1 && grid[r][c] === grid[r+1][c]) return;
+    }
+  }
+  gameState = 'over';
+  playSound('over');
+  screens.style.display = 'flex';
+  screenTitle.innerText = 'SYSTEM FAILURE';
+  finalScore.style.display = 'block';
+  finalScore.innerText = 'FINAL SCORE: ' + score;
+  startBtn.innerText = 'REBOOT';
+  
+  const GAME_ID = 'grid-connect-4';
+  window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+  window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 50))), score, gameId: GAME_ID } }, '*');
+  window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
+  window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+}
+
+window.addEventListener('keydown', e => {
+  if(e.key.startsWith('Arrow')) move(e.key.replace('Arrow',''));
+  if(e.key === 'w') move('Up');
+  if(e.key === 's') move('Down');
+  if(e.key === 'a') move('Left');
+  if(e.key === 'd') move('Right');
+});
+
+let touchStartX = 0, touchStartY = 0;
+window.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, {passive:false});
+
+window.addEventListener('touchend', e => {
+  if(gameState !== 'play') return;
+  let dx = e.changedTouches[0].clientX - touchStartX;
+  let dy = e.changedTouches[0].clientY - touchStartY;
+  if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
+    move(dx > 0 ? 'Right' : 'Left');
+  } else if (Math.abs(dy) > 30) {
+    move(dy > 0 ? 'Down' : 'Up');
+  }
+});
+
+startBtn.addEventListener('click', initGame);
+
+const colors = {
+  2: '#00f3ff', 4: '#00a8ff', 8: '#0055ff', 16: '#5500ff',
+  32: '#a800ff', 64: '#ff00ff', 128: '#ff00a8', 256: '#ff0055',
+  512: '#ff0000', 1024: '#ffaa00', 2048: '#ffff00'
+};
+
+function loop(time) {
+  if (gameState !== 'play') return;
+  rafId = requestAnimationFrame(loop);
+  
+  ctx.fillStyle = '#040508';
+  ctx.fillRect(0, 0, width, height);
+  
+  const cellSize = Math.min(width, height) * 0.8 / GRID_SIZE;
+  const padding = cellSize * 0.1;
+  const boardSize = cellSize * GRID_SIZE;
+  const offsetX = (width - boardSize) / 2;
+  const offsetY = (height - boardSize) / 2;
+  
+  ctx.strokeStyle = '#00f3ff44';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(offsetX, offsetY, boardSize, boardSize);
+  
+  for(let r=0; r<GRID_SIZE; r++){
+    for(let c=0; c<GRID_SIZE; c++){
+      let val = grid[r][c];
+      let x = offsetX + c * cellSize + padding;
+      let y = offsetY + r * cellSize + padding;
+      let s = cellSize - padding * 2;
+      
+      ctx.fillStyle = '#111';
+      ctx.fillRect(x, y, s, s);
+      
+      if(val > 0) {
+        let color = colors[val] || '#fff';
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 15;
+        ctx.fillRect(x, y, s, s);
+        ctx.shadowBlur = 0;
+        
+        ctx.fillStyle = '#040508';
+        ctx.font = `bold ${s*0.4}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(val, x + s/2, y + s/2);
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>

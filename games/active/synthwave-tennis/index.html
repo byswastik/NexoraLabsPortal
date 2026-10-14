@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Synthwave Tennis</title>
+<style>
+  body { margin: 0; padding: 0; background-color: #040508; color: #fff; overflow: hidden; font-family: 'Courier New', Courier, monospace; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
+  .screen { display: none; text-align: center; background: rgba(4, 5, 8, 0.85); padding: 40px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  .screen.active { display: block; }
+  h1 { color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; font-size: 48px; margin-top: 0; }
+  button { background: transparent; color: #f0f; border: 2px solid #f0f; padding: 15px 30px; font-size: 24px; cursor: pointer; font-family: inherit; text-transform: uppercase; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; outline: none; }
+  button:hover, button:active { background: #f0f; color: #000; box-shadow: 0 0 20px inset #f0f, 0 0 20px #f0f; }
+  #scoreDisplay { position: absolute; top: 20px; left: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; z-index: 5; display: none; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="scoreDisplay">SCORE: <span id="scoreVal">0</span></div>
+<div id="ui">
+  <div id="startScreen" class="screen active">
+    <h1>SYNTHWAVE TENNIS</h1>
+    <p>Move mouse or drag to control your paddle.<br>Return the ball to score.</p>
+    <button id="startBtn">PLAY</button>
+  </div>
+  <div id="gameOverScreen" class="screen">
+    <h1 style="color:#f0f; text-shadow: 0 0 10px #f0f;">GAME OVER</h1>
+    <p style="font-size: 24px; margin-bottom: 30px;">SCORE: <span id="finalScore">0</span></p>
+    <button id="restartBtn" style="color:#0ff; border-color:#0ff;">REMATCH</button>
+  </div>
+</div>
+
+<script>
+// --- Nexora SDK ---
+let muted = false;
+let isGameRunning = false;
+let gameLoopId = null;
+
+window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+        muted = event.data.muted;
+    }
+    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {
+        isGameRunning = false;
+        cancelAnimationFrame(gameLoopId);
+    }
+});
+window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');
+
+// --- Audio ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    if (muted) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    if (type === 'hit') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'miss') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.4);
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.4);
+    }
+}
+
+// --- Game Setup ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height, cx, cy;
+
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+    cx = width / 2;
+    cy = height / 2;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- 3D Engine Variables ---
+const fov = 300;
+function project(x, y, z) {
+    const scale = fov / (fov + z);
+    return {
+        x: x * scale + cx,
+        y: y * scale + cy,
+        scale: scale
+    };
+}
+
+// --- Game Objects ---
+let paddleWidth = 100;
+let paddleHeight = 40;
+let playerX = 0;
+let playerY = 100;
+let playerZ = 0;
+
+let aiX = 0;
+let aiY = 100;
+let aiZ = 1500;
+let aiSpeed = 200;
+
+let ball = { x: 0, y: 100, z: 0, vx: 0, vy: 0, vz: 0, radius: 10 };
+let trails = [];
+
+let score = 0;
+let lastTime = 0;
+let state = 'WAITING'; // WAITING, PLAYING
+let courtWidth = 400;
+
+// --- Input ---
+canvas.addEventListener('mousemove', e => { playerX = e.clientX - cx; });
+canvas.addEventListener('touchmove', e => { playerX = e.touches[0].clientX - cx; e.preventDefault(); }, {passive: false});
+canvas.addEventListener('touchstart', e => { playerX = e.touches[0].clientX - cx; e.preventDefault(); }, {passive: false});
+
+// --- UI Logic ---
+const uiStart = document.getElementById('startScreen');
+const uiOver = document.getElementById('gameOverScreen');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const scoreVal = document.getElementById('scoreVal');
+const finalScore = document.getElementById('finalScore');
+
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', startGame);
+
+function startGame() {
+    uiStart.classList.remove('active');
+    uiOver.classList.remove('active');
+    scoreDisplay.style.display = 'block';
+    
+    score = 0;
+    resetBall(true);
+    state = 'PLAYING';
+    
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    isGameRunning = true;
+    lastTime = performance.now();
+    gameLoopId = requestAnimationFrame(update);
+}
+
+function resetBall(towardsPlayer) {
+    ball.x = 0;
+    ball.y = 100;
+    ball.z = aiZ / 2;
+    ball.vx = (Math.random() - 0.5) * 200;
+    ball.vy = 0; // Keep it on one plane mainly
+    ball.vz = towardsPlayer ? -400 : 400;
+    trails = [];
+}
+
+function gameOver() {
+    isGameRunning = false;
+    uiOver.classList.add('active');
+    scoreDisplay.style.display = 'none';
+    finalScore.innerText = score;
+    try {
+       const GAME_ID = 'synthwave-tennis';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+    window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');
+}
+
+// --- Main Loop ---
+function update(time) {
+    if (!isGameRunning) return;
+    const dt = Math.min((time - lastTime) / 1000, 0.1);
+    lastTime = time;
+
+    if (state === 'PLAYING') {
+        // AI movement
+        if (ball.vz > 0) {
+            // Ball heading towards AI
+            const targetX = ball.x;
+            if (aiX < targetX - 10) aiX += aiSpeed * dt;
+            else if (aiX > targetX + 10) aiX -= aiSpeed * dt;
+        } else {
+            // Return to center
+            if (aiX < -10) aiX += aiSpeed * dt;
+            else if (aiX > 10) aiX -= aiSpeed * dt;
+        }
+
+        // Clamp paddles
+        playerX = Math.max(-courtWidth/2, Math.min(courtWidth/2, playerX));
+        aiX = Math.max(-courtWidth/2, Math.min(courtWidth/2, aiX));
+
+        // Ball movement
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.z += ball.vz * dt;
+
+        trails.push({x: ball.x, y: ball.y, z: ball.z});
+        if (trails.length > 20) trails.shift();
+
+        // Court bounds (X)
+        if (ball.x > courtWidth/2 || ball.x < -courtWidth/2) {
+            ball.vx *= -1;
+            ball.x = Math.max(-courtWidth/2, Math.min(courtWidth/2, ball.x));
+            playSound('hit');
+        }
+
+        // Z bounds (Paddles)
+        if (ball.vz < 0 && ball.z <= playerZ) {
+            if (Math.abs(ball.x - playerX) < paddleWidth / 2 + ball.radius) {
+                // Hit player paddle
+                ball.z = playerZ;
+                ball.vz *= -1.1; // Speed up
+                ball.vx += (ball.x - playerX) * 2; // Spin/angle
+                playSound('hit');
+                score += 10;
+                scoreVal.innerText = score;
+            } else if (ball.z < playerZ - 100) {
+                playSound('miss');
+                gameOver();
+                return;
+            }
+        } else if (ball.vz > 0 && ball.z >= aiZ) {
+            if (Math.abs(ball.x - aiX) < paddleWidth / 2 + ball.radius) {
+                // Hit AI paddle
+                ball.z = aiZ;
+                ball.vz *= -1.05;
+                ball.vx += (ball.x - aiX) * 2;
+                playSound('hit');
+            } else if (ball.z > aiZ + 100) {
+                // AI missed? Endless mode means AI rarely misses, but if it does:
+                playSound('hit');
+                score += 50;
+                scoreVal.innerText = score;
+                resetBall(true);
+            }
+        }
+    }
+
+    draw();
+    gameLoopId = requestAnimationFrame(update);
+}
+
+function drawLine(p1, p2, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+}
+
+// --- Drawing ---
+function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw grid/court
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.2)';
+    const zLines = 10;
+    for (let i = 0; i <= zLines; i++) {
+        const zz = (i / zLines) * aiZ;
+        const pL = project(-courtWidth/2, 150, zz);
+        const pR = project(courtWidth/2, 150, zz);
+        drawLine(pL, pR, 'rgba(0, 255, 255, 0.3)', 2);
+    }
+    const xLines = 5;
+    for (let i = 0; i <= xLines; i++) {
+        const xx = -courtWidth/2 + (i / xLines) * courtWidth;
+        const pN = project(xx, 150, 0);
+        const pF = project(xx, 150, aiZ);
+        drawLine(pN, pF, 'rgba(0, 255, 255, 0.3)', 2);
+    }
+
+    // Draw AI Paddle
+    const aiP = project(aiX, aiY, aiZ);
+    ctx.fillStyle = '#f0f';
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#f0f';
+    ctx.fillRect(aiP.x - (paddleWidth/2)*aiP.scale, aiP.y - (paddleHeight/2)*aiP.scale, paddleWidth*aiP.scale, paddleHeight*aiP.scale);
+
+    // Draw Trail
+    ctx.shadowBlur = 5;
+    ctx.shadowColor = '#0ff';
+    for (let i = 0; i < trails.length - 1; i++) {
+        const t1 = project(trails[i].x, trails[i].y, trails[i].z);
+        const t2 = project(trails[i+1].x, trails[i+1].y, trails[i+1].z);
+        drawLine(t1, t2, `rgba(0, 255, 255, ${i / trails.length})`, 4 * t1.scale);
+    }
+
+    // Draw Ball
+    const bp = project(ball.x, ball.y, ball.z);
+    ctx.fillStyle = '#0ff';
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#0ff';
+    ctx.beginPath();
+    ctx.arc(bp.x, bp.y, ball.radius * bp.scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw Player Paddle
+    const pP = project(playerX, playerY, playerZ);
+    ctx.fillStyle = '#f0f';
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = '#f0f';
+    ctx.fillRect(pP.x - (paddleWidth/2)*pP.scale, pP.y - (paddleHeight/2)*pP.scale, paddleWidth*pP.scale, paddleHeight*pP.scale);
+    
+    ctx.shadowBlur = 0;
+}
+
+window.addEventListener("message", ()=>{});
+</script>
+</body>
+</html>

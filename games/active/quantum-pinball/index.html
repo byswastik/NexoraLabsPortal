@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Quantum Pinball</title>
+<style>
+  body { margin: 0; padding: 0; background-color: #040508; color: #fff; overflow: hidden; font-family: 'Courier New', Courier, monospace; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; position: absolute; top:0; left:0; z-index: 1; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
+  .screen { display: none; text-align: center; background: rgba(4, 5, 8, 0.9); padding: 40px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  .screen.active { display: block; }
+  h1 { color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; font-size: 48px; margin-top: 0; }
+  button { background: transparent; color: #f0f; border: 2px solid #f0f; padding: 15px 30px; font-size: 24px; cursor: pointer; font-family: inherit; text-transform: uppercase; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; outline: none; }
+  button:hover, button:active { background: #f0f; color: #000; box-shadow: 0 0 20px inset #f0f, 0 0 20px #f0f; }
+  
+  #scoreDisplay { position: absolute; top: 20px; left: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; z-index: 5; display: none; }
+  #ballsDisplay { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #f0f; text-shadow: 0 0 5px #f0f; z-index: 5; display: none; }
+  
+  .tap-zone { position: absolute; top: 0; width: 50%; height: 100%; z-index: 2; pointer-events: auto; }
+  #leftZone { left: 0; }
+  #rightZone { right: 0; }
+</style>
+</head>
+<body>
+<div id="scoreDisplay">SCORE: <span id="scoreVal">0</span></div>
+<div id="ballsDisplay">BALLS: <span id="ballsVal">3</span></div>
+<canvas id="gameCanvas"></canvas>
+
+<div id="leftZone" class="tap-zone"></div>
+<div id="rightZone" class="tap-zone"></div>
+
+<div id="ui">
+  <div id="startScreen" class="screen active">
+    <h1>QUANTUM PINBALL</h1>
+    <p>Tap L/R sides or use L/R Arrows for flippers.</p>
+    <button id="startBtn">LAUNCH</button>
+  </div>
+  <div id="gameOverScreen" class="screen">
+    <h1 style="color:#f0f; text-shadow: 0 0 10px #f0f;">GAME OVER</h1>
+    <p style="font-size: 24px; margin-bottom: 30px;">FINAL SCORE: <span id="finalScore">0</span></p>
+    <button id="restartBtn" style="color:#0ff; border-color:#0ff;">PLAY AGAIN</button>
+  </div>
+</div>
+
+<script>
+// --- Nexora SDK ---
+let muted = false;
+let isGameRunning = false;
+let gameLoopId = null;
+
+window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+        muted = event.data.muted;
+    }
+    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {
+        isGameRunning = false;
+        cancelAnimationFrame(gameLoopId);
+    }
+});
+window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');
+
+// --- Audio ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    if (muted) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    if (type === 'flipper') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'bumper') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'wall') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+    } else if (type === 'lose') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.5);
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.5);
+    }
+}
+
+// --- Game Setup ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+let boardW = 400; // Fixed logic board width
+let boardH = 600; // Fixed logic board height
+let scaleX = 1, scaleY = 1, offsetX = 0, offsetY = 0;
+
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+    
+    // Fit board into screen while keeping aspect ratio
+    const ratio = boardW / boardH;
+    const screenRatio = width / height;
+    
+    if (screenRatio > ratio) {
+        scaleY = height / boardH;
+        scaleX = scaleY;
+        offsetX = (width - boardW * scaleX) / 2;
+        offsetY = 0;
+    } else {
+        scaleX = width / boardW;
+        scaleY = scaleX;
+        offsetX = 0;
+        offsetY = (height - boardH * scaleY) / 2;
+    }
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- Game Physics Logic ---
+let ball = { x: boardW/2, y: 50, vx: 0, vy: 0, radius: 10 };
+const gravity = 500;
+const maxSpeed = 1000;
+let score = 0;
+let ballsLeft = 3;
+
+// Objects
+let bumpers = [
+    { x: boardW/2, y: 150, r: 25, highlight: 0 },
+    { x: boardW/2 - 70, y: 250, r: 25, highlight: 0 },
+    { x: boardW/2 + 70, y: 250, r: 25, highlight: 0 }
+];
+
+let lines = [
+    { x1: 0, y1: 0, x2: boardW, y2: 0 }, // Top
+    { x1: 0, y1: 0, x2: 0, y2: boardH }, // Left
+    { x1: boardW, y1: 0, x2: boardW, y2: boardH }, // Right
+    { x1: 0, y1: boardH - 150, x2: boardW/2 - 40, y2: boardH - 50 }, // Left funnel
+    { x1: boardW, y1: boardH - 150, x2: boardW/2 + 40, y2: boardH - 50 }, // Right funnel
+];
+
+let flipperL = { x: boardW/2 - 40, y: boardH - 50, len: 70, baseAngle: 0.3, maxAngle: -0.5, currentAngle: 0.3, isUp: false, sign: 1 };
+let flipperR = { x: boardW/2 + 40, y: boardH - 50, len: 70, baseAngle: Math.PI - 0.3, maxAngle: Math.PI + 0.5, currentAngle: Math.PI - 0.3, isUp: false, sign: -1 };
+
+// --- Input ---
+let leftInput = false;
+let rightInput = false;
+
+window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') leftInput = true;
+    if (e.key === 'ArrowRight') rightInput = true;
+});
+window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft') leftInput = false;
+    if (e.key === 'ArrowRight') rightInput = false;
+});
+
+const leftZone = document.getElementById('leftZone');
+const rightZone = document.getElementById('rightZone');
+
+leftZone.addEventListener('mousedown', () => leftInput = true);
+leftZone.addEventListener('mouseup', () => leftInput = false);
+leftZone.addEventListener('mouseleave', () => leftInput = false);
+leftZone.addEventListener('touchstart', e => { e.preventDefault(); leftInput = true; }, {passive:false});
+leftZone.addEventListener('touchend', e => { e.preventDefault(); leftInput = false; }, {passive:false});
+
+rightZone.addEventListener('mousedown', () => rightInput = true);
+rightZone.addEventListener('mouseup', () => rightInput = false);
+rightZone.addEventListener('mouseleave', () => rightInput = false);
+rightZone.addEventListener('touchstart', e => { e.preventDefault(); rightInput = true; }, {passive:false});
+rightZone.addEventListener('touchend', e => { e.preventDefault(); rightInput = false; }, {passive:false});
+
+// --- UI Logic ---
+const uiStart = document.getElementById('startScreen');
+const uiOver = document.getElementById('gameOverScreen');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const ballsDisplay = document.getElementById('ballsDisplay');
+const scoreVal = document.getElementById('scoreVal');
+const ballsVal = document.getElementById('ballsVal');
+const finalScore = document.getElementById('finalScore');
+
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', startGame);
+
+function startGame() {
+    uiStart.classList.remove('active');
+    uiOver.classList.remove('active');
+    scoreDisplay.style.display = 'block';
+    ballsDisplay.style.display = 'block';
+    
+    score = 0;
+    ballsLeft = 3;
+    launchBall();
+    
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    isGameRunning = true;
+    lastTime = performance.now();
+    gameLoopId = requestAnimationFrame(update);
+}
+
+function launchBall() {
+    ball.x = boardW - 20;
+    ball.y = boardH - 20;
+    ball.vx = 0;
+    ball.vy = -1000;
+    ballsVal.innerText = ballsLeft;
+}
+
+function gameOver() {
+    isGameRunning = false;
+    uiOver.classList.add('active');
+    scoreDisplay.style.display = 'none';
+    ballsDisplay.style.display = 'none';
+    finalScore.innerText = score;
+    try {
+       const GAME_ID = 'quantum-pinball';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+    window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');
+}
+
+// Math utils
+function dist(x1, y1, x2, y2) { return Math.hypot(x2-x1, y2-y1); }
+function dotProduct(v1, v2) { return v1.x*v2.x + v1.y*v2.y; }
+
+function resolveCircleCollision(b, c) {
+    let dx = b.x - c.x;
+    let dy = b.y - c.y;
+    let distance = Math.hypot(dx, dy);
+    if (distance < b.radius + c.r) {
+        // Resolve overlap
+        let overlap = b.radius + c.r - distance;
+        let nx = dx / distance;
+        let ny = dy / distance;
+        b.x += nx * overlap;
+        b.y += ny * overlap;
+        
+        // Bounce
+        let dot = b.vx*nx + b.vy*ny;
+        b.vx = b.vx - 2*dot*nx + nx*300; // Add energy
+        b.vy = b.vy - 2*dot*ny + ny*300;
+        
+        score += 100;
+        scoreVal.innerText = score;
+        c.highlight = 1.0;
+        playSound('bumper');
+    }
+}
+
+function resolveLineCollision(b, l) {
+    // Vector from line start to end
+    let lx = l.x2 - l.x1;
+    let ly = l.y2 - l.y1;
+    let len = Math.hypot(lx, ly);
+    let nx = ly / len; // Normal (pointing left of line)
+    let ny = -lx / len;
+    
+    // Check if we hit the back of the line, if so flip normal
+    // Vector from line start to ball
+    let bx = b.x - l.x1;
+    let by = b.y - l.y1;
+    
+    let distToLine = bx*nx + by*ny;
+    
+    // Are we within line segment?
+    let proj = (bx*lx + by*ly) / len;
+    
+    if (proj >= 0 && proj <= len && Math.abs(distToLine) < b.radius) {
+        if (distToLine < 0) { nx = -nx; ny = -ny; distToLine = -distToLine; }
+        
+        // Only bounce if heading towards line
+        if (b.vx*nx + b.vy*ny < 0) {
+            let overlap = b.radius - distToLine;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+            
+            let dot = b.vx*nx + b.vy*ny;
+            b.vx = b.vx - 1.5*dot*nx; // 0.5 restitution
+            b.vy = b.vy - 1.5*dot*ny;
+            
+            if (l.isFlipper) {
+                // Add flipper energy based on rotation speed
+                let angularVel = l.angularVel || 0;
+                let flipperPower = Math.abs(angularVel) * proj * 10;
+                b.vx += nx * flipperPower;
+                b.vy += ny * flipperPower;
+            } else {
+                if (Math.abs(dot) > 50) playSound('wall');
+            }
+        }
+    } else {
+        // Endpoint collisions
+        let d1 = dist(b.x, b.y, l.x1, l.y1);
+        if (d1 < b.radius) resolveCircleCollision(b, {x: l.x1, y: l.y1, r: 0});
+        let d2 = dist(b.x, b.y, l.x2, l.y2);
+        if (d2 < b.radius) resolveCircleCollision(b, {x: l.x2, y: l.y2, r: 0});
+    }
+}
+
+let lastTime = 0;
+function update(time) {
+    if (!isGameRunning) return;
+    // Sub-stepping for physics stability
+    const dtTotal = Math.min((time - lastTime) / 1000, 0.05);
+    lastTime = time;
+    const steps = 4;
+    const dt = dtTotal / steps;
+
+    // Flipper update
+    const updateFlipper = (f, input) => {
+        let targetAngle = input ? f.maxAngle : f.baseAngle;
+        let diff = targetAngle - f.currentAngle;
+        let speed = input ? 15 : 5; // Fast up, slow down
+        f.angularVel = diff * speed;
+        f.currentAngle += f.angularVel * dtTotal;
+        if (input && !f.isUp) { playSound('flipper'); f.isUp = true; }
+        if (!input) f.isUp = false;
+        
+        f.line = {
+            x1: f.x, y1: f.y,
+            x2: f.x + Math.cos(f.currentAngle)*f.len,
+            y2: f.y + Math.sin(f.currentAngle)*f.len,
+            isFlipper: true,
+            angularVel: f.angularVel * f.sign
+        };
+    };
+
+    updateFlipper(flipperL, leftInput);
+    updateFlipper(flipperR, rightInput);
+
+    // Physics sub-steps
+    for (let s = 0; s < steps; s++) {
+        ball.vy += gravity * dt;
+        
+        // Speed limit
+        let speed = Math.hypot(ball.vx, ball.vy);
+        if (speed > maxSpeed) {
+            ball.vx = (ball.vx / speed) * maxSpeed;
+            ball.vy = (ball.vy / speed) * maxSpeed;
+        }
+
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+
+        for (let b of bumpers) resolveCircleCollision(ball, b);
+        for (let l of lines) resolveLineCollision(ball, l);
+        resolveLineCollision(ball, flipperL.line);
+        resolveLineCollision(ball, flipperR.line);
+    }
+
+    // Bumper highlight decay
+    bumpers.forEach(b => { if (b.highlight > 0) b.highlight -= dtTotal * 2; });
+
+    // Out of bounds
+    if (ball.y > boardH + 50) {
+        playSound('lose');
+        ballsLeft--;
+        if (ballsLeft <= 0) {
+            gameOver();
+            return;
+        } else {
+            launchBall();
+        }
+    }
+
+    draw();
+    gameLoopId = requestAnimationFrame(update);
+}
+
+function toScreen(x, y) {
+    return { x: x * scaleX + offsetX, y: y * scaleY + offsetY };
+}
+
+function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw Board Background
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    let tl = toScreen(0,0), br = toScreen(boardW, boardH);
+    ctx.strokeRect(tl.x, tl.y, boardW * scaleX, boardH * scaleY);
+
+    ctx.lineCap = 'round';
+    
+    // Draw Lines
+    ctx.strokeStyle = '#0ff';
+    ctx.lineWidth = 4 * scaleX;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#0ff';
+    lines.forEach(l => {
+        ctx.beginPath();
+        let p1 = toScreen(l.x1, l.y1), p2 = toScreen(l.x2, l.y2);
+        ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+    });
+
+    // Draw Bumpers
+    bumpers.forEach(b => {
+        let p = toScreen(b.x, b.y);
+        ctx.fillStyle = b.highlight > 0 ? '#fff' : '#f0f';
+        ctx.shadowColor = b.highlight > 0 ? '#fff' : '#f0f';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, b.r * scaleX, 0, Math.PI*2);
+        ctx.fill();
+        ctx.strokeStyle = '#f0f';
+        ctx.stroke();
+    });
+
+    // Draw Flippers
+    ctx.strokeStyle = '#f0f';
+    ctx.shadowColor = '#f0f';
+    ctx.lineWidth = 8 * scaleX;
+    [flipperL.line, flipperR.line].forEach(l => {
+        ctx.beginPath();
+        let p1 = toScreen(l.x1, l.y1), p2 = toScreen(l.x2, l.y2);
+        ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        
+        // Pivot point
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = '#fff';
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, 6 * scaleX, 0, Math.PI*2);
+        ctx.fill();
+    });
+
+    // Draw Ball
+    ctx.fillStyle = '#0ff';
+    ctx.shadowColor = '#0ff';
+    ctx.shadowBlur = 15;
+    let bp = toScreen(ball.x, ball.y);
+    ctx.beginPath();
+    ctx.arc(bp.x, bp.y, ball.radius * scaleX, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.shadowBlur = 0;
+}
+
+window.addEventListener("message", ()=>{});
+</script>
+</body>
+</html>

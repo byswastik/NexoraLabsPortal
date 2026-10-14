@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Retro Blocks</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+    body { background: #040508; display: flex; align-items: center; justify-content: center; height: 100vh; font-family: 'Courier New', monospace; color: #00f3ff; flex-direction: column; overflow: hidden; }
+    #game-container { position: relative; }
+    #canvas { border: 2px solid #00f3ff; box-shadow: 0 0 20px rgba(0,243,255,0.4); background: rgba(0,243,255,0.02); }
+    #hud { display: flex; justify-content: space-between; width: 100%; max-width: 300px; margin-bottom: 10px; font-weight: bold; text-shadow: 0 0 8px rgba(0,243,255,0.7); }
+    .modal { position: absolute; inset: 0; background: rgba(4,5,8,0.9); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 100; text-align: center; }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .cyber-btn { background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; padding: 10px 20px; cursor: pointer; border-radius: 4px; font-weight: bold; transition: all 0.2s; margin-top: 15px; }
+    .cyber-btn:hover { background: #00f3ff; color: #040508; }
+    #controls { margin-top: 15px; font-size: 12px; opacity: 0.6; text-align: center; }
+    .mobile-btns { display: none; margin-top: 10px; width: 100%; max-width: 300px; justify-content: space-between; }
+    .mobile-btns button { flex: 1; padding: 15px; background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; margin: 0 5px; font-weight: bold; border-radius: 4px; }
+    @media (max-width: 600px) { .mobile-btns { display: flex; } #controls { display: none; } }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div>SCORE: <span id="score-val">0</span></div>
+    <div>LEVEL: <span id="level-val">1</span></div>
+  </div>
+  <div id="game-container">
+    <canvas id="canvas" width="300" height="600"></canvas>
+    <div id="gameover" class="modal">
+      <h2 style="color:#ff3b30; text-shadow:0 0 10px rgba(255,59,48,0.5); margin-bottom:10px;">GRID FULL</h2>
+      <div style="margin-bottom:20px;">SCORE: <span id="final-score">0</span></div>
+      <button class="cyber-btn" onclick="resetGame()">RESTART</button>
+    </div>
+  </div>
+  <div class="mobile-btns">
+    <button id="btn-left">◀</button>
+    <button id="btn-rot">↻</button>
+    <button id="btn-right">▶</button>
+    <button id="btn-drop">▼</button>
+  </div>
+  <div id="controls">[W/Up] Rotate | [A/D] Move | [S/Down] Drop</div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const COLS = 10, ROWS = 20, BLOCK = 30;
+    
+    let audioCtx = null, muted = false;
+    function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+    function playSnd(f, t='sine', d=0.1) {
+      if(muted||!audioCtx) return;
+      try {
+        if(audioCtx.state==='suspended') audioCtx.resume();
+        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        o.type=t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+d);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);
+      } catch(e){}
+    }
+
+    let rafId = null;
+    window.addEventListener("message", e => {
+      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = !!(e.data.payload?.isMuted ?? e.data.muted);
+      if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        isGameOver = true;
+        if(rafId) cancelAnimationFrame(rafId);
+        if(audioCtx && audioCtx.state !== 'closed') {
+          try { audioCtx.close(); } catch(err){}
+        }
+        if(canvas) { canvas.width = 0; canvas.height = 0; }
+      }
+    });
+    if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+
+    const SHAPES = [
+      [],
+      [[1,1,1,1]], // I
+      [[2,0,0],[2,2,2]], // J
+      [[0,0,3],[3,3,3]], // L
+      [[4,4],[4,4]], // O
+      [[0,5,5],[5,5,0]], // S
+      [[0,6,0],[6,6,6]], // T
+      [[7,7,0],[0,7,7]]  // Z
+    ];
+    const COLORS = [null, '#00f3ff', '#007aff', '#ffcc00', '#ffeb3b', '#34c759', '#af52de', '#ff3b30'];
+
+    let grid = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+    let piece = null;
+    let score = 0, level = 1, lines = 0;
+    let isGameOver = false;
+    let dropCounter = 0;
+    let dropInterval = 1000;
+    let lastTime = 0;
+
+    function createPiece(type) {
+      return {
+        matrix: SHAPES[type],
+        x: Math.floor(COLS/2) - Math.floor(SHAPES[type][0].length/2),
+        y: 0,
+        color: COLORS[type],
+        type: type
+      };
+    }
+
+    function spawn() {
+      piece = createPiece(Math.floor(Math.random() * 7) + 1);
+      if(collide()) {
+        isGameOver = true;
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('gameover').classList.add('show');
+        if(window.parent) {
+          const GAME_ID = 'retro-blocks';
+          window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score, gameId: GAME_ID}}, '*');
+          window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(score/10))), score, gameId: GAME_ID}}, '*');
+          window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score}}, '*');
+          window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score, gameId: GAME_ID}}, '*');
+        }
+      }
+    }
+
+    function collide(offsetX=0, offsetY=0, m=piece.matrix) {
+      for(let r=0; r<m.length; r++) {
+        for(let c=0; c<m[r].length; c++) {
+          if(m[r][c] !== 0) {
+            let newX = piece.x + c + offsetX;
+            let newY = piece.y + r + offsetY;
+            if(newX < 0 || newX >= COLS || newY >= ROWS) return true;
+            if(newY >= 0 && grid[newY][newX] !== 0) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function merge() {
+      for(let r=0; r<piece.matrix.length; r++) {
+        for(let c=0; c<piece.matrix[r].length; c++) {
+          if(piece.matrix[r][c] !== 0) {
+            grid[piece.y + r][piece.x + c] = piece.type;
+          }
+        }
+      }
+      playSnd(200, 'square', 0.1);
+    }
+
+    function rotate() {
+      // proper SRS rotation (simplified)
+      let m = piece.matrix;
+      let newM = [];
+      for(let c=0; c<m[0].length; c++) {
+        let row = [];
+        for(let r=m.length-1; r>=0; r--) row.push(m[r][c]);
+        newM.push(row);
+      }
+      
+      let offset = 0;
+      if(!collide(offset, 0, newM)) { piece.matrix = newM; playSnd(800, 'sine', 0.05); }
+      else if(!collide(1, 0, newM)) { piece.matrix = newM; piece.x+=1; playSnd(800, 'sine', 0.05); }
+      else if(!collide(-1, 0, newM)) { piece.matrix = newM; piece.x-=1; playSnd(800, 'sine', 0.05); }
+    }
+
+    function clearLines() {
+      let linesCleared = 0;
+      outer: for(let r=ROWS-1; r>=0; r--) {
+        for(let c=0; c<COLS; c++) if(grid[r][c] === 0) continue outer;
+        grid.splice(r, 1);
+        grid.unshift(Array(COLS).fill(0));
+        linesCleared++;
+        r++; // check same row again
+      }
+      if(linesCleared > 0) {
+        let pts = [0, 100, 300, 500, 800];
+        score += pts[linesCleared] * level;
+        lines += linesCleared;
+        level = Math.floor(lines/10) + 1;
+        dropInterval = Math.max(100, 1000 - (level-1)*100);
+        document.getElementById('score-val').innerText = score;
+        document.getElementById('level-val').innerText = level;
+        playSnd(400, 'square', 0.1); setTimeout(()=>playSnd(600, 'square', 0.2), 100);
+      }
+    }
+
+    function drop() {
+      if(!collide(0, 1)) {
+        piece.y++;
+      } else {
+        merge();
+        clearLines();
+        spawn();
+      }
+      dropCounter = 0;
+    }
+
+    function move(dir) {
+      if(!collide(dir, 0)) { piece.x += dir; playSnd(400, 'sine', 0.05); }
+    }
+
+    window.addEventListener('keydown', e => {
+      initAudio(); if(isGameOver) return;
+      let k = e.key.toLowerCase();
+      if(k==='a' || k==='arrowleft') move(-1);
+      if(k==='d' || k==='arrowright') move(1);
+      if(k==='s' || k==='arrowdown') drop();
+      if(k==='w' || k==='arrowup') rotate();
+    });
+
+    document.getElementById('btn-left').onpointerdown = (e) => { initAudio(); move(-1); e.preventDefault(); };
+    document.getElementById('btn-right').onpointerdown = (e) => { initAudio(); move(1); e.preventDefault(); };
+    document.getElementById('btn-drop').onpointerdown = (e) => { initAudio(); drop(); e.preventDefault(); };
+    document.getElementById('btn-rot').onpointerdown = (e) => { initAudio(); rotate(); e.preventDefault(); };
+
+    window.resetGame = function() {
+      grid = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+      score = 0; level = 1; lines = 0; isGameOver = false; dropInterval = 1000;
+      document.getElementById('score-val').innerText = score;
+      document.getElementById('level-val').innerText = level;
+      document.getElementById('gameover').classList.remove('show');
+      spawn();
+    }
+
+    function update(t) {
+      if(isGameOver) return;
+      rafId = requestAnimationFrame(update);
+      
+      let dt = t - lastTime;
+      lastTime = t;
+      dropCounter += dt;
+      if(dropCounter > dropInterval) drop();
+
+      // Render
+      ctx.clearRect(0,0, canvas.width, canvas.height);
+      
+      // draw grid lines
+      ctx.strokeStyle = 'rgba(0,243,255,0.1)'; ctx.lineWidth = 1;
+      for(let r=0; r<ROWS; r++) {
+        ctx.beginPath(); ctx.moveTo(0, r*BLOCK); ctx.lineTo(COLS*BLOCK, r*BLOCK); ctx.stroke();
+      }
+      for(let c=0; c<COLS; c++) {
+        ctx.beginPath(); ctx.moveTo(c*BLOCK, 0); ctx.lineTo(c*BLOCK, ROWS*BLOCK); ctx.stroke();
+      }
+
+      function drawBlock(x, y, color) {
+        ctx.fillStyle = color;
+        ctx.shadowBlur = 10; ctx.shadowColor = color;
+        ctx.fillRect(x*BLOCK+1, y*BLOCK+1, BLOCK-2, BLOCK-2);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillRect(x*BLOCK+1, y*BLOCK+1, BLOCK-2, 4);
+      }
+
+      // draw board
+      for(let r=0; r<ROWS; r++) {
+        for(let c=0; c<COLS; c++) {
+          if(grid[r][c] !== 0) drawBlock(c, r, COLORS[grid[r][c]]);
+        }
+      }
+
+      // draw piece
+      if(piece) {
+        for(let r=0; r<piece.matrix.length; r++) {
+          for(let c=0; c<piece.matrix[r].length; c++) {
+            if(piece.matrix[r][c] !== 0) drawBlock(piece.x + c, piece.y + r, piece.color);
+          }
+        }
+      }
+    }
+    
+    resetGame();
+    rafId = requestAnimationFrame(update);
+</script>
+</body>
+</html>

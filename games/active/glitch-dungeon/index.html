@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Glitch Dungeon</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#040508;font-family:'Courier New',monospace;color:#ccc;user-select:none;touch-action:none}
+canvas{display:block;position:absolute;top:0;left:0}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#hud{position:absolute;top:0;left:0;width:100%;display:flex;justify-content:space-between;padding:10px 18px;font-size:14px;color:#aaa;z-index:5;pointer-events:none}
+#hud span{text-shadow:0 0 6px rgba(0,243,255,.4)}
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:auto}
+.screen.active{display:flex}
+#titleScreen h1{font-size:clamp(28px,6vw,52px);color:#00f3ff;text-shadow:0 0 20px #00f3ff,0 0 60px rgba(0,243,255,.3);letter-spacing:4px;margin-bottom:12px}
+#titleScreen p{font-size:clamp(12px,2.5vw,18px);color:#ff00ff;animation:blink 1.2s infinite}
+#titleScreen .sub{color:#556;font-size:12px;margin-top:20px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+#gameOverScreen h2{font-size:clamp(22px,5vw,40px);margin-bottom:16px}
+#gameOverScreen .stat{font-size:16px;margin:4px 0;color:#aaa}
+#gameOverScreen .stat b{color:#00f3ff}
+#gameOverScreen .restart{margin-top:20px;color:#ff00ff;animation:blink 1.2s infinite;font-size:14px}
+#touchControls{position:absolute;bottom:18px;left:0;width:100%;display:none;justify-content:space-between;padding:0 14px;z-index:10;pointer-events:auto}
+.tBtn{width:clamp(48px,12vw,68px);height:clamp(48px,12vw,68px);border:2px solid rgba(0,243,255,.3);border-radius:14px;background:rgba(0,243,255,.07);display:flex;align-items:center;justify-content:center;font-size:22px;color:rgba(0,243,255,.6);-webkit-tap-highlight-color:transparent}
+.tBtn:active{background:rgba(0,243,255,.2);border-color:rgba(0,243,255,.6)}
+.tBtnGroup{display:flex;gap:10px}
+#scanlines{position:absolute;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);pointer-events:none;z-index:20;opacity:0;transition:opacity .15s}
+</style>
+</head>
+<body>
+<canvas id="gc"></canvas>
+<div id="scanlines"></div>
+<div id="hud" style="display:none"><span id="roomDisp">Room 1</span><span id="deathDisp">Deaths: 0</span></div>
+<div id="ui">
+  <div id="titleScreen" class="screen active">
+    <h1>GLITCH DUNGEON</h1>
+    <p>Click / Tap to Start</p>
+    <div class="sub">WASD or Arrows to move · Nothing is as it seems</div>
+  </div>
+  <div id="gameOverScreen" class="screen">
+    <h2 id="goTitle">YOU ESCAPED!</h2>
+    <div class="stat">Rooms cleared: <b id="goRooms">0</b></div>
+    <div class="stat">Deaths: <b id="goDeaths">0</b></div>
+    <div class="stat">Rating: <b id="goRating">-</b></div>
+    <div class="restart">Click / Tap to Restart</div>
+  </div>
+</div>
+<div id="touchControls">
+  <div class="tBtnGroup"><div class="tBtn" id="tbL">◀</div><div class="tBtn" id="tbR">▶</div></div>
+  <div class="tBtn" id="tbJ">▲</div>
+</div>
+<script>
+const C=document.getElementById('gc'),X=C.getContext('2d');
+const hud=document.getElementById('hud'),roomDisp=document.getElementById('roomDisp'),deathDisp=document.getElementById('deathDisp');
+const titleScr=document.getElementById('titleScreen'),goScr=document.getElementById('gameOverScreen');
+const scanEl=document.getElementById('scanlines'),touchEl=document.getElementById('touchControls');
+let W,H,GW=600,GH=400,scale=1,offX=0,offY=0;
+let state='title',muted=false,deaths=0,currentRoom=0,totalRooms=10;
+let player,platforms,spikes,door,roomTimer,roomFlags,shakeAmt=0,glitchTimer=0;
+const keys={};
+const audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+function playTone(f,d,t,v=.15){if(muted)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}
+function sfxJump(){playTone(520,.1,'square',.1)}
+function sfxDeath(){playTone(400,.07,'sawtooth',.15);setTimeout(()=>playTone(250,.15,'sawtooth',.12),70)}
+function sfxDoor(){playTone(440,.1,'sine',.1);setTimeout(()=>playTone(660,.1,'sine',.1),80);setTimeout(()=>playTone(880,.15,'sine',.1),160)}
+function sfxTrap(){if(muted)return;const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.08,audioCtx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.2;const s=audioCtx.createBufferSource();s.buffer=buf;s.connect(audioCtx.destination);s.start()}
+function resize(){W=window.innerWidth;H=window.innerHeight;C.width=W;C.height=H;scale=Math.min(W/GW,H/GH)*.92;offX=(W-GW*scale)/2;offY=(H-GH*scale)/2}
+window.addEventListener('resize',resize);resize();
+const isTouchDevice='ontouchstart'in window||navigator.maxTouchPoints>0;
+if(isTouchDevice)touchEl.style.display='flex';
+// Touch controls
+let tL=false,tR=false,tJ=false;
+function tStart(e,k){e.preventDefault();if(k==='l')tL=true;if(k==='r')tR=true;if(k==='j')tJ=true}
+function tEnd(e,k){e.preventDefault();if(k==='l')tL=false;if(k==='r')tR=false;if(k==='j')tJ=false}
+['touchstart','mousedown'].forEach(ev=>{document.getElementById('tbL').addEventListener(ev,e=>tStart(e,'l'));document.getElementById('tbR').addEventListener(ev,e=>tStart(e,'r'));document.getElementById('tbJ').addEventListener(ev,e=>tStart(e,'j'))});
+['touchend','mouseup','touchcancel'].forEach(ev=>{document.getElementById('tbL').addEventListener(ev,e=>tEnd(e,'l'));document.getElementById('tbR').addEventListener(ev,e=>tEnd(e,'r'));document.getElementById('tbJ').addEventListener(ev,e=>tEnd(e,'j'))});
+document.addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
+document.addEventListener('keyup',e=>keys[e.key]=false);
+function startGame(){state='play';deaths=0;currentRoom=0;hud.style.display='flex';titleScr.classList.remove('active');goScr.classList.remove('active');loadRoom(currentRoom)}
+function clickHandler(){if(audioCtx.state==='suspended')audioCtx.resume();if(state==='title')startGame();else if(state==='gameover')startGame()}
+document.addEventListener('click',clickHandler);document.addEventListener('touchstart',e=>{if(e.target.classList.contains('tBtn'))return;clickHandler()},{passive:true});
+// Nexora SDK
+window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
+window.addEventListener("message",e=>{
+  if(!e.data) return;
+  if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
+    muted=!!(e.data?.payload?.isMuted ?? e.data?.muted ?? !muted);
+  }
+  if(e.data.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
+    state='destroyed';
+    if(rafId) cancelAnimationFrame(rafId);
+    if(typeof audioCtx!=='undefined'&&audioCtx&&audioCtx.state!=='closed'){
+      try{audioCtx.close();}catch(err){}
+    }
+    if(C){C.width=0;C.height=0;}
+  }
+});
+// Room definitions
+function makePlayer(x,y){return{x,y,w:18,h:18,vx:0,vy:0,grounded:false,alive:true,flipGrav:false}}
+function loadRoom(n){
+  roomTimer=0;roomFlags={ceilY:0,ceilDrop:false,doorMoveDir:0,doorMoved:0,gravFlipped:false,wallClose:0,wallSpeed:0};
+  spikes=[];platforms=[];door={x:540,y:GH-60,w:22,h:40,glow:0};
+  player=makePlayer(30,GH-60);
+  const fl={x:0,y:GH-20,w:GW,h:20,type:'static'};
+  const wl={x:0,y:0,w:10,h:GH,type:'wall'};const wr={x:GW-10,y:0,w:10,h:GH,type:'wall'};
+  const ceil={x:0,y:0,w:GW,h:10,type:'static'};
+  switch(n){
+    case 0:// Room 1: simple
+      platforms=[fl,wl,wr,ceil];door={x:540,y:GH-60,w:22,h:40,glow:0};break;
+    case 1:// Room 2: disappearing platform
+      platforms=[{x:0,y:GH-20,w:180,h:20,type:'static'},{x:220,y:GH-80,w:120,h:14,type:'disappear',timer:0,gone:false},{x:400,y:GH-20,w:200,h:20,type:'static'},wl,wr,ceil];
+      door={x:520,y:GH-60,w:22,h:40,glow:0};player=makePlayer(30,GH-60);break;
+    case 2:// Room 3: floor spikes after delay
+      platforms=[fl,wl,wr,ceil];
+      for(let i=0;i<5;i++)spikes.push({x:180+i*40,y:GH-20,w:30,h:18,active:false,delay:1.2,timer:0,triggered:false,type:'floor'});
+      door={x:540,y:GH-60,w:22,h:40,glow:0};break;
+    case 3:// Room 4: ceiling drops
+      platforms=[fl,wl,wr,ceil];roomFlags.ceilY=0;roomFlags.ceilDrop=false;
+      door={x:540,y:GH-60,w:22,h:40,glow:0};break;
+    case 4:// Room 5: door moves away
+      platforms=[fl,wl,wr,ceil];door={x:540,y:GH-60,w:22,h:40,glow:0};roomFlags.doorMoveDir=0;roomFlags.doorMoved=0;break;
+    case 5:// Room 6: gravity flips on jump
+      platforms=[fl,wl,wr,ceil,{x:0,y:0,w:GW,h:10,type:'static'}];
+      door={x:540,y:GH-60,w:22,h:40,glow:0};roomFlags.gravFlipped=false;break;
+    case 6:// Room 7: shaking/falling platforms
+      platforms=[{x:0,y:GH-20,w:100,h:20,type:'static'},
+        {x:150,y:GH-70,w:90,h:14,type:'shake',timer:0,shaking:false,fallen:false,oy:GH-70,vy:0},
+        {x:280,y:GH-120,w:90,h:14,type:'shake',timer:0,shaking:false,fallen:false,oy:GH-120,vy:0},
+        {x:410,y:GH-80,w:90,h:14,type:'shake',timer:0,shaking:false,fallen:false,oy:GH-80,vy:0},
+        {x:530,y:GH-20,w:70,h:20,type:'static'},wl,wr,ceil];
+      door={x:545,y:GH-60,w:22,h:40,glow:0};break;
+    case 7:// Room 8: spikes + disappearing
+      platforms=[{x:0,y:GH-20,w:140,h:20,type:'static'},
+        {x:180,y:GH-80,w:100,h:14,type:'disappear',timer:0,gone:false},
+        {x:340,y:GH-60,w:100,h:14,type:'disappear',timer:0,gone:false},
+        {x:480,y:GH-20,w:120,h:20,type:'static'},wl,wr,ceil];
+      for(let i=0;i<3;i++)spikes.push({x:490+i*30,y:GH-20,w:24,h:16,active:false,delay:.8,timer:0,triggered:false,type:'floor'});
+      door={x:555,y:GH-60,w:22,h:40,glow:0};break;
+    case 8:// Room 9: walls close + door moves
+      platforms=[fl,wl,wr,ceil];roomFlags.wallClose=0;roomFlags.wallSpeed=30;roomFlags.doorMoveDir=0;roomFlags.doorMoved=0;
+      door={x:540,y:GH-60,w:22,h:40,glow:0};break;
+    case 9:// Room 10: everything
+      platforms=[{x:0,y:GH-20,w:140,h:20,type:'static'},
+        {x:180,y:GH-90,w:80,h:14,type:'disappear',timer:0,gone:false},
+        {x:300,y:GH-60,w:80,h:14,type:'shake',timer:0,shaking:false,fallen:false,oy:GH-60,vy:0},
+        {x:430,y:GH-20,w:170,h:20,type:'static'},wl,wr,ceil];
+      for(let i=0;i<3;i++)spikes.push({x:440+i*35,y:GH-20,w:24,h:16,active:false,delay:1,timer:0,triggered:false,type:'floor'});
+      roomFlags.ceilY=0;roomFlags.ceilDrop=false;roomFlags.doorMoveDir=0;roomFlags.doorMoved=0;roomFlags.wallClose=0;roomFlags.wallSpeed=20;
+      door={x:560,y:GH-60,w:22,h:40,glow:0};break;
+  }
+  roomDisp.textContent='Room '+(n+1);deathDisp.textContent='Deaths: '+deaths;
+}
+function die(){
+  if(!player.alive)return;player.alive=false;deaths++;sfxDeath();shakeAmt=8;glitchTimer=.3;
+  deathDisp.textContent='Deaths: '+deaths;
+  setTimeout(()=>loadRoom(currentRoom),600);
+}
+function completeRoom(){
+  sfxDoor();currentRoom++;
+  if(currentRoom>=totalRooms){
+    state='gameover';hud.style.display='none';goScr.classList.add('active');
+    document.getElementById('goTitle').textContent='YOU ESCAPED!';
+    document.getElementById('goRooms').textContent=totalRooms;
+    document.getElementById('goDeaths').textContent=deaths;
+    const r=deaths===0?'S+':deaths<5?'S':deaths<10?'A':deaths<20?'B':deaths<35?'C':'D';
+    document.getElementById('goRating').textContent=r;
+    try {
+       const GAME_ID = 'glitch-dungeon';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: totalRooms, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(totalRooms / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+    window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');
+  }else loadRoom(currentRoom);
+}
+function rectOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function update(dt){
+  if(state!=='play'||!player.alive)return;
+  roomTimer+=dt;door.glow=(Math.sin(roomTimer*4)+1)/2;
+  const spd=160,jumpV=-320,grav=900;
+  const ml=keys['ArrowLeft']||keys['a']||tL;
+  const mr=keys['ArrowRight']||keys['d']||tR;
+  const mj=keys['ArrowUp']||keys['w']||keys[' ']||tJ;
+  player.vx=0;
+  if(ml)player.vx=-spd;if(mr)player.vx=spd;
+  const gDir=roomFlags.gravFlipped?-1:1;
+  player.vy+=grav*gDir*dt;
+  if(mj&&player.grounded){player.vy=jumpV*gDir;player.grounded=false;sfxJump();
+    if(currentRoom===5){roomFlags.gravFlipped=!roomFlags.gravFlipped;sfxTrap();glitchTimer=.15}
+  }
+  player.x+=player.vx*dt;player.y+=player.vy*dt;player.grounded=false;
+  // Platform collision
+  for(const p of platforms){
+    if(p.type==='disappear'&&p.gone)continue;
+    if(p.type==='shake'&&p.fallen)continue;
+    if(!rectOverlap(player,p))continue;
+    const ox=Math.min(player.x+player.w-p.x,p.x+p.w-player.x);
+    const oy=Math.min(player.y+player.h-p.y,p.y+p.h-player.y);
+    if(ox<oy){if(player.vx>0)player.x=p.x-player.w;else player.x=p.x+p.w;player.vx=0}
+    else{
+      if((gDir>0&&player.vy>0)||(gDir<0&&player.vy<0)){player.y=gDir>0?p.y-player.h:p.y+p.h;player.grounded=true;player.vy=0;
+        if(p.type==='disappear'&&!p.gone){p.timer+=dt;if(p.timer>.25){p.gone=true;sfxTrap();glitchTimer=.12}}
+        if(p.type==='shake'&&!p.shaking){p.shaking=true;p.timer=0}
+      }else{player.y=gDir>0?p.y+p.h:p.y-player.h;player.vy=0}
+    }
+  }
+  // Shaking platforms
+  for(const p of platforms){
+    if(p.type!=='shake')continue;
+    if(p.shaking&&!p.fallen){p.timer+=dt;p.x=p.x+Math.sin(p.timer*60)*1.5;if(p.timer>0.7){p.fallen=true;p.vy=0;sfxTrap();glitchTimer=.12}}
+    if(p.fallen){p.vy+=400*dt;p.y+=p.vy*dt}
+  }
+  // Room-specific tricks
+  // Room 3: floor spikes
+  if(currentRoom===2||currentRoom===7||currentRoom===9){
+    for(const s of spikes){
+      if(s.type==='floor'&&!s.triggered&&player.x+player.w>s.x&&player.x<s.x+s.w&&player.y+player.h>=s.y-10){s.triggered=true}
+      if(s.triggered&&!s.active){s.timer+=dt;if(s.timer>=s.delay){s.active=true;sfxTrap();shakeAmt=4;glitchTimer=.12}}
+      if(s.active&&rectOverlap(player,{x:s.x,y:s.y-s.h,w:s.w,h:s.h}))die();
+    }
+  }
+  // Room 4/10: ceiling drop
+  if(currentRoom===3||(currentRoom===9&&roomTimer>1)){
+    if(!roomFlags.ceilDrop&&(player.vx!==0||!player.grounded)){roomFlags.ceilDrop=true;sfxTrap();glitchTimer=.15}
+    if(roomFlags.ceilDrop&&roomFlags.ceilY<GH-80){roomFlags.ceilY+=80*dt;
+      if(player.y<roomFlags.ceilY+10){player.y=roomFlags.ceilY+10;if(player.y+player.h>=GH-20)die()}
+    }
+  }
+  // Room 5/9/10: door moves
+  if(currentRoom===4||currentRoom===8||currentRoom===9){
+    const dx=player.x-door.x,dy=player.y-door.y,dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<100&&roomFlags.doorMoved<3){
+      const newX=door.x+(door.x>GW/2?-120:120);
+      const newY=Math.max(40,Math.min(GH-60,door.y+(Math.random()>.5?-80:80)));
+      door.x=Math.max(30,Math.min(GW-50,newX));door.y=newY;
+      roomFlags.doorMoved++;sfxTrap();glitchTimer=.1;
+    }
+  }
+  // Room 9/10: walls close
+  if(currentRoom===8||currentRoom===9){
+    roomFlags.wallClose+=roomFlags.wallSpeed*dt;
+    const wl2=platforms.find(p=>p.type==='wall'&&p.x===0);
+    const wr2=platforms.find(p=>p.type==='wall'&&p.x>10);
+    if(wl2)wl2.w=10+roomFlags.wallClose;
+    if(wr2){wr2.x=GW-10-roomFlags.wallClose;wr2.w=10+roomFlags.wallClose}
+    if(wl2&&wr2&&wl2.w+wr2.w>=GW-player.w)die();
+  }
+  // Bounds
+  if(player.x<0)player.x=0;if(player.x+player.w>GW)player.x=GW-player.w;
+  if(player.y>GH+50||player.y<-50)die();
+  // Door check
+  if(rectOverlap(player,door))completeRoom();
+  // Decay effects
+  if(shakeAmt>0)shakeAmt*=.9;if(shakeAmt<.3)shakeAmt=0;
+  if(glitchTimer>0)glitchTimer-=dt;
+}
+function draw(){
+  X.clearRect(0,0,W,H);X.save();
+  let sx=offX,sy=offY;
+  if(shakeAmt>0){sx+=(Math.random()-.5)*shakeAmt*2;sy+=(Math.random()-.5)*shakeAmt*2}
+  X.translate(sx,sy);X.scale(scale,scale);
+  // BG
+  X.fillStyle='#040508';X.fillRect(0,0,GW,GH);
+  // Grid lines
+  X.strokeStyle='rgba(0,243,255,.03)';X.lineWidth=.5;
+  for(let i=0;i<GW;i+=40){X.beginPath();X.moveTo(i,0);X.lineTo(i,GH);X.stroke()}
+  for(let i=0;i<GH;i+=40){X.beginPath();X.moveTo(0,i);X.lineTo(GW,i);X.stroke()}
+  // Ceiling overlay for room 4/10
+  if((currentRoom===3||currentRoom===9)&&roomFlags.ceilY>0){
+    X.fillStyle='#1a1a2e';X.fillRect(0,0,GW,roomFlags.ceilY+10);
+    X.fillStyle='#ff00ff';X.fillRect(0,roomFlags.ceilY+8,GW,3);
+  }
+  // Platforms
+  for(const p of platforms){
+    if(p.type==='disappear'&&p.gone)continue;
+    if(p.type==='shake'&&p.fallen&&p.y>GH)continue;
+    X.fillStyle=p.type==='wall'?'#12121e':'#1a1a2e';
+    X.fillRect(p.x,p.y,p.w,p.h);
+    X.strokeStyle='rgba(0,243,255,.08)';X.lineWidth=1;X.strokeRect(p.x,p.y,p.w,p.h);
+    if(p.type==='disappear'&&p.timer>0&&!p.gone){X.fillStyle='rgba(255,0,255,.3)';X.fillRect(p.x,p.y,p.w,p.h)}
+    if(p.type==='shake'&&p.shaking&&!p.fallen){X.fillStyle='rgba(255,0,255,.25)';X.fillRect(p.x,p.y,p.w,p.h)}
+  }
+  // Spikes
+  for(const s of spikes){
+    if(!s.active)continue;
+    X.fillStyle='#ff00ff';X.shadowColor='#ff00ff';X.shadowBlur=6;
+    X.beginPath();X.moveTo(s.x,s.y);X.lineTo(s.x+s.w/2,s.y-s.h);X.lineTo(s.x+s.w,s.y);X.closePath();X.fill();
+    X.shadowBlur=0;
+  }
+  // Door
+  X.fillStyle='#00ff88';X.shadowColor='#00ff88';X.shadowBlur=10+door.glow*8;
+  X.fillRect(door.x,door.y,door.w,door.h);X.shadowBlur=0;
+  X.strokeStyle='rgba(0,255,136,.5)';X.lineWidth=2;X.strokeRect(door.x-2,door.y-2,door.w+4,door.h+4);
+  // Player
+  if(player&&player.alive){
+    X.fillStyle='#00f3ff';X.shadowColor='#00f3ff';X.shadowBlur=14;
+    X.fillRect(player.x,player.y,player.w,player.h);
+    X.shadowBlur=0;
+    X.strokeStyle='rgba(0,243,255,.4)';X.lineWidth=1;X.strokeRect(player.x-2,player.y-2,player.w+4,player.h+4);
+  }
+  // Room number watermark
+  X.fillStyle='rgba(0,243,255,.04)';X.font='bold 120px Courier New';X.textAlign='center';
+  X.fillText(''+(currentRoom+1),GW/2,GH/2+40);
+  X.restore();
+  // Glitch / scanline
+  scanEl.style.opacity=glitchTimer>0?'1':'0';
+  if(glitchTimer>0){
+    X.save();const sliceH=6;
+    for(let i=0;i<4;i++){const sy2=Math.random()*H;const sw=(Math.random()-.5)*20*scale;
+      X.drawImage(C,0,sy2,W,sliceH,sw,sy2,W,sliceH)}
+    X.restore();
+  }
+}
+let lastTime=0,rafId;
+function loop(t){
+  if(state==='destroyed') return;
+  rafId=requestAnimationFrame(loop);
+  const dt=Math.min((t-lastTime)/1000,.05);lastTime=t;
+  if(state==='play')update(dt);
+  draw();
+}
+rafId=requestAnimationFrame(t=>{lastTime=t;loop(t)});
+</script>
+</body>
+</html>

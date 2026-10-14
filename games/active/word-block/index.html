@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Word Block Neon</title>
+<style>
+    body { margin: 0; padding: 0; background: #040508; overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .screen { display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.85); width: 100%; height: 100%; pointer-events: auto; }
+    .active { display: flex; }
+    h1 { font-size: 48px; color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; margin-bottom: 20px; text-align: center; }
+    button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 24px; padding: 15px 40px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 0 10px #f0f inset, 0 0 10px #f0f; transition: all 0.2s; border-radius: 5px; margin-top: 20px;}
+    button:hover { background: #f0f; color: #000; box-shadow: 0 0 20px #f0f; }
+    .score-display { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+    <div id="startScreen" class="screen active">
+        <h1>WORD BLOCK</h1>
+        <p>Swipe to connect letters. Find all words!</p>
+        <button id="startBtn">START SYSTEM</button>
+    </div>
+    <div id="gameOverScreen" class="screen">
+        <h1>LEVEL CLEARED</h1>
+        <p>Score: <span id="finalScore">0</span></p>
+        <button id="restartBtn">NEXT LEVEL</button>
+    </div>
+</div>
+<div class="score-display">SCORE: <span id="scoreUI">0</span></div>
+
+<script>
+// Nexora SDK
+let isMuted = false;
+window.addEventListener('message', (e) => {
+    if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;
+    if(e.data.type === 'NEXORA_DESTROY_GAME') {
+        cancelAnimationFrame(rafId);
+    }
+});
+window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+
+// Audio Context
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioContext();
+
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    if(isMuted) return;
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    if (type === 'select') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400 + Math.random()*200, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'match') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+    } else if (type === 'win') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+    }
+}
+
+// Canvas
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Game Data
+let gameState = 'START';
+let rafId;
+let lastTime = 0;
+let score = 0;
+let level = 1;
+
+const DICTIONARY = ["NEON", "CYBER", "HACK", "GRID", "CODE", "BYTE", "DATA", "NODE", "LINK", "SYNC", "WAVE", "PORT", "CORE", "BASE", "TECH", "NET", "WEB", "SYSTEM", "NEXUS", "GLITCH", "VIRUS", "LOGIC", "PULSE", "RAY", "LASER", "FLUX", "VOID", "ZAP", "BOT", "CHIP", "FILE", "DISC", "DRIVE", "HOST", "PING", "ROOT", "USER", "KEY", "LOCK", "PATH", "BEAM", "SPARK", "GLOW", "TRON", "RAM", "ROM", "GPU", "CPU", "BIT"];
+
+let grid = [];
+let rows = 6;
+let cols = 6;
+let tileSize = 50;
+let offsetX = 0;
+let offsetY = 0;
+
+let selectedPath = [];
+let isDragging = false;
+
+function generateLevel() {
+    grid = [];
+    for(let r=0; r<rows; r++) {
+        let row = [];
+        for(let c=0; c<cols; c++) {
+            row.push(null);
+        }
+        grid.push(row);
+    }
+    
+    let wordsToPlace = 5;
+    for(let i=0; i<wordsToPlace; i++) {
+        let word = DICTIONARY[Math.floor(Math.random() * DICTIONARY.length)];
+        let placed = false;
+        let attempts = 0;
+        while(!placed && attempts < 100) {
+            let r = Math.floor(Math.random() * rows);
+            let c = Math.floor(Math.random() * cols);
+            let dir = Math.floor(Math.random() * 2); 
+            
+            if(dir === 0 && c + word.length <= cols) {
+                let canPlace = true;
+                for(let j=0; j<word.length; j++) if(grid[r][c+j] !== null) canPlace = false;
+                if(canPlace) {
+                    for(let j=0; j<word.length; j++) grid[r][c+j] = { char: word[j], targetR: r, currentR: r };
+                    placed = true;
+                }
+            } else if(dir === 1 && r + word.length <= rows) {
+                let canPlace = true;
+                for(let j=0; j<word.length; j++) if(grid[r+j][c] !== null) canPlace = false;
+                if(canPlace) {
+                    for(let j=0; j<word.length; j++) grid[r+j][c] = { char: word[j], targetR: r+j, currentR: r+j };
+                    placed = true;
+                }
+            }
+            attempts++;
+        }
+    }
+    
+    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for(let r=0; r<rows; r++) {
+        for(let c=0; c<cols; c++) {
+            if(grid[r][c] === null) {
+                grid[r][c] = { char: ALPHABET[Math.floor(Math.random() * ALPHABET.length)], targetR: r, currentR: r };
+            }
+        }
+    }
+}
+
+function getGridPos(x, y) {
+    let c = Math.floor((x - offsetX) / tileSize);
+    let r = Math.floor((y - offsetY) / tileSize);
+    if(c >= 0 && c < cols && r >= 0 && r < rows) return {r, c};
+    return null;
+}
+
+window.addEventListener('pointerdown', e => {
+    if(gameState !== 'PLAYING') return;
+    let pos = getGridPos(e.clientX, e.clientY);
+    if(pos && grid[pos.r][pos.c]) {
+        isDragging = true;
+        selectedPath = [pos];
+        playSound('select');
+    }
+});
+
+window.addEventListener('pointermove', e => {
+    if(!isDragging || gameState !== 'PLAYING') return;
+    let pos = getGridPos(e.clientX, e.clientY);
+    if(pos && grid[pos.r][pos.c]) {
+        let lastPos = selectedPath[selectedPath.length - 1];
+        if(pos.r !== lastPos.r || pos.c !== lastPos.c) {
+            if(Math.abs(pos.r - lastPos.r) <= 1 && Math.abs(pos.c - lastPos.c) <= 1) {
+                let idx = selectedPath.findIndex(p => p.r === pos.r && p.c === pos.c);
+                if(idx !== -1) {
+                    selectedPath = selectedPath.slice(0, idx + 1);
+                    playSound('select');
+                } else {
+                    selectedPath.push(pos);
+                    playSound('select');
+                }
+            }
+        }
+    }
+});
+
+window.addEventListener('pointerup', () => {
+    if(!isDragging) return;
+    isDragging = false;
+    
+    let word = selectedPath.map(p => grid[p.r][p.c].char).join('');
+    if(DICTIONARY.includes(word) || word.length >= 3) {
+        if(word.length >= 3) {
+            playSound('match');
+            score += word.length * 10;
+            document.getElementById('scoreUI').innerText = score;
+            
+            for(let p of selectedPath) {
+                grid[p.r][p.c] = null;
+            }
+            
+            applyGravity();
+        }
+    }
+    
+    selectedPath = [];
+});
+
+function applyGravity() {
+    for(let c=0; c<cols; c++) {
+        let emptySpaces = 0;
+        for(let r=rows-1; r>=0; r--) {
+            if(grid[r][c] === null) {
+                emptySpaces++;
+            } else if(emptySpaces > 0) {
+                grid[r + emptySpaces][c] = grid[r][c];
+                grid[r + emptySpaces][c].targetR = r + emptySpaces;
+                grid[r][c] = null;
+            }
+        }
+    }
+    
+    let empty = true;
+    for(let r=0; r<rows; r++) {
+        for(let c=0; c<cols; c++) {
+            if(grid[r][c]) empty = false;
+        }
+    }
+    if(empty) {
+        gameState = 'GAMEOVER';
+        playSound('win');
+        document.getElementById('finalScore').innerText = score;
+        document.getElementById('gameOverScreen').classList.add('active');
+        try {
+       const GAME_ID = 'word-block';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+        window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+    }
+}
+
+function update(time) {
+    let dt = (time - lastTime) / 1000;
+    if(dt > 0.1) dt = 0.1;
+    lastTime = time;
+    
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+    
+    tileSize = Math.min(width / (cols + 2), height / (rows + 2), 60);
+    offsetX = (width - cols * tileSize) / 2;
+    offsetY = (height - rows * tileSize) / 2;
+    
+    if(gameState === 'PLAYING') {
+        if(selectedPath.length > 1) {
+            ctx.strokeStyle = '#f0f';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            for(let i=0; i<selectedPath.length; i++) {
+                let p = selectedPath[i];
+                let x = offsetX + p.c * tileSize + tileSize/2;
+                let y = offsetY + grid[p.r][p.c].currentR * tileSize + tileSize/2;
+                if(i===0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+        
+        for(let r=0; r<rows; r++) {
+            for(let c=0; c<cols; c++) {
+                let tile = grid[r][c];
+                if(tile) {
+                    tile.currentR += (tile.targetR - tile.currentR) * 10 * dt;
+                    
+                    let x = offsetX + c * tileSize;
+                    let y = offsetY + tile.currentR * tileSize;
+                    
+                    let isSelected = selectedPath.find(p => p.r === r && p.c === c);
+                    
+                    ctx.fillStyle = isSelected ? '#f0f' : '#112';
+                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                    
+                    ctx.strokeStyle = isSelected ? '#fff' : '#0ff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                    
+                    if(isSelected) {
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = '#f0f';
+                        ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                        ctx.shadowBlur = 0;
+                    }
+                    
+                    ctx.fillStyle = isSelected ? '#fff' : '#0ff';
+                    ctx.font = `bold ${tileSize*0.5}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(tile.char, x + tileSize/2, y + tileSize/2);
+                }
+            }
+        }
+    }
+    
+    rafId = requestAnimationFrame(update);
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+    document.getElementById('startScreen').classList.remove('active');
+    level = 1;
+    score = 0;
+    document.getElementById('scoreUI').innerText = score;
+    generateLevel();
+    gameState = 'PLAYING';
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+    document.getElementById('gameOverScreen').classList.remove('active');
+    level++;
+    generateLevel();
+    gameState = 'PLAYING';
+});
+
+requestAnimationFrame(update);
+
+window.addEventListener("message", ()=>{});
+</script>
+</body>
+</html>

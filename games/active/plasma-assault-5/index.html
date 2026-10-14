@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Plasma Assault</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', monospace; user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
+  .hud { color: #ff003c; font-size: 24px; text-shadow: 0 0 10px #ff003c; pointer-events: auto; }
+  #screens { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.8); z-index: 10; }
+  .title { color: #ff003c; font-size: 48px; font-weight: bold; text-shadow: 0 0 20px #ff003c; margin-bottom: 20px; text-align: center; }
+  .btn { padding: 15px 30px; background: transparent; border: 2px solid #ff003c; color: #ff003c; font-size: 20px; cursor: pointer; text-shadow: 0 0 10px #ff003c; box-shadow: 0 0 15px inset #ff003c; text-transform: uppercase; margin-top: 10px; pointer-events: auto; }
+  .btn:hover { background: #ff003c; color: #040508; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+  <div class="hud">SCORE: <span id="scoreEl">0</span></div>
+  <div class="hud" style="text-align:right;">LVL: <span id="lvlEl">1</span></div>
+</div>
+<div id="screens">
+  <div class="title" id="screenTitle">PLASMA ASSAULT</div>
+  <div class="hud" id="finalScore" style="display:none; margin-bottom: 20px;"></div>
+  <button class="btn" id="startBtn">ENGAGE</button>
+</div>
+
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let isMuted = false;
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+  
+  if (type === 'shoot') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(800, now);
+    osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  } else if (type === 'hit') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.linearRampToValueAtTime(50, now + 0.1);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  } else if (type === 'over') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(200, now);
+    osc.frequency.exponentialRampToValueAtTime(20, now + 1);
+    gain.gain.setValueAtTime(0.5, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 1);
+    osc.start(now);
+    osc.stop(now + 1);
+  }
+}
+
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+window.addEventListener("message", (e) => {
+  if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+  } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
+    gameState = 'over';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(err){}
+    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  }
+});
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('scoreEl');
+const lvlEl = document.getElementById('lvlEl');
+const screens = document.getElementById('screens');
+const startBtn = document.getElementById('startBtn');
+const screenTitle = document.getElementById('screenTitle');
+const finalScore = document.getElementById('finalScore');
+
+let width, height;
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let gameState = 'title', rafId, lastTime = 0;
+let player, bullets, enemies, particles, score, level, screenShake;
+
+const keys = {};
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+let touchX = null, touchY = null;
+window.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, {passive:false});
+window.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if(gameState === 'play') {
+    player.x = e.touches[0].clientX;
+    player.y = e.touches[0].clientY;
+  }
+}, {passive:false});
+
+function initGame() {
+  player = { x: width/2, y: height - 100, radius: 15, cooldown: 0, spread: 1 };
+  bullets = []; enemies = []; particles = [];
+  score = 0; level = 1; screenShake = 0;
+  scoreEl.innerText = score; lvlEl.innerText = level;
+  gameState = 'play';
+  screens.style.display = 'none';
+  audioCtx.resume();
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(loop);
+}
+
+startBtn.addEventListener('click', initGame);
+
+function spawnEnemy() {
+  let r = Math.random() * 20 + 10;
+  let hp = Math.ceil(level / 2);
+  enemies.push({ x: Math.random() * width, y: -r, radius: r, hp: hp, maxHp: hp, speed: Math.random() * 2 + 1 + level*0.2 });
+}
+
+function createParticles(x, y, color, count) {
+  for(let i=0; i<count; i++) {
+    let angle = Math.random() * Math.PI * 2;
+    let speed = Math.random() * 5 + 2;
+    particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 1, color });
+  }
+}
+
+function loop(time) {
+  if (gameState !== 'play') return;
+  rafId = requestAnimationFrame(loop);
+  let dt = (time - lastTime) / 1000;
+  lastTime = time;
+  
+  if(dt > 0.1) dt = 0.1;
+  
+  // Input
+  let speed = 400 * dt;
+  if(keys['ArrowLeft'] || keys['a']) player.x -= speed;
+  if(keys['ArrowRight'] || keys['d']) player.x += speed;
+  if(keys['ArrowUp'] || keys['w']) player.y -= speed;
+  if(keys['ArrowDown'] || keys['s']) player.y += speed;
+  
+  player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
+  player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
+  
+  // Shooting
+  player.cooldown -= dt;
+  if(player.cooldown <= 0) {
+    player.cooldown = Math.max(0.05, 0.2 - level*0.01);
+    playSound('shoot');
+    for(let i=0; i<player.spread; i++) {
+      let offset = (i - (player.spread-1)/2) * 10;
+      bullets.push({ x: player.x + offset, y: player.y - player.radius, vx: offset*10, vy: -600 });
+    }
+  }
+  
+  // Level up
+  if(score > level * level * 100) {
+    level++;
+    lvlEl.innerText = level;
+    if(level % 3 === 0 && player.spread < 5) player.spread++;
+  }
+  
+  if(Math.random() < 0.02 * level) spawnEnemy();
+  
+  // Update Physics
+  for(let i=bullets.length-1; i>=0; i--) {
+    let b = bullets[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    if(b.y < -10) bullets.splice(i, 1);
+  }
+  
+  for(let i=enemies.length-1; i>=0; i--) {
+    let e = enemies[i];
+    e.y += e.speed * 60 * dt;
+    
+    // Collision with player
+    let dx = e.x - player.x, dy = e.y - player.y;
+    if(Math.sqrt(dx*dx + dy*dy) < e.radius + player.radius) {
+      gameState = 'over';
+      playSound('over');
+      screens.style.display = 'flex';
+      screenTitle.innerText = 'ASSAULT FAILED';
+      finalScore.style.display = 'block';
+      finalScore.innerText = 'FINAL SCORE: ' + score;
+      startBtn.innerText = 'REBOOT';
+      const GAME_ID = 'plasma-assault-5';
+      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 15))), score, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+      return;
+    }
+    
+    if(e.y > height + e.radius) enemies.splice(i, 1);
+  }
+  
+  // Bullet hit enemies
+  for(let i=bullets.length-1; i>=0; i--) {
+    for(let j=enemies.length-1; j>=0; j--) {
+      let b = bullets[i], e = enemies[j];
+      let dx = b.x - e.x, dy = b.y - e.y;
+      if(Math.sqrt(dx*dx + dy*dy) < e.radius + 5) {
+        bullets.splice(i, 1);
+        e.hp--;
+        if(e.hp <= 0) {
+          enemies.splice(j, 1);
+          score += 10;
+          scoreEl.innerText = score;
+          playSound('hit');
+          createParticles(e.x, e.y, '#ff003c', 10);
+          screenShake = 5;
+        } else {
+          createParticles(b.x, b.y, '#00f3ff', 3);
+        }
+        break;
+      }
+    }
+  }
+  
+  // Particles
+  for(let i=particles.length-1; i>=0; i--) {
+    let p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.life -= dt * 2;
+    if(p.life <= 0) particles.splice(i, 1);
+  }
+  
+  if(screenShake > 0) screenShake -= dt*20;
+  else screenShake = 0;
+  
+  // Render
+  ctx.fillStyle = '#040508';
+  ctx.fillRect(0, 0, width, height);
+  
+  ctx.save();
+  if(screenShake > 0) {
+    let sx = (Math.random()-0.5)*screenShake;
+    let sy = (Math.random()-0.5)*screenShake;
+    ctx.translate(sx, sy);
+  }
+  
+  // Draw player
+  ctx.fillStyle = '#00f3ff';
+  ctx.shadowColor = '#00f3ff';
+  ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.arc(player.x, player.y, player.radius, 0, Math.PI*2); ctx.fill();
+  
+  // Draw bullets
+  ctx.fillStyle = '#fff';
+  for(let b of bullets) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI*2); ctx.fill();
+  }
+  
+  // Draw enemies
+  ctx.shadowColor = '#ff003c';
+  for(let e of enemies) {
+    ctx.fillStyle = '#111';
+    ctx.strokeStyle = '#ff003c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    // hex shape
+    for(let i=0; i<6; i++) {
+      let a = i * Math.PI / 3;
+      if(i==0) ctx.moveTo(e.x + Math.cos(a)*e.radius, e.y + Math.sin(a)*e.radius);
+      else ctx.lineTo(e.x + Math.cos(a)*e.radius, e.y + Math.sin(a)*e.radius);
+    }
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    
+    // hp bar
+    if(e.hp < e.maxHp) {
+      ctx.fillStyle = '#f00';
+      ctx.fillRect(e.x - e.radius, e.y - e.radius - 10, e.radius*2 * (e.hp/e.maxHp), 4);
+    }
+  }
+  
+  // Draw particles
+  ctx.shadowBlur = 5;
+  for(let p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI*2); ctx.fill();
+  }
+  
+  ctx.restore();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Fusion</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; }
+  canvas { display: block; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #0ff; text-shadow: 0 0 10px #0ff; }
+  .screen { display: none; flex-direction: column; align-items: center; text-align: center; background: rgba(4, 5, 8, 0.9); padding: 20px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  .screen.active { display: flex; }
+  h1 { font-size: 3em; margin: 0 0 20px 0; color: #f0f; text-shadow: 0 0 10px #f0f, 0 0 20px #f0f; }
+  button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 1.5em; padding: 10px 30px; cursor: pointer; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; font-family: inherit; }
+  button:hover { background: rgba(255, 0, 255, 0.2); }
+  #hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 1.5em; color: #0ff; text-shadow: 0 0 5px #0ff; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="hud">
+  <div>Score: <span id="scoreDisplay">0</span></div>
+  <div>Next: <canvas id="nextCanvas" width="50" height="50" style="vertical-align: middle;"></canvas></div>
+</div>
+<div id="ui">
+  <div id="startScreen" class="screen active">
+    <h1>NEON FUSION</h1>
+    <p>Drop subatomic particles. Merge identical ones.</p>
+    <p>Drag and release to drop.</p>
+    <button id="startBtn">INITIATE</button>
+  </div>
+  <div id="gameOverScreen" class="screen">
+    <h1>CONTAINMENT BREACH</h1>
+    <p>Score: <span id="finalScore">0</span></p>
+    <button id="restartBtn">RESTART</button>
+  </div>
+</div>
+
+<script>
+// Nexora SDK & Teardown Lifecycle
+let sdkMuted = false;
+let gameState = 'START';
+let animId = null;
+
+// Audio Context
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function initAudio() {
+    if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+window.addEventListener("message", (e) => {
+    if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') sdkMuted = !!(e.data.payload?.isMuted ?? e.data.muted);
+    else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        gameState = 'DESTROYED';
+        if (animId) cancelAnimationFrame(animId);
+        if (audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(err){}
+        }
+        const cvs = document.getElementById('gameCanvas');
+        if (cvs) { cvs.width = 0; cvs.height = 0; }
+        const ncvs = document.getElementById('nextCanvas');
+        if (ncvs) { ncvs.width = 0; ncvs.height = 0; }
+    }
+});
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+function playSound(type, sizeLvl = 0) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    
+    if (type === 'drop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'merge') {
+        osc.type = 'triangle';
+        let freq = 200 + sizeLvl * 50;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 2, now + 0.15);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'over') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(100, now);
+        osc.frequency.exponentialRampToValueAtTime(20, now + 1);
+        gain.gain.setValueAtTime(0.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 1);
+        osc.start(now); osc.stop(now + 1);
+    }
+}
+
+// Visuals
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+const nextCanvas = document.getElementById('nextCanvas');
+const nextCtx = nextCanvas.getContext('2d');
+let width, height;
+let boxX, boxY, boxW, boxH;
+
+function resize() {
+    width = window.innerWidth; height = window.innerHeight;
+    canvas.width = width; canvas.height = height;
+    boxW = Math.min(width * 0.9, 400);
+    boxH = Math.min(height * 0.7, 600);
+    boxX = (width - boxW) / 2;
+    boxY = height - boxH - 20;
+}
+window.addEventListener('resize', resize); resize();
+
+// Physics & Game Engine
+let score = 0;
+let circles = [];
+let particles = [];
+let currentDrop = null;
+let nextDropLvl = 0;
+let inputX = width / 2;
+
+const LEVELS = [
+    { r: 15, color: '#0ff' },
+    { r: 25, color: '#00f' },
+    { r: 35, color: '#f0f' },
+    { r: 50, color: '#f00' },
+    { r: 65, color: '#ff0' },
+    { r: 85, color: '#0f0' },
+    { r: 110, color: '#fff' }
+];
+
+function resetGame() {
+    circles = [];
+    particles = [];
+    score = 0;
+    document.getElementById('scoreDisplay').innerText = score;
+    nextDropLvl = Math.floor(Math.random() * 3);
+    spawnCurrent();
+}
+
+function spawnCurrent() {
+    let r = LEVELS[nextDropLvl].r;
+    currentDrop = {
+        x: Math.max(boxX + r, Math.min(boxX + boxW - r, inputX)),
+        y: boxY - 50,
+        r: r,
+        lvl: nextDropLvl,
+        color: LEVELS[nextDropLvl].color,
+        vx: 0, vy: 0, resting: false
+    };
+    nextDropLvl = Math.floor(Math.random() * 3);
+    drawNext();
+}
+
+function drawNext() {
+    nextCtx.clearRect(0, 0, 50, 50);
+    nextCtx.beginPath();
+    nextCtx.arc(25, 25, LEVELS[nextDropLvl].r * 0.4, 0, Math.PI*2);
+    nextCtx.fillStyle = LEVELS[nextDropLvl].color;
+    nextCtx.shadowBlur = 10;
+    nextCtx.shadowColor = LEVELS[nextDropLvl].color;
+    nextCtx.fill();
+    nextCtx.shadowBlur = 0;
+}
+
+// Input
+function setInput(x) {
+    inputX = x;
+    if (currentDrop) {
+        currentDrop.x = Math.max(boxX + currentDrop.r, Math.min(boxX + boxW - currentDrop.r, inputX));
+    }
+}
+function doDrop() {
+    if (gameState === 'PLAYING' && currentDrop) {
+        playSound('drop');
+        circles.push(currentDrop);
+        currentDrop = null;
+        setTimeout(() => { if(gameState==='PLAYING') spawnCurrent(); }, 1000);
+    }
+}
+
+canvas.addEventListener('mousemove', e => setInput(e.clientX));
+canvas.addEventListener('touchmove', e => { e.preventDefault(); setInput(e.touches[0].clientX); }, {passive: false});
+canvas.addEventListener('mousedown', doDrop);
+canvas.addEventListener('touchend', e => { e.preventDefault(); doDrop(); });
+
+function createParticles(x, y, color) {
+    for (let i = 0; i < 20; i++) {
+        particles.push({
+            x: x, y: y,
+            vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 300,
+            life: 1, color: color
+        });
+    }
+}
+
+function updatePhysics(dt) {
+    let gravity = 1500;
+    let damping = 0.8;
+    let friction = 0.9;
+    
+    // Sub-stepping for stability
+    let steps = 4;
+    let subDt = dt / steps;
+    
+    for (let s = 0; s < steps; s++) {
+        // Forces
+        for (let c of circles) {
+            c.vy += gravity * subDt;
+            c.x += c.vx * subDt;
+            c.y += c.vy * subDt;
+        }
+        
+        // Collisions
+        for (let i = 0; i < circles.length; i++) {
+            let a = circles[i];
+            
+            // Walls
+            if (a.x - a.r < boxX) { a.x = boxX + a.r; a.vx *= -damping; }
+            if (a.x + a.r > boxX + boxW) { a.x = boxX + boxW - a.r; a.vx *= -damping; }
+            if (a.y + a.r > boxY + boxH) { a.y = boxY + boxH - a.r; a.vy *= -damping; a.vx *= friction; }
+            
+            for (let j = i + 1; j < circles.length; j++) {
+                let b = circles[j];
+                let dx = b.x - a.x;
+                let dy = b.y - a.y;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                let minDist = a.r + b.r;
+                
+                if (dist < minDist) {
+                    if (a.lvl === b.lvl && a.lvl < LEVELS.length - 1 && !a.merged && !b.merged) {
+                        // Merge
+                        a.merged = true; b.merged = true;
+                        let nx = (a.x + b.x) / 2;
+                        let ny = (a.y + b.y) / 2;
+                        let nLvl = a.lvl + 1;
+                        score += (nLvl + 1) * 10;
+                        document.getElementById('scoreDisplay').innerText = score;
+                        playSound('merge', nLvl);
+                        createParticles(nx, ny, LEVELS[nLvl].color);
+                        circles.push({
+                            x: nx, y: ny, r: LEVELS[nLvl].r, lvl: nLvl, color: LEVELS[nLvl].color,
+                            vx: (a.vx + b.vx)*0.5, vy: (a.vy + b.vy)*0.5, resting: false
+                        });
+                    } else {
+                        // Resolve
+                        let overlap = minDist - dist;
+                        let nx = dx / dist; let ny = dy / dist;
+                        let m1 = a.r * a.r; let m2 = b.r * b.r; // mass approx
+                        let tM = m1 + m2;
+                        
+                        a.x -= nx * overlap * (m2 / tM);
+                        a.y -= ny * overlap * (m2 / tM);
+                        b.x += nx * overlap * (m1 / tM);
+                        b.y += ny * overlap * (m1 / tM);
+                        
+                        // Velocity transfer
+                        let rvx = b.vx - a.vx; let rvy = b.vy - a.vy;
+                        let velAlongNormal = rvx * nx + rvy * ny;
+                        if (velAlongNormal < 0) {
+                            let e = 0.3; // restitution
+                            let jImpulse = -(1 + e) * velAlongNormal / (1/m1 + 1/m2);
+                            let impX = jImpulse * nx; let impY = jImpulse * ny;
+                            a.vx -= impX / m1; a.vy -= impY / m1;
+                            b.vx += impX / m2; b.vy += impY / m2;
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Remove merged
+        circles = circles.filter(c => !c.merged);
+    }
+    
+    // Check Game Over
+    let allResting = true;
+    for (let c of circles) {
+        if (Math.abs(c.vx) > 5 || Math.abs(c.vy) > 5) {
+            c.resting = false;
+            allResting = false;
+        } else {
+            c.resting = true;
+        }
+    }
+    
+    if (allResting && circles.length > 0) {
+        for (let c of circles) {
+            if (c.y - c.r < boxY) {
+                gameOver();
+                return;
+            }
+        }
+    }
+}
+
+function update(dt) {
+    if (gameState !== 'PLAYING') return;
+    
+    updatePhysics(dt);
+    
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.life -= dt * 2;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+}
+
+let lastTime = 0;
+function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+    if (gameState === 'START') return;
+    
+    // Box
+    ctx.strokeStyle = '#0ff';
+    ctx.lineWidth = 4;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#0ff';
+    ctx.beginPath();
+    ctx.moveTo(boxX, boxY - 100);
+    ctx.lineTo(boxX, boxY + boxH);
+    ctx.lineTo(boxX + boxW, boxY + boxH);
+    ctx.lineTo(boxX + boxW, boxY - 100);
+    ctx.stroke();
+    
+    // Warning line
+    ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(boxX, boxY);
+    ctx.lineTo(boxX + boxW, boxY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    // Current Drop
+    if (currentDrop) {
+        ctx.beginPath();
+        ctx.arc(currentDrop.x, currentDrop.y, currentDrop.r, 0, Math.PI*2);
+        ctx.fillStyle = currentDrop.color;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = currentDrop.color;
+        ctx.fill();
+        
+        // Aim line
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.moveTo(currentDrop.x, currentDrop.y + currentDrop.r);
+        ctx.lineTo(currentDrop.x, boxY + boxH);
+        ctx.stroke();
+    }
+    
+    // Circles
+    circles.forEach(c => {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
+        ctx.fillStyle = c.color;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = c.color;
+        ctx.fill();
+    });
+    
+    // Particles
+    particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    });
+    ctx.shadowBlur = 0;
+}
+
+function loop(timestamp) {
+    if (gameState === 'DESTROYED') return;
+    let dt = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+    if (dt > 0.05) dt = 0.05; // clamp
+    
+    update(dt);
+    draw();
+    animId = requestAnimationFrame(loop);
+}
+
+function startGame() {
+    initAudio();
+    document.getElementById('startScreen').classList.remove('active');
+    document.getElementById('gameOverScreen').classList.remove('active');
+    gameState = 'PLAYING';
+    resetGame();
+    lastTime = performance.now();
+}
+
+function gameOver() {
+    gameState = 'GAMEOVER';
+    playSound('over');
+    document.getElementById('gameOverScreen').classList.add('active');
+    document.getElementById('finalScore').innerText = score;
+    try {
+       const GAME_ID = 'neon-fusion';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+
+animId = requestAnimationFrame((t) => { lastTime = t; loop(t); });
+</script>
+</body>
+</html>

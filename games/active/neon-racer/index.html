@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Racer</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; }
+  canvas { display: block; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #0ff; text-shadow: 0 0 10px #0ff; }
+  .screen { display: none; flex-direction: column; align-items: center; text-align: center; background: rgba(4, 5, 8, 0.8); padding: 20px; border: 2px solid #f0f; border-radius: 10px; box-shadow: 0 0 20px #f0f; pointer-events: auto; }
+  .screen.active { display: flex; }
+  h1 { font-size: 3em; margin: 0 0 20px 0; color: #f0f; text-shadow: 0 0 10px #f0f, 0 0 20px #f0f; }
+  button { background: transparent; border: 2px solid #0ff; color: #0ff; font-size: 1.5em; padding: 10px 30px; cursor: pointer; text-shadow: 0 0 5px #0ff; box-shadow: 0 0 10px inset #0ff, 0 0 10px #0ff; transition: all 0.2s; font-family: inherit; }
+  button:hover { background: rgba(0, 255, 255, 0.2); }
+  #hud { position: absolute; top: 10px; left: 10px; font-size: 1.5em; color: #0ff; text-shadow: 0 0 5px #0ff; pointer-events: none; }
+  #controls { position: absolute; bottom: 20px; width: 100%; display: flex; justify-content: space-between; padding: 0 20px; box-sizing: border-box; pointer-events: none; }
+  .btn-group { display: flex; gap: 10px; pointer-events: auto; }
+  .ctrl-btn { width: 60px; height: 60px; border: 2px solid #0ff; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #0ff; font-weight: bold; font-size: 24px; background: rgba(0, 255, 255, 0.1); user-select: none; text-shadow: 0 0 5px #0ff; box-shadow: 0 0 10px #0ff; }
+  .ctrl-btn:active { background: rgba(0, 255, 255, 0.4); }
+  @media (min-width: 768px) { #controls { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="hud">Score: <span id="scoreDisplay">0</span></div>
+<div id="ui">
+  <div id="startScreen" class="screen active">
+    <h1>NEON RACER</h1>
+    <p>Drift to survive. Avoid the walls.</p>
+    <p>WASD / Arrows to drive.</p>
+    <button id="startBtn">START ENGINE</button>
+  </div>
+  <div id="gameOverScreen" class="screen">
+    <h1>CRASHED</h1>
+    <p>Score: <span id="finalScore">0</span></p>
+    <button id="restartBtn">RESTART</button>
+  </div>
+</div>
+<div id="controls">
+  <div class="btn-group">
+    <div class="ctrl-btn" id="btnLeft">&larr;</div>
+    <div class="ctrl-btn" id="btnRight">&rarr;</div>
+  </div>
+  <div class="btn-group">
+    <div class="ctrl-btn" id="btnUp">&uarr;</div>
+    <div class="ctrl-btn" id="btnDown">&darr;</div>
+  </div>
+</div>
+
+<script>
+// Nexora SDK Integration
+let sdkMuted = false;
+window.addEventListener("message", (e) => {
+    if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+        sdkMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    } else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        gameState = 'DESTROYED';
+        if (typeof animId !== 'undefined' && animId) cancelAnimationFrame(animId);
+        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(err){}
+        }
+        const cvs = document.getElementById('canvas');
+        if (cvs) { cvs.width = 0; cvs.height = 0; }
+    }
+});
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+// Audio Context
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    
+    if (type === 'start') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.5);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+        osc.start(now);
+        osc.stop(now + 0.5);
+    } else if (type === 'crash') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(100, now);
+        osc.frequency.exponentialRampToValueAtTime(10, now + 0.5);
+        gain.gain.setValueAtTime(0.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+        osc.start(now);
+        osc.stop(now + 0.5);
+    } else if (type === 'skid') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(200 + Math.random()*50, now);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.1);
+    }
+}
+
+// Canvas Setup
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+let width, height;
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Input Handling
+const keys = { w: false, a: false, s: false, d: false };
+window.addEventListener('keydown', e => {
+    if (e.key === 'w' || e.key === 'ArrowUp') keys.w = true;
+    if (e.key === 'a' || e.key === 'ArrowLeft') keys.a = true;
+    if (e.key === 's' || e.key === 'ArrowDown') keys.s = true;
+    if (e.key === 'd' || e.key === 'ArrowRight') keys.d = true;
+});
+window.addEventListener('keyup', e => {
+    if (e.key === 'w' || e.key === 'ArrowUp') keys.w = false;
+    if (e.key === 'a' || e.key === 'ArrowLeft') keys.a = false;
+    if (e.key === 's' || e.key === 'ArrowDown') keys.s = false;
+    if (e.key === 'd' || e.key === 'ArrowRight') keys.d = false;
+});
+const bindTouch = (id, key) => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; });
+    el.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; });
+};
+bindTouch('btnUp', 'w'); bindTouch('btnDown', 's');
+bindTouch('btnLeft', 'a'); bindTouch('btnRight', 'd');
+
+// Game Variables
+let gameState = 'START'; // START, PLAYING, GAMEOVER, DESTROYED
+let lastTime = 0;
+let animId;
+let score = 0;
+let startTime = 0;
+
+const car = {
+    x: 0, y: 0, w: 20, h: 40,
+    angle: 0, velocity: 0, speed: 0,
+    maxSpeed: 400, accel: 300, friction: 0.98,
+    turnSpeed: 3
+};
+
+let trails = [];
+let obstacles = [];
+
+function resetGame() {
+    car.x = width / 2;
+    car.y = height / 2;
+    car.angle = 0;
+    car.velocity = 0;
+    car.speed = 0;
+    trails = [];
+    obstacles = [];
+    score = 0;
+    startTime = Date.now();
+    for(let i=0; i<10; i++) spawnObstacle(true);
+}
+
+function spawnObstacle(initial = false) {
+    let r = 20 + Math.random() * 30;
+    let dist = initial ? (150 + Math.random() * 200) : (Math.max(width, height) / 2 + 100);
+    let angle = Math.random() * Math.PI * 2;
+    let ox = car.x + Math.cos(angle) * dist;
+    let oy = car.y + Math.sin(angle) * dist;
+    obstacles.push({ x: ox, y: oy, r: r, hue: Math.random() > 0.5 ? 300 : 180 }); // cyan or magenta
+}
+
+function update(dt) {
+    if (gameState !== 'PLAYING') return;
+    
+    score = Math.floor((Date.now() - startTime) / 100);
+    document.getElementById('scoreDisplay').innerText = score;
+
+    // Car physics
+    if (keys.w) car.speed += car.accel * dt;
+    if (keys.s) car.speed -= car.accel * dt;
+    
+    car.speed *= car.friction;
+    if (car.speed > car.maxSpeed) car.speed = car.maxSpeed;
+    if (car.speed < -car.maxSpeed/2) car.speed = -car.maxSpeed/2;
+    
+    if (car.speed !== 0) {
+        let dir = car.speed > 0 ? 1 : -1;
+        if (keys.a) car.angle -= car.turnSpeed * dt * dir;
+        if (keys.d) car.angle += car.turnSpeed * dt * dir;
+    }
+    
+    let vx = Math.sin(car.angle) * car.speed;
+    let vy = -Math.cos(car.angle) * car.speed;
+    
+    car.x += vx * dt;
+    car.y += vy * dt;
+    
+    // Drifting effect (skid marks)
+    if (Math.abs(car.speed) > 100 && (keys.a || keys.d)) {
+        trails.push({ x: car.x, y: car.y, a: 1 });
+        if (Math.random() < 0.2) playSound('skid');
+    }
+    
+    for (let i = trails.length - 1; i >= 0; i--) {
+        trails[i].a -= dt * 0.5;
+        if (trails[i].a <= 0) trails.splice(i, 1);
+    }
+    
+    // Obstacles
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+        let obs = obstacles[i];
+        let dx = car.x - obs.x;
+        let dy = car.y - obs.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < obs.r + car.w/2) {
+            gameOver();
+            return;
+        }
+        if (dist > Math.max(width, height) + 200) {
+            obstacles.splice(i, 1);
+            spawnObstacle();
+        }
+    }
+}
+
+function draw() {
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+    
+    if (gameState === 'START') return;
+
+    ctx.save();
+    ctx.translate(width/2 - car.x, height/2 - car.y); // camera follow
+
+    // Grid background
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    let gridSize = 100;
+    let startX = Math.floor((car.x - width/2) / gridSize) * gridSize;
+    let startY = Math.floor((car.y - height/2) / gridSize) * gridSize;
+    ctx.beginPath();
+    for (let x = startX; x < startX + width + gridSize; x += gridSize) {
+        ctx.moveTo(x, startY); ctx.lineTo(x, startY + height + gridSize);
+    }
+    for (let y = startY; y < startY + height + gridSize; y += gridSize) {
+        ctx.moveTo(startX, y); ctx.lineTo(startX + width + gridSize, y);
+    }
+    ctx.stroke();
+
+    // Trails
+    trails.forEach(t => {
+        ctx.fillStyle = `rgba(0, 255, 255, ${t.a})`;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, 5, 0, Math.PI*2);
+        ctx.fill();
+    });
+
+    // Obstacles
+    obstacles.forEach(obs => {
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI*2);
+        ctx.strokeStyle = `hsl(${obs.hue}, 100%, 50%)`;
+        ctx.lineWidth = 4;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+    });
+
+    // Car
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.angle);
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = '#0ff';
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = '#0ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-car.w/2, -car.h/2, car.w, car.h, 5);
+    ctx.fill();
+    ctx.stroke();
+    
+    // headlights
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-car.w/2 + 2, -car.h/2 - 2, 4, 4);
+    ctx.fillRect(car.w/2 - 6, -car.h/2 - 2, 4, 4);
+
+    ctx.restore();
+}
+
+function loop(timestamp) {
+    if (gameState === 'DESTROYED') return;
+    let dt = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+    if (dt > 0.1) dt = 0.1;
+    
+    update(dt);
+    draw();
+    
+    animId = requestAnimationFrame(loop);
+}
+
+function startGame() {
+    initAudio();
+    playSound('start');
+    document.getElementById('startScreen').classList.remove('active');
+    document.getElementById('gameOverScreen').classList.remove('active');
+    gameState = 'PLAYING';
+    resetGame();
+    lastTime = performance.now();
+}
+
+function gameOver() {
+    gameState = 'GAMEOVER';
+    playSound('crash');
+    document.getElementById('gameOverScreen').classList.add('active');
+    document.getElementById('finalScore').innerText = score;
+    try {
+       const GAME_ID = 'neon-racer';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+
+requestAnimationFrame((t) => { lastTime = t; loop(t); });
+</script>
+</body>
+</html>

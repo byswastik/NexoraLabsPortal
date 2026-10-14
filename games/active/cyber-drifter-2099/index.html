@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cyber Drifter 2099</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #040508; overflow: hidden; font-family: 'Courier New', Courier, monospace; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; color: #00f3ff; text-shadow: 0 0 10px #00f3ff; }
+  .screen { position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.85); backdrop-filter: blur(5px); }
+  .hidden { display: none !important; }
+  h1 { font-size: 5rem; color: #ff003c; text-shadow: 0 0 20px #ff003c, 0 0 40px #ff003c; margin: 0; text-transform: uppercase; text-align: center; line-height: 1.1; }
+  h2 { font-size: 2.5rem; margin: 20px 0; color: #fff; text-shadow: 0 0 10px #fff; }
+  p { font-size: 1.2rem; margin: 10px 0; text-align: center; max-width: 80%; }
+  .btn { pointer-events: auto; background: transparent; color: #00f3ff; border: 2px solid #00f3ff; padding: 15px 40px; font-size: 1.5rem; font-weight: bold; font-family: inherit; cursor: pointer; border-radius: 0; box-shadow: 0 0 15px #00f3ff inset, 0 0 15px #00f3ff; margin-top: 30px; text-transform: uppercase; transition: all 0.2s; }
+  .btn:hover { background: #00f3ff; color: #040508; box-shadow: 0 0 25px #00f3ff inset, 0 0 25px #00f3ff; }
+  .btn:active { transform: scale(0.95); }
+  #hud { position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; font-size: 1.8rem; font-weight: bold; }
+  @media (max-width: 768px) {
+    h1 { font-size: 3rem; }
+    h2 { font-size: 1.8rem; }
+    p { font-size: 1rem; }
+    .btn { font-size: 1.2rem; padding: 10px 20px; }
+    #hud { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+  <div id="hud" class="hidden">
+    <div>DIST: <span id="scoreEl">0</span></div>
+    <div>SPD: <span id="speedEl">0</span></div>
+  </div>
+  <div id="startScreen" class="screen">
+    <h1>Cyber Drifter<br>2099</h1>
+    <p>Desktop: Arrow Keys / WASD to Steer & Accelerate</p>
+    <p>Mobile: Touch Sides to Steer, Center to Accelerate</p>
+    <button class="btn" id="startBtn">Initiate Drive</button>
+  </div>
+  <div id="gameOverScreen" class="screen hidden">
+    <h1>SYSTEM FAILURE</h1>
+    <h2>FINAL DISTANCE: <span id="finalScore">0</span></h2>
+    <button class="btn" id="restartBtn">Reboot System</button>
+  </div>
+</div>
+<script>
+// --- NEXORA SDK INTEGRATION ---
+window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+let isMuted = false;
+let animFrame = null;
+window.addEventListener("message", (e) => {
+    if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
+         let muteState;
+         if (e.data.payload && typeof e.data.payload.isMuted === 'boolean') {
+           muteState = e.data.payload.isMuted;
+         } else {
+           muteState = (typeof isMuted !== 'undefined') ? !isMuted : true;
+         }
+         if (typeof isMuted !== 'undefined') isMuted = muteState;
+         if (typeof sdkMuted !== 'undefined') sdkMuted = muteState;
+         if (typeof muted !== 'undefined') muted = muteState;
+         window.isMuted = muteState;
+    }
+    if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
+        gameState = 'DESTROYED';
+        if (animFrame) cancelAnimationFrame(animFrame);
+        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(err){}
+        }
+        const cvs = document.getElementById('gameCanvas');
+        if (cvs) { cvs.width = 0; cvs.height = 0; }
+    }
+});
+
+// --- AUDIO SYSTEM (Procedural Synthesis) ---
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function initAudio() {
+    if(!audioCtx) audioCtx = new AudioContext();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSynth(freq, type, duration, vol=0.1) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(10, freq/2), audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+}
+
+function playNoise(duration, vol=0.2) {
+    if (isMuted || !audioCtx) return;
+    const bufferSize = audioCtx.sampleRate * duration;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 800;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start();
+}
+
+let engineOsc, engineGain;
+function initEngine() {
+    if(!audioCtx || engineOsc) return;
+    engineOsc = audioCtx.createOscillator();
+    engineGain = audioCtx.createGain();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 50;
+    engineGain.gain.value = 0;
+    engineOsc.connect(engineGain);
+    engineGain.connect(audioCtx.destination);
+    engineOsc.start();
+}
+
+function updateEngine(speedRatio) {
+    if (!engineGain || !engineOsc) return;
+    if (isMuted || gameState !== 'PLAYING') {
+        engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+        return;
+    }
+    engineOsc.frequency.setTargetAtTime(50 + speedRatio * 150, audioCtx.currentTime, 0.1);
+    engineGain.gain.setTargetAtTime(0.02 + speedRatio * 0.08, audioCtx.currentTime, 0.1);
+}
+
+// --- GAME CONFIG & GLOBALS ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+let width, height;
+function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const COLORS = {
+    LIGHT: { road: '#11131a', grass: '#040508', rumble: '#00f3ff', lane: '#00f3ff' },
+    DARK:  { road: '#0a0b12', grass: '#080a10', rumble: '#ff003c', lane: '#0a0b12' },
+    SKY: '#040508', CAR: '#ff003c', OBSTACLE: '#00f3ff'
+};
+
+const fps = 60;
+const segmentLength = 200;
+const trackLengthSegments = 3000;
+const drawDistance = 300;
+const cameraHeight = 1000;
+const cameraDepth = 1 / Math.tan((100 / 2) * Math.PI / 180);
+const roadWidth = 2000;
+const maxSpeed = segmentLength * fps;
+const accel = maxSpeed / 5;
+const breaking = -maxSpeed;
+const decel = -maxSpeed / 5;
+const offRoadDecel = -maxSpeed / 2;
+const offRoadLimit = maxSpeed / 4;
+
+let gameState = 'START';
+// animFrame declared in header
+let score = 0;
+let segments = [];
+let position = 0;
+let playerX = 0;
+let speed = 0;
+let trackLength = 0;
+let skyOffset = 0;
+
+// --- INPUT HANDLING ---
+const keys = { ArrowUp:false, ArrowDown:false, ArrowLeft:false, ArrowRight:false, w:false, a:false, s:false, d:false };
+window.addEventListener('keydown', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = true; });
+window.addEventListener('keyup', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+
+let touchState = { left: false, right: false, center: false };
+function handleTouch(e) {
+    if(gameState !== 'PLAYING') return;
+    if(e.type !== 'touchend' && e.type !== 'touchcancel') e.preventDefault();
+    touchState = { left: false, right: false, center: false };
+    for(let i=0; i<e.touches.length; i++) {
+        let x = e.touches[i].clientX;
+        if(x < width/3) touchState.left = true;
+        else if(x > width*2/3) touchState.right = true;
+        else touchState.center = true;
+    }
+}
+window.addEventListener('touchstart', handleTouch, {passive: false});
+window.addEventListener('touchmove', handleTouch, {passive: false});
+window.addEventListener('touchend', handleTouch);
+window.addEventListener('touchcancel', handleTouch);
+
+function isAccel() { return keys.ArrowUp || keys.w || touchState.center; }
+function isBrake() { return keys.ArrowDown || keys.s; }
+function isLeft() { return keys.ArrowLeft || keys.a || touchState.left; }
+function isRight() { return keys.ArrowRight || keys.d || touchState.right; }
+
+// --- TRACK GENERATION ---
+function resetRoad() {
+    segments = [];
+    position = 0;
+    playerX = 0;
+    speed = 0;
+    score = 0;
+    skyOffset = 0;
+    for(let n=0; n<trackLengthSegments; n++) {
+        let curve = 0;
+        let y = 0;
+        if (n > 100 && n < 300) curve = 2;
+        if (n > 400 && n < 600) curve = -2;
+        if (n > 700 && n < 900) { curve = 3; y = Math.sin((n-700)/20)*1500; }
+        if (n > 1000 && n < 1300) { curve = -3; y = -Math.sin((n-1000)/30)*2000; }
+        if (n > 1500 && n < 1800) { curve = 1; y = Math.sin((n-1500)/10)*1000; }
+        if (n > 2000 && n < 2500) { curve = Math.sin((n-2000)/20)*4; y = Math.sin((n-2000)/10)*1500; }
+        
+        segments.push({
+            index: n,
+            p1: { world: { y:y }, camera: {}, screen: {} },
+            p2: { world: { y:0 }, camera: {}, screen: {} },
+            color: Math.floor(n/3)%2 ? COLORS.LIGHT : COLORS.DARK,
+            curve: curve,
+            sprites: []
+        });
+    }
+    
+    // Add obstacles
+    for(let n=200; n<trackLengthSegments; n+=Math.floor(Math.random()*40+20)) {
+        if(Math.random() > 0.3) {
+            segments[n].sprites.push({ x: (Math.random() * 1.6 - 0.8), type: 'obstacle' });
+        }
+    }
+    
+    for(let n=0; n<trackLengthSegments; n++) {
+        segments[n].p2.world.y = segments[(n+1)%trackLengthSegments].p1.world.y;
+    }
+    trackLength = trackLengthSegments * segmentLength;
+}
+
+// --- RENDERING CORE ---
+function project(p, cameraX, cameraY, cameraZ, cameraDepth, width, height, roadWidth) {
+    p.camera.x = (p.world.x || 0) - cameraX;
+    p.camera.y = (p.world.y || 0) - cameraY;
+    p.camera.z = (p.world.z || 0) - cameraZ;
+    let z = Math.max(cameraDepth, p.camera.z); // Prevent div by zero or negative
+    p.screen.scale = cameraDepth / z;
+    p.screen.x = Math.round((width / 2) + (p.screen.scale * p.camera.x * width / 2));
+    p.screen.y = Math.round((height / 2) - (p.screen.scale * p.camera.y * height / 2));
+    p.screen.w = Math.round((p.screen.scale * roadWidth * width / 2));
+}
+
+function drawPolygon(x1, y1, x2, y2, x3, y3, x4, y4, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.lineTo(x4, y4);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawSegment(seg) {
+    let x1 = seg.p1.screen.x, y1 = seg.p1.screen.y, w1 = seg.p1.screen.w;
+    let x2 = seg.p2.screen.x, y2 = seg.p2.screen.y, w2 = seg.p2.screen.w;
+    let r1 = w1/10, r2 = w2/10;
+    
+    // Grass extends to the bottom of the screen to correctly cover underlying geometry
+    let minY = Math.min(y1, y2);
+    drawPolygon(0, minY, width, minY, width, height, 0, height, seg.color.grass);
+    
+    drawPolygon(x1-w1-r1, y1, x1-w1, y1, x2-w2, y2, x2-w2-r2, y2, seg.color.rumble);
+    drawPolygon(x1+w1+r1, y1, x1+w1, y1, x2+w2, y2, x2+w2+r2, y2, seg.color.rumble);
+    drawPolygon(x1-w1, y1, x1+w1, y1, x2+w2, y2, x2-w2, y2, seg.color.road);
+    
+    if(seg.color.lane) {
+        let laneW1 = w1/80, laneW2 = w2/80;
+        drawPolygon(x1-laneW1, y1, x1+laneW1, y1, x2+laneW2, y2, x2-laneW2, y2, seg.color.lane);
+    }
+}
+
+function drawSprite(seg, sprite) {
+    let scale = seg.p1.screen.scale;
+    let spriteX = seg.p1.screen.x + (scale * sprite.x * roadWidth * width / 2);
+    let spriteY = seg.p1.screen.y;
+    let spriteW = 400 * scale * width / 2;
+    let spriteH = 400 * scale * height / 2;
+    
+    ctx.fillStyle = COLORS.OBSTACLE;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = COLORS.OBSTACLE;
+    ctx.beginPath();
+    ctx.moveTo(spriteX, spriteY - spriteH);
+    ctx.lineTo(spriteX - spriteW/2, spriteY);
+    ctx.lineTo(spriteX + spriteW/2, spriteY);
+    ctx.closePath();
+    ctx.fill();
+    
+    ctx.fillStyle = '#040508';
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(spriteX, spriteY - spriteH + 15 * scale * height);
+    ctx.lineTo(spriteX - spriteW/2 + 20 * scale * width, spriteY - 5);
+    ctx.lineTo(spriteX + spriteW/2 - 20 * scale * width, spriteY - 5);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawPlayer() {
+    let carW = 160;
+    let carH = 50;
+    let bounce = (Math.random()*2 - 1) * (speed/maxSpeed) * 3;
+    let x = width/2;
+    let y = height - 60 + bounce;
+    
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = COLORS.CAR;
+    ctx.fillStyle = COLORS.CAR;
+    
+    ctx.beginPath();
+    ctx.moveTo(x - carW/2, y);
+    ctx.lineTo(x + carW/2, y);
+    ctx.lineTo(x + carW/2.5, y - carH);
+    ctx.lineTo(x - carW/2.5, y - carH);
+    ctx.fill();
+    
+    ctx.fillStyle = '#040508';
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(x - carW/3, y - 10);
+    ctx.lineTo(x + carW/3, y - 10);
+    ctx.lineTo(x + carW/4, y - carH + 5);
+    ctx.lineTo(x - carW/4, y - carH + 5);
+    ctx.fill();
+    
+    ctx.fillStyle = '#00f3ff';
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 15;
+    ctx.fillRect(x - carW/2.2, y - 15, 25, 8);
+    ctx.fillRect(x + carW/2.2 - 25, y - 15, 25, 8);
+    ctx.shadowBlur = 0;
+}
+
+// --- GAME LOOP ---
+function update(dt) {
+    if(gameState !== 'PLAYING') return;
+    
+    let baseSegIndex = Math.floor(position/segmentLength) % trackLengthSegments;
+    let baseSeg = segments[baseSegIndex];
+    let speedRatio = speed / maxSpeed;
+    let dX = dt * 2 * speedRatio;
+    
+    if (isLeft()) playerX -= dX;
+    else if (isRight()) playerX += dX;
+    
+    // Centrifugal force
+    playerX -= (dX * speedRatio * baseSeg.curve * 3);
+    
+    if (isAccel()) speed += accel * dt;
+    else if (isBrake()) speed += breaking * dt;
+    else speed += decel * dt;
+    
+    if (playerX < -1.2 || playerX > 1.2) {
+        if (speed > offRoadLimit) speed += offRoadDecel * dt;
+        playerX = Math.max(-2, Math.min(2, playerX));
+    }
+    
+    speed = Math.max(0, Math.min(maxSpeed, speed));
+    
+    let oldPosition = position;
+    position += speed * dt;
+    score += (speed * dt) / 100;
+    
+    skyOffset -= baseSeg.curve * speedRatio * 3;
+    if (skyOffset > width) skyOffset -= width;
+    if (skyOffset < -width) skyOffset += width;
+    
+    // Collision Detection
+    let playerZOffset = 300;
+    let oldZ = oldPosition + playerZOffset;
+    let newZ = position + playerZOffset;
+    let startSeg = Math.floor(oldZ / segmentLength);
+    let endSeg = Math.floor(newZ / segmentLength);
+    
+    for(let i=startSeg; i<=endSeg; i++) {
+        let seg = segments[i % trackLengthSegments];
+        for(let s of seg.sprites) {
+            if (Math.abs(playerX - s.x) < 0.35) {
+                speed = 0;
+                playNoise(1.5, 0.8);
+                setGameOver();
+                return;
+            }
+        }
+    }
+    
+    document.getElementById('scoreEl').innerText = Math.floor(score);
+    document.getElementById('speedEl').innerText = Math.floor(speed / maxSpeed * 300) + ' km/h';
+    updateEngine(speedRatio);
+}
+
+function render() {
+    // Sky
+    let grad = ctx.createLinearGradient(0, 0, 0, height/2);
+    grad.addColorStop(0, '#040508');
+    grad.addColorStop(1, '#1a0b1c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Neon Sun
+    let sunX = width/2 + skyOffset;
+    if(sunX > width + 100) sunX -= width*2;
+    if(sunX < -100) sunX += width*2;
+    
+    ctx.fillStyle = '#ff003c';
+    ctx.shadowBlur = 50;
+    ctx.shadowColor = '#ff003c';
+    ctx.beginPath();
+    ctx.arc(sunX, height/2 - 20, 80, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Ground fallback
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, height/2, width, height/2);
+    
+    let baseSegIndex = Math.floor(position/segmentLength) % trackLengthSegments;
+    let baseSeg = segments[baseSegIndex];
+    let basePercent = (position % segmentLength) / segmentLength;
+    let playerY = baseSeg.p1.world.y + (baseSeg.p2.world.y - baseSeg.p1.world.y) * basePercent;
+    
+    let camX = playerX * roadWidth;
+    let camY = playerY + cameraHeight;
+    let camZ = position;
+    
+    let dx = -(baseSeg.curve * basePercent);
+    let x = 0;
+    
+    let drawSegments = [];
+    
+    // Project visible segments
+    for(let n=0; n<drawDistance; n++) {
+        let segIndex = (baseSegIndex + n) % trackLengthSegments;
+        let seg = segments[segIndex];
+        
+        seg.p1.world.x = x;
+        seg.p2.world.x = x + dx;
+        
+        let segZ = position - (position % segmentLength) + (n * segmentLength);
+        seg.p1.world.z = segZ;
+        seg.p2.world.z = segZ + segmentLength;
+        
+        project(seg.p1, camX, camY, camZ, cameraDepth, width, height, roadWidth);
+        project(seg.p2, camX, camY, camZ, cameraDepth, width, height, roadWidth);
+        
+        x += dx;
+        dx += seg.curve;
+        
+        if (seg.p2.camera.z <= cameraDepth) continue;
+        drawSegments.push(seg);
+    }
+    
+    // Draw from back to front (Painter's Algorithm)
+    for(let i=drawSegments.length-1; i>=0; i--) {
+        drawSegment(drawSegments[i]);
+        for(let s of drawSegments[i].sprites) drawSprite(drawSegments[i], s);
+    }
+    
+    drawPlayer();
+}
+
+let lastTime = 0;
+function loop(time) {
+    if(gameState === 'DESTROYED') return;
+    animFrame = requestAnimationFrame(loop);
+    if(!lastTime) lastTime = time;
+    let dt = (time - lastTime)/1000;
+    lastTime = time;
+    if(dt > 0.1) dt = 0.1; // Cap dt
+    
+    update(dt);
+    if(gameState === 'PLAYING') render();
+}
+
+// --- GAME FLOW CONTROL ---
+function setGameOver() {
+    gameState = 'GAMEOVER';
+    updateEngine(0);
+    document.getElementById('ui').classList.remove('hidden');
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('gameOverScreen').classList.remove('hidden');
+    document.getElementById('startScreen').classList.add('hidden');
+    const finalScore = Math.floor(score);
+    document.getElementById('finalScore').innerText = finalScore;
+    
+    const GAME_ID = 'cyber-drifter-2099';
+    window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score: finalScore, gameId: GAME_ID}}, '*');
+    window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(finalScore / 20))), score: finalScore, gameId: GAME_ID}}, '*');
+    window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score: finalScore}, '*');
+    window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score: finalScore, gameId: GAME_ID}}, '*');
+}
+
+function startGame() {
+    initAudio();
+    initEngine();
+    resetRoad();
+    gameState = 'PLAYING';
+    document.getElementById('ui').classList.remove('hidden');
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('gameOverScreen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    
+    lastTime = performance.now();
+    playSynth(400, 'square', 0.3, 0.1);
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+
+// Initialize empty renderer
+render();
+animFrame = requestAnimationFrame(loop);
+</script>
+</body>
+</html>

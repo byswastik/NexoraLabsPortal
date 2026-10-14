@@ -1,0 +1,50 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+build/
+.out/
+.next/
+
+# logs
+*.log
+
+# environment secrets
+.env
+.env.local
+.env.*
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# IDE/cache
+.cache/
+.tmp/
+temp/
+
+# cloudflare local state
+.wrangler/
+
+# generated runtime files
+coverage/
+
+# wallet / sensitive files
+wallet.txt
+seed.txt
+private.txt
+keys.txt
+
+# ad credentials / secrets
+ads/private/
+ads/secrets/
+
+# local databases
+*.sqlite
+*.db
+
+# compressed exports
+*.zip
+*.tar
+*.rar

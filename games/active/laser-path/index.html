@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Laser Path</title>
+<style>
+    body, html {
+        margin: 0; padding: 0; width: 100%; height: 100%;
+        background-color: #040508; overflow: hidden;
+        font-family: 'Courier New', Courier, monospace;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    canvas {
+        display: block; width: 100%; height: 100%;
+    }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+
+    // Game State
+    let state = 'TITLE'; // TITLE, PLAYING, GAME_OVER
+    let score = 0;
+    let level = 1;
+    let lives = 3;
+    let ball = { x: 0, y: 0, vx: 0, vy: 0, radius: 8 };
+    let target = { x: 0, y: 0, radius: 25 };
+    let lines = [];
+    let currentLine = null;
+    let maxLines = 3;
+    let particles = [];
+    let obstacles = [];
+    let keys = {};
+    
+    // Audio State
+    let audioCtx = null;
+    let isMuted = false;
+    
+    // Nexora Integration
+    window.addEventListener("message", (e) => {
+        if (!e.data || typeof e.data.type !== 'string') return;
+        if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+            isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+        } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+            state = 'DESTROYED';
+            if (typeof rafId !== 'undefined' && rafId) cancelAnimationFrame(rafId);
+            if (audioCtx && audioCtx.state !== 'closed') {
+                try { audioCtx.close(); } catch(err){}
+                audioCtx = null;
+            }
+            if (canvas) { canvas.width = 0; canvas.height = 0; }
+        }
+    });
+    // Notify SDK game is ready
+    window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');
+
+    function initAudio() {
+        if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type, duration, vol=0.1) {
+        if (isMuted || !audioCtx) return;
+        try {
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {}
+    }
+
+    function playNoise(duration, vol=0.1) {
+        if (isMuted || !audioCtx) return;
+        try {
+            let bufferSize = audioCtx.sampleRate * duration;
+            let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            let data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            let noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            let gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            let filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 800;
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+        } catch(e) {}
+    }
+
+    function soundBounce() { playTone(400 + Math.random()*200, 'sine', 0.1, 0.2); }
+    function soundStart() { playTone(600, 'square', 0.1, 0.1); setTimeout(()=>playTone(800, 'square', 0.2, 0.1), 100); }
+    function soundWin() { playTone(500, 'sine', 0.1, 0.2); setTimeout(()=>playTone(700, 'sine', 0.2, 0.2), 100); }
+    function soundLose() { playNoise(0.5, 0.3); playTone(150, 'sawtooth', 0.5, 0.2); }
+
+    class Particle {
+        constructor(x, y, color) {
+            this.x = x; this.y = y;
+            this.vx = (Math.random() - 0.5) * 200;
+            this.vy = (Math.random() - 0.5) * 200;
+            this.life = 1.0;
+            this.color = color;
+        }
+        update(dt) {
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            this.life -= dt * 2;
+        }
+        draw(ctx) {
+            if (this.life <= 0) return;
+            ctx.globalAlpha = this.life;
+            ctx.fillStyle = this.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 2, 0, Math.PI*2);
+            ctx.fill();
+            ctx.globalAlpha = 1.0;
+        }
+    }
+    
+    function spawnParticles(x, y, color, count=10) {
+        for(let i=0; i<count; i++) particles.push(new Particle(x, y, color));
+    }
+
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function startGame() {
+        score = 0;
+        level = 1;
+        lives = 3;
+        resetLevel();
+        state = 'PLAYING';
+    }
+
+    function resetLevel() {
+        ball.x = width / 2;
+        ball.y = 50;
+        ball.vx = 0;
+        ball.vy = 0;
+        
+        target.x = 50 + Math.random() * (width - 100);
+        target.y = height - 150 - Math.random() * (height / 2.5);
+        
+        lines = [];
+        obstacles = [];
+        maxLines = 3 + Math.floor(level / 2);
+        
+        let numObstacles = Math.min(level, 6);
+        for (let i = 0; i < numObstacles; i++) {
+            obstacles.push({
+                x: Math.random() * (width - 100),
+                y: 150 + Math.random() * (height - 350),
+                w: 60 + Math.random() * 100,
+                h: 20 + Math.random() * 40
+            });
+        }
+    }
+
+    function endGame() {
+        state = 'GAME_OVER';
+        try {
+       const GAME_ID = 'laser-path';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+        window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');
+    }
+
+    function onPointerDown(e) {
+        initAudio();
+        if (state === 'TITLE') {
+            soundStart();
+            startGame();
+            return;
+        }
+        if (state === 'GAME_OVER') {
+            soundStart();
+            state = 'TITLE';
+            return;
+        }
+        if (state === 'PLAYING' && lines.length < maxLines) {
+            currentLine = { x1: e.clientX, y1: e.clientY, x2: e.clientX, y2: e.clientY };
+        }
+    }
+    function onPointerMove(e) {
+        if (currentLine) {
+            currentLine.x2 = e.clientX;
+            currentLine.y2 = e.clientY;
+        }
+    }
+    function onPointerUp(e) {
+        if (currentLine) {
+            let dx = currentLine.x2 - currentLine.x1;
+            let dy = currentLine.y2 - currentLine.y1;
+            if (Math.hypot(dx, dy) > 15) {
+                lines.push(currentLine);
+            }
+            currentLine = null;
+        }
+    }
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    
+    window.addEventListener('keydown', e => { keys[e.key] = true; });
+    window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+    function circleLineIntersect(circle, line) {
+        let dx = line.x2 - line.x1;
+        let dy = line.y2 - line.y1;
+        let len = Math.hypot(dx, dy);
+        if (len === 0) return false;
+        let dot = (((circle.x - line.x1) * dx) + ((circle.y - line.y1) * dy)) / (len * len);
+        let closestX, closestY;
+        if (dot < 0) { closestX = line.x1; closestY = line.y1; }
+        else if (dot > 1) { closestX = line.x2; closestY = line.y2; }
+        else { closestX = line.x1 + dot * dx; closestY = line.y1 + dot * dy; }
+        let cdx = circle.x - closestX;
+        let cdy = circle.y - closestY;
+        return Math.hypot(cdx, cdy) < circle.radius;
+    }
+
+    function checkObstacleCollision() {
+        for (let obs of obstacles) {
+            let testX = ball.x;
+            let testY = ball.y;
+            if (ball.x < obs.x) testX = obs.x;
+            else if (ball.x > obs.x + obs.w) testX = obs.x + obs.w;
+            if (ball.y < obs.y) testY = obs.y;
+            else if (ball.y > obs.y + obs.h) testY = obs.y + obs.h;
+            
+            let dx = ball.x - testX;
+            let dy = ball.y - testY;
+            let dist = Math.hypot(dx, dy);
+            
+            if (dist < ball.radius) {
+                if (dist === 0) { ball.x += ball.radius; return; }
+                let nx = dx / dist;
+                let ny = dy / dist;
+                let vDotN = ball.vx * nx + ball.vy * ny;
+                if (vDotN < 0) {
+                    let restitution = 0.6;
+                    ball.vx -= (1 + restitution) * vDotN * nx;
+                    ball.vy -= (1 + restitution) * vDotN * ny;
+                    let overlap = ball.radius - dist;
+                    ball.x += nx * overlap;
+                    ball.y += ny * overlap;
+                    soundBounce();
+                    spawnParticles(testX, testY, '#ff003c', 5);
+                }
+            }
+        }
+    }
+
+    function update(dt) {
+        if (state !== 'PLAYING') return;
+
+        ball.vy += 500 * dt; // Gravity
+
+        // Thruster controls via arrow keys/WASD
+        let ax = 0, ay = 0;
+        if (keys['ArrowLeft'] || keys['a']) ax -= 400;
+        if (keys['ArrowRight'] || keys['d']) ax += 400;
+        if (keys['ArrowUp'] || keys['w']) ay -= 400;
+        if (keys['ArrowDown'] || keys['s']) ay += 400;
+        
+        ball.vx += ax * dt;
+        ball.vy += ay * dt;
+        if (ax !== 0 || ay !== 0) {
+            if (Math.random() > 0.5) spawnParticles(ball.x, ball.y, '#00f3ff', 1);
+        }
+
+        ball.vx *= 0.99;
+        ball.vy *= 0.99;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+
+        // Walls
+        if (ball.x - ball.radius < 0) { ball.x = ball.radius; ball.vx *= -0.8; soundBounce(); spawnParticles(0, ball.y, '#00f3ff'); }
+        if (ball.x + ball.radius > width) { ball.x = width - ball.radius; ball.vx *= -0.8; soundBounce(); spawnParticles(width, ball.y, '#00f3ff'); }
+
+        // Obstacles
+        checkObstacleCollision();
+
+        // Lines
+        for (let line of lines) {
+            if (circleLineIntersect(ball, line)) {
+                let dx = line.x2 - line.x1;
+                let dy = line.y2 - line.y1;
+                let len = Math.hypot(dx, dy);
+                let nx = -dy / len;
+                let ny = dx / len;
+                let cx = ball.x - line.x1;
+                let cy = ball.y - line.y1;
+                if (cx * nx + cy * ny < 0) { nx = -nx; ny = -ny; }
+
+                let vDotN = ball.vx * nx + ball.vy * ny;
+                if (vDotN < 0) {
+                    let restitution = 1.2;
+                    ball.vx -= (1 + restitution) * vDotN * nx;
+                    ball.vy -= (1 + restitution) * vDotN * ny;
+                    ball.x += nx * ball.radius;
+                    ball.y += ny * ball.radius;
+                    soundBounce();
+                    spawnParticles(ball.x, ball.y, '#00f3ff', 8);
+                }
+            }
+        }
+
+        // Target
+        let tdx = ball.x - target.x;
+        let tdy = ball.y - target.y;
+        if (Math.hypot(tdx, tdy) < ball.radius + target.radius) {
+            soundWin();
+            score += 100 * level;
+            level++;
+            spawnParticles(target.x, target.y, '#ff003c', 40);
+            resetLevel();
+        }
+
+        // Fall off
+        if (ball.y > height + 50) {
+            lives--;
+            soundLose();
+            spawnParticles(ball.x, height, '#ff003c', 30);
+            if (lives <= 0) endGame();
+            else resetLevel();
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            particles[i].update(dt);
+            if (particles[i].life <= 0) particles.splice(i, 1);
+        }
+    }
+
+    function draw() {
+        ctx.fillStyle = '#040508';
+        ctx.fillRect(0, 0, width, height);
+
+        if (state === 'TITLE') {
+            ctx.fillStyle = '#00f3ff';
+            ctx.font = 'bold 40px Courier New';
+            ctx.textAlign = 'center';
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#00f3ff';
+            ctx.fillText('LASER PATH', width/2, height/2 - 50);
+            ctx.font = '20px Courier New';
+            ctx.fillStyle = '#fff';
+            ctx.shadowBlur = 0;
+            ctx.fillText('Draw glowing lines to bounce the ball', width/2, height/2 + 10);
+            ctx.fillText('WASD/Arrows to thruster nudge', width/2, height/2 + 40);
+            if (Math.floor(Date.now() / 500) % 2 === 0) {
+                ctx.fillStyle = '#ff003c';
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#ff003c';
+                ctx.fillText('TAP TO START', width/2, height/2 + 100);
+            }
+            ctx.textAlign = 'left';
+            ctx.shadowBlur = 0;
+        } else if (state === 'PLAYING') {
+            // Target
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = '#ff003c';
+            ctx.fillStyle = '#ff003c';
+            ctx.beginPath();
+            ctx.arc(target.x, target.y, target.radius + Math.sin(Date.now()*0.005)*5, 0, Math.PI*2);
+            ctx.fill();
+
+            // Obstacles
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#ff003c';
+            ctx.fillStyle = '#1a001a';
+            ctx.strokeStyle = '#ff003c';
+            ctx.lineWidth = 2;
+            for (let obs of obstacles) {
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+            }
+
+            // Lines
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#00f3ff';
+            ctx.strokeStyle = '#00f3ff';
+            for (let l of lines) {
+                ctx.beginPath();
+                ctx.moveTo(l.x1, l.y1);
+                ctx.lineTo(l.x2, l.y2);
+                ctx.stroke();
+            }
+            if (currentLine) {
+                ctx.beginPath();
+                ctx.moveTo(currentLine.x1, currentLine.y1);
+                ctx.lineTo(currentLine.x2, currentLine.y2);
+                ctx.stroke();
+            }
+
+            // Ball
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#fff';
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI*2);
+            ctx.fill();
+
+            for (let p of particles) p.draw(ctx);
+
+            // UI
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#00f3ff';
+            ctx.font = '18px Courier New';
+            ctx.fillText(`SCORE: ${score}`, 20, 30);
+            ctx.fillText(`LINES: ${maxLines - lines.length}`, 20, 60);
+            ctx.fillStyle = '#ff003c';
+            ctx.fillText(`LIVES: ${lives}`, 20, 90);
+            ctx.fillStyle = '#00f3ff';
+            ctx.textAlign = 'right';
+            ctx.fillText(`LEVEL: ${level}`, width - 20, 30);
+            ctx.textAlign = 'left';
+
+        } else if (state === 'GAME_OVER') {
+            for (let p of particles) p.draw(ctx);
+            
+            ctx.fillStyle = '#ff003c';
+            ctx.font = 'bold 40px Courier New';
+            ctx.textAlign = 'center';
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#ff003c';
+            ctx.fillText('SYSTEM FAILURE', width/2, height/2 - 50);
+            ctx.fillStyle = '#fff';
+            ctx.font = '20px Courier New';
+            ctx.shadowBlur = 0;
+            ctx.fillText(`FINAL SCORE: ${score}`, width/2, height/2 + 10);
+            if (Math.floor(Date.now() / 500) % 2 === 0) {
+                ctx.fillStyle = '#00f3ff';
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#00f3ff';
+                ctx.fillText('TAP TO RESTART', width/2, height/2 + 80);
+            }
+            ctx.textAlign = 'left';
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    let lastTime = 0;
+    let rafId;
+    function loop(time) {
+        if (state === 'DESTROYED') return;
+        rafId = requestAnimationFrame(loop);
+        if (!lastTime) lastTime = time;
+        let dt = (time - lastTime) / 1000;
+        lastTime = time;
+        if (dt > 0.1) dt = 0.1;
+        update(dt);
+        draw();
+    }
+    rafId = requestAnimationFrame(loop);
+</script>
+</body>
+</html>

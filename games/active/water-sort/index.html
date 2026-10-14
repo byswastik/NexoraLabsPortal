@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Water Sort</title>
+<style>
+    body { margin: 0; padding: 0; background: #040508; overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .screen { display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.85); width: 100%; height: 100%; pointer-events: auto; }
+    .active { display: flex; }
+    h1 { font-size: 48px; color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; margin-bottom: 20px; text-align: center; }
+    button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 24px; padding: 15px 40px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 0 10px #f0f inset, 0 0 10px #f0f; transition: all 0.2s; border-radius: 5px; margin-top: 20px;}
+    button:hover { background: #f0f; color: #000; box-shadow: 0 0 20px #f0f; }
+    .score-display { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+    <div id="startScreen" class="screen active">
+        <h1>NEON SORT</h1>
+        <p>Sort colors into their own tubes</p>
+        <button id="startBtn">START SYSTEM</button>
+    </div>
+    <div id="gameOverScreen" class="screen">
+        <h1>LEVEL CLEARED</h1>
+        <p>Score: <span id="finalScore">0</span></p>
+        <button id="restartBtn">NEXT LEVEL</button>
+    </div>
+</div>
+<div class="score-display">SCORE: <span id="scoreUI">0</span></div>
+
+<script>
+// Nexora SDK
+let isMuted = false;
+window.addEventListener('message', (e) => {
+    if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;
+    if(e.data.type === 'NEXORA_DESTROY_GAME') {
+        cancelAnimationFrame(rafId);
+    }
+});
+window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+
+// Audio Context
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioContext();
+
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    if(isMuted) return;
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    if (type === 'select') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'pour') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+    } else if (type === 'win') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime + 0.1);
+        osc.frequency.setValueAtTime(500, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+    }
+}
+
+// Canvas
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Game Data
+let gameState = 'START';
+let rafId;
+let lastTime = 0;
+let score = 0;
+let level = 1;
+
+const COLORS = [
+    '#ff00ff', '#00ffff', '#ffff00', '#ff0000', '#00ff00', '#0000ff', '#ff8800', '#ffffff'
+];
+
+let tubes = [];
+let selectedTube = -1;
+let animatingPour = null; 
+
+const TUBE_CAPACITY = 4;
+
+function generateLevel() {
+    let Math = window.Math;
+    let numTubes = Math.min(4 + Math.floor(level / 2), 10);
+    let numFilled = numTubes - 2;
+    let colorsToUse = COLORS.slice(0, numFilled);
+    
+    let allSegments = [];
+    for(let c of colorsToUse) {
+        for(let i=0; i<TUBE_CAPACITY; i++) allSegments.push(c);
+    }
+    
+    // Shuffle
+    for(let i = allSegments.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [allSegments[i], allSegments[j]] = [allSegments[j], allSegments[i]];
+    }
+    
+    tubes = [];
+    for(let i=0; i<numTubes; i++) {
+        let t = [];
+        if(i < numFilled) {
+            t = allSegments.splice(0, TUBE_CAPACITY);
+        }
+        tubes.push(t);
+    }
+    selectedTube = -1;
+    animatingPour = null;
+}
+
+function checkWin() {
+    for(let t of tubes) {
+        if(t.length > 0) {
+            if(t.length !== TUBE_CAPACITY) return false;
+            let firstColor = t[0];
+            for(let c of t) {
+                if(c !== firstColor) return false;
+            }
+        }
+    }
+    return true;
+}
+
+window.addEventListener('pointerdown', e => {
+    if(gameState !== 'PLAYING' || animatingPour) return;
+    
+    let numTubes = tubes.length;
+    let tubeW = Math.min(width / (numTubes + 1), 60);
+    let tubeH = tubeW * 4;
+    let spacing = tubeW * 1.5;
+    let totalW = numTubes * spacing;
+    let startX = (width - totalW) / 2 + tubeW/2;
+    let startY = height / 2 - tubeH / 2;
+    
+    for(let i=0; i<numTubes; i++) {
+        let x = startX + i * spacing;
+        let y = startY;
+        
+        if(e.clientX > x && e.clientX < x + tubeW && e.clientY > y && e.clientY < y + tubeH) {
+            handleTubeClick(i);
+            break;
+        }
+    }
+});
+
+function handleTubeClick(index) {
+    if(selectedTube === -1) {
+        if(tubes[index].length > 0) {
+            selectedTube = index;
+            playSound('select');
+        }
+    } else {
+        if(selectedTube === index) {
+            selectedTube = -1;
+        } else {
+            // Check valid move
+            let src = tubes[selectedTube];
+            let dst = tubes[index];
+            
+            if(src.length === 0) {
+                selectedTube = -1;
+                return;
+            }
+            
+            let colorToMove = src[src.length - 1];
+            
+            if(dst.length === 0 || (dst.length < TUBE_CAPACITY && dst[dst.length - 1] === colorToMove)) {
+                // Find how many to move
+                let count = 0;
+                for(let i = src.length - 1; i >= 0; i--) {
+                    if(src[i] === colorToMove) count++;
+                    else break;
+                }
+                
+                let space = TUBE_CAPACITY - dst.length;
+                let moveCount = Math.min(count, space);
+                
+                if(moveCount > 0) {
+                    animatingPour = {
+                        src: selectedTube,
+                        dst: index,
+                        color: colorToMove,
+                        count: moveCount,
+                        progress: 0
+                    };
+                    playSound('pour');
+                }
+            }
+            selectedTube = -1;
+        }
+    }
+}
+
+function update(time) {
+    let dt = (time - lastTime) / 1000;
+    if(dt > 0.1) dt = 0.1; // clamp
+    lastTime = time;
+    
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, width, height);
+    
+    if(gameState === 'PLAYING') {
+        if(animatingPour) {
+            animatingPour.progress += dt * 3; // 333ms pour animation
+            if(animatingPour.progress >= 1) {
+                for(let i=0; i<animatingPour.count; i++) {
+                    tubes[animatingPour.dst].push(tubes[animatingPour.src].pop());
+                }
+                animatingPour = null;
+                score += 10;
+                document.getElementById('scoreUI').innerText = score;
+                if(checkWin()) {
+                    gameState = 'GAMEOVER';
+                    playSound('win');
+                    score += 100 * level;
+                    document.getElementById('finalScore').innerText = score;
+                    document.getElementById('gameOverScreen').classList.add('active');
+                    try {
+       const GAME_ID = 'water-sort';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+                    window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+                }
+            }
+        }
+        
+        let numTubes = tubes.length;
+        let tubeW = Math.min(width / (numTubes + 1), 60);
+        let tubeH = tubeW * 4;
+        let spacing = tubeW * 1.5;
+        let totalW = numTubes * spacing;
+        let startX = (width - totalW) / 2 + tubeW/2;
+        let startY = height / 2 - tubeH / 2;
+        
+        for(let i=0; i<numTubes; i++) {
+            let x = startX + i * spacing;
+            let y = startY;
+            if(selectedTube === i && !animatingPour) {
+                y -= 20; // Lift selected
+            }
+            
+            // Draw tube back
+            ctx.fillStyle = 'rgba(255,255,255,0.05)';
+            ctx.beginPath();
+            ctx.roundRect(x, y, tubeW, tubeH, [0, 0, tubeW/2, tubeW/2]);
+            ctx.fill();
+            
+            // Draw liquid
+            let contentH = tubeH / TUBE_CAPACITY;
+            for(let j=0; j<tubes[i].length; j++) {
+                ctx.fillStyle = tubes[i][j];
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = tubes[i][j];
+                ctx.fillRect(x + 2, y + tubeH - (j + 1) * contentH + 2, tubeW - 4, contentH - 4);
+                ctx.shadowBlur = 0;
+            }
+            
+            // Animating liquid
+            if(animatingPour && animatingPour.src === i) {
+                let prog = animatingPour.progress;
+                let leaveY = y + tubeH - (tubes[i].length) * contentH - prog * 50;
+                ctx.fillStyle = animatingPour.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = animatingPour.color;
+                ctx.fillRect(x + 2, leaveY, tubeW - 4, contentH * animatingPour.count);
+                ctx.shadowBlur = 0;
+            }
+            
+            // Draw outline
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + tubeH - tubeW/2);
+            ctx.arc(x + tubeW/2, y + tubeH - tubeW/2, tubeW/2, 0, Math.PI, false);
+            ctx.lineTo(x + tubeW, y);
+            ctx.stroke();
+        }
+        
+        // Draw pouring arc
+        if(animatingPour) {
+            let srcX = startX + animatingPour.src * spacing + tubeW/2;
+            let dstX = startX + animatingPour.dst * spacing + tubeW/2;
+            let srcY = startY - 20;
+            let dstY = startY;
+            
+            ctx.strokeStyle = animatingPour.color;
+            ctx.lineWidth = 4;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = animatingPour.color;
+            ctx.beginPath();
+            ctx.moveTo(srcX, srcY);
+            ctx.quadraticCurveTo((srcX + dstX)/2, srcY - 50, dstX, dstY);
+            ctx.setLineDash([10, 10]);
+            ctx.lineDashOffset = -animatingPour.progress * 50;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.shadowBlur = 0;
+        }
+    }
+    
+    rafId = requestAnimationFrame(update);
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+    document.getElementById('startScreen').classList.remove('active');
+    level = 1;
+    score = 0;
+    document.getElementById('scoreUI').innerText = score;
+    generateLevel();
+    gameState = 'PLAYING';
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+    document.getElementById('gameOverScreen').classList.remove('active');
+    level++;
+    generateLevel();
+    gameState = 'PLAYING';
+});
+
+requestAnimationFrame(update);
+
+window.addEventListener("message", ()=>{});
+</script>
+</body>
+</html>

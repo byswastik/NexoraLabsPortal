@@ -1,0 +1,202 @@
+[
+  {
+    "slug": "cosmic-swarm",
+    "listener": "window.addEventListener('message', (e) => {\n            if (e.data && e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n         let muteState;\n         if (e.data.payload && typeof e.data.payload.isMuted === 'boolean') {\n           muteState = e.data.payload.isMuted;\n         } else {\n           muteState = (typeof isMuted !== 'undefined') ? !isMuted : true;\n         }\n         if (typeof isMuted !== 'undefined') isMuted = muteState;\n         if (typeof sdkMuted !== 'undefined') sdkMuted = muteState;\n         if (typeof muted !== 'undefined') muted = muteState;\n         window.isMuted = muteState;\n       } else if (e.data && e.data.type === 'NEXORA_DESTROY_GAME') {\n                isRunning = false;\n                cancelAnimationFrame(animationId);\n                if (audioCtx) audioCtx.close();\n            }\n        });"
+  },
+  {
+    "slug": "cyber-city-builder",
+    "listener": "window.addEventListener('message', (event) => {\n    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        muted = event.data.muted;\n    }\n    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {\n        isGameRunning = false;\n        cancelAnimationFrame(gameLoopId);\n    }\n});"
+  },
+  {
+    "slug": "cyber-drift",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') sdkMuted = !!e.data.muted;\n    else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n        gameState = 'DESTROYED';\n        cancelAnimationFrame(animId);\n        audioCtx?.close();\n    }\n});"
+  },
+  {
+    "slug": "cyber-drifter-2099",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data && e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n         let muteState;\n         if (e.data.payload && typeof e.data.payload.isMuted === 'boolean') {\n           muteState = e.data.payload.isMuted;\n         } else {\n           muteState = (typeof isMuted !== 'undefined') ? !isMuted : true;\n         }\n         if (typeof isMuted !== 'undefined') isMuted = muteState;\n         if (typeof sdkMuted !== 'undefined') sdkMuted = muteState;\n         if (typeof muted !== 'undefined') muted = muteState;\n         window.isMuted = muteState;\n       }\n    if (e.data && e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(animFrame);\n        if (audioCtx) audioCtx.close();\n    }\n});"
+  },
+  {
+    "slug": "cyber-rogue",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data && e.data.type) {\n      if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        isMuted = !!e.data.muted;\n      } else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(animationFrameId);\n      } else if (e.data.type === 'NEXORA_LOAD_STATE') {\n        if (e.data.state && e.data.state.highScore) {\n          highScore = e.data.state.highScore;\n        }\n      }\n    }\n  });"
+  },
+  {
+    "slug": "cyber-runner",
+    "listener": "window.addEventListener(\"message\", (e) => {\n      if (!e.data) return;\n      const type = e.data.type;\n      const payload = e.data.payload || {};\n\n      if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {\n        setMute(!!payload.isMuted);\n      } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {\n        isPaused = true;\n      } else if (type === 'NEXORA_RESUME_GAME') {\n        isPaused = false;\n      } else if (type === 'NEXORA_RESTART_GAME') {\n        startGame();\n      } else if (type === 'NEXORA_DESTROY_GAME') {\n        isGameOver = true;\n        if (bgInterval) clearInterval(bgInterval);\n        if (audioCtx) {\n          try { audioCtx.close(); } catch(err){}\n        }\n      } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {\n        try {\n          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);\n          window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');\n        } catch(err){}\n      } else if (type === 'NEXORA_GAMEPAD_INPUT') {\n        handleGamepadInput(payload);\n      }\n    });"
+  },
+  {
+    "slug": "draw-to-smash",
+    "listener": "window.addEventListener(\"message\", ()=>{});\n</script>\n</head>\n<body>\n<canvas id=\"gameCanvas\"></canvas>\n<div id=\"ui\">\n    <div id=\"startScreen\" class=\"screen active\">\n        <h1>DRAW TO SMASH</h1>\n        <p>Draw a shape to drop and smash the targets. Avoid spikes!</p>\n        <button id=\"startBtn\">START SYSTEM</button>\n    </div>\n    <div id=\"gameOverScreen\" class=\"screen\">\n        <h1 id=\"endTitle\">SYSTEM FAILURE</h1>\n        <p>Score: <span id=\"finalScore\">0</span></p>\n        <button id=\"restartBtn\">REBOOT</button>\n    </div>\n</div>\n<div class=\"score-display\">SCORE: <span id=\"scoreUI\">0</span></div>\n\n<script>\n// Nexora SDK\nlet isMuted = false;\nwindow.addEventListener('message', (e) => {\n    if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;\n    if(e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(rafId);\n    }\n});"
+  },
+  {
+    "slug": "drive-protocol",
+    "listener": "window.addEventListener('message',e=>{\n  if(e.data==='NEXORA_SDK_MUTE_TOGGLE')setMute(!muted);\n  if(e.data==='NEXORA_DESTROY_GAME'){destroyed=true;if(engineOsc){engineOsc.stop();engineOsc=null}if(audioCtx){audioCtx.close();audioCtx=null}}\n});"
+  },
+  {
+    "slug": "dual-circuit",
+    "listener": "window.addEventListener('message', e => {\n      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;\n      if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }\n    });"
+  },
+  {
+    "slug": "floppy-league-x",
+    "listener": "window.addEventListener(\"message\", (e) => {\n    if (!e.data) return;\n    const type = e.data.type;\n    const payload = e.data.payload || {};\n\n    if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {\n        sdkMuted = !!payload.isMuted;\n        if (masterGain && audioCtx) {\n            masterGain.gain.setTargetAtTime(sdkMuted ? 0 : 0.85, audioCtx.currentTime, 0.05);\n        }\n    } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {\n        isGamePaused = true;\n    } else if (type === 'NEXORA_RESUME_GAME') {\n        isGamePaused = false;\n    } else if (type === 'NEXORA_RESTART_GAME') {\n        startGame();\n    } else if (type === 'NEXORA_DESTROY_GAME') {\n        gameState = 'DESTROYED';\n        cancelAnimationFrame(animId);\n        if (bgMusicInterval) clearInterval(bgMusicInterval);\n        if (audioCtx) {\n            try { audioCtx.close(); } catch(err){}\n        }\n    } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {\n        try {\n            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);\n            window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');\n        } catch(err){}\n    } else if (type === 'NEXORA_GAMEPAD_INPUT') {\n        if (payload.action || payload.up) flap();\n    }\n});"
+  },
+  {
+    "slug": "galaxy-dash",
+    "listener": "window.addEventListener(\"message\", (e) => {\n      if (!e.data) return;\n      const type = e.data.type;\n      const payload = e.data.payload || {};\n\n      if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {\n        setMute(!!payload.isMuted);\n      } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {\n        isGamePaused = true;\n      } else if (type === 'NEXORA_RESUME_GAME') {\n        isGamePaused = false;\n      } else if (type === 'NEXORA_RESTART_GAME') {\n        startGame();\n      } else if (type === 'NEXORA_DESTROY_GAME') {\n        isGameOver = true;\n        if (bgmInterval) clearInterval(bgmInterval);\n        if (audioCtx) {\n          try { audioCtx.close(); } catch(err){}\n        }\n      } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {\n        try {\n          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);\n          window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');\n        } catch(err){}\n      } else if (type === 'NEXORA_GAMEPAD_INPUT') {\n        handleGamepadInput(payload);\n      }\n    });"
+  },
+  {
+    "slug": "glitch-dungeon",
+    "listener": "NOT FOUND"
+  },
+  {
+    "slug": "glitch-typing",
+    "listener": "window.addEventListener('message', (event) => {\n    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        muted = event.data.muted;\n    }\n    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {\n        isGameRunning = false;\n        cancelAnimationFrame(gameLoopId);\n    }\n});"
+  },
+  {
+    "slug": "grapple-node",
+    "listener": "window.addEventListener('message',e=>{\n  if(e.data?.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;\n  if(e.data?.type==='NEXORA_DESTROY_GAME'){state='title';cancelAnimationFrame(draw)}\n});"
+  },
+  {
+    "slug": "gravity-shift",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data && e.data.type) {\n      if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        isMuted = !!e.data.muted;\n      } else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(animationFrameId);\n      } else if (e.data.type === 'NEXORA_LOAD_STATE') {\n        if (e.data.state && e.data.state.highScore) {\n          highScore = e.data.state.highScore;\n        }\n      }\n    }\n  });"
+  },
+  {
+    "slug": "grid-claim",
+    "listener": "window.addEventListener('message', e => {\n      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        muted = e.data.payload.isMuted;\n        if(muted && audioCtx) audioCtx.suspend();\n        else if(!muted && audioCtx) audioCtx.resume();\n      }\n      if(e.data?.type === 'NEXORA_DESTROY_GAME') {\n        gameOver(false);\n        if(audioCtx) audioCtx.close();\n      }\n    });"
+  },
+  {
+    "slug": "grid-connect-4",
+    "listener": "window.addEventListener('message', (e) => {\n  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n    isMuted = !isMuted;\n  } else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n    cancelAnimationFrame(rafId);\n  }\n});"
+  },
+  {
+    "slug": "grid-overload",
+    "listener": "window.addEventListener('message', e => {\n    if (e.data && e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n         let muteState;\n         if (e.data.payload && typeof e.data.payload.isMuted === 'boolean') {\n           muteState = e.data.payload.isMuted;\n         } else {\n           muteState = (typeof isMuted !== 'undefined') ? !isMuted : true;\n         }\n         if (typeof isMuted !== 'undefined') isMuted = muteState;\n         if (typeof sdkMuted !== 'undefined') sdkMuted = muteState;\n         if (typeof muted !== 'undefined') muted = muteState;\n         window.isMuted = muteState;\n       } else if (e.data && e.data.type === 'NEXORA_DESTROY_GAME') {\n      cancelAnimationFrame(gameLoopId);\n      if (AudioSys.ctx) { AudioSys.ctx.close(); AudioSys.ctx = null; }\n    }\n  });"
+  },
+  {
+    "slug": "grid-shooter",
+    "listener": "window.addEventListener('message', e => {\n      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;\n      if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }\n    });"
+  },
+  {
+    "slug": "hex-defense",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data && e.data.type) {\n      if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        isMuted = !!e.data.muted;\n      } else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(animationFrameId);\n      } else if (e.data.type === 'NEXORA_LOAD_STATE') {\n        if (e.data.state && e.data.state.highScore) {\n          highScore = e.data.state.highScore;\n        }\n      }\n    }\n  });"
+  },
+  {
+    "slug": "hex-merge",
+    "listener": "window.addEventListener('message', (e) => {\n    if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;\n    if(e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(rafId);\n    }\n});"
+  },
+  {
+    "slug": "hex-stack",
+    "listener": "window.addEventListener('message',e=>{\n  if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;\n  if(e.data.type==='NEXORA_DESTROY_GAME'){state=STATE.TITLE;initGrid();cancelAnimationFrame(animFrame)}\n});"
+  },
+  {
+    "slug": "hole-io-clone",
+    "listener": "window.addEventListener('message', (event) => {\n        if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = event.data.muted;\n        else if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') gameRunning = false;\n    });"
+  },
+  {
+    "slug": "laser-path",
+    "listener": "window.addEventListener('message', (e) => {\n        if (!e.data || typeof e.data.type !== 'string') return;\n        if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n            isMuted = !isMuted;\n        } else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n            if (rafId) cancelAnimationFrame(rafId);\n            if (audioCtx) { audioCtx.close(); audioCtx = null; }\n        }\n    });"
+  },
+  {
+    "slug": "neon-chess",
+    "listener": "window.addEventListener('message', e => {\n      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;\n      if(e.data?.type === 'NEXORA_DESTROY_GAME') { if(audioCtx) audioCtx.close(); }\n    });"
+  },
+  {
+    "slug": "neon-drift-3d",
+    "listener": "window.addEventListener(\"message\", (e) => {\n      if (!e.data) return;\n      const type = e.data.type;\n      const payload = e.data.payload || {};\n\n      if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {\n        setMute(!!payload.isMuted);\n      } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {\n        isGamePaused = true;\n      } else if (type === 'NEXORA_RESUME_GAME') {\n        isGamePaused = false;\n      } else if (type === 'NEXORA_RESTART_GAME') {\n        startGame();\n      } else if (type === 'NEXORA_DESTROY_GAME') {\n        isGameOver = true;\n        if (bgmInterval) clearInterval(bgmInterval);\n        if (engineOsc) {\n          try { engineOsc.stop(); } catch(err){}\n        }\n        if (audioCtx) {\n          try { audioCtx.close(); } catch(err){}\n        }\n      } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {\n        try {\n          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);\n          window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');\n        } catch(err){}\n      } else if (type === 'NEXORA_GAMEPAD_INPUT') {\n        handleGamepadInput(payload);\n      }\n    });"
+  },
+  {
+    "slug": "neon-fusion",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') sdkMuted = !!e.data.muted;\n    else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n        gameState = 'DESTROYED';\n        cancelAnimationFrame(animId);\n        audioCtx?.close();\n    }\n});"
+  },
+  {
+    "slug": "neon-knight",
+    "listener": "window.addEventListener('message', (event) => {\n            if (!event.data) return;\n            if (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n                isMuted = !isMuted;\n            } else if (event.data.type === 'NEXORA_DESTROY_GAME') {\n                cancelAnimationFrame(reqId);\n                if (audioCtx) {\n                    audioCtx.close();\n                }\n            }\n        });"
+  },
+  {
+    "slug": "neon-moto",
+    "listener": "NOT FOUND"
+  },
+  {
+    "slug": "neon-pulse",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') sdkMuted = !!e.data.muted;\n    else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n        gameState = 'DESTROYED';\n        cancelAnimationFrame(animId);\n        audioCtx?.close();\n    }\n});"
+  },
+  {
+    "slug": "neon-racer",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        sdkMuted = !!e.data.muted;\n    } else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n        gameState = 'DESTROYED';\n        cancelAnimationFrame(animId);\n        audioCtx?.close();\n    }\n});"
+  },
+  {
+    "slug": "neon-snake-7",
+    "listener": "window.addEventListener('message', (e) => {\n  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !isMuted;\n  else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);\n});"
+  },
+  {
+    "slug": "neon-strike-force",
+    "listener": "window.addEventListener('message', (event) => {\n    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        muted = event.data.muted;\n    }\n    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {\n        isGameRunning = false;\n        cancelAnimationFrame(gameLoopId);\n    }\n});"
+  },
+  {
+    "slug": "orbit-dash",
+    "listener": "window.addEventListener('message',e=>{\n  if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE'){muted=!muted}\n  if(e.data.type==='NEXORA_DESTROY_GAME'){state='over';cancelAnimationFrame(rafId)}\n});"
+  },
+  {
+    "slug": "paper-io-clone",
+    "listener": "window.addEventListener('message', (event) => {\n        if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = event.data.muted;\n        else if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') gameRunning = false;\n    });"
+  },
+  {
+    "slug": "pixel-gridiron",
+    "listener": "window.addEventListener('message', e => {\n      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;\n      if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }\n    });"
+  },
+  {
+    "slug": "plasma-assault-5",
+    "listener": "window.addEventListener('message', (e) => {\n  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !isMuted;\n  else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);\n});"
+  },
+  {
+    "slug": "quantum-pinball",
+    "listener": "window.addEventListener('message', (event) => {\n    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        muted = event.data.muted;\n    }\n    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {\n        isGameRunning = false;\n        cancelAnimationFrame(gameLoopId);\n    }\n});"
+  },
+  {
+    "slug": "retro-blocks",
+    "listener": "window.addEventListener('message', e => {\n      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;\n      if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }\n    });"
+  },
+  {
+    "slug": "rhythm-tap",
+    "listener": "window.addEventListener('message', (e) => {\n    if (e.data && e.data.type) {\n      if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        isMuted = !!e.data.muted;\n      } else if (e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(animationFrameId);\n      } else if (e.data.type === 'NEXORA_LOAD_STATE') {\n        if (e.data.state && e.data.state.highScore) {\n          highScore = e.data.state.highScore;\n        }\n      }\n    }\n  });"
+  },
+  {
+    "slug": "shadow-tag",
+    "listener": "window.addEventListener('message',e=>{\n  if(!e.data||!e.data.type)return;\n  if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE')muted=!muted;\n  if(e.data.type==='NEXORA_DESTROY_GAME'){gameOver=true;screen='over';}\n});"
+  },
+  {
+    "slug": "shatter-crush-8",
+    "listener": "window.addEventListener('message', (e) => {\n  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !isMuted;\n  else if (e.data.type === 'NEXORA_DESTROY_GAME') cancelAnimationFrame(rafId);\n});"
+  },
+  {
+    "slug": "stickman-rope",
+    "listener": "window.addEventListener('message', (event) => {\n        if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = event.data.muted;\n        else if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') gameRunning = false;\n    });"
+  },
+  {
+    "slug": "subway-runner",
+    "listener": "window.addEventListener('message', (event) => {\n        if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = event.data.muted;\n        else if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') gameRunning = false;\n    });"
+  },
+  {
+    "slug": "suika-merge",
+    "listener": "window.addEventListener(\"message\", (e) => {\n      if (!e.data) return;\n      const type = e.data.type;\n      const payload = e.data.payload || {};\n\n      if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {\n        setMute(!!payload.isMuted);\n      } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {\n        isGamePaused = true;\n      } else if (type === 'NEXORA_RESUME_GAME') {\n        isGamePaused = false;\n      } else if (type === 'NEXORA_RESTART_GAME') {\n        startGame();\n      } else if (type === 'NEXORA_DESTROY_GAME') {\n        isGameOver = true;\n        if (bgmInterval) clearInterval(bgmInterval);\n        if (audioCtx) {\n          try { audioCtx.close(); } catch(err){}\n        }\n      } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {\n        try {\n          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);\n          window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');\n        } catch(err){}\n      } else if (type === 'NEXORA_GAMEPAD_INPUT') {\n        handleGamepadInput(payload);\n      }\n    });"
+  },
+  {
+    "slug": "synthwave-tennis",
+    "listener": "window.addEventListener('message', (event) => {\n    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {\n        muted = event.data.muted;\n    }\n    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {\n        isGameRunning = false;\n        cancelAnimationFrame(gameLoopId);\n    }\n});"
+  },
+  {
+    "slug": "tower-defense-neon",
+    "listener": "window.addEventListener('message', (e) => {\n    if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;\n    if(e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(rafId);\n    }\n});"
+  },
+  {
+    "slug": "void-ping",
+    "listener": "window.addEventListener('message', e => {\n      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = e.data.payload.isMuted;\n      if(e.data?.type === 'NEXORA_DESTROY_GAME') { isGameOver=true; if(audioCtx) audioCtx.close(); }\n    });"
+  },
+  {
+    "slug": "water-sort",
+    "listener": "window.addEventListener('message', (e) => {\n    if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;\n    if(e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(rafId);\n    }\n});"
+  },
+  {
+    "slug": "word-block",
+    "listener": "window.addEventListener('message', (e) => {\n    if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;\n    if(e.data.type === 'NEXORA_DESTROY_GAME') {\n        cancelAnimationFrame(rafId);\n    }\n});"
+  }
+]

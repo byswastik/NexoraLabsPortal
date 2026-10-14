@@ -1,0 +1,586 @@
+[
+  {
+    "slug": "cyber-drifter-2099",
+    "bootError": "Cannot read properties of undefined (reading 'addColorStop')",
+    "errorsCount": 1,
+    "errors": [
+      "Boot parse/eval error: Cannot read properties of undefined (reading 'addColorStop')"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "neon-knight",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "cosmic-swarm",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "laser-path",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "grid-overload",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "galaxy-dash",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "neon-racer",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "retro-blocks",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "cyber-runner",
+    "bootError": null,
+    "errorsCount": 65,
+    "errors": [
+      "Frame 0 RAF error: Cannot read properties of undefined (reading 'addColorStop')",
+      "Frame 1 RAF error: Cannot read properties of undefined (reading 'addColorStop')",
+      "Frame 2 RAF error: Cannot read properties of undefined (reading 'addColorStop')"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "neon-chess",
+    "bootError": "d.appendChild is not a function",
+    "errorsCount": 1,
+    "errors": [
+      "Boot parse/eval error: d.appendChild is not a function"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "cyber-drift",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "grid-shooter",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "void-ping",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "floppy-league-x",
+    "bootError": null,
+    "errorsCount": 1,
+    "errors": [
+      "Frame 0 RAF error: Cannot read properties of undefined (reading 'addColorStop')"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "neon-pulse",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "neon-fusion",
+    "bootError": "nextCanvas.getContext is not a function",
+    "errorsCount": 2,
+    "errors": [
+      "Boot parse/eval error: nextCanvas.getContext is not a function",
+      "message event error: Cannot access 'gameState' before initialization"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "drive-protocol",
+    "bootError": "canvas.getContext is not a function",
+    "errorsCount": 1,
+    "errors": [
+      "Boot parse/eval error: canvas.getContext is not a function"
+    ],
+    "sentSdkReady": false,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "glitch-dungeon",
+    "bootError": "C.getContext is not a function",
+    "errorsCount": 1,
+    "errors": [
+      "Boot parse/eval error: C.getContext is not a function"
+    ],
+    "sentSdkReady": false,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "grapple-node",
+    "bootError": null,
+    "errorsCount": 1,
+    "errors": [
+      "Frame 0 RAF error: Cannot read properties of undefined (reading 'x')"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "hex-stack",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "neon-moto",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "orbit-dash",
+    "bootError": null,
+    "errorsCount": 60,
+    "errors": [
+      "Frame 0 RAF error: Cannot read properties of undefined (reading 'addColorStop')",
+      "Frame 1 RAF error: Cannot read properties of undefined (reading 'addColorStop')",
+      "Frame 2 RAF error: Cannot read properties of undefined (reading 'addColorStop')"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "shadow-tag",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "grid-claim",
+    "bootError": null,
+    "errorsCount": 1,
+    "errors": [
+      "message event error: gameOver is not defined"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "pixel-gridiron",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "dual-circuit",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "grid-connect-4",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "plasma-assault-5",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "neon-snake-7",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "shatter-crush-8",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "cyber-rogue",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "neon-drift-3d",
+    "bootError": null,
+    "errorsCount": 65,
+    "errors": [
+      "Frame 0 RAF error: Cannot read properties of undefined (reading 'addColorStop')",
+      "Frame 1 RAF error: Cannot read properties of undefined (reading 'addColorStop')",
+      "Frame 2 RAF error: Cannot read properties of undefined (reading 'addColorStop')"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "gravity-shift",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "hex-defense",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "rhythm-tap",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "neon-strike-force",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "cyber-city-builder",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "synthwave-tennis",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "glitch-typing",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "quantum-pinball",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "suika-merge",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 1
+  },
+  {
+    "slug": "subway-runner",
+    "bootError": null,
+    "errorsCount": 1,
+    "errors": [
+      "Frame 0 RAF error: Cannot read properties of undefined (reading 'addColorStop')"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "stickman-rope",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "paper-io-clone",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "hole-io-clone",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 1,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "hex-merge",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "water-sort",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "word-block",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "draw-to-smash",
+    "bootError": "Matter is not defined",
+    "errorsCount": 2,
+    "errors": [
+      "Boot parse/eval error: Matter is not defined",
+      "message event error: Cannot access 'rafId' before initialization"
+    ],
+    "sentSdkReady": true,
+    "audioCreatedCount": 1,
+    "unclosedAudioCount": 1,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  },
+  {
+    "slug": "tower-defense-neon",
+    "bootError": null,
+    "errorsCount": 0,
+    "errors": [],
+    "sentSdkReady": true,
+    "audioCreatedCount": 0,
+    "unclosedAudioCount": 0,
+    "rafAtDestroy": 0,
+    "rafRescheduledAfterDestroy": 0
+  }
+]

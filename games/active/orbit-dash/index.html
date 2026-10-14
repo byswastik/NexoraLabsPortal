@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Orbit Dash — Nexora Labs</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#040508;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;touch-action:none;user-select:none}
+canvas{display:block;position:fixed;top:0;left:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
+let W,H,cx,cy,dpr;
+const INNER_R_RATIO=0.18,OUTER_R_RATIO=0.28;
+let innerR,outerR;
+
+/* ── state ── */
+let state='title'; // title | play | over
+let score=0,speedMul=1,muted=false,gameTime=0;
+let player={angle:0,orbit:0,trail:[]};// orbit: 0=inner,1=outer
+let obstacles=[],gems=[],particles=[];
+let scoreTick=0,lastTime=0,pulsePhase=0;
+let titleDemoAngle=0;
+
+/* ── audio ── */
+let audioCtx=null;
+function ensureAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)()}
+function playTone(freq,dur,type='square',vol=0.12){
+  if(muted||!audioCtx||audioCtx.state==='closed')return;
+  try{if(audioCtx.state==='suspended') audioCtx.resume();}catch(e){}
+  try{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+function sfxSwitch(){playTone(880,0.08,'sine',0.15)}
+function sfxGem(){playTone(1200,0.12,'sine',0.18);setTimeout(()=>playTone(1600,0.1,'sine',0.14),60)}
+function sfxDeath(){playTone(120,0.5,'sawtooth',0.2);playTone(80,0.7,'square',0.15)}
+
+/* ── resize ── */
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  cvs.width=W*dpr;cvs.height=H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cx=W/2;cy=H/2;
+  const base=Math.min(W,H);
+  innerR=base*INNER_R_RATIO;outerR=base*OUTER_R_RATIO;
+}
+window.addEventListener('resize',resize);resize();
+
+/* ── helpers ── */
+const TAU=Math.PI*2;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const rand=(a,b)=>Math.random()*(b-a)+a;
+function orbitRadius(o){return o===0?innerR:outerR}
+function posOnOrbit(angle,orbit){
+  const r=orbitRadius(orbit);
+  return{x:cx+Math.cos(angle)*r,y:cy+Math.sin(angle)*r};
+}
+
+/* ── spawn logic ── */
+function spawnObstacle(){
+  const orbit=Math.random()<0.5?0:1;
+  const arcLen=rand(0.3,0.7);
+  obstacles.push({orbit,angle:rand(0,TAU),arcLen,speed:rand(1.2,2.2)});
+}
+function spawnGem(){
+  const orbit=Math.random()<0.5?0:1;
+  gems.push({orbit,angle:rand(0,TAU),collected:false,flash:0});
+}
+
+/* ── particles ── */
+function emitDeath(x,y){
+  for(let i=0;i<60;i++){
+    const a=rand(0,TAU),sp=rand(1,6);
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,color:`hsl(${rand(170,200)},100%,${rand(50,80)}%)`});
+  }
+}
+
+/* ── game control ── */
+function startGame(){
+  ensureAudio();
+  state='play';score=0;speedMul=1;gameTime=0;scoreTick=0;
+  player={angle:0,orbit:0,trail:[]};
+  obstacles=[];gems=[];particles=[];
+  for(let i=0;i<3;i++)spawnObstacle();
+  spawnGem();
+}
+function die(){
+  const p=posOnOrbit(player.angle,player.orbit);
+  emitDeath(p.x,p.y);sfxDeath();
+  state='over';
+  const finalScore = Math.floor(score);
+  const GAME_ID = 'orbit-dash';
+  window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score: finalScore, gameId: GAME_ID}}, '*');
+  window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(finalScore / 10))), score: finalScore, gameId: GAME_ID}}, '*');
+  window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE',score: finalScore},'*');
+  window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score: finalScore, gameId: GAME_ID}},'*');
+}
+function switchOrbit(){
+  if(state==='title'){startGame();return}
+  if(state==='over'){startGame();return}
+  player.orbit=player.orbit===0?1:0;
+  sfxSwitch();
+}
+
+/* ── input ── */
+window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();switchOrbit()}});
+cvs.addEventListener('pointerdown',e=>{e.preventDefault();switchOrbit()});
+
+/* ── Nexora SDK ── */
+window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
+window.addEventListener("message",e=>{
+  if(!e.data) return;
+  if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
+    muted=!!(e.data?.payload?.isMuted ?? e.data?.muted ?? !muted);
+  }
+  if(e.data.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
+    state='destroyed';
+    if(rafId) cancelAnimationFrame(rafId);
+    if(typeof audioCtx!=='undefined'&&audioCtx&&audioCtx.state!=='closed'){
+      try{audioCtx.close();}catch(err){}
+    }
+    if(cvs){cvs.width=0;cvs.height=0;}
+  }
+});
+
+/* ── drawing ── */
+function drawGlowCircle(r,color,alpha=0.35){
+  ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.globalAlpha=alpha;ctx.stroke();
+  ctx.shadowColor=color;ctx.shadowBlur=18;ctx.stroke();
+  ctx.shadowBlur=0;ctx.globalAlpha=1;
+}
+function drawPulsingCenter(t){
+  const pulse=0.6+0.4*Math.sin(pulsePhase);
+  const rad=12*pulse;
+  const grad=ctx.createRadialGradient(cx,cy,0,cx,cy,rad+10);
+  grad.addColorStop(0,`rgba(0,243,255,${0.7*pulse})`);
+  grad.addColorStop(1,'rgba(0,243,255,0)');
+  ctx.beginPath();ctx.arc(cx,cy,rad,0,TAU);ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();ctx.arc(cx,cy,4,0,TAU);ctx.fillStyle='#00f3ff';ctx.fill();
+}
+function drawPlayer(){
+  const p=posOnOrbit(player.angle,player.orbit);
+  // trail
+  for(let i=0;i<player.trail.length;i++){
+    const t=player.trail[i];
+    const a=i/player.trail.length;
+    ctx.beginPath();ctx.arc(t.x,t.y,6*a,0,TAU);
+    ctx.fillStyle=`rgba(0,243,255,${a*0.35})`;ctx.fill();
+  }
+  // glow
+  ctx.shadowColor='#00f3ff';ctx.shadowBlur=22;
+  ctx.beginPath();ctx.arc(p.x,p.y,7,0,TAU);
+  ctx.fillStyle='#00f3ff';ctx.fill();
+  ctx.shadowBlur=0;
+  // bright core
+  ctx.beginPath();ctx.arc(p.x,p.y,3,0,TAU);ctx.fillStyle='#fff';ctx.fill();
+}
+function drawObstacles(){
+  for(const ob of obstacles){
+    const r=orbitRadius(ob.orbit);
+    ctx.beginPath();ctx.arc(cx,cy,r,ob.angle,ob.angle+ob.arcLen);
+    ctx.strokeStyle=ob.orbit===0?'#ff0055':'#ff6600';
+    ctx.lineWidth=6;ctx.lineCap='round';
+    ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=14;
+    ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=1;
+  }
+}
+function drawGems(){
+  for(const g of gems){
+    if(g.collected)continue;
+    const p=posOnOrbit(g.angle,g.orbit);
+    const s=5+Math.sin(pulsePhase*3)*1.5;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(pulsePhase*2);
+    ctx.beginPath();
+    for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}
+    ctx.closePath();ctx.fillStyle='#ffe033';ctx.shadowColor='#ffe033';ctx.shadowBlur=16;ctx.fill();
+    ctx.shadowBlur=0;ctx.restore();
+  }
+}
+function drawParticles(){
+  for(const p of particles){
+    ctx.globalAlpha=p.life;
+    ctx.beginPath();ctx.arc(p.x,p.y,3*p.life,0,TAU);ctx.fillStyle=p.color;ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function drawHUD(){
+  ctx.textAlign='center';
+  ctx.font='bold 32px "Segoe UI",system-ui,sans-serif';
+  ctx.fillStyle='#00f3ff';
+  ctx.shadowColor='#00f3ff';ctx.shadowBlur=10;
+  ctx.fillText(Math.floor(score),cx,48);
+  ctx.font='13px "Segoe UI",system-ui,sans-serif';
+  ctx.fillStyle='rgba(0,243,255,0.6)';
+  ctx.fillText(`SPEED x${speedMul.toFixed(1)}`,cx,70);
+  ctx.shadowBlur=0;
+}
+
+/* ── title screen ── */
+function drawTitle(dt){
+  titleDemoAngle+=dt*1.5;
+  pulsePhase+=dt*2.5;
+  drawGlowCircle(innerR,'#00f3ff',0.2);
+  drawGlowCircle(outerR,'#00f3ff',0.15);
+  drawPulsingCenter();
+  // demo ball
+  const dp=posOnOrbit(titleDemoAngle,Math.sin(titleDemoAngle*0.4)>0?1:0);
+  ctx.shadowColor='#00f3ff';ctx.shadowBlur=20;
+  ctx.beginPath();ctx.arc(dp.x,dp.y,7,0,TAU);ctx.fillStyle='#00f3ff';ctx.fill();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(dp.x,dp.y,3,0,TAU);ctx.fillStyle='#fff';ctx.fill();
+  // text
+  ctx.textAlign='center';
+  ctx.font='bold 42px "Segoe UI",system-ui,sans-serif';
+  ctx.fillStyle='#00f3ff';ctx.shadowColor='#00f3ff';ctx.shadowBlur=20;
+  ctx.fillText('ORBIT DASH',cx,cy-outerR-40);ctx.shadowBlur=0;
+  ctx.font='15px "Segoe UI",system-ui,sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.55)';
+  ctx.fillText('TAP / SPACE / CLICK TO START',cx,cy+outerR+50);
+  // subtitle
+  ctx.font='12px "Segoe UI",system-ui,sans-serif';
+  ctx.fillStyle='rgba(0,243,255,0.35)';
+  ctx.fillText('Switch orbits to dodge obstacles',cx,cy+outerR+72);
+}
+
+/* ── game over screen ── */
+function drawGameOver(dt){
+  drawGlowCircle(innerR,'#ff0055',0.12);
+  drawGlowCircle(outerR,'#ff0055',0.08);
+  drawParticles();
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=0.97;p.vy*=0.97;p.life-=dt*1.2});
+  particles=particles.filter(p=>p.life>0);
+  pulsePhase+=dt*2;
+  drawPulsingCenter();
+  ctx.textAlign='center';
+  ctx.font='bold 38px "Segoe UI",system-ui,sans-serif';
+  ctx.fillStyle='#ff0055';ctx.shadowColor='#ff0055';ctx.shadowBlur=18;
+  ctx.fillText('GAME OVER',cx,cy-30);ctx.shadowBlur=0;
+  ctx.font='bold 28px "Segoe UI",system-ui,sans-serif';
+  ctx.fillStyle='#00f3ff';
+  ctx.fillText(Math.floor(score),cx,cy+15);
+  ctx.font='13px "Segoe UI",system-ui,sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.5)';
+  ctx.fillText('TAP / SPACE TO RETRY',cx,cy+50);
+}
+
+/* ── collision ── */
+function checkCollisions(){
+  const pAngle=((player.angle%TAU)+TAU)%TAU;
+  for(const ob of obstacles){
+    if(ob.orbit!==player.orbit)continue;
+    let start=((ob.angle%TAU)+TAU)%TAU;
+    let end=((start+ob.arcLen)%TAU+TAU)%TAU;
+    let hit=false;
+    if(start<end){hit=pAngle>=start&&pAngle<=end}
+    else{hit=pAngle>=start||pAngle<=end}
+    if(hit){die();return}
+  }
+  for(const g of gems){
+    if(g.collected||g.orbit!==player.orbit)continue;
+    let diff=Math.abs(pAngle-((g.angle%TAU)+TAU)%TAU);
+    if(diff>Math.PI)diff=TAU-diff;
+    if(diff<0.15){g.collected=true;score+=50;sfxGem();
+      const gp=posOnOrbit(g.angle,g.orbit);
+      for(let i=0;i<15;i++){const a=rand(0,TAU),sp=rand(1,3);
+        particles.push({x:gp.x,y:gp.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.7,color:'#ffe033'});}
+    }
+  }
+}
+
+/* ── update ── */
+function updateGame(dt){
+  gameTime+=dt;
+  pulsePhase+=dt*2.5;
+  speedMul=1+gameTime*0.04;
+  if(speedMul>4)speedMul=4;
+  // player
+  player.angle+=dt*2.5*speedMul;
+  const pp=posOnOrbit(player.angle,player.orbit);
+  player.trail.push({x:pp.x,y:pp.y});
+  if(player.trail.length>22)player.trail.shift();
+  // obstacles
+  for(const ob of obstacles){ob.angle-=dt*ob.speed*speedMul}
+  // spawn obstacles
+  if(Math.random()<dt*1.3*speedMul&&obstacles.length<10)spawnObstacle();
+  // cleanup far obstacles
+  obstacles=obstacles.filter(()=>obstacles.length<=12||Math.random()>0.001);
+  // gems
+  if(Math.random()<dt*0.35&&gems.filter(g=>!g.collected).length<3)spawnGem();
+  gems=gems.filter(g=>!g.collected||g.flash<1);
+  // score
+  scoreTick+=dt;
+  if(scoreTick>=0.1){score+=1;scoreTick-=0.1}
+  // particles
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=0.96;p.vy*=0.96;p.life-=dt*1.5});
+  particles=particles.filter(p=>p.life>0);
+  checkCollisions();
+}
+
+/* ── main loop ── */
+let rafId;
+function frame(ts){
+  if(state==='destroyed') return;
+  rafId=requestAnimationFrame(frame);
+  if(!lastTime)lastTime=ts;
+  let dt=(ts-lastTime)/1000;lastTime=ts;
+  if(dt>0.1)dt=0.1;
+  ctx.clearRect(0,0,W,H);
+  // subtle bg grid
+  ctx.strokeStyle='rgba(0,243,255,0.03)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=0;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+
+  if(state==='title'){drawTitle(dt)}
+  else if(state==='play'){
+    updateGame(dt);
+    drawGlowCircle(innerR,'#00f3ff',0.2);
+    drawGlowCircle(outerR,'#00f3ff',0.15);
+    drawPulsingCenter();
+    drawObstacles();
+    drawGems();
+    drawPlayer();
+    drawParticles();
+    drawHUD();
+  }else{
+    drawGameOver(dt);
+  }
+}
+rafId=requestAnimationFrame(frame);
+</script>
+</body>
+</html>

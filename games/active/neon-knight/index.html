@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Knight</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #040508;
+            overflow: hidden;
+            touch-action: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let cw = canvas.width = window.innerWidth;
+        let ch = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            cw = canvas.width = window.innerWidth;
+            ch = canvas.height = window.innerHeight;
+        });
+
+        // Nexora SDK
+        let isMuted = false;
+        let reqId = null;
+        window.addEventListener("message", (event) => {
+            if (!event.data) return;
+            if (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || event.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+                isMuted = !!(event.data?.payload?.isMuted ?? event.data?.muted ?? !isMuted);
+            } else if (event.data.type === 'NEXORA_DESTROY_GAME' || event.data === 'NEXORA_DESTROY_GAME') {
+                gameState = 'DESTROYED';
+                if (reqId) cancelAnimationFrame(reqId);
+                if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+                    try { audioCtx.close(); } catch(err){}
+                }
+                if (canvas) { canvas.width = 0; canvas.height = 0; }
+            }
+        });
+        window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+
+        // Audio System
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            
+            if (type === 'jump') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 0.2);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'slash') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'hit') {
+                const bufferSize = audioCtx.sampleRate * 0.3;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for(let i=0; i<bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noiseSource = audioCtx.createBufferSource();
+                noiseSource.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1000, now);
+                filter.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+                noiseSource.connect(filter);
+                filter.connect(gain);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                noiseSource.start(now);
+                noiseSource.stop(now + 0.3);
+            } else if (type === 'collect') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.setValueAtTime(1200, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'over') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.5);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+        }
+
+        // Game State
+        let state = 'START'; // START, PLAYING, GAMEOVER
+        let score = 0;
+        let time = 0;
+        let lastTime = 0;
+        let bgScroll = 0;
+
+        const player = {
+            x: 100,
+            y: 0,
+            width: 30,
+            height: 60,
+            vy: 0,
+            grounded: false,
+            attackTimer: 0,
+            gravity: 2000,
+            jumpForce: 800
+        };
+
+        let drones = [];
+        let chips = [];
+        let particles = [];
+        let groundY = ch - 100;
+        let scrollSpeed = 400;
+
+        let droneSpawnTimer = 0;
+        let chipSpawnTimer = 0;
+        let entityId = 0;
+
+        function resetGame() {
+            score = 0;
+            groundY = ch - 100;
+            player.x = Math.min(cw * 0.15, 150);
+            player.y = groundY - player.height;
+            player.vy = 0;
+            player.attackTimer = 0;
+            drones = [];
+            chips = [];
+            particles = [];
+            scrollSpeed = 400;
+            droneSpawnTimer = 1;
+            chipSpawnTimer = 2;
+        }
+
+        function spawnDrone() {
+            drones.push({
+                id: ++entityId,
+                x: cw + 50,
+                startY: groundY - 50 - Math.random() * (groundY - 150),
+                y: 0,
+                width: 40,
+                height: 30,
+                vx: -200 - Math.random() * 200
+            });
+        }
+
+        function spawnChip() {
+            chips.push({
+                id: ++entityId,
+                x: cw + 50,
+                startY: groundY - 50 - Math.random() * (groundY - 150),
+                y: 0,
+                size: 15,
+                rot: 0
+            });
+        }
+
+        function spawnParticles(x, y, color, count = 15) {
+            for(let i=0; i<count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 500,
+                    vy: (Math.random() - 0.5) * 500,
+                    life: 0.5 + Math.random() * 0.5,
+                    maxLife: 1,
+                    color: color,
+                    size: 2 + Math.random() * 4
+                });
+            }
+        }
+
+        // Input
+        function handleInput(type) {
+            if (state === 'START' || state === 'GAMEOVER') {
+                startGame();
+                return;
+            }
+            if (type === 'attack') {
+                if (player.attackTimer <= 0) {
+                    player.attackTimer = 0.2;
+                    playSound('slash');
+                }
+            } else if (type === 'jump') {
+                if (player.grounded) {
+                    player.vy = -player.jumpForce;
+                    player.grounded = false;
+                    playSound('jump');
+                    spawnParticles(player.x + player.width/2, player.y + player.height, '#00f3ff', 5);
+                }
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'Enter') handleInput('attack');
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') handleInput('jump');
+        });
+
+        window.addEventListener('pointerdown', (e) => {
+            if (e.clientX > cw / 2) handleInput('attack');
+            else handleInput('jump');
+        });
+
+        function startGame() {
+            initAudio();
+            state = 'PLAYING';
+            resetGame();
+        }
+
+        function gameOver() {
+            state = 'GAMEOVER';
+            playSound('over');
+            try {
+       const GAME_ID = 'neon-knight';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+            window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+        }
+
+        function rectIntersect(r1, r2) {
+            return !(r2.x > r1.x + r1.width || 
+                     r2.x + r2.width < r1.x || 
+                     r2.y > r1.y + r1.height ||
+                     r2.y + r2.height < r1.y);
+        }
+
+        function update(dt) {
+            if (state !== 'PLAYING') return;
+
+            scrollSpeed += dt * 10; 
+            bgScroll += scrollSpeed * 0.2 * dt;
+            groundY = ch - 100;
+            player.x = Math.min(cw * 0.15, 150);
+
+            // Physics
+            player.vy += player.gravity * dt;
+            player.y += player.vy * dt;
+
+            if (player.y + player.height >= groundY) {
+                player.y = groundY - player.height;
+                player.vy = 0;
+                player.grounded = true;
+            } else {
+                player.grounded = false;
+            }
+
+            if (player.attackTimer > 0) {
+                player.attackTimer -= dt;
+            }
+
+            // Spawning
+            droneSpawnTimer -= dt;
+            if (droneSpawnTimer <= 0) {
+                spawnDrone();
+                droneSpawnTimer = Math.max(0.6, 1.5 - score * 0.03); 
+            }
+
+            chipSpawnTimer -= dt;
+            if (chipSpawnTimer <= 0) {
+                spawnChip();
+                chipSpawnTimer = 1.5 + Math.random();
+            }
+
+            // Attack Hitbox
+            const slashRect = {
+                x: player.x + player.width,
+                y: player.y - 30,
+                width: 100,
+                height: player.height + 60
+            };
+            const playerRect = { x: player.x, y: player.y, width: player.width, height: player.height };
+
+            // Update Drones
+            for (let i = drones.length - 1; i >= 0; i--) {
+                let d = drones[i];
+                d.x += (d.vx - scrollSpeed) * dt;
+                d.y = d.startY + Math.sin(time * 5 + d.id) * 30;
+
+                let dRect = { x: d.x, y: d.y, width: d.width, height: d.height };
+
+                if (player.attackTimer > 0 && rectIntersect(slashRect, dRect)) {
+                    spawnParticles(d.x + d.width/2, d.y + d.height/2, '#ff003c', 20);
+                    playSound('hit');
+                    score += 15;
+                    drones.splice(i, 1);
+                    continue;
+                }
+
+                if (rectIntersect(playerRect, dRect)) {
+                    spawnParticles(player.x + player.width/2, player.y + player.height/2, '#00f3ff', 30);
+                    gameOver();
+                } else if (d.x + d.width < 0) {
+                    drones.splice(i, 1);
+                }
+            }
+
+            // Update Chips
+            for (let i = chips.length - 1; i >= 0; i--) {
+                let c = chips[i];
+                c.x -= scrollSpeed * dt;
+                c.y = c.startY + Math.sin(time * 3 + c.id) * 15;
+                c.rot += dt * 3;
+
+                let cRect = { x: c.x - c.size, y: c.y - c.size, width: c.size*2, height: c.size*2 };
+
+                if (rectIntersect(playerRect, cRect)) {
+                    score += 10;
+                    playSound('collect');
+                    spawnParticles(c.x, c.y, '#00ffaa', 10);
+                    chips.splice(i, 1);
+                    continue;
+                } else if (c.x + c.size < 0) {
+                    chips.splice(i, 1);
+                }
+            }
+
+            // Update Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += (p.vx - scrollSpeed * 0.5) * dt; 
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = '#040508';
+            ctx.fillRect(0, 0, cw, ch);
+
+            // Background Grid
+            ctx.save();
+            ctx.strokeStyle = '#002233';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let offset = bgScroll % 100;
+            for(let x = -offset; x < cw; x += 100) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, groundY);
+            }
+            for(let y = groundY % 100; y < groundY; y += 100) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(cw, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // Ground
+            ctx.save();
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#00f3ff';
+            ctx.fillStyle = '#000b14';
+            ctx.fillRect(0, groundY, cw, ch - groundY);
+            
+            // Ground Lines
+            ctx.strokeStyle = '#00f3ff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(cw, groundY);
+            ctx.stroke();
+
+            // Scrolling ground details
+            ctx.strokeStyle = '#00f3ff';
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = 0.3;
+            ctx.beginPath();
+            let gOffset = (bgScroll * 2) % 60;
+            for(let x = -gOffset; x < cw; x += 60) {
+                ctx.moveTo(x, groundY);
+                ctx.lineTo(x - 50, ch);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // Player
+            ctx.save();
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#00f3ff';
+            ctx.fillStyle = '#00f3ff';
+            
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(player.x + 20, player.y + 10, 10, 10); 
+            
+            // Boost trail if attacking
+            if (player.attackTimer > 0) {
+                ctx.fillStyle = '#00f3ff';
+                ctx.globalAlpha = 0.5;
+                ctx.fillRect(player.x - 40, player.y + 20, 40, 10);
+            }
+            ctx.restore();
+
+            // Slash Attack
+            if (player.attackTimer > 0) {
+                ctx.save();
+                let progress = 1 - (player.attackTimer / 0.2);
+                ctx.shadowBlur = 25;
+                ctx.shadowColor = '#ff003c';
+                ctx.strokeStyle = '#ff003c';
+                ctx.lineCap = 'round';
+                ctx.lineWidth = 12 * (1 - progress);
+                ctx.beginPath();
+                ctx.arc(player.x + player.width/2, player.y + player.height/2, 60 + progress * 40, -Math.PI/2.5, Math.PI/2.5);
+                ctx.stroke();
+                
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 4 * (1 - progress);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Drones
+            for (let d of drones) {
+                ctx.save();
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#ff003c';
+                ctx.fillStyle = '#ff003c';
+                ctx.translate(d.x + d.width/2, d.y + d.height/2);
+                ctx.beginPath();
+                ctx.moveTo(-d.width/2, -d.height/2);
+                ctx.lineTo(d.width/2, 0);
+                ctx.lineTo(-d.width/2, d.height/2);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(-5, 0, 4, 0, Math.PI*2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Chips
+            for (let c of chips) {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.rotate(c.rot);
+                let drawSize = c.size + Math.sin(time * 10 + c.id) * 2;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#00ffaa';
+                ctx.fillStyle = '#00ffaa';
+                ctx.fillRect(-drawSize, -drawSize, drawSize*2, drawSize*2);
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(-drawSize/2, -drawSize/2, drawSize, drawSize);
+                ctx.restore();
+            }
+
+            // Particles
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let p of particles) {
+                ctx.globalAlpha = p.life / p.maxLife;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.color;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // UI - Score
+            ctx.save();
+            ctx.fillStyle = '#fff';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#00f3ff';
+            ctx.font = 'bold 28px "Segoe UI", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('SCORE: ' + score, 30, 50);
+            ctx.restore();
+
+            // Screens
+            if (state === 'START') {
+                ctx.save();
+                ctx.fillStyle = 'rgba(4, 5, 8, 0.8)';
+                ctx.fillRect(0, 0, cw, ch);
+                ctx.fillStyle = '#00f3ff';
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = '#00f3ff';
+                ctx.font = 'bold 56px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('NEON KNIGHT', cw/2, ch/2 - 60);
+                
+                ctx.fillStyle = '#fff';
+                ctx.shadowBlur = 10;
+                ctx.font = '24px "Segoe UI", sans-serif';
+                ctx.fillText('Left Tap / W / Up  ➤  Jump', cw/2, ch/2 + 20);
+                ctx.fillText('Right Tap / Space  ➤  Attack', cw/2, ch/2 + 60);
+                
+                let pulse = Math.abs(Math.sin(time * 3));
+                ctx.globalAlpha = 0.5 + pulse * 0.5;
+                ctx.fillStyle = '#ff003c';
+                ctx.shadowColor = '#ff003c';
+                ctx.font = 'bold 28px "Segoe UI", sans-serif';
+                ctx.fillText('TAP TO INITIALIZE', cw/2, ch/2 + 140);
+                ctx.restore();
+            }
+
+            if (state === 'GAMEOVER') {
+                ctx.save();
+                ctx.fillStyle = 'rgba(4, 5, 8, 0.8)';
+                ctx.fillRect(0, 0, cw, ch);
+                ctx.fillStyle = '#ff003c';
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = '#ff003c';
+                ctx.font = 'bold 56px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('SYSTEM FAILURE', cw/2, ch/2 - 60);
+                
+                ctx.fillStyle = '#00f3ff';
+                ctx.shadowColor = '#00f3ff';
+                ctx.font = 'bold 36px "Segoe UI", sans-serif';
+                ctx.fillText('DATA EXTRACTED: ' + score, cw/2, ch/2 + 10);
+                
+                let pulse = Math.abs(Math.sin(time * 3));
+                ctx.globalAlpha = 0.5 + pulse * 0.5;
+                ctx.fillStyle = '#fff';
+                ctx.shadowColor = '#fff';
+                ctx.font = 'bold 28px "Segoe UI", sans-serif';
+                ctx.fillText('TAP TO REBOOT', cw/2, ch/2 + 100);
+                ctx.restore();
+            }
+        }
+
+        function loop(timestamp) {
+            if (gameState === 'DESTROYED') return;
+            reqId = requestAnimationFrame(loop);
+            let dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+            if (dt > 0.1) dt = 0.1; 
+            
+            time += dt;
+            update(dt);
+            draw();
+        }
+
+        reqId = requestAnimationFrame((t) => {
+            lastTime = t;
+            loop(t);
+        });
+</script>
+</body>
+</html>

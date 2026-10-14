@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pixel Gridiron</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+    body { background: #040508; overflow: hidden; width: 100vw; height: 100vh; font-family: 'Courier New', monospace; color: #00f3ff; }
+    #canvas { display: block; width: 100%; height: 100%; }
+    #hud { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; pointer-events: none; text-shadow: 0 0 8px rgba(0,243,255,0.7); font-weight: bold; }
+    .modal { position: absolute; inset: 0; background: rgba(4,5,8,0.9); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 100; }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .modal-box { border: 1px solid #00f3ff; background: rgba(8,11,17,0.98); padding: 30px 40px; border-radius: 12px; text-align: center; box-shadow: 0 0 35px rgba(0,243,255,0.3); }
+    .cyber-btn { background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; padding: 10px 20px; cursor: pointer; border-radius: 4px; font-weight: bold; transition: all 0.2s; margin-top: 15px; }
+    .cyber-btn:hover { background: #00f3ff; color: #040508; }
+    #msg { position: absolute; top: 60px; width: 100%; text-align: center; font-size: 24px; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div id="hud">
+    <div>DRIVES: <span id="drive-val">1/4</span></div>
+    <div>SCORE: <span id="score-val">0</span></div>
+  </div>
+  <div id="msg">TOUCHDOWN!</div>
+  
+  <div id="gameover" class="modal">
+    <div class="modal-box">
+      <h2 id="go-title" style="color:#00f3ff; text-shadow:0 0 10px rgba(0,243,255,0.5); margin-bottom:10px;">GAME OVER</h2>
+      <div style="margin-bottom:20px;">FINAL SCORE: <span id="final-score">0</span></div>
+      <button class="cyber-btn" id="retry-btn">REBOOT SYSTEM</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W; canvas.height = H;
+    }
+    window.addEventListener('resize', resize); resize();
+
+    let audioCtx = null, muted = false;
+    function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+    function playSound(f, t='sine', d=0.1, vol=0.05) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if(muted || !audioCtx) return;
+      try {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      } catch(e){}
+    }
+
+    let rafId = null;
+    window.addEventListener("message", e => {
+      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = !!(e.data.payload?.isMuted ?? e.data.muted);
+      if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        isGameOver = true;
+        if(rafId) cancelAnimationFrame(rafId);
+        if(audioCtx && audioCtx.state !== 'closed') {
+          try { audioCtx.close(); } catch(err){}
+        }
+        if(canvas) { canvas.width = 0; canvas.height = 0; }
+      }
+    });
+    if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+
+    // Game State
+    let state = 'aiming'; // aiming, passing, running
+    let score = 0, drive = 1, maxDrives = 4;
+    let yardline = 80; // 0 is endzone top
+    let isGameOver = false;
+
+    let qb = { x: 0, y: 0 };
+    let ball = { x: 0, y: 0, vx: 0, vy: 0, active: false, target: {x:0, y:0} };
+    let receivers = [];
+    let defenders = [];
+    let targetReticle = { x:0, y:0, active: false };
+
+    function initPlay() {
+      state = 'aiming';
+      qb = { x: W/2, y: H * 0.8 };
+      
+      // Setup receivers running simple routes
+      receivers = [
+        { x: W/2 - 80, y: H*0.8, vx: 0, vy: -150, hasBall: false, color: '#00f3ff' }, // Go route
+        { x: W/2 + 80, y: H*0.8, vx: 0, vy: -120, hasBall: false, color: '#00f3ff', // Post route
+          update: function(dt) { this.y += this.vy*dt; if(this.y < H*0.5 && this.vx===0) this.vx = -100; this.x += this.vx*dt; } },
+        { x: W/2 + 150, y: H*0.8, vx: 0, vy: -100, hasBall: false, color: '#00f3ff', // Out route
+          update: function(dt) { this.y += this.vy*dt; if(this.y < H*0.6 && this.vx===0) { this.vx = 120; this.vy = 0; } this.x += this.vx*dt; } }
+      ];
+
+      // Setup defenders
+      defenders = [
+        { x: W/2 - 80, y: H*0.6, speed: 90, color: '#ff3b30' },
+        { x: W/2 + 80, y: H*0.5, speed: 85, color: '#ff3b30' },
+        { x: W/2, y: H*0.4, speed: 100, color: '#ff3b30' }
+      ];
+      
+      ball.active = false;
+      targetReticle.active = false;
+      document.getElementById('drive-val').innerText = `${drive}/${maxDrives}`;
+    }
+
+    function reset() {
+      score = 0; drive = 1; isGameOver = false;
+      document.getElementById('score-val').innerText = score;
+      document.getElementById('gameover').classList.remove('show');
+      yardline = 80;
+      initPlay();
+    }
+
+    function showMsg(text, color='#00f3ff') {
+      let el = document.getElementById('msg');
+      el.innerText = text; el.style.color = color; el.style.opacity = 1;
+      setTimeout(()=> el.style.opacity = 0, 1500);
+    }
+
+    function endDrive(success, points) {
+      if(success) {
+        score += points;
+        document.getElementById('score-val').innerText = score;
+        showMsg("TOUCHDOWN!", '#00f3ff');
+        playSound(400, 'square', 0.1); setTimeout(()=>playSound(600, 'square', 0.3), 100);
+      } else {
+        showMsg("INTERCEPTED!", '#ff3b30');
+        playSound(150, 'sawtooth', 0.3);
+      }
+      
+      drive++;
+      if(drive > maxDrives) {
+        setTimeout(() => {
+          isGameOver = true;
+          document.getElementById('final-score').innerText = score;
+          document.getElementById('gameover').classList.add('show');
+          if(window.parent) {
+            const GAME_ID = 'pixel-gridiron';
+            window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score, gameId: GAME_ID}}, '*');
+            window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID}}, '*');
+            window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score}}, '*');
+            window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score, gameId: GAME_ID}}, '*');
+          }
+        }, 1500);
+      } else {
+        setTimeout(() => { yardline = 80; initPlay(); }, 1500);
+      }
+    }
+
+    // Input handling
+    canvas.addEventListener('pointerdown', e => {
+      initAudio();
+      if(state !== 'aiming') return;
+      targetReticle = { x: e.clientX, y: e.clientY, active: true };
+    });
+    
+    canvas.addEventListener('pointermove', e => {
+      if(state === 'aiming' && targetReticle.active) {
+        targetReticle.x = e.clientX; targetReticle.y = e.clientY;
+      }
+    });
+
+    canvas.addEventListener('pointerup', e => {
+      if(state === 'aiming' && targetReticle.active) {
+        state = 'passing';
+        targetReticle.active = false;
+        ball = { x: qb.x, y: qb.y, target: {x: e.clientX, y: e.clientY}, active: true };
+        playSound(300, 'sine', 0.1);
+        
+        let dx = ball.target.x - ball.x, dy = ball.target.y - ball.y;
+        let dist = Math.hypot(dx, dy);
+        let speed = 400; // pixels per second
+        ball.vx = (dx/dist) * speed; ball.vy = (dy/dist) * speed;
+      }
+    });
+
+    document.getElementById('retry-btn').addEventListener('click', reset);
+
+    let lastTime = performance.now();
+    function loop(t) {
+      if(isGameOver) return;
+      rafId = requestAnimationFrame(loop);
+      let dt = (t - lastTime) / 1000;
+      lastTime = t;
+      if(dt > 0.1) dt = 0.1;
+
+      // Update Phase
+      if(state === 'passing' || state === 'running') {
+        // Receivers run routes
+        receivers.forEach(r => {
+          if(!r.hasBall) {
+            if(r.update) r.update(dt);
+            else { r.y += r.vy*dt; r.x += r.vx*dt; }
+          } else {
+            // Ball carrier runs straight to endzone
+            r.y -= 150 * dt;
+            if(r.y < H * 0.1) endDrive(true, 7); // touchdown
+          }
+        });
+
+        // Defenders chase
+        defenders.forEach(d => {
+          let target = (state==='passing') ? ball : receivers.find(r=>r.hasBall);
+          if(!target) target = ball; // default
+          let dx = target.x - d.x, dy = target.y - d.y;
+          let dist = Math.hypot(dx, dy);
+          if(dist > 5) {
+            d.x += (dx/dist) * d.speed * dt;
+            d.y += (dy/dist) * d.speed * dt;
+          }
+
+          // Check interception / tackle
+          if(dist < 15) {
+            endDrive(false, 0);
+            state = 'ended';
+          }
+        });
+
+        // Ball physics
+        if(state === 'passing' && ball.active) {
+          ball.x += ball.vx * dt;
+          ball.y += ball.vy * dt;
+          
+          let distToTarget = Math.hypot(ball.target.x - ball.x, ball.target.y - ball.y);
+          if(distToTarget < 10 || ball.y < 0) {
+            // Ball arrived. Check if caught.
+            let caught = false;
+            for(let r of receivers) {
+              if(Math.hypot(r.x - ball.x, r.y - ball.y) < 30) {
+                r.hasBall = true; caught = true; state = 'running'; ball.active = false;
+                playSound(500, 'sine', 0.1);
+                break;
+              }
+            }
+            if(!caught && state !== 'ended') {
+              showMsg("INCOMPLETE", '#aaaaaa');
+              state = 'ended';
+              setTimeout(()=> { yardline = 80; initPlay(); }, 1000);
+            }
+          }
+        }
+      }
+
+      // Render Phase
+      ctx.fillStyle = '#040508'; ctx.fillRect(0,0,W,H);
+
+      // Draw Field Lines
+      ctx.strokeStyle = '#0a1520'; ctx.lineWidth = 2;
+      for(let i=10; i<100; i+=10) {
+        let ly = H * (i/100);
+        ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke();
+      }
+      
+      // Endzone
+      ctx.fillStyle = 'rgba(0, 243, 255, 0.1)';
+      ctx.fillRect(0, 0, W, H * 0.1);
+      ctx.fillStyle = '#00f3ff'; ctx.font = '20px Courier New';
+      ctx.fillText("ENDZONE", W/2 - 40, H * 0.05);
+
+      // Draw Reticle
+      if(targetReticle.active) {
+        ctx.strokeStyle = '#00f3ff'; ctx.beginPath();
+        ctx.arc(targetReticle.x, targetReticle.y, 20, 0, Math.PI*2);
+        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(qb.x, qb.y); ctx.lineTo(targetReticle.x, targetReticle.y);
+        ctx.setLineDash([5,5]); ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      // Draw Entities
+      // QB
+      if(state === 'aiming') {
+        ctx.fillStyle = '#fff'; ctx.shadowBlur = 10; ctx.shadowColor = '#fff';
+        ctx.beginPath(); ctx.arc(qb.x, qb.y, 8, 0, Math.PI*2); ctx.fill();
+      }
+
+      // Receivers
+      ctx.fillStyle = '#00f3ff'; ctx.shadowColor = '#00f3ff';
+      receivers.forEach(r => {
+        ctx.beginPath(); ctx.arc(r.x, r.y, 8, 0, Math.PI*2); ctx.fill();
+        if(r.hasBall) {
+          ctx.fillStyle = '#ffcc00'; ctx.beginPath(); ctx.arc(r.x, r.y, 4, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#00f3ff';
+        }
+      });
+
+      // Defenders
+      ctx.fillStyle = '#ff3b30'; ctx.shadowColor = '#ff3b30';
+      defenders.forEach(d => {
+        ctx.beginPath(); ctx.arc(d.x, d.y, 8, 0, Math.PI*2); ctx.fill();
+      });
+
+      // Ball
+      if(ball.active) {
+        ctx.fillStyle = '#ffcc00'; ctx.shadowColor = '#ffcc00';
+        ctx.beginPath(); ctx.arc(ball.x, ball.y, 5, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+    }
+    
+    initPlay();
+    rafId = requestAnimationFrame(loop);
+</script>
+</body>
+</html>

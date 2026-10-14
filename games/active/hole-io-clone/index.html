@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Hole</title>
+<style>
+    body {
+        margin: 0; padding: 0; background-color: #040508;
+        overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif;
+        touch-action: none; user-select: none;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<script>
+    // --- Nexora SDK ---
+    let isMuted = false;
+    let gameRunning = true;
+    let rafId = null;
+    window.addEventListener("message", (event) => {
+        if (event.data && (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || event.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
+            isMuted = event.data?.payload?.isMuted ?? event.data?.muted ?? !isMuted;
+        } else if (event.data && (event.data.type === 'NEXORA_DESTROY_GAME' || event.data === 'NEXORA_DESTROY_GAME')) {
+            gameRunning = false;
+            if (rafId) cancelAnimationFrame(rafId);
+            if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+                try { audioCtx.close(); } catch(err){}
+            }
+            if (canvas) { canvas.width = 0; canvas.height = 0; }
+        }
+    });
+    window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+    // --- Audio ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioContext();
+    function playTone(freq, type, duration, vol=0.1) {
+        if (isMuted || !audioCtx || audioCtx.state === 'closed') return;
+        try {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        } catch(e){}
+    }
+    function playEatSound(size) {
+        let f = Math.max(100, 800 - size * 10);
+        playTone(f, 'sine', 0.1, 0.1);
+    }
+    function playTimeUp() { playTone(200, 'sawtooth', 1, 0.3); }
+
+    // --- Game Logic ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    function resize() {
+        width = window.innerWidth; height = window.innerHeight;
+        canvas.width = width; canvas.height = height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const WORLD_SIZE = 2000;
+    let state = 'TITLE';
+    let timeLeft = 60;
+    
+    let holes = [];
+    let myHole = null;
+    let objects = [];
+
+    const OBJ_COLORS = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00', '#ff8800', '#ffffff'];
+
+    function createObj(size) {
+        return {
+            x: Math.random() * WORLD_SIZE,
+            y: Math.random() * WORLD_SIZE,
+            size: size,
+            color: OBJ_COLORS[Math.floor(Math.random()*OBJ_COLORS.length)]
+        };
+    }
+
+    function resetGame() {
+        holes = [];
+        objects = [];
+        
+        myHole = { id: 0, x: Math.random()*WORLD_SIZE, y: Math.random()*WORLD_SIZE, radius: 20, vx: 0, vy: 0, isPlayer: true, score: 0, dead: false };
+        holes.push(myHole);
+
+        for (let i=1; i<=7; i++) {
+            holes.push({
+                id: i, x: Math.random()*WORLD_SIZE, y: Math.random()*WORLD_SIZE, 
+                radius: 20, vx: 0, vy: 0, isPlayer: false, score: 0, dead: false, target: null
+            });
+        }
+
+        for(let i=0; i<400; i++) objects.push(createObj(10));
+        for(let i=0; i<200; i++) objects.push(createObj(20));
+        for(let i=0; i<80; i++) objects.push(createObj(40));
+        for(let i=0; i<40; i++) objects.push(createObj(80));
+        for(let i=0; i<20; i++) objects.push(createObj(150));
+
+        timeLeft = 60;
+        state = 'PLAY';
+    }
+
+    let inputX = 0, inputY = 0;
+    window.addEventListener('keydown', e => {
+        if (state !== 'PLAY') {
+            if (e.key === 'Enter' || e.key === ' ') {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                resetGame();
+            }
+            return;
+        }
+        if (e.key === 'w' || e.key === 'ArrowUp') inputY = -1;
+        if (e.key === 's' || e.key === 'ArrowDown') inputY = 1;
+        if (e.key === 'a' || e.key === 'ArrowLeft') inputX = -1;
+        if (e.key === 'd' || e.key === 'ArrowRight') inputX = 1;
+    });
+    window.addEventListener('keyup', e => {
+        if (e.key === 'w' || e.key === 'ArrowUp') inputY = 0;
+        if (e.key === 's' || e.key === 'ArrowDown') inputY = 0;
+        if (e.key === 'a' || e.key === 'ArrowLeft') inputX = 0;
+        if (e.key === 'd' || e.key === 'ArrowRight') inputX = 0;
+    });
+
+    let isTouching = false;
+    let touchPos = {x: 0, y: 0};
+    canvas.addEventListener('pointerdown', e => {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (state === 'TITLE' || state === 'GAMEOVER') { resetGame(); return; }
+        isTouching = true; touchPos.x = e.clientX; touchPos.y = e.clientY;
+    });
+    canvas.addEventListener('pointermove', e => {
+        if(isTouching) { touchPos.x = e.clientX; touchPos.y = e.clientY; }
+    });
+    canvas.addEventListener('pointerup', e => { isTouching = false; });
+    canvas.addEventListener('pointercancel', e => { isTouching = false; });
+
+    let lastTime = 0;
+    function loop(time) {
+        if (!gameRunning) return;
+        rafId = requestAnimationFrame(loop);
+        let dt = (time - lastTime) / 1000;
+        lastTime = time;
+        if (dt > 0.1) dt = 0.1;
+
+        if (state === 'PLAY') {
+            timeLeft -= dt;
+            if (timeLeft <= 0) {
+                timeLeft = 0;
+                state = 'GAMEOVER';
+                playTimeUp();
+                try {
+       const GAME_ID = 'hole-io-clone';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: myHole.score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(myHole.score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+                window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+            }
+
+            if (!myHole.dead) {
+                if (isTouching) {
+                    let dx = touchPos.x - width/2, dy = touchPos.y - height/2;
+                    let dist = Math.sqrt(dx*dx+dy*dy);
+                    if (dist > 10) { myHole.vx = (dx/dist)*250; myHole.vy = (dy/dist)*250; }
+                    else { myHole.vx = 0; myHole.vy = 0; }
+                } else {
+                    let dist = Math.sqrt(inputX*inputX + inputY*inputY);
+                    if(dist>0) { myHole.vx = (inputX/dist)*250; myHole.vy = (inputY/dist)*250; }
+                    else { myHole.vx = 0; myHole.vy = 0; }
+                }
+            } else {
+                myHole.vx = 0; myHole.vy = 0;
+            }
+
+            for (let h of holes) {
+                if (h.dead) continue;
+
+                if (!h.isPlayer) {
+                    if (Math.random() < 0.05 || !h.target) {
+                        let best = null; let bestDist = Infinity;
+                        for(let o of objects) {
+                            if (h.radius > o.size * 0.7) {
+                                let dx = o.x - h.x, dy = o.y - h.y;
+                                let d = dx*dx + dy*dy;
+                                if (d < bestDist && d < 400000) { bestDist = d; best = o; }
+                            }
+                        }
+                        if (best) h.target = {x: best.x, y: best.y};
+                        else h.target = {x: Math.random()*WORLD_SIZE, y: Math.random()*WORLD_SIZE};
+                    }
+                    if (h.target) {
+                        let dx = h.target.x - h.x, dy = h.target.y - h.y;
+                        let dist = Math.sqrt(dx*dx + dy*dy);
+                        if(dist > 10) { h.vx = (dx/dist)*200; h.vy = (dy/dist)*200; }
+                    }
+                }
+
+                // Speed decreases slightly as radius increases
+                let speedMult = Math.max(0.5, 20 / h.radius);
+                h.x += h.vx * speedMult * dt;
+                h.y += h.vy * speedMult * dt;
+
+                // Clamp to world
+                if (h.x < 0) h.x = 0; if (h.x > WORLD_SIZE) h.x = WORLD_SIZE;
+                if (h.y < 0) h.y = 0; if (h.y > WORLD_SIZE) h.y = WORLD_SIZE;
+
+                // Eat objects
+                for (let i = objects.length - 1; i >= 0; i--) {
+                    let o = objects[i];
+                    let dx = o.x - h.x, dy = o.y - h.y;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < h.radius * 0.8 && h.radius > o.size * 0.7) {
+                        objects.splice(i, 1);
+                        let addedArea = o.size * 10;
+                        let currentArea = Math.PI * h.radius * h.radius;
+                        h.radius = Math.sqrt((currentArea + addedArea) / Math.PI);
+                        h.score += Math.floor(o.size);
+                        if (h.isPlayer) playEatSound(o.size);
+                        
+                        // Respawn object
+                        objects.push(createObj(o.size));
+                    }
+                }
+
+                // Eat other holes
+                for (let other of holes) {
+                    if (other === h || other.dead) continue;
+                    let dx = other.x - h.x, dy = other.y - h.y;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    // 20% larger required to eat
+                    if (dist < h.radius * 0.8 && h.radius > other.radius * 1.2) {
+                        other.dead = true;
+                        let addedArea = Math.PI * other.radius * other.radius * 0.5;
+                        let currentArea = Math.PI * h.radius * h.radius;
+                        h.radius = Math.sqrt((currentArea + addedArea) / Math.PI);
+                        h.score += other.score + 100;
+                        if (h.isPlayer) playEatSound(other.radius);
+                        if (other.isPlayer) {
+                            state = 'GAMEOVER';
+                            playTimeUp();
+                            try {
+       const GAME_ID = 'hole-io-clone';
+       window.parent.postMessage({
+         type: 'NEXORA_HIGHSCORE',
+         payload: { score: myHole.score, gameId: GAME_ID }
+       }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_GAME_XP',
+         payload: { xp: Math.min(100, Math.max(10, Math.floor(myHole.score / 5))), gameId: GAME_ID }
+       }, '*');
+     } catch(e) {}
+                            window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+                        }
+                    }
+                }
+            }
+        }
+
+        ctx.fillStyle = '#040508';
+        ctx.fillRect(0, 0, width, height);
+
+        let camX = myHole && !myHole.dead ? myHole.x : WORLD_SIZE/2;
+        let camY = myHole && !myHole.dead ? myHole.y : WORLD_SIZE/2;
+
+        ctx.save();
+        ctx.translate(width/2 - camX, height/2 - camY);
+
+        // Draw grid
+        ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for(let i=0; i<=WORLD_SIZE; i+=100) {
+            ctx.moveTo(i, 0); ctx.lineTo(i, WORLD_SIZE);
+            ctx.moveTo(0, i); ctx.lineTo(WORLD_SIZE, i);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ff00ff';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+        // Draw objects
+        for (let o of objects) {
+            // view culling
+            if (o.x < camX - width/2 - o.size || o.x > camX + width/2 + o.size) continue;
+            if (o.y < camY - height/2 - o.size || o.y > camY + height/2 + o.size) continue;
+
+            ctx.fillStyle = o.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = o.color;
+            ctx.fillRect(o.x - o.size/2, o.y - o.size/2, o.size, o.size);
+        }
+        ctx.shadowBlur = 0;
+
+        // Sort holes by radius so larger ones drawn on top, except maybe dead ones
+        let sortedHoles = [...holes].sort((a,b) => a.radius - b.radius);
+
+        for (let h of sortedHoles) {
+            if (h.dead) continue;
+            ctx.beginPath();
+            ctx.arc(h.x, h.y, h.radius, 0, Math.PI*2);
+            ctx.fillStyle = '#000';
+            ctx.fill();
+            
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = h.isPlayer ? '#00ffff' : '#ff00ff';
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = ctx.strokeStyle;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = '12px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(h.score, h.x, h.y + 4);
+        }
+
+        ctx.restore();
+
+        // HUD
+        if (state === 'PLAY') {
+            ctx.fillStyle = '#fff';
+            ctx.font = '24px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('Score: ' + (myHole ? myHole.score : 0), 20, 40);
+            ctx.fillText('Time: ' + Math.ceil(timeLeft) + 's', 20, 80);
+            
+            // Leaderboard
+            let topHoles = [...holes].sort((a,b) => b.score - a.score).slice(0, 5);
+            ctx.textAlign = 'right';
+            ctx.fillText('LEADERBOARD', width - 20, 40);
+            ctx.font = '16px monospace';
+            topHoles.forEach((h, i) => {
+                ctx.fillStyle = h.isPlayer ? '#00ffff' : '#ff00ff';
+                ctx.fillText(`${i+1}. ${h.isPlayer?'You':'Bot'} : ${h.score}`, width - 20, 70 + i*25);
+            });
+            ctx.textAlign = 'left';
+        }
+
+        if (state === 'TITLE') {
+            ctx.fillStyle = 'rgba(4,5,8,0.8)'; ctx.fillRect(0,0,width,height);
+            ctx.fillStyle = '#ff00ff'; ctx.textAlign = 'center';
+            ctx.font = 'bold 50px monospace'; ctx.fillText('NEON HOLE', width/2, height/2 - 40);
+            ctx.fillStyle = '#00ffff'; ctx.font = '20px monospace';
+            ctx.fillText('Eat everything smaller than you', width/2, height/2 + 20);
+            ctx.fillText('Tap to Start', width/2, height/2 + 70);
+            ctx.textAlign = 'left';
+        } else if (state === 'GAMEOVER') {
+            ctx.fillStyle = 'rgba(4,5,8,0.8)'; ctx.fillRect(0,0,width,height);
+            ctx.fillStyle = '#ff0055'; ctx.textAlign = 'center';
+            ctx.font = 'bold 50px monospace'; ctx.fillText('TIME UP!', width/2, height/2 - 40);
+            if (myHole && myHole.dead) ctx.fillText('EATEN!', width/2, height/2 - 90);
+            ctx.fillStyle = '#00ffff'; ctx.font = '30px monospace'; ctx.fillText('Final Score: ' + (myHole?myHole.score:0), width/2, height/2 + 20);
+            ctx.fillStyle = '#ff00ff'; ctx.font = '20px monospace'; ctx.fillText('Tap to Restart', width/2, height/2 + 80);
+            ctx.textAlign = 'left';
+        }
+    }
+    rafId = requestAnimationFrame(loop);
+</script>
+</body>
+</html>

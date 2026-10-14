@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Grapple Node</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#040508;overflow:hidden;touch-action:none;user-select:none;font-family:'Segoe UI',system-ui,sans-serif}
+canvas{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let W,H;function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+resize();window.addEventListener('resize',resize);
+
+// --- Audio ---
+let audioCtx,muted=false,audioReady=false;
+function initAudio(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioReady=true}
+function playTone(freq,dur,type='sine',vol=0.15,slide=0){
+  if(!audioReady||muted)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);
+  if(slide)o.frequency.linearRampToValueAtTime(freq+slide,audioCtx.currentTime+dur);
+  g.gain.setValueAtTime(vol,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+}
+function sndAttach(){playTone(1200,0.08,'square',0.1);playTone(1800,0.06,'sine',0.08)}
+function sndDetach(){playTone(400,0.25,'sine',0.12,300)}
+function sndSwing(){playTone(200,0.15,'sine',0.03,80)}
+function sndDeath(){playTone(500,0.6,'sawtooth',0.15,-400)}
+function sndMilestone(){playTone(880,0.1,'sine',0.12);setTimeout(()=>playTone(1100,0.15,'sine',0.12),100)}
+
+// --- Game State ---
+const GRAVITY=980,NODE_RANGE=280,NODE_SPACING_X=160,NODE_SPACING_Y=80;
+let state='title',player,camera,nodes,trail,particles,score,bestScore=0,lastMilestone,swingTimer,destroyed=false,rafId=null;
+
+function initGame(){
+  player={x:150,y:H*0.5,vx:0,vy:0,r:8,attached:false,nodeIdx:-1,angle:0,angVel:0,ropeLen:0};
+  camera={x:0};nodes=[];trail=[];particles=[];score=0;lastMilestone=0;swingTimer=0;
+  for(let i=0;i<30;i++)spawnNode(i*NODE_SPACING_X+300);
+}
+
+function spawnNode(minX){
+  const x=minX+(Math.random()*NODE_SPACING_X*0.6);
+  const y=H*0.1+Math.random()*H*0.45;
+  nodes.push({x,y,pulse:Math.random()*Math.PI*2,r:6});
+}
+
+// --- Particles ---
+function emitBurst(x,y,color,count=12){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2,sp=80+Math.random()*160;
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,color,r:2+Math.random()*3});
+  }
+}
+
+// --- Input ---
+let pressing=false;
+function onDown(e){
+  e.preventDefault();initAudio();
+  if(state==='title'){state='play';initGame();return}
+  if(state==='over'){state='title';return}
+  if(state!=='play')return;
+  pressing=true;tryAttach();
+}
+function onUp(e){
+  e.preventDefault();
+  if(state!=='play')return;
+  pressing=false;detach();
+}
+canvas.addEventListener('mousedown',onDown);canvas.addEventListener('mouseup',onUp);
+canvas.addEventListener('touchstart',e=>onDown(e),{passive:false});
+canvas.addEventListener('touchend',e=>onUp(e),{passive:false});
+
+function tryAttach(){
+  if(player.attached)return;
+  let best=-1,bestD=NODE_RANGE;
+  for(let i=0;i<nodes.length;i++){
+    const n=nodes[i],dx=n.x-player.x,dy=n.y-player.y;
+    if(dy>0)continue; // node must be above
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d<bestD){bestD=d;best=i}
+  }
+  if(best>=0){
+    const n=nodes[best];
+    player.attached=true;player.nodeIdx=best;
+    const dx=player.x-n.x,dy=player.y-n.y;
+    player.ropeLen=Math.sqrt(dx*dx+dy*dy);
+    player.angle=Math.atan2(dx,dy); // angle from vertical downward
+    // Convert linear velocity to angular velocity
+    const tangentX=-Math.cos(player.angle),tangentY=Math.sin(player.angle);
+    player.angVel=(player.vx*tangentX+player.vy*tangentY)/player.ropeLen;
+    sndAttach();emitBurst(player.x,player.y,'rgba(0,243,255,',8);swingTimer=0;
+  }
+}
+
+function detach(){
+  if(!player.attached)return;
+  const n=nodes[player.nodeIdx],L=player.ropeLen,a=player.angle,w=player.angVel;
+  // Tangential velocity
+  player.vx=w*L*Math.cos(a);
+  player.vy=w*L*Math.sin(a);
+  player.attached=false;player.nodeIdx=-1;
+  sndDetach();emitBurst(player.x,player.y,'rgba(0,200,255,',10);
+}
+
+// --- Update ---
+let lastTime=0;
+function update(dt){
+  if(state!=='play')return;
+  if(player.attached){
+    const n=nodes[player.nodeIdx],L=player.ropeLen;
+    // Pendulum: a'' = -(g/L)*sin(angle)  (angle from vertical)
+    const angAccel=-(GRAVITY/L)*Math.sin(player.angle);
+    player.angVel+=angAccel*dt;
+    player.angVel*=0.999; // tiny damping
+    player.angle+=player.angVel*dt;
+    player.x=n.x+Math.sin(player.angle)*L;
+    player.y=n.y+Math.cos(player.angle)*L;
+    swingTimer+=dt;
+    if(swingTimer>0.3){sndSwing();swingTimer=0}
+  } else {
+    player.vy+=GRAVITY*dt;
+    player.x+=player.vx*dt;
+    player.y+=player.vy*dt;
+  }
+
+  // Trail
+  trail.push({x:player.x,y:player.y,life:1});
+  if(trail.length>40)trail.shift();
+  for(let i=trail.length-1;i>=0;i--){trail[i].life-=dt*2.5;if(trail[i].life<=0)trail.splice(i,1)}
+
+  // Particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=400*dt;p.life-=dt*2.5;
+    if(p.life<=0)particles.splice(i,1);
+  }
+
+  // Camera smooth follow
+  camera.x+=(player.x-W*0.3-camera.x)*5*dt;
+
+  // Score
+  score=Math.max(score,Math.floor((player.x-150)/10));
+  const milestone=Math.floor(score/500);
+  if(milestone>lastMilestone){lastMilestone=milestone;sndMilestone()}
+
+  // Generate nodes ahead
+  const rightEdge=camera.x+W+200;
+  while(nodes.length>0&&nodes[nodes.length-1].x<rightEdge){
+    spawnNode(nodes[nodes.length-1].x+NODE_SPACING_X*0.7+Math.random()*NODE_SPACING_X*0.6);
+  }
+  // Remove far-left nodes
+  while(nodes.length>0&&nodes[0].x<camera.x-300){
+    nodes.shift();
+    if(player.attached)player.nodeIdx--;
+  }
+
+  // Death
+  if(player.y>H+50){
+    sndDeath();
+    if(score>bestScore)bestScore=score;
+    state='over';
+    const GAME_ID = 'grapple-node';
+    window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({type:'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID }}, '*');
+    window.parent.postMessage({type:'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+  }
+}
+
+// --- Draw ---
+function draw(time){
+  if(destroyed)return;
+  const dt=Math.min((time-lastTime)/1000,0.033);lastTime=time;
+  update(dt);
+  ctx.clearRect(0,0,W,H);
+
+  // Parallax grid
+  ctx.save();
+  const gridOff=-camera.x*0.08;
+  ctx.globalAlpha=0.07;ctx.fillStyle='#0af';
+  const gsp=60;
+  for(let gx=(gridOff%gsp+gsp)%gsp;gx<W;gx+=gsp)
+    for(let gy=0;gy<H;gy+=gsp)ctx.fillRect(gx,gy,1.5,1.5);
+  ctx.restore();
+
+  ctx.save();ctx.translate(-camera.x,0);
+
+  // Rope
+  if(player.attached){
+    const n=nodes[player.nodeIdx];
+    ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(player.x,player.y);
+    ctx.strokeStyle='rgba(0,243,255,0.6)';ctx.lineWidth=2;ctx.stroke();
+    // Glow rope
+    ctx.strokeStyle='rgba(0,243,255,0.15)';ctx.lineWidth=6;ctx.stroke();
+  }
+
+  // Trail
+  for(const t of trail){
+    const a=t.life*0.5;
+    ctx.beginPath();ctx.arc(t.x,t.y,4*t.life,0,Math.PI*2);
+    ctx.fillStyle=`rgba(0,243,255,${a})`;ctx.fill();
+  }
+
+  // Nodes
+  const t=time*0.003;
+  for(const n of nodes){
+    const screenX=n.x-camera.x;
+    if(screenX<-50||screenX>W+50)continue;
+    const pulse=0.7+0.3*Math.sin(t+n.pulse);
+    // Outer ring
+    ctx.beginPath();ctx.arc(n.x,n.y,14+2*Math.sin(t*1.5+n.pulse),0,Math.PI*2);
+    ctx.strokeStyle=`rgba(0,243,255,${0.15*pulse})`;ctx.lineWidth=2;ctx.stroke();
+    // Core
+    ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${0.6*pulse})`;
+    ctx.shadowColor='#0ff';ctx.shadowBlur=12*pulse;ctx.fill();ctx.shadowBlur=0;
+  }
+
+  // Player
+  ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
+  ctx.fillStyle='#00f3ff';ctx.shadowColor='#00f3ff';ctx.shadowBlur=25;ctx.fill();
+  ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;
+  // Inner bright core
+  ctx.beginPath();ctx.arc(player.x,player.y,3,0,Math.PI*2);
+  ctx.fillStyle='#fff';ctx.fill();
+
+  // Particles
+  for(const p of particles){
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+    ctx.fillStyle=`${p.color}${p.life.toFixed(2)})`;ctx.fill();
+  }
+  ctx.restore();
+
+  // HUD
+  if(state==='play'){
+    ctx.font='bold 28px "Segoe UI",system-ui,sans-serif';ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,243,255,0.9)';ctx.shadowColor='#0ff';ctx.shadowBlur=10;
+    ctx.fillText(`${score} m`,W/2,50);ctx.shadowBlur=0;
+    if(bestScore>0){
+      ctx.font='14px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle='rgba(0,243,255,0.4)';ctx.fillText(`BEST: ${bestScore} m`,W/2,72);
+    }
+  }
+
+  // Title screen
+  if(state==='title'){
+    ctx.fillStyle='rgba(4,5,8,0.85)';ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.font='bold 52px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle='#00f3ff';ctx.shadowColor='#00f3ff';ctx.shadowBlur=30;
+    ctx.fillText('GRAPPLE NODE',W/2,H*0.35);ctx.shadowBlur=0;
+    // Subtitle
+    ctx.font='18px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle='rgba(0,243,255,0.5)';
+    ctx.fillText('Swing from node to node',W/2,H*0.35+40);
+    // Tap prompt
+    const blink=0.5+0.5*Math.sin(time*0.005);
+    ctx.font='20px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle=`rgba(255,255,255,${blink*0.7})`;
+    ctx.fillText('TAP TO START',W/2,H*0.6);
+    if(bestScore>0){
+      ctx.font='16px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle='rgba(0,243,255,0.5)';ctx.fillText(`BEST: ${bestScore} m`,W/2,H*0.6+40);
+    }
+  }
+
+  // Game Over screen
+  if(state==='over'){
+    ctx.fillStyle='rgba(4,5,8,0.8)';ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.font='bold 44px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle='#ff3060';ctx.shadowColor='#ff3060';ctx.shadowBlur=20;
+    ctx.fillText('GAME OVER',W/2,H*0.32);ctx.shadowBlur=0;
+    ctx.font='bold 56px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle='#00f3ff';ctx.shadowColor='#0ff';ctx.shadowBlur=15;
+    ctx.fillText(`${score} m`,W/2,H*0.45);ctx.shadowBlur=0;
+    if(score>=bestScore){
+      ctx.font='18px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle='#ffd700';ctx.fillText('NEW BEST!',W/2,H*0.45+35);
+    }
+    const blink=0.5+0.5*Math.sin(time*0.005);
+    ctx.font='18px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle=`rgba(255,255,255,${blink*0.6})`;
+    ctx.fillText('TAP TO CONTINUE',W/2,H*0.62);
+  }
+
+  rafId=requestAnimationFrame(draw);
+}
+rafId=requestAnimationFrame(draw);
+
+// --- Nexora SDK ---
+window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
+window.addEventListener("message",e=>{
+  if(e.data?.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
+    const isM=e.data?.payload?.isMuted??e.data?.muted;
+    muted=isM!==undefined?isM:!muted;
+  }
+  if(e.data?.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
+    destroyed=true;
+    state='title';
+    if(rafId)cancelAnimationFrame(rafId);
+    if(audioCtx&&audioCtx.state!=='closed'){
+      try{audioCtx.close();}catch(err){}
+      audioCtx=null;
+    }
+    if(canvas){canvas.width=0;canvas.height=0}
+  }
+});
+</script>
+</body>
+</html>

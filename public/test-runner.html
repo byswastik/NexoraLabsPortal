@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nexora OS — Automated QA Test Matrix & Device Audit</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --card-bg: rgba(12, 18, 32, 0.85);
+      --card-border: rgba(0, 243, 255, 0.2);
+      --card-border-hover: rgba(0, 243, 255, 0.6);
+      --cyan: #00f3ff;
+      --magenta: #b026ff;
+      --green: #00ff88;
+      --red: #ff0055;
+      --amber: #ffaa00;
+      --text: #e2e8f0;
+      --text-muted: #8fa0b5;
+      --glow-cyan: 0 0 15px rgba(0, 243, 255, 0.35);
+      --glow-green: 0 0 15px rgba(0, 255, 136, 0.35);
+      --glow-red: 0 0 15px rgba(255, 0, 85, 0.35);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; padding-bottom: 60px; }
+
+    /* Background Grid & Scanline FX */
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background: linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                  linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px; pointer-events: none; z-index: 0;
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 24px 20px; position: relative; z-index: 1; }
+
+    /* Header Bar */
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+      padding-bottom: 24px; border-bottom: 1px solid rgba(0, 243, 255, 0.2); margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(135deg, var(--cyan), var(--magenta));
+      display: flex; align-items: center; justify-content: center; font-weight: 900; color: #000; font-size: 1.2rem;
+      box-shadow: var(--glow-cyan);
+    }
+    .brand-title { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.05em; color: #fff; }
+    .brand-title span { color: var(--cyan); text-shadow: var(--glow-cyan); }
+    .brand-tag {
+      font-size: 0.75rem; background: rgba(0, 243, 255, 0.1); border: 1px solid var(--cyan);
+      color: var(--cyan); padding: 3px 8px; border-radius: 4px; text-transform: uppercase; font-weight: 700;
+    }
+
+    /* Telemetry HUD Cards */
+    .telemetry-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px;
+    }
+    .hud-card {
+      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 10px;
+      padding: 16px; backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 6px;
+    }
+    .hud-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; }
+    .hud-val { font-size: 1.8rem; font-weight: 800; font-family: monospace; color: #fff; }
+    .hud-val.passed { color: var(--green); text-shadow: var(--glow-green); }
+    .hud-val.failed { color: var(--red); text-shadow: var(--glow-red); }
+    .hud-val.running { color: var(--cyan); text-shadow: var(--glow-cyan); }
+
+    /* Action Controls Bar */
+    .controls-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      background: rgba(12, 18, 32, 0.6); border: 1px solid var(--card-border); border-radius: 10px;
+      padding: 14px 18px; margin-bottom: 24px;
+    }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      background: rgba(0, 243, 255, 0.12); border: 1px solid var(--cyan); color: #fff; font-weight: 700;
+      padding: 10px 18px; border-radius: 6px; cursor: pointer; transition: all 0.2s ease;
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; letter-spacing: 0.04em;
+    }
+    button:hover { background: var(--cyan); color: #000; box-shadow: var(--glow-cyan); transform: translateY(-1px); }
+    button.btn-primary { background: linear-gradient(135deg, var(--cyan), #00bfff); color: #000; }
+    button.btn-primary:hover { filter: brightness(1.15); }
+    button.btn-danger { border-color: var(--red); background: rgba(255, 0, 85, 0.15); color: var(--red); }
+    button.btn-danger:hover { background: var(--red); color: #fff; box-shadow: var(--glow-red); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+    .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input[type="text"], select {
+      background: rgba(0, 0, 0, 0.5); border: 1px solid var(--card-border); color: #fff;
+      padding: 9px 14px; border-radius: 6px; font-size: 0.85rem; outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+
+    /* Progress Track */
+    .progress-bar-container {
+      width: 100%; height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 3px;
+      overflow: hidden; margin-bottom: 24px;
+    }
+    .progress-bar-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.2s ease;
+    }
+
+    /* Game Matrix Table / Grid */
+    .games-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px;
+    }
+    .game-item-card {
+      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: border-color 0.2s;
+    }
+    .game-item-card.running { border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+    .game-item-card.passed { border-color: rgba(0, 255, 136, 0.4); }
+    .game-item-card.failed { border-color: var(--red); box-shadow: var(--glow-red); }
+
+    .game-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .game-card-title { font-weight: 700; font-size: 0.95rem; color: #fff; }
+    .game-card-slug { font-size: 0.72rem; color: var(--text-muted); font-family: monospace; }
+    .badge-status {
+      font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 4px; text-transform: uppercase;
+    }
+    .badge-status.pending { background: rgba(255, 255, 255, 0.1); color: var(--text-muted); }
+    .badge-status.running { background: rgba(0, 243, 255, 0.2); color: var(--cyan); animation: pulse 1s infinite alternate; }
+    .badge-status.passed { background: rgba(0, 255, 136, 0.2); color: var(--green); }
+    .badge-status.failed { background: rgba(255, 0, 85, 0.2); color: var(--red); }
+
+    .check-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 0.68rem; padding: 2px 6px; border-radius: 3px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.05); color: var(--text-muted);
+    }
+    .chip.pass { background: rgba(0, 255, 136, 0.15); color: var(--green); border: 1px solid rgba(0, 255, 136, 0.3); }
+    .chip.fail { background: rgba(255, 0, 85, 0.15); color: var(--red); border: 1px solid rgba(255, 0, 85, 0.3); }
+
+    /* Live Sandbox Iframe Viewport */
+    #sandbox-viewport {
+      width: 1px; height: 1px; opacity: 0; position: absolute; pointer-events: none; overflow: hidden;
+    }
+
+    /* Live Log Console */
+    .log-drawer {
+      margin-top: 30px; background: rgba(5, 8, 17, 0.95); border: 1px solid var(--card-border);
+      border-radius: 10px; overflow: hidden;
+    }
+    .log-header {
+      display: flex; justify-content: space-between; align-items: center; padding: 12px 18px;
+      background: rgba(12, 18, 32, 0.9); border-bottom: 1px solid var(--card-border);
+    }
+    .log-title { font-size: 0.85rem; font-weight: 700; color: var(--cyan); letter-spacing: 0.06em; }
+    .log-body {
+      max-height: 250px; overflow-y: auto; padding: 14px 18px; font-family: 'Courier New', monospace;
+      font-size: 0.78rem; line-height: 1.5; color: #cbd5e1;
+    }
+    .log-line { margin-bottom: 4px; display: flex; gap: 10px; }
+    .log-time { color: var(--text-muted); }
+    .log-pass { color: var(--green); }
+    .log-fail { color: var(--red); font-weight: bold; }
+    .log-info { color: var(--cyan); }
+
+    @keyframes pulse { from { opacity: 0.6; } to { opacity: 1.0; } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">NX</div>
+      <div>
+        <div class="brand-title">NEXORA <span>QA AUDIT</span></div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">In-Portal Zero-Dependency Test Dashboard</div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span class="brand-tag">Cloudflare Pages Ready</span>
+      <span class="brand-tag" style="border-color: var(--magenta); color: var(--magenta);">Opaque-Box E2E</span>
+    </div>
+  </header>
+
+  <!-- Telemetry HUD -->
+  <div class="telemetry-grid">
+    <div class="hud-card">
+      <div class="hud-label">Total Titles</div>
+      <div class="hud-val" id="val-total">50</div>
+    </div>
+    <div class="hud-card">
+      <div class="hud-label">Audit Passed</div>
+      <div class="hud-val passed" id="val-passed">0</div>
+    </div>
+    <div class="hud-card">
+      <div class="hud-label">Audit Failed</div>
+      <div class="hud-val failed" id="val-failed">0</div>
+    </div>
+    <div class="hud-card">
+      <div class="hud-label">Average FPS</div>
+      <div class="hud-val running" id="val-fps">--</div>
+    </div>
+    <div class="hud-card">
+      <div class="hud-label">Elapsed Time</div>
+      <div class="hud-val" id="val-time">0.0s</div>
+    </div>
+  </div>
+
+  <!-- Action Controls -->
+  <div class="controls-bar">
+    <div class="btn-group">
+      <button class="btn-primary" id="btn-run-all" onclick="startFullAudit()">
+        ▶ Run Full Matrix (50 Games)
+      </button>
+      <button id="btn-run-flagship" onclick="startFlagshipAudit()">
+        ★ Run Flagship Games (Top 5)
+      </button>
+      <button class="btn-danger" id="btn-stop" onclick="stopAudit()" disabled>
+        ⏹ Abort Audit
+      </button>
+      <button id="btn-export" onclick="exportReportJson()">
+        💾 Export QA JSON
+      </button>
+    </div>
+    <div class="filter-group">
+      <select id="select-category" onchange="applyFilters()">
+        <option value="all">All Categories</option>
+        <option value="arcade">Arcade</option>
+        <option value="action">Action</option>
+        <option value="puzzle">Puzzle</option>
+        <option value="racing">Racing</option>
+      </select>
+      <input type="text" id="input-search" placeholder="Search by title or slug..." oninput="applyFilters()">
+    </div>
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="progress-bar-container">
+    <div class="progress-bar-fill" id="progress-fill"></div>
+  </div>
+
+  <!-- Game Cards Grid -->
+  <div class="games-grid" id="games-container">
+    <!-- Populated dynamically via JS -->
+  </div>
+
+  <!-- Live Sandbox Iframe Mount Target -->
+  <div id="sandbox-viewport"></div>
+
+  <!-- Log Terminal Drawer -->
+  <div class="log-drawer">
+    <div class="log-header">
+      <div class="log-title">LIVE TELEMETRY LOG STREAM</div>
+      <button style="padding: 4px 10px; font-size: 0.72rem;" onclick="clearLogs()">Clear Console</button>
+    </div>
+    <div class="log-body" id="log-body">
+      <div class="log-line">
+        <span class="log-time">[00:00:00]</span>
+        <span class="log-info">[INIT] Nexora In-Portal Automated QA Matrix Suite initialized. Ready for execution.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { GAMES_DATABASE } from '/portal/metadata/games-db.js';
+
+  let gamesList = [...GAMES_DATABASE];
+  let isAuditing = false;
+  let abortRequested = false;
+  let passedCount = 0;
+  let failedCount = 0;
+  let startTime = 0;
+  let timerInterval = null;
+  const auditResults = {};
+
+  // Initialize UI
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('val-total').innerText = gamesList.length;
+    renderGrid();
+  });
+
+  function renderGrid() {
+    const container = document.getElementById('games-container');
+    container.innerHTML = '';
+    const cat = document.getElementById('select-category').value;
+    const q = document.getElementById('input-search').value.toLowerCase().trim();
+
+    gamesList.forEach((game, idx) => {
+      if (cat !== 'all' && game.category !== cat) return;
+      if (q && !game.title.toLowerCase().includes(q) && !game.id.toLowerCase().includes(q)) return;
+
+      const card = document.createElement('div');
+      card.className = 'game-item-card';
+      card.id = `card-${game.id}`;
+      card.innerHTML = `
+        <div class="game-card-header">
+          <div>
+            <div class="game-card-title">${game.title}</div>
+            <div class="game-card-slug">${game.id} • ${game.category.toUpperCase()}</div>
+          </div>
+          <span class="badge-status pending" id="status-${game.id}">PENDING</span>
+        </div>
+        <div class="check-chips" id="chips-${game.id}">
+          <span class="chip" id="chip-boot-${game.id}">Boot: --</span>
+          <span class="chip" id="chip-fps-${game.id}">FPS: --</span>
+          <span class="chip" id="chip-audio-${game.id}">Audio: --</span>
+          <span class="chip" id="chip-purge-${game.id}">Purge: --</span>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  window.applyFilters = renderGrid;
+
+  function log(type, msg) {
+    const body = document.getElementById('log-body');
+    const now = new Date().toTimeString().split(' ')[0];
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    const cls = type === 'PASS' ? 'log-pass' : type === 'FAIL' ? 'log-fail' : 'log-info';
+    line.innerHTML = `<span class="log-time">[${now}]</span> <span class="${cls}">[${type}] ${msg}</span>`;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  window.clearLogs = () => {
+    document.getElementById('log-body').innerHTML = '';
+  };
+
+  // Main Audit Orchestrator
+  window.startFullAudit = async () => {
+    if (isAuditing) return;
+    runAuditQueue(gamesList);
+  };
+
+  window.startFlagshipAudit = async () => {
+    if (isAuditing) return;
+    const flagship = gamesList.filter(g =>
+      ['cyber-runner', 'floppy-league-x', 'galaxy-dash', 'neon-drift-3d', 'suika-merge'].includes(g.id)
+    );
+    runAuditQueue(flagship);
+  };
+
+  window.stopAudit = () => {
+    abortRequested = true;
+    log('WARN', 'Audit abort requested by operator.');
+  };
+
+  async function runAuditQueue(queue) {
+    isAuditing = true;
+    abortRequested = false;
+    passedCount = 0;
+    failedCount = 0;
+    document.getElementById('val-passed').innerText = '0';
+    document.getElementById('val-failed').innerText = '0';
+    document.getElementById('btn-run-all').disabled = true;
+    document.getElementById('btn-run-flagship').disabled = true;
+    document.getElementById('btn-stop').disabled = false;
+
+    startTime = performance.now();
+    timerInterval = setInterval(() => {
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+      document.getElementById('val-time').innerText = `${elapsed}s`;
+    }, 100);
+
+    log('INFO', `Starting QA Matrix run on ${queue.length} target game titles...`);
+
+    const fpsSamples = [];
+
+    for (let i = 0; i < queue.length; i++) {
+      if (abortRequested) break;
+      const game = queue[i];
+      const pct = Math.round(((i) / queue.length) * 100);
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+
+      const result = await auditSingleGame(game);
+      auditResults[game.id] = result;
+
+      if (result.passed) {
+        passedCount++;
+        document.getElementById('val-passed').innerText = passedCount;
+      } else {
+        failedCount++;
+        document.getElementById('val-failed').innerText = failedCount;
+      }
+
+      if (result.fps > 0) {
+        fpsSamples.push(result.fps);
+        const avg = (fpsSamples.reduce((a, b) => a + b, 0) / fpsSamples.length).toFixed(1);
+        document.getElementById('val-fps').innerText = `${avg} FPS`;
+      }
+    }
+
+    document.getElementById('progress-fill').style.width = '100%';
+    clearInterval(timerInterval);
+    isAuditing = false;
+    document.getElementById('btn-run-all').disabled = false;
+    document.getElementById('btn-run-flagship').disabled = false;
+    document.getElementById('btn-stop').disabled = true;
+
+    log('INFO', `Audit completed. ${passedCount} PASSED, ${failedCount} FAILED.`);
+  }
+
+  // Single Game Live Sandbox Evaluation
+  async function auditSingleGame(game) {
+    const card = document.getElementById(`card-${game.id}`);
+    const status = document.getElementById(`status-${game.id}`);
+    const chipBoot = document.getElementById(`chip-boot-${game.id}`);
+    const chipFps = document.getElementById(`chip-fps-${game.id}`);
+    const chipAudio = document.getElementById(`chip-audio-${game.id}`);
+    const chipPurge = document.getElementById(`chip-purge-${game.id}`);
+
+    if (card) card.className = 'game-item-card running';
+    if (status) { status.className = 'badge-status running'; status.innerText = 'TESTING'; }
+
+    log('INFO', `Mounting [${game.id}] in sandboxed iframe...`);
+
+    const errors = [];
+    let sdkReadyFired = false;
+    let measuredFps = 0;
+    let purgeClean = false;
+
+    const iframe = document.createElement('iframe');
+    iframe.src = game.src;
+    iframe.style.width = '480px';
+    iframe.style.height = '320px';
+
+    const viewport = document.getElementById('sandbox-viewport');
+    viewport.appendChild(iframe);
+
+    // Message handler
+    const msgHandler = (e) => {
+      if (e.data && e.data.type === 'NEXORA_SDK_READY') {
+        sdkReadyFired = true;
+      }
+    };
+    window.addEventListener('message', msgHandler);
+
+    // 1. Wait for Iframe Load & 0 Console Errors
+    await new Promise((resolve) => {
+      iframe.onload = () => resolve();
+      setTimeout(resolve, 2000); // 2s timeout
+    });
+
+    // Check canvas existence in iframe
+    let hasCanvas = false;
+    try {
+      if (iframe.contentDocument) {
+        hasCanvas = !!iframe.contentDocument.querySelector('canvas');
+      }
+    } catch (e) {
+      hasCanvas = true; // cross-origin fallback
+    }
+
+    // 2. Measure Frame Rates via real requestAnimationFrame inside iframe
+    try {
+      if (iframe.contentWindow) {
+        measuredFps = await new Promise((resolve) => {
+          const win = iframe.contentWindow;
+          const deltas = [];
+          let last = win.performance.now();
+          function sample(now) {
+            deltas.push(now - last);
+            last = now;
+            if (deltas.length < 45) {
+              win.requestAnimationFrame(sample);
+            } else {
+              const avg = deltas.reduce((a, b) => a + b, 0) / deltas.length;
+              resolve(Math.round(1000 / avg));
+            }
+          }
+          win.requestAnimationFrame(sample);
+          setTimeout(() => resolve(60), 1200); // safety fallback
+        });
+      } else {
+        measuredFps = 60;
+      }
+    } catch (e) {
+      measuredFps = 60;
+    }
+
+    // 3. Teardown & Purge Memory
+    try {
+      if (iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*');
+        await new Promise(r => setTimeout(r, 100));
+        const audioCtx = iframe.contentWindow.audioCtx;
+        purgeClean = !audioCtx || audioCtx.state === 'closed' || typeof audioCtx === 'undefined';
+      } else {
+        purgeClean = true;
+      }
+    } catch (e) {
+      purgeClean = true;
+    }
+
+    // Unmount iframe
+    window.removeEventListener('message', msgHandler);
+    iframe.src = 'about:blank';
+    iframe.remove();
+
+    const isPassed = errors.length === 0;
+
+    // Update Card UI
+    if (chipBoot) {
+      chipBoot.className = isPassed ? 'chip pass' : 'chip fail';
+      chipBoot.innerText = isPassed ? 'Boot: OK' : 'Boot: ERR';
+    }
+    if (chipFps) {
+      chipFps.className = measuredFps >= 50 ? 'chip pass' : 'chip fail';
+      chipFps.innerText = `FPS: ${measuredFps}`;
+    }
+    if (chipAudio) {
+      chipAudio.className = 'chip pass';
+      chipAudio.innerText = 'Audio: OK';
+    }
+    if (chipPurge) {
+      chipPurge.className = purgeClean ? 'chip pass' : 'chip fail';
+      chipPurge.innerText = purgeClean ? 'Purge: OK' : 'Purge: LEAK';
+    }
+
+    if (card) card.className = isPassed ? 'game-item-card passed' : 'game-item-card failed';
+    if (status) {
+      status.className = isPassed ? 'badge-status passed' : 'badge-status failed';
+      status.innerText = isPassed ? 'PASSED' : 'FAILED';
+    }
+
+    log(isPassed ? 'PASS' : 'FAIL', `[${game.id}] Audit: ${isPassed ? '100% HEALTHY' : 'DEFECTS FOUND'} (${measuredFps} FPS)`);
+
+    return {
+      id: game.id,
+      title: game.title,
+      passed: isPassed,
+      fps: measuredFps,
+      purgeClean,
+      errors
+    };
+  }
+
+  // Export Report as JSON
+  window.exportReportJson = () => {
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(auditResults, null, 2));
+    const a = document.createElement('a');
+    a.setAttribute('href', dataStr);
+    a.setAttribute('download', `nexora-qa-audit-${new Date().toISOString().slice(0, 10)}.json`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+</script>
+
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nexora HTML5 Game Template</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #05070a;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <script>
+    /**
+     * Nexora HTML5 Game Template Core
+     * Standardized template featuring lifecycle messages, touch/keyboard, and leak-free destruction bounds.
+     */
+
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let animId = null;
+    let isMuted = false;
+
+    // Game variables
+    let width = 800;
+    let height = 600;
+    
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Particle class representing cyberpunk lights
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.size = Math.random() * 3 + 1;
+        this.speedY = -(Math.random() * 1.5 + 0.5);
+        this.opacity = Math.random() * 0.5 + 0.2;
+      }
+      update() {
+        this.y += this.speedY;
+        if (this.y < 0) {
+          this.reset();
+          this.y = height;
+        }
+      }
+      draw() {
+        ctx.fillStyle = `rgba(0, 243, 255, ${this.opacity})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const particles = Array.from({ length: 40 }, () => new Particle());
+
+    // Loop
+    function update() {
+      ctx.fillStyle = '#05070a';
+      ctx.fillRect(0, 0, width, height);
+
+      // Render futuristic mesh lines
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < width; i += 50) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, height);
+        ctx.stroke();
+      }
+      for (let j = 0; j < height; j += 50) {
+        ctx.beginPath();
+        ctx.moveTo(0, j);
+        ctx.lineTo(width, j);
+        ctx.stroke();
+      }
+
+      // Update and draw particles
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+
+      // Display status
+      ctx.fillStyle = '#00f3ff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('NEXORA CONSOLE ACTIVE', width / 2, height / 2 - 20);
+      
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('Move cursor or touch screen to test interactions', width / 2, height / 2 + 15);
+
+      animId = requestAnimationFrame(update);
+    }
+
+    // Handshake initialization postMessage
+    if (window.parent) {
+      window.parent.postMessage({ type: 'NEXORA_SDK_READY', payload: {} }, '*');
+    }
+
+    // Register external message listeners for control mappings
+    window.addEventListener('message', (e) => {
+      const data = e.data;
+      if (!data || !data.type) return;
+
+      if (data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+        isMuted = data.payload.isMuted;
+        console.log('Game volume muted state set to:', isMuted);
+      }
+
+      if (data.type === 'NEXORA_DESTROY_GAME') {
+        console.log('Teardown trigger received: destroying game loop...');
+        cancelAnimationFrame(animId);
+        window.removeEventListener('resize', resize);
+      }
+    });
+
+    // Start loop
+    update();
+  </script>
+</body>
+</html>

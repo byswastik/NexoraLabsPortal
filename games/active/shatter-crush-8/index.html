@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function() {
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
+            options = typeof options === 'object' ? options : { capture: !!options };
+            options.passive = false;
+            const originalListener = listener;
+            if (typeof listener === 'function') {
+                listener = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return originalListener.apply(this, arguments);
+                };
+            } else if (listener && typeof listener.handleEvent === 'function') {
+                const origHandle = listener.handleEvent;
+                listener.handleEvent = function(e) {
+                    if (e.cancelable) e.preventDefault();
+                    return origHandle.apply(this, arguments);
+                };
+            }
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Shatter Crush</title>
+<style>
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', monospace; user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
+  .hud { color: #00f3ff; font-size: 24px; text-shadow: 0 0 10px #00f3ff; pointer-events: auto; }
+  #screens { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.8); z-index: 10; }
+  .title { color: #00f3ff; font-size: 48px; font-weight: bold; text-shadow: 0 0 20px #00f3ff; margin-bottom: 20px; text-align: center; }
+  .btn { padding: 15px 30px; background: transparent; border: 2px solid #00f3ff; color: #00f3ff; font-size: 20px; cursor: pointer; text-shadow: 0 0 10px #00f3ff; box-shadow: 0 0 15px inset #00f3ff; text-transform: uppercase; margin-top: 10px; pointer-events: auto; }
+  .btn:hover { background: #00f3ff; color: #040508; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+  <div class="hud">SCORE: <span id="scoreEl">0</span></div>
+  <div class="hud" style="text-align:right;">LVL: <span id="lvlEl">1</span></div>
+</div>
+<div id="screens">
+  <div class="title" id="screenTitle">SHATTER CRUSH</div>
+  <div class="hud" id="finalScore" style="display:none; margin-bottom: 20px;"></div>
+  <button class="btn" id="startBtn">INITIALIZE</button>
+</div>
+
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let isMuted = false;
+function playSound(type) {
+    let _m = false;
+    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+    if (typeof muted !== 'undefined' && muted) _m = true;
+    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+  
+  if (type === 'hit') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.start(now); osc.stop(now + 0.1);
+  } else if (type === 'break') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(800, now);
+    osc.frequency.linearRampToValueAtTime(400, now + 0.1);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+    osc.start(now); osc.stop(now + 0.1);
+  } else if (type === 'over') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.5);
+    gain.gain.setValueAtTime(0.5, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+    osc.start(now); osc.stop(now + 0.5);
+  }
+}
+
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+window.addEventListener("message", (e) => {
+  if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+  } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
+    gameState = 'over';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(err){}
+    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  }
+});
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('scoreEl');
+const lvlEl = document.getElementById('lvlEl');
+const screens = document.getElementById('screens');
+const startBtn = document.getElementById('startBtn');
+const screenTitle = document.getElementById('screenTitle');
+const finalScore = document.getElementById('finalScore');
+
+let width, height;
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let gameState = 'title', rafId, lastTime = 0;
+let paddle, ball, bricks, particles, score, level;
+
+const keys = {};
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+let touchX = null;
+window.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, {passive:false});
+window.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if(gameState === 'play') paddle.x = e.touches[0].clientX - paddle.width/2;
+}, {passive:false});
+
+function initGame() {
+  score = 0;
+  level = 1;
+  scoreEl.innerText = score;
+  lvlEl.innerText = level;
+  resetLevel();
+  gameState = 'play';
+  screens.style.display = 'none';
+  audioCtx.resume();
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(loop);
+}
+
+function resetLevel() {
+  paddle = { width: 100, height: 15, x: width/2 - 50, y: height - 50, speed: 600 };
+  ball = { x: width/2, y: height/2, radius: 8, speed: 400 + level*50, vx: (Math.random()-0.5)*200, vy: 400 + level*50 };
+  if(ball.vx === 0) ball.vx = 100;
+  
+  // Normalize ball velocity
+  let mag = Math.sqrt(ball.vx*ball.vx + ball.vy*ball.vy);
+  ball.vx = (ball.vx/mag) * ball.speed;
+  ball.vy = (ball.vy/mag) * ball.speed;
+  
+  bricks = [];
+  particles = [];
+  
+  let cols = 8;
+  let rows = 3 + level;
+  let brickWidth = (width - 40) / cols - 10;
+  let brickHeight = 25;
+  
+  for(let r=0; r<rows; r++) {
+    for(let c=0; c<cols; c++) {
+      let hp = Math.ceil(Math.random() * 3);
+      bricks.push({
+        x: 20 + c * (brickWidth + 10),
+        y: 60 + r * (brickHeight + 10),
+        w: brickWidth,
+        h: brickHeight,
+        hp: hp,
+        maxHp: hp
+      });
+    }
+  }
+}
+
+startBtn.addEventListener('click', initGame);
+
+function createParticles(x, y, color) {
+  for(let i=0; i<8; i++) {
+    let angle = Math.random() * Math.PI * 2;
+    let speed = Math.random() * 200 + 50;
+    particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 1, color });
+  }
+}
+
+const hpColors = { 1: '#00f3ff', 2: '#ff00ff', 3: '#ff003c' };
+
+function loop(time) {
+  if (gameState !== 'play') return;
+  rafId = requestAnimationFrame(loop);
+  let dt = (time - lastTime) / 1000;
+  lastTime = time;
+  if(dt > 0.1) dt = 0.1;
+  
+  // Input
+  if(keys['ArrowLeft'] || keys['a']) paddle.x -= paddle.speed * dt;
+  if(keys['ArrowRight'] || keys['d']) paddle.x += paddle.speed * dt;
+  
+  paddle.x = Math.max(0, Math.min(width - paddle.width, paddle.x));
+  
+  // Ball physics
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+  
+  // Walls
+  if(ball.x - ball.radius < 0) { ball.x = ball.radius; ball.vx *= -1; playSound('hit'); }
+  if(ball.x + ball.radius > width) { ball.x = width - ball.radius; ball.vx *= -1; playSound('hit'); }
+  if(ball.y - ball.radius < 0) { ball.y = ball.radius; ball.vy *= -1; playSound('hit'); }
+  
+  // Bottom wall (Death)
+  if(ball.y - ball.radius > height) {
+    gameState = 'over';
+    playSound('over');
+    screens.style.display = 'flex';
+    screenTitle.innerText = 'SHATTERED';
+    finalScore.style.display = 'block';
+    finalScore.innerText = 'FINAL SCORE: ' + score;
+    startBtn.innerText = 'REBOOT';
+    const GAME_ID = 'shatter-crush-8';
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 20))), score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+    return;
+  }
+  
+  // Paddle collision
+  if(ball.y + ball.radius > paddle.y && ball.y - ball.radius < paddle.y + paddle.height &&
+     ball.x + ball.radius > paddle.x && ball.x - ball.radius < paddle.x + paddle.width) {
+    playSound('hit');
+    ball.y = paddle.y - ball.radius;
+    // Bounce angle based on where it hit paddle
+    let hitPoint = (ball.x - (paddle.x + paddle.width/2)) / (paddle.width/2);
+    let angle = hitPoint * Math.PI/3; // Max 60 deg
+    let mag = Math.sqrt(ball.vx*ball.vx + ball.vy*ball.vy);
+    ball.vx = Math.sin(angle) * mag;
+    ball.vy = -Math.cos(angle) * mag;
+    createParticles(ball.x, ball.y, '#00f3ff');
+  }
+  
+  // Brick collision
+  for(let i=bricks.length-1; i>=0; i--) {
+    let b = bricks[i];
+    // Simple AABB vs Circle
+    let testX = ball.x;
+    let testY = ball.y;
+    
+    if (ball.x < b.x) testX = b.x; else if (ball.x > b.x + b.w) testX = b.x + b.w;
+    if (ball.y < b.y) testY = b.y; else if (ball.y > b.y + b.h) testY = b.y + b.h;
+    
+    let distX = ball.x - testX;
+    let distY = ball.y - testY;
+    let distance = Math.sqrt((distX*distX) + (distY*distY));
+    
+    if (distance <= ball.radius) {
+      playSound('break');
+      b.hp--;
+      score += 10;
+      scoreEl.innerText = score;
+      createParticles(ball.x, ball.y, hpColors[b.maxHp] || '#fff');
+      
+      if(b.hp <= 0) bricks.splice(i, 1);
+      
+      // Reflect ball
+      if(Math.abs(distX) > Math.abs(distY)) ball.vx *= -1;
+      else ball.vy *= -1;
+      break; // Only hit one block per frame
+    }
+  }
+  
+  if(bricks.length === 0) {
+    level++;
+    lvlEl.innerText = level;
+    resetLevel();
+  }
+  
+  // Update particles
+  for(let i=particles.length-1; i>=0; i--) {
+    let p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt * 2;
+    if(p.life <= 0) particles.splice(i, 1);
+  }
+  
+  // Render
+  ctx.fillStyle = '#040508';
+  ctx.fillRect(0, 0, width, height);
+  
+  // Draw Paddle
+  ctx.fillStyle = '#00f3ff';
+  ctx.shadowColor = '#00f3ff';
+  ctx.shadowBlur = 10;
+  ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
+  
+  // Draw Ball
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI*2); ctx.fill();
+  
+  // Draw Bricks
+  for(let b of bricks) {
+    ctx.fillStyle = hpColors[b.hp] || '#fff';
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 15;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    // Draw inset for multiple hits
+    if(b.hp > 1) {
+      ctx.fillStyle = '#040508';
+      ctx.fillRect(b.x+4, b.y+4, b.w-8, b.h-8);
+    }
+  }
+  
+  // Draw Particles
+  ctx.shadowBlur = 5;
+  for(let p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+</script>
+</body>
+</html>
