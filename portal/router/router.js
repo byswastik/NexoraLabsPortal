@@ -42,7 +42,9 @@ export class Router {
    */
   async handleRoute() {
     const currentNavId = ++this._navId;
-    const path = window.location.pathname;
+    const rawPath = window.location.pathname;
+    // Normalize trailing slashes: e.g. /game/water-sort/ -> /game/water-sort (P2-06)
+    const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
     const searchParams = new URLSearchParams(window.location.search);
 
     // Save scroll position of the current page before leaving
@@ -84,14 +86,14 @@ export class Router {
       match = { path, view: NotFoundView };
     }
 
-    // Parse path parameters
+    // Parse path parameters and decode URI components (P2-06)
     const routeParams = {};
     if (match.path.includes('/:')) {
       const pathParts = path.split('/');
       const routeParts = match.path.split('/');
       routeParts.forEach((part, index) => {
         if (part.startsWith(':')) {
-          routeParams[part.slice(1)] = pathParts[index];
+          routeParams[part.slice(1)] = decodeURIComponent(pathParts[index] || '');
         }
       });
     }
@@ -141,11 +143,16 @@ export class Router {
       console.error('Failed to resolve route view:', err);
       const safeMessage = (err.message || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       this.mountNode.innerHTML = `
-        <div class="page-container">
-          <div class="glass-panel" style="padding: 40px; text-align: center; border-color: red;">
-            <h2 style="color: red; margin-bottom: 12px;">CRITICAL SYSTEM FAULT</h2>
-            <p style="color: var(--text-medium)">Error initializing route: ${safeMessage}</p>
-            <a href="/" data-link class="btn-cyber" style="margin-top: 24px;">REBOOT SYSTEM</a>
+        <div class="page-container" style="max-width: 600px; margin: 60px auto; text-align: center; padding: 24px;">
+          <div class="glass-panel" style="padding: 40px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1);">
+            <div style="font-size: 3rem; margin-bottom: 16px;">🎮</div>
+            <h2 style="color: #ffffff; font-size: 1.6rem; font-weight: 700; margin-bottom: 8px;">Oops, Something Went Wrong</h2>
+            <p style="color: var(--text-dim); font-size: 0.95rem; line-height: 1.6; margin-bottom: 24px;">
+              We had trouble loading this page. Don't worry, your progress and high scores are safe!
+            </p>
+            <a href="/" data-link class="btn-cyber" style="display: inline-block; padding: 12px 28px; text-decoration: none;">
+              Return to Home
+            </a>
           </div>
         </div>
       `;

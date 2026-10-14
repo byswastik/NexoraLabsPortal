@@ -114,8 +114,8 @@ function testComponents() {
 
 function testStylesAndPwa() {
   console.log('\n--- MODULE 4: CSS AND PWA VALIDATION ---');
-  const cssPath = path.join(rootDir, 'assets/styles/main.css');
-  assert(fs.existsSync(cssPath), 'main.css exists');
+  const cssPath = path.join(rootDir, 'portal/styles/main.css');
+  assert(fs.existsSync(cssPath), 'portal/styles/main.css exists');
   if (fs.existsSync(cssPath)) {
     const css = fs.readFileSync(cssPath, 'utf8');
     assert(css.includes('--bg'), 'CSS includes theme variables');

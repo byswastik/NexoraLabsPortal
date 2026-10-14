@@ -4609,6 +4609,29 @@ body.cinema-lights-active .control-bar {
 body.has-pseudo-fullscreen {
   overflow: hidden !important;
 }
+/* ==========================================================================
+   P2-28: In-Game GPU Optimization & Accessibility Reduced Motion
+   ========================================================================== */
+body.on-game-page .aurora-glow,
+body.on-game-page .floating-particles {
+  display: none !important;
+}
 
+body.on-game-page .cyber-grid-overlay {
+  opacity: 0.15 !important;
+  animation: none !important;
+}
 
-
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .aurora-glow,
+  .floating-particles,
+  .cyber-grid-overlay {
+    display: none !important;
+  }
+}

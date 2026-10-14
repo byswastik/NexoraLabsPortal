@@ -336,6 +336,9 @@ export class GamePlayerView {
     const viewport = document.querySelector('.main-viewport');
     if (viewport) viewport.scrollTop = 0;
 
+    // Suppress background shader/aurora animations during active game session (P2-28)
+    document.body.classList.add('on-game-page');
+
     // Dynamically update Search Engine Optimization tags & structured schema JSON-LD
     updatePageSEO(
       `${this.game.title} - Play Free Online (Instant Play) | NexoraGames`,
@@ -1053,9 +1056,10 @@ export class GamePlayerView {
       document.removeEventListener('fullscreenchange', this.onFullscreenChanged);
     }
 
-    // Clean up cinema and pseudo-fullscreen modes
+    // Clean up cinema, pseudo-fullscreen, and game page GPU suppression modes
     document.body.classList.remove('cinema-lights-active');
     document.body.classList.remove('has-pseudo-fullscreen');
+    document.body.classList.remove('on-game-page');
     const container = document.getElementById('player-viewport-frame');
     if (container) {
       container.classList.remove('is-pseudo-fullscreen');
