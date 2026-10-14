@@ -21,17 +21,17 @@ export class NotFoundView {
             404
           </div>
           <h1 style="font-family: 'Outfit', sans-serif; font-size: 1.8rem; font-weight: 800; color: #fff; margin: 0 0 12px 0;">
-            SECTOR NOT FOUND
+            Page Not Found
           </h1>
           <p style="color: var(--text-dim); font-size: 1rem; line-height: 1.6; margin: 0 0 24px 0; max-width: 480px; margin-left: auto; margin-right: auto;">
-            The requested pathway <code style="background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; color: #00f3ff;">${escapeHtml(attemptedPath)}</code> does not exist in the active catalog.
+            Oops! The page or game you are looking for at <code style="background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; color: #00f3ff;">${escapeHtml(attemptedPath)}</code> does not exist or may have moved.
           </p>
           <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
             <a href="/" data-link class="btn-cyber" style="padding: 12px 28px; text-decoration: none;">
-              RETURN TO DASHBOARD
+              Back to Home
             </a>
             <a href="/category/arcade" data-link class="btn-subtle" style="padding: 12px 24px; text-decoration: none; border-radius: 8px;">
-              BROWSE ARCADE
+              Browse Games
             </a>
           </div>
         </div>
