@@ -121,8 +121,12 @@ function testStylesAndPwa() {
     assert(css.includes('--bg'), 'CSS includes theme variables');
   }
 
-  const manifestPath = path.join(rootDir, 'manifest.json');
-  assert(fs.existsSync(manifestPath), 'manifest.json exists');
+  const manifestPath = path.join(rootDir, 'public', 'manifest.webmanifest');
+  assert(fs.existsSync(manifestPath), 'manifest.webmanifest exists');
+  if (fs.existsSync(manifestPath)) {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    assert(manifest.name && manifest.icons?.length >= 2, 'manifest has valid name and icons');
+  }
   const swPath = path.join(rootDir, 'sw.js');
   assert(fs.existsSync(swPath), 'sw.js exists');
 }

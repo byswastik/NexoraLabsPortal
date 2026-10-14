@@ -8,18 +8,20 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
+import { SITE_CONFIG } from '../site.config.js';
 
 // Resolve directory roots in ESM context
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
-const domain = 'https://nexora.io';
+const domain = SITE_CONFIG.url;
 
 function generateSitemap() {
   console.log('Generating production sitemap.xml maps...');
 
   const categories = ['arcade', 'action', 'puzzle', 'racing'];
+  const legalPages = ['privacy', 'terms', 'about', 'contact', 'dmca'];
   const today = new Date().toISOString().split('T')[0];
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -38,6 +40,16 @@ function generateSitemap() {
     <priority>0.5</priority>
   </url>
 `;
+
+  // Render static legal pages
+  legalPages.forEach(page => {
+    xml += `  <url>
+    <loc>${domain}/${page}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>\n`;
+  });
 
   // Render static category portals
   categories.forEach(cat => {
