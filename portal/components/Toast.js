@@ -93,12 +93,12 @@ export function showToast(message) {
 
 /**
  * Triggers a short synthesized cyber-beep sound node.
- * Bypasses trigger if nexora_global_mute is true.
+ * Bypasses trigger if nexora_game_muted is true or nexora_ui_sound is not enabled.
  * Reuses a shared AudioContext to avoid creating new ones per toast.
  */
 function triggerToastBeep() {
-  const isMuted = localStorage.getItem('nexora_global_mute') === 'true';
-  if (isMuted) return;
+  if (localStorage.getItem('nexora_ui_sound') !== 'true') return;
+  if (localStorage.getItem('nexora_game_muted') === 'true') return;
 
   try {
     const ctx = getAudioContext();

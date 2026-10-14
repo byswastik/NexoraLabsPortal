@@ -414,7 +414,7 @@ export class GamePlayerView {
     localStorage.setItem(`nexora_cached_${this.game.id}`, 'true');
 
     // Retrieve Global Volume mute settings from localStorage
-    this.isMuted = localStorage.getItem('nexora_global_mute') === 'true';
+    this.isMuted = localStorage.getItem('nexora_game_muted') === 'true';
 
     // Sync button UI with stored Mute preference
     const muteBtn = document.getElementById('ctrl-mute-btn');

@@ -55,11 +55,11 @@ export function renderHeader(searchValue = '') {
         <!-- Cyber Synth Link Node -->
         <div class="synth-node-wrapper">
           <span class="header-label">SYNTH LINK</span>
-          <button id="header-synth-btn" class="control-btn ${localStorage.getItem('nexora_global_mute') === 'false' ? 'active' : ''}" title="Toggle Synth Link Sound & Drone">
+          <button id="header-synth-btn" class="control-btn ${localStorage.getItem('nexora_ambient_on') === 'true' ? 'active' : ''}" title="Toggle Ambient Synth Drone">
             <div class="synth-btn-inner">
               <canvas id="synth-canvas" width="40" height="20" style="margin-right: 8px;"></canvas>
               <span class="synth-status-text" id="header-synth-text">
-                ${localStorage.getItem('nexora_global_mute') === 'false' ? 'ON' : 'OFF'}
+                ${localStorage.getItem('nexora_ambient_on') === 'true' ? 'ON' : 'OFF'}
               </span>
             </div>
           </button>
@@ -97,27 +97,17 @@ export function initHeader(routerInstance) {
   if (synthBtn && synthText) {
     synthBtn.addEventListener('click', () => {
       if (typeof window.synthDrone === 'object') {
-        const isMuted = localStorage.getItem('nexora_global_mute') === 'true';
-        if (isMuted) {
+        const isAmbientOn = localStorage.getItem('nexora_ambient_on') === 'true';
+        if (!isAmbientOn) {
           window.synthDrone.start();
           synthBtn.classList.add('active');
           synthText.textContent = 'ON';
-          showToast('🎧 NEURAL SYNTH-LINK ONLINE: AMBIENT DRONE ACTIVATED 🎧');
+          showToast('Ambient synth drone activated');
         } else {
           window.synthDrone.stop();
           synthBtn.classList.remove('active');
           synthText.textContent = 'OFF';
-          showToast('Muted: Synth-Link connection dropped.');
-        }
-        
-        // Broadcast mute change events to active game frames if loaded
-        const iframe = document.getElementById('nexora-game-frame');
-        if (iframe && iframe.contentWindow) {
-          const currentlyMuted = localStorage.getItem('nexora_global_mute') === 'true';
-          iframe.contentWindow.postMessage({
-            type: 'NEXORA_SDK_MUTE_TOGGLE',
-            payload: { isMuted: currentlyMuted }
-          }, '*');
+          showToast('Ambient synth drone silenced');
         }
       }
     });

@@ -91,7 +91,7 @@ window.synthDrone = {
       this.lfo.start();
       
       this.isPlaying = true;
-      localStorage.setItem('nexora_global_mute', 'false');
+      localStorage.setItem('nexora_ambient_on', 'true');
       
       this.drawVisualizer();
     } catch(e) {
@@ -101,10 +101,14 @@ window.synthDrone = {
 
   drawVisualizer: function() {
     if (!this.isPlaying) return;
-    this.animationId = requestAnimationFrame(this.drawVisualizer.bind(this));
     
     const canvas = document.getElementById('synth-canvas');
-    if (!canvas) return;
+    if (!canvas || !canvas.isConnected) {
+      if (this.animationId) cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+      return;
+    }
+    this.animationId = requestAnimationFrame(this.drawVisualizer.bind(this));
     
     const ctx = canvas.getContext('2d');
     const width = canvas.width;
@@ -140,7 +144,7 @@ window.synthDrone = {
       if (this.animationId) { cancelAnimationFrame(this.animationId); }
       
       this.isPlaying = false;
-      localStorage.setItem('nexora_global_mute', 'true');
+      localStorage.setItem('nexora_ambient_on', 'false');
       
       // Clear canvas
       const canvas = document.getElementById('synth-canvas');
@@ -151,15 +155,6 @@ window.synthDrone = {
     } catch(e) {}
   }
 };
-
-// One-time interaction boot handler for the sound drone
-document.addEventListener('click', function bootDrone() {
-  const isMuted = localStorage.getItem('nexora_global_mute') === 'true';
-  if (!isMuted && typeof window.synthDrone === 'object') {
-    window.synthDrone.start();
-  }
-  document.removeEventListener('click', bootDrone);
-}, { once: true });
 
 /**
  * Loads the player's saved theme from localStorage and applies it to body
@@ -186,11 +181,12 @@ function applySavedTheme() {
 /**
  * Global Parent Console click SFX Synthesizer
  * Programmatically generates futuristic beep cues using the Web Audio API.
- * Instantly silences if nexora_global_mute is true.
+ * Instantly silences if nexora_game_muted is true or nexora_ui_sound is not enabled.
  */
 window.playConsoleBeep = function(type = 'click') {
-  const isMuted = localStorage.getItem('nexora_global_mute') === 'true';
-  if (isMuted) return;
+  // UI sounds off by default unless explicitly enabled
+  if (localStorage.getItem('nexora_ui_sound') !== 'true') return;
+  if (localStorage.getItem('nexora_game_muted') === 'true') return;
 
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -384,37 +380,15 @@ window.openProfileModal = function() {
 };
 
 /**
- * Global Synchronized Volume Mute Toggler Hook
- * Unifies sidebar consoles, game players, iframes, and the background procedural synth drone.
+ * Global Synchronized Game Audio Mute Toggler Hook
+ * Unifies game players, iframes, and game controls.
  */
 window.toggleGlobalMute = function() {
-  const isMuted = localStorage.getItem('nexora_global_mute') === 'true';
+  const isMuted = localStorage.getItem('nexora_game_muted') === 'true';
   const newMutedState = !isMuted;
-  localStorage.setItem('nexora_global_mute', newMutedState);
+  localStorage.setItem('nexora_game_muted', String(newMutedState));
 
-  // 1. Sync Synth Drone
-  if (typeof window.synthDrone === 'object') {
-    if (newMutedState) {
-      window.synthDrone.stop();
-    } else {
-      window.synthDrone.start();
-    }
-  }
-
-  // 2. Sync Header button visualizer class
-  const synthBtn = document.getElementById('header-synth-btn');
-  const synthText = document.getElementById('header-synth-text');
-  if (synthBtn && synthText) {
-    if (newMutedState) {
-      synthBtn.classList.remove('active');
-      synthText.textContent = 'OFF';
-    } else {
-      synthBtn.classList.add('active');
-      synthText.textContent = 'ON';
-    }
-  }
-
-  // 3. Sync Game Player mute buttons
+  // 1. Sync Game Player mute buttons
   const muteBtn = document.getElementById('ctrl-mute-btn');
   const volIcon = document.getElementById('volume-icon');
   if (muteBtn) {
@@ -427,7 +401,7 @@ window.toggleGlobalMute = function() {
       : `<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>`;
   }
 
-  // 4. Send message to IFrame
+  // 2. Send message to IFrame
   const iframe = document.getElementById('nexora-game-frame');
   if (iframe && iframe.contentWindow) {
     iframe.contentWindow.postMessage({
