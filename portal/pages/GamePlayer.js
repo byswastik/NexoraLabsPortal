@@ -563,26 +563,42 @@ export class GamePlayerView {
     document.addEventListener('fullscreenchange', this.onFullscreenChanged);
 
     this.onKeyDown = (e) => {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+
+        // Prevent parent page scrolling while on game page when pressing Space or Arrow keys
+        if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          if (e.target === document.body || e.target.closest('#player-viewport-frame')) {
+            e.preventDefault();
+          }
+        }
+
         const key = e.key.toLowerCase();
-        if (key === 'f') this.toggleFullscreen();
-        if (key === 't') this.toggleTheaterMode();
-        if (key === 'c') this.toggleCinemaMode();
-        if (key === 'escape') {
+        if (e.key === 'Escape') {
           if (document.body.classList.contains('cinema-lights-active')) {
             this.toggleCinemaMode();
           }
         }
-        if (key === 'm') this.toggleMute();
-        if (key === 'r') this.reloadGame();
-        if (key === 's') this.openShareCard();
-        if (key === 'p') {
-            if (this.iframeElement && this.iframeElement.contentWindow) {
-                this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_SDK_PAUSE' }, '*');
-            }
+
+        // Require Shift modifier for portal shortcuts to prevent hijacking in-game WASD/actions
+        if (e.shiftKey) {
+          if (key === 'f') this.toggleFullscreen();
+          if (key === 't') this.toggleTheaterMode();
+          if (key === 'c') this.toggleCinemaMode();
+          if (key === 'm') this.toggleMute();
+          if (key === 's') this.openShareCard();
         }
     };
     document.addEventListener('keydown', this.onKeyDown);
+
+    // Auto-focus game iframe when clicking viewport frame
+    const viewportFrame = document.getElementById('player-viewport-frame');
+    if (viewportFrame) {
+      viewportFrame.addEventListener('click', () => {
+        if (this.iframeElement) {
+          try { this.iframeElement.focus(); } catch (e) {}
+        }
+      });
+    }
 
     // Mount Leaderboard and Reviews
     const lbMount = document.getElementById('player-leaderboard-mount');
