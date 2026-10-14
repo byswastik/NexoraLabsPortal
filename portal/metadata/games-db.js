@@ -1503,22 +1503,22 @@ export const GAMES_DATABASE = [
     }
   },
   {
-    "id": "plasma-assault-5",
+    "id": "plasma-assault",
     "title": "Plasma Assault",
     "category": "arcade",
     "creator": "Nexora Labs",
     "description": "Blast waves of alien threats in this vertical shoot-em-up with auto-fire.",
-    "howToPlay": "In Plasma Assault, experience classic arcade thrills reimagined with crisp visuals and responsive controls. Dodge incoming hazards, keep your multiplier active, and rack up massive scores to dominate the leaderboards. Controls: Dodge enemy bullets with WASD. Space fires primary plasma, Shift detonates bombs.. Pro Tip: Master the rhythm of the game and focus on staying in the center of the playing field to give yourself the most room to react.",
-    "thumbnail": "/thumbs/plasma-assault-5.webp",
+    "howToPlay": "In Plasma Assault, pilot an advanced starfighter across intense vertical alien attack waves. Dodge dense bullet patterns, collect weapon multipliers, and time your smart bombs to survive overwhelming onslaughts. Controls: Maneuver with WASD or Arrow keys. Primary plasma cannons fire continuously or with Space; trigger Smart Bombs with Shift.. Pro Tip: Maintain horizontal positioning near the lower center to maximize your reaction window against high-velocity projectiles.",
+    "thumbnail": "/thumbs/plasma-assault.webp",
     "screenshots": [
-      "/thumbs/plasma-assault-5.webp"
+      "/thumbs/plasma-assault.webp"
     ],
     "tags": [
-      "Plasma",
-      "Assault",
-      "Shooter"
+      "shooter",
+      "arcade",
+      "action"
     ],
-    "src": "/games/active/plasma-assault-5/index.html",
+    "src": "/games/active/plasma-assault/index.html",
     "mobile": true,
     "orientation": "any",
     "supportsVirtualPad": false,
@@ -1529,7 +1529,9 @@ export const GAMES_DATABASE = [
     "languages": [
       "en"
     ],
-    "slugAliases": [],
+    "slugAliases": [
+      "plasma-assault-5"
+    ],
     "controls": {
       "keyboard": [
         "WASD",
@@ -1564,22 +1566,22 @@ export const GAMES_DATABASE = [
     }
   },
   {
-    "id": "neon-snake-7",
+    "id": "neon-snake",
     "title": "Neon Snake",
     "category": "arcade",
     "creator": "Nexora Labs",
     "description": "Classic snake reimagined with glowing cyberpunk aesthetics and wrap-around mechanics.",
-    "howToPlay": "In Neon Snake, experience classic arcade thrills reimagined with crisp visuals and responsive controls. Dodge incoming hazards, keep your multiplier active, and rack up massive scores to dominate the leaderboards. Controls: Steer the cyber serpent with WASD or Arrow keys. Collect data orbs to grow.. Pro Tip: Master the rhythm of the game and focus on staying in the center of the playing field to give yourself the most room to react.",
-    "thumbnail": "/thumbs/neon-snake-7.webp",
+    "howToPlay": "In Neon Snake, guide a radiant cyber serpent through a toroidal grid. Gobble energy pellets to increase your length and score multiplier while avoiding fatal collisions with your own body. Controls: Steer the cyber serpent with WASD or Arrow keys.. Pro Tip: Hug the boundary perimeter when your tail gets long to leave open maneuvering corridors through the interior.",
+    "thumbnail": "/thumbs/neon-snake.webp",
     "screenshots": [
-      "/thumbs/neon-snake-7.webp"
+      "/thumbs/neon-snake.webp"
     ],
     "tags": [
-      "Neon",
-      "Snake",
-      "Classic"
+      "arcade",
+      "casual",
+      "retro"
     ],
-    "src": "/games/active/neon-snake-7/index.html",
+    "src": "/games/active/neon-snake/index.html",
     "mobile": true,
     "orientation": "any",
     "supportsVirtualPad": false,
@@ -1590,7 +1592,9 @@ export const GAMES_DATABASE = [
     "languages": [
       "en"
     ],
-    "slugAliases": [],
+    "slugAliases": [
+      "neon-snake-7"
+    ],
     "controls": {
       "keyboard": [
         "WASD",
@@ -1612,22 +1616,22 @@ export const GAMES_DATABASE = [
     }
   },
   {
-    "id": "shatter-crush-8",
+    "id": "shatter-crush",
     "title": "Shatter Crush",
     "category": "arcade",
     "creator": "Nexora Labs",
     "description": "Smash through colorful brick walls with precision paddle control and a bouncing energy ball.",
-    "howToPlay": "In Shatter Crush, experience classic arcade thrills reimagined with crisp visuals and responsive controls. Dodge incoming hazards, keep your multiplier active, and rack up massive scores to dominate the leaderboards. Controls: Click and drag or swipe adjacent gems to align 3 or more of the same color.. Pro Tip: Master the rhythm of the game and focus on staying in the center of the playing field to give yourself the most room to react.",
-    "thumbnail": "/thumbs/shatter-crush-8.webp",
+    "howToPlay": "In Shatter Crush, experience lightning-fast brick-shattering action. Move your magnetic paddle horizontally to ricochet the energy sphere into dense geometric brick formations. Angle your hits using paddle edges for sharp-angled rebounds that pierce the upper tiers. Controls: Steer paddle with A/D, Left/Right Arrows, or mouse movement.. Pro Tip: Strike the ball near the extreme edge of your paddle to send it into tight horizontal ricochet pockets behind the brick line.",
+    "thumbnail": "/thumbs/shatter-crush.webp",
     "screenshots": [
-      "/thumbs/shatter-crush-8.webp"
+      "/thumbs/shatter-crush.webp"
     ],
     "tags": [
-      "Shatter",
-      "Crush",
-      "Paddle"
+      "arcade",
+      "physics",
+      "casual"
     ],
-    "src": "/games/active/shatter-crush-8/index.html",
+    "src": "/games/active/shatter-crush/index.html",
     "mobile": true,
     "orientation": "any",
     "supportsVirtualPad": false,
@@ -1638,23 +1642,33 @@ export const GAMES_DATABASE = [
     "languages": [
       "en"
     ],
-    "slugAliases": [],
+    "slugAliases": [
+      "shatter-crush-8"
+    ],
     "controls": {
       "keyboard": [
-        "Mouse",
-        "Click",
-        "Drag"
+        "A",
+        "D",
+        "Arrows",
+        "Mouse"
       ],
       "keybindings": [
         {
           "keys": [
-            "Click"
+            "A",
+            "D"
           ],
-          "label": "Swap Adjacent Crystals"
+          "label": "Slide Paddle Left / Right"
+        },
+        {
+          "keys": [
+            "Mouse"
+          ],
+          "label": "Direct Paddle Tracking"
         }
       ],
-      "touch": "Swipe Gem Towards Adjacent Gem",
-      "summary": "Click and drag or swipe adjacent gems to align 3 or more of the same color."
+      "touch": "Touch & Drag Paddle Horizontally",
+      "summary": "Move paddle with A/D, Arrow keys, or Mouse drag to ricochet the sphere and shatter bricks."
     }
   },
   {

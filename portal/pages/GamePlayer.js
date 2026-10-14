@@ -30,8 +30,13 @@ export class GamePlayerView {
     this.params = params;
     this.router = router;
     
-    // Find active game details in database
-    this.game = GAMES_DATABASE.find(item => item.id === params.id);
+    // Find active game details in database (support clean ID and legacy slugAliases)
+    this.game = GAMES_DATABASE.find(item => item.id === params.id || (Array.isArray(item.slugAliases) && item.slugAliases.includes(params.id)));
+    if (this.game && this.game.id !== params.id && typeof window !== 'undefined') {
+      try {
+        window.history.replaceState(null, '', `/game/${this.game.id}`);
+      } catch (_) {}
+    }
     this.iframeElement = null;
     this.onMessageReceived = this.handleSdkMessage.bind(this);
     

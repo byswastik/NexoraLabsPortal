@@ -5,12 +5,18 @@
 /game/paper-io-clone            /game/territory-io                 301
 /game/hole-io-clone             /game/singularity-io               301
 /game/floppy-league-x           /game/quantum-flapper              301
+/game/neon-snake-7              /game/neon-snake                   301
+/game/plasma-assault-5          /game/plasma-assault               301
+/game/shatter-crush-8           /game/shatter-crush                301
 
-/games/active/subway-runner/*   /games/active/neon-grid-runner/:splat   301
-/games/active/suika-merge/*     /games/active/neon-drops/:splat         301
-/games/active/paper-io-clone/*  /games/active/territory-io/:splat       301
-/games/active/hole-io-clone/*   /games/active/singularity-io/:splat     301
-/games/active/floppy-league-x/* /games/active/quantum-flapper/:splat    301
+/games/active/subway-runner/*     /games/active/neon-grid-runner/:splat   301
+/games/active/suika-merge/*       /games/active/neon-drops/:splat         301
+/games/active/paper-io-clone/*    /games/active/territory-io/:splat       301
+/games/active/hole-io-clone/*     /games/active/singularity-io/:splat     301
+/games/active/floppy-league-x/*   /games/active/quantum-flapper/:splat    301
+/games/active/neon-snake-7/*      /games/active/neon-snake/:splat         301
+/games/active/plasma-assault-5/*  /games/active/plasma-assault/:splat     301
+/games/active/shatter-crush-8/*   /games/active/shatter-crush/:splat      301
 
 # Prevent portal-in-portal loops: return 404 for missing static game assets
 /games/*    /404.html   404

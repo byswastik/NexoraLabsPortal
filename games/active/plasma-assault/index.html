@@ -234,7 +234,7 @@ function loop(time) {
       finalScore.style.display = 'block';
       finalScore.innerText = 'FINAL SCORE: ' + score;
       startBtn.innerText = 'REBOOT';
-      const GAME_ID = 'plasma-assault-5';
+      const GAME_ID = 'plasma-assault';
       window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
       window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 15))), score, gameId: GAME_ID } }, '*');
       window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');

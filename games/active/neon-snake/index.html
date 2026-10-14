@@ -209,7 +209,7 @@ function loop(time) {
       finalScore.style.display = 'block';
       finalScore.innerText = 'FINAL SCORE: ' + score;
       startBtn.innerText = 'REBOOT';
-      const GAME_ID = 'neon-snake-7';
+      const GAME_ID = 'neon-snake';
       window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
       window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
       window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
