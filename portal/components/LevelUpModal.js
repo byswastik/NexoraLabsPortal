@@ -140,8 +140,10 @@ export class LevelUpModal {
 
     // Bind claim / dismissal button
     const claimBtn = this.element.querySelector('#level-up-claim-btn');
+    this.previousActiveElement = document.activeElement;
     if (claimBtn) {
       claimBtn.addEventListener('click', () => this.dismiss());
+      claimBtn.focus();
     }
 
     // Dismiss on escape key
@@ -159,6 +161,11 @@ export class LevelUpModal {
 
     this.element.classList.remove('visible');
     this.element.classList.add('fade-out');
+
+    if (this.previousActiveElement && typeof this.previousActiveElement.focus === 'function') {
+      try { this.previousActiveElement.focus(); } catch (_) {}
+      this.previousActiveElement = null;
+    }
 
     setTimeout(() => {
       if (this.element && this.element.parentNode) {

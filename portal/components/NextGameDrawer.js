@@ -108,7 +108,6 @@ export class NextGameDrawer {
             <div class="next-drawer-badge-row">
               <span class="next-drawer-tagline">UP NEXT</span>
               <span class="next-drawer-cat">#${(this.nextGame.category || 'ARCADE').toUpperCase()}</span>
-              <span class="next-drawer-xp">+100 XP</span>
             </div>
             <h3 class="next-drawer-title">${this.nextGame.title}</h3>
             <span class="next-drawer-tags">${tagsMarkup}</span>
@@ -124,7 +123,7 @@ export class NextGameDrawer {
         <!-- Interactive Action Buttons -->
         <div class="next-drawer-actions">
           <button class="btn-cyber-3d next-play-btn" id="drawer-play-now-btn" aria-label="Play Next Game Now">
-            ▶ PLAY NOW
+            ▶ PLAY NEXT
           </button>
           <button class="control-btn next-cancel-btn" id="drawer-cancel-btn" aria-label="Cancel Next Game">
             ✕ CANCEL
@@ -196,7 +195,6 @@ export class NextGameDrawer {
       });
     }
 
-    if (cancelBtn) {
       cancelBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -206,6 +204,16 @@ export class NextGameDrawer {
         this.dismiss();
       });
     }
+
+    this.escapeHandler = (e) => {
+      if (e.key === 'Escape') {
+        if (typeof this.options.onCancel === 'function') {
+          this.options.onCancel();
+        }
+        this.dismiss();
+      }
+    };
+    window.addEventListener('keydown', this.escapeHandler);
   }
 
   /**
@@ -233,6 +241,11 @@ export class NextGameDrawer {
   dismiss(callback) {
     this.isCanceled = true;
     this.clearTimer();
+
+    if (this.escapeHandler) {
+      window.removeEventListener('keydown', this.escapeHandler);
+      this.escapeHandler = null;
+    }
 
     if (this.element) {
       this.element.classList.remove('slide-in');

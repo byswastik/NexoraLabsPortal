@@ -131,14 +131,42 @@ export class DailyQuestsModal {
   }
 
   open() {
+    this.previousActiveElement = document.activeElement;
     this.render();
     this.element.classList.remove('hidden');
     const closeBtn = this.element.querySelector('.close-btn');
     if (closeBtn) closeBtn.focus();
+
+    this.trapFocusHandler = (e) => {
+      if (!this.isOpen()) return;
+      if (e.key === 'Tab') {
+        const focusables = this.element.querySelectorAll('button:not([disabled]), [tabindex="0"]');
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', this.trapFocusHandler);
   }
 
   close() {
+    if (this.trapFocusHandler) {
+      document.removeEventListener('keydown', this.trapFocusHandler);
+      this.trapFocusHandler = null;
+    }
     this.element.classList.add('hidden');
+    if (this.previousActiveElement && typeof this.previousActiveElement.focus === 'function') {
+      try { this.previousActiveElement.focus(); } catch (_) {}
+      this.previousActiveElement = null;
+    }
   }
 
   isOpen() {

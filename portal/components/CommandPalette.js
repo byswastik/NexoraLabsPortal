@@ -23,11 +23,12 @@ export class CommandPalette {
 
     render() {
         this.element.innerHTML = `
-            <div class="command-palette">
+            <div class="command-palette" role="dialog" aria-modal="true" aria-labelledby="cp-modal-title">
+                <h2 id="cp-modal-title" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); border: 0;">Search Games and Commands</h2>
                 <div class="cp-header">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent-cyan)" style="margin-right: 8px; flex-shrink: 0;"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                     <input type="text" id="cp-search" placeholder="Search 50+ games, tags, creators..." autocomplete="off">
-                    <button id="cp-close" class="cp-close-btn">&times;</button>
+                    <button id="cp-close" class="cp-close-btn" aria-label="Close command palette">&times;</button>
                 </div>
                 <div class="cp-categories">
                     <button class="cp-cat-btn active" data-cat="All">All Games</button>
@@ -218,6 +219,7 @@ export class CommandPalette {
     }
 
     open() {
+        this.previousActiveElement = document.activeElement;
         this.element.classList.remove('hidden');
         const input = this.element.querySelector('#cp-search');
         if (input) {
@@ -225,10 +227,41 @@ export class CommandPalette {
             this.filterGames('');
             input.focus();
         }
+
+        // Trap focus inside modal
+        this.trapFocusHandler = (e) => {
+            if (!this.isOpen()) return;
+            if (e.key === 'Tab') {
+                const focusables = this.element.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex="0"]');
+                if (focusables.length === 0) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                this.close();
+            }
+        };
+        document.addEventListener('keydown', this.trapFocusHandler);
     }
 
     close() {
+        if (this.trapFocusHandler) {
+            document.removeEventListener('keydown', this.trapFocusHandler);
+            this.trapFocusHandler = null;
+        }
         this.element.classList.add('hidden');
+        if (this.previousActiveElement && typeof this.previousActiveElement.focus === 'function') {
+            try { this.previousActiveElement.focus(); } catch (_) {}
+            this.previousActiveElement = null;
+        }
     }
 
     toggle() {

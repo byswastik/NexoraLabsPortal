@@ -1021,7 +1021,9 @@ export class GamePlayerView {
    * MANDATORY CLEANUP Lifecycle Hook
    */
   unmount() {
-    console.log('Teardown active: purging client-side iframe memory...');
+    if (import.meta.env?.DEV) {
+      console.log('Teardown active: purging client-side iframe memory...');
+    }
     
     // Stop diagnostic ticking
     this.diagActive = false;

@@ -51,7 +51,9 @@ export class Prefetcher {
       // Use low priority fetch to not disrupt main thread UI
       await fetch(url, { priority: 'low' });
       // The Service Worker (sw.js) intercepts this GET request and caches it.
-      console.log(`[ Prefetcher ] Successfully pre-cached: ${gameId}`);
+      if (import.meta.env?.DEV) {
+        console.log(`[ Prefetcher ] Successfully pre-cached: ${gameId}`);
+      }
     } catch (e) {
       // Ignore errors (e.g. offline)
     }

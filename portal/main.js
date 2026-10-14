@@ -433,7 +433,9 @@ function initLayout() {
  * Platform Bootstrapper Entry Point
  */
 function boot() {
-  console.log('Initiating Nexora OS Core Bootloader...');
+  if (import.meta.env?.DEV) {
+    console.log('Initiating Nexora OS Core Bootloader...');
+  }
   
   // 1. Apply active theme settings
   applySavedTheme();
@@ -461,7 +463,11 @@ function boot() {
   // 2.3 Register Service Worker for PWA / offline support
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js')
-      .then(reg => console.log('[ PWA ] Service Worker registered successfully with scope:', reg.scope))
+      .then(reg => {
+        if (import.meta.env?.DEV) {
+          console.log('[ PWA ] Service Worker registered successfully with scope:', reg.scope);
+        }
+      })
       .catch(err => console.error('[ PWA ] Service Worker registration failed:', err));
   }
 
