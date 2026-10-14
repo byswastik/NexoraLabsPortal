@@ -32,12 +32,20 @@ export class XPManager {
   }
 
   /**
+   * Retrieves current login streak count.
+   * @returns {number}
+   */
+  static getStreak() {
+    return parseInt(localStorage.getItem('nexora_login_streak') || '1', 10);
+  }
+
+  /**
    * Daily streak multiplier formula:
    * 1.0x at Day 1, scaling up to 2.5x at Day 7+ (+0.25x per consecutive day)
    * @returns {number} Float multiplier between 1.0 and 2.5
    */
   static getStreakMultiplier() {
-    const streak = parseInt(localStorage.getItem('nexora_login_streak') || '1', 10);
+    const streak = this.getStreak();
     return +(1.0 + Math.min(Math.max(0, streak - 1), 6) * 0.25).toFixed(2);
   }
 

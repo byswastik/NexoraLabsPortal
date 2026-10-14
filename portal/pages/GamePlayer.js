@@ -18,6 +18,7 @@ import { showToast } from '../components/Toast.js';
 import { NextGameDrawer } from '../components/NextGameDrawer.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { awardFirstPlayToday, awardRoundCompleted, clampGameXp, XP_AWARDS } from '../utils/xpRules.js';
+import { QuestManager } from '../utils/questManager.js';
 
 // Student Zero-KYC Monetization: Opera GX affiliate tracking link
 export const OPERA_GX_AFFILIATE_LINK = MONETIZATION_CONFIG?.affiliates?.operaGx?.url || 'https://opera.pxf.io/nexora';
@@ -446,26 +447,8 @@ export class GamePlayerView {
           if (recentGames.length > 10) recentGames.pop();
           localStorage.setItem('nexora_recent_games', JSON.stringify(recentGames));
 
-          // Quest Progress: Play 3 different games
-          let quests = JSON.parse(localStorage.getItem('nexora_quests') || '[]');
-          let q1 = quests.find(q => q.id === 'q1');
-          if (q1 && !q1.done) {
-            let playedGames = JSON.parse(localStorage.getItem('nexora_played_unique') || '[]');
-            if (!playedGames.includes(this.game.id)) {
-              playedGames.push(this.game.id);
-              localStorage.setItem('nexora_played_unique', JSON.stringify(playedGames));
-              q1.progress = playedGames.length;
-              if (q1.progress >= q1.target) {
-                q1.progress = q1.target;
-                q1.done = true;
-                if (typeof window.addPlayerXp === 'function') {
-                  window.addPlayerXp(q1.reward);
-                  showToast(`QUEST COMPLETE: ${q1.title} (+${q1.reward} XP)`);
-                }
-              }
-              localStorage.setItem('nexora_quests', JSON.stringify(quests));
-            }
-          }
+          // Quest Progress: Record game play in unified QuestManager (P1-09)
+          QuestManager.recordGamePlay(this.game.id);
         } catch (err) {
           console.warn('Storage parsing error in load handler:', err);
         }
@@ -956,22 +939,8 @@ export class GamePlayerView {
         recordValNode.textContent = scoreVal;
       }
 
-      // 3.5 Quest Progress: Earn a high score
-      try {
-        let quests = JSON.parse(localStorage.getItem('nexora_quests') || '[]');
-        let q2 = quests.find(q => q.id === 'q2');
-        if (q2 && !q2.done) {
-          q2.progress = 1;
-          q2.done = true;
-          localStorage.setItem('nexora_quests', JSON.stringify(quests));
-          setTimeout(() => {
-            if (typeof window.addPlayerXp === 'function') {
-              window.addPlayerXp(q2.reward);
-              showToast(`QUEST COMPLETE: ${q2.title} (+${q2.reward} XP)`);
-            }
-          }, 1500);
-        }
-      } catch (e) {}
+      // 3.5 Quest Progress: Record score in unified QuestManager (P1-09)
+      QuestManager.recordScore(scoreVal);
 
       // 4. Dispatch new record XP bonus
       setTimeout(() => {

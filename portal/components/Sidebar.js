@@ -6,6 +6,7 @@
 
 // Central dynamic inline SVG avatar assets
 import { XPManager } from '../utils/xpManager.js';
+import { QuestManager } from '../utils/questManager.js';
 
 function escapeHtml(str) {
   if (!str) return '';
@@ -279,6 +280,7 @@ export function initSidebar() {
       import('./Toast.js').then(module => {
         module.showToast(`Theme calibrated: NEON ${selectedTheme.toUpperCase()}`);
       });
+      QuestManager.recordThemeSwitch();
     });
   });
 
@@ -447,6 +449,17 @@ export function initSidebar() {
     }
   };
   window.addEventListener('nexora_xp_updated', window._nexoraXpUpdatedHandler);
+
+  if (window._nexoraQuestsUpdatedHandler) {
+    window.removeEventListener('nexora_quests_updated', window._nexoraQuestsUpdatedHandler);
+  }
+  window._nexoraQuestsUpdatedHandler = () => {
+    const qList = document.getElementById('quests-list');
+    if (qList && qList.style.display !== 'none') {
+      renderQuests(qList);
+    }
+  };
+  window.addEventListener('nexora_quests_updated', window._nexoraQuestsUpdatedHandler);
 }
 
 /**
@@ -495,28 +508,24 @@ function getUserProfile() {
 }
 
 /**
- * Render daily quests
+ * Render daily quests from centralized QuestManager (P1-09)
  */
 function renderQuests(container) {
-  const quests = JSON.parse(localStorage.getItem('nexora_quests') || '[]');
-  if (quests.length === 0) {
-    const defaultQuests = [
-      { id: 'q1', title: 'Play 3 different games', target: 3, progress: 0, reward: 500, done: false },
-      { id: 'q2', title: 'Earn a high score', target: 1, progress: 0, reward: 800, done: false }
-    ];
-    localStorage.setItem('nexora_quests', JSON.stringify(defaultQuests));
-    return renderQuests(container);
-  }
-  
-  container.innerHTML = quests.map(q => `
-    <div class="scoreboard-item" style="opacity: ${q.done ? '0.5' : '1'}; flex-direction: column; align-items: flex-start; gap: 4px;">
-      <div style="display: flex; justify-content: space-between; width: 100%;">
-        <span class="scoreboard-item-name" style="color: ${q.done ? 'var(--text-dim)' : 'var(--accent-cyan)'};">${q.title}</span>
-        <span class="telemetry-value">+${q.reward} XP</span>
+  if (!container) return;
+  const quests = QuestManager.getQuests();
+  container.innerHTML = quests.map(q => {
+    const isDone = q.progress >= q.target;
+    const pct = Math.min(100, (q.progress / q.target) * 100);
+    return `
+      <div class="scoreboard-item" style="opacity: ${q.claimed ? '0.5' : '1'}; flex-direction: column; align-items: flex-start; gap: 4px;">
+        <div style="display: flex; justify-content: space-between; width: 100%;">
+          <span class="scoreboard-item-name" style="color: ${isDone ? 'var(--accent-pink)' : 'var(--accent-cyan)'};">${escapeHtml(q.title)}</span>
+          <span class="telemetry-value">${q.claimed ? 'CLAIMED' : `+${q.reward} XP`}</span>
+        </div>
+        <div style="width: 100%; background: rgba(255,255,255,0.05); height: 4px; border-radius: 2px; overflow: hidden;">
+          <div style="height: 100%; background: ${isDone ? 'var(--accent-pink)' : 'var(--accent-cyan)'}; width: ${pct}%;"></div>
+        </div>
       </div>
-      <div style="width: 100%; background: rgba(255,255,255,0.05); height: 4px; border-radius: 2px; overflow: hidden;">
-        <div style="height: 100%; background: ${q.done ? 'var(--accent-pink)' : 'var(--accent-cyan)'}; width: ${(q.progress / q.target) * 100}%;"></div>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }

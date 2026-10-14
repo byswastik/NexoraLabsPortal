@@ -18,6 +18,7 @@ import { CommandPalette } from './components/CommandPalette.js';
 import { DailyQuestsModal } from './components/DailyQuestsModal.js';
 import { XPManager } from './utils/xpManager.js';
 import { escapeHtml } from './utils/escapeHtml.js';
+import { AchievementsManager } from './utils/achievements.js';
 import { LegalView } from './pages/Legal.js';
 import { renderFooter } from './components/Footer.js';
 import { initConsentManager } from './components/ConsentBanner.js';
@@ -283,26 +284,17 @@ window.openProfileModal = function() {
     </div>
   `).join('');
 
-  // Define Achievements list and check high score triggers
-  const highScores = profile.highScores || {};
-  const badgeDefinitions = [
-    { id: 'LEVEL_OVERLORD', title: 'Level Overlord', desc: 'Reach profile neural level 3', unlock: (profile.level || 1) >= 3, icon: 'M12 2L2 22h20L12 2zm0 3.99L19.53 19H4.47L12 5.99z' },
-    { id: 'FLOPPY_CHALLENGER', title: 'Laser Flapper', desc: 'Log score in Quantum Flapper', unlock: !!(highScores['quantum-flapper'] || highScores['floppy-league-x']), icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z' },
-    { id: 'RHYTHM_MAESTRO', title: 'Synapse Dancer', desc: 'Log score in Neon Pulse', unlock: !!highScores['neon-pulse'], icon: 'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9z' },
-    { id: 'QUANTUM_MERGER', title: 'Fusionist', desc: 'Log score in Neon Fusion', unlock: !!highScores['neon-fusion'], icon: 'M3 3v18h18V3H3z' },
-    { id: 'LASER_ARCHITECT', title: 'Laser Builder', desc: 'Log score in Laser Path', unlock: !!highScores['laser-path'], icon: 'M12 2l3.09 6.3 6.91 1-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.17 2 9.3l6.91-1L12 2z' },
-    { id: 'OVERLOAD_SURVIVOR', title: 'Arena Overlord', desc: 'Log score in Grid Overload', unlock: !!highScores['grid-overload'], icon: 'M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 16H7v-2h10v2zm-2-4H9v-2h6v2zm-2-4h-2V7h2v2z' }
-  ];
-
-  const badgesGridMarkup = badgeDefinitions.map(badge => `
-    <div class="badge-card ${badge.unlock ? 'unlocked' : ''}" title="${badge.unlock ? 'Achievement unlocked!' : 'Achievement locked'}">
+  // Render achievements dynamically from unified registry (P1-05)
+  const badgesList = AchievementsManager.getAchievementsList();
+  const badgesGridMarkup = badgesList.map(badge => `
+    <div class="badge-card ${badge.unlocked ? 'unlocked' : ''}" title="${badge.unlocked ? 'Achievement unlocked!' : 'Achievement locked'}">
       <div class="badge-icon-wrapper">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
           <path d="${badge.icon}"/>
         </svg>
       </div>
-      <div class="badge-title">${badge.title}</div>
-      <div class="badge-desc">${badge.desc}</div>
+      <div class="badge-title">${escapeHtml(badge.title)}</div>
+      <div class="badge-desc">${escapeHtml(badge.desc)}</div>
     </div>
   `).join('');
 
@@ -556,4 +548,8 @@ function boot() {
 }
 
 // Bootstrap once DOM content is allocated
-document.addEventListener('DOMContentLoaded', boot);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
