@@ -58,6 +58,7 @@
   .key:active { background: #0ff; color: #000; }
   @media (min-width: 768px) { #keyboard { display: none !important; } } /* Hide OSK on desktop */
 </style>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <div id="hud">
@@ -97,19 +98,25 @@ let muted = false;
 let isGameRunning = false;
 let gameLoopId = null;
 
-window.addEventListener('message', (event) => {
-    if (event.data && event.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
-        muted = event.data.muted;
-    }
-    if (event.data && event.data.type === 'NEXORA_DESTROY_GAME') {
-        isGameRunning = false;
-        cancelAnimationFrame(gameLoopId);
-    }
-});
-window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');
-
 // --- Audio ---
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+if (window.NexoraSDK) {
+    NexoraSDK.registerAudioContext(audioCtx);
+    NexoraSDK.onMute((m) => { muted = m; });
+    NexoraSDK.onPause(() => { isGameRunning = false; });
+    NexoraSDK.onResume(() => {
+        if (uiStart.classList.contains('active') || uiOver.classList.contains('active')) return;
+        if (!isGameRunning) {
+            isGameRunning = true;
+            lastTime = performance.now();
+            gameLoopId = requestAnimationFrame(update);
+        }
+    });
+    NexoraSDK.onDestroy(() => {
+        isGameRunning = false;
+        if (gameLoopId) cancelAnimationFrame(gameLoopId);
+    });
+}
 function playSound(type) {
     let _m = false;
     if (typeof isMuted !== 'undefined' && isMuted) _m = true;
@@ -288,6 +295,7 @@ function startGame() {
     
     if (audioCtx.state === 'suspended') audioCtx.resume();
     isGameRunning = true;
+    if (window.NexoraSDK) NexoraSDK.gameplayStart();
     lastTime = performance.now();
     gameLoopId = requestAnimationFrame(update);
 }
@@ -298,18 +306,10 @@ function gameOver() {
     hud.style.display = 'none';
     keyboard.style.display = 'none';
     finalScore.innerText = score;
-    try {
-       const GAME_ID = 'glitch-typing';
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: score, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
-    window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');
+    if (window.NexoraSDK) {
+        NexoraSDK.gameplayStop();
+        NexoraSDK.gameOver({ score: score });
+    }
 }
 
 // --- Main Loop ---
@@ -395,8 +395,6 @@ function draw() {
     
     ctx.shadowBlur = 0;
 }
-
-window.addEventListener("message", ()=>{});
 </script>
 </body>
 </html>

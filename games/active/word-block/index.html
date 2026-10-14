@@ -41,6 +41,7 @@
     button:hover { background: #f0f; color: #000; box-shadow: 0 0 20px #f0f; }
     .score-display { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
 </style>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -61,17 +62,20 @@
 <script>
 // Nexora SDK
 let isMuted = false;
-window.addEventListener('message', (e) => {
-    if(e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = e.data.muted;
-    if(e.data.type === 'NEXORA_DESTROY_GAME') {
-        cancelAnimationFrame(rafId);
-    }
-});
-window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
 
 // Audio Context
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 const audioCtx = new AudioContext();
+
+if (window.NexoraSDK) {
+    NexoraSDK.registerAudioContext(audioCtx);
+    NexoraSDK.onMute((m) => { isMuted = m; });
+    NexoraSDK.onPause(() => { if (gameState === 'PLAYING') gameState = 'PAUSED'; });
+    NexoraSDK.onResume(() => { if (gameState === 'PAUSED') gameState = 'PLAYING'; });
+    NexoraSDK.onDestroy(() => {
+        if (typeof rafId !== 'undefined') cancelAnimationFrame(rafId);
+    });
+}
 
 function playSound(type) {
     let _m = false;
@@ -276,18 +280,10 @@ function applyGravity() {
         playSound('win');
         document.getElementById('finalScore').innerText = score;
         document.getElementById('gameOverScreen').classList.add('active');
-        try {
-       const GAME_ID = 'word-block';
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: score, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
-        window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+        if (window.NexoraSDK) {
+            NexoraSDK.gameplayStop();
+            NexoraSDK.gameOver({ score: score });
+        }
     }
 }
 
@@ -363,6 +359,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
     document.getElementById('scoreUI').innerText = score;
     generateLevel();
     gameState = 'PLAYING';
+    if (window.NexoraSDK) NexoraSDK.gameplayStart();
     if(audioCtx.state === 'suspended') audioCtx.resume();
 });
 
@@ -371,11 +368,10 @@ document.getElementById('restartBtn').addEventListener('click', () => {
     level++;
     generateLevel();
     gameState = 'PLAYING';
+    if (window.NexoraSDK) NexoraSDK.gameplayStart();
 });
 
 requestAnimationFrame(update);
-
-window.addEventListener("message", ()=>{});
 </script>
 </body>
 </html>

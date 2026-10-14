@@ -92,8 +92,8 @@ async function testDatabase() {
       assert(htmlContent.includes('<meta name="viewport"'), `Game [${id}] missing viewport tag`);
       assert(htmlContent.includes('<canvas'), `Game [${id}] missing canvas`);
       assert(htmlContent.includes('<script'), `Game [${id}] missing script`);
-      assert(htmlContent.includes('window.addEventListener("message"'), `Game [${id}] missing message listener`);
-      assert(htmlContent.includes('window.parent.postMessage('), `Game [${id}] missing postMessage`);
+      assert(htmlContent.includes('window.addEventListener("message"') || htmlContent.includes('nexora-sdk.js'), `Game [${id}] missing message listener`);
+      assert(htmlContent.includes('window.parent.postMessage(') || htmlContent.includes('nexora-sdk.js') || htmlContent.includes('NexoraSDK'), `Game [${id}] missing postMessage`);
     }
   });
 }

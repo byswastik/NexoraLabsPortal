@@ -41,7 +41,25 @@
       };
 
       this._initPostMessageListener();
+      this._initVisibilityListener();
       this.notifyReady();
+    }
+
+    init(config = {}) {
+      if (config.gameId) this.gameId = config.gameId;
+      return this;
+    }
+
+    _initVisibilityListener() {
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            this.setPause(true);
+          } else {
+            this.setPause(false);
+          }
+        });
+      }
     }
 
     _detectGameId() {
@@ -148,6 +166,26 @@
       } catch(e) {}
     }
 
+    gameReady() {
+      this.notifyReady();
+    }
+
+    gameplayStart() {
+      try {
+        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'NEXORA_GAMEPLAY_START', payload: { gameId: this.gameId } }, '*');
+        }
+      } catch(e) {}
+    }
+
+    gameplayStop() {
+      try {
+        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'NEXORA_GAMEPLAY_STOP', payload: { gameId: this.gameId } }, '*');
+        }
+      } catch(e) {}
+    }
+
     reportScore(score, gameId = this.gameId) {
       const numScore = Math.floor(Number(score) || 0);
       try {
@@ -156,6 +194,10 @@
           window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score: numScore, gameId } }, '*');
         }
       } catch(e) {}
+    }
+
+    submitScore(score) {
+      this.reportScore(score);
     }
 
     reportXP(xp, gameId = this.gameId) {
@@ -169,7 +211,7 @@
 
     reportGameOver(score, gameId = this.gameId) {
       const numScore = Math.floor(Number(score) || 0);
-      const xp = Math.min(100, Math.max(10, Math.floor(numScore / 10)));
+      const xp = Math.min(50, Math.max(10, Math.floor(numScore / 10)));
       this.reportScore(numScore, gameId);
       this.reportXP(xp, gameId);
       try {
@@ -177,6 +219,28 @@
           window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: numScore, xp, gameId } }, '*');
         }
       } catch(e) {}
+    }
+
+    gameOver(opts = {}) {
+      const score = typeof opts === 'object' && opts !== null ? (opts.score || 0) : opts;
+      this.reportGameOver(score);
+    }
+
+    commercialBreak() {
+      return new Promise((resolve) => {
+        try {
+          if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'NEXORA_COMMERCIAL_BREAK', payload: { gameId: this.gameId } }, '*');
+          }
+        } catch(e) {}
+        setTimeout(resolve, 80);
+      });
+    }
+
+    rewardedBreak() {
+      return new Promise((resolve) => {
+        resolve(false);
+      });
     }
 
     destroy() {
