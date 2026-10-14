@@ -570,9 +570,11 @@ export class HomeView {
       homeSlot.innerHTML = `
         <iframe 
           data-aa="${AADS_GRID_ID}" 
-          src="//ad.a-ads.com/${AADS_GRID_ID}?size=300x250" 
+          src="https://ad.a-ads.com/${AADS_GRID_ID}?size=300x250" 
           style="width: 100%; height: 100%; border: 0px; padding: 0; overflow: hidden; background-color: transparent;"
           loading="lazy"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+          title="Sponsored Grid Advertisement"
         ></iframe>
       `;
 

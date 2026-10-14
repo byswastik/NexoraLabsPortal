@@ -431,12 +431,6 @@ export class GamePlayerView {
         
         hideLoadingOverlay();
 
-        // Dynamically mount Zero-CLS ad container
-        const slot = document.getElementById('aads-banner-slot');
-        if (slot) {
-          mountBannerAd(slot);
-        }
-
         // Award first play of this game today (capped and balanced)
         awardFirstPlayToday(this.game.id, window.addPlayerXp);
         
@@ -459,6 +453,13 @@ export class GamePlayerView {
         }
       };
       this.iframeElement.addEventListener('load', this.iframeLoadHandler);
+    }
+
+    // Dynamically mount Zero-CLS ad container once on page init (P1-10)
+    const slot = document.getElementById('aads-banner-slot');
+    if (slot && !slot.dataset.nexoraMounted) {
+      slot.dataset.nexoraMounted = 'true';
+      mountBannerAd(slot);
     }
 
     // Attach control listeners

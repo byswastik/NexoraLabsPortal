@@ -597,10 +597,11 @@ export async function mountBannerAd(target, options = {}) {
     container.innerHTML = `
       <iframe
         data-aa="${bannerId}"
-        src="//ad.a-ads.com/${bannerId}?size=${size}"
+        src="https://ad.a-ads.com/${bannerId}?size=${size}"
         class="nexora-ad-frame"
         style="width: 100%; max-width: ${width}px; height: ${height}px;"
         loading="lazy"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
         title="Sponsored Advertisement"
       ></iframe>
     `;
@@ -651,10 +652,11 @@ export async function mountIntermissionAd(target, options = {}) {
     container.innerHTML = `
       <iframe
         data-aa="${interstitialId}"
-        src="//ad.a-ads.com/${interstitialId}?size=300x250"
+        src="https://ad.a-ads.com/${interstitialId}?size=300x250"
         class="nexora-ad-frame"
         style="width: 300px; height: 250px;"
         loading="lazy"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
         title="Intermission Advertisement"
       ></iframe>
     `;
