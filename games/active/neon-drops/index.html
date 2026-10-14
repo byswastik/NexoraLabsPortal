@@ -385,7 +385,7 @@
     });
 
     if (window.parent) {
-      window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'suika-merge' }, '*');
+      window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'neon-drops' }, '*');
     }
 
     // ── Safe Storage Wrapper (Prevents Sandbox SecurityError) ─────────
@@ -767,11 +767,11 @@
       try {
         window.parent.postMessage({
           type: 'NEXORA_HIGHSCORE',
-          payload: { score: score, gameId: 'suika-merge' }
+          payload: { score: score, gameId: 'neon-drops' }
         }, '*');
         window.parent.postMessage({
           type: 'NEXORA_GAME_XP',
-          payload: { xp: Math.min(150, Math.max(25, Math.floor(score / 12))), gameId: 'suika-merge' }
+          payload: { xp: Math.min(150, Math.max(25, Math.floor(score / 12))), gameId: 'neon-drops' }
         }, '*');
         window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
       } catch(e){}

@@ -1,4 +1,16 @@
 # Nexora Single Page Application Edge Redirects
-# Fallback all dynamic page paths to the root index.html, allowing the JS router to match routes.
+# 301 Permanent Redirects for Renamed & Trademarked Slugs
+/game/subway-runner             /game/neon-grid-runner             301
+/game/suika-merge               /game/neon-drops                   301
+/game/paper-io-clone            /game/territory-io                 301
+/game/hole-io-clone             /game/singularity-io               301
+/game/floppy-league-x           /game/quantum-flapper              301
 
+/games/active/subway-runner/*   /games/active/neon-grid-runner/:splat   301
+/games/active/suika-merge/*     /games/active/neon-drops/:splat         301
+/games/active/paper-io-clone/*  /games/active/territory-io/:splat       301
+/games/active/hole-io-clone/*   /games/active/singularity-io/:splat     301
+/games/active/floppy-league-x/* /games/active/quantum-flapper/:splat    301
+
+# Fallback all dynamic page paths to the root index.html, allowing the JS router to match routes.
 /*    /index.html   200

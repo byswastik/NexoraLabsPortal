@@ -1016,14 +1016,14 @@ function build() {
       src: '/games/active/void-ping/index.html'
     },
     {
-      id: 'floppy-league-x',
-      title: 'Floppy League X',
+      id: 'quantum-flapper',
+      title: 'Quantum Flapper',
       category: 'action',
-      creator: 'Antigravity Core',
-      description: 'Fly a glowing neon cruiser through scrolling, highly dangerous laser blockades. Features flawless physics gravity and adrenaline-inducing near-miss multipliers.',
+      creator: 'Nexora Labs',
+      description: 'Pilot a quantum neon flyer through scrolling laser blockades. Master slipstream gravity and precision pulse thrusters in a futuristic corridor.',
       thumbnail: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=400&q=80',
-      tags: ['Physics','Flawless','Adrenaline','Near-Miss'],
-      src: '/games/active/floppy-league-x/index.html'
+      tags: ['Physics','Action','Arcade','Reflexes'],
+      src: '/games/active/quantum-flapper/index.html'
     },
     {
       id: 'neon-pulse',

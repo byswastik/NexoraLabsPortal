@@ -12,10 +12,10 @@ import { RecommendationEngine } from '../utils/recommendationEngine.js';
 // ── Masonry Grid Sizing Cadence Registry (0 Layout Gaps) ───────────────
 const FLAGSHIP_HERO_IDS = new Set([
   'cyber-runner',     // Flagship 1 (Action)
-  'floppy-league-x',  // Flagship 2 (Arcade)
+  'quantum-flapper',  // Flagship 2 (Arcade)
   'galaxy-dash',      // Flagship 3 (Arcade)
   'neon-drift-3d',    // Flagship 4 (Racing)
-  'suika-merge',      // Flagship 5 (Puzzle)
+  'neon-drops',       // Flagship 5 (Puzzle)
   'grid-overload'     // Platform Spotlight Hero
 ]);
 
@@ -69,10 +69,10 @@ export class HomeView {
         image: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80"
       },
       {
-        id: "floppy-league-x",
-        title: "FLOPPY LEAGUE X",
+        id: "quantum-flapper",
+        title: "QUANTUM FLAPPER",
         desc: "Flagship physics gravity flapper cruiser. Fly glowing spacecraft through dangerous moving laser gate matrices. Near-miss events trigger extreme adrenaline double multipliers!",
-        btnText: "Boot Flapper: Floppy League X",
+        btnText: "Launch Cruiser: Quantum Flapper",
         image: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80"
       },
       {

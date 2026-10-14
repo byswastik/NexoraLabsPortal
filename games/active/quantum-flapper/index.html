@@ -29,7 +29,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Floppy League X: Slipstream 2099 - Masterpiece Edition</title>
+<title>Quantum Flapper: Slipstream 2099</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body, html { width: 100%; height: 100%; background: #030408; overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, monospace; color: #0ff; }
@@ -254,7 +254,7 @@ window.addEventListener("message", (e) => {
 });
 
 if (window.parent) {
-    window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'floppy-league-x' }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'quantum-flapper' }, '*');
 }
 
 // ── WebAudio Multi-Channel Synthesizer & Procedural BGM ───────────────
@@ -941,11 +941,11 @@ function gameOver(reason) {
     try {
         window.parent.postMessage({
             type: 'NEXORA_HIGHSCORE',
-            payload: { score: score, gameId: 'floppy-league-x' }
+            payload: { score: score, gameId: 'quantum-flapper' }
         }, '*');
         window.parent.postMessage({
             type: 'NEXORA_GAME_XP',
-            payload: { xp: Math.min(150, Math.max(25, score * 5)), gameId: 'floppy-league-x' }
+            payload: { xp: Math.min(150, Math.max(25, score * 5)), gameId: 'quantum-flapper' }
         }, '*');
         window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
     } catch(e){}

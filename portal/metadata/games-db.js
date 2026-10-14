@@ -328,7 +328,7 @@ export const GAMES_DATABASE = [
     "title": "Retro Blocks",
     "category": "puzzle",
     "creator": "Pixel Forge",
-    "description": "Solve neon grid puzzles by matching glowing cyan tetromino shapes. Clear rows and trigger massive light explosions in a futuristic tetris layout.",
+    "description": "Solve cyber block puzzles by clearing horizontal energy rows. Strategically rotate and lock descending geometry in an 8-column neon mainframe.",
     "thumbnail": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=400&q=80",
     "tags": [
       "Matching",
@@ -349,7 +349,7 @@ export const GAMES_DATABASE = [
             "A",
             "D"
           ],
-          "label": "Shift Tetromino Left / Right"
+          "label": "Shift Block Left / Right"
         },
         {
           "keys": [
@@ -569,19 +569,19 @@ export const GAMES_DATABASE = [
     }
   },
   {
-    "id": "floppy-league-x",
-    "title": "Floppy League X",
+    "id": "quantum-flapper",
+    "title": "Quantum Flapper",
     "category": "action",
-    "creator": "Antigravity Core",
-    "description": "Fly a glowing neon cruiser through scrolling, highly dangerous laser blockades. Features flawless physics gravity and adrenaline-inducing near-miss multipliers.",
+    "creator": "Nexora Labs",
+    "description": "Pilot a quantum neon flyer through scrolling laser blockades. Master slipstream gravity and precision pulse thrusters in a futuristic corridor.",
     "thumbnail": "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=400&q=80",
     "tags": [
       "Physics",
-      "Flawless",
-      "Adrenaline",
-      "Near-Miss"
+      "Action",
+      "Arcade",
+      "Reflexes"
     ],
-    "src": "/games/active/floppy-league-x/index.html",
+    "src": "/games/active/quantum-flapper/index.html",
     "controls": {
       "keyboard": [
         "Space",
@@ -1615,20 +1615,19 @@ export const GAMES_DATABASE = [
     }
   },
   {
-    "id": "suika-merge",
+    "id": "neon-drops",
     "title": "Neon Drops: Merge",
     "category": "puzzle",
-    "creator": "Antigravity Casual",
+    "creator": "Nexora Labs",
     "description": "Drop glowing neon orbs and merge them into larger elements. Carefully manage physics collisions to reach the ultimate massive orb before the container overflows!",
     "thumbnail": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=400&q=80",
     "tags": [
       "Merge",
       "Physics",
       "Puzzle",
-      "Casual",
-      "Suika"
+      "Casual"
     ],
-    "src": "/games/active/suika-merge/index.html",
+    "src": "/games/active/neon-drops/index.html",
     "controls": {
       "keyboard": [
         "Mouse",
@@ -1644,25 +1643,25 @@ export const GAMES_DATABASE = [
             "A",
             "D"
           ],
-          "label": "Aim Fruit Drop Column"
+          "label": "Aim Drop Column"
         },
         {
           "keys": [
             "Click",
             "Space"
           ],
-          "label": "Release & Drop Fruit"
+          "label": "Release & Drop Orb"
         }
       ],
-      "touch": "Drag Finger to Aim Drop, Release to Drop Fruit",
-      "summary": "Move mouse or finger to position fruit dropper. Click or release to drop and merge!"
+      "touch": "Drag Finger to Aim Drop, Release to Drop Orb",
+      "summary": "Move mouse or finger to position orb dropper. Click or release to drop and merge!"
     }
   },
   {
-    "id": "subway-runner",
+    "id": "neon-grid-runner",
     "title": "Neon Grid Runner",
     "category": "action",
-    "creator": "Antigravity Action",
+    "creator": "Nexora Labs",
     "description": "An endless 3-lane adrenaline dash through a cyberpunk tunnel. Dodge barriers, switch lanes instantly, and collect crypto-coins as the speed continuously increases.",
     "thumbnail": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=400&q=80",
     "tags": [
@@ -1672,7 +1671,7 @@ export const GAMES_DATABASE = [
       "Speed",
       "Reflexes"
     ],
-    "src": "/games/active/subway-runner/index.html",
+    "src": "/games/active/neon-grid-runner/index.html",
     "controls": {
       "keyboard": [
         "WASD",
@@ -1740,10 +1739,10 @@ export const GAMES_DATABASE = [
     }
   },
   {
-    "id": "paper-io-clone",
+    "id": "territory-io",
     "title": "Territory.io",
     "category": "action",
-    "creator": "Antigravity Network",
+    "creator": "Nexora Labs",
     "description": "Expand your neon territory. Draw lines outside your zone and connect back to capture area. Cut enemy lines to destroy them, but protect your own trail!",
     "thumbnail": "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=400&q=80",
     "tags": [
@@ -1753,7 +1752,7 @@ export const GAMES_DATABASE = [
       "Strategy",
       "IO"
     ],
-    "src": "/games/active/paper-io-clone/index.html",
+    "src": "/games/active/territory-io/index.html",
     "controls": {
       "keyboard": [
         "WASD",
@@ -1776,10 +1775,10 @@ export const GAMES_DATABASE = [
     }
   },
   {
-    "id": "hole-io-clone",
+    "id": "singularity-io",
     "title": "Singularity.io",
     "category": "arcade",
-    "creator": "Antigravity Network",
+    "creator": "Nexora Labs",
     "description": "Control a wandering black hole in a micro-city. Absorb small items to expand your event horizon. Grow massive and consume entire buildings and rivals before time runs out.",
     "thumbnail": "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=400&q=80",
     "tags": [
@@ -1789,7 +1788,7 @@ export const GAMES_DATABASE = [
       "IO",
       "Time Attack"
     ],
-    "src": "/games/active/hole-io-clone/index.html",
+    "src": "/games/active/singularity-io/index.html",
     "controls": {
       "keyboard": [
         "WASD",

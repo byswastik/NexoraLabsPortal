@@ -242,7 +242,7 @@ export function initGameCards(containerEl) {
         mode = 'racing';
       } else if (category === 'arcade' || gameId === 'galaxy-dash' || gameId.includes('swarm') || gameId.includes('shooter') || gameId.includes('assault')) {
         mode = 'arcade';
-      } else if (category === 'puzzle' || gameId === 'suika-merge' || gameId.includes('merge') || gameId.includes('sort') || gameId.includes('block')) {
+      } else if (category === 'puzzle' || gameId === 'neon-drops' || gameId === 'suika-merge' || gameId.includes('merge') || gameId.includes('sort') || gameId.includes('block')) {
         mode = 'puzzle';
       }
 

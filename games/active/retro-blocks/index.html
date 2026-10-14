@@ -45,6 +45,7 @@
     .mobile-btns button { flex: 1; padding: 15px; background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; margin: 0 5px; font-weight: bold; border-radius: 4px; }
     @media (max-width: 600px) { .mobile-btns { display: flex; } #controls { display: none; } }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <div id="hud">
@@ -52,7 +53,7 @@
     <div>LEVEL: <span id="level-val">1</span></div>
   </div>
   <div id="game-container">
-    <canvas id="canvas" width="300" height="600"></canvas>
+    <canvas id="canvas" width="280" height="560"></canvas>
     <div id="gameover" class="modal">
       <h2 style="color:#ff3b30; text-shadow:0 0 10px rgba(255,59,48,0.5); margin-bottom:10px;">GRID FULL</h2>
       <div style="margin-bottom:20px;">SCORE: <span id="final-score">0</span></div>
@@ -70,10 +71,17 @@
   <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
-    const COLS = 10, ROWS = 20, BLOCK = 30;
+    const COLS = 8, ROWS = 16, BLOCK = 35;
     
     let audioCtx = null, muted = false;
-    function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+    function initAudio() { 
+      if(!audioCtx) {
+        try { 
+          audioCtx = new (window.AudioContext||window.webkitAudioContext)(); 
+          if (window.NexoraSDK) NexoraSDK.registerAudioContext(audioCtx);
+        } catch(e){} 
+      }
+    }
     function playSnd(f, t='sine', d=0.1) {
       if(muted||!audioCtx) return;
       try {
@@ -87,30 +95,51 @@
     }
 
     let rafId = null;
-    window.addEventListener("message", e => {
-      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = !!(e.data.payload?.isMuted ?? e.data.muted);
-      if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+    if (window.NexoraSDK) {
+      NexoraSDK.onMute(m => { muted = m; });
+      NexoraSDK.onPause(() => { isGameOver = true; });
+      NexoraSDK.onResume(() => { 
+        if (isGameOver && !document.getElementById('gameover').classList.contains('show')) {
+          isGameOver = false;
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(update);
+        }
+      });
+      NexoraSDK.onDestroy(() => {
         isGameOver = true;
         if(rafId) cancelAnimationFrame(rafId);
         if(audioCtx && audioCtx.state !== 'closed') {
           try { audioCtx.close(); } catch(err){}
         }
         if(canvas) { canvas.width = 0; canvas.height = 0; }
-      }
-    });
-    if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+      });
+    }
 
     const SHAPES = [
       [],
-      [[1,1,1,1]], // I
-      [[2,0,0],[2,2,2]], // J
-      [[0,0,3],[3,3,3]], // L
-      [[4,4],[4,4]], // O
-      [[0,5,5],[5,5,0]], // S
-      [[0,6,0],[6,6,6]], // T
-      [[7,7,0],[0,7,7]]  // Z
+      [[1,1,1,1]], // Line 4
+      [[2,0,0],[2,2,2]], // L-hook
+      [[0,0,3],[3,3,3]], // J-hook
+      [[4,4],[4,4]], // Power Core (2x2)
+      [[0,5,5],[5,5,0]], // S-step
+      [[0,6,0],[6,6,6]], // T-node
+      [[7,7,0],[0,7,7]], // Z-step
+      [[8,8,8],[0,8,0]], // Tri-Pulse
+      [[9,9,9]] // Mini-Beam (3)
     ];
-    const COLORS = [null, '#00f3ff', '#007aff', '#ffcc00', '#ffeb3b', '#34c759', '#af52de', '#ff3b30'];
+    // Custom Cyber-Neon Cyberpunk Palette (avoiding Tetris 7 standard colors)
+    const COLORS = [
+      null, 
+      '#06b6d4', // Cyan Glitch
+      '#8b5cf6', // Violet Flux
+      '#ec4899', // Hot Pink
+      '#10b981', // Neon Mint
+      '#f59e0b', // Solar Amber
+      '#6366f1', // Indigo Shift
+      '#f43f5e', // Crimson Flare
+      '#14b8a6', // Teal Pulse
+      '#a855f7'  // Purple Plasma
+    ];
 
     let grid = Array.from({length: ROWS}, () => Array(COLS).fill(0));
     let piece = null;
@@ -131,17 +160,14 @@
     }
 
     function spawn() {
-      piece = createPiece(Math.floor(Math.random() * 7) + 1);
+      piece = createPiece(Math.floor(Math.random() * 9) + 1);
       if(collide()) {
         isGameOver = true;
         document.getElementById('final-score').innerText = score;
         document.getElementById('gameover').classList.add('show');
-        if(window.parent) {
-          const GAME_ID = 'retro-blocks';
-          window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score, gameId: GAME_ID}}, '*');
-          window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(score/10))), score, gameId: GAME_ID}}, '*');
-          window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score}}, '*');
-          window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score, gameId: GAME_ID}}, '*');
+        if (window.NexoraSDK) {
+          NexoraSDK.gameplayStop();
+          NexoraSDK.gameOver({ score: score });
         }
       }
     }
@@ -243,6 +269,7 @@
       document.getElementById('score-val').innerText = score;
       document.getElementById('level-val').innerText = level;
       document.getElementById('gameover').classList.remove('show');
+      if (window.NexoraSDK) NexoraSDK.gameplayStart();
       spawn();
     }
 
