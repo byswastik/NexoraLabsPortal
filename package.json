@@ -21,6 +21,7 @@
   "author": "Nexora Team",
   "license": "MIT",
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "vite": "^5.2.0"
   }
 }

@@ -237,8 +237,8 @@ export class GamePlayerView {
             src="${this.game.src}" 
             class="game-iframe" 
             id="nexora-game-frame"
-            sandbox="allow-scripts"
-            allow="fullscreen"
+            sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-fullscreen"
+            allow="fullscreen; gamepad; autoplay"
           ></iframe>
         </div>
 
@@ -1001,17 +1001,28 @@ export class GamePlayerView {
         break;
       case 'NEXORA_SAVE_STATE':
         {
-          const state = data.payload ? data.payload.state : data.state;
-          if (state) {
-            localStorage.setItem(`nexora_savestate_${this.game.id}`, JSON.stringify(state));
-            console.log('Game state saved to local node.');
+          try {
+            const state = data.payload ? data.payload.state : data.state;
+            if (state) {
+              const str = JSON.stringify(state);
+              if (str.length <= 102400) { // Max 100 KB
+                localStorage.setItem(`nexora_savestate_${this.game.id}`, str);
+              }
+            }
+          } catch (e) {
+            console.warn('Nexora: unable to save game state', e);
           }
         }
         break;
       case 'NEXORA_LOAD_STATE':
         {
-          const savedState = localStorage.getItem(`nexora_savestate_${this.game.id}`);
-          const stateObj = savedState ? JSON.parse(savedState) : null;
+          let stateObj = null;
+          try {
+            const savedState = localStorage.getItem(`nexora_savestate_${this.game.id}`);
+            stateObj = savedState ? JSON.parse(savedState) : null;
+          } catch (e) {
+            stateObj = null;
+          }
           if (this.iframeElement && this.iframeElement.contentWindow) {
             // Post both events and formats for backwards and forwards compatibility
             this.iframeElement.contentWindow.postMessage({

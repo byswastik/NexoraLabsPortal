@@ -386,6 +386,40 @@
       window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'cyber-runner' }, '*');
     }
 
+    // ── Safe Storage Wrapper (Prevents Sandbox SecurityError) ─────────
+    const store = (() => {
+      let mem = {};
+      let hasLS = false;
+      try {
+        const k = '__t';
+        window.localStorage.setItem(k, k);
+        window.localStorage.removeItem(k);
+        hasLS = true;
+      } catch (e) {
+        hasLS = false;
+      }
+      return {
+        get: (k, fb = null) => {
+          if (hasLS) {
+            try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+          }
+          return k in mem ? mem[k] : fb;
+        },
+        set: (k, v) => {
+          const s = String(v);
+          mem[k] = s;
+          if (hasLS) {
+            try { window.localStorage.setItem(k, s); } catch (e) {}
+          }
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
+            }
+          } catch (e) {}
+        }
+      };
+    })();
+
     // ── Meta-Progression & Economy ────────────────────────────────────
     const UPGRADES_DEF = [
       { id: 'magnet', name: 'Flux Magnet', desc: '+3s Magnet duration per tier', baseCost: 15, maxLvl: 5 },
@@ -394,15 +428,15 @@
       { id: 'scavenger', name: 'Data Scavenger', desc: '+20% Data Byte mining yield', baseCost: 20, maxLvl: 5 }
     ];
 
-    let upgrades = JSON.parse(localStorage.getItem('nexora_cyber_upgrades') || '{}');
+    let upgrades = JSON.parse(store.get('nexora_cyber_upgrades') || '{}');
     UPGRADES_DEF.forEach(u => { if (typeof upgrades[u.id] !== 'number') upgrades[u.id] = 0; });
 
-    let byteCoins = parseInt(localStorage.getItem('nexora_cyber_coins') || '0', 10);
+    let byteCoins = parseInt(store.get('nexora_cyber_coins') || '0', 10);
     let runCoins = 0;
 
     function saveEconomy() {
-      localStorage.setItem('nexora_cyber_coins', byteCoins);
-      localStorage.setItem('nexora_cyber_upgrades', JSON.stringify(upgrades));
+      store.set('nexora_cyber_coins', byteCoins);
+      store.set('nexora_cyber_upgrades', JSON.stringify(upgrades));
     }
 
     function getUpgradeCost(upgDef, currentLvl) {
@@ -473,11 +507,11 @@
       { name: 'Crimson Oni', primary: '#ff0055', glow: 'rgba(255,0,85,0.85)', trail: '#ff3300' },
       { name: 'Void Phantom', primary: '#bb00ff', glow: 'rgba(187,0,255,0.85)', trail: '#7700ff' }
     ];
-    let selectedSkinIdx = parseInt(localStorage.getItem('nexora_cyber_skin') || '0', 10);
+    let selectedSkinIdx = parseInt(store.get('nexora_cyber_skin') || '0', 10);
 
     window.selectSkin = function(idx) {
       selectedSkinIdx = idx;
-      localStorage.setItem('nexora_cyber_skin', idx);
+      store.set('nexora_cyber_skin', idx);
       document.querySelectorAll('.skin-option').forEach((el, i) => {
         el.classList.toggle('active', i === idx);
       });

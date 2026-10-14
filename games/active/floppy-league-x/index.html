@@ -321,6 +321,40 @@ function startBGM() {
     }, 125);
 }
 
+// ── Safe Storage Wrapper (Prevents Sandbox SecurityError) ─────────
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch (e) {
+    hasLS = false;
+  }
+  return {
+    get: (k, fb = null) => {
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+      }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
+        }
+      } catch (e) {}
+    }
+  };
+})();
+
 // ── Meta-Progression & Economy ────────────────────────────────────────
 const UPGRADES_DEF = [
     { id: 'gap', name: 'Conduit Expander', desc: '+6% laser pylon vertical gap', baseCost: 10, maxLvl: 5 },
@@ -329,16 +363,16 @@ const UPGRADES_DEF = [
     { id: 'chrono', name: 'Chrono Dilator', desc: '+30% near-miss slow-motion time', baseCost: 20, maxLvl: 5 }
 ];
 
-let upgrades = JSON.parse(localStorage.getItem('nexora_floppy_upgrades') || '{}');
+let upgrades = JSON.parse(store.get('nexora_floppy_upgrades') || '{}');
 UPGRADES_DEF.forEach(u => { if (typeof upgrades[u.id] !== 'number') upgrades[u.id] = 0; });
 
-let plasmaShards = parseInt(localStorage.getItem('nexora_floppy_shards') || '0', 10);
+let plasmaShards = parseInt(store.get('nexora_floppy_shards') || '0', 10);
 let runShards = 0;
 let hasHullArmor = false;
 
 function saveEconomy() {
-    localStorage.setItem('nexora_floppy_shards', plasmaShards);
-    localStorage.setItem('nexora_floppy_upgrades', JSON.stringify(upgrades));
+    store.set('nexora_floppy_shards', plasmaShards);
+    store.set('nexora_floppy_upgrades', JSON.stringify(upgrades));
 }
 
 function getUpgradeCost(upgDef, currentLvl) {
@@ -409,11 +443,11 @@ const DRONES = [
     { name: 'Neon Falcon', primary: '#ffaa00', glow: 'rgba(255, 170, 0, 0.8)', trail: '#ff3300' },
     { name: 'Void Wing', primary: '#bb00ff', glow: 'rgba(187, 0, 255, 0.8)', trail: '#ff007f' }
 ];
-let activeDroneIdx = parseInt(localStorage.getItem('nexora_floppy_drone') || '0', 10);
+let activeDroneIdx = parseInt(store.get('nexora_floppy_drone') || '0', 10);
 
 window.selectDrone = function(idx) {
     activeDroneIdx = idx;
-    localStorage.setItem('nexora_floppy_drone', idx);
+    store.set('nexora_floppy_drone', idx);
     document.querySelectorAll('.drone-btn').forEach((btn, i) => {
         btn.classList.toggle('active', i === idx);
     });

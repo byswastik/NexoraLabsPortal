@@ -398,6 +398,40 @@
       window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'neon-drift-3d' }, '*');
     }
 
+    // ── Safe Storage Wrapper (Prevents Sandbox SecurityError) ─────────
+    const store = (() => {
+      let mem = {};
+      let hasLS = false;
+      try {
+        const k = '__t';
+        window.localStorage.setItem(k, k);
+        window.localStorage.removeItem(k);
+        hasLS = true;
+      } catch (e) {
+        hasLS = false;
+      }
+      return {
+        get: (k, fb = null) => {
+          if (hasLS) {
+            try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+          }
+          return k in mem ? mem[k] : fb;
+        },
+        set: (k, v) => {
+          const s = String(v);
+          mem[k] = s;
+          if (hasLS) {
+            try { window.localStorage.setItem(k, s); } catch (e) {}
+          }
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
+            }
+          } catch (e) {}
+        }
+      };
+    })();
+
     // ── Meta-Progression & Garage Economy ─────────────────────────────
     const UPGRADES_DEF = [
       { id: 'engine', name: 'Twin-Turbo V8', desc: '+25 km/h maximum cruising speed', baseCost: 15, maxLvl: 5 },
@@ -406,15 +440,15 @@
       { id: 'kers', name: 'KERS Regen Coil', desc: '+30% passive Nitro recharge rate', baseCost: 25, maxLvl: 5 }
     ];
 
-    let upgrades = JSON.parse(localStorage.getItem('nexora_drift_upgrades') || '{}');
+    let upgrades = JSON.parse(store.get('nexora_drift_upgrades') || '{}');
     UPGRADES_DEF.forEach(u => { if (typeof upgrades[u.id] !== 'number') upgrades[u.id] = 0; });
 
-    let driftCredits = parseInt(localStorage.getItem('nexora_drift_credits') || '0', 10);
+    let driftCredits = parseInt(store.get('nexora_drift_credits') || '0', 10);
     let runCredits = 0;
 
     function saveEconomy() {
-      localStorage.setItem('nexora_drift_credits', driftCredits);
-      localStorage.setItem('nexora_drift_upgrades', JSON.stringify(upgrades));
+      store.set('nexora_drift_credits', driftCredits);
+      store.set('nexora_drift_upgrades', JSON.stringify(upgrades));
     }
 
     function getUpgradeCost(upgDef, currentLvl) {

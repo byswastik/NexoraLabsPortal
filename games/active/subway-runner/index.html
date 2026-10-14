@@ -346,11 +346,45 @@ function project3D(lane, z, heightY = 0) {
   return { x, y, scale, groundY };
 }
 
+// --- Safe Storage Wrapper (Prevents Sandbox SecurityError) ---
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch (e) {
+    hasLS = false;
+  }
+  return {
+    get: (k, fb = null) => {
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+      }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
+        }
+      } catch (e) {}
+    }
+  };
+})();
+
 // --- Game State & Entity Systems ---
 let gameState = 'START';
 let score = 0;
 let distance = 0;
-let coinsBank = parseInt(localStorage.getItem('nexora_subway_coins') || '0', 10);
+let coinsBank = parseInt(store.get('nexora_subway_coins') || '0', 10);
 let sessionCoins = 0;
 let scoreMult = 1;
 let currentSkin = 0;
@@ -794,7 +828,7 @@ function handleCrash() {
   cameraShake = 18;
   gameState = 'GAMEOVER';
 
-  localStorage.setItem('nexora_subway_coins', coinsBank.toString());
+  store.set('nexora_subway_coins', coinsBank.toString());
 
   // Nexora SDK Lifecycle PostMessage Handshake
   try {
