@@ -5,6 +5,7 @@
  */
 
 import { GAMES_DATABASE } from './games-db.js';
+import { SITE_CONFIG } from '../../site.config.js';
 
 /**
  * Updates all critical DOM SEO metadata and schema tags dynamically on SPA route swap
@@ -76,11 +77,13 @@ export function generateGameSchema(game) {
         "@type": "VideoGame",
         "name": game.title,
         "applicationCategory": "Game",
-        "operatingSystem": "Web Browser",
+        "operatingSystem": "Any",
+        "gamePlatform": "Web Browser",
         "playMode": "SinglePlayer",
         "description": descriptionText,
         "genre": game.category,
-        "image": game.thumbnail.startsWith('http') ? game.thumbnail : `https://nexora.io${game.thumbnail}`,
+        "url": `${SITE_CONFIG.url}/game/${game.id}`,
+        "image": game.thumbnail.startsWith('http') ? game.thumbnail : `${SITE_CONFIG.url}${game.thumbnail}`,
         "offers": {
           "@type": "Offer",
           "price": "0.00",
@@ -89,19 +92,19 @@ export function generateGameSchema(game) {
         },
         "publisher": {
           "@type": "Organization",
-          "name": "NexoraGames"
+          "name": SITE_CONFIG.name
         },
         "author": {
           "@type": "Organization",
-          "name": game.creator
+          "name": game.creator || SITE_CONFIG.author
         }
       },
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://nexora.io" },
-          { "@type": "ListItem", "position": 2, "name": game.category.charAt(0).toUpperCase() + game.category.slice(1), "item": `https://nexora.io/category/${game.category}` },
-          { "@type": "ListItem", "position": 3, "name": game.title, "item": `https://nexora.io/game/${game.id}` }
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_CONFIG.url },
+          { "@type": "ListItem", "position": 2, "name": game.category.charAt(0).toUpperCase() + game.category.slice(1), "item": `${SITE_CONFIG.url}/category/${game.category}` },
+          { "@type": "ListItem", "position": 3, "name": game.title, "item": `${SITE_CONFIG.url}/game/${game.id}` }
         ]
       },
       {
