@@ -188,6 +188,19 @@ Nexora maintains an automated multi-tier verification pipeline:
 
 ---
 
-## 📄 License & Attribution
+## 🔒 Proprietary Commercial License & Intellectual Property
 
-All custom platform code, game SDK, and design assets are property of **Nexora Labs**. Developed for modern web browsers supporting ES2020 and standard HTML5 Canvas / WebAudio APIs.
+All platform architecture, portal code, game SDK, algorithms, graphic assets, and audio designs are **Proprietary & Confidential** property of **Nexora Labs**.
+
+- **Private & Commercial**: This project is private commercial property designed for commercial deployment, monetization, and competitive operation against major web portals.
+- **Not Open-Source (UNLICENSED)**: No portion of this codebase may be publicly copied, redistributed, modified, sublicensed, scraped, or republished under MIT or any open-source license without express written permission.
+- **GitHub Repository Status**: This repository is designed to be hosted strictly as a **Private Repository** on GitHub or internal git remotes.
+
+### 🌟 How to Showcase This as an AI Project (Without Making It Open-Source)
+
+You can showcase this project as a flagship AI-engineered commercial product in your personal portfolio, LinkedIn, resumes, and client presentations without giving away the source code:
+
+1. **Live Production Demo**: Deploy to a live domain (e.g. `nexora.pages.dev` or custom domain via Cloudflare Pages). Provide the public link so people can play and experience the speed, sound, and design firsthand.
+2. **Video Walkthroughs & Case Studies**: Record high-definition gameplay clips and portal tours demonstrating the 60fps performance, instant load times (<500ms), and automated QA metrics.
+3. **Architecture Diagrams**: Share high-level system diagrams (such as the architecture charts in this README) showcasing how you engineered multi-agent workflows, sandboxed iframe security, and automated multi-tier testing.
+4. **GitHub Profile Pinned Readme**: You can share a public summary or case study repository containing documentation, benchmarks, and screenshots while keeping the actual implementation repository **Private**.
