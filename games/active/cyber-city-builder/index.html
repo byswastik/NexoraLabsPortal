@@ -128,6 +128,13 @@ const ctx = canvas.getContext('2d');
 let width, height;
 let tileSize = 40;
 let cols, rows;
+let grid = [];
+let poweredGrid = [];
+let currentTool = 1; // 0=Empty, 1=Road, 2=Res, 3=Power
+let score = 0;
+let timeLeft = 60;
+let lastTime = 0;
+let tickTimer = 0;
 
 function resize() {
     width = window.innerWidth;
@@ -151,13 +158,6 @@ window.addEventListener('resize', resize);
 resize();
 
 // --- Game Logic ---
-let grid = [];
-let poweredGrid = [];
-let currentTool = 1; // 0=Empty, 1=Road, 2=Res, 3=Power
-let score = 0;
-let timeLeft = 60;
-let lastTime = 0;
-let tickTimer = 0;
 
 function initGrid() {
     grid = [];

@@ -213,8 +213,9 @@ export class GamePlayerView {
             src="${this.game.src}" 
             class="game-iframe" 
             id="nexora-game-frame"
-            sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-fullscreen"
+            sandbox="allow-scripts allow-same-origin allow-pointer-lock"
             allow="fullscreen; gamepad; autoplay"
+            allowfullscreen
           ></iframe>
         </div>
 
