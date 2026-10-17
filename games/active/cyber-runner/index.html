@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Cyber Runner 2099 - Masterpiece Edition</title>
   <style>
@@ -149,6 +130,7 @@
 
     @keyframes pulse { from { opacity: 0.7; } to { opacity: 1; transform: scale(1.02); } }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
@@ -744,6 +726,8 @@
 
     // ── Spawning Obstacles & Collectibles ─────────────────────────────
     function spawnObstacle() {
+      // Prevent overlapping or back-to-back impossible Z clusters
+      if (obstacles.some(o => o.z > 980)) return;
       const lane = Math.floor(Math.random() * 3) - 1;
       const type = Math.random() < 0.5 ? 'low' : 'high';
       obstacles.push({ lane, z: 1200, type, passed: false });
@@ -970,14 +954,14 @@
       if (player.multTimer > 0) pBarHTML += `<div class="pup-tag" style="border-color:#ff007f; color:#ff007f;">2X COMBO ${Math.ceil(player.multTimer)}s</div>`;
       pBar.innerHTML = pBarHTML;
 
-      // Smooth Lane Interpolation
+      // Smooth Lane Interpolation (dt-independent)
       const targetX = player.lane * LANE_WIDTH;
-      player.visualX += (targetX - player.visualX) * 0.22;
+      player.visualX += (targetX - player.visualX) * Math.min(1, dt * 14);
 
       // Jump & Slide States
       player.animTime += dt * 14;
       if (player.state === 'jump') {
-        player.y += player.vy;
+        player.y += player.vy * dt * 60;
         player.vy -= 1.1 * dt * 60;
         if (player.y <= 0) {
           player.y = 0;
@@ -997,8 +981,8 @@
 
       // Spawning
       if (dt > 0) {
-        if (Math.random() < 0.038) spawnObstacle();
-        if (Math.random() < 0.055) spawnItem();
+        if (Math.random() < 0.038 * dt * 60) spawnObstacle();
+        if (Math.random() < 0.055 * dt * 60) spawnItem();
       }
 
       // ── Render Collectibles ─────────────────────────────────────────

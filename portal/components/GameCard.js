@@ -240,10 +240,20 @@ export function initGameCards(containerEl) {
         mode = 'runner';
       } else if (category === 'racing' || gameId.includes('drift') || gameId.includes('racer') || gameId.includes('drive') || gameId.includes('moto')) {
         mode = 'racing';
+      } else if (gameId === 'neon-drops' || gameId === 'suika-merge' || gameId === 'neon-fusion') {
+        mode = 'suika';
+      } else if (gameId === 'neon-chess' || gameId === 'grid-connect-4' || category === 'board') {
+        mode = 'board';
+      } else if (gameId === 'retro-blocks' || gameId === 'hex-merge' || gameId === 'hex-stack') {
+        mode = 'blocks';
+      } else if (gameId === 'water-sort' || gameId === 'laser-path' || gameId === 'hex-defense' || gameId === 'tower-defense-neon') {
+        mode = 'logic';
+      } else if (gameId === 'word-block' || gameId === 'glitch-typing') {
+        mode = 'word';
+      } else if (category === 'puzzle' || gameId.includes('puzzle') || gameId.includes('smash')) {
+        mode = 'puzzle';
       } else if (category === 'arcade' || gameId === 'galaxy-dash' || gameId.includes('swarm') || gameId.includes('shooter') || gameId.includes('assault')) {
         mode = 'arcade';
-      } else if (category === 'puzzle' || gameId === 'neon-drops' || gameId === 'suika-merge' || gameId.includes('merge') || gameId.includes('sort') || gameId.includes('block')) {
-        mode = 'puzzle';
       }
 
       let ctx = null;
@@ -309,7 +319,7 @@ export function initGameCards(containerEl) {
             explosions: [],
             fireTimer: 0
           };
-        } else if (mode === 'puzzle') {
+        } else if (mode === 'suika') {
           state = {
             fruits: [
               { x: width * 0.32, y: height * 0.72, vy: 0, r: 12, color: '#ff0055', label: '🍒' },
@@ -321,6 +331,53 @@ export function initGameCards(containerEl) {
             fallingFruit: { x: width * 0.5, y: 15, vy: 2, r: 14, color: '#ff3366', targetMerge: true },
             mergeRing: null,
             popParticles: []
+          };
+        } else if (mode === 'board') {
+          state = {
+            chips: [
+              { col: 1, row: 4, color: '#00f3ff' },
+              { col: 2, row: 4, color: '#ff0055' },
+              { col: 3, row: 4, color: '#00f3ff' },
+              { col: 3, row: 3, color: '#ff0055' }
+            ],
+            dropX: width * 0.5,
+            dropY: 15,
+            dropTargetY: height * 0.68,
+            dropColor: '#00f3ff',
+            dropTimer: 0
+          };
+        } else if (mode === 'blocks') {
+          state = {
+            blocks: [
+              { x: width * 0.28, y: height * 0.75, color: '#00f3ff' },
+              { x: width * 0.42, y: height * 0.75, color: '#ffe600' },
+              { x: width * 0.56, y: height * 0.75, color: '#ff0055' },
+              { x: width * 0.70, y: height * 0.75, color: '#00ff88' }
+            ],
+            dropY: 15,
+            dropX: width * 0.5,
+            flashTimer: 0
+          };
+        } else if (mode === 'logic') {
+          state = {
+            beamProgress: 0,
+            reflectAngle: 0,
+            pulseTimer: 0
+          };
+        } else if (mode === 'word') {
+          state = {
+            activeWord: ['N', 'E', 'O', 'N'],
+            typedIdx: 0,
+            keyTimer: 0
+          };
+        } else if (mode === 'puzzle') {
+          state = {
+            rotAngle: 0,
+            nodes: [
+              { x: width * 0.35, y: height * 0.45, active: true },
+              { x: width * 0.65, y: height * 0.45, active: false },
+              { x: width * 0.5, y: height * 0.65, active: true }
+            ]
           };
         } else {
           // Action / Radar
@@ -765,7 +822,7 @@ export function initGameCards(containerEl) {
         ctx.fillText('🚀 STARFIGHTER // ENGAGED', 10, 18);
       }
 
-      function drawPuzzleMode() {
+      function drawSuikaMode() {
         t += 0.016;
         const groundY = height * 0.82;
 
@@ -877,7 +934,237 @@ export function initGameCards(containerEl) {
         ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
         ctx.font = 'bold 9px "Outfit", monospace';
-        ctx.fillText('🍉 SUIKA // MERGE PUZZLE', 10, 18);
+        ctx.fillText('🍉 SUIKA // QUANTUM MERGE', 10, 18);
+      }
+
+      function drawBoardMode() {
+        t += 0.016;
+        const cellW = width * 0.09;
+        const startX = width * 0.18;
+        const startY = height * 0.30;
+
+        // Draw 7x5 Tactical Hologram Grid
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.25)';
+        ctx.lineWidth = 1;
+        for (let c = 0; c <= 7; c++) {
+          ctx.beginPath();
+          ctx.moveTo(startX + c * cellW, startY);
+          ctx.lineTo(startX + c * cellW, startY + 5 * cellW);
+          ctx.stroke();
+        }
+        for (let r = 0; r <= 5; r++) {
+          ctx.beginPath();
+          ctx.moveTo(startX, startY + r * cellW);
+          ctx.lineTo(startX + 7 * cellW, startY + r * cellW);
+          ctx.stroke();
+        }
+
+        // Stationary chips
+        state.chips.forEach(chip => {
+          const cx = startX + (chip.col + 0.5) * cellW;
+          const cy = startY + (chip.row + 0.5) * cellW;
+          ctx.fillStyle = chip.color;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = chip.color;
+          ctx.beginPath();
+          ctx.arc(cx, cy, cellW * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Dropping tactical chip
+        state.dropY += 2.2;
+        if (state.dropY >= state.dropTargetY) {
+          state.dropY = 15;
+          state.dropColor = state.dropColor === '#00f3ff' ? '#ff0055' : '#00f3ff';
+        }
+        ctx.fillStyle = state.dropColor;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = state.dropColor;
+        ctx.beginPath();
+        ctx.arc(startX + 3.5 * cellW, state.dropY, cellW * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
+        ctx.font = 'bold 9px "Outfit", monospace';
+        ctx.fillText('♟️ TACTICAL // BOARD ARENA', 10, 18);
+      }
+
+      function drawBlocksMode() {
+        t += 0.016;
+        const groundY = height * 0.8;
+        const blockSize = 16;
+
+        // Base blocks
+        state.blocks.forEach(b => {
+          ctx.fillStyle = b.color;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = b.color;
+          ctx.fillRect(b.x, groundY - blockSize, blockSize, blockSize);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(b.x, groundY - blockSize, blockSize, blockSize);
+        });
+
+        // Falling piece
+        state.dropY = (state.dropY + 1.8);
+        if (state.dropY >= groundY - blockSize * 2) {
+          state.dropY = 18;
+          state.flashTimer = 1;
+        }
+
+        // Ghost outline
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(state.dropX, groundY - blockSize * 2, blockSize, blockSize);
+
+        // Falling solid
+        ctx.fillStyle = '#00f3ff';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#00f3ff';
+        ctx.fillRect(state.dropX, state.dropY, blockSize, blockSize);
+        ctx.strokeStyle = '#fff';
+        ctx.strokeRect(state.dropX, state.dropY, blockSize, blockSize);
+
+        if (state.flashTimer > 0) {
+          state.flashTimer -= 0.05;
+          ctx.fillStyle = `rgba(255, 255, 255, ${state.flashTimer * 0.3})`;
+          ctx.fillRect(width * 0.25, groundY - blockSize, width * 0.5, blockSize);
+        }
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
+        ctx.font = 'bold 9px "Outfit", monospace';
+        ctx.fillText('🧱 GRID // BLOCK CASCADE', 10, 18);
+      }
+
+      function drawLogicMode() {
+        t += 0.016;
+        const eX = width * 0.22, eY = height * 0.45;
+        const pX = width * 0.5, pY = height * 0.45;
+        const tX = width * 0.75, tY = height * 0.7;
+
+        // Emitter
+        ctx.fillStyle = '#00f3ff';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#00f3ff';
+        ctx.beginPath();
+        ctx.arc(eX, eY, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Prism
+        ctx.strokeStyle = '#ffe600';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pX, pY - 12);
+        ctx.lineTo(pX + 12, pY + 10);
+        ctx.lineTo(pX - 12, pY + 10);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Target receptor
+        ctx.strokeStyle = '#ff0055';
+        ctx.beginPath();
+        ctx.arc(tX, tY, 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Animated laser beam
+        ctx.strokeStyle = '#00f3ff';
+        ctx.lineWidth = 2.5;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#00f3ff';
+        ctx.beginPath();
+        ctx.moveTo(eX, eY);
+        ctx.lineTo(pX, pY);
+        ctx.lineTo(tX, tY);
+        ctx.stroke();
+
+        // Pulsing spark on target
+        const pulse = Math.sin(t * 8) * 4 + 6;
+        ctx.fillStyle = '#ff0055';
+        ctx.beginPath();
+        ctx.arc(tX, tY, pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
+        ctx.font = 'bold 9px "Outfit", monospace';
+        ctx.fillText('🧪 LOGIC // NEON LAB', 10, 18);
+      }
+
+      function drawWordMode() {
+        t += 0.016;
+        const startX = width * 0.24;
+        const cy = height * 0.52;
+        const spacing = width * 0.14;
+
+        state.keyTimer += 0.016;
+        if (state.keyTimer > 0.8) {
+          state.keyTimer = 0;
+          state.typedIdx = (state.typedIdx + 1) % 5;
+        }
+
+        state.activeWord.forEach((ch, idx) => {
+          const x = startX + idx * spacing;
+          const isTyped = idx < state.typedIdx;
+          
+          ctx.strokeStyle = isTyped ? '#00f3ff' : 'rgba(255, 255, 255, 0.2)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x - 12, cy - 14, 24, 28);
+
+          ctx.fillStyle = isTyped ? '#00f3ff' : '#94a3b8';
+          ctx.shadowBlur = isTyped ? 10 : 0;
+          ctx.shadowColor = '#00f3ff';
+          ctx.font = 'bold 16px "Courier New", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(ch, x, cy + 6);
+        });
+
+        ctx.textAlign = 'left';
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
+        ctx.font = 'bold 9px "Outfit", monospace';
+        ctx.fillText('🔤 CIPHER // MATRIX KEY', 10, 18);
+      }
+
+      function drawPuzzleMode() {
+        t += 0.016;
+        const cx = width * 0.5;
+        const cy = height * 0.52;
+        const r = Math.min(width, height) * 0.26;
+
+        state.rotAngle += 0.02;
+
+        // Rotating hex core
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(state.rotAngle);
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Inner glowing node
+        ctx.fillStyle = '#ff007a';
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#ff007a';
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
+        ctx.font = 'bold 9px "Outfit", monospace';
+        ctx.fillText('🧩 PUZZLE // NEURAL CORE', 10, 18);
       }
 
       function drawActionMode() {
@@ -949,6 +1236,11 @@ export function initGameCards(containerEl) {
         if (mode === 'runner') drawRunnerMode();
         else if (mode === 'racing') drawRacingMode();
         else if (mode === 'arcade') drawArcadeMode();
+        else if (mode === 'suika') drawSuikaMode();
+        else if (mode === 'board') drawBoardMode();
+        else if (mode === 'blocks') drawBlocksMode();
+        else if (mode === 'logic') drawLogicMode();
+        else if (mode === 'word') drawWordMode();
         else if (mode === 'puzzle') drawPuzzleMode();
         else drawActionMode();
 

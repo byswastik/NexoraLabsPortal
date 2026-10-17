@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Neon Fusion</title>
@@ -41,6 +22,7 @@
   button:hover { background: rgba(255, 0, 255, 0.2); }
   #hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 1.5em; color: #0ff; text-shadow: 0 0 5px #0ff; pointer-events: none; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -218,9 +200,17 @@ function doDrop() {
 }
 
 canvas.addEventListener('mousemove', e => setInput(e.clientX));
-canvas.addEventListener('touchmove', e => { e.preventDefault(); setInput(e.touches[0].clientX); }, {passive: false});
+canvas.addEventListener('touchstart', e => {
+    if (e.touches && e.touches[0]) setInput(e.touches[0].clientX);
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+    if (e.touches && e.touches[0]) setInput(e.touches[0].clientX);
+}, { passive: true });
 canvas.addEventListener('mousedown', doDrop);
-canvas.addEventListener('touchend', e => { e.preventDefault(); doDrop(); });
+canvas.addEventListener('touchend', e => {
+    if (e.changedTouches && e.changedTouches[0]) setInput(e.changedTouches[0].clientX);
+    doDrop();
+});
 
 function createParticles(x, y, color) {
     for (let i = 0; i < 20; i++) {
@@ -237,6 +227,10 @@ function updatePhysics(dt) {
     let damping = 0.8;
     let friction = 0.9;
     
+    for (let c of circles) {
+        c.age = (c.age || 0) + dt;
+    }
+
     // Sub-stepping for stability
     let steps = 4;
     let subDt = dt / steps;
@@ -278,10 +272,11 @@ function updatePhysics(dt) {
                         createParticles(nx, ny, LEVELS[nLvl].color);
                         circles.push({
                             x: nx, y: ny, r: LEVELS[nLvl].r, lvl: nLvl, color: LEVELS[nLvl].color,
-                            vx: (a.vx + b.vx)*0.5, vy: (a.vy + b.vy)*0.5, resting: false
+                            vx: (a.vx + b.vx)*0.5, vy: (a.vy + b.vy)*0.5, resting: false, age: 0.5
                         });
                     } else {
-                        // Resolve
+                        // Resolve (guard dist === 0)
+                        if (dist < 0.001) { dx = 0.01; dy = 0; dist = 0.01; }
                         let overlap = minDist - dist;
                         let nx = dx / dist; let ny = dy / dist;
                         let m1 = a.r * a.r; let m2 = b.r * b.r; // mass approx
@@ -311,23 +306,11 @@ function updatePhysics(dt) {
         circles = circles.filter(c => !c.merged);
     }
     
-    // Check Game Over
-    let allResting = true;
+    // Check Game Over only on settled circles that have been in the container for > 1.5s
     for (let c of circles) {
-        if (Math.abs(c.vx) > 5 || Math.abs(c.vy) > 5) {
-            c.resting = false;
-            allResting = false;
-        } else {
-            c.resting = true;
-        }
-    }
-    
-    if (allResting && circles.length > 0) {
-        for (let c of circles) {
-            if (c.y - c.r < boxY) {
-                gameOver();
-                return;
-            }
+        if (c.age > 1.5 && c.y - c.r < boxY && Math.abs(c.vy) < 25) {
+            gameOver();
+            return;
         }
     }
 }

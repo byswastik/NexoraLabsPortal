@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Laser Path</title>
@@ -43,6 +24,7 @@
         display: block; width: 100%; height: 100%;
     }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -197,13 +179,19 @@
         maxLines = 3 + Math.floor(level / 2);
         
         let numObstacles = Math.min(level, 6);
-        for (let i = 0; i < numObstacles; i++) {
-            obstacles.push({
-                x: Math.random() * (width - 100),
-                y: 150 + Math.random() * (height - 350),
-                w: 60 + Math.random() * 100,
-                h: 20 + Math.random() * 40
-            });
+        let attempts = 0;
+        while (obstacles.length < numObstacles && attempts < 60) {
+            attempts++;
+            const w = 60 + Math.random() * 100;
+            const h = 20 + Math.random() * 40;
+            const x = Math.random() * (width - w);
+            const y = 140 + Math.random() * (height - 320);
+            const cx = x + w / 2;
+            const cy = y + h / 2;
+            const minClearance = Math.hypot(w, h) / 2 + target.radius + 25;
+            if (Math.hypot(cx - target.x, cy - target.y) < minClearance) continue;
+            if (Math.hypot(cx - ball.x, cy - ball.y) < Math.hypot(w, h) / 2 + 45) continue;
+            obstacles.push({ x, y, w, h });
         }
     }
 

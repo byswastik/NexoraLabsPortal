@@ -3063,6 +3063,91 @@ body.theme-frost, .theme-frost {
   --glow-cyan-pulse: 0 0 20px hsla(195, 100%, 80%, 0.3), 0 0 60px hsla(195, 100%, 80%, 0.1);
 }
 
+/* Hyper Pop Daylight Mode (Poki-Slayer Arcade Theme) */
+body.theme-hyperpop, .theme-hyperpop {
+  --bg-obsidian: #f4f7fb;
+  --bg-glass: rgba(255, 255, 255, 0.94);
+  --bg-glass-hover: #ffffff;
+  --bg-glass-active: #e2e8f0;
+  --bg-surface-elevated: #ffffff;
+  
+  --accent-cyan: #ff0077;
+  --accent-cyan-dim: rgba(255, 0, 119, 0.12);
+  --accent-cyan-bright: rgba(255, 0, 119, 0.35);
+  --accent-cyan-hover: #ff3399;
+  
+  --text-high: #0f172a;
+  --text-medium: #334155;
+  --text-dim: #64748b;
+
+  --border-glass: 1px solid rgba(203, 213, 225, 0.85);
+  --border-glass-bright: 2px solid #ff0077;
+  
+  --glow-cyan-sm: 0 4px 12px rgba(255, 0, 119, 0.22);
+  --glow-cyan-lg: 0 8px 24px rgba(255, 0, 119, 0.35);
+  --glow-cyan-pulse: 0 0 16px rgba(255, 0, 119, 0.3), 0 0 32px rgba(255, 0, 119, 0.12);
+  --shadow-dark: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+body.theme-hyperpop {
+  background-color: #f4f7fb;
+  color: #0f172a;
+}
+
+body.theme-hyperpop .portal-main-footer {
+  background: rgba(241, 245, 249, 0.95) !important;
+  border-top: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+body.theme-hyperpop .top-header,
+body.theme-hyperpop .sidebar-node,
+body.theme-hyperpop .game-card {
+  background: #ffffff !important;
+  border-color: rgba(203, 213, 225, 0.85) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+body.theme-hyperpop .game-card:hover {
+  box-shadow: 0 12px 28px rgba(255, 0, 119, 0.18), 0 6px 0 #cbd5e1;
+  border-color: #ff0077 !important;
+}
+
+body.theme-hyperpop .cyber-grid-overlay {
+  background-image: 
+    linear-gradient(rgba(203, 213, 225, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(203, 213, 225, 0.35) 1px, transparent 1px);
+}
+
+body.theme-hyperpop .aurora-glow {
+  opacity: 0.12;
+}
+
+body.theme-hyperpop .search-container {
+  background: rgba(241, 245, 249, 0.9) !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+body.theme-hyperpop .search-input {
+  color: #0f172a !important;
+}
+
+body.theme-hyperpop .search-input::placeholder {
+  color: #94a3b8 !important;
+}
+
+body.theme-hyperpop .control-btn {
+  background: rgba(241, 245, 249, 0.9) !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+body.theme-hyperpop .control-btn:hover {
+  background: #ffffff !important;
+  color: #ff0077 !important;
+  border-color: #ff0077 !important;
+}
+
 /* ==========================================================================
    COMPONENT STYLES (Command Palette, Touch, Quests, Leaderboard, Share)
    ========================================================================== */

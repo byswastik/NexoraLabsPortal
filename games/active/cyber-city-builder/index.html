@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Cyber City Builder</title>
@@ -48,6 +29,7 @@
   .tool-btn.active { box-shadow: 0 0 10px #0ff inset, 0 0 10px #0ff; border-color: #0ff; color: #0ff; }
   .tool-btn:hover { background: rgba(0, 255, 255, 0.2); }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -152,8 +134,18 @@ function resize() {
     height = window.innerHeight;
     canvas.width = width;
     canvas.height = height;
-    cols = Math.ceil(width / tileSize);
-    rows = Math.ceil(height / tileSize);
+    const newCols = Math.ceil(width / tileSize);
+    const newRows = Math.ceil(height / tileSize);
+    if (grid && grid.length > 0) {
+        for (let i = 0; i < newCols; i++) {
+            if (!grid[i]) { grid[i] = []; poweredGrid[i] = []; }
+            for (let j = 0; j < newRows; j++) {
+                if (grid[i][j] === undefined) { grid[i][j] = 0; poweredGrid[i][j] = false; }
+            }
+        }
+    }
+    cols = newCols;
+    rows = newRows;
 }
 window.addEventListener('resize', resize);
 resize();
@@ -184,29 +176,34 @@ function updatePower() {
     for(let i=0; i<cols; i++) for(let j=0; j<rows; j++) poweredGrid[i][j] = false;
     
     let queue = [];
+    let powerPlants = 0;
     for(let i=0; i<cols; i++) {
         for(let j=0; j<rows; j++) {
             if (grid[i][j] === 3) {
-                queue.push({x: i, y: j});
+                queue.push({x: i, y: j, dist: 0});
                 poweredGrid[i][j] = true;
+                powerPlants++;
             }
         }
     }
 
     const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
     let poweredResCount = 0;
+    const maxPoweredRes = powerPlants * 8; // Each power plant can supply up to 8 residential zones within 10 road hops
 
     while(queue.length > 0) {
         let curr = queue.shift();
+        if (curr.dist >= 10) continue;
         for(let d of dirs) {
             let nx = curr.x + d[0];
             let ny = curr.y + d[1];
             if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !poweredGrid[nx][ny]) {
-                if (grid[nx][ny] === 1 || grid[nx][ny] === 2) {
+                if (grid[nx][ny] === 1) {
                     poweredGrid[nx][ny] = true;
-                    if (grid[nx][ny] === 1) { // Roads propagate power
-                        queue.push({x: nx, y: ny});
-                    }
+                    queue.push({x: nx, y: ny, dist: curr.dist + 1});
+                } else if (grid[nx][ny] === 2 && poweredResCount < maxPoweredRes) {
+                    poweredGrid[nx][ny] = true;
+                    poweredResCount++;
                 }
             }
         }
@@ -271,10 +268,13 @@ function startGame() {
     score = 0;
     timeLeft = 60;
     tickTimer = 1.0;
+    scoreVal.innerText = '0';
+    timeVal.innerText = '60';
     
     if (audioCtx.state === 'suspended') audioCtx.resume();
     isGameRunning = true;
     lastTime = performance.now();
+    if (gameLoopId) cancelAnimationFrame(gameLoopId);
     gameLoopId = requestAnimationFrame(update);
 }
 

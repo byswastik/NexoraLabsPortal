@@ -74,8 +74,8 @@ export class SearchView {
           <svg viewBox="0 0 24 24" width="48" height="48" fill="var(--text-dim)" style="margin-bottom: 16px;">
             <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
           </svg>
-          <h2 style="color: var(--accent-cyan); text-transform: uppercase; font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">No Coordinates Found</h2>
-          <p style="color: var(--text-medium); font-size: 0.9rem;">We could not map query "${this.escapeHtml(this.params.query || '')}" to active catalog modules.</p>
+          <h2 style="color: var(--accent-cyan); text-transform: uppercase; font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">No Games Found</h2>
+          <p style="color: var(--text-medium); font-size: 0.9rem;">No games found matching "${this.escapeHtml(this.params.query || '')}". Try searching by genre, title, or tags!</p>
         </div>
       `;
     }
@@ -140,8 +140,8 @@ export class SearchView {
             <svg viewBox="0 0 24 24" width="48" height="48" fill="var(--text-dim)" style="margin-bottom: 16px; display: inline-block;">
               <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
             </svg>
-            <h2 style="color: var(--accent-cyan); text-transform: uppercase; font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">No Coordinates Found</h2>
-            <p style="color: var(--text-medium); font-size: 0.9rem;">We could not map query "${this.escapeHtml(newQuery)}" to active catalog modules.</p>
+            <h2 style="color: var(--accent-cyan); text-transform: uppercase; font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">No Games Found</h2>
+            <p style="color: var(--text-medium); font-size: 0.9rem;">No games found matching "${this.escapeHtml(newQuery)}". Try searching by genre, title, or tags!</p>
           </div>
         `;
       }

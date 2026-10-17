@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Quantum Pinball</title>
@@ -310,6 +291,25 @@ function resolveCircleCollision(b, c) {
     }
 }
 
+function resolveEndpointBounce(b, ex, ey) {
+    let dx = b.x - ex;
+    let dy = b.y - ey;
+    let distance = Math.hypot(dx, dy);
+    if (distance > 0 && distance < b.radius) {
+        let overlap = b.radius - distance;
+        let nx = dx / distance;
+        let ny = dy / distance;
+        b.x += nx * overlap;
+        b.y += ny * overlap;
+        let dot = b.vx * nx + b.vy * ny;
+        if (dot < 0) {
+            b.vx -= 1.5 * dot * nx;
+            b.vy -= 1.5 * dot * ny;
+            if (Math.abs(dot) > 50) playSound('wall');
+        }
+    }
+}
+
 function resolveLineCollision(b, l) {
     // Vector from line start to end
     let lx = l.x2 - l.x1;
@@ -344,7 +344,7 @@ function resolveLineCollision(b, l) {
             if (l.isFlipper) {
                 // Add flipper energy based on rotation speed
                 let angularVel = l.angularVel || 0;
-                let flipperPower = Math.abs(angularVel) * proj * 10;
+                let flipperPower = Math.abs(angularVel) * proj * 11;
                 b.vx += nx * flipperPower;
                 b.vy += ny * flipperPower;
             } else {
@@ -352,11 +352,9 @@ function resolveLineCollision(b, l) {
             }
         }
     } else {
-        // Endpoint collisions
-        let d1 = dist(b.x, b.y, l.x1, l.y1);
-        if (d1 < b.radius) resolveCircleCollision(b, {x: l.x1, y: l.y1, r: 0});
-        let d2 = dist(b.x, b.y, l.x2, l.y2);
-        if (d2 < b.radius) resolveCircleCollision(b, {x: l.x2, y: l.y2, r: 0});
+        // Endpoint collisions (passive wall bounce, not bumper!)
+        resolveEndpointBounce(b, l.x1, l.y1);
+        resolveEndpointBounce(b, l.x2, l.y2);
     }
 }
 
@@ -366,14 +364,14 @@ function update(time) {
     // Sub-stepping for physics stability
     const dtTotal = Math.min((time - lastTime) / 1000, 0.05);
     lastTime = time;
-    const steps = 4;
+    const steps = 8;
     const dt = dtTotal / steps;
 
     // Flipper update
     const updateFlipper = (f, input) => {
         let targetAngle = input ? f.maxAngle : f.baseAngle;
         let diff = targetAngle - f.currentAngle;
-        let speed = input ? 15 : 5; // Fast up, slow down
+        let speed = input ? 18 : 7; // Fast up, responsive down
         f.angularVel = diff * speed;
         f.currentAngle += f.angularVel * dtTotal;
         if (input && !f.isUp) { playSound('flipper'); f.isUp = true; }

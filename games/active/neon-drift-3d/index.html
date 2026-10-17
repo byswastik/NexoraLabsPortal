@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Neon Drift 3D: Outrun 2099 - Masterpiece Edition</title>
@@ -139,6 +120,7 @@
   .shop-buy-btn:disabled { background: rgba(255,255,255,0.15); color: #777; cursor: not-allowed; }
   .shop-buy-btn:not(:disabled):hover { transform: scale(1.05); }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
@@ -978,6 +960,21 @@
 
       updateEngineSound(speed / baseMaxSpeed, isDrifting, isNitroActive);
 
+      // Advance Competitor Traffic Vehicles along the highway
+      const totalTrackLength = NUM_SEGMENTS * SEGMENT_LENGTH;
+      for (let i = 0; i < NUM_SEGMENTS; i++) {
+        const c = segments[i].car;
+        if (c && c._lastMovedFrame !== now) {
+          c._lastMovedFrame = now;
+          c.z = (c.z + c.speed * dt * 28) % totalTrackLength;
+          const newIdx = Math.floor(c.z / SEGMENT_LENGTH) % NUM_SEGMENTS;
+          if (newIdx !== i && !segments[newIdx].car) {
+            segments[i].car = null;
+            segments[newIdx].car = c;
+          }
+        }
+      }
+
       // ── 3D Road Rendering ───────────────────────────────────────────
       const startPos = Math.floor(position / SEGMENT_LENGTH);
       const startSegment = segments[startPos % NUM_SEGMENTS];
@@ -1143,7 +1140,7 @@
       ctx.restore();
 
       // ── Render Additive Particles ───────────────────────────────────
-      renderParticles();
+      renderParticles(rawDt);
 
       // Chromatic damage flash overlay
       if (chromaticFlash > 0) {
@@ -1155,15 +1152,16 @@
       ctx.restore();
     }
 
-    function renderParticles() {
+    function renderParticles(dt = 0.016) {
+      const scaleDt = dt * 60;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < MAX_PARTICLES; i++) {
         const pt = particlePool[i];
         if (pt.active) {
-          pt.x += pt.vx;
-          pt.y += pt.vy;
-          pt.life -= pt.decay;
+          pt.x += pt.vx * scaleDt;
+          pt.y += pt.vy * scaleDt;
+          pt.life -= pt.decay * scaleDt;
           if (pt.life <= 0) {
             pt.active = false;
           } else {

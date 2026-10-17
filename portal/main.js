@@ -64,43 +64,63 @@ window.synthDrone = {
       this.audioCtx = new AudioContextClass();
       
       this.osc1 = this.audioCtx.createOscillator();
-      this.osc1.type = 'sine';
-      this.osc1.frequency.setValueAtTime(55, this.audioCtx.currentTime); // Deep hum
+      this.osc1.type = 'sawtooth';
+      this.osc1.frequency.setValueAtTime(110, this.audioCtx.currentTime); // A2 root
       
       this.osc2 = this.audioCtx.createOscillator();
       this.osc2.type = 'triangle';
-      this.osc2.frequency.setValueAtTime(110, this.audioCtx.currentTime); // Warm overtone
+      this.osc2.frequency.setValueAtTime(164.81, this.audioCtx.currentTime); // E3 fifth
       
       const filter = this.audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(140, this.audioCtx.currentTime);
+      filter.frequency.setValueAtTime(680, this.audioCtx.currentTime);
+      filter.Q.setValueAtTime(3.5, this.audioCtx.currentTime);
       
       this.gainNode = this.audioCtx.createGain();
-      this.gainNode.gain.setValueAtTime(0.015, this.audioCtx.currentTime);
+      this.gainNode.gain.setValueAtTime(0.025, this.audioCtx.currentTime);
 
       this.lfo = this.audioCtx.createOscillator();
       this.lfo.type = 'sine';
-      this.lfo.frequency.setValueAtTime(0.18, this.audioCtx.currentTime); // Breathing speed
+      this.lfo.frequency.setValueAtTime(0.35, this.audioCtx.currentTime);
       
       const lfoGain = this.audioCtx.createGain();
-      lfoGain.gain.setValueAtTime(0.006, this.audioCtx.currentTime);
+      lfoGain.gain.setValueAtTime(280, this.audioCtx.currentTime);
 
       this.lfo.connect(lfoGain);
-      lfoGain.connect(this.gainNode.gain);
+      lfoGain.connect(filter.frequency);
 
-      this.osc1.connect(filter);
-      this.osc2.connect(filter);
       this.analyser = this.audioCtx.createAnalyser();
       this.analyser.fftSize = 64;
+      this.analyser.smoothingTimeConstant = 0.75;
       const bufferLength = this.analyser.frequencyBinCount;
       this.dataArray = new Uint8Array(bufferLength);
 
-      this.gainNode.connect(this.analyser);
-      this.analyser.connect(this.audioCtx.destination);
+      // Connect filter -> analyser (full dynamic range for visualizer) -> gainNode -> destination
+      this.osc1.connect(filter);
+      this.osc2.connect(filter);
+      filter.connect(this.analyser);
+      this.analyser.connect(this.gainNode);
+      this.gainNode.connect(this.audioCtx.destination);
 
       this.osc1.start();
       this.osc2.start();
       this.lfo.start();
+
+      // Gentle synthwave chord progression stepper
+      const chords = [
+        [110.00, 164.81], // Am
+        [87.31, 130.81],  // F
+        [130.81, 196.00], // C
+        [98.00, 146.83]   // G
+      ];
+      let step = 0;
+      this.arpInterval = setInterval(() => {
+        if (!this.isPlaying || !this.audioCtx || this.audioCtx.state !== 'running') return;
+        step = (step + 1) % chords.length;
+        const now = this.audioCtx.currentTime;
+        this.osc1.frequency.setTargetAtTime(chords[step][0], now, 0.15);
+        this.osc2.frequency.setTargetAtTime(chords[step][1], now, 0.15);
+      }, 2400);
       
       this.isPlaying = true;
       localStorage.setItem('nexora_ambient_on', 'true');
@@ -134,12 +154,11 @@ window.synthDrone = {
     let x = 0;
     
     for(let i = 0; i < 5; i++) {
-      // Pick specific low frequencies from the FFT
       const value = this.dataArray[i + 1] || 0;
-      const percent = value / 255;
+      const percent = Math.max(0.15, value / 255);
       const barHeight = height * percent;
       
-      ctx.fillStyle = 'hsl(185, 100%, 50%)'; // Cyan glow
+      ctx.fillStyle = 'hsl(185, 100%, 50%)';
       ctx.fillRect(x, height - barHeight, barWidth - 2, barHeight);
       x += barWidth;
     }
@@ -148,6 +167,7 @@ window.synthDrone = {
   stop: function() {
     if (!this.isPlaying) return;
     try {
+      if (this.arpInterval) { clearInterval(this.arpInterval); this.arpInterval = null; }
       if (this.osc1) { this.osc1.stop(); this.osc1.disconnect(); }
       if (this.osc2) { this.osc2.stop(); this.osc2.disconnect(); }
       if (this.lfo) { this.lfo.stop(); this.lfo.disconnect(); }

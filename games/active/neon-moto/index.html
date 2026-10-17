@@ -148,6 +148,7 @@
   }
   .t-btn:active { background: rgba(0, 243, 255, 0.3); }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -374,6 +375,20 @@ function generateTrack() {
   seg(90, 100);
   for (let i = 0; i < 6; i++) seg(80, 0);
 
+  // Section 4: Double Canyon Mega Jump
+  checkpoints.push({ x, y, id: 4 });
+  seg(90, -100);
+  seg(70, -55);
+  seg(180, 40);
+  seg(100, 115);
+  for (let i = 0; i < 5; i++) seg(75, Math.cos(i * 0.6) * 14);
+
+  // Section 5: Final Whoops & Sky Ramp
+  checkpoints.push({ x, y, id: 5 });
+  for (let i = 0; i < 6; i++) seg(55, (i % 2 === 0 ? -35 : 35));
+  seg(110, -110);
+  seg(150, 110);
+
   // Finish stretch
   finishX = x + 300;
   for (let i = 0; i < 6; i++) seg(80, 0);
@@ -483,7 +498,10 @@ function getGroundAt(px) {
 
 // --- Physics Simulation Update ---
 function updateGame(dt) {
-  if (gameState !== 'PLAY') return;
+  if (gameState !== 'PLAY') {
+    updateEngineAudio(0, false);
+    return;
+  }
 
   timeElapsed += dt;
   const gravity = 880;

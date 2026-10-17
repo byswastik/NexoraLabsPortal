@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Neon Water Sort</title>
@@ -140,39 +121,66 @@ const COLORS = [
 ];
 
 let tubes = [];
+let moveHistory = [];
 let selectedTube = -1;
 let animatingPour = null; 
 
 const TUBE_CAPACITY = 4;
 
 function generateLevel() {
-    let Math = window.Math;
     let numTubes = Math.min(4 + Math.floor(level / 2), 10);
     let numFilled = numTubes - 2;
     let colorsToUse = COLORS.slice(0, numFilled);
     
-    let allSegments = [];
-    for(let c of colorsToUse) {
-        for(let i=0; i<TUBE_CAPACITY; i++) allSegments.push(c);
-    }
-    
-    // Shuffle
-    for(let i = allSegments.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [allSegments[i], allSegments[j]] = [allSegments[j], allSegments[i]];
-    }
-    
+    // Start from solved tubes and perform valid reverse-scrambling pours so 100% solvable
     tubes = [];
     for(let i=0; i<numTubes; i++) {
-        let t = [];
         if(i < numFilled) {
-            t = allSegments.splice(0, TUBE_CAPACITY);
+            tubes.push(new Array(TUBE_CAPACITY).fill(colorsToUse[i]));
+        } else {
+            tubes.push([]);
         }
-        tubes.push(t);
     }
+
+    const scrambleSteps = 45 + level * 8;
+    for(let step = 0; step < scrambleSteps; step++) {
+        const nonEmpty = [];
+        const nonFull = [];
+        for(let i=0; i<numTubes; i++) {
+            if(tubes[i].length > 0) nonEmpty.push(i);
+            if(tubes[i].length < TUBE_CAPACITY) nonFull.push(i);
+        }
+        const srcIdx = nonEmpty[Math.floor(Math.random() * nonEmpty.length)];
+        const candidates = nonFull.filter(idx => idx !== srcIdx);
+        if(candidates.length > 0) {
+            const dstIdx = candidates[Math.floor(Math.random() * candidates.length)];
+            tubes[dstIdx].push(tubes[srcIdx].pop());
+        }
+    }
+
+    // Ensure it didn't accidentally end up already solved
+    if(checkWin() && tubes.length >= 3) {
+        tubes[tubes.length - 1].push(tubes[0].pop());
+        tubes[0].push(tubes[1].pop());
+    }
+
+    moveHistory = [];
     selectedTube = -1;
     animatingPour = null;
 }
+
+function undoMove() {
+    if(gameState !== 'PLAYING' || animatingPour || moveHistory.length === 0) return;
+    const last = moveHistory.pop();
+    for(let i=0; i<last.count; i++) {
+        tubes[last.src].push(tubes[last.dst].pop());
+    }
+    selectedTube = -1;
+    playSound('select');
+}
+window.addEventListener('keydown', e => {
+    if(e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U') undoMove();
+});
 
 function checkWin() {
     for(let t of tubes) {
@@ -272,6 +280,7 @@ function update(time) {
                 for(let i=0; i<animatingPour.count; i++) {
                     tubes[animatingPour.dst].push(tubes[animatingPour.src].pop());
                 }
+                moveHistory.push({ src: animatingPour.src, dst: animatingPour.dst, count: animatingPour.count });
                 animatingPour = null;
                 score += 10;
                 document.getElementById('scoreUI').innerText = score;
@@ -282,8 +291,10 @@ function update(time) {
                     document.getElementById('finalScore').innerText = score;
                     document.getElementById('gameOverScreen').classList.add('active');
                     if (window.NexoraSDK) {
-                        NexoraSDK.gameplayStop();
-                        NexoraSDK.gameOver({ score: score });
+                        if (typeof NexoraSDK.levelComplete === 'function') {
+                            NexoraSDK.levelComplete({ level, score });
+                        }
+                        NexoraSDK.submitScore(score);
                     }
                 }
             }

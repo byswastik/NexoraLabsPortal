@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Neon Racer</title>
@@ -46,6 +27,7 @@
   .ctrl-btn:active { background: rgba(0, 255, 255, 0.4); }
   @media (min-width: 768px) { #controls { display: none; } }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -195,41 +177,45 @@ const car = {
 
 let trails = [];
 let obstacles = [];
+let distDriven = 0;
+let bonusScore = 0;
 
 function resetGame() {
     car.x = width / 2;
     car.y = height / 2;
     car.angle = 0;
     car.velocity = 0;
-    car.speed = 0;
+    car.speed = 180;
     trails = [];
     obstacles = [];
     score = 0;
+    distDriven = 0;
+    bonusScore = 0;
     startTime = Date.now();
-    for(let i=0; i<10; i++) spawnObstacle(true);
+    for(let i=0; i<12; i++) spawnObstacle(true);
 }
 
 function spawnObstacle(initial = false) {
-    let r = 20 + Math.random() * 30;
-    let dist = initial ? (150 + Math.random() * 200) : (Math.max(width, height) / 2 + 100);
+    let isOrb = Math.random() < 0.25;
+    let r = isOrb ? 14 : (20 + Math.random() * 30);
+    let dist = initial ? (160 + Math.random() * 240) : (Math.max(width, height) / 2 + 100);
     let angle = Math.random() * Math.PI * 2;
     let ox = car.x + Math.cos(angle) * dist;
     let oy = car.y + Math.sin(angle) * dist;
-    obstacles.push({ x: ox, y: oy, r: r, hue: Math.random() > 0.5 ? 300 : 180 }); // cyan or magenta
+    obstacles.push({ x: ox, y: oy, r: r, isOrb, hue: isOrb ? 120 : (Math.random() > 0.5 ? 300 : 180) });
 }
 
 function update(dt) {
     if (gameState !== 'PLAYING') return;
-    
-    score = Math.floor((Date.now() - startTime) / 100);
-    document.getElementById('scoreDisplay').innerText = score;
 
-    // Car physics
+    // Arcade auto-cruise with boost (W) and brake (S)
     if (keys.w) car.speed += car.accel * dt;
-    if (keys.s) car.speed -= car.accel * dt;
+    else if (keys.s) car.speed -= car.accel * dt;
+    else if (car.speed < 220) car.speed += 150 * dt;
     
     car.speed *= car.friction;
     if (car.speed > car.maxSpeed) car.speed = car.maxSpeed;
+    if (car.speed < 80 && !keys.s) car.speed = 80;
     if (car.speed < -car.maxSpeed/2) car.speed = -car.maxSpeed/2;
     
     if (car.speed !== 0) {
@@ -243,10 +229,14 @@ function update(dt) {
     
     car.x += vx * dt;
     car.y += vy * dt;
+    distDriven += Math.abs(car.speed) * dt * 0.08;
+    score = Math.floor(distDriven + bonusScore);
+    document.getElementById('scoreDisplay').innerText = score;
     
     // Drifting effect (skid marks)
     if (Math.abs(car.speed) > 100 && (keys.a || keys.d)) {
         trails.push({ x: car.x, y: car.y, a: 1 });
+        bonusScore += dt * 15; // Drift bonus!
         if (Math.random() < 0.2) playSound('skid');
     }
     
@@ -255,13 +245,20 @@ function update(dt) {
         if (trails[i].a <= 0) trails.splice(i, 1);
     }
     
-    // Obstacles
+    // Obstacles & Nitro Orbs
     for (let i = obstacles.length - 1; i >= 0; i--) {
         let obs = obstacles[i];
         let dx = car.x - obs.x;
         let dy = car.y - obs.y;
         let dist = Math.sqrt(dx*dx + dy*dy);
         if (dist < obs.r + car.w/2) {
+            if (obs.isOrb) {
+                bonusScore += 50;
+                car.speed = Math.min(car.maxSpeed * 1.2, car.speed + 80);
+                obstacles.splice(i, 1);
+                spawnObstacle();
+                continue;
+            }
             gameOver();
             return;
         }

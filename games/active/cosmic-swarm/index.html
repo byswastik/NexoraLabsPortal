@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-    <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Cosmic Swarm</title>
     <style>
@@ -53,6 +34,7 @@
         #shieldBoard { color: #00f3ff; text-shadow: 0 0 10px #00f3ff; }
         .danger { color: #ff003c !important; text-shadow: 0 0 10px #ff003c !important; animation: blinker 0.5s linear infinite; }
     </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
     <canvas id="gameCanvas"></canvas>
@@ -224,9 +206,10 @@
         let wave = 1;
         let enemySpawnTimer = 0;
         let bossActive = false;
+        let nextBossScore = 1500;
 
         function resetGame() {
-            score = 0; wave = 1; bossActive = false;
+            score = 0; wave = 1; bossActive = false; nextBossScore = 1500;
             player = {
                 x: width/2, y: height - 100, size: 15, speed: 400,
                 hp: 100, maxHp: 100, weaponLevel: 1, fireTimer: 0,
@@ -288,9 +271,10 @@
         }
 
         function spawnEnemy() {
-            const isBossWave = (score > 0 && score % 1500 === 0 && !bossActive);
+            const isBossWave = (score >= nextBossScore && !bossActive);
             if (isBossWave) {
                 bossActive = true;
+                nextBossScore += 1500;
                 playSound('boss');
                 enemies.push({
                     x: width/2, y: -80, type: 'boss',

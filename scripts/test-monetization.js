@@ -46,6 +46,7 @@ async function runMonetizationTests() {
   assert(typeof MONETIZATION_CONFIG === 'object', 'MONETIZATION_CONFIG is an object');
   assert(typeof MONETIZATION_CONFIG.enabled === 'boolean', 'MONETIZATION_CONFIG.enabled toggle exists');
   assert(MONETIZATION_CONFIG.networks && MONETIZATION_CONFIG.networks.aads, 'A-ADS network config present');
+  assert(MONETIZATION_CONFIG.networks.aads.enabled === false, 'A-ADS network is disabled in production for family/school safety');
   assert(MONETIZATION_CONFIG.networks.aads.bannerId === '2642598', 'A-ADS bannerId placeholder is 2642598');
   assert(MONETIZATION_CONFIG.networks.aads.interstitialId === '2642599', 'A-ADS interstitialId placeholder is 2642599');
   assert(!('monetag' in MONETIZATION_CONFIG.networks), 'Monetag purged from active config');
@@ -60,14 +61,15 @@ async function runMonetizationTests() {
   const adsTxtPath = path.join(rootDir, 'public/ads.txt');
   assert(fs.existsSync(adsTxtPath), 'public/ads.txt exists');
   const adsTxtContent = fs.readFileSync(adsTxtPath, 'utf8');
-  assert(adsTxtContent.includes('a-ads.com, 2642598, DIRECT'), 'Valid A-ADS seller record present');
+  assert(!adsTxtContent.includes('a-ads.com, 2642598, DIRECT'), 'A-ADS seller record disabled/purged');
+  assert(adsTxtContent.includes('Direct family-friendly gaming affiliates only'), 'Direct family-friendly affiliate directive present');
   assert(!adsTxtContent.includes('monetag.com'), 'Monetag purged from ads.txt');
   assert(!adsTxtContent.includes('adsterra.com'), 'Adsterra purged from ads.txt');
 
   const distAdsTxtPath = path.join(rootDir, 'dist/ads.txt');
   if (fs.existsSync(distAdsTxtPath)) {
     const distContent = fs.readFileSync(distAdsTxtPath, 'utf8');
-    assert(distContent.includes('a-ads.com, 2642598, DIRECT'), 'dist/ads.txt successfully synced with public/ads.txt');
+    assert(distContent.includes('Direct family-friendly gaming affiliates only'), 'dist/ads.txt successfully synced with public/ads.txt');
   } else {
     // If dist not built yet, that is acceptable in dev
     console.log('  [INFO] dist/ads.txt not yet generated (requires build step)');
@@ -81,7 +83,8 @@ async function runMonetizationTests() {
   assert(headersContent.includes('Content-Security-Policy:'), 'public/_headers contains Content-Security-Policy');
   assert(headersContent.includes('X-Content-Type-Options: nosniff'), 'public/_headers contains nosniff');
   assert(headersContent.includes('Referrer-Policy: strict-origin-when-cross-origin'), 'public/_headers contains Referrer-Policy');
-  assert(headersContent.includes('*.a-ads.com'), 'CSP whitelists *.a-ads.com');
+  assert(!headersContent.includes('*.a-ads.com'), 'CSP does not whitelist *.a-ads.com (purged)');
+  assert(!headersContent.includes('ad.a-ads.com'), 'CSP does not whitelist ad.a-ads.com (purged)');
   assert(!headersContent.includes('*.monetag.com'), 'CSP does not whitelist shady *.monetag.com');
   assert(!headersContent.includes('*.alwingulla.com'), 'CSP does not whitelist shady *.alwingulla.com');
   assert(!headersContent.includes('*.adsterra.com'), 'CSP does not whitelist shady *.adsterra.com');

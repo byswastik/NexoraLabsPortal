@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Draw to Smash Neon</title>
@@ -42,6 +23,7 @@
     .score-display { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
 </style>
 <script src="../../shared/vendor/matter.min.js"></script>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -276,11 +258,13 @@ Events.on(engine, 'collisionStart', function(event) {
     for (let i = 0; i < pairs.length; i++) {
         let bodyA = pairs[i].bodyA;
         let bodyB = pairs[i].bodyB;
+        let labelA = (bodyA.label === 'drawn' || (bodyA.parent && bodyA.parent.label === 'drawn')) ? 'drawn' : bodyA.label;
+        let labelB = (bodyB.label === 'drawn' || (bodyB.parent && bodyB.parent.label === 'drawn')) ? 'drawn' : bodyB.label;
         
         // Target smashed
-        if ((bodyA.label === 'drawn' && bodyB.label === 'target') ||
-            (bodyB.label === 'drawn' && bodyA.label === 'target')) {
-            let target = bodyA.label === 'target' ? bodyA : bodyB;
+        if ((labelA === 'drawn' && labelB === 'target') ||
+            (labelB === 'drawn' && labelA === 'target')) {
+            let target = labelA === 'target' ? bodyA : bodyB;
             if(!target.isSensor) {
                 target.isSensor = true; // Mark as smashed
                 playSound('smash');
@@ -290,8 +274,8 @@ Events.on(engine, 'collisionStart', function(event) {
         }
         
         // Spike hit
-        if ((bodyA.label === 'drawn' && bodyB.label === 'spike') ||
-            (bodyB.label === 'drawn' && bodyA.label === 'spike')) {
+        if ((labelA === 'drawn' && labelB === 'spike') ||
+            (labelB === 'drawn' && labelA === 'spike')) {
             gameOver(false);
         }
     }
@@ -403,6 +387,9 @@ function gameOver(win) {
         document.getElementById('restartBtn').innerText = "NEXT LEVEL";
         score += 500;
         level++;
+        if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
+            window.NexoraSDK.levelComplete({ level: level - 1, score });
+        }
     } else {
         playSound('fail');
         document.getElementById('endTitle').innerText = "SYSTEM FAILURE";

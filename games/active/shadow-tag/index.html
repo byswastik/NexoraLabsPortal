@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Shadow Tag</title>
@@ -44,6 +25,7 @@ canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%
 #touch-right::after{border-width:8px 0 8px 12px;border-color:transparent transparent transparent rgba(0,243,255,.55)}
 @media(pointer:coarse){#touch-left,#touch-right,#touch-up,#touch-down{display:block}}
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -192,6 +174,12 @@ document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.cod
   el.addEventListener('touchend',e=>{e.preventDefault();keys[kmap[k]]=false;},{passive:false});
   el.addEventListener('touchcancel',e=>{keys[kmap[k]]=false;});
 });
+
+function handleScreenAction(){
+  if(screen==='title'){screen='game';initGame();}
+  else if(screen==='over'){screen='title';overAlpha=0;}
+}
+C.addEventListener('pointerdown',handleScreenAction);
 
 // --- Update ---
 function update(dt){
@@ -453,7 +441,7 @@ function drawTitle(){
 
   X.font=`bold ${C.width*.032}px 'Segoe UI',system-ui,sans-serif`;
   X.fillStyle=`rgba(0,243,255,${.3+Math.sin(performance.now()/400)*.3})`;
-  X.fillText('[ PRESS SPACE OR ENTER ]',cx,cy+C.height*.12);
+  X.fillText('[ TAP SCREEN OR PRESS SPACE ]',cx,cy+C.height*.12);
 
   X.font=`${C.width*.02}px 'Segoe UI',system-ui,sans-serif`;
   X.fillStyle='rgba(0,243,255,.3)';
@@ -482,7 +470,7 @@ function drawOver(){
 
   X.font=`bold ${C.width*.028}px 'Segoe UI',system-ui,sans-serif`;
   X.fillStyle=`rgba(0,243,255,${.3+Math.sin(performance.now()/400)*.3})`;
-  X.fillText('[ PRESS SPACE OR ENTER ]',cx,cy+C.height*.18);
+  X.fillText('[ TAP SCREEN OR PRESS SPACE ]',cx,cy+C.height*.18);
   X.restore();
 }
 

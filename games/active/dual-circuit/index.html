@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Dual Circuit</title>
   <style>
@@ -44,6 +25,7 @@
     .cyber-btn:hover { background: #fff; color: #040508; }
     #controls { position: absolute; bottom: 20px; width: 100%; text-align: center; font-size: 14px; opacity: 0.6; pointer-events: none; }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
@@ -181,6 +163,52 @@
           1,1,1,1,1,1,1
         ],
         spawns: { lx:1, ly:5, rx:1, ry:5 }
+      },
+      {
+        w: 7, h: 7,
+        left: [
+          1,1,1,1,1,1,1,
+          1,0,0,1,4,0,1,
+          1,0,2,1,0,0,1,
+          1,0,0,0,0,2,1,
+          1,2,1,0,1,0,1,
+          1,0,0,0,0,0,1,
+          1,1,1,1,1,1,1
+        ],
+        right: [
+          1,1,1,1,1,1,1,
+          1,0,0,0,0,5,1,
+          1,3,1,0,1,0,1,
+          1,0,0,0,3,0,1,
+          1,0,1,0,0,0,1,
+          1,0,0,3,0,0,1,
+          1,1,1,1,1,1,1
+        ],
+        spawns: { lx:1, ly:5, rx:1, ry:5 }
+      },
+      {
+        w: 8, h: 8,
+        left: [
+          1,1,1,1,1,1,1,1,
+          1,0,2,0,1,0,4,1,
+          1,0,1,0,0,0,0,1,
+          1,0,0,0,2,1,0,1,
+          1,1,0,1,0,0,0,1,
+          1,0,0,2,0,1,0,1,
+          1,0,0,0,0,0,0,1,
+          1,1,1,1,1,1,1,1
+        ],
+        right: [
+          1,1,1,1,1,1,1,1,
+          1,0,0,0,3,0,0,1,
+          1,0,3,1,0,0,1,1,
+          1,0,0,0,0,3,0,1,
+          1,0,1,0,1,0,0,1,
+          1,3,0,0,0,0,5,1,
+          1,0,0,1,0,0,0,1,
+          1,1,1,1,1,1,1,1
+        ],
+        spawns: { lx:1, ly:6, rx:1, ry:6 }
       }
     ];
 
@@ -209,8 +237,11 @@
       charR.x = d.spawns.rx; charR.y = d.spawns.ry;
       document.getElementById('lvl-val').innerText = currentLevel + 1;
       document.getElementById('gameover').classList.remove('show');
+      document.getElementById('victory').classList.remove('show');
       isGameOver = false;
       isMoving = false;
+      if(rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
     }
 
     window.resetGame = function(lvl) {
@@ -276,6 +307,7 @@
         }
       } else if(cellL === 4 && cellR === 5) {
         playSound(600, 'square', 0.1); setTimeout(()=>playSound(800, 'square', 0.2), 100);
+        if(window.NexoraSDK) window.NexoraSDK.levelComplete({ level: currentLevel + 1, score: (currentLevel + 1) * 100 });
         setTimeout(() => loadLevel(currentLevel+1), 500);
       }
     }

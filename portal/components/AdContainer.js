@@ -341,8 +341,8 @@ export async function detectAdBlock(options = {}) {
     return probePromise;
   }
 
-  // If monetization is globally disabled, treat as ad-blocked to show supporter/affiliate badge
-  if (!MONETIZATION_CONFIG.enabled) {
+  // If monetization is globally disabled or ad networks are off, fallback to supporter/affiliate badge
+  if (!MONETIZATION_CONFIG.enabled || !MONETIZATION_CONFIG.networks?.aads?.enabled) {
     cachedAdBlockStatus = true;
     return true;
   }
@@ -445,7 +445,7 @@ function getOperaGxIconSvg(size = 22) {
 }
 
 /**
- * Creates SVG icon string for GitHub Supporter Star
+ * Creates SVG icon string for Nexora Supporter Star / Bookmark
  */
 function getGitHubStarIconSvg(size = 22) {
   return `
@@ -504,22 +504,21 @@ export function renderOperaGxBannerMarkup(isMobile = false) {
  * @returns {string} HTML markup
  */
 export function renderSupporterMarkup(isMobile = false) {
-  const supporter = MONETIZATION_CONFIG.affiliates.githubStar;
-  const targetUrl = supporter.url || supporter.repoUrl || 'https://github.com/NexoraLabs/portal';
+  const supporter = MONETIZATION_CONFIG.affiliates.nexoraSupporter || MONETIZATION_CONFIG.affiliates.githubStar || {};
 
   return `
-    <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="nexora-supporter-banner" title="Star Nexora on GitHub">
+    <div class="nexora-supporter-banner" role="banner" aria-label="Nexora Supporter" style="cursor: pointer;" onclick="if(navigator.clipboard){navigator.clipboard.writeText(window.location.origin);if(window.showToast)window.showToast('Portal link copied! Press Ctrl+D to bookmark!');}else{alert('Press Ctrl+D (or Cmd+D on Mac) to bookmark NexoraPlay!');}">
       <div style="display:flex; align-items:center; min-width:0;">
         <div style="width:36px; height:36px; border-radius:8px; background:rgba(0,243,255,0.15); display:flex; align-items:center; justify-content:center; border:1px solid #00f3ff; flex-shrink:0;">
           ${getGitHubStarIconSvg(20)}
         </div>
         <div class="opera-gx-text-col">
-          <span class="opera-gx-title" style="color:#00f3ff;">${supporter.tagline || 'AD-FREE GAMING ACTIVE'}</span>
-          <span class="opera-gx-subtext">${supporter.subtext || 'Enjoying free games? Consider starring Nexora on GitHub!'}</span>
+          <span class="opera-gx-title" style="color:#00f3ff;">${supporter.tagline || 'AD-FREE GAMING ACTIVE • NEXORA SUPPORTER'}</span>
+          <span class="opera-gx-subtext">${supporter.subtext || 'Love fast, pop-up free games? Press Ctrl+D to bookmark NexoraPlay!'}</span>
         </div>
       </div>
-      <div class="opera-gx-btn" style="background:#00f3ff; color:#07090e; box-shadow:0 0 14px rgba(0,243,255,0.5);">STAR &rarr;</div>
-    </a>
+      <div class="opera-gx-btn" style="background:#00f3ff; color:#07090e; box-shadow:0 0 14px rgba(0,243,255,0.5);">${supporter.buttonText || 'BOOKMARK (Ctrl+D)'}</div>
+    </div>
   `;
 }
 
@@ -575,11 +574,14 @@ export async function mountBannerAd(target, options = {}) {
 
   // Check ad-block status via dual probe
   const isBlocked = await detectAdBlock();
+  const hasAdvertisingConsent = typeof window !== 'undefined' && window.NexoraConsent ? window.NexoraConsent.hasConsent('advertising') : true;
+  const aadsConfig = MONETIZATION_CONFIG.networks?.aads;
+  const aadsEnabled = Boolean(aadsConfig && aadsConfig.enabled && hasAdvertisingConsent);
 
-  // If ad blocker is active or ads are disabled globally, mount fallback micro-banner immediately
-  if (isBlocked || !MONETIZATION_CONFIG.enabled || !MONETIZATION_CONFIG.zones.playerBanner) {
+  // If ad blocker is active, ads disabled globally, network disabled, or no consent, mount fallback immediately
+  if (isBlocked || !MONETIZATION_CONFIG.enabled || !MONETIZATION_CONFIG.zones.playerBanner || !aadsEnabled) {
     const activeAffiliate = MONETIZATION_CONFIG.adblock.activeAffiliate || 'operaGx';
-    if (activeAffiliate === 'githubStar') {
+    if (activeAffiliate === 'githubStar' || activeAffiliate === 'nexoraSupporter') {
       container.innerHTML = renderSupporterMarkup(isMobile);
     } else {
       container.innerHTML = renderOperaGxBannerMarkup(isMobile);
@@ -588,7 +590,6 @@ export async function mountBannerAd(target, options = {}) {
   }
 
   // --- Render Ad Network Placement ---
-  const aadsConfig = MONETIZATION_CONFIG.networks.aads;
   if (aadsConfig && aadsConfig.enabled) {
     const bannerId = isMobile ? (aadsConfig.bannerIdMobile || aadsConfig.bannerId) : (aadsConfig.bannerIdDesktop || aadsConfig.bannerId);
     const size = isMobile ? '320x50' : '728x90';
@@ -639,14 +640,16 @@ export async function mountIntermissionAd(target, options = {}) {
   container.classList.add('ad-zone-intermission');
 
   const isBlocked = await detectAdBlock();
+  const hasAdvertisingConsent = typeof window !== 'undefined' && window.NexoraConsent ? window.NexoraConsent.hasConsent('advertising') : true;
+  const aadsConfig = MONETIZATION_CONFIG.networks?.aads;
+  const aadsEnabled = Boolean(aadsConfig && aadsConfig.enabled && hasAdvertisingConsent);
 
-  if (isBlocked || !MONETIZATION_CONFIG.enabled || !MONETIZATION_CONFIG.zones.intermissionGameOver) {
+  if (isBlocked || !MONETIZATION_CONFIG.enabled || !MONETIZATION_CONFIG.zones.intermissionGameOver || !aadsEnabled) {
     container.innerHTML = renderIntermissionFallbackMarkup();
     return container;
   }
 
   // --- Render Ad Network Placement (300x250) ---
-  const aadsConfig = MONETIZATION_CONFIG.networks.aads;
   if (aadsConfig && aadsConfig.enabled && aadsConfig.interstitialId) {
     const interstitialId = aadsConfig.interstitialId;
 

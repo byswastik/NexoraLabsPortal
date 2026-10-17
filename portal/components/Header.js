@@ -74,6 +74,7 @@ export function renderHeader(searchValue = '') {
           <button class="theme-dot ${getThemeActive('synthwave')}" data-theme="synthwave" style="background: hsl(325, 100%, 50%);" title="Synthwave Pink" role="button" tabindex="0" aria-label="Synthwave Pink"></button>
           <button class="theme-dot ${getThemeActive('oceanic')}" data-theme="oceanic" style="background: hsl(210, 100%, 50%);" title="Oceanic Blue" role="button" tabindex="0" aria-label="Oceanic Blue"></button>
           <button class="theme-dot ${getThemeActive('frost')}" data-theme="frost" style="background: hsl(195, 100%, 80%);" title="Frost White" role="button" tabindex="0" aria-label="Frost White"></button>
+          <button class="theme-dot ${getThemeActive('hyperpop')}" data-theme="hyperpop" style="background: linear-gradient(135deg, #ff0077 0%, #00f3ff 100%); border: 1px solid #ff0077;" title="Hyper Pop Daylight" role="button" tabindex="0" aria-label="Hyper Pop Daylight"></button>
         </div>
 
         <div class="portal-status-badge" id="header-status-badge">

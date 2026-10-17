@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Word Block Neon</title>
@@ -135,7 +116,16 @@ let lastTime = 0;
 let score = 0;
 let level = 1;
 
-const DICTIONARY = ["NEON", "CYBER", "HACK", "GRID", "CODE", "BYTE", "DATA", "NODE", "LINK", "SYNC", "WAVE", "PORT", "CORE", "BASE", "TECH", "NET", "WEB", "SYSTEM", "NEXUS", "GLITCH", "VIRUS", "LOGIC", "PULSE", "RAY", "LASER", "FLUX", "VOID", "ZAP", "BOT", "CHIP", "FILE", "DISC", "DRIVE", "HOST", "PING", "ROOT", "USER", "KEY", "LOCK", "PATH", "BEAM", "SPARK", "GLOW", "TRON", "RAM", "ROM", "GPU", "CPU", "BIT"];
+const DICTIONARY = new Set([
+  "NEON", "CYBER", "HACK", "GRID", "CODE", "BYTE", "DATA", "NODE", "LINK", "SYNC",
+  "WAVE", "PORT", "CORE", "BASE", "TECH", "NET", "WEB", "SYSTEM", "NEXUS", "GLITCH",
+  "VIRUS", "LOGIC", "PULSE", "RAY", "LASER", "FLUX", "VOID", "ZAP", "BOT", "CHIP",
+  "FILE", "DISC", "DRIVE", "HOST", "PING", "ROOT", "USER", "KEY", "LOCK", "PATH",
+  "BEAM", "SPARK", "GLOW", "TRON", "RAM", "ROM", "GPU", "CPU", "BIT", "STAR", "NOVA",
+  "ZERO", "WARP", "DASH", "RUSH", "FAST", "FIRE", "GOLD", "MIND", "GAME", "PLAY",
+  "TIME", "ZONE", "APEX", "EDGE", "RING", "ECHO", "MEGA", "META", "ORBIT", "POWER"
+]);
+const DICT_ARRAY = Array.from(DICTIONARY);
 
 let grid = [];
 let rows = 6;
@@ -147,6 +137,13 @@ let offsetY = 0;
 let selectedPath = [];
 let isDragging = false;
 
+function isValidEnglishOrCyberWord(w) {
+    if (!w || w.length < 3) return false;
+    if (DICTIONARY.has(w)) return true;
+    // Must contain at least one vowel and no 3 identical consecutive letters
+    return /[AEIOUY]/.test(w) && !/(.)\1\1/.test(w);
+}
+
 function generateLevel() {
     grid = [];
     for(let r=0; r<rows; r++) {
@@ -157,9 +154,9 @@ function generateLevel() {
         grid.push(row);
     }
     
-    let wordsToPlace = 5;
+    let wordsToPlace = 6;
     for(let i=0; i<wordsToPlace; i++) {
-        let word = DICTIONARY[Math.floor(Math.random() * DICTIONARY.length)];
+        let word = DICT_ARRAY[Math.floor(Math.random() * DICT_ARRAY.length)];
         let placed = false;
         let attempts = 0;
         while(!placed && attempts < 100) {
@@ -186,7 +183,8 @@ function generateLevel() {
         }
     }
     
-    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    // Weighted alphabet with plenty of vowels so remaining tiles can form real words
+    const ALPHABET = "AAEEIIOOUUBCDFGHJKLMNPRSTVWXYZ";
     for(let r=0; r<rows; r++) {
         for(let c=0; c<cols; c++) {
             if(grid[r][c] === null) {
@@ -238,18 +236,17 @@ window.addEventListener('pointerup', () => {
     isDragging = false;
     
     let word = selectedPath.map(p => grid[p.r][p.c].char).join('');
-    if(DICTIONARY.includes(word) || word.length >= 3) {
-        if(word.length >= 3) {
-            playSound('match');
-            score += word.length * 10;
-            document.getElementById('scoreUI').innerText = score;
-            
-            for(let p of selectedPath) {
-                grid[p.r][p.c] = null;
-            }
-            
-            applyGravity();
+    if(isValidEnglishOrCyberWord(word)) {
+        playSound('match');
+        const bonus = DICTIONARY.has(word) ? 20 : 10;
+        score += word.length * bonus;
+        document.getElementById('scoreUI').innerText = score;
+        
+        for(let p of selectedPath) {
+            grid[p.r][p.c] = null;
         }
+        
+        applyGravity();
     }
     
     selectedPath = [];
@@ -269,20 +266,23 @@ function applyGravity() {
         }
     }
     
-    let empty = true;
+    let remaining = 0;
     for(let r=0; r<rows; r++) {
         for(let c=0; c<cols; c++) {
-            if(grid[r][c]) empty = false;
+            if(grid[r][c]) remaining++;
         }
     }
-    if(empty) {
+    if(remaining <= 2) {
         gameState = 'GAMEOVER';
         playSound('win');
+        score += 100 * level;
         document.getElementById('finalScore').innerText = score;
         document.getElementById('gameOverScreen').classList.add('active');
         if (window.NexoraSDK) {
-            NexoraSDK.gameplayStop();
-            NexoraSDK.gameOver({ score: score });
+            if (typeof NexoraSDK.levelComplete === 'function') {
+                NexoraSDK.levelComplete({ level, score });
+            }
+            NexoraSDK.submitScore(score);
         }
     }
 }

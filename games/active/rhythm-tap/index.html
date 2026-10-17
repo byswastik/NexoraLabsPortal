@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Rhythm Tap</title>
@@ -34,6 +15,7 @@
   body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; user-select: none; }
   canvas { display: block; width: 100%; height: 100%; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -300,28 +282,64 @@
   }
 
   window.addEventListener('keydown', e => {
-    if (state === STATE_MENU && e.code === 'Enter') startGame();
-    else if (state === STATE_GAMEOVER && e.code === 'Enter') state = STATE_MENU;
+    initAudio();
+    if (state === STATE_MENU && (e.code === 'Enter' || e.code === 'Space')) startGame();
+    else if (state === STATE_GAMEOVER && (e.code === 'Enter' || e.code === 'Space')) state = STATE_MENU;
     else if (state === STATE_PLAYING) {
       let lane = KEYS.indexOf(e.code);
       if (lane !== -1) handleHit(lane);
     }
   });
 
+  function getLaneFromX(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (clientX - rect.left) * (cw / (rect.width || cw));
+    if (cw <= 400) {
+      const lane = Math.floor(x / (cw / 4));
+      return (lane >= 0 && lane < 4) ? lane : -1;
+    }
+    const trackLeft = cw / 2 - 200;
+    const lane = Math.floor((x - trackLeft) / 100);
+    return (lane >= 0 && lane < 4) ? lane : -1;
+  }
+
+  function handleInputAt(clientX) {
+    initAudio();
+    if (state === STATE_MENU) {
+      startGame();
+      return;
+    }
+    if (state === STATE_GAMEOVER) {
+      state = STATE_MENU;
+      return;
+    }
+    if (state === STATE_PLAYING) {
+      const lane = getLaneFromX(clientX);
+      if (lane !== -1) handleHit(lane);
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    handleInputAt(e.clientX);
+  });
+
   canvas.addEventListener('touchstart', e => {
     initAudio();
-    if (state === STATE_MENU) startGame();
-    else if (state === STATE_GAMEOVER) state = STATE_MENU;
-    else if (state === STATE_PLAYING) {
+    if (state === STATE_MENU) {
+      startGame();
+      return;
+    }
+    if (state === STATE_GAMEOVER) {
+      state = STATE_MENU;
+      return;
+    }
+    if (state === STATE_PLAYING) {
       for (let i = 0; i < e.touches.length; i++) {
-        let tx = e.touches[i].clientX;
-        // Map touch x to lane
-        let laneW = cw / 4;
-        let lane = Math.floor(tx / laneW);
-        if (lane >= 0 && lane < 4) handleHit(lane);
+        const lane = getLaneFromX(e.touches[i].clientX);
+        if (lane !== -1) handleHit(lane);
       }
     }
-  });
+  }, { passive: true });
 
   let lastDtTime = 0;
   function update(dt) {

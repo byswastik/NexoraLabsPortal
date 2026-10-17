@@ -98,16 +98,16 @@ export class LevelUpModal {
 
         <div class="level-up-perks-grid">
           <div class="level-up-perk-item">
-            <span class="perk-icon">⚡</span>
-            <span class="perk-text">+500 Energy Capacity</span>
+            <span class="perk-icon">🎨</span>
+            <span class="perk-text">Profile Frame &amp; Theme Perks</span>
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon">🔥</span>
-            <span class="perk-text">Daily Streak Bonus Active</span>
+            <span class="perk-text">Daily Streak Multiplier Active</span>
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon">🛡️</span>
-            <span class="perk-text">Cyber Avatar Badge Unlocked</span>
+            <span class="perk-text">Elite Cyber Badge Unlocked</span>
           </div>
         </div>
 

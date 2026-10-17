@@ -20,7 +20,6 @@ export const SITE_CONFIG = {
     dmca: 'dmca@nexoraplay.com'
   },
   social: {
-    twitter: '@NexoraPlay',
-    github: 'https://github.com/NexoraPlay'
+    twitter: '@NexoraPlay'
   }
 };

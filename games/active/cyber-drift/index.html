@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Cyber Drift</title>
@@ -45,6 +26,7 @@
   .ctrl-btn:active { background: rgba(255, 0, 255, 0.4); }
   @media (min-width: 768px) { #controls { display: none; } }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -192,7 +174,11 @@ function resetGame() {
     timeLeft = 30;
     
     for (let x = 0; x < width + 1000; x += 20) {
-        track.push({ x: x, y: height/2 + noise(x) });
+        let ty = height/2 + noise(x);
+        track.push({ x: x, y: ty });
+        if (x > 360 && x % 240 === 0) {
+            orbs.push({ x: x, y: ty - 35 - Math.random() * 65, radius: 12, collected: false });
+        }
     }
 }
 
@@ -222,9 +208,9 @@ function update(dt) {
         let ny = height/2 + noise(nx);
         track.push({ x: nx, y: ny });
         
-        // Spawn orb occasionally
-        if (Math.random() < 0.05) {
-            orbs.push({ x: nx, y: ny - 50 - Math.random() * 100, radius: 10, collected: false });
+        // Spawn orb at reachable height above wave
+        if (Math.random() < 0.08) {
+            orbs.push({ x: nx, y: ny - 30 - Math.random() * 75, radius: 12, collected: false });
         }
         lastTrackPoint = track[track.length - 1];
     }

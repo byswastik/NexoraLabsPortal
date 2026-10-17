@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
 <title>Orbit Dash — NexoraPlay</title>
@@ -35,6 +16,7 @@
 body{background:#040508;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;touch-action:none;user-select:none}
 canvas{display:block;position:fixed;top:0;left:0;width:100%;height:100%}
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -98,7 +80,10 @@ function posOnOrbit(angle,orbit){
 function spawnObstacle(){
   const orbit=Math.random()<0.5?0:1;
   const arcLen=rand(0.3,0.7);
-  obstacles.push({orbit,angle:rand(0,TAU),arcLen,speed:rand(1.2,2.2)});
+  // Spawn ahead on the opposite side of the orbit so it never teleports directly onto the player
+  const pAngle=player?((player.angle%TAU)+TAU)%TAU:0;
+  const spawnAngle=(pAngle+rand(1.4,TAU-1.4))%TAU;
+  obstacles.push({orbit,angle:spawnAngle,arcLen,speed:rand(1.2,2.2),age:0});
 }
 function spawnGem(){
   const orbit=Math.random()<0.5?0:1;

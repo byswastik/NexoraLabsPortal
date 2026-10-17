@@ -70,7 +70,7 @@ export class FavoritesView {
 
         ${showLoadMore ? `
           <div style="text-align: center; margin-top: 32px;" class="load-more-wrapper">
-            <button id="load-more-btn" class="btn-cyber" style="cursor: pointer;">LOAD MORE SYSTEMS</button>
+            <button id="load-more-btn" class="btn-cyber" style="cursor: pointer;">LOAD MORE GAMES</button>
           </div>
         ` : ''}
       </div>

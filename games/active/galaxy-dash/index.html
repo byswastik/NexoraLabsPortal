@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Galaxy Dash: Supernova 2099 - Masterpiece Edition</title>
   <style>
@@ -136,6 +117,7 @@
     .shop-buy-btn:disabled { background: rgba(255,255,255,0.15); color: #777; cursor: not-allowed; }
     .shop-buy-btn:not(:disabled):hover { transform: scale(1.05); }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
@@ -767,13 +749,15 @@
       });
     }
 
+    let nextBossDistance = 2000;
     function spawnBoss() {
+      const waveNum = Math.max(1, Math.round(nextBossDistance / 2000));
       boss = {
         x: W / 2,
         y: -120,
         targetY: 110,
-        hp: 160,
-        maxHp: 160,
+        hp: 140 + waveNum * 40,
+        maxHp: 140 + waveNum * 40,
         time: 0,
         attackTimer: 0,
         width: 140,
@@ -782,7 +766,7 @@
       document.getElementById('boss-hud').style.display = 'flex';
       document.getElementById('boss-hp').style.width = '100%';
       playTone(180, 'sawtooth', 0.6, 0.15, 80);
-      addFloatText('WARNING: DREADNOUGHT TITAN V1 ENGAGED', '#ff3b30', W / 2 - 120, 180);
+      addFloatText(`WARNING: DREADNOUGHT TITAN V${waveNum} ENGAGED`, '#ff3b30', W / 2 - 120, 180);
     }
 
     function spawnPowerup(x, y) {
@@ -805,7 +789,8 @@
         return;
       }
       player.hp = Math.max(0, player.hp - amt);
-      document.getElementById('hp-val').innerText = `${player.hp}%`;
+      const hpPct = Math.round((player.hp / Math.max(1, player.maxHp || 100)) * 100);
+      document.getElementById('hp-val').innerText = `${hpPct}%`;
       triggerTrauma(0.65);
       triggerHitStop(0.06);
       triggerFlash(0.75);
@@ -824,6 +809,7 @@
       isGamePaused = false;
       score = 0;
       distance = 0;
+      nextBossDistance = 2000;
       runCredits = 0;
       screenTrauma = 0;
       hitStopTimer = 0;
@@ -855,7 +841,7 @@
       document.getElementById('boss-hud').style.display = 'none';
       document.getElementById('score-val').innerText = '0';
       document.getElementById('credit-val').innerText = '0';
-      document.getElementById('hp-val').innerText = `${player.hp}%`;
+      document.getElementById('hp-val').innerText = '100%';
       document.getElementById('emp-count').innerText = `${empCount} LEFT`;
 
       startBGM();
@@ -922,9 +908,9 @@
       ctx.fillStyle = '#020307';
       ctx.fillRect(0, 0, W, H);
 
-      // Starfield
+      // Starfield (dt-scaled)
       stars.forEach(st => {
-        st.y += st.speed * (isGameOver ? 1 : 4.5);
+        st.y += st.speed * (isGameOver ? 1 : 4.5) * (rawDt * 60);
         if (st.y > H) {
           st.y = 0;
           st.x = Math.random() * W;
@@ -958,7 +944,7 @@
 
       player.x = Math.max(30, Math.min(W - 30, player.x));
       player.y = Math.max(50, Math.min(H - 50, player.y));
-      player.tilt += (moveX * 0.35 - player.tilt) * 0.2;
+      player.tilt += (moveX * 0.35 - player.tilt) * Math.min(1, dt * 12);
 
       // Automatic Laser Fire (Scaling with cannons upgrade)
       const fireInterval = Math.max(0.08, 0.14 - (upgrades.cannons || 0) * 0.012);
@@ -969,17 +955,18 @@
       }
 
       // Spawning
-      if (!boss && distance > 2200 && distance < 2400) {
+      if (!boss && distance >= nextBossDistance) {
+        nextBossDistance += 2400;
         spawnBoss();
-      } else if (!boss && Math.random() < 0.04) {
+      } else if (!boss && Math.random() < 0.04 * dt * 60) {
         spawnEnemy();
       }
 
       // 3. Update & Draw Player Bullets
       for (let i = bullets.length - 1; i >= 0; i--) {
         const b = bullets[i];
-        b.x += b.vx;
-        b.y += b.vy;
+        b.x += b.vx * dt * 60;
+        b.y += b.vy * dt * 60;
 
         ctx.fillStyle = b.color;
         ctx.shadowColor = b.color;

@@ -21,7 +21,56 @@ export class ShareCardModal {
     this.init();
   }
 
+  static createChallengeUrl(gameId, score, challengerName, seed) {
+    try {
+      const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'https://nexoraplay.pages.dev';
+      const payload = {
+        g: String(gameId || ''),
+        s: Math.max(0, Math.floor(Number(score) || 0)),
+        n: String(challengerName || 'Cyber Rival').slice(0, 24),
+        d: String(seed || `${gameId}-${new Date().toISOString().slice(0, 10)}`)
+      };
+      const token = btoa(encodeURIComponent(JSON.stringify(payload)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+      return `${origin}/game/${encodeURIComponent(gameId)}?challenge=${token}`;
+    } catch (e) {
+      return typeof window !== 'undefined' ? window.location.href : '';
+    }
+  }
+
+  static parseChallengeFromUrl() {
+    try {
+      if (typeof window === 'undefined' || !window.location) return null;
+      let search = window.location.search;
+      if (!search && window.location.hash && window.location.hash.includes('?')) {
+        search = window.location.hash.slice(window.location.hash.indexOf('?'));
+      }
+      if (!search) return null;
+      const params = new URLSearchParams(search);
+      const token = params.get('challenge');
+      if (!token) return null;
+      const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64 + '==='.slice((b64.length + 3) % 4);
+      const decoded = JSON.parse(decodeURIComponent(atob(padded)));
+      if (!decoded || typeof decoded !== 'object') return null;
+      return {
+        gameId: String(decoded.g || ''),
+        targetScore: Math.max(0, Math.floor(Number(decoded.s) || 0)),
+        challenger: String(decoded.n || 'Cyber Rival').slice(0, 24),
+        seed: String(decoded.d || '')
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
   init() {
+    const existing = document.getElementById('share-card-modal');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+    }
     this.render();
     document.body.appendChild(this.element);
     this.bindEvents();
@@ -33,7 +82,7 @@ export class ShareCardModal {
         <div class="share-header">
           <h2 id="share-modal-title" style="display: flex; align-items: center; gap: 8px;">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="var(--accent-cyan)"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
-            Share Achievement Card
+            Share Score &amp; Challenge Link
           </h2>
           <button class="close-btn" aria-label="Close modal">&times;</button>
         </div>
@@ -51,11 +100,17 @@ export class ShareCardModal {
           </button>
           <button id="btn-copy-link" class="btn-cyber-outline">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 6px;"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-            Copy Link
+            🎯 Challenge Friend
           </button>
         </div>
       </div>
     `;
+  }
+
+  getChallengeShareUrl() {
+    const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
+    const pName = userProfile.username || 'Cyber Operative';
+    return ShareCardModal.createChallengeUrl(this.gameId, this.score, pName);
   }
 
   bindEvents() {
@@ -75,12 +130,12 @@ export class ShareCardModal {
       this.downloadPng();
     });
 
-    // Copy game link
+    // Copy seeded challenge link
     this.element.querySelector('#btn-copy-link').addEventListener('click', () => {
-      const url = window.location.href;
+      const url = this.getChallengeShareUrl();
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(url).then(() => {
-          showToast('Game Link Copied to Clipboard!');
+          showToast('🎯 Challenge Link Copied! Send it to a friend to beat your score!');
         }).catch(() => {
           this.fallbackCopyText(url);
         });
@@ -100,9 +155,9 @@ export class ShareCardModal {
 
     const gameTitle = this.gameInfo?.title || 'Nexora Game';
     const scoreVal = (this.score || 0).toLocaleString();
-    const shareUrl = window.location.href;
+    const shareUrl = this.getChallengeShareUrl();
     const shareTitle = `${gameTitle} - High Score: ${scoreVal}`;
-    const shareText = `🏆 I scored ${scoreVal} in ${gameTitle} on Nexora! Think you can beat my record?`;
+    const shareText = `🏆 I scored ${scoreVal} in ${gameTitle} on NexoraPlay! Click my Challenge Link to beat my record:`;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       canvas.toBlob(async (blob) => {
@@ -384,5 +439,13 @@ export class ShareCardModal {
     radial.addColorStop(1, 'transparent');
     ctx.fillStyle = radial;
     ctx.fillRect(0, 0, 600, 340);
+  }
+
+  destroy() {
+    this.close();
+    if (this.element && this.element.parentNode) {
+      this.element.parentNode.removeChild(this.element);
+    }
+    this.element = null;
   }
 }

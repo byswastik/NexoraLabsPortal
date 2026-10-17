@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Neon Hole</title>
@@ -38,6 +19,7 @@
     }
     canvas { display: block; width: 100vw; height: 100vh; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -290,8 +272,23 @@
          type: 'NEXORA_GAME_XP',
          payload: { xp: Math.min(100, Math.max(10, Math.floor(myHole.score / 5))), gameId: GAME_ID }
        }, '*');
+       window.parent.postMessage({
+         type: 'NEXORA_SUBMIT_SCORE',
+         payload: { score: myHole.score, gameId: GAME_ID }
+       }, '*');
      } catch(e) {}
-                            window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+                            window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: myHole.score, gameId: 'singularity-io' } }, '*');
+                        } else {
+                            setTimeout(() => {
+                                if (state === 'PLAY') {
+                                    other.x = Math.random() * WORLD_SIZE;
+                                    other.y = Math.random() * WORLD_SIZE;
+                                    other.radius = 20;
+                                    other.score = 0;
+                                    other.dead = false;
+                                    other.target = null;
+                                }
+                            }, 3000);
                         }
                     }
                 }

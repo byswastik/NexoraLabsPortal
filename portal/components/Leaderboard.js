@@ -5,6 +5,8 @@ export class Leaderboard {
         this.gameId = gameId;
         this.element = document.createElement('div');
         this.element.className = 'leaderboard-container';
+        this._onHighscoreUpdated = this._onHighscoreUpdated.bind(this);
+        this._onStorageChanged = this._onStorageChanged.bind(this);
         this.init();
     }
 
@@ -27,6 +29,32 @@ export class Leaderboard {
         if (myScore >= 500) return 'Gold';
         if (myScore > 0) return 'Silver';
         return 'Operative';
+    }
+
+    registerNewScore(newScore) {
+        const numScore = parseInt(newScore, 10) || 0;
+        const currentBest = this.getMyScore();
+        if (numScore > currentBest) {
+            localStorage.setItem('nexora_highscore_' + this.gameId, numScore.toString());
+            window.dispatchEvent(new CustomEvent('nexora_highscore_updated', {
+                detail: { gameId: this.gameId, score: numScore }
+            }));
+            this.render();
+            return true;
+        }
+        return false;
+    }
+
+    _onHighscoreUpdated(e) {
+        if (!e.detail || e.detail.gameId === this.gameId) {
+            this.render();
+        }
+    }
+
+    _onStorageChanged(e) {
+        if (e.key === 'nexora_highscore_' + this.gameId) {
+            this.render();
+        }
     }
 
     render() {
@@ -84,7 +112,16 @@ export class Leaderboard {
     }
 
     bindEvents() {
-        // Tab switching or refresh hooks
+        window.addEventListener('nexora_highscore_updated', this._onHighscoreUpdated);
+        window.addEventListener('storage', this._onStorageChanged);
+    }
+
+    destroy() {
+        window.removeEventListener('nexora_highscore_updated', this._onHighscoreUpdated);
+        window.removeEventListener('storage', this._onStorageChanged);
+        if (this.element && this.element.parentNode) {
+            this.element.remove();
+        }
     }
 
     getElement() {

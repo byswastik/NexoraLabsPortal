@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Neon Chess</title>
   <style>
@@ -47,12 +28,16 @@
     .cyber-btn { background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; padding: 10px 20px; cursor: pointer; border-radius: 4px; font-weight: bold; margin-top: 15px; }
     .cyber-btn:hover { background: #00f3ff; color: #040508; }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
-<canvas></canvas>
+<canvas id="bg-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;"></canvas>
   <div id="hud">
     <div id="status">White's Turn</div>
-    <div class="cyber-btn" style="padding:5px 10px; margin:0;" onclick="reset()">REBOOT</div>
+    <div style="display:flex;gap:8px;">
+      <div class="cyber-btn" id="mode-btn" style="padding:5px 10px; margin:0;" onclick="toggleMode()">MODE: 1P vs AI</div>
+      <div class="cyber-btn" style="padding:5px 10px; margin:0;" onclick="reset()">REBOOT</div>
+    </div>
   </div>
   <div id="board"></div>
 
@@ -83,6 +68,13 @@
     let turn = WHITE;
     let selectedIdx = -1;
     let possibleMoves = [];
+    let vsAI = true;
+
+    window.toggleMode = function() {
+      vsAI = !vsAI;
+      document.getElementById('mode-btn').innerText = vsAI ? 'MODE: 1P vs AI' : 'MODE: 2P LOCAL';
+      window.reset();
+    };
 
     let audioCtx = null, muted = false;
     function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
@@ -112,6 +104,22 @@
     });
     if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
 
+    function isKingInCheck(b, color) {
+      let kingIdx = -1;
+      for(let i=0; i<64; i++) {
+        if(b[i] === (color|KING)) { kingIdx = i; break; }
+      }
+      if(kingIdx === -1) return true;
+      const opp = color === WHITE ? BLACK : WHITE;
+      const oppMoves = getMoves(b, opp, true);
+      return oppMoves.some(m => m.to === kingIdx);
+    }
+
+    function getLegalMoves(b, color) {
+      const pseudo = getMoves(b, color, false);
+      return pseudo.filter(m => !isKingInCheck(makeMove(b, m), color));
+    }
+
     function render() {
       const bEl = document.getElementById('board');
       bEl.innerHTML = '';
@@ -132,10 +140,15 @@
         d.onclick = () => onSquareClick(i);
         bEl.appendChild(d);
       }
-      document.getElementById('status').innerText = turn === WHITE ? "White's Turn" : "AI Thinking...";
+      const inCheck = isKingInCheck(board, turn);
+      if (turn === WHITE) {
+        document.getElementById('status').innerText = inCheck ? "WHITE IN CHECK!" : "White's Turn";
+      } else {
+        document.getElementById('status').innerText = vsAI ? "AI Thinking..." : (inCheck ? "BLACK IN CHECK!" : "Black's Turn");
+      }
     }
 
-    function getMoves(b, color) {
+    function getMoves(b, color, rawOnly = false) {
       let moves = [];
       let opp = color === WHITE ? BLACK : WHITE;
       let dir = color === WHITE ? -1 : 1;
@@ -157,7 +170,7 @@
 
           if(pType === PAWN) {
             if(r+dir >= 0 && r+dir < 8) {
-              if(b[(r+dir)*8+c] === 0) {
+              if(!rawOnly && b[(r+dir)*8+c] === 0) {
                 moves.push({from:i, to:(r+dir)*8+c});
                 if((color===WHITE && r===6) || (color===BLACK && r===1)) {
                   if(b[(r+dir*2)*8+c] === 0) moves.push({from:i, to:(r+dir*2)*8+c});
@@ -172,6 +185,15 @@
           } else if(pType === KING) {
             const steps = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
             steps.forEach(s => addIfValid(r+s[0], c+s[1]));
+            // Castling
+            if(!rawOnly && c === 4 && ((color===WHITE && r===7) || (color===BLACK && r===0))) {
+              if(b[r*8+7] === (color|ROOK) && b[r*8+5] === 0 && b[r*8+6] === 0) {
+                moves.push({from:i, to:r*8+6, castleRookFrom:r*8+7, castleRookTo:r*8+5});
+              }
+              if(b[r*8] === (color|ROOK) && b[r*8+1] === 0 && b[r*8+2] === 0 && b[r*8+3] === 0) {
+                moves.push({from:i, to:r*8+2, castleRookFrom:r*8, castleRookTo:r*8+3});
+              }
+            }
           } else {
             const dirs = [];
             if(pType===ROOK || pType===QUEEN) dirs.push([-1,0],[1,0],[0,-1],[0,1]);
@@ -196,6 +218,14 @@
       let nb = [...b];
       nb[m.to] = nb[m.from];
       nb[m.from] = 0;
+      if(m.castleRookFrom !== undefined) {
+        nb[m.castleRookTo] = nb[m.castleRookFrom];
+        nb[m.castleRookFrom] = 0;
+      } else if((nb[m.to]&7) === KING && Math.abs(m.to - m.from) === 2) {
+        const r = Math.floor(m.to / 8);
+        if(m.to % 8 === 6) { nb[r*8+5] = nb[r*8+7]; nb[r*8+7] = 0; }
+        else if(m.to % 8 === 2) { nb[r*8+3] = nb[r*8]; nb[r*8] = 0; }
+      }
       // promotion
       if((nb[m.to]&7) === PAWN) {
         if(m.to < 8) nb[m.to] = WHITE|QUEEN;
@@ -211,11 +241,10 @@
       for(let i=0; i<64; i++) {
         if(b[i]) {
           let v = val[b[i]&7];
-          // simple position bonus (center control)
           let r = Math.floor(i/8), c = i%8;
           let center = (3.5 - Math.abs(r-3.5)) + (3.5 - Math.abs(c-3.5));
           v += center * 0.5;
-          score += (b[i]&WHITE) ? -v : v; // positive is good for black
+          score += (b[i]&WHITE) ? -v : v;
         }
       }
       return score;
@@ -226,8 +255,11 @@
       if(isKingDead(b, BLACK)) return -10000;
       if(depth === 0) return evalBoard(b);
 
-      let moves = getMoves(b, isMax ? BLACK : WHITE);
-      if(moves.length === 0) return 0; // stalemate
+      let moves = getLegalMoves(b, isMax ? BLACK : WHITE);
+      if(moves.length === 0) {
+        if(isKingInCheck(b, isMax ? BLACK : WHITE)) return isMax ? -9000 : 9000;
+        return 0;
+      }
 
       if(isMax) {
         let maxEval = -Infinity;
@@ -252,8 +284,11 @@
 
     function doAIMove() {
       setTimeout(() => {
-        let moves = getMoves(board, BLACK);
-        if(moves.length === 0 || isKingDead(board, BLACK)) { gameOver("WHITE WINS!"); return; }
+        let moves = getLegalMoves(board, BLACK);
+        if(moves.length === 0) {
+          gameOver(isKingInCheck(board, BLACK) ? "CHECKMATE! WHITE WINS!" : "STALEMATE DRAW!");
+          return;
+        }
         
         let bestScore = -Infinity;
         let bestMoves = [];
@@ -268,38 +303,48 @@
         let chosen = bestMoves[Math.floor(Math.random()*bestMoves.length)];
         board = makeMove(board, chosen);
         playSnd(300);
-        if(isKingDead(board, WHITE)) { gameOver("BLACK WINS!"); return; }
         turn = WHITE;
+        if(getLegalMoves(board, WHITE).length === 0) {
+          render();
+          gameOver(isKingInCheck(board, WHITE) ? "CHECKMATE! BLACK WINS!" : "STALEMATE DRAW!");
+          return;
+        }
         render();
       }, 100);
     }
 
     function onSquareClick(i) {
       initAudio();
-      if(turn !== WHITE) return;
+      if(vsAI && turn !== WHITE) return;
 
       if(selectedIdx === -1) {
-        if((board[i]&WHITE) === WHITE) {
+        if((board[i]&turn) === turn) {
           selectedIdx = i;
-          let allMoves = getMoves(board, WHITE);
+          let allMoves = getLegalMoves(board, turn);
           possibleMoves = allMoves.filter(m => m.from === i).map(m => m.to);
           playSnd(800, 0.05);
         }
       } else {
         if(possibleMoves.includes(i)) {
-          // move
           board = makeMove(board, {from: selectedIdx, to: i});
           playSnd(600);
           selectedIdx = -1; possibleMoves = [];
           
-          if(isKingDead(board, BLACK)) { gameOver("WHITE WINS!"); return; }
-          
-          turn = BLACK;
+          const nextTurn = turn === WHITE ? BLACK : WHITE;
+          turn = nextTurn;
           render();
-          doAIMove();
+          
+          const nextMoves = getLegalMoves(board, nextTurn);
+          if(nextMoves.length === 0) {
+            const inCheck = isKingInCheck(board, nextTurn);
+            gameOver(inCheck ? (nextTurn === BLACK ? "CHECKMATE! WHITE WINS!" : "CHECKMATE! BLACK WINS!") : "STALEMATE DRAW!");
+            return;
+          }
+          
+          if(vsAI && turn === BLACK) doAIMove();
         } else {
           selectedIdx = -1; possibleMoves = [];
-          if((board[i]&WHITE) === WHITE) onSquareClick(i);
+          if((board[i]&turn) === turn) onSquareClick(i);
         }
       }
       render();

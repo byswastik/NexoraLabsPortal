@@ -1,11 +1,13 @@
 /**
- * Nexora Platform - Progressive Web App Service Worker (P1-46)
- * Employs Network-First with Cache Fallback for navigation routes,
- * Cache-First for static hashed assets, and Stale-While-Revalidate for game packages.
- * Automatically cleans up obsolete cache versions on activate.
+ * Nexora Platform - Progressive Web App Service Worker (v2.0)
+ * - Game packages (/games/*) routed FIRST via Stale-While-Revalidate into GAMES_CACHE
+ *   so 100% of games work offline on school Chromebooks / flights.
+ * - Supports 1-click PRECACHE_ALL_GAMES message to download the full 50-game catalog (~260KB gzipped).
+ * - Network-First with Cache Fallback for SPA shell navigation routes.
+ * - Cache-First for static hashed assets (/assets/*, /thumbs/*).
  */
 
-const CACHE_VERSION = 'v1.1.0';
+const CACHE_VERSION = 'v2.0.0';
 const SHELL_CACHE = `nexora-shell-${CACHE_VERSION}`;
 const ASSETS_CACHE = `nexora-assets-${CACHE_VERSION}`;
 const GAMES_CACHE = `nexora-games-${CACHE_VERSION}`;
@@ -16,10 +18,11 @@ const PRECACHE_ASSETS = [
   '/manifest.webmanifest',
   '/favicon.svg',
   '/robots.txt',
-  '/sitemap.xml'
+  '/sitemap.xml',
+  '/games/shared/nexora-sdk.js'
 ];
 
-// Install: Cache core offline fallback and shell assets
+// Install: Cache core offline fallback, shell assets, and shared SDK
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
@@ -45,6 +48,35 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Message: 1-Click Offline Arcade Vault Pre-Caching
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'PRECACHE_ALL_GAMES' && Array.isArray(data.urls)) {
+    event.waitUntil(
+      caches.open(GAMES_CACHE).then(async (cache) => {
+        let cachedCount = 0;
+        await Promise.allSettled(
+          data.urls.map(async (u) => {
+            try {
+              const res = await fetch(u, { credentials: 'same-origin' });
+              if (res && res.status === 200) {
+                await cache.put(u, res.clone());
+                cachedCount++;
+              }
+            } catch (e) {}
+          })
+        );
+        if (event.source && typeof event.source.postMessage === 'function') {
+          event.source.postMessage({
+            type: 'NEXORA_OFFLINE_VAULT_READY',
+            payload: { cachedCount, total: data.urls.length }
+          });
+        }
+      })
+    );
+  }
+});
+
 // Fetch: Strategy routing based on request type
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -54,7 +86,29 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
 
-  // 1. Navigations & HTML Pages (Network-First to prevent stale SPA white screens)
+  // 1. Game Files & Shared Game Engines (/games/*) - Stale-While-Revalidate
+  // MUST run BEFORE generic text/html check so /games/active/<slug>/index.html enters GAMES_CACHE!
+  if (url.pathname.startsWith('/games/')) {
+    event.respondWith(
+      caches.open(GAMES_CACHE).then((cache) => {
+        return cache.match(req).then((cachedResponse) => {
+          const fetchPromise = fetch(req)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.status === 200) {
+                cache.put(req, networkResponse.clone());
+              }
+              return networkResponse;
+            })
+            .catch(() => cachedResponse || caches.match('/offline.html'));
+
+          return cachedResponse || fetchPromise;
+        });
+      })
+    );
+    return;
+  }
+
+  // 2. SPA Shell Navigations & HTML Pages (Network-First to prevent stale SPA white screens)
   if (req.mode === 'navigate' || req.headers.get('Accept')?.includes('text/html')) {
     event.respondWith(
       fetch(req)
@@ -67,30 +121,9 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => {
           return caches.match(req).then((cached) => {
-            return cached || caches.match('/offline.html');
+            return cached || caches.match('/') || caches.match('/offline.html');
           });
         })
-    );
-    return;
-  }
-
-  // 2. Game Files (/games/*) - Stale-While-Revalidate
-  if (url.pathname.startsWith('/games/')) {
-    event.respondWith(
-      caches.open(GAMES_CACHE).then((cache) => {
-        return cache.match(req).then((cachedResponse) => {
-          const fetchPromise = fetch(req)
-            .then((networkResponse) => {
-              if (networkResponse && networkResponse.status === 200) {
-                cache.put(req, networkResponse.clone());
-              }
-              return networkResponse;
-            })
-            .catch(() => cachedResponse);
-
-          return cachedResponse || fetchPromise;
-        });
-      })
     );
     return;
   }

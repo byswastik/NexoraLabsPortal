@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Neon Snake</title>
@@ -40,6 +21,7 @@
   .btn { padding: 15px 30px; background: transparent; border: 2px solid #00ff66; color: #00ff66; font-size: 20px; cursor: pointer; text-shadow: 0 0 10px #00ff66; box-shadow: 0 0 15px inset #00ff66; text-transform: uppercase; margin-top: 10px; pointer-events: auto; }
   .btn:hover { background: #00ff66; color: #040508; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -124,20 +106,22 @@ const keys = {};
 window.addEventListener('keydown', e => keys[e.key] = true);
 window.addEventListener('keyup', e => keys[e.key] = false);
 
-let touchX = 0;
-window.addEventListener('touchstart', e => touchX = e.touches[0].clientX, {passive:false});
-window.addEventListener('touchend', e => {
-  let dx = e.changedTouches[0].clientX - touchX;
-  if(dx > 30) keys['ArrowRight'] = true;
-  else if(dx < -30) keys['ArrowLeft'] = true;
-  setTimeout(() => { keys['ArrowRight']=false; keys['ArrowLeft']=false; }, 100);
-});
+let touchTurn = 0;
+window.addEventListener('touchstart', e => {
+  touchTurn = e.touches[0].clientX < width / 2 ? -1 : 1;
+}, {passive:false});
+window.addEventListener('touchmove', e => {
+  touchTurn = e.touches[0].clientX < width / 2 ? -1 : 1;
+}, {passive:false});
+window.addEventListener('touchend', () => { touchTurn = 0; });
 
+let growPending = 0;
 function initGame() {
   snake = [];
-  for(let i=0; i<10; i++) snake.push({ x: width/2, y: height/2 + i*5 });
+  for(let i=0; i<16; i++) snake.push({ x: width/2, y: height/2 + i*3 });
   snake.angle = -Math.PI/2;
-  snake.speed = 150;
+  snake.speed = 160;
+  growPending = 0;
   
   spawnFood();
   score = 0;
@@ -146,6 +130,7 @@ function initGame() {
   screens.style.display = 'none';
   audioCtx.resume();
   lastTime = performance.now();
+  if (rafId) cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(loop);
 }
 
@@ -167,8 +152,8 @@ function loop(time) {
   lastTime = time;
   if(dt > 0.1) dt = 0.1;
   
-  if(keys['ArrowLeft'] || keys['a']) snake.angle -= 4 * dt;
-  if(keys['ArrowRight'] || keys['d']) snake.angle += 4 * dt;
+  if(keys['ArrowLeft'] || keys['a'] || touchTurn === -1) snake.angle -= 3.6 * dt;
+  if(keys['ArrowRight'] || keys['d'] || touchTurn === 1) snake.angle += 3.6 * dt;
   
   let head = { ...snake[0] };
   head.x += Math.cos(snake.angle) * snake.speed * dt;
@@ -183,25 +168,29 @@ function loop(time) {
   snake.unshift(head);
   
   let dx = head.x - food.x, dy = head.y - food.y;
-  if(Math.sqrt(dx*dx + dy*dy) < food.radius + 5) {
+  if(Math.sqrt(dx*dx + dy*dy) < food.radius + 7) {
     score += 10;
     scoreEl.innerText = score;
-    snake.speed = Math.min(400, snake.speed + 5);
+    snake.speed = Math.min(360, snake.speed + 5);
+    growPending += 8;
     playSound('eat');
     spawnFood();
+  }
+  if (growPending > 0) {
+    growPending--;
   } else {
     snake.pop();
   }
   
-  // Self collision (skip first few segments)
-  for(let i=20; i<snake.length; i++) {
+  // Self collision (skip neck segments so tight turns don't false-trigger)
+  for(let i=26; i<snake.length; i++) {
     let dx = head.x - snake[i].x;
     let dy = head.y - snake[i].y;
     // Account for wrap-around distance
     let realDistX = Math.min(Math.abs(dx), width - Math.abs(dx));
     let realDistY = Math.min(Math.abs(dy), height - Math.abs(dy));
     
-    if(Math.sqrt(realDistX*realDistX + realDistY*realDistY) < 5) {
+    if(Math.sqrt(realDistX*realDistX + realDistY*realDistY) < 4.5) {
       gameState = 'over';
       playSound('over');
       screens.style.display = 'flex';

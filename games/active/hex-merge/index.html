@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Hex Merge Neon</title>
@@ -189,11 +170,16 @@ window.addEventListener('touchend', e => {
 window.addEventListener('keydown', e => {
     if(gameState !== 'PLAYING') return;
     const keyDirs = {
-        'd': 0, 'e': 5, 'w': 4, 'a': 3, 'z': 2, 'x': 1,
-        'ArrowRight': 0, 'ArrowLeft': 3
+        'd': 0, 'arrowright': 0,
+        'x': 1, 's': 1, 'arrowdown': 1,
+        'z': 2,
+        'a': 3, 'arrowleft': 3,
+        'q': 4, 'w': 4, 'arrowup': 4,
+        'e': 5
     };
-    if(e.key.toLowerCase() in keyDirs) {
-        moveGrid(keyDirs[e.key.toLowerCase()]);
+    const k = e.key.toLowerCase();
+    if(k in keyDirs) {
+        moveGrid(keyDirs[k]);
     }
 });
 

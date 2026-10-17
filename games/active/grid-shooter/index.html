@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Grid Shooter</title>
   <style>
@@ -47,6 +28,7 @@
     .knob { position: absolute; top: 25px; left: 25px; width: 50px; height: 50px; border-radius: 50%; background: rgba(0,243,255,0.5); pointer-events: none; }
     @media (max-width: 768px) { .mobile-joystick { display: block; } #controls { display: none; } }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
@@ -164,6 +146,9 @@
       document.getElementById('hp-val').innerText = player.hp;
       document.getElementById('gameover').classList.remove('show');
       showAnnounce("WAVE 1 PREP");
+      if(rafId) cancelAnimationFrame(rafId);
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(loop);
     };
 
     function showAnnounce(txt) {
@@ -195,11 +180,22 @@
       if(player.fireTimer > 0) return;
       let dirX, dirY;
       if(jAim.active) { dirX = jAim.nx; dirY = jAim.ny; }
-      else {
+      else if(mouse.x !== 0 || mouse.y !== 0) {
         let dx = mouse.x - player.x, dy = mouse.y - player.y;
         let dist = Math.hypot(dx, dy);
         if(dist === 0) return;
         dirX = dx/dist; dirY = dy/dist;
+      } else if(enemies.length > 0) {
+        let nearest = enemies[0], bestDist = Infinity;
+        for(const e of enemies) {
+          const d = Math.hypot(e.x - player.x, e.y - player.y);
+          if(d < bestDist) { bestDist = d; nearest = e; }
+        }
+        const dist = Math.max(1, bestDist);
+        dirX = (nearest.x - player.x) / dist;
+        dirY = (nearest.y - player.y) / dist;
+      } else {
+        dirX = 1; dirY = 0;
       }
       if(dirX===0 && dirY===0) return;
 
@@ -240,6 +236,7 @@
       } else if(waveState === 'playing') {
         if(waveSpawnsRemaining > 0 && Math.random() < 0.05 + (wave*0.01)) spawnEnemy();
         if(waveSpawnsRemaining === 0 && enemiesActive === 0) {
+          if(window.NexoraSDK) window.NexoraSDK.levelComplete({ level: wave, score });
           wave++; waveState = 'break'; waveTimer = 3;
           document.getElementById('wave-val').innerText = wave;
           showAnnounce("WAVE CLEAR");

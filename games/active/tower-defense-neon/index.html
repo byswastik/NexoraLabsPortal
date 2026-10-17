@@ -176,6 +176,7 @@
     background: rgba(0,0,0,0.4);
   }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -568,6 +569,7 @@ function spawnSparks(x, y, color, count = 10) {
   }
 }
 
+let beamEffects = [];
 function addCombatText(x, y, text, color = '#fff') {
   floatingTexts.push({ x, y, text, color, life: 0.6 });
 }
@@ -590,6 +592,9 @@ function updateGame(rawDt) {
     // Wave completed
     credits += 40 + wave * 10;
     score += wave * 500;
+    if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
+      window.NexoraSDK.levelComplete({ level: wave, score });
+    }
     startWave(wave + 1);
   }
 
@@ -605,6 +610,7 @@ function updateGame(rawDt) {
           t.cooldown = t.rate;
           sfx.emp();
           spawnSparks(t.x, t.y, '#ff007f', 18);
+          beamEffects.push({ type: 'RING', x: t.x, y: t.y, maxR: t.range, color: '#ff007f', life: 0.28, maxLife: 0.28 });
           inRangeEnemies.forEach(e => {
             e.hp -= t.damage;
             e.slowTimer = 1.5;
@@ -619,6 +625,7 @@ function updateGame(rawDt) {
           if (t.type === 'LASER') {
             sfx.laser();
             target.hp -= t.damage;
+            beamEffects.push({ type: 'BEAM', x1: t.x, y1: t.y, x2: target.x, y2: target.y, color: '#00f3ff', width: 3, life: 0.14, maxLife: 0.14 });
             spawnSparks(target.x, target.y, '#00f3ff', 6);
             addCombatText(target.x, target.y, `-${t.damage}`, '#00f3ff');
           } else if (t.type === 'MISSILE') {
@@ -633,6 +640,7 @@ function updateGame(rawDt) {
           } else if (t.type === 'PLASMA') {
             sfx.plasma();
             target.hp -= t.damage;
+            beamEffects.push({ type: 'BEAM', x1: t.x, y1: t.y, x2: target.x, y2: target.y, color: '#00ff88', width: 6, life: 0.22, maxLife: 0.22 });
             spawnSparks(target.x, target.y, '#00ff88', 14);
             addCombatText(target.x, target.y, `-${t.damage}`, '#00ff88');
           }
@@ -640,6 +648,12 @@ function updateGame(rawDt) {
       }
     }
   });
+
+  // Update Beam & Shockwave Effects
+  for (let i = beamEffects.length - 1; i >= 0; i--) {
+    beamEffects[i].life -= dt;
+    if (beamEffects[i].life <= 0) beamEffects.splice(i, 1);
+  }
 
   // Update Projectiles
   for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -835,6 +849,29 @@ function drawGame() {
     ctx.font = 'bold 9px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`L${t.level}`, 0, cellSize * 0.45);
+    ctx.restore();
+  });
+
+  // 5b. Draw Laser Beams, Plasma Arcs & EMP Shockwaves
+  beamEffects.forEach(b => {
+    const alpha = Math.max(0, b.life / b.maxLife);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = b.color;
+    ctx.shadowColor = b.color;
+    ctx.shadowBlur = 14;
+    if (b.type === 'BEAM') {
+      ctx.lineWidth = b.width;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+    } else if (b.type === 'RING') {
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, Math.max(2, b.maxR * (1 - alpha * 0.85)), 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   });
 

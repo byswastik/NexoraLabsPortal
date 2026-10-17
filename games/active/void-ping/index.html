@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Void Ping</title>
   <style>
@@ -43,6 +24,7 @@
     #controls { position: absolute; bottom: 20px; width: 100%; text-align: center; font-size: 14px; opacity: 0.6; pointer-events: none; }
     .pow-msg { position: absolute; top: 60px; width: 100%; text-align: center; font-size: 20px; pointer-events: none; opacity: 0; transition: opacity 0.2s; color: #ffcc00; text-shadow: 0 0 10px #ffcc00; }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
@@ -120,6 +102,7 @@
       powerups = [];
     }
 
+    let lastTime = performance.now();
     window.resetGame = function() {
       p1.score = 0; p2.score = 0; p2.speed = 5; ball.baseSpeed = 8;
       document.getElementById('score-p1').innerText = '0';
@@ -127,6 +110,9 @@
       document.getElementById('gameover').classList.remove('show');
       isGameOver = false;
       resetRound(0);
+      if(rafId) cancelAnimationFrame(rafId);
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(loop);
     }
 
     function showMsg(txt) {
@@ -160,32 +146,37 @@
       });
     }
 
-    function loop() {
+    function loop(now = performance.now()) {
       if(isGameOver) return;
       rafId = requestAnimationFrame(loop);
+      const dt = Math.min((now - lastTime) / 1000, 0.1) || 0.016;
+      lastTime = now;
+      const dtScale = dt * 60;
       ctx.fillStyle = '#040508'; ctx.fillRect(0,0,W,H);
 
       p2.x = W - 40;
-      if(p1.y < 0) p1.y = 0; if(p1.y + p1.h > H) p1.y = H - p1.h;
       
       // Controls
-      p1.y += p1.vy;
+      p1.y += p1.vy * dtScale;
+      if(p1.y < 0) p1.y = 0; if(p1.y + p1.h > H) p1.y = H - p1.h;
 
       // AI
       let targetY = ball.y - p2.h/2;
-      if(p2.y < targetY) p2.y += p2.speed;
-      if(p2.y > targetY) p2.y -= p2.speed;
+      if(p2.y < targetY) p2.y += p2.speed * dtScale;
+      if(p2.y > targetY) p2.y -= p2.speed * dtScale;
       if(p2.y < 0) p2.y = 0; if(p2.y + p2.h > H) p2.y = H - p2.h;
 
       // Ball
       ball.trail.push({x:ball.x, y:ball.y});
       if(ball.trail.length > 10) ball.trail.shift();
 
-      ball.x += ball.vx; ball.y += ball.vy;
+      ball.x += ball.vx * dtScale; ball.y += ball.vy * dtScale;
 
       // Wall bounce
-      if(ball.y - ball.r < 0 || ball.y + ball.r > H) {
-        ball.vy *= -1; playSound(400, 'sine', 0.05);
+      if(ball.y - ball.r < 0) {
+        ball.y = ball.r; ball.vy = Math.abs(ball.vy); playSound(400, 'sine', 0.05);
+      } else if(ball.y + ball.r > H) {
+        ball.y = H - ball.r; ball.vy = -Math.abs(ball.vy); playSound(400, 'sine', 0.05);
       }
 
       // Paddle bounce
@@ -218,11 +209,11 @@
       }
 
       // Powerups
-      if(Math.random() < 0.005 && powerups.length < 2) spawnPowerup();
+      if(Math.random() < 0.005 * dtScale && powerups.length < 2) spawnPowerup();
 
       for(let i=powerups.length-1; i>=0; i--) {
         let pu = powerups[i];
-        pu.life--;
+        pu.life -= dtScale;
         if(pu.life <= 0) { powerups.splice(i,1); continue; }
         
         ctx.beginPath(); ctx.arc(pu.x, pu.y, pu.r, 0, Math.PI*2);

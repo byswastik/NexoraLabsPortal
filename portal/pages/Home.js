@@ -78,7 +78,7 @@ export class HomeView {
       {
         id: "neon-pulse",
         title: "NEON PULSE",
-        desc: "Concentric rhythm reflex tapping challenger. Tap target targets the millisecond expanding circles overlap. Synchronizes rich programmatic retro audio chords!",
+        desc: "Concentric rhythm reflex tapping challenger. Tap targets the millisecond expanding circles overlap. Synchronizes rich programmatic retro audio chords!",
         btnText: "Synapse Rhythm: Neon Pulse",
         image: "/thumbs/neon-pulse-lg.webp"
       }
@@ -250,28 +250,6 @@ export class HomeView {
       const cardSize = getCardSizeTier(game, i);
       return renderGameCard(game, { staggerIndex: i, cardSize });
     });
-    // Inject Grid Ad Slot at position 4 styled as a cyberpunk panel
-    const homeAdMarkup = `
-      <div class="ad-cyber-frame ad-slot-grid" id="aads-home-container" style="width: 100%; height: 100%;">
-        <div class="ad-cyber-corners"></div>
-        <div class="ad-cyber-header">
-          <span>[ SECURE ADS NODE ]</span>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span class="ad-cyber-header-dot"></span>
-            <span>LIVE</span>
-          </div>
-        </div>
-        <div id="aads-home-slot" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">
-          <span style="font-family: 'Courier New', monospace; font-size: 0.65rem; color: var(--text-medium); opacity: 0.6;">SCANNING DATA CONSOLE...</span>
-        </div>
-      </div>
-    `;
-
-    if (gameCardsArray.length >= 4) {
-      gameCardsArray.splice(4, 0, homeAdMarkup);
-    } else {
-      gameCardsArray.push(homeAdMarkup);
-    }
     const gameCardsMarkup = gameCardsArray.join('');
 
     // Persistent Shelves: Recently Played & Pinned Favorites (R2)
@@ -394,7 +372,7 @@ export class HomeView {
             <a href="/category/puzzle" data-link class="btn-cyber-3d" style="width: 100%; text-align: center;">View Playlist</a>
           </div>
           <div class="glass-panel" style="padding: 16px; border-radius: var(--radius-md);">
-            <h4 style="margin: 0 0 8px 0; color: var(--accent-pink);">Speed Demons</h4>
+            <h4 style="margin: 0 0 8px 0; color: var(--accent-pink);">Combat & Action Arena</h4>
             <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 12px;">High-octane action and reflex challenges.</p>
             <a href="/category/action" data-link class="btn-cyber-3d" style="width: 100%; text-align: center;">View Playlist</a>
           </div>
@@ -431,7 +409,7 @@ export class HomeView {
         <div class="section-title">
           <span style="display: flex; align-items: center; gap: 8px;">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            ACTIVE MATRIX CATALOG
+            🔥 ARCADE VAULT
           </span>
         </div>
         
@@ -457,7 +435,7 @@ export class HomeView {
         ${hasMore ? `
           <div class="load-more-wrapper">
             <button class="btn-cyber-3d" id="load-more-btn">
-              LOAD MORE SYSTEMS 
+              LOAD MORE GAMES 
               <span style="font-weight:400;opacity:0.6;">(${GAMES_DATABASE.length - this.visibleCount} remaining)</span>
             </button>
           </div>
@@ -563,56 +541,7 @@ export class HomeView {
         });
     }
 
-    // Dynamically load active A-Ads home grid ad
-    const homeSlot = document.getElementById('aads-home-slot');
-    const AADS_GRID_ID = '2642599'; // Standard 300x250 Medium rectangle ID
-    if (homeSlot) {
-      homeSlot.innerHTML = `
-        <iframe 
-          data-aa="${AADS_GRID_ID}" 
-          src="https://ad.a-ads.com/${AADS_GRID_ID}?size=300x250" 
-          style="width: 100%; height: 100%; border: 0px; padding: 0; overflow: hidden; background-color: transparent;"
-          loading="lazy"
-          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
-          title="Sponsored Grid Advertisement"
-        ></iframe>
-      `;
 
-      // Audit if ad server requests are blocked, deploy fallback card
-      setTimeout(() => {
-        const aadsIframe = homeSlot.querySelector('iframe');
-        let isBlocked = false;
-
-        if (aadsIframe) {
-          const rect = aadsIframe.getBoundingClientRect();
-          if (rect.height === 0 || aadsIframe.style.display === 'none' || aadsIframe.offsetParent === null) {
-            isBlocked = true;
-          }
-        } else {
-          isBlocked = true;
-        }
-
-        if (isBlocked) {
-          console.warn('Ad Blocker / Firewall detected: deploying friendly fallback card to homepage...');
-          homeSlot.innerHTML = `
-            <div style="font-family: 'Courier New', monospace; font-size: 0.65rem; color: var(--color-danger); font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; text-align: center; width: 100%;">
-              <div style="display: flex; align-items: center; gap: 4px; justify-content: center;">
-                <span class="status-dot" style="background: var(--color-danger); box-shadow: 0 0 8px var(--color-danger);"></span>
-                [ SYSTEM OFFLINE ]
-              </div>
-              <p style="color: var(--text-medium); font-size: 0.58rem; max-width: 200px; line-height: 1.4; margin-top: 2px;">
-                Ad blocker active. Consider whitelisting NexoraPlay to support free premium hosting.
-              </p>
-            </div>
-          `;
-          const container = document.getElementById('aads-home-container');
-          if (container) {
-            container.style.borderColor = 'var(--color-danger-dim)';
-            container.style.background = 'var(--color-danger-dim)';
-          }
-        }
-      }, 1500);
-    }
   }
 
   /**

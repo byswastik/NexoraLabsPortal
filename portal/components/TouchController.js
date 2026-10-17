@@ -41,6 +41,10 @@ export class TouchController {
   }
 
   init() {
+    const existing = document.getElementById('touch-controller-hud');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+    }
     this.render();
     document.body.appendChild(this.element);
     this.bindEvents();

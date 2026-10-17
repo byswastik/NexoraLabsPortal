@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Pixel Gridiron</title>
   <style>
@@ -42,6 +23,7 @@
     .cyber-btn:hover { background: #00f3ff; color: #040508; }
     #msg { position: absolute; top: 60px; width: 100%; text-align: center; font-size: 24px; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
@@ -159,10 +141,12 @@
     }
 
     function endDrive(success, points) {
+      if (state === 'ended') return;
+      state = 'ended';
       if(success) {
         score += points;
         document.getElementById('score-val').innerText = score;
-        showMsg("TOUCHDOWN!", '#00f3ff');
+        showMsg("TOUCHDOWN! +7", '#00f3ff');
         playSound(400, 'square', 0.1); setTimeout(()=>playSound(600, 'square', 0.3), 100);
       } else {
         showMsg("INTERCEPTED!", '#ff3b30');
@@ -184,7 +168,7 @@
           }
         }, 1500);
       } else {
-        setTimeout(() => { yardline = 80; initPlay(); }, 1500);
+        setTimeout(() => { if (!isGameOver) { yardline = 80; initPlay(); } }, 1500);
       }
     }
 
@@ -209,13 +193,20 @@
         playSound(300, 'sine', 0.1);
         
         let dx = ball.target.x - ball.x, dy = ball.target.y - ball.y;
-        let dist = Math.hypot(dx, dy);
-        let speed = 400; // pixels per second
+        let dist = Math.max(1, Math.hypot(dx, dy));
+        let speed = 420; // pixels per second
         ball.vx = (dx/dist) * speed; ball.vy = (dy/dist) * speed;
       }
     });
 
-    document.getElementById('retry-btn').addEventListener('click', reset);
+    document.getElementById('retry-btn').addEventListener('click', () => {
+      const wasOver = isGameOver;
+      reset();
+      if (wasOver) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(loop);
+      }
+    });
 
     let lastTime = performance.now();
     function loop(t) {
@@ -225,22 +216,27 @@
       lastTime = t;
       if(dt > 0.1) dt = 0.1;
 
-      // Update Phase
-      if(state === 'passing' || state === 'running') {
-        // Receivers run routes
+      // Receivers run routes while aiming (once reticle active) or passing/running
+      if((state === 'aiming' && targetReticle.active) || state === 'passing' || state === 'running') {
+        const routeScale = state === 'aiming' ? 0.55 : 1.0;
         receivers.forEach(r => {
           if(!r.hasBall) {
-            if(r.update) r.update(dt);
-            else { r.y += r.vy*dt; r.x += r.vx*dt; }
+            if(r.update) r.update(dt * routeScale);
+            else { r.y += r.vy * dt * routeScale; r.x += r.vx * dt * routeScale; }
+            r.y = Math.max(H * 0.12, r.y);
+            r.x = Math.max(24, Math.min(W - 24, r.x));
           } else {
             // Ball carrier runs straight to endzone
-            r.y -= 150 * dt;
+            r.y -= 160 * dt;
             if(r.y < H * 0.1) endDrive(true, 7); // touchdown
           }
         });
+      }
 
+      if(state === 'passing' || state === 'running') {
         // Defenders chase
         defenders.forEach(d => {
+          if (state === 'ended') return;
           let target = (state==='passing') ? ball : receivers.find(r=>r.hasBall);
           if(!target) target = ball; // default
           let dx = target.x - d.x, dy = target.y - d.y;
@@ -253,7 +249,6 @@
           // Check interception / tackle
           if(dist < 15) {
             endDrive(false, 0);
-            state = 'ended';
           }
         });
 

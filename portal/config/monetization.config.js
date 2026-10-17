@@ -9,9 +9,9 @@ export const MONETIZATION_CONFIG = {
   enabled: true,
 
   networks: {
-    // A-ADS (Bitcoin/Crypto ad network)
+    // A-ADS (Bitcoin/Crypto ad network - disabled for student safety and clean UX)
     aads: {
-      enabled: true,
+      enabled: false,
       bannerId: '2642598',             // Default banner ID (728x90)
       bannerIdDesktop: '2642598',      // 728x90 desktop leaderboard
       bannerIdMobile: '2642598',       // 320x50 mobile banner
@@ -30,13 +30,12 @@ export const MONETIZATION_CONFIG = {
       tagline: 'RECOMMENDED FOR 60FPS: OPERA GX',
       subtext: 'Built-in RAM & CPU limiters for zero browser gaming lag • Free Download'
     },
-    githubStar: {
+    nexoraSupporter: {
       enabled: true,
-      url: 'https://github.com/NexoraLabs/portal',
-      repoUrl: 'https://github.com/NexoraLabs/portal',
-      badgeText: 'Star Nexora on GitHub',
-      tagline: 'AD-FREE GAMING ACTIVE • NEXORA SUPPORTER',
-      subtext: 'Enjoying uninterrupted gameplay? Consider starring Nexora on GitHub!'
+      badgeText: 'Bookmark NexoraPlay',
+      buttonText: 'BOOKMARK (Ctrl+D)',
+      tagline: '100% FREE & CLEAN GAMING • NEXORA SUPPORTER',
+      subtext: 'Love fast, pop-up free games? Press Ctrl+D to bookmark NexoraPlay!'
     }
   },
 
@@ -46,7 +45,7 @@ export const MONETIZATION_CONFIG = {
     fallbackBadge: true,
     detectionTimeoutMs: 1200,          // Probe cutoff timeout in milliseconds
     showSupporterBadge: true,          // Allow cycling between Opera GX and Nexora Supporter
-    activeAffiliate: 'operaGx'         // 'operaGx' or 'githubStar'
+    activeAffiliate: 'operaGx'         // 'operaGx' or 'nexoraSupporter'
   },
 
   // Active Placement Zones

@@ -17,7 +17,7 @@ import { mountBannerAd, mountIntermissionAd } from '../components/AdContainer.js
 import { showToast } from '../components/Toast.js';
 import { NextGameDrawer } from '../components/NextGameDrawer.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
-import { awardFirstPlayToday, awardRoundCompleted, clampGameXp, XP_AWARDS } from '../utils/xpRules.js';
+import { awardFirstPlayToday, awardRoundCompleted, clampGameXp, XP_AWARDS, XP_LIMITS } from '../utils/xpRules.js';
 import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
 
@@ -34,17 +34,25 @@ export class GamePlayerView {
     this.game = GAMES_DATABASE.find(item => item.id === params.id || (Array.isArray(item.slugAliases) && item.slugAliases.includes(params.id)));
     if (this.game && this.game.id !== params.id && typeof window !== 'undefined') {
       try {
-        window.history.replaceState(null, '', `/game/${this.game.id}`);
+        const search = window.location.search || '';
+        window.history.replaceState(null, '', `/game/${this.game.id}${search}`);
       } catch (_) {}
     }
     this.iframeElement = null;
     this.onMessageReceived = this.handleSdkMessage.bind(this);
     
-    // Diagnostic FPS frame tracker variables
+    // Diagnostic FPS & Speedrun Timer state
     this.diagTime = 0;
     this.diagFrames = 0;
     this.diagActive = false;
     this.loadStartTime = Date.now();
+    this.speedrunActive = false;
+    this.speedrunStartTime = 0;
+    this.speedrunRaf = null;
+
+    // Parse Zero-Backend Viral Challenge Link if present
+    this.challenge = ShareCardModal.parseChallengeFromUrl();
+    this.challengeBeaten = false;
 
     if (this.game) {
       this.touchController = new TouchController();
@@ -157,8 +165,33 @@ export class GamePlayerView {
           </a>
         </div>
 
+        ${this.challenge ? `
+        <div id="challenge-mode-banner" class="glass-panel" style="margin-bottom: 12px; padding: 10px 16px; border: 1px solid var(--accent-cyan); background: linear-gradient(90deg, rgba(0,243,255,0.12), rgba(255,0,122,0.12)); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-radius: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 1.2rem;">🎯</span>
+            <div>
+              <div id="challenge-banner-title" style="font-weight: 800; color: #00f3ff; font-size: 0.92rem; letter-spacing: 0.03em;">
+                CHALLENGE MODE: BEAT ${escapeHtml(this.challenge.challenger.toUpperCase())}'S SCORE!
+              </div>
+              <div style="font-size: 0.78rem; color: var(--text-medium);">
+                Target Record: <strong style="color: #fff;">${this.challenge.targetScore.toLocaleString()} PTS</strong> • Seed: <code>${escapeHtml(this.challenge.seed || 'daily')}</code>
+              </div>
+            </div>
+          </div>
+          <span id="challenge-status-badge" style="font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(255,0,122,0.2); border: 1px solid #ff007a; color: #ff007a;">
+            IN PROGRESS
+          </span>
+        </div>
+        ` : ''}
+
         <!-- Dynamic Game Player Iframe Container -->
         <div class="iframe-container" id="player-viewport-frame">
+          <!-- Built-In Speedrun Split Timer HUD -->
+          <div id="speedrun-hud-overlay" class="hidden" style="position: absolute; top: 12px; right: 12px; z-index: 25; background: rgba(6, 8, 16, 0.85); border: 1px solid rgba(0, 243, 255, 0.45); border-radius: 8px; padding: 6px 12px; font-family: monospace; pointer-events: none; backdrop-filter: blur(6px);">
+            <div style="font-size: 0.65rem; color: var(--text-dim); letter-spacing: 0.08em;">SPEEDRUN TIMER</div>
+            <div id="speedrun-time-val" style="font-size: 1.15rem; font-weight: 800; color: #39ff14; text-shadow: 0 0 8px rgba(57,255,20,0.5);">00:00.000</div>
+          </div>
+
           <!-- Clean loading overlay -->
           <div id="player-loading-overlay" class="player-loading-overlay">
             <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;">
@@ -217,6 +250,9 @@ export class GamePlayerView {
             <button class="control-btn" id="ctrl-reload-btn" title="Restart Game" aria-label="Reload Game">
               <svg viewBox="0 0 24 24" width="16" height="16"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
               Reload
+            </button>
+            <button class="control-btn" id="ctrl-speedrun-btn" title="Toggle Speedrun Split Timer" aria-label="Toggle Speedrun Timer">
+              ⏱️ <span>Timer</span>
             </button>
             <button class="control-btn" id="ctrl-fs-btn" style="border-color: var(--accent-cyan-bright); color: var(--accent-cyan);" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="Toggle Fullscreen">
               <svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
@@ -382,18 +418,29 @@ export class GamePlayerView {
 
     if (this.iframeElement && loadingOverlay) {
       this.iframeLoadHandler = () => {
-        // Send initial mute state to the newly booted game frame
+        // Send initial mute state and optional Challenge Seed to the newly booted game frame
         if (this.iframeElement && this.iframeElement.contentWindow) {
           this.iframeElement.contentWindow.postMessage({
             type: 'NEXORA_SDK_MUTE_TOGGLE',
             payload: { isMuted: this.isMuted }
           }, '*');
+          if (this.challenge) {
+            this.iframeElement.contentWindow.postMessage({
+              type: 'NEXORA_CHALLENGE_INIT',
+              payload: {
+                seed: this.challenge.seed,
+                targetScore: this.challenge.targetScore,
+                challenger: this.challenge.challenger
+              }
+            }, '*');
+          }
           try {
             this.iframeElement.focus();
           } catch (e) {}
         }
         
         hideLoadingOverlay();
+        this.speedrunStartTime = performance.now();
 
         // Award first play of this game today (capped and balanced)
         awardFirstPlayToday(this.game.id, window.addPlayerXp);
@@ -428,11 +475,16 @@ export class GamePlayerView {
 
     // Attach control listeners
     const reloadBtn = document.getElementById('ctrl-reload-btn');
+    const speedrunBtn = document.getElementById('ctrl-speedrun-btn');
     const fsBtn = document.getElementById('ctrl-fs-btn');
     const mobileFsPrompt = document.getElementById('mobile-fs-prompt');
 
     if (reloadBtn) {
       reloadBtn.addEventListener('click', () => this.reloadGame());
+    }
+
+    if (speedrunBtn) {
+      speedrunBtn.addEventListener('click', () => this.toggleSpeedrunTimer());
     }
 
     if (fsBtn) {
@@ -526,10 +578,14 @@ export class GamePlayerView {
     };
     document.addEventListener('keydown', this.onKeyDown);
 
-    // Auto-focus game iframe when clicking viewport frame
+    // Auto-focus game iframe and dismiss any lingering Up Next drawer when clicking viewport frame
     const viewportFrame = document.getElementById('player-viewport-frame');
     if (viewportFrame) {
       viewportFrame.addEventListener('click', () => {
+        if (this.nextGameDrawer) {
+          this.nextGameDrawer.dismiss();
+          this.nextGameDrawer = null;
+        }
         if (this.iframeElement) {
           try { this.iframeElement.focus(); } catch (e) {}
         }
@@ -559,16 +615,31 @@ export class GamePlayerView {
     this.onVisibilityChanged = this.handleVisibilityChange.bind(this);
     document.addEventListener('visibilitychange', this.onVisibilityChanged);
 
-    // Heartbeat logic for Playtime tracking (Award 15 XP per minute of active play)
+    // Heartbeat logic for Playtime tracking (Awards XP_AWARDS.ACTIVE_PLAY_MINUTE and updates daily quest)
     this.playtimeHeartbeat = setInterval(() => {
       if (document.hidden) return;
       
-      let playtime = parseInt(localStorage.getItem('nexora_total_playtime') || '0');
+      let playtime = parseInt(localStorage.getItem('nexora_total_playtime') || '0', 10);
       playtime++;
       localStorage.setItem('nexora_total_playtime', playtime.toString());
 
-      if (typeof window.addPlayerXp === 'function') {
-        window.addPlayerXp(15);
+      // Advance Daily Playtime Quest ('play_5_mins')
+      QuestManager.recordPlayTime(1);
+
+      // Enforce daily heartbeat cap from xpRules.js
+      const today = new Date().toISOString().split('T')[0];
+      const hbDateKey = 'nexora_hb_date';
+      const hbCountKey = 'nexora_hb_mins';
+      if (localStorage.getItem(hbDateKey) !== today) {
+        localStorage.setItem(hbDateKey, today);
+        localStorage.setItem(hbCountKey, '0');
+      }
+      const minsToday = parseInt(localStorage.getItem(hbCountKey) || '0', 10);
+      if (minsToday < XP_LIMITS.MAX_DAILY_HEARTBEAT_MINS) {
+        localStorage.setItem(hbCountKey, String(minsToday + 1));
+        if (typeof window.addPlayerXp === 'function') {
+          window.addPlayerXp(XP_AWARDS.ACTIVE_PLAY_MINUTE);
+        }
       }
     }, 60000);
 
@@ -708,18 +779,57 @@ export class GamePlayerView {
   }
 
   /**
-   * Safe reload without router teardown
+   * Safe reload without router teardown (fixes deleted runBootLogs() crash)
    */
   reloadGame() {
     if (this.iframeElement) {
       this.loadStartTime = Date.now();
+      this.speedrunStartTime = performance.now();
+      if (this.nextGameDrawer) {
+        this.nextGameDrawer.destroy();
+        this.nextGameDrawer = null;
+      }
       analytics.trackGameRestart(this.game.id);
       const loadingOverlay = document.getElementById('player-loading-overlay');
       if (loadingOverlay) {
         loadingOverlay.classList.remove('hidden');
       }
-      this.runBootLogs();
       this.iframeElement.src = this.game.src;
+    }
+  }
+
+  /**
+   * Built-in Millisecond Speedrun Split Timer HUD
+   */
+  toggleSpeedrunTimer() {
+    this.speedrunActive = !this.speedrunActive;
+    const hud = document.getElementById('speedrun-hud-overlay');
+    const btn = document.getElementById('ctrl-speedrun-btn');
+    if (btn) btn.classList.toggle('active', this.speedrunActive);
+
+    if (this.speedrunActive) {
+      if (hud) hud.classList.remove('hidden');
+      if (!this.speedrunStartTime) this.speedrunStartTime = performance.now();
+      const updateTimer = () => {
+        if (!this.speedrunActive) return;
+        const elapsed = Math.max(0, performance.now() - this.speedrunStartTime);
+        const mins = Math.floor(elapsed / 60000);
+        const secs = Math.floor((elapsed % 60000) / 1000);
+        const ms = Math.floor(elapsed % 1000);
+        const label = document.getElementById('speedrun-time-val');
+        if (label) {
+          label.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+        }
+        this.speedrunRaf = requestAnimationFrame(updateTimer);
+      };
+      this.speedrunRaf = requestAnimationFrame(updateTimer);
+      showToast('⏱️ Speedrun Split Timer Activated');
+    } else {
+      if (hud) hud.classList.add('hidden');
+      if (this.speedrunRaf) {
+        cancelAnimationFrame(this.speedrunRaf);
+        this.speedrunRaf = null;
+      }
     }
   }
 
@@ -813,9 +923,18 @@ export class GamePlayerView {
   }
 
   /**
-   * Opens Social Share Card Modal and requests screenshot capture via SDK postMessage
+   * Opens Social Share Card Modal and captures live canvas screenshot (both direct same-origin + postMessage)
    */
   openShareCard() {
+    let directScreenshot = null;
+    try {
+      const iframeDoc = this.iframeElement?.contentDocument || this.iframeElement?.contentWindow?.document;
+      const gameCanvas = iframeDoc?.querySelector('canvas');
+      if (gameCanvas && typeof gameCanvas.toDataURL === 'function') {
+        directScreenshot = gameCanvas.toDataURL('image/webp', 0.85);
+      }
+    } catch (e) {}
+
     if (this.iframeElement && this.iframeElement.contentWindow) {
       this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_REQUEST_SCREENSHOT' }, '*');
     }
@@ -823,7 +942,7 @@ export class GamePlayerView {
     const rank = this.leaderboard?.getMyRank() || 'Operative';
     if (this.shareCardModal) {
       analytics.trackShare(this.game.id, 'share_card');
-      this.shareCardModal.open(this.game, score, rank);
+      this.shareCardModal.open(this.game, score, rank, directScreenshot);
     }
   }
 
@@ -857,7 +976,17 @@ export class GamePlayerView {
           analytics.trackGameReady(this.game.id, duration);
         }
         break;
+      case 'NEXORA_GAMEPLAY_START':
+        {
+          this.speedrunStartTime = performance.now();
+          if (this.nextGameDrawer) {
+            this.nextGameDrawer.dismiss();
+            this.nextGameDrawer = null;
+          }
+        }
+        break;
       case 'NEXORA_SCREENSHOT_DATA':
+      case 'NEXORA_SCREENSHOT_CAPTURED':
         {
           const dataUrl = data.payload?.dataUrl || data.dataUrl;
           if (dataUrl && this.shareCardModal) {
@@ -865,10 +994,21 @@ export class GamePlayerView {
           }
         }
         break;
+      case 'NEXORA_LEVEL_COMPLETE':
+        {
+          const levelScore = data.payload?.score ?? data.score ?? 0;
+          if (levelScore > 0) this.registerNewScore(levelScore);
+          const xp = clampGameXp(data.payload?.xp ?? data.xp ?? 15);
+          if (xp > 0 && typeof window.addPlayerXp === 'function') {
+            window.addPlayerXp(xp);
+          }
+        }
+        break;
       case 'NEXORA_GAME_OVER':
         awardRoundCompleted(this.game.id, window.addPlayerXp);
         {
           const finalScore = data.payload?.score ?? data.score ?? 0;
+          if (finalScore > 0) this.registerNewScore(finalScore);
           const playDuration = (Date.now() - (this.loadStartTime || Date.now())) / 1000;
           analytics.trackGameOver(this.game.id, finalScore, playDuration);
         }
@@ -943,12 +1083,36 @@ export class GamePlayerView {
     const scoreVal = parseInt(submittedScore || '0', 10);
     if (isNaN(scoreVal) || scoreVal <= 0) return;
 
+    // Check if player beat an active Friend Challenge!
+    if (this.challenge && !this.challengeBeaten && scoreVal > this.challenge.targetScore) {
+      this.challengeBeaten = true;
+      const badge = document.getElementById('challenge-status-badge');
+      const title = document.getElementById('challenge-banner-title');
+      if (badge) {
+        badge.textContent = '🏆 CHALLENGE CRUSHED!';
+        badge.style.background = 'rgba(57, 255, 20, 0.2)';
+        badge.style.borderColor = '#39ff14';
+        badge.style.color = '#39ff14';
+      }
+      if (title) {
+        title.textContent = `VICTORY! YOU BEAT ${this.challenge.challenger.toUpperCase()}'S ${this.challenge.targetScore.toLocaleString()} PTS!`;
+        title.style.color = '#39ff14';
+      }
+      if (typeof window.addPlayerXp === 'function') {
+        window.addPlayerXp(XP_AWARDS.NEW_PERSONAL_BEST);
+      }
+      showToast(`🎯 CHALLENGE VICTORY! You beat ${this.challenge.challenger}'s record with ${scoreVal} PTS!`);
+    }
+
     const gameId = this.game.id;
     const currentHigh = parseInt(localStorage.getItem(`nexora_highscore_${gameId}`) || '0', 10);
 
     if (scoreVal > currentHigh) {
       // 1. Save locally
       localStorage.setItem(`nexora_highscore_${gameId}`, scoreVal.toString());
+      window.dispatchEvent(new CustomEvent('nexora_highscore_updated', {
+        detail: { gameId, score: scoreVal }
+      }));
 
       // 2. Commit to Profile scoreboards
       let profile = localStorage.getItem('nexora_user_profile');
@@ -963,10 +1127,13 @@ export class GamePlayerView {
         }
       }
 
-      // 3. Update active DOM labels
+      // 3. Update active DOM labels & re-render Leaderboard component
       const recordValNode = document.getElementById('player-record-val');
       if (recordValNode) {
         recordValNode.textContent = scoreVal;
+      }
+      if (this.leaderboard && typeof this.leaderboard.render === 'function') {
+        try { this.leaderboard.render(); } catch (e) {}
       }
 
       // 3.5 Quest Progress: Record score in unified QuestManager (P1-09)
@@ -1003,8 +1170,13 @@ export class GamePlayerView {
       console.log('Teardown active: purging client-side iframe memory...');
     }
     
-    // Stop diagnostic ticking
+    // Stop diagnostic ticking & speedrun timer
     this.diagActive = false;
+    this.speedrunActive = false;
+    if (this.speedrunRaf) {
+      cancelAnimationFrame(this.speedrunRaf);
+      this.speedrunRaf = null;
+    }
 
     // Remove active Next Game drawer if present
     if (this.nextGameDrawer) {
@@ -1048,11 +1220,18 @@ export class GamePlayerView {
     }
 
     if (this.touchController) {
-      this.touchController.hide();
+      this.touchController.destroy();
+      this.touchController = null;
     }
 
     if (this.shareCardModal) {
-      this.shareCardModal.close();
+      this.shareCardModal.destroy();
+      this.shareCardModal = null;
+    }
+
+    if (this.leaderboard && typeof this.leaderboard.destroy === 'function') {
+      this.leaderboard.destroy();
+      this.leaderboard = null;
     }
 
     if (this.playtimeHeartbeat) {

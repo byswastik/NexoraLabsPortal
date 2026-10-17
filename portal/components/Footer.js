@@ -76,7 +76,7 @@ export function renderFooter() {
             <li><a href="/about" data-link style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">About NexoraPlay</a></li>
             <li><a href="/contact" data-link style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Contact & Support</a></li>
             <li><a href="/contact" data-link style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Submit an HTML5 Game</a></li>
-            <li><a href="https://github.com/NexoraPlay" target="_blank" rel="noopener noreferrer" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">GitHub Updates &rarr;</a></li>
+            <li><a href="/about" data-link style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Platform Info & Status</a></li>
           </ul>
         </div>
       </div>

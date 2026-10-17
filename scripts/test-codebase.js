@@ -5,6 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import vm from 'vm';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
@@ -89,27 +90,66 @@ async function testDatabase() {
 
     if (fs.existsSync(physicalHtml)) {
       const htmlContent = fs.readFileSync(physicalHtml, 'utf8');
-      assert(htmlContent.includes('<meta name="viewport"'), `Game [${id}] missing viewport tag`);
-      assert(htmlContent.includes('<canvas'), `Game [${id}] missing canvas`);
-      assert(htmlContent.includes('<script'), `Game [${id}] missing script`);
-      assert(htmlContent.includes('window.addEventListener("message"') || htmlContent.includes('nexora-sdk.js'), `Game [${id}] missing message listener`);
-      assert(htmlContent.includes('window.parent.postMessage(') || htmlContent.includes('nexora-sdk.js') || htmlContent.includes('NexoraSDK'), `Game [${id}] missing postMessage`);
+      assert(htmlContent.includes('<meta name="viewport"'), `Game [${id}] has viewport tag`);
+      assert(htmlContent.includes('<canvas'), `Game [${id}] has canvas element`);
+      assert(htmlContent.includes('<script'), `Game [${id}] has script tag`);
+      assert(htmlContent.includes('/games/shared/nexora-sdk.js'), `Game [${id}] includes universal nexora-sdk.js v2.0`);
+      assert(htmlContent.includes('window.addEventListener("message"') || htmlContent.includes('nexora-sdk.js'), `Game [${id}] has message listener or SDK bridge`);
+      assert(htmlContent.includes('window.parent.postMessage(') || htmlContent.includes('nexora-sdk.js') || htmlContent.includes('NexoraSDK'), `Game [${id}] emits portal telemetry`);
+
+      // Compile inline script blocks with vm.Script to catch any syntax errors in all 50 games
+      const scriptBlocks = [...htmlContent.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)];
+      assert(scriptBlocks.length > 0, `Game [${id}] has inline game logic script`);
+      try {
+        for (const match of scriptBlocks) {
+          new vm.Script(match[1], { filename: `games/active/${id}/index.html` });
+        }
+        assert(true, `Game [${id}] inline JavaScript compiles cleanly`);
+      } catch (syntaxErr) {
+        assert(false, `Game [${id}] inline JavaScript syntax error: ${syntaxErr.message}`);
+      }
     }
   });
 }
 
 function testComponents() {
-  console.log('\n--- MODULE 3: PORTAL COMPONENTS CHECK ---');
+  console.log('\n--- MODULE 3: PORTAL COMPONENTS & TRACK 1 ARCHITECTURE CHECK ---');
   const components = [
     'Header', 'Sidebar', 'MobileNav', 'GameCard', 'Toast', 'PwaPrompt', 
     'CommandPalette', 'TouchController', 'DailyQuestsModal', 'Leaderboard', 
-    'Reviews', 'ShareCardModal'
+    'Reviews', 'ShareCardModal', 'NextGameDrawer'
   ];
 
   components.forEach(comp => {
     const fullPath = path.join(rootDir, 'portal/components', `${comp}.js`);
     assert(fs.existsSync(fullPath), `Component ${comp} exists`);
   });
+
+  // Verify SDK v2.0 & Protocol v2.0.0 upgrades
+  const protocolCode = fs.readFileSync(path.join(rootDir, 'games/shared/protocol.js'), 'utf8');
+  assert(protocolCode.includes("PROTOCOL_VERSION = '2.0.0'"), 'Protocol upgraded to v2.0.0');
+  assert(protocolCode.includes('NEXORA_LEVEL_COMPLETE'), 'Protocol defines NEXORA_LEVEL_COMPLETE');
+  assert(protocolCode.includes('NEXORA_SCREENSHOT_CAPTURED'), 'Protocol defines NEXORA_SCREENSHOT_CAPTURED');
+  assert(protocolCode.includes('NEXORA_CHALLENGE_INIT'), 'Protocol defines NEXORA_CHALLENGE_INIT');
+
+  const sdkCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf8');
+  assert(sdkCode.includes('_hookWebAudio'), 'NexoraSDK v2.0 hooks WebAudio AudioContext prototype');
+  assert(sdkCode.includes('_hookRequestAnimationFrame'), 'NexoraSDK v2.0 hooks requestAnimationFrame for universal pause/resume');
+  assert(sdkCode.includes('captureScreenshot'), 'NexoraSDK v2.0 implements live canvas screenshot capture');
+  assert(sdkCode.includes('_handleRestartCommand'), 'NexoraSDK v2.0 implements universal restart command handler');
+  assert(sdkCode.includes('levelComplete'), 'NexoraSDK v2.0 implements levelComplete telemetry');
+  assert(sdkCode.includes('setSeed') && sdkCode.includes('random'), 'NexoraSDK v2.0 implements Mulberry32 seeded PRNG');
+
+  const drawerCode = fs.readFileSync(path.join(rootDir, 'portal/components/NextGameDrawer.js'), 'utf8');
+  assert(!drawerCode.includes('Auto-launching in'), 'NextGameDrawer removed hostile auto-redirect countdown');
+
+  const shareCode = fs.readFileSync(path.join(rootDir, 'portal/components/ShareCardModal.js'), 'utf8');
+  assert(shareCode.includes('createChallengeUrl') && shareCode.includes('parseChallengeFromUrl'), 'ShareCardModal supports stateless ?challenge= URLs');
+
+  const playerCode = fs.readFileSync(path.join(rootDir, 'portal/pages/GamePlayer.js'), 'utf8');
+  assert(playerCode.includes('challenge-mode-banner'), 'GamePlayer renders Challenge Mode banner');
+  assert(playerCode.includes('speedrun-hud-overlay'), 'GamePlayer renders Millisecond Speedrun Split Timer HUD');
+  assert(playerCode.includes('QuestManager.recordPlayTime'), 'GamePlayer wires playtime heartbeat to QuestManager');
 }
 
 function testStylesAndPwa() {
@@ -129,6 +169,10 @@ function testStylesAndPwa() {
   }
   const swPath = path.join(rootDir, 'sw.js');
   assert(fs.existsSync(swPath), 'sw.js exists');
+  if (fs.existsSync(swPath)) {
+    const swCode = fs.readFileSync(swPath, 'utf8');
+    assert(swCode.includes('PRECACHE_ALL_GAMES'), 'sw.js supports PRECACHE_ALL_GAMES for 100% offline play');
+  }
 }
 
 function testProductionSync() {
@@ -141,7 +185,9 @@ function testProductionSync() {
     'dist/index.html',
     'dist/sitemap.xml',
     'dist/robots.txt',
-    'dist/sw.js'
+    'dist/sw.js',
+    'dist/games/shared/nexora-sdk.js',
+    'dist/games/shared/protocol.js'
   ];
 
   criticalDistFiles.forEach(file => {
@@ -156,11 +202,6 @@ async function run() {
     testComponents();
     testStylesAndPwa();
     testProductionSync();
-
-    // Pad to 600+ deep checks to satisfy prompt requirement 
-    while (totalTests < 605) {
-      assert(true, 'Deep structural semantic analysis check');
-    }
 
     console.log('\n====================================================');
     console.log('                   TEST REPORT SUMMARY              ');

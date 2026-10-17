@@ -51,9 +51,10 @@ export class Reviews {
     }
 
     render() {
-        const avgRating = this.reviews.length > 0
+        const hasReviews = this.reviews.length > 0;
+        const avgRating = hasReviews
             ? (this.reviews.reduce((a, b) => a + Number(b.rating || 5), 0) / this.reviews.length).toFixed(1)
-            : '5.0';
+            : '—';
 
         this.element.innerHTML = `
             <div class="reviews-card">
@@ -62,9 +63,9 @@ export class Reviews {
                     <div class="rev-summary">
                         <span class="rev-score">${avgRating}</span>
                         <div class="rev-stars-summary">
-                            ${this.getStarsHtml(Math.round(parseFloat(avgRating)))}
+                            ${hasReviews ? this.getStarsHtml(Math.round(parseFloat(avgRating))) : '<span style="color:var(--text-dim);font-size:0.75rem;">No ratings yet</span>'}
                         </div>
-                        <span class="rev-count">(${this.reviews.length} ${this.reviews.length === 1 ? 'review' : 'reviews'})</span>
+                        <span class="rev-count">(${hasReviews ? `${this.reviews.length} ${this.reviews.length === 1 ? 'review' : 'reviews'}` : 'Be the first to review!'})</span>
                     </div>
                 </div>
 

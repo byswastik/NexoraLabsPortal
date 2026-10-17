@@ -160,6 +160,7 @@
   }
   .skin-card.selected { border-color: #00f3ff; box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); color: #00f3ff; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -759,6 +760,7 @@ function updateGame(dt) {
   }
 
   // Update Obstacles & Collision
+  let supportedByTrain = false;
   for (let i = obstacles.length - 1; i >= 0; i--) {
     const ob = obstacles[i];
     const moveSpeed = speed + (ob.speedRel || 0);
@@ -772,8 +774,9 @@ function updateGame(dt) {
         // Did we jump high enough onto train roof?
         if (player.y >= ob.height - 15) {
           player.y = ob.height;
-          player.vy = 0;
+          player.vy = Math.max(0, player.vy);
           player.isJumping = false;
+          supportedByTrain = true;
         } else {
           handleCrash();
           return;
@@ -798,6 +801,11 @@ function updateGame(dt) {
     if (ob.z < -300) {
       obstacles.splice(i, 1);
     }
+  }
+
+  // If elevated above ground and no longer supported by a train roof, fall back down
+  if (player.y > 0 && !supportedByTrain && !player.isJumping) {
+    player.isJumping = true;
   }
 
   // Update Particles

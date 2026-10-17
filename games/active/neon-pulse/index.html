@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Neon Pulse</title>
@@ -44,6 +25,7 @@
   #controls { position: absolute; bottom: 0; left: 0; width: 100%; height: 30%; display: flex; pointer-events: auto; }
   .lane-btn { flex: 1; height: 100%; background: transparent; border: none; outline: none; -webkit-tap-highlight-color: transparent; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -98,19 +80,49 @@ function initAudio() {
 }
 
 function playHitSound(lane) {
+    if (sdkMuted || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain); gain.connect(audioCtx.destination);
     const now = audioCtx.currentTime;
     
     // Different pitches for different lanes
-    const freqs = [300, 400, 500, 600];
+    const freqs = [329.63, 392.00, 493.88, 587.33];
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freqs[lane], now);
-    osc.frequency.exponentialRampToValueAtTime(freqs[lane]/2, now + 0.1);
-    gain.gain.setValueAtTime(0.4, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-    osc.start(now); osc.stop(now + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(freqs[lane]/2, now + 0.12);
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+    osc.start(now); osc.stop(now + 0.12);
+}
+
+let lastBeatPlayed = -1;
+function playBackingBeat(beatIndex) {
+    if (sdkMuted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (beatIndex % 2 === 0) {
+        // Kick + Bass
+        const bassNotes = [110, 110, 87.31, 98.00];
+        const root = bassNotes[Math.floor(beatIndex / 4) % bassNotes.length];
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(root * 1.5, now);
+        osc.frequency.exponentialRampToValueAtTime(root * 0.5, now + 0.15);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.18);
+        osc.start(now); osc.stop(now + 0.18);
+    } else {
+        // Synth hi-hat pulse
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.05);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.05);
+        osc.start(now); osc.stop(now + 0.05);
+    }
 }
 
 // Visuals
@@ -142,6 +154,7 @@ let trackDuration = 30; // seconds
 
 function generateTrack() {
     notes = [];
+    lastBeatPlayed = -1;
     let currentTime = 2.0; // Wait 2s before first note
     while (currentTime < trackDuration) {
         let lane = Math.floor(Math.random() * 4);
@@ -245,8 +258,12 @@ function update(dt) {
         return;
     }
     
-    // Schedule bg music beats (procedural)
-    // Very simple metronome for background
+    // Schedule procedural 120 BPM synthwave backing beat (8th notes)
+    const halfBeatIndex = Math.floor(nowTime / (CROCHET * 0.5));
+    if (halfBeatIndex > lastBeatPlayed && nowTime <= trackDuration) {
+        lastBeatPlayed = halfBeatIndex;
+        playBackingBeat(halfBeatIndex);
+    }
     
     for (let i = 0; i < 4; i++) {
         if (laneActive[i] > 0) laneActive[i] -= dt;

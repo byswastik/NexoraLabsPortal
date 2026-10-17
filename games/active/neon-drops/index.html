@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Suika Merge: Quantum Fusion 2099 - Masterpiece Edition</title>
   <style>
@@ -112,6 +93,7 @@
     .shop-buy-btn:disabled { background: rgba(255,255,255,0.15); color: #777; cursor: not-allowed; }
     .shop-buy-btn:not(:disabled):hover { transform: scale(1.05); }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
@@ -602,8 +584,11 @@
     }
 
     window.addEventListener('mousemove', (e) => updateAim(e.clientX));
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches[0]) updateAim(e.touches[0].clientX);
+    }, { passive: true });
     window.addEventListener('touchmove', (e) => {
-      if (e.touches[0]) updateAim(e.touches[0].clientX);
+      if (e.touches && e.touches[0]) updateAim(e.touches[0].clientX);
     }, { passive: true });
 
     // Keyboard controls (Aim, Drop, EMP)
@@ -665,6 +650,7 @@
     });
     window.addEventListener('touchend', (e) => {
       if (e.target.id === 'emp-btn' || e.target.closest('#emp-btn') || e.target.closest('.modal-overlay')) return;
+      if (e.changedTouches && e.changedTouches[0]) updateAim(e.changedTouches[0].clientX);
       dropOrb();
     });
 

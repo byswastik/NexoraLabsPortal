@@ -118,6 +118,7 @@
     pointer-events: none;
   }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -273,15 +274,15 @@ let camX = 0, camY = 0;
 let stageEndX = 2500;
 let screenShake = 0;
 
-function generateStage(stageNum) {
+function generateStage(stageNum, startX = 100) {
   nodes = [];
   trampolines = [];
   confetti = [];
-  stageEndX = 2200 + stageNum * 600;
+  stageEndX = startX + 2100 + stageNum * 600;
 
-  // Generate Grapple Pins
-  let currX = 220;
-  while (currX < stageEndX - 200) {
+  // Generate Grapple Pins ahead of startX
+  let currX = startX + 120;
+  while (currX < stageEndX - 160) {
     const spacing = 180 + Math.random() * 120;
     currX += spacing;
     const ny = H * 0.22 + Math.random() * (H * 0.25);
@@ -293,8 +294,8 @@ function generateStage(stageNum) {
     });
   }
 
-  // Generate Trampolines
-  for (let tx = 400; tx < stageEndX - 300; tx += 480 + Math.random() * 200) {
+  // Generate Trampolines ahead of startX
+  for (let tx = startX + 300; tx < stageEndX - 240; tx += 460 + Math.random() * 180) {
     trampolines.push({
       x: tx,
       y: H * 0.82,
@@ -322,7 +323,7 @@ function resetGame() {
   rope.attached = false;
   rope.node = null;
 
-  generateStage(stage);
+  generateStage(stage, 100);
 
   camX = player.x - W * 0.3;
   camY = player.y - H * 0.5;
@@ -546,10 +547,14 @@ function updateGame(dt) {
   // 4. Stage Finish Line
   if (player.x >= stageEndX) {
     sfx.checkpoint();
+    detachGrapple();
     spawnConfetti(player.x, player.y);
     stage++;
     document.getElementById('ui-stage').textContent = stage;
-    generateStage(stage);
+    generateStage(stage, player.x);
+    if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
+      window.NexoraSDK.levelComplete({ level: stage - 1, score });
+    }
   }
 
   // 5. Fall into Void (Game Over)

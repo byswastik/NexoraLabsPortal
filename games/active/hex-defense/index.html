@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Hex Defense</title>
@@ -34,6 +15,7 @@
   body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; user-select: none; }
   canvas { display: block; width: 100%; height: 100%; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -247,11 +229,16 @@
       let pos = getHexCoords(col, row);
       this.x = pos.x;
       this.y = pos.y;
-      this.range = 100;
+      this.level = 1;
+      this.range = 110;
       this.cooldown = 0;
-      this.fireRate = 0.5;
+      this.fireRate = 0.45;
+      this.damage = 5;
     }
     update(dt) {
+      let pos = getHexCoords(this.col, this.row);
+      this.x = pos.x;
+      this.y = pos.y;
       this.cooldown -= dt;
       if (this.cooldown <= 0) {
         let target = null;
@@ -264,18 +251,20 @@
           }
         }
         if (target) {
-          projectiles.push(new Projectile(this.x, this.y, target));
+          const p = new Projectile(this.x, this.y, target);
+          p.damage = this.damage;
+          projectiles.push(p);
           playSound('shoot');
           this.cooldown = this.fireRate;
         }
       }
     }
     draw(ctx) {
-      ctx.fillStyle = '#0ff';
+      ctx.fillStyle = this.level > 1 ? '#ff00ff' : '#0ff';
       ctx.shadowBlur = 10;
-      ctx.shadowColor = '#0ff';
+      ctx.shadowColor = ctx.fillStyle;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, 10, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y, 9 + Math.min(4, this.level), 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
     }
@@ -350,9 +339,24 @@
           grid[bestRow][bestCol] = 2; // turret
           turrets.push(new Turret(bestCol, bestRow));
         }
+      } else if (bestCol !== -1 && grid[bestRow][bestCol] === 2) {
+        // Upgrade existing turret
+        const existing = turrets.find(t => t.col === bestCol && t.row === bestRow);
+        if (existing && money >= 50 && existing.level < 4) {
+          money -= 50;
+          existing.level++;
+          existing.damage += 4;
+          existing.range += 18;
+          existing.fireRate = Math.max(0.2, existing.fireRate * 0.85);
+          playSound('shoot');
+        }
       }
     }
   }
+
+  let spawnTimer = 0;
+  let enemiesToSpawn = 0;
+  let waveTimer = 2;
 
   function startGame() {
     initAudio();
@@ -361,6 +365,9 @@
     money = 100;
     lives = 10;
     wave = 1;
+    enemiesToSpawn = 7;
+    spawnTimer = 0.5;
+    waveTimer = 3;
     enemies = [];
     turrets = [];
     projectiles = [];
@@ -382,10 +389,6 @@
     window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');
   }
 
-  let spawnTimer = 0;
-  let enemiesToSpawn = 0;
-  let waveTimer = 2;
-
   function update(dt) {
     if (state === STATE_PLAYING) {
       if (enemiesToSpawn > 0) {
@@ -398,6 +401,7 @@
       } else if (enemies.length === 0) {
         waveTimer -= dt;
         if (waveTimer <= 0) {
+          if (window.NexoraSDK) window.NexoraSDK.levelComplete({ level: wave, score });
           wave++;
           enemiesToSpawn = 5 + wave * 2;
           waveTimer = 3;

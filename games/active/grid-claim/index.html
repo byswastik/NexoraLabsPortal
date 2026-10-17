@@ -1,33 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
-  <meta charset="UTF-8">
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+<meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Grid Claim</title>
   <style>
@@ -42,6 +23,7 @@
     .cyber-btn:hover { background: #00f3ff; color: #040508; }
     #controls { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); text-align: center; font-size: 12px; opacity: 0.6; pointer-events: none; }
   </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
@@ -202,21 +184,53 @@
       claimTerritory() {
         // Simple flood fill approximation: add trail to territory
         // A true paper.io uses polygon filling, we'll do bounding box floodfill
-        let minX=this.x, maxX=this.x, minY=this.y, maxY=this.y;
         for(let t of this.trail) {
           grid[t.y*GRID_SIZE + t.x] = this.id;
-          if(t.x < minX) minX = t.x; if(t.x > maxX) maxX = t.x;
-          if(t.y < minY) minY = t.y; if(t.y > maxY) maxY = t.y;
         }
         
-        // Scan bounding box for enclosed empty/enemy cells
-        // Quick & dirty: just fill the trail bounding box if it touches base.
-        // For a true 300 line game, we use a scanline inside the bounding box.
-        for(let y = minY; y <= maxY; y++) {
-          let inside = false;
-          for(let x = minX; x <= maxX; x++) {
-            if(grid[y*GRID_SIZE + x] === this.id) inside = !inside;
-            else if(inside) grid[y*GRID_SIZE + x] = this.id;
+        // True exterior BFS flood-fill from perimeter
+        const exterior = new Uint8Array(GRID_SIZE * GRID_SIZE);
+        const queue = new Int32Array(GRID_SIZE * GRID_SIZE);
+        let head = 0, tail = 0;
+
+        for(let x=0; x<GRID_SIZE; x++) {
+          let topIdx = x;
+          if(grid[topIdx] !== this.id && !exterior[topIdx]) { exterior[topIdx] = 1; queue[tail++] = topIdx; }
+          let botIdx = (GRID_SIZE - 1) * GRID_SIZE + x;
+          if(grid[botIdx] !== this.id && !exterior[botIdx]) { exterior[botIdx] = 1; queue[tail++] = botIdx; }
+        }
+        for(let y=0; y<GRID_SIZE; y++) {
+          let leftIdx = y * GRID_SIZE;
+          if(grid[leftIdx] !== this.id && !exterior[leftIdx]) { exterior[leftIdx] = 1; queue[tail++] = leftIdx; }
+          let rightIdx = y * GRID_SIZE + (GRID_SIZE - 1);
+          if(grid[rightIdx] !== this.id && !exterior[rightIdx]) { exterior[rightIdx] = 1; queue[tail++] = rightIdx; }
+        }
+
+        while(head < tail) {
+          const idx = queue[head++];
+          const cx = idx % GRID_SIZE;
+          const cy = (idx / GRID_SIZE) | 0;
+          if(cx > 0) {
+            const n = idx - 1;
+            if(!exterior[n] && grid[n] !== this.id) { exterior[n] = 1; queue[tail++] = n; }
+          }
+          if(cx < GRID_SIZE - 1) {
+            const n = idx + 1;
+            if(!exterior[n] && grid[n] !== this.id) { exterior[n] = 1; queue[tail++] = n; }
+          }
+          if(cy > 0) {
+            const n = idx - GRID_SIZE;
+            if(!exterior[n] && grid[n] !== this.id) { exterior[n] = 1; queue[tail++] = n; }
+          }
+          if(cy < GRID_SIZE - 1) {
+            const n = idx + GRID_SIZE;
+            if(!exterior[n] && grid[n] !== this.id) { exterior[n] = 1; queue[tail++] = n; }
+          }
+        }
+
+        for(let i=0; i<GRID_SIZE*GRID_SIZE; i++) {
+          if(!exterior[i] && grid[i] !== this.id) {
+            grid[i] = this.id;
           }
         }
       }
@@ -249,7 +263,10 @@
       timeRemaining = 120;
       document.getElementById('gameover').classList.remove('show');
       updateScore();
+      lastTime = performance.now();
       lastStepTime = performance.now();
+      if(rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
     }
 
     function updateScore() {

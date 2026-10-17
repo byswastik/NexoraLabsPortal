@@ -185,15 +185,14 @@ export function renderSidebar(activePath = '/') {
         </div>
       </div>
 
-      <!-- Simulated Live Social Feed -->
+      <!-- Player Recent Personal Bests & Activity Feed -->
       <div class="scoreboard-container" style="margin-bottom: 16px;">
         <div class="scoreboard-section-title">
-          <span>LIVE NETWORK FEED</span>
-          <span class="status-dot" style="background: var(--accent-pink); box-shadow: 0 0 8px var(--accent-pink);"></span>
+          <span>RECENT RECORDS & ACTIVITY</span>
+          <span class="status-dot" style="background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan);"></span>
         </div>
-        <div class="social-feed-list" id="social-feed-list" style="max-height: 110px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; position: relative;">
-          <!-- Populated via JS -->
-          <div style="text-align: center; color: var(--text-dim); font-size: 0.65rem; font-style: italic;">Connecting to feed...</div>
+        <div class="social-feed-list" id="social-feed-list" style="max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; position: relative;">
+          <!-- Populated with real personal bests & achievements from localStorage -->
         </div>
       </div>
 
@@ -344,24 +343,25 @@ export function initSidebar() {
     renderQuests(questsList);
   }
 
-  // Profile Reboot Action Handler
+  // Profile Reset Action Handler with Confirmation Guard
   if (rebootBtn) {
     rebootBtn.addEventListener('click', (e) => {
       e.stopPropagation(); // Prevent opening modal
-      localStorage.removeItem('nexora_user_profile');
-      
+      const confirmed = window.confirm('Reset your profile, high scores, streaks, and saved preferences on this device?');
+      if (!confirmed) return;
+
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const key = localStorage.key(i);
-        if (key && (key.startsWith('nexora_highscore_') || key.startsWith('nexora_rating_'))) {
+        if (key && key.startsWith('nexora_')) {
           localStorage.removeItem(key);
         }
       }
 
       import('./Toast.js').then(module => {
-        module.showToast('SYSTEM WARNING: Core database purged. Rebooting...');
+        module.showToast('Profile and local saved data reset. Reloading...');
         setTimeout(() => {
           window.location.reload();
-        }, 1200);
+        }, 1000);
       });
     });
   }
@@ -376,56 +376,69 @@ export function initSidebar() {
     });
   }
 
-  // Live ticking telemetry values
-  const cpuVal = document.getElementById('telemetry-cpu');
-  const pingVal = document.getElementById('telemetry-ping');
+  // Populate Real Personal Bests & Streak Feed
   const feedList = document.getElementById('social-feed-list');
+  if (feedList) {
+    const records = [];
+    const profile = getUserProfile();
 
-  if (cpuVal || pingVal || feedList) {
-    if (window.telemetryInterval) {
-      clearInterval(window.telemetryInterval);
+    // Check user high scores
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('nexora_highscore_')) {
+        const gameId = key.replace('nexora_highscore_', '');
+        const score = parseInt(localStorage.getItem(key) || '0', 10);
+        if (score > 0) {
+          records.push({
+            type: 'score',
+            title: gameId.replace(/-/g, ' ').toUpperCase(),
+            detail: `${score.toLocaleString()} PTS`
+          });
+        }
+      }
     }
-    
-    // Telemetry tick
-    window.telemetryInterval = setInterval(() => {
-      if (cpuVal) {
-        const cpu = (1.5 + Math.random() * 2.2).toFixed(1);
-        cpuVal.textContent = `${cpu}%`;
-      }
-      if (pingVal) {
-        const ping = Math.floor(3 + Math.random() * 4);
-        pingVal.textContent = `${ping} ms`;
-      }
-    }, 3000);
 
-    // Social Feed Loop
-    if (window.socialFeedInterval) clearTimeout(window.socialFeedInterval);
-    
-    const games = ['Neon Pulse', 'Grid Overload', 'Cyber Drifter', 'Laser Path', 'Shadow Tag', 'Neon Moto'];
-    const actions = ['claimed a high score in', 'unlocked an achievement in', 'just saved', 'is playing', 'ranked up in'];
-    
-    function generateSocialEvent() {
-      if (!feedList) return;
-      if (feedList.innerHTML.includes('Connecting')) feedList.innerHTML = '';
-
-      const node = `NODE_${Math.floor(1000 + Math.random() * 9000)}`;
-      const game = games[Math.floor(Math.random() * games.length)];
-      const action = actions[Math.floor(Math.random() * actions.length)];
-      
-      const item = document.createElement('div');
-      item.style.cssText = 'font-size: 0.68rem; color: var(--text-medium); line-height: 1.3; animation: cyberFadeInSlide 0.4s forwards;';
-      item.innerHTML = `<span style="color: var(--accent-cyan);">${node}</span> ${action} <span style="color: var(--text-high); font-weight: 600;">${game}</span>`;
-      
-      feedList.prepend(item);
-      
-      if (feedList.children.length > 5) {
-        feedList.removeChild(feedList.lastChild);
-      }
-      
-      window.socialFeedInterval = setTimeout(generateSocialEvent, 3500 + Math.random() * 5000);
+    // Check badges / achievements
+    if (profile && Array.isArray(profile.badges) && profile.badges.length > 0) {
+      profile.badges.slice(-3).forEach(b => {
+        records.push({
+          type: 'badge',
+          title: (typeof b === 'object' ? (b.title || b.name) : b) || 'Achievement',
+          detail: 'Badge'
+        });
+      });
     }
-    
-    generateSocialEvent();
+
+    // Check daily streak
+    if (profile && profile.streak > 0) {
+      records.unshift({
+        type: 'streak',
+        title: `${profile.streak} Day Streak`,
+        detail: `+${profile.streak * 50} Daily XP`
+      });
+    }
+
+    if (records.length === 0) {
+      feedList.innerHTML = `
+        <div style="text-align: center; color: var(--text-dim); font-size: 0.65rem; padding: 12px 4px; line-height: 1.4;">
+          No recorded games yet. Play any title to set your first personal best!
+        </div>
+      `;
+    } else {
+      feedList.innerHTML = '';
+      records.slice(0, 5).forEach(rec => {
+        const item = document.createElement('div');
+        item.style.cssText = 'font-size: 0.68rem; color: var(--text-medium); line-height: 1.3; display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.04);';
+        const icon = rec.type === 'streak' ? '🔥' : rec.type === 'badge' ? '🏆' : '⭐';
+        item.innerHTML = `
+          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px;">
+            ${icon} <span style="color: var(--text-high); font-weight: 600;">${rec.title}</span>
+          </span>
+          <span style="color: var(--accent-cyan); font-family: monospace; font-size: 0.65rem;">${rec.detail}</span>
+        `;
+        feedList.appendChild(item);
+      });
+    }
   }
 
   // Listen for real-time XP updates (leak-safe handler cleanup)

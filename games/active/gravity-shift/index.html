@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Gravity Shift</title>
@@ -34,6 +15,7 @@
   body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; user-select: none; }
   canvas { display: block; width: 100%; height: 100%; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -156,8 +138,9 @@
   }
 
   function spawnObstacle() {
+    if (obstacles.length > 0 && cw + 100 - obstacles[obstacles.length - 1].x < 180) return;
     let w = 30 + Math.random() * 50;
-    let h = 50 + Math.random() * 150;
+    let h = Math.min(ch * 0.42, 50 + Math.random() * 150);
     let isTop = Math.random() < 0.5;
     let y = isTop ? 0 : ch - h;
     obstacles.push({ x: cw + 100, y: y, w: w, h: h, passed: false });
@@ -177,7 +160,7 @@
     }
   });
 
-  canvas.addEventListener('touchstart', e => {
+  canvas.addEventListener('pointerdown', e => {
     initAudio();
     if (state === STATE_MENU) startGame();
     else if (state === STATE_GAMEOVER) state = STATE_MENU;

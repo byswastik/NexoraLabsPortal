@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function() {
-    const originalAddEventListener = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-        if (['touchstart', 'touchmove', 'touchend'].includes(type)) {
-            options = typeof options === 'object' ? options : { capture: !!options };
-            options.passive = false;
-            const originalListener = listener;
-            if (typeof listener === 'function') {
-                listener = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return originalListener.apply(this, arguments);
-                };
-            } else if (listener && typeof listener.handleEvent === 'function') {
-                const origHandle = listener.handleEvent;
-                listener.handleEvent = function(e) {
-                    if (e.cancelable) e.preventDefault();
-                    return origHandle.apply(this, arguments);
-                };
-            }
-        }
-        return originalAddEventListener.call(this, type, listener, options);
-    };
-})();
-</script>
-
+<style>
+  body, canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Shatter Crush</title>
@@ -40,6 +21,7 @@
   .btn { padding: 15px 30px; background: transparent; border: 2px solid #00f3ff; color: #00f3ff; font-size: 20px; cursor: pointer; text-shadow: 0 0 10px #00f3ff; box-shadow: 0 0 15px inset #00f3ff; text-transform: uppercase; margin-top: 10px; pointer-events: auto; }
   .btn:hover { background: #00f3ff; color: #040508; }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -134,11 +116,17 @@ window.addEventListener('keydown', e => keys[e.key] = true);
 window.addEventListener('keyup', e => keys[e.key] = false);
 
 let touchX = null;
-window.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, {passive:false});
+window.addEventListener('touchstart', e => {
+  if (e.touches && e.touches[0]) {
+    touchX = e.touches[0].clientX;
+    if (gameState === 'play') paddle.x = touchX - paddle.width / 2;
+  }
+}, { passive: true });
 window.addEventListener('touchmove', e => {
-  e.preventDefault();
-  if(gameState === 'play') paddle.x = e.touches[0].clientX - paddle.width/2;
-}, {passive:false});
+  if (e.touches && e.touches[0] && gameState === 'play') {
+    paddle.x = e.touches[0].clientX - paddle.width / 2;
+  }
+}, { passive: true });
 
 function initGame() {
   score = 0;
@@ -187,6 +175,7 @@ function resetLevel() {
 }
 
 startBtn.addEventListener('click', initGame);
+startBtn.addEventListener('pointerdown', initGame);
 
 function createParticles(x, y, color) {
   for(let i=0; i<8; i++) {

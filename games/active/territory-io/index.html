@@ -127,6 +127,7 @@
     border: 1px solid rgba(255, 255, 255, 0.08);
   }
 </style>
+  <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -397,11 +398,11 @@ function spawnExplosion(x, y, color) {
   }
 }
 
-// --- Territory Polygon Flood Fill ---
+// --- Territory Polygon Flood Fill (Exact Exterior BFS) ---
 function captureTrail(p) {
   if (p.trail.length === 0) return;
 
-  // Convert trail points into territory
+  // 1. Convert trail points into owned territory
   p.trail.forEach(pt => {
     if (pt.tx >= 0 && pt.tx < MAP_TILES && pt.ty >= 0 && pt.ty < MAP_TILES) {
       territoryGrid[pt.ty * MAP_TILES + pt.tx] = p.id;
@@ -409,26 +410,76 @@ function captureTrail(p) {
     }
   });
 
-  // Simple scanline bounding fill for enclosed area
-  let minX = MAP_TILES, maxX = 0, minY = MAP_TILES, maxY = 0;
-  p.trail.forEach(pt => {
-    minX = Math.min(minX, pt.tx);
-    maxX = Math.max(maxX, pt.tx);
-    minY = Math.min(minY, pt.ty);
-    maxY = Math.max(maxY, pt.ty);
-  });
+  // 2. Exterior BFS flood-fill from arena borders to find all un-enclosed tiles
+  const total = MAP_TILES * MAP_TILES;
+  const exterior = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0, tail = 0;
 
-  // Small area fill
-  for (let ty = minY; ty <= maxY; ty++) {
-    for (let tx = minX; tx <= maxX; tx++) {
-      if (Math.random() < 0.85) {
-        territoryGrid[ty * MAP_TILES + tx] = p.id;
+  for (let i = 0; i < MAP_TILES; i++) {
+    const topIdx = i;
+    const botIdx = (MAP_TILES - 1) * MAP_TILES + i;
+    const leftIdx = i * MAP_TILES;
+    const rightIdx = i * MAP_TILES + (MAP_TILES - 1);
+    for (const bIdx of [topIdx, botIdx, leftIdx, rightIdx]) {
+      if (!exterior[bIdx] && territoryGrid[bIdx] !== p.id) {
+        exterior[bIdx] = 1;
+        queue[tail++] = bIdx;
       }
+    }
+  }
+
+  while (head < tail) {
+    const curr = queue[head++];
+    const cx = curr % MAP_TILES;
+    const cy = (curr / MAP_TILES) | 0;
+
+    if (cx > 0) {
+      const nIdx = curr - 1;
+      if (!exterior[nIdx] && territoryGrid[nIdx] !== p.id) { exterior[nIdx] = 1; queue[tail++] = nIdx; }
+    }
+    if (cx < MAP_TILES - 1) {
+      const nIdx = curr + 1;
+      if (!exterior[nIdx] && territoryGrid[nIdx] !== p.id) { exterior[nIdx] = 1; queue[tail++] = nIdx; }
+    }
+    if (cy > 0) {
+      const nIdx = curr - MAP_TILES;
+      if (!exterior[nIdx] && territoryGrid[nIdx] !== p.id) { exterior[nIdx] = 1; queue[tail++] = nIdx; }
+    }
+    if (cy < MAP_TILES - 1) {
+      const nIdx = curr + MAP_TILES;
+      if (!exterior[nIdx] && territoryGrid[nIdx] !== p.id) { exterior[nIdx] = 1; queue[tail++] = nIdx; }
+    }
+  }
+
+  // 3. Every tile not reachable from the exterior is enclosed by p.id
+  for (let idx = 0; idx < total; idx++) {
+    if (!exterior[idx]) {
+      territoryGrid[idx] = p.id;
     }
   }
 
   p.trail = [];
   sfx.claim();
+}
+
+function respawnBot(bot) {
+  const cx = Math.floor(8 + Math.random() * (MAP_TILES - 16));
+  const cy = Math.floor(8 + Math.random() * (MAP_TILES - 16));
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const tx = cx + dx;
+      const ty = cy + dy;
+      if (tx >= 0 && tx < MAP_TILES && ty >= 0 && ty < MAP_TILES) {
+        territoryGrid[ty * MAP_TILES + tx] = bot.id;
+      }
+    }
+  }
+  bot.x = cx * TILE_SIZE + TILE_SIZE / 2;
+  bot.y = cy * TILE_SIZE + TILE_SIZE / 2;
+  bot.trail = [];
+  bot.alive = true;
+  bot.respawnTimer = 0;
 }
 
 function eliminatePlayer(victim, killer) {
@@ -447,6 +498,7 @@ function eliminatePlayer(victim, killer) {
     handleGameOver();
   } else {
     sfx.kill();
+    victim.respawnTimer = 3.5;
     if (killer && killer.isHuman) playerKills++;
   }
 }
@@ -457,7 +509,13 @@ function updateGame(dt) {
 
   // Update Players & Bots
   players.forEach(p => {
-    if (!p.alive) return;
+    if (!p.alive) {
+      if (!p.isHuman && p.respawnTimer > 0) {
+        p.respawnTimer -= dt;
+        if (p.respawnTimer <= 0) respawnBot(p);
+      }
+      return;
+    }
 
     // Bot AI Logic
     if (!p.isHuman) {

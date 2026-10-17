@@ -59,7 +59,7 @@ export class CategoryView {
 
         ${showLoadMore ? `
           <div style="text-align: center; margin-top: 32px;">
-            <button id="load-more-btn" class="btn-cyber" style="cursor: pointer;">LOAD MORE SYSTEMS</button>
+            <button id="load-more-btn" class="btn-cyber" style="cursor: pointer;">LOAD MORE GAMES</button>
           </div>
         ` : ''}
       </div>
