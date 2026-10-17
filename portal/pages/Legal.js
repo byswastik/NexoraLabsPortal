@@ -34,7 +34,7 @@ export class LegalView {
     const titles = {
       privacy: 'Privacy Policy',
       terms: 'Terms of Service',
-      about: 'About Nexora Labs',
+      about: 'About NexoraPlay',
       contact: 'Contact & Support',
       dmca: 'DMCA & Copyright Policy'
     };
@@ -108,8 +108,8 @@ export class LegalView {
     return `
       <section>
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 0; margin-bottom: 16px;">1. Introduction & Overview</h2>
-        <p>Nexora Labs ("NexoraGames", "we", "us", or "our") operates the instant browser gaming platform at <strong>nexora.io</strong>. We respect your privacy and are committed to protecting it in accordance with applicable data protection laws, including the General Data Protection Regulation (GDPR), the UK Data Protection Act, and the California Consumer Privacy Act (CCPA).</p>
-        <p>NexoraGames is designed from the ground up to minimize data collection. You can play all games on our platform without creating an account, providing an email address, or submitting any personal information.</p>
+        <p>NexoraPlay ("we", "us", or "our") operates the instant browser gaming platform at <strong>nexoraplay.com</strong>. We respect your privacy and are committed to protecting it in accordance with applicable data protection laws, including the General Data Protection Regulation (GDPR), the UK Data Protection Act, and the California Consumer Privacy Act (CCPA).</p>
+        <p>NexoraPlay is designed from the ground up to minimize data collection. You can play all games on our platform without creating an account, providing an email address, or submitting any personal information.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">2. Information We Store Locally (Local Storage)</h2>
         <p>To provide core game functionality, persistent scores, and personalization, our platform stores small key-value data directly in your browser's <code>localStorage</code>. This data never leaves your device and is not sold to any third party:</p>
@@ -125,10 +125,10 @@ export class LegalView {
         <p>You can clear this data at any time via your browser settings or by resetting your profile node in the portal sidebar.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">3. Game Sandboxing & Security</h2>
-        <p>All catalog games on NexoraGames run in strictly isolated browser <code>&lt;iframe&gt;</code> sandboxes (with <code>sandbox="allow-scripts allow-same-origin allow-pointer-lock"</code>). Games cannot access your camera, microphone, geolocation, device storage, or credentials. Communication between games and the parent portal occurs solely via secure postMessage handshakes.</p>
+        <p>All catalog games on NexoraPlay run in strictly isolated browser <code>&lt;iframe&gt;</code> sandboxes (with <code>sandbox="allow-scripts allow-same-origin allow-pointer-lock"</code>). Games cannot access your camera, microphone, geolocation, device storage, or credentials. Communication between games and the parent portal occurs solely via secure postMessage handshakes.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">4. Advertising & Third-Party Cookies</h2>
-        <p>NexoraGames is funded through digital advertising. We work with non-invasive ad providers (such as Google AdSense / H5 Games Ads and privacy-conscious display networks). In accordance with GDPR and ePrivacy guidelines:</p>
+        <p>NexoraPlay is funded through digital advertising. We work with non-invasive ad providers (such as Google AdSense / H5 Games Ads and privacy-conscious display networks). In accordance with GDPR and ePrivacy guidelines:</p>
         <ul style="padding-left: 20px; margin-bottom: 16px;">
           <li>Users in the European Economic Area (EEA) and the United Kingdom are presented with a Consent Management banner prior to non-essential cookie placement.</li>
           <li>We honor your preferences. If you select "Essential Only", advertising tracking cookies are suppressed.</li>
@@ -136,7 +136,7 @@ export class LegalView {
         </ul>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">5. Children's Privacy (COPPA & Age-Appropriate Design)</h2>
-        <p>NexoraGames is family-friendly and kid-safe by design. We do not knowingly collect personal identifiable information (PII) from children under the age of 13. There are no public chat rooms, no unmoderated communication channels, and no user-generated profile uploads. If you believe a child has provided us with personal information, please contact us immediately at <a href="mailto:privacy@nexora.io" style="color: var(--primary);">privacy@nexora.io</a> and we will swiftly delete such records.</p>
+        <p>NexoraPlay is family-friendly and kid-safe by design. We do not knowingly collect personal identifiable information (PII) from children under the age of 13. There are no public chat rooms, no unmoderated communication channels, and no user-generated profile uploads. If you believe a child has provided us with personal information, please contact us immediately at <a href="mailto:privacy@nexoraplay.com" style="color: var(--primary);">privacy@nexoraplay.com</a> and we will swiftly delete such records.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">6. Your Rights (GDPR & CCPA)</h2>
         <p>Depending on your jurisdiction, you have the right to:</p>
@@ -148,7 +148,7 @@ export class LegalView {
         </ul>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">7. Contact Us</h2>
-        <p>For questions or privacy concerns, reach our Data Protection team at: <a href="mailto:privacy@nexora.io" style="color: var(--primary);">privacy@nexora.io</a>.</p>
+        <p>For questions or privacy concerns, reach our Data Protection team at: <a href="mailto:privacy@nexoraplay.com" style="color: var(--primary);">privacy@nexoraplay.com</a>.</p>
       </section>
     `;
   }
@@ -157,10 +157,10 @@ export class LegalView {
     return `
       <section>
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 0; margin-bottom: 16px;">1. Acceptance of Terms</h2>
-        <p>By accessing or using NexoraGames (nexora.io), you agree to be bound by these Terms of Service and all applicable laws and regulations. If you do not agree with any part of these terms, you are prohibited from using or accessing this site.</p>
+        <p>By accessing or using NexoraPlay (nexoraplay.com), you agree to be bound by these Terms of Service and all applicable laws and regulations. If you do not agree with any part of these terms, you are prohibited from using or accessing this site.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">2. Permitted Use & Entertainment License</h2>
-        <p>NexoraGames grants you a revocable, non-exclusive, non-transferable, personal license to play games hosted on the platform for personal, non-commercial entertainment purposes through a standard web browser. You agree not to:</p>
+        <p>NexoraPlay grants you a revocable, non-exclusive, non-transferable, personal license to play games hosted on the platform for personal, non-commercial entertainment purposes through a standard web browser. You agree not to:</p>
         <ul style="padding-left: 20px; margin-bottom: 16px;">
           <li>Automate, scrape, spider, or exploit the platform using bots or unauthorized scripts.</li>
           <li>Circumvent or tamper with game sandboxing boundaries, security controls, or platform headers.</li>
@@ -169,16 +169,16 @@ export class LegalView {
         </ul>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">3. Intellectual Property Rights</h2>
-        <p>All platform software, user interface design, visual branding, audio generators, and original games hosted on NexoraGames are proprietary creations of Nexora Labs or used with authorized distribution permissions. Trademarks, brand logos, and original character designs belong to their respective owners.</p>
+        <p>All platform software, user interface design, visual branding, audio generators, and original games hosted on NexoraPlay are proprietary creations of NexoraPlay or used with authorized distribution permissions. Trademarks, brand logos, and original character designs belong to their respective owners.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">4. Game Availability & Modifications</h2>
         <p>We continuously update, optimize, and expand our catalog. We reserve the right to modify, replace, suspend, or discontinue any game title or feature at any time without prior notice.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">5. Disclaimer of Warranties</h2>
-        <p>The platform and games are provided on an "AS IS" and "AS AVAILABLE" basis without warranties of any kind, whether express or implied. Nexora Labs does not warrant that game execution will be uninterrupted, error-free, or compatible with every browser configuration.</p>
+        <p>The platform and games are provided on an "AS IS" and "AS AVAILABLE" basis without warranties of any kind, whether express or implied. NexoraPlay does not warrant that game execution will be uninterrupted, error-free, or compatible with every browser configuration.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">6. Limitation of Liability</h2>
-        <p>In no event shall Nexora Labs, its contributors, or partners be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of or inability to use the platform.</p>
+        <p>In no event shall NexoraPlay, its contributors, or partners be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of or inability to use the platform.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">7. Governing Law</h2>
         <p>These terms shall be governed by and construed in accordance with applicable laws without regard to conflict of law provisions.</p>
@@ -189,9 +189,9 @@ export class LegalView {
   renderAboutUs() {
     return `
       <section>
-        <h2 style="color: #fff; font-size: 1.4rem; margin-top: 0; margin-bottom: 16px;">The Nexora Labs Mission</h2>
-        <p>Nexora Labs was founded with a clear conviction: <strong>web games should be fast, beautiful, and instantly playable on any screen</strong>.</p>
-        <p>Too many casual gaming sites today are weighed down by 50-megabyte downloads, heavy framework bloat, intrusive deceptive pop-ups, and clunky user interfaces. NexoraGames rejects that paradigm.</p>
+        <h2 style="color: #fff; font-size: 1.4rem; margin-top: 0; margin-bottom: 16px;">The NexoraPlay Mission</h2>
+        <p>NexoraPlay was founded with a clear conviction: <strong>web games should be fast, beautiful, and instantly playable on any screen</strong>.</p>
+        <p>Too many casual gaming sites today are weighed down by 50-megabyte downloads, heavy framework bloat, intrusive deceptive pop-ups, and clunky user interfaces. NexoraPlay rejects that paradigm.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">Core Engineering Pillars</h2>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0;">
@@ -210,7 +210,7 @@ export class LegalView {
         </div>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">Open & Independent</h2>
-        <p>Nexora Labs operates as an independent web gaming laboratory. We build original titles, partner with talented HTML5 game creators, and champion open web standards.</p>
+        <p>NexoraPlay operates as an independent web gaming platform. We build original titles, partner with talented HTML5 game creators, and champion open web standards.</p>
       </section>
     `;
   }
@@ -219,25 +219,25 @@ export class LegalView {
     return `
       <section>
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 0; margin-bottom: 16px;">Get In Touch</h2>
-        <p>Whether you have feedback on a game, want to report a bug, or are a game developer interested in publishing on NexoraGames, we'd love to hear from you.</p>
+        <p>Whether you have feedback on a game, want to report a bug, or are a game developer interested in publishing on NexoraPlay, we'd love to hear from you.</p>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 24px 0;">
           <div style="background: rgba(255, 255, 255, 0.03); padding: 20px; border-radius: 12px; border: 1px solid var(--border-glass);">
             <div style="color: #fff; font-weight: 700; font-size: 1.1rem; margin-bottom: 6px;">General Support</div>
             <p style="font-size: 0.88rem; color: var(--text-dim); margin-bottom: 12px;">Questions about the platform or account inquiries.</p>
-            <a href="mailto:support@nexora.io" style="color: #00f3ff; font-weight: 600; text-decoration: none;">support@nexora.io &rarr;</a>
+            <a href="mailto:support@nexoraplay.com" style="color: #00f3ff; font-weight: 600; text-decoration: none;">support@nexoraplay.com &rarr;</a>
           </div>
 
           <div style="background: rgba(255, 255, 255, 0.03); padding: 20px; border-radius: 12px; border: 1px solid var(--border-glass);">
             <div style="color: #fff; font-weight: 700; font-size: 1.1rem; margin-bottom: 6px;">Developer Submissions</div>
             <p style="font-size: 0.88rem; color: var(--text-dim); margin-bottom: 12px;">Publish your HTML5 game on the Nexora platform.</p>
-            <a href="mailto:developers@nexora.io" style="color: #00f3ff; font-weight: 600; text-decoration: none;">developers@nexora.io &rarr;</a>
+            <a href="mailto:developers@nexoraplay.com" style="color: #00f3ff; font-weight: 600; text-decoration: none;">developers@nexoraplay.com &rarr;</a>
           </div>
 
           <div style="background: rgba(255, 255, 255, 0.03); padding: 20px; border-radius: 12px; border: 1px solid var(--border-glass);">
             <div style="color: #fff; font-weight: 700; font-size: 1.1rem; margin-bottom: 6px;">Legal & DMCA Notices</div>
             <p style="font-size: 0.88rem; color: var(--text-dim); margin-bottom: 12px;">Formal intellectual property and takedown notices.</p>
-            <a href="mailto:dmca@nexora.io" style="color: #00f3ff; font-weight: 600; text-decoration: none;">dmca@nexora.io &rarr;</a>
+            <a href="mailto:dmca@nexoraplay.com" style="color: #00f3ff; font-weight: 600; text-decoration: none;">dmca@nexoraplay.com &rarr;</a>
           </div>
         </div>
 
@@ -251,14 +251,14 @@ export class LegalView {
     return `
       <section>
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 0; margin-bottom: 16px;">DMCA Copyright Policy & Takedown Notices</h2>
-        <p>Nexora Labs respects the intellectual property rights of creators and adheres to the Digital Millennium Copyright Act (17 U.S.C. § 512, "DMCA"). It is our policy to promptly respond to clear notices of alleged copyright infringement.</p>
+        <p>NexoraPlay respects the intellectual property rights of creators and adheres to the Digital Millennium Copyright Act (17 U.S.C. § 512, "DMCA"). It is our policy to promptly respond to clear notices of alleged copyright infringement.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">How to Submit a Notice of Infringement</h2>
-        <p>If you are a copyright owner (or authorized to act on behalf of one) and believe that content hosted on NexoraGames infringes upon your copyright, please send a written notification to our Designated Copyright Agent containing:</p>
+        <p>If you are a copyright owner (or authorized to act on behalf of one) and believe that content hosted on NexoraPlay infringes upon your copyright, please send a written notification to our Designated Copyright Agent containing:</p>
         <ol style="padding-left: 20px; margin-bottom: 16px;">
           <li>A physical or electronic signature of a person authorized to act on behalf of the copyright owner.</li>
           <li>Identification of the copyrighted work claimed to have been infringed.</li>
-          <li>Identification of the material claimed to be infringing (including specific URL path on nexora.io).</li>
+          <li>Identification of the material claimed to be infringing (including specific URL path on nexoraplay.com).</li>
           <li>Your contact details: name, mailing address, telephone number, and email address.</li>
           <li>A statement that you have a good faith belief that use of the material in the manner complained of is not authorized by the copyright owner, its agent, or the law.</li>
           <li>A statement made under penalty of perjury that the information in the notification is accurate and that you are authorized to act on behalf of the owner.</li>
@@ -266,8 +266,8 @@ export class LegalView {
 
         <div style="background: rgba(255, 255, 255, 0.04); padding: 18px; border-radius: 12px; border: 1px solid var(--border-glass); margin: 20px 0;">
           <div style="font-weight: 700; color: #fff; margin-bottom: 6px;">Designated Copyright Agent Contact:</div>
-          <div>Nexora Labs Legal Operations</div>
-          <div>Email: <a href="mailto:dmca@nexora.io" style="color: #00f3ff;">dmca@nexora.io</a></div>
+          <div>NexoraPlay Legal Operations</div>
+          <div>Email: <a href="mailto:dmca@nexoraplay.com" style="color: #00f3ff;">dmca@nexoraplay.com</a></div>
           <div>Subject Line: "DMCA Takedown Notice"</div>
         </div>
 

@@ -105,8 +105,8 @@ export class TagView {
 
     const details = getTagDetails(this.tagId);
     updatePageSEO(
-      `Free ${details.title} Online (Instant Play) | NexoraGames`,
-      `Play the best collection of ${details.title} on NexoraGames. ${details.description} High performance, instant loading, no downloads.`,
+      `Free ${details.title} Online (Instant Play) | NexoraPlay`,
+      `Play the best collection of ${details.title} on NexoraPlay. ${details.description} High performance, instant loading, no downloads.`,
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -114,12 +114,12 @@ export class TagView {
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://nexora.io"
+          "item": "https://nexoraplay.com"
         },{
           "@type": "ListItem",
           "position": 2,
           "name": details.title,
-          "item": `https://nexora.io/tag/${this.tagId}`
+          "item": `https://nexoraplay.com/tag/${this.tagId}`
         }]
       }
     );

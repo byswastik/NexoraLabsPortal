@@ -534,16 +534,16 @@ export class HomeView {
 
     // ── SEO ──
     updatePageSEO(
-      'NexoraGames | Play Free HTML5 Games Online (Instant Play)',
+      'NexoraPlay | Play Free HTML5 Games Online (Instant Play)',
       'Play 50+ highly responsive, premium HTML5 games instantly with no downloads and no pop-ups. Mobile-friendly, instant play!',
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "name": "NexoraGames",
-        "url": "https://nexora.io",
+        "name": "NexoraPlay",
+        "url": "https://nexoraplay.com",
         "potentialAction": {
           "@type": "SearchAction",
-          "target": "https://nexora.io/search?q={search_term_string}",
+          "target": "https://nexoraplay.com/search?q={search_term_string}",
           "query-input": "required name=search_term_string"
         }
       }
@@ -601,7 +601,7 @@ export class HomeView {
                 [ SYSTEM OFFLINE ]
               </div>
               <p style="color: var(--text-medium); font-size: 0.58rem; max-width: 200px; line-height: 1.4; margin-top: 2px;">
-                Ad blocker active. Consider whitelisting Nexora to support free premium hosting.
+                Ad blocker active. Consider whitelisting NexoraPlay to support free premium hosting.
               </p>
             </div>
           `;

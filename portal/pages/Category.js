@@ -84,8 +84,8 @@ export class CategoryView {
 
     const details = getCategoryDetails(this.categoryId);
     updatePageSEO(
-      `Free ${details.title} Games Online (Instant Play) | NexoraGames`,
-      `Explore the best collection of ${details.title} games on NexoraGames. ${details.description} High performance, instant loading, and no downloads required.`,
+      `Free ${details.title} Games Online (Instant Play) | NexoraPlay`,
+      `Explore the best collection of ${details.title} games on NexoraPlay. ${details.description} High performance, instant loading, and no downloads required.`,
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",

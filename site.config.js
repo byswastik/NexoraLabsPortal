@@ -4,23 +4,23 @@
  */
 
 export const SITE_CONFIG = {
-  name: 'NexoraGames',
-  shortName: 'Nexora',
-  url: 'https://nexora.io',
+  name: 'NexoraPlay',
+  shortName: 'NexoraPlay',
+  url: 'https://nexoraplay.com',
   description: 'Play 50+ highly responsive HTML5 games instantly with no downloads and no pop-ups. Fast, mobile-friendly browser gaming.',
   themeColor: '#07090e',
   backgroundColor: '#07090e',
-  author: 'Nexora Labs',
+  author: 'NexoraPlay',
   version: '1.0.4',
   catalogCount: 50,
   emails: {
-    contact: 'contact@nexora.io',
-    privacy: 'privacy@nexora.io',
-    legal: 'legal@nexora.io',
-    dmca: 'dmca@nexora.io'
+    contact: 'contact@nexoraplay.com',
+    privacy: 'privacy@nexoraplay.com',
+    legal: 'legal@nexoraplay.com',
+    dmca: 'dmca@nexoraplay.com'
   },
   social: {
-    twitter: '@NexoraGames',
-    github: 'https://github.com/NexoraLabs'
+    twitter: '@NexoraPlay',
+    github: 'https://github.com/NexoraPlay'
   }
 };

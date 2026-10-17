@@ -1,4 +1,4 @@
-# Nexora Gaming Portal
+# NexoraPlay Gaming Platform
 
 > **A high-performance, commercial-grade HTML5 browser gaming platform engineered to outperform traditional web portals through instant loads, zero-theatre authenticity, memory-safe sandboxing, and player-first retention.**
 
@@ -15,7 +15,7 @@ Whether you are a **Software Engineer**, **Game Developer**, **UI/UX Designer**,
 
 ```
                               ┌──────────────────────────────────┐
-                              │      NEXORA GAMING PLATFORM      │
+                              │      NEXORAPLAY GAMING PLATFORM      │
                               └─────────────────┬────────────────┘
                                                 │
          ┌──────────────────┬───────────────────┼───────────────────┬──────────────────┐
@@ -40,7 +40,7 @@ Whether you are a **Software Engineer**, **Game Developer**, **UI/UX Designer**,
 ### Directory Structure
 
 ```text
-NexoraLabsPortal/
+NexoraPlayPortal/
 ├── portal/                     # Single Page Application (SPA) shell
 │   ├── components/             # Reusable modular UI components (Header, Sidebar, Consent, Modals)
 │   ├── config/                 # Monetization & platform environment configurations
@@ -190,7 +190,7 @@ Nexora maintains an automated multi-tier verification pipeline:
 
 ## 🔒 Proprietary Commercial License & Intellectual Property
 
-All platform architecture, portal code, game SDK, algorithms, graphic assets, and audio designs are **Proprietary & Confidential** property of **Nexora Labs**.
+All platform architecture, portal code, game SDK, algorithms, graphic assets, and audio designs are **Proprietary & Confidential** property of **NexoraPlay**.
 
 - **Private & Commercial**: This project is private commercial property designed for commercial deployment, monetization, and competitive operation against major web portals.
 - **Not Open-Source (UNLICENSED)**: No portion of this codebase may be publicly copied, redistributed, modified, sublicensed, scraped, or republished under MIT or any open-source license without express written permission.

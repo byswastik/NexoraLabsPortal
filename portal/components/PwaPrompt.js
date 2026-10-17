@@ -60,11 +60,11 @@ export function showCustomPwaPrompt() {
       </div>
 
       <h2 id="pwa-prompt-title" style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-high); margin-bottom: 8px;">
-        Install <span style="color: var(--accent-cyan);">Nexora Games</span>
+        Install <span style="color: var(--accent-cyan);">NexoraPlay</span>
       </h2>
       
       <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; margin-bottom: 24px;">
-        Install the Nexora App for fast fullscreen play, offline caching, and instant access to all 50+ games.
+        Install the NexoraPlay App for fast fullscreen play, offline caching, and instant access to all 50+ games.
       </p>
 
       <button id="pwa-install-btn" class="btn-cyber-3d" style="width: 100%; justify-content: center; margin-bottom: 12px; font-size: 1.1rem; padding: 14px 24px;">

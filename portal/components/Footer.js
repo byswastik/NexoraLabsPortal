@@ -23,7 +23,7 @@ export function renderFooter() {
               <path d="M30 70 V30 L70 70 V30" fill="none" stroke="#00f3ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; font-weight: 800; color: #fff; letter-spacing: -0.01em;">
-              NEXORA<span style="color: #00f3ff;">GAMES</span>
+              NEXORA<span style="color: #00f3ff;">PLAY</span>
             </span>
           </div>
           <p style="color: #94a3b8; font-size: 0.84rem; line-height: 1.6; margin: 0 0 14px 0;">
@@ -67,16 +67,16 @@ export function renderFooter() {
           </ul>
         </div>
 
-        <!-- Column 4: Laboratory & Community -->
+        <!-- Column 4: Platform & Community -->
         <div>
           <div style="font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.05em;">
-            Nexora Labs
+            NexoraPlay
           </div>
           <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px;">
-            <li><a href="/about" data-link style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">About the Laboratory</a></li>
+            <li><a href="/about" data-link style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">About NexoraPlay</a></li>
             <li><a href="/contact" data-link style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Contact & Support</a></li>
             <li><a href="/contact" data-link style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Submit an HTML5 Game</a></li>
-            <li><a href="https://github.com/NexoraLabs/portal" target="_blank" rel="noopener noreferrer" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">GitHub Repository &rarr;</a></li>
+            <li><a href="https://github.com/NexoraPlay" target="_blank" rel="noopener noreferrer" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">GitHub Updates &rarr;</a></li>
           </ul>
         </div>
       </div>
@@ -84,7 +84,7 @@ export function renderFooter() {
       <!-- Bottom Bar -->
       <div style="max-width: 1200px; margin: 0 auto; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.06); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 0.8rem; color: #64748b;">
         <div>
-          &copy; 2026 Nexora Labs. All rights reserved. Games run securely in browser sandboxes.
+          &copy; 2026 NexoraPlay. All rights reserved. Games run securely in browser sandboxes.
         </div>
         <div style="display: flex; gap: 16px;">
           <a href="/privacy" data-link style="color: #64748b; text-decoration: none;">Privacy</a>

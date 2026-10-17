@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 # Sitemap index
-Sitemap: https://nexora.io/sitemap.xml
+Sitemap: https://nexoraplay.com/sitemap.xml

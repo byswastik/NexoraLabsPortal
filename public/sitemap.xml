@@ -2,457 +2,457 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <!-- Core Layout Maps -->
   <url>
-    <loc>https://nexora.io/</loc>
+    <loc>https://nexoraplay.com/</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://nexora.io/search</loc>
+    <loc>https://nexoraplay.com/search</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://nexora.io/privacy</loc>
+    <loc>https://nexoraplay.com/privacy</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://nexora.io/terms</loc>
+    <loc>https://nexoraplay.com/terms</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://nexora.io/about</loc>
+    <loc>https://nexoraplay.com/about</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://nexora.io/contact</loc>
+    <loc>https://nexoraplay.com/contact</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://nexora.io/dmca</loc>
+    <loc>https://nexoraplay.com/dmca</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://nexora.io/category/arcade</loc>
+    <loc>https://nexoraplay.com/category/arcade</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nexora.io/category/action</loc>
+    <loc>https://nexoraplay.com/category/action</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nexora.io/category/puzzle</loc>
+    <loc>https://nexoraplay.com/category/puzzle</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nexora.io/category/racing</loc>
+    <loc>https://nexoraplay.com/category/racing</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/2-player</loc>
+    <loc>https://nexoraplay.com/tag/2-player</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/arcade</loc>
+    <loc>https://nexoraplay.com/tag/arcade</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/runner</loc>
+    <loc>https://nexoraplay.com/tag/runner</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/shooter</loc>
+    <loc>https://nexoraplay.com/tag/shooter</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/strategy</loc>
+    <loc>https://nexoraplay.com/tag/strategy</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/board</loc>
+    <loc>https://nexoraplay.com/tag/board</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/puzzle</loc>
+    <loc>https://nexoraplay.com/tag/puzzle</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/merge</loc>
+    <loc>https://nexoraplay.com/tag/merge</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/physics</loc>
+    <loc>https://nexoraplay.com/tag/physics</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/racing</loc>
+    <loc>https://nexoraplay.com/tag/racing</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/rhythm</loc>
+    <loc>https://nexoraplay.com/tag/rhythm</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/word</loc>
+    <loc>https://nexoraplay.com/tag/word</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/casual</loc>
+    <loc>https://nexoraplay.com/tag/casual</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/sports</loc>
+    <loc>https://nexoraplay.com/tag/sports</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/tag/action</loc>
+    <loc>https://nexoraplay.com/tag/action</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/cyber-drifter-2099</loc>
+    <loc>https://nexoraplay.com/game/cyber-drifter-2099</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-knight</loc>
+    <loc>https://nexoraplay.com/game/neon-knight</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/cosmic-swarm</loc>
+    <loc>https://nexoraplay.com/game/cosmic-swarm</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/laser-path</loc>
+    <loc>https://nexoraplay.com/game/laser-path</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/grid-overload</loc>
+    <loc>https://nexoraplay.com/game/grid-overload</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/galaxy-dash</loc>
+    <loc>https://nexoraplay.com/game/galaxy-dash</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-racer</loc>
+    <loc>https://nexoraplay.com/game/neon-racer</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/retro-blocks</loc>
+    <loc>https://nexoraplay.com/game/retro-blocks</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/cyber-runner</loc>
+    <loc>https://nexoraplay.com/game/cyber-runner</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-chess</loc>
+    <loc>https://nexoraplay.com/game/neon-chess</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/cyber-drift</loc>
+    <loc>https://nexoraplay.com/game/cyber-drift</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/grid-shooter</loc>
+    <loc>https://nexoraplay.com/game/grid-shooter</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/void-ping</loc>
+    <loc>https://nexoraplay.com/game/void-ping</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/quantum-flapper</loc>
+    <loc>https://nexoraplay.com/game/quantum-flapper</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-pulse</loc>
+    <loc>https://nexoraplay.com/game/neon-pulse</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-fusion</loc>
+    <loc>https://nexoraplay.com/game/neon-fusion</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/drive-protocol</loc>
+    <loc>https://nexoraplay.com/game/drive-protocol</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/glitch-dungeon</loc>
+    <loc>https://nexoraplay.com/game/glitch-dungeon</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/grapple-node</loc>
+    <loc>https://nexoraplay.com/game/grapple-node</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/hex-stack</loc>
+    <loc>https://nexoraplay.com/game/hex-stack</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-moto</loc>
+    <loc>https://nexoraplay.com/game/neon-moto</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/orbit-dash</loc>
+    <loc>https://nexoraplay.com/game/orbit-dash</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/shadow-tag</loc>
+    <loc>https://nexoraplay.com/game/shadow-tag</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/grid-claim</loc>
+    <loc>https://nexoraplay.com/game/grid-claim</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/pixel-gridiron</loc>
+    <loc>https://nexoraplay.com/game/pixel-gridiron</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/dual-circuit</loc>
+    <loc>https://nexoraplay.com/game/dual-circuit</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/grid-connect-4</loc>
+    <loc>https://nexoraplay.com/game/grid-connect-4</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/plasma-assault</loc>
+    <loc>https://nexoraplay.com/game/plasma-assault</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-snake</loc>
+    <loc>https://nexoraplay.com/game/neon-snake</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/shatter-crush</loc>
+    <loc>https://nexoraplay.com/game/shatter-crush</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/cyber-rogue</loc>
+    <loc>https://nexoraplay.com/game/cyber-rogue</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-drift-3d</loc>
+    <loc>https://nexoraplay.com/game/neon-drift-3d</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/gravity-shift</loc>
+    <loc>https://nexoraplay.com/game/gravity-shift</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/hex-defense</loc>
+    <loc>https://nexoraplay.com/game/hex-defense</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/rhythm-tap</loc>
+    <loc>https://nexoraplay.com/game/rhythm-tap</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-strike-force</loc>
+    <loc>https://nexoraplay.com/game/neon-strike-force</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/cyber-city-builder</loc>
+    <loc>https://nexoraplay.com/game/cyber-city-builder</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/synthwave-tennis</loc>
+    <loc>https://nexoraplay.com/game/synthwave-tennis</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/glitch-typing</loc>
+    <loc>https://nexoraplay.com/game/glitch-typing</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/quantum-pinball</loc>
+    <loc>https://nexoraplay.com/game/quantum-pinball</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-drops</loc>
+    <loc>https://nexoraplay.com/game/neon-drops</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/neon-grid-runner</loc>
+    <loc>https://nexoraplay.com/game/neon-grid-runner</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/stickman-rope</loc>
+    <loc>https://nexoraplay.com/game/stickman-rope</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/territory-io</loc>
+    <loc>https://nexoraplay.com/game/territory-io</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/singularity-io</loc>
+    <loc>https://nexoraplay.com/game/singularity-io</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/hex-merge</loc>
+    <loc>https://nexoraplay.com/game/hex-merge</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/water-sort</loc>
+    <loc>https://nexoraplay.com/game/water-sort</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/word-block</loc>
+    <loc>https://nexoraplay.com/game/word-block</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/draw-to-smash</loc>
+    <loc>https://nexoraplay.com/game/draw-to-smash</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://nexora.io/game/tower-defense-neon</loc>
+    <loc>https://nexoraplay.com/game/tower-defense-neon</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>

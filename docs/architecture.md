@@ -1,12 +1,12 @@
-# Nexora System Architecture Reference
+# NexoraPlay System Architecture Reference
 
-This document maps out the system boundaries, interface layers, and communications paths for the Nexora gaming portal.
+This document maps out the system boundaries, interface layers, and communications paths for the NexoraPlay gaming platform.
 
 ---
 
 ## 1. System Layers
 
-Nexora is structured into distinct functional layers:
+NexoraPlay is structured into distinct functional layers:
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -18,7 +18,7 @@ Nexora is structured into distinct functional layers:
             ▼
 ┌────────────────────────────────────────────────────────┐
 │                   GAME LAYER (IFRAME)                  │
-│  Phaser • PixiJS • Canvas Engine • NexoraGameSDK       │
+│  Phaser • PixiJS • Canvas Engine • NexoraSDK           │
 └───────────┬────────────────────────────────────────────┘
             │
             │ (Unloads completely to trigger memory release)

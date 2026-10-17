@@ -61,7 +61,7 @@ export function updatePageSEO(title, description, schemaData = null) {
  */
 export function generateGameSchema(game) {
   if (!game) return null;
-  const descriptionText = `Play ${game.title} for free instantly on NexoraGames. ${game.description || 'A high-performance HTML5 browser game with instant play and no downloads.'}`;
+  const descriptionText = `Play ${game.title} for free instantly on NexoraPlay. ${game.description || 'A high-performance HTML5 browser game with instant play and no downloads.'}`;
   return {
     "@context": "https://schema.org",
     "@graph": [

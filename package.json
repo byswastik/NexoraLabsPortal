@@ -1,5 +1,5 @@
 {
-  "name": "nexora-portal",
+  "name": "nexoraplay",
   "version": "1.0.0",
   "private": true,
   "description": "Sleek, futuristic browser gaming platform",
@@ -19,7 +19,7 @@
     "glassmorphism",
     "mobile-first"
   ],
-  "author": "Nexora Labs",
+  "author": "NexoraPlay",
   "license": "UNLICENSED",
   "devDependencies": {
     "@playwright/test": "^1.61.1",

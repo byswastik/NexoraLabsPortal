@@ -23,7 +23,7 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
     expect(pageErrors).toHaveLength(0);
 
     // Verify title and main elements
-    await expect(page).toHaveTitle(/NexoraGames/);
+    await expect(page).toHaveTitle(/NexoraPlay/);
     const cards = page.locator('.game-card');
     expect(await cards.count()).toBeGreaterThanOrEqual(20);
 
@@ -51,7 +51,7 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
     const routes = [
       { path: '/privacy', heading: 'Privacy Policy' },
       { path: '/terms', heading: 'Terms of Service' },
-      { path: '/about', heading: 'About Nexora Labs' },
+      { path: '/about', heading: 'About NexoraPlay' },
       { path: '/contact', heading: 'Contact & Support' },
       { path: '/dmca', heading: 'DMCA & Copyright Policy' }
     ];

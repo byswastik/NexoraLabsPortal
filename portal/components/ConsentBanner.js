@@ -126,7 +126,7 @@ export class ConsentManager {
               Privacy & Cookie Preferences
             </div>
             <div style="color: #94a3b8; font-size: 0.84rem;">
-              NexoraGames stores your gameplay progress, high scores, and audio preferences locally in your browser. With your permission, we also use performance metrics and non-invasive ads to keep all 50+ games 100% free. See our <a href="/privacy" data-link style="color: #00f3ff; text-decoration: underline;">Privacy Policy</a>.
+              NexoraPlay stores your gameplay progress, high scores, and audio preferences locally in your browser. With your permission, we also use performance metrics and non-invasive ads to keep all 50+ games 100% free. See our <a href="/privacy" data-link style="color: #00f3ff; text-decoration: underline;">Privacy Policy</a>.
             </div>
           </div>
         </div>
@@ -229,7 +229,7 @@ export class ConsentManager {
           </div>
 
           <p style="font-size: 0.85rem; color: #94a3b8; margin: 0 0 20px 0; line-height: 1.5;">
-            Choose which types of data and storage you permit on NexoraGames. Essential storage is strictly required to run games and remember your sound settings.
+            Choose which types of data and storage you permit on NexoraPlay. Essential storage is strictly required to run games and remember your sound settings.
           </p>
 
           <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px;">

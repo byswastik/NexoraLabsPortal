@@ -80,8 +80,8 @@ export function renderSidebar(activePath = '/') {
     <aside class="sidebar" id="sidebar-node">
       <!-- Cyber Logo -->
       <a href="/" data-link class="brand-logo" style="margin-bottom: 24px; display: flex; align-items: center; gap: 8px;">
-        <img src="/assets/logo.png" alt="NexoraGames" style="height: 28px; width: auto; border-radius: 4px; box-shadow: 0 0 10px var(--accent-cyan-bright);">
-        NEXORA<span>GAMES</span>
+        <img src="/assets/logo.png" alt="NexoraPlay" style="height: 28px; width: auto; border-radius: 4px; box-shadow: 0 0 10px var(--accent-cyan-bright);">
+        NEXORA<span>PLAY</span>
       </a>
 
       <!-- Primary Navigation Links -->
@@ -229,8 +229,8 @@ export function renderSidebar(activePath = '/') {
           <a href="/about" data-link style="color: var(--text-dim); text-decoration: none;">About</a> &bull;
           <a href="/dmca" data-link style="color: var(--text-dim); text-decoration: none;">DMCA</a>
         </div>
-        Nexora Labs v1.0.4<br/>
-        &copy; 2026 Nexora Labs
+        NexoraPlay v1.0.4<br/>
+        &copy; 2026 NexoraPlay
       </div>
     </aside>
   `;

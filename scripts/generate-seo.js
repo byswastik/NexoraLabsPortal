@@ -181,7 +181,7 @@ function getLegalPageContent(section) {
   const titles = {
     privacy: 'Privacy Policy',
     terms: 'Terms of Service',
-    about: 'About Nexora Labs',
+    about: 'About NexoraPlay',
     contact: 'Contact & Support',
     dmca: 'DMCA & Copyright Policy'
   };
@@ -191,30 +191,30 @@ function getLegalPageContent(section) {
   const bodyMap = {
     privacy: `
       <h2>1. Introduction & Overview</h2>
-      <p>Nexora Labs ("NexoraGames", "we", "us", or "our") operates the instant browser gaming platform at <strong>nexora.io</strong>. We respect your privacy and are committed to protecting it in accordance with applicable data protection laws, including GDPR, UK GDPR, CCPA, and COPPA.</p>
-      <p>NexoraGames is designed to minimize data collection. You can play all 50+ games on our platform without creating an account, submitting an email address, or transmitting personal credentials.</p>
+      <p>NexoraPlay ("we", "us", or "our") operates the instant browser gaming platform at <strong>nexoraplay.com</strong>. We respect your privacy and are committed to protecting it in accordance with applicable data protection laws, including GDPR, UK GDPR, CCPA, and COPPA.</p>
+      <p>NexoraPlay is designed to minimize data collection. You can play all 50+ games on our platform without creating an account, submitting an email address, or transmitting personal credentials.</p>
       <h2>2. Information Stored Locally</h2>
       <p>To provide high-performance game state, personal records, and volume settings, our platform stores small key-value data directly in your browser's local storage. This data never leaves your device.</p>
       <h2>3. Game Sandboxing & Security</h2>
-      <p>All catalog games on NexoraGames execute within isolated browser iframe sandboxes. Games cannot access your camera, microphone, geolocation, or parent portal credentials.</p>
+      <p>All catalog games on NexoraPlay execute within isolated browser iframe sandboxes. Games cannot access your camera, microphone, geolocation, or parent portal credentials.</p>
       <h2>4. Advertising & Consent Management</h2>
       <p>We work with privacy-conscious ad networks and support Google-certified CMP controls. You can update your consent settings at any time via the Cookie Settings link in the footer.</p>
       <h2>5. Children's Privacy</h2>
-      <p>NexoraGames is family-friendly and kid-safe by design. We do not knowingly collect personal identifiable information from children under 13. For any inquiries, contact <a href="mailto:privacy@nexora.io">privacy@nexora.io</a>.</p>
+      <p>NexoraPlay is family-friendly and kid-safe by design. We do not knowingly collect personal identifiable information from children under 13. For any inquiries, contact <a href="mailto:privacy@nexoraplay.com">privacy@nexoraplay.com</a>.</p>
     `,
     terms: `
       <h2>1. Acceptance of Terms</h2>
-      <p>By accessing NexoraGames (nexora.io), you agree to be bound by these Terms of Service and all applicable digital laws and regulations.</p>
+      <p>By accessing NexoraPlay (nexoraplay.com), you agree to be bound by these Terms of Service and all applicable digital laws and regulations.</p>
       <h2>2. Permitted Use</h2>
-      <p>NexoraGames grants you a revocable, personal, non-commercial entertainment license to play games hosted on the platform via modern web browsers.</p>
+      <p>NexoraPlay grants you a revocable, personal, non-commercial entertainment license to play games hosted on the platform via modern web browsers.</p>
       <h2>3. Intellectual Property Rights</h2>
-      <p>All platform software, user interface design, visual branding, audio generators, and original games are proprietary creations of Nexora Labs or distributed under authorized agreements.</p>
+      <p>All platform software, user interface design, visual branding, audio generators, and original games are proprietary creations of NexoraPlay or distributed under authorized agreements.</p>
       <h2>4. Disclaimer & Limitation of Liability</h2>
       <p>The platform and games are provided on an "AS IS" and "AS AVAILABLE" basis without warranties of any kind.</p>
     `,
     about: `
-      <h2>The Nexora Labs Mission</h2>
-      <p>Nexora Labs was founded with a clear conviction: <strong>web games should be fast, responsive, and instantly playable on any screen without friction</strong>.</p>
+      <h2>The NexoraPlay Mission</h2>
+      <p>NexoraPlay was founded with a clear conviction: <strong>web games should be fast, responsive, and instantly playable on any screen without friction</strong>.</p>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0;">
         <div style="background: rgba(255,255,255,0.04); padding: 16px; border-radius: 8px;">
           <h3>⚡ Sub-Second Boot Times</h3>
@@ -234,15 +234,15 @@ function getLegalPageContent(section) {
       <h2>Get In Touch</h2>
       <p>Whether you have feedback on a game, want to report a bug, or are an independent game developer, we'd love to hear from you.</p>
       <ul style="line-height: 2;">
-        <li>General Support: <a href="mailto:support@nexora.io">support@nexora.io</a></li>
-        <li>Developer Submissions: <a href="mailto:developers@nexora.io">developers@nexora.io</a></li>
-        <li>Legal & DMCA Notices: <a href="mailto:dmca@nexora.io">dmca@nexora.io</a></li>
+        <li>General Support: <a href="mailto:support@nexoraplay.com">support@nexoraplay.com</a></li>
+        <li>Developer Submissions: <a href="mailto:developers@nexoraplay.com">developers@nexoraplay.com</a></li>
+        <li>Legal & DMCA Notices: <a href="mailto:dmca@nexoraplay.com">dmca@nexoraplay.com</a></li>
       </ul>
     `,
     dmca: `
       <h2>DMCA Copyright Policy & Takedown Notices</h2>
-      <p>Nexora Labs adheres strictly to the Digital Millennium Copyright Act (17 U.S.C. § 512, "DMCA"). It is our policy to promptly respond to clear notices of alleged copyright infringement.</p>
-      <p>To file a notice, email our Designated Agent at <a href="mailto:dmca@nexora.io">dmca@nexora.io</a> with the subject "DMCA Takedown Notice" and the specific URL and ownership documentation.</p>
+      <p>NexoraPlay adheres strictly to the Digital Millennium Copyright Act (17 U.S.C. § 512, "DMCA"). It is our policy to promptly respond to clear notices of alleged copyright infringement.</p>
+      <p>To file a notice, email our Designated Agent at <a href="mailto:dmca@nexoraplay.com">dmca@nexoraplay.com</a> with the subject "DMCA Takedown Notice" and the specific URL and ownership documentation.</p>
     `
   };
 
@@ -252,7 +252,7 @@ function getLegalPageContent(section) {
         <a href="/" style="color: #00f3ff; text-decoration: none;">&larr; Back to Dashboard</a>
       </nav>
       <h1 style="font-size: 2.2rem; font-weight: 800; color: #ffffff; margin: 0 0 8px 0;">${escapeHtml(sectionTitle)}</h1>
-      <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 24px;">Last updated: October 2026 • Official Nexora Labs Documentation</p>
+      <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 24px;">Last updated: October 2026 • Official NexoraPlay Documentation</p>
       <div style="background: rgba(13, 17, 28, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 28px;">
         ${bodyMap[section] || bodyMap.privacy}
       </div>
@@ -276,7 +276,7 @@ function generatePreRenderedRoutes() {
   const legalPages = [
     { slug: 'privacy', title: 'Privacy Policy' },
     { slug: 'terms', title: 'Terms of Service' },
-    { slug: 'about', title: 'About Nexora Labs' },
+    { slug: 'about', title: 'About NexoraPlay' },
     { slug: 'contact', title: 'Contact & Support' },
     { slug: 'dmca', title: 'DMCA Copyright Notice' }
   ];
