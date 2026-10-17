@@ -176,11 +176,11 @@ export function renderSidebar(activePath = '/') {
           </div>
         </div>
 
-        <!-- Reboot Node Reset Trigger -->
+        <!-- Reset Profile Trigger -->
         <div class="profile-reboot-wrapper">
-          <button id="profile-reboot-btn" class="profile-reboot-btn" title="Wipe client storage node registry and reboot">
+          <button id="profile-reboot-btn" class="profile-reboot-btn" title="Reset player stats and high scores">
             <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" style="flex-shrink:0;"><path d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8c-.45-.83-.7-1.79-.7-2.8 0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"/></svg>
-            Reboot Node
+            Reset Profile
           </button>
         </div>
       </div>
@@ -285,14 +285,14 @@ export function initSidebar() {
 
   if (nameInput) {
     nameInput.addEventListener('change', () => {
-      const newName = nameInput.value.trim().toUpperCase() || 'USER_NODE';
+      const newName = nameInput.value.trim() || 'ArcadeHero';
       
       const profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
       profile.username = newName;
       localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
 
       import('./Toast.js').then(module => {
-        module.showToast(`Neural interface ID synced: ${newName}`);
+        module.showToast(`Player name updated: ${newName}`);
       });
     });
 
@@ -480,9 +480,12 @@ export function initSidebar() {
  */
 function getUserProfile() {
   let profile = localStorage.getItem('nexora_user_profile');
+  const friendlyNames = ['ArcadeHero', 'PixelRider', 'CyberAce', 'NovaPlayer', 'StarGamer', 'PixelKnight', 'RetroChamp'];
+  const generateName = () => `${friendlyNames[Math.floor(Math.random() * friendlyNames.length)]}_${Math.floor(100 + Math.random() * 900)}`;
+
   if (!profile) {
     const defaultProfile = {
-      username: `USER_NODE_${Math.floor(1000 + Math.random() * 9000)}`,
+      username: generateName(),
       xp: 0,
       level: 1,
       avatarIdx: 0,
@@ -493,9 +496,13 @@ function getUserProfile() {
   } else {
     try {
       profile = JSON.parse(profile);
+      if (!profile.username || profile.username.startsWith('USER_NODE_')) {
+        profile.username = generateName();
+        localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
+      }
     } catch (e) {
       profile = {
-        username: `USER_NODE_${Math.floor(1000 + Math.random() * 9000)}`,
+        username: generateName(),
         xp: 0,
         level: 1,
         avatarIdx: 0,

@@ -69,6 +69,20 @@ async function runVisualAudit() {
     await page.screenshot({ path: path.join(screenshotsDir, '01-homepage-neon-cyan.png') });
     console.log('  ✔ Homepage booted cleanly. Screenshot: 01-homepage-neon-cyan.png');
 
+    // Scroll down .main-viewport to capture Game Grid Masonry
+    await page.evaluate(() => {
+      const container = document.querySelector('.main-viewport') || window;
+      container.scrollBy(0, 750);
+    });
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: path.join(screenshotsDir, '01b-games-catalog-masonry.png') });
+    console.log('  ✔ Game catalog grid captured. Screenshot: 01b-games-catalog-masonry.png');
+    await page.evaluate(() => {
+      const container = document.querySelector('.main-viewport') || window;
+      container.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(400);
+
     // Handle Consent Banner
     const consentBanner = page.locator('#nexora-consent-banner');
     if (await consentBanner.isVisible()) {
@@ -156,9 +170,25 @@ async function runVisualAudit() {
     console.log('\n[STEP 6] Testing Live Game Boot & Ergonomic Controls (/game/cyber-runner)...');
     await page.goto('http://127.0.0.1:3000/game/cyber-runner', { waitUntil: 'networkidle' });
     await page.waitForSelector('#player-viewport-frame iframe', { timeout: 8000 });
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: path.join(screenshotsDir, '08a-gameplayer-start-screen.png') });
+    console.log('  ✔ Start screen captured. Screenshot: 08a-gameplayer-start-screen.png');
+
+    // Click "INITIATE RUN" inside the iframe to start active gameplay
+    try {
+      const frame = page.frameLocator('#nexora-game-frame');
+      const startBtn = frame.locator('button:has-text("INITIATE RUN"), .btn-cyber').first();
+      if (await startBtn.isVisible({ timeout: 3000 })) {
+        console.log('  -> Clicking "INITIATE RUN" inside game iframe to capture live action gameplay...');
+        await startBtn.click();
+        await page.waitForTimeout(2500); // Allow character to run on track
+      }
+    } catch (e) {
+      console.log('  -> Note on iframe click:', e.message);
+    }
+
     await page.screenshot({ path: path.join(screenshotsDir, '08-gameplayer-viewport-running.png') });
-    console.log('  ✔ Cyber Runner running inside sandbox iframe. Screenshot: 08-gameplayer-viewport-running.png');
+    console.log('  ✔ Cyber Runner active gameplay running inside sandbox iframe. Screenshot: 08-gameplayer-viewport-running.png');
 
     // Test Cinema Lights-Out Mode
     console.log('  -> Toggling Cinema Lights-Out mode...');

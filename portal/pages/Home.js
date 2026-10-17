@@ -56,30 +56,30 @@ export class HomeView {
     this.slides = [
       {
         id: "grid-overload",
-        title: "GRID OVERLOAD",
-        desc: "Neural survivors combat arena. Defeat swarms of virus bugs, harvest glowing green XP cores, and dynamically level up to choose mutator weapon expansions like orbital shield rings or plasma blast rounds!",
-        btnText: "Launch Arena: Grid Overload",
+        title: "Grid Overload",
+        desc: "Survive intense swarms of cyber drones! Collect glowing XP gems, unlock orbital laser shields, and power up your build to dominate the arena.",
+        btnText: "Play Now",
         image: "/thumbs/grid-overload-lg.webp"
       },
       {
         id: "laser-path",
-        title: "LASER PATH",
-        desc: "Research-baked drawing physics slinger puzzle. Draw glowing vector elastic paths to guide energy sphere targets safely to goals. Avoid Snapping matrices!",
-        btnText: "Deploy Slinger: Laser Path",
+        title: "Laser Path",
+        desc: "Creative drawing physics puzzle! Draw elastic neon energy paths to bounce, deflect, and guide high-speed energy spheres into the portal.",
+        btnText: "Play Now",
         image: "/thumbs/laser-path-lg.webp"
       },
       {
         id: "quantum-flapper",
-        title: "QUANTUM FLAPPER",
-        desc: "Flagship physics gravity flapper cruiser. Fly glowing spacecraft through dangerous moving laser gate matrices. Near-miss events trigger extreme adrenaline double multipliers!",
-        btnText: "Launch Cruiser: Quantum Flapper",
+        title: "Quantum Flapper",
+        desc: "Adrenaline arcade gravity runner! Pilot glowing spacecraft through shifting laser gate matrices and trigger extreme adrenaline double multipliers.",
+        btnText: "Play Now",
         image: "/thumbs/quantum-flapper-lg.webp"
       },
       {
         id: "neon-pulse",
-        title: "NEON PULSE",
-        desc: "Concentric rhythm reflex tapping challenger. Tap targets the millisecond expanding circles overlap. Synchronizes rich programmatic retro audio chords!",
-        btnText: "Synapse Rhythm: Neon Pulse",
+        title: "Neon Pulse",
+        desc: "Fast-paced rhythm reflex challenger! Tap expanding concentric rings in perfect millisecond synchronization with retro synth chords.",
+        btnText: "Play Now",
         image: "/thumbs/neon-pulse-lg.webp"
       }
     ];
@@ -107,25 +107,22 @@ export class HomeView {
     const hero = document.querySelector('.carousel-hero');
     if (!hero) return;
 
-    // Apply Coverflow 3D transforms based on index distance
+    // Clean, contained transitions with zero 3D bleed outside container
     const slides = hero.querySelectorAll('.carousel-slide');
     slides.forEach((slide, i) => {
-      slide.classList.toggle('active', i === index);
+      const isActive = i === index;
+      slide.classList.toggle('active', isActive);
       
-      let offset = i - index;
-      if (offset < -1) offset = -1;
-      if (offset > 1) offset = 1;
+      const offset = i - index;
+      slide.style.opacity = isActive ? '1' : '0';
+      slide.style.pointerEvents = isActive ? 'auto' : 'none';
+      slide.style.visibility = isActive ? 'visible' : 'hidden';
+      slide.style.zIndex = isActive ? '10' : '1';
       
-      const isMobile = window.innerWidth <= 768;
-      const translateX = isMobile ? offset * 60 : offset * 35; // %
-      const translateZ = Math.abs(offset) * -200; // px
-      const rotateY = offset * -25; // deg
-      const opacity = offset === 0 ? 1 : 0.4;
-      const zIndex = offset === 0 ? 10 : 1;
-
-      slide.style.transform = `translateX(${translateX}%) translateZ(${translateZ}px) rotateY(${rotateY}deg)`;
-      slide.style.opacity = opacity;
-      slide.style.zIndex = zIndex;
+      // Smooth subtle cinematic scale and horizontal slide
+      const tx = offset === 0 ? '0%' : (offset > 0 ? '30px' : '-30px');
+      const scale = isActive ? '1' : '0.96';
+      slide.style.transform = `translateX(${tx}) scale(${scale})`;
     });
 
     // Toggle active class on dots
@@ -216,16 +213,16 @@ export class HomeView {
 
   async render() {
     const slidesMarkup = this.slides.map((slide, i) => `
-      <div class="carousel-slide${i === 0 ? ' active' : ''}" style="position: absolute; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.6s ease; transform-origin: center center;">
+      <div class="carousel-slide${i === 0 ? ' active' : ''}" style="position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease; opacity: ${i === 0 ? '1' : '0'}; pointer-events: ${i === 0 ? 'auto' : 'none'}; visibility: ${i === 0 ? 'visible' : 'hidden'};">
         <div class="carousel-bg-image" style="background-image: url('${slide.image}');"></div>
         <div class="carousel-glow-line"></div>
         <div class="carousel-gradient-overlay"></div>
-        <div class="carousel-content" style="transform: translateZ(30px);">
-          <span class="carousel-label">[ PLATFORM SPOTLIGHT SYSTEMS ]</span>
+        <div class="carousel-content">
+          <span class="carousel-label">★ FEATURED GAME</span>
           <h1 class="carousel-title">${slide.title}</h1>
           <p class="carousel-desc">${slide.desc}</p>
-          <div>
-            <a href="/game/${slide.id}" data-link class="btn-cyber">
+          <div style="margin-top: 6px;">
+            <a href="/game/${slide.id}" data-link class="btn-cyber btn-carousel-play">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="flex-shrink:0;"><path d="M8 5v14l11-7z"/></svg>
               ${slide.btnText}
             </a>
@@ -270,14 +267,14 @@ export class HomeView {
       ? recentGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
       : `<div class="shelf-empty-state">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent-cyan)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-          <span>No recent missions logged. Launch any game below to begin!</span>
+          <span>No recent games yet. Launch any game below to begin playing!</span>
         </div>`;
 
     const favoritesMarkup = favoriteGames.length > 0
       ? favoriteGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
       : `<div class="shelf-empty-state">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="#ffe600"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-          <span>No pinned favorites yet. Click the ★ icon on any game card to bookmark favorites!</span>
+          <span>No favorite games saved. Click the ★ icon on any game card to bookmark your favorites!</span>
         </div>`;
 
     const shelvesMarkup = `
@@ -287,7 +284,7 @@ export class HomeView {
           <div class="shelf-header">
             <div class="shelf-title">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="var(--accent-cyan)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-              <span>RECENT MISSIONS</span>
+              <span>JUMP BACK IN</span>
               <span class="shelf-pill-badge" id="shelf-recent-badge">${recentGames.length}</span>
             </div>
             <div class="shelf-actions">
@@ -309,7 +306,7 @@ export class HomeView {
           <div class="shelf-header">
             <div class="shelf-title">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="#ffe600"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-              <span>PINNED FAVORITES</span>
+              <span>FAVORITE GAMES</span>
               <span class="shelf-pill-badge" id="shelf-favorites-badge">${favoriteGames.length}</span>
             </div>
             <div class="shelf-actions">
@@ -346,8 +343,8 @@ export class HomeView {
     const questsBanner = `
       <div class="glass-panel quests-banner" style="margin-bottom: 24px; padding: 16px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--accent-cyan);">
         <div>
-          <h3 style="margin: 0; font-size: 1.1rem; color: var(--accent-cyan);">Daily Cyber Quests</h3>
-          <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: var(--text-medium);">Complete objectives to earn XP and level up!</p>
+          <h3 style="margin: 0; font-size: 1.1rem; color: var(--accent-cyan);">Daily Quests</h3>
+          <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: var(--text-medium);">Complete fun challenges to earn XP and level up!</p>
         </div>
         <button id="home-open-quests-btn" class="btn-cyber" style="padding: 8px 16px;">Open Quests</button>
       </div>
@@ -357,7 +354,7 @@ export class HomeView {
         <div class="section-title" style="margin-top: 32px;">
           <span style="display: flex; align-items: center; gap: 8px;">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
-            CURATED CYBER PLAYLISTS
+            CURATED PLAYLISTS
           </span>
         </div>
         <div class="curated-playlists" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 32px;">
@@ -380,12 +377,12 @@ export class HomeView {
     `;
 
     return `
-      <div class="page-container" style="position: relative; perspective: 1200px;">
+      <div class="page-container" style="position: relative;">
         <!-- 3D Particle Canvas Background -->
         <canvas id="home-particles-bg" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.6;"></canvas>
 
-        <!-- 3D Coverflow Carousel Hero -->
-        <div class="carousel-hero" id="home-carousel" style="transform-style: preserve-3d; display: flex; align-items: center; justify-content: center; overflow: visible;">
+        <!-- Carousel Hero Container -->
+        <div class="carousel-hero" id="home-carousel">
           ${slidesMarkup}
 
           <div class="carousel-dot-nav">
