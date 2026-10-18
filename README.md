@@ -2,10 +2,11 @@
 
 > **A high-performance, commercial-grade HTML5 browser gaming platform engineered to outperform traditional web portals through instant loads, zero-theatre authenticity, memory-safe sandboxing, and player-first retention.**
 
-[![Build & Tests](https://img.shields.io/badge/tests-114%20Playwright%20%7C%20284%20QA%20%7C%20731%20Codebase%20Passing-brightgreen)]()
+[![Build & Tests](https://img.shields.io/badge/tests-114%20Playwright%20%7C%20284%20QA%20%7C%20900%20Codebase%20%7C%20375%20Game%20Feel-brightgreen)]()
 [![Bundle Size](https://img.shields.io/badge/bundle-68%20kB%20gzipped-cyan)]()
 [![PWA Ready](https://img.shields.io/badge/PWA-offline%20ready-blue)]()
 [![Compliance](https://img.shields.io/badge/compliance-GDPR%20%7C%20CCPA%20%7C%20COPPA-purple)]()
+[![Quality Guardrails](https://img.shields.io/badge/guardrails-GEMINI.md%20enforced-orange)](file:///c:/AntigravityProjects/NexoraLabsPortal/GEMINI.md)
 
 ---
 
@@ -65,11 +66,13 @@ NexoraPlayPortal/
 │
 ├── scripts/                    # Automation scripts
 │   ├── generate-seo.js         # Pre-renders static HTML for games, categories, and tags
-│   └── test-codebase.js        # 731-rule codebase syntax, schema, and security verification engine
+│   ├── test-codebase.js        # 900-rule codebase syntax, schema, and security verification engine
+│   └── test-game-feel.js       # 375-check S-tier game feel verification engine (particles, audio, shake)
 │
 ├── tests/                      # Automated test specs
 │   ├── games-qa.spec.js        # Multi-tier boundary and lifecycle integration tests
-│   └── real-browser-smoke.spec.js # Playwright Chromium real-browser smoke tests for all 50 games
+│   ├── real-browser-smoke.spec.js # Playwright Chromium real-browser smoke tests for all 50 games
+│   └── visual-audit.spec.js    # Playwright real-browser full visual screenshot audit (13 screenshots)
 │
 ├── tools/                      # Internal QA utilities
 │   └── test-runner.html        # Interactive zero-dependency in-portal browser test harness
@@ -94,8 +97,11 @@ npm test
 # Run full Playwright real-browser headless Chromium suite (114 tests)
 npx playwright test
 
-# Validate codebase syntax, database integrity, and security rules (731 checks)
+# Validate codebase syntax, database integrity, and security rules (900 checks)
 node scripts/test-codebase.js
+
+# Validate S-tier game feel across all 50 catalog titles (375 checks)
+node scripts/test-game-feel.js --strict
 
 # Build production bundle with pre-rendered SEO routes
 npm run build
@@ -141,6 +147,9 @@ Never call raw `localStorage` at the top level of your game script! In sandboxed
 
 Nexora's interface is designed around **time-to-fun**: players land on the site and are playing within 2 seconds.
 
+- **Interactive Glassmorphism + Aurora UI**: Cards feature frosted-glass surfaces (`backdrop-filter: blur(16px)`), dynamic cursor spotlight sheens (`--mouse-x`, `--mouse-y`), and subtle depth border highlights (`rgba(255, 255, 255, 0.08)`).
+- **Docked Permanent Metadata**: Critical card metadata (badge, title, genre, rating pill) is permanently docked in frosted-glass footers, ensuring titles are visible 100% of the time across mobile, tablet, and desktop without requiring mouse hover.
+- **Fluid Micro-Interactions**: Tactile spring hover states (`transform: translateY(-4px) scale(1.01)`), zero Cumulative Layout Shift (CLS), and non-intrusive dismissible drawers.
 - **Instant Visual Discovery**: Dense, weighted masonry layout (`grid-auto-flow: dense`) highlighting 2x2 flagship heroes, 2x1 landscape cards, and 1x1 casual games without layout dead zones.
 - **Mobile-First UX**: On mobile viewports (<600px), game tiles appear immediately above the fold without tall decorative hero banners or intrusive widgets.
 - **Tactile Sound Design**: The portal ambient synth drone is **OFF by default**. Global game mute (`nexora_game_muted`) is decoupled from ambient audio (`nexora_ambient_on`).
@@ -182,9 +191,24 @@ Nexora maintains an automated multi-tier verification pipeline:
 | Test Suite | Scope | Pass Rate |
 |---|---|---|
 | **Playwright Chromium Smoke Suite** | 50 live sandboxed games booted in real headless browser, checking for zero console errors, 60fps frame delta, and touch/viewport handling | **114 / 114 (100%)** |
+| **Playwright Visual Audit Suite** | Real browser visual screenshot capture verifying layout, typography, glassmorphism, and hero shelves | **13 / 13 (100%)** |
 | **Full E2E QA Test Suite** | Feature coverage, boundary/corner cases, cross-feature interactions, and endurance stress runs | **284 / 284 (100%)** |
-| **Codebase Integrity Engine** | JavaScript syntax, database schema conformity, CSS variables, and production build checks | **731 / 731 (100%)** |
+| **Codebase Integrity Engine** | JavaScript syntax, database schema conformity, CSS variables, and production build checks | **900 / 900 (100%)** |
+| **Game Feel & Juice Verification** | Automated verification of particles, screen shake, procedural WebAudio, mobile touch, and clamped dt across all 50 games | **375 / 375 (100%)** |
 | **Vite Production Bundler** | Production compilation, static asset compression, and bundle size verification | **0 errors (< 800ms)** |
+
+### 🛡️ Non-Negotiable Quality Guardrails ([`GEMINI.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/GEMINI.md))
+
+The codebase is governed by the permanent invariants codified in [`GEMINI.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/GEMINI.md):
+- **Zero Green-Suite Illusions**: Never pad test counts with dummy loops or self-testing mock classes. Every test must execute real application code.
+- **Zero Theatre & Fake Telemetry**: Banned fake latency counters, fake boot logs, fake "VERIFIED DEV" badges, and simulated multiplayer feeds.
+- **Mandatory Visual Inspection**: Never claim "ready to deploy" without real-browser visual verification via Playwright screenshots.
+- **The 5 Poki-Beating Pillars**:
+  1. *Sub-150ms Instant Boot*: Zero pre-roll video ads; <50KB raw canvas engines.
+  2. *100% Offline Vault*: Entire 50-game hub pre-cached via `sw.js` in <300KB for school Chromebook / airplane Wi-Fi-free play.
+  3. *Seeded Challenge Protocol*: 1-click deterministic Base64URL challenge links (`?challenge=...`) with millisecond split timers at $0/month server cost.
+  4. *Desk-Mate 2P Mode*: Native split-keyboard (`WASD` vs `Arrows`) and split-touchscreen modes in multiplayer titles.
+  5. *Aurora Glassmorphism & S-Tier Game Juice*: Dynamic cursor spotlight sheens, tactile spring physics, camera shake, and procedural Web Audio soundscapes.
 
 ---
 

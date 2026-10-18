@@ -91,6 +91,9 @@
 | M7 | Physics & Gravity Puzzle Swarm | Upgrade 8 games (`draw-to-smash`, `dual-circuit`, `gravity-shift`, `hex-stack`, `laser-path`, `neon-drops`, `neon-fusion`, `water-sort`) | M1 | DONE |
 | M8 | Strategy, Math & Board Puzzle Swarm | Upgrade 8 games (`cyber-city-builder`, `grid-connect-4`, `hex-defense`, `hex-merge`, `neon-chess`, `retro-blocks`, `tower-defense-neon`, `word-block`) | M1 | DONE |
 | M9 | Final Verification & Hardening | Execute full test suite (`npm test`, `test-game-feel.js`, Playwright), run forensic audit | M2–M8 | DONE |
+| M10 | AI Slop Eradication & Artistic Identity | Re-titled catalog games, purged bot terminology (`SYSTEM FAILURE`, etc.), implemented bespoke canvas artwork across 50 titles | M9 | DONE |
+| M11 | UI/UX Pro Max Glassmorphism & Aurora UI | Permanent docked card metadata, dynamic cursor spotlight sheen, Trending Top Picks shelf, and frosted glass category bar | M10 | DONE |
+| M12 | Permanent Quality Guardrails & Poki Invariants | Codified non-negotiable rules in `GEMINI.md`: zero padded tests, mandatory visual inspection, S-tier game feel, and Poki-beating standards | M11 | DONE |
 
 ---
 
