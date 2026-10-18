@@ -36,8 +36,8 @@ export class FavoritesView {
       cardsMarkup = `
         <div class="glass-panel" style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-dim);">
           <div style="font-size: 2rem; margin-bottom: 16px;">💔</div>
-          <h2 style="color: var(--text-high); font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin-bottom: 8px;">No Nodes Saved</h2>
-          <p>You haven't added any systems to your personal collection yet.</p>
+          <h2 style="color: var(--text-high); font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin-bottom: 8px;">No Favorites Yet</h2>
+          <p>Tap the heart icon on any game card to save it to your collection.</p>
         </div>
       `;
     }
@@ -52,13 +52,13 @@ export class FavoritesView {
             My Collection
           </h1>
           <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; max-width: 700px;">
-            Your personal vault of bookmarked nodes and favorite systems. Synced locally to your neural deck.
+            Your personal vault of bookmarked arcade games. Ready to play anytime!
           </p>
         </div>
 
         <!-- Filtered Grid Feed -->
         <div class="section-title">
-          <span>Saved Systems</span>
+          <span>Saved Games</span>
           <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none;">
             ${filteredGames.length} saved
           </span>

@@ -575,11 +575,11 @@ export function initGameCards(containerEl) {
           ctx.fill();
         }
 
-        // Cyber HUD watermark
+        // HUD watermark
         ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
         ctx.font = 'bold 9px "Outfit", monospace';
-        ctx.fillText('⚡ CYBER RUNNER // 60 FPS', 10, 18);
+        ctx.fillText('⚡ INSTANT PLAY // 60 FPS', 10, 18);
       }
 
       function drawRacingMode() {
@@ -1152,7 +1152,7 @@ export function initGameCards(containerEl) {
         ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
         ctx.font = 'bold 9px "Outfit", monospace';
-        ctx.fillText('🔤 CIPHER // MATRIX KEY', 10, 18);
+        ctx.fillText('🔤 CIPHER // ARCADE KEY', 10, 18);
       }
 
       function drawPuzzleMode() {
@@ -1192,7 +1192,7 @@ export function initGameCards(containerEl) {
         ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
         ctx.font = 'bold 9px "Outfit", monospace';
-        ctx.fillText('🧩 PUZZLE // NEURAL CORE', 10, 18);
+        ctx.fillText('🧩 PUZZLE // LOGIC CORE', 10, 18);
       }
 
       function drawActionMode() {

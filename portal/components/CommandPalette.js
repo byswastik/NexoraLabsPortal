@@ -54,10 +54,6 @@ export class CommandPalette {
                 e.preventDefault();
                 this.toggle();
             }
-            if (e.key === '/' && !this.isOpen() && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-                e.preventDefault();
-                this.open();
-            }
         });
 
         this.element.addEventListener('click', (e) => {
@@ -122,8 +118,21 @@ export class CommandPalette {
             }
 
             const titleScore = fuzzyScore(q, game.title);
+            const idScore = fuzzyScore(q, (game.id || '').replace(/-/g, ' '));
+
+            let bestAliasScore = { match: false, score: 0 };
+            if (Array.isArray(game.slugAliases)) {
+                for (const alias of game.slugAliases) {
+                    const as = fuzzyScore(q, (alias || '').replace(/-/g, ' '));
+                    if (as.match && as.score > bestAliasScore.score) {
+                        bestAliasScore = as;
+                    }
+                }
+            }
+
             const catScore = fuzzyScore(q, game.category);
             const creatorScore = fuzzyScore(q, game.creator);
+            const descScore = fuzzyScore(q, game.description || '');
 
             let tagScore = 0;
             if (Array.isArray(game.tags)) {
@@ -133,13 +142,16 @@ export class CommandPalette {
                 }
             }
 
-            const matched = titleScore.match || catScore.match || creatorScore.match || tagScore > 0;
+            const matched = titleScore.match || idScore.match || bestAliasScore.match || catScore.match || creatorScore.match || descScore.match || tagScore > 0;
             if (matched) {
                 const totalScore = 
-                    (titleScore.match ? titleScore.score * 2.5 : 0) +
-                    (catScore.match ? catScore.score * 1.0 : 0) +
-                    (creatorScore.match ? creatorScore.score * 0.8 : 0) +
-                    (tagScore > 0 ? tagScore * 0.6 : 0);
+                    (titleScore.match ? titleScore.score * 3.0 : 0) +
+                    (idScore.match ? idScore.score * 2.5 : 0) +
+                    (bestAliasScore.match ? bestAliasScore.score * 2.2 : 0) +
+                    (catScore.match ? catScore.score * 1.8 : 0) +
+                    (descScore.match ? descScore.score * 1.2 : 0) +
+                    (creatorScore.match ? creatorScore.score * 1.0 : 0) +
+                    (tagScore > 0 ? tagScore * 2.0 : 0);
 
                 const highlightedTitle = titleScore.match 
                     ? highlightFuzzy(game.title, titleScore.indices)
@@ -165,7 +177,7 @@ export class CommandPalette {
     renderResults() {
         const resultsEl = this.element.querySelector('#cp-results');
         if (this.filteredGames.length === 0) {
-            resultsEl.innerHTML = '<div class="cp-no-results" style="padding: 24px; text-align: center; color: var(--text-dim);">No game operatives found matching query.</div>';
+            resultsEl.innerHTML = '<div class="cp-no-results" style="padding: 24px; text-align: center; color: var(--text-dim);">No games found matching your search.</div>';
             return;
         }
 

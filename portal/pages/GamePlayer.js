@@ -67,9 +67,9 @@ export class GamePlayerView {
       return `
         <div class="page-container">
           <div class="glass-panel" style="padding: 40px; text-align: center;">
-            <h2 style="color: var(--accent-cyan); margin-bottom: 12px;">SYSTEM ERROR: 404</h2>
-            <p style="color: var(--text-medium); margin-bottom: 24px;">The requested game console could not be mapped to active catalog indices.</p>
-            <a href="/" data-link class="btn-cyber-3d">REBOOT CORE</a>
+            <h2 style="color: var(--accent-cyan); margin-bottom: 12px;">GAME NOT FOUND</h2>
+            <p style="color: var(--text-medium); margin-bottom: 24px;">We couldn't find that game in the catalog. Let's get you back to the arcade!</p>
+            <a href="/" data-link class="btn-cyber-3d">BACK TO GAMES</a>
           </div>
         </div>
       `;
@@ -78,6 +78,10 @@ export class GamePlayerView {
     // Generate dynamic tag and category-based related games carousel using RecommendationEngine (P3-04)
     const relatedGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 6);
     const relatedMarkup = relatedGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i })).join('');
+
+    // Instant Side-Rail Discovery (Desktop >= 1280px) (PQ-11)
+    const sideRailGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 4);
+    const sideRailMarkup = sideRailGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i, cardSize: '1x1' })).join('');
 
     // Dynamic Tags with crawlable deep links to /tag/:tag (P2-26)
     const tagsMarkup = (this.game.tags || []).map(tag => `
@@ -153,10 +157,10 @@ export class GamePlayerView {
     `;
 
     return `
-      <!-- Cinema Lights-Out Ambient Backdrop -->
-      <div id="cinema-backdrop" class="cinema-backdrop"></div>
-
       <div class="page-container player-wrapper">
+        <!-- Cinema Lights-Out Ambient Backdrop (Inside page-container for matching stacking context) -->
+        <div id="cinema-backdrop" class="cinema-backdrop"></div>
+
         <!-- Back Navigation Row -->
         <div class="back-btn-container">
           <a href="/" data-link class="control-btn" style="border: none; padding-left: 0; font-size: 0.95rem;">
@@ -184,99 +188,115 @@ export class GamePlayerView {
         </div>
         ` : ''}
 
-        <!-- Dynamic Game Player Iframe Container -->
-        <div class="iframe-container" id="player-viewport-frame">
-          <!-- Built-In Speedrun Split Timer HUD -->
-          <div id="speedrun-hud-overlay" class="hidden" style="position: absolute; top: 12px; right: 12px; z-index: 25; background: rgba(6, 8, 16, 0.85); border: 1px solid rgba(0, 243, 255, 0.45); border-radius: 8px; padding: 6px 12px; font-family: monospace; pointer-events: none; backdrop-filter: blur(6px);">
-            <div style="font-size: 0.65rem; color: var(--text-dim); letter-spacing: 0.08em;">SPEEDRUN TIMER</div>
-            <div id="speedrun-time-val" style="font-size: 1.15rem; font-weight: 800; color: #39ff14; text-shadow: 0 0 8px rgba(57,255,20,0.5);">00:00.000</div>
-          </div>
+        <!-- Two-Column Stage Grid for Desktop Poki Parity -->
+        <div class="player-stage-grid">
+          <div class="player-stage-main">
+            <!-- Dynamic Game Player Iframe Container -->
+            <div class="iframe-container" id="player-viewport-frame">
+              <!-- Built-In Speedrun Split Timer HUD -->
+              <div id="speedrun-hud-overlay" class="speedrun-hud-overlay hidden" style="position: absolute; top: 12px; right: 12px; z-index: 25; background: rgba(6, 8, 16, 0.85); border: 1px solid rgba(0, 243, 255, 0.45); border-radius: 8px; padding: 6px 12px; font-family: monospace; pointer-events: none; backdrop-filter: blur(6px);">
+                <div style="font-size: 0.65rem; color: var(--text-dim); letter-spacing: 0.08em;">SPEEDRUN TIMER</div>
+                <div id="speedrun-time-val" style="font-size: 1.15rem; font-weight: 800; color: #39ff14; text-shadow: 0 0 8px rgba(57,255,20,0.5);">00:00.000</div>
+              </div>
 
-          <!-- Clean loading overlay -->
-          <div id="player-loading-overlay" class="player-loading-overlay">
-            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;">
-              <div class="player-loading-spinner" style="width: 48px; height: 48px; border-top-color: var(--accent-cyan);"></div>
-              <div style="font-size: 1rem; color: var(--text-high); font-weight: 600; letter-spacing: 0.05em;">
-                Loading ${escapeHtml(this.game.title)}...
+              <!-- Clean loading overlay -->
+              <div id="player-loading-overlay" class="player-loading-overlay">
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;">
+                  <div class="player-loading-spinner" style="width: 48px; height: 48px; border-top-color: var(--accent-cyan);"></div>
+                  <div style="font-size: 1rem; color: var(--text-high); font-weight: 600; letter-spacing: 0.05em;">
+                    Loading ${escapeHtml(this.game.title)}...
+                  </div>
+                </div>
+              </div>
+
+              ${isMobile ? `
+              <button class="fullscreen-prompt" id="mobile-fs-prompt" aria-label="Enter fullscreen">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                <span id="mobile-fs-prompt-text">${typeof document !== 'undefined' && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? 'TAP FOR FULLSCREEN' : 'TAP TO EXPAND'}</span>
+              </button>
+              ` : ''}
+
+              <iframe 
+                src="${this.game.src}" 
+                class="game-iframe" 
+                id="nexora-game-frame"
+                sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+                allow="fullscreen; gamepad; autoplay"
+                allowfullscreen
+              ></iframe>
+            </div>
+
+            <!-- Custom Player Control Panel -->
+            <div class="control-bar">
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <h1 style="font-size: 1.2rem; font-weight: 700; color: var(--text-high); text-transform: uppercase; margin: 0;">
+                  ${escapeHtml(this.game.title)}
+                </h1>
+                <span style="font-size: 0.72rem; text-transform: uppercase; background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 4px; color: var(--text-medium); border: var(--border-glass);">
+                  ${escapeHtml(this.game.category)}
+                </span>
+
+                <!-- System Rating Buttons -->
+                <div style="display: flex; gap: 6px; margin-left: 12px;">
+                  <button class="player-rating-btn" id="ctrl-favorite-btn" title="Save to My Collection" aria-label="Favorite">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                  </button>
+                  <button class="player-rating-btn" id="ctrl-like-btn" title="Rate: Positive" aria-label="Like">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
+                  </button>
+                  <button class="player-rating-btn" id="ctrl-dislike-btn" title="Rate: Negative" aria-label="Dislike">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L8.83 23l6.59-6.59c.37-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0h4v12h-4V3z"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="Toggle Mute">
+                  <svg viewBox="0 0 24 24" id="volume-icon" width="16" height="16"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                  <span>Mute</span>
+                </button>
+                <button class="control-btn" id="ctrl-reload-btn" title="Restart Game" aria-label="Reload Game">
+                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                  Reload
+                </button>
+                <button class="control-btn" id="ctrl-speedrun-btn" title="Toggle Speedrun Split Timer" aria-label="Toggle Speedrun Timer">
+                  ⏱️ <span>Timer</span>
+                </button>
+                <button class="control-btn" id="ctrl-fs-btn" style="border-color: var(--accent-cyan-bright); color: var(--accent-cyan);" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="Toggle Fullscreen">
+                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                  <span>Fullscreen</span>
+                </button>
+                <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="Theater Mode">
+                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
+                  <span>Theater</span>
+                </button>
+                <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="Cinema Lights-Out">
+                  <svg viewBox="0 0 24 24" width="16" height="16" id="cinema-icon"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+                  <span>Lights Out</span>
+                </button>
+                ${this.game.supportsVirtualPad ? `
+                <button class="control-btn" id="ctrl-touch-btn" title="Toggle Virtual Touch Controller" aria-label="Toggle Touch">
+                  TouchHUD
+                </button>
+                ` : ''}
+                <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="Share Card">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+                  <span>Share</span>
+                </button>
               </div>
             </div>
           </div>
 
-          ${isMobile ? `
-          <button class="fullscreen-prompt" id="mobile-fs-prompt" aria-label="Enter fullscreen">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-            <span id="mobile-fs-prompt-text">${typeof document !== 'undefined' && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? 'TAP FOR FULLSCREEN' : 'TAP TO EXPAND'}</span>
-          </button>
-          ` : ''}
-
-          <iframe 
-            src="${this.game.src}" 
-            class="game-iframe" 
-            id="nexora-game-frame"
-            sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-            allow="fullscreen; gamepad; autoplay"
-            allowfullscreen
-          ></iframe>
-        </div>
-
-        <!-- Custom Player Control Panel -->
-        <div class="control-bar">
-          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <h1 style="font-size: 1.2rem; font-weight: 700; color: var(--text-high); text-transform: uppercase; margin: 0;">
-              ${escapeHtml(this.game.title)}
-            </h1>
-            <span style="font-size: 0.72rem; text-transform: uppercase; background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 4px; color: var(--text-medium); border: var(--border-glass);">
-              ${escapeHtml(this.game.category)}
-            </span>
-
-            <!-- System Rating Buttons -->
-            <div style="display: flex; gap: 6px; margin-left: 12px;">
-              <button class="player-rating-btn" id="ctrl-favorite-btn" title="Save to My Collection" aria-label="Favorite">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-              </button>
-              <button class="player-rating-btn" id="ctrl-like-btn" title="Rate: Positive" aria-label="Like">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-              </button>
-              <button class="player-rating-btn" id="ctrl-dislike-btn" title="Rate: Negative" aria-label="Dislike">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L8.83 23l6.59-6.59c.37-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0h4v12h-4V3z"/></svg>
-              </button>
+          <!-- Instant Side-Rail Discovery (Desktop >= 1280px) -->
+          <aside class="player-side-rail">
+            <div class="player-side-rail-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="var(--accent-cyan)"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              <span>QUICK PLAY</span>
             </div>
-          </div>
-
-          <div class="control-group">
-            <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="Toggle Mute">
-              <svg viewBox="0 0 24 24" id="volume-icon" width="16" height="16"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-              <span>Mute</span>
-            </button>
-            <button class="control-btn" id="ctrl-reload-btn" title="Restart Game" aria-label="Reload Game">
-              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-              Reload
-            </button>
-            <button class="control-btn" id="ctrl-speedrun-btn" title="Toggle Speedrun Split Timer" aria-label="Toggle Speedrun Timer">
-              ⏱️ <span>Timer</span>
-            </button>
-            <button class="control-btn" id="ctrl-fs-btn" style="border-color: var(--accent-cyan-bright); color: var(--accent-cyan);" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="Toggle Fullscreen">
-              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-              <span>Fullscreen</span>
-            </button>
-            <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="Theater Mode">
-              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
-              <span>Theater</span>
-            </button>
-            <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="Cinema Lights-Out">
-              <svg viewBox="0 0 24 24" width="16" height="16" id="cinema-icon"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
-              <span>Lights Out</span>
-            </button>
-            ${this.game.supportsVirtualPad ? `
-            <button class="control-btn" id="ctrl-touch-btn" title="Toggle Virtual Touch Controller" aria-label="Toggle Touch">
-              TouchHUD
-            </button>
-            ` : ''}
-            <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="Share Card">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
-              <span>Share</span>
-            </button>
-          </div>
+            <div class="player-side-rail-grid">
+              ${sideRailMarkup}
+            </div>
+          </aside>
         </div>
 
         <!-- Graphical Shortcuts Diagram Bar -->

@@ -27,7 +27,7 @@ export class CategoryView {
       cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
     } else {
       cardsMarkup = `
-        <div class="glass-panel" style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-dim);">No active systems found in this directory module.</div>
+        <div class="glass-panel" style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-dim);">No games found in this category yet.</div>
       `;
     }
 
@@ -47,7 +47,7 @@ export class CategoryView {
 
         <!-- Filtered Grid Feed -->
         <div class="section-title">
-          <span>Active Systems</span>
+          <span>Games Available</span>
           <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none;">
             ${filteredGames.length} matches found
           </span>

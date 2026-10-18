@@ -7,6 +7,7 @@
 // Central dynamic inline SVG avatar assets
 import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
+import { GAMES_DATABASE } from '../metadata/games-db.js';
 
 function escapeHtml(str) {
   if (!str) return '';
@@ -61,18 +62,19 @@ export function renderSidebar(activePath = '/') {
       .slice(0, 4);
 
     scoresListMarkup = sortedScores.map(([gameId, score]) => {
-      const cleanTitle = gameId.replace(/-/g, ' ').toUpperCase();
+      const gameMeta = GAMES_DATABASE.find(g => g.id === gameId);
+      const cleanTitle = gameMeta ? gameMeta.title.toUpperCase() : gameId.replace(/-/g, ' ').toUpperCase();
       return `
         <div class="scoreboard-item">
           <span class="scoreboard-item-name">${cleanTitle}</span>
-          <span class="telemetry-value">${score}</span>
+          <span class="telemetry-value">${Number(score).toLocaleString()}</span>
         </div>
       `;
     }).join('');
   } else {
     scoresListMarkup = `
       <div style="text-align: center; color: var(--text-dim); padding: 6px 0; font-size: 0.65rem; font-style: italic;">
-        No sectors logged
+        No games played yet
       </div>
     `;
   }
@@ -113,19 +115,6 @@ export function renderSidebar(activePath = '/') {
           ${categoryMarkup}
         </ul>
       </nav>
-
-      <div class="sidebar-category-label">
-        Cyber Themes
-      </div>
-      <div class="theme-switcher-grid" style="padding: 0 12px; margin-bottom: 24px; display: flex; gap: 8px;">
-          <button class="theme-dot ${savedTheme === 'cyan' ? 'active' : ''}" data-theme="cyan" style="background: hsl(185, 100%, 50%);" title="Neon Cyan" aria-label="Neon Cyan"></button>
-          <button class="theme-dot ${savedTheme === 'matrix' ? 'active' : ''}" data-theme="matrix" style="background: hsl(120, 100%, 45%);" title="Matrix Green" aria-label="Matrix Green"></button>
-          <button class="theme-dot ${savedTheme === 'cyberpunk' ? 'active' : ''}" data-theme="cyberpunk" style="background: hsl(50, 100%, 50%);" title="Cyberpunk Yellow" aria-label="Cyberpunk Yellow"></button>
-          <button class="theme-dot ${savedTheme === 'synthwave' ? 'active' : ''}" data-theme="synthwave" style="background: hsl(325, 100%, 50%);" title="Synthwave Pink" aria-label="Synthwave Pink"></button>
-          <button class="theme-dot ${savedTheme === 'oceanic' ? 'active' : ''}" data-theme="oceanic" style="background: hsl(210, 100%, 50%);" title="Oceanic Blue" aria-label="Oceanic Blue"></button>
-          <button class="theme-dot ${savedTheme === 'frost' ? 'active' : ''}" data-theme="frost" style="background: hsl(195, 100%, 80%);" title="Frost White" aria-label="Frost White"></button>
-          <button class="theme-dot ${savedTheme === 'hyperpop' ? 'active' : ''}" data-theme="hyperpop" style="background: linear-gradient(135deg, #ff0077 0%, #00f3ff 100%); border: 1px solid #ff0077;" title="Hyper Pop Daylight" aria-label="Hyper Pop Daylight"></button>
-      </div>
 
       <!-- Upgraded Neural Profile Interface Card -->
       <div class="profile-card" title="Click to open Neural Interface statistics">
@@ -263,27 +252,6 @@ export function initSidebar() {
   const rebootBtn = document.getElementById('profile-reboot-btn');
   const profileCard = document.querySelector('.profile-card');
 
-  const sidebarThemeDots = document.querySelectorAll('.sidebar .theme-dot');
-  sidebarThemeDots.forEach(dot => {
-    dot.addEventListener('click', () => {
-      const selectedTheme = dot.getAttribute('data-theme');
-      localStorage.setItem('nexora_theme', selectedTheme);
-      document.body.classList.forEach(cls => { if (cls.startsWith('theme-')) document.body.classList.remove(cls); });
-      if (selectedTheme !== 'cyan') {
-        document.body.classList.add(`theme-${selectedTheme}`);
-      }
-      
-      document.querySelectorAll('.theme-dot').forEach(d => {
-         if(d.getAttribute('data-theme') === selectedTheme) d.classList.add('active');
-         else d.classList.remove('active');
-      });
-
-      import('./Toast.js').then(module => {
-        module.showToast(`Theme calibrated: NEON ${selectedTheme.toUpperCase()}`);
-      });
-      QuestManager.recordThemeSwitch();
-    });
-  });
 
   if (nameInput) {
     nameInput.addEventListener('change', () => {
@@ -391,9 +359,11 @@ export function initSidebar() {
         const gameId = key.replace('nexora_highscore_', '');
         const score = parseInt(localStorage.getItem(key) || '0', 10);
         if (score > 0) {
+          const gameMeta = GAMES_DATABASE.find(g => g.id === gameId);
+          const name = gameMeta ? gameMeta.title.toUpperCase() : gameId.replace(/-/g, ' ').toUpperCase();
           records.push({
             type: 'score',
-            title: gameId.replace(/-/g, ' ').toUpperCase(),
+            title: name,
             detail: `${score.toLocaleString()} PTS`
           });
         }

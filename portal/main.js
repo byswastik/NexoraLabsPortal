@@ -216,9 +216,8 @@ function applySavedTheme() {
  * Instantly silences if nexora_game_muted is true or nexora_ui_sound is not enabled.
  */
 window.playConsoleBeep = function(type = 'click') {
-  // UI sounds off by default unless explicitly enabled
-  if (localStorage.getItem('nexora_ui_sound') !== 'true') return;
-  if (localStorage.getItem('nexora_game_muted') === 'true') return;
+  // Tactile UI audio enabled by default unless explicitly muted
+  if (localStorage.getItem('nexora_ui_sound') === 'false' || localStorage.getItem('nexora_game_muted') === 'true') return;
 
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;

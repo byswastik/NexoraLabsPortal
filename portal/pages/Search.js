@@ -60,9 +60,12 @@ export class SearchView {
   async render() {
     const matchedGames = GAMES_DATABASE.filter(game => {
       return this.isMatch(this.query, game.title) || 
+             this.isMatch(this.query, (game.id || '').replace(/-/g, ' ')) ||
+             (Array.isArray(game.slugAliases) && game.slugAliases.some(a => this.isMatch(this.query, a.replace(/-/g, ' ')))) ||
              this.isMatch(this.query, game.category) ||
              this.isMatch(this.query, game.creator) ||
-             game.tags.some(tag => this.isMatch(this.query, tag));
+             this.isMatch(this.query, game.description || '') ||
+             (Array.isArray(game.tags) && game.tags.some(tag => this.isMatch(this.query, tag)));
     });
 
     let cardsMarkup = '';
@@ -86,7 +89,7 @@ export class SearchView {
         <div class="section-title">
           <span>Search Results: "${this.escapeHtml(this.params.query || '')}"</span>
           <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none;">
-            ${matchedGames.length} sectors matching
+            ${matchedGames.length} games matching
           </span>
         </div>
 
@@ -123,13 +126,16 @@ export class SearchView {
     // Perform filtering
     const matchedGames = GAMES_DATABASE.filter(game => {
       return this.isMatch(this.query, game.title) || 
+             this.isMatch(this.query, (game.id || '').replace(/-/g, ' ')) ||
+             (Array.isArray(game.slugAliases) && game.slugAliases.some(a => this.isMatch(this.query, a.replace(/-/g, ' ')))) ||
              this.isMatch(this.query, game.category) ||
              this.isMatch(this.query, game.creator) ||
-             game.tags.some(tag => this.isMatch(this.query, tag));
+             this.isMatch(this.query, game.description || '') ||
+             (Array.isArray(game.tags) && game.tags.some(tag => this.isMatch(this.query, tag)));
     });
 
     if (titleSpan) titleSpan.textContent = `Search Results: "${newQuery}"`;
-    if (matchesSpan) matchesSpan.textContent = `${matchedGames.length} sectors matching`;
+    if (matchesSpan) matchesSpan.textContent = `${matchedGames.length} games matching`;
 
     if (grid) {
       if (matchedGames.length > 0) {

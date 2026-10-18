@@ -2,10 +2,12 @@ import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { showToast } from './Toast.js';
 import { XPManager } from '../utils/xpManager.js';
+import { QuestManager } from '../utils/questManager.js';
 
 export function renderHeader(searchValue = '') {
   const savedTheme = localStorage.getItem('nexora_theme') || 'cyan';
   const getThemeActive = (themeName) => savedTheme === themeName ? 'active' : '';
+  const hasUnclaimedQuests = typeof QuestManager !== 'undefined' && QuestManager.getQuests().some(q => q.progress >= q.target && !q.claimed);
 
   return `
     <header class="top-header">
@@ -26,44 +28,40 @@ export function renderHeader(searchValue = '') {
             type="text" 
             id="global-search-input"
             class="search-input" 
-            placeholder="Scan catalog..." 
+            placeholder="Search 50+ games..." 
             value="${searchValue}"
             aria-label="Search Games"
-            style="width: 100%; padding-right: 60px;"
+            style="width: 100%; padding-right: 48px;"
           />
-          <span class="search-hotkey" style="position: absolute; right: 12px; font-size: 0.65rem; color: var(--text-dim); background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px; pointer-events: none; border: 1px solid rgba(255,255,255,0.1); font-family: monospace;">Ctrl K</span>
+          <span class="search-hotkey" style="position: absolute; right: 12px; font-size: 0.7rem; color: var(--text-dim); background: rgba(255,255,255,0.05); padding: 2px 7px; border-radius: 4px; pointer-events: none; border: 1px solid rgba(255,255,255,0.1); font-family: monospace;">/</span>
           <div id="header-search-dropdown" class="header-search-dropdown" style="display: none;"></div>
         </div>
       </form>
-      <button id="header-cmd-palette-btn" class="control-btn" style="margin-left: 12px;" aria-label="Command Palette" title="Command Palette (Ctrl+K)">
+      <button id="header-cmd-palette-btn" class="control-btn" style="margin-left: 10px;" aria-label="Command Palette" title="Command Palette (Ctrl+K)">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 19V7H4v12h16m0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16m-7 14v-2h5v2h-5m-3.42-4L5.57 9H7.8l3.3 3.3-3.3 3.3H5.57l4.01-4z"/></svg>
       </button>
 
-      <button id="header-quests-badge" class="control-btn" style="margin-left: 10px; position: relative;" aria-label="Quests" title="Daily Quests">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
-        <span style="position: absolute; top: -5px; right: -5px; background: var(--accent-magenta); color: white; font-size: 0.6rem; padding: 2px 4px; border-radius: 4px; font-weight: bold;">!</span>
+      <!-- Daily Quests Trigger -->
+      <button id="header-quests-badge" class="control-btn" style="margin-left: 8px; padding: 6px 12px; border-radius: 20px; border-color: rgba(255, 170, 0, 0.35); background: rgba(255, 170, 0, 0.08); display: flex; align-items: center; gap: 6px; position: relative;" title="Daily Quests & Challenges">
+        <span style="font-size: 0.9rem;">🎯</span>
+        <span class="quests-label" style="font-family: var(--font-display); font-size: 0.72rem; font-weight: 700; color: #ffaa00; letter-spacing: 0.5px;">QUESTS</span>
+        <span id="quests-unclaimed-dot" style="position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; background: var(--accent-magenta); border-radius: 50%; box-shadow: 0 0 6px var(--accent-magenta); ${hasUnclaimedQuests ? '' : 'display: none;'}"></span>
       </button>
 
       <!-- Mystery Shuffle Roulette Button -->
-      <button id="header-mystery-shuffle-btn" class="control-btn mystery-shuffle-btn" style="margin-left: 10px;" aria-label="Mystery Shuffle" title="Mystery Shuffle: Spin to play a random game!">
-        <span class="shuffle-dice">🎲</span>
-        <span class="shuffle-text">SHUFFLE</span>
+      <button id="header-mystery-shuffle-btn" class="control-btn mystery-shuffle-btn" style="margin-left: 8px; padding: 6px 12px; border-radius: 20px; border-color: rgba(181, 55, 242, 0.4); background: linear-gradient(135deg, rgba(181, 55, 242, 0.15), rgba(0, 243, 255, 0.1)); display: flex; align-items: center; gap: 6px;" title="Play a Random Top-Rated Game!">
+        <span style="font-size: 0.9rem;">🎲</span>
+        <span class="shuffle-label" style="font-family: var(--font-display); font-size: 0.72rem; font-weight: 700; color: var(--text-high); letter-spacing: 0.5px;">SHUFFLE</span>
       </button>
 
       <!-- Theme Switcher & Status Indicators -->
-      <div class="header-right-section">
-        <!-- Cyber Synth Link Node -->
-        <div class="synth-node-wrapper">
-          <span class="header-label">SYNTH LINK</span>
-          <button id="header-synth-btn" class="control-btn ${localStorage.getItem('nexora_ambient_on') === 'true' ? 'active' : ''}" title="Toggle Ambient Synth Drone">
-            <div class="synth-btn-inner">
-              <canvas id="synth-canvas" width="40" height="20" style="margin-right: 8px;"></canvas>
-              <span class="synth-status-text" id="header-synth-text">
-                ${localStorage.getItem('nexora_ambient_on') === 'true' ? 'ON' : 'OFF'}
-              </span>
-            </div>
-          </button>
-        </div>
+      <div class="header-right-section" style="display: flex; align-items: center; gap: 10px;">
+        <!-- Clean Single Pill Ambient Synth Toggle -->
+        <button id="header-synth-btn" class="control-btn synth-btn-inner ${localStorage.getItem('nexora_ambient_on') === 'true' ? 'active' : ''}" aria-label="Toggle Ambient Synth" title="Toggle Background Synth Audio" style="padding: 6px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px;">
+          <span class="synth-label" style="font-family: var(--font-display); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px;">SYNTH</span>
+          <canvas id="synth-canvas" width="30" height="16" style="margin: 0 2px;"></canvas>
+          <span class="synth-status-text" id="header-synth-text" style="font-size: 0.68rem; font-family: var(--font-display); color: var(--text-low);">${localStorage.getItem('nexora_ambient_on') === 'true' ? 'ON' : 'OFF'}</span>
+        </button>
 
         <!-- Glowing theme dot selector grid -->
         <div class="theme-switcher-grid">
@@ -150,6 +148,15 @@ export function initHeader(routerInstance) {
       });
   }
 
+  const updateQuestNotificationDot = () => {
+    const dot = document.getElementById('quests-unclaimed-dot');
+    if (dot && typeof QuestManager !== 'undefined') {
+      const hasUnclaimed = QuestManager.getQuests().some(q => q.progress >= q.target && !q.claimed);
+      dot.style.display = hasUnclaimed ? 'block' : 'none';
+    }
+  };
+  window.addEventListener('nexora_quests_updated', updateQuestNotificationDot);
+
   // Mystery Shuffle Roulette Interaction (R4)
   const shuffleBtn = document.getElementById('header-mystery-shuffle-btn');
   if (shuffleBtn) {
@@ -213,7 +220,7 @@ export function initHeader(routerInstance) {
     if (currentMatches.length === 0) {
       searchDropdown.innerHTML = `
         <div class="search-dropdown-empty">
-          No game operatives found matching "${trimmed.slice(0, 20)}"
+          No games found matching "${trimmed.slice(0, 20)}"
         </div>
       `;
     } else {
@@ -276,11 +283,12 @@ export function initHeader(routerInstance) {
       routerInstance.navigateTo(query ? `/search?q=${encodeURIComponent(query)}` : '/');
     });
 
-    // Global Ctrl+K Hotkey
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    // "/" focuses inline search bar; Ctrl+K is handled exclusively by CommandPalette
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
         e.preventDefault();
         searchInput.focus();
+        searchInput.select();
         if (searchInput.value.trim()) {
           renderDropdown(searchInput.value.trim());
         }

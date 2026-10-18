@@ -83,7 +83,7 @@ export class LevelUpModal {
       <div class="level-up-backdrop"></div>
       <div class="level-up-card">
         <div class="level-up-glow-ring"></div>
-        <div class="level-up-header-tag">SYSTEM PROMOTION DETECTED</div>
+        <div class="level-up-header-tag">LEVEL UP!</div>
         
         <div class="level-up-badge-container">
           <div class="level-up-badge-glow"></div>
@@ -94,7 +94,7 @@ export class LevelUpModal {
 
         <h2 class="level-up-heading">LEVEL UP!</h2>
         <h3 class="level-up-title">${this.rank.title}</h3>
-        <p class="level-up-subtitle">Your neural matrix connection has advanced to Level ${this.rank.level}.</p>
+        <p class="level-up-subtitle">Awesome streak! You've reached a new player rank: Level ${this.rank.level}.</p>
 
         <div class="level-up-perks-grid">
           <div class="level-up-perk-item">
@@ -107,7 +107,7 @@ export class LevelUpModal {
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon">🛡️</span>
-            <span class="perk-text">Elite Cyber Badge Unlocked</span>
+            <span class="perk-text">Elite Player Badge Unlocked</span>
           </div>
         </div>
 

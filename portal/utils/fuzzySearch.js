@@ -159,8 +159,21 @@ export function fuzzySearch(query, gamesList = []) {
 
   for (const game of gamesList) {
     const titleScore = fuzzyScore(trimmed, game.title);
+    const idScore = fuzzyScore(trimmed, (game.id || '').replace(/-/g, ' '));
+    
+    let bestAliasScore = { match: false, score: 0 };
+    if (Array.isArray(game.slugAliases)) {
+      for (const alias of game.slugAliases) {
+        const as = fuzzyScore(trimmed, (alias || '').replace(/-/g, ' '));
+        if (as.match && as.score > bestAliasScore.score) {
+          bestAliasScore = as;
+        }
+      }
+    }
+
     const catScore = fuzzyScore(trimmed, game.category);
     const creatorScore = fuzzyScore(trimmed, game.creator);
+    const descScore = fuzzyScore(trimmed, game.description || '');
 
     let bestTagScore = 0;
     if (Array.isArray(game.tags)) {
@@ -172,24 +185,29 @@ export function fuzzySearch(query, gamesList = []) {
       }
     }
 
-    const matched = titleScore.match || catScore.match || creatorScore.match || bestTagScore > 0;
+    const matched = titleScore.match || idScore.match || bestAliasScore.match || catScore.match || creatorScore.match || descScore.match || bestTagScore > 0;
 
     if (matched) {
-      // Weighted composite score (title heavily prioritized)
+      // Weighted composite score (title heavily prioritized, id/aliases close behind)
       const totalScore = 
-        (titleScore.match ? titleScore.score * 2.5 : 0) +
-        (catScore.match ? catScore.score * 1.0 : 0) +
-        (creatorScore.match ? creatorScore.score * 0.8 : 0) +
-        (bestTagScore > 0 ? bestTagScore * 0.6 : 0);
+        (titleScore.match ? titleScore.score * 3.0 : 0) +
+        (idScore.match ? idScore.score * 2.5 : 0) +
+        (bestAliasScore.match ? bestAliasScore.score * 2.2 : 0) +
+        (catScore.match ? catScore.score * 1.8 : 0) +
+        (descScore.match ? descScore.score * 1.2 : 0) +
+        (creatorScore.match ? creatorScore.score * 1.0 : 0) +
+        (bestTagScore > 0 ? bestTagScore * 2.0 : 0);
 
       const highlightedTitle = titleScore.match 
         ? highlightFuzzy(game.title, titleScore.indices)
         : escapeHtml(game.title);
 
+      const tieBreaker = (game.rating || 0) * 0.01;
+
       results.push({
         game,
-        score: totalScore,
-        matches: titleScore.indices,
+        score: totalScore + tieBreaker,
+        matches: titleScore.indices || [],
         highlightedTitle
       });
     }
@@ -200,3 +218,6 @@ export function fuzzySearch(query, gamesList = []) {
 
   return results;
 }
+
+export const fuzzySearchGames = fuzzySearch;
+

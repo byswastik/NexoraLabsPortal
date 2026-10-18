@@ -49,7 +49,12 @@ async function main() {
   console.log('====================================================');
   console.log('   NEXORA REAL GAMEPLAY THUMBNAIL CAPTURE (P0-17)   ');
   console.log('====================================================\n');
-  console.log(`Discovered ${GAMES_DATABASE.length} games to capture.`);
+  const targetIds = process.argv.slice(2).filter(arg => !arg.startsWith('-'));
+  const gamesToCapture = targetIds.length > 0 
+    ? GAMES_DATABASE.filter(g => targetIds.includes(g.id))
+    : GAMES_DATABASE;
+
+  console.log(`Discovered ${gamesToCapture.length} games to capture.`);
 
   const browser = await chromium.launch({
     headless: true,
@@ -60,8 +65,8 @@ async function main() {
 
   let captured = 0;
 
-  for (let i = 0; i < GAMES_DATABASE.length; i++) {
-    const game = GAMES_DATABASE[i];
+  for (let i = 0; i < gamesToCapture.length; i++) {
+    const game = gamesToCapture[i];
     const gameRelPath = game.src.replace(/^\//, '');
     const gameFullPath = path.resolve(rootDir, gameRelPath);
 
@@ -80,12 +85,43 @@ async function main() {
 
       // Attempt to interact to bring up game screen
       try {
-        const startBtn = await page.$('.btn, #startBtn, #start-btn, button, .start-btn');
+        const startBtn = await page.$('.btn, #startBtn, #start-btn, button, .start-btn, .btn-quest');
         if (startBtn) {
           await startBtn.click().catch(() => {});
           await page.waitForTimeout(300);
         }
       } catch (e) {}
+
+      // Clean HUD overlays and force active gameplay state
+      await page.evaluate(() => {
+        const selectorsToHide = [
+          '#start-screen', '#startScreen', '#startModal', '#gameOverModal', '#game-over', '#gameover',
+          '.overlay', '.hud', '#hud', '#ui', '.ui-layer', '#instructions', '.tutorial', '#score-board',
+          '.topbar', '.modal-overlay', '#shield-indicator', '.quest-card', '.cyber-card', '#pauseModal',
+          '#gameoverModal'
+        ];
+        selectorsToHide.forEach(sel => {
+          document.querySelectorAll(sel).forEach(el => {
+            el.style.opacity = '0';
+            el.style.display = 'none';
+            el.style.pointerEvents = 'none';
+          });
+        });
+
+        if (typeof window.gameOver !== 'undefined') window.gameOver = false;
+        if (typeof window.state !== 'undefined' && (window.state === 'OVER' || window.state === 'TITLE')) {
+          window.state = 'PLAYING';
+        }
+        if (typeof window.startGame === 'function') {
+          try { window.startGame(); } catch (e) {}
+        }
+        if (typeof window.startQuest === 'function') {
+          try { window.startQuest(); } catch (e) {}
+        }
+        if (typeof window.invincible !== 'undefined') window.invincible = true;
+      });
+
+      await page.waitForTimeout(350);
 
       const standardJpg = await page.screenshot({ type: 'jpeg', quality: 85 });
       const standardWebp = await convertBufferToWebp(page, standardJpg, 400, 300, 0.82);
@@ -99,7 +135,7 @@ async function main() {
 
       // 2. Capture large 1200x630 hero / OG card
       await page.setViewportSize({ width: 1200, height: 630 });
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(250);
 
       const largeJpg = await page.screenshot({ type: 'jpeg', quality: 85 });
       const largeWebp = await convertBufferToWebp(page, largeJpg, 1200, 630, 0.82);
@@ -114,7 +150,7 @@ async function main() {
       captured++;
       const sizeStandard = Math.round(fs.statSync(targetPath).size / 1024);
       const sizeLg = Math.round(fs.statSync(targetLgPath).size / 1024);
-      console.log(`[${i + 1}/${GAMES_DATABASE.length}] Captured ${game.id} -> ${sizeStandard}KB (400x300), ${sizeLg}KB (1200x630)`);
+      console.log(`[${i + 1}/${gamesToCapture.length}] Captured ${game.id} -> ${sizeStandard}KB (400x300), ${sizeLg}KB (1200x630)`);
     } catch (err) {
       console.error(`[FAIL] Error capturing ${game.id}:`, err.message);
     }
