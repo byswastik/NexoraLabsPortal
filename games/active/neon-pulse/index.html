@@ -10,19 +10,99 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Neon Pulse</title>
+<title>Beat Pulse: Rhythm Surge</title>
 <style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; }
-  canvas { display: block; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #0ff; text-shadow: 0 0 10px #0ff; }
-  .screen { display: none; flex-direction: column; align-items: center; text-align: center; background: rgba(4, 5, 8, 0.9); padding: 20px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #04050a; overflow: hidden; touch-action: none; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 20; }
+  .screen {
+    display: none; flex-direction: column; align-items: center; text-align: center;
+    background: rgba(8, 14, 28, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 38px 46px;
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 24px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 243, 255, 0.18);
+    pointer-events: auto;
+    max-width: 440px;
+    width: 88%;
+  }
   .screen.active { display: flex; }
-  h1 { font-size: 3em; margin: 0 0 20px 0; color: #f0f; text-shadow: 0 0 10px #f0f, 0 0 20px #f0f; }
-  button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 1.5em; padding: 10px 30px; cursor: pointer; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; font-family: inherit; }
-  button:hover { background: rgba(255, 0, 255, 0.2); }
-  #hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 1.5em; color: #0ff; text-shadow: 0 0 5px #0ff; pointer-events: none; }
-  .combo { color: #f0f; font-weight: bold; font-size: 2em; text-shadow: 0 0 10px #f0f; }
-  #controls { position: absolute; bottom: 0; left: 0; width: 100%; height: 30%; display: flex; pointer-events: auto; }
+  .pulse-badge {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: #ff00aa;
+    border: 1px solid rgba(255, 0, 170, 0.35);
+    padding: 4px 12px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    background: rgba(255, 0, 170, 0.08);
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 800;
+    margin: 0 0 12px 0;
+    color: #00f3ff;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px rgba(0, 243, 255, 0.5);
+  }
+  p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin: 0 0 24px 0; }
+  .btn-primary {
+    background: linear-gradient(135deg, #00f3ff 0%, #ff00aa 100%);
+    color: #04050a;
+    border: none;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 14px 38px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(0, 243, 255, 0.4);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 32px rgba(255, 0, 170, 0.6);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  #hud {
+    position: absolute; top: 16px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(8, 14, 28, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 30px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    display: flex; gap: 10px; align-items: center;
+  }
+  .hud-pill span.cyan { color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.5); }
+  .hud-pill span.gold { color: #ffd700; }
+  .hud-pill span.magenta { color: #ff00aa; text-shadow: 0 0 10px rgba(255, 0, 170, 0.5); }
+  .combo { font-weight: 800; font-size: 14px; color: #ff00aa; text-shadow: 0 0 10px rgba(255, 0, 170, 0.6); }
+  
+  #judgementDisplay {
+    position: absolute; top: 58%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 32px; font-weight: 900; letter-spacing: 2px;
+    pointer-events: none; z-index: 15; text-transform: uppercase;
+    transition: transform 0.08s ease-out;
+  }
+  #controls { position: absolute; bottom: 0; left: 0; width: 100%; height: 35%; display: flex; pointer-events: auto; z-index: 5; }
   .lane-btn { flex: 1; height: 100%; background: transparent; border: none; outline: none; -webkit-tap-highlight-color: transparent; }
 </style>
   <script src="/games/shared/nexora-sdk.js"></script>
@@ -30,11 +110,16 @@
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="hud">
-  <div>Score: <span id="scoreDisplay">0</span></div>
-  <div style="color:#ffd700;">Best: <span id="highDisplay">0</span></div>
-  <div id="judgementDisplay" class="combo"></div>
-  <div class="combo">Combo: <span id="comboDisplay">0</span></div>
+  <div class="hud-pill">
+    <span>SCORE: <span id="scoreDisplay" class="cyan">0</span></span>
+    <span style="opacity:0.3;">|</span>
+    <span>BEST: <span id="highDisplay" class="gold">0</span></span>
+  </div>
+  <div class="hud-pill">
+    <span class="combo">COMBO: <span id="comboDisplay" class="magenta">0</span></span>
+  </div>
 </div>
+<div id="judgementDisplay"></div>
 <div id="controls">
   <div class="lane-btn" id="btn0"></div>
   <div class="lane-btn" id="btn1"></div>
@@ -43,14 +128,17 @@
 </div>
 <div id="ui">
   <div id="startScreen" class="screen active">
-    <h1>NEON PULSE</h1>
-    <p>Tap to the rhythm. D, F, J, K or Touch.</p>
-    <button id="startBtn">SYNC</button>
+    <div class="pulse-badge">120 BPM SYNTHWAVE</div>
+    <h1>Beat Pulse</h1>
+    <p>Strike incoming rhythm pulses as they cross the receptor line.<br>Controls: [D, F, J, K] or Mobile Touch Lanes.</p>
+    <button id="startBtn" class="btn-primary">INITIALIZE TRACK</button>
   </div>
   <div id="gameOverScreen" class="screen">
-    <h1>TRACK COMPLETE</h1>
-    <p>Score: <span id="finalScore">0</span> | Best: <span id="finalHighScore">0</span></p>
-    <button id="restartBtn">REPLAY</button>
+    <div class="pulse-badge">SESSION COMPLETE</div>
+    <h1>TRACK CLEARED</h1>
+    <p style="font-size: 16px; margin-bottom: 8px;">FINAL SCORE: <span id="finalScore" style="color:#00f3ff; font-weight:800; font-size:22px;">0</span></p>
+    <p style="font-size: 13px; color: #94a3b8; margin-bottom: 24px;">BEST SCORE: <span id="finalHighScore" style="color:#ffd700; font-weight:700;">0</span></p>
+    <button id="restartBtn" class="btn-primary">PLAY AGAIN</button>
   </div>
 </div>
 
@@ -367,70 +455,166 @@ function update(dt) {
 }
 
 let lastTimestamp = 0;
+let wavePhase = 0;
+
 function draw() {
     ctx.save();
     if (window.NexoraSDK && NexoraSDK.juice) {
         NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
     }
 
-    ctx.fillStyle = '#040508';
+    const nowTime = (audioCtx && startTime) ? Math.max(0, audioCtx.currentTime - startTime) : 0;
+    const beatPhase = (nowTime / CROCHET) % 1; // 0 to 1 with each beat
+    const beatPulse = Math.sin(beatPhase * Math.PI); // peak on beat
+
+    // Deep synthwave cyber space background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, '#04050d');
+    bgGrad.addColorStop(0.5, '#070a18');
+    bgGrad.addColorStop(1, '#020307');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
+
     if (gameState === 'START') {
+        // Hypnotic idle waveforms for title screen preview
+        drawHypnoticWaveforms(performance.now() * 0.002, 0.4);
         ctx.restore();
         return;
     }
     
     let laneWidth = width / 4;
     let targetY = height - TARGET_Y_OFFSET;
-    
-    // Lanes
+
+    // 1. Hypnotic Pulsing Audio Waveforms (Behind Lanes)
+    drawHypnoticWaveforms(nowTime, beatPulse);
+
+    // 2. Frequency Spectrum Equalizer Bars in Gutters
+    drawSpectrumBars(nowTime, beatPulse);
+
+    // 3. Lane Dividers & Perspective Rails
     for (let i = 0; i < 4; i++) {
-        ctx.fillStyle = laneActive[i] > 0 ? 'rgba(0, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.02)';
-        ctx.fillRect(i * laneWidth, 0, laneWidth, height);
-        ctx.strokeStyle = 'rgba(0, 255, 255, 0.12)';
-        ctx.beginPath(); ctx.moveTo(i * laneWidth, 0); ctx.lineTo(i * laneWidth, height); ctx.stroke();
+        // Subtle lane backdrop
+        if (laneActive[i] > 0) {
+            const laneGrad = ctx.createLinearGradient(0, targetY - 100, 0, targetY + 60);
+            laneGrad.addColorStop(0, 'rgba(0, 243, 255, 0)');
+            laneGrad.addColorStop(0.6, 'rgba(0, 243, 255, 0.28)');
+            laneGrad.addColorStop(1, 'rgba(255, 0, 170, 0.15)');
+            ctx.fillStyle = laneGrad;
+            ctx.fillRect(i * laneWidth, 0, laneWidth, height);
+        } else {
+            ctx.fillStyle = (i % 2 === 0) ? 'rgba(255, 255, 255, 0.015)' : 'rgba(0, 243, 255, 0.01)';
+            ctx.fillRect(i * laneWidth, 0, laneWidth, height);
+        }
+
+        // Sleek lane boundary lasers
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(i * laneWidth, 0);
+        ctx.lineTo(i * laneWidth, height);
+        ctx.stroke();
     }
-    
-    // Target line with neon glow
-    ctx.strokeStyle = '#f0f';
-    ctx.lineWidth = 4;
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = '#f0f';
+    // Rightmost lane edge
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.15)';
+    ctx.beginPath();
+    ctx.moveTo(width, 0);
+    ctx.lineTo(width, height);
+    ctx.stroke();
+
+    // 4. Circular Acoustic Ripples Expanding from Hit Line
+    const rippleR = beatPhase * (width * 0.65);
+    ctx.strokeStyle = `rgba(0, 243, 255, ${(1 - beatPhase) * 0.18})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(width / 2, targetY, rippleR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 5. Target Receptor Strike Bar with Neon Glow
+    ctx.save();
+    ctx.strokeStyle = '#ff00aa';
+    ctx.lineWidth = 3 + beatPulse * 2;
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = '#ff00aa';
     ctx.beginPath();
     ctx.moveTo(0, targetY);
     ctx.lineTo(width, targetY);
     ctx.stroke();
-    ctx.shadowBlur = 0;
-    
-    // Hit areas
+    ctx.restore();
+
+    // Key Lane Label Cues & Target Receptors
+    const keyLabels = ['D', 'F', 'J', 'K'];
     for (let i = 0; i < 4; i++) {
-        ctx.strokeStyle = laneActive[i] > 0 ? '#fff' : '#0ff';
-        ctx.lineWidth = 2;
+        const lx = i * laneWidth + 12;
+        const lw = laneWidth - 24;
+        const isActive = laneActive[i] > 0;
+
+        ctx.save();
+        ctx.strokeStyle = isActive ? '#ffffff' : '#00f3ff';
+        ctx.fillStyle = isActive ? 'rgba(0, 243, 255, 0.3)' : 'rgba(8, 14, 28, 0.6)';
+        ctx.shadowColor = isActive ? '#00f3ff' : 'rgba(0, 243, 255, 0.3)';
+        ctx.shadowBlur = isActive ? 16 : 8;
+        ctx.lineWidth = isActive ? 2.5 : 1.5;
+
+        // Rounded receptor pad
         ctx.beginPath();
-        ctx.rect(i * laneWidth + 10, targetY - 20, laneWidth - 20, 40);
+        ctx.roundRect(lx, targetY - 22, lw, 44, 10);
+        ctx.fill();
         ctx.stroke();
+
+        // Key label watermark inside receptor
+        ctx.font = 'bold 15px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isActive ? '#ffffff' : 'rgba(0, 243, 255, 0.6)';
+        ctx.fillText(keyLabels[i], i * laneWidth + laneWidth / 2, targetY);
+        ctx.restore();
     }
-    
-    // Notes
+
+    // 6. Notes (Sleek Rounded Glowing Rhythm Pills)
     notes.forEach(note => {
         if (note.hit || note.missed) return;
-        if (note.y > -50 && note.y < height + 50) {
-            ctx.fillStyle = '#00f3ff';
-            ctx.shadowBlur = 20;
+        if (note.y > -60 && note.y < height + 60) {
+            const nx = note.lane * laneWidth + 14;
+            const nw = laneWidth - 28;
+            const nh = 22;
+
+            ctx.save();
+            ctx.shadowBlur = 18;
             ctx.shadowColor = '#00f3ff';
-            ctx.fillRect(note.lane * laneWidth + 16, note.y - 10, laneWidth - 32, 20);
+
+            // Frequency tail trail
+            const trailLen = 35;
+            const tailGrad = ctx.createLinearGradient(0, note.y - nh / 2 - trailLen, 0, note.y);
+            tailGrad.addColorStop(0, 'rgba(0, 243, 255, 0)');
+            tailGrad.addColorStop(1, 'rgba(0, 243, 255, 0.35)');
+            ctx.fillStyle = tailGrad;
+            ctx.fillRect(nx + 8, note.y - nh / 2 - trailLen, nw - 16, trailLen);
+
+            // Note body
+            const noteGrad = ctx.createLinearGradient(nx, note.y, nx + nw, note.y);
+            noteGrad.addColorStop(0, '#00f3ff');
+            noteGrad.addColorStop(0.5, '#ffffff');
+            noteGrad.addColorStop(1, '#00f3ff');
+            ctx.fillStyle = noteGrad;
+            ctx.beginPath();
+            ctx.roundRect(nx, note.y - nh / 2, nw, nh, 8);
+            ctx.fill();
+
+            // Inner bright core
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(note.lane * laneWidth + 24, note.y - 5, laneWidth - 48, 10);
-            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.roundRect(nx + 10, note.y - 3, nw - 20, 6, 3);
+            ctx.fill();
+            ctx.restore();
         }
     });
-    
+
     // Custom Particles
     particles.forEach(p => {
         ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.life;
+        ctx.globalAlpha = Math.max(0, p.life);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 4, 0, Math.PI*2);
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
     });
@@ -439,6 +623,55 @@ function draw() {
     if (window.NexoraSDK && NexoraSDK.juice) {
         NexoraSDK.juice.draw(ctx);
         NexoraSDK.juice.restoreCamera(ctx);
+    }
+    ctx.restore();
+}
+
+// Hypnotic Audio Waveform Generator
+function drawHypnoticWaveforms(time, beatPulse) {
+    ctx.save();
+    const waves = [
+        { color: 'rgba(0, 243, 255, 0.18)', freq: 0.012, speed: 2.2, amp: 40 + beatPulse * 30, yOff: height * 0.45 },
+        { color: 'rgba(255, 0, 170, 0.14)', freq: 0.018, speed: -1.8, amp: 30 + beatPulse * 25, yOff: height * 0.48 },
+        { color: 'rgba(0, 255, 136, 0.12)', freq: 0.008, speed: 1.4, amp: 50 + beatPulse * 35, yOff: height * 0.52 }
+    ];
+
+    waves.forEach(w => {
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = w.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 8) {
+            const y = w.yOff + Math.sin(x * w.freq + time * w.speed) * w.amp + Math.cos(x * w.freq * 0.5 - time * 0.8) * (w.amp * 0.4);
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+    });
+    ctx.restore();
+}
+
+// Spectrum Equalizer Bars Visualizer
+function drawSpectrumBars(time, beatPulse) {
+    ctx.save();
+    const barCount = 16;
+    const barW = 3;
+    const spacing = 7;
+    
+    for (let side = 0; side < 2; side++) {
+        const startX = side === 0 ? 8 : width - (barCount * spacing) - 4;
+        for (let b = 0; b < barCount; b++) {
+            const bx = startX + b * spacing;
+            const h = Math.abs(Math.sin(time * 4 + b * 0.45)) * 40 + beatPulse * 35 + 8;
+            const by = height * 0.85 - h;
+            
+            const grad = ctx.createLinearGradient(0, by, 0, by + h);
+            grad.addColorStop(0, '#00f3ff');
+            grad.addColorStop(1, '#ff00aa');
+            ctx.fillStyle = grad;
+            ctx.fillRect(bx, by, barW, h);
+        }
     }
     ctx.restore();
 }

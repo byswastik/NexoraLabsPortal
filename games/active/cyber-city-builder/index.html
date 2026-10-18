@@ -10,50 +10,157 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cyber City Builder</title>
+<title>Skyline Architect</title>
 <style>
-  body { margin: 0; padding: 0; background-color: #040508; color: #fff; overflow: hidden; font-family: 'Courier New', Courier, monospace; user-select: none; -webkit-user-select: none; }
+  body { margin: 0; padding: 0; background-color: #061325; color: #fff; overflow: hidden; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
   canvas { display: block; width: 100vw; height: 100vh; }
   #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
-  .screen { display: none; text-align: center; background: rgba(4, 5, 8, 0.85); padding: 40px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  .screen {
+    display: none; text-align: center;
+    background: rgba(6, 19, 38, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 36px 44px;
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 20px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 30px rgba(0, 243, 255, 0.15);
+    pointer-events: auto;
+    max-width: 440px;
+    width: 88%;
+  }
   .screen.active { display: block; }
-  h1 { color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; font-size: 48px; margin-top: 0; }
-  button { background: transparent; color: #f0f; border: 2px solid #f0f; padding: 15px 30px; font-size: 24px; cursor: pointer; font-family: inherit; text-transform: uppercase; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; outline: none; }
-  button:hover, button:active { background: #f0f; color: #000; box-shadow: 0 0 20px inset #f0f, 0 0 20px #f0f; }
+  h1 {
+    color: #00f3ff;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin: 0 0 12px 0;
+    text-shadow: 0 0 20px rgba(0, 243, 255, 0.5);
+  }
+  .blueprint-badge {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(0, 243, 255, 0.7);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    padding: 3px 10px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    background: rgba(0, 243, 255, 0.06);
+  }
+  p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin: 0 0 24px 0; }
+  .btn-primary {
+    background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
+    color: #030a16;
+    border: none;
+    padding: 14px 34px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 243, 255, 0.35);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 28px rgba(0, 243, 255, 0.55);
+  }
+  .btn-primary:active { transform: translateY(0); }
   
-  #hud { position: absolute; top: 0; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 20px; box-sizing: border-box; display: none; pointer-events: none; }
-  .hud-text { font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
+  #hud {
+    position: absolute; top: 16px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    box-sizing: border-box; display: none; pointer-events: none; z-index: 5;
+  }
+  .hud-pill {
+    background: rgba(6, 19, 38, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 30px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #e2e8f0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    display: flex; gap: 10px; align-items: center;
+  }
+  .hud-pill span.cyan { color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.5); }
+  .hud-pill span.gold { color: #ffd700; }
   
-  #toolbar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 20px; display: none; pointer-events: auto; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px; border: 1px solid #0ff; }
-  .tool-btn { padding: 10px 20px; font-size: 18px; border: 1px solid #fff; background: transparent; color: #fff; cursor: pointer; transition: 0.2s; }
-  .tool-btn.active { box-shadow: 0 0 10px #0ff inset, 0 0 10px #0ff; border-color: #0ff; color: #0ff; }
-  .tool-btn:hover { background: rgba(0, 255, 255, 0.2); }
+  #toolbar {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; display: none; pointer-events: auto;
+    background: rgba(6, 19, 38, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 8px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 20px rgba(0, 243, 255, 0.12);
+    z-index: 5;
+    max-width: 95vw;
+    overflow-x: auto;
+  }
+  .tool-btn {
+    padding: 9px 18px; font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1; cursor: pointer; border-radius: 12px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+  }
+  .tool-btn.active {
+    background: rgba(0, 243, 255, 0.16);
+    border-color: #00f3ff;
+    color: #00f3ff;
+    box-shadow: 0 0 14px rgba(0, 243, 255, 0.35);
+  }
+  .tool-btn:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
 </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="hud">
-  <div class="hud-text">SCORE: <span id="scoreVal">0</span> | BEST: <span id="highScoreVal">0</span></div>
-  <div class="hud-text">TIME: <span id="timeVal">60</span>s</div>
+  <div class="hud-pill">
+    <span>SCORE: <span id="scoreVal" class="cyan">0</span></span>
+    <span style="opacity:0.3;">|</span>
+    <span>BEST: <span id="highScoreVal" class="gold">0</span></span>
+  </div>
+  <div class="hud-pill">
+    <span>TIME: <span id="timeVal" class="cyan">60</span>s</span>
+  </div>
 </div>
 <div id="toolbar">
-  <button class="tool-btn active" data-tool="1">ROAD</button>
-  <button class="tool-btn" data-tool="2">RESIDENTIAL</button>
-  <button class="tool-btn" data-tool="3">POWER</button>
-  <button class="tool-btn" data-tool="0" style="color:#f0f; border-color:#f0f;">DEMOLISH</button>
+  <button class="tool-btn active" data-tool="1">🛣️ ROAD</button>
+  <button class="tool-btn" data-tool="2">🏢 SECTOR</button>
+  <button class="tool-btn" data-tool="3">⚡ REACTOR</button>
+  <button class="tool-btn" data-tool="0" style="color:#ff0055; border-color:rgba(255,0,85,0.4);">✖ DEMOLISH</button>
 </div>
 <div id="ui">
   <div id="startScreen" class="screen active">
-    <h1>CYBER CITY BUILDER</h1>
-    <p>Connect Power to Residential via Roads.<br>Powered zones generate score.</p>
-    <button id="startBtn">START</button>
+    <div class="blueprint-badge">CAD ARCHITECT // v4.2</div>
+    <h1>Skyline Architect</h1>
+    <p>Lay transport corridors to link Fusion Reactors to Residential Sectors.<br>Energized sectors generate continuous city yield.</p>
+    <button id="startBtn" class="btn-primary">DRAFT BLUEPRINT</button>
   </div>
   <div id="gameOverScreen" class="screen">
-    <h1 style="color:#f0f; text-shadow: 0 0 10px #f0f;">CITY ARCHIVED</h1>
-    <p style="font-size: 24px; margin-bottom: 20px;">FINAL SCORE: <span id="finalScore">0</span></p>
-    <p style="font-size: 18px; color: #0ff; margin-bottom: 30px;">BEST SCORE: <span id="finalBestScore">0</span></p>
-    <button id="restartBtn" style="color:#0ff; border-color:#0ff;">REBUILD</button>
+    <div class="blueprint-badge">PROJECT ARCHIVED</div>
+    <h1 style="color:#00f3ff;">DESIGN COMPLETE</h1>
+    <p style="font-size: 16px; margin-bottom: 8px;">FINAL RATING: <span id="finalScore" style="color:#00f3ff; font-weight:800; font-size:22px;">0</span></p>
+    <p style="font-size: 13px; color: #94a3b8; margin-bottom: 24px;">BEST ARCHIVE: <span id="finalBestScore" style="color:#ffd700; font-weight:700;">0</span></p>
+    <button id="restartBtn" class="btn-primary">START NEW PLAN</button>
   </div>
 </div>
 
@@ -288,7 +395,7 @@ function handleInteraction(x, y) {
                 }
             } else {
                 playSfx('place');
-                const pColor = currentTool === 1 ? '#00f3ff' : (currentTool === 2 ? '#00ff88' : '#ff00ff');
+                const pColor = currentTool === 1 ? '#48cae4' : (currentTool === 2 ? '#00ff88' : '#ff00ff');
                 if (window.NexoraSDK?.juice) {
                     NexoraSDK.juice.burst(tileCenterX, tileCenterY, pColor, 14);
                     NexoraSDK.juice.addTrauma(0.08);
@@ -462,20 +569,66 @@ function draw() {
         NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
     }
 
-    ctx.fillStyle = '#040508';
+    // Blueprint background drafting paper
+    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+    bgGrad.addColorStop(0, '#051326');
+    bgGrad.addColorStop(1, '#092347');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle sci-fi ambient grid
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.06)';
+    // Fine drafting grid
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
     ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    for (let i = 0; i < cols; i++) {
+        let x = i * tileSize;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    }
+    for (let j = 0; j < rows; j++) {
+        let y = j * tileSize;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    }
 
+    // Major blueprint grid lines every 4 tiles
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.2)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < cols; i += 4) {
+        let x = i * tileSize;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    }
+    for (let j = 0; j < rows; j += 4) {
+        let y = j * tileSize;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    }
+
+    // Precision Crosshairs at grid intersections
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= cols; i += 2) {
+        for (let j = 0; j <= rows; j += 2) {
+            let cx = i * tileSize;
+            let cy = j * tileSize;
+            ctx.beginPath();
+            ctx.moveTo(cx - 3, cy); ctx.lineTo(cx + 3, cy);
+            ctx.moveTo(cx, cy - 3); ctx.lineTo(cx, cy + 3);
+            ctx.stroke();
+        }
+    }
+
+    // Blueprint Title Stamp Watermark
+    ctx.save();
+    ctx.font = '9px "Courier New", monospace';
+    ctx.fillStyle = 'rgba(0, 243, 255, 0.25)';
+    ctx.textAlign = 'right';
+    ctx.fillText('SKYLINE CAD // GRID 40MM // SCALE 1:100', width - 20, height - 90);
+    ctx.fillText('ARCHITECTURAL SCHEMATIC SPECIFICATION', width - 20, height - 76);
+    ctx.restore();
+
+    // Render Placed Blueprint Structures
     for (let i = 0; i < cols; i++) {
         for (let j = 0; j < rows; j++) {
             let x = i * tileSize;
             let y = j * tileSize;
-            
-            ctx.strokeRect(x, y, tileSize, tileSize);
-            
             let val = grid[i][j];
             let powered = poweredGrid[i][j];
             let squash = (tileSquash[i] && tileSquash[i][j]) || 0;
@@ -488,55 +641,148 @@ function draw() {
                 ctx.scale(1 + squash, 1 - squash);
                 ctx.translate(-cx, -cy);
 
-                ctx.shadowBlur = 12;
-                if (val === 1) { // Road
-                    ctx.fillStyle = powered ? '#00e5ff' : '#004d55';
-                    ctx.shadowColor = powered ? '#00e5ff' : '#002228';
-                    ctx.fillRect(x + 5, y + 5, tileSize - 10, tileSize - 10);
-                    // Pulsing highway core
-                    if (powered) {
-                        ctx.fillStyle = '#ffffff';
-                        const pOff = (Math.sin(animPulse + (i + j) * 0.8) + 1) * 0.5;
-                        ctx.fillRect(x + 10 + pOff * 4, y + 10 + pOff * 4, tileSize - 20, tileSize - 20);
-                    }
-                } else if (val === 2) { // Residential
-                    ctx.fillStyle = powered ? '#00ff88' : '#ff3366';
-                    ctx.shadowColor = powered ? '#00ff88' : '#ff3366';
-                    ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
-                    // Glowing cyber windows
-                    ctx.fillStyle = powered ? '#ffffff' : '#660022';
-                    ctx.fillRect(x + 8, y + 8, 6, 6);
-                    ctx.fillRect(x + tileSize - 14, y + 8, 6, 6);
-                    ctx.fillRect(x + 8, y + tileSize - 14, 6, 6);
-                    ctx.fillRect(x + tileSize - 14, y + tileSize - 14, 6, 6);
-                } else if (val === 3) { // Power
-                    ctx.fillStyle = '#ff00ff';
-                    ctx.shadowColor = '#ff00ff';
+                if (val === 1) { // Road - Transport Corridor
+                    ctx.fillStyle = powered ? 'rgba(0, 229, 255, 0.22)' : 'rgba(0, 77, 85, 0.35)';
+                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+
+                    // Corridor outline
+                    ctx.strokeStyle = powered ? '#00e5ff' : 'rgba(0, 229, 255, 0.4)';
+                    ctx.lineWidth = 1.5;
+                    ctx.shadowColor = powered ? '#00e5ff' : 'transparent';
+                    ctx.shadowBlur = powered ? 10 : 0;
+                    ctx.strokeRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+
+                    // Dashed centerline drafting markings
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeStyle = powered ? '#ffffff' : 'rgba(0, 229, 255, 0.3)';
+                    ctx.lineWidth = 1;
                     ctx.beginPath();
-                    ctx.arc(x + tileSize/2, y + tileSize/2, tileSize/2 - 4, 0, Math.PI*2);
-                    ctx.fill();
-                    // Radiant core
+                    ctx.moveTo(x + tileSize / 2, y + 4);
+                    ctx.lineTo(x + tileSize / 2, y + tileSize - 4);
+                    ctx.moveTo(x + 4, y + tileSize / 2);
+                    ctx.lineTo(x + tileSize - 4, y + tileSize / 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Gliding energy packet when powered
+                    if (powered) {
+                        const packetT = ((animPulse * 1.5 + (i * 0.3 + j * 0.7)) % 1);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(x + 6 + packetT * (tileSize - 12), y + tileSize / 2, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                } else if (val === 2) { // Residential - Architectural Sector Blueprint
+                    // Floorplan base
+                    ctx.fillStyle = powered ? 'rgba(0, 255, 136, 0.16)' : 'rgba(255, 51, 102, 0.12)';
+                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+
+                    ctx.strokeStyle = powered ? '#00ff88' : '#ff3366';
+                    ctx.lineWidth = 1.5;
+                    ctx.shadowColor = powered ? '#00ff88' : '#ff3366';
+                    ctx.shadowBlur = powered ? 12 : 4;
+                    ctx.strokeRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+                    ctx.shadowBlur = 0;
+
+                    // Architectural interior partitions
+                    ctx.strokeStyle = powered ? 'rgba(0, 255, 136, 0.5)' : 'rgba(255, 51, 102, 0.4)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x + 3, y + tileSize * 0.4); ctx.lineTo(x + tileSize * 0.6, y + tileSize * 0.4);
+                    ctx.moveTo(x + tileSize * 0.6, y + 3); ctx.lineTo(x + tileSize * 0.6, y + tileSize - 3);
+                    ctx.stroke();
+
+                    // Blueprint room labels & windows
+                    ctx.fillStyle = powered ? '#ffffff' : 'rgba(255, 255, 255, 0.25)';
+                    ctx.fillRect(x + 6, y + 6, 4, 4);
+                    ctx.fillRect(x + tileSize - 10, y + 6, 4, 4);
+                    ctx.fillRect(x + 6, y + tileSize - 10, 4, 4);
+                    ctx.fillRect(x + tileSize - 10, y + tileSize - 10, 4, 4);
+
+                    // Dimension tick marks
+                    ctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
+                    ctx.beginPath();
+                    ctx.moveTo(x + 1, y); ctx.lineTo(x + 1, y + 3);
+                    ctx.moveTo(x + tileSize - 1, y); ctx.lineTo(x + tileSize - 1, y + 3);
+                    ctx.stroke();
+                } else if (val === 3) { // Power - Fusion Reactor Schematic
+                    ctx.fillStyle = 'rgba(255, 0, 170, 0.18)';
+                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+
+                    // Compass outer technical ring
+                    ctx.strokeStyle = '#ff00aa';
+                    ctx.lineWidth = 1.5;
+                    ctx.shadowColor = '#ff00aa';
+                    ctx.shadowBlur = 14;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, tileSize / 2 - 4, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    // Degree tick marks (compass calibration)
+                    for (let a = 0; a < 4; a++) {
+                        const ang = a * Math.PI / 2 + animPulse * 0.8;
+                        ctx.beginPath();
+                        ctx.moveTo(cx + Math.cos(ang) * (tileSize / 2 - 7), cy + Math.sin(ang) * (tileSize / 2 - 7));
+                        ctx.lineTo(cx + Math.cos(ang) * (tileSize / 2 - 2), cy + Math.sin(ang) * (tileSize / 2 - 2));
+                        ctx.stroke();
+                    }
+
+                    // Rotating 4-blade turbine rotor
+                    const rot = animPulse * 2.0;
+                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+                    ctx.beginPath();
+                    ctx.moveTo(cx - Math.cos(rot) * 8, cy - Math.sin(rot) * 8);
+                    ctx.lineTo(cx + Math.cos(rot) * 8, cy + Math.sin(rot) * 8);
+                    ctx.moveTo(cx - Math.cos(rot + Math.PI/2) * 8, cy - Math.sin(rot + Math.PI/2) * 8);
+                    ctx.lineTo(cx + Math.cos(rot + Math.PI/2) * 8, cy + Math.sin(rot + Math.PI/2) * 8);
+                    ctx.stroke();
+
+                    // Radiant Plasma Core
                     ctx.fillStyle = '#ffffff';
                     ctx.beginPath();
-                    ctx.arc(x + tileSize/2, y + tileSize/2, (tileSize/2 - 4) * 0.45, 0, Math.PI*2);
+                    ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
                     ctx.fill();
+                    ctx.shadowBlur = 0;
                 }
                 ctx.restore();
             }
         }
     }
 
-    // Interactive Placement Wireframe Cursor (Non-verbal UX cue)
+    // Technical Drafting Caliper Cursor
     if (isGameRunning && hoverTile.col >= 0 && hoverTile.col < cols && hoverTile.row >= 0 && hoverTile.row < rows) {
         const hx = hoverTile.col * tileSize;
         const hy = hoverTile.row * tileSize;
+        const cColor = currentTool === 0 ? '#ff0055' : (currentTool === 1 ? '#00f3ff' : (currentTool === 2 ? '#00ff88' : '#ff00aa'));
+        
         ctx.save();
-        ctx.strokeStyle = currentTool === 0 ? '#ff0055' : (currentTool === 1 ? '#00f3ff' : (currentTool === 2 ? '#00ff88' : '#ff00ff'));
-        ctx.shadowColor = ctx.strokeStyle;
+        ctx.strokeStyle = cColor;
+        ctx.shadowColor = cColor;
         ctx.shadowBlur = 10;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.strokeRect(hx + 2, hy + 2, tileSize - 4, tileSize - 4);
+        ctx.lineWidth = 1.5;
+
+        // Technical corner brackets
+        const bLen = 6;
+        ctx.beginPath();
+        // Top-left
+        ctx.moveTo(hx + 1, hy + 1 + bLen); ctx.lineTo(hx + 1, hy + 1); ctx.lineTo(hx + 1 + bLen, hy + 1);
+        // Top-right
+        ctx.moveTo(hx + tileSize - 1 - bLen, hy + 1); ctx.lineTo(hx + tileSize - 1, hy + 1); ctx.lineTo(hx + tileSize - 1, hy + 1 + bLen);
+        // Bottom-left
+        ctx.moveTo(hx + 1, hy + tileSize - 1 - bLen); ctx.lineTo(hx + 1, hy + tileSize - 1); ctx.lineTo(hx + 1 + bLen, hy + tileSize - 1);
+        // Bottom-right
+        ctx.moveTo(hx + tileSize - 1 - bLen, hy + tileSize - 1); ctx.lineTo(hx + tileSize - 1, hy + tileSize - 1); ctx.lineTo(hx + tileSize - 1, hy + tileSize - 1 - bLen);
+        ctx.stroke();
+
+        // Dashed bounding box
+        ctx.setLineDash([3, 3]);
+        ctx.strokeRect(hx + 3, hy + 3, tileSize - 6, tileSize - 6);
+
+        // Technical coordinate readout near cursor
+        ctx.font = '8px "Courier New", monospace';
+        ctx.fillStyle = cColor;
+        ctx.fillText(`COL:${hoverTile.col} ROW:${hoverTile.row}`, hx + 4, hy - 4);
         ctx.restore();
     }
 

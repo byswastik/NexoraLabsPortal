@@ -1,24 +1,311 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Hex Stack: Prism Cascade</title>
 <style>
+  body, html {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #070914;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #e0e0e0; user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
   body, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-</style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Hex Stack</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#040508;font-family:'Segoe UI',sans-serif;color:#e0e0e0;user-select:none;touch-action:none}
-canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%}
+  canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+  /* Top Glassmorphic HUD Dock */
+  #hud-dock {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    gap: 12px;
+    align-items: center;
+    background: rgba(12, 16, 28, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 999px;
+    padding: 7px 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 16px rgba(0, 243, 255, 0.1);
+    z-index: 10;
+    pointer-events: none;
+  }
+  .hud-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 4px;
+  }
+  .hud-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+  }
+  .hud-val {
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
+  }
+  .hud-val.score { color: #00f3ff; }
+  .hud-val.level { color: #bf00ff; }
+  .hud-val.combo { color: #ff00ff; }
+  .hud-sep {
+    width: 1px;
+    height: 22px;
+    background: rgba(255, 255, 255, 0.15);
+  }
+  .next-preview-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+    margin-top: 1px;
+  }
+
+  /* Bottom Mobile Touch Controls */
+  #touch-controls {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    gap: 14px;
+    z-index: 20;
+    pointer-events: auto;
+  }
+  .ctrl-btn {
+    width: 58px;
+    height: 54px;
+    background: rgba(15, 22, 38, 0.75);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    border-radius: 14px;
+    color: #00f3ff;
+    font-size: 18px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    touch-action: manipulation;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.1s ease;
+  }
+  .ctrl-btn:active {
+    transform: scale(0.92);
+    background: rgba(0, 243, 255, 0.25);
+  }
+  .ctrl-btn.drop {
+    width: 90px;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    background: rgba(0, 243, 255, 0.15);
+    border-color: rgba(0, 243, 255, 0.5);
+  }
+
+  /* Glassmorphic Overlay Modals */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 7, 15, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 50;
+  }
+  .modal-overlay.active { display: flex; }
+
+  .glass-card {
+    background: rgba(12, 18, 34, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 20px;
+    padding: 30px 34px;
+    max-width: 420px;
+    width: 88%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 243, 255, 0.15);
+  }
+  .game-title {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: #ffffff;
+    text-transform: uppercase;
+    margin: 0 0 6px 0;
+    text-shadow: 0 0 16px rgba(0, 243, 255, 0.6);
+  }
+  .game-subtitle {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: #00f3ff;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .badges-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .badge {
+    background: rgba(0, 243, 255, 0.08);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #00f3ff;
+  }
+  .stats-panel {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 22px;
+    display: flex;
+    justify-content: space-around;
+  }
+  .stat-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: uppercase;
+  }
+  .stat-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .primary-btn {
+    width: 100%;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
+    border: none;
+    border-radius: 14px;
+    color: #040814;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 243, 255, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .primary-btn:active {
+    transform: scale(0.97);
+    box-shadow: 0 4px 12px rgba(0, 243, 255, 0.2);
+  }
+  .danger-btn {
+    background: linear-gradient(135deg, #ff00ff 0%, #a855f7 100%);
+    box-shadow: 0 8px 24px rgba(255, 0, 255, 0.35);
+    color: #fff;
+  }
 </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
+<!-- Top Glassmorphic HUD Dock -->
+<div id="hud-dock">
+  <div class="hud-pill">
+    <span class="hud-label">Score</span>
+    <span class="hud-val score" id="hudScore">0</span>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-pill">
+    <span class="hud-label">Level</span>
+    <span class="hud-val level" id="hudLevel">1</span>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-pill">
+    <span class="hud-label">Combo</span>
+    <span class="hud-val combo" id="hudCombo">x1</span>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-pill">
+    <span class="hud-label">Next</span>
+    <div class="next-preview-box" id="hudNextPreview"></div>
+  </div>
+</div>
+
+<!-- Mobile Touch Controls -->
+<div id="touch-controls">
+  <button class="ctrl-btn" id="btnLeft">◀</button>
+  <button class="ctrl-btn drop" id="btnDrop">DROP ▼</button>
+  <button class="ctrl-btn" id="btnRight">▶</button>
+</div>
+
+<!-- Start Modal Overlay -->
+<div class="modal-overlay active" id="startModal">
+  <div class="glass-card">
+    <h1 class="game-title">Hex Stack</h1>
+    <div class="game-subtitle">Isometric Prism Cascade</div>
+    <div class="badges-row">
+      <span class="badge">3D PRISMS</span>
+      <span class="badge">CASCADE COMBOS</span>
+      <span class="badge">FAST DROP</span>
+    </div>
+    <div class="stats-panel">
+      <div class="stat-col">
+        <span class="stat-label">Best Record</span>
+        <span class="stat-val" id="startBestScore">0</span>
+      </div>
+      <div class="stat-col">
+        <span class="stat-label">Match Rule</span>
+        <span class="stat-val" style="color: #00f3ff; font-size: 16px;">3+ Adjoining</span>
+      </div>
+    </div>
+    <button class="primary-btn" id="btnStartGame">Stack Prisms</button>
+  </div>
+</div>
+
+<!-- Game Over Modal Overlay -->
+<div class="modal-overlay" id="gameoverModal">
+  <div class="glass-card" style="border-color: rgba(255, 0, 255, 0.45); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 0, 255, 0.2);">
+    <h1 class="game-title" style="text-shadow: 0 0 16px rgba(255, 0, 255, 0.6);">Tower Overflow</h1>
+    <div class="game-subtitle" style="color: #ff00ff;">Hex Grid Capacity Exceeded</div>
+    <div class="stats-panel">
+      <div class="stat-col">
+        <span class="stat-label">Final Score</span>
+        <span class="stat-val" id="overScore">0</span>
+      </div>
+      <div class="stat-col">
+        <span class="stat-label">Peak Level</span>
+        <span class="stat-val" id="overLevel">1</span>
+      </div>
+      <div class="stat-col">
+        <span class="stat-label">High Score</span>
+        <span class="stat-val" id="overBest">0</span>
+      </div>
+    </div>
+    <button class="primary-btn danger-btn" id="btnRestartGame">Rebuild Tower</button>
+  </div>
+</div>
+
 <canvas id="c"></canvas>
 <script>
 'use strict';
@@ -28,6 +315,7 @@ const COLS=7,ROWS=12,HEX_R=28;
 const COLORS=['#00f3ff','#ff00ff','#39ff14','#ff6600','#bf00ff'];
 const COLOR_NAMES=['Cyan','Magenta','Lime','Orange','Purple'];
 let muted=false,actx=null;
+
 function initAudio(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)()}
 function playTone(f,d,type='square',vol=.12){
   if(muted||!actx||actx.state==='closed')return;try{
@@ -48,6 +336,16 @@ function sfxCombo(multiplier=1){
 }
 function sfxGameOver(){playTone(200,.4,'sawtooth',.1);setTimeout(()=>playTone(150,.5,'sawtooth',.08),200)}
 function sfxMove(){playTone(500,.05,'sine',.06)}
+
+// Safe High Score Persistence
+let highScore = 0;
+try {
+  highScore = Number(window.NexoraSDK?.storage?.get('hex_stack_highscore', 0)) || 0;
+} catch(e) {
+  try { highScore = Number(localStorage.getItem('hex_stack_highscore')) || 0; } catch(err){}
+}
+const startBestEl = document.getElementById('startBestScore');
+if (startBestEl) startBestEl.textContent = highScore;
 
 // "Juice It or Lose It" Game Feel Suite: Camera Trauma & Floating Scores
 let screenTrauma = 0;
@@ -95,14 +393,100 @@ function hexToPixel(col,row){
   const y=row*HEX_R*sqrt3+(col%2?HEX_R*sqrt3/2:0);
   return{x,y};
 }
-function drawHex(px,py,r,fill,glow,alpha=1){
-  cx.save();cx.globalAlpha=alpha;
-  if(glow){cx.shadowColor=fill;cx.shadowBlur=14*scale}
+
+/* 3D Geometric Isometric Prism Hex Block Renderer */
+function drawHexPrism(px, py, r, fill, glow, alpha = 1, is3D = true) {
+  cx.save();
+  cx.globalAlpha = alpha;
+  const depth = r * 0.32; // extrusion depth for 3D prism
+
+  // Calculate 6 vertices
+  const verts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 180) * (60 * i - 30);
+    verts.push({ x: px + r * Math.cos(a), y: py + r * Math.sin(a) });
+  }
+
+  if (is3D) {
+    // Left-Bottom Facet (between vertex 2 and 1)
+    cx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    cx.beginPath();
+    cx.moveTo(verts[2].x, verts[2].y);
+    cx.lineTo(verts[1].x, verts[1].y);
+    cx.lineTo(verts[1].x, verts[1].y + depth);
+    cx.lineTo(verts[2].x, verts[2].y + depth);
+    cx.closePath();
+    cx.fill();
+    cx.fillStyle = fill;
+    cx.globalAlpha = alpha * 0.6;
+    cx.fill();
+    cx.globalAlpha = alpha;
+
+    // Right-Bottom Facet (between vertex 1 and 0)
+    cx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    cx.beginPath();
+    cx.moveTo(verts[1].x, verts[1].y);
+    cx.lineTo(verts[0].x, verts[0].y);
+    cx.lineTo(verts[0].x, verts[0].y + depth);
+    cx.lineTo(verts[1].x, verts[1].y + depth);
+    cx.closePath();
+    cx.fill();
+    cx.fillStyle = fill;
+    cx.globalAlpha = alpha * 0.8;
+    cx.fill();
+    cx.globalAlpha = alpha;
+
+    // Bottom Edge Bevel Outline
+    cx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+    cx.lineWidth = 1.2;
+    cx.beginPath();
+    cx.moveTo(verts[2].x, verts[2].y + depth);
+    cx.lineTo(verts[1].x, verts[1].y + depth);
+    cx.lineTo(verts[0].x, verts[0].y + depth);
+    cx.stroke();
+  }
+
+  // Top Hexagonal Face
+  if (glow) {
+    cx.shadowColor = fill;
+    cx.shadowBlur = 14 * scale;
+  }
   cx.beginPath();
-  for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);cx.lineTo(px+r*Math.cos(a),py+r*Math.sin(a))}
-  cx.closePath();cx.fillStyle=fill;cx.fill();
-  cx.strokeStyle='rgba(255,255,255,0.15)';cx.lineWidth=1.2;cx.stroke();
-  cx.shadowBlur=0;cx.restore();
+  for (let i = 0; i < 6; i++) {
+    if (i === 0) cx.moveTo(verts[i].x, verts[i].y);
+    else cx.lineTo(verts[i].x, verts[i].y);
+  }
+  cx.closePath();
+
+  // Vibrant Top Gradient (specular glint at apex)
+  const topGrad = cx.createLinearGradient(px, py - r, px, py + r);
+  topGrad.addColorStop(0, '#ffffff');
+  topGrad.addColorStop(0.22, fill);
+  topGrad.addColorStop(1, fill);
+  cx.fillStyle = topGrad;
+  cx.fill();
+
+  // Specular Top Rim / Bevel
+  cx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+  cx.lineWidth = 1.2;
+  cx.stroke();
+
+  // Center Facet Star Glint Lines
+  cx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  cx.lineWidth = 0.8;
+  cx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    cx.moveTo(px, py);
+    cx.lineTo(verts[i].x, verts[i].y);
+  }
+  cx.stroke();
+
+  cx.shadowBlur = 0;
+  cx.restore();
+}
+
+function drawHex(px, py, r, fill, glow, alpha = 1) {
+  drawHexPrism(px, py, r, fill, glow, alpha, true);
 }
 
 /* --- Grid --- */
@@ -153,19 +537,70 @@ function applyGravity(){
 const STATE={TITLE:0,PLAY:1,CLEARING:2,GRAVITY:3,OVER:4};
 let state=STATE.TITLE,score=0,level=1,combo=0,comboTimer=0;
 let curCol=3,curColor=0,nextColor=0,dropY=0,dropSpeed=1.8,dropTarget=-1;
-let clearAnim=0,gravAnim=0,gameOverY=0;
+let clearAnim=0,gravAnim=0;
 let lastTime=0,animFrame=0;
 let flashGroups=[],flashTimer=0;
 let particles=[];
 let titlePulse=0;
 
 function randomColor(){return Math.floor(Math.random()*COLORS.length)}
-function spawnPiece(){curCol=3;curColor=nextColor;nextColor=randomColor();dropY=0;dropTarget=findDropRow(curCol);if(dropTarget<0||(dropTarget===0&&grid[curCol][0]>=0)){endGame();return false}return true}
+function spawnPiece(){
+  curCol=3;
+  curColor=nextColor;
+  nextColor=randomColor();
+  dropY=0;
+  dropTarget=findDropRow(curCol);
+  if(dropTarget<0||(dropTarget===0&&grid[curCol][0]>=0)){
+    endGame();
+    return false;
+  }
+  return true;
+}
 function findDropRow(c){for(let r=ROWS-1;r>=0;r--)if(grid[c][r]<0)return r;return-1}
-function resetGame(){initGrid();score=0;level=1;combo=0;comboTimer=0;dropSpeed=1.8;particles=[];nextColor=randomColor();flashGroups=[];flashTimer=0;spawnPiece();state=STATE.PLAY}
+
+function resetGame(){
+  initGrid();
+  score=0;
+  level=1;
+  combo=0;
+  comboTimer=0;
+  dropSpeed=1.8;
+  particles=[];
+  nextColor=randomColor();
+  flashGroups=[];
+  flashTimer=0;
+  spawnPiece();
+  state=STATE.PLAY;
+
+  document.getElementById('startModal').classList.remove('active');
+  document.getElementById('gameoverModal').classList.remove('active');
+  document.getElementById('hud-dock').style.display = 'flex';
+  document.getElementById('touch-controls').style.display = 'flex';
+}
 
 function endGame(){
-  state=STATE.OVER;sfxGameOver();
+  state=STATE.OVER;
+  sfxGameOver();
+
+  if (score > highScore) {
+    highScore = score;
+    try {
+      window.NexoraSDK?.storage?.set('hex_stack_highscore', highScore);
+    } catch(e) {
+      try { localStorage.setItem('hex_stack_highscore', String(highScore)); } catch(err){}
+    }
+    window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');
+  }
+
+  document.getElementById('startModal').classList.remove('active');
+  document.getElementById('gameoverModal').classList.add('active');
+  document.getElementById('hud-dock').style.display = 'none';
+  document.getElementById('touch-controls').style.display = 'none';
+
+  document.getElementById('overScore').textContent = score;
+  document.getElementById('overLevel').textContent = level;
+  document.getElementById('overBest').textContent = highScore;
+
   const GAME_ID = 'hex-stack';
   window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score, gameId: GAME_ID}}, '*');
   window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(score / 25))), score, gameId: GAME_ID}}, '*');
@@ -187,17 +622,32 @@ function startClearing(){
   dropSpeed=1.8+level*.35;
   if(combo>1)sfxCombo(combo);else sfxClear();
   addFloatText(`+${pts} COMBO x${combo}!`, '#00f3ff', W / 2, H * 0.35);
-  // spawn particles
+
+  // Spawn Prismatic Collapse Shards
   for(const g of groups)for(const[gc,gr]of g){
     const p=hexToPixel(gc,gr);
-    for(let i=0;i<8;i++)particles.push({x:p.x,y:p.y,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*180,life:1,color:COLORS[grid[gc][gr]]});
+    const col=COLORS[grid[gc][gr]];
+    for(let i=0;i<12;i++){
+      const angle = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 160;
+      particles.push({
+        x: p.x,
+        y: p.y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        rot: Math.random() * Math.PI,
+        vRot: (Math.random() - 0.5) * 8,
+        size: 4 + Math.random() * 6,
+        life: 1.0,
+        color: col
+      });
+    }
   }
   state=STATE.CLEARING;
 }
 function finishClearing(){
   for(const g of flashGroups)for(const[gc,gr]of g)grid[gc][gr]=-1;
   flashGroups=[];applyGravity();
-  // check chain
   setTimeout(()=>{startClearing()},120);
 }
 
@@ -226,11 +676,35 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')fastDrop=false});
 
-/* Touch */
+// Modal and Touch Button Handlers
+document.getElementById('btnStartGame').addEventListener('click', (e) => {
+  e.stopPropagation();
+  initAudio();
+  resetGame();
+});
+document.getElementById('btnRestartGame').addEventListener('click', (e) => {
+  e.stopPropagation();
+  initAudio();
+  resetGame();
+});
+document.getElementById('btnLeft').addEventListener('click', (e) => {
+  e.stopPropagation();
+  moveLeft();
+});
+document.getElementById('btnRight').addEventListener('click', (e) => {
+  e.stopPropagation();
+  moveRight();
+});
+document.getElementById('btnDrop').addEventListener('click', (e) => {
+  e.stopPropagation();
+  instantDrop();
+});
+
+/* Touch Swipe Handling */
 let touchSX=0,touchSY=0,touchId=null;
 cv.addEventListener('touchstart',e=>{
-  e.preventDefault();initAudio();
-  if(state===STATE.TITLE||state===STATE.OVER){resetGame();return}
+  initAudio();
+  if(state===STATE.TITLE||state===STATE.OVER){return}
   const t=e.touches[0];touchSX=t.clientX;touchSY=t.clientY;touchId=t.identifier;
 },{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault()},{passive:false});
@@ -243,9 +717,6 @@ cv.addEventListener('touchend',e=>{
   else if(dy>20)instantDrop();
   touchId=null;
 },{passive:false});
-
-/* Mouse click fallback */
-cv.addEventListener('click',()=>{initAudio();if(state===STATE.TITLE||state===STATE.OVER)resetGame()});
 
 /* --- Nexora SDK --- */
 window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
@@ -262,6 +733,10 @@ window.addEventListener("message",e=>{
     }
     if(cv){cv.width=0;cv.height=0;}
   }
+  if(e.data.type==='NEXORA_LOAD_STATE' && e.data.state?.highScore){
+    highScore = e.data.state.highScore;
+    if (startBestEl) startBestEl.textContent = highScore;
+  }
 });
 
 /* --- Resize --- */
@@ -269,132 +744,132 @@ function resize(){
   cv.width=W=window.innerWidth;cv.height=H=window.innerHeight;
   const gridW=COLS*HEX_R*1.5+HEX_R;
   const gridH=ROWS*HEX_R*sqrt3+HEX_R*sqrt3/2;
-  scale=Math.min((W*.7)/gridW,(H*.78)/gridH,2.2);
+  scale=Math.min((W*.7)/gridW,(H*.74)/gridH,2.2);
   offX=W/2-gridW*scale/2+HEX_R*scale*.5;
-  offY=H*.11;
+  offY=H*.13;
 }
 window.addEventListener('resize',resize);resize();
 
-/* --- Particles --- */
+/* --- Prismatic Particle Shards --- */
 function updateParticles(dt){
   for(let i=particles.length-1;i>=0;i--){
-    const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*1.8;
+    const p=particles[i];
+    p.x+=p.vx*dt;
+    p.y+=p.vy*dt;
+    p.vy+=120*dt; // gravity
+    p.rot+=p.vRot*dt;
+    p.life-=dt*1.5;
     if(p.life<=0)particles.splice(i,1);
   }
 }
 function drawParticles(){
   for(const p of particles){
     const px=offX+p.x*scale,py=offY+p.y*scale;
-    cx.save();cx.globalAlpha=p.life*.8;cx.shadowColor=p.color;cx.shadowBlur=8;
-    cx.fillStyle=p.color;cx.fillRect(px-2,py-2,4,4);cx.restore();
+    cx.save();
+    cx.translate(px, py);
+    cx.rotate(p.rot);
+    cx.globalAlpha=p.life*.85;
+    cx.shadowColor=p.color;
+    cx.shadowBlur=8;
+    cx.fillStyle=p.color;
+    // Draw triangular crystalline shard
+    const s = (p.size || 5) * scale;
+    cx.beginPath();
+    cx.moveTo(0, -s);
+    cx.lineTo(s * 0.7, s * 0.7);
+    cx.lineTo(-s * 0.7, s * 0.7);
+    cx.closePath();
+    cx.fill();
+    cx.strokeStyle = '#ffffff';
+    cx.lineWidth = 0.8;
+    cx.stroke();
+    cx.restore();
   }
 }
 
-/* --- Draw --- */
+/* --- Draw Board & Isometric Pedestal --- */
 function drawGrid(){
-  // board bg
-  const gw=COLS*HEX_R*1.5+HEX_R,gh=ROWS*HEX_R*sqrt3+HEX_R*sqrt3/2;
-  cx.save();cx.translate(offX,offY);cx.scale(scale,scale);
-  // faint hex outlines
+  const gw=COLS*HEX_R*1.5+HEX_R*0.5, gh=ROWS*HEX_R*sqrt3+HEX_R*sqrt3/2;
+  cx.save();
+  cx.translate(offX,offY);
+  cx.scale(scale,scale);
+
+  // Isometric Pedestal Tray Foundation
+  cx.save();
+  const pad = 16;
+  const trayX = -pad, trayY = -pad, trayW = gw + pad * 2, trayH = gh + pad * 2 + 10;
+  
+  // Tray Drop Shadow & Edge Bevel
+  cx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  cx.beginPath();
+  if (cx.roundRect) cx.roundRect(trayX - 4, trayY - 4, trayW + 8, trayH + 16, 20);
+  else cx.rect(trayX - 4, trayY - 4, trayW + 8, trayH + 16);
+  cx.fill();
+
+  // Pedestal Plate Substrate
+  const trayGrad = cx.createLinearGradient(trayX, trayY, trayX, trayY + trayH);
+  trayGrad.addColorStop(0, '#0e1424');
+  trayGrad.addColorStop(1, '#060a14');
+  cx.fillStyle = trayGrad;
+  cx.strokeStyle = 'rgba(0, 243, 255, 0.28)';
+  cx.lineWidth = 2;
+  cx.beginPath();
+  if (cx.roundRect) cx.roundRect(trayX, trayY, trayW, trayH, 16);
+  else cx.rect(trayX, trayY, trayW, trayH);
+  cx.fill();
+  cx.stroke();
+
+  // Vertical Guide Sockets along columns
+  for (let c = 0; c < COLS; c++) {
+    const colX = hexToPixel(c, 0).x;
+    cx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    cx.lineWidth = 1;
+    cx.beginPath();
+    cx.moveTo(colX, 0);
+    cx.lineTo(colX, gh);
+    cx.stroke();
+  }
+  cx.restore();
+
+  // Subtle Empty Cell Socket Wireframes
   for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
     const{x,y}=hexToPixel(c,r);
-    drawHex(x,y,HEX_R*.92,'rgba(0,243,255,0.04)',false);
+    drawHexPrism(x,y,HEX_R*.92,'rgba(0,243,255,0.03)',false,0.7,false);
     cx.beginPath();
     for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);cx.lineTo(x+HEX_R*.92*Math.cos(a),y+HEX_R*.92*Math.sin(a))}
-    cx.closePath();cx.strokeStyle='rgba(0,243,255,0.08)';cx.lineWidth=.7;cx.stroke();
+    cx.closePath();
+    cx.strokeStyle='rgba(0,243,255,0.08)';cx.lineWidth=.8;cx.stroke();
   }
-  // placed pieces
+
+  // Placed 3D Prism Pieces
   for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
     if(grid[c][r]<0)continue;
     let flashing=false;
     for(const g of flashGroups)for(const[gc,gr]of g)if(gc===c&&gr===r)flashing=true;
     if(flashing){
       const alpha=.3+.7*Math.abs(Math.sin(flashTimer*12));
-      drawHex(hexToPixel(c,r).x,hexToPixel(c,r).y,HEX_R*.88,COLORS[grid[c][r]],true,alpha);
+      drawHexPrism(hexToPixel(c,r).x,hexToPixel(c,r).y,HEX_R*.88,COLORS[grid[c][r]],true,alpha,true);
     }else{
-      const{x,y}=hexToPixel(c,r);drawHex(x,y,HEX_R*.88,COLORS[grid[c][r]],true);
+      const{x,y}=hexToPixel(c,r);
+      drawHexPrism(x,y,HEX_R*.88,COLORS[grid[c][r]],true,1,true);
     }
   }
-  // drop preview ghost
+
+  // Drop Preview Ghost Prism
   if(state===STATE.PLAY&&dropTarget>=0){
     const{x,y}=hexToPixel(curCol,dropTarget);
-    drawHex(x,y,HEX_R*.85,COLORS[curColor],false,.18);
+    drawHexPrism(x,y,HEX_R*.85,COLORS[curColor],false,.22,false);
   }
-  // falling piece
+
+  // Active Falling 3D Prism Piece
   if(state===STATE.PLAY){
     const{x}=hexToPixel(curCol,0);
-    drawHex(x,dropY,HEX_R*.88,COLORS[curColor],true);
+    drawHexPrism(x,dropY,HEX_R*.88,COLORS[curColor],true,1,true);
   }
   cx.restore();
 }
 
-function drawHUD(){
-  cx.save();
-  // score
-  cx.font=`bold ${16*Math.min(scale,1.6)}px 'Segoe UI',sans-serif`;
-  cx.fillStyle='#00f3ff';cx.textAlign='left';
-  cx.shadowColor='#00f3ff';cx.shadowBlur=8;
-  cx.fillText(`SCORE ${score}`,14,30);
-  cx.fillText(`LVL ${level}`,14,54);
-  cx.shadowBlur=0;
-  // combo
-  if(comboTimer>0){
-    cx.textAlign='center';cx.fillStyle='#ff00ff';cx.shadowColor='#ff00ff';cx.shadowBlur=10;
-    cx.font=`bold ${22*Math.min(scale,1.5)}px sans-serif`;
-    cx.fillText(`COMBO x${combo}`,W/2,50);cx.shadowBlur=0;
-  }
-  // next piece
-  cx.textAlign='right';cx.fillStyle='#aaa';cx.font=`${12*Math.min(scale,1.5)}px sans-serif`;
-  cx.fillText('NEXT',W-20,24);
-  const nr=14*Math.min(scale,1.5);
-  drawHex(W-20-nr*.3,42+nr,nr,COLORS[nextColor],true);
-  cx.restore();
-}
-
-function drawTitle(){
-  cx.save();
-  titlePulse+=.02;
-  cx.fillStyle='#040508';cx.fillRect(0,0,W,H);
-  // glow title
-  cx.textAlign='center';cx.textBaseline='middle';
-  cx.font=`bold ${Math.min(W*.1,64)}px 'Segoe UI',sans-serif`;
-  const glow=.6+.4*Math.sin(titlePulse*2);
-  cx.shadowColor='#00f3ff';cx.shadowBlur=30*glow;cx.fillStyle=`rgba(0,243,255,${.7+.3*glow})`;
-  cx.fillText('HEX STACK',W/2,H*.35);
-  cx.shadowBlur=0;
-  // subtitle
-  cx.font=`${Math.min(W*.035,18)}px sans-serif`;cx.fillStyle='#888';
-  cx.fillText('Hexagonal Block Puzzle',W/2,H*.44);
-  // decorative hexagons
-  for(let i=0;i<5;i++){
-    const ang=titlePulse+i*1.26;
-    const hx=W/2+Math.cos(ang)*80,hy=H*.58+Math.sin(ang)*20;
-    drawHex(hx,hy,18,COLORS[i],true,.5+.3*Math.sin(titlePulse+i));
-  }
-  cx.font=`${Math.min(W*.04,20)}px sans-serif`;cx.fillStyle=`rgba(0,243,255,${.5+.5*Math.sin(titlePulse*3)})`;
-  cx.fillText('TAP OR PRESS ANY KEY',W/2,H*.72);
-  cx.restore();
-}
-
-function drawGameOver(){
-  cx.save();
-  cx.fillStyle='rgba(4,5,8,0.85)';cx.fillRect(0,0,W,H);
-  cx.textAlign='center';cx.textBaseline='middle';
-  cx.font=`bold ${Math.min(W*.09,56)}px sans-serif`;
-  cx.shadowColor='#ff00ff';cx.shadowBlur=24;cx.fillStyle='#ff00ff';
-  cx.fillText('GAME OVER',W/2,H*.35);cx.shadowBlur=0;
-  cx.font=`bold ${Math.min(W*.07,40)}px sans-serif`;cx.fillStyle='#00f3ff';
-  cx.shadowColor='#00f3ff';cx.shadowBlur=12;
-  cx.fillText(`${score}`,W/2,H*.48);cx.shadowBlur=0;
-  cx.font=`${Math.min(W*.035,18)}px sans-serif`;cx.fillStyle='#aaa';
-  cx.fillText(`Level ${level}`,W/2,H*.56);
-  cx.font=`${Math.min(W*.04,20)}px sans-serif`;
-  cx.fillStyle=`rgba(0,243,255,${.5+.5*Math.sin(titlePulse*3)})`;
-  cx.fillText('TAP OR PRESS ANY KEY TO RESTART',W/2,H*.7);
-  cx.restore();
-}
-
-/* --- Main loop --- */
+/* --- Main Loop --- */
 function loop(ts){
   if(state==='DESTROYED') return;
   animFrame=requestAnimationFrame(loop);
@@ -412,16 +887,14 @@ function loop(ts){
   cx.save();
   cx.translate(shakeX, shakeY);
 
-  cx.fillStyle='#040508';cx.fillRect(0,0,W,H);
+  // Deep Starfield / Studio Backdrop
+  const bgGrad = cx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, Math.max(W, H) * 0.7);
+  bgGrad.addColorStop(0, '#0c1022');
+  bgGrad.addColorStop(1, '#050711');
+  cx.fillStyle = bgGrad;
+  cx.fillRect(0, 0, W, H);
 
-  // subtle scanlines
-  cx.save();cx.globalAlpha=.03;
-  for(let y=0;y<H;y+=4){cx.fillStyle='#00f3ff';cx.fillRect(0,y,W,1)}
-  cx.restore();
-
-  if(state===STATE.TITLE){drawTitle();titlePulse+=dt;cx.restore();return}
-
-  // gameplay update
+  // Gameplay Update
   if(state===STATE.PLAY){
     const target=hexToPixel(curCol,dropTarget>=0?dropTarget:0).y;
     const speed=(fastDrop?dropSpeed*5:dropSpeed)*HEX_R*sqrt3;
@@ -440,9 +913,22 @@ function loop(ts){
   drawGrid();
   drawParticles();
   updateAndDrawFloatTexts(cx, dt);
-  drawHUD();
 
-  if(state===STATE.OVER){titlePulse+=dt;drawGameOver()}
+  // Synchronize Glassmorphic Top HUD Dock
+  if (state === STATE.PLAY || state === STATE.CLEARING) {
+    const hudScoreEl = document.getElementById('hudScore');
+    const hudLevelEl = document.getElementById('hudLevel');
+    const hudComboEl = document.getElementById('hudCombo');
+    const hudNextEl = document.getElementById('hudNextPreview');
+    if (hudScoreEl) hudScoreEl.textContent = score;
+    if (hudLevelEl) hudLevelEl.textContent = level;
+    if (hudComboEl) hudComboEl.textContent = 'x' + Math.max(1, combo);
+    if (hudNextEl) {
+      hudNextEl.style.backgroundColor = COLORS[nextColor];
+      hudNextEl.style.boxShadow = `0 0 10px ${COLORS[nextColor]}`;
+    }
+  }
+
   cx.restore();
 }
 animFrame=requestAnimationFrame(loop);

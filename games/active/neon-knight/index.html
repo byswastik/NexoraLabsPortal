@@ -10,29 +10,124 @@
 </style>
 <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Neon Knight</title>
+    <title>Aegis Blade: Knight's Quest</title>
     <style>
         body, html {
             margin: 0;
             padding: 0;
             width: 100%;
             height: 100%;
-            background-color: #040508;
+            background-color: #080c16;
             overflow: hidden;
             touch-action: none;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             user-select: none;
             -webkit-user-select: none;
+            color: #fff;
         }
         #gameCanvas {
             display: block;
             width: 100%;
             height: 100%;
         }
+
+        /* Top Glassmorphic HUD */
+        #hud {
+            position: absolute; top: 16px; left: 16px; right: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            pointer-events: none; z-index: 10;
+        }
+        .hud-chip {
+            background: rgba(12, 17, 30, 0.78); border: 1px solid rgba(241, 196, 15, 0.35);
+            backdrop-filter: blur(12px); padding: 8px 16px; border-radius: 12px;
+            display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 14px rgba(241, 196, 15, 0.15);
+        }
+        .hud-title { font-size: 0.68rem; color: #f1c40f; text-transform: uppercase; letter-spacing: 0.12em; font-weight: bold; }
+        .hud-val { font-size: 1.25rem; font-weight: 800; color: #fff; text-shadow: 0 0 8px rgba(241, 196, 15, 0.6); }
+
+        /* Modal Overlays */
+        .modal-overlay {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at center, rgba(14, 20, 36, 0.45) 0%, rgba(6, 8, 14, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 100;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .quest-card {
+            background: rgba(13, 17, 28, 0.85);
+            border: 1px solid rgba(241, 196, 15, 0.4); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 35px rgba(241, 196, 15, 0.2);
+            backdrop-filter: blur(16px);
+            border-radius: 20px; padding: 32px 36px; max-width: 460px; width: 90%; text-align: center;
+        }
+        .quest-title { font-size: 2rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #f1c40f; text-shadow: 0 0 16px rgba(241, 196, 15, 0.7); margin-bottom: 6px; }
+        .quest-sub { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 22px; line-height: 1.5; }
+        .btn-quest {
+            background: linear-gradient(135deg, #f1c40f, #e67e22); border: none; color: #0a0e17;
+            padding: 13px 32px; border-radius: 12px; font-weight: 800; font-size: 1rem;
+            letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+            box-shadow: 0 4px 20px rgba(241, 196, 15, 0.4); transition: transform 0.15s, box-shadow 0.15s; margin-top: 10px;
+        }
+        .btn-quest:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(241, 196, 15, 0.65); }
+        .btn-quest:active { transform: scale(0.96); }
+        .control-pills { display: flex; justify-content: center; gap: 12px; margin: 16px 0; font-size: 0.78rem; color: #94a3b8; }
+        .control-pill { background: rgba(255,255,255,0.06); border: 1px solid rgba(241,196,15,0.25); border-radius: 8px; padding: 6px 12px; }
     </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
+    <div id="hud">
+        <div class="hud-chip">
+            <div>
+                <div class="hud-title">Knight Glory</div>
+                <div class="hud-val" id="hudScore">0</div>
+            </div>
+        </div>
+        <div class="hud-chip">
+            <div>
+                <div class="hud-title">Record</div>
+                <div class="hud-val" id="hudHigh">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Modal -->
+    <div id="startModal" class="modal-overlay show">
+        <div class="quest-card">
+            <div class="quest-title">AEGIS BLADE</div>
+            <div style="font-size:0.95rem; font-weight:700; color:#e2e8f0; letter-spacing:0.1em; margin-bottom:10px;">KNIGHT'S QUEST</div>
+            <div class="quest-sub">Defend the castle ramparts against invading shadow gargoyles. Leap over castle hazards and cleave foes with the solar blade!</div>
+            <div class="control-pills">
+                <div class="control-pill">🏰 Tap Left / [W] Leap</div>
+                <div class="control-pill">⚔️ Tap Right / [Space] Slash</div>
+            </div>
+            <button class="btn-quest" onclick="startQuest()">BEGIN QUEST</button>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="modal-overlay">
+        <div class="quest-card">
+            <div class="quest-title" style="color:#e74c3c; text-shadow:0 0 16px rgba(231,76,60,0.7);">HERO FALLEN</div>
+            <div class="quest-sub">You defended the ramparts valiantly until darkness claimed the parapet.</div>
+            <div style="display:flex; justify-content:space-around; margin:18px 0;">
+                <div class="hud-chip" style="min-width:140px; justify-content:center;">
+                    <div>
+                        <div class="hud-title">Glory Won</div>
+                        <div class="hud-val" id="finalScoreVal">0</div>
+                    </div>
+                </div>
+                <div class="hud-chip" style="min-width:140px; justify-content:center;">
+                    <div>
+                        <div class="hud-title">Best Glory</div>
+                        <div class="hud-val" id="bestScoreVal" style="color:#f1c40f;">0</div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn-quest" onclick="startQuest()">RISE AGAIN</button>
+        </div>
+    </div>
+
     <canvas id="gameCanvas"></canvas>
     <script>
         const canvas = document.getElementById('gameCanvas');
@@ -237,6 +332,10 @@
             scrollSpeed = 400;
             droneSpawnTimer = 1;
             chipSpawnTimer = 2;
+            const hScore = document.getElementById('hudScore');
+            if (hScore) hScore.innerText = '0';
+            const hHigh = document.getElementById('hudHigh');
+            if (hHigh) hHigh.innerText = highScore;
             if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.reset();
         }
 
@@ -310,33 +409,57 @@
         });
 
         window.addEventListener('pointerdown', (e) => {
+            if (state === 'START' || state === 'GAMEOVER') return;
             if (e.clientX > cw / 2) handleInput('attack');
             else handleInput('jump');
         });
 
-        function startGame() {
+        function startQuest() {
             initAudio();
             state = 'PLAYING';
+            const sm = document.getElementById('startModal');
+            if (sm) sm.classList.remove('show');
+            const gom = document.getElementById('gameOverModal');
+            if (gom) gom.classList.remove('show');
             resetGame();
         }
+
+        function startGame() { startQuest(); }
 
         function gameOver() {
             state = 'GAMEOVER';
             playSound('over');
             triggerScreenShake(0.6);
             if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.freeze(100);
+            if (score > highScore) {
+                highScore = score;
+                try {
+                    if (window.NexoraSDK && NexoraSDK.storage) {
+                        NexoraSDK.storage.set('neon_knight_highscore', highScore);
+                    }
+                } catch(e) {}
+            }
+            const fScore = document.getElementById('finalScoreVal');
+            if (fScore) fScore.innerText = score;
+            const bScore = document.getElementById('bestScoreVal');
+            if (bScore) bScore.innerText = highScore;
+            const hHigh = document.getElementById('hudHigh');
+            if (hHigh) hHigh.innerText = highScore;
+            const gom = document.getElementById('gameOverModal');
+            if (gom) gom.classList.add('show');
             try {
-       const GAME_ID = 'neon-knight';
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: score, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
-            window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+                const GAME_ID = 'neon-knight';
+                window.parent.postMessage({
+                    type: 'NEXORA_HIGHSCORE',
+                    payload: { score: score, gameId: GAME_ID }
+                }, '*');
+                window.parent.postMessage({
+                    type: 'NEXORA_GAME_XP',
+                    payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+                }, '*');
+                window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+                window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score: score}, '*');
+            } catch(e) {}
         }
 
         function rectIntersect(r1, r2) {
@@ -354,8 +477,10 @@
                 if (comboTimer <= 0) comboStreak = 0;
             }
 
-            scrollSpeed += dt * 10; 
+            scrollSpeed += dt * 10;
             bgScroll += scrollSpeed * 0.2 * dt;
+            const hScore = document.getElementById('hudScore');
+            if (hScore) hScore.innerText = score;
             groundY = ch - 100;
             player.x = Math.min(cw * 0.15, 150);
 
@@ -476,7 +601,12 @@
         }
 
         function draw() {
-            ctx.fillStyle = '#040508';
+            // 1. Midnight Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+            skyGrad.addColorStop(0, '#050711');
+            skyGrad.addColorStop(0.5, '#0b1329');
+            skyGrad.addColorStop(1, '#182442');
+            ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, cw, ch);
 
             ctx.save();
@@ -487,123 +617,243 @@
                 ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
             }
 
-            // Background Grid
-            ctx.save();
-            ctx.strokeStyle = '#002233';
-            ctx.lineWidth = 2;
+            // Silver Moon with Ethereal Lunar Halo
+            const moonX = cw * 0.82;
+            const moonY = 85;
+            const moonHalo = ctx.createRadialGradient(moonX, moonY, 15, moonX, moonY, 70);
+            moonHalo.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+            moonHalo.addColorStop(0.35, 'rgba(210, 230, 255, 0.35)');
+            moonHalo.addColorStop(1, 'rgba(210, 230, 255, 0)');
+            ctx.fillStyle = moonHalo;
             ctx.beginPath();
-            let offset = bgScroll % 100;
-            for(let x = -offset; x < cw; x += 100) {
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, groundY);
-            }
-            for(let y = groundY % 100; y < groundY; y += 100) {
-                ctx.moveTo(0, y);
-                ctx.lineTo(cw, y);
-            }
-            ctx.stroke();
-            ctx.restore();
+            ctx.arc(moonX, moonY, 70, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, 24, 0, Math.PI * 2);
+            ctx.fill();
 
-            // Ground
+            // Stars
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 28; i++) {
+                const sx = ((i * 137.5) % cw);
+                const sy = ((i * 73.1) % (groundY * 0.65));
+                const a = 0.3 + 0.7 * Math.abs(Math.sin(time * 2 + i));
+                ctx.globalAlpha = a;
+                ctx.fillRect(sx, sy, 1.5, 1.5);
+            }
+            ctx.globalAlpha = 1.0;
+
+            // Parallax Layer 1: Distant Castle Spires & Towers
+            ctx.fillStyle = '#0a1020';
+            const spireOffset = (bgScroll * 0.2) % 240;
+            for (let x = -spireOffset - 60; x < cw + 120; x += 220) {
+                ctx.fillRect(x, groundY - 140, 50, 140);
+                ctx.beginPath();
+                ctx.moveTo(x - 5, groundY - 140);
+                ctx.lineTo(x + 25, groundY - 195);
+                ctx.lineTo(x + 55, groundY - 140);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.moveTo(x + 25, groundY - 195);
+                ctx.lineTo(x + 25, groundY - 212);
+                ctx.lineTo(x + 40 + Math.sin(time * 4) * 4, groundY - 204);
+                ctx.lineTo(x + 25, groundY - 196);
+                ctx.fill();
+                ctx.fillStyle = '#0a1020';
+            }
+
+            // Parallax Layer 2: Midground Castle Battlements & Wall Crenellations
+            ctx.fillStyle = '#10172c';
+            const wallOffset = (bgScroll * 0.5) % 120;
+            ctx.fillRect(0, groundY - 45, cw, 45);
+            for (let x = -wallOffset; x < cw + 60; x += 60) {
+                ctx.fillRect(x, groundY - 65, 36, 20);
+            }
+
+            // Wall Sconce Torches with warm flickering amber light
+            const torchOffset = (bgScroll * 0.8) % 280;
+            for (let x = -torchOffset + 80; x < cw + 140; x += 280) {
+                const ty = groundY - 55;
+                const torchGlow = ctx.createRadialGradient(x, ty, 5, x, ty, 65);
+                torchGlow.addColorStop(0, 'rgba(255, 180, 50, 0.45)');
+                torchGlow.addColorStop(0.5, 'rgba(255, 120, 20, 0.18)');
+                torchGlow.addColorStop(1, 'rgba(255, 100, 0, 0)');
+                ctx.fillStyle = torchGlow;
+                ctx.beginPath();
+                ctx.arc(x, ty, 65, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(x - 3, ty + 4, 6, 14);
+                ctx.fillRect(x - 6, ty + 12, 12, 4);
+
+                const flicker = Math.sin(time * 12 + x) * 2;
+                ctx.fillStyle = '#f39c12';
+                ctx.beginPath();
+                ctx.arc(x + flicker * 0.5, ty - 2, 7 + flicker, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(x, ty - 4, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Heavy Carved Stone Rampart Floor
             ctx.save();
-            ctx.shadowBlur = 20;
-            ctx.shadowColor = '#00f3ff';
-            ctx.fillStyle = '#000b14';
+            const stoneGrad = ctx.createLinearGradient(0, groundY, 0, ch);
+            stoneGrad.addColorStop(0, '#1c2438');
+            stoneGrad.addColorStop(0.15, '#131929');
+            stoneGrad.addColorStop(1, '#090d18');
+            ctx.fillStyle = stoneGrad;
             ctx.fillRect(0, groundY, cw, ch - groundY);
-            
-            // Ground Lines
-            ctx.strokeStyle = '#00f3ff';
-            ctx.lineWidth = 3;
+
+            ctx.strokeStyle = '#2d3b58';
+            ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(0, groundY);
             ctx.lineTo(cw, groundY);
             ctx.stroke();
 
-            // Scrolling ground details
-            ctx.strokeStyle = '#00f3ff';
-            ctx.lineWidth = 1;
-            ctx.globalAlpha = 0.3;
+            ctx.strokeStyle = 'rgba(74, 95, 138, 0.45)';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            let gOffset = (bgScroll * 2) % 60;
-            for(let x = -gOffset; x < cw; x += 60) {
+            let gOffset = (bgScroll * 1.0) % 90;
+            for (let x = -gOffset; x < cw + 90; x += 90) {
                 ctx.moveTo(x, groundY);
-                ctx.lineTo(x - 50, ch);
+                ctx.lineTo(x, groundY + 28);
+                ctx.moveTo(x + 45, groundY + 28);
+                ctx.lineTo(x + 45, groundY + 56);
             }
+            ctx.moveTo(0, groundY + 28);
+            ctx.lineTo(cw, groundY + 28);
+            ctx.moveTo(0, groundY + 56);
+            ctx.lineTo(cw, groundY + 56);
             ctx.stroke();
             ctx.restore();
 
-            // Player
+            // Knight with Helm, Plume & Plate Armor
             ctx.save();
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = '#00f3ff';
-            ctx.fillStyle = '#00f3ff';
-            
             ctx.translate(player.x + player.width / 2, player.y + player.height);
             ctx.scale(playerSquash.sx, playerSquash.sy);
-            ctx.fillRect(-player.width / 2, -player.height, player.width, player.height);
+
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(-player.width / 2, -player.height + 16, player.width, player.height - 16);
+            ctx.fillStyle = '#f1c40f';
+            ctx.fillRect(-player.width / 2 + 4, -player.height + 22, player.width - 8, 4);
+            ctx.fillRect(-2, -player.height + 22, 4, 18);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(-player.width / 2 - 2, -player.height, player.width + 4, 18);
+
+            ctx.fillStyle = '#f1c40f';
+            ctx.shadowColor = '#f1c40f';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(-player.width / 2 + 12, -player.height + 8, 16, 3);
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.moveTo(-player.width / 2 + 8, -player.height);
+            ctx.quadraticCurveTo(-player.width / 2 - 14, -player.height - 14, -player.width / 2 - 22, -player.height + 4);
+            ctx.lineTo(-player.width / 2 + 4, -player.height + 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Aegis Blade in hand
+            ctx.fillStyle = '#f1c40f';
+            ctx.shadowColor = '#f1c40f';
+            ctx.shadowBlur = 8;
+            ctx.fillRect(player.width / 2 - 4, -player.height + 24, 22, 5);
             ctx.fillStyle = '#fff';
-            ctx.fillRect(-player.width / 2 + 20, -player.height + 10, 10, 10); 
-            
-            // Boost trail if attacking
-            if (player.attackTimer > 0) {
-                ctx.fillStyle = '#00f3ff';
-                ctx.globalAlpha = 0.5;
-                ctx.fillRect(-player.width / 2 - 40, -player.height + 20, 40, 10);
-            }
+            ctx.fillRect(player.width / 2 + 18, -player.height + 25, 4, 3);
+            ctx.shadowBlur = 0;
             ctx.restore();
 
-            // Slash Attack
+            // Aegis Blade Solar Arc Slash
             if (player.attackTimer > 0) {
                 ctx.save();
                 let progress = 1 - (player.attackTimer / 0.2);
-                ctx.shadowBlur = 25;
-                ctx.shadowColor = '#ff003c';
-                ctx.strokeStyle = '#ff003c';
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = '#f1c40f';
+                ctx.strokeStyle = '#f1c40f';
                 ctx.lineCap = 'round';
-                ctx.lineWidth = 12 * (1 - progress);
+                ctx.lineWidth = 14 * (1 - progress);
                 ctx.beginPath();
-                ctx.arc(player.x + player.width/2, player.y + player.height/2, 60 + progress * 40, -Math.PI/2.5, Math.PI/2.5);
+                ctx.arc(player.x + player.width/2, player.y + player.height/2, 65 + progress * 45, -Math.PI/2.5, Math.PI/2.5);
                 ctx.stroke();
-                
-                ctx.strokeStyle = '#fff';
-                ctx.lineWidth = 4 * (1 - progress);
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 5 * (1 - progress);
                 ctx.stroke();
                 ctx.restore();
             }
 
-            // Drones
+            // Shadow Gargoyles
             for (let d of drones) {
                 ctx.save();
-                ctx.shadowBlur = 15;
-                ctx.shadowColor = '#ff003c';
-                ctx.fillStyle = '#ff003c';
                 ctx.translate(d.x + d.width/2, d.y + d.height/2);
+                ctx.shadowBlur = 16;
+                ctx.shadowColor = '#e74c3c';
+                ctx.fillStyle = '#334155';
+
                 ctx.beginPath();
-                ctx.moveTo(-d.width/2, -d.height/2);
-                ctx.lineTo(d.width/2, 0);
-                ctx.lineTo(-d.width/2, d.height/2);
+                ctx.ellipse(0, 0, 16, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const wingFlap = Math.sin(time * 16 + d.id) * 14;
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.moveTo(-6, -4);
+                ctx.lineTo(-24, -18 + wingFlap);
+                ctx.lineTo(-12, 2);
                 ctx.closePath();
                 ctx.fill();
-                
-                ctx.fillStyle = '#fff';
+
                 ctx.beginPath();
-                ctx.arc(-5, 0, 4, 0, Math.PI*2);
+                ctx.moveTo(6, -4);
+                ctx.lineTo(24, -18 + wingFlap);
+                ctx.lineTo(12, 2);
+                ctx.closePath();
                 ctx.fill();
+
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(-6, -16, 3, 6);
+                ctx.fillRect(3, -16, 3, 6);
+
+                ctx.fillStyle = '#ff2244';
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = '#ff2244';
+                ctx.fillRect(-7, -4, 4, 3);
+                ctx.fillRect(3, -4, 4, 3);
                 ctx.restore();
             }
 
-            // Chips
+            // Chivalric Golden Relics
             for (let c of chips) {
                 ctx.save();
                 ctx.translate(c.x, c.y);
                 ctx.rotate(c.rot);
                 let drawSize = c.size + Math.sin(time * 10 + c.id) * 2;
-                ctx.shadowBlur = 15;
-                ctx.shadowColor = '#00ffaa';
-                ctx.fillStyle = '#00ffaa';
-                ctx.fillRect(-drawSize, -drawSize, drawSize*2, drawSize*2);
-                ctx.fillStyle = '#fff';
-                ctx.fillRect(-drawSize/2, -drawSize/2, drawSize, drawSize);
+                ctx.shadowBlur = 18;
+                ctx.shadowColor = '#f1c40f';
+                ctx.fillStyle = '#f1c40f';
+
+                ctx.beginPath();
+                ctx.moveTo(-drawSize, -drawSize);
+                ctx.lineTo(drawSize, -drawSize);
+                ctx.lineTo(drawSize * 0.6, drawSize * 0.4);
+                ctx.lineTo(0, drawSize);
+                ctx.lineTo(-drawSize * 0.6, drawSize * 0.4);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(0, 0, drawSize * 0.35, 0, Math.PI * 2);
+                ctx.fill();
                 ctx.restore();
             }
 
@@ -628,7 +878,7 @@
                 ctx.fillStyle = fs.color || '#ffff00';
                 ctx.shadowColor = fs.color || '#ffff00';
                 ctx.shadowBlur = 8;
-                ctx.font = `bold ${Math.floor(18 * fs.scale)}px "Segoe UI", sans-serif`;
+                ctx.font = `bold ${Math.floor(18 * fs.scale)}px "Inter", sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.fillText(fs.text, fs.x, fs.y);
             }
@@ -639,68 +889,6 @@
                 NexoraSDK.juice.restoreCamera(ctx);
             }
             ctx.restore();
-
-            // UI - Score
-            ctx.save();
-            ctx.fillStyle = '#fff';
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = '#00f3ff';
-            ctx.font = 'bold 28px "Segoe UI", sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText('SCORE: ' + score, 30, 50);
-            ctx.restore();
-
-            // Screens
-            if (state === 'START') {
-                ctx.save();
-                ctx.fillStyle = 'rgba(4, 5, 8, 0.8)';
-                ctx.fillRect(0, 0, cw, ch);
-                ctx.fillStyle = '#00f3ff';
-                ctx.shadowBlur = 30;
-                ctx.shadowColor = '#00f3ff';
-                ctx.font = 'bold 56px "Segoe UI", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('NEON KNIGHT', cw/2, ch/2 - 60);
-                
-                ctx.fillStyle = '#fff';
-                ctx.shadowBlur = 10;
-                ctx.font = '24px "Segoe UI", sans-serif';
-                ctx.fillText('Left Tap / W / Up  ➤  Jump', cw/2, ch/2 + 20);
-                ctx.fillText('Right Tap / Space  ➤  Attack', cw/2, ch/2 + 60);
-                
-                let pulse = Math.abs(Math.sin(time * 3));
-                ctx.globalAlpha = 0.5 + pulse * 0.5;
-                ctx.fillStyle = '#ff003c';
-                ctx.shadowColor = '#ff003c';
-                ctx.font = 'bold 28px "Segoe UI", sans-serif';
-                ctx.fillText('TAP TO INITIALIZE', cw/2, ch/2 + 140);
-                ctx.restore();
-            }
-
-            if (state === 'GAMEOVER') {
-                ctx.save();
-                ctx.fillStyle = 'rgba(4, 5, 8, 0.8)';
-                ctx.fillRect(0, 0, cw, ch);
-                ctx.fillStyle = '#ff003c';
-                ctx.shadowBlur = 30;
-                ctx.shadowColor = '#ff003c';
-                ctx.font = 'bold 56px "Segoe UI", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('SYSTEM FAILURE', cw/2, ch/2 - 60);
-                
-                ctx.fillStyle = '#00f3ff';
-                ctx.shadowColor = '#00f3ff';
-                ctx.font = 'bold 36px "Segoe UI", sans-serif';
-                ctx.fillText('DATA EXTRACTED: ' + score, cw/2, ch/2 + 10);
-                
-                let pulse = Math.abs(Math.sin(time * 3));
-                ctx.globalAlpha = 0.5 + pulse * 0.5;
-                ctx.fillStyle = '#fff';
-                ctx.shadowColor = '#fff';
-                ctx.font = 'bold 28px "Segoe UI", sans-serif';
-                ctx.fillText('TAP TO REBOOT', cw/2, ch/2 + 100);
-                ctx.restore();
-            }
         }
 
         function loop(timestamp) {

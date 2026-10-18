@@ -10,31 +10,93 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Grid Connect 4</title>
+<title>Four in a Row: Master Blitz</title>
 <style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', monospace; user-select: none; }
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body, html {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 30%, #2e1812 0%, #170b07 70%, #0a0403 100%);
+    overflow: hidden; touch-action: none;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #fefae0;
+  }
   canvas { display: block; width: 100%; height: 100%; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
-  .hud { color: #00f3ff; font-size: 24px; text-shadow: 0 0 10px #00f3ff; pointer-events: auto; }
-  #screens { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.8); z-index: 10; }
-  .title { color: #00f3ff; font-size: 48px; font-weight: bold; text-shadow: 0 0 20px #00f3ff; margin-bottom: 20px; text-align: center; }
-  .btn { padding: 15px 30px; background: transparent; border: 2px solid #00f3ff; color: #00f3ff; font-size: 20px; cursor: pointer; text-shadow: 0 0 10px #00f3ff; box-shadow: 0 0 15px inset #00f3ff; text-transform: uppercase; margin-top: 10px; pointer-events: auto; }
-  .btn:hover { background: #00f3ff; color: #040508; }
+  #ui {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; display: flex; flex-direction: column;
+    justify-content: space-between; padding: 18px; box-sizing: border-box; z-index: 20;
+  }
+  .hud-bar {
+    display: flex; justify-content: space-between; align-items: center; width: 100%;
+    background: rgba(38, 20, 15, 0.75); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    padding: 10px 18px; border-radius: 16px; border: 1px solid rgba(255, 230, 200, 0.15);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); pointer-events: auto;
+  }
+  .hud-text { font-size: 14px; font-weight: 600; color: #fefae0; letter-spacing: 0.03em; }
+  .hud-text span { font-weight: 800; }
+  
+  #screens {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    background: rgba(15, 7, 5, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    z-index: 50; padding: 20px;
+  }
+  .screen-card {
+    background: linear-gradient(145deg, rgba(55, 28, 20, 0.95), rgba(30, 14, 10, 0.98));
+    border: 1px solid rgba(255, 225, 185, 0.2); border-radius: 24px;
+    padding: 36px 44px; text-align: center; max-width: 440px; width: 92%;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+  .title {
+    color: #fefae0; font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em;
+    margin-bottom: 12px; text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  }
+  .subtitle { font-size: 0.95rem; color: #d4a373; margin-bottom: 24px; line-height: 1.4; }
+  
+  .tabletop-btn {
+    padding: 12px 32px; background: linear-gradient(135deg, #e63946, #c1121f);
+    border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 9999px;
+    color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(193, 18, 31, 0.45);
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    font-family: inherit; pointer-events: auto;
+  }
+  .tabletop-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 26px rgba(193, 18, 31, 0.6);
+    background: linear-gradient(135deg, #f0505e, #d61826);
+  }
+  .tabletop-btn:active { transform: translateY(1px); }
+  
+  .mode-toggle-btn {
+    padding: 7px 16px; background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 230, 200, 0.2); border-radius: 9999px;
+    color: #fefae0; font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: background 0.15s; font-family: inherit;
+  }
+  .mode-toggle-btn:hover { background: rgba(255, 255, 255, 0.18); }
 </style>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="ui">
-  <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
-    <div class="hud">SCORE: <span id="scoreEl">0</span> | BEST: <span id="highScoreEl">0</span> | <span id="turnEl">YOUR TURN (CYAN)</span></div>
-    <button class="btn" id="modeBtn" style="margin:0;padding:8px 14px;font-size:14px;">MODE: 1P vs AI</button>
+  <div class="hud-bar">
+    <div class="hud-text">
+      SCORE: <span id="scoreEl" style="color:#fefae0;margin-right:8px;">0</span> |
+      BEST: <span id="highScoreEl" style="color:#ffb703;margin:0 8px;">0</span> |
+      <span id="turnEl" style="color:#e63946;">YOUR TURN (RED)</span>
+    </div>
+    <button class="mode-toggle-btn" id="modeBtn">1P vs AI</button>
   </div>
 </div>
 <div id="screens">
-  <div class="title" id="screenTitle">GRID CONNECT 4</div>
-  <div class="hud" id="finalScore" style="display:none; margin-bottom: 10px;"></div>
-  <div class="hud" id="finalBest" style="display:none; margin-bottom: 20px; color:#ffea00;"></div>
-  <button class="btn" id="startBtn">INITIALIZE</button>
+  <div class="screen-card">
+    <div class="title" id="screenTitle">Four in a Row</div>
+    <div class="subtitle" id="screenSubtitle">Drop polished chips into the rich mahogany grid. Connect four of your color to achieve victory!</div>
+    <div class="hud-text" id="finalScore" style="display:none; margin-bottom: 8px; font-size: 1.1rem;"></div>
+    <div class="hud-text" id="finalBest" style="display:none; margin-bottom: 20px; color:#ffb703; font-size: 1.1rem;"></div>
+    <button class="tabletop-btn" id="startBtn">Start Game</button>
+  </div>
 </div>
 
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -69,9 +131,9 @@ function playSound(type) {
 
   if (type === 'drop') {
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(220, now + 0.12);
-    gain.gain.setValueAtTime(0.22, now);
+    osc.frequency.setValueAtTime(480, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.12);
+    gain.gain.setValueAtTime(0.2, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
     osc.start(now);
     osc.stop(now + 0.12);
@@ -79,15 +141,15 @@ function playSound(type) {
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(440, now);
     osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
-    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.setValueAtTime(0.28, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
     osc.start(now);
     osc.stop(now + 0.35);
   } else if (type === 'over') {
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(180, now);
-    osc.frequency.exponentialRampToValueAtTime(55, now + 0.45);
-    gain.gain.setValueAtTime(0.35, now);
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(50, now + 0.45);
+    gain.gain.setValueAtTime(0.3, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
     osc.start(now);
     osc.stop(now + 0.45);
@@ -125,7 +187,7 @@ window.addEventListener("message", (e) => {
   }
 });
 
-// --- 7x6 Neon Connect-4 Engine (with Minimax AI & 2P Local Mode) ---
+// --- Tabletop 7x6 Connect-4 Engine ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('scoreEl');
@@ -151,7 +213,7 @@ let board = [];
 let slotSquash = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
 let fallingDisc = null;
 let winLine = null;
-let currentTurn = 1; // 1 = Player 1 (Cyan), 2 = AI / Player 2 (Magenta)
+let currentTurn = 1; // 1 = Red (Player 1), 2 = Amber/Gold (AI / Player 2)
 let vsAI = true;
 let hoverCol = 3;
 let score = 0;
@@ -163,7 +225,7 @@ let animPulse = 0;
 
 modeBtn.addEventListener('click', () => {
   vsAI = !vsAI;
-  modeBtn.innerText = vsAI ? 'MODE: 1P vs AI' : 'MODE: 2P LOCAL';
+  modeBtn.innerText = vsAI ? '1P vs AI' : '2P LOCAL';
   if (gameState === 'play') initGame();
 });
 
@@ -184,11 +246,11 @@ function initGame() {
 
 function updateTurnHud() {
   if (currentTurn === 1) {
-    turnEl.innerText = vsAI ? 'YOUR TURN (CYAN)' : 'P1 TURN (CYAN)';
-    turnEl.style.color = '#00f3ff';
+    turnEl.innerText = vsAI ? 'YOUR TURN (RED)' : 'P1 TURN (RED)';
+    turnEl.style.color = '#e63946';
   } else {
-    turnEl.innerText = vsAI ? 'AI THINKING...' : 'P2 TURN (MAGENTA)';
-    turnEl.style.color = '#ff00ff';
+    turnEl.innerText = vsAI ? 'AI THINKING...' : 'P2 TURN (YELLOW)';
+    turnEl.style.color = '#ffb703';
   }
 }
 
@@ -249,7 +311,7 @@ function startDiscDrop(col, player) {
   return true;
 }
 
-// Minimax AI Evaluation for Connect-4
+// Minimax AI
 function scoreWindow(w, piece) {
   const opp = piece === 2 ? 1 : 2;
   let pCount = 0, oCount = 0, eCount = 0;
@@ -396,7 +458,7 @@ function finishGame(winner) {
     
     if (window.NexoraSDK?.juice) {
       NexoraSDK.juice.addTrauma(0.5);
-      NexoraSDK.juice.spawnScore(width / 2, height / 2 - 40, `+${bonus} CONNECT 4!`, '#ffea00');
+      NexoraSDK.juice.spawnScore(width / 2, height / 2 - 40, `+${bonus} CONNECT 4!`, '#ffb703');
     }
 
     if (winLine) {
@@ -406,7 +468,7 @@ function finishGame(winner) {
         const cx = offsetX + cc * cellSize + cellSize / 2;
         const cy = offsetY + rc * cellSize + cellSize / 2;
         if (window.NexoraSDK?.juice) {
-          NexoraSDK.juice.burst(cx, cy, '#ffea00', 18);
+          NexoraSDK.juice.burst(cx, cy, '#ffb703', 18);
         }
       }
     }
@@ -426,7 +488,7 @@ function finishGame(winner) {
     score += 150;
     scoreEl.innerText = score;
     playSfx('over');
-    screenTitle.innerText = 'GRID DEADLOCK (DRAW)';
+    screenTitle.innerText = 'STALEMATE DRAW';
   }
 
   if (score > highScore) {
@@ -461,6 +523,66 @@ function finishGame(winner) {
   }, 750);
 }
 
+// Draw a tactile polished checker chip
+function drawChip(cx, cy, r, player) {
+  const isRed = player === 1;
+  const baseCol = isRed ? '#d90429' : '#f59e0b';
+  const lightCol = isRed ? '#ef233c' : '#fbbf24';
+  const darkCol = isRed ? '#800f2f' : '#b45309';
+
+  ctx.save();
+
+  // Drop shadow
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 3;
+
+  // Outer base body
+  const grad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+  grad.addColorStop(0, lightCol);
+  grad.addColorStop(0.7, baseCol);
+  grad.addColorStop(1, darkCol);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  // Concentric Tactile Ridge (Connect-4 physical chip design)
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.72 - 1.5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Center tactile ring/core
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.38, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Specular Glossy Arc
+  ctx.beginPath();
+  ctx.arc(cx - r * 0.25, cy - r * 0.28, r * 0.45, Math.PI * 1.1, Math.PI * 1.85);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = Math.max(2, r * 0.1);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function loop(currentTime) {
   if (gameState === 'title') return;
   rafId = requestAnimationFrame(loop);
@@ -484,7 +606,7 @@ function loop(currentTime) {
     }
   }
 
-  ctx.fillStyle = '#040508';
+  ctx.fillStyle = '#0a0403';
   ctx.fillRect(0, 0, width, height);
 
   const { cellSize, boardW, boardH, offsetX, offsetY } = getBoardMetrics();
@@ -498,12 +620,13 @@ function loop(currentTime) {
       board[targetRow][col] = player;
       slotSquash[targetRow][col] = 0.35;
       fallingDisc = null;
+
       score += player === 1 ? 25 : 0;
       scoreEl.innerText = score;
 
       const cx = offsetX + col * cellSize + cellSize / 2;
       const cy = offsetY + targetRow * cellSize + cellSize / 2;
-      const pColor = player === 1 ? '#00f3ff' : '#ff00ff';
+      const pColor = player === 1 ? '#e63946' : '#ffb703';
 
       if (window.NexoraSDK?.juice) {
         NexoraSDK.juice.burst(cx, cy, pColor, 12);
@@ -527,18 +650,18 @@ function loop(currentTime) {
     }
   }
 
-  // Draw column hover indicator & aim guide laser (Non-verbal UX cue)
+  // Draw column hover chip indicator & guide line
   if (gameState === 'play' && !fallingDisc && (!vsAI || currentTurn === 1)) {
     const hx = offsetX + hoverCol * cellSize + cellSize / 2;
-    const hy = offsetY - cellSize * 0.48;
-    const pColor = currentTurn === 1 ? '#00f3ff' : '#ff00ff';
+    const hy = offsetY - cellSize * 0.52;
+    const pColor = currentTurn === 1 ? '#e63946' : '#ffb703';
     
     // Aim guide ray to lowest available row
     const targetR = getLowestEmptyRow(board, hoverCol);
     if (targetR !== -1) {
       const targetY = offsetY + targetR * cellSize + cellSize / 2;
       ctx.save();
-      ctx.strokeStyle = pColor + '44';
+      ctx.strokeStyle = pColor + '55';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 6]);
       ctx.beginPath();
@@ -548,30 +671,64 @@ function loop(currentTime) {
       ctx.restore();
     }
 
-    ctx.save();
-    ctx.fillStyle = pColor;
-    ctx.shadowColor = pColor;
-    ctx.shadowBlur = 16;
-    ctx.beginPath();
-    ctx.arc(hx, hy + Math.sin(animPulse) * 3, cellSize * 0.36, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    drawChip(hx, hy + Math.sin(animPulse) * 3, cellSize * 0.38, currentTurn);
   }
 
-  // Draw Board Frame with neon cyber chamfers
-  ctx.fillStyle = '#091020';
-  ctx.strokeStyle = '#00f3ff66';
-  ctx.lineWidth = 3;
-  ctx.fillRect(offsetX - 8, offsetY - 8, boardW + 16, boardH + 16);
-  ctx.strokeRect(offsetX - 8, offsetY - 8, boardW + 16, boardH + 16);
+  // Draw Rich Tabletop Mahogany Cabinet Board
+  const pad = 14;
+  const boardR = 20;
 
-  // Draw Slots & Placed Discs with squash/stretch
+  // Board Stand / Shadow
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(offsetX - pad + 8, offsetY - pad + 14, boardW + pad * 2, boardH + pad * 2, boardR);
+  else ctx.rect(offsetX - pad + 8, offsetY - pad + 14, boardW + pad * 2, boardH + pad * 2);
+  ctx.fill();
+
+  // Mahogany Outer Frame
+  const woodGrad = ctx.createLinearGradient(offsetX, offsetY, offsetX + boardW, offsetY + boardH);
+  woodGrad.addColorStop(0, '#592218');
+  woodGrad.addColorStop(0.5, '#42160e');
+  woodGrad.addColorStop(1, '#33100a');
+
+  ctx.fillStyle = woodGrad;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(offsetX - pad, offsetY - pad, boardW + pad * 2, boardH + pad * 2, boardR);
+  else ctx.rect(offsetX - pad, offsetY - pad, boardW + pad * 2, boardH + pad * 2);
+  ctx.fill();
+
+  // Mahogany Bevel Border
+  ctx.strokeStyle = 'rgba(255, 200, 160, 0.2)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Brass Corner Screws / Rivets
+  const rivets = [
+    [offsetX - pad + 10, offsetY - pad + 10],
+    [offsetX + boardW + pad - 10, offsetY - pad + 10],
+    [offsetX - pad + 10, offsetY + boardH + pad - 10],
+    [offsetX + boardW + pad - 10, offsetY + boardH + pad - 10]
+  ];
+  for (let [rx, ry] of rivets) {
+    ctx.beginPath();
+    ctx.arc(rx, ry, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#d4af37';
+    ctx.fill();
+    ctx.strokeStyle = '#5a3d00';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Draw Slots & Placed Discs
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const cx = offsetX + c * cellSize + cellSize / 2;
       const cy = offsetY + r * cellSize + cellSize / 2;
       const val = board[r][c];
       const sq = (slotSquash[r] && slotSquash[r][c]) || 0;
+      const discR = cellSize * 0.39;
 
       ctx.save();
       if (sq > 0) {
@@ -581,21 +738,22 @@ function loop(currentTime) {
       }
 
       if (val === 0) {
-        ctx.fillStyle = '#040508';
-        ctx.strokeStyle = 'rgba(0, 243, 255, 0.18)';
-        ctx.lineWidth = 2;
+        // Deep Dark Inset Slot
+        ctx.fillStyle = '#1a0906';
+        ctx.beginPath();
+        ctx.arc(cx, cy, discR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner shadow cutout ring
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
       } else {
-        const colStr = val === 1 ? '#00f3ff' : '#ff00ff';
-        ctx.fillStyle = colStr;
-        ctx.shadowColor = colStr;
-        ctx.shadowBlur = 18;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        drawChip(cx, cy, discR, val);
       }
-      ctx.beginPath();
-      ctx.arc(cx, cy, cellSize * 0.38, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
       ctx.restore();
     }
   }
@@ -604,31 +762,29 @@ function loop(currentTime) {
   if (fallingDisc) {
     const cx = offsetX + fallingDisc.col * cellSize + cellSize / 2;
     const cy = offsetY + fallingDisc.currentRow * cellSize + cellSize / 2;
-    const colStr = fallingDisc.player === 1 ? '#00f3ff' : '#ff00ff';
-    ctx.save();
-    ctx.fillStyle = colStr;
-    ctx.shadowColor = colStr;
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.arc(cx, cy, cellSize * 0.38, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    drawChip(cx, cy, cellSize * 0.39, fallingDisc.player);
   }
 
-  // Draw Winning 4 Laser Line with pulsing glow
+  // Draw Winning 4 Line with Radiant Golden Star Burst
   if (winLine) {
     const x1 = offsetX + winLine.c1 * cellSize + cellSize / 2;
     const y1 = offsetY + winLine.r1 * cellSize + cellSize / 2;
     const x2 = offsetX + winLine.c2 * cellSize + cellSize / 2;
     const y2 = offsetY + winLine.r2 * cellSize + cellSize / 2;
+
     ctx.save();
-    ctx.strokeStyle = '#ffea00';
-    ctx.shadowColor = '#ffea00';
-    ctx.shadowBlur = 24 + Math.sin(animPulse * 2) * 8;
-    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#ffb703';
+    ctx.shadowColor = '#ffb703';
+    ctx.shadowBlur = 20 + Math.sin(animPulse * 2) * 8;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.restore();
   }

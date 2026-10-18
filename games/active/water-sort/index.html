@@ -10,17 +10,74 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Neon Water Sort</title>
+<title>Liquid Logic</title>
 <style>
-    body { margin: 0; padding: 0; background: #040508; overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+        margin: 0; padding: 0;
+        background: radial-gradient(circle at 50% 30%, #151d30 0%, #0c1220 70%, #060912 100%);
+        overflow: hidden; touch-action: none;
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #f8fafc;
+    }
     canvas { display: block; width: 100vw; height: 100vh; }
-    #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-    .screen { display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.85); width: 100%; height: 100%; pointer-events: auto; }
+    #ui {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none; display: flex; flex-direction: column;
+        justify-content: center; align-items: center; z-index: 50;
+    }
+    .screen {
+        display: none; flex-direction: column; justify-content: center; align-items: center;
+        background: rgba(12, 18, 32, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        width: 100%; height: 100%; pointer-events: auto; padding: 24px; text-align: center;
+    }
     .active { display: flex; }
-    h1 { font-size: 48px; color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; margin-bottom: 20px; text-align: center; }
-    button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 24px; padding: 15px 40px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 0 10px #f0f inset, 0 0 10px #f0f; transition: all 0.2s; border-radius: 5px; margin-top: 20px;}
-    button:hover { background: #f0f; color: #000; box-shadow: 0 0 20px #f0f; }
-    .score-display { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
+    .screen-card {
+        background: linear-gradient(145deg, rgba(24, 34, 58, 0.95), rgba(14, 20, 36, 0.98));
+        border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 24px;
+        padding: 36px 42px; max-width: 420px; width: 90%;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    h1 {
+        font-size: 2.3rem; font-weight: 800; color: #fff;
+        margin-bottom: 12px; letter-spacing: -0.02em;
+    }
+    p { font-size: 0.95rem; color: #94a3b8; margin-bottom: 10px; line-height: 1.45; }
+
+    .lab-btn {
+        background: linear-gradient(135deg, #06b6d4, #0284c7);
+        border: 1px solid rgba(255, 255, 255, 0.25); color: #fff;
+        font-size: 15px; font-weight: 700; padding: 12px 36px;
+        cursor: pointer; border-radius: 9999px;
+        box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4);
+        transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+        margin-top: 18px; font-family: inherit;
+    }
+    .lab-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 26px rgba(6, 182, 212, 0.55);
+        background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+    }
+    .lab-btn:active { transform: translateY(1px); }
+
+    .score-display {
+        position: absolute; top: 16px; right: 16px;
+        font-size: 14px; font-weight: 600; color: #f8fafc;
+        background: rgba(14, 20, 36, 0.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        padding: 8px 16px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); pointer-events: none; z-index: 20;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .score-display span { font-weight: 800; color: #38bdf8; }
+    
+    .undo-btn {
+        pointer-events: auto; font-size: 13px; font-weight: 700;
+        padding: 5px 14px; background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 9999px;
+        color: #f8fafc; cursor: pointer; transition: background 0.15s;
+        font-family: inherit; margin-left: 6px;
+    }
+    .undo-btn:hover { background: rgba(255, 255, 255, 0.2); }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -28,19 +85,25 @@
 <canvas id="gameCanvas"></canvas>
 <div id="ui">
     <div id="startScreen" class="screen active">
-        <h1>NEON SORT</h1>
-        <p>Sort colors into their own tubes</p>
-        <button id="startBtn">START SYSTEM</button>
+        <div class="screen-card">
+            <h1>Liquid Logic</h1>
+            <p>Sort colored laboratory liquids between test tubes until each tube contains a single pure color.</p>
+            <p style="font-size:0.85rem;color:#64748b;margin-top:6px;">Tap a test tube to select, then tap another tube to pour.</p>
+            <button class="lab-btn" id="startBtn">Start Sorting</button>
+        </div>
     </div>
     <div id="gameOverScreen" class="screen">
-        <h1>LEVEL CLEARED</h1>
-        <p>Score: <span id="finalScore">0</span> | Best: <span id="bestScore">0</span></p>
-        <button id="restartBtn">NEXT LEVEL</button>
+        <div class="screen-card">
+            <h1 style="color:#34d399;">TUBES SORTED!</h1>
+            <p>Score: <span id="finalScore" style="color:#fff;font-weight:700;font-size:1.2rem;">0</span></p>
+            <p>Best: <span id="bestScore" style="color:#facc15;font-weight:700;">0</span></p>
+            <button class="lab-btn" id="restartBtn">Next Level</button>
+        </div>
     </div>
 </div>
 <div class="score-display">
-    SCORE: <span id="scoreUI">0</span> | BEST: <span id="bestUI">0</span>
-    <button id="undoHudBtn" style="pointer-events:auto; font-size:15px; padding:6px 14px; margin-left:12px; margin-top:0;">UNDO</button>
+    SCORE: <span id="scoreUI">0</span> | BEST: <span id="bestUI" style="color:#facc15;">0</span>
+    <button class="undo-btn" id="undoHudBtn">UNDO</button>
 </div>
 
 <script>
@@ -88,7 +151,7 @@ function spawnParticles(x, y, color, count = 12, speed = 180) {
 
 // Floating Score Popups
 let floatingTexts = [];
-function addFloatText(x, y, text, color = '#00ffff') {
+function addFloatText(x, y, text, color = '#38bdf8') {
     floatingTexts.push({
         x,
         y,
@@ -202,8 +265,16 @@ let lastTime = 0;
 let score = 0;
 let level = 1;
 
+// Luminous Jewel-toned Laboratory Reagents
 const COLORS = [
-    '#ff00ff', '#00ffff', '#ffff00', '#ff0000', '#00ff00', '#0000ff', '#ff8800', '#ffffff'
+    '#3b82f6', // Sapphire Blue
+    '#10b981', // Emerald Green
+    '#ef4444', // Ruby Red
+    '#a855f7', // Amethyst Purple
+    '#f59e0b', // Amber Citrine
+    '#ec4899', // Rose Pink
+    '#06b6d4', // Cyan Turquoise
+    '#84cc16'  // Peridot Lime
 ];
 
 let tubes = [];
@@ -264,7 +335,7 @@ function undoMove() {
     selectedTube = -1;
     pourStreak = Math.max(0, pourStreak - 1);
     playSound('select');
-    addFloatText(width / 2, height / 2 - 40, 'MOVE UNDONE', '#ff00ff');
+    addFloatText(width / 2, height / 2 - 40, 'MOVE UNDONE', '#06b6d4');
 }
 window.addEventListener('keydown', e => {
     if(e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U') undoMove();
@@ -300,7 +371,7 @@ window.addEventListener('pointerdown', e => {
         let x = startX + i * spacing;
         let y = startY;
         
-        if(e.clientX > x && e.clientX < x + tubeW && e.clientY > y && e.clientY < y + tubeH) {
+        if(e.clientX > x && e.clientX < x + tubeW && e.clientY > y - 20 && e.clientY < y + tubeH + 20) {
             handleTubeClick(i);
             break;
         }
@@ -317,7 +388,6 @@ function handleTubeClick(index) {
         if(selectedTube === index) {
             selectedTube = -1;
         } else {
-            // Check valid move
             let src = tubes[selectedTube];
             let dst = tubes[index];
             
@@ -329,7 +399,6 @@ function handleTubeClick(index) {
             let colorToMove = src[src.length - 1];
             
             if(dst.length === 0 || (dst.length < TUBE_CAPACITY && dst[dst.length - 1] === colorToMove)) {
-                // Find how many to move
                 let count = 0;
                 for(let i = src.length - 1; i >= 0; i--) {
                     if(src[i] === colorToMove) count++;
@@ -381,7 +450,7 @@ function update(time) {
         if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
 
-    ctx.fillStyle = '#040508';
+    ctx.fillStyle = '#0a0e18';
     ctx.fillRect(0, 0, width, height);
 
     ctx.save();
@@ -421,7 +490,6 @@ function update(time) {
                 spawnParticles(dstX, startY + tubeH / 2, pourColor, 12, 120);
                 addFloatText(dstX, startY - 20, '+10 POUR', pourColor);
 
-                // Check if target tube is fully sorted
                 let isTubeComplete = (tubes[dstIndex].length === TUBE_CAPACITY && tubes[dstIndex].every(c => c === pourColor));
                 if (isTubeComplete) {
                     score += 50;
@@ -429,7 +497,7 @@ function update(time) {
                     triggerTrauma(0.35);
                     playSound('tube_done');
                     spawnParticles(dstX, startY + tubeH / 2, pourColor, 26, 200);
-                    addFloatText(dstX, startY - 45, 'TUBE SORTED! +50', '#00ff88');
+                    addFloatText(dstX, startY - 45, 'TUBE SORTED! +50', '#34d399');
                 }
 
                 if (checkWin()) {
@@ -447,10 +515,10 @@ function update(time) {
                     const bScore = document.getElementById('bestScore');
                     if (bScore) bScore.innerText = highscore;
                     document.getElementById('gameOverScreen').classList.add('active');
-                    spawnParticles(width / 2, height / 2, '#00ffff', 40, 280);
-                    spawnParticles(width / 2, height / 2, '#ff00ff', 40, 280);
-                    spawnParticles(width / 2, height / 2, '#ffff00', 40, 280);
-                    addFloatText(width / 2, height / 2 - 70, `LEVEL ${level} CLEARED! +${100 * level}`, '#ffff00');
+                    spawnParticles(width / 2, height / 2, '#38bdf8', 40, 280);
+                    spawnParticles(width / 2, height / 2, '#34d399', 40, 280);
+                    spawnParticles(width / 2, height / 2, '#facc15', 40, 280);
+                    addFloatText(width / 2, height / 2 - 70, `LEVEL ${level} CLEARED! +${100 * level}`, '#facc15');
                     if (window.NexoraSDK) {
                         if (typeof NexoraSDK.levelComplete === 'function') {
                             NexoraSDK.levelComplete({ level, score });
@@ -461,95 +529,164 @@ function update(time) {
             }
         }
         
+        // Draw Laboratory Workbench Rack Surface underneath
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(startX - 24, startY + tubeH + 12, totalW + 24, 14, 7);
+        else ctx.rect(startX - 24, startY + tubeH + 12, totalW + 24, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw each Borosilicate Test Tube
         for (let i = 0; i < numTubes; i++) {
             let x = startX + i * spacing;
             let y = startY;
             if (selectedTube === i && !animatingPour) {
-                y -= 20; // Lift selected
+                y -= 22; // Smooth lift
             }
             
-            // Draw tube back
-            ctx.fillStyle = 'rgba(255,255,255,0.05)';
+            ctx.save();
+
+            // Borosilicate Glass Backing (Subtle refraction)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
             ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(x, y, tubeW, tubeH, [0, 0, tubeW/2, tubeW/2]);
-            else ctx.rect(x, y, tubeW, tubeH);
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + tubeH - tubeW/2);
+            ctx.arc(x + tubeW/2, y + tubeH - tubeW/2, tubeW/2, 0, Math.PI, false);
+            ctx.lineTo(x + tubeW, y);
             ctx.fill();
             
-            // Draw liquid
-            let contentH = tubeH / TUBE_CAPACITY;
+            // Draw Luminous Jewel Liquids
+            let contentH = (tubeH - tubeW/2) / TUBE_CAPACITY;
             for (let j = 0; j < tubes[i].length; j++) {
-                ctx.fillStyle = tubes[i][j];
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = tubes[i][j];
-                ctx.fillRect(x + 2, y + tubeH - (j + 1) * contentH + 2, tubeW - 4, contentH - 4);
-                ctx.shadowBlur = 0;
+                const col = tubes[i][j];
+                const blockY = y + tubeH - (j + 1) * contentH;
+
+                ctx.save();
+                ctx.fillStyle = col;
+                
+                // Meniscus curved liquid top
+                ctx.beginPath();
+                if (j === 0) {
+                    // Rounded bottom curve
+                    ctx.moveTo(x + 2, blockY);
+                    ctx.lineTo(x + 2, y + tubeH - tubeW/2);
+                    ctx.arc(x + tubeW/2, y + tubeH - tubeW/2, tubeW/2 - 2, 0, Math.PI, false);
+                    ctx.lineTo(x + tubeW - 2, blockY);
+                } else {
+                    ctx.rect(x + 2, blockY, tubeW - 4, contentH);
+                }
+                ctx.fill();
+
+                // Surface Meniscus Highlight on the top liquid layer
+                if (j === tubes[i].length - 1) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+                    ctx.beginPath();
+                    ctx.ellipse(x + tubeW/2, blockY, tubeW/2 - 3, 2.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
             }
             
-            // Animating liquid
+            // Animating Liquid Pour
             if (animatingPour && animatingPour.src === i) {
                 let prog = animatingPour.progress;
-                let leaveY = y + tubeH - (tubes[i].length) * contentH - prog * 50;
+                let leaveY = y + tubeH - (tubes[i].length) * contentH - prog * 40;
                 ctx.fillStyle = animatingPour.color;
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = animatingPour.color;
                 ctx.fillRect(x + 2, leaveY, tubeW - 4, contentH * animatingPour.count);
-                ctx.shadowBlur = 0;
+            }
+
+            // Glass Etched Graduation Marks (10ml, 20ml, 30ml lines)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 1;
+            for (let m = 1; m < TUBE_CAPACITY; m++) {
+                const my = y + tubeH - m * contentH;
+                ctx.beginPath();
+                ctx.moveTo(x + 4, my);
+                ctx.lineTo(x + 12, my);
+                ctx.stroke();
             }
             
-            // Draw outline
-            ctx.strokeStyle = (selectedTube === i) ? '#ffffff' : 'rgba(0, 255, 255, 0.5)';
-            ctx.lineWidth = (selectedTube === i) ? 3 : 2;
+            // Borosilicate Glass Outer Walls
+            const isSel = selectedTube === i;
+            ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = isSel ? 2.5 : 2;
             ctx.beginPath();
             ctx.moveTo(x, y);
             ctx.lineTo(x, y + tubeH - tubeW/2);
             ctx.arc(x + tubeW/2, y + tubeH - tubeW/2, tubeW/2, 0, Math.PI, false);
             ctx.lineTo(x + tubeW, y);
             ctx.stroke();
+
+            // Glass Collar / Flanged Lip at top
+            ctx.beginPath();
+            ctx.ellipse(x + tubeW/2, y, tubeW/2 + 3, 3, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Vertical Specular Glass Highlight Streak
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x + 5, y + 8);
+            ctx.lineTo(x + 5, y + tubeH - tubeW/2 - 6);
+            ctx.stroke();
+
+            ctx.restore();
         }
         
-        // Draw pouring arc
+        // Fluid Pouring Stream Arc
         if (animatingPour) {
             let srcX = startX + animatingPour.src * spacing + tubeW/2;
             let dstX = startX + animatingPour.dst * spacing + tubeW/2;
-            let srcY = startY - 20;
+            let srcY = startY - 24;
             let dstY = startY;
             
+            ctx.save();
             ctx.strokeStyle = animatingPour.color;
             ctx.lineWidth = 4;
-            ctx.shadowBlur = 15;
+            ctx.lineCap = 'round';
             ctx.shadowColor = animatingPour.color;
+            ctx.shadowBlur = 10;
             ctx.beginPath();
             ctx.moveTo(srcX, srcY);
-            ctx.quadraticCurveTo((srcX + dstX)/2, srcY - 50, dstX, dstY);
-            ctx.setLineDash([10, 10]);
-            ctx.lineDashOffset = -animatingPour.progress * 50;
+            ctx.quadraticCurveTo((srcX + dstX)/2, srcY - 45, dstX, dstY);
             ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.shadowBlur = 0;
+
+            // Inner core stream
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
         }
 
-        // Draw particles
+        // Draw Particles
         for (let p of particles) {
             ctx.save();
             ctx.globalAlpha = Math.max(0, p.life);
             ctx.fillStyle = p.color;
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = p.color;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
         }
 
-        // Draw floating text
+        // Draw Floating Text
         for (let ft of floatingTexts) {
             ctx.save();
             ctx.globalAlpha = Math.max(0, ft.life);
             ctx.fillStyle = ft.color;
-            ctx.shadowBlur = 12;
-            ctx.shadowColor = ft.color;
-            ctx.font = 'bold 20px "Segoe UI", sans-serif';
+            ctx.font = '800 17px "Inter", sans-serif';
             ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+            ctx.shadowBlur = 8;
             ctx.fillText(ft.text, ft.x, ft.y);
             ctx.restore();
         }

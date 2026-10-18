@@ -32,7 +32,7 @@
 <div id="screens">
   <div class="title" id="screenTitle">PLASMA ASSAULT</div>
   <div class="hud" id="finalScore" style="display:none; margin-bottom: 20px;"></div>
-  <button class="btn" id="startBtn">ENGAGE</button>
+  <button class="btn" id="startBtn">START MISSION</button>
 </div>
 
 <script>
@@ -244,7 +244,7 @@ function loop(time) {
       screenTitle.innerText = 'ASSAULT FAILED';
       finalScore.style.display = 'block';
       finalScore.innerText = 'FINAL SCORE: ' + score;
-      startBtn.innerText = 'REBOOT';
+      startBtn.innerText = 'PLAY AGAIN';
       const GAME_ID = 'plasma-assault';
       window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
       window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 15))), score, gameId: GAME_ID } }, '*');

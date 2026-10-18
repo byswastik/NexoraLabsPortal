@@ -10,87 +10,99 @@
 </style>
 <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Suika Merge: Quantum Fusion 2099 - Masterpiece Edition</title>
+  <title>Orb Drop: Bubble Merge</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body, html { width: 100vw; height: 100vh; overflow: hidden; background: #030408; font-family: 'Segoe UI', Tahoma, monospace; color: #fff; touch-action: none; }
+    body, html {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #171d33 0%, #0c1022 70%, #060814 100%);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #f8fafc; touch-action: none;
+    }
     #canvas { display: block; width: 100%; height: 100%; }
 
-    /* Top HUD */
+    /* Top Glassmorphic HUD */
     #hud {
       position: absolute; top: 14px; left: 16px; right: 16px;
       display: flex; justify-content: space-between; align-items: center;
       pointer-events: none; z-index: 10;
     }
     .hud-chip {
-      background: rgba(8, 12, 20, 0.8); border: 1px solid rgba(0, 243, 255, 0.4);
-      backdrop-filter: blur(8px); padding: 8px 16px; border-radius: 8px;
-      display: flex; align-items: center; gap: 8px; box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+      background: rgba(18, 24, 46, 0.78); border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      padding: 8px 16px; border-radius: 16px;
+      display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
-    .hud-title { font-size: 0.65rem; color: #00f3ff; text-transform: uppercase; letter-spacing: 0.12em; font-weight: bold; }
-    .hud-val { font-size: 1.25rem; font-weight: 800; color: #fff; font-family: 'Courier New', monospace; text-shadow: 0 0 8px #00f3ff; }
-    .shard-val { color: #ffd700; text-shadow: 0 0 8px #ffd700; }
+    .hud-title { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+    .hud-val { font-size: 1.25rem; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+    .shard-val { color: #facc15; }
 
-    /* Next Core Previews */
+    /* Next Bubble Previews */
     .preview-container { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-    .next-preview { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #00f3ff; display: inline-block; transition: background-color 0.2s; }
+    .next-preview {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.4); display: inline-block;
+      transition: background-color 0.2s; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);
+    }
 
-    /* Gravity EMP Button */
+    /* Bubble Burst Special Button */
     #emp-btn {
       position: absolute; bottom: 20px; right: 20px;
-      width: 72px; height: 72px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 0, 128, 0.45), rgba(0, 0, 0, 0.85));
-      border: 2px solid #ff0080; color: #fff; font-weight: bold; font-size: 0.75rem;
+      width: 70px; height: 70px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ec4899, #be185d);
+      border: 2px solid rgba(255, 255, 255, 0.4); color: #fff; font-weight: 800; font-size: 0.75rem;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; box-shadow: 0 0 20px rgba(255, 0, 128, 0.5); z-index: 25;
-      transition: transform 0.1s, box-shadow 0.1s;
+      cursor: pointer; box-shadow: 0 8px 24px rgba(190, 24, 93, 0.5), inset 0 2px 6px rgba(255,255,255,0.4);
+      z-index: 25; transition: transform 0.1s, box-shadow 0.1s;
     }
     #emp-btn:active { transform: scale(0.92); }
 
-    /* Modals */
+    /* Glassmorphic Modals */
     .modal-overlay {
-      position: absolute; inset: 0; background: rgba(3, 4, 8, 0.9); backdrop-filter: blur(14px);
+      position: absolute; inset: 0; background: rgba(8, 12, 24, 0.85);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 100;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 100;
     }
     .modal-overlay.show { opacity: 1; pointer-events: auto; }
-    .cyber-card {
-      background: linear-gradient(135deg, rgba(12, 16, 26, 0.98), rgba(7, 9, 15, 0.98));
-      border: 1px solid #00f3ff; box-shadow: 0 0 40px rgba(0, 243, 255, 0.35);
-      border-radius: 14px; padding: 28px 36px; max-width: 480px; width: 92%; text-align: center;
+    .glass-card {
+      background: linear-gradient(145deg, rgba(28, 36, 68, 0.95), rgba(16, 22, 44, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      border-radius: 24px; padding: 32px 36px; max-width: 440px; width: 92%; text-align: center;
       max-height: 90vh; overflow-y: auto;
     }
-    .cyber-title { font-size: 1.8rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #00f3ff; text-shadow: 0 0 12px #00f3ff; margin-bottom: 8px; }
-    .cyber-subtitle { font-size: 0.85rem; color: #8fa0b5; margin-bottom: 18px; line-height: 1.4; }
+    .modal-title { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; margin-bottom: 8px; }
+    .modal-subtitle { font-size: 0.92rem; color: #94a3b8; margin-bottom: 22px; line-height: 1.45; }
 
-    .btn-cyber {
-      background: linear-gradient(90deg, #00f3ff, #0099ff); border: none; color: #030408;
-      padding: 12px 26px; border-radius: 6px; font-weight: 800; font-size: 0.95rem;
-      letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
-      box-shadow: 0 0 20px rgba(0, 243, 255, 0.4); transition: transform 0.15s, box-shadow 0.15s; margin: 6px;
+    .btn-bubble {
+      background: linear-gradient(135deg, #38bdf8, #0284c7); border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff; padding: 12px 28px; border-radius: 9999px; font-weight: 700; font-size: 0.95rem;
+      cursor: pointer; box-shadow: 0 6px 20px rgba(2, 132, 199, 0.45);
+      transition: transform 0.15s, box-shadow 0.15s; margin: 6px; font-family: inherit;
     }
-    .btn-cyber:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0, 243, 255, 0.7); }
+    .btn-bubble:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(2, 132, 199, 0.6); }
     .btn-shop {
-      background: linear-gradient(90deg, #ffd700, #ff8800); color: #000; box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      box-shadow: 0 6px 20px rgba(217, 119, 6, 0.45);
     }
-    .btn-shop:hover { box-shadow: 0 0 30px rgba(255, 215, 0, 0.7); }
+    .btn-shop:hover { box-shadow: 0 8px 26px rgba(217, 119, 6, 0.6); }
 
     /* Shop Grid */
     .shop-grid { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; text-align: left; }
     .shop-item {
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(0, 243, 255, 0.2);
-      border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
     }
-    .shop-info-title { font-size: 0.85rem; font-weight: bold; color: #00f3ff; }
-    .shop-info-desc { font-size: 0.7rem; color: #8fa0b5; margin-top: 2px; }
-    .shop-pips { display: flex; gap: 3px; margin-top: 4px; }
-    .pip { width: 10px; height: 6px; border-radius: 2px; background: rgba(255,255,255,0.2); }
-    .pip.filled { background: #00f3ff; box-shadow: 0 0 6px #00f3ff; }
+    .shop-info-title { font-size: 0.9rem; font-weight: 700; color: #f8fafc; }
+    .shop-info-desc { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+    .shop-pips { display: flex; gap: 4px; margin-top: 6px; }
+    .pip { width: 12px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.15); }
+    .pip.filled { background: #38bdf8; box-shadow: 0 0 6px #38bdf8; }
     .shop-buy-btn {
-      padding: 6px 12px; font-size: 0.75rem; font-weight: bold; border-radius: 4px;
-      background: #ffd700; color: #000; border: none; cursor: pointer; transition: transform 0.1s;
+      padding: 8px 14px; font-size: 0.78rem; font-weight: 700; border-radius: 9999px;
+      background: #facc15; color: #713f12; border: none; cursor: pointer; transition: transform 0.1s;
     }
-    .shop-buy-btn:disabled { background: rgba(255,255,255,0.15); color: #777; cursor: not-allowed; }
+    .shop-buy-btn:disabled { background: rgba(255,255,255,0.1); color: #64748b; cursor: not-allowed; }
     .shop-buy-btn:not(:disabled):hover { transform: scale(1.05); }
   </style>
   <script src="/games/shared/nexora-sdk.js"></script>
@@ -102,19 +114,19 @@
   <div id="hud">
     <div class="hud-chip">
       <div>
-        <div class="hud-title">Fusion Score</div>
+        <div class="hud-title">Score</div>
         <div class="hud-val" id="score-val">0</div>
       </div>
     </div>
     <div class="hud-chip">
       <div>
-        <div class="hud-title">Quantum Shards</div>
+        <div class="hud-title">Gems</div>
         <div class="hud-val shard-val" id="shard-val">0</div>
       </div>
     </div>
     <div class="hud-chip">
       <div>
-        <div class="hud-title">Next Core</div>
+        <div class="hud-title">Next Bubble</div>
         <div class="preview-container" id="next-preview-box">
           <div class="next-preview" id="next-orb-preview"></div>
           <div class="next-preview" id="next-orb-preview-2" style="display:none; opacity:0.6; width:22px; height:22px;"></div>
@@ -124,34 +136,34 @@
   </div>
 
   <button id="emp-btn">
-    <span>EMP</span>
-    <span id="emp-status" style="font-size: 0.65rem; color: #ff0080;">READY</span>
+    <span>BURST</span>
+    <span id="emp-status" style="font-size: 0.65rem; color: #fdf2f8;">READY</span>
   </button>
 
   <!-- Start Overlay -->
   <div id="start-modal" class="modal-overlay show">
-    <div class="cyber-card">
-      <div class="cyber-title">SUIKA MERGE</div>
-      <div class="cyber-subtitle">Drop and fuse quantum spheres with elastic jelly physics. Merge identical cores to trigger the legendary Super-Watermelon Singularity!</div>
+    <div class="glass-card">
+      <div class="modal-title">Orb Drop: Bubble Merge</div>
+      <div class="modal-subtitle">Drop and merge bouncy translucent bubbles! Combine matching colors to evolve them into giant radiant orbs without overflowing.</div>
       <div style="display: flex; justify-content: center; gap: 8px;">
-        <button class="btn-cyber" onclick="startGame()">INITIATE FUSION</button>
-        <button class="btn-cyber btn-shop" onclick="openShop()">FUSION LAB</button>
+        <button class="btn-bubble" onclick="startGame()">Play Now</button>
+        <button class="btn-bubble btn-shop" onclick="openShop()">Bubble Shop</button>
       </div>
-      <div style="font-size: 0.75rem; color: #52637a; margin-top: 14px;">
-        Controls: [A/D] or [Left/Right] Aim • [SPACE/Down/Enter] Drop • [E/X] Gravity EMP<br>
-        Mobile: Slide finger to aim • Release to drop • Gamepad supported
+      <div style="font-size: 0.78rem; color: #64748b; margin-top: 16px; line-height: 1.4;">
+        Controls: [A/D] or [Left/Right] Aim • [SPACE/Down/Enter] Drop • [E/X] Bubble Burst<br>
+        Touch: Slide to aim • Release to drop
       </div>
     </div>
   </div>
 
   <!-- Upgrade Shop Overlay -->
   <div id="shop-modal" class="modal-overlay">
-    <div class="cyber-card">
-      <div class="cyber-title" style="color: #ffd700; text-shadow: 0 0 12px #ffd700;">QUANTUM LAB UPGRADES</div>
-      <div class="cyber-subtitle">Research quantum containment fields and shard reactors.</div>
+    <div class="glass-card">
+      <div class="modal-title" style="color: #facc15;">BUBBLE POWER-UPS</div>
+      <div class="modal-subtitle">Upgrade bubble abilities, clairvoyance, and gem multipliers.</div>
 
-      <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; background: rgba(0,0,0,0.5); padding: 6px 16px; border-radius: 20px; border: 1px solid #ffd700;">
-        <span style="font-size: 0.8rem; color: #8fa0b5;">STORED SHARDS:</span>
+      <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; background: rgba(0,0,0,0.3); padding: 6px 16px; border-radius: 9999px; border: 1px solid rgba(250, 204, 21, 0.4);">
+        <span style="font-size: 0.8rem; color: #94a3b8;">GEMS:</span>
         <span class="hud-val shard-val" id="shop-shard-val" style="font-size: 1.1rem;">0</span>
       </div>
 
@@ -159,15 +171,15 @@
         <!-- Injected via renderShop() -->
       </div>
 
-      <button class="btn-cyber" onclick="closeShop()">RETURN</button>
+      <button class="btn-bubble" onclick="closeShop()">Return to Game</button>
     </div>
   </div>
 
   <!-- Game Over Overlay -->
   <div id="gameover-modal" class="modal-overlay">
-    <div class="cyber-card">
-      <div class="cyber-title" style="color: #ff3b30; text-shadow: 0 0 12px #ff3b30;">CONTAINMENT OVERLOAD</div>
-      <div class="cyber-subtitle">Cores exceeded the maximum containment boundary.</div>
+    <div class="glass-card">
+      <div class="modal-title" style="color: #fb7185;">OUT OF SPACE!</div>
+      <div class="modal-subtitle">Bubbles reached the top of the container.</div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
         <div class="hud-chip" style="justify-content: center;">
@@ -178,15 +190,15 @@
         </div>
         <div class="hud-chip" style="justify-content: center;">
           <div>
-            <div class="hud-title">Shards Mined</div>
+            <div class="hud-title">Gems Earned</div>
             <div class="hud-val shard-val" id="final-shards">+0</div>
           </div>
         </div>
       </div>
 
       <div style="display: flex; justify-content: center; gap: 8px;">
-        <button class="btn-cyber" onclick="startGame()">RETRY FUSION</button>
-        <button class="btn-cyber btn-shop" onclick="openShop()">FUSION LAB</button>
+        <button class="btn-bubble" onclick="startGame()">Play Again</button>
+        <button class="btn-bubble btn-shop" onclick="openShop()">Bubble Shop</button>
       </div>
     </div>
   </div>
@@ -282,7 +294,7 @@
       } catch(e){}
     }
 
-    // 80BPM Lo-Fi Ambient Rhodes Chords
+    // Lo-Fi Ambient Rhodes Chords
     let bgmStep = 0;
     const LOFI_CHORDS = [
       [261.63, 329.63, 392.00], // C major
@@ -297,7 +309,6 @@
           const chord = LOFI_CHORDS[Math.floor(bgmStep / 4) % LOFI_CHORDS.length];
           const note = chord[bgmStep % chord.length];
 
-          // Warm electric piano tone
           try {
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
@@ -311,7 +322,6 @@
             osc.stop(audioCtx.currentTime + 0.45);
           } catch(e){}
 
-          // Gentle ambient sub kick every 4 beats
           if (bgmStep % 4 === 0) {
             try {
               const kOsc = audioCtx.createOscillator();
@@ -329,7 +339,7 @@
           }
           bgmStep++;
         }
-      }, 375); // 80 BPM quarter notes
+      }, 375);
     }
 
     // ── Nexora SDK Integration ────────────────────────────────────────
@@ -370,7 +380,7 @@
       window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'neon-drops' }, '*');
     }
 
-    // ── Safe Storage Wrapper (Prevents Sandbox SecurityError) ─────────
+    // ── Safe Storage Wrapper ──────────────────────────────────────────
     const store = (() => {
       let mem = {};
       let hasLS = false;
@@ -406,10 +416,10 @@
 
     // ── Meta-Progression & Economy ────────────────────────────────────
     const UPGRADES_DEF = [
-      { id: 'emp', name: 'EMP Recalibrator', desc: '+1 Deployable Gravity EMP charge', baseCost: 20, maxLvl: 5 },
-      { id: 'clairvoyance', name: 'Quantum Clairvoyance', desc: 'Preview 2 future cores ahead', baseCost: 25, maxLvl: 1 },
-      { id: 'resonator', name: 'Fusion Resonator', desc: '+20% Score bonus per tier fusion', baseCost: 15, maxLvl: 5 },
-      { id: 'shards', name: 'Shard Siphon', desc: '+25% Quantum Shard mining yield', baseCost: 15, maxLvl: 5 }
+      { id: 'emp', name: 'Bubble Burst Booster', desc: '+1 deployable Bubble Burst charge', baseCost: 20, maxLvl: 5 },
+      { id: 'clairvoyance', name: 'Bubble Foresight', desc: 'Preview 2 future bubbles ahead', baseCost: 25, maxLvl: 1 },
+      { id: 'resonator', name: 'Harmonic Merge', desc: '+20% Score bonus per bubble merge', baseCost: 15, maxLvl: 5 },
+      { id: 'shards', name: 'Gem Attractor', desc: '+25% Bubble Gem yield', baseCost: 15, maxLvl: 5 }
     ];
 
     let upgrades = JSON.parse(store.get('nexora_suika_upgrades') || '{}');
@@ -461,7 +471,7 @@
           </div>
           <div>
             <button class="shop-buy-btn" ${!canAfford ? 'disabled' : ''} onclick="buyUpgrade('${u.id}')">
-              ${maxed ? 'MAX' : cost + ' SHARDS'}
+              ${maxed ? 'MAX' : cost + ' GEMS'}
             </button>
           </div>
         `;
@@ -506,7 +516,7 @@
     for (let i = 0; i < MAX_PARTICLES; i++) {
       particlePool.push({
         active: false, x: 0, y: 0, vx: 0, vy: 0,
-        life: 0, decay: 0.03, color: '#00f3ff', size: 3
+        life: 0, decay: 0.03, color: '#38bdf8', size: 3
       });
     }
 
@@ -536,16 +546,16 @@
       emitParticles(x, y, '#ffffff', 12, 11);
     }
 
-    // ── Quantum Fusion Sphere Definitions ─────────────────────────────
+    // ── Translucent Optical Bubble Definitions ────────────────────────
     const TIERS = [
-      { name: 'Data Seed', r: 18, color: '#00f3ff', glow: 'rgba(0, 243, 255, 0.7)', score: 10 },
-      { name: 'Ion Core', r: 26, color: '#00ffaa', glow: 'rgba(0, 255, 170, 0.7)', score: 20 },
-      { name: 'Matrix Node', r: 35, color: '#39ff14', glow: 'rgba(57, 255, 20, 0.7)', score: 40 },
-      { name: 'Solar Reactor', r: 46, color: '#ffd700', glow: 'rgba(255, 215, 0, 0.7)', score: 80 },
-      { name: 'Plasma Sphere', r: 58, color: '#ff9900', glow: 'rgba(255, 153, 0, 0.7)', score: 160 },
-      { name: 'Hyper-Nova', r: 72, color: '#ff0055', glow: 'rgba(255, 0, 85, 0.8)', score: 320 },
-      { name: 'Void Singularity', r: 88, color: '#bb00ff', glow: 'rgba(187, 0, 255, 0.8)', score: 640 },
-      { name: 'Super-Watermelon', r: 108, color: '#ff00ff', glow: 'rgba(255, 0, 255, 0.9)', score: 1280 }
+      { name: 'Cherry Bubble', r: 18, color: '#ff4d6d', lightColor: '#ff8fa3', glow: 'rgba(255, 77, 109, 0.6)', score: 10 },
+      { name: 'Peach Orb', r: 26, color: '#fb923c', lightColor: '#fdba74', glow: 'rgba(251, 146, 60, 0.6)', score: 20 },
+      { name: 'Lemon Drop', r: 35, color: '#facc15', lightColor: '#fde047', glow: 'rgba(250, 204, 21, 0.6)', score: 40 },
+      { name: 'Lime Sphere', r: 46, color: '#4ade80', lightColor: '#86efac', glow: 'rgba(74, 222, 128, 0.6)', score: 80 },
+      { name: 'Aqua Pearl', r: 58, color: '#38bdf8', lightColor: '#7dd3fc', glow: 'rgba(56, 189, 248, 0.6)', score: 160 },
+      { name: 'Indigo Bubble', r: 72, color: '#818cf8', lightColor: '#a5b4fc', glow: 'rgba(129, 140, 248, 0.6)', score: 320 },
+      { name: 'Amethyst Orb', r: 88, color: '#c084fc', lightColor: '#e9d5ff', glow: 'rgba(192, 132, 252, 0.6)', score: 640 },
+      { name: 'Giant Watermelon', r: 108, color: '#f43f5e', lightColor: '#fda4af', glow: 'rgba(244, 63, 94, 0.7)', score: 1280 }
     ];
 
     // ── Chamber Dimensions ────────────────────────────────────────────
@@ -578,7 +588,7 @@
       floatingTexts.push({ text, color, x, y, life: 1, vy: -1.6 });
     }
 
-    // ── Input Handling (Touch, Mouse, Keyboard & Gamepad) ─────────────
+    // ── Input Handling ────────────────────────────────────────────────
     function updateAim(clientX) {
       aimX = Math.max(chamber.left + TIERS[currentDropTier].r + 4, Math.min(chamber.right - TIERS[currentDropTier].r - 4, clientX));
     }
@@ -591,7 +601,6 @@
       if (e.touches && e.touches[0]) updateAim(e.touches[0].clientX);
     }, { passive: true });
 
-    // Keyboard controls (Aim, Drop, EMP)
     window.addEventListener('keydown', (e) => {
       initAudio();
       const k = e.key.toLowerCase();
@@ -606,7 +615,6 @@
       }
     });
 
-    // Gamepad bridge
     function handleGamepadInput(pad) {
       if (pad.left) updateAim(aimX - 15);
       if (pad.right) updateAim(aimX + 15);
@@ -635,7 +643,6 @@
 
       playDropSound();
 
-      // Cycle to next orb
       currentDropTier = nextDropTier;
       nextDropTier = nextDropTier2;
       nextDropTier2 = Math.floor(Math.random() * 3);
@@ -654,7 +661,7 @@
       dropOrb();
     });
 
-    // ── Gravity EMP Shockwave ─────────────────────────────────────────
+    // ── Bubble Burst Special Ability ──────────────────────────────────
     function triggerEMP() {
       if (isGameOver || empCharges <= 0 || isGamePaused) return;
       initAudio();
@@ -681,8 +688,8 @@
         }
       }
 
-      emitShockwaveRing(W / 2, (chamber.top + chamber.bottom) / 2, '#ff0080');
-      addFloatText('GRAVITY EMP PULSE!', '#ff0080', W / 2 - 50, chamber.top + 60);
+      emitShockwaveRing(W / 2, (chamber.top + chamber.bottom) / 2, '#ec4899');
+      addFloatText('BUBBLE BURST WAVE!', '#ec4899', W / 2 - 50, chamber.top + 60);
     }
     document.getElementById('emp-btn').addEventListener('click', triggerEMP);
 
@@ -691,9 +698,8 @@
       const previewEl = document.getElementById('next-orb-preview');
       previewEl.style.backgroundColor = orbInfo.color;
       previewEl.style.borderColor = orbInfo.color;
-      previewEl.style.boxShadow = `0 0 10px ${orbInfo.color}`;
+      previewEl.style.boxShadow = `0 0 10px ${orbInfo.glow}`;
 
-      // 2nd preview slot if Clairvoyance is unlocked
       const hasClairvoyance = (upgrades.clairvoyance || 0) > 0;
       const preview2El = document.getElementById('next-orb-preview-2');
       if (hasClairvoyance) {
@@ -701,7 +707,7 @@
         const orbInfo2 = TIERS[nextDropTier2];
         preview2El.style.backgroundColor = orbInfo2.color;
         preview2El.style.borderColor = orbInfo2.color;
-        preview2El.style.boxShadow = `0 0 6px ${orbInfo2.color}`;
+        preview2El.style.boxShadow = `0 0 6px ${orbInfo2.glow}`;
       } else {
         preview2El.style.display = 'none';
       }
@@ -719,7 +725,6 @@
       hitStopTimer = 0;
       chromaticFlash = 0;
 
-      // Apply Upgrades
       empCharges = 1 + (upgrades.emp || 0);
 
       currentDropTier = Math.floor(Math.random() * 3);
@@ -750,60 +755,119 @@
       quantumShards += runShards;
       saveEconomy();
 
-      try {
+      const best = parseInt(store.get('nexora_suika_best') || '0', 10);
+      if (score > best) {
+        store.set('nexora_suika_best', score);
+      }
+
+      if (window.parent) {
+        window.parent.postMessage({
+          type: 'NEXORA_GAME_OVER',
+          payload: { score, shards: runShards, best: Math.max(score, best), gameId: 'neon-drops' }
+        }, '*');
         window.parent.postMessage({
           type: 'NEXORA_HIGHSCORE',
-          payload: { score: score, gameId: 'neon-drops' }
+          payload: { score, gameId: 'neon-drops' }
         }, '*');
         window.parent.postMessage({
           type: 'NEXORA_GAME_XP',
-          payload: { xp: Math.min(150, Math.max(25, Math.floor(score / 12))), gameId: 'neon-drops' }
+          payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 25))), gameId: 'neon-drops' }
         }, '*');
-        window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
-      } catch(e){}
+      }
     }
 
-    // ── Main Update & Physics Loop ────────────────────────────────────
+    // Draw bouncy translucent optical bubble
+    function drawBubble(x, y, r, tier, scaleX = 1, scaleY = 1) {
+      const info = TIERS[tier];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scaleX, scaleY);
+
+      // Translucent radial body
+      const bodyGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+      bodyGrad.addColorStop(0, info.lightColor + 'bb');
+      bodyGrad.addColorStop(0.65, info.color + '66');
+      bodyGrad.addColorStop(1, info.color + 'aa');
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+
+      // Iridescent Rim
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Top-left Glossy Crescent Highlight
+      ctx.beginPath();
+      ctx.arc(-r * 0.25, -r * 0.28, r * 0.52, Math.PI * 1.1, Math.PI * 1.82);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = Math.max(2, r * 0.12);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Bottom-right Secondary Reflection
+      ctx.beginPath();
+      ctx.arc(r * 0.25, r * 0.28, r * 0.55, Math.PI * 0.1, Math.PI * 0.75);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = Math.max(1.5, r * 0.08);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // ── Main Game Loop ────────────────────────────────────────────────
     let lastTime = performance.now();
 
-    function loop(now) {
+    function loop(time) {
       if (isDestroyed) return;
       rafId = requestAnimationFrame(loop);
-      const rawDt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
 
-      if (isGamePaused) return;
+      const rawDt = (time - lastTime) / 1000;
+      lastTime = time;
+      const dt = Math.min(rawDt, 0.1); // Clamped delta time
 
+      // Handle hit-stop freeze
       if (hitStopTimer > 0) {
-        hitStopTimer -= rawDt;
-      }
-      const dt = hitStopTimer > 0 ? 0 : rawDt;
-
-      // Screen Shake
-      let shakeX = 0, shakeY = 0;
-      if (screenTrauma > 0) {
-        const shakeMag = screenTrauma * screenTrauma * 20;
-        shakeX = (Math.random() - 0.5) * shakeMag;
-        shakeY = (Math.random() - 0.5) * shakeMag;
-        screenTrauma = Math.max(0, screenTrauma - rawDt * 1.8);
+        hitStopTimer -= dt;
+        return;
       }
 
-      ctx.save();
-      ctx.translate(shakeX, shakeY);
-
-      // 1. Deep Cyber Space Backdrop
-      ctx.fillStyle = '#030408';
+      ctx.fillStyle = '#080a14';
       ctx.fillRect(0, 0, W, H);
 
-      // 2. Quantum Containment Chamber
-      ctx.strokeStyle = '#00f3ff';
-      ctx.lineWidth = 3;
-      ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 15;
-      ctx.strokeRect(chamber.left, chamber.top, chamber.width, chamber.bottom - chamber.top);
+      // Camera Shake
+      ctx.save();
+      if (screenTrauma > 0) {
+        const shake = screenTrauma * screenTrauma * 24;
+        const ox = (Math.random() - 0.5) * shake;
+        const oy = (Math.random() - 0.5) * shake;
+        ctx.translate(ox, oy);
+        screenTrauma = Math.max(0, screenTrauma - dt * 1.6);
+      }
 
-      // Warning Limit Line at top of chamber
-      ctx.strokeStyle = 'rgba(255, 0, 85, 0.6)';
+      // Frosted Glass Chamber
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+      const chamR = 24;
+      ctx.beginPath();
+      ctx.moveTo(chamber.left, chamber.top);
+      ctx.lineTo(chamber.left, chamber.bottom - chamR);
+      ctx.arcTo(chamber.left, chamber.bottom, chamber.left + chamR, chamber.bottom, chamR);
+      ctx.lineTo(chamber.right - chamR, chamber.bottom);
+      ctx.arcTo(chamber.right, chamber.bottom, chamber.right, chamber.bottom - chamR, chamR);
+      ctx.lineTo(chamber.right, chamber.top);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+
+      // Top Limit Warning Line
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.6)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
@@ -811,7 +875,6 @@
       ctx.lineTo(chamber.right, chamber.top + 40);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.shadowBlur = 0;
 
       if (isGameOver) {
         renderParticles();
@@ -819,7 +882,7 @@
         return;
       }
 
-      // ── Physics Simulation (Gravity, Elastic Jelly Squash/Stretch, Merging)
+      // ── Physics Simulation ──────────────────────────────────────────
       const gravity = 1200;
 
       orbs.forEach(b => {
@@ -833,7 +896,7 @@
         b.scaleX += (1 - b.scaleX) * 0.16;
         b.scaleY += (1 - b.scaleY) * 0.16;
 
-        // Chamber wall collisions with elastic squash
+        // Wall collisions
         if (b.x - b.r < chamber.left) {
           b.x = chamber.left + b.r;
           b.vx = -b.vx * 0.45;
@@ -854,7 +917,7 @@
           }
         }
 
-        // Over-limit Game Over detection
+        // Over-limit detection
         if (b.y - b.r < chamber.top + 40 && Math.abs(b.vy) < 40) {
           b.overLimitTimer += dt;
           if (b.overLimitTimer > 2.0) {
@@ -865,7 +928,7 @@
         }
       });
 
-      // Sphere vs Sphere Collisions & Fusion Checks (3 solver iterations)
+      // Sphere vs Sphere Collisions & Fusion Checks
       for (let iter = 0; iter < 3; iter++) {
         for (let i = 0; i < orbs.length; i++) {
           for (let j = i + 1; j < orbs.length; j++) {
@@ -879,7 +942,6 @@
             const minDist = b1.r + b2.r;
 
             if (dist < minDist) {
-              // Fusion Merge Trigger!
               if (b1.tier === b2.tier && b1.tier < TIERS.length - 1) {
                 b1.dead = true;
                 b2.dead = true;
@@ -900,13 +962,11 @@
                   overLimitTimer: 0
                 });
 
-                // Apply Resonator Upgrade
                 const resBonus = 1 + (upgrades.resonator || 0) * 0.2;
                 const addedScore = Math.floor(TIERS[nextTier].score * resBonus);
                 score += addedScore;
                 document.getElementById('score-val').innerText = score;
 
-                // Apply Shard Siphon Upgrade
                 const siphonBonus = 1 + (upgrades.shards || 0) * 0.25;
                 const earnedShards = Math.floor((nextTier + 1) * siphonBonus);
                 runShards += earnedShards;
@@ -928,7 +988,6 @@
                 break;
               }
 
-              // Elastic impulse separation with squash & stretch deformation
               const overlap = minDist - dist;
               const nx = dx / dist;
               const ny = dy / dist;
@@ -956,9 +1015,9 @@
 
       orbs = orbs.filter(b => !b.dead);
 
-      // ── Laser Aim Line & Drop Preview ────────────────────────────────
+      // ── Aim Guide Line & Drop Preview ────────────────────────────────
       if (canDrop) {
-        ctx.strokeStyle = 'rgba(0, 243, 255, 0.45)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([6, 6]);
         ctx.beginPath();
@@ -967,56 +1026,12 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const curTierInfo = TIERS[currentDropTier];
-        ctx.save();
-        ctx.translate(aimX, chamber.top + 16);
-        ctx.fillStyle = curTierInfo.color;
-        ctx.shadowColor = curTierInfo.color;
-        ctx.shadowBlur = 14;
-        ctx.beginPath();
-        ctx.arc(0, 0, curTierInfo.r * 0.9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        drawBubble(aimX, chamber.top + 16, TIERS[currentDropTier].r * 0.9, currentDropTier);
       }
 
-      // ── Render Quantum Fusion Spheres ───────────────────────────────
+      // ── Render Bouncy Translucent Bubbles ────────────────────────────
       orbs.forEach(b => {
-        const info = TIERS[b.tier];
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.scale(b.scaleX, b.scaleY);
-
-        // Outer Glow
-        ctx.fillStyle = info.color;
-        ctx.shadowColor = info.glow;
-        ctx.shadowBlur = 14;
-        ctx.beginPath();
-        ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Inner Core Ring
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.shadowBlur = 0;
-        ctx.beginPath();
-        ctx.arc(0, 0, b.r * 0.65, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Cybernetic Face Expression
-        ctx.fillStyle = '#030408';
-        ctx.beginPath();
-        ctx.arc(-b.r * 0.28, -b.r * 0.1, b.r * 0.1, 0, Math.PI * 2);
-        ctx.arc(b.r * 0.28, -b.r * 0.1, b.r * 0.1, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Smile
-        ctx.strokeStyle = '#030408';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, b.r * 0.1, b.r * 0.25, 0.2, Math.PI - 0.2);
-        ctx.stroke();
-
-        ctx.restore();
+        drawBubble(b.x, b.y, b.r, b.tier, b.scaleX, b.scaleY);
       });
 
       // ── Render Additive Particles ───────────────────────────────────
@@ -1030,11 +1045,11 @@
         if (ft.life <= 0) {
           floatingTexts.splice(i, 1);
         } else {
-          ctx.font = 'bold 15px "Courier New", monospace';
+          ctx.font = '800 15px "Inter", sans-serif';
           ctx.fillStyle = ft.color;
           ctx.globalAlpha = ft.life;
-          ctx.shadowColor = ft.color;
-          ctx.shadowBlur = 10;
+          ctx.shadowColor = 'rgba(0,0,0,0.5)';
+          ctx.shadowBlur = 8;
           ctx.fillText(ft.text, ft.x, ft.y);
           ctx.shadowBlur = 0;
           ctx.globalAlpha = 1.0;
@@ -1043,7 +1058,7 @@
 
       // Chromatic damage / fusion flash overlay
       if (chromaticFlash > 0) {
-        ctx.fillStyle = `rgba(255, 0, 85, ${chromaticFlash * 0.35})`;
+        ctx.fillStyle = `rgba(255, 255, 255, ${chromaticFlash * 0.25})`;
         ctx.fillRect(0, 0, W, H);
         chromaticFlash = Math.max(0, chromaticFlash - rawDt * 3.0);
       }
@@ -1065,9 +1080,9 @@
           } else {
             ctx.fillStyle = pt.color;
             ctx.globalAlpha = pt.life;
-            ctx.shadowColor = pt.color;
-            ctx.shadowBlur = 8;
-            ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size / 2, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
       }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cyber Subway Surfer</title>
+<title>Phase Runner: Laser Sprint</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -58,8 +58,9 @@
   .overlay-modal {
     position: absolute;
     inset: 0;
-    background: rgba(3, 4, 8, 0.88);
-    backdrop-filter: blur(12px);
+    background: rgba(3, 4, 8, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -71,48 +72,68 @@
     transition: opacity 0.3s ease;
   }
   .overlay-modal.hidden { display: none; }
+  .modal-card {
+    background: rgba(10, 16, 28, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(0, 243, 255, 0.28);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 243, 255, 0.2);
+    border-radius: 24px;
+    padding: 34px 38px;
+    max-width: 520px;
+    width: 90%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
   .title-h1 {
-    font-size: clamp(34px, 7vw, 64px);
+    font-size: clamp(30px, 6.5vw, 54px);
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 3px;
+    letter-spacing: 2.5px;
     background: linear-gradient(135deg, #00f3ff 0%, #ff007f 70%, #ffea00 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.5));
+    filter: drop-shadow(0 0 20px rgba(0, 243, 255, 0.5));
     margin-bottom: 6px;
   }
   .subtitle {
-    font-size: 14px;
+    font-size: 13px;
     color: #94a3b8;
     letter-spacing: 2px;
     text-transform: uppercase;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
+    font-weight: 600;
   }
   .btn-primary {
     background: linear-gradient(135deg, #00f3ff, #ff007f);
     color: #030408;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 800;
     border: none;
-    padding: 14px 40px;
-    border-radius: 30px;
+    padding: 14px 44px;
+    border-radius: 9999px;
     cursor: pointer;
     text-transform: uppercase;
     letter-spacing: 1.5px;
-    box-shadow: 0 0 25px rgba(0, 243, 255, 0.5);
+    box-shadow: 0 0 24px rgba(0, 243, 255, 0.45);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
-  .btn-primary:active { transform: scale(0.95); }
+  .btn-primary:hover {
+    box-shadow: 0 0 32px rgba(255, 0, 127, 0.6);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active { transform: scale(0.96); }
   .controls-guide {
-    margin-top: 24px;
-    font-size: 13px;
+    margin-top: 20px;
+    font-size: 12px;
     color: #cbd5e1;
     line-height: 1.7;
-    background: rgba(15, 23, 42, 0.6);
-    padding: 12px 24px;
-    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.65);
+    padding: 12px 20px;
+    border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.08);
+    width: 100%;
   }
   .touch-controls {
     position: absolute;
@@ -144,21 +165,32 @@
   .t-btn:active { background: rgba(0, 243, 255, 0.3); }
   .shop-row {
     display: flex;
-    gap: 12px;
-    margin: 18px 0;
+    gap: 10px;
+    margin: 16px 0;
     flex-wrap: wrap;
     justify-content: center;
   }
   .skin-card {
-    background: rgba(15, 23, 42, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 10px 16px;
-    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 9px 16px;
+    border-radius: 9999px;
     cursor: pointer;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    transition: all 0.2s ease;
   }
-  .skin-card.selected { border-color: #00f3ff; box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); color: #00f3ff; }
+  .skin-card:hover {
+    border-color: rgba(0, 243, 255, 0.6);
+    background: rgba(15, 23, 42, 0.9);
+  }
+  .skin-card.selected {
+    border-color: #00f3ff;
+    box-shadow: 0 0 16px rgba(0, 243, 255, 0.5);
+    color: #00f3ff;
+    background: rgba(0, 243, 255, 0.15);
+  }
 </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -173,26 +205,30 @@
   </div>
 
   <div id="modal-start" class="overlay-modal">
-    <h1 class="title-h1">CYBER SUBWAY</h1>
-    <p class="subtitle">Next-Gen Neon Rail Runner</p>
-    <button id="btn-play" class="btn-primary">SURF RAILS</button>
-    <div class="shop-row" id="board-select">
-      <div class="skin-card selected" data-skin="0">⚡ Laser Blade</div>
-      <div class="skin-card" data-skin="1">🔥 Plasma Arc</div>
-      <div class="skin-card" data-skin="2">👑 Quantum King</div>
-    </div>
-    <div class="controls-guide">
-      <b>[A] / [D]</b> or <b>[←] / [→]</b> : Change Rail Lane<br>
-      <b>[W]</b> or <b>[↑]</b> or <b>[SPACE]</b> : Jump Over Obstacles<br>
-      <b>[S]</b> or <b>[↓]</b> : Slide Under High Energy Gates<br>
-      <i>Mobile: Swipe gestures or touch thumb buttons</i>
+    <div class="modal-card">
+      <h1 class="title-h1">Phase Runner: Laser Sprint</h1>
+      <p class="subtitle">Next-Gen Neon Rail Runner</p>
+      <button id="btn-play" class="btn-primary">SURF RAILS</button>
+      <div class="shop-row" id="board-select">
+        <div class="skin-card selected" data-skin="0">⚡ Laser Blade</div>
+        <div class="skin-card" data-skin="1">🔥 Plasma Arc</div>
+        <div class="skin-card" data-skin="2">👑 Quantum King</div>
+      </div>
+      <div class="controls-guide">
+        <b>[A] / [D]</b> or <b>[←] / [→]</b> : Change Rail Lane<br>
+        <b>[W]</b> or <b>[↑]</b> or <b>[SPACE]</b> : Jump Over Obstacles<br>
+        <b>[S]</b> or <b>[↓]</b> : Slide Under High Energy Gates<br>
+        <i>Mobile: Swipe gestures or touch thumb buttons</i>
+      </div>
     </div>
   </div>
 
   <div id="modal-gameover" class="overlay-modal hidden">
-    <h1 class="title-h1" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">WIPED OUT</h1>
-    <p class="subtitle" id="go-stat-summary">Distance: 0m | Coins: 0</p>
-    <button id="btn-restart" class="btn-primary">SURF AGAIN</button>
+    <div class="modal-card">
+      <h1 class="title-h1" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">WIPED OUT</h1>
+      <p class="subtitle" id="go-stat-summary">Distance: 0m | Coins: 0</p>
+      <button id="btn-restart" class="btn-primary">SURF AGAIN</button>
+    </div>
   </div>
 
   <div class="touch-controls">
@@ -903,39 +939,121 @@ function drawWorld() {
     ctx.translate(shakeX, shakeY);
   }
 
-  // 1. Cyberpunk Sky Backdrop & Neon Moon
+  // 1. Cyberpunk Megacity Sky Backdrop & Holographic Data Sphere
   const horizonY = getHorizonY();
   const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-  skyGrad.addColorStop(0, '#040714');
-  skyGrad.addColorStop(0.7, '#0b1329');
-  skyGrad.addColorStop(1, '#1b0e2b');
+  skyGrad.addColorStop(0, '#02040a');
+  skyGrad.addColorStop(0.5, '#070c1d');
+  skyGrad.addColorStop(0.85, '#150d2b');
+  skyGrad.addColorStop(1, '#241042');
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, W, horizonY);
 
-  // Distant glowing retro grid skyline
-  ctx.fillStyle = 'rgba(0, 243, 255, 0.05)';
-  const buildingWidth = 35;
-  for (let bx = 0; bx < W; bx += buildingWidth) {
-    const bHeight = 40 + Math.sin(bx * 0.08) * 30 + (bx % 70);
-    ctx.fillRect(bx, horizonY - bHeight, buildingWidth - 4, bHeight);
+  // Digital Constellations & Neon Star Dust
+  const timeSec = performance.now() * 0.001;
+  ctx.fillStyle = '#ffffff';
+  for (let s = 0; s < 28; s++) {
+    const sx = ((s * 157.3) % W);
+    const sy = ((s * 83.1) % (horizonY * 0.55));
+    const alpha = 0.25 + 0.45 * Math.sin(timeSec * 2.5 + s);
+    ctx.globalAlpha = Math.max(0.1, alpha);
+    ctx.fillRect(sx, sy, (s % 3 === 0) ? 2 : 1.2, (s % 3 === 0) ? 2 : 1.2);
+  }
+  ctx.globalAlpha = 1.0;
+
+  // Giant Synthwave Cyber Moon / Data Core
+  const moonX = W * 0.5;
+  const moonY = horizonY * 0.45;
+  const moonR = Math.min(W * 0.14, 85);
+  const moonHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.3, moonX, moonY, moonR * 1.8);
+  moonHalo.addColorStop(0, 'rgba(0, 243, 255, 0.4)');
+  moonHalo.addColorStop(0.5, 'rgba(255, 0, 127, 0.2)');
+  moonHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = moonHalo;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, moonR * 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Moon body
+  const moonGrad = ctx.createLinearGradient(moonX, moonY - moonR, moonX, moonY + moonR);
+  moonGrad.addColorStop(0, '#ffea00');
+  moonGrad.addColorStop(0.5, '#ff007f');
+  moonGrad.addColorStop(1, '#7928ca');
+  ctx.fillStyle = moonGrad;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Horizontal scanline cuts across moon
+  ctx.fillStyle = '#070c1d';
+  for (let sc = 0; sc < 6; sc++) {
+    const cutY = moonY + (sc * moonR * 0.16);
+    ctx.fillRect(moonX - moonR, cutY, moonR * 2, 2 + sc * 0.8);
   }
 
-  // 2. Subway Track Ground Surface
+  // 2. Parallax Megacity Skyline with Glowing Windows & Holograms
+  const bldgW = 42;
+  for (let bx = 0; bx < W; bx += bldgW) {
+    const seed = (bx * 31) % 100;
+    const bH = 50 + seed * 0.8;
+    ctx.fillStyle = '#090e1f';
+    ctx.fillRect(bx, horizonY - bH, bldgW - 4, bH);
+
+    // Illuminated window matrix
+    for (let wy = horizonY - bH + 6; wy < horizonY - 4; wy += 8) {
+      for (let wx = bx + 4; wx < bx + bldgW - 8; wx += 6) {
+        if ((wx * 17 + wy * 23) % 5 === 0) {
+          ctx.fillStyle = ((wx + wy) % 7 === 0) ? '#ff007f' : '#00f3ff';
+          ctx.globalAlpha = 0.6;
+          ctx.fillRect(wx, wy, 2.5, 3.5);
+        }
+      }
+    }
+    ctx.globalAlpha = 1.0;
+
+    // Spire beacon on tall towers
+    if (seed > 60) {
+      ctx.strokeStyle = '#ff0055';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(bx + bldgW / 2 - 2, horizonY - bH);
+      ctx.lineTo(bx + bldgW / 2 - 2, horizonY - bH - 16);
+      ctx.stroke();
+
+      ctx.fillStyle = (Math.floor(timeSec * 3) % 2 === 0) ? '#ff0055' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(bx + bldgW / 2 - 2, horizonY - bH - 16, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Horizon ambient city glow
+  const cityGlow = ctx.createLinearGradient(0, horizonY - 30, 0, horizonY);
+  cityGlow.addColorStop(0, 'rgba(255, 0, 127, 0)');
+  cityGlow.addColorStop(1, 'rgba(255, 0, 127, 0.25)');
+  ctx.fillStyle = cityGlow;
+  ctx.fillRect(0, horizonY - 30, W, 30);
+
+  // 3. High-Tech Maglev Guideway Surface
   const groundGrad = ctx.createLinearGradient(0, horizonY, 0, H);
-  groundGrad.addColorStop(0, '#090d16');
-  groundGrad.addColorStop(0.3, '#06080e');
-  groundGrad.addColorStop(1, '#020306');
+  groundGrad.addColorStop(0, '#0b1120');
+  groundGrad.addColorStop(0.3, '#070b14');
+  groundGrad.addColorStop(1, '#020409');
   ctx.fillStyle = groundGrad;
   ctx.fillRect(0, horizonY, W, H - horizonY);
 
-  // 3. Draw Track Sleepers & Neon Rails
-  const pCloseL = project3D(-1.5, 5);
-  const pCloseR = project3D(1.5, 5);
-  const pFarL = project3D(-1.5, 900);
-  const pFarR = project3D(1.5, 900);
+  // Concrete Guideway Bed with Specular Ballast
+  const pCloseL = project3D(-1.6, 5);
+  const pCloseR = project3D(1.6, 5);
+  const pFarL = project3D(-1.6, 900);
+  const pFarR = project3D(1.6, 900);
 
-  // Track bed
-  ctx.fillStyle = 'rgba(12, 19, 32, 0.7)';
+  // Track bed foundation
+  const bedGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+  bedGrad.addColorStop(0, '#0f172a');
+  bedGrad.addColorStop(0.5, '#09101d');
+  bedGrad.addColorStop(1, '#040810');
+  ctx.fillStyle = bedGrad;
   ctx.beginPath();
   ctx.moveTo(pCloseL.x, pCloseL.groundY);
   ctx.lineTo(pFarL.x, pFarL.groundY);
@@ -944,27 +1062,45 @@ function drawWorld() {
   ctx.closePath();
   ctx.fill();
 
-  // Rail Sleepers (Ties)
-  ctx.strokeStyle = 'rgba(0, 243, 255, 0.12)';
+  // Lateral glowing guideline edges (guideway safety boundary)
+  ctx.strokeStyle = '#00f3ff';
   ctx.lineWidth = 2;
+  ctx.shadowColor = '#00f3ff';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.moveTo(pCloseL.x, pCloseL.groundY);
+  ctx.lineTo(pFarL.x, pFarL.groundY);
+  ctx.moveTo(pCloseR.x, pCloseR.groundY);
+  ctx.lineTo(pFarR.x, pFarR.groundY);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Maglev induction ties (sleepers with animated pulse)
   for (let z = 20; z < 900; z += 35) {
-    const sl = project3D(-1.45, z);
-    const sr = project3D(1.45, z);
+    const sl = project3D(-1.5, z);
+    const sr = project3D(1.5, z);
+    const tieScale = sl.scale;
+    const isPulse = (Math.floor((z + timeSec * 400) / 70) % 4 === 0);
+
+    ctx.strokeStyle = isPulse ? '#00f3ff' : 'rgba(0, 243, 255, 0.16)';
+    ctx.lineWidth = Math.max(1, (isPulse ? 3 : 1.5) * tieScale * 25);
     ctx.beginPath();
     ctx.moveTo(sl.x, sl.groundY);
     ctx.lineTo(sr.x, sr.groundY);
     ctx.stroke();
   }
 
-  // Neon Steel Rails (4 rail lines for 3 lanes)
+  // 4 Glowing Steel Laser Rails (3 lanes between 4 rails)
   const railOffsets = [-1.5, -0.5, 0.5, 1.5];
   railOffsets.forEach((ro, rIdx) => {
     const p1 = project3D(ro, 5);
     const p2 = project3D(ro, 900);
-    ctx.strokeStyle = (rIdx === 0 || rIdx === 3) ? '#00f3ff' : 'rgba(0, 243, 255, 0.4)';
-    ctx.lineWidth = (rIdx === 0 || rIdx === 3) ? 3 : 2;
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = (rIdx === 0 || rIdx === 3) ? 10 : 4;
+    const isOuter = (rIdx === 0 || rIdx === 3);
+
+    ctx.strokeStyle = isOuter ? '#00f3ff' : '#ff007f';
+    ctx.lineWidth = isOuter ? 3 : 2;
+    ctx.shadowColor = isOuter ? '#00f3ff' : '#ff007f';
+    ctx.shadowBlur = isOuter ? 12 : 6;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.groundY);
     ctx.lineTo(p2.x, p2.groundY);
@@ -972,31 +1108,60 @@ function drawWorld() {
     ctx.shadowBlur = 0;
   });
 
-  // 4. Overhead Catenary Gantries
+  // Center Induction Pulse Strip (down the middle lane)
+  const cP1 = project3D(0, 5);
+  const cP2 = project3D(0, 900);
+  ctx.strokeStyle = 'rgba(255, 234, 0, 0.4)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([12, 18]);
+  ctx.lineDashOffset = -timeSec * 60;
+  ctx.beginPath();
+  ctx.moveTo(cP1.x, cP1.groundY);
+  ctx.lineTo(cP2.x, cP2.groundY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 5. High-Tech Overhead Catenary Gantries
   sceneryGantries.forEach(g => {
     if (g.z < 20 || g.z > 900) return;
-    const gL = project3D(-1.8, g.z, 110);
-    const gR = project3D(1.8, g.z, 110);
+    const gL = project3D(-1.8, g.z, 120);
+    const gR = project3D(1.8, g.z, 120);
     const gBaseL = project3D(-1.8, g.z, 0);
     const gBaseR = project3D(1.8, g.z, 0);
+    const s = gL.scale;
 
-    ctx.strokeStyle = 'rgba(255, 0, 127, 0.45)';
-    ctx.lineWidth = Math.max(1, 4 * gL.scale);
+    ctx.save();
+    // Structural Truss Posts
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = Math.max(2, 5 * s);
     ctx.beginPath();
-    // Left post
     ctx.moveTo(gBaseL.x, gBaseL.groundY);
     ctx.lineTo(gL.x, gL.y);
-    // Overhead beam
+    ctx.moveTo(gBaseR.x, gBaseR.groundY);
     ctx.lineTo(gR.x, gR.y);
-    // Right post
-    ctx.lineTo(gBaseR.x, gBaseR.groundY);
+    // Overhead beam
+    ctx.lineTo(gL.x, gL.y);
     ctx.stroke();
 
-    // Signal neon light
-    ctx.fillStyle = '#00f3ff';
+    // Luminous Neon Trim on Gantry
+    ctx.strokeStyle = '#ff007f';
+    ctx.lineWidth = Math.max(1, 2 * s);
+    ctx.shadowColor = '#ff007f';
+    ctx.shadowBlur = 8 * s;
     ctx.beginPath();
-    ctx.arc((gL.x + gR.x) / 2, gL.y, 4 * gL.scale, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(gL.x, gL.y + 4 * s);
+    ctx.lineTo(gR.x, gR.y + 4 * s);
+    ctx.stroke();
+
+    // Lane Clearance Status Displays
+    const laneXPositions = [-1, 0, 1].map(l => project3D(l, g.z, 120).x);
+    laneXPositions.forEach((lx, li) => {
+      ctx.fillStyle = (li === 1) ? '#00ff88' : '#00f3ff';
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 6 * s;
+      ctx.fillRect(lx - 5 * s, gL.y - 4 * s, 10 * s, 8 * s);
+    });
+    ctx.restore();
   });
 
   // 5. Render Pickups & Obstacles (Sorted by Z depth from back to front)
@@ -1163,6 +1328,26 @@ function drawObstacle(ob) {
       halfWFront * 1.4,
       18 * frontProj.scale
     );
+
+    // Forward Volumetric Headlight Beams onto the tracks
+    if (ob.z > 25) {
+      const beamZ = Math.max(5, ob.z - 180);
+      const beamEnd = project3D(ob.lane, beamZ, 0);
+      const beamEndW = (160 * beamEnd.scale) / 2;
+      const beamGrad = ctx.createLinearGradient(frontProj.x, frontProj.groundY, beamEnd.x, beamEnd.groundY);
+      beamGrad.addColorStop(0, 'rgba(255, 234, 0, 0.35)');
+      beamGrad.addColorStop(0.5, 'rgba(255, 234, 0, 0.12)');
+      beamGrad.addColorStop(1, 'rgba(255, 234, 0, 0)');
+
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(frontProj.x - halfWFront * 0.6, frontProj.groundY);
+      ctx.lineTo(beamEnd.x - beamEndW, beamEnd.groundY);
+      ctx.lineTo(beamEnd.x + beamEndW, beamEnd.groundY);
+      ctx.lineTo(frontProj.x + halfWFront * 0.6, frontProj.groundY);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     ctx.restore();
   } else if (ob.type === 'HURDLE_LOW') {

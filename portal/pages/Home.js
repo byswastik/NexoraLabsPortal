@@ -56,15 +56,15 @@ export class HomeView {
     this.slides = [
       {
         id: "grid-overload",
-        title: "Grid Overload",
-        desc: "Survive intense swarms of cyber drones! Collect glowing XP gems, unlock orbital laser shields, and power up your build to dominate the arena.",
+        title: "Swarm Survivor: Overload",
+        desc: "Survive intense alien organism swarms! Vacuum up glowing XP spores, unlock orbital plasma shields, and evolve your build to dominate the bioluminescent arena.",
         btnText: "Play Now",
         image: "/thumbs/grid-overload-lg.webp"
       },
       {
         id: "laser-path",
-        title: "Laser Path",
-        desc: "Creative drawing physics puzzle! Draw elastic neon energy paths to bounce, deflect, and guide high-speed energy spheres into the portal.",
+        title: "Prism Logic: Light Router",
+        desc: "Creative drawing physics puzzle! Draw reflective prism paths to bounce, deflect, and guide high-speed optical energy spheres into the destination portal.",
         btnText: "Play Now",
         image: "/thumbs/laser-path-lg.webp"
       },
@@ -77,7 +77,7 @@ export class HomeView {
       },
       {
         id: "neon-pulse",
-        title: "Neon Pulse",
+        title: "Beat Pulse: Rhythm Surge",
         desc: "Fast-paced rhythm reflex challenger! Tap expanding concentric rings in perfect millisecond synchronization with retro synth chords.",
         btnText: "Play Now",
         image: "/thumbs/neon-pulse-lg.webp"

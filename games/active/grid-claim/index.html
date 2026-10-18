@@ -10,38 +10,117 @@
 </style>
 <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Grid Claim</title>
+  <title>Domain Conquest</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
-    body { background: #040508; overflow: hidden; width: 100vw; height: 100vh; font-family: 'Courier New', monospace; color: #00f3ff; }
+    body { background: #070c18; overflow: hidden; width: 100vw; height: 100vh; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #fff; }
     #canvas { display: block; width: 100%; height: 100%; }
-    #hud { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; pointer-events: none; text-shadow: 0 0 8px rgba(0,243,255,0.7); font-weight: bold; }
-    .modal { position: absolute; inset: 0; background: rgba(4,5,8,0.9); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 100; }
+    
+    #hud {
+      position: absolute; top: 16px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; z-index: 10;
+    }
+    .hud-pill {
+      background: rgba(8, 14, 26, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 243, 255, 0.25);
+      border-radius: 30px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .hud-pill span.cyan { color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.5); }
+    .hud-pill span.gold { color: #ffd700; }
+    
+    .modal {
+      position: absolute; inset: 0;
+      background: rgba(4, 8, 16, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 100; padding: 20px;
+    }
     .modal.show { opacity: 1; pointer-events: auto; }
-    .modal-box { border: 1px solid #00f3ff; background: rgba(8,11,17,0.98); padding: 30px 40px; border-radius: 12px; text-align: center; box-shadow: 0 0 35px rgba(0,243,255,0.3); }
-    .cyber-btn { background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; padding: 10px 20px; cursor: pointer; border-radius: 4px; font-weight: bold; transition: all 0.2s; margin-top: 15px; }
-    .cyber-btn:hover { background: #00f3ff; color: #040508; }
-    #controls { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); text-align: center; font-size: 12px; opacity: 0.6; pointer-events: none; }
-    #dpad { position: absolute; bottom: 20px; right: 20px; display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 6px; z-index: 20; touch-action: none; }
+    .modal-box {
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      background: rgba(8, 14, 28, 0.92);
+      padding: 38px 46px;
+      border-radius: 24px;
+      text-align: center;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 243, 255, 0.15);
+      max-width: 420px; width: 88%;
+    }
+    .domain-badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #00f3ff;
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      padding: 4px 12px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      background: rgba(0, 243, 255, 0.08);
+    }
+    .cyber-btn {
+      background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
+      border: none; color: #040810;
+      padding: 14px 36px; cursor: pointer;
+      border-radius: 14px; font-weight: 800; font-size: 15px;
+      letter-spacing: 1px; text-transform: uppercase;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      margin-top: 18px; box-shadow: 0 4px 20px rgba(0, 243, 255, 0.35);
+    }
+    .cyber-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 28px rgba(0, 243, 255, 0.55);
+    }
+    .cyber-btn:active { transform: translateY(0); }
+    
+    #controls {
+      position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+      text-align: center; font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
+      color: rgba(0, 243, 255, 0.7); pointer-events: none; z-index: 10;
+    }
+    #dpad {
+      position: absolute; bottom: 24px; right: 24px;
+      display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px);
+      gap: 8px; z-index: 25; touch-action: none;
+    }
     .touch-btn {
-      width: 48px; height: 48px; border-radius: 8px;
-      background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff;
+      width: 48px; height: 48px; border-radius: 14px;
+      background: rgba(8, 20, 38, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(0, 243, 255, 0.3);
       color: #00f3ff; font-size: 18px; font-weight: bold; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 10px rgba(0,243,255,0.2); touch-action: none; user-select: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      touch-action: none; user-select: none;
+      transition: all 0.15s ease;
     }
-    .touch-btn:active { background: #00f3ff; color: #040508; }
+    .touch-btn:active {
+      transform: scale(0.92);
+      background: #00f3ff; color: #040810;
+      box-shadow: 0 0 16px rgba(0, 243, 255, 0.6);
+    }
   </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
   <canvas id="canvas"></canvas>
   <div id="hud">
-    <div>TERRITORY: <span id="score-val">0</span>%</div>
-    <div style="color:#ffd700;">BEST: <span id="high-val">0</span>%</div>
-    <div>TIME: <span id="time-val">02:00</span></div>
+    <div class="hud-pill">TERRITORY: <span id="score-val" class="cyan">0</span>%</div>
+    <div class="hud-pill">BEST: <span id="high-val" class="gold">0</span>%</div>
+    <div class="hud-pill">TIME: <span id="time-val" class="cyan">02:00</span></div>
   </div>
-  <div id="controls">[W/A/S/D] or [Swipe/D-Pad] to Steer | Claim Territory</div>
+  <div id="controls">[W/A/S/D] or [Swipe/D-Pad] to Claim Territory Sectors</div>
   
   <div id="dpad">
     <div></div><button class="touch-btn" id="dpad-up">▲</button><div></div>
@@ -51,9 +130,10 @@
 
   <div id="gameover" class="modal">
     <div class="modal-box">
-      <h2 id="go-title" style="color:#ff3b30; text-shadow:0 0 10px rgba(255,59,48,0.5); margin-bottom:10px;">SYSTEM BREACHED</h2>
-      <div style="margin-bottom:20px;">CLAIMED: <span id="final-score">0</span>%</div>
-      <button class="cyber-btn" id="retry-btn">REBOOT</button>
+      <div class="domain-badge">TERRITORY SUMMARY</div>
+      <h2 id="go-title" style="color:#00f3ff; font-size:26px; font-weight:800; margin-bottom:12px; letter-spacing:1px; text-transform:uppercase;">ROUND COMPLETE</h2>
+      <div style="font-size:16px; color:#cbd5e1; margin-bottom:6px;">DOMAIN CONTROLLED: <span id="final-score" style="color:#00f3ff; font-size:24px; font-weight:800;">0</span>%</div>
+      <button class="cyber-btn" id="retry-btn">CLAIM DOMAIN</button>
     </div>
   </div>
 
@@ -529,7 +609,7 @@
         NexoraSDK.juice.applyCamera(ctx, W/2, H/2);
       }
 
-      ctx.fillStyle = '#040508'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#060a14'; ctx.fillRect(0,0,W,H);
       
       // Camera follows player
       camera.x += ((player.x * CELL + CELL/2) - W/2 - camera.x) * 0.1;
@@ -538,48 +618,154 @@
       ctx.save();
       ctx.translate(Math.floor(-camera.x), Math.floor(-camera.y));
 
-      // Draw Grid Base
-      ctx.strokeStyle = '#0a101d'; ctx.lineWidth = 1;
+      // Arena boundary backdrop
+      const worldW = GRID_SIZE * CELL;
+      const worldH = GRID_SIZE * CELL;
+      ctx.fillStyle = '#080e1c';
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      // Draw Grid Base & Painted Territory Sectors
       let startX = Math.max(0, Math.floor(camera.x/CELL));
       let endX = Math.min(GRID_SIZE, Math.floor((camera.x+W)/CELL)+1);
       let startY = Math.max(0, Math.floor(camera.y/CELL));
       let endY = Math.min(GRID_SIZE, Math.floor((camera.y+H)/CELL)+1);
 
+      // Territory color definitions
+      const sectorFills = [
+        null,
+        'rgba(0, 243, 255, 0.42)',   // 1 Player: Vibrant Cyan
+        'rgba(255, 59, 48, 0.42)',    // 2 AI 1: Vibrant Scarlet
+        'rgba(16, 185, 129, 0.42)',   // 3 AI 2: Vibrant Emerald
+        'rgba(255, 204, 0, 0.42)'     // 4 AI 3: Vibrant Amber
+      ];
+      const sectorBorders = [
+        null,
+        '#00f3ff',
+        '#ff3b30',
+        '#10b981',
+        '#ffcc00'
+      ];
+
+      // Draw subtle cell grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.lineWidth = 1;
       for(let y=startY; y<endY; y++) {
         for(let x=startX; x<endX; x++) {
           ctx.strokeRect(x*CELL, y*CELL, CELL, CELL);
+        }
+      }
+
+      // 1. Draw Painted Territory Fills
+      for(let y=startY; y<endY; y++) {
+        for(let x=startX; x<endX; x++) {
           let owner = grid[y*GRID_SIZE + x];
           if(owner > 0) {
-            ctx.fillStyle = owner===1 ? player.color : ais[owner-2].color;
-            ctx.globalAlpha = 0.35;
-            ctx.fillRect(x*CELL, y*CELL, CELL, CELL);
-            ctx.globalAlpha = 1.0;
+            const px = x * CELL;
+            const py = y * CELL;
+            ctx.fillStyle = sectorFills[owner];
+            ctx.fillRect(px, py, CELL, CELL);
+
+            // Subtle painted sector sheen
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+            ctx.fillRect(px + 2, py + 2, CELL - 4, (CELL - 4) * 0.4);
           }
         }
       }
 
-      // Draw Trails
+      // 2. Draw Vibrant Painted Territory Perimeter Outlines
+      for(let y=startY; y<endY; y++) {
+        for(let x=startX; x<endX; x++) {
+          let owner = grid[y*GRID_SIZE + x];
+          if(owner > 0) {
+            const px = x * CELL;
+            const py = y * CELL;
+            const color = sectorBorders[owner];
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+
+            // Top boundary
+            if(y === 0 || grid[(y-1)*GRID_SIZE + x] !== owner) {
+              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + CELL, py); ctx.stroke();
+            }
+            // Bottom boundary
+            if(y === GRID_SIZE - 1 || grid[(y+1)*GRID_SIZE + x] !== owner) {
+              ctx.beginPath(); ctx.moveTo(px, py + CELL); ctx.lineTo(px + CELL, py + CELL); ctx.stroke();
+            }
+            // Left boundary
+            if(x === 0 || grid[y*GRID_SIZE + (x-1)] !== owner) {
+              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + CELL); ctx.stroke();
+            }
+            // Right boundary
+            if(x === GRID_SIZE - 1 || grid[y*GRID_SIZE + (x+1)] !== owner) {
+              ctx.beginPath(); ctx.moveTo(px + CELL, py); ctx.lineTo(px + CELL, py + CELL); ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // 3. Draw Active Paint Trails (Glossy Paint Ribbon)
       for(let ent of [player, ...ais]) {
-        if(!ent.dead && ent.isOutside) {
-          ctx.fillStyle = ent.trailColor;
-          for(let tr of ent.trail) {
-            ctx.fillRect(tr.x*CELL+3, tr.y*CELL+3, CELL-6, CELL-6);
-          }
+        if(!ent.dead && ent.isOutside && ent.trail.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = ent.color;
+          ctx.shadowColor = ent.color;
+          ctx.shadowBlur = 10;
+          ctx.lineWidth = CELL - 4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          ctx.beginPath();
+          ent.trail.forEach((tr, idx) => {
+            const tx = tr.x * CELL + CELL / 2;
+            const ty = tr.y * CELL + CELL / 2;
+            if(idx === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          });
+          ctx.stroke();
+
+          // Wet paint gloss highlight along trail center
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ent.trail.forEach((tr, idx) => {
+            const tx = tr.x * CELL + CELL / 2;
+            const ty = tr.y * CELL + CELL / 2;
+            if(idx === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          });
+          ctx.stroke();
+          ctx.restore();
         }
       }
 
-      // Draw Entities
+      // 4. Draw Domain Entities (Illuminated Crests)
       for(let ent of [player, ...ais]) {
         if(!ent.dead) {
-          ctx.fillStyle = ent.color;
-          ctx.shadowBlur = 12; ctx.shadowColor = ent.color;
           let frac = Math.min(1.0, (t - lastStepTime) / STEP_DELAY);
           let drawX = (ent.x - ent.vx + ent.vx*frac) * CELL;
           let drawY = (ent.y - ent.vy + ent.vy*frac) * CELL;
-          ctx.fillRect(drawX, drawY, CELL, CELL);
-          ctx.shadowBlur = 0;
+
+          ctx.save();
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = ent.color;
+          ctx.fillStyle = ent.color;
+          ctx.beginPath();
+          ctx.roundRect(drawX + 1, drawY + 1, CELL - 2, CELL - 2, 6);
+          ctx.fill();
+
+          // Inner bright domain core
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(drawX + 4, drawY + 4, CELL - 8, CELL - 8, 3);
+          ctx.fill();
+          ctx.restore();
         }
       }
+
+      // Arena Perimeter Boundary Warning Tape
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, 0, worldW, worldH);
       
       if (window.NexoraSDK && NexoraSDK.juice) {
         NexoraSDK.juice.draw(ctx);

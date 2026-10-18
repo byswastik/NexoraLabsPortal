@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cyber Moto X3M</title>
+<title>Moto Stunt Trials</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background-color: #030408;
+    background-color: #120608;
     color: #fff;
     overflow: hidden;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -24,86 +24,113 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
+    z-index: 40;
   }
   .hud-top {
     position: absolute;
-    top: 14px;
-    left: 14px;
-    right: 14px;
+    top: 18px;
+    left: 18px;
+    right: 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-weight: 700;
+    font-weight: 800;
     font-size: 15px;
+    letter-spacing: 0.5px;
   }
   .hud-stat {
-    background: rgba(10, 16, 28, 0.75);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(0, 243, 255, 0.25);
-    padding: 6px 14px;
+    background: rgba(22, 10, 14, 0.75);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 165, 2, 0.3);
+    padding: 8px 18px;
     border-radius: 20px;
-    box-shadow: 0 0 12px rgba(0, 243, 255, 0.15);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   }
-  .hud-time { color: #ffea00; }
-  .hud-score { color: #00f3ff; text-shadow: 0 0 8px rgba(0, 243, 255, 0.6); }
-  .hud-lives { color: #ff007f; }
+  .hud-time { color: #ffd700; }
+  .hud-score { color: #ffa502; text-shadow: 0 0 10px rgba(255, 165, 2, 0.6); }
+  .hud-lives { color: #ff3838; }
   .overlay-modal {
     position: absolute;
     inset: 0;
-    background: rgba(3, 4, 8, 0.88);
-    backdrop-filter: blur(12px);
+    background: radial-gradient(circle at center, rgba(30, 12, 16, 0.75) 0%, rgba(10, 3, 5, 0.92) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     pointer-events: auto;
-    padding: 20px;
+    padding: 24px;
     text-align: center;
     z-index: 50;
   }
   .overlay-modal.hidden { display: none; }
+  .modal-panel {
+    background: rgba(28, 12, 16, 0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 165, 2, 0.35);
+    border-radius: 24px;
+    padding: 38px 46px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    max-width: 500px;
+    width: 90%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
   .title-h1 {
-    font-size: clamp(34px, 7vw, 64px);
+    font-size: clamp(30px, 6vw, 54px);
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 3px;
-    background: linear-gradient(135deg, #00f3ff 0%, #ff007f 70%, #ffea00 100%);
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #ffa502 0%, #ff4757 50%, #ff6b81 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.5));
+    filter: drop-shadow(0 0 24px rgba(255, 165, 2, 0.5));
     margin-bottom: 6px;
   }
   .subtitle {
     font-size: 14px;
-    color: #94a3b8;
+    color: #e2e8f0;
     letter-spacing: 2px;
     text-transform: uppercase;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
+    font-weight: 600;
   }
   .btn-primary {
-    background: linear-gradient(135deg, #00f3ff, #ff007f);
-    color: #030408;
+    background: linear-gradient(135deg, #ffa502 0%, #ff4757 100%);
+    color: #ffffff;
     font-size: 18px;
     font-weight: 800;
     border: none;
-    padding: 14px 40px;
-    border-radius: 30px;
+    padding: 15px 44px;
+    border-radius: 14px;
     cursor: pointer;
     text-transform: uppercase;
     letter-spacing: 1.5px;
-    box-shadow: 0 0 25px rgba(0, 243, 255, 0.5);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 10px 28px rgba(255, 165, 2, 0.45);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    font-family: inherit;
   }
-  .btn-primary:active { transform: scale(0.95); }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 36px rgba(255, 165, 2, 0.65);
+    filter: brightness(1.1);
+  }
+  .btn-primary:active { transform: scale(0.96); }
   .controls-guide {
-    margin-top: 24px;
+    margin-top: 20px;
     font-size: 13px;
     color: #cbd5e1;
     line-height: 1.7;
-    background: rgba(15, 23, 42, 0.6);
-    padding: 12px 24px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 14px 24px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    width: 100%;
+    box-sizing: border-box;
   }
   .stunt-banner {
     position: absolute;
@@ -112,41 +139,45 @@
     transform: translate(-50%, -50%);
     font-size: clamp(22px, 5vw, 36px);
     font-weight: 900;
-    color: #ff007f;
-    text-shadow: 0 0 20px rgba(255, 0, 127, 0.8);
+    color: #ffa502;
+    text-shadow: 0 0 20px rgba(255, 165, 2, 0.8);
     opacity: 0;
     transition: opacity 0.25s ease, transform 0.25s ease;
     pointer-events: none;
+    z-index: 45;
   }
   .touch-controls {
     position: absolute;
-    bottom: 20px;
+    bottom: 24px;
     left: 0;
     right: 0;
     display: none;
     justify-content: space-between;
-    padding: 0 20px;
+    padding: 0 24px;
     pointer-events: auto;
+    z-index: 45;
   }
   @media (hover: none) and (pointer: coarse) {
     .touch-controls { display: flex; }
   }
   .t-btn {
-    width: 64px;
-    height: 64px;
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(6px);
-    border: 1px solid rgba(0, 243, 255, 0.3);
-    border-radius: 50%;
-    color: #00f3ff;
+    width: 68px;
+    height: 68px;
+    background: rgba(24, 10, 14, 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 165, 2, 0.35);
+    border-radius: 18px;
+    color: #ffa502;
     font-size: 14px;
     font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    transition: transform 0.1s, background 0.1s;
   }
-  .t-btn:active { background: rgba(0, 243, 255, 0.3); }
+  .t-btn:active { transform: scale(0.94); background: rgba(255, 165, 2, 0.3); }
 </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -163,31 +194,35 @@
   <div id="stunt-banner" class="stunt-banner">BACKFLIP! +500</div>
 
   <div id="modal-start" class="overlay-modal">
-    <h1 class="title-h1">NEON MOTO</h1>
-    <p class="subtitle">Cyber Stunt Racing X3M</p>
-    <button id="btn-play" class="btn-primary">START ENGINE</button>
-    <div class="controls-guide">
-      <b>[↑] / [W]</b> : Throttle & Gas<br>
-      <b>[↓] / [S]</b> : Hydraulic Brake<br>
-      <b>[←] / [A]</b> & <b>[→] / [D]</b> : Air Pitch & Balance<br>
-      <i>Land full 360° backflips for massive score combos!</i>
+    <div class="modal-panel">
+      <h1 class="title-h1">Moto Stunt Trials</h1>
+      <p class="subtitle">Canyon Dirt Slope Challenge</p>
+      <button id="btn-play" class="btn-primary">Start Trial</button>
+      <div class="controls-guide">
+        <b>[↑] / [W]</b> : Throttle & Gas<br>
+        <b>[↓] / [S]</b> : Hydraulic Brake<br>
+        <b>[←] / [A]</b> & <b>[→] / [D]</b> : Air Pitch & Balance<br>
+        <i>Stick full 360° backflips across canyon gaps for huge combo multipliers!</i>
+      </div>
     </div>
   </div>
 
   <div id="modal-gameover" class="overlay-modal hidden">
-    <h1 class="title-h1" id="go-title" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">WRECKED</h1>
-    <p class="subtitle" id="go-stat-summary">Score: 0 | Flips: 0</p>
-    <button id="btn-restart" class="btn-primary">RACE AGAIN</button>
+    <div class="modal-panel">
+      <h1 class="title-h1" id="go-title" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">WIPEOUT!</h1>
+      <p class="subtitle" id="go-stat-summary">Score: 0 | Flips: 0</p>
+      <button id="btn-restart" class="btn-primary">Retry Course</button>
+    </div>
   </div>
 
   <div class="touch-controls">
     <div style="display: flex; gap: 12px;">
-      <div class="t-btn" id="t-tilt-left" style="color: #ff007f;">TILT ◀</div>
-      <div class="t-btn" id="t-brake" style="color: #ff0055;">BRAKE</div>
+      <div class="t-btn" id="t-tilt-left" style="color: #ff4757;">◀ TILT</div>
+      <div class="t-btn" id="t-brake" style="color: #ff6b81;">BRAKE</div>
     </div>
     <div style="display: flex; gap: 12px;">
       <div class="t-btn" id="t-gas" style="color: #00ff88;">GAS</div>
-      <div class="t-btn" id="t-tilt-right" style="color: #00f3ff;">▶ TILT</div>
+      <div class="t-btn" id="t-tilt-right" style="color: #ffa502;">TILT ▶</div>
     </div>
   </div>
 </div>
@@ -769,29 +804,114 @@ function drawGame() {
     ctx.translate(shakeX, shakeY);
   }
 
-  // Dark Cyber Skyline
-  ctx.fillStyle = '#04050a';
+  // 1. Canyon Dusk Sky & Parallax Mesas
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.75);
+  skyGrad.addColorStop(0, '#0c030c');
+  skyGrad.addColorStop(0.35, '#260916');
+  skyGrad.addColorStop(0.68, '#591d12');
+  skyGrad.addColorStop(1, '#a13b19');
+  ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Camera translation
+  // Distant Desert Stars
+  ctx.fillStyle = '#ffffff';
+  for (let s = 0; s < 45; s++) {
+    const sx = ((s * 137) % W);
+    const sy = ((s * 83) % (H * 0.45));
+    ctx.globalAlpha = 0.3 + (s % 5) * 0.12;
+    ctx.fillRect(sx, sy, 1.5, 1.5);
+  }
+  ctx.globalAlpha = 1.0;
+
+  // Parallax Canyon Mesa Range 1 (Far Rocky Plateaus)
   const camX = bike.x - W * 0.35;
   const camY = bike.y - H * 0.55;
+
+  ctx.fillStyle = '#1c0a13';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  const farOffset = (camX * 0.12) % 360;
+  for (let x = -360; x < W + 360; x += 120) {
+    const mesaY = H * 0.42 + Math.sin((x + farOffset) * 0.012) * 35;
+    ctx.lineTo(x, mesaY);
+    ctx.lineTo(x + 70, mesaY);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Parallax Canyon Mesa Range 2 (Mid Sandstone Cliffs)
+  ctx.fillStyle = '#301217';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  const midOffset = (camX * 0.28) % 280;
+  for (let x = -280; x < W + 280; x += 90) {
+    const cliffY = H * 0.52 + Math.sin((x + midOffset) * 0.02) * 45;
+    ctx.lineTo(x, cliffY);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Camera translation for World Coordinates
   ctx.translate(-camX, -camY);
 
-  // 1. Draw Neon Track Spline
-  ctx.save();
-  ctx.strokeStyle = '#00f3ff';
-  ctx.shadowColor = '#00f3ff';
-  ctx.shadowBlur = 12;
-  ctx.lineWidth = 3;
-
-  track.forEach(s => {
+  // 2. Canyon Dirt Slopes Terrain Body (Filled Sandstone & Earth Strata)
+  if (track.length > 0) {
+    const groundBaseY = camY + H + 400;
+    
+    // Solid Canyon Soil Fill
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(s.x1, s.y1);
-    ctx.lineTo(s.x2, s.y2);
+    ctx.moveTo(track[0].x1, track[0].y1);
+    track.forEach(s => {
+      ctx.lineTo(s.x2, s.y2);
+    });
+    ctx.lineTo(track[track.length - 1].x2, groundBaseY);
+    ctx.lineTo(track[0].x1, groundBaseY);
+    ctx.closePath();
+
+    const soilGrad = ctx.createLinearGradient(0, camY + H * 0.2, 0, groundBaseY);
+    soilGrad.addColorStop(0, '#8c351b'); // Top packed canyon clay
+    soilGrad.addColorStop(0.25, '#5c2214'); // Sandstone strata
+    soilGrad.addColorStop(0.65, '#33120d'); // Deep canyon bedrock
+    soilGrad.addColorStop(1, '#150606');
+    ctx.fillStyle = soilGrad;
+    ctx.fill();
+
+    // Sandstone Sedimentary Strata Lines
+    ctx.strokeStyle = 'rgba(255, 175, 120, 0.07)';
+    ctx.lineWidth = 3;
+    for (let strataY = camY - 200; strataY < groundBaseY; strataY += 45) {
+      ctx.beginPath();
+      ctx.moveTo(camX - 200, strataY);
+      ctx.lineTo(camX + W + 400, strataY);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Packed Canyon Trail Dirt Crest (Surface Layer)
+    ctx.save();
+    ctx.strokeStyle = '#d4652f';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    track.forEach((s, idx) => {
+      if (idx === 0) ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+    });
     ctx.stroke();
-  });
-  ctx.restore();
+
+    // Glowing Trail Ridge Line
+    ctx.strokeStyle = '#ffa502';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#ff7700';
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
 
   // 2. Draw Checkpoints
   checkpoints.forEach((cp, idx) => {

@@ -10,37 +10,79 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Neon Fusion</title>
+<title>Tile Clash 2048</title>
 <style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; }
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body, html {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 30%, #1e2030 0%, #12131e 70%, #0a0b12 100%);
+    overflow: hidden; touch-action: none;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #f8fafc;
+  }
   canvas { display: block; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #0ff; text-shadow: 0 0 10px #0ff; }
-  .screen { display: none; flex-direction: column; align-items: center; text-align: center; background: rgba(4, 5, 8, 0.9); padding: 20px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  #ui {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; z-index: 50;
+  }
+  .screen {
+    display: none; flex-direction: column; align-items: center; text-align: center;
+    background: rgba(22, 23, 36, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    padding: 32px 36px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    pointer-events: auto; max-width: 380px; width: 90%;
+  }
   .screen.active { display: flex; }
-  h1 { font-size: 3em; margin: 0 0 20px 0; color: #f0f; text-shadow: 0 0 10px #f0f, 0 0 20px #f0f; }
-  button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 1.5em; padding: 10px 30px; cursor: pointer; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; font-family: inherit; }
-  button:hover { background: rgba(255, 0, 255, 0.2); }
-  #hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 1.5em; color: #0ff; text-shadow: 0 0 5px #0ff; pointer-events: none; }
+  h1 { font-size: 2.2rem; font-weight: 800; margin: 0 0 12px 0; color: #fff; letter-spacing: -0.02em; }
+  p { font-size: 0.95rem; color: #cbd5e1; margin-bottom: 8px; line-height: 1.4; }
+  
+  .candy-btn {
+    background: linear-gradient(135deg, #fb7185, #f43f5e);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff; font-size: 1.1rem; font-weight: 700;
+    padding: 12px 36px; cursor: pointer; border-radius: 9999px;
+    box-shadow: 0 6px 20px rgba(244, 63, 94, 0.4);
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    font-family: inherit; margin-top: 18px;
+  }
+  .candy-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(244, 63, 94, 0.55);
+    background: linear-gradient(135deg, #fda4af, #fb7185);
+  }
+  .candy-btn:active { transform: translateY(1px); }
+  
+  #hud {
+    position: absolute; top: 16px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.95rem; font-weight: 600; color: #f8fafc;
+    background: rgba(22, 23, 36, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    padding: 10px 18px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); pointer-events: none; z-index: 20;
+  }
+  #hud span { font-weight: 800; color: #f472b6; }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="hud">
-  <div>Score: <span id="scoreDisplay">0</span> | Best: <span id="highDisplay">0</span></div>
-  <div>Next: <canvas id="nextCanvas" width="50" height="50" style="vertical-align: middle;"></canvas></div>
+  <div>Score: <span id="scoreDisplay">0</span> | Best: <span id="highDisplay" style="color:#fbbf24;">0</span></div>
+  <div style="display:flex;align-items:center;gap:8px;">Next: <canvas id="nextCanvas" width="44" height="44" style="vertical-align: middle;"></canvas></div>
 </div>
 <div id="ui">
   <div id="startScreen" class="screen active">
-    <h1>NEON FUSION</h1>
-    <p>Drop subatomic particles. Merge identical ones.</p>
-    <p>Drag and release to drop.</p>
-    <button id="startBtn">INITIATE</button>
+    <h1>Tile Clash 2048</h1>
+    <p>Drop and merge matching pastel candy tiles to reach 2048!</p>
+    <p style="font-size:0.85rem;color:#94a3b8;">Slide mouse or touch to aim, release to drop.</p>
+    <button class="candy-btn" id="startBtn">Play 2048</button>
   </div>
   <div id="gameOverScreen" class="screen">
-    <h1>CONTAINMENT BREACH</h1>
-    <p>Score: <span id="finalScore">0</span> | Best: <span id="bestScore">0</span></p>
-    <button id="restartBtn">RESTART</button>
+    <h1 style="color:#fb7185;">OUT OF SPACE!</h1>
+    <p>Score: <span id="finalScore" style="color:#fff;font-weight:700;">0</span></p>
+    <p>Best: <span id="bestScore" style="color:#fbbf24;font-weight:700;">0</span></p>
+    <button class="candy-btn" id="restartBtn">Play Again</button>
   </div>
 </div>
 
@@ -98,7 +140,7 @@ function triggerTrauma(amount) {
 }
 
 let floatingTexts = [];
-function addFloatText(x, y, text, color = '#00f3ff') {
+function addFloatText(x, y, text, color = '#f472b6') {
     floatingTexts.push({ x, y, text, color, life: 1.0, vy: -55 });
 }
 
@@ -121,18 +163,18 @@ function playSound(type, sizeLvl = 0) {
     
     if (type === 'drop') {
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(800, now);
-        osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
-        gain.gain.setValueAtTime(0.2, now);
+        osc.frequency.setValueAtTime(650, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.1);
+        gain.gain.setValueAtTime(0.18, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
         osc.start(now); osc.stop(now + 0.1);
     } else if (type === 'merge') {
         osc.type = 'triangle';
         let comboFactor = Math.pow(1.05946, Math.min(comboMerge, 12));
-        let freq = (220 + sizeLvl * 65) * comboFactor;
+        let freq = (260 + sizeLvl * 60) * comboFactor;
         osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.8, now + 0.16);
-        gain.gain.setValueAtTime(0.3, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.6, now + 0.16);
+        gain.gain.setValueAtTime(0.25, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
         osc.start(now); osc.stop(now + 0.16);
         if (sizeLvl >= 3) {
@@ -143,7 +185,7 @@ function playSound(type, sizeLvl = 0) {
                     let gain2 = audioCtx.createGain();
                     osc2.type = 'sine';
                     osc2.frequency.setValueAtTime(freq * 1.5, audioCtx.currentTime);
-                    gain2.gain.setValueAtTime(0.18, audioCtx.currentTime);
+                    gain2.gain.setValueAtTime(0.15, audioCtx.currentTime);
                     gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
                     osc2.connect(gain2); gain2.connect(audioCtx.destination);
                     osc2.start(); osc2.stop(audioCtx.currentTime + 0.2);
@@ -152,11 +194,11 @@ function playSound(type, sizeLvl = 0) {
         }
     } else if (type === 'over') {
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(120, now);
-        osc.frequency.exponentialRampToValueAtTime(20, now + 1);
-        gain.gain.setValueAtTime(0.5, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 1);
-        osc.start(now); osc.stop(now + 1);
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(30, now + 0.8);
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+        osc.start(now); osc.stop(now + 0.8);
     }
 }
 
@@ -172,9 +214,9 @@ function resize() {
     width = window.innerWidth; height = window.innerHeight;
     canvas.width = width; canvas.height = height;
     boxW = Math.min(width * 0.9, 400);
-    boxH = Math.min(height * 0.7, 600);
+    boxH = Math.min(height * 0.7, 580);
     boxX = (width - boxW) / 2;
-    boxY = height - boxH - 20;
+    boxY = height - boxH - 24;
 }
 window.addEventListener('resize', resize); resize();
 
@@ -186,14 +228,19 @@ let currentDrop = null;
 let nextDropLvl = 0;
 let inputX = width / 2;
 
+// Pastel Candy Tiles (Values: 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048)
 const LEVELS = [
-    { r: 15, color: '#0ff' },
-    { r: 25, color: '#00f' },
-    { r: 35, color: '#f0f' },
-    { r: 50, color: '#f00' },
-    { r: 65, color: '#ff0' },
-    { r: 85, color: '#0f0' },
-    { r: 110, color: '#fff' }
+    { val: 2,    r: 16, color: '#ff9ebb', lightColor: '#ffc4d6', textColor: '#831843' },
+    { val: 4,    r: 24, color: '#ffb07c', lightColor: '#ffd0b0', textColor: '#7c2d12' },
+    { val: 8,    r: 34, color: '#ffd152', lightColor: '#ffe494', textColor: '#713f12' },
+    { val: 16,   r: 46, color: '#6ee7b7', lightColor: '#a7f3d0', textColor: '#064e3b' },
+    { val: 32,   r: 60, color: '#67e8f9', lightColor: '#a5f3fc', textColor: '#0e7490' },
+    { val: 64,   r: 76, color: '#c084fc', lightColor: '#e9d5ff', textColor: '#581c87' },
+    { val: 128,  r: 94, color: '#fb7185', lightColor: '#fecdd3', textColor: '#881337' },
+    { val: 256,  r: 112, color: '#facc15', lightColor: '#fef08a', textColor: '#713f12' },
+    { val: 512,  r: 130, color: '#f43f5e', lightColor: '#fda4af', textColor: '#ffffff' },
+    { val: 1024, r: 148, color: '#a855f7', lightColor: '#d8b4fe', textColor: '#ffffff' },
+    { val: 2048, r: 166, color: '#f59e0b', lightColor: '#fde68a', textColor: '#ffffff' }
 ];
 
 function resetGame() {
@@ -214,7 +261,7 @@ function spawnCurrent() {
     let r = LEVELS[nextDropLvl].r;
     currentDrop = {
         x: Math.max(boxX + r, Math.min(boxX + boxW - r, inputX)),
-        y: boxY - 50,
+        y: boxY - 45,
         r: r,
         lvl: nextDropLvl,
         color: LEVELS[nextDropLvl].color,
@@ -225,14 +272,26 @@ function spawnCurrent() {
 }
 
 function drawNext() {
-    nextCtx.clearRect(0, 0, 50, 50);
+    nextCtx.clearRect(0, 0, 44, 44);
+    const item = LEVELS[nextDropLvl];
+    const previewR = Math.min(18, item.r * 0.6);
+    
+    // 3D Candy sphere for preview
+    const grad = nextCtx.createRadialGradient(22 - previewR*0.35, 22 - previewR*0.35, 1, 22, 22, previewR);
+    grad.addColorStop(0, item.lightColor);
+    grad.addColorStop(0.7, item.color);
+    grad.addColorStop(1, item.color);
+
     nextCtx.beginPath();
-    nextCtx.arc(25, 25, LEVELS[nextDropLvl].r * 0.4, 0, Math.PI*2);
-    nextCtx.fillStyle = LEVELS[nextDropLvl].color;
-    nextCtx.shadowBlur = 10;
-    nextCtx.shadowColor = LEVELS[nextDropLvl].color;
+    nextCtx.arc(22, 22, previewR, 0, Math.PI * 2);
+    nextCtx.fillStyle = grad;
     nextCtx.fill();
-    nextCtx.shadowBlur = 0;
+
+    nextCtx.fillStyle = item.textColor;
+    nextCtx.font = `bold ${Math.max(10, Math.round(previewR * 0.95))}px 'Inter', sans-serif`;
+    nextCtx.textAlign = 'center';
+    nextCtx.textBaseline = 'middle';
+    nextCtx.fillText(item.val, 22, 22);
 }
 
 // Input
@@ -248,7 +307,7 @@ function doDrop() {
         triggerTrauma(0.12);
         circles.push(currentDrop);
         currentDrop = null;
-        setTimeout(() => { if(gameState==='PLAYING') spawnCurrent(); }, 900);
+        setTimeout(() => { if(gameState==='PLAYING') spawnCurrent(); }, 850);
     }
 }
 
@@ -269,34 +328,33 @@ function createParticles(x, y, color) {
     for (let i = 0; i < 20; i++) {
         particles.push({
             x: x, y: y,
-            vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 300,
-            life: 1, color: color
+            vx: (Math.random() - 0.5) * 320, vy: (Math.random() - 0.5) * 320,
+            life: 1, color: color,
+            size: 3 + Math.random() * 3
         });
     }
 }
 
 function updatePhysics(dt) {
     let gravity = 1500;
-    let damping = 0.8;
-    let friction = 0.9;
+    let damping = 0.65;
+    let friction = 0.92;
     
     for (let c of circles) {
         c.age = (c.age || 0) + dt;
     }
 
-    // Sub-stepping for stability
+    // Sub-stepping for smooth candy physics
     let steps = 4;
     let subDt = dt / steps;
     
     for (let s = 0; s < steps; s++) {
-        // Forces
         for (let c of circles) {
             c.vy += gravity * subDt;
             c.x += c.vx * subDt;
             c.y += c.vy * subDt;
         }
         
-        // Collisions
         for (let i = 0; i < circles.length; i++) {
             let a = circles[i];
             
@@ -314,30 +372,29 @@ function updatePhysics(dt) {
                 
                 if (dist < minDist) {
                     if (a.lvl === b.lvl && a.lvl < LEVELS.length - 1 && !a.merged && !b.merged) {
-                        // Merge
+                        // Merge!
                         a.merged = true; b.merged = true;
                         let nx = (a.x + b.x) / 2;
                         let ny = (a.y + b.y) / 2;
                         let nLvl = a.lvl + 1;
                         comboMerge++;
                         comboTimer = 1.4;
-                        let pts = (nLvl + 1) * 15 + comboMerge * 5;
+                        let pts = LEVELS[nLvl].val;
                         score += pts;
                         document.getElementById('scoreDisplay').innerText = score;
                         playSound('merge', nLvl);
-                        triggerTrauma(0.25 + nLvl * 0.05);
+                        triggerTrauma(0.2 + nLvl * 0.04);
                         createParticles(nx, ny, LEVELS[nLvl].color);
-                        addFloatText(nx, ny - 15, `+${pts} ${comboMerge > 1 ? 'COMBO x' + comboMerge : 'FUSION!'}`, LEVELS[nLvl].color);
+                        addFloatText(nx, ny - 15, `+${pts} ${comboMerge > 1 ? 'COMBO x' + comboMerge : 'MERGE!'}`, LEVELS[nLvl].color);
                         circles.push({
                             x: nx, y: ny, r: LEVELS[nLvl].r, lvl: nLvl, color: LEVELS[nLvl].color,
-                            vx: (a.vx + b.vx)*0.5, vy: (a.vy + b.vy)*0.5, resting: false, age: 0.5
+                            vx: (a.vx + b.vx)*0.5, vy: (a.vy + b.vy)*0.5 - 40, resting: false, age: 0.5
                         });
                     } else {
-                        // Resolve (guard dist === 0)
                         if (dist < 0.001) { dx = 0.01; dy = 0; dist = 0.01; }
                         let overlap = minDist - dist;
                         let nx = dx / dist; let ny = dy / dist;
-                        let m1 = a.r * a.r; let m2 = b.r * b.r; // mass approx
+                        let m1 = a.r * a.r; let m2 = b.r * b.r;
                         let tM = m1 + m2;
                         
                         a.x -= nx * overlap * (m2 / tM);
@@ -345,11 +402,10 @@ function updatePhysics(dt) {
                         b.x += nx * overlap * (m1 / tM);
                         b.y += ny * overlap * (m1 / tM);
                         
-                        // Velocity transfer
                         let rvx = b.vx - a.vx; let rvy = b.vy - a.vy;
                         let velAlongNormal = rvx * nx + rvy * ny;
                         if (velAlongNormal < 0) {
-                            let e = 0.3; // restitution
+                            let e = 0.28;
                             let jImpulse = -(1 + e) * velAlongNormal / (1/m1 + 1/m2);
                             let impX = jImpulse * nx; let impY = jImpulse * ny;
                             a.vx -= impX / m1; a.vy -= impY / m1;
@@ -360,11 +416,10 @@ function updatePhysics(dt) {
             }
         }
         
-        // Remove merged
         circles = circles.filter(c => !c.merged);
     }
     
-    // Check Game Over only on settled circles that have been in the container for > 1.5s
+    // Check Game Over only on settled candies
     for (let c of circles) {
         if (c.age > 1.5 && c.y - c.r < boxY && Math.abs(c.vy) < 25) {
             gameOver();
@@ -403,68 +458,117 @@ function update(dt) {
     }
 }
 
-let lastTime = 0;
+// Draw a tactile 3D pastel candy tile
+function drawCandy(x, y, r, lvl) {
+    const item = LEVELS[lvl];
+    ctx.save();
+    
+    // Soft shadow
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    
+    // 3D Spherical Radial Gradient
+    const grad = ctx.createRadialGradient(x - r * 0.32, y - r * 0.35, r * 0.08, x, y, r);
+    grad.addColorStop(0, item.lightColor);
+    grad.addColorStop(0.5, item.color);
+    grad.addColorStop(1, item.color);
+    
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    
+    // Glossy Specular Crescent Arc
+    ctx.beginPath();
+    ctx.arc(x - r * 0.28, y - r * 0.32, r * 0.45, Math.PI * 1.05, Math.PI * 1.8);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = Math.max(2, r * 0.1);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Subtle edge rim for tactile finish
+    ctx.beginPath();
+    ctx.arc(x, y, r - 1, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Clear Embossed Number
+    const fontSize = Math.max(12, Math.round(r * 0.72));
+    ctx.font = `800 ${fontSize}px 'Inter', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    
+    // Shadow for text legibility
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.fillText(item.val, x, y + 1.5);
+    ctx.fillStyle = item.textColor;
+    ctx.fillText(item.val, x, y);
+    
+    ctx.restore();
+}
+
 function draw() {
-    ctx.fillStyle = '#040508';
+    ctx.fillStyle = '#0e0f19';
     ctx.fillRect(0, 0, width, height);
     if (gameState === 'START') return;
     
     ctx.save();
-    const shakeMagnitude = screenTrauma * screenTrauma * 22;
+    const shakeMagnitude = screenTrauma * screenTrauma * 20;
     const shakeX = (Math.random() * 2 - 1) * shakeMagnitude;
     const shakeY = (Math.random() * 2 - 1) * shakeMagnitude;
     ctx.translate(shakeX, shakeY);
 
-    // Box
-    ctx.strokeStyle = '#0ff';
-    ctx.lineWidth = 4;
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = '#0ff';
+    // Frosted Glass Jar
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
     ctx.beginPath();
-    ctx.moveTo(boxX, boxY - 100);
-    ctx.lineTo(boxX, boxY + boxH);
-    ctx.lineTo(boxX + boxW, boxY + boxH);
-    ctx.lineTo(boxX + boxW, boxY - 100);
+    const cornerR = 24;
+    ctx.moveTo(boxX, boxY);
+    ctx.lineTo(boxX, boxY + boxH - cornerR);
+    ctx.arcTo(boxX, boxY + boxH, boxX + cornerR, boxY + boxH, cornerR);
+    ctx.lineTo(boxX + boxW - cornerR, boxY + boxH);
+    ctx.arcTo(boxX + boxW, boxY + boxH, boxX + boxW, boxY + boxH - cornerR, cornerR);
+    ctx.lineTo(boxX + boxW, boxY);
+    ctx.fill();
+
+    // Jar Border
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 4;
     ctx.stroke();
+    ctx.restore();
     
-    // Warning line
-    ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+    // Limit Warning Line
+    ctx.strokeStyle = 'rgba(251, 113, 133, 0.6)';
     ctx.lineWidth = 2;
-    ctx.setLineDash([10, 10]);
-    ctx.shadowBlur = 0;
+    ctx.setLineDash([8, 8]);
     ctx.beginPath();
     ctx.moveTo(boxX, boxY);
     ctx.lineTo(boxX + boxW, boxY);
     ctx.stroke();
     ctx.setLineDash([]);
     
-    // Current Drop
+    // Current Dropping Candy
     if (currentDrop) {
-        ctx.beginPath();
-        ctx.arc(currentDrop.x, currentDrop.y, currentDrop.r, 0, Math.PI*2);
-        ctx.fillStyle = currentDrop.color;
-        ctx.shadowBlur = 20;
-        ctx.shadowColor = currentDrop.color;
-        ctx.fill();
-        
-        // Aim line
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-        ctx.lineWidth = 1;
-        ctx.shadowBlur = 0;
+        // Aim Guide Line
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 6]);
         ctx.beginPath();
         ctx.moveTo(currentDrop.x, currentDrop.y + currentDrop.r);
         ctx.lineTo(currentDrop.x, boxY + boxH);
         ctx.stroke();
+        ctx.setLineDash([]);
+        
+        drawCandy(currentDrop.x, currentDrop.y, currentDrop.r, currentDrop.lvl);
     }
     
-    // Circles
+    // Settled Candies
     circles.forEach(c => {
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
-        ctx.fillStyle = c.color;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = c.color;
-        ctx.fill();
+        drawCandy(c.x, c.y, c.r, c.lvl);
     });
     
     // Particles
@@ -472,21 +576,20 @@ function draw() {
         ctx.fillStyle = p.color;
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 4, 0, Math.PI*2);
+        ctx.arc(p.x, p.y, p.size || 3, 0, Math.PI*2);
         ctx.fill();
         ctx.globalAlpha = 1;
     });
-    ctx.shadowBlur = 0;
 
-    // Floating text popups
+    // Floating Text Popups
     for (let ft of floatingTexts) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, ft.life);
         ctx.fillStyle = ft.color;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = ft.color;
-        ctx.font = 'bold 20px "Courier New", monospace';
+        ctx.font = '800 18px "Inter", sans-serif';
         ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        ctx.shadowBlur = 8;
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
     }
@@ -494,6 +597,7 @@ function draw() {
     ctx.restore();
 }
 
+let lastTime = 0;
 function loop(timestamp) {
     if (gameState === 'DESTROYED') return;
     if (!lastTime) lastTime = timestamp;
@@ -516,7 +620,7 @@ function startGame() {
 
 function gameOver() {
     gameState = 'GAMEOVER';
-    triggerTrauma(0.75);
+    triggerTrauma(0.65);
     playSound('over');
     if (score > highscore) {
         highscore = score;

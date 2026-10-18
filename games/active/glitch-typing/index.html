@@ -1,52 +1,246 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Type Surge: Word Blitz</title>
 <style>
+  body, html {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background-color: #04060d; color: #fff; overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
   body, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-</style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Glitch Typing</title>
-<style>
-  body { margin: 0; padding: 0; background-color: #040508; color: #fff; overflow: hidden; font-family: 'Courier New', Courier, monospace; user-select: none; -webkit-user-select: none; }
   canvas { display: block; width: 100vw; height: 100vh; position: absolute; top:0; left:0; z-index: 1; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
-  .screen { display: none; text-align: center; background: rgba(4, 5, 8, 0.9); padding: 40px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
-  .screen.active { display: block; }
-  h1 { color: #0ff; text-shadow: 0 0 10px #0ff, 2px 0 0 #f0f, -2px 0 0 #0ff; font-size: 48px; margin-top: 0; animation: glitch 2s infinite; }
-  
-  @keyframes glitch {
-    0% { text-shadow: 2px 0 0 #f0f, -2px 0 0 #0ff; }
-    5% { text-shadow: -2px 0 0 #f0f, 2px 0 0 #0ff; }
-    10% { text-shadow: 2px 0 0 #f0f, -2px 0 0 #0ff; }
-    15% { text-shadow: 0 0 10px #0ff; }
-    100% { text-shadow: 0 0 10px #0ff; }
+
+  /* Glassmorphic Top HUD Dock */
+  #hud {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    gap: 12px;
+    align-items: center;
+    background: rgba(10, 16, 28, 0.75);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 999px;
+    padding: 7px 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 16px rgba(0, 243, 255, 0.1);
+    z-index: 10;
+    pointer-events: none;
+  }
+  .hud-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 4px;
+  }
+  .hud-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+  }
+  .hud-val {
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
+  }
+  .hud-val.score { color: #00f3ff; }
+  .hud-val.streak { color: #ff007f; }
+  .hud-val.lives { color: #ff3366; }
+  .hud-val.best { color: #ffd700; }
+  .hud-sep {
+    width: 1px;
+    height: 22px;
+    background: rgba(255, 255, 255, 0.15);
   }
 
-  button { background: transparent; color: #f0f; border: 2px solid #f0f; padding: 15px 30px; font-size: 24px; cursor: pointer; font-family: inherit; text-transform: uppercase; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; outline: none; }
-  button:hover, button:active { background: #f0f; color: #000; box-shadow: 0 0 20px inset #f0f, 0 0 20px #f0f; }
-  
-  #hud { position: absolute; top: 0; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 20px; box-sizing: border-box; display: none; z-index: 5; pointer-events: none; }
-  .hud-text { font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
-  
-  #keyboard { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); width: 95%; max-width: 800px; display: flex; flex-direction: column; gap: 5px; z-index: 5; display: none; pointer-events: auto; }
+  /* Cyber Touch Keyboard */
+  #keyboard {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 96%;
+    max-width: 720px;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 15;
+    pointer-events: auto;
+  }
   .key-row { display: flex; justify-content: center; gap: 5px; }
-  .key { flex: 1; padding: 15px 0; background: rgba(0,255,255,0.1); border: 1px solid #0ff; color: #0ff; text-align: center; font-size: 20px; cursor: pointer; border-radius: 5px; box-shadow: 0 0 5px inset #0ff; text-transform: uppercase; }
-  .key:active { background: #0ff; color: #000; }
-  @media (min-width: 768px) { #keyboard { display: none !important; } } /* Hide OSK on desktop */
+  .key {
+    flex: 1;
+    padding: 13px 0;
+    background: rgba(10, 20, 36, 0.8);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    color: #00f3ff;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    text-transform: uppercase;
+    touch-action: manipulation;
+    transition: transform 0.08s ease, background 0.08s ease;
+  }
+  .key:active {
+    background: #00f3ff;
+    color: #040814;
+    transform: scale(0.92);
+  }
+  @media (min-width: 768px) { #keyboard { display: none !important; } }
+
+  /* Glassmorphic Overlay Modals */
+  #ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 25;
+  }
+  .screen {
+    display: none;
+    text-align: center;
+    background: rgba(12, 18, 34, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 20px;
+    padding: 32px 36px;
+    max-width: 440px;
+    width: 88%;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(0, 243, 255, 0.15);
+    pointer-events: auto;
+  }
+  .screen.active { display: block; }
+  .game-title {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: #ffffff;
+    text-transform: uppercase;
+    margin: 0 0 6px 0;
+    text-shadow: 0 0 16px rgba(0, 243, 255, 0.6);
+  }
+  .game-subtitle {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: #00f3ff;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .badges-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .badge {
+    background: rgba(0, 243, 255, 0.08);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #00f3ff;
+  }
+  .stats-panel {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 22px;
+    display: flex;
+    justify-content: space-around;
+  }
+  .stat-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: uppercase;
+  }
+  .stat-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .primary-btn {
+    width: 100%;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
+    border: none;
+    border-radius: 14px;
+    color: #040814;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 243, 255, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .primary-btn:active {
+    transform: scale(0.97);
+    box-shadow: 0 4px 12px rgba(0, 243, 255, 0.2);
+  }
+  .danger-btn {
+    background: linear-gradient(135deg, #ff007f 0%, #ff3366 100%);
+    box-shadow: 0 8px 24px rgba(255, 0, 127, 0.35);
+    color: #fff;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
+<!-- Top Glassmorphic HUD Dock -->
 <div id="hud">
-  <div class="hud-text">SCORE: <span id="scoreVal">0</span></div>
-  <div class="hud-text" style="color:#ff007f; text-shadow:0 0 5px #ff007f;">STREAK: <span id="streakVal">0</span></div>
-  <div class="hud-text" style="color:#f0f; text-shadow:0 0 5px #f0f;">LIVES: <span id="livesVal">3</span></div>
-  <div class="hud-text" style="color:#ffd700; text-shadow:0 0 5px #ffd700;">BEST: <span id="highVal">0</span></div>
+  <div class="hud-pill">
+    <span class="hud-label">Score</span>
+    <span class="hud-val score" id="scoreVal">0</span>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-pill">
+    <span class="hud-label">Streak</span>
+    <span class="hud-val streak" id="streakVal">0</span>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-pill">
+    <span class="hud-label">Shields</span>
+    <span class="hud-val lives" id="livesVal">3</span>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-pill">
+    <span class="hud-label">Best</span>
+    <span class="hud-val best" id="highVal">0</span>
+  </div>
 </div>
 <canvas id="gameCanvas"></canvas>
 
@@ -64,14 +258,43 @@
 
 <div id="ui">
   <div id="startScreen" class="screen active">
-    <h1>GLITCH TYPING</h1>
-    <p>Type the words before they hit the bottom.<br>Use Keyboard or On-Screen Keys.</p>
-    <button id="startBtn">INITIALIZE</button>
+    <h1 class="game-title">Glitch Typing</h1>
+    <div class="game-subtitle">Neural Terminal Defense</div>
+    <div class="badges-row">
+      <span class="badge">KEYBOARD & TOUCH</span>
+      <span class="badge">TARGET LOCK</span>
+      <span class="badge">COMBO SURGE</span>
+    </div>
+    <div class="stats-panel">
+      <div class="stat-col">
+        <span class="stat-label">Best Record</span>
+        <span class="stat-val" id="startBestScore">0</span>
+      </div>
+      <div class="stat-col">
+        <span class="stat-label">Firewall Shields</span>
+        <span class="stat-val" style="color: #ff3366;">3 Lives</span>
+      </div>
+    </div>
+    <button class="primary-btn" id="startBtn">Initialize Defense</button>
   </div>
-  <div id="gameOverScreen" class="screen">
-    <h1 style="color:#f0f; text-shadow: 0 0 10px #f0f;">SYSTEM CRASH</h1>
-    <p style="font-size: 24px; margin-bottom: 30px;">FINAL SCORE: <span id="finalScore">0</span></p>
-    <button id="restartBtn" style="color:#0ff; border-color:#0ff;">REBOOT</button>
+  <div id="gameOverScreen" class="screen" style="border-color: rgba(255, 0, 127, 0.45); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(255, 0, 127, 0.2);">
+    <h1 class="game-title" style="text-shadow: 0 0 16px rgba(255, 0, 127, 0.6);">Breach Detected</h1>
+    <div class="game-subtitle" style="color: #ff007f;">Firewall Integrity Depleted</div>
+    <div class="stats-panel">
+      <div class="stat-col">
+        <span class="stat-label">Final Score</span>
+        <span class="stat-val" id="finalScore">0</span>
+      </div>
+      <div class="stat-col">
+        <span class="stat-label">Peak Streak</span>
+        <span class="stat-val" id="overStreak">0</span>
+      </div>
+      <div class="stat-col">
+        <span class="stat-label">High Score</span>
+        <span class="stat-val" id="overBest">0</span>
+      </div>
+    </div>
+    <button class="primary-btn danger-btn" id="restartBtn">Restore Terminal</button>
   </div>
 </div>
 
@@ -386,10 +609,38 @@ const livesVal = document.getElementById('livesVal');
 const highVal = document.getElementById('highVal');
 const finalScore = document.getElementById('finalScore');
 
-if (highVal) highVal.innerText = highScore;
+const startBestScore = document.getElementById('startBestScore');
+const overStreak = document.getElementById('overStreak');
+const overBest = document.getElementById('overBest');
 
-startBtn.addEventListener('click', startGame);
-restartBtn.addEventListener('click', startGame);
+if (highVal) highVal.innerText = highScore;
+if (startBestScore) startBestScore.innerText = highScore;
+
+startBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    startGame();
+});
+restartBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    startGame();
+});
+
+// Digital Rain Stream Setup
+const rainColumns = [];
+const RAIN_COUNT = 24;
+function initRain() {
+    rainColumns.length = 0;
+    const colWidth = (width || 800) / RAIN_COUNT;
+    for (let i = 0; i < RAIN_COUNT; i++) {
+        rainColumns.push({
+            x: i * colWidth + colWidth * 0.5,
+            y: Math.random() * (height || 600),
+            speed: 35 + Math.random() * 75,
+            chars: Array.from({length: 6}, () => String.fromCharCode(0x30A0 + Math.floor(Math.random() * 90)))
+        });
+    }
+}
+initRain();
 
 function startGame() {
     uiStart.classList.remove('active');
@@ -406,6 +657,7 @@ function startGame() {
     speedMult = 1.0;
     
     if (highVal) highVal.innerText = highScore;
+    if (startBestScore) startBestScore.innerText = highScore;
     if (scoreVal) scoreVal.innerText = score;
     if (streakVal) streakVal.innerText = streak;
     if (livesVal) livesVal.innerText = lives;
@@ -422,18 +674,23 @@ function gameOver() {
     uiOver.classList.add('active');
     hud.style.display = 'none';
     keyboard.style.display = 'none';
-    finalScore.innerText = score;
+    if (finalScore) finalScore.innerText = score;
+    if (overStreak) overStreak.innerText = streak;
     playSound('over');
 
     if (score > highScore) {
         highScore = score;
         if (highVal) highVal.innerText = highScore;
+        if (startBestScore) startBestScore.innerText = highScore;
         try {
             if (window.NexoraSDK && NexoraSDK.storage) {
                 NexoraSDK.storage.set('glitch_typing_highscore', highScore);
             }
-        } catch(e) {}
+        } catch(e) {
+            try { localStorage.setItem('glitch_typing_highscore', String(highScore)); } catch(err){}
+        }
     }
+    if (overBest) overBest.innerText = highScore;
 
     if (window.NexoraSDK) {
         NexoraSDK.reportScore(score);
@@ -458,7 +715,7 @@ function update(time) {
         spawnTimer = spawnInterval;
     }
 
-    const bottomLimit = isMobile ? height - 200 : height - 40;
+    const bottomLimit = isMobile ? height - 200 : height - 44;
 
     for (let i = words.length - 1; i >= 0; i--) {
         let w = words[i];
@@ -478,65 +735,124 @@ function update(time) {
                 NexoraSDK.juice.burst(w.x + 30, bottomLimit, '#ff0055', 25);
             }
             if (lives <= 0) {
-                livesVal.innerText = lives;
+                if (livesVal) livesVal.innerText = lives;
                 gameOver();
                 return;
             }
         }
     }
 
-    scoreVal.innerText = score;
-    livesVal.innerText = lives;
+    if (scoreVal) scoreVal.innerText = score;
+    if (livesVal) livesVal.innerText = lives;
 
-    draw();
+    draw(dt);
     gameLoopId = requestAnimationFrame(update);
 }
 
 // --- Drawing ---
-function draw() {
+function draw(dt = 0.016) {
     ctx.save();
     if (window.NexoraSDK && NexoraSDK.juice) {
         NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
     }
 
-    ctx.fillStyle = 'rgba(4, 5, 8, 0.35)'; // Trail effect
+    // Deep Cyberpunk Void Backdrop
+    ctx.fillStyle = 'rgba(4, 6, 14, 0.38)';
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle background matrix grid
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+    // Digital Rain Data Streams in Background
+    ctx.font = '11px monospace';
+    for (let col of rainColumns) {
+        col.y += col.speed * dt;
+        if (col.y > height + 80) col.y = -80;
+        for (let j = 0; j < col.chars.length; j++) {
+            const charY = col.y - j * 14;
+            if (charY > 0 && charY < height) {
+                const alpha = (1 - j / col.chars.length) * 0.12;
+                ctx.fillStyle = j === 0 ? 'rgba(0, 243, 255, 0.35)' : `rgba(0, 243, 255, ${alpha})`;
+                ctx.fillText(col.chars[j], col.x, charY);
+            }
+        }
+    }
+
+    // CRT Scanlines
+    ctx.fillStyle = 'rgba(0, 243, 255, 0.02)';
+    for (let sy = 0; sy < height; sy += 4) {
+        ctx.fillRect(0, sy, width, 1);
+    }
+
+    // Matrix Grid coordinate lines
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.04)';
     ctx.lineWidth = 1;
-    const gridSize = 40;
-    for (let x = 0; x < width; x += gridSize) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-    }
-    for (let y = 0; y < height; y += gridSize) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    const gridSize = 48;
+    for (let gx = 0; gx < width; gx += gridSize) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, height); ctx.stroke();
     }
 
-    ctx.font = 'bold 24px "Courier New", Courier, monospace';
-    ctx.textBaseline = 'top';
-
-    const bottomLimit = isMobile ? height - 200 : height - 40;
+    const bottomLimit = isMobile ? height - 200 : height - 44;
     
-    // Bottom laser line with neon glow
-    ctx.shadowBlur = 12;
+    // Bottom Firewall Defense Barrier
+    ctx.save();
+    const beamPulse = Math.sin(performance.now() * 0.008) * 0.5 + 0.5;
+    ctx.shadowBlur = 14 + beamPulse * 8;
     ctx.shadowColor = '#ff0055';
     ctx.strokeStyle = '#ff0055';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(0, bottomLimit);
     ctx.lineTo(width, bottomLimit);
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
+    // High-voltage warning spark nodes along baseline
+    ctx.fillStyle = '#ffffff';
+    for (let bx = 30; bx < width; bx += 80) {
+        ctx.beginPath();
+        ctx.arc(bx, bottomLimit, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    ctx.font = 'bold 24px "Courier New", Courier, monospace';
+    ctx.textBaseline = 'top';
+
+    // Tracking Laser Beam from console to target word
+    if (targetWord) {
+        ctx.save();
+        const twWidth = ctx.measureText(targetWord.text).width;
+        const twCenterX = targetWord.x + twWidth / 2;
+        const twCenterY = targetWord.y + 14;
+
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(width / 2, bottomLimit);
+        ctx.lineTo(twCenterX, twCenterY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Laser Reticle Dot
+        ctx.fillStyle = '#00f3ff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(twCenterX, twCenterY, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+    }
+
+    // Render Falling Words
     for (let w of words) {
         let isTarget = (w === targetWord);
-        
+        let wordWidth = ctx.measureText(w.text).width;
         let typed = w.text.substring(0, w.typedCount);
         let untyped = w.text.substring(w.typedCount);
+        let typedWidth = ctx.measureText(typed).width;
         
         let xOffset = 0;
-        if (Math.random() < 0.05) xOffset = (Math.random() - 0.5) * 4; // Glitch shake
+        if (Math.random() < 0.06) xOffset = (Math.random() - 0.5) * 5; // Glitch jitter
 
         ctx.save();
         ctx.translate(w.x + xOffset, w.y);
@@ -544,24 +860,80 @@ function draw() {
             ctx.scale(w.squash, 2.0 - w.squash);
         }
 
-        ctx.shadowBlur = isTarget ? 15 : 0;
-        
-        // Typed part
+        // Tactical Target Lock Brackets
+        if (isTarget) {
+            const padX = 12, padY = 6, bH = 32, bW = wordWidth + padX * 2;
+            const bX = -padX, bY = -padY;
+            const corner = 6;
+
+            ctx.strokeStyle = '#00f3ff';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = '#00f3ff';
+            ctx.shadowBlur = 10;
+
+            // Top-left bracket
+            ctx.beginPath();
+            ctx.moveTo(bX + corner, bY);
+            ctx.lineTo(bX, bY);
+            ctx.lineTo(bX, bY + corner);
+            ctx.stroke();
+
+            // Top-right bracket
+            ctx.beginPath();
+            ctx.moveTo(bX + bW - corner, bY);
+            ctx.lineTo(bX + bW, bY);
+            ctx.lineTo(bX + bW, bY + corner);
+            ctx.stroke();
+
+            // Bottom-left bracket
+            ctx.beginPath();
+            ctx.moveTo(bX, bY + bH - corner);
+            ctx.lineTo(bX, bY + bH);
+            ctx.lineTo(bX + corner, bY + bH);
+            ctx.stroke();
+
+            // Bottom-right bracket
+            ctx.beginPath();
+            ctx.moveTo(bX + bW - corner, bY + bH);
+            ctx.lineTo(bX + bW, bY + bH);
+            ctx.lineTo(bX + bW, bY + bH - corner);
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+        }
+
+        // Chromatic Aberration Shadows
+        // Red channel offset
+        ctx.fillStyle = 'rgba(255, 0, 127, 0.45)';
+        ctx.fillText(w.text, -1.8, 0);
+        // Cyan channel offset
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.45)';
+        ctx.fillText(w.text, 1.8, 0);
+
+        // Typed Portion with High-Energy Neon Glow
         ctx.fillStyle = '#00f3ff';
         ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 14;
         ctx.fillText(typed, 0, 0);
-        let typedWidth = ctx.measureText(typed).width;
-        
-        // Untyped part
+
+        // Flashing Cursor Caret on Active Word
+        if (isTarget && Math.sin(performance.now() * 0.012) > 0) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(typedWidth + 1, 2, 2, 20);
+        }
+
+        // Untyped Portion
         ctx.fillStyle = isTarget ? '#ffffff' : '#94a3b8';
         ctx.shadowColor = isTarget ? '#ffffff' : 'transparent';
+        ctx.shadowBlur = isTarget ? 8 : 0;
         ctx.fillText(untyped, typedWidth, 0);
 
-        // Glitch slice
-        if (Math.random() < 0.03) {
+        // Random Micro Glitch Horizontal Displacement Slice
+        if (Math.random() < 0.04) {
             ctx.fillStyle = 'rgba(255, 0, 127, 0.7)';
-            ctx.fillText(w.text, 2, 2);
+            ctx.fillText(w.text, (Math.random() - 0.5) * 8, 1);
         }
+
         ctx.restore();
     }
     

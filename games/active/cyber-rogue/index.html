@@ -10,13 +10,13 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cyber Rogue - S-Tier Poki Edition</title>
+<title>Rift Hunter: Dungeon Raider</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body, html {
     width: 100vw; height: 100vh; overflow: hidden;
-    background: #040508; font-family: 'Courier New', Courier, monospace;
-    color: #00f3ff; touch-action: none; display: flex;
+    background: #11141c; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #f39c12; touch-action: none; display: flex;
     align-items: center; justify-content: center;
   }
   #game-wrapper {
@@ -31,19 +31,19 @@
   }
   /* Top HUD */
   #hud {
-    position: absolute; top: 12px; left: 16px; right: 16px;
+    position: absolute; top: 14px; left: 16px; right: 16px;
     display: flex; justify-content: space-between; align-items: center;
     pointer-events: none; z-index: 10;
   }
   .hud-chip {
-    background: rgba(8, 12, 22, 0.85); border: 1px solid rgba(0, 243, 255, 0.4);
-    backdrop-filter: blur(8px); padding: 6px 14px; border-radius: 6px;
-    display: flex; align-items: center; gap: 8px; box-shadow: 0 0 12px rgba(0, 243, 255, 0.2);
+    background: rgba(12, 16, 26, 0.78); border: 1px solid rgba(243, 156, 18, 0.35);
+    backdrop-filter: blur(12px); padding: 8px 16px; border-radius: 12px;
+    display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 12px rgba(243, 156, 18, 0.15);
   }
-  .hud-title { font-size: 0.65rem; color: #00f3ff; text-transform: uppercase; letter-spacing: 0.1em; font-weight: bold; }
-  .hud-val { font-size: 1.15rem; font-weight: 800; color: #fff; text-shadow: 0 0 8px #00f3ff; }
-  .hp-bar-track { width: 100px; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; border: 1px solid rgba(0,243,255,0.3); }
-  .hp-bar-fill { width: 100%; height: 100%; background: #00f3ff; box-shadow: 0 0 8px #00f3ff; transition: width 0.15s; }
+  .hud-title { font-size: 0.65rem; color: #f39c12; text-transform: uppercase; letter-spacing: 0.1em; font-weight: bold; }
+  .hud-val { font-size: 1.15rem; font-weight: 800; color: #fff; text-shadow: 0 0 8px #f39c12; }
+  .hp-bar-track { width: 110px; height: 10px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; border: 1px solid rgba(243,156,18,0.3); }
+  .hp-bar-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #e74c3c, #f39c12); box-shadow: 0 0 8px #f39c12; transition: width 0.15s; }
 
   /* Virtual Touch Overlay */
   #touchControls {
@@ -51,49 +51,50 @@
   }
   #touchThumbstick {
     position: absolute; bottom: 30px; left: 30px; width: 110px; height: 110px;
-    border-radius: 50%; background: rgba(0, 243, 255, 0.08);
-    border: 2px dashed rgba(0, 243, 255, 0.35); pointer-events: auto;
-    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: rgba(243, 156, 18, 0.08);
+    border: 2px dashed rgba(243, 156, 18, 0.35); pointer-events: auto;
+    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px);
   }
   #stickKnob {
     width: 44px; height: 44px; border-radius: 50%;
-    background: radial-gradient(circle, #00f3ff, #0066aa);
-    box-shadow: 0 0 15px #00f3ff; pointer-events: none;
+    background: radial-gradient(circle, #f39c12, #b86208);
+    box-shadow: 0 0 15px #f39c12; pointer-events: none;
     transform: translate(0px, 0px); transition: transform 0.05s linear;
   }
   #dashBtn {
     position: absolute; bottom: 35px; right: 35px; width: 75px; height: 75px;
-    border-radius: 50%; background: radial-gradient(circle, rgba(255,0,128,0.35), rgba(8,12,22,0.85));
-    border: 2px solid #ff0080; color: #fff; font-weight: 900; font-size: 0.85rem;
+    border-radius: 50%; background: radial-gradient(circle, rgba(243,156,18,0.35), rgba(12,16,26,0.85));
+    border: 2px solid #f39c12; color: #fff; font-weight: 900; font-size: 0.85rem;
     display: flex; align-items: center; justify-content: center;
-    pointer-events: auto; box-shadow: 0 0 20px rgba(255,0,128,0.4);
+    pointer-events: auto; box-shadow: 0 0 20px rgba(243,156,18,0.4); backdrop-filter: blur(8px);
     cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
-  #dashBtn:active { transform: scale(0.92); background: rgba(255,0,128,0.6); }
+  #dashBtn:active { transform: scale(0.92); background: rgba(243,156,18,0.6); }
 
   /* Modals */
   .modal-overlay {
-    position: absolute; inset: 0; background: rgba(3, 4, 8, 0.85);
-    backdrop-filter: blur(10px); display: flex; flex-direction: column;
+    position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(14, 18, 30, 0.5) 0%, rgba(4, 6, 12, 0.85) 100%);
+    backdrop-filter: blur(12px); display: flex; flex-direction: column;
     align-items: center; justify-content: center; z-index: 50;
     transition: opacity 0.2s; pointer-events: auto;
   }
   .modal-overlay.hidden { display: none; }
   .cyber-card {
-    background: linear-gradient(135deg, rgba(14, 20, 36, 0.95), rgba(6, 8, 14, 0.98));
-    border: 1px solid #00f3ff; box-shadow: 0 0 35px rgba(0, 243, 255, 0.3);
-    border-radius: 12px; padding: 28px 36px; max-width: 460px; width: 90%; text-align: center;
+    background: rgba(14, 18, 30, 0.86);
+    border: 1px solid rgba(243, 156, 18, 0.4); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(243, 156, 18, 0.2);
+    backdrop-filter: blur(16px);
+    border-radius: 20px; padding: 32px 38px; max-width: 480px; width: 92%; text-align: center;
   }
-  .cyber-title { font-size: 2rem; font-weight: 900; letter-spacing: 0.1em; color: #00f3ff; text-shadow: 0 0 14px #00f3ff; margin-bottom: 6px; }
-  .cyber-sub { font-size: 0.8rem; color: #8fa0b5; margin-bottom: 20px; line-height: 1.5; }
+  .cyber-title { font-size: 2rem; font-weight: 900; letter-spacing: 0.08em; color: #f39c12; text-shadow: 0 0 16px rgba(243, 156, 18, 0.7); margin-bottom: 6px; }
+  .cyber-sub { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 22px; line-height: 1.5; }
   .btn-cyber {
-    background: linear-gradient(90deg, #00f3ff, #0099ff); border: none; color: #020306;
-    padding: 12px 28px; border-radius: 6px; font-weight: 800; font-size: 1rem;
-    letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
-    box-shadow: 0 0 20px rgba(0, 243, 255, 0.4); transition: transform 0.15s, box-shadow 0.15s;
+    background: linear-gradient(135deg, #f39c12, #e67e22); border: none; color: #080c14;
+    padding: 13px 32px; border-radius: 12px; font-weight: 800; font-size: 1rem;
+    letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(243, 156, 18, 0.4); transition: transform 0.15s, box-shadow 0.15s;
     margin-top: 10px;
   }
-  .btn-cyber:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0, 243, 255, 0.7); }
+  .btn-cyber:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(243, 156, 18, 0.65); }
 
   /* Non-verbal Control Hints */
   .control-hints {
@@ -114,7 +115,7 @@
   <div id="hud">
     <div class="hud-chip">
       <div>
-        <div class="hud-title">Sector Score</div>
+        <div class="hud-title">Dungeon Score</div>
         <div class="hud-val" id="score-disp">0</div>
       </div>
     </div>
@@ -126,7 +127,7 @@
     </div>
     <div class="hud-chip">
       <div>
-        <div class="hud-title">Integrity</div>
+        <div class="hud-title">Health</div>
         <div class="hp-bar-track"><div class="hp-bar-fill" id="hp-fill"></div></div>
       </div>
     </div>
@@ -139,25 +140,25 @@
 
   <div id="menuModal" class="modal-overlay">
     <div class="cyber-card">
-      <div class="cyber-title">CYBER ROGUE</div>
-      <div class="cyber-sub">Survive infinite waves of rogue cybernetic constructs in the neon grid. Auto-targeting lasers calibrated.</div>
+      <div class="cyber-title">RIFT HUNTER: DUNGEON RAIDER</div>
+      <div class="cyber-sub">Descend into the ancient catacombs. Survive relentless waves of rift beasts and harvest glowing mana crystals. Auto-cast arcane bolts ready.</div>
       <div class="control-hints">
         <div class="hint-badge"><span>🕹️</span> WASD / Stick to Move</div>
         <div class="hint-badge"><span>⚡</span> Space / Button to Dash</div>
       </div>
-      <button class="btn-cyber" onclick="startGame()">INITIATE RUN</button>
+      <button class="btn-cyber" onclick="startGame()">Enter Dungeon</button>
     </div>
   </div>
 
   <div id="gameoverModal" class="modal-overlay hidden">
     <div class="cyber-card">
-      <div class="cyber-title" style="color:#ff0055; text-shadow:0 0 14px #ff0055;">CORE BREACHED</div>
-      <div class="cyber-sub" id="go-summary">Systems overloaded. Construct salvaged for telemetry.</div>
-      <div style="display:flex; justify-content:space-around; margin:14px 0;">
-        <div><div style="font-size:0.7rem; color:#8fa0b5;">FINAL SCORE</div><div style="font-size:1.5rem; font-weight:800; color:#fff;" id="final-score">0</div></div>
-        <div><div style="font-size:0.7rem; color:#8fa0b5;">BEST RECORD</div><div style="font-size:1.5rem; font-weight:800; color:#00f3ff;" id="best-score">0</div></div>
+      <div class="cyber-title" style="color:#e74c3c; text-shadow:0 0 16px rgba(231,76,60,0.7);">EXPEDITION FAILED</div>
+      <div class="cyber-sub" id="go-summary">You were overwhelmed by the creatures of the rift.</div>
+      <div style="display:flex; justify-content:space-around; margin:16px 0;">
+        <div class="hud-chip" style="min-width:130px; justify-content:center;"><div><div class="hud-title">Final Score</div><div style="font-size:1.4rem; font-weight:800; color:#fff;" id="final-score">0</div></div></div>
+        <div class="hud-chip" style="min-width:130px; justify-content:center;"><div><div class="hud-title">Best Record</div><div style="font-size:1.4rem; font-weight:800; color:#f39c12;" id="best-score">0</div></div></div>
       </div>
-      <button class="btn-cyber" onclick="startGame()">REBOOT SEQUENCE</button>
+      <button class="btn-cyber" onclick="startGame()">RAID AGAIN</button>
     </div>
   </div>
 </div>
@@ -322,7 +323,7 @@
     constructor() {
       this.active = false;
       this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
-      this.size = 2; this.color = '#00f3ff'; this.life = 0; this.maxLife = 1;
+      this.size = 2; this.color = '#f39c12'; this.life = 0; this.maxLife = 1;
       this.shape = 'circle';
     }
     init(x, y, color, vx, vy, life, size=3, shape='circle') {
@@ -342,238 +343,36 @@
       this.vy *= Math.pow(0.96, dt * 60);
     }
     draw(ctx) {
-      if (!this.active) return;
-      const alpha = Math.max(0, this.life / this.maxLife);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = this.color;
-      ctx.shadowBlur = 8; ctx.shadowColor = this.color;
-      if (this.shape === 'circle') {
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size * alpha, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
-      }
-      ctx.restore();
-    }
-  }
-
-  const particlePool = Array.from({ length: 250 }, () => new Particle());
-  let particleIdx = 0;
-  function emitParticles(x, y, color='#00f3ff', count=12, speed=160, shape='circle') {
-    for (let i = 0; i < count; i++) {
-      const p = particlePool[particleIdx];
-      particleIdx = (particleIdx + 1) % particlePool.length;
-      const angle = Math.random() * Math.PI * 2;
-      const spd = (0.3 + Math.random() * 0.7) * speed;
-      const life = 0.3 + Math.random() * 0.45;
-      const size = 2 + Math.random() * 3.5;
-      p.init(x, y, color, Math.cos(angle)*spd, Math.sin(angle)*spd, life, size, shape);
-    }
-  }
-
-  // Floating Score Numbers
-  class FloatScore {
-    constructor() {
-      this.active = false; this.x = 0; this.y = 0; this.text = '';
-      this.color = '#fff'; this.life = 0; this.maxLife = 0.8; this.scale = 1.4;
-    }
-    init(x, y, text, color='#ffd700') {
-      this.active = true; this.x = x; this.y = y; this.text = text;
-      this.color = color; this.life = 0.8; this.maxLife = 0.8; this.scale = 1.4;
-    }
-    update(dt) {
-      if (!this.active) return;
-      this.life -= dt;
-      if (this.life <= 0) { this.active = false; return; }
-      this.y -= 55 * dt;
-      this.scale += (1.0 - this.scale) * Math.min(1.0, dt * 10);
-    }
-    draw(ctx) {
-      if (!this.active) return;
-      const alpha = Math.max(0, this.life / this.maxLife);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.font = `bold ${Math.round(16 * this.scale)}px 'Courier New', monospace`;
-      ctx.textAlign = 'center'; ctx.fillStyle = this.color;
-      ctx.shadowBlur = 8; ctx.shadowColor = this.color;
-      ctx.fillText(this.text, this.x, this.y);
-      ctx.restore();
-    }
-  }
-
-  const floatingScores = Array.from({ length: 30 }, () => new FloatScore());
-  let scoreIdx = 0;
-  function spawnScore(x, y, text, color='#ffd700') {
-    const s = floatingScores[scoreIdx];
-    scoreIdx = (scoreIdx + 1) % floatingScores.length;
-    s.init(x, y, text, color);
-  }
-
-  // Squash & Stretch Spring
-  class SquashStretch {
-    constructor() { this.amt = 0; this.vel = 0; }
-    trigger(a) { this.amt = a; }
-    update(dt) {
-      const step = Math.min(dt, 0.05);
-      this.vel += (0 - this.amt) * 300 * step - this.vel * 20 * step;
-      this.amt += this.vel * step;
-      if (Math.abs(this.amt) < 0.001) this.amt = 0;
-    }
-    apply(ctx, x, y) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(Math.max(0.2, 1 + this.amt), Math.max(0.2, 1 - this.amt));
-      ctx.translate(-x, -y);
-    }
-    restore(ctx) { ctx.restore(); }
-  }
-
-  // ── Input Handling & Buffer ───────────────────────────────────────
-  const keys = {};
-  window.addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (e.code === 'Space') { e.preventDefault(); triggerDash(); }
-  });
-  window.addEventListener('keyup', e => keys[e.code] = false);
-
-  let stick = { active: false, ox: 0, oy: 0, dx: 0, dy: 0, radius: 45 };
-  const stickEl = document.getElementById('touchThumbstick');
-  const knobEl = document.getElementById('stickKnob');
-
-  stickEl.addEventListener('touchstart', e => {
-    e.preventDefault();
-    initAudio();
-    const t = e.touches[0];
-    const rect = stickEl.getBoundingClientRect();
-    stick.ox = rect.left + rect.width / 2;
-    stick.oy = rect.top + rect.height / 2;
-    stick.active = true;
-    updateStick(t.clientX, t.clientY);
-  }, { passive: false });
-
-  stickEl.addEventListener('touchmove', e => {
-    e.preventDefault();
-    if (!stick.active) return;
-    const t = e.touches[0];
-    updateStick(t.clientX, t.clientY);
-  }, { passive: false });
-
-  function endStick() {
-    stick.active = false; stick.dx = 0; stick.dy = 0;
-    knobEl.style.transform = `translate(0px, 0px)`;
-  }
-  stickEl.addEventListener('touchend', endStick);
-  stickEl.addEventListener('touchcancel', endStick);
-
-  function updateStick(cx, cy) {
-    const rawDx = cx - stick.ox;
-    const rawDy = cy - stick.oy;
-    const dist = Math.hypot(rawDx, rawDy);
-    const clampedDist = Math.min(dist, stick.radius);
-    const angle = Math.atan2(rawDy, rawDx);
-    stick.dx = (Math.cos(angle) * clampedDist) / stick.radius;
-    stick.dy = (Math.sin(angle) * clampedDist) / stick.radius;
-    knobEl.style.transform = `translate(${Math.cos(angle)*clampedDist}px, ${Math.sin(angle)*clampedDist}px)`;
-  }
-
-  document.getElementById('dashBtn').addEventListener('touchstart', e => {
-    e.preventDefault();
-    initAudio();
-    triggerDash();
-  }, { passive: false });
-
-  // ── Game Entities & Systems ──────────────────────────────────────
-  let gameState = 'MENU';
-  let isPaused = false;
-  let score = 0, comboStreak = 0, comboTimer = 0;
-  let player = null, enemies = [], projectiles = [], orbs = [];
-  let spawnTimer = 0, wave = 1;
-
-  class Player {
-    constructor() {
-      this.x = GW / 2; this.y = GH / 2;
-      this.radius = 16; this.speed = 220;
-      this.hp = 100; this.maxHp = 100;
-      this.shootCooldown = 0;
-      this.dashCooldown = 0; this.isDashing = false; this.dashTimer = 0;
-      this.dashVx = 0; this.dashVy = 0;
-      this.squash = new SquashStretch();
-      this.facingAngle = 0;
-    }
-    update(dt) {
-      this.squash.update(dt);
-      this.shootCooldown -= dt;
-      this.dashCooldown -= dt;
-
-      if (this.isDashing) {
-        this.dashTimer -= dt;
-        this.x += this.dashVx * dt;
-        this.y += this.dashVy * dt;
-        emitParticles(this.x, this.y, 'rgba(0,243,255,0.6)', 3, 40);
-        if (this.dashTimer <= 0) this.isDashing = false;
-      } else {
-        let mx = 0, my = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
-        if (keys['KeyS'] || keys['ArrowDown']) my += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
-
-        if (stick.active) {
-          mx = stick.dx; my = stick.dy;
-        } else if (mx !== 0 || my !== 0) {
-          const l = Math.hypot(mx, my);
-          mx /= l; my /= l;
-        }
-
-        this.x += mx * this.speed * dt;
-        this.y += my * this.speed * dt;
-        if (mx !== 0 || my !== 0) {
-          this.facingAngle = Math.atan2(my, mx);
-          if (Math.random() < 0.25) {
-            emitParticles(this.x, this.y + 10, '#00f3ff', 1, 25);
-          }
-        }
-      }
-
-      this.x = Math.max(this.radius, Math.min(GW - this.radius, this.x));
-      this.y = Math.max(this.radius, Math.min(GH - this.radius, this.y));
-
-      // Auto-aiming Laser Turret
-      if (this.shootCooldown <= 0 && enemies.length > 0) {
-        let nearest = null, minDist = 420;
-        for (const e of enemies) {
-          const d = Math.hypot(e.x - this.x, e.y - this.y);
-          if (d < minDist) { minDist = d; nearest = e; }
-        }
-        if (nearest) {
-          const angle = Math.atan2(nearest.y - this.y, nearest.x - this.x);
-          projectiles.push(new Projectile(this.x, this.y, Math.cos(angle), Math.sin(angle)));
-          AudioSys.laser();
-          this.squash.trigger(-0.18);
-          this.shootCooldown = 0.18;
-        }
-      }
-    }
-    draw(ctx) {
       this.squash.apply(ctx, this.x, this.y);
       ctx.save();
       ctx.translate(this.x, this.y);
 
-      // Neon chassis aura
-      ctx.shadowBlur = 18; ctx.shadowColor = '#00f3ff';
-      ctx.fillStyle = '#00f3ff';
+      // Arcane protective aura
+      ctx.shadowBlur = 16; ctx.shadowColor = '#f39c12';
+      ctx.strokeStyle = 'rgba(243, 156, 18, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2); ctx.stroke();
+
+      // Cloaked Hunter Body
+      ctx.fillStyle = '#1e2536';
       ctx.beginPath(); ctx.arc(0, 0, this.radius, 0, Math.PI * 2); ctx.fill();
 
-      // Inner cockpit core
-      ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 8; ctx.shadowColor = '#fff';
-      ctx.beginPath(); ctx.arc(0, 0, this.radius * 0.5, 0, Math.PI * 2); ctx.fill();
+      // Gilded Pauldrons & Cloak Trim
+      ctx.fillStyle = '#f39c12';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 0.65, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Heading indicator
+      // Arcane Visor / Glowing Eyes
+      ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 8; ctx.shadowColor = '#fff';
+      ctx.beginPath(); ctx.arc(0, 0, this.radius * 0.3, 0, Math.PI * 2); ctx.fill();
+
+      // Arcane Staff / Pointer
       ctx.rotate(this.facingAngle);
-      ctx.fillStyle = '#00f3ff';
-      ctx.fillRect(8, -2, 10, 4);
+      ctx.fillStyle = '#ffd700';
+      ctx.fillRect(8, -2.5, 12, 5);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(20, 0, 3.5, 0, Math.PI * 2); ctx.fill();
 
       ctx.restore();
       this.squash.restore(ctx);
@@ -597,7 +396,7 @@
     player.squash.trigger(0.35);
     addTrauma(0.2);
     AudioSys.dash();
-    emitParticles(player.x, player.y, '#00f3ff', 16, 220);
+    emitParticles(player.x, player.y, '#f39c12', 16, 220);
   }
 
   class Projectile {
@@ -715,7 +514,7 @@
         comboTimer = 2.5;
         score += 10 * this.val;
         AudioSys.coin(comboStreak);
-        spawnScore(this.x, this.y, `+${10 * this.val}`, '#00f3ff');
+        spawnScore(this.x, this.y, `+${10 * this.val}`, '#f39c12');
         document.getElementById('score-disp').innerText = score;
         document.getElementById('combo-disp').innerText = `${comboStreak}x`;
         return true;
@@ -724,8 +523,8 @@
     }
     draw(ctx) {
       ctx.save();
-      ctx.fillStyle = '#00f3ff';
-      ctx.shadowBlur = 10; ctx.shadowColor = '#00f3ff';
+      ctx.fillStyle = '#f39c12';
+      ctx.shadowBlur = 10; ctx.shadowColor = '#f39c12';
       ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
@@ -860,8 +659,6 @@
 
     // ── Render Frame ────────────────────────────────────────────────
     ctx.save();
-    ctx.fillStyle = '#040508';
-    ctx.fillRect(0, 0, GW, GH);
 
     // Trauma-squared Camera Shake Matrix
     let shakeX = 0, shakeY = 0;
@@ -873,15 +670,96 @@
     }
     ctx.translate(shakeX, shakeY);
 
-    // Cyber Grid
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < GW; x += 40) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, GH); ctx.stroke();
+    // 1. Atmospheric Stone Flagstones Floor
+    ctx.fillStyle = '#0f121d';
+    ctx.fillRect(0, 0, GW, GH);
+
+    const tileW = 80, tileH = 45;
+    for (let y = 0; y < GH; y += tileH) {
+      const rowIdx = Math.floor(y / tileH);
+      const rowOffset = (rowIdx % 2 === 1) ? (tileW / 2) : 0;
+      for (let x = -tileW; x < GW + tileW; x += tileW) {
+        const tx = x + rowOffset;
+        const hash = Math.sin(rowIdx * 19.3 + (x / tileW) * 7.7);
+        // Varying slate stone tones
+        ctx.fillStyle = (hash > 0.4) ? '#181e2e' : (hash > -0.2 ? '#141824' : '#111520');
+        ctx.fillRect(tx + 1, y + 1, tileW - 2, tileH - 2);
+
+        // Stone cracks & rune carvings
+        if (hash > 0.65) {
+          ctx.strokeStyle = 'rgba(243, 156, 18, 0.15)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(tx + tileW * 0.5, y + tileH * 0.5, 8, 0, Math.PI * 2);
+          ctx.moveTo(tx + tileW * 0.5 - 6, y + tileH * 0.5);
+          ctx.lineTo(tx + tileW * 0.5 + 6, y + tileH * 0.5);
+          ctx.stroke();
+        } else if (hash < -0.6) {
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(tx + 10, y + 8);
+          ctx.lineTo(tx + 24, y + 22);
+          ctx.lineTo(tx + 38, y + 20);
+          ctx.stroke();
+        }
+      }
     }
-    for (let y = 0; y < GH; y += 40) {
+
+    // Flagstone dark mortar grid seams
+    ctx.strokeStyle = '#090b12';
+    ctx.lineWidth = 2;
+    for (let y = 0; y <= GH; y += tileH) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(GW, y); ctx.stroke();
     }
+
+    // 2. Perimeter Stone Masonry Walls
+    ctx.fillStyle = '#090c14';
+    ctx.fillRect(0, 0, GW, 16);
+    ctx.fillRect(0, GH - 16, GW, 16);
+    ctx.fillRect(0, 0, 16, GH);
+    ctx.fillRect(GW - 16, 0, 16, GH);
+    ctx.strokeStyle = '#1e2638';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(16, 16, GW - 32, GH - 32);
+
+    // 3. Wall Sconce Torches with warm flickering ambient light
+    const torches = [
+      { x: 90, y: 16 }, { x: GW - 90, y: 16 },
+      { x: 90, y: GH - 16 }, { x: GW - 90, y: GH - 16 },
+      { x: 16, y: GH / 2 }, { x: GW - 16, y: GH / 2 }
+    ];
+
+    const torchTime = performance.now() * 0.003;
+    torches.forEach((t, idx) => {
+      // Warm radial lighting gradient
+      const flicker = Math.sin(torchTime * 4 + idx * 2.1) * 6;
+      const torchGlow = ctx.createRadialGradient(t.x, t.y, 10, t.x, t.y, 150 + flicker);
+      torchGlow.addColorStop(0, 'rgba(255, 175, 45, 0.35)');
+      torchGlow.addColorStop(0.45, 'rgba(230, 110, 20, 0.12)');
+      torchGlow.addColorStop(1, 'rgba(230, 110, 20, 0)');
+      ctx.fillStyle = torchGlow;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 150 + flicker, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Iron bracket
+      ctx.fillStyle = '#2c3e50';
+      ctx.fillRect(t.x - 3, t.y - 3, 6, 8);
+
+      // Flickering flame
+      ctx.fillStyle = '#f39c12';
+      ctx.shadowColor = '#f39c12';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(t.x + (Math.sin(torchTime * 12 + idx) * 1.5), t.y, 6 + (flicker * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff4cc';
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
 
     // Draw Orbs
     for (const o of orbs) o.draw(ctx);

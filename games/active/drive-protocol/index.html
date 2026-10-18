@@ -1,25 +1,179 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Highway Rush</title>
 <style>
-  body, canvas {
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060913;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #ui-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 20;
+  }
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    pointer-events: none;
+  }
+  .hud-stat {
+    background: rgba(10, 16, 28, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 243, 255, 0.28);
+    padding: 7px 16px;
+    border-radius: 9999px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 12px rgba(0, 243, 255, 0.15);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hud-dist { color: #00f3ff; text-shadow: 0 0 8px rgba(0, 243, 255, 0.6); }
+  .hud-cp { color: #10b981; border-color: rgba(16, 185, 129, 0.35); }
+  .hud-best { color: #ffd700; border-color: rgba(255, 215, 0, 0.35); }
+  .overlay-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(3, 5, 10, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    pointer-events: auto;
+    padding: 20px;
+    text-align: center;
+    z-index: 50;
+    transition: opacity 0.3s ease;
+  }
+  .overlay-modal.hidden { display: none; }
+  .modal-card {
+    background: rgba(10, 16, 28, 0.86);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(0, 243, 255, 0.28);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 243, 255, 0.2);
+    border-radius: 24px;
+    padding: 34px 38px;
+    max-width: 480px;
+    width: 90%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .title-h1 {
+    font-size: clamp(30px, 6vw, 48px);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2.5px;
+    background: linear-gradient(135deg, #00f3ff 0%, #38bdf8 50%, #f43f5e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(0, 243, 255, 0.5));
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #94a3b8;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    font-weight: 600;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #00f3ff, #0284c7);
+    color: #030408;
+    font-size: 16px;
+    font-weight: 800;
+    border: none;
+    padding: 14px 44px;
+    border-radius: 9999px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    box-shadow: 0 0 24px rgba(0, 243, 255, 0.45);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 32px rgba(0, 243, 255, 0.7);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active { transform: scale(0.96); }
+  .controls-guide {
+    margin-top: 20px;
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.7;
+    background: rgba(15, 23, 42, 0.65);
+    padding: 12px 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    width: 100%;
+  }
 </style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Drive Protocol</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#040508;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{display:block;width:100%;height:100%}
-</style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gc"></canvas>
+
+<div id="ui-layer">
+  <div class="hud-top">
+    <div class="hud-stat hud-dist">⚡ <span id="ui-dist">0</span>m</div>
+    <div class="hud-stat hud-cp">🏁 CP <span id="ui-cp">0</span></div>
+    <div class="hud-stat hud-best">👑 BEST <span id="ui-best">0</span></div>
+  </div>
+
+  <div id="modal-start" class="overlay-modal">
+    <div class="modal-card">
+      <h1 class="title-h1">Highway Rush</h1>
+      <p class="subtitle">High-Speed Midnight Expressway</p>
+      <button id="btn-play" class="btn-primary">Hit the Gas</button>
+      <div class="controls-guide">
+        <b>[A] / [D]</b> or <b>[←] / [→]</b> : Balance Car Tilt<br>
+        <i>Mobile: Touch Left / Right screen half to balance</i>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-gameover" class="overlay-modal hidden">
+    <div class="modal-card">
+      <h1 class="title-h1" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">WIPED OUT</h1>
+      <p class="subtitle" id="go-stat-summary">Distance: 0m | Checkpoints: 0</p>
+      <button id="btn-restart" class="btn-primary">Drive Again</button>
+    </div>
+  </div>
+</div>
 <script>
 (()=>{
 'use strict';
@@ -118,6 +272,11 @@ function initGame(){
   };
   placeCarOnTerrain();
   if(engineGain)engineGain.gain.value=0.06;
+
+  const mStart = document.getElementById('modal-start');
+  if (mStart) mStart.classList.add('hidden');
+  const mGO = document.getElementById('modal-gameover');
+  if (mGO) mGO.classList.add('hidden');
 }
 
 function placeCarOnTerrain(){
@@ -305,67 +464,420 @@ function processInput(){
 }
 
 // --- Drawing ---
-function drawGrid(){
-  ctx.strokeStyle='rgba(0,243,255,0.03)';ctx.lineWidth=1;
-  const gs=60,ox=camera.x%gs,oy=camera.y%gs;
-  for(let x=-ox;x<W;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
-  for(let y=-oy;y<H;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+function drawSkyline(){
+  // 1. Midnight Sky Backdrop
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0, '#02040a');
+  skyGrad.addColorStop(0.45, '#070d20');
+  skyGrad.addColorStop(0.8, '#141032');
+  skyGrad.addColorStop(1, '#0a0d18');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Shimmering High-Altitude Stars
+  const timeSec = performance.now() * 0.001;
+  ctx.fillStyle = '#ffffff';
+  for (let s = 0; s < 36; s++) {
+    const sx = ((s * 179 - camera.x * 0.04) % W + W) % W;
+    const sy = (s * 89) % (H * 0.42);
+    ctx.globalAlpha = 0.25 + 0.4 * Math.sin(timeSec * 2.2 + s);
+    ctx.fillRect(sx, sy, (s % 4 === 0) ? 2 : 1.2, (s % 4 === 0) ? 2 : 1.2);
+  }
+  ctx.globalAlpha = 1.0;
+
+  // 3. Distant Megacity Skyline (Parallax Layer 1 - Deep Background)
+  const bldgW1 = 54;
+  for (let bx = -bldgW1; bx < W + bldgW1; bx += bldgW1) {
+    const worldX = bx + (camera.x * 0.08);
+    const seed = Math.abs(Math.floor(worldX / bldgW1) * 37) % 100;
+    const bH = 55 + seed * 1.1;
+    const bY = H * 0.72 - bH;
+    ctx.fillStyle = '#060a17';
+    ctx.fillRect(bx, bY, bldgW1 - 6, bH + H * 0.3);
+
+    // Illuminated window pixels
+    for (let wy = bY + 8; wy < H * 0.72; wy += 9) {
+      for (let wx = bx + 6; wx < bx + bldgW1 - 10; wx += 7) {
+        if ((wx * 13 + wy * 19) % 4 === 0) {
+          ctx.fillStyle = ((wx + wy) % 5 === 0) ? 'rgba(255, 0, 127, 0.45)' : 'rgba(0, 243, 255, 0.4)';
+          ctx.fillRect(wx, wy, 2.5, 3.5);
+        }
+      }
+    }
+
+    // Radio spire beacon on tall towers
+    if (seed > 65) {
+      ctx.strokeStyle = '#ff0055';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(bx + bldgW1 / 2 - 3, bY);
+      ctx.lineTo(bx + bldgW1 / 2 - 3, bY - 18);
+      ctx.stroke();
+
+      ctx.fillStyle = (Math.floor(timeSec * 3) % 2 === 0) ? '#ff0055' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(bx + bldgW1 / 2 - 3, bY - 18, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 4. Mid-Ground Waterfront / Industrial Silhouettes (Parallax Layer 2)
+  const bldgW2 = 36;
+  for (let bx = -bldgW2; bx < W + bldgW2; bx += bldgW2) {
+    const worldX = bx + (camera.x * 0.18);
+    const seed = Math.abs(Math.floor(worldX / bldgW2) * 53) % 100;
+    const bH = 30 + seed * 0.75;
+    const bY = H * 0.8 - bH;
+    ctx.fillStyle = '#091022';
+    ctx.fillRect(bx, bY, bldgW2 - 4, bH + H * 0.2);
+  }
+
+  // Horizon ambient city glow
+  const cityGlow = ctx.createLinearGradient(0, H * 0.65, 0, H * 0.85);
+  cityGlow.addColorStop(0, 'rgba(0, 243, 255, 0)');
+  cityGlow.addColorStop(1, 'rgba(0, 243, 255, 0.08)');
+  ctx.fillStyle = cityGlow;
+  ctx.fillRect(0, H * 0.65, W, H * 0.2);
 }
 
 function drawTerrain(){
-  ctx.save();ctx.translate(-camera.x,-camera.y);
-  ctx.strokeStyle='#00f3ff';ctx.lineWidth=3;ctx.shadowColor='#00f3ff';ctx.shadowBlur=18;
-  ctx.beginPath();
-  let started=false;
-  for(const s of terrain){
-    if(s.x2<camera.x-50||s.x1>camera.x+W+50)continue;
-    if(s.gap){started=false;continue}
-    if(!started){ctx.moveTo(s.x1,s.y1);started=true}
-    ctx.lineTo(s.x2,s.y2);
+  ctx.save();
+  ctx.translate(-camera.x, -camera.y);
+
+  // 1. Elevated Highway Bridge Pylons (Concrete Pillars dropping to bottom)
+  for (const s of terrain) {
+    if (s.x2 < camera.x - 80 || s.x1 > camera.x + W + 80 || s.gap) continue;
+    const pylonSpacing = 220;
+    const pylonStart = Math.ceil(s.x1 / pylonSpacing) * pylonSpacing;
+    for (let px = pylonStart; px <= s.x2; px += pylonSpacing) {
+      const t = (px - s.x1) / (s.x2 - s.x1);
+      const py = s.y1 + t * (s.y2 - s.y1);
+      const pylonW = 20;
+
+      // Concrete Pillar
+      const pylonGrad = ctx.createLinearGradient(px - pylonW / 2, 0, px + pylonW / 2, 0);
+      pylonGrad.addColorStop(0, '#151d2c');
+      pylonGrad.addColorStop(0.5, '#293548');
+      pylonGrad.addColorStop(1, '#0e1522');
+      ctx.fillStyle = pylonGrad;
+      ctx.fillRect(px - pylonW / 2, py + 14, pylonW, H + camera.y + 300);
+
+      // Capital bracket under girder
+      ctx.fillStyle = '#3b495e';
+      ctx.fillRect(px - pylonW * 0.85, py + 14, pylonW * 1.7, 7);
+    }
   }
-  ctx.stroke();ctx.shadowBlur=0;ctx.restore();
+
+  // 2. Concrete Girder Sub-structure (Deck Slab)
+  for (const s of terrain) {
+    if (s.x2 < camera.x - 80 || s.x1 > camera.x + W + 80 || s.gap) continue;
+    const roadThick = 18;
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(s.x1, s.y1);
+    ctx.lineTo(s.x2, s.y2);
+    ctx.lineTo(s.x2, s.y2 + roadThick);
+    ctx.lineTo(s.x1, s.y1 + roadThick);
+    ctx.closePath();
+    ctx.fill();
+
+    // Steel underside trim
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    ctx.moveTo(s.x1, s.y1 + roadThick);
+    ctx.lineTo(s.x2, s.y2 + roadThick);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // 3. Dark Asphalt Roadway Surface
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 11;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  let started = false;
+  for (const s of terrain) {
+    if (s.x2 < camera.x - 50 || s.x1 > camera.x + W + 50) continue;
+    if (s.gap) { started = false; continue; }
+    if (!started) { ctx.moveTo(s.x1, s.y1); started = true; }
+    ctx.lineTo(s.x2, s.y2);
+  }
+  ctx.stroke();
+
+  // 4. Smooth Tarmac Highway Surface
+  ctx.strokeStyle = '#1e2533';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  started = false;
+  for (const s of terrain) {
+    if (s.x2 < camera.x - 50 || s.x1 > camera.x + W + 50) continue;
+    if (s.gap) { started = false; continue; }
+    if (!started) { ctx.moveTo(s.x1, s.y1); started = true; }
+    ctx.lineTo(s.x2, s.y2);
+  }
+  ctx.stroke();
+
+  // 5. White / Yellow Dashed Highway Center Line
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([14, 12]);
+  ctx.beginPath();
+  started = false;
+  for (const s of terrain) {
+    if (s.x2 < camera.x - 50 || s.x1 > camera.x + W + 50) continue;
+    if (s.gap) { started = false; continue; }
+    if (!started) { ctx.moveTo(s.x1, s.y1); started = true; }
+    ctx.lineTo(s.x2, s.y2);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 6. Armco Guardrail & Streetlights
+  for (const s of terrain) {
+    if (s.x2 < camera.x - 80 || s.x1 > camera.x + W + 80 || s.gap) continue;
+    const segLen = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+    const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const normX = -sin, normY = cos;
+
+    // Armco Steel Guardrail
+    const railOffset = -8;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(s.x1 + normX * railOffset, s.y1 + normY * railOffset);
+    ctx.lineTo(s.x2 + normX * railOffset, s.y2 + normY * railOffset);
+    ctx.stroke();
+
+    // Guardrail Posts & Reflectors
+    for (let d = 0; d < segLen; d += 25) {
+      const px = s.x1 + cos * d;
+      const py = s.y1 + sin * d;
+      // Post
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + normX * railOffset, py + normY * railOffset);
+      ctx.stroke();
+
+      // Amber Reflector Dot
+      ctx.fillStyle = '#ffb703';
+      ctx.fillRect(px + normX * (railOffset - 2) - 1, py + normY * (railOffset - 2) - 1, 2, 2);
+    }
+
+    // Highway Streetlights every 180px
+    const lightSpacing = 180;
+    const lightStart = Math.ceil(s.x1 / lightSpacing) * lightSpacing;
+    for (let lx = lightStart; lx <= s.x2; lx += lightSpacing) {
+      const t = (lx - s.x1) / (s.x2 - s.x1);
+      const ly = s.y1 + t * (s.y2 - s.y1);
+      const poleH = 46;
+
+      // Curved pole
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx, ly - poleH);
+      ctx.quadraticCurveTo(lx, ly - poleH - 12, lx + 16, ly - poleH - 10);
+      ctx.stroke();
+
+      // Lamp Head
+      ctx.fillStyle = '#f59e0b';
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 10;
+      ctx.fillRect(lx + 13, ly - poleH - 12, 6, 4);
+      ctx.shadowBlur = 0;
+
+      // Soft amber downward light pool
+      const lightGrad = ctx.createRadialGradient(lx + 16, ly - poleH - 10, 4, lx + 16, ly, 45);
+      lightGrad.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
+      lightGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = lightGrad;
+      ctx.beginPath();
+      ctx.arc(lx + 16, ly, 45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
 }
 
 function drawCheckpoints(){
-  ctx.save();ctx.translate(-camera.x,-camera.y);
-  const startCp=Math.max(0,Math.floor((camera.x-100)/CHECKPOINT_INTERVAL));
-  const endCp=Math.ceil((camera.x+W)/CHECKPOINT_INTERVAL)+1;
-  for(let i=startCp;i<=endCp;i++){
-    const cx=100+i*CHECKPOINT_INTERVAL;
-    if(cx<camera.x-50||cx>camera.x+W+50)continue;
-    const gy=getGroundY(cx);if(!gy)continue;
-    ctx.strokeStyle=i<checkpoints?'rgba(0,255,100,0.25)':'rgba(255,0,200,0.5)';
-    ctx.lineWidth=2;ctx.shadowColor=i<checkpoints?'#00ff64':'#ff00c8';ctx.shadowBlur=12;
-    ctx.beginPath();ctx.moveTo(cx,gy);ctx.lineTo(cx,gy-120);ctx.stroke();
-    ctx.shadowBlur=0;
-    ctx.fillStyle=i<checkpoints?'rgba(0,255,100,0.3)':'rgba(255,0,200,0.3)';
-    ctx.font='bold 11px monospace';ctx.fillText('CP '+(i+1),cx+5,gy-105);
+  ctx.save();
+  ctx.translate(-camera.x, -camera.y);
+  const startCp = Math.max(0, Math.floor((camera.x - 100) / CHECKPOINT_INTERVAL));
+  const endCp = Math.ceil((camera.x + W) / CHECKPOINT_INTERVAL) + 1;
+
+  for (let i = startCp; i <= endCp; i++) {
+    const cx = 100 + i * CHECKPOINT_INTERVAL;
+    if (cx < camera.x - 80 || cx > camera.x + W + 80) continue;
+    const gy = getGroundY(cx);
+    if (!gy) continue;
+
+    const isPassed = (i < checkpoints);
+    const gantryH = 105;
+    const signW = 76, signH = 38;
+
+    // Overhead Sign Gantry Truss
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, gy);
+    ctx.lineTo(cx, gy - gantryH);
+    ctx.lineTo(cx + signW + 10, gy - gantryH);
+    ctx.stroke();
+
+    // Overhead Interstate-style Sign Board
+    ctx.fillStyle = isPassed ? '#065f46' : '#1e3a8a';
+    ctx.strokeStyle = isPassed ? '#10b981' : '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = ctx.strokeStyle;
+    ctx.shadowBlur = 10;
+    ctx.fillRect(cx - 5, gy - gantryH - signH / 2, signW, signH);
+    ctx.strokeRect(cx - 5, gy - gantryH - signH / 2, signW, signH);
+    ctx.shadowBlur = 0;
+
+    // Sign Text
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('EXPRESSWAY', cx + signW / 2 - 5, gy - gantryH - 4);
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.fillStyle = isPassed ? '#34d399' : '#fef08a';
+    ctx.fillText('MILE ' + (i + 1), cx + signW / 2 - 5, gy - gantryH + 12);
   }
   ctx.restore();
 }
 
 function drawCar(){
-  ctx.save();ctx.translate(-camera.x,-camera.y);ctx.translate(car.x,car.y);ctx.rotate(car.angle);
-  // Body glow
-  ctx.shadowColor='#00f3ff';ctx.shadowBlur=20;
-  ctx.strokeStyle='#00f3ff';ctx.lineWidth=2;
-  ctx.strokeRect(-BODY_W/2,-BODY_H/2,BODY_W,BODY_H);
-  ctx.fillStyle='rgba(0,243,255,0.08)';
-  ctx.fillRect(-BODY_W/2,-BODY_H/2,BODY_W,BODY_H);
-  // Windshield
-  ctx.fillStyle='rgba(0,243,255,0.2)';
-  ctx.fillRect(BODY_W*0.12,-BODY_H/2+2,BODY_W*0.2,BODY_H-4);
-  ctx.shadowBlur=0;ctx.restore();
+  ctx.save();
+  ctx.translate(-camera.x, -camera.y);
+  ctx.translate(car.x, car.y);
+  ctx.rotate(car.angle);
 
-  // Wheels
-  [car.w1,car.w2].forEach(w=>{
-    ctx.save();ctx.translate(w.x-camera.x,w.y-camera.y);ctx.rotate(w.angle);
-    ctx.strokeStyle='#00f3ff';ctx.lineWidth=2;ctx.shadowColor='#00f3ff';ctx.shadowBlur=10;
-    ctx.beginPath();ctx.arc(0,0,WHEEL_RADIUS,0,Math.PI*2);ctx.stroke();
-    // Spokes
-    ctx.strokeStyle='rgba(0,243,255,0.4)';ctx.lineWidth=1;
-    for(let a=0;a<Math.PI*2;a+=Math.PI/3){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*WHEEL_RADIUS*0.8,Math.sin(a)*WHEEL_RADIUS*0.8);ctx.stroke()}
-    ctx.shadowBlur=0;ctx.restore();
+  // 1. Neon Underglow
+  ctx.shadowColor = '#00f3ff';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = 'rgba(0, 243, 255, 0.4)';
+  ctx.fillRect(-BODY_W * 0.4, BODY_H * 0.2, BODY_W * 0.8, 6);
+  ctx.shadowBlur = 0;
+
+  // 2. High-Beam Front Headlights Projecting Forward
+  const beamGrad = ctx.createLinearGradient(BODY_W * 0.45, 0, BODY_W * 0.45 + 160, 0);
+  beamGrad.addColorStop(0, 'rgba(255, 245, 200, 0.6)');
+  beamGrad.addColorStop(0.3, 'rgba(0, 243, 255, 0.25)');
+  beamGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+  ctx.fillStyle = beamGrad;
+  ctx.beginPath();
+  ctx.moveTo(BODY_W * 0.45, -4);
+  ctx.lineTo(BODY_W * 0.45 + 160, -32);
+  ctx.lineTo(BODY_W * 0.45 + 160, 32);
+  ctx.lineTo(BODY_W * 0.45, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // 3. Aerodynamic Sports GT Coupe Chassis
+  const bodyGrad = ctx.createLinearGradient(0, -BODY_H / 2, 0, BODY_H / 2);
+  bodyGrad.addColorStop(0, '#00f3ff');
+  bodyGrad.addColorStop(0.5, '#0284c7');
+  bodyGrad.addColorStop(1, '#034575');
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = '#00f3ff';
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(-BODY_W * 0.48, BODY_H * 0.4);
+  ctx.lineTo(-BODY_W * 0.48, -BODY_H * 0.1);
+  ctx.lineTo(-BODY_W * 0.42, -BODY_H * 0.35); // spoiler lip
+  ctx.lineTo(-BODY_W * 0.18, -BODY_H * 0.6);  // rear window
+  ctx.lineTo(BODY_W * 0.08, -BODY_H * 0.6);   // roofline
+  ctx.lineTo(BODY_W * 0.28, -BODY_H * 0.2);   // windshield
+  ctx.lineTo(BODY_W * 0.48, -BODY_H * 0.05);  // hood
+  ctx.lineTo(BODY_W * 0.5, BODY_H * 0.4);     // nose & splitter
+  ctx.lineTo(-BODY_W * 0.48, BODY_H * 0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 4. Tinted Cabin Windows
+  ctx.fillStyle = '#0a192f';
+  ctx.strokeStyle = 'rgba(0, 243, 255, 0.6)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-BODY_W * 0.15, -BODY_H * 0.52);
+  ctx.lineTo(BODY_W * 0.06, -BODY_H * 0.52);
+  ctx.lineTo(BODY_W * 0.22, -BODY_H * 0.2);
+  ctx.lineTo(-BODY_W * 0.1, -BODY_H * 0.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 5. LED Taillight Bar
+  ctx.fillStyle = '#ff0055';
+  ctx.shadowColor = '#ff0055';
+  ctx.shadowBlur = 10;
+  ctx.fillRect(-BODY_W * 0.49, -BODY_H * 0.12, 4, 6);
+
+  // 6. LED Headlight Lamp
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#00f3ff';
+  ctx.shadowBlur = 10;
+  ctx.fillRect(BODY_W * 0.46, -BODY_H * 0.08, 4, 5);
+  ctx.shadowBlur = 0;
+
+  ctx.restore();
+
+  // 7. Detailed Alloy Wheels
+  [car.w1, car.w2].forEach(w => {
+    ctx.save();
+    ctx.translate(w.x - camera.x, w.y - camera.y);
+    ctx.rotate(w.angle);
+
+    // Tire Rubber
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, WHEEL_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Metallic Rim Lip
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(0, 0, WHEEL_RADIUS * 0.75, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Red Brake Caliper inside
+    ctx.fillStyle = '#ff0055';
+    ctx.fillRect(-2, -WHEEL_RADIUS * 0.65, 4, 4);
+
+    // Alloy Spokes
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.2;
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * WHEEL_RADIUS * 0.72, Math.sin(a) * WHEEL_RADIUS * 0.72);
+      ctx.stroke();
+    }
+
+    // Wheel Center Cap
+    ctx.fillStyle = '#00f3ff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   });
 }
 
@@ -380,56 +892,42 @@ function drawParticles(){
 }
 
 function drawHUD(){
-  ctx.shadowBlur=0;
-  // Distance
-  ctx.fillStyle='rgba(0,243,255,0.7)';ctx.font='bold 14px monospace';
-  ctx.fillText('DIST: '+Math.floor(dist)+'m',20,36);
-  ctx.fillText('CHECKPOINTS: '+checkpoints,20,56);
-  ctx.fillStyle='#ffd700';ctx.fillText('BEST: '+highscore,20,76);
-  // Touch hints
+  const uiDist = document.getElementById('ui-dist');
+  if (uiDist) uiDist.textContent = Math.floor(dist);
+  const uiCp = document.getElementById('ui-cp');
+  if (uiCp) uiCp.textContent = checkpoints;
+  const uiBest = document.getElementById('ui-best');
+  if (uiBest) uiBest.textContent = highscore;
+
+  // Touch hints on mobile
   if('ontouchstart' in window){
-    ctx.fillStyle='rgba(0,243,255,0.08)';
+    ctx.fillStyle='rgba(0,243,255,0.06)';
     ctx.fillRect(0,H*0.5,W/2,H*0.5);ctx.fillRect(W/2,H*0.5,W/2,H*0.5);
-    ctx.fillStyle='rgba(0,243,255,0.15)';ctx.font='12px monospace';
-    ctx.fillText('◄ TILT',20,H-20);ctx.fillText('TILT ►',W-80,H-20);
+    ctx.fillStyle='rgba(0,243,255,0.2)';ctx.font='12px system-ui, sans-serif';
+    ctx.fillText('◄ TILT LEFT',20,H-20);
+    ctx.textAlign='right';
+    ctx.fillText('TILT RIGHT ►',W-20,H-20);
+    ctx.textAlign='left';
   }
 }
 
-function drawTitle(){
-  ctx.fillStyle='#040508';ctx.fillRect(0,0,W,H);drawGrid();
-  // Title glow
-  ctx.save();ctx.shadowColor='#00f3ff';ctx.shadowBlur=40;
-  ctx.fillStyle='#00f3ff';ctx.font='bold '+Math.min(W*0.09,56)+'px monospace';ctx.textAlign='center';
-  ctx.fillText('DRIVE PROTOCOL',W/2,H*0.38);
-  ctx.shadowBlur=15;ctx.font='16px monospace';ctx.fillStyle='rgba(0,243,255,0.6)';
-  ctx.fillText('Physics-Based Balancing',W/2,H*0.46);
-  // Pulsing start
-  const pulse=0.4+Math.sin(Date.now()*0.004)*0.3;
-  ctx.fillStyle=`rgba(0,243,255,${pulse})`;ctx.font='bold 18px monospace';
-  ctx.fillText('CLICK / TAP TO START',W/2,H*0.6);
-  ctx.fillStyle='rgba(0,243,255,0.3)';ctx.font='13px monospace';
-  ctx.fillText('← → or touch sides to tilt',W/2,H*0.68);
-  ctx.textAlign='left';ctx.shadowBlur=0;ctx.restore();
+// Button listeners
+const btnPlay = document.getElementById('btn-play');
+if (btnPlay) {
+  btnPlay.addEventListener('click', (e) => {
+    e.stopPropagation();
+    initAudio();
+    initGame();
+    state = 'playing';
+  });
 }
-
-function drawGameOver(){
-  // Dim overlay
-  ctx.fillStyle='rgba(4,5,8,0.8)';ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.textAlign='center';ctx.shadowColor='#ff0055';ctx.shadowBlur=30;
-  ctx.fillStyle='#ff0055';ctx.font='bold '+Math.min(W*0.08,48)+'px monospace';
-  ctx.fillText('WRECKED',W/2,H*0.35);
-  ctx.shadowColor='#00f3ff';ctx.shadowBlur=15;ctx.fillStyle='#00f3ff';
-  ctx.font='20px monospace';
-  ctx.fillText('Distance: '+Math.floor(dist)+'m',W/2,H*0.48);
-  ctx.fillText('Checkpoints: '+checkpoints,W/2,H*0.55);
-  ctx.font='bold 24px monospace';
-  ctx.fillText('Score: '+score,W/2,H*0.64);
-  ctx.fillStyle='#ffd700';ctx.font='18px monospace';
-  ctx.fillText('Best: '+highscore,W/2,H*0.70);
-  const pulse=0.4+Math.sin(Date.now()*0.004)*0.3;
-  ctx.fillStyle=`rgba(0,243,255,${pulse})`;ctx.font='bold 16px monospace';
-  ctx.fillText('CLICK / TAP TO RETRY',W/2,H*0.78);
-  ctx.textAlign='left';ctx.shadowBlur=0;ctx.restore();
+const btnRestart = document.getElementById('btn-restart');
+if (btnRestart) {
+  btnRestart.addEventListener('click', (e) => {
+    e.stopPropagation();
+    initGame();
+    state = 'playing';
+  });
 }
 
 // --- Main Loop ---
@@ -443,9 +941,21 @@ function loop(now){
     NexoraSDK.juice.update(dtClamped);
   }
 
-  if(state==='title'){drawTitle();rafId=requestAnimationFrame(loop);return}
+  if(state==='title'){
+    drawSkyline();
+    camera.x+=(car.x-W*0.35-camera.x)*0.05;
+    camera.y+=(car.y-H*0.55-camera.y)*0.05;
+    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice)NexoraSDK.juice.applyCamera(ctx,W/2,H/2);
+    drawTerrain();drawCheckpoints();drawCar();
+    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
+      NexoraSDK.juice.draw(ctx);
+      NexoraSDK.juice.restoreCamera(ctx);
+    }
+    rafId=requestAnimationFrame(loop);
+    return;
+  }
   if(state==='gameover'){
-    ctx.fillStyle='#040508';ctx.fillRect(0,0,W,H);drawGrid();
+    drawSkyline();
     camera.x+=(car.x-W*0.35-camera.x)*0.05;camera.y+=(car.y-H*0.55-camera.y)*0.05;
     if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice)NexoraSDK.juice.applyCamera(ctx,W/2,H/2);
     drawTerrain();drawCheckpoints();drawCar();drawParticles();updateParticles(dt);
@@ -453,7 +963,7 @@ function loop(now){
       NexoraSDK.juice.draw(ctx);
       NexoraSDK.juice.restoreCamera(ctx);
     }
-    drawGameOver();rafId=requestAnimationFrame(loop);return;
+    rafId=requestAnimationFrame(loop);return;
   }
   // Playing
   processInput();
@@ -463,8 +973,7 @@ function loop(now){
   camera.x+=(car.x-W*0.35-camera.x)*0.08;
   camera.y+=(car.y-H*0.55-camera.y)*0.06;
 
-  ctx.fillStyle='#040508';ctx.fillRect(0,0,W,H);
-  drawGrid();
+  drawSkyline();
   if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice)NexoraSDK.juice.applyCamera(ctx,W/2,H/2);
   drawTerrain();drawCheckpoints();drawParticles();drawCar();
   if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){

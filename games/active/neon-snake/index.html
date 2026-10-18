@@ -10,35 +10,104 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Neon Snake</title>
+<title>Viper Arcade</title>
 <style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', monospace; user-select: none; }
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #03140c; overflow: hidden; touch-action: none; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; }
   canvas { display: block; width: 100%; height: 100%; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
-  .hud { color: #00ff66; font-size: 24px; text-shadow: 0 0 10px #00ff66; pointer-events: auto; }
-  #screens { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.8); z-index: 10; }
-  .title { color: #00ff66; font-size: 48px; font-weight: bold; text-shadow: 0 0 20px #00ff66; margin-bottom: 20px; text-align: center; }
-  .btn { padding: 15px 30px; background: transparent; border: 2px solid #00ff66; color: #00ff66; font-size: 20px; cursor: pointer; text-shadow: 0 0 10px #00ff66; box-shadow: 0 0 15px inset #00ff66; text-transform: uppercase; margin-top: 10px; pointer-events: auto; }
-  .btn:hover { background: #00ff66; color: #040508; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; box-sizing: border-box; z-index: 10; }
+  .hud-dock { display: flex; justify-content: space-between; width: 100%; pointer-events: none; }
+  .hud-pill {
+    background: rgba(4, 24, 14, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 255, 128, 0.25);
+    border-radius: 30px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    display: flex; gap: 8px; align-items: center;
+  }
+  .hud-pill span.emerald { color: #00ff88; text-shadow: 0 0 10px rgba(0, 255, 136, 0.5); }
+  .hud-pill span.ruby { color: #ff0055; text-shadow: 0 0 10px rgba(255, 0, 85, 0.5); }
+  .hud-pill span.gold { color: #ffd700; }
+  
+  #screens {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    background: rgba(3, 16, 10, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    z-index: 20; padding: 20px;
+  }
+  .screen-card {
+    background: rgba(6, 28, 18, 0.9);
+    border: 1px solid rgba(0, 255, 136, 0.35);
+    border-radius: 24px;
+    padding: 38px 46px;
+    text-align: center;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 255, 136, 0.15);
+    max-width: 420px; width: 88%;
+  }
+  .meadow-badge {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #00ff88;
+    border: 1px solid rgba(0, 255, 136, 0.35);
+    padding: 4px 12px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    background: rgba(0, 255, 136, 0.08);
+  }
+  .title {
+    color: #00ff88; font-size: 34px; font-weight: 800;
+    text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+    margin-bottom: 12px; letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .btn {
+    padding: 14px 38px;
+    background: linear-gradient(135deg, #00ff88 0%, #059669 100%);
+    border: none; color: #03140c;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    border-radius: 14px; box-shadow: 0 4px 20px rgba(0, 255, 136, 0.4);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    margin-top: 16px; pointer-events: auto;
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 30px rgba(0, 255, 136, 0.6);
+  }
+  .btn:active { transform: translateY(0); }
 </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="ui">
-  <div class="hud" style="display:flex; justify-content:space-between; width:100%;">
-    <div>SCORE: <span id="scoreEl">0</span></div>
-    <div style="color:#ff00ff;">STREAK: <span id="streakEl">0</span></div>
-    <div style="color:#ffd700;">BEST: <span id="highEl">0</span></div>
+  <div class="hud-dock">
+    <div class="hud-pill">SCORE: <span id="scoreEl" class="emerald">0</span></div>
+    <div class="hud-pill">STREAK: <span id="streakEl" class="ruby">0</span></div>
+    <div class="hud-pill">BEST: <span id="highEl" class="gold">0</span></div>
   </div>
 </div>
-<div id="touch-hint" style="position:absolute; bottom:15px; left:0; right:0; text-align:center; color:rgba(0,255,102,0.6); font-size:12px; pointer-events:none;">
-  ◀ TAP LEFT TO STEER CCW | TAP RIGHT TO STEER CW ▶
+<div id="touch-hint" style="position:absolute; bottom:16px; left:0; right:0; text-align:center; color:rgba(0,255,136,0.6); font-size:12px; font-weight:600; letter-spacing:1px; pointer-events:none; z-index:10;">
+  ◀ TAP LEFT TO TURN CCW | TAP RIGHT TO TURN CW ▶
 </div>
 <div id="screens">
-  <div class="title" id="screenTitle">NEON SNAKE</div>
-  <div class="hud" id="finalScore" style="display:none; margin-bottom: 20px;"></div>
-  <button class="btn" id="startBtn">INITIALIZE</button>
+  <div class="screen-card">
+    <div class="meadow-badge">EMERALD MEADOW // RUBY APPLES</div>
+    <div class="title" id="screenTitle">VIPER ARCADE</div>
+    <p style="color:#94a3b8; font-size:14px; line-height:1.6; margin:0 0 20px 0;">
+      Guide the emerald viper through the lush meadow.<br>Gather radiant ruby apples to build your combo.
+    </p>
+    <div class="hud" id="finalScore" style="display:none; margin-bottom: 16px; font-size:16px; color:#e2e8f0;"></div>
+    <button class="btn" id="startBtn">START VIPER</button>
+  </div>
 </div>
 
 <script>
@@ -311,10 +380,10 @@ function loop(time) {
       }
 
       screens.style.display = 'flex';
-      screenTitle.innerText = 'FATAL ERROR';
+      screenTitle.innerText = 'GAME OVER';
       finalScore.style.display = 'block';
       finalScore.innerText = 'FINAL SCORE: ' + score + ' (BEST: ' + highScore + ')';
-      startBtn.innerText = 'REBOOT';
+      startBtn.innerText = 'SLITHER AGAIN';
 
       if (window.NexoraSDK) {
         NexoraSDK.reportScore(score);
@@ -338,61 +407,172 @@ function loop(time) {
     NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
   }
 
-  ctx.fillStyle = 'rgba(4, 5, 8, 0.32)'; // Trail effect
+  // 1. Lush Emerald Meadow Backdrop
+  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  bgGrad.addColorStop(0, '#03140c');
+  bgGrad.addColorStop(1, '#082819');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Background cyber grid lines
-  ctx.strokeStyle = 'rgba(0, 255, 102, 0.04)';
-  ctx.lineWidth = 1;
+  // Checkerboard meadow grass tiles
   const gStep = 40;
   for (let x = 0; x < width; x += gStep) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    for (let y = 0; y < height; y += gStep) {
+      const tileParity = ((x / gStep) + (y / gStep)) % 2 === 0;
+      ctx.fillStyle = tileParity ? 'rgba(5, 27, 17, 0.45)' : 'rgba(8, 38, 24, 0.25)';
+      ctx.fillRect(x, y, gStep, gStep);
+
+      // Faint organic grass tufts
+      if ((x * 7 + y * 13) % 9 === 0) {
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x + 12, y + 28); ctx.lineTo(x + 16, y + 16);
+        ctx.moveTo(x + 16, y + 28); ctx.lineTo(x + 22, y + 14);
+        ctx.stroke();
+      }
+    }
   }
-  for (let y = 0; y < height; y += gStep) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+
+  // Subtle ambient spore particles (fireflies in the meadow)
+  const nowSec = performance.now() * 0.001;
+  for (let f = 0; f < 8; f++) {
+    const fx = (Math.sin(nowSec * 0.4 + f * 1.5) * 0.5 + 0.5) * width;
+    const fy = (Math.cos(nowSec * 0.3 + f * 2.1) * 0.5 + 0.5) * height;
+    ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
+    ctx.beginPath();
+    ctx.arc(fx, fy, 2, 0, Math.PI * 2);
+    ctx.fill();
   }
   
-  // Draw Food with double pulsing glow rings
-  ctx.shadowBlur = 18;
-  ctx.shadowColor = '#ff00ff';
-  ctx.fillStyle = '#ff00ff';
+  // 2. Ruby Apple (Jeweled Apple with Golden Core & Emerald Leaf)
+  const pulseScale = Math.sin(food.pulse) * 1.5;
+  const appleR = food.radius + pulseScale;
+
+  // Expanding ruby radiance ripple
+  const auraR = appleR + 8 + Math.sin(food.pulse * 1.2) * 3;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 0, 85, 0.3)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(food.x, food.y, food.radius + Math.sin(food.pulse)*2.5, 0, Math.PI*2);
+  ctx.arc(food.x, food.y, auraR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Ruby jewel apple body
+  ctx.shadowBlur = 22;
+  ctx.shadowColor = '#ff0055';
+  const rubyGrad = ctx.createRadialGradient(food.x - 3, food.y - 3, 2, food.x, food.y, appleR + 2);
+  rubyGrad.addColorStop(0, '#ff3377');
+  rubyGrad.addColorStop(0.6, '#e11d48');
+  rubyGrad.addColorStop(1, '#9f1239');
+  ctx.fillStyle = rubyGrad;
+  
+  // Apple lobed silhouette
+  ctx.beginPath();
+  ctx.arc(food.x - appleR * 0.35, food.y, appleR * 0.75, 0, Math.PI * 2);
+  ctx.arc(food.x + appleR * 0.35, food.y, appleR * 0.75, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = '#ffffff';
+  // Golden seed sparkle at center
+  ctx.fillStyle = '#fef08a';
+  ctx.shadowColor = '#ffd700';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(food.x, food.y, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wooden stem & emerald leaf
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#a16207';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(food.x, food.y, (food.radius + 4) + Math.sin(food.pulse * 1.5)*2, 0, Math.PI*2);
+  ctx.moveTo(food.x, food.y - appleR * 0.6);
+  ctx.quadraticCurveTo(food.x + 3, food.y - appleR - 4, food.x + 5, food.y - appleR - 6);
   ctx.stroke();
+
+  // Vibrant Emerald Leaf
+  ctx.fillStyle = '#10b981';
+  ctx.beginPath();
+  ctx.ellipse(food.x + 6, food.y - appleR - 4, 4.5, 2.5, Math.PI / 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
   
-  // Draw Snake
-  ctx.shadowColor = '#00ff66';
-  ctx.shadowBlur = 15;
-  ctx.strokeStyle = '#00ff66';
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  
-  // Draw segments safely across screen wraps
-  for(let i=0; i<snake.length-1; i++) {
-    let s1 = snake[i], s2 = snake[i+1];
+  // 3. Emerald Viper (Dragon/Serpent Scales & Head)
+  // Draw glowing viper scale segments
+  for (let i = snake.length - 2; i >= 0; i--) {
+    let s1 = snake[i], s2 = snake[i + 1];
     let dxx = s2.x - s1.x, dyy = s2.y - s1.y;
-    if(Math.abs(dxx) < width/2 && Math.abs(dyy) < height/2) {
+    if (Math.abs(dxx) < width / 2 && Math.abs(dyy) < height / 2) {
+      const taper = Math.max(0.4, 1 - (i / snake.length) * 0.5);
+      
+      ctx.save();
+      ctx.strokeStyle = i % 2 === 0 ? '#10b981' : '#059669';
+      ctx.shadowColor = '#00ff88';
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 11 * taper;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(s1.x, s1.y);
       ctx.lineTo(s2.x, s2.y);
       ctx.stroke();
+
+      // Diamond spine scale nodes
+      if (i % 3 === 0) {
+        ctx.fillStyle = '#6ee7b7';
+        ctx.beginPath();
+        ctx.arc(s1.x, s1.y, 2.5 * taper, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
   }
 
-  // Draw Glowing Snake Head
+  // Draw Sculpted Emerald Viper Head
   if (snake.length > 0) {
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#ffffff';
+    const head = snake[0];
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    ctx.rotate(snake.angle);
+
+    // Viper snout
+    ctx.fillStyle = '#059669';
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = '#00ff88';
+    ctx.shadowBlur = 16;
+
     ctx.beginPath();
-    ctx.arc(snake[0].x, snake[0].y, 6, 0, Math.PI * 2);
+    ctx.moveTo(10, 0);
+    ctx.lineTo(-4, -6);
+    ctx.lineTo(-8, 0);
+    ctx.lineTo(-4, 6);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Glowing Ruby Eyes
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = '#ff0055';
+    ctx.fillStyle = '#ff0055';
+    ctx.beginPath();
+    ctx.arc(1, -3.5, 2, 0, Math.PI * 2);
+    ctx.arc(1, 3.5, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated flickering red fork tongue
+    const tongueFlick = Math.sin(nowSec * 16) > 0.4;
+    if (tongueFlick) {
+      ctx.strokeStyle = '#ff0055';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(16, 0);
+      ctx.lineTo(19, -2);
+      ctx.moveTo(16, 0);
+      ctx.lineTo(19, 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   ctx.shadowBlur = 0;

@@ -1,44 +1,152 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <style>
+  * { box-sizing: border-box; }
   body, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-</style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Neon Strike Force</title>
-<style>
-  body { margin: 0; padding: 0; background-color: #040508; color: #fff; overflow: hidden; font-family: 'Courier New', Courier, monospace; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; padding: 0;
+    background-color: #030b17;
+    color: #e2e8f0;
+    overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
   canvas { display: block; width: 100vw; height: 100vh; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
-  .screen { display: none; text-align: center; background: rgba(4, 5, 8, 0.8); padding: 40px; border: 2px solid #0ff; border-radius: 10px; box-shadow: 0 0 20px #0ff; pointer-events: auto; }
+  #ui {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; z-index: 10;
+  }
+  .screen {
+    display: none; text-align: center;
+    background: rgba(8, 18, 38, 0.88);
+    padding: 38px 46px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(56, 189, 248, 0.2);
+    backdrop-filter: blur(16px);
+    pointer-events: auto;
+    max-width: 480px; width: 90%;
+  }
   .screen.active { display: block; }
-  h1 { color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; font-size: 48px; margin-top: 0; }
-  button { background: transparent; color: #f0f; border: 2px solid #f0f; padding: 15px 30px; font-size: 24px; cursor: pointer; font-family: inherit; text-transform: uppercase; text-shadow: 0 0 5px #f0f; box-shadow: 0 0 10px inset #f0f, 0 0 10px #f0f; transition: all 0.2s; outline: none; }
-  button:hover, button:active { background: #f0f; color: #000; box-shadow: 0 0 20px inset #f0f, 0 0 20px #f0f; }
-  #scoreDisplay { position: absolute; top: 20px; left: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; z-index: 5; display: none; }
-  #healthDisplay { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #f0f; text-shadow: 0 0 5px #f0f; z-index: 5; display: none; }
+  h1 {
+    color: #38bdf8;
+    text-shadow: 0 0 16px rgba(56, 189, 248, 0.6);
+    font-size: 38px;
+    font-weight: 900;
+    margin: 0 0 8px 0;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .badge-chip {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+  .instructions-box {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+  button {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #ffffff;
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    padding: 14px 34px;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    text-transform: uppercase;
+    box-shadow: 0 4px 20px rgba(2, 132, 199, 0.45);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+  }
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 28px rgba(56, 189, 248, 0.6);
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  }
+  button:active {
+    transform: translateY(0);
+  }
+  #scoreDisplay {
+    position: absolute; top: 20px; left: 20px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+    color: #38bdf8;
+    background: rgba(8, 18, 38, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
+    backdrop-filter: blur(12px);
+    padding: 10px 18px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    z-index: 5; display: none;
+  }
+  #healthDisplay {
+    position: absolute; top: 20px; right: 20px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+    color: #f43f5e;
+    background: rgba(8, 18, 38, 0.78);
+    border: 1px solid rgba(244, 63, 94, 0.35);
+    border-radius: 12px;
+    backdrop-filter: blur(12px);
+    padding: 10px 18px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    z-index: 5; display: none;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
-<div id="scoreDisplay">SCORE: <span id="scoreVal">0</span></div>
-<div id="healthDisplay">HP: <span id="healthVal">100</span></div>
+<div id="scoreDisplay">SORTIE SCORE: <span id="scoreVal" style="color:#fff;">0</span></div>
+<div id="healthDisplay">HULL: <span id="healthVal" style="color:#fff;">100</span>%</div>
 <div id="ui">
   <div id="startScreen" class="screen active">
-    <h1>NEON STRIKE FORCE</h1>
-    <p>WASD to Move. Mouse/Touch to Shoot.</p>
-    <button id="startBtn">START MISSION</button>
+    <div class="badge-chip">Tactical Air Assault</div>
+    <h1>Sky Striker</h1>
+    <div class="subtitle">Intercept hostile interceptor squadrons over the high-altitude stratosphere.</div>
+    <div class="instructions-box">
+      <strong>FLIGHT CONTROLS</strong><br>
+      [WASD / Arrow Keys] Flight Maneuvers<br>
+      [Mouse / Touch Drag] Cannon Crosshairs
+    </div>
+    <button id="startBtn">SCRAMBLE JETS</button>
   </div>
   <div id="gameOverScreen" class="screen">
-    <h1 style="color:#f0f; text-shadow: 0 0 10px #f0f, 0 0 20px #f0f; border-color: #f0f;">MISSION FAILED</h1>
-    <p style="font-size: 24px; margin-bottom: 30px;">SCORE: <span id="finalScore">0</span></p>
-    <button id="restartBtn" style="color:#0ff; border-color:#0ff; box-shadow: 0 0 10px inset #0ff, 0 0 10px #0ff;">RETRY</button>
+    <div class="badge-chip" style="background:rgba(244,63,94,0.15); border-color:rgba(244,63,94,0.4); color:#fda4af;">Sortie Terminated</div>
+    <h1 style="color:#f43f5e; text-shadow: 0 0 16px rgba(244,63,94,0.6);">JET SHOT DOWN</h1>
+    <div class="subtitle">Airframe sustained critical structural damage. Pilot eject confirmed.</div>
+    <div style="font-size: 20px; margin-bottom: 24px; color:#cbd5e1; font-weight: 700;">
+      FINAL SCORE: <span id="finalScore" style="color:#38bdf8; font-weight: 800;">0</span>
+    </div>
+    <button id="restartBtn">SCRAMBLE AGAIN</button>
   </div>
 </div>
 
@@ -141,10 +249,12 @@ window.addEventListener('resize', resize);
 resize();
 
 // --- Game Objects ---
-let player = { x: 0, y: 0, radius: 15, speed: 200, hp: 100, maxHp: 100 };
+let player = { x: 0, y: 0, radius: 15, speed: 220, hp: 100, maxHp: 100 };
 let bullets = [];
 let enemies = [];
 let particles = [];
+let clouds = [];
+let windStreaks = [];
 let score = 0;
 let lastTime = 0;
 let keys = { w: false, a: false, s: false, d: false, ArrowUp: false, ArrowLeft: false, ArrowDown: false, ArrowRight: false };
@@ -154,6 +264,42 @@ let shootTimer = 0;
 const shootInterval = 0.15;
 let enemySpawnTimer = 0;
 let enemySpawnInterval = 1.0;
+
+function initAtmosphere() {
+    clouds = [];
+    for (let i = 0; i < 20; i++) {
+        const puffs = [];
+        const puffCount = 6 + Math.floor(Math.random() * 5);
+        const baseRadius = 30 + Math.random() * 40;
+        for (let p = 0; p < puffCount; p++) {
+            puffs.push({
+                ox: (Math.random() - 0.5) * baseRadius * 2.4,
+                oy: (Math.random() - 0.5) * baseRadius * 1.5,
+                r: baseRadius * (0.6 + Math.random() * 0.6)
+            });
+        }
+        clouds.push({
+            x: Math.random() * (width || window.innerWidth),
+            y: Math.random() * (height || window.innerHeight),
+            speed: 35 + Math.random() * 55,
+            scale: 0.7 + Math.random() * 0.7,
+            alpha: 0.12 + Math.random() * 0.15,
+            puffs: puffs
+        });
+    }
+
+    windStreaks = [];
+    for (let i = 0; i < 30; i++) {
+        windStreaks.push({
+            x: Math.random() * (width || window.innerWidth),
+            y: Math.random() * (height || window.innerHeight),
+            length: 50 + Math.random() * 90,
+            speed: 400 + Math.random() * 450,
+            alpha: 0.08 + Math.random() * 0.14
+        });
+    }
+}
+initAtmosphere();
 
 // --- Input ---
 window.addEventListener('keydown', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = true; });
@@ -244,6 +390,22 @@ function update(time) {
         comboTimer -= dt;
         if (comboTimer <= 0) comboStreak = 0;
     }
+
+    // Update atmospheric clouds & wind streaks
+    clouds.forEach(c => {
+        c.y += c.speed * dt;
+        if (c.y > height + 120) {
+            c.y = -120;
+            c.x = Math.random() * width;
+        }
+    });
+    windStreaks.forEach(w => {
+        w.y += w.speed * dt;
+        if (w.y > height + 100) {
+            w.y = -100;
+            w.x = Math.random() * width;
+        }
+    });
 
     // Move player
     let dx = 0, dy = 0;
@@ -379,8 +541,48 @@ function update(time) {
 
 // --- Drawing ---
 function draw() {
-    ctx.fillStyle = '#040508';
+    // 1. High-Altitude Stratosphere Sky Gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+    skyGrad.addColorStop(0, '#030b17');
+    skyGrad.addColorStop(0.35, '#071f3a');
+    skyGrad.addColorStop(0.7, '#0c3664');
+    skyGrad.addColorStop(1, '#16538e');
+    ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
+
+    // 2. High-Speed Supersonic Wind Streaks
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    windStreaks.forEach(w => {
+        ctx.moveTo(w.x, w.y);
+        ctx.lineTo(w.x, w.y + w.length);
+    });
+    ctx.stroke();
+
+    // 3. Drifting Cumulus Clouds
+    clouds.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(c.scale, c.scale);
+        for (const p of c.puffs) {
+            const radGrad = ctx.createRadialGradient(p.ox, p.oy, 0, p.ox, p.oy, p.r);
+            radGrad.addColorStop(0, `rgba(235, 248, 255, ${c.alpha})`);
+            radGrad.addColorStop(0.65, `rgba(186, 230, 253, ${c.alpha * 0.6})`);
+            radGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+            ctx.fillStyle = radGrad;
+            ctx.beginPath();
+            ctx.arc(p.ox, p.oy, p.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    });
+
+    // 4. Subtle Tactical Flight Grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+    ctx.lineWidth = 1;
+    for(let i=0; i<width; i+=60) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, height); ctx.stroke(); }
+    for(let i=0; i<height; i+=60) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(width, i); ctx.stroke(); }
 
     ctx.save();
     if (window.NexoraSDK && NexoraSDK.juice) {
@@ -390,72 +592,236 @@ function draw() {
         ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
     }
 
-    // Grid
-    ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
-    ctx.lineWidth = 1;
-    for(let i=0; i<width; i+=50) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, height); ctx.stroke(); }
-    for(let i=0; i<height; i+=50) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(width, i); ctx.stroke(); }
-
-    // Player with squash
-    ctx.save();
-    ctx.translate(player.x, player.y);
-    ctx.scale(playerSquash.sx, playerSquash.sy);
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = '#0ff';
-    ctx.fillStyle = '#0ff';
-    ctx.beginPath();
-    ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Aim line
+    // 5. Aim Crosshair & Tactical Tracking Vector
     if (isShooting) {
-        ctx.strokeStyle = 'rgba(0, 255, 255, 0.3)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 6]);
         ctx.beginPath();
         ctx.moveTo(player.x, player.y);
         ctx.lineTo(targetX, targetY);
         ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Tactical Reticle
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(targetX, targetY, 14, 0, Math.PI * 2);
+        ctx.moveTo(targetX - 20, targetY); ctx.lineTo(targetX - 8, targetY);
+        ctx.moveTo(targetX + 8, targetY); ctx.lineTo(targetX + 20, targetY);
+        ctx.moveTo(targetX, targetY - 20); ctx.lineTo(targetX, targetY - 8);
+        ctx.moveTo(targetX, targetY + 8); ctx.lineTo(targetX, targetY + 20);
+        ctx.stroke();
     }
 
-    // Bullets
-    ctx.fillStyle = '#fff';
-    ctx.shadowColor = '#fff';
+    // 6. High-Velocity Autocannon Tracer Rounds
     bullets.forEach(b => {
+        const bAngle = Math.atan2(b.vy, b.vx);
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(bAngle);
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+
+        // Tracer beam
+        ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.rect(-8, -2.5, 16, 5);
         ctx.fill();
+
+        // White-hot incendiary core
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.rect(-6, -1, 12, 2);
+        ctx.fill();
+        ctx.restore();
     });
 
-    // Enemies
-    ctx.fillStyle = '#f0f';
-    ctx.shadowColor = '#f0f';
+    // 7. Hostile Interceptor Jets & Attack Drones
     enemies.forEach(e => {
+        const eAngle = Math.atan2(player.y - e.y, player.x - e.x);
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.rotate(eAngle);
+
+        // Hostile Afterburner Flame
+        const eFlame = 8 + Math.random() * 6;
+        ctx.fillStyle = '#f43f5e';
+        ctx.shadowColor = '#f43f5e';
+        ctx.shadowBlur = 8;
         ctx.beginPath();
-        ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+        ctx.moveTo(-10, -3);
+        ctx.lineTo(-10 - eFlame, 0);
+        ctx.lineTo(-10, 3);
+        ctx.closePath();
         ctx.fill();
+
+        // Hostile Interceptor Jet Body
+        ctx.fillStyle = '#2a0812';
+        ctx.beginPath();
+        ctx.moveTo(16, 0);       // Nose
+        ctx.lineTo(2, -4);
+        ctx.lineTo(-4, -14);     // Forward-swept wingtip
+        ctx.lineTo(-10, -10);    // Trailing edge
+        ctx.lineTo(-8, 0);       // Tail
+        ctx.lineTo(-10, 10);
+        ctx.lineTo(-4, 14);      // Right wingtip
+        ctx.lineTo(2, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crimson Razor Wing Trims
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 1.6;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+
+        // Threat Optics / Cockpit
+        ctx.fillStyle = '#ff0055';
+        ctx.shadowColor = '#ff0055';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.ellipse(4, 0, 4.5, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wingtip weapon nodes
+        ctx.fillStyle = '#ff4757';
+        ctx.beginPath();
+        ctx.arc(-4, -14, 1.8, 0, Math.PI * 2);
+        ctx.arc(-4, 14, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
     });
 
-    // Particles
+    // 8. Player Delta-Wing Supersonic Fighter Jet
+    let playerAngle = -Math.PI / 2;
+    if (isShooting || targetX !== 0 || targetY !== 0) {
+        playerAngle = Math.atan2(targetY - player.y, targetX - player.x);
+    }
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(playerAngle);
+    ctx.scale(playerSquash.sx, playerSquash.sy);
+
+    // Twin Afterburner Jet Exhausts
+    const flameLen = 14 + Math.random() * 10;
+    const flameColor = ctx.createLinearGradient(-12, 0, -12 - flameLen, 0);
+    flameColor.addColorStop(0, '#ffffff');
+    flameColor.addColorStop(0.35, '#38bdf8');
+    flameColor.addColorStop(1, 'rgba(14, 165, 233, 0)');
+
+    // Left engine nozzle exhaust
+    ctx.fillStyle = flameColor;
+    ctx.beginPath();
+    ctx.moveTo(-12, -6);
+    ctx.lineTo(-12 - flameLen, -4);
+    ctx.lineTo(-12, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right engine nozzle exhaust
+    ctx.beginPath();
+    ctx.moveTo(-12, 2);
+    ctx.lineTo(-12 - flameLen, 4);
+    ctx.lineTo(-12, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Delta-Wing Jet Armor Body
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = '#38bdf8';
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(22, 0);       // Nose
+    ctx.lineTo(8, -5);       // Left chine
+    ctx.lineTo(-6, -18);     // Left wingtip
+    ctx.lineTo(-12, -18);    // Left trailing edge
+    ctx.lineTo(-10, -8);     // Left inlet
+    ctx.lineTo(-14, -6);     // Left nozzle outer
+    ctx.lineTo(-14, 6);      // Right nozzle outer
+    ctx.lineTo(-10, 8);      // Right inlet
+    ctx.lineTo(-12, 18);     // Right trailing edge
+    ctx.lineTo(-6, 18);      // Right wingtip
+    ctx.lineTo(8, 5);        // Right chine
+    ctx.closePath();
+    ctx.fill();
+
+    // Wing Trim & Edge Flares
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Wingtip Navigation Lights (Port Red, Starboard Green)
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#ef4444';
+    ctx.shadowColor = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(-8, -18, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#22c55e';
+    ctx.shadowColor = '#22c55e';
+    ctx.beginPath();
+    ctx.arc(-8, 18, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Twin Autocannon Barrels
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(0, -9, 8, 2);
+    ctx.fillRect(0, 7, 8, 2);
+
+    // Dorsal Spine
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-10, -3);
+    ctx.lineTo(-10, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tinted Glass Canopy Cockpit
+    const canopyGrad = ctx.createLinearGradient(4, 0, 16, 0);
+    canopyGrad.addColorStop(0, '#0284c7');
+    canopyGrad.addColorStop(0.6, '#38bdf8');
+    canopyGrad.addColorStop(1, '#e0f2fe');
+    ctx.fillStyle = canopyGrad;
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.ellipse(5, 0, 8, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Specular Reflection Gleam
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(7, -1, 3.5, 1.2, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // 9. Particle Bursts
     particles.forEach(p => {
         ctx.fillStyle = p.color;
         ctx.shadowColor = p.color;
+        ctx.shadowBlur = 6;
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
         ctx.fill();
     });
     ctx.globalAlpha = 1.0;
     ctx.shadowBlur = 0;
 
-    // Floating Scores
+    // 10. Floating Score Popups
     ctx.save();
     for (const fs of floatingScores) {
         ctx.globalAlpha = Math.max(0, fs.life / fs.maxLife);
         ctx.fillStyle = fs.color;
         ctx.shadowColor = fs.color;
-        ctx.shadowBlur = 8;
-        ctx.font = `bold ${Math.floor(16 * fs.scale)}px 'Courier New', monospace`;
+        ctx.shadowBlur = 10;
+        ctx.font = `bold ${Math.floor(16 * fs.scale)}px 'Inter', monospace`;
         ctx.textAlign = 'center';
         ctx.fillText(fs.text, fs.x, fs.y);
     }

@@ -10,15 +10,17 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Laser Path</title>
+<title>Prism Logic: Light Router</title>
 <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     body, html {
         margin: 0; padding: 0; width: 100%; height: 100%;
-        background-color: #040508; overflow: hidden;
-        font-family: 'Courier New', Courier, monospace;
+        background-color: #0b0e17; overflow: hidden;
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
+        color: #f8fafc;
     }
     canvas {
         display: block; width: 100%; height: 100%;
@@ -38,8 +40,8 @@
     let score = 0;
     let level = 1;
     let lives = 3;
-    let ball = { x: 0, y: 0, vx: 0, vy: 0, radius: 8 };
-    let target = { x: 0, y: 0, radius: 25 };
+    let ball = { x: 0, y: 0, vx: 0, vy: 0, radius: 9 };
+    let target = { x: 0, y: 0, radius: 26 };
     let lines = [];
     let currentLine = null;
     let maxLines = 3;
@@ -73,7 +75,7 @@
         screenTrauma = Math.min(1.0, screenTrauma + amount);
     }
 
-    function addFloatText(x, y, text, color = '#00f3ff') {
+    function addFloatText(x, y, text, color = '#38bdf8') {
         floatingTexts.push({
             x,
             y,
@@ -103,7 +105,6 @@
             if (canvas) { canvas.width = 0; canvas.height = 0; }
         }
     });
-    // Notify SDK game is ready
     window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');
 
     function initAudio() {
@@ -180,7 +181,7 @@
             this.vy = (Math.random() - 0.5) * 260;
             this.life = 1.0;
             this.color = color;
-            this.size = 2 + Math.random() * 2;
+            this.size = 2 + Math.random() * 2.5;
         }
         update(dt) {
             this.x += this.vx * dt;
@@ -191,8 +192,6 @@
             if (this.life <= 0) return;
             ctx.globalAlpha = Math.max(0, this.life);
             ctx.fillStyle = this.color;
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = this.color;
             ctx.beginPath();
             ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
             ctx.fill();
@@ -221,12 +220,12 @@
 
     function resetLevel() {
         ball.x = width / 2;
-        ball.y = 50;
+        ball.y = 55;
         ball.vx = 0;
         ball.vy = 0;
         
-        target.x = 50 + Math.random() * (width - 100);
-        target.y = height - 150 - Math.random() * (height / 2.5);
+        target.x = 60 + Math.random() * (width - 120);
+        target.y = height - 160 - Math.random() * (height / 2.5);
         
         lines = [];
         obstacles = [];
@@ -271,11 +270,11 @@
 
     function checkThrusterHit(x, y, isDown) {
         let hit = false;
-        if (y >= height - 90 && y <= height - 10) {
-            if (x >= 10 && x <= 70) { activeTouchThrusters.left = isDown; hit = true; }
-            else if (x >= 75 && x <= 135) { activeTouchThrusters.right = isDown; hit = true; }
-            else if (x >= width - 145 && x <= width - 85) { activeTouchThrusters.up = isDown; hit = true; }
-            else if (x >= width - 80 && x <= width - 15) { activeTouchThrusters.down = isDown; hit = true; }
+        if (y >= height - 90 && y <= height - 15) {
+            if (x >= 15 && x <= 75) { activeTouchThrusters.left = isDown; hit = true; }
+            else if (x >= 85 && x <= 145) { activeTouchThrusters.right = isDown; hit = true; }
+            else if (x >= width - 150 && x <= width - 90) { activeTouchThrusters.up = isDown; hit = true; }
+            else if (x >= width - 80 && x <= width - 20) { activeTouchThrusters.down = isDown; hit = true; }
         }
         return hit;
     }
@@ -373,7 +372,7 @@
                     ball.y += ny * overlap;
                     soundBounce(false);
                     triggerTrauma(0.2);
-                    spawnParticles(testX, testY, '#ff003c', 8);
+                    spawnParticles(testX, testY, '#f43f5e', 8);
                 }
             }
         }
@@ -398,7 +397,7 @@
         ball.vx += ax * dt;
         ball.vy += ay * dt;
         if (ax !== 0 || ay !== 0) {
-            if (Math.random() > 0.5) spawnParticles(ball.x, ball.y, '#00f3ff', 1);
+            if (Math.random() > 0.5) spawnParticles(ball.x, ball.y, '#38bdf8', 1);
         }
 
         ball.vx *= 0.99;
@@ -412,14 +411,14 @@
             ball.vx *= -0.8;
             soundBounce(false);
             triggerTrauma(0.12);
-            spawnParticles(0, ball.y, '#00f3ff', 8);
+            spawnParticles(0, ball.y, '#38bdf8', 8);
         }
         if (ball.x + ball.radius > width) {
             ball.x = width - ball.radius;
             ball.vx *= -0.8;
             soundBounce(false);
             triggerTrauma(0.12);
-            spawnParticles(width, ball.y, '#00f3ff', 8);
+            spawnParticles(width, ball.y, '#38bdf8', 8);
         }
 
         // Obstacles
@@ -446,8 +445,8 @@
                     ball.y += ny * ball.radius;
                     soundBounce(true);
                     triggerTrauma(0.22);
-                    spawnParticles(ball.x, ball.y, '#00f3ff', 12);
-                    addFloatText(ball.x, ball.y - 15, 'BOUNCE x' + comboCount, '#00f3ff');
+                    spawnParticles(ball.x, ball.y, '#38bdf8', 12);
+                    addFloatText(ball.x, ball.y - 15, 'REFLECT x' + comboCount, '#38bdf8');
                 }
             }
         }
@@ -461,9 +460,9 @@
             const pts = 100 * level + comboCount * 25;
             score += pts;
             level++;
-            addFloatText(target.x, target.y - 20, '+' + pts + ' TARGET!', '#00f3ff');
-            spawnParticles(target.x, target.y, '#ff003c', 35);
-            spawnParticles(target.x, target.y, '#00f3ff', 25);
+            addFloatText(target.x, target.y - 20, '+' + pts + ' ROUTE COMPLETE!', '#34d399');
+            spawnParticles(target.x, target.y, '#34d399', 35);
+            spawnParticles(target.x, target.y, '#38bdf8', 25);
             comboCount = 0;
             resetLevel();
         }
@@ -474,8 +473,8 @@
             soundLose();
             triggerTrauma(0.6);
             comboCount = 0;
-            addFloatText(ball.x, height - 40, 'BALL LOST', '#ff003c');
-            spawnParticles(ball.x, height, '#ff003c', 30);
+            addFloatText(ball.x, height - 40, 'BEAM LOST', '#f43f5e');
+            spawnParticles(ball.x, height, '#f43f5e', 30);
             if (lives <= 0) endGame();
             else resetLevel();
         }
@@ -495,25 +494,66 @@
 
     function drawThrusterBtn(x, y, label, active) {
         ctx.save();
-        ctx.fillStyle = active ? 'rgba(0, 243, 255, 0.45)' : 'rgba(15, 20, 35, 0.65)';
-        ctx.strokeStyle = active ? '#00f3ff' : 'rgba(0, 243, 255, 0.35)';
-        ctx.lineWidth = 2;
+        ctx.fillStyle = active ? 'rgba(56, 189, 248, 0.45)' : 'rgba(18, 24, 42, 0.65)';
+        ctx.strokeStyle = active ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x, y, 50, 50, 8);
-        else ctx.rect(x, y, 50, 50);
+        if (ctx.roundRect) ctx.roundRect(x, y, 54, 54, 14);
+        else ctx.rect(x, y, 54, 54);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = active ? '#ffffff' : '#00f3ff';
-        ctx.font = 'bold 20px "Courier New", monospace';
+        ctx.fillStyle = active ? '#ffffff' : '#94a3b8';
+        ctx.font = '700 18px "Inter", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, x + 25, y + 25);
+        ctx.fillText(label, x + 27, y + 27);
+        ctx.restore();
+    }
+
+    // Draw an optical glass prism reflector line
+    function drawPrismLine(x1, y1, x2, y2, isPreview = false) {
+        ctx.save();
+        
+        // Translucent glass body under-stroke
+        ctx.strokeStyle = isPreview ? 'rgba(56, 189, 248, 0.25)' : 'rgba(56, 189, 248, 0.4)';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Refracted chromatic edge highlight
+        ctx.strokeStyle = isPreview ? 'rgba(255, 255, 255, 0.4)' : 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // End prism caps
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(x1, y1, 3.5, 0, Math.PI * 2);
+        ctx.arc(x2, y2, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.restore();
     }
 
     function draw() {
-        ctx.fillStyle = '#040508';
+        ctx.fillStyle = '#0b0e17';
         ctx.fillRect(0, 0, width, height);
+
+        // Optical Laboratory Bench Grid
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 1;
+        const gridStep = 40;
+        for (let x = 0; x < width; x += gridStep) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+        }
+        for (let y = 0; y < height; y += gridStep) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+        }
+        ctx.restore();
 
         ctx.save();
         const shakeMagnitude = screenTrauma * screenTrauma * 18;
@@ -522,75 +562,129 @@
         ctx.translate(shakeX, shakeY);
 
         if (state === 'TITLE') {
-            ctx.fillStyle = '#00f3ff';
-            ctx.font = 'bold 40px Courier New';
             ctx.textAlign = 'center';
-            ctx.shadowBlur = 20;
-            ctx.shadowColor = '#00f3ff';
-            ctx.fillText('LASER PATH', width/2, height/2 - 50);
-            ctx.font = '20px Courier New';
-            ctx.fillStyle = '#fff';
-            ctx.shadowBlur = 0;
-            ctx.fillText('Draw glowing lines to bounce the ball', width/2, height/2 + 10);
-            ctx.fillText('WASD / Arrows / HUD buttons to steer', width/2, height/2 + 40);
-            if (highscore > 0) {
-                ctx.fillStyle = '#00f3ff';
-                ctx.fillText(`BEST SCORE: ${highscore}`, width/2, height/2 + 70);
-            }
-            if (Math.floor(Date.now() / 500) % 2 === 0) {
-                ctx.fillStyle = '#ff003c';
-                ctx.shadowBlur = 15;
-                ctx.shadowColor = '#ff003c';
-                ctx.fillText('TAP TO START', width/2, height/2 + 110);
-            }
-            ctx.textAlign = 'left';
-            ctx.shadowBlur = 0;
-        } else if (state === 'PLAYING') {
-            // Target
-            ctx.shadowBlur = 25;
-            ctx.shadowColor = '#ff003c';
-            ctx.fillStyle = '#ff003c';
+            
+            // Modern Glassmorphic Title Card
+            const cardW = Math.min(width * 0.9, 440);
+            const cardH = 340;
+            const cx = width / 2;
+            const cy = height / 2;
+            
+            ctx.save();
+            ctx.fillStyle = 'rgba(16, 22, 40, 0.88)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.arc(target.x, target.y, target.radius + Math.sin(Date.now()*0.005)*5, 0, Math.PI*2);
+            if (ctx.roundRect) ctx.roundRect(cx - cardW/2, cy - cardH/2, cardW, cardH, 24);
+            else ctx.rect(cx - cardW/2, cy - cardH/2, cardW, cardH);
             ctx.fill();
+            ctx.stroke();
+            ctx.restore();
 
-            // Obstacles
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = '#ff003c';
-            ctx.fillStyle = '#1a001a';
-            ctx.strokeStyle = '#ff003c';
-            ctx.lineWidth = 2;
-            for (let obs of obstacles) {
-                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-                ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '800 32px "Inter", sans-serif';
+            ctx.fillText('Prism Logic', cx, cy - 80);
+            
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '600 15px "Inter", sans-serif';
+            ctx.fillText('OPTICAL LIGHT ROUTER', cx, cy - 50);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '14px "Inter", sans-serif';
+            ctx.fillText('Draw reflective prism guides to direct light', cx, cy - 10);
+            ctx.fillText('Steer with WASD, Arrow Keys, or Touch controls', cx, cy + 15);
+
+            if (highscore > 0) {
+                ctx.fillStyle = '#facc15';
+                ctx.font = '700 15px "Inter", sans-serif';
+                ctx.fillText(`BEST SCORE: ${highscore}`, cx, cy + 50);
             }
 
-            // Lines
-            ctx.lineWidth = 5;
-            ctx.lineCap = 'round';
+            // Rounded pill button appearance
+            const btnW = 200, btnH = 46;
+            ctx.save();
+            ctx.fillStyle = '#38bdf8';
+            ctx.shadowColor = 'rgba(56, 189, 248, 0.5)';
             ctx.shadowBlur = 15;
-            ctx.shadowColor = '#00f3ff';
-            ctx.strokeStyle = '#00f3ff';
-            for (let l of lines) {
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(cx - btnW/2, cy + 85, btnW, btnH, 23);
+            else ctx.rect(cx - btnW/2, cy + 85, btnW, btnH);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 15px "Inter", sans-serif';
+            ctx.fillText('START EXPERIMENT', cx, cy + 114);
+
+            ctx.textAlign = 'left';
+        } else if (state === 'PLAYING') {
+            // Optical Sensor Target Dish
+            const tTime = Date.now() * 0.003;
+            ctx.save();
+            // Outer receiver ring
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.4)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(target.x, target.y, target.radius + Math.sin(tTime * 2) * 3, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Inner rotating focus ring
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 12]);
+            ctx.lineDashOffset = tTime * 20;
+            ctx.beginPath();
+            ctx.arc(target.x, target.y, target.radius * 0.65, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Central radiant receptacle
+            ctx.fillStyle = '#059669';
+            ctx.beginPath();
+            ctx.arc(target.x, target.y, target.radius * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Obstacles: Dark Optical Absorption Baffles
+            for (let obs of obstacles) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(20, 26, 44, 0.9)';
+                ctx.strokeStyle = 'rgba(244, 63, 94, 0.5)';
+                ctx.lineWidth = 1.5;
                 ctx.beginPath();
-                ctx.moveTo(l.x1, l.y1);
-                ctx.lineTo(l.x2, l.y2);
+                if (ctx.roundRect) ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 6);
+                else ctx.rect(obs.x, obs.y, obs.w, obs.h);
+                ctx.fill();
                 ctx.stroke();
+                ctx.restore();
+            }
+
+            // Lines: Sleek Quartz Prisms
+            for (let l of lines) {
+                drawPrismLine(l.x1, l.y1, l.x2, l.y2, false);
             }
             if (currentLine) {
-                ctx.beginPath();
-                ctx.moveTo(currentLine.x1, currentLine.y1);
-                ctx.lineTo(currentLine.x2, currentLine.y2);
-                ctx.stroke();
+                drawPrismLine(currentLine.x1, currentLine.y1, currentLine.x2, currentLine.y2, true);
             }
 
-            // Ball
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = '#fff';
-            ctx.fillStyle = '#fff';
+            // Ball: Radiant Optical Photon Core
+            ctx.save();
+            // Outer aura
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
             ctx.beginPath();
-            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI*2);
+            ctx.arc(ball.x, ball.y, ball.radius * 2.2, 0, Math.PI * 2);
             ctx.fill();
+
+            // Glowing lens core
+            const bGrad = ctx.createRadialGradient(ball.x, ball.y, 1, ball.x, ball.y, ball.radius);
+            bGrad.addColorStop(0, '#ffffff');
+            bGrad.addColorStop(0.5, '#7dd3fc');
+            bGrad.addColorStop(1, '#0284c7');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
 
             for (let p of particles) p.draw(ctx);
 
@@ -599,57 +693,94 @@
                 ctx.save();
                 ctx.globalAlpha = Math.max(0, ft.life);
                 ctx.fillStyle = ft.color;
-                ctx.shadowBlur = 12;
-                ctx.shadowColor = ft.color;
-                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.font = '800 17px "Inter", sans-serif';
                 ctx.textAlign = 'center';
+                ctx.shadowColor = 'rgba(0,0,0,0.6)';
+                ctx.shadowBlur = 8;
                 ctx.fillText(ft.text, ft.x, ft.y);
                 ctx.restore();
             }
 
-            // UI
-            ctx.shadowBlur = 0;
-            ctx.fillStyle = '#00f3ff';
-            ctx.font = '18px Courier New';
-            ctx.fillText(`SCORE: ${score}`, 20, 30);
-            ctx.fillText(`LINES: ${maxLines - lines.length}`, 20, 60);
-            ctx.fillStyle = '#ff003c';
-            ctx.fillText(`LIVES: ${lives}`, 20, 90);
-            ctx.fillStyle = '#00f3ff';
+            // Glassmorphic Top HUD
+            ctx.save();
+            ctx.fillStyle = 'rgba(16, 22, 40, 0.75)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(14, 12, width - 28, 48, 14);
+            else ctx.rect(14, 12, width - 28, 48);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = '700 14px "Inter", sans-serif';
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText(`SCORE: ${score}`, 28, 41);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillText(`PRISMS: ${maxLines - lines.length}`, 145, 41);
+            ctx.fillStyle = '#fb7185';
+            ctx.fillText(`BEAMS: ${lives}`, 250, 41);
+
+            ctx.fillStyle = '#94a3b8';
             ctx.textAlign = 'right';
-            ctx.fillText(`LEVEL: ${level}`, width - 20, 30);
-            ctx.fillText(`BEST: ${highscore}`, width - 20, 60);
-            ctx.textAlign = 'left';
+            ctx.fillText(`LEVEL ${level}  |  BEST ${highscore}`, width - 28, 41);
+            ctx.restore();
 
             // Mobile Thruster HUD Controls
             drawThrusterBtn(15, height - 75, '◄', activeTouchThrusters.left);
-            drawThrusterBtn(75, height - 75, '►', activeTouchThrusters.right);
-            drawThrusterBtn(width - 135, height - 75, '▲', activeTouchThrusters.up);
-            drawThrusterBtn(width - 75, height - 75, '▼', activeTouchThrusters.down);
+            drawThrusterBtn(85, height - 75, '►', activeTouchThrusters.right);
+            drawThrusterBtn(width - 150, height - 75, '▲', activeTouchThrusters.up);
+            drawThrusterBtn(width - 80, height - 75, '▼', activeTouchThrusters.down);
 
         } else if (state === 'GAME_OVER') {
             for (let p of particles) p.draw(ctx);
             
-            ctx.fillStyle = '#ff003c';
-            ctx.font = 'bold 40px Courier New';
             ctx.textAlign = 'center';
-            ctx.shadowBlur = 20;
-            ctx.shadowColor = '#ff003c';
-            ctx.fillText('SYSTEM FAILURE', width/2, height/2 - 50);
-            ctx.fillStyle = '#fff';
-            ctx.font = '20px Courier New';
-            ctx.shadowBlur = 0;
-            ctx.fillText(`FINAL SCORE: ${score}`, width/2, height/2 + 10);
-            ctx.fillStyle = '#00f3ff';
-            ctx.fillText(`BEST SCORE: ${highscore}`, width/2, height/2 + 40);
-            if (Math.floor(Date.now() / 500) % 2 === 0) {
-                ctx.fillStyle = '#00f3ff';
-                ctx.shadowBlur = 15;
-                ctx.shadowColor = '#00f3ff';
-                ctx.fillText('TAP TO RESTART', width/2, height/2 + 90);
-            }
+            const cardW = Math.min(width * 0.9, 440);
+            const cardH = 320;
+            const cx = width / 2;
+            const cy = height / 2;
+            
+            ctx.save();
+            ctx.fillStyle = 'rgba(16, 22, 40, 0.9)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(cx - cardW/2, cy - cardH/2, cardW, cardH, 24);
+            else ctx.rect(cx - cardW/2, cy - cardH/2, cardW, cardH);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = '#fb7185';
+            ctx.font = '800 28px "Inter", sans-serif';
+            ctx.fillText('Optical Path Broken', cx, cy - 70);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '14px "Inter", sans-serif';
+            ctx.fillText('Energy core dissipated outside target boundary.', cx, cy - 40);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '700 20px "Inter", sans-serif';
+            ctx.fillText(`Final Score: ${score}`, cx, cy + 5);
+
+            ctx.fillStyle = '#facc15';
+            ctx.font = '600 15px "Inter", sans-serif';
+            ctx.fillText(`Best Score: ${highscore}`, cx, cy + 35);
+
+            const btnW = 200, btnH = 46;
+            ctx.save();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(cx - btnW/2, cy + 70, btnW, btnH, 23);
+            else ctx.rect(cx - btnW/2, cy + 70, btnW, btnH);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 15px "Inter", sans-serif';
+            ctx.fillText('RETRY EXPERIMENT', cx, cy + 99);
+
             ctx.textAlign = 'left';
-            ctx.shadowBlur = 0;
         }
 
         ctx.restore();

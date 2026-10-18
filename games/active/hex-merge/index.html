@@ -10,17 +10,64 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Hex Merge Neon</title>
+<title>HexaMath 2048</title>
 <style>
-    body { margin: 0; padding: 0; background: #040508; overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+        margin: 0; padding: 0;
+        background: radial-gradient(circle at 50% 30%, #1e243a 0%, #111526 70%, #090c17 100%);
+        overflow: hidden; touch-action: none;
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #f8fafc;
+    }
     canvas { display: block; width: 100vw; height: 100vh; }
-    #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-    .screen { display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.85); width: 100%; height: 100%; pointer-events: auto; }
+    #ui {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none; display: flex; flex-direction: column;
+        justify-content: center; align-items: center; z-index: 50;
+    }
+    .screen {
+        display: none; flex-direction: column; justify-content: center; align-items: center;
+        background: rgba(17, 22, 38, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        width: 100%; height: 100%; pointer-events: auto; padding: 24px; text-align: center;
+    }
     .active { display: flex; }
-    h1 { font-size: 48px; color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; margin-bottom: 20px; text-align: center; }
-    button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 24px; padding: 15px 40px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 0 10px #f0f inset, 0 0 10px #f0f; transition: all 0.2s; border-radius: 5px; margin-top: 20px;}
-    button:hover { background: #f0f; color: #000; box-shadow: 0 0 20px #f0f; }
-    .score-display { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
+    .screen-card {
+        background: linear-gradient(145deg, rgba(28, 36, 60, 0.95), rgba(16, 20, 36, 0.98));
+        border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 24px;
+        padding: 36px 42px; max-width: 420px; width: 90%;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    h1 {
+        font-size: 2.3rem; font-weight: 800; color: #fff;
+        margin-bottom: 12px; letter-spacing: -0.02em;
+    }
+    p { font-size: 0.95rem; color: #94a3b8; margin-bottom: 8px; line-height: 1.45; }
+
+    .hex-btn {
+        background: linear-gradient(135deg, #38bdf8, #2563eb);
+        border: 1px solid rgba(255, 255, 255, 0.25); color: #fff;
+        font-size: 15px; font-weight: 700; padding: 12px 36px;
+        cursor: pointer; border-radius: 9999px;
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+        transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+        margin-top: 20px; font-family: inherit;
+    }
+    .hex-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 26px rgba(37, 99, 235, 0.6);
+        background: linear-gradient(135deg, #60a5fa, #3b82f6);
+    }
+    .hex-btn:active { transform: translateY(1px); }
+
+    .score-display {
+        position: absolute; top: 16px; right: 16px;
+        font-size: 14px; font-weight: 600; color: #f8fafc;
+        background: rgba(17, 22, 38, 0.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        padding: 9px 18px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); pointer-events: none; z-index: 20;
+    }
+    .score-display span { font-weight: 800; color: #38bdf8; }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -28,17 +75,22 @@
 <canvas id="gameCanvas"></canvas>
 <div id="ui">
     <div id="startScreen" class="screen active">
-        <h1>HEX MERGE</h1>
-        <p>Swipe or use QWEASD to slide and merge</p>
-        <button id="startBtn">START SYSTEM</button>
+        <div class="screen-card">
+            <h1>HexaMath 2048</h1>
+            <p>Slide and merge matching number tiles across a 6-way hexagonal grid!</p>
+            <p style="font-size:0.85rem;color:#64748b;margin-top:6px;">Swipe or use Q, W, E, A, S, D to slide</p>
+            <button class="hex-btn" id="startBtn">Start Game</button>
+        </div>
     </div>
     <div id="gameOverScreen" class="screen">
-        <h1>SYSTEM FAILURE</h1>
-        <p>Score: <span id="finalScore">0</span></p>
-        <button id="restartBtn">REBOOT</button>
+        <div class="screen-card">
+            <h1 style="color:#fb7185;">NO MORE MOVES</h1>
+            <p>Score: <span id="finalScore" style="color:#fff;font-weight:700;font-size:1.2rem;">0</span></p>
+            <button class="hex-btn" id="restartBtn">Play Again</button>
+        </div>
     </div>
 </div>
-<div class="score-display">SCORE: <span id="scoreUI">0</span> | BEST: <span id="bestScoreUI">0</span></div>
+<div class="score-display">SCORE: <span id="scoreUI">0</span> | BEST: <span id="bestScoreUI" style="color:#facc15;">0</span></div>
 
 <script>
 // Nexora SDK & Safe Storage
@@ -85,8 +137,6 @@ function playSound(type) {
     if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
     if (audioCtx.state === 'suspended') audioCtx.resume();
 
-    if(isMuted) return;
-    if(audioCtx.state === 'suspended') audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain);
@@ -282,8 +332,7 @@ function moveGrid(dirIdx) {
 
                 const mx = centerX + HEX_SIZE * Math.sqrt(3) * (nextQ + nextR / 2);
                 const my = centerY + HEX_SIZE * 3 / 2 * nextR;
-                const hue = (nextVal.val * 40) % 360;
-                const pColor = `hsl(${hue}, 100%, 60%)`;
+                const pColor = HEX_PALETTE[nextVal.val % HEX_PALETTE.length].bg;
 
                 if (window.NexoraSDK?.juice) {
                     NexoraSDK.juice.burst(mx, my, pColor, 18);
@@ -354,6 +403,22 @@ function gameOver() {
     }
 }
 
+// Tactile 3D Hex Tile Palette (2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048)
+const HEX_PALETTE = [
+    { bg: '#334155', light: '#475569', text: '#cbd5e1' }, // 0 dummy
+    { bg: '#fbcfe8', light: '#fdf2f8', text: '#831843' }, // 2 (val=1)
+    { bg: '#fed7aa', light: '#fff7ed', text: '#7c2d12' }, // 4 (val=2)
+    { bg: '#fef08a', light: '#fefce8', text: '#713f12' }, // 8 (val=3)
+    { bg: '#bbf7d0', light: '#f0fdf4', text: '#064e3b' }, // 16 (val=4)
+    { bg: '#bae6fd', light: '#f0f9ff', text: '#0e7490' }, // 32 (val=5)
+    { bg: '#ddd6fe', light: '#f5f3ff', text: '#581c87' }, // 64 (val=6)
+    { bg: '#f472b6', light: '#fdf2f8', text: '#ffffff' }, // 128 (val=7)
+    { bg: '#facc15', light: '#fefce8', text: '#713f12' }, // 256 (val=8)
+    { bg: '#fb7185', light: '#fff1f2', text: '#ffffff' }, // 512 (val=9)
+    { bg: '#a855f7', light: '#faf5ff', text: '#ffffff' }, // 1024 (val=10)
+    { bg: '#38bdf8', light: '#f0f9ff', text: '#ffffff' }  // 2048 (val=11)
+];
+
 function drawHex(x, y, size, cellData, squash = 0) {
     ctx.save();
     if (squash > 0) {
@@ -362,40 +427,79 @@ function drawHex(x, y, size, cellData, squash = 0) {
         ctx.translate(-x, -y);
     }
 
-    ctx.beginPath();
+    const corners = [];
     for (let i = 0; i < 6; i++) {
         const angle = Math.PI / 3 * i + Math.PI / 6; // pointy topped
-        const hx = x + size * Math.cos(angle);
-        const hy = y + size * Math.sin(angle);
-        if (i === 0) ctx.moveTo(hx, hy);
-        else ctx.lineTo(hx, hy);
+        corners.push({
+            x: x + size * Math.cos(angle),
+            y: y + size * Math.sin(angle)
+        });
     }
-    ctx.closePath();
     
     if (cellData === null) {
-        ctx.strokeStyle = 'rgba(0, 255, 255, 0.12)';
-        ctx.lineWidth = 2;
+        // Inset socket cradle
+        ctx.beginPath();
+        corners.forEach((pt, i) => {
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
     } else {
         const val = cellData.val;
         const displayVal = Math.pow(2, val);
-        const hue = (val * 40) % 360;
-        ctx.fillStyle = `hsl(${hue}, 100%, 12%)`;
+        const palette = HEX_PALETTE[val % HEX_PALETTE.length] || HEX_PALETTE[1];
+
+        // Soft drop shadow
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+
+        // Base Hex Fill
+        ctx.beginPath();
+        corners.forEach((pt, i) => {
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = palette.bg;
         ctx.fill();
-        
-        ctx.strokeStyle = `hsl(${hue}, 100%, 55%)`;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        
-        ctx.shadowBlur = 14;
-        ctx.shadowColor = `hsl(${hue}, 100%, 55%)`;
-        ctx.stroke();
         ctx.shadowBlur = 0;
-        
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${size > 35 ? 22 : 16}px 'Segoe UI', sans-serif`;
+        ctx.shadowOffsetY = 0;
+
+        // Top Bevel Edge Highlight (Upper facets)
+        ctx.beginPath();
+        ctx.moveTo(corners[4].x, corners[4].y);
+        ctx.lineTo(corners[5].x, corners[5].y);
+        ctx.lineTo(corners[0].x, corners[0].y);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Bottom Bevel Edge Shadow (Lower facets)
+        ctx.beginPath();
+        ctx.moveTo(corners[1].x, corners[1].y);
+        ctx.lineTo(corners[2].x, corners[2].y);
+        ctx.lineTo(corners[3].x, corners[3].y);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Embossed Number Typography
+        const fontSize = size > 38 ? 20 : (displayVal >= 1000 ? 13 : 16);
+        ctx.font = `800 ${fontSize}px 'Inter', sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+        ctx.fillText(displayVal, x, y + 1.5);
+        ctx.fillStyle = palette.text;
         ctx.fillText(displayVal, x, y);
     }
     ctx.restore();
@@ -411,7 +515,7 @@ function update(time) {
         NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
     }
 
-    ctx.fillStyle = '#040508';
+    ctx.fillStyle = '#0a0d18';
     ctx.fillRect(0, 0, width, height);
     
     HEX_SIZE = Math.min(width, height) / 12;

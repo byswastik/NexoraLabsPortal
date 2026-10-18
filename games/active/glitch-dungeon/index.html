@@ -10,28 +10,32 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Glitch Dungeon - S-Tier Poki Edition</title>
+<title>Dungeon Delver: Pixel Abyss</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#040508;font-family:'Courier New',monospace;color:#ccc;user-select:none;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0c0f18;font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#e2e8f0;user-select:none;touch-action:none}
 canvas{display:block;position:absolute;top:0;left:0}
-#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#hud{position:absolute;top:0;left:0;width:100%;display:flex;justify-content:space-between;padding:10px 18px;font-size:14px;color:#aaa;z-index:5;pointer-events:none}
-#hud span{text-shadow:0 0 6px rgba(0,243,255,.4)}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30}
+#hud{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;padding:8px 16px;font-size:14px;font-weight:700;color:#cbd5e1;z-index:25;pointer-events:none;background:rgba(12,16,26,0.78);border:1px solid rgba(243,156,18,0.35);backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.4)}
+#hud span{text-shadow:0 0 8px rgba(243,156,18,0.4)}
+
 .screen{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:auto}
 .screen.active{display:flex}
-#titleScreen h1{font-size:clamp(28px,6vw,52px);color:#00f3ff;text-shadow:0 0 20px #00f3ff,0 0 60px rgba(0,243,255,.3);letter-spacing:4px;margin-bottom:12px}
-#titleScreen p{font-size:clamp(12px,2.5vw,18px);color:#ff00ff;animation:blink 1.2s infinite}
-#titleScreen .sub{color:#556;font-size:12px;margin-top:20px}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-#gameOverScreen h2{font-size:clamp(22px,5vw,40px);margin-bottom:16px}
-#gameOverScreen .stat{font-size:16px;margin:4px 0;color:#aaa}
-#gameOverScreen .stat b{color:#00f3ff}
-#gameOverScreen .restart{margin-top:20px;color:#ff00ff;animation:blink 1.2s infinite;font-size:14px}
-#touchControls{position:absolute;bottom:18px;left:0;width:100%;display:none;justify-content:space-between;padding:0 14px;z-index:10;pointer-events:auto}
-.tBtn{width:clamp(48px,12vw,68px);height:clamp(48px,12vw,68px);border:2px solid rgba(0,243,255,.3);border-radius:14px;background:rgba(0,243,255,.07);display:flex;align-items:center;justify-content:center;font-size:22px;color:rgba(0,243,255,.6);-webkit-tap-highlight-color:transparent}
-.tBtn:active{background:rgba(0,243,255,.2);border-color:rgba(0,243,255,.6)}
-.tBtnGroup{display:flex;gap:10px}
+
+.glass-card{background:rgba(14,18,30,0.88);border:1px solid rgba(243,156,18,0.4);box-shadow:0 20px 60px rgba(0,0,0,0.7),0 0 35px rgba(243,156,18,0.2);backdrop-filter:blur(16px);border-radius:20px;padding:34px 38px;max-width:480px;width:90%;text-align:center}
+.quest-title{font-size:clamp(26px,5vw,38px);font-weight:900;letter-spacing:0.08em;text-transform:uppercase;color:#f39c12;text-shadow:0 0 16px rgba(243,156,18,0.7);margin-bottom:6px}
+.quest-sub{font-size:0.85rem;color:#cbd5e1;margin-bottom:20px;line-height:1.5}
+
+.btn-delve{background:linear-gradient(135deg,#f39c12,#e67e22);border:none;color:#080c14;padding:13px 32px;border-radius:12px;font-weight:800;font-size:1rem;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 20px rgba(243,156,18,0.4);transition:transform .15s,box-shadow .15s;margin-top:10px}
+.btn-delve:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(243,156,18,0.65)}
+
+.stat{font-size:15px;margin:6px 0;color:#94a3b8}
+.stat b{color:#f39c12}
+
+#touchControls{position:absolute;bottom:20px;left:0;width:100%;display:none;justify-content:space-between;padding:0 20px;z-index:40;pointer-events:auto}
+.tBtn{width:64px;height:64px;border:2px solid rgba(243,156,18,0.4);border-radius:16px;background:rgba(12,16,26,0.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;font-size:24px;color:#f39c12;box-shadow:0 4px 18px rgba(0,0,0,0.4),0 0 12px rgba(243,156,18,0.2);-webkit-tap-highlight-color:transparent;transition:transform .1s,background .1s}
+.tBtn:active{background:rgba(243,156,18,0.3);transform:scale(0.92)}
+.tBtnGroup{display:flex;gap:12px}
 #scanlines{position:absolute;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);pointer-events:none;z-index:20;opacity:0;transition:opacity .15s}
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -42,17 +46,25 @@ canvas{display:block;position:absolute;top:0;left:0}
 <div id="hud" style="display:none"><span id="roomDisp">Room 1</span><span id="streakDisp" style="color:#00ff88;">Streak: 0</span><span id="deathDisp">Deaths: 0</span></div>
 <div id="ui">
   <div id="titleScreen" class="screen active">
-    <h1>GLITCH DUNGEON</h1>
-    <p>Click / Tap to Start</p>
-    <div class="sub">WASD or Arrows to move · Nothing is as it seems</div>
+    <div class="glass-card">
+      <div class="quest-title">DUNGEON DELVER</div>
+      <div style="font-size:0.95rem; font-weight:700; color:#e2e8f0; letter-spacing:0.1em; margin-bottom:10px;">PIXEL ABYSS</div>
+      <div class="quest-sub">Explore the ancient crypt depths. Beware deceptive stone floors, vanishing platforms, and shifting labyrinth doors.</div>
+      <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:16px;">WASD or Arrows to Move · Space to Leap</div>
+      <button class="btn-delve" onclick="startGame()">ENTER THE ABYSS</button>
+    </div>
   </div>
   <div id="gameOverScreen" class="screen">
-    <h2 id="goTitle">YOU ESCAPED!</h2>
-    <div class="stat">Rooms cleared: <b id="goRooms">0</b></div>
-    <div class="stat">Deaths: <b id="goDeaths">0</b></div>
-    <div class="stat">Rating: <b id="goRating">-</b></div>
-    <div class="stat">Best Escape: <b id="goBest">-</b></div>
-    <div class="restart">Click / Tap to Restart</div>
+    <div class="glass-card">
+      <h2 id="goTitle" class="quest-title" style="color:#e74c3c;">EXPEDITION FAILED</h2>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0;">
+        <div class="stat">Rooms cleared: <b id="goRooms">0</b></div>
+        <div class="stat">Deaths: <b id="goDeaths">0</b></div>
+        <div class="stat">Rating: <b id="goRating">-</b></div>
+        <div class="stat">Best Escape: <b id="goBest">-</b></div>
+      </div>
+      <button class="btn-delve" onclick="startGame()">DELVE AGAIN</button>
+    </div>
   </div>
 </div>
 <div id="touchControls">
@@ -168,7 +180,7 @@ class Particle {
   constructor() {
     this.active = false;
     this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
-    this.size = 3; this.color = '#00f3ff'; this.life = 0; this.maxLife = 0.5;
+    this.size = 3; this.color = '#f39c12'; this.life = 0; this.maxLife = 0.5;
   }
   init(x, y, color, vx, vy, life, size=3) {
     this.active = true;
@@ -200,7 +212,7 @@ class Particle {
 
 const particlePool = Array.from({ length: 150 }, () => new Particle());
 let particleIdx = 0;
-function emitParticles(x, y, color='#00f3ff', count=12, speed=120) {
+function emitParticles(x, y, color='#f39c12', count=12, speed=120) {
   for (let i = 0; i < count; i++) {
     const p = particlePool[particleIdx];
     particleIdx = (particleIdx + 1) % particlePool.length;
@@ -443,7 +455,7 @@ function die() {
   sfxDeath();
   addTrauma(0.8);
   glitchTimer = 0.35;
-  emitParticles(player.x + player.w/2, player.y + player.h/2, '#00f3ff', 24, 180);
+  emitParticles(player.x + player.w/2, player.y + player.h/2, '#f39c12', 24, 180);
   emitParticles(player.x + player.w/2, player.y + player.h/2, '#ff00ff', 24, 160);
   spawnScore(player.x, player.y - 10, 'GLITCHED!', '#ff0055');
   deathDisp.textContent = 'Deaths: ' + deaths;
@@ -527,7 +539,7 @@ function update(dt) {
     jumpBufferTimer = 0;
     squash.trigger(0.35);
     sfxJump();
-    emitParticles(player.x + player.w/2, player.y + (gDir > 0 ? player.h : 0), '#00f3ff', 6, 60);
+    emitParticles(player.x + player.w/2, player.y + (gDir > 0 ? player.h : 0), '#f39c12', 6, 60);
 
     if (currentRoom === 5) {
       roomFlags.gravFlipped = !roomFlags.gravFlipped;
@@ -559,7 +571,7 @@ function update(dt) {
         player.y = gDir > 0 ? p.y - player.h : p.y + p.h;
         if (!wasGrounded) {
           squash.trigger(-0.25);
-          emitParticles(player.x + player.w/2, player.y + (gDir > 0 ? player.h : 0), '#00f3ff', 4, 40);
+          emitParticles(player.x + player.w/2, player.y + (gDir > 0 ? player.h : 0), '#f39c12', 4, 40);
         }
         player.grounded = true;
         player.vy = 0;
@@ -683,53 +695,70 @@ function draw() {
   X.translate(offX + shakeX, offY + shakeY);
   X.scale(scale, scale);
 
-  // Background
-  X.fillStyle = '#040508'; X.fillRect(0, 0, GW, GH);
+  // Background - Stone Catacombs
+  X.fillStyle = '#0f141d'; X.fillRect(0, 0, GW, GH);
 
-  // Grid
-  X.strokeStyle = 'rgba(0,243,255,.03)'; X.lineWidth = 0.5;
+  // Cobblestone Masonry Grid
+  X.strokeStyle = 'rgba(243, 156, 18, 0.05)'; X.lineWidth = 0.5;
   for (let i = 0; i < GW; i += 40) { X.beginPath(); X.moveTo(i, 0); X.lineTo(i, GH); X.stroke(); }
   for (let i = 0; i < GH; i += 40) { X.beginPath(); X.moveTo(0, i); X.lineTo(GW, i); X.stroke(); }
 
   // Ceiling overlay
   if ((currentRoom === 3 || currentRoom === 9) && roomFlags.ceilY > 0) {
-    X.fillStyle = '#1a1a2e'; X.fillRect(0, 0, GW, roomFlags.ceilY + 10);
-    X.fillStyle = '#ff00ff'; X.fillRect(0, roomFlags.ceilY + 8, GW, 3);
+    X.fillStyle = '#111722'; X.fillRect(0, 0, GW, roomFlags.ceilY + 10);
+    X.fillStyle = '#e74c3c'; X.fillRect(0, roomFlags.ceilY + 8, GW, 3);
   }
 
   // Platforms
   for (const p of platforms) {
     if (p.type === 'disappear' && p.gone) continue;
     if (p.type === 'shake' && p.fallen && p.y > GH) continue;
-    X.fillStyle = p.type === 'wall' ? '#12121e' : '#1a1a2e';
+    X.fillStyle = p.type === 'wall' ? '#11141c' : '#19202e';
     X.fillRect(p.x, p.y, p.w, p.h);
-    X.strokeStyle = 'rgba(0,243,255,.08)'; X.lineWidth = 1; X.strokeRect(p.x, p.y, p.w, p.h);
-    if (p.type === 'disappear' && p.timer > 0 && !p.gone) { X.fillStyle = 'rgba(255,0,255,.3)'; X.fillRect(p.x, p.y, p.w, p.h); }
-    if (p.type === 'shake' && p.shaking && !p.fallen) { X.fillStyle = 'rgba(255,0,255,.25)'; X.fillRect(p.x, p.y, p.w, p.h); }
+    X.strokeStyle = 'rgba(243, 156, 18, 0.15)'; X.lineWidth = 1; X.strokeRect(p.x, p.y, p.w, p.h);
+    if (p.type === 'disappear' && p.timer > 0 && !p.gone) { X.fillStyle = 'rgba(231,76,60,0.3)'; X.fillRect(p.x, p.y, p.w, p.h); }
+    if (p.type === 'shake' && p.shaking && !p.fallen) { X.fillStyle = 'rgba(243,156,18,0.25)'; X.fillRect(p.x, p.y, p.w, p.h); }
   }
 
   // Spikes
   for (const s of spikes) {
     if (!s.active) continue;
-    X.fillStyle = '#ff00ff'; X.shadowColor = '#ff00ff'; X.shadowBlur = 6;
+    X.fillStyle = '#e74c3c'; X.shadowColor = '#e74c3c'; X.shadowBlur = 6;
     X.beginPath(); X.moveTo(s.x, s.y); X.lineTo(s.x + s.w/2, s.y - s.h); X.lineTo(s.x + s.w, s.y); X.closePath(); X.fill();
     X.shadowBlur = 0;
   }
 
-  // Door
-  X.fillStyle = '#00ff88'; X.shadowColor = '#00ff88'; X.shadowBlur = 10 + door.glow * 8;
-  X.fillRect(door.x, door.y, door.w, door.h); X.shadowBlur = 0;
-  X.strokeStyle = 'rgba(0,255,136,.5)'; X.lineWidth = 2; X.strokeRect(door.x - 2, door.y - 2, door.w + 4, door.h + 4);
+  // Stone Archway & Glowing Portal
+  X.fillStyle = '#101726';
+  X.fillRect(door.x - 4, door.y - 6, door.w + 8, door.h + 6);
+  X.strokeStyle = '#f39c12';
+  X.lineWidth = 2;
+  X.strokeRect(door.x - 4, door.y - 6, door.w + 8, door.h + 6);
 
-  // Player with Squash and Stretch
+  // Portal Glow Mist
+  X.fillStyle = '#00ff88'; X.shadowColor = '#00ff88'; X.shadowBlur = 12 + door.glow * 10;
+  X.fillRect(door.x, door.y, door.w, door.h); X.shadowBlur = 0;
+  X.fillStyle = 'rgba(255,255,255,0.4)';
+  X.fillRect(door.x + 4, door.y + 4, door.w - 8, door.h - 8);
+
+  // Delver Adventurer with Squash and Stretch
   if (player && player.alive) {
     X.save();
     X.translate(player.x + player.w/2, player.y + player.h/2);
     X.scale(Math.max(0.2, 1 + squash.amt), Math.max(0.2, 1 - squash.amt));
-    X.fillStyle = '#00f3ff'; X.shadowColor = '#00f3ff'; X.shadowBlur = 14;
+
+    // Adventurer Cloak
+    X.fillStyle = '#f39c12'; X.shadowColor = '#f39c12'; X.shadowBlur = 12;
     X.fillRect(-player.w/2, -player.h/2, player.w, player.h);
     X.shadowBlur = 0;
-    X.strokeStyle = 'rgba(0,243,255,.4)'; X.lineWidth = 1; X.strokeRect(-player.w/2 - 2, -player.h/2 - 2, player.w + 4, player.h + 4);
+
+    // Belt / Tunic trim
+    X.fillStyle = '#10141e';
+    X.fillRect(-player.w/2, 2, player.w, 4);
+
+    // Adventurer Visor / Eyes
+    X.fillStyle = '#ffffff';
+    X.fillRect(-player.w/2 + 4, -player.h/2 + 4, player.w - 8, 4);
     X.restore();
   }
 

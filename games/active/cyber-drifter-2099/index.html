@@ -10,26 +10,107 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cyber Drifter 2099</title>
+<title>Sunset Slipstream</title>
 <style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #040508; overflow: hidden; font-family: 'Courier New', Courier, monospace; touch-action: none; user-select: none; -webkit-user-select: none; }
+  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #0a0218; overflow: hidden; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
   canvas { display: block; width: 100%; height: 100%; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; color: #00f3ff; text-shadow: 0 0 10px #00f3ff; }
-  .screen { position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.85); backdrop-filter: blur(5px); }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; color: #fff; }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle at center, rgba(16, 5, 36, 0.7) 0%, rgba(5, 2, 12, 0.9) 100%); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 24px; box-sizing: border-box; }
   .hidden { display: none !important; }
-  h1 { font-size: 5rem; color: #ff003c; text-shadow: 0 0 20px #ff003c, 0 0 40px #ff003c; margin: 0; text-transform: uppercase; text-align: center; line-height: 1.1; }
-  h2 { font-size: 2.5rem; margin: 20px 0; color: #fff; text-shadow: 0 0 10px #fff; }
-  p { font-size: 1.2rem; margin: 10px 0; text-align: center; max-width: 80%; }
-  .btn { pointer-events: auto; background: transparent; color: #00f3ff; border: 2px solid #00f3ff; padding: 15px 40px; font-size: 1.5rem; font-weight: bold; font-family: inherit; cursor: pointer; border-radius: 0; box-shadow: 0 0 15px #00f3ff inset, 0 0 15px #00f3ff; margin-top: 30px; text-transform: uppercase; transition: all 0.2s; }
-  .btn:hover { background: #00f3ff; color: #040508; box-shadow: 0 0 25px #00f3ff inset, 0 0 25px #00f3ff; }
-  .btn:active { transform: scale(0.95); }
-  #hud { position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; font-size: 1.8rem; font-weight: bold; }
+  .glass-panel {
+    background: rgba(18, 10, 36, 0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 117, 140, 0.28);
+    border-radius: 24px;
+    padding: 36px 44px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 520px;
+    width: 90%;
+    text-align: center;
+  }
+  h1 {
+    font-size: clamp(2.4rem, 6vw, 4.2rem);
+    font-weight: 900;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    line-height: 1.05;
+    background: linear-gradient(135deg, #ff007f 0%, #ff758c 50%, #ffc837 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 25px rgba(255, 0, 127, 0.5));
+  }
+  .tagline { font-size: 0.95rem; color: #ff9ebb; letter-spacing: 3px; text-transform: uppercase; margin: 10px 0 24px 0; font-weight: 600; }
+  h2 { font-size: 1.8rem; margin: 14px 0; color: #fff; font-weight: 800; }
+  p { font-size: 1.05rem; margin: 8px 0; color: #cbd5e1; line-height: 1.5; }
+  .controls-box {
+    margin: 18px 0;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 12px 20px;
+    font-size: 0.9rem;
+    color: #ffd700;
+  }
+  .btn {
+    pointer-events: auto;
+    background: linear-gradient(135deg, #ff007f 0%, #ff6e40 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 14px;
+    padding: 15px 44px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(255, 0, 127, 0.45);
+    margin-top: 18px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 36px rgba(255, 0, 127, 0.65);
+    filter: brightness(1.1);
+  }
+  .btn:active { transform: scale(0.96); }
+  #hud {
+    position: absolute;
+    top: 18px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(16, 8, 32, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 117, 140, 0.3);
+    border-radius: 16px;
+    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    font-weight: 800;
+    font-size: 1.15rem;
+  }
   @media (max-width: 768px) {
-    h1 { font-size: 3rem; }
-    h2 { font-size: 1.8rem; }
-    p { font-size: 1rem; }
-    .btn { font-size: 1.2rem; padding: 10px 20px; }
-    #hud { font-size: 1.2rem; }
+    .glass-panel { padding: 24px 20px; }
+    h1 { font-size: 2.2rem; }
+    h2 { font-size: 1.4rem; }
+    p { font-size: 0.9rem; }
+    .btn { font-size: 1.1rem; padding: 12px 28px; }
+    .hud-pill { font-size: 0.95rem; padding: 6px 12px; }
   }
 </style>
   <script src="/games/shared/nexora-sdk.js"></script>
@@ -38,21 +119,34 @@
 <canvas id="gameCanvas"></canvas>
 <div id="ui">
   <div id="hud" class="hidden">
-    <div>DIST: <span id="scoreEl">0</span>m <span style="font-size:0.75em; color:#ffd700; margin-left:14px;">BEST: <span id="bestEl">0</span>m</span></div>
-    <div>SPD: <span id="speedEl">0</span></div>
+    <div class="hud-pill" style="color:#00f3ff;">
+      <span>DIST: <span id="scoreEl">0</span>m</span>
+      <span style="font-size:0.8em; color:#ffd700; margin-left:6px;">BEST: <span id="bestEl">0</span>m</span>
+    </div>
+    <div class="hud-pill" style="color:#ff758c;">
+      <span>SPD: <span id="speedEl">0</span></span>
+    </div>
   </div>
   <div id="startScreen" class="screen">
-    <h1>Cyber Drifter<br>2099</h1>
-    <p>Desktop: Arrow Keys / WASD to Steer & Accelerate</p>
-    <p style="color:#00f3ff; font-weight:bold;">▲ W / UP : ACCEL &bull; ◄► A/D : DRIFT & STEER</p>
-    <p style="color:#ffea00;">BEST DISTANCE: <span id="startBestEl">0</span>m</p>
-    <button class="btn" id="startBtn">Initiate Drive</button>
+    <div class="glass-panel">
+      <h1>Sunset Slipstream</h1>
+      <div class="tagline">Outrun Coastal Highway</div>
+      <p>Cruise into the golden dusk. Drift past highway traffic and build nitro slipstream!</p>
+      <div class="controls-box">
+        <b>▲ W / UP</b> : ACCEL &bull; <b>◄► A / D</b> : DRIFT & STEER &bull; <b>▼ S</b> : BRAKE
+      </div>
+      <p style="color:#ffd700; font-weight:700;">ALL-TIME BEST: <span id="startBestEl">0</span>m</p>
+      <button class="btn" id="startBtn">Start Race</button>
+    </div>
   </div>
   <div id="gameOverScreen" class="screen hidden">
-    <h1>SYSTEM FAILURE</h1>
-    <h2>FINAL DISTANCE: <span id="finalScore">0</span>m</h2>
-    <h3 style="color:#ffea00; margin-bottom:15px;">ALL-TIME BEST: <span id="finalBestEl">0</span>m</h3>
-    <button class="btn" id="restartBtn">Reboot System</button>
+    <div class="glass-panel">
+      <h1 style="background: linear-gradient(135deg, #ff0055, #ffaa00); -webkit-background-clip: text;">WIPED OUT</h1>
+      <div class="tagline">Speed Run Concluded</div>
+      <h2>FINAL DISTANCE: <span id="finalScore" style="color:#00f3ff;">0</span>m</h2>
+      <p style="color:#ffd700; font-weight:700; margin-bottom:12px;">RECORD DISTANCE: <span id="finalBestEl">0</span>m</p>
+      <button class="btn" id="restartBtn">Race Again</button>
+    </div>
   </div>
 </div>
 <script>
@@ -176,10 +270,101 @@ window.addEventListener('resize', resize);
 resize();
 
 const COLORS = {
-    LIGHT: { road: '#11131a', grass: '#040508', rumble: '#00f3ff', lane: '#00f3ff' },
-    DARK:  { road: '#0a0b12', grass: '#080a10', rumble: '#ff003c', lane: '#0a0b12' },
-    SKY: '#040508', CAR: '#ff003c', OBSTACLE: '#00f3ff'
+    LIGHT: { road: '#1d192d', grass: '#120724', rumble: '#ff007f', lane: '#ffd700' },
+    DARK:  { road: '#151122', grass: '#0a0316', rumble: '#ffffff', lane: 'transparent' },
+    SKY: '#0d021f', CAR: '#ff0055', OBSTACLE: '#00f3ff'
 };
+
+const stars = [];
+for (let i = 0; i < 90; i++) {
+    stars.push({
+        x: Math.random(),
+        y: Math.random() * 0.45,
+        r: Math.random() * 1.5 + 0.5,
+        twinkle: Math.random() * Math.PI * 2
+    });
+}
+
+function drawOutrunSky(sunX) {
+    let grad = ctx.createLinearGradient(0, 0, 0, height/2);
+    grad.addColorStop(0, '#080114');
+    grad.addColorStop(0.3, '#1f0838');
+    grad.addColorStop(0.58, '#59124e');
+    grad.addColorStop(0.82, '#c4284d');
+    grad.addColorStop(1, '#ff833a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height/2);
+
+    ctx.fillStyle = '#ffffff';
+    for (let st of stars) {
+        st.twinkle += 0.04;
+        const alpha = 0.35 + Math.sin(st.twinkle) * 0.3;
+        ctx.globalAlpha = Math.max(0.1, alpha);
+        ctx.beginPath();
+        ctx.arc(st.x * width, st.y * height, st.r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1.0;
+
+    // Distant mountain range 1
+    ctx.fillStyle = '#1c082e';
+    ctx.beginPath();
+    ctx.moveTo(0, height/2);
+    const m1Offset = (skyOffset * 0.25) % 400;
+    for (let x = -400; x < width + 400; x += 100) {
+        const peakY = height/2 - 50 - Math.sin((x + m1Offset) * 0.015) * 40 - Math.cos((x + m1Offset) * 0.03) * 18;
+        ctx.lineTo(x, peakY);
+    }
+    ctx.lineTo(width, height/2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mid-distance mountain ridge 2
+    ctx.fillStyle = '#2d0a3d';
+    ctx.beginPath();
+    ctx.moveTo(0, height/2);
+    const m2Offset = (skyOffset * 0.5) % 300;
+    for (let x = -300; x < width + 300; x += 80) {
+        const peakY = height/2 - 30 - Math.sin((x + m2Offset) * 0.02) * 28 - Math.cos((x + m2Offset) * 0.04) * 14;
+        ctx.lineTo(x, peakY);
+    }
+    ctx.lineTo(width, height/2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Outrun Blazing Sun
+    const sunY = height/2 - 12;
+    const sunR = 85;
+
+    const halo = ctx.createRadialGradient(sunX, sunY, sunR * 0.25, sunX, sunY, sunR * 1.85);
+    halo.addColorStop(0, 'rgba(255, 230, 100, 0.45)');
+    halo.addColorStop(0.5, 'rgba(255, 0, 110, 0.22)');
+    halo.addColorStop(1, 'rgba(255, 0, 110, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR * 1.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+    sunGrad.addColorStop(0, '#fff494');
+    sunGrad.addColorStop(0.45, '#ff3b69');
+    sunGrad.addColorStop(1, '#ff0055');
+    ctx.fillStyle = sunGrad;
+    ctx.shadowBlur = 35;
+    ctx.shadowColor = '#ff007f';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Horizontal Sun scanline cuts
+    ctx.fillStyle = '#120724';
+    for (let i = 0; i < 7; i++) {
+        const sliceY = sunY + 6 + i * 10;
+        const sliceH = 2 + i * 1.2;
+        ctx.fillRect(sunX - sunR - 10, sliceY, (sunR + 10) * 2, sliceH);
+    }
+}
 
 const fps = 60;
 const segmentLength = 200;
@@ -278,7 +463,7 @@ function project(p, cameraX, cameraY, cameraZ, cameraDepth, width, height, roadW
     p.camera.x = (p.world.x || 0) - cameraX;
     p.camera.y = (p.world.y || 0) - cameraY;
     p.camera.z = (p.world.z || 0) - cameraZ;
-    let z = Math.max(cameraDepth, p.camera.z); // Prevent div by zero or negative
+    let z = Math.max(cameraDepth, p.camera.z);
     p.screen.scale = cameraDepth / z;
     p.screen.x = Math.round((width / 2) + (p.screen.scale * p.camera.x * width / 2));
     p.screen.y = Math.round((height / 2) - (p.screen.scale * p.camera.y * height / 2));
@@ -301,16 +486,24 @@ function drawSegment(seg) {
     let x2 = seg.p2.screen.x, y2 = seg.p2.screen.y, w2 = seg.p2.screen.w;
     let r1 = w1/10, r2 = w2/10;
     
-    // Grass extends to the bottom of the screen to correctly cover underlying geometry
+    // Grass/Roadside terrain
     let minY = Math.min(y1, y2);
     drawPolygon(0, minY, width, minY, width, height, 0, height, seg.color.grass);
     
+    // Rumble Strips (Outrun curbs)
     drawPolygon(x1-w1-r1, y1, x1-w1, y1, x2-w2, y2, x2-w2-r2, y2, seg.color.rumble);
     drawPolygon(x1+w1+r1, y1, x1+w1, y1, x2+w2, y2, x2+w2+r2, y2, seg.color.rumble);
+    
+    // Tarmac Asphalt
     drawPolygon(x1-w1, y1, x1+w1, y1, x2+w2, y2, x2-w2, y2, seg.color.road);
     
-    if(seg.color.lane) {
-        let laneW1 = w1/80, laneW2 = w2/80;
+    // Specular sunset reflection along asphalt center
+    let specW1 = w1 * 0.22, specW2 = w2 * 0.22;
+    drawPolygon(x1-specW1, y1, x1+specW1, y1, x2+specW2, y2, x2-specW2, y2, 'rgba(255, 117, 140, 0.06)');
+
+    // Lane dividing markings
+    if(seg.color.lane && seg.color.lane !== 'transparent') {
+        let laneW1 = w1/70, laneW2 = w2/70;
         drawPolygon(x1-laneW1, y1, x1+laneW1, y1, x2+laneW2, y2, x2-laneW2, y2, seg.color.lane);
     }
 }
@@ -319,27 +512,38 @@ function drawSprite(seg, sprite) {
     let scale = seg.p1.screen.scale;
     let spriteX = seg.p1.screen.x + (scale * sprite.x * roadWidth * width / 2);
     let spriteY = seg.p1.screen.y;
-    let spriteW = 400 * scale * width / 2;
-    let spriteH = 400 * scale * height / 2;
+    let spriteW = 380 * scale * width / 2;
+    let spriteH = 190 * scale * height / 2;
+    if (spriteW < 4) return;
     
+    // Competitor Highway Vehicle
+    ctx.save();
+    // Shadow under car
+    ctx.fillStyle = 'rgba(5, 2, 10, 0.6)';
+    ctx.beginPath();
+    ctx.ellipse(spriteX, spriteY, spriteW * 0.55, spriteH * 0.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Car Body
+    ctx.fillStyle = '#0a1a2e';
+    ctx.beginPath();
+    ctx.roundRect(spriteX - spriteW * 0.45, spriteY - spriteH * 0.85, spriteW * 0.9, spriteH * 0.75, 4);
+    ctx.fill();
+
+    // Car Roof / Cabin
+    ctx.fillStyle = '#050c18';
+    ctx.beginPath();
+    ctx.roundRect(spriteX - spriteW * 0.32, spriteY - spriteH * 1.05, spriteW * 0.64, spriteH * 0.4, 4);
+    ctx.fill();
+
+    // Glowing Cyan Trim
     ctx.fillStyle = COLORS.OBSTACLE;
-    ctx.shadowBlur = 15;
+    ctx.shadowBlur = 10;
     ctx.shadowColor = COLORS.OBSTACLE;
-    ctx.beginPath();
-    ctx.moveTo(spriteX, spriteY - spriteH);
-    ctx.lineTo(spriteX - spriteW/2, spriteY);
-    ctx.lineTo(spriteX + spriteW/2, spriteY);
-    ctx.closePath();
-    ctx.fill();
-    
-    ctx.fillStyle = '#040508';
+    ctx.fillRect(spriteX - spriteW * 0.42, spriteY - spriteH * 0.35, spriteW * 0.22, spriteH * 0.12);
+    ctx.fillRect(spriteX + spriteW * 0.2, spriteY - spriteH * 0.35, spriteW * 0.22, spriteH * 0.12);
     ctx.shadowBlur = 0;
-    ctx.beginPath();
-    ctx.moveTo(spriteX, spriteY - spriteH + 15 * scale * height);
-    ctx.lineTo(spriteX - spriteW/2 + 20 * scale * width, spriteY - 5);
-    ctx.lineTo(spriteX + spriteW/2 - 20 * scale * width, spriteY - 5);
-    ctx.closePath();
-    ctx.fill();
+    ctx.restore();
 }
 
 const carSquash = (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice)
@@ -350,41 +554,70 @@ let driftCombo = 0;
 let driftTimer = 0;
 
 function drawPlayer() {
-    let carW = 160;
-    let carH = 50;
-    let bounce = (Math.random()*2 - 1) * (speed/maxSpeed) * 3;
+    let carW = 164;
+    let carH = 54;
+    let bounce = (Math.random()*2 - 1) * (speed/maxSpeed) * 2.5;
     let x = width/2;
-    let y = height - 60 + bounce;
+    let y = height - 58 + bounce;
 
     ctx.save();
     carSquash.apply(ctx, x, y);
     
-    ctx.shadowBlur = 20;
+    // Underglow Neon on Tarmac
+    ctx.fillStyle = 'rgba(255, 0, 127, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 8, carW * 0.55, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main Car Body (Supercar rear)
+    ctx.shadowBlur = 18;
     ctx.shadowColor = COLORS.CAR;
-    ctx.fillStyle = COLORS.CAR;
-    
+    ctx.fillStyle = '#ff0055';
     ctx.beginPath();
     ctx.moveTo(x - carW/2, y);
     ctx.lineTo(x + carW/2, y);
-    ctx.lineTo(x + carW/2.5, y - carH);
-    ctx.lineTo(x - carW/2.5, y - carH);
+    ctx.lineTo(x + carW/2.4, y - carH);
+    ctx.lineTo(x - carW/2.4, y - carH);
+    ctx.closePath();
     ctx.fill();
     
-    ctx.fillStyle = '#040508';
+    // Cabin & Rear Windshield
+    ctx.fillStyle = '#080210';
     ctx.shadowBlur = 0;
     ctx.beginPath();
-    ctx.moveTo(x - carW/3, y - 10);
-    ctx.lineTo(x + carW/3, y - 10);
-    ctx.lineTo(x + carW/4, y - carH + 5);
-    ctx.lineTo(x - carW/4, y - carH + 5);
+    ctx.moveTo(x - carW/3.2, y - 12);
+    ctx.lineTo(x + carW/3.2, y - 12);
+    ctx.lineTo(x + carW/4.2, y - carH + 4);
+    ctx.lineTo(x - carW/4.2, y - carH + 4);
+    ctx.closePath();
     ctx.fill();
+
+    // Rear Spoiler
+    ctx.fillStyle = '#2a0515';
+    ctx.fillRect(x - carW/2.1, y - carH - 8, carW * 0.95, 6);
+    ctx.fillStyle = '#ff0055';
+    ctx.fillRect(x - carW/2.1, y - carH - 2, 8, 6);
+    ctx.fillRect(x + carW/2.1 - 8, y - carH - 2, 8, 6);
     
-    ctx.fillStyle = '#00f3ff';
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = 15;
-    ctx.fillRect(x - carW/2.2, y - 15, 25, 8);
-    ctx.fillRect(x + carW/2.2 - 25, y - 15, 25, 8);
+    // Glowing LED Tail-light Bar
+    ctx.fillStyle = '#ff2a7a';
+    ctx.shadowColor = '#ff007f';
+    ctx.shadowBlur = 20;
+    ctx.fillRect(x - carW/2.2, y - 18, carW * 0.91, 7);
+    
+    // Twin Exhausts & Acceleration Flames
+    ctx.fillStyle = '#333';
     ctx.shadowBlur = 0;
+    ctx.fillRect(x - 38, y - 6, 18, 6);
+    ctx.fillRect(x + 20, y - 6, 18, 6);
+    if (isAccel() && speed > 50) {
+        ctx.fillStyle = '#00f3ff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 15;
+        const flH = 10 + Math.random() * 12;
+        ctx.fillRect(x - 34, y, 10, flH);
+        ctx.fillRect(x + 24, y, 10, flH);
+    }
 
     carSquash.restore(ctx);
     ctx.restore();
@@ -509,28 +742,16 @@ function render() {
         NexoraSDK.juice.applyCamera(ctx, width/2, height/2);
     }
 
-    // Sky
-    let grad = ctx.createLinearGradient(0, 0, 0, height/2);
-    grad.addColorStop(0, '#040508');
-    grad.addColorStop(1, '#1a0b1c');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    // Neon Sun
+    // Sun Position with Parallax Sky Offset
     let sunX = width/2 + skyOffset;
     if(sunX > width + 100) sunX -= width*2;
     if(sunX < -100) sunX += width*2;
-    
-    ctx.fillStyle = '#ff003c';
-    ctx.shadowBlur = 50;
-    ctx.shadowColor = '#ff003c';
-    ctx.beginPath();
-    ctx.arc(sunX, height/2 - 20, 80, 0, Math.PI*2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+
+    // Outrun Sunset Sky with Mountains & Blazing Sun
+    drawOutrunSky(sunX);
 
     // Ground fallback
-    ctx.fillStyle = '#040508';
+    ctx.fillStyle = '#0a0316';
     ctx.fillRect(0, height/2, width, height/2);
     
     if (!segments || segments.length === 0) return;

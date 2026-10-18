@@ -32,7 +32,7 @@
 <div id="screens">
   <div class="title" id="screenTitle">SHATTER CRUSH</div>
   <div class="hud" id="finalScore" style="display:none; margin-bottom: 20px;"></div>
-  <button class="btn" id="startBtn">INITIALIZE</button>
+  <button class="btn" id="startBtn">START GAME</button>
 </div>
 
 <script>
@@ -288,7 +288,7 @@ function loop(time) {
       if(NexoraSDK.reportScore) NexoraSDK.reportScore(score);
       if(NexoraSDK.gameOver) NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 20))) });
     }
-    startBtn.innerText = 'REBOOT';
+    startBtn.innerText = 'PLAY AGAIN';
     const GAME_ID = 'shatter-crush';
     window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
     window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 20))), score, gameId: GAME_ID } }, '*');

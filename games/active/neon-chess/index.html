@@ -10,23 +10,94 @@
 </style>
 <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Neon Chess</title>
+  <title>Zen Chess Masters</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
-    body { background: #040508; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: 'Courier New', monospace; color: #00f3ff; }
-    #board { display: grid; grid-template-columns: repeat(8, 1fr); width: 90vw; max-width: 500px; height: 90vw; max-height: 500px; border: 2px solid #00f3ff; box-shadow: 0 0 20px rgba(0,243,255,0.4); }
-    .sq { display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; position: relative; }
-    .sq.l { background: rgba(0,243,255,0.05); }
-    .sq.d { background: rgba(0,243,255,0.2); }
-    .sq.sel { background: rgba(255,204,0,0.4); box-shadow: inset 0 0 10px #ffcc00; }
-    .sq.high { background: rgba(52,199,89,0.4); box-shadow: inset 0 0 10px #34c759; }
-    .w { color: #00f3ff; text-shadow: 0 0 10px #00f3ff; }
-    .b { color: #ff00ff; text-shadow: 0 0 10px #ff00ff; }
-    #hud { width: 90vw; max-width: 500px; display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: bold; text-transform: uppercase; }
-    .modal { position: absolute; inset: 0; background: rgba(4,5,8,0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 100; }
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at 50% 25%, #2a221b 0%, #15110d 70%, #0c0907 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100vh; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #f7ede2; overflow: hidden;
+    }
+    #hud {
+      width: 90vw; max-width: 500px; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; font-weight: 600; font-size: 14px; letter-spacing: 0.04em;
+      background: rgba(30, 24, 20, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      padding: 10px 16px; border-radius: 14px; border: 1px solid rgba(255, 235, 215, 0.12);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    #status { color: #f7ede2; font-weight: 700; }
+    #score-stat { font-size: 13px; color: #d4a373; display: flex; align-items: center; }
+    
+    #board {
+      display: grid; grid-template-columns: repeat(8, 1fr);
+      width: 90vw; max-width: 500px; height: 90vw; max-height: 500px;
+      border: 12px solid #3d2719; border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 2px 6px rgba(255,255,255,0.1), inset 0 -4px 10px rgba(0,0,0,0.5);
+      overflow: hidden; background: #3d2719;
+    }
+    .sq {
+      display: flex; align-items: center; justify-content: center;
+      font-size: clamp(28px, 7vw, 42px); cursor: pointer; position: relative;
+      transition: background-color 0.15s ease;
+    }
+    /* Scandinavian Birch (Light) & Dark Walnut (Dark) */
+    .sq.l { background: #f4ede2; }
+    .sq.d { background: #5c3e29; }
+    .sq.sel {
+      background: #e8c872 !important;
+      box-shadow: inset 0 0 12px rgba(212, 163, 115, 0.8);
+    }
+    .sq.high {
+      background: rgba(116, 178, 126, 0.7) !important;
+      box-shadow: inset 0 0 10px rgba(52, 140, 70, 0.6);
+    }
+    .sq.high::after {
+      content: ''; position: absolute; width: 14px; height: 14px;
+      background: #285430; border-radius: 50%; opacity: 0.6;
+    }
+    
+    /* Tactile Pieces: Polished Ivory & Smoked Walnut */
+    .w {
+      color: #fffdfa;
+      filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45)) drop-shadow(0 0 1px rgba(0,0,0,0.6));
+      text-shadow: 0 1px 0 #fff;
+    }
+    .b {
+      color: #1a1614;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.85));
+      text-shadow: 0 -1px 0 rgba(255,255,255,0.15), 0 1px 0 #000;
+    }
+    
+    .modal {
+      position: absolute; inset: 0; background: rgba(15, 12, 10, 0.85);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 100;
+    }
     .modal.show { opacity: 1; pointer-events: auto; }
-    .cyber-btn { background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; padding: 10px 20px; cursor: pointer; border-radius: 4px; font-weight: bold; margin-top: 15px; }
-    .cyber-btn:hover { background: #00f3ff; color: #040508; }
+    .modal-card {
+      background: linear-gradient(145deg, rgba(42, 34, 27, 0.95), rgba(28, 22, 18, 0.98));
+      border: 1px solid rgba(255, 230, 200, 0.2); border-radius: 20px;
+      padding: 32px 40px; text-align: center; max-width: 400px; width: 88%;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    }
+    
+    .wood-btn {
+      background: linear-gradient(135deg, #d4a373, #a97142);
+      border: 1px solid rgba(255, 255, 255, 0.2); color: #fff;
+      padding: 9px 18px; cursor: pointer; border-radius: 9999px;
+      font-weight: 600; font-size: 13px; letter-spacing: 0.03em;
+      box-shadow: 0 4px 12px rgba(169, 113, 66, 0.35);
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .wood-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(169, 113, 66, 0.5);
+      background: linear-gradient(135deg, #dfaf7e, #b87c4a);
+    }
+    .wood-btn:active { transform: translateY(1px); }
   </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -34,17 +105,20 @@
 <canvas id="bg-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;"></canvas>
   <div id="hud">
     <div id="status">White's Turn</div>
-    <div id="score-stat" style="font-size:12px;display:flex;align-items:center;">SCORE: <span id="score-val" style="margin:0 4px;color:#00f3ff;">0</span> | BEST: <span id="best-val" style="margin-left:4px;color:#ffea00;">0</span></div>
+    <div id="score-stat">SCORE: <span id="score-val" style="margin:0 6px;color:#f4ede2;font-weight:700;">0</span> | BEST: <span id="best-val" style="margin-left:6px;color:#f5c542;font-weight:700;">0</span></div>
     <div style="display:flex;gap:8px;">
-      <div class="cyber-btn" id="mode-btn" style="padding:5px 10px; margin:0;" onclick="toggleMode()">MODE: 1P vs AI</div>
-      <div class="cyber-btn" style="padding:5px 10px; margin:0;" onclick="reset()">REBOOT</div>
+      <button class="wood-btn" id="mode-btn" style="padding:6px 12px;" onclick="toggleMode()">1P vs AI</button>
+      <button class="wood-btn" style="padding:6px 12px;" onclick="reset()">PLAY AGAIN</button>
     </div>
   </div>
   <div id="board"></div>
 
   <div id="gameover" class="modal">
-    <h2 id="go-title" style="color:#00f3ff; text-shadow:0 0 10px #00f3ff; margin-bottom:10px;">CHECKMATE</h2>
-    <button class="cyber-btn" onclick="reset()">PLAY AGAIN</button>
+    <div class="modal-card">
+      <h2 id="go-title" style="color:#f7ede2; font-size:24px; font-weight:800; margin-bottom:12px; letter-spacing:0.04em;">CHECKMATE</h2>
+      <p style="color:#d4a373; font-size:14px; margin-bottom:20px;">A masterfully played game of chess.</p>
+      <button class="wood-btn" style="padding:12px 28px; font-size:15px;" onclick="reset()">PLAY AGAIN</button>
+    </div>
   </div>
 
   <script>
@@ -98,7 +172,7 @@
 
     window.toggleMode = function() {
       vsAI = !vsAI;
-      document.getElementById('mode-btn').innerText = vsAI ? 'MODE: 1P vs AI' : 'MODE: 2P LOCAL';
+      document.getElementById('mode-btn').innerText = vsAI ? '1P vs AI' : '2P LOCAL';
       window.reset();
     };
 
@@ -336,8 +410,8 @@
           let pType = captured & 7;
           const pos = getSquareCenter(chosen.to);
           if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(pos.x, pos.y, '#00f3ff', 12);
-            NexoraSDK.juice.spawnScore(pos.x, pos.y, `LOST ${PIECE_NAMES[pType] || 'Piece'}`, '#ff0055');
+            NexoraSDK.juice.burst(pos.x, pos.y, '#d4a373', 12);
+            NexoraSDK.juice.spawnScore(pos.x, pos.y, `LOST ${PIECE_NAMES[pType] || 'Piece'}`, '#e76f51');
             NexoraSDK.juice.addTrauma(0.25);
           }
         }
@@ -365,7 +439,7 @@
           playSnd(800, 0.05);
           const pos = getSquareCenter(i);
           if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(pos.x, pos.y, '#00f3ff', 4);
+            NexoraSDK.juice.burst(pos.x, pos.y, '#f5c542', 4);
           }
         }
       } else {
@@ -388,8 +462,8 @@
             }
             const pos = getSquareCenter(i);
             if (window.NexoraSDK && NexoraSDK.juice) {
-              NexoraSDK.juice.burst(pos.x, pos.y, '#ff00ff', 16);
-              NexoraSDK.juice.spawnScore(pos.x, pos.y, `+${pts} ${PIECE_NAMES[pType]}`, '#00f3ff');
+              NexoraSDK.juice.burst(pos.x, pos.y, '#f5c542', 16);
+              NexoraSDK.juice.spawnScore(pos.x, pos.y, `+${pts} ${PIECE_NAMES[pType]}`, '#f5c542');
               NexoraSDK.juice.addTrauma(pType === QUEEN ? 0.4 : 0.25);
             }
             if (window.NexoraSDK && NexoraSDK.audio) {
@@ -448,7 +522,7 @@
         }
       } else {
         if (window.NexoraSDK && NexoraSDK.juice) {
-          NexoraSDK.juice.burst(cx, cy, '#ff0055', 25);
+          NexoraSDK.juice.burst(cx, cy, '#e76f51', 25);
           NexoraSDK.juice.addTrauma(0.4);
         }
       }
@@ -476,7 +550,7 @@
       render();
     }
     
-    // --- Canvas Juice & Continuous Clamped Loop ---
+    // --- Canvas Juice & Ambient Scandinavian Studio Background ---
     const bgCanvas = document.getElementById('bg-canvas');
     const bgCtx = bgCanvas.getContext('2d');
     let bgW = 0, bgH = 0;
@@ -486,6 +560,19 @@
     }
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
+
+    // Ambient floating dust motes for serene studio atmosphere
+    const motes = [];
+    for (let i = 0; i < 28; i++) {
+      motes.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1 + Math.random() * 2,
+        vx: (Math.random() - 0.5) * 0.02,
+        vy: -0.015 - Math.random() * 0.025,
+        alpha: 0.15 + Math.random() * 0.35
+      });
+    }
 
     let lastTime = performance.now();
     function gameLoop(time) {
@@ -504,15 +591,18 @@
         NexoraSDK.juice.applyCamera(bgCtx, bgW / 2, bgH / 2);
       }
       
-      // Ambient cyberpunk background grid
-      bgCtx.strokeStyle = 'rgba(0, 243, 255, 0.03)';
-      bgCtx.lineWidth = 1;
-      const step = 45;
-      for (let x = 0; x < bgW; x += step) {
-        bgCtx.beginPath(); bgCtx.moveTo(x, 0); bgCtx.lineTo(x, bgH); bgCtx.stroke();
-      }
-      for (let y = 0; y < bgH; y += step) {
-        bgCtx.beginPath(); bgCtx.moveTo(0, y); bgCtx.lineTo(bgW, y); bgCtx.stroke();
+      // Serene warm studio light motes
+      for (let m of motes) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.y < 0) { m.y = 1; m.x = Math.random(); }
+        if (m.x < 0) m.x = 1;
+        if (m.x > 1) m.x = 0;
+        
+        bgCtx.fillStyle = `rgba(244, 215, 175, ${m.alpha * 0.6})`;
+        bgCtx.beginPath();
+        bgCtx.arc(m.x * bgW, m.y * bgH, m.r, 0, Math.PI * 2);
+        bgCtx.fill();
       }
 
       if (window.NexoraSDK && NexoraSDK.juice) {
