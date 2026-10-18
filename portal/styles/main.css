@@ -345,24 +345,54 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-radius: var(--radius-sm);
   color: var(--text-medium);
   text-decoration: none;
-  font-weight: 500;
-  font-size: 0.95rem;
-  transition: color var(--transition-fast), background var(--transition-fast);
+  font-weight: 600;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
 }
 
 .nav-link svg {
   fill: currentColor;
   width: 20px;
   height: 20px;
+  transition: transform 0.2s ease, fill 0.2s ease;
 }
 
-.nav-link:hover, .nav-link.active {
-  color: var(--accent-cyan);
-  background: var(--accent-cyan-dim);
+.nav-link:hover {
+  color: var(--text-high);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+  transform: translateX(3px);
+}
+
+.nav-link:hover svg {
+  transform: scale(1.1);
+  fill: var(--accent-cyan);
+}
+
+.nav-link.active {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(0, 243, 255, 0.16) 0%, rgba(0, 243, 255, 0.03) 100%);
+  border-color: rgba(0, 243, 255, 0.3);
+  box-shadow: 0 0 16px rgba(0, 243, 255, 0.15);
+}
+
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px var(--accent-cyan);
 }
 
 /* Custom styled premium button with Poki jelly spring physics */
@@ -544,6 +574,26 @@ body {
   transition: transform var(--transition-jelly), box-shadow var(--transition-jelly);
   transform-origin: center center;
   will-change: transform;
+}
+
+.game-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: calc(var(--radius-md) + 1px);
+  background: radial-gradient(
+    300px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
+    rgba(0, 243, 255, 0.22),
+    transparent 65%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  z-index: 12;
+}
+
+.game-card:hover::before {
+  opacity: 1;
 }
 
 .game-card:hover {
@@ -827,6 +877,79 @@ body {
   gap: 10px;
 }
 
+/* === FROSTED GLASS CATEGORY TABS & PILLS === */
+.glass-category-bar {
+  padding: 6px 12px;
+  background: rgba(8, 12, 22, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.category-pill-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-medium);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.category-pill-tab:hover {
+  background: rgba(0, 243, 255, 0.12);
+  border-color: rgba(0, 243, 255, 0.45);
+  color: var(--text-high);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 243, 255, 0.25);
+}
+
+.category-pill-tab.active {
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.25) 0%, rgba(0, 102, 255, 0.25) 100%);
+  border-color: var(--accent-cyan);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(0, 243, 255, 0.35);
+}
+
+.cat-pill-count {
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font-weight: 600;
+}
+
+.category-pill-tab.active .cat-pill-count {
+  background: var(--accent-cyan);
+  color: #050810;
+  font-weight: 800;
+}
+
+.category-pill-cmd {
+  background: linear-gradient(135deg, rgba(255, 0, 119, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+  border-color: rgba(255, 0, 119, 0.45);
+  color: #fff;
+}
+
+.category-pill-cmd:hover {
+  background: linear-gradient(135deg, rgba(255, 0, 119, 0.35) 0%, rgba(168, 85, 247, 0.35) 100%);
+  border-color: #ff0077;
+  box-shadow: 0 4px 18px rgba(255, 0, 119, 0.4);
+}
+
 /* === INSTANT FUZZY QUERY HIGHLIGHTING (R2) === */
 mark.fuzzy-match {
   color: var(--accent-cyan);
@@ -1049,42 +1172,112 @@ mark.fuzzy-match {
   transform: translateY(0);
 }
 
-/* Clutter-Free Glassmorphic Details Overlay */
+/* Interactive Glassmorphism Details Dock */
 .card-info-slide {
   position: absolute;
   left: 0;
-  bottom: -100%;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  padding: 14px;
+  padding: 10px 12px;
   background: linear-gradient(
-    to top,
-    rgba(4, 5, 8, 0.98) 0%,
-    rgba(8, 11, 17, 0.9) 65%,
-    rgba(8, 11, 17, 0.4) 100%
+    180deg,
+    rgba(8, 12, 22, 0.55) 0%,
+    rgba(5, 8, 16, 0.92) 55%,
+    rgba(3, 5, 10, 0.98) 100%
   );
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-top: 1px solid hsla(185, 100%, 50%, 0.25);
-  transition: bottom 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   z-index: 10;
+  transition: background 0.3s ease, border-color 0.3s ease;
 }
 
 .game-card:hover .card-info-slide {
-  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 16, 30, 0.75) 0%,
+    rgba(6, 10, 20, 0.96) 55%,
+    rgba(2, 4, 10, 1) 100%
+  );
+  border-top-color: rgba(0, 243, 255, 0.45);
 }
 
 .card-info-title {
   font-family: 'Outfit', sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--text-high);
-  text-shadow: 0 0 8px hsla(185, 100%, 50%, 0.3);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: 0.02em;
+}
+
+.card-info-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.card-genre-pill {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.card-rating-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fbbf24;
+  white-space: nowrap;
+}
+
+.card-media-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.card-center-play-cue {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.65);
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.95) 0%, rgba(0, 150, 255, 0.95) 100%);
+  color: #04060c;
+  border-radius: 9999px;
+  padding: 7px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 25px rgba(0, 243, 255, 0.8), 0 8px 20px rgba(0, 0, 0, 0.6);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+  z-index: 9;
+}
+
+.game-card:hover .card-center-play-cue {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .card-info-creator {
@@ -2391,32 +2584,32 @@ body.theme-orange {
 /* Floating Notification Toast System */
 .toast-container {
   position: fixed;
-  top: 24px;
-  right: 24px;
+  bottom: 28px;
+  right: 28px;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   gap: 10px;
   z-index: 10000;
   pointer-events: none;
 }
 
 .toast {
-  background: rgba(8, 11, 17, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--accent-cyan);
+  background: rgba(8, 12, 22, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 243, 255, 0.4);
   border-radius: var(--radius-sm);
   padding: 12px 20px;
   color: var(--text-high);
   font-size: 0.85rem;
   font-family: inherit;
-  box-shadow: var(--shadow-dark), var(--glow-cyan-sm);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 243, 255, 0.25);
   display: flex;
   align-items: center;
   gap: 10px;
   opacity: 0;
-  transform: translateY(-20px);
-  transition: opacity 0.3s, transform 0.3s;
+  transform: translateY(20px);
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: auto;
   max-width: 320px;
 }

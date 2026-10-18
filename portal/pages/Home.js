@@ -263,29 +263,30 @@ export class HomeView {
     const recentGames = recentGameIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
     const favoriteGames = favoriteGameIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
 
-    const recentMarkup = recentGames.length > 0
-      ? recentGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
-      : `<div class="shelf-empty-state">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent-cyan)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-          <span>No recent games yet. Launch any game below to begin playing!</span>
-        </div>`;
+    // Default curated top picks when no recents exist yet (zero empty-box states)
+    const defaultTrendingIds = ['cyber-runner', 'quantum-flapper', 'galaxy-dash', 'neon-drift-3d', 'grid-overload', 'laser-path'];
+    const isTrendingFallback = recentGames.length === 0;
+    const shelfGamesToDisplay = isTrendingFallback
+      ? defaultTrendingIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean)
+      : recentGames;
+
+    const recentMarkup = shelfGamesToDisplay
+      .map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' }))
+      .join('');
 
     const favoritesMarkup = favoriteGames.length > 0
       ? favoriteGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
-      : `<div class="shelf-empty-state">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="#ffe600"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-          <span>No favorite games saved. Click the ★ icon on any game card to bookmark your favorites!</span>
-        </div>`;
+      : '';
 
     const shelvesMarkup = `
       <div class="discovery-shelves-container">
-        <!-- Shelf 1: Recently Played -->
+        <!-- Shelf 1: Recently Played or Trending Flagships -->
         <section class="carousel-shelf" id="shelf-recent" data-shelf="recent">
           <div class="shelf-header">
             <div class="shelf-title">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="var(--accent-cyan)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-              <span>JUMP BACK IN</span>
-              <span class="shelf-pill-badge" id="shelf-recent-badge">${recentGames.length}</span>
+              <span id="shelf-recent-title">${isTrendingFallback ? '🔥 TRENDING TOP PICKS' : 'JUMP BACK IN'}</span>
+              <span class="shelf-pill-badge" id="shelf-recent-badge">${isTrendingFallback ? 'HOT' : recentGames.length}</span>
             </div>
             <div class="shelf-actions">
               <button class="shelf-nav-btn shelf-prev" data-target="shelf-recent-track" aria-label="Previous">
@@ -301,8 +302,8 @@ export class HomeView {
           </div>
         </section>
 
-        <!-- Shelf 2: Pinned Favorites -->
-        <section class="carousel-shelf" id="shelf-favorites" data-shelf="favorites">
+        <!-- Shelf 2: Pinned Favorites (Dynamically shown when favorites are saved) -->
+        <section class="carousel-shelf" id="shelf-favorites" data-shelf="favorites" style="${favoriteGames.length > 0 ? '' : 'display: none;'}">
           <div class="shelf-header">
             <div class="shelf-title">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="#ffe600"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
@@ -325,16 +326,29 @@ export class HomeView {
       </div>
     `;
 
-    // Quick filter pills
+    // Quick filter pills with category game counts & glassmorphic styling
     const categories = ['action', 'racing', 'puzzle', 'arcade'];
+    const catCounts = {
+      action: GAMES_DATABASE.filter(g => g.category === 'action').length,
+      racing: GAMES_DATABASE.filter(g => g.category === 'racing').length,
+      puzzle: GAMES_DATABASE.filter(g => g.category === 'puzzle').length,
+      arcade: GAMES_DATABASE.filter(g => g.category === 'arcade').length
+    };
     const filterPillsMarkup = `
-      <div class="filter-pills" style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-        <button id="home-cmd-palette-btn" class="btn-cyber-3d" style="padding: 8px 16px; font-size: 0.75rem; background: var(--accent-magenta); color: #fff;">
-          <svg viewBox="0 0 24 24" width="14" height="14" style="margin-right: 4px; vertical-align: middle;" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg> Quick Search (Ctrl+K)
+      <div class="filter-pills glass-category-bar" style="display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
+        <button id="home-cmd-palette-btn" class="category-pill-tab category-pill-cmd" aria-label="Quick Search">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <span>QUICK SEARCH</span>
+          <kbd style="font-size: 0.65rem; opacity: 0.7; background: rgba(255,255,255,0.12); padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.15);">Ctrl K</kbd>
         </button>
+        <span class="category-pill-tab active" style="cursor: default;">
+          <span>ALL GAMES</span>
+          <span class="cat-pill-count">${GAMES_DATABASE.length}</span>
+        </span>
         ${categories.map(cat => `
-          <a href="/category/${cat}" data-link class="btn-cyber-3d" style="padding: 8px 16px; font-size: 0.75rem;">
-            ${cat.toUpperCase()}
+          <a href="/category/${cat}" data-link class="category-pill-tab" data-cat="${cat}">
+            <span>${cat.toUpperCase()}</span>
+            <span class="cat-pill-count">${catCounts[cat] || 0}</span>
           </a>
         `).join('')}
       </div>
@@ -581,6 +595,7 @@ export class HomeView {
   // ── Reactive Shelf Updaters (R2) ──────────────────────────────────────────
 
   _refreshFavoritesShelf() {
+    const shelf = document.getElementById('shelf-favorites');
     const track = document.getElementById('shelf-fav-track');
     const badge = document.getElementById('shelf-favorites-badge');
     if (!track) return;
@@ -596,13 +611,10 @@ export class HomeView {
     if (badge) badge.textContent = favGames.length;
 
     if (favGames.length === 0) {
-      track.innerHTML = `
-        <div class="shelf-empty-state">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="#ffe600"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-          <span>No pinned favorites yet. Click the ★ icon on any game card to bookmark favorites!</span>
-        </div>
-      `;
+      if (shelf) shelf.style.display = 'none';
+      track.innerHTML = '';
     } else {
+      if (shelf) shelf.style.display = '';
       track.innerHTML = favGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('');
       initGameCards(track);
     }
@@ -611,6 +623,7 @@ export class HomeView {
   _refreshRecentShelf() {
     const track = document.getElementById('shelf-recent-track');
     const badge = document.getElementById('shelf-recent-badge');
+    const titleEl = document.getElementById('shelf-recent-title');
     if (!track) return;
 
     let recentIds = [];
@@ -621,16 +634,17 @@ export class HomeView {
     }
 
     const recentGames = recentIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
-    if (badge) badge.textContent = recentGames.length;
 
     if (recentGames.length === 0) {
-      track.innerHTML = `
-        <div class="shelf-empty-state">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent-cyan)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-          <span>No recent missions logged. Launch any game below to begin!</span>
-        </div>
-      `;
+      const defaultTrendingIds = ['cyber-runner', 'quantum-flapper', 'galaxy-dash', 'neon-drift-3d', 'grid-overload', 'laser-path'];
+      const trendingGames = defaultTrendingIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
+      if (badge) badge.textContent = 'HOT';
+      if (titleEl) titleEl.textContent = '🔥 TRENDING TOP PICKS';
+      track.innerHTML = trendingGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('');
+      initGameCards(track);
     } else {
+      if (badge) badge.textContent = recentGames.length;
+      if (titleEl) titleEl.textContent = 'JUMP BACK IN';
       track.innerHTML = recentGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('');
       initGameCards(track);
     }

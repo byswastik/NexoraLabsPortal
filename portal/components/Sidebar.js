@@ -23,6 +23,7 @@ export const AVATAR_SVGS = [
 ];
 
 export function renderSidebar(activePath = '/') {
+  const savedTheme = typeof localStorage !== 'undefined' ? (localStorage.getItem('nexora_theme') || 'cyan') : 'cyan';
   const categories = [
     { id: 'arcade', name: 'Arcade', icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z' },
     { id: 'action', name: 'Action', icon: 'M12 2L2 22h20L12 2zm0 3.99L19.53 19H4.47L12 5.99z' },
@@ -117,12 +118,13 @@ export function renderSidebar(activePath = '/') {
         Cyber Themes
       </div>
       <div class="theme-switcher-grid" style="padding: 0 12px; margin-bottom: 24px; display: flex; gap: 8px;">
-          <button class="theme-dot" data-theme="cyan" style="background: hsl(185, 100%, 50%);"></button>
-          <button class="theme-dot" data-theme="matrix" style="background: hsl(120, 100%, 45%);"></button>
-          <button class="theme-dot" data-theme="cyberpunk" style="background: hsl(50, 100%, 50%);"></button>
-          <button class="theme-dot" data-theme="synthwave" style="background: hsl(325, 100%, 50%);"></button>
-          <button class="theme-dot" data-theme="oceanic" style="background: hsl(210, 100%, 50%);"></button>
-          <button class="theme-dot" data-theme="frost" style="background: hsl(195, 100%, 80%);"></button>
+          <button class="theme-dot ${savedTheme === 'cyan' ? 'active' : ''}" data-theme="cyan" style="background: hsl(185, 100%, 50%);" title="Neon Cyan" aria-label="Neon Cyan"></button>
+          <button class="theme-dot ${savedTheme === 'matrix' ? 'active' : ''}" data-theme="matrix" style="background: hsl(120, 100%, 45%);" title="Matrix Green" aria-label="Matrix Green"></button>
+          <button class="theme-dot ${savedTheme === 'cyberpunk' ? 'active' : ''}" data-theme="cyberpunk" style="background: hsl(50, 100%, 50%);" title="Cyberpunk Yellow" aria-label="Cyberpunk Yellow"></button>
+          <button class="theme-dot ${savedTheme === 'synthwave' ? 'active' : ''}" data-theme="synthwave" style="background: hsl(325, 100%, 50%);" title="Synthwave Pink" aria-label="Synthwave Pink"></button>
+          <button class="theme-dot ${savedTheme === 'oceanic' ? 'active' : ''}" data-theme="oceanic" style="background: hsl(210, 100%, 50%);" title="Oceanic Blue" aria-label="Oceanic Blue"></button>
+          <button class="theme-dot ${savedTheme === 'frost' ? 'active' : ''}" data-theme="frost" style="background: hsl(195, 100%, 80%);" title="Frost White" aria-label="Frost White"></button>
+          <button class="theme-dot ${savedTheme === 'hyperpop' ? 'active' : ''}" data-theme="hyperpop" style="background: linear-gradient(135deg, #ff0077 0%, #00f3ff 100%); border: 1px solid #ff0077;" title="Hyper Pop Daylight" aria-label="Hyper Pop Daylight"></button>
       </div>
 
       <!-- Upgraded Neural Profile Interface Card -->

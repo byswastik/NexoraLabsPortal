@@ -35,19 +35,19 @@ export function renderHeader(searchValue = '') {
           <div id="header-search-dropdown" class="header-search-dropdown" style="display: none;"></div>
         </div>
       </form>
-      <button id="header-cmd-palette-btn" class="control-btn" style="margin-left: 12px;" aria-label="Command Palette">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <button id="header-cmd-palette-btn" class="control-btn" style="margin-left: 12px;" aria-label="Command Palette" title="Command Palette (Ctrl+K)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 19V7H4v12h16m0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16m-7 14v-2h5v2h-5m-3.42-4L5.57 9H7.8l3.3 3.3-3.3 3.3H5.57l4.01-4z"/></svg>
       </button>
 
-      <button id="header-quests-badge" class="control-btn" style="margin-left: 12px; position: relative;" aria-label="Quests">
+      <button id="header-quests-badge" class="control-btn" style="margin-left: 10px; position: relative;" aria-label="Quests" title="Daily Quests">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
         <span style="position: absolute; top: -5px; right: -5px; background: var(--accent-magenta); color: white; font-size: 0.6rem; padding: 2px 4px; border-radius: 4px; font-weight: bold;">!</span>
       </button>
 
       <!-- Mystery Shuffle Roulette Button -->
-      <button id="header-mystery-shuffle-btn" class="control-btn mystery-shuffle-btn" style="margin-left: 12px;" aria-label="Mystery Shuffle" title="Mystery Shuffle: Spin to play a random game!">
+      <button id="header-mystery-shuffle-btn" class="control-btn mystery-shuffle-btn" style="margin-left: 10px;" aria-label="Mystery Shuffle" title="Mystery Shuffle: Spin to play a random game!">
         <span class="shuffle-dice">🎲</span>
-        <span class="shuffle-text">MYSTERY SHUFFLE</span>
+        <span class="shuffle-text">SHUFFLE</span>
       </button>
 
       <!-- Theme Switcher & Status Indicators -->

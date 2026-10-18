@@ -65,6 +65,7 @@ export function renderGameCard(game, options = {}) {
   const tags = (game.tags || []).slice(0, 2);
   const tagsHtml = tags.map(t => `<span class="card-tag">${escapeHtml(t)}</span>`).join('');
   const delay = Math.min(staggerIndex * 60, 600); // Cap at 600ms
+  const hash = (game.id || '').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
 
   // Check if currently favorited in localStorage
   let isFav = false;
@@ -77,17 +78,26 @@ export function renderGameCard(game, options = {}) {
     }
   }
 
+  // Category visual palette
+  const categoryStyles = {
+    action: { bg: 'rgba(239, 68, 68, 0.18)', color: '#f87171', border: 'rgba(239, 68, 68, 0.35)' },
+    racing: { bg: 'rgba(245, 158, 11, 0.18)', color: '#fbbf24', border: 'rgba(245, 158, 11, 0.35)' },
+    puzzle: { bg: 'rgba(59, 130, 246, 0.18)', color: '#60a5fa', border: 'rgba(59, 130, 246, 0.35)' },
+    arcade: { bg: 'rgba(168, 85, 247, 0.18)', color: '#c084fc', border: 'rgba(168, 85, 247, 0.35)' }
+  };
+  const catTheme = categoryStyles[game.category] || { bg: 'rgba(0, 243, 255, 0.18)', color: '#00f3ff', border: 'rgba(0, 243, 255, 0.35)' };
+
+  // Deterministic rating between 4.7 and 4.9
+  const rating = (4.7 + (hash % 3) * 0.1).toFixed(1);
+
   // Deterministic badging
   let badgeHtml = '';
   if (cardSize === '2x2') {
     badgeHtml = `<div class="card-badge badge-flagship">FLAGSHIP</div>`;
-  } else {
-    const hash = game.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    if (hash % 7 === 0) {
-      badgeHtml = `<div class="card-badge badge-hot">HOT</div>`;
-    } else if (hash % 11 === 0) {
-      badgeHtml = `<div class="card-badge badge-new">NEW</div>`;
-    }
+  } else if (hash % 7 === 0) {
+    badgeHtml = `<div class="card-badge badge-hot">HOT</div>`;
+  } else if (hash % 11 === 0) {
+    badgeHtml = `<div class="card-badge badge-new">NEW</div>`;
   }
 
   const sizeClass = `game-card--${cardSize}`;
@@ -98,30 +108,41 @@ export function renderGameCard(game, options = {}) {
       <div class="card-thumbnail-wrapper card-glitch-hover">
         <div class="thumbnail-skeleton"></div>
         ${badgeHtml}
-        <div class="card-quick-actions">
-          <button class="quick-action-btn quick-action-fav ${isFav ? 'active' : ''}" 
-                  data-fav-id="${escapeHtml(game.id)}" 
-                  title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
-                  aria-label="Toggle Favorite">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-              <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
-            </svg>
-          </button>
-          <div class="quick-action-btn quick-action-play" title="Play Game">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        
+        <button class="quick-action-btn quick-action-fav ${isFav ? 'active' : ''}" 
+                data-fav-id="${escapeHtml(game.id)}" 
+                title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
+                aria-label="Toggle Favorite">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+          </svg>
+        </button>
+
+        <div class="card-media-box">
+          <img class="card-thumbnail" 
+               src="${escapeHtml(game.thumbnail)}" 
+               alt="${escapeHtml(game.title)}" 
+               loading="lazy"
+               onload="this.classList.add('loaded'); const sk = this.parentElement.parentElement.querySelector('.thumbnail-skeleton'); if (sk) sk.style.display='none';">
+          <canvas class="card-hover-canvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; z-index: 5;"></canvas>
+          
+          <div class="card-center-play-cue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             <span>PLAY</span>
           </div>
         </div>
-        <img class="card-thumbnail" 
-             src="${escapeHtml(game.thumbnail)}" 
-             alt="${escapeHtml(game.title)}" 
-             loading="lazy"
-             onload="this.classList.add('loaded'); const sk = this.parentElement.querySelector('.thumbnail-skeleton'); if (sk) sk.style.display='none';">
-        <canvas class="card-hover-canvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; z-index: 5;"></canvas>
+
         <div class="card-info-slide">
-          <div class="card-info-title">${displayTitle}</div>
-          <div class="card-info-creator">${escapeHtml(game.creator)}</div>
-          <div class="card-info-tags">${tagsHtml}</div>
+          <div class="card-info-title" title="${escapeHtml(game.title)}">${displayTitle}</div>
+          <div class="card-info-meta">
+            <span class="card-genre-pill" style="background: ${catTheme.bg}; color: ${catTheme.color}; border: 1px solid ${catTheme.border};">
+              ${escapeHtml(game.category).toUpperCase()}
+            </span>
+            <span class="card-rating-chip" title="Rating">
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="#fbbf24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              <span>${rating}</span>
+            </span>
+          </div>
         </div>
       </div>
     </a>
@@ -136,13 +157,20 @@ export function renderGameCard(game, options = {}) {
  * @returns {string} HTML string for the mobile game card
  */
 export function renderGameCardMobile(game) {
+  const hash = game.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const rating = (4.7 + (hash % 3) * 0.1).toFixed(1);
   return `
     <a href="/game/${game.id}" class="game-card-mobile" data-link>
       <img class="mobile-card-thumb" src="${escapeHtml(game.thumbnail)}" alt="${escapeHtml(game.title)}" loading="lazy">
       <div class="mobile-card-info">
         <div class="mobile-card-title">${escapeHtml(game.title)}</div>
-        <div class="mobile-card-creator">${escapeHtml(game.creator)}</div>
-        <span class="mobile-card-category">${escapeHtml(game.category)}</span>
+        <div class="mobile-card-meta">
+          <span class="mobile-card-category">${escapeHtml(game.category).toUpperCase()}</span>
+          <span class="mobile-card-rating">★ ${rating}</span>
+        </div>
+      </div>
+      <div class="mobile-card-play-btn" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
       </div>
     </a>
   `;
@@ -1279,6 +1307,8 @@ export function initGameCards(containerEl) {
         const rect = card.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
+        card.style.setProperty('--mouse-x', `${x}px`);
+        card.style.setProperty('--mouse-y', `${y}px`);
         mousePos.x = x;
         mousePos.y = y;
 
@@ -1296,6 +1326,8 @@ export function initGameCards(containerEl) {
       });
 
       card.addEventListener('mouseleave', () => {
+        card.style.removeProperty('--mouse-x');
+        card.style.removeProperty('--mouse-y');
         wrapper.style.transform = 'perspective(800px) rotateX(0) rotateY(0) scale(1)';
         canvas.style.opacity = '0';
         if (animFrameId) {
