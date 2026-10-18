@@ -26,7 +26,14 @@
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="ui">
-  <div class="hud">SCORE: <span id="scoreEl">0</span></div>
+  <div class="hud" style="display:flex; justify-content:space-between; width:100%;">
+    <div>SCORE: <span id="scoreEl">0</span></div>
+    <div style="color:#ff00ff;">STREAK: <span id="streakEl">0</span></div>
+    <div style="color:#ffd700;">BEST: <span id="highEl">0</span></div>
+  </div>
+</div>
+<div id="touch-hint" style="position:absolute; bottom:15px; left:0; right:0; text-align:center; color:rgba(0,255,102,0.6); font-size:12px; pointer-events:none;">
+  ◀ TAP LEFT TO STEER CCW | TAP RIGHT TO STEER CW ▶
 </div>
 <div id="screens">
   <div class="title" id="screenTitle">NEON SNAKE</div>
@@ -37,14 +44,56 @@
 <script>
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 let isMuted = false;
+let highScore = 0;
+let foodStreak = 0;
+
+try {
+  if (window.NexoraSDK && NexoraSDK.storage) {
+    highScore = NexoraSDK.storage.get('neon_snake_highscore', 0) || 0;
+    const hEl = document.getElementById('highEl');
+    if (hEl) hEl.innerText = highScore;
+  }
+} catch(e) {}
+
+if (window.NexoraSDK) {
+  NexoraSDK.registerAudioContext(audioCtx);
+  NexoraSDK.onMute((m) => {
+    isMuted = m;
+    if (NexoraSDK.audio) NexoraSDK.audio.setMuted(m);
+    if (isMuted && audioCtx) audioCtx.suspend();
+    else if (!isMuted && audioCtx) audioCtx.resume();
+  });
+  NexoraSDK.onDestroy(() => {
+    gameState = 'over';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (NexoraSDK.audio) NexoraSDK.audio.destroy();
+    if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(err){}
+    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  });
+}
+
 function playSound(type) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+  let _m = false;
+  if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+  if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+  if (typeof muted !== 'undefined' && muted) _m = true;
+  if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+  if (_m) return;
+
+  if (window.NexoraSDK && NexoraSDK.audio) {
+    if (type === 'eat') {
+      NexoraSDK.audio.playCombo(foodStreak);
+      return;
+    } else if (type === 'over') {
+      NexoraSDK.audio.playDeath();
+      return;
+    }
+  }
+
+  if (typeof audioCtx === 'undefined' || !audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
 
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -73,9 +122,11 @@ window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 window.addEventListener("message", (e) => {
   if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+    if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.setMuted(isMuted);
   } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
     gameState = 'over';
     if (rafId) cancelAnimationFrame(rafId);
+    if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.destroy();
     if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
       try { audioCtx.close(); } catch(err){}
     }
@@ -86,6 +137,8 @@ window.addEventListener("message", (e) => {
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('scoreEl');
+const streakEl = document.getElementById('streakEl');
+const highEl = document.getElementById('highEl');
 const screens = document.getElementById('screens');
 const startBtn = document.getElementById('startBtn');
 const screenTitle = document.getElementById('screenTitle');
@@ -103,32 +156,54 @@ let gameState = 'title', rafId, lastTime = 0;
 let snake, food, score, turnDir;
 
 const keys = {};
-window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    if (e.key === 'ArrowLeft' || e.key === 'a') NexoraSDK.juice.bufferInput('left');
+    if (e.key === 'ArrowRight' || e.key === 'd') NexoraSDK.juice.bufferInput('right');
+  }
+});
 window.addEventListener('keyup', e => keys[e.key] = false);
 
 let touchTurn = 0;
 window.addEventListener('touchstart', e => {
+  if (e.cancelable) e.preventDefault();
   touchTurn = e.touches[0].clientX < width / 2 ? -1 : 1;
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.bufferInput(touchTurn < 0 ? 'left' : 'right');
+  }
 }, {passive:false});
 window.addEventListener('touchmove', e => {
+  if (e.cancelable) e.preventDefault();
   touchTurn = e.touches[0].clientX < width / 2 ? -1 : 1;
 }, {passive:false});
 window.addEventListener('touchend', () => { touchTurn = 0; });
+window.addEventListener('pointerdown', e => {
+  touchTurn = e.clientX < width / 2 ? -1 : 1;
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.bufferInput(touchTurn < 0 ? 'left' : 'right');
+  }
+});
+window.addEventListener('pointerup', () => { touchTurn = 0; });
 
 let growPending = 0;
 function initGame() {
   snake = [];
-  for(let i=0; i<16; i++) snake.push({ x: width/2, y: height/2 + i*3 });
+  for(let i=0; i<18; i++) snake.push({ x: width/2, y: height/2 + i*3 });
   snake.angle = -Math.PI/2;
-  snake.speed = 160;
+  snake.speed = 170;
   growPending = 0;
+  foodStreak = 0;
   
   spawnFood();
   score = 0;
-  scoreEl.innerText = score;
+  if (scoreEl) scoreEl.innerText = score;
+  if (streakEl) streakEl.innerText = foodStreak;
+  if (highEl) highEl.innerText = highScore;
+
   gameState = 'play';
   screens.style.display = 'none';
-  audioCtx.resume();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
   lastTime = performance.now();
   if (rafId) cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(loop);
@@ -138,9 +213,9 @@ startBtn.addEventListener('click', initGame);
 
 function spawnFood() {
   food = {
-    x: Math.random() * (width - 40) + 20,
-    y: Math.random() * (height - 40) + 20,
-    radius: 8,
+    x: Math.random() * (width - 60) + 30,
+    y: Math.random() * (height - 60) + 30,
+    radius: 9,
     pulse: 0
   };
 }
@@ -148,12 +223,17 @@ function spawnFood() {
 function loop(time) {
   if (gameState !== 'play') return;
   rafId = requestAnimationFrame(loop);
-  let dt = (time - lastTime) / 1000;
-  lastTime = time;
-  if(dt > 0.1) dt = 0.1;
   
-  if(keys['ArrowLeft'] || keys['a'] || touchTurn === -1) snake.angle -= 3.6 * dt;
-  if(keys['ArrowRight'] || keys['d'] || touchTurn === 1) snake.angle += 3.6 * dt;
+  // 60fps Clamped Delta Time
+  const dt = Math.min((time - lastTime) / 1000, 0.1);
+  lastTime = time;
+
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.update(dt);
+  }
+  
+  if(keys['ArrowLeft'] || keys['a'] || touchTurn === -1) snake.angle -= 3.8 * dt;
+  if(keys['ArrowRight'] || keys['d'] || touchTurn === 1) snake.angle += 3.8 * dt;
   
   let head = { ...snake[0] };
   head.x += Math.cos(snake.angle) * snake.speed * dt;
@@ -166,14 +246,31 @@ function loop(time) {
   if(head.y > height) head.y -= height;
   
   snake.unshift(head);
+
+  // Micro particle trail behind head
+  if (Math.random() < 0.35 && window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.burst(head.x, head.y, '#00ff66', 2);
+  }
   
   let dx = head.x - food.x, dy = head.y - food.y;
-  if(Math.sqrt(dx*dx + dy*dy) < food.radius + 7) {
-    score += 10;
-    scoreEl.innerText = score;
-    snake.speed = Math.min(360, snake.speed + 5);
+  if(Math.sqrt(dx*dx + dy*dy) < food.radius + 8) {
+    foodStreak++;
+    const bonus = Math.min(5, Math.max(1, Math.floor(1 + foodStreak * 0.25)));
+    const pts = 10 * bonus;
+    score += pts;
+    
+    if (scoreEl) scoreEl.innerText = score;
+    if (streakEl) streakEl.innerText = foodStreak;
+    snake.speed = Math.min(380, snake.speed + 4);
     growPending += 8;
+    
     playSound('eat');
+    if (window.NexoraSDK && NexoraSDK.juice) {
+      NexoraSDK.juice.addTrauma(0.22);
+      NexoraSDK.juice.burst(food.x, food.y, '#ff00ff', 25);
+      NexoraSDK.juice.burst(food.x, food.y, '#00ff66', 15);
+      NexoraSDK.juice.spawnScore(food.x, food.y, `+${pts}${foodStreak > 1 ? ' x' + foodStreak : ''}`, '#00ff66');
+    }
     spawnFood();
   }
   if (growPending > 0) {
@@ -184,20 +281,46 @@ function loop(time) {
   
   // Self collision (skip neck segments so tight turns don't false-trigger)
   for(let i=26; i<snake.length; i++) {
-    let dx = head.x - snake[i].x;
-    let dy = head.y - snake[i].y;
+    let dxx = head.x - snake[i].x;
+    let dyy = head.y - snake[i].y;
     // Account for wrap-around distance
-    let realDistX = Math.min(Math.abs(dx), width - Math.abs(dx));
-    let realDistY = Math.min(Math.abs(dy), height - Math.abs(dy));
+    let realDistX = Math.min(Math.abs(dxx), width - Math.abs(dxx));
+    let realDistY = Math.min(Math.abs(dyy), height - Math.abs(dyy));
     
     if(Math.sqrt(realDistX*realDistX + realDistY*realDistY) < 4.5) {
       gameState = 'over';
+      foodStreak = 0;
+      if (streakEl) streakEl.innerText = foodStreak;
       playSound('over');
+      
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.addTrauma(0.6);
+        NexoraSDK.juice.burst(head.x, head.y, '#ff0055', 40);
+        NexoraSDK.juice.burst(head.x, head.y, '#00ff66', 30);
+        NexoraSDK.juice.spawnScore(head.x, head.y, 'CRASH!', '#ff0055');
+      }
+
+      if (score > highScore) {
+        highScore = score;
+        if (highEl) highEl.innerText = highScore;
+        try {
+          if (window.NexoraSDK && NexoraSDK.storage) {
+            NexoraSDK.storage.set('neon_snake_highscore', highScore);
+          }
+        } catch(e) {}
+      }
+
       screens.style.display = 'flex';
       screenTitle.innerText = 'FATAL ERROR';
       finalScore.style.display = 'block';
-      finalScore.innerText = 'FINAL SCORE: ' + score;
+      finalScore.innerText = 'FINAL SCORE: ' + score + ' (BEST: ' + highScore + ')';
       startBtn.innerText = 'REBOOT';
+
+      if (window.NexoraSDK) {
+        NexoraSDK.reportScore(score);
+        NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 10))) });
+      }
+
       const GAME_ID = 'neon-snake';
       window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
       window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
@@ -207,40 +330,78 @@ function loop(time) {
     }
   }
   
-  food.pulse += dt * 5;
+  food.pulse += dt * 6;
   
   // Render
-  ctx.fillStyle = 'rgba(4, 5, 8, 0.3)'; // Trail effect
+  ctx.save();
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+  }
+
+  ctx.fillStyle = 'rgba(4, 5, 8, 0.32)'; // Trail effect
   ctx.fillRect(0, 0, width, height);
+
+  // Background cyber grid lines
+  ctx.strokeStyle = 'rgba(0, 255, 102, 0.04)';
+  ctx.lineWidth = 1;
+  const gStep = 40;
+  for (let x = 0; x < width; x += gStep) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+  }
+  for (let y = 0; y < height; y += gStep) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+  }
   
-  ctx.shadowBlur = 10;
-  
-  // Draw Food
-  ctx.fillStyle = '#ff00ff';
+  // Draw Food with double pulsing glow rings
+  ctx.shadowBlur = 18;
   ctx.shadowColor = '#ff00ff';
+  ctx.fillStyle = '#ff00ff';
   ctx.beginPath();
-  ctx.arc(food.x, food.y, food.radius + Math.sin(food.pulse)*2, 0, Math.PI*2);
+  ctx.arc(food.x, food.y, food.radius + Math.sin(food.pulse)*2.5, 0, Math.PI*2);
   ctx.fill();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(food.x, food.y, (food.radius + 4) + Math.sin(food.pulse * 1.5)*2, 0, Math.PI*2);
+  ctx.stroke();
   
   // Draw Snake
   ctx.shadowColor = '#00ff66';
+  ctx.shadowBlur = 15;
   ctx.strokeStyle = '#00ff66';
   ctx.lineWidth = 10;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   
-  // Since snake can wrap around, drawing a single path causes big lines across screen.
-  // Instead, draw segments.
+  // Draw segments safely across screen wraps
   for(let i=0; i<snake.length-1; i++) {
     let s1 = snake[i], s2 = snake[i+1];
-    let dx = s2.x - s1.x, dy = s2.y - s1.y;
-    if(Math.abs(dx) < width/2 && Math.abs(dy) < height/2) {
+    let dxx = s2.x - s1.x, dyy = s2.y - s1.y;
+    if(Math.abs(dxx) < width/2 && Math.abs(dyy) < height/2) {
       ctx.beginPath();
       ctx.moveTo(s1.x, s1.y);
       ctx.lineTo(s2.x, s2.y);
       ctx.stroke();
     }
   }
+
+  // Draw Glowing Snake Head
+  if (snake.length > 0) {
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(snake[0].x, snake[0].y, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.shadowBlur = 0;
+
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.draw(ctx);
+    NexoraSDK.juice.restoreCamera(ctx);
+  }
+  ctx.restore();
 }
 </script>
 </body>

@@ -24,10 +24,14 @@
 <body>
 <canvas id="gameCanvas"></canvas>
 <script>
-    // --- Nexora SDK ---
+    // --- Nexora SDK & Storage ---
     let isMuted = false;
     let gameRunning = true;
     let rafId = null;
+    let highScore = 0;
+    try { if (window.NexoraSDK && NexoraSDK.storage) highScore = NexoraSDK.storage.get('singularity_io_hi', 0); } catch(e){}
+    let eatStreak = 0;
+
     window.addEventListener("message", (event) => {
         if (event.data && (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || event.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
             isMuted = event.data?.payload?.isMuted ?? event.data?.muted ?? !isMuted;
@@ -45,6 +49,9 @@
     // --- Audio ---
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     const audioCtx = new AudioContext();
+    if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+        NexoraSDK.registerAudioContext(audioCtx);
+    }
     function playTone(freq, type, duration, vol=0.1) {
         if (isMuted || !audioCtx || audioCtx.state === 'closed') return;
         try {
@@ -60,10 +67,22 @@
         } catch(e){}
     }
     function playEatSound(size) {
-        let f = Math.max(100, 800 - size * 10);
-        playTone(f, 'sine', 0.1, 0.1);
+        eatStreak++;
+        if (window.NexoraSDK && NexoraSDK.audio) {
+            NexoraSDK.audio.playCombo(eatStreak);
+        } else {
+            let f = Math.max(100, 800 - size * 10);
+            playTone(f, 'sine', 0.1, 0.1);
+        }
     }
-    function playTimeUp() { playTone(200, 'sawtooth', 1, 0.3); }
+    function playTimeUp() {
+        eatStreak = 0;
+        if (window.NexoraSDK && NexoraSDK.audio) {
+            NexoraSDK.audio.playDeath();
+        } else {
+            playTone(200, 'sawtooth', 1, 0.3);
+        }
+    }
 
     // --- Game Logic ---
     const canvas = document.getElementById('gameCanvas');
@@ -128,6 +147,7 @@
             }
             return;
         }
+        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
         if (e.key === 'w' || e.key === 'ArrowUp') inputY = -1;
         if (e.key === 's' || e.key === 'ArrowDown') inputY = 1;
         if (e.key === 'a' || e.key === 'ArrowLeft') inputX = -1;
@@ -146,39 +166,51 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
         if (state === 'TITLE' || state === 'GAMEOVER') { resetGame(); return; }
         isTouching = true; touchPos.x = e.clientX; touchPos.y = e.clientY;
+        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
     });
     canvas.addEventListener('pointermove', e => {
-        if(isTouching) { touchPos.x = e.clientX; touchPos.y = e.clientY; }
+        if(isTouching) {
+            touchPos.x = e.clientX; touchPos.y = e.clientY;
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
+        }
     });
     canvas.addEventListener('pointerup', e => { isTouching = false; });
     canvas.addEventListener('pointercancel', e => { isTouching = false; });
+
+    function triggerGameOver(reason) {
+        state = 'GAMEOVER';
+        playTimeUp();
+        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.5);
+        const finalScore = myHole ? myHole.score : 0;
+        if (finalScore > highScore) {
+            highScore = finalScore;
+            try { if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('singularity_io_hi', highScore); } catch(e){}
+        }
+        if (window.NexoraSDK) {
+            if (NexoraSDK.reportScore) NexoraSDK.reportScore(finalScore);
+            if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: finalScore, xp: Math.min(100, Math.max(10, Math.floor(finalScore / 5))) });
+        }
+        const GAME_ID = 'singularity-io';
+        window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: finalScore, gameId: GAME_ID } }, '*');
+        window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(finalScore / 5))), gameId: GAME_ID } }, '*');
+        window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score: finalScore, gameId: GAME_ID } }, '*');
+        window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: finalScore, gameId: GAME_ID } }, '*');
+    }
 
     let lastTime = 0;
     function loop(time) {
         if (!gameRunning) return;
         rafId = requestAnimationFrame(loop);
-        let dt = (time - lastTime) / 1000;
+        const dt = Math.min((time - lastTime) / 1000, 0.1);
         lastTime = time;
-        if (dt > 0.1) dt = 0.1;
+
+        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
 
         if (state === 'PLAY') {
             timeLeft -= dt;
             if (timeLeft <= 0) {
                 timeLeft = 0;
-                state = 'GAMEOVER';
-                playTimeUp();
-                try {
-       const GAME_ID = 'singularity-io';
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: myHole.score, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(myHole.score / 5))), gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
-                window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+                triggerGameOver('TIMEOUT');
             }
 
             if (!myHole.dead) {
@@ -238,8 +270,18 @@
                         let addedArea = o.size * 10;
                         let currentArea = Math.PI * h.radius * h.radius;
                         h.radius = Math.sqrt((currentArea + addedArea) / Math.PI);
-                        h.score += Math.floor(o.size);
-                        if (h.isPlayer) playEatSound(o.size);
+                        let pts = Math.floor(o.size);
+                        h.score += pts;
+                        if (h.isPlayer) {
+                            playEatSound(o.size);
+                            if (window.NexoraSDK && NexoraSDK.juice) {
+                                NexoraSDK.juice.burst(o.x, o.y, o.color, Math.min(16, Math.max(4, Math.floor(o.size / 3))));
+                                NexoraSDK.juice.addTrauma(Math.min(0.2, o.size / 200));
+                                if (o.size >= 40) {
+                                    NexoraSDK.juice.spawnScore(o.x, o.y - 12, '+' + pts, o.color);
+                                }
+                            }
+                        }
                         
                         // Respawn object
                         objects.push(createObj(o.size));
@@ -257,27 +299,19 @@
                         let addedArea = Math.PI * other.radius * other.radius * 0.5;
                         let currentArea = Math.PI * h.radius * h.radius;
                         h.radius = Math.sqrt((currentArea + addedArea) / Math.PI);
-                        h.score += other.score + 100;
-                        if (h.isPlayer) playEatSound(other.radius);
+                        let pts = other.score + 100;
+                        h.score += pts;
+                        if (h.isPlayer) {
+                            playEatSound(other.radius);
+                            if (window.NexoraSDK && NexoraSDK.juice) {
+                                NexoraSDK.juice.burst(other.x, other.y, '#00ffff', 36);
+                                NexoraSDK.juice.burst(other.x, other.y, '#ff00ff', 24);
+                                NexoraSDK.juice.spawnScore(other.x, other.y - 15, '+' + pts, '#00ffff');
+                                NexoraSDK.juice.addTrauma(0.35);
+                            }
+                        }
                         if (other.isPlayer) {
-                            state = 'GAMEOVER';
-                            playTimeUp();
-                            try {
-       const GAME_ID = 'singularity-io';
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: myHole.score, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(myHole.score / 5))), gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_SUBMIT_SCORE',
-         payload: { score: myHole.score, gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
-                            window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: myHole.score, gameId: 'singularity-io' } }, '*');
+                            triggerGameOver('EATEN');
                         } else {
                             setTimeout(() => {
                                 if (state === 'PLAY') {
@@ -297,6 +331,8 @@
 
         ctx.fillStyle = '#040508';
         ctx.fillRect(0, 0, width, height);
+
+        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx);
 
         let camX = myHole && !myHole.dead ? myHole.x : WORLD_SIZE/2;
         let camY = myHole && !myHole.dead ? myHole.y : WORLD_SIZE/2;
@@ -354,7 +390,11 @@
             ctx.fillText(h.score, h.x, h.y + 4);
         }
 
+        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.draw(ctx);
+
         ctx.restore();
+
+        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.restoreCamera(ctx);
 
         // HUD
         if (state === 'PLAY') {

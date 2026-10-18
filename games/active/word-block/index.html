@@ -38,7 +38,7 @@
         <button id="restartBtn">NEXT LEVEL</button>
     </div>
 </div>
-<div class="score-display">SCORE: <span id="scoreUI">0</span></div>
+<div class="score-display">SCORE: <span id="scoreUI">0</span> | BEST: <span id="bestUI">0</span></div>
 
 <script>
 // Nexora SDK
@@ -112,9 +112,18 @@ resize();
 // Game Data
 let gameState = 'START';
 let rafId;
-let lastTime = 0;
+let lastTime = performance.now();
 let score = 0;
 let level = 1;
+let comboCount = 0;
+let highScore = 0;
+try {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+        highScore = NexoraSDK.storage.get('word_block_best', 0);
+    }
+} catch(e) {}
+const bestUI = document.getElementById('bestUI');
+if (bestUI) bestUI.innerText = highScore;
 
 const DICTIONARY = new Set([
   "NEON", "CYBER", "HACK", "GRID", "CODE", "BYTE", "DATA", "NODE", "LINK", "SYNC",
@@ -208,6 +217,11 @@ window.addEventListener('pointerdown', e => {
         isDragging = true;
         selectedPath = [pos];
         playSound('select');
+        const px = offsetX + pos.c * tileSize + tileSize / 2;
+        const py = offsetY + grid[pos.r][pos.c].currentR * tileSize + tileSize / 2;
+        if (window.NexoraSDK && NexoraSDK.juice) {
+            NexoraSDK.juice.burst(px, py, '#00ffff', 4);
+        }
     }
 });
 
@@ -225,6 +239,11 @@ window.addEventListener('pointermove', e => {
                 } else {
                     selectedPath.push(pos);
                     playSound('select');
+                    const px = offsetX + pos.c * tileSize + tileSize / 2;
+                    const py = offsetY + grid[pos.r][pos.c].currentR * tileSize + tileSize / 2;
+                    if (window.NexoraSDK && NexoraSDK.juice) {
+                        NexoraSDK.juice.burst(px, py, '#ff00ff', 4);
+                    }
                 }
             }
         }
@@ -237,16 +256,51 @@ window.addEventListener('pointerup', () => {
     
     let word = selectedPath.map(p => grid[p.r][p.c].char).join('');
     if(isValidEnglishOrCyberWord(word)) {
+        comboCount++;
         playSound('match');
         const bonus = DICTIONARY.has(word) ? 20 : 10;
-        score += word.length * bonus;
+        const pts = word.length * bonus + (comboCount > 1 ? comboCount * 15 : 0);
+        score += pts;
         document.getElementById('scoreUI').innerText = score;
+
+        if (score > highScore) {
+            highScore = score;
+            if (bestUI) bestUI.innerText = highScore;
+            try {
+                if (window.NexoraSDK && NexoraSDK.storage) {
+                    NexoraSDK.storage.set('word_block_best', highScore);
+                }
+            } catch(e) {}
+        }
         
+        let sumX = 0, sumY = 0;
         for(let p of selectedPath) {
+            const px = offsetX + p.c * tileSize + tileSize / 2;
+            const py = offsetY + grid[p.r][p.c].currentR * tileSize + tileSize / 2;
+            sumX += px;
+            sumY += py;
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.burst(px, py, '#00ffff', 8);
+            }
             grid[p.r][p.c] = null;
+        }
+
+        const midX = sumX / selectedPath.length;
+        const midY = sumY / selectedPath.length;
+
+        if (window.NexoraSDK && NexoraSDK.juice) {
+            const label = comboCount > 1 ? `${word} +${pts} (x${comboCount} COMBO!)` : `${word} +${pts}`;
+            NexoraSDK.juice.spawnScore(midX, midY, label, comboCount > 1 ? '#ffea00' : '#00ffff');
+            NexoraSDK.juice.addTrauma(0.18 + word.length * 0.04);
+        }
+
+        if (window.NexoraSDK && NexoraSDK.audio) {
+            NexoraSDK.audio.playCombo(comboCount);
         }
         
         applyGravity();
+    } else {
+        comboCount = 0;
     }
     
     selectedPath = [];
@@ -275,25 +329,53 @@ function applyGravity() {
     if(remaining <= 2) {
         gameState = 'GAMEOVER';
         playSound('win');
-        score += 100 * level;
+        const levelBonus = 100 * level;
+        score += levelBonus;
         document.getElementById('finalScore').innerText = score;
         document.getElementById('gameOverScreen').classList.add('active');
+
+        if (score > highScore) {
+            highScore = score;
+            if (bestUI) bestUI.innerText = highScore;
+            try {
+                if (window.NexoraSDK && NexoraSDK.storage) {
+                    NexoraSDK.storage.set('word_block_best', highScore);
+                }
+            } catch(e) {}
+        }
+
+        if (window.NexoraSDK && NexoraSDK.juice) {
+            NexoraSDK.juice.burst(width / 2, height / 2, '#ffd700', 30);
+            NexoraSDK.juice.burst(width / 2, height / 2, '#00ffff', 25);
+            NexoraSDK.juice.spawnScore(width / 2, height / 2 - 40, `LEVEL ${level} CLEARED! +${levelBonus}`, '#ffd700');
+            NexoraSDK.juice.addTrauma(0.45);
+        }
+
         if (window.NexoraSDK) {
             if (typeof NexoraSDK.levelComplete === 'function') {
                 NexoraSDK.levelComplete({ level, score });
             }
+            NexoraSDK.reportScore(score);
             NexoraSDK.submitScore(score);
         }
     }
 }
 
 function update(time) {
-    let dt = (time - lastTime) / 1000;
-    if(dt > 0.1) dt = 0.1;
+    const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
+
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.update(dt);
+    }
     
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+    }
     
     tileSize = Math.min(width / (cols + 2), height / (rows + 2), 60);
     offsetX = (width - cols * tileSize) / 2;
@@ -348,6 +430,12 @@ function update(time) {
             }
         }
     }
+
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+    }
+    ctx.restore();
     
     rafId = requestAnimationFrame(update);
 }

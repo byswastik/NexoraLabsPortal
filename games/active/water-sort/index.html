@@ -34,15 +34,74 @@
     </div>
     <div id="gameOverScreen" class="screen">
         <h1>LEVEL CLEARED</h1>
-        <p>Score: <span id="finalScore">0</span></p>
+        <p>Score: <span id="finalScore">0</span> | Best: <span id="bestScore">0</span></p>
         <button id="restartBtn">NEXT LEVEL</button>
     </div>
 </div>
-<div class="score-display">SCORE: <span id="scoreUI">0</span></div>
+<div class="score-display">
+    SCORE: <span id="scoreUI">0</span> | BEST: <span id="bestUI">0</span>
+    <button id="undoHudBtn" style="pointer-events:auto; font-size:15px; padding:6px 14px; margin-left:12px; margin-top:0;">UNDO</button>
+</div>
 
 <script>
+// Safe Storage Wrapper
+const store = {
+    get(key, fallback) {
+        try {
+            const val = localStorage.getItem('water_sort_' + key);
+            return val !== null ? JSON.parse(val) : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    },
+    set(key, val) {
+        try {
+            localStorage.setItem('water_sort_' + key, JSON.stringify(val));
+        } catch (e) {}
+    }
+};
+let highscore = store.get('highscore', 0);
+
+// Camera Shake & Juice
+let screenTrauma = 0;
+function triggerTrauma(amount) {
+    screenTrauma = Math.min(1.0, screenTrauma + amount);
+}
+
+// Particle System
+let particles = [];
+function spawnParticles(x, y, color, count = 12, speed = 180) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            color,
+            life: 1.0,
+            size: 2.5 + Math.random() * 2.5
+        });
+    }
+}
+
+// Floating Score Popups
+let floatingTexts = [];
+function addFloatText(x, y, text, color = '#00ffff') {
+    floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1.0,
+        vy: -50
+    });
+}
+
 // Nexora SDK
 let isMuted = false;
+let pourStreak = 0;
 
 // Audio Context
 const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -67,8 +126,6 @@ function playSound(type) {
     if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
     if (audioCtx.state === 'suspended') audioCtx.resume();
 
-    if(isMuted) return;
-    if(audioCtx.state === 'suspended') audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain);
@@ -76,25 +133,54 @@ function playSound(type) {
     
     if (type === 'select') {
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        osc.frequency.setValueAtTime(580, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.08);
     } else if (type === 'pour') {
+        pourStreak++;
+        let freq = 380 * Math.pow(1.05946, Math.min(pourStreak, 12));
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-        osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.2);
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(freq * 1.5, audioCtx.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.22);
+    } else if (type === 'tube_done') {
+        let base = 523.25; // C5
+        [0, 4, 7].forEach((semi, i) => {
+            setTimeout(() => {
+                if (!audioCtx || isMuted) return;
+                try {
+                    let o = audioCtx.createOscillator();
+                    let g = audioCtx.createGain();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(base * Math.pow(1.05946, semi), audioCtx.currentTime);
+                    g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(); o.stop(audioCtx.currentTime + 0.15);
+                } catch(e){}
+            }, i * 60);
+        });
     } else if (type === 'win') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(400, audioCtx.currentTime + 0.1);
-        osc.frequency.setValueAtTime(500, audioCtx.currentTime + 0.2);
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+        pourStreak = 0;
+        let base = 440;
+        [0, 4, 7, 12, 16].forEach((semi, i) => {
+            setTimeout(() => {
+                if (!audioCtx || isMuted) return;
+                try {
+                    let o = audioCtx.createOscillator();
+                    let g = audioCtx.createGain();
+                    o.type = 'square';
+                    o.frequency.setValueAtTime(base * Math.pow(1.05946, semi), audioCtx.currentTime);
+                    g.gain.setValueAtTime(0.18, audioCtx.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(); o.stop(audioCtx.currentTime + 0.2);
+                } catch(e){}
+            }, i * 70);
+        });
     }
 }
 
@@ -176,11 +262,15 @@ function undoMove() {
         tubes[last.src].push(tubes[last.dst].pop());
     }
     selectedTube = -1;
+    pourStreak = Math.max(0, pourStreak - 1);
     playSound('select');
+    addFloatText(width / 2, height / 2 - 40, 'MOVE UNDONE', '#ff00ff');
 }
 window.addEventListener('keydown', e => {
     if(e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U') undoMove();
 });
+const undoHudBtn = document.getElementById('undoHudBtn');
+if (undoHudBtn) undoHudBtn.addEventListener('click', undoMove);
 
 function checkWin() {
     for(let t of tubes) {
@@ -266,30 +356,101 @@ function handleTubeClick(index) {
 }
 
 function update(time) {
-    let dt = (time - lastTime) / 1000;
-    if(dt > 0.1) dt = 0.1; // clamp
+    if (!lastTime) lastTime = time;
+    const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
     
+    if (screenTrauma > 0) {
+        screenTrauma = Math.max(0, screenTrauma - dt * 1.5);
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.2;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update floating score texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        let ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt * 1.5;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    const shakeMagnitude = screenTrauma * screenTrauma * 20;
+    const shakeX = (Math.random() * 2 - 1) * shakeMagnitude;
+    const shakeY = (Math.random() * 2 - 1) * shakeMagnitude;
+    ctx.translate(shakeX, shakeY);
     
-    if(gameState === 'PLAYING') {
-        if(animatingPour) {
-            animatingPour.progress += dt * 3; // 333ms pour animation
-            if(animatingPour.progress >= 1) {
-                for(let i=0; i<animatingPour.count; i++) {
-                    tubes[animatingPour.dst].push(tubes[animatingPour.src].pop());
+    if (gameState === 'PLAYING' || gameState === 'GAMEOVER') {
+        let numTubes = tubes.length;
+        let tubeW = Math.min(width / (numTubes + 1), 60);
+        let tubeH = tubeW * 4;
+        let spacing = tubeW * 1.5;
+        let totalW = numTubes * spacing;
+        let startX = (width - totalW) / 2 + tubeW/2;
+        let startY = height / 2 - tubeH / 2;
+
+        if (gameState === 'PLAYING' && animatingPour) {
+            animatingPour.progress += dt * 3.2; // ~310ms pour animation
+            let srcX = startX + animatingPour.src * spacing + tubeW/2;
+            let dstX = startX + animatingPour.dst * spacing + tubeW/2;
+            let streamX = srcX + (dstX - srcX) * animatingPour.progress;
+            let streamY = startY - 20 * Math.sin(animatingPour.progress * Math.PI);
+            spawnParticles(streamX, streamY, animatingPour.color, 1, 50);
+
+            if (animatingPour.progress >= 1) {
+                let dstIndex = animatingPour.dst;
+                let pourColor = animatingPour.color;
+                for (let i = 0; i < animatingPour.count; i++) {
+                    tubes[dstIndex].push(tubes[animatingPour.src].pop());
                 }
-                moveHistory.push({ src: animatingPour.src, dst: animatingPour.dst, count: animatingPour.count });
+                moveHistory.push({ src: animatingPour.src, dst: dstIndex, count: animatingPour.count });
                 animatingPour = null;
                 score += 10;
                 document.getElementById('scoreUI').innerText = score;
-                if(checkWin()) {
+                triggerTrauma(0.18);
+                spawnParticles(dstX, startY + tubeH / 2, pourColor, 12, 120);
+                addFloatText(dstX, startY - 20, '+10 POUR', pourColor);
+
+                // Check if target tube is fully sorted
+                let isTubeComplete = (tubes[dstIndex].length === TUBE_CAPACITY && tubes[dstIndex].every(c => c === pourColor));
+                if (isTubeComplete) {
+                    score += 50;
+                    document.getElementById('scoreUI').innerText = score;
+                    triggerTrauma(0.35);
+                    playSound('tube_done');
+                    spawnParticles(dstX, startY + tubeH / 2, pourColor, 26, 200);
+                    addFloatText(dstX, startY - 45, 'TUBE SORTED! +50', '#00ff88');
+                }
+
+                if (checkWin()) {
                     gameState = 'GAMEOVER';
+                    triggerTrauma(0.55);
                     playSound('win');
                     score += 100 * level;
+                    if (score > highscore) {
+                        highscore = score;
+                        store.set('highscore', highscore);
+                    }
+                    const bui = document.getElementById('bestUI');
+                    if (bui) bui.innerText = highscore;
                     document.getElementById('finalScore').innerText = score;
+                    const bScore = document.getElementById('bestScore');
+                    if (bScore) bScore.innerText = highscore;
                     document.getElementById('gameOverScreen').classList.add('active');
+                    spawnParticles(width / 2, height / 2, '#00ffff', 40, 280);
+                    spawnParticles(width / 2, height / 2, '#ff00ff', 40, 280);
+                    spawnParticles(width / 2, height / 2, '#ffff00', 40, 280);
+                    addFloatText(width / 2, height / 2 - 70, `LEVEL ${level} CLEARED! +${100 * level}`, '#ffff00');
                     if (window.NexoraSDK) {
                         if (typeof NexoraSDK.levelComplete === 'function') {
                             NexoraSDK.levelComplete({ level, score });
@@ -300,30 +461,23 @@ function update(time) {
             }
         }
         
-        let numTubes = tubes.length;
-        let tubeW = Math.min(width / (numTubes + 1), 60);
-        let tubeH = tubeW * 4;
-        let spacing = tubeW * 1.5;
-        let totalW = numTubes * spacing;
-        let startX = (width - totalW) / 2 + tubeW/2;
-        let startY = height / 2 - tubeH / 2;
-        
-        for(let i=0; i<numTubes; i++) {
+        for (let i = 0; i < numTubes; i++) {
             let x = startX + i * spacing;
             let y = startY;
-            if(selectedTube === i && !animatingPour) {
+            if (selectedTube === i && !animatingPour) {
                 y -= 20; // Lift selected
             }
             
             // Draw tube back
             ctx.fillStyle = 'rgba(255,255,255,0.05)';
             ctx.beginPath();
-            ctx.roundRect(x, y, tubeW, tubeH, [0, 0, tubeW/2, tubeW/2]);
+            if (ctx.roundRect) ctx.roundRect(x, y, tubeW, tubeH, [0, 0, tubeW/2, tubeW/2]);
+            else ctx.rect(x, y, tubeW, tubeH);
             ctx.fill();
             
             // Draw liquid
             let contentH = tubeH / TUBE_CAPACITY;
-            for(let j=0; j<tubes[i].length; j++) {
+            for (let j = 0; j < tubes[i].length; j++) {
                 ctx.fillStyle = tubes[i][j];
                 ctx.shadowBlur = 10;
                 ctx.shadowColor = tubes[i][j];
@@ -332,7 +486,7 @@ function update(time) {
             }
             
             // Animating liquid
-            if(animatingPour && animatingPour.src === i) {
+            if (animatingPour && animatingPour.src === i) {
                 let prog = animatingPour.progress;
                 let leaveY = y + tubeH - (tubes[i].length) * contentH - prog * 50;
                 ctx.fillStyle = animatingPour.color;
@@ -343,8 +497,8 @@ function update(time) {
             }
             
             // Draw outline
-            ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = (selectedTube === i) ? '#ffffff' : 'rgba(0, 255, 255, 0.5)';
+            ctx.lineWidth = (selectedTube === i) ? 3 : 2;
             ctx.beginPath();
             ctx.moveTo(x, y);
             ctx.lineTo(x, y + tubeH - tubeW/2);
@@ -354,7 +508,7 @@ function update(time) {
         }
         
         // Draw pouring arc
-        if(animatingPour) {
+        if (animatingPour) {
             let srcX = startX + animatingPour.src * spacing + tubeW/2;
             let dstX = startX + animatingPour.dst * spacing + tubeW/2;
             let srcY = startY - 20;
@@ -373,8 +527,35 @@ function update(time) {
             ctx.setLineDash([]);
             ctx.shadowBlur = 0;
         }
+
+        // Draw particles
+        for (let p of particles) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Draw floating text
+        for (let ft of floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.life);
+            ctx.fillStyle = ft.color;
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = ft.color;
+            ctx.font = 'bold 20px "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
     }
     
+    ctx.restore();
     rafId = requestAnimationFrame(update);
 }
 
@@ -382,7 +563,10 @@ document.getElementById('startBtn').addEventListener('click', () => {
     document.getElementById('startScreen').classList.remove('active');
     level = 1;
     score = 0;
+    pourStreak = 0;
     document.getElementById('scoreUI').innerText = score;
+    const bui = document.getElementById('bestUI');
+    if (bui) bui.innerText = highscore;
     generateLevel();
     gameState = 'PLAYING';
     if (window.NexoraSDK) NexoraSDK.gameplayStart();
@@ -392,10 +576,14 @@ document.getElementById('startBtn').addEventListener('click', () => {
 document.getElementById('restartBtn').addEventListener('click', () => {
     document.getElementById('gameOverScreen').classList.remove('active');
     level++;
+    pourStreak = 0;
     generateLevel();
     gameState = 'PLAYING';
     if (window.NexoraSDK) NexoraSDK.gameplayStart();
 });
+
+const buiInit = document.getElementById('bestUI');
+if (buiInit) buiInit.innerText = highscore;
 
 requestAnimationFrame(update);
 </script>

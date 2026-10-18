@@ -1,0 +1,3653 @@
+[
+  {
+    "slug": "cosmic-swarm",
+    "title": "Cosmic Swarm: Defender",
+    "category": "arcade",
+    "tags": [
+      "shooter",
+      "arcade",
+      "action"
+    ],
+    "description": "A vertical-scrolling tactical space shooter. Navigate a cyber fighter ship, dodge bio-mechanical insectoid alien fire, and harvest glowing energy cores to unlock Double Lasers, Plasma Shields, and Exploding Rockets!",
+    "loc": 672,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "cyber-city-builder",
+    "title": "Cyber City Builder",
+    "category": "puzzle",
+    "tags": [
+      "strategy",
+      "puzzle",
+      "casual"
+    ],
+    "description": "Construct and manage a sprawling cyberpunk metropolis. Balance power grids, traffic flow, and population happiness.",
+    "loc": 381,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": true,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "cyber-drift",
+    "title": "Cyber Drift",
+    "category": "racing",
+    "tags": [
+      "racing",
+      "arcade",
+      "casual"
+    ],
+    "description": "Perform extreme drift maneuvers on glowing neon loops suspended over deep blue obsidian horizons. Beat the speed records.",
+    "loc": 383,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "cyber-drifter-2099",
+    "title": "Cyber Drifter 2099",
+    "category": "racing",
+    "tags": [
+      "racing",
+      "arcade",
+      "runner"
+    ],
+    "description": "Speed through high-octane pseudo-3D curves under neon cyberpunk skyscrapers. Avoid structural hazards, steer past competitor vehicles, and drift on dynamic curves with dynamic city parallax backgrounds!",
+    "loc": 548,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": true,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "cyber-rogue",
+    "title": "Cyber Rogue",
+    "category": "action",
+    "tags": [
+      "action",
+      "strategy",
+      "arcade"
+    ],
+    "description": "A top-down procedural dungeon crawler with real-time combat.",
+    "loc": 446,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "cyber-runner",
+    "title": "Cyber Runner",
+    "category": "action",
+    "tags": [
+      "runner",
+      "action",
+      "arcade"
+    ],
+    "description": "Dash, jump, and slide along rooftops in an endless cyberpunk sky-city. Avoid static security barriers and collect system integrity files.",
+    "loc": 1326,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "canvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": true,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": true
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": true,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": true,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": true,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "draw-to-smash",
+    "title": "Gravity Smasher",
+    "category": "puzzle",
+    "tags": [
+      "physics",
+      "puzzle",
+      "casual"
+    ],
+    "description": "Draw shapes and lines in mid-air. Once released, physics takes over and drops your creation. Smash the rogue data-eggs while avoiding the hazard spikes.",
+    "loc": 439,
+    "scripts": [
+      "../../shared/vendor/matter.min.js",
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": true,
+      "pointerup": true,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "drive-protocol",
+    "title": "Drive Protocol",
+    "category": "racing",
+    "tags": [
+      "racing",
+      "physics",
+      "casual"
+    ],
+    "description": "Physics-based racing on dynamic terrain. Balance your vehicle over dangerous gaps and loops.",
+    "loc": 435,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gc",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": true,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "dual-circuit",
+    "title": "Dual Circuit",
+    "category": "puzzle",
+    "tags": [
+      "puzzle",
+      "casual",
+      "2-player"
+    ],
+    "description": "Control two characters simultaneously on separate puzzle tracks. Sync their movements to reach the exits.",
+    "loc": 402,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "canvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "galaxy-dash",
+    "title": "Galaxy Dash",
+    "category": "action",
+    "tags": [
+      "runner",
+      "arcade",
+      "action"
+    ],
+    "description": "Pilot an agile cyber-cruiser through an intense, shifting neon asteroid belt. Dodge laser blockades, grab power cells, and survive in space.",
+    "loc": 1281,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "canvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": true,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": true
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": true,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": true,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": true,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "glitch-dungeon",
+    "title": "Glitch Dungeon",
+    "category": "action",
+    "tags": [
+      "action",
+      "arcade",
+      "runner"
+    ],
+    "description": "A troll platformer where the level itself works against you. Floors vanish and spikes appear out of nowhere.",
+    "loc": 353,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gc",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": true,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "glitch-typing",
+    "title": "Glitch Typing",
+    "category": "arcade",
+    "tags": [
+      "word",
+      "arcade",
+      "casual"
+    ],
+    "description": "Defend your terminal from invading viruses by typing command codes as fast as possible. Tests WPM and accuracy.",
+    "loc": 426,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": true,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": false,
+      "gameOver": false,
+      "highscore": false,
+      "xp": false,
+      "levelComplete": false,
+      "destroy": false,
+      "mute": false,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "grapple-node",
+    "title": "Grapple Node",
+    "category": "action",
+    "tags": [
+      "physics",
+      "action",
+      "arcade"
+    ],
+    "description": "Swing through a neon cityscape using a physics-based grappling hook. Build momentum to go further.",
+    "loc": 327,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "c",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "gravity-shift",
+    "title": "Gravity Shift",
+    "category": "puzzle",
+    "tags": [
+      "physics",
+      "puzzle",
+      "action"
+    ],
+    "description": "A mind-bending puzzle platformer where you flip gravity to traverse rooms.",
+    "loc": 351,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "grid-claim",
+    "title": "Grid Claim",
+    "category": "arcade",
+    "tags": [
+      "strategy",
+      "arcade",
+      "2-player"
+    ],
+    "description": "Expand your territory by drawing lines and returning to your base. Don't let opponents cut your trail!",
+    "loc": 425,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "canvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": false,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "grid-connect-4",
+    "title": "Grid Connect",
+    "category": "puzzle",
+    "tags": [
+      "board",
+      "strategy",
+      "2-player"
+    ],
+    "description": "Slide and merge glowing tiles in this addictive 2048-style cyberpunk puzzler.",
+    "loc": 491,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": true,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "grid-overload",
+    "title": "Grid Overload",
+    "category": "action",
+    "tags": [
+      "shooter",
+      "action",
+      "arcade"
+    ],
+    "description": "A high-octane twin-stick survivors roguelike arena. Dodge swarms of virus bugs, harvest glowing green XP gems, level up, and dynamically choose lethal weapon mutators like Orbital Shield and Laser Whip!",
+    "loc": 527,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": true,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "grid-shooter",
+    "title": "Grid Shooter",
+    "category": "arcade",
+    "tags": [
+      "shooter",
+      "arcade",
+      "action"
+    ],
+    "description": "Blast waves of neon red bugs in a high-octane twin-stick space shooter layout. Gather shields and scale weapon lasers.",
+    "loc": 371,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "canvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": true,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": true,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "hex-defense",
+    "title": "Hex Defense",
+    "category": "puzzle",
+    "tags": [
+      "strategy",
+      "puzzle",
+      "arcade"
+    ],
+    "description": "Strategic tower defense on a glowing hexagonal grid matrix.",
+    "loc": 521,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "hex-merge",
+    "title": "HexaMath 2048",
+    "category": "puzzle",
+    "tags": [
+      "merge",
+      "puzzle",
+      "strategy"
+    ],
+    "description": "Slide numbered tiles across a hexagonal grid. Match identical numbers to synthesize them into the next power. Plan your moves to prevent gridlock.",
+    "loc": 371,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": false,
+      "gameOver": false,
+      "highscore": false,
+      "xp": false,
+      "levelComplete": false,
+      "destroy": false,
+      "mute": false,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "hex-stack",
+    "title": "Hex Stack",
+    "category": "puzzle",
+    "tags": [
+      "puzzle",
+      "merge",
+      "casual"
+    ],
+    "description": "Drop and merge hexagonal blocks by color to cause massive chain reactions and high scores.",
+    "loc": 391,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "c",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "laser-path",
+    "title": "Laser Path",
+    "category": "puzzle",
+    "tags": [
+      "puzzle",
+      "physics",
+      "casual"
+    ],
+    "description": "An addictive, research-baked physics slinger puzzle. Draw glowing vector elastic bridges to guide an energy sphere. Snapping bridges trigger shock ripple cascades and gravity shifts!",
+    "loc": 509,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": true,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": true,
+      "pointerup": true,
+      "mousedown": false,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-chess",
+    "title": "Neon Chess",
+    "category": "puzzle",
+    "tags": [
+      "board",
+      "strategy",
+      "2-player"
+    ],
+    "description": "Experience the classic game of strategy fully re-imagined with glowing cyber pieces, holographic boards, and responsive AI adversaries.",
+    "loc": 376,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "bg-canvas",
+      "resizeType": "none"
+    },
+    "loop": {
+      "hasDt": false,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-drift-3d",
+    "title": "Neon Drift 3D",
+    "category": "racing",
+    "tags": [
+      "racing",
+      "arcade",
+      "action"
+    ],
+    "description": "A high-speed pseudo-3D Outrun-style racing game with infinite scaling tracks.",
+    "loc": 1183,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": true,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": true
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": true,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": true,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": true,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-drops",
+    "title": "Neon Drops: Merge",
+    "category": "puzzle",
+    "tags": [
+      "merge",
+      "puzzle",
+      "casual"
+    ],
+    "description": "Drop glowing neon orbs and merge them into larger elements. Carefully manage physics collisions to reach the ultimate massive orb before the container overflows!",
+    "loc": 1081,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": true,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": true
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": true,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": true,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": true,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-fusion",
+    "title": "Neon Fusion",
+    "category": "puzzle",
+    "tags": [
+      "merge",
+      "puzzle",
+      "casual"
+    ],
+    "description": "An addictive subatomic drop-and-merge physics puzzle. Drop quarks, hadrons, and electrons to merge them into larger elements. Double-click to trigger the Gravity EMP Well!",
+    "loc": 448,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": true,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-grid-runner",
+    "title": "Neon Grid Runner",
+    "category": "action",
+    "tags": [
+      "runner",
+      "action",
+      "arcade"
+    ],
+    "description": "An endless 3-lane adrenaline dash through a cyberpunk tunnel. Dodge barriers, switch lanes instantly, and collect crypto-coins as the speed continuously increases.",
+    "loc": 1296,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": true,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-knight",
+    "title": "Neon Knight: Grid Quest",
+    "category": "action",
+    "tags": [
+      "action",
+      "arcade",
+      "runner"
+    ],
+    "description": "An action-packed futuristic platformer featuring a cybernetic knight. Jump over spiked hazards, collect gold data-chips, and use a sword attack with neon particle trails to delete hovering hover drones!",
+    "loc": 608,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": true,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-moto",
+    "title": "Neon Moto",
+    "category": "racing",
+    "tags": [
+      "racing",
+      "physics",
+      "sports"
+    ],
+    "description": "Perform physics-defying stunts on a neon motorcycle. Backflip over gaps for extra points.",
+    "loc": 898,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": true,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-pulse",
+    "title": "Neon Pulse",
+    "category": "arcade",
+    "tags": [
+      "rhythm",
+      "arcade",
+      "casual"
+    ],
+    "description": "A glowing, high-contrast Cyberpunk rhythm/reflex game. Tap circular target nodes the exact millisecond expanding cyber-concentric rings overlap. Programmatic retro sound chords.",
+    "loc": 406,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-racer",
+    "title": "Neon Racer",
+    "category": "racing",
+    "tags": [
+      "racing",
+      "arcade",
+      "casual"
+    ],
+    "description": "Speed through cyber-grid highways under towering glass skyscrapers. Outrun challenger bots in high-speed, futuristic retro drift racing.",
+    "loc": 385,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-snake",
+    "title": "Neon Snake",
+    "category": "arcade",
+    "tags": [
+      "arcade",
+      "casual",
+      "action"
+    ],
+    "description": "Classic snake reimagined with glowing cyberpunk aesthetics and wrap-around mechanics.",
+    "loc": 247,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "neon-strike-force",
+    "title": "Neon Strike Force",
+    "category": "action",
+    "tags": [
+      "shooter",
+      "action",
+      "strategy"
+    ],
+    "description": "Tactical top-down cyber-squad shooter. Coordinate movements and breach glowing enemy strongholds with advanced weaponry.",
+    "loc": 387,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": true,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": false,
+      "gameOver": false,
+      "highscore": false,
+      "xp": false,
+      "levelComplete": false,
+      "destroy": false,
+      "mute": false,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "orbit-dash",
+    "title": "Orbit Dash",
+    "category": "arcade",
+    "tags": [
+      "arcade",
+      "runner",
+      "casual"
+    ],
+    "description": "Dodge incoming obstacles by quickly switching between inner and outer orbital paths.",
+    "loc": 356,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "c",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "pixel-gridiron",
+    "title": "Pixel Gridiron",
+    "category": "arcade",
+    "tags": [
+      "sports",
+      "arcade",
+      "casual"
+    ],
+    "description": "A fast-paced retro football simulator. Lead your receivers and dodge interceptions.",
+    "loc": 340,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "canvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": true,
+      "pointerup": true,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "plasma-assault",
+    "title": "Plasma Assault",
+    "category": "arcade",
+    "tags": [
+      "shooter",
+      "arcade",
+      "action"
+    ],
+    "description": "Blast waves of alien threats in this vertical shoot-em-up with auto-fire.",
+    "loc": 322,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": false,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "quantum-flapper",
+    "title": "Quantum Flapper",
+    "category": "action",
+    "tags": [
+      "arcade",
+      "physics",
+      "casual"
+    ],
+    "description": "Pilot a quantum neon flyer through scrolling laser blockades. Master slipstream gravity and precision pulse thrusters in a futuristic corridor.",
+    "loc": 942,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": true,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": true
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": true,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": true,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "quantum-pinball",
+    "title": "Quantum Pinball",
+    "category": "arcade",
+    "tags": [
+      "physics",
+      "arcade",
+      "casual"
+    ],
+    "description": "A stunning physics-driven pinball simulation with teleporting ramps, multi-ball gravity wells, and massive neon jackpots.",
+    "loc": 503,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": true,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": false,
+      "gameOver": false,
+      "highscore": false,
+      "xp": false,
+      "levelComplete": false,
+      "destroy": false,
+      "mute": false,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "retro-blocks",
+    "title": "Retro Blocks",
+    "category": "puzzle",
+    "tags": [
+      "puzzle",
+      "arcade",
+      "casual"
+    ],
+    "description": "Solve cyber block puzzles by clearing horizontal energy rows. Strategically rotate and lock descending geometry in an 8-column neon mainframe.",
+    "loc": 312,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "canvas",
+      "resizeType": "fixed-dimensions"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": false,
+      "gameOver": false,
+      "highscore": false,
+      "xp": false,
+      "levelComplete": false,
+      "destroy": false,
+      "mute": false,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "rhythm-tap",
+    "title": "Rhythm Tap",
+    "category": "arcade",
+    "tags": [
+      "rhythm",
+      "arcade",
+      "casual"
+    ],
+    "description": "A fast-paced rhythm game synchronizing Web Audio API beats with falling neon notes.",
+    "loc": 487,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": true
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "shadow-tag",
+    "title": "Shadow Tag",
+    "category": "action",
+    "tags": [
+      "action",
+      "arcade",
+      "casual"
+    ],
+    "description": "Navigate a procedurally generated maze while avoiding relentless AI shadow pursuers.",
+    "loc": 511,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "c",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "shatter-crush",
+    "title": "Shatter Crush",
+    "category": "arcade",
+    "tags": [
+      "arcade",
+      "physics",
+      "casual"
+    ],
+    "description": "Smash through colorful brick walls with precision paddle control and a bouncing energy ball.",
+    "loc": 326,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "singularity-io",
+    "title": "Singularity.io",
+    "category": "arcade",
+    "tags": [
+      "arcade",
+      "action",
+      "casual"
+    ],
+    "description": "Control a wandering black hole in a micro-city. Absorb small items to expand your event horizon. Grow massive and consume entire buildings and rivals before time runs out.",
+    "loc": 401,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": true,
+      "pointerup": true,
+      "mousedown": false,
+      "mousemove": false,
+      "click": false,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": false
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "stickman-rope",
+    "title": "Grapple Wire",
+    "category": "arcade",
+    "tags": [
+      "physics",
+      "action",
+      "arcade"
+    ],
+    "description": "Deploy your magnetic grapple wire to swing from ceiling nodes. Maintain momentum, release at the perfect angle, and don't fall into the digital abyss.",
+    "loc": 835,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": true,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "synthwave-tennis",
+    "title": "Synthwave Tennis",
+    "category": "arcade",
+    "tags": [
+      "sports",
+      "arcade",
+      "2-player"
+    ],
+    "description": "Fast-paced future sports. Hit trick shots with curving ball physics across neon-lit retro-future courts.",
+    "loc": 348,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": false,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": true,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": false,
+      "gameOver": false,
+      "highscore": false,
+      "xp": false,
+      "levelComplete": false,
+      "destroy": false,
+      "mute": false,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "territory-io",
+    "title": "Territory.io",
+    "category": "action",
+    "tags": [
+      "strategy",
+      "action",
+      "arcade"
+    ],
+    "description": "Expand your neon territory. Draw lines outside your zone and connect back to capture area. Cut enemy lines to destroy them, but protect your own trail!",
+    "loc": 816,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": true,
+      "touchmove": false,
+      "touchend": true,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "tower-defense-neon",
+    "title": "Grid Sentinel TD",
+    "category": "puzzle",
+    "tags": [
+      "strategy",
+      "action",
+      "arcade"
+    ],
+    "description": "Defend the mainframe against waves of creeping malware. Build laser, plasma, and frost towers along the neon path. Manage your energy economy to survive.",
+    "loc": 951,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": true,
+      "hasParticlePool": false,
+      "hasParticleArray": true,
+      "hasSharedJuice": false,
+      "hasShake": true,
+      "hasTraumaSquared": false,
+      "hasSquash": true,
+      "hasFloatingScore": true
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "void-ping",
+    "title": "Void Ping",
+    "category": "arcade",
+    "tags": [
+      "arcade",
+      "sports",
+      "2-player"
+    ],
+    "description": "An elegant cybernetic re-imagination of classic arcade table tennis. Play against smart physics engines with bending cyan ball trails.",
+    "loc": 280,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "canvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": true
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": true,
+      "touchstart": true,
+      "touchmove": true,
+      "touchend": false,
+      "pointerdown": false,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": true,
+      "gameOver": true,
+      "highscore": true,
+      "xp": true,
+      "levelComplete": false,
+      "destroy": true,
+      "mute": true,
+      "pause": false,
+      "usesNexoraSDKObj": false
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "water-sort",
+    "title": "Liquid Logic",
+    "category": "puzzle",
+    "tags": [
+      "puzzle",
+      "casual",
+      "strategy"
+    ],
+    "description": "A relaxing yet challenging sorting puzzle. Pour glowing neon liquid between test tubes until every tube contains only a single unified color.",
+    "loc": 404,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": true
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": true,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": false,
+      "pointerup": false,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": false,
+      "gameOver": false,
+      "highscore": false,
+      "xp": false,
+      "levelComplete": false,
+      "destroy": false,
+      "mute": false,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  },
+  {
+    "slug": "word-block",
+    "title": "Cipher Blocks",
+    "category": "puzzle",
+    "tags": [
+      "word",
+      "puzzle",
+      "casual"
+    ],
+    "description": "Swipe across adjacent letter blocks to form hidden words. Valid words dissolve the blocks, causing gravity to shift the remaining grid. Clear everything to advance.",
+    "loc": 378,
+    "scripts": [
+      "/games/shared/nexora-sdk.js"
+    ],
+    "canvas": {
+      "hasCanvas": true,
+      "canvasId": "gameCanvas",
+      "resizeType": "fullscreen-stretch-innerSize"
+    },
+    "loop": {
+      "hasDt": true,
+      "hasClampedDt": false
+    },
+    "audio": {
+      "hasAudioCtx": true,
+      "hasOsc": true,
+      "hasGain": true,
+      "hasNoiseBuffer": false,
+      "hasSharedAudio": false,
+      "hasPitchShift": false
+    },
+    "vfx": {
+      "hasParticles": false,
+      "hasParticlePool": false,
+      "hasParticleArray": false,
+      "hasSharedJuice": false,
+      "hasShake": false,
+      "hasTraumaSquared": false,
+      "hasSquash": false,
+      "hasFloatingScore": false
+    },
+    "input": {
+      "keydown": false,
+      "keyup": false,
+      "touchstart": false,
+      "touchmove": false,
+      "touchend": false,
+      "pointerdown": true,
+      "pointermove": true,
+      "pointerup": true,
+      "mousedown": false,
+      "mousemove": false,
+      "click": true,
+      "hasBuffer": false,
+      "hasTouchPad": false,
+      "hasOnScreenButtons": true
+    },
+    "sdk": {
+      "sdkReady": false,
+      "gameOver": false,
+      "highscore": false,
+      "xp": false,
+      "levelComplete": false,
+      "destroy": false,
+      "mute": false,
+      "pause": false,
+      "usesNexoraSDKObj": true
+    },
+    "storage": {
+      "usesLocalStorage": false,
+      "usesSafeStorage": false
+    }
+  }
+]

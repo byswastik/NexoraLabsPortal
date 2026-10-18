@@ -453,14 +453,20 @@ function captureTrail(p) {
   }
 
   // 3. Every tile not reachable from the exterior is enclosed by p.id
+  let capturedCount = 0;
   for (let idx = 0; idx < total; idx++) {
     if (!exterior[idx]) {
+      if (territoryGrid[idx] !== p.id) capturedCount++;
       territoryGrid[idx] = p.id;
     }
   }
 
   p.trail = [];
   sfx.claim();
+  if (p.isHuman && window.NexoraSDK?.juice) {
+    NexoraSDK.juice.addTrauma(0.18);
+    NexoraSDK.juice.spawnScore(p.x, p.y, `+${capturedCount} HEX`, '#00f3ff');
+  }
 }
 
 function respawnBot(bot) {
@@ -495,11 +501,21 @@ function eliminatePlayer(victim, killer) {
 
   if (victim.isHuman) {
     sfx.die();
+    if (window.NexoraSDK?.juice) {
+      NexoraSDK.juice.addTrauma(0.65);
+      NexoraSDK.juice.spawnScore(victim.x, victim.y, 'TRAIL CUT!', '#ff0055');
+    }
     handleGameOver();
   } else {
     sfx.kill();
     victim.respawnTimer = 3.5;
-    if (killer && killer.isHuman) playerKills++;
+    if (killer && killer.isHuman) {
+      playerKills++;
+      if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.addTrauma(0.35);
+        NexoraSDK.juice.spawnScore(victim.x, victim.y, '+500 KILL!', '#ff007f');
+      }
+    }
   }
 }
 
@@ -650,6 +666,12 @@ function handleGameOver() {
 
   // Nexora SDK Lifecycle Handshake
   try {
+    if (window.NexoraSDK?.storage) {
+      const prev = parseInt(NexoraSDK.storage.get('territory_io_highscore') || '0', 10);
+      if (finalScore > prev) {
+        NexoraSDK.storage.set('territory_io_highscore', finalScore);
+      }
+    }
     const GAME_ID = 'territory-io';
     window.parent.postMessage({
       type: 'NEXORA_HIGHSCORE',
@@ -671,6 +693,10 @@ function drawGame() {
   ctx.save();
   ctx.fillStyle = '#030408';
   ctx.fillRect(0, 0, W, H);
+
+  if (window.NexoraSDK?.juice) {
+    NexoraSDK.juice.applyCamera(ctx, W / 2, H / 2);
+  }
 
   ctx.translate(-camX, -camY);
 
@@ -792,7 +818,15 @@ function drawGame() {
   });
   ctx.globalAlpha = 1;
 
+  if (window.NexoraSDK?.juice) {
+    NexoraSDK.juice.draw(ctx);
+  }
+
   ctx.restore();
+
+  if (window.NexoraSDK?.juice) {
+    NexoraSDK.juice.restoreCamera(ctx);
+  }
 }
 
 // --- RAF Loop ---
@@ -804,6 +838,7 @@ function loop(time) {
   const dt = Math.min((time - lastTime) / 1000, 0.05);
   lastTime = time;
 
+  if (window.NexoraSDK?.juice) NexoraSDK.juice.update(dt);
   updateGame(dt);
   drawGame();
 

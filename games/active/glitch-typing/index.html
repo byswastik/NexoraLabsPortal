@@ -44,7 +44,9 @@
 <body>
 <div id="hud">
   <div class="hud-text">SCORE: <span id="scoreVal">0</span></div>
+  <div class="hud-text" style="color:#ff007f; text-shadow:0 0 5px #ff007f;">STREAK: <span id="streakVal">0</span></div>
   <div class="hud-text" style="color:#f0f; text-shadow:0 0 5px #f0f;">LIVES: <span id="livesVal">3</span></div>
+  <div class="hud-text" style="color:#ffd700; text-shadow:0 0 5px #ffd700;">BEST: <span id="highVal">0</span></div>
 </div>
 <canvas id="gameCanvas"></canvas>
 
@@ -74,16 +76,27 @@
 </div>
 
 <script>
-// --- Nexora SDK ---
+// --- Nexora SDK & State ---
 let muted = false;
 let isGameRunning = false;
 let gameLoopId = null;
+let streak = 0;
+let highScore = 0;
+
+try {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+        highScore = NexoraSDK.storage.get('glitch_typing_highscore', 0) || 0;
+    }
+} catch(e) {}
 
 // --- Audio ---
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 if (window.NexoraSDK) {
     NexoraSDK.registerAudioContext(audioCtx);
-    NexoraSDK.onMute((m) => { muted = m; });
+    NexoraSDK.onMute((m) => { 
+        muted = m; 
+        if (NexoraSDK.audio) NexoraSDK.audio.setMuted(m);
+    });
     NexoraSDK.onPause(() => { isGameRunning = false; });
     NexoraSDK.onResume(() => {
         if (uiStart.classList.contains('active') || uiOver.classList.contains('active')) return;
@@ -96,18 +109,38 @@ if (window.NexoraSDK) {
     NexoraSDK.onDestroy(() => {
         isGameRunning = false;
         if (gameLoopId) cancelAnimationFrame(gameLoopId);
+        if (NexoraSDK.audio) NexoraSDK.audio.destroy();
     });
 }
+
 function playSound(type) {
     let _m = false;
     if (typeof isMuted !== 'undefined' && isMuted) _m = true;
     if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
     if (typeof muted !== 'undefined' && muted) _m = true;
     if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (_m) return;
 
-    if (muted) return;
+    if (window.NexoraSDK && NexoraSDK.audio) {
+        if (type === 'type') {
+            NexoraSDK.audio.playLaser(1000 + (targetWord ? targetWord.typedCount * 80 : 0));
+            return;
+        } else if (type === 'complete') {
+            NexoraSDK.audio.playCombo(streak);
+            return;
+        } else if (type === 'error') {
+            NexoraSDK.audio.playHit();
+            return;
+        } else if (type === 'drop') {
+            NexoraSDK.audio.playExplosion(0.6);
+            return;
+        } else if (type === 'over') {
+            NexoraSDK.audio.playDeath();
+            return;
+        }
+    }
+
+    if (typeof audioCtx === 'undefined' || !audioCtx) return;
     if (audioCtx.state === 'suspended') audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gainNode = audioCtx.createGain();
@@ -214,15 +247,16 @@ let speedMult = 1.0;
 
 function spawnWord() {
     const text = dictionary[Math.floor(Math.random() * dictionary.length)];
-    ctx.font = '24px Courier New';
+    ctx.font = 'bold 24px "Courier New", Courier, monospace';
     const textWidth = ctx.measureText(text).width;
-    const x = Math.random() * (width - textWidth - 40) + 20;
+    const x = Math.random() * (width - textWidth - 60) + 30;
     words.push({
         text: text,
         x: x,
         y: -30,
-        speed: (Math.random() * 30 + 30) * speedMult,
-        typedCount: 0
+        speed: (Math.random() * 30 + 35) * speedMult,
+        typedCount: 0,
+        squash: 1.0
     });
 }
 
@@ -230,21 +264,43 @@ function handleInput(char) {
     if (!isGameRunning) return;
     char = char.toUpperCase();
 
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.bufferInput(char);
+    }
+
     if (targetWord) {
         if (targetWord.text[targetWord.typedCount] === char) {
             targetWord.typedCount++;
+            targetWord.squash = 1.25;
             playSound('type');
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.burst(targetWord.x + targetWord.typedCount * 14, targetWord.y + 12, '#00f3ff', 8);
+            }
             if (targetWord.typedCount === targetWord.text.length) {
+                streak++;
+                const bonusMult = Math.min(5, Math.max(1, Math.floor(1 + streak * 0.25)));
+                const points = targetWord.text.length * 10 * bonusMult;
+                score += points;
+                
                 playSound('complete');
-                score += targetWord.text.length * 10;
+                if (window.NexoraSDK && NexoraSDK.juice) {
+                    NexoraSDK.juice.addTrauma(0.32);
+                    NexoraSDK.juice.burst(targetWord.x + 40, targetWord.y + 12, '#00f3ff', 30);
+                    NexoraSDK.juice.burst(targetWord.x + 40, targetWord.y + 12, '#ff007f', 15);
+                    NexoraSDK.juice.spawnScore(targetWord.x + 40, targetWord.y, `+${points}${streak > 1 ? ' x' + streak : ''}`, '#00f3ff');
+                }
+
                 words = words.filter(w => w !== targetWord);
                 targetWord = null;
-                speedMult += 0.05;
-                spawnInterval = Math.max(0.5, spawnInterval - 0.05);
+                speedMult += 0.04;
+                spawnInterval = Math.max(0.6, spawnInterval - 0.04);
             }
         } else {
+            streak = 0;
             playSound('error');
-            // Glitch effect on miss? Handled in draw optionally
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.addTrauma(0.18);
+            }
         }
     } else {
         // Find a word starting with char
@@ -259,17 +315,37 @@ function handleInput(char) {
         if (found) {
             targetWord = found;
             targetWord.typedCount = 1;
+            targetWord.squash = 1.2;
             playSound('type');
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.burst(targetWord.x + 14, targetWord.y + 12, '#00f3ff', 8);
+            }
             if (targetWord.typedCount === targetWord.text.length) {
+                streak++;
+                const bonusMult = Math.min(5, Math.max(1, Math.floor(1 + streak * 0.25)));
+                const points = targetWord.text.length * 10 * bonusMult;
+                score += points;
+                
                 playSound('complete');
-                score += targetWord.text.length * 10;
+                if (window.NexoraSDK && NexoraSDK.juice) {
+                    NexoraSDK.juice.addTrauma(0.32);
+                    NexoraSDK.juice.burst(targetWord.x + 40, targetWord.y + 12, '#00f3ff', 30);
+                    NexoraSDK.juice.spawnScore(targetWord.x + 40, targetWord.y, `+${points}`, '#00f3ff');
+                }
+
                 words = words.filter(w => w !== targetWord);
                 targetWord = null;
             }
         } else {
+            streak = 0;
             playSound('error');
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.addTrauma(0.15);
+            }
         }
     }
+
+    if (streakVal) streakVal.innerText = streak;
 }
 
 window.addEventListener('keydown', e => {
@@ -279,13 +355,19 @@ window.addEventListener('keydown', e => {
 });
 
 document.querySelectorAll('.key').forEach(btn => {
-    btn.addEventListener('touchstart', e => {
-        e.preventDefault();
+    const pressHandler = (e) => {
+        if (e.cancelable) e.preventDefault();
         btn.style.background = '#0ff';
         btn.style.color = '#000';
         handleInput(btn.dataset.key);
-    }, {passive: false});
+    };
+    btn.addEventListener('touchstart', pressHandler, { passive: false });
+    btn.addEventListener('pointerdown', pressHandler);
     btn.addEventListener('touchend', e => {
+        btn.style.background = 'rgba(0,255,255,0.1)';
+        btn.style.color = '#0ff';
+    });
+    btn.addEventListener('pointerup', () => {
         btn.style.background = 'rgba(0,255,255,0.1)';
         btn.style.color = '#0ff';
     });
@@ -299,8 +381,12 @@ const keyboard = document.getElementById('keyboard');
 const startBtn = document.getElementById('startBtn');
 const restartBtn = document.getElementById('restartBtn');
 const scoreVal = document.getElementById('scoreVal');
+const streakVal = document.getElementById('streakVal');
 const livesVal = document.getElementById('livesVal');
+const highVal = document.getElementById('highVal');
 const finalScore = document.getElementById('finalScore');
+
+if (highVal) highVal.innerText = highScore;
 
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
@@ -314,10 +400,16 @@ function startGame() {
     words = [];
     targetWord = null;
     score = 0;
+    streak = 0;
     lives = 3;
     spawnInterval = 2.0;
     speedMult = 1.0;
     
+    if (highVal) highVal.innerText = highScore;
+    if (scoreVal) scoreVal.innerText = score;
+    if (streakVal) streakVal.innerText = streak;
+    if (livesVal) livesVal.innerText = lives;
+
     if (audioCtx.state === 'suspended') audioCtx.resume();
     isGameRunning = true;
     if (window.NexoraSDK) NexoraSDK.gameplayStart();
@@ -331,9 +423,22 @@ function gameOver() {
     hud.style.display = 'none';
     keyboard.style.display = 'none';
     finalScore.innerText = score;
+    playSound('over');
+
+    if (score > highScore) {
+        highScore = score;
+        if (highVal) highVal.innerText = highScore;
+        try {
+            if (window.NexoraSDK && NexoraSDK.storage) {
+                NexoraSDK.storage.set('glitch_typing_highscore', highScore);
+            }
+        } catch(e) {}
+    }
+
     if (window.NexoraSDK) {
+        NexoraSDK.reportScore(score);
         NexoraSDK.gameplayStop();
-        NexoraSDK.gameOver({ score: score });
+        NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 20))) });
     }
 }
 
@@ -343,22 +448,35 @@ function update(time) {
     const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
 
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.update(dt);
+    }
+
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
         spawnWord();
         spawnTimer = spawnInterval;
     }
 
-    const bottomLimit = isMobile ? height - 200 : height - 20;
+    const bottomLimit = isMobile ? height - 200 : height - 40;
 
     for (let i = words.length - 1; i >= 0; i--) {
         let w = words[i];
         w.y += w.speed * dt;
+        if (w.squash > 1.0) {
+            w.squash = Math.max(1.0, w.squash - dt * 2.0);
+        }
         if (w.y > bottomLimit) {
             words.splice(i, 1);
             if (targetWord === w) targetWord = null;
             lives--;
-            playSound('error');
+            streak = 0;
+            if (streakVal) streakVal.innerText = streak;
+            playSound('drop');
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.addTrauma(0.48);
+                NexoraSDK.juice.burst(w.x + 30, bottomLimit, '#ff0055', 25);
+            }
             if (lives <= 0) {
                 livesVal.innerText = lives;
                 gameOver();
@@ -376,18 +494,40 @@ function update(time) {
 
 // --- Drawing ---
 function draw() {
-    ctx.fillStyle = 'rgba(4, 5, 8, 0.3)'; // Trail effect
+    ctx.save();
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+    }
+
+    ctx.fillStyle = 'rgba(4, 5, 8, 0.35)'; // Trail effect
     ctx.fillRect(0, 0, width, height);
 
-    ctx.font = '24px Courier New';
+    // Subtle background matrix grid
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+    ctx.lineWidth = 1;
+    const gridSize = 40;
+    for (let x = 0; x < width; x += gridSize) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    }
+    for (let y = 0; y < height; y += gridSize) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    }
+
+    ctx.font = 'bold 24px "Courier New", Courier, monospace';
     ctx.textBaseline = 'top';
 
-    const bottomLimit = isMobile ? height - 200 : height - 20;
-    ctx.strokeStyle = '#f0f';
+    const bottomLimit = isMobile ? height - 200 : height - 40;
+    
+    // Bottom laser line with neon glow
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = '#ff0055';
+    ctx.strokeStyle = '#ff0055';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, bottomLimit);
     ctx.lineTo(width, bottomLimit);
     ctx.stroke();
+    ctx.shadowBlur = 0;
 
     for (let w of words) {
         let isTarget = (w === targetWord);
@@ -398,27 +538,40 @@ function draw() {
         let xOffset = 0;
         if (Math.random() < 0.05) xOffset = (Math.random() - 0.5) * 4; // Glitch shake
 
-        ctx.shadowBlur = isTarget ? 10 : 0;
+        ctx.save();
+        ctx.translate(w.x + xOffset, w.y);
+        if (w.squash && w.squash !== 1.0) {
+            ctx.scale(w.squash, 2.0 - w.squash);
+        }
+
+        ctx.shadowBlur = isTarget ? 15 : 0;
         
         // Typed part
-        ctx.fillStyle = '#0ff';
-        ctx.shadowColor = '#0ff';
-        ctx.fillText(typed, w.x + xOffset, w.y);
+        ctx.fillStyle = '#00f3ff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.fillText(typed, 0, 0);
         let typedWidth = ctx.measureText(typed).width;
         
         // Untyped part
-        ctx.fillStyle = isTarget ? '#fff' : '#94a3b8';
-        ctx.shadowColor = isTarget ? '#fff' : 'transparent';
-        ctx.fillText(untyped, w.x + typedWidth + xOffset, w.y);
+        ctx.fillStyle = isTarget ? '#ffffff' : '#94a3b8';
+        ctx.shadowColor = isTarget ? '#ffffff' : 'transparent';
+        ctx.fillText(untyped, typedWidth, 0);
 
         // Glitch slice
-        if (Math.random() < 0.02) {
-            ctx.fillStyle = 'rgba(255, 0, 255, 0.5)';
-            ctx.fillText(w.text, w.x + xOffset + 2, w.y + 2);
+        if (Math.random() < 0.03) {
+            ctx.fillStyle = 'rgba(255, 0, 127, 0.7)';
+            ctx.fillText(w.text, 2, 2);
         }
+        ctx.restore();
     }
     
     ctx.shadowBlur = 0;
+
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+    }
+    ctx.restore();
 }
 </script>
 </body>

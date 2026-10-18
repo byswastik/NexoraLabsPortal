@@ -541,6 +541,24 @@
       }
     }
 
+    // ── Floating Score Popups Engine ──────────────────────────────────
+    const floatingScores = [];
+    let driftScoreTimer = 0;
+    let driftStreak = 0;
+    function spawnScore(text, color, x, y) {
+      floatingScores.push({
+        text: String(text),
+        color: color || '#ffd700',
+        x: x || (W / 2),
+        y: y || (H * 0.4),
+        vy: -75,
+        life: 1.0
+      });
+      if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.spawnScore(x || (W / 2), y || (H * 0.4), text, color || '#ffd700');
+      }
+    }
+
     // ── Track & Segment Generation ────────────────────────────────────
     const SEGMENT_LENGTH = 200;
     const ROAD_WIDTH = 2200;
@@ -933,8 +951,20 @@
         document.getElementById('credit-val').innerText = Math.floor(runCredits);
         addParticles(W / 2 - 35, H - 60, '#00f3ff', 2, 3);
         addParticles(W / 2 + 35, H - 60, '#ff007f', 2, 3);
+
+        driftScoreTimer += dt;
+        if (driftScoreTimer >= 0.45) {
+          driftScoreTimer = 0;
+          driftStreak++;
+          if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
+            NexoraSDK.audio.playCombo(driftStreak);
+          }
+          spawnScore(`+${Math.floor(100 * driftMultiplier)} DRIFT!`, '#00f3ff', W / 2 + (steer < 0 ? -60 : 60), H - 140);
+        }
       } else {
         driftMultiplier = Math.max(1.0, driftMultiplier - dt * 1.5);
+        driftScoreTimer = 0;
+        driftStreak = 0;
       }
       document.getElementById('drift-val').innerText = `${driftMultiplier.toFixed(1)}x`;
 
@@ -1060,11 +1090,20 @@
           ctx.fillRect(carX - carW * 0.4, carY - carH * 0.4, carW * 0.25, carH * 0.25);
           ctx.fillRect(carX + carW * 0.15, carY - carH * 0.4, carW * 0.25, carH * 0.25);
 
-          // Collision Check
+          // Collision & Near-Miss Check
           if (n < 6) {
-            if (Math.abs(playerX - seg.car.offset) < 0.35) {
+            const latDiff = Math.abs(playerX - seg.car.offset);
+            if (latDiff < 0.35) {
               triggerCrash();
               return;
+            } else if (latDiff < 0.75 && !seg.car._nearMissed) {
+              seg.car._nearMissed = true;
+              runCredits += 150;
+              document.getElementById('credit-val').innerText = Math.floor(runCredits);
+              if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
+                NexoraSDK.audio.playCoin();
+              }
+              spawnScore('NEAR MISS! +150', '#ffd700', carX, carY - 20);
             }
           }
         }
@@ -1141,6 +1180,26 @@
 
       // ── Render Additive Particles ───────────────────────────────────
       renderParticles(rawDt);
+
+      // ── Render Floating Score Popups ────────────────────────────────
+      ctx.save();
+      for (let i = floatingScores.length - 1; i >= 0; i--) {
+        const fs = floatingScores[i];
+        fs.y += fs.vy * rawDt;
+        fs.life -= rawDt * 1.5;
+        if (fs.life <= 0) {
+          floatingScores.splice(i, 1);
+        } else {
+          ctx.font = 'bold 20px "Orbitron", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = fs.color;
+          ctx.globalAlpha = Math.max(0, fs.life);
+          ctx.shadowColor = fs.color;
+          ctx.shadowBlur = 12;
+          ctx.fillText(fs.text, fs.x, fs.y);
+        }
+      }
+      ctx.restore();
 
       // Chromatic damage flash overlay
       if (chromaticFlash > 0) {

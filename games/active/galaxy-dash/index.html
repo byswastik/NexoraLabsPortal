@@ -864,6 +864,10 @@
       document.getElementById('gameover-modal').classList.add('show');
 
       try {
+        if (window.NexoraSDK) {
+          if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score);
+          if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score: score, xp: Math.min(150, Math.max(25, Math.floor(score / 8))), gameId: 'galaxy-dash' });
+        }
         window.parent.postMessage({
           type: 'NEXORA_HIGHSCORE',
           payload: { score: score, gameId: 'galaxy-dash' }
@@ -989,8 +993,12 @@
               const credits = en.type === 'cruiser' ? 3 : (en.type === 'interceptor' ? 2 : 1);
               score += pts;
               runCredits += credits;
+              window.killStreak = (window.killStreak || 0) + 1;
               document.getElementById('score-val').innerText = score;
               document.getElementById('credit-val').innerText = runCredits;
+              // Combo pitch transposition f0 * 1.05946^streak
+              const comboPitch = 220 * Math.pow(1.05946, Math.min(window.killStreak, 16));
+              playTone(comboPitch, 'sawtooth', 0.15, 0.08, comboPitch * 0.4);
               playExplosion();
               triggerTrauma(0.2);
               emitShockwaveRing(en.x, en.y, '#ff007f');

@@ -10,317 +10,585 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Grapple Node</title>
+<title>Grapple Node - S-Tier Poki Edition</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#040508;overflow:hidden;touch-action:none;user-select:none;font-family:'Segoe UI',system-ui,sans-serif}
 canvas{display:block}
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
 <script>
-const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
-let W,H;function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
-resize();window.addEventListener('resize',resize);
+(() => {
+'use strict';
 
-// --- Audio ---
-let audioCtx,muted=false,audioReady=false;
-function initAudio(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioReady=true}
-function playTone(freq,dur,type='sine',vol=0.15,slide=0){
-  if(!audioReady||muted)return;
-  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-  o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);
-  if(slide)o.frequency.linearRampToValueAtTime(freq+slide,audioCtx.currentTime+dur);
-  g.gain.setValueAtTime(vol,audioCtx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
-  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
 }
-function sndAttach(){playTone(1200,0.08,'square',0.1);playTone(1800,0.06,'sine',0.08)}
-function sndDetach(){playTone(400,0.25,'sine',0.12,300)}
-function sndSwing(){playTone(200,0.15,'sine',0.03,80)}
-function sndDeath(){playTone(500,0.6,'sawtooth',0.15,-400)}
-function sndMilestone(){playTone(880,0.1,'sine',0.12);setTimeout(()=>playTone(1100,0.15,'sine',0.12),100)}
+resize();
+window.addEventListener('resize', resize);
 
-// --- Game State ---
-const GRAVITY=980,NODE_RANGE=280,NODE_SPACING_X=160,NODE_SPACING_Y=80;
-let state='title',player={x:150,y:200,vx:0,vy:0,r:8,attached:false,nodeIdx:-1,angle:0,angVel:0,ropeLen:0},camera={x:0},nodes=[],trail=[],particles=[],score=0,bestScore=0,lastMilestone=0,swingTimer=0,destroyed=false,rafId=null;
+// ── Safe Persistence (NexoraSDK.storage & try/catch) ────────────────
+const Storage = {
+  get(key, fallback) {
+    if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.get === 'function') {
+      try { return window.NexoraSDK.storage.get(key, fallback); } catch(e){}
+    }
+    try {
+      const val = localStorage.getItem('GN_' + key);
+      return val ? JSON.parse(val) : fallback;
+    } catch(e) { return fallback; }
+  },
+  set(key, val) {
+    if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.set === 'function') {
+      try { window.NexoraSDK.storage.set(key, val); return; } catch(e){}
+    }
+    try { localStorage.setItem('GN_' + key, JSON.stringify(val)); } catch(e){}
+  }
+};
 
-function initGame(){
-  player={x:150,y:H*0.5,vx:0,vy:0,r:8,attached:false,nodeIdx:-1,angle:0,angVel:0,ropeLen:0};
-  camera={x:0};nodes=[];trail=[];particles=[];score=0;lastMilestone=0;swingTimer=0;
-  for(let i=0;i<30;i++)spawnNode(i*NODE_SPACING_X+300);
+let bestScore = Storage.get('bestScore', 0);
+
+// ── Procedural WebAudio Synth Architecture ────────────────────────
+let audioCtx = null, muted = false, audioReady = false;
+let masterGain = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.setValueAtTime(muted ? 0 : 0.8, audioCtx.currentTime);
+    masterGain.connect(audioCtx.destination);
+    audioReady = true;
+  } catch(e){}
 }
 
-function spawnNode(minX){
-  const x=minX+(Math.random()*NODE_SPACING_X*0.6);
-  const y=H*0.1+Math.random()*H*0.45;
-  nodes.push({x,y,pulse:Math.random()*Math.PI*2,r:6});
-}
-
-// --- Particles ---
-function emitBurst(x,y,color,count=12){
-  for(let i=0;i<count;i++){
-    const a=Math.random()*Math.PI*2,sp=80+Math.random()*160;
-    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,color,r:2+Math.random()*3});
+function setMute(m) {
+  muted = m;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(muted ? 0 : 0.8, audioCtx.currentTime, 0.05);
   }
 }
 
-// --- Input ---
-let pressing=false;
-function onDown(e){
-  e.preventDefault();initAudio();
-  if(state==='title'){state='play';initGame();return}
-  if(state==='over'){state='title';return}
-  if(state!=='play')return;
-  pressing=true;tryAttach();
+function playTone(freq, dur, type='sine', vol=0.15, slide=0) {
+  if (!audioReady || muted || !audioCtx || !masterGain) return;
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slide) o.frequency.linearRampToValueAtTime(freq + slide, audioCtx.currentTime + dur);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g);
+    g.connect(masterGain);
+    o.start();
+    o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
 }
-function onUp(e){
+
+function sndAttach(streak = 0) {
+  // Combo pitch transposition: f0 * 1.05946^streak
+  const f = 1100 * Math.pow(1.05946, Math.min(streak, 16));
+  playTone(f, 0.08, 'square', 0.09);
+  playTone(f * 1.5, 0.06, 'sine', 0.08);
+}
+function sndDetach() { playTone(400, 0.22, 'sine', 0.12, 300); }
+function sndSwing() { playTone(220, 0.14, 'sine', 0.03, 80); }
+function sndDeath() { playTone(480, 0.55, 'sawtooth', 0.18, -380); }
+function sndMilestone() {
+  playTone(880, 0.1, 'sine', 0.14);
+  setTimeout(() => playTone(1100, 0.15, 'sine', 0.14), 90);
+  setTimeout(() => playTone(1320, 0.22, 'sine', 0.16), 180);
+}
+
+// ── Juice Suite: Trauma-Squared Shake, Particles & Popups ─────────
+let screenTrauma = 0;
+function addTrauma(amt) {
+  screenTrauma = Math.min(1.0, screenTrauma + amt);
+}
+
+// Squash & Stretch Spring
+const squash = {
+  amt: 0, vel: 0,
+  trigger(a) { this.amt = a; },
+  update(dt) {
+    const step = Math.min(dt, 0.05);
+    this.vel += (0 - this.amt) * 320 * step - this.vel * 22 * step;
+    this.amt += this.vel * step;
+    if (Math.abs(this.amt) < 0.001) this.amt = 0;
+  }
+};
+
+// Particles (pooled 200 items)
+class Particle {
+  constructor() {
+    this.active = false;
+    this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
+    this.r = 3; this.color = 'rgba(0,243,255,'; this.life = 0; this.maxLife = 1;
+  }
+  init(x, y, vx, vy, color, r, life) {
+    this.active = true;
+    this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+    this.color = color; this.r = r; this.life = life; this.maxLife = life;
+  }
+  update(dt) {
+    if (!this.active) return;
+    this.life -= dt * 2.2;
+    if (this.life <= 0) { this.active = false; return; }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.vy += 350 * dt;
+  }
+  draw(ctx) {
+    if (!this.active) return;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r * Math.max(0, this.life / this.maxLife), 0, Math.PI * 2);
+    ctx.fillStyle = `${this.color}${Math.max(0, this.life / this.maxLife).toFixed(2)})`;
+    ctx.fill();
+  }
+}
+
+const particlePool = Array.from({ length: 200 }, () => new Particle());
+let particleIdx = 0;
+function emitParticles(x, y, color='rgba(0,243,255,', count=14, speed=160) {
+  for (let i = 0; i < count; i++) {
+    const p = particlePool[particleIdx];
+    particleIdx = (particleIdx + 1) % particlePool.length;
+    const a = Math.random() * Math.PI * 2;
+    const sp = (0.3 + Math.random() * 0.7) * speed;
+    p.init(x, y, Math.cos(a) * sp, Math.sin(a) * sp, color, 2 + Math.random() * 3, 0.4 + Math.random() * 0.5);
+  }
+}
+
+// Floating Score Numbers
+class FloatScore {
+  constructor() {
+    this.active = false; this.x = 0; this.y = 0; this.text = '';
+    this.color = '#ffd700'; this.life = 0; this.maxLife = 0.8;
+  }
+  init(x, y, text, color='#ffd700') {
+    this.active = true; this.x = x; this.y = y; this.text = text;
+    this.color = color; this.life = 0.8; this.maxLife = 0.8;
+  }
+  update(dt) {
+    if (!this.active) return;
+    this.life -= dt;
+    if (this.life <= 0) { this.active = false; return; }
+    this.y -= 50 * dt;
+  }
+  draw(ctx) {
+    if (!this.active) return;
+    const a = Math.max(0, this.life / this.maxLife);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.fillStyle = this.color;
+    ctx.shadowBlur = 8; ctx.shadowColor = this.color;
+    ctx.fillText(this.text, this.x, this.y);
+    ctx.restore();
+  }
+}
+
+const floatingScores = Array.from({ length: 20 }, () => new FloatScore());
+let scoreIdx = 0;
+function spawnScore(x, y, text, color='#ffd700') {
+  const s = floatingScores[scoreIdx];
+  scoreIdx = (scoreIdx + 1) % floatingScores.length;
+  s.init(x, y, text, color);
+}
+
+// ── Game State ─────────────────────────────────────────────────────
+const GRAVITY = 980, NODE_RANGE = 280, NODE_SPACING_X = 160, NODE_SPACING_Y = 80;
+let state = 'title', player = { x: 150, y: 200, vx: 0, vy: 0, r: 8, attached: false, nodeIdx: -1, angle: 0, angVel: 0, ropeLen: 0 };
+let camera = { x: 0 }, nodes = [], trail = [];
+let score = 0, lastMilestone = 0, swingTimer = 0, chainStreak = 0;
+let destroyed = false, rafId = null, inputBufferTimer = 0;
+
+function initGame() {
+  player = { x: 150, y: H * 0.5, vx: 0, vy: 0, r: 8, attached: false, nodeIdx: -1, angle: 0, angVel: 0, ropeLen: 0 };
+  camera = { x: 0 }; nodes = []; trail = [];
+  score = 0; lastMilestone = 0; swingTimer = 0; chainStreak = 0;
+  for (let i = 0; i < 30; i++) spawnNode(i * NODE_SPACING_X + 300);
+}
+
+function spawnNode(minX) {
+  const x = minX + (Math.random() * NODE_SPACING_X * 0.6);
+  const y = H * 0.1 + Math.random() * H * 0.45;
+  nodes.push({ x, y, pulse: Math.random() * Math.PI * 2, r: 6 });
+}
+
+// ── Input & Buffering ──────────────────────────────────────────────
+let pressing = false;
+
+function onDown(e) {
   e.preventDefault();
-  if(state!=='play')return;
-  pressing=false;detach();
+  initAudio();
+  if (state === 'title') { state = 'play'; initGame(); return; }
+  if (state === 'over') { state = 'title'; return; }
+  if (state !== 'play') return;
+  pressing = true;
+  inputBufferTimer = 0.12;
+  tryAttach();
 }
-canvas.addEventListener('mousedown',onDown);canvas.addEventListener('mouseup',onUp);
-canvas.addEventListener('touchstart',e=>onDown(e),{passive:false});
-canvas.addEventListener('touchend',e=>onUp(e),{passive:false});
 
-function tryAttach(){
-  if(player.attached)return;
-  let best=-1,bestD=NODE_RANGE;
-  for(let i=0;i<nodes.length;i++){
-    const n=nodes[i],dx=n.x-player.x,dy=n.y-player.y;
-    if(dy>0)continue; // node must be above
-    const d=Math.sqrt(dx*dx+dy*dy);
-    if(d<bestD){bestD=d;best=i}
+function onUp(e) {
+  e.preventDefault();
+  if (state !== 'play') return;
+  pressing = false;
+  detach();
+}
+
+canvas.addEventListener('mousedown', onDown);
+canvas.addEventListener('mouseup', onUp);
+canvas.addEventListener('touchstart', onDown, { passive: false });
+canvas.addEventListener('touchend', onUp, { passive: false });
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    initAudio();
+    if (state === 'title') { state = 'play'; initGame(); return; }
+    if (state === 'over') { state = 'title'; return; }
+    if (state !== 'play') return;
+    pressing = true;
+    inputBufferTimer = 0.12;
+    tryAttach();
   }
-  if(best>=0){
-    const n=nodes[best];
-    player.attached=true;player.nodeIdx=best;
-    const dx=player.x-n.x,dy=player.y-n.y;
-    player.ropeLen=Math.sqrt(dx*dx+dy*dy);
-    player.angle=Math.atan2(dx,dy); // angle from vertical downward
-    // Convert linear velocity to angular velocity
-    const tangentX=-Math.cos(player.angle),tangentY=Math.sin(player.angle);
-    player.angVel=(player.vx*tangentX+player.vy*tangentY)/player.ropeLen;
-    sndAttach();emitBurst(player.x,player.y,'rgba(0,243,255,',8);swingTimer=0;
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    if (state !== 'play') return;
+    pressing = false;
+    detach();
+  }
+});
+
+function tryAttach() {
+  if (player.attached) return;
+  let best = -1, bestD = NODE_RANGE;
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i], dx = n.x - player.x, dy = n.y - player.y;
+    if (dy > 0) continue; // node must be above
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  if (best >= 0) {
+    const n = nodes[best];
+    player.attached = true;
+    player.nodeIdx = best;
+    const dx = player.x - n.x, dy = player.y - n.y;
+    player.ropeLen = Math.sqrt(dx * dx + dy * dy);
+    player.angle = Math.atan2(dx, dy);
+
+    const tangentX = -Math.cos(player.angle), tangentY = Math.sin(player.angle);
+    player.angVel = (player.vx * tangentX + player.vy * tangentY) / player.ropeLen;
+
+    chainStreak++;
+    sndAttach(chainStreak);
+    addTrauma(0.18);
+    squash.trigger(0.3);
+    emitParticles(player.x, player.y, 'rgba(0,243,255,', 12, 140);
+    swingTimer = 0;
+    inputBufferTimer = 0;
+
+    if (chainStreak > 1) {
+      spawnScore(player.x, player.y - 20, `CHAIN x${chainStreak}!`, '#00f3ff');
+    }
   }
 }
 
-function detach(){
-  if(!player.attached)return;
-  const n=nodes[player.nodeIdx],L=player.ropeLen,a=player.angle,w=player.angVel;
-  // Tangential velocity
-  player.vx=w*L*Math.cos(a);
-  player.vy=w*L*Math.sin(a);
-  player.attached=false;player.nodeIdx=-1;
-  sndDetach();emitBurst(player.x,player.y,'rgba(0,200,255,',10);
+function detach() {
+  if (!player.attached) return;
+  const n = nodes[player.nodeIdx], L = player.ropeLen, a = player.angle, w = player.angVel;
+  player.vx = w * L * Math.cos(a);
+  player.vy = w * L * Math.sin(a);
+  player.attached = false;
+  player.nodeIdx = -1;
+
+  sndDetach();
+  addTrauma(Math.min(0.35, Math.abs(w) * 0.05));
+  squash.trigger(-0.25);
+  emitParticles(player.x, player.y, 'rgba(0,200,255,', 14, 180);
+
+  const speed = Math.hypot(player.vx, player.vy);
+  if (speed > 800) {
+    spawnScore(player.x, player.y - 25, 'HYPERSPEED!', '#ffd700');
+    addTrauma(0.25);
+  }
 }
 
-// --- Update ---
-let lastTime=0;
-function update(dt){
-  if(state!=='play')return;
-  if(player.attached){
-    const n=nodes[player.nodeIdx],L=player.ropeLen;
-    // Pendulum: a'' = -(g/L)*sin(angle)  (angle from vertical)
-    const angAccel=-(GRAVITY/L)*Math.sin(player.angle);
-    player.angVel+=angAccel*dt;
-    player.angVel*=0.999; // tiny damping
-    player.angle+=player.angVel*dt;
-    player.x=n.x+Math.sin(player.angle)*L;
-    player.y=n.y+Math.cos(player.angle)*L;
-    swingTimer+=dt;
-    if(swingTimer>0.3){sndSwing();swingTimer=0}
+// ── Update ─────────────────────────────────────────────────────────
+function update(dt) {
+  if (state !== 'play') return;
+  squash.update(dt);
+
+  // Buffered attach
+  if (pressing && !player.attached) {
+    inputBufferTimer -= dt;
+    if (inputBufferTimer > 0) tryAttach();
+  }
+
+  if (player.attached) {
+    const n = nodes[player.nodeIdx], L = player.ropeLen;
+    const angAccel = -(GRAVITY / L) * Math.sin(player.angle);
+    player.angVel += angAccel * dt;
+    player.angVel *= 0.999;
+    player.angle += player.angVel * dt;
+    player.x = n.x + Math.sin(player.angle) * L;
+    player.y = n.y + Math.cos(player.angle) * L;
+    swingTimer += dt;
+    if (swingTimer > 0.3) {
+      sndSwing();
+      swingTimer = 0;
+      emitParticles(player.x, player.y, 'rgba(0,243,255,', 2, 40);
+    }
   } else {
-    player.vy+=GRAVITY*dt;
-    player.x+=player.vx*dt;
-    player.y+=player.vy*dt;
+    player.vy += GRAVITY * dt;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
   }
 
   // Trail
-  trail.push({x:player.x,y:player.y,life:1});
-  if(trail.length>40)trail.shift();
-  for(let i=trail.length-1;i>=0;i--){trail[i].life-=dt*2.5;if(trail[i].life<=0)trail.splice(i,1)}
-
-  // Particles
-  for(let i=particles.length-1;i>=0;i--){
-    const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=400*dt;p.life-=dt*2.5;
-    if(p.life<=0)particles.splice(i,1);
+  trail.push({ x: player.x, y: player.y, life: 1 });
+  if (trail.length > 40) trail.shift();
+  for (let i = trail.length - 1; i >= 0; i--) {
+    trail[i].life -= dt * 2.5;
+    if (trail[i].life <= 0) trail.splice(i, 1);
   }
 
   // Camera smooth follow
-  camera.x+=(player.x-W*0.3-camera.x)*5*dt;
+  camera.x += (player.x - W * 0.3 - camera.x) * 5 * dt;
 
   // Score
-  score=Math.max(score,Math.floor((player.x-150)/10));
-  const milestone=Math.floor(score/500);
-  if(milestone>lastMilestone){lastMilestone=milestone;sndMilestone()}
+  score = Math.max(score, Math.floor((player.x - 150) / 10));
+  const milestone = Math.floor(score / 500);
+  if (milestone > lastMilestone) {
+    lastMilestone = milestone;
+    sndMilestone();
+    addTrauma(0.35);
+    spawnScore(player.x, player.y - 40, `+${milestone * 500}M MILESTONE!`, '#ffd700');
+  }
 
   // Generate nodes ahead
-  const rightEdge=camera.x+W+200;
-  while(nodes.length>0&&nodes[nodes.length-1].x<rightEdge){
-    spawnNode(nodes[nodes.length-1].x+NODE_SPACING_X*0.7+Math.random()*NODE_SPACING_X*0.6);
+  const rightEdge = camera.x + W + 200;
+  while (nodes.length > 0 && nodes[nodes.length - 1].x < rightEdge) {
+    spawnNode(nodes[nodes.length - 1].x + NODE_SPACING_X * 0.7 + Math.random() * NODE_SPACING_X * 0.6);
   }
   // Remove far-left nodes
-  while(nodes.length>0&&nodes[0].x<camera.x-300){
+  while (nodes.length > 0 && nodes[0].x < camera.x - 300) {
     nodes.shift();
-    if(player.attached)player.nodeIdx--;
+    if (player.attached) player.nodeIdx--;
   }
 
   // Death
-  if(player.y>H+50){
+  if (player.y > H + 50) {
     sndDeath();
-    if(score>bestScore)bestScore=score;
-    state='over';
+    addTrauma(0.8);
+    chainStreak = 0;
+    if (score > bestScore) {
+      bestScore = score;
+      Storage.set('bestScore', bestScore);
+    }
+    state = 'over';
     const GAME_ID = 'grapple-node';
-    window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({type:'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID }}, '*');
-    window.parent.postMessage({type:'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+    const xp = Math.min(100, Math.max(10, Math.floor(score / 10)));
+    try {
+      if (window.NexoraSDK) {
+        if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score);
+        if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, xp, gameId: GAME_ID });
+      }
+      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp, score, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+    } catch(e){}
   }
 }
 
-// --- Draw ---
-function draw(time){
-  if(destroyed)return;
-  const dt=Math.min((time-lastTime)/1000,0.033);lastTime=time;
+// ── Draw ───────────────────────────────────────────────────────────
+let lastTime = 0;
+function draw(time) {
+  if (destroyed) return;
+  rafId = requestAnimationFrame(draw);
+
+  // Clamped delta time prevents physics tunneling
+  const dt = Math.min((time - lastTime) / 1000, 0.1);
+  lastTime = time;
+
   update(dt);
-  ctx.clearRect(0,0,W,H);
+  for (let i = 0; i < particlePool.length; i++) particlePool[i].update(dt);
+  for (let i = 0; i < floatingScores.length; i++) floatingScores[i].update(dt);
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Trauma-squared camera shake calculation
+  let shakeX = 0, shakeY = 0;
+  if (screenTrauma > 0) {
+    const shakeMagnitude = screenTrauma * screenTrauma * 22;
+    shakeX = (Math.random() - 0.5) * shakeMagnitude;
+    shakeY = (Math.random() - 0.5) * shakeMagnitude;
+    screenTrauma = Math.max(0, screenTrauma - dt * 2.0);
+  }
 
   // Parallax grid
   ctx.save();
-  const gridOff=-camera.x*0.08;
-  ctx.globalAlpha=0.07;ctx.fillStyle='#0af';
-  const gsp=60;
-  for(let gx=(gridOff%gsp+gsp)%gsp;gx<W;gx+=gsp)
-    for(let gy=0;gy<H;gy+=gsp)ctx.fillRect(gx,gy,1.5,1.5);
+  ctx.translate(shakeX, shakeY);
+  const gridOff = -camera.x * 0.08;
+  ctx.globalAlpha = 0.07;
+  ctx.fillStyle = '#0af';
+  const gsp = 60;
+  for (let gx = (gridOff % gsp + gsp) % gsp; gx < W; gx += gsp) {
+    for (let gy = 0; gy < H; gy += gsp) ctx.fillRect(gx, gy, 1.5, 1.5);
+  }
   ctx.restore();
 
-  ctx.save();ctx.translate(-camera.x,0);
+  ctx.save();
+  ctx.translate(-camera.x + shakeX, shakeY);
 
   // Rope
-  if(player.attached){
-    const n=nodes[player.nodeIdx];
-    ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(player.x,player.y);
-    ctx.strokeStyle='rgba(0,243,255,0.6)';ctx.lineWidth=2;ctx.stroke();
-    // Glow rope
-    ctx.strokeStyle='rgba(0,243,255,0.15)';ctx.lineWidth=6;ctx.stroke();
+  if (player.attached) {
+    const n = nodes[player.nodeIdx];
+    ctx.beginPath();
+    ctx.moveTo(n.x, n.y);
+    ctx.lineTo(player.x, player.y);
+    ctx.strokeStyle = 'rgba(0,243,255,0.7)'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,243,255,0.2)'; ctx.lineWidth = 7; ctx.stroke();
   }
 
   // Trail
-  for(const t of trail){
-    const a=t.life*0.5;
-    ctx.beginPath();ctx.arc(t.x,t.y,4*t.life,0,Math.PI*2);
-    ctx.fillStyle=`rgba(0,243,255,${a})`;ctx.fill();
+  for (const t of trail) {
+    const a = t.life * 0.5;
+    ctx.beginPath(); ctx.arc(t.x, t.y, 4 * t.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(0,243,255,${a})`; ctx.fill();
   }
 
   // Nodes
-  const t=time*0.003;
-  for(const n of nodes){
-    const screenX=n.x-camera.x;
-    if(screenX<-50||screenX>W+50)continue;
-    const pulse=0.7+0.3*Math.sin(t+n.pulse);
-    // Outer ring
-    ctx.beginPath();ctx.arc(n.x,n.y,14+2*Math.sin(t*1.5+n.pulse),0,Math.PI*2);
-    ctx.strokeStyle=`rgba(0,243,255,${0.15*pulse})`;ctx.lineWidth=2;ctx.stroke();
-    // Core
-    ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
-    ctx.fillStyle=`rgba(255,255,255,${0.6*pulse})`;
-    ctx.shadowColor='#0ff';ctx.shadowBlur=12*pulse;ctx.fill();ctx.shadowBlur=0;
+  const tTime = time * 0.003;
+  for (const n of nodes) {
+    const screenX = n.x - camera.x;
+    if (screenX < -50 || screenX > W + 50) continue;
+    const pulse = 0.7 + 0.3 * Math.sin(tTime + n.pulse);
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, 14 + 2 * Math.sin(tTime * 1.5 + n.pulse), 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(0,243,255,${0.18 * pulse})`; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${0.65 * pulse})`;
+    ctx.shadowColor = '#0ff'; ctx.shadowBlur = 12 * pulse; ctx.fill(); ctx.shadowBlur = 0;
   }
 
-  // Player
-  ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
-  ctx.fillStyle='#00f3ff';ctx.shadowColor='#00f3ff';ctx.shadowBlur=25;ctx.fill();
-  ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;
+  // Player with Squash and Stretch
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.scale(Math.max(0.2, 1 + squash.amt), Math.max(0.2, 1 - squash.amt));
+  ctx.beginPath(); ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+  ctx.fillStyle = '#00f3ff'; ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 25; ctx.fill();
+  ctx.shadowBlur = 12; ctx.fill(); ctx.shadowBlur = 0;
+
   // Inner bright core
-  ctx.beginPath();ctx.arc(player.x,player.y,3,0,Math.PI*2);
-  ctx.fillStyle='#fff';ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.restore();
 
-  // Particles
-  for(const p of particles){
-    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
-    ctx.fillStyle=`${p.color}${p.life.toFixed(2)})`;ctx.fill();
-  }
+  // Draw Particles & Floating Scores
+  for (let i = 0; i < particlePool.length; i++) particlePool[i].draw(ctx);
+  for (let i = 0; i < floatingScores.length; i++) floatingScores[i].draw(ctx);
+
   ctx.restore();
 
   // HUD
-  if(state==='play'){
-    ctx.font='bold 28px "Segoe UI",system-ui,sans-serif';ctx.textAlign='center';
-    ctx.fillStyle='rgba(0,243,255,0.9)';ctx.shadowColor='#0ff';ctx.shadowBlur=10;
-    ctx.fillText(`${score} m`,W/2,50);ctx.shadowBlur=0;
-    if(bestScore>0){
-      ctx.font='14px "Segoe UI",system-ui,sans-serif';
-      ctx.fillStyle='rgba(0,243,255,0.4)';ctx.fillText(`BEST: ${bestScore} m`,W/2,72);
+  if (state === 'play') {
+    ctx.font = 'bold 28px "Segoe UI",system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.shadowColor = '#0ff'; ctx.shadowBlur = 10;
+    ctx.fillText(`${score} m`, W / 2, 45); ctx.shadowBlur = 0;
+
+    if (chainStreak > 1) {
+      ctx.font = 'bold 16px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle = '#00ff88';
+      ctx.fillText(`CHAIN x${chainStreak}`, W / 2, 72);
     }
   }
 
   // Title screen
-  if(state==='title'){
-    ctx.fillStyle='rgba(4,5,8,0.85)';ctx.fillRect(0,0,W,H);
-    ctx.textAlign='center';
-    ctx.font='bold 52px "Segoe UI",system-ui,sans-serif';
-    ctx.fillStyle='#00f3ff';ctx.shadowColor='#00f3ff';ctx.shadowBlur=30;
-    ctx.fillText('GRAPPLE NODE',W/2,H*0.35);ctx.shadowBlur=0;
-    // Subtitle
-    ctx.font='18px "Segoe UI",system-ui,sans-serif';
-    ctx.fillStyle='rgba(0,243,255,0.5)';
-    ctx.fillText('Swing from node to node',W/2,H*0.35+40);
-    // Tap prompt
-    const blink=0.5+0.5*Math.sin(time*0.005);
-    ctx.font='20px "Segoe UI",system-ui,sans-serif';
-    ctx.fillStyle=`rgba(255,255,255,${blink*0.7})`;
-    ctx.fillText('TAP TO START',W/2,H*0.6);
-    if(bestScore>0){
-      ctx.font='16px "Segoe UI",system-ui,sans-serif';
-      ctx.fillStyle='rgba(0,243,255,0.5)';ctx.fillText(`BEST: ${bestScore} m`,W/2,H*0.6+40);
+  if (state === 'title') {
+    ctx.fillStyle = 'rgba(4,5,8,0.75)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 48px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle = '#00f3ff'; ctx.shadowColor = '#0ff'; ctx.shadowBlur = 20;
+    ctx.fillText('GRAPPLE NODE', W / 2, H * 0.36); ctx.shadowBlur = 0;
+
+    ctx.font = '16px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle = '#8fa0b5';
+    ctx.fillText('Hold / Tap to Grapple • Release to Sling Forward', W / 2, H * 0.44);
+
+    const blink = 0.5 + 0.5 * Math.sin(time * 0.005);
+    ctx.font = 'bold 20px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle = `rgba(255,255,255,${blink * 0.8})`;
+    ctx.fillText('CLICK / TAP TO INITIATE', W / 2, H * 0.58);
+
+    if (bestScore > 0) {
+      ctx.font = '16px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle = 'rgba(0,243,255,0.7)';
+      ctx.fillText(`BEST DISTANCE: ${bestScore} m`, W / 2, H * 0.65);
     }
   }
 
   // Game Over screen
-  if(state==='over'){
-    ctx.fillStyle='rgba(4,5,8,0.8)';ctx.fillRect(0,0,W,H);
-    ctx.textAlign='center';
-    ctx.font='bold 44px "Segoe UI",system-ui,sans-serif';
-    ctx.fillStyle='#ff3060';ctx.shadowColor='#ff3060';ctx.shadowBlur=20;
-    ctx.fillText('GAME OVER',W/2,H*0.32);ctx.shadowBlur=0;
-    ctx.font='bold 56px "Segoe UI",system-ui,sans-serif';
-    ctx.fillStyle='#00f3ff';ctx.shadowColor='#0ff';ctx.shadowBlur=15;
-    ctx.fillText(`${score} m`,W/2,H*0.45);ctx.shadowBlur=0;
-    if(score>=bestScore){
-      ctx.font='18px "Segoe UI",system-ui,sans-serif';
-      ctx.fillStyle='#ffd700';ctx.fillText('NEW BEST!',W/2,H*0.45+35);
-    }
-    const blink=0.5+0.5*Math.sin(time*0.005);
-    ctx.font='18px "Segoe UI",system-ui,sans-serif';
-    ctx.fillStyle=`rgba(255,255,255,${blink*0.6})`;
-    ctx.fillText('TAP TO CONTINUE',W/2,H*0.62);
-  }
+  if (state === 'over') {
+    ctx.fillStyle = 'rgba(4,5,8,0.85)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 44px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle = '#ff3060'; ctx.shadowColor = '#ff3060'; ctx.shadowBlur = 20;
+    ctx.fillText('CONNECTION SEVERED', W / 2, H * 0.32); ctx.shadowBlur = 0;
 
-  rafId=requestAnimationFrame(draw);
+    ctx.font = 'bold 56px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle = '#00f3ff'; ctx.shadowColor = '#0ff'; ctx.shadowBlur = 15;
+    ctx.fillText(`${score} m`, W / 2, H * 0.46); ctx.shadowBlur = 0;
+
+    if (score >= bestScore && score > 0) {
+      ctx.font = 'bold 18px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle = '#ffd700'; ctx.fillText('NEW ALL-TIME RECORD!', W / 2, H * 0.46 + 35);
+    } else {
+      ctx.font = '16px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle = '#8fa0b5'; ctx.fillText(`BEST: ${bestScore} m`, W / 2, H * 0.46 + 35);
+    }
+
+    const blink = 0.5 + 0.5 * Math.sin(time * 0.005);
+    ctx.font = 'bold 18px "Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle = `rgba(255,255,255,${blink * 0.7})`;
+    ctx.fillText('CLICK / TAP TO RETRY', W / 2, H * 0.64);
+  }
 }
-initGame();
-rafId=requestAnimationFrame(draw);
 
-// --- Nexora SDK ---
-window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
-window.addEventListener("message",e=>{
-  if(e.data?.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
-    const isM=e.data?.payload?.isMuted??e.data?.muted;
-    muted=isM!==undefined?isM:!muted;
+initGame();
+rafId = requestAnimationFrame(draw);
+
+// ── Nexora SDK ─────────────────────────────────────────────────────
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+window.addEventListener('message', e => {
+  if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    const isM = e.data?.payload?.isMuted ?? e.data?.muted;
+    setMute(isM !== undefined ? isM : !muted);
   }
-  if(e.data?.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
-    destroyed=true;
-    state='title';
-    if(rafId)cancelAnimationFrame(rafId);
-    if(audioCtx&&audioCtx.state!=='closed'){
-      try{audioCtx.close();}catch(err){}
-      audioCtx=null;
+  if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+    destroyed = true;
+    state = 'title';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(err){}
+      audioCtx = null;
     }
-    if(canvas){canvas.width=0;canvas.height=0}
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
   }
 });
+})();
 </script>
 </body>
 </html>

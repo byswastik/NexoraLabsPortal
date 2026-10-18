@@ -76,14 +76,24 @@
             }
         }
 
-        function playSound(type) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+        function playSound(type, param) {
+            let _m = false;
+            if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+            if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+            if (typeof muted !== 'undefined' && muted) _m = true;
+            if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+            if (_m) return;
+
+            if (window.NexoraSDK && NexoraSDK.audio) {
+                if (type === 'slash') { NexoraSDK.audio.playLaser(1.15); return; }
+                if (type === 'hit') { NexoraSDK.audio.playHit(); return; }
+                if (type === 'collect') { NexoraSDK.audio.playCoin(); return; }
+                if (type === 'over') { NexoraSDK.audio.playDeath(); return; }
+                if (type === 'combo') { NexoraSDK.audio.playCombo(param || 1); return; }
+            }
+
+            if (typeof audioCtx === 'undefined' || !audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
 
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
@@ -141,8 +151,44 @@
                 gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
                 osc.start(now);
                 osc.stop(now + 0.5);
+            } else if (type === 'combo') {
+                const streak = param || 1;
+                const baseFreq = 440 * Math.pow(1.05946, streak);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.15);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
             }
         }
+
+        // Juice & Game Feel Suite
+        let screenTrauma = 0;
+        function triggerScreenShake(amt) {
+            screenTrauma = Math.min(1.0, screenTrauma + amt);
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(amt);
+        }
+
+        const floatingScores = [];
+        function addFloatText(x, y, text, color = '#ffd700') {
+            floatingScores.push({ x, y, text, color, life: 1.0, vy: -70 });
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.spawnScore(x, y, text, color);
+        }
+
+        const playerSquash = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.createSquash(340, 24) : null;
+        let killStreak = 0;
+        let streakTimer = 0;
+
+        // Safe Persistence Engine
+        const GAME_ID = 'neon-knight';
+        let highScore = 0;
+        try {
+            if (window.NexoraSDK && NexoraSDK.storage) {
+                highScore = parseInt(NexoraSDK.storage.get('neon_knight_highscore', 0), 10) || 0;
+            }
+        } catch(e) {}
 
         // Game State
         let state = 'START'; // START, PLAYING, GAMEOVER
@@ -175,17 +221,23 @@
 
         function resetGame() {
             score = 0;
+            killStreak = 0;
+            streakTimer = 0;
+            screenTrauma = 0;
             groundY = ch - 100;
             player.x = Math.min(cw * 0.15, 150);
             player.y = groundY - player.height;
             player.vy = 0;
             player.attackTimer = 0;
+            player.grounded = true;
             drones = [];
             chips = [];
             particles = [];
+            floatingScores.length = 0;
             scrollSpeed = 400;
             droneSpawnTimer = 1;
             chipSpawnTimer = 2;
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.reset();
         }
 
         function spawnDrone() {
@@ -212,6 +264,7 @@
         }
 
         function spawnParticles(x, y, color, count = 15) {
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.burst(x, y, color, count);
             for(let i=0; i<count; i++) {
                 particles.push({
                     x: x,
@@ -235,14 +288,18 @@
             if (type === 'attack') {
                 if (player.attackTimer <= 0) {
                     player.attackTimer = 0.2;
+                    playerSquash.sx = 1.25;
+                    playerSquash.sy = 0.85;
                     playSound('slash');
                 }
             } else if (type === 'jump') {
                 if (player.grounded) {
                     player.vy = -player.jumpForce;
                     player.grounded = false;
+                    playerSquash.sy = 1.35;
+                    playerSquash.sx = 0.75;
                     playSound('jump');
-                    spawnParticles(player.x + player.width/2, player.y + player.height, '#00f3ff', 5);
+                    spawnParticles(player.x + player.width/2, player.y + player.height, '#00f3ff', 8);
                 }
             }
         }
@@ -266,6 +323,8 @@
         function gameOver() {
             state = 'GAMEOVER';
             playSound('over');
+            triggerScreenShake(0.6);
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.freeze(100);
             try {
        const GAME_ID = 'neon-knight';
        window.parent.postMessage({
@@ -290,6 +349,11 @@
         function update(dt) {
             if (state !== 'PLAYING') return;
 
+            if (comboTimer > 0) {
+                comboTimer -= dt;
+                if (comboTimer <= 0) comboStreak = 0;
+            }
+
             scrollSpeed += dt * 10; 
             bgScroll += scrollSpeed * 0.2 * dt;
             groundY = ch - 100;
@@ -299,10 +363,15 @@
             player.vy += player.gravity * dt;
             player.y += player.vy * dt;
 
+            const wasGrounded = player.grounded;
             if (player.y + player.height >= groundY) {
                 player.y = groundY - player.height;
                 player.vy = 0;
                 player.grounded = true;
+                if (!wasGrounded) {
+                    playerSquash.sx = 1.3;
+                    playerSquash.sy = 0.75;
+                }
             } else {
                 player.grounded = false;
             }
@@ -342,9 +411,15 @@
                 let dRect = { x: d.x, y: d.y, width: d.width, height: d.height };
 
                 if (player.attackTimer > 0 && rectIntersect(slashRect, dRect)) {
-                    spawnParticles(d.x + d.width/2, d.y + d.height/2, '#ff003c', 20);
+                    spawnParticles(d.x + d.width/2, d.y + d.height/2, '#ff003c', 25);
+                    triggerScreenShake(0.35);
+                    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.freeze(40);
+                    comboStreak++;
+                    comboTimer = 1.6;
                     playSound('hit');
-                    score += 15;
+                    const pts = 15 * Math.min(4, comboStreak);
+                    score += pts;
+                    addFloatText(d.x + d.width/2, d.y, `+${pts}` + (comboStreak > 1 ? ` x${comboStreak}` : ''), '#ff0055');
                     drones.splice(i, 1);
                     continue;
                 }
@@ -369,7 +444,8 @@
                 if (rectIntersect(playerRect, cRect)) {
                     score += 10;
                     playSound('collect');
-                    spawnParticles(c.x, c.y, '#00ffaa', 10);
+                    spawnParticles(c.x, c.y, '#00ffaa', 12);
+                    addFloatText(c.x, c.y, '+10', '#00ffaa');
                     chips.splice(i, 1);
                     continue;
                 } else if (c.x + c.size < 0) {
@@ -385,11 +461,31 @@
                 p.life -= dt;
                 if (p.life <= 0) particles.splice(i, 1);
             }
+
+            // Update Floating Scores
+            for (let i = floatingScores.length - 1; i >= 0; i--) {
+                const fs = floatingScores[i];
+                fs.y += fs.vy * dt;
+                fs.life -= dt;
+                fs.scale = Math.min(1.4, fs.scale + dt * 2);
+                if (fs.life <= 0) floatingScores.splice(i, 1);
+            }
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
+            playerSquash.sx += (1 - playerSquash.sx) * Math.min(1, dt * 12);
+            playerSquash.sy += (1 - playerSquash.sy) * Math.min(1, dt * 12);
         }
 
         function draw() {
             ctx.fillStyle = '#040508';
             ctx.fillRect(0, 0, cw, ch);
+
+            ctx.save();
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.applyCamera(ctx, cw / 2, ch / 2);
+            } else if (screenTrauma > 0) {
+                const s = screenTrauma * screenTrauma * 16;
+                ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
+            }
 
             // Background Grid
             ctx.save();
@@ -442,15 +538,17 @@
             ctx.shadowColor = '#00f3ff';
             ctx.fillStyle = '#00f3ff';
             
-            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.translate(player.x + player.width / 2, player.y + player.height);
+            ctx.scale(playerSquash.sx, playerSquash.sy);
+            ctx.fillRect(-player.width / 2, -player.height, player.width, player.height);
             ctx.fillStyle = '#fff';
-            ctx.fillRect(player.x + 20, player.y + 10, 10, 10); 
+            ctx.fillRect(-player.width / 2 + 20, -player.height + 10, 10, 10); 
             
             // Boost trail if attacking
             if (player.attackTimer > 0) {
                 ctx.fillStyle = '#00f3ff';
                 ctx.globalAlpha = 0.5;
-                ctx.fillRect(player.x - 40, player.y + 20, 40, 10);
+                ctx.fillRect(-player.width / 2 - 40, -player.height + 20, 40, 10);
             }
             ctx.restore();
 
@@ -523,6 +621,25 @@
             }
             ctx.restore();
 
+            // Floating Scores
+            ctx.save();
+            for (const fs of floatingScores) {
+                ctx.globalAlpha = Math.max(0, fs.life / fs.maxLife);
+                ctx.fillStyle = fs.color || '#ffff00';
+                ctx.shadowColor = fs.color || '#ffff00';
+                ctx.shadowBlur = 8;
+                ctx.font = `bold ${Math.floor(18 * fs.scale)}px "Segoe UI", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(fs.text, fs.x, fs.y);
+            }
+            ctx.restore();
+
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.draw(ctx);
+                NexoraSDK.juice.restoreCamera(ctx);
+            }
+            ctx.restore();
+
             // UI - Score
             ctx.save();
             ctx.fillStyle = '#fff';
@@ -589,9 +706,9 @@
         function loop(timestamp) {
             if (gameState === 'DESTROYED') return;
             reqId = requestAnimationFrame(loop);
-            let dt = (timestamp - lastTime) / 1000;
+            const rawDt = Math.min((timestamp - lastTime) / 1000 || 0.016, 0.1);
             lastTime = timestamp;
-            if (dt > 0.1) dt = 0.1; 
+            const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(rawDt) : Math.min(rawDt, 0.1); 
             
             time += dt;
             update(dt);

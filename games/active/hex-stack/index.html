@@ -40,9 +40,53 @@ function playTone(f,d,type='square',vol=.12){
 }
 function sfxDrop(){playTone(220,.1,'sine',.15)}
 function sfxClear(){playTone(660,.2,'square',.1);setTimeout(()=>playTone(880,.15,'square',.08),80)}
-function sfxCombo(){playTone(440,.1);playTone(660,.12,'sine',.1);setTimeout(()=>playTone(880,.2,'triangle',.12),100)}
+function sfxCombo(multiplier=1){
+  const baseFreq = 440 * Math.pow(1.05946, Math.min(16, multiplier * 2));
+  playTone(baseFreq,.1);
+  playTone(baseFreq * 1.5,.12,'sine',.1);
+  setTimeout(()=>playTone(baseFreq * 2,.2,'triangle',.12),100);
+}
 function sfxGameOver(){playTone(200,.4,'sawtooth',.1);setTimeout(()=>playTone(150,.5,'sawtooth',.08),200)}
 function sfxMove(){playTone(500,.05,'sine',.06)}
+
+// "Juice It or Lose It" Game Feel Suite: Camera Trauma & Floating Scores
+let screenTrauma = 0;
+function triggerTrauma(amount) {
+  screenTrauma = Math.min(1.0, screenTrauma + amount);
+}
+
+let floatingTexts = [];
+function addFloatText(text, color, x, y) {
+  floatingTexts.push({
+    text, color, x, y,
+    vy: -60,
+    life: 1.0
+  });
+}
+
+function updateAndDrawFloatTexts(c, dt) {
+  c.save();
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.life -= dt * 1.4;
+    if (ft.life <= 0) {
+      floatingTexts.splice(i, 1);
+    } else {
+      c.globalAlpha = Math.max(0, ft.life);
+      c.font = 'bold 20px "Segoe UI", sans-serif';
+      c.textAlign = 'center';
+      c.strokeStyle = '#000';
+      c.lineWidth = 3;
+      c.strokeText(ft.text, ft.x, ft.y);
+      c.fillStyle = ft.color;
+      c.shadowColor = ft.color;
+      c.shadowBlur = 10;
+      c.fillText(ft.text, ft.x, ft.y);
+    }
+  }
+  c.restore();
+}
 
 /* --- Hex math (pointy-top, odd-q offset) --- */
 const sqrt3=Math.sqrt(3);
@@ -134,17 +178,19 @@ function startClearing(){
   const groups=findMatches();
   if(groups.length===0){combo=0;comboTimer=0;if(!spawnPiece())return;state=STATE.PLAY;return}
   combo++;comboTimer=2;
+  triggerTrauma(0.35 + Math.min(0.4, combo * 0.1));
   flashGroups=groups;flashTimer=.45;
   let pts=0;
   for(const g of groups)pts+=g.length*10;
   pts*=combo;score+=pts;
   level=1+Math.floor(score/500);
   dropSpeed=1.8+level*.35;
-  if(combo>1)sfxCombo();else sfxClear();
+  if(combo>1)sfxCombo(combo);else sfxClear();
+  addFloatText(`+${pts} COMBO x${combo}!`, '#00f3ff', W / 2, H * 0.35);
   // spawn particles
   for(const g of groups)for(const[gc,gr]of g){
     const p=hexToPixel(gc,gr);
-    for(let i=0;i<5;i++)particles.push({x:p.x,y:p.y,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,life:1,color:COLORS[grid[gc][gr]]});
+    for(let i=0;i<8;i++)particles.push({x:p.x,y:p.y,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*180,life:1,color:COLORS[grid[gc][gr]]});
   }
   state=STATE.CLEARING;
 }
@@ -159,6 +205,7 @@ function finishClearing(){
 function placePiece(){
   const r=findDropRow(curCol);
   if(r<0){endGame();return}
+  triggerTrauma(0.12);
   grid[curCol][r]=curColor;sfxDrop();
   startClearing();
 }
@@ -351,7 +398,19 @@ function drawGameOver(){
 function loop(ts){
   if(state==='DESTROYED') return;
   animFrame=requestAnimationFrame(loop);
-  const dt=Math.min((ts-(lastTime||ts))/1000,.05);lastTime=ts;
+  const dt=Math.min((ts-(lastTime||ts))/1000, 0.1);lastTime=ts;
+
+  // Screen trauma camera shake
+  let shakeX = 0, shakeY = 0;
+  if (screenTrauma > 0) {
+    const shakeMag = screenTrauma * screenTrauma * 16;
+    shakeX = (Math.random() - 0.5) * shakeMag;
+    shakeY = (Math.random() - 0.5) * shakeMag;
+    screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
+  }
+
+  cx.save();
+  cx.translate(shakeX, shakeY);
 
   cx.fillStyle='#040508';cx.fillRect(0,0,W,H);
 
@@ -360,7 +419,7 @@ function loop(ts){
   for(let y=0;y<H;y+=4){cx.fillStyle='#00f3ff';cx.fillRect(0,y,W,1)}
   cx.restore();
 
-  if(state===STATE.TITLE){drawTitle();titlePulse+=dt;return}
+  if(state===STATE.TITLE){drawTitle();titlePulse+=dt;cx.restore();return}
 
   // gameplay update
   if(state===STATE.PLAY){
@@ -380,9 +439,11 @@ function loop(ts){
 
   drawGrid();
   drawParticles();
+  updateAndDrawFloatTexts(cx, dt);
   drawHUD();
 
   if(state===STATE.OVER){titlePulse+=dt;drawGameOver()}
+  cx.restore();
 }
 animFrame=requestAnimationFrame(loop);
 </script>

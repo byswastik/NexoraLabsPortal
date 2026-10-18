@@ -147,10 +147,33 @@ let lastTime = 0;
 let state = 'WAITING'; // WAITING, PLAYING
 let courtWidth = 400;
 
+let rallyStreak = 0;
+let playerSquashX = 1;
+let playerSquashY = 1;
+let aiSquashX = 1;
+let aiSquashY = 1;
+let ballSquashX = 1;
+let ballSquashY = 1;
+let highScore = 0;
+if (window.NexoraSDK && NexoraSDK.storage) {
+    highScore = NexoraSDK.storage.get('synthwave_tennis_hi', 0);
+}
+
 // --- Input ---
-canvas.addEventListener('mousemove', e => { playerX = e.clientX - cx; });
-canvas.addEventListener('touchmove', e => { playerX = e.touches[0].clientX - cx; e.preventDefault(); }, {passive: false});
-canvas.addEventListener('touchstart', e => { playerX = e.touches[0].clientX - cx; e.preventDefault(); }, {passive: false});
+canvas.addEventListener('mousemove', e => {
+    playerX = e.clientX - cx;
+    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('paddle');
+});
+canvas.addEventListener('touchmove', e => {
+    playerX = e.touches[0].clientX - cx;
+    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('paddle');
+    e.preventDefault();
+}, {passive: false});
+canvas.addEventListener('touchstart', e => {
+    playerX = e.touches[0].clientX - cx;
+    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('paddle');
+    e.preventDefault();
+}, {passive: false});
 
 // --- UI Logic ---
 const uiStart = document.getElementById('startScreen');
@@ -170,6 +193,7 @@ function startGame() {
     scoreDisplay.style.display = 'block';
     
     score = 0;
+    rallyStreak = 0;
     scoreVal.innerText = score;
     resetBall(true);
     state = 'PLAYING';
@@ -197,7 +221,14 @@ function gameOver() {
     uiOver.classList.add('active');
     scoreDisplay.style.display = 'none';
     finalScore.innerText = score;
+    if (score > highScore) {
+        highScore = score;
+        if (window.NexoraSDK && NexoraSDK.storage) {
+            NexoraSDK.storage.set('synthwave_tennis_hi', highScore);
+        }
+    }
     if (window.NexoraSDK) {
+        NexoraSDK.reportScore(score);
         NexoraSDK.gameplayStop();
         NexoraSDK.gameOver({ score: score });
     }
@@ -209,7 +240,20 @@ function update(time) {
     const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
 
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.consumeInput('paddle');
+        NexoraSDK.juice.update(dt);
+    }
+
     if (state === 'PLAYING') {
+        // Squash and stretch decay
+        playerSquashX += (1 - playerSquashX) * Math.min(1, dt * 10);
+        playerSquashY += (1 - playerSquashY) * Math.min(1, dt * 10);
+        aiSquashX += (1 - aiSquashX) * Math.min(1, dt * 10);
+        aiSquashY += (1 - aiSquashY) * Math.min(1, dt * 10);
+        ballSquashX += (1 - ballSquashX) * Math.min(1, dt * 10);
+        ballSquashY += (1 - ballSquashY) * Math.min(1, dt * 10);
+
         // AI movement
         if (ball.vz > 0) {
             // Ball heading towards AI
@@ -239,6 +283,12 @@ function update(time) {
             ball.vx *= -1;
             ball.x = Math.max(-courtWidth/2, Math.min(courtWidth/2, ball.x));
             playSound('hit');
+            ballSquashX = 0.6; ballSquashY = 1.35;
+            const bp = project(ball.x, ball.y, ball.z);
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.burst(bp.x, bp.y, '#00ffff', 10);
+                NexoraSDK.juice.addTrauma(0.12);
+            }
         }
 
         // Z bounds (Paddles)
@@ -249,10 +299,30 @@ function update(time) {
                 ball.vz = Math.min(1100, Math.abs(ball.vz) * 1.06); // Clamped speed up
                 ball.vx = Math.max(-550, Math.min(550, ball.vx + (ball.x - playerX) * 2)); // Spin/angle
                 playSound('hit');
+                rallyStreak++;
+                if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playCombo(rallyStreak);
+
+                playerSquashX = 1.3; playerSquashY = 0.7;
+                ballSquashX = 1.4; ballSquashY = 0.6;
+
+                const pP = project(playerX, playerY, playerZ);
+                if (window.NexoraSDK && NexoraSDK.juice) {
+                    NexoraSDK.juice.burst(pP.x, pP.y, '#00ffff', 16);
+                    NexoraSDK.juice.addTrauma(0.25);
+                    const popText = rallyStreak > 1 ? `+10 (x${rallyStreak})` : '+10';
+                    NexoraSDK.juice.spawnScore(pP.x, pP.y - 30, popText, '#00ffff');
+                }
+
                 score += 10;
                 scoreVal.innerText = score;
             } else if (ball.z < playerZ - 100) {
                 playSound('miss');
+                rallyStreak = 0;
+                if (window.NexoraSDK && NexoraSDK.juice) {
+                    NexoraSDK.juice.addTrauma(0.55);
+                    const pP = project(playerX, playerY, playerZ);
+                    NexoraSDK.juice.burst(pP.x, pP.y, '#ff0055', 25);
+                }
                 gameOver();
                 return;
             }
@@ -263,11 +333,24 @@ function update(time) {
                 ball.vz = -Math.min(1100, Math.abs(ball.vz) * 1.04);
                 ball.vx = Math.max(-550, Math.min(550, ball.vx + (ball.x - aiX) * 2));
                 playSound('hit');
+                aiSquashX = 1.3; aiSquashY = 0.7;
+                ballSquashX = 1.35; ballSquashY = 0.7;
+                const aiP = project(aiX, aiY, aiZ);
+                if (window.NexoraSDK && NexoraSDK.juice) {
+                    NexoraSDK.juice.burst(aiP.x, aiP.y, '#ff00ff', 12);
+                    NexoraSDK.juice.addTrauma(0.15);
+                }
             } else if (ball.z > aiZ + 100) {
                 // AI missed? Endless mode means AI rarely misses, but if it does:
                 playSound('hit');
                 score += 50;
                 scoreVal.innerText = score;
+                const aiP = project(aiX, aiY, aiZ);
+                if (window.NexoraSDK && NexoraSDK.juice) {
+                    NexoraSDK.juice.spawnScore(aiP.x, aiP.y - 40, '+50 ACE!', '#ffea00');
+                    NexoraSDK.juice.burst(aiP.x, aiP.y, '#ffea00', 20);
+                    NexoraSDK.juice.addTrauma(0.3);
+                }
                 resetBall(true);
             }
         }
@@ -288,6 +371,9 @@ function drawLine(p1, p2, color, width) {
 
 // --- Drawing ---
 function draw() {
+    ctx.save();
+    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx);
+
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, 0, width, height);
 
@@ -310,10 +396,14 @@ function draw() {
 
     // Draw AI Paddle
     const aiP = project(aiX, aiY, aiZ);
+    ctx.save();
+    ctx.translate(aiP.x, aiP.y);
+    ctx.scale(aiSquashX, aiSquashY);
     ctx.fillStyle = '#f0f';
     ctx.shadowBlur = 10;
     ctx.shadowColor = '#f0f';
-    ctx.fillRect(aiP.x - (paddleWidth/2)*aiP.scale, aiP.y - (paddleHeight/2)*aiP.scale, paddleWidth*aiP.scale, paddleHeight*aiP.scale);
+    ctx.fillRect(-(paddleWidth/2)*aiP.scale, -(paddleHeight/2)*aiP.scale, paddleWidth*aiP.scale, paddleHeight*aiP.scale);
+    ctx.restore();
 
     // Draw Trail
     ctx.shadowBlur = 5;
@@ -326,21 +416,35 @@ function draw() {
 
     // Draw Ball
     const bp = project(ball.x, ball.y, ball.z);
+    ctx.save();
+    ctx.translate(bp.x, bp.y);
+    ctx.scale(ballSquashX, ballSquashY);
     ctx.fillStyle = '#0ff';
     ctx.shadowBlur = 15;
     ctx.shadowColor = '#0ff';
     ctx.beginPath();
-    ctx.arc(bp.x, bp.y, ball.radius * bp.scale, 0, Math.PI * 2);
+    ctx.arc(0, 0, ball.radius * bp.scale, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     // Draw Player Paddle
     const pP = project(playerX, playerY, playerZ);
+    ctx.save();
+    ctx.translate(pP.x, pP.y);
+    ctx.scale(playerSquashX, playerSquashY);
     ctx.fillStyle = '#f0f';
     ctx.shadowBlur = 20;
     ctx.shadowColor = '#f0f';
-    ctx.fillRect(pP.x - (paddleWidth/2)*pP.scale, pP.y - (paddleHeight/2)*pP.scale, paddleWidth*pP.scale, paddleHeight*pP.scale);
+    ctx.fillRect(-(paddleWidth/2)*pP.scale, -(paddleHeight/2)*pP.scale, paddleWidth*pP.scale, paddleHeight*pP.scale);
+    ctx.restore();
     
     ctx.shadowBlur = 0;
+
+    if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+    }
+    ctx.restore();
 }
 </script>
 </body>

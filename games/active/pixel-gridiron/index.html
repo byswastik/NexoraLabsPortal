@@ -30,8 +30,10 @@
   <div id="hud">
     <div>DRIVES: <span id="drive-val">1/4</span></div>
     <div>SCORE: <span id="score-val">0</span></div>
+    <div style="color:#ffd700;">BEST: <span id="high-val">0</span></div>
   </div>
   <div id="msg">TOUCHDOWN!</div>
+  <div id="hint" style="position:absolute; bottom:15px; left:0; right:0; text-align:center; font-size:12px; color:rgba(0,243,255,0.6); pointer-events:none;">DRAG & RELEASE TO PASS | STEER RUNNER TO ENDZONE</div>
   
   <div id="gameover" class="modal">
     <div class="modal-box">
@@ -53,17 +55,31 @@
     window.addEventListener('resize', resize); resize();
 
     let audioCtx = null, muted = false;
-    function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
-    function playSound(f, t='sine', d=0.1, vol=0.05) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    let highScore = 0;
+    try {
+      if (window.NexoraSDK?.storage) {
+        highScore = parseInt(NexoraSDK.storage.get('pixel_gridiron_highscore') || '0', 10);
+      }
+    } catch(e) {}
+    document.getElementById('high-val').innerText = highScore;
 
-      if(muted || !audioCtx) return;
+    function initAudio() {
+      if (window.NexoraSDK?.audio) NexoraSDK.audio.ensureContext();
+      if(!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+    }
+    function playSound(f, t='sine', d=0.1, vol=0.05) {
+      let _m = false;
+      if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+      if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+      if (typeof muted !== 'undefined' && muted) _m = true;
+      if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+      if (_m) return;
+
+      if (window.NexoraSDK?.audio) {
+        NexoraSDK.audio.playTone(f, t, d, vol);
+        return;
+      }
+      if(!audioCtx) return;
       try {
         if(audioCtx.state === 'suspended') audioCtx.resume();
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -77,10 +93,14 @@
 
     let rafId = null;
     window.addEventListener("message", e => {
-      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = !!(e.data.payload?.isMuted ?? e.data.muted);
+      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+        muted = !!(e.data.payload?.isMuted ?? e.data.muted);
+        if (window.NexoraSDK?.audio) NexoraSDK.audio.setMuted(muted);
+      }
       if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         isGameOver = true;
         if(rafId) cancelAnimationFrame(rafId);
+        if (window.NexoraSDK?.audio) NexoraSDK.audio.destroy();
         if(audioCtx && audioCtx.state !== 'closed') {
           try { audioCtx.close(); } catch(err){}
         }
@@ -147,10 +167,29 @@
         score += points;
         document.getElementById('score-val').innerText = score;
         showMsg("TOUCHDOWN! +7", '#00f3ff');
-        playSound(400, 'square', 0.1); setTimeout(()=>playSound(600, 'square', 0.3), 100);
+        if (window.NexoraSDK?.juice) {
+          NexoraSDK.juice.addTrauma(0.55);
+          NexoraSDK.juice.burst(W / 2, H * 0.1, '#00f3ff', 35);
+          NexoraSDK.juice.burst(W / 2, H * 0.1, '#ffcc00', 25);
+          NexoraSDK.juice.spawnScore(W / 2, H * 0.15, "TOUCHDOWN! +7", '#ffcc00');
+        }
+        if (window.NexoraSDK?.audio) {
+          NexoraSDK.audio.playVictory();
+        } else {
+          playSound(400, 'square', 0.1); setTimeout(()=>playSound(600, 'square', 0.3), 100);
+        }
       } else {
         showMsg("INTERCEPTED!", '#ff3b30');
-        playSound(150, 'sawtooth', 0.3);
+        if (window.NexoraSDK?.juice) {
+          NexoraSDK.juice.addTrauma(0.4);
+          NexoraSDK.juice.explosion(W / 2, H * 0.45, 25, ['#ff3b30', '#ff8800', '#ffff00']);
+          NexoraSDK.juice.spawnScore(W / 2, H * 0.45, "INTERCEPTED!", '#ff3b30');
+        }
+        if (window.NexoraSDK?.audio) {
+          NexoraSDK.audio.playCrash();
+        } else {
+          playSound(150, 'sawtooth', 0.3);
+        }
       }
       
       drive++;
@@ -159,6 +198,15 @@
           isGameOver = true;
           document.getElementById('final-score').innerText = score;
           document.getElementById('gameover').classList.add('show');
+          if (score > highScore) {
+            highScore = score;
+            try {
+              if (window.NexoraSDK?.storage) {
+                NexoraSDK.storage.set('pixel_gridiron_highscore', highScore);
+              }
+            } catch(e) {}
+            document.getElementById('high-val').innerText = highScore;
+          }
           if(window.parent) {
             const GAME_ID = 'pixel-gridiron';
             window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score, gameId: GAME_ID}}, '*');
@@ -175,6 +223,10 @@
     // Input handling
     canvas.addEventListener('pointerdown', e => {
       initAudio();
+      if(state === 'running') {
+        const runner = receivers.find(r => r.hasBall);
+        if (runner) runner.x += (e.clientX - runner.x) * 0.25;
+      }
       if(state !== 'aiming') return;
       targetReticle = { x: e.clientX, y: e.clientY, active: true };
     });
@@ -182,6 +234,12 @@
     canvas.addEventListener('pointermove', e => {
       if(state === 'aiming' && targetReticle.active) {
         targetReticle.x = e.clientX; targetReticle.y = e.clientY;
+      } else if (state === 'running') {
+        const runner = receivers.find(r => r.hasBall);
+        if (runner) {
+          runner.x += (e.clientX - runner.x) * 0.2;
+          runner.x = Math.max(24, Math.min(W - 24, runner.x));
+        }
       }
     });
 
@@ -190,7 +248,12 @@
         state = 'passing';
         targetReticle.active = false;
         ball = { x: qb.x, y: qb.y, target: {x: e.clientX, y: e.clientY}, active: true };
-        playSound(300, 'sine', 0.1);
+        if (window.NexoraSDK?.juice) NexoraSDK.juice.addTrauma(0.08);
+        if (window.NexoraSDK?.audio) {
+          NexoraSDK.audio.playLaser();
+        } else {
+          playSound(300, 'sine', 0.1);
+        }
         
         let dx = ball.target.x - ball.x, dy = ball.target.y - ball.y;
         let dist = Math.max(1, Math.hypot(dx, dy));
@@ -212,9 +275,10 @@
     function loop(t) {
       if(isGameOver) return;
       rafId = requestAnimationFrame(loop);
-      let dt = (t - lastTime) / 1000;
+      const dt = Math.min((t - lastTime) / 1000, 0.1);
       lastTime = t;
-      if(dt > 0.1) dt = 0.1;
+
+      if (window.NexoraSDK?.juice) NexoraSDK.juice.update(dt);
 
       // Receivers run routes while aiming (once reticle active) or passing/running
       if((state === 'aiming' && targetReticle.active) || state === 'passing' || state === 'running') {
@@ -228,6 +292,7 @@
           } else {
             // Ball carrier runs straight to endzone
             r.y -= 160 * dt;
+            if (window.NexoraSDK?.juice) NexoraSDK.juice.trail(r.x, r.y, '#00f3ff', 3);
             if(r.y < H * 0.1) endDrive(true, 7); // touchdown
           }
         });
@@ -248,6 +313,11 @@
 
           // Check interception / tackle
           if(dist < 15) {
+            if (window.NexoraSDK?.juice) {
+              NexoraSDK.juice.addTrauma(0.4);
+              NexoraSDK.juice.burst(d.x, d.y, '#ff3b30', 20);
+              NexoraSDK.juice.spawnScore(d.x, d.y, "TACKLED!", '#ff3b30');
+            }
             endDrive(false, 0);
           }
         });
@@ -256,6 +326,7 @@
         if(state === 'passing' && ball.active) {
           ball.x += ball.vx * dt;
           ball.y += ball.vy * dt;
+          if (window.NexoraSDK?.juice) NexoraSDK.juice.trail(ball.x, ball.y, '#ffcc00', 4);
           
           let distToTarget = Math.hypot(ball.target.x - ball.x, ball.target.y - ball.y);
           if(distToTarget < 10 || ball.y < 0) {
@@ -264,12 +335,25 @@
             for(let r of receivers) {
               if(Math.hypot(r.x - ball.x, r.y - ball.y) < 30) {
                 r.hasBall = true; caught = true; state = 'running'; ball.active = false;
-                playSound(500, 'sine', 0.1);
+                if (window.NexoraSDK?.juice) {
+                  NexoraSDK.juice.addTrauma(0.2);
+                  NexoraSDK.juice.burst(r.x, r.y, '#00f3ff', 18);
+                  NexoraSDK.juice.spawnScore(r.x, r.y, "+20 YDS", '#00f3ff');
+                }
+                if (window.NexoraSDK?.audio) {
+                  NexoraSDK.audio.playCoin(659.25);
+                } else {
+                  playSound(500, 'sine', 0.1);
+                }
                 break;
               }
             }
             if(!caught && state !== 'ended') {
               showMsg("INCOMPLETE", '#aaaaaa');
+              if (window.NexoraSDK?.juice) {
+                NexoraSDK.juice.addTrauma(0.12);
+                NexoraSDK.juice.spawnScore(ball.x, ball.y, "INCOMPLETE", '#aaaaaa');
+              }
               state = 'ended';
               setTimeout(()=> { yardline = 80; initPlay(); }, 1000);
             }
@@ -279,6 +363,8 @@
 
       // Render Phase
       ctx.fillStyle = '#040508'; ctx.fillRect(0,0,W,H);
+
+      if (window.NexoraSDK?.juice) NexoraSDK.juice.applyCamera(ctx, W / 2, H / 2);
 
       // Draw Field Lines
       ctx.strokeStyle = '#0a1520'; ctx.lineWidth = 2;
@@ -330,6 +416,11 @@
         ctx.beginPath(); ctx.arc(ball.x, ball.y, 5, 0, Math.PI*2); ctx.fill();
       }
       ctx.shadowBlur = 0;
+
+      if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+      }
     }
     
     initPlay();

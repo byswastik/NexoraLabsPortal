@@ -34,13 +34,22 @@
   // Nexora SDK Integration
   let isMuted = false;
   let animationFrameId = null;
+  let highScore = 0;
+  try {
+    if (window.NexoraSDK?.storage) {
+      highScore = parseInt(NexoraSDK.storage.get('rhythm_tap_highscore') || '0', 10);
+    }
+  } catch(e) {}
+
   window.addEventListener("message", (e) => {
     if (e.data && e.data.type) {
       if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
         isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+        if (window.NexoraSDK?.audio) NexoraSDK.audio.setMuted(isMuted);
       } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         state = 'DESTROYED';
         if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        if (window.NexoraSDK?.audio) NexoraSDK.audio.destroy();
         if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
           try { audioCtx.close(); } catch(err){}
         }
@@ -57,8 +66,9 @@
   // Audio Setup
   let audioCtx;
   function initAudio() {
+    if (window.NexoraSDK?.audio) NexoraSDK.audio.ensureContext();
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume();
   }
 
   function playKick(time) {
@@ -118,9 +128,8 @@
   let state = STATE_MENU;
   let score = 0;
   let combo = 0;
-  let highScore = 0;
   let hp = 100;
-  // animationFrameId declared above
+  // animationFrameId and highScore declared above
 
   let notes = [];
   let particles = [];
@@ -150,8 +159,14 @@
 
   function gameOver() {
     state = STATE_GAMEOVER;
+    if (window.NexoraSDK?.juice) NexoraSDK.juice.addTrauma(0.6);
     if (score > highScore) {
       highScore = score;
+      try {
+        if (window.NexoraSDK?.storage) {
+          NexoraSDK.storage.set('rhythm_tap_highscore', highScore);
+        }
+      } catch(e) {}
       window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');
     }
     const GAME_ID = 'rhythm-tap';
@@ -259,6 +274,7 @@
     if (targetNote) {
       targetNote.hit = true;
       playHit(time);
+      if (window.NexoraSDK?.audio) NexoraSDK.audio.playCombo(combo);
       
       let text, color;
       if (minDiff < 0.05) { text = 'PERFECT'; color = '#0f0'; score += 100; }
@@ -268,6 +284,12 @@
       combo++;
       score += combo * 10;
       hp = Math.min(100, hp + 2);
+
+      if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.addTrauma(0.12);
+        NexoraSDK.juice.burst(laneX, TARGET_Y, LANE_COLORS[lane], 16);
+        NexoraSDK.juice.spawnScore(laneX, TARGET_Y - 50, text, color);
+      }
       
       popups.push(new Popup(text, laneX, TARGET_Y - 50, color));
       for (let i = 0; i < 15; i++) particles.push(new Particle(laneX, TARGET_Y, LANE_COLORS[lane]));
@@ -276,6 +298,10 @@
       playMiss(time);
       combo = 0;
       hp -= 10;
+      if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.addTrauma(0.28);
+        NexoraSDK.juice.spawnScore(laneX, TARGET_Y - 50, 'MISS', '#f00');
+      }
       popups.push(new Popup('MISS', laneX, TARGET_Y - 50, '#f00'));
       if (hp <= 0) gameOver();
     }
@@ -359,6 +385,10 @@
           combo = 0;
           hp -= 10;
           let laneX = cw / 2 - 150 + n.lane * 100;
+          if (window.NexoraSDK?.juice) {
+            NexoraSDK.juice.addTrauma(0.25);
+            NexoraSDK.juice.spawnScore(laneX, TARGET_Y + 50, 'MISS', '#f00');
+          }
           popups.push(new Popup('MISS', laneX, TARGET_Y + 50, '#f00'));
           playMiss(time);
           if (hp <= 0) gameOver();
@@ -379,6 +409,8 @@
   function draw() {
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, 0, cw, ch);
+
+    if (window.NexoraSDK?.juice) NexoraSDK.juice.applyCamera(ctx, cw / 2, ch / 2);
 
     if (state === STATE_MENU) {
       ctx.fillStyle = '#0ff';
@@ -463,15 +495,20 @@
         ctx.fillText('Tap to Restart', cw / 2, ch / 2 + 80);
       }
     }
+
+    if (window.NexoraSDK?.juice) {
+      NexoraSDK.juice.draw(ctx);
+      NexoraSDK.juice.restoreCamera(ctx);
+    }
   }
 
   function loop(time) {
     if (state === 'DESTROYED') return;
     animationFrameId = requestAnimationFrame(loop);
-    let dt = (time - lastDtTime) / 1000;
+    const dt = Math.min((time - lastDtTime) / 1000, 0.1);
     lastDtTime = time;
-    if (dt > 0.1) dt = 0.1;
 
+    if (window.NexoraSDK?.juice) NexoraSDK.juice.update(dt);
     update(dt);
     draw();
   }

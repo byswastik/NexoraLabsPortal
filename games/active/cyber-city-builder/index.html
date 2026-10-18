@@ -34,7 +34,7 @@
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="hud">
-  <div class="hud-text">SCORE: <span id="scoreVal">0</span></div>
+  <div class="hud-text">SCORE: <span id="scoreVal">0</span> | BEST: <span id="highScoreVal">0</span></div>
   <div class="hud-text">TIME: <span id="timeVal">60</span>s</div>
 </div>
 <div id="toolbar">
@@ -51,20 +51,33 @@
   </div>
   <div id="gameOverScreen" class="screen">
     <h1 style="color:#f0f; text-shadow: 0 0 10px #f0f;">CITY ARCHIVED</h1>
-    <p style="font-size: 24px; margin-bottom: 30px;">FINAL SCORE: <span id="finalScore">0</span></p>
+    <p style="font-size: 24px; margin-bottom: 20px;">FINAL SCORE: <span id="finalScore">0</span></p>
+    <p style="font-size: 18px; color: #0ff; margin-bottom: 30px;">BEST SCORE: <span id="finalBestScore">0</span></p>
     <button id="restartBtn" style="color:#0ff; border-color:#0ff;">REBUILD</button>
   </div>
 </div>
 
 <script>
-// --- Nexora SDK ---
+// --- Nexora SDK & Persistence ---
 let muted = false;
 let isGameRunning = false;
 let gameLoopId = null;
+let highScore = 0;
+
+try {
+  highScore = Number(window.NexoraSDK?.storage?.get('cyber_city_builder_highscore', 0)) || 0;
+} catch(e) {
+  try {
+    highScore = Number(localStorage.getItem('cyber_city_builder_highscore')) || 0;
+  } catch(err) {}
+}
+const highScoreEl = document.getElementById('highScoreVal');
+if (highScoreEl) highScoreEl.innerText = highScore;
 
 window.addEventListener("message", (event) => {
     if (event.data && (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || event.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
         muted = !!(event.data?.payload?.isMuted ?? event.data?.muted);
+        if (window.NexoraSDK?.audio) window.NexoraSDK.audio.setMuted(muted);
     }
     if (event.data && (event.data.type === 'NEXORA_DESTROY_GAME' || event.data === 'NEXORA_DESTROY_GAME')) {
         isGameRunning = false;
@@ -72,6 +85,7 @@ window.addEventListener("message", (event) => {
         if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
             try { audioCtx.close(); } catch(err){}
         }
+        if (window.NexoraSDK?.audio) window.NexoraSDK.audio.destroy();
         const cvs = document.getElementById('gameCanvas');
         if (cvs) { cvs.width = 0; cvs.height = 0; }
     }
@@ -89,8 +103,6 @@ function playSound(type) {
     if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
     if (audioCtx.state === 'suspended') audioCtx.resume();
 
-    if (muted) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gainNode = audioCtx.createGain();
     osc.connect(gainNode);
@@ -122,6 +134,21 @@ function playSound(type) {
     }
 }
 
+function playSfx(type, streak = 1) {
+    if (muted) return;
+    if (window.NexoraSDK?.audio) {
+        if (type === 'place') window.NexoraSDK.audio.playHit();
+        else if (type === 'demolish') window.NexoraSDK.audio.playExplosion(0.65);
+        else if (type === 'powerup') window.NexoraSDK.audio.playLaser(650);
+        else if (type === 'tick') window.NexoraSDK.audio.playCoin(920);
+        else if (type === 'combo') window.NexoraSDK.audio.playCombo(streak);
+        else if (type === 'victory') window.NexoraSDK.audio.playVictory();
+        else if (type === 'gameover') window.NexoraSDK.audio.playDeath();
+        return;
+    }
+    playSound(type);
+}
+
 // --- Game Setup ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -130,11 +157,14 @@ let tileSize = 40;
 let cols, rows;
 let grid = [];
 let poweredGrid = [];
+let tileSquash = [];
 let currentTool = 1; // 0=Empty, 1=Road, 2=Res, 3=Power
 let score = 0;
 let timeLeft = 60;
 let lastTime = 0;
 let tickTimer = 0;
+let animPulse = 0;
+let hoverTile = { col: -1, row: -1 };
 
 function resize() {
     width = window.innerWidth;
@@ -145,9 +175,9 @@ function resize() {
     const newRows = Math.ceil(height / tileSize);
     if (grid && grid.length > 0) {
         for (let i = 0; i < newCols; i++) {
-            if (!grid[i]) { grid[i] = []; poweredGrid[i] = []; }
+            if (!grid[i]) { grid[i] = []; poweredGrid[i] = []; tileSquash[i] = []; }
             for (let j = 0; j < newRows; j++) {
-                if (grid[i][j] === undefined) { grid[i][j] = 0; poweredGrid[i][j] = false; }
+                if (grid[i][j] === undefined) { grid[i][j] = 0; poweredGrid[i][j] = false; tileSquash[i][j] = 0; }
             }
         }
     }
@@ -162,12 +192,15 @@ resize();
 function initGrid() {
     grid = [];
     poweredGrid = [];
+    tileSquash = [];
     for(let i=0; i<cols; i++){
         grid[i] = [];
         poweredGrid[i] = [];
+        tileSquash[i] = [];
         for(let j=0; j<rows; j++){
             grid[i][j] = 0;
             poweredGrid[i][j] = false;
+            tileSquash[i][j] = 0;
         }
     }
 }
@@ -221,6 +254,16 @@ document.querySelectorAll('.tool-btn').forEach(btn => {
 
 let isDragging = false;
 
+function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+    const cy = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
+    return {
+        x: (cx - rect.left) * (canvas.width / rect.width),
+        y: (cy - rect.top) * (canvas.height / rect.height)
+    };
+}
+
 function handleInteraction(x, y) {
     if (!isGameRunning) return;
     if (y > height - 80) return; // Ignore toolbar area
@@ -228,20 +271,57 @@ function handleInteraction(x, y) {
     let col = Math.floor(x / tileSize);
     let row = Math.floor(y / tileSize);
     if (col >= 0 && col < cols && row >= 0 && row < rows) {
+        hoverTile = { col, row };
         if (grid[col][row] !== currentTool) {
+            const oldTool = grid[col][row];
             grid[col][row] = currentTool;
-            playSound('place');
+            tileSquash[col][row] = 0.4;
+            const tileCenterX = col * tileSize + tileSize / 2;
+            const tileCenterY = row * tileSize + tileSize / 2;
+
+            if (currentTool === 0) {
+                playSfx('demolish');
+                if (window.NexoraSDK?.juice) {
+                    NexoraSDK.juice.burst(tileCenterX, tileCenterY, '#ff0055', 24);
+                    NexoraSDK.juice.addTrauma(0.3);
+                    NexoraSDK.juice.spawnScore(tileCenterX, tileCenterY, 'CLEAR', '#ff0055');
+                }
+            } else {
+                playSfx('place');
+                const pColor = currentTool === 1 ? '#00f3ff' : (currentTool === 2 ? '#00ff88' : '#ff00ff');
+                if (window.NexoraSDK?.juice) {
+                    NexoraSDK.juice.burst(tileCenterX, tileCenterY, pColor, 14);
+                    NexoraSDK.juice.addTrauma(0.08);
+                    NexoraSDK.juice.bufferInput('place');
+                }
+            }
             updatePower();
         }
     }
 }
 
-canvas.addEventListener('mousedown', e => { isDragging = true; handleInteraction(e.clientX, e.clientY); });
-canvas.addEventListener('mousemove', e => { if(isDragging) handleInteraction(e.clientX, e.clientY); });
+canvas.addEventListener('mousedown', e => { 
+    isDragging = true; 
+    const p = getCanvasCoords(e);
+    handleInteraction(p.x, p.y); 
+});
+canvas.addEventListener('mousemove', e => { 
+    const p = getCanvasCoords(e);
+    hoverTile = { col: Math.floor(p.x / tileSize), row: Math.floor(p.y / tileSize) };
+    if (isDragging) handleInteraction(p.x, p.y); 
+});
 window.addEventListener('mouseup', () => { isDragging = false; });
 
-canvas.addEventListener('touchstart', e => { isDragging = true; handleInteraction(e.touches[0].clientX, e.touches[0].clientY); }, {passive: true});
-canvas.addEventListener('touchmove', e => { if(isDragging) handleInteraction(e.touches[0].clientX, e.touches[0].clientY); }, {passive: true});
+canvas.addEventListener('touchstart', e => { 
+    isDragging = true; 
+    const p = getCanvasCoords(e);
+    handleInteraction(p.x, p.y); 
+}, {passive: false});
+canvas.addEventListener('touchmove', e => { 
+    const p = getCanvasCoords(e);
+    hoverTile = { col: Math.floor(p.x / tileSize), row: Math.floor(p.y / tileSize) };
+    if (isDragging) handleInteraction(p.x, p.y); 
+}, {passive: false});
 window.addEventListener('touchend', () => { isDragging = false; });
 
 // --- UI Logic ---
@@ -254,6 +334,7 @@ const restartBtn = document.getElementById('restartBtn');
 const scoreVal = document.getElementById('scoreVal');
 const timeVal = document.getElementById('timeVal');
 const finalScore = document.getElementById('finalScore');
+const finalBestScore = document.getElementById('finalBestScore');
 
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
@@ -270,6 +351,7 @@ function startGame() {
     tickTimer = 1.0;
     scoreVal.innerText = '0';
     timeVal.innerText = '60';
+    if (highScoreEl) highScoreEl.innerText = highScore;
     
     if (audioCtx.state === 'suspended') audioCtx.resume();
     isGameRunning = true;
@@ -284,8 +366,27 @@ function gameOver() {
     hud.style.display = 'none';
     toolbar.style.display = 'none';
     finalScore.innerText = score;
+    
+    if (score > highScore) {
+        highScore = score;
+        try {
+            window.NexoraSDK?.storage?.set('cyber_city_builder_highscore', highScore);
+        } catch(e) {
+            try { localStorage.setItem('cyber_city_builder_highscore', String(highScore)); } catch(err){}
+        }
+        playSfx('victory');
+    } else {
+        playSfx('gameover');
+    }
+    if (finalBestScore) finalBestScore.innerText = highScore;
+    if (highScoreEl) highScoreEl.innerText = highScore;
+
     try {
        const GAME_ID = 'cyber-city-builder';
+       if (window.NexoraSDK) {
+           NexoraSDK.reportScore(score);
+           NexoraSDK.gameOver({ score, xp: Math.min(100, Math.max(10, Math.floor(score / 5))) });
+       }
        window.parent.postMessage({
          type: 'NEXORA_HIGHSCORE',
          payload: { score: score, gameId: GAME_ID }
@@ -301,8 +402,22 @@ function gameOver() {
 // --- Main Loop ---
 function update(time) {
     if (!isGameRunning) return;
-    const dt = (time - lastTime) / 1000;
+    const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
+
+    animPulse += dt * 3;
+    if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.update(dt);
+    }
+
+    // Decay squash animations
+    for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+            if (tileSquash[i] && tileSquash[i][j] > 0) {
+                tileSquash[i][j] = Math.max(0, tileSquash[i][j] - dt * 2.5);
+            }
+        }
+    }
 
     tickTimer -= dt;
     if (tickTimer <= 0) {
@@ -315,13 +430,19 @@ function update(time) {
             for(let j=0; j<rows; j++) {
                 if (grid[i][j] === 2 && poweredGrid[i][j]) {
                     powerGenerated++;
+                    const tx = i * tileSize + tileSize / 2;
+                    const ty = j * tileSize + tileSize / 2;
+                    if (window.NexoraSDK?.juice) {
+                        NexoraSDK.juice.spawnScore(tx, ty, '+10', '#00ff88');
+                        NexoraSDK.juice.burst(tx, ty, '#00ff88', 4);
+                    }
                 }
             }
         }
         
         if (powerGenerated > 0) {
             score += powerGenerated * 10;
-            playSound('tick');
+            playSfx('combo', Math.min(16, powerGenerated));
         }
         scoreVal.innerText = score;
 
@@ -337,10 +458,15 @@ function update(time) {
 
 // --- Drawing ---
 function draw() {
+    if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+    }
+
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, 0, width, height);
 
-    ctx.strokeStyle = '#111';
+    // Subtle sci-fi ambient grid
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.06)';
     ctx.lineWidth = 1;
 
     for (let i = 0; i < cols; i++) {
@@ -352,28 +478,75 @@ function draw() {
             
             let val = grid[i][j];
             let powered = poweredGrid[i][j];
+            let squash = (tileSquash[i] && tileSquash[i][j]) || 0;
             
             if (val !== 0) {
-                ctx.shadowBlur = 10;
+                ctx.save();
+                const cx = x + tileSize / 2;
+                const cy = y + tileSize / 2;
+                ctx.translate(cx, cy);
+                ctx.scale(1 + squash, 1 - squash);
+                ctx.translate(-cx, -cy);
+
+                ctx.shadowBlur = 12;
                 if (val === 1) { // Road
-                    ctx.fillStyle = powered ? '#0aa' : '#044';
-                    ctx.shadowColor = powered ? '#0aa' : '#000';
+                    ctx.fillStyle = powered ? '#00e5ff' : '#004d55';
+                    ctx.shadowColor = powered ? '#00e5ff' : '#002228';
                     ctx.fillRect(x + 5, y + 5, tileSize - 10, tileSize - 10);
+                    // Pulsing highway core
+                    if (powered) {
+                        ctx.fillStyle = '#ffffff';
+                        const pOff = (Math.sin(animPulse + (i + j) * 0.8) + 1) * 0.5;
+                        ctx.fillRect(x + 10 + pOff * 4, y + 10 + pOff * 4, tileSize - 20, tileSize - 20);
+                    }
                 } else if (val === 2) { // Residential
-                    ctx.fillStyle = powered ? '#0f0' : '#f00';
-                    ctx.shadowColor = powered ? '#0f0' : '#f00';
-                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                    ctx.fillStyle = powered ? '#00ff88' : '#ff3366';
+                    ctx.shadowColor = powered ? '#00ff88' : '#ff3366';
+                    ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+                    // Glowing cyber windows
+                    ctx.fillStyle = powered ? '#ffffff' : '#660022';
+                    ctx.fillRect(x + 8, y + 8, 6, 6);
+                    ctx.fillRect(x + tileSize - 14, y + 8, 6, 6);
+                    ctx.fillRect(x + 8, y + tileSize - 14, 6, 6);
+                    ctx.fillRect(x + tileSize - 14, y + tileSize - 14, 6, 6);
                 } else if (val === 3) { // Power
-                    ctx.fillStyle = '#f0f';
-                    ctx.shadowColor = '#f0f';
+                    ctx.fillStyle = '#ff00ff';
+                    ctx.shadowColor = '#ff00ff';
                     ctx.beginPath();
                     ctx.arc(x + tileSize/2, y + tileSize/2, tileSize/2 - 4, 0, Math.PI*2);
                     ctx.fill();
+                    // Radiant core
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(x + tileSize/2, y + tileSize/2, (tileSize/2 - 4) * 0.45, 0, Math.PI*2);
+                    ctx.fill();
                 }
+                ctx.restore();
             }
         }
     }
+
+    // Interactive Placement Wireframe Cursor (Non-verbal UX cue)
+    if (isGameRunning && hoverTile.col >= 0 && hoverTile.col < cols && hoverTile.row >= 0 && hoverTile.row < rows) {
+        const hx = hoverTile.col * tileSize;
+        const hy = hoverTile.row * tileSize;
+        ctx.save();
+        ctx.strokeStyle = currentTool === 0 ? '#ff0055' : (currentTool === 1 ? '#00f3ff' : (currentTool === 2 ? '#00ff88' : '#ff00ff'));
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(hx + 2, hy + 2, tileSize - 4, tileSize - 4);
+        ctx.restore();
+    }
+
     ctx.shadowBlur = 0;
+
+    // Juice Engine Particles and Floating Scores
+    if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+    }
 }
 </script>
 </body>

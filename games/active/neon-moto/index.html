@@ -314,6 +314,30 @@ let timeElapsed = 0;
 let lives = 3;
 let totalFlips = 0;
 let screenShake = 0;
+let screenTrauma = 0;
+
+function addTrauma(amt) {
+  screenTrauma = Math.min(1.0, screenTrauma + amt);
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+    NexoraSDK.juice.addTrauma(amt);
+  }
+}
+
+// --- Floating Score Popups ---
+const floatingScores = [];
+function spawnScore(text, color = '#ffea00', x = (bike ? bike.x : 0), y = (bike ? bike.y - 35 : 0)) {
+  floatingScores.push({
+    text: String(text),
+    color,
+    x,
+    y,
+    vy: -75,
+    life: 1.0
+  });
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+    NexoraSDK.juice.spawnScore(x, y, text, color);
+  }
+}
 
 let keys = { gas: false, brake: false, left: false, right: false };
 
@@ -400,6 +424,8 @@ function resetGame() {
   lives = 3;
   totalFlips = 0;
   screenShake = 0;
+  screenTrauma = 0;
+  floatingScores.length = 0;
 
   generateTrack();
 
@@ -580,6 +606,8 @@ function updateGame(dt) {
         score += pts;
         sfx.flip();
         showStunt(`STUNT x${flips}! +${pts}`);
+        spawnScore(`BACKFLIP x${flips}! +${pts}`, '#ffd700', bike.x, bike.y - 45);
+        addTrauma(0.45);
         spawnSparks(bike.x, bike.y, '#ffea00', 16);
       }
 
@@ -593,6 +621,8 @@ function updateGame(dt) {
       spawnSparks(bike.x, bike.y, '#00f3ff', 8);
       bike.suspension = 8;
       bike.flipAngleAccum = 0;
+      addTrauma(0.25);
+      spawnScore('LANDED! +50', '#00f3ff', bike.x, bike.y - 25);
     }
 
     bike.grounded = true;
@@ -623,6 +653,8 @@ function updateGame(dt) {
       sfx.checkpoint();
       score += 300;
       showStunt(`CHECKPOINT ${idx}!`);
+      spawnScore(`CHECKPOINT ${idx}! +300`, '#00ff88', cp.x, cp.y - 35);
+      addTrauma(0.2);
       spawnSparks(cp.x, cp.y, '#00ff88', 20);
     }
   });
@@ -645,6 +677,15 @@ function updateGame(dt) {
     if (p.life <= 0) particles.splice(i, 1);
   }
 
+  // Floating Scores update
+  for (let i = floatingScores.length - 1; i >= 0; i--) {
+    const fs = floatingScores[i];
+    fs.y += fs.vy * dt;
+    fs.life -= dt * 1.4;
+    if (fs.life <= 0) floatingScores.splice(i, 1);
+  }
+
+  if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
   if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 25);
 
   score += Math.floor(bike.vx * dt * 0.1);
@@ -657,6 +698,8 @@ function handleCrash() {
   sfx.crash();
   lives--;
   screenShake = 14;
+  addTrauma(0.85);
+  spawnScore('WRECKED! -1 LIFE', '#ff0055', bike.x, bike.y - 35);
   spawnSparks(bike.x, bike.y, '#ff0055', 30);
 
   if (lives <= 0) {
@@ -718,9 +761,12 @@ function handleVictory() {
 function drawGame() {
   ctx.save();
 
-  // Screen shake
-  if (screenShake > 0) {
-    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+  // Screen shake (trauma-squared camera impact)
+  const shakeMag = (screenTrauma * screenTrauma * 24) + screenShake;
+  if (shakeMag > 0.01) {
+    const shakeX = (Math.random() - 0.5) * shakeMag;
+    const shakeY = (Math.random() - 0.5) * shakeMag;
+    ctx.translate(shakeX, shakeY);
   }
 
   // Dark Cyber Skyline
@@ -873,6 +919,19 @@ function drawGame() {
     ctx.fill();
   });
   ctx.globalAlpha = 1;
+
+  // 5. Draw Floating Score Popups
+  floatingScores.forEach(fs => {
+    ctx.save();
+    ctx.font = '900 18px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = fs.color;
+    ctx.globalAlpha = Math.max(0, fs.life);
+    ctx.shadowColor = fs.color;
+    ctx.shadowBlur = 10;
+    ctx.fillText(fs.text, fs.x, fs.y);
+    ctx.restore();
+  });
 
   ctx.restore();
 }

@@ -175,6 +175,78 @@ const car = {
     turnSpeed: 3
 };
 
+// --- Safe Storage Isolation ---
+const store = (typeof NexoraSDK !== 'undefined' && NexoraSDK.storage) ? NexoraSDK.storage : {
+  get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch(e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} }
+};
+let highScore = parseInt(store.get('neon_racer_highscore', '0'), 10) || 0;
+
+// --- Directional Screen Impact Feedback ---
+let screenTrauma = 0;
+function addTrauma(amt) {
+  screenTrauma = Math.min(1.0, screenTrauma + amt);
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+    NexoraSDK.juice.addTrauma(amt);
+  }
+}
+
+// --- Active Particle Bursts ---
+const MAX_PARTICLES = 300;
+const particles = [];
+function spawnParticles(x, y, color = '#0ff', count = 8, spd = 120, life = 0.5) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const v = (Math.random() * 0.7 + 0.3) * spd;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * v,
+      vy: Math.sin(ang) * v,
+      color,
+      size: Math.random() * 3 + 2,
+      life,
+      maxLife: life
+    });
+  }
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+    NexoraSDK.juice.burst(x, y, color, count);
+  }
+}
+
+function spawnSparks(x, y, color = '#ffea00', count = 5) {
+  for (let i = 0; i < count; i++) {
+    const ang = car.angle + Math.PI + (Math.random() - 0.5) * 1.0;
+    const v = (Math.random() * 90 + 50);
+    particles.push({
+      x, y,
+      vx: Math.sin(ang) * v,
+      vy: -Math.cos(ang) * v,
+      color,
+      size: Math.random() * 2 + 1.5,
+      life: 0.3,
+      maxLife: 0.3
+    });
+  }
+}
+
+// --- Bouncy Floating Score Popups ---
+const floatingScores = [];
+function spawnScore(text, color = '#0ff', x = car.x, y = car.y - 30) {
+  floatingScores.push({
+    text: String(text),
+    color,
+    x,
+    y,
+    vy: -75,
+    life: 1.0
+  });
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+    NexoraSDK.juice.spawnScore(x, y, text, color);
+  }
+}
+
+let driftTimer = 0;
+let driftCombo = 0;
 let trails = [];
 let obstacles = [];
 let distDriven = 0;
@@ -188,6 +260,11 @@ function resetGame() {
     car.speed = 180;
     trails = [];
     obstacles = [];
+    particles.length = 0;
+    floatingScores.length = 0;
+    screenTrauma = 0;
+    driftTimer = 0;
+    driftCombo = 0;
     score = 0;
     distDriven = 0;
     bonusScore = 0;
@@ -209,7 +286,14 @@ function update(dt) {
     if (gameState !== 'PLAYING') return;
 
     // Arcade auto-cruise with boost (W) and brake (S)
-    if (keys.w) car.speed += car.accel * dt;
+    if (keys.w) {
+        car.speed += car.accel * dt;
+        if (Math.random() < 0.6) {
+            const exX = car.x - Math.sin(car.angle) * 18;
+            const exY = car.y + Math.cos(car.angle) * 18;
+            spawnParticles(exX, exY, '#0ff', 1, 60, 0.25);
+        }
+    }
     else if (keys.s) car.speed -= car.accel * dt;
     else if (car.speed < 220) car.speed += 150 * dt;
     
@@ -233,17 +317,55 @@ function update(dt) {
     score = Math.floor(distDriven + bonusScore);
     document.getElementById('scoreDisplay').innerText = score;
     
-    // Drifting effect (skid marks)
-    if (Math.abs(car.speed) > 100 && (keys.a || keys.d)) {
+    // Drifting effect (skid marks, sparks & combo popups)
+    const isDrifting = Math.abs(car.speed) > 100 && (keys.a || keys.d);
+    if (isDrifting) {
         trails.push({ x: car.x, y: car.y, a: 1 });
         bonusScore += dt * 15; // Drift bonus!
         if (Math.random() < 0.2) playSound('skid');
+        spawnSparks(car.x, car.y, '#ffea00', 2);
+        addTrauma(0.08 * dt);
+
+        driftTimer += dt;
+        if (driftTimer >= 0.45) {
+            driftTimer = 0;
+            driftCombo++;
+            const pts = driftCombo * 75;
+            bonusScore += pts;
+            spawnScore(`+${pts} DRIFT!`, '#00f3ff', car.x, car.y - 30);
+            if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
+                NexoraSDK.audio.playCombo(driftCombo);
+            }
+        }
+    } else {
+        driftTimer = 0;
+        driftCombo = 0;
     }
     
     for (let i = trails.length - 1; i >= 0; i--) {
         trails[i].a -= dt * 0.5;
         if (trails[i].a <= 0) trails.splice(i, 1);
     }
+
+    // Particles update
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Floating Scores update
+    for (let i = floatingScores.length - 1; i >= 0; i--) {
+        const fs = floatingScores[i];
+        fs.y += fs.vy * dt;
+        fs.life -= dt * 1.5;
+        if (fs.life <= 0) floatingScores.splice(i, 1);
+    }
+
+    // Screen Trauma decay
+    if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 2.5);
     
     // Obstacles & Nitro Orbs
     for (let i = obstacles.length - 1; i >= 0; i--) {
@@ -254,7 +376,14 @@ function update(dt) {
         if (dist < obs.r + car.w/2) {
             if (obs.isOrb) {
                 bonusScore += 50;
-                car.speed = Math.min(car.maxSpeed * 1.2, car.speed + 80);
+                car.speed = Math.min(car.maxSpeed * 1.25, car.speed + 80);
+                spawnParticles(obs.x, obs.y, '#00ff88', 16, 180, 0.6);
+                spawnScore('+50 NITRO BOOST!', '#00ff88', obs.x, obs.y);
+                addTrauma(0.2);
+                if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
+                    NexoraSDK.audio.playCoin();
+                }
+                playSound('start');
                 obstacles.splice(i, 1);
                 spawnObstacle();
                 continue;
@@ -276,7 +405,11 @@ function draw() {
     if (gameState === 'START') return;
 
     ctx.save();
-    ctx.translate(width/2 - car.x, height/2 - car.y); // camera follow
+    // Directional Screen Impact Feedback (trauma-squared camera shake)
+    const shakeMag = screenTrauma * screenTrauma * 25;
+    const shakeX = (Math.random() - 0.5) * shakeMag;
+    const shakeY = (Math.random() - 0.5) * shakeMag;
+    ctx.translate(width/2 - car.x + shakeX, height/2 - car.y + shakeY); // camera follow with screen shake
 
     // Grid background
     ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
@@ -313,7 +446,18 @@ function draw() {
         ctx.shadowBlur = 0;
     });
 
+    // Active Particle Bursts
+    particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
     // Car
+    ctx.save();
     ctx.translate(car.x, car.y);
     ctx.rotate(car.angle);
     ctx.shadowBlur = 20;
@@ -331,15 +475,28 @@ function draw() {
     ctx.fillStyle = '#fff';
     ctx.fillRect(-car.w/2 + 2, -car.h/2 - 2, 4, 4);
     ctx.fillRect(car.w/2 - 6, -car.h/2 - 2, 4, 4);
+    ctx.restore();
+
+    // Bouncy Floating Score Popups
+    floatingScores.forEach(fs => {
+        ctx.save();
+        ctx.font = 'bold 20px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = fs.color;
+        ctx.globalAlpha = Math.max(0, fs.life);
+        ctx.shadowColor = fs.color;
+        ctx.shadowBlur = 10;
+        ctx.fillText(fs.text, fs.x, fs.y);
+        ctx.restore();
+    });
 
     ctx.restore();
 }
 
 function loop(timestamp) {
     if (gameState === 'DESTROYED') return;
-    let dt = (timestamp - lastTime) / 1000;
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
     lastTime = timestamp;
-    if (dt > 0.1) dt = 0.1;
     
     update(dt);
     draw();
@@ -360,8 +517,17 @@ function startGame() {
 function gameOver() {
     gameState = 'GAMEOVER';
     playSound('crash');
+    addTrauma(0.85);
+    spawnParticles(car.x, car.y, '#f0f', 32, 240, 0.8);
+    spawnParticles(car.x, car.y, '#0ff', 24, 180, 0.6);
+    spawnScore('CRASHED!', '#ff0055', car.x, car.y - 20);
+
+    if (score > highScore) {
+        highScore = score;
+        store.set('neon_racer_highscore', String(highScore));
+    }
     document.getElementById('gameOverScreen').classList.add('active');
-    document.getElementById('finalScore').innerText = score;
+    document.getElementById('finalScore').innerText = `${score} (Best: ${highScore})`;
     try {
        const GAME_ID = 'neon-racer';
        window.parent.postMessage({

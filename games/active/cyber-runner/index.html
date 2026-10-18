@@ -811,6 +811,10 @@
 
       // Dispatch to Parent Nexora OS
       try {
+        if (window.NexoraSDK) {
+          if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(finalDist);
+          if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score: finalDist, xp: Math.min(150, Math.max(25, Math.floor(finalDist / 10))), gameId: 'cyber-runner' });
+        }
         window.parent.postMessage({
           type: 'NEXORA_HIGHSCORE',
           payload: { score: finalDist, gameId: 'cyber-runner' }
@@ -1070,8 +1074,10 @@
           if (item.type === 'coin') {
             const mult = player.multTimer > 0 ? 2 : 1;
             runCoins += 1 * mult;
+            window.coinStreak = (window.coinStreak || 0) + 1;
             document.getElementById('coin-val').innerText = runCoins;
-            playChord(880, 'sine');
+            const comboFreq = 880 * Math.pow(1.05946, Math.min(window.coinStreak, 16));
+            playChord(comboFreq, 'sine');
             emitParticles(p.x, p.y, '#ffd700', 14, 4);
           } else if (item.type === 'shield') {
             player.shield = true;

@@ -62,17 +62,21 @@ function playCrashSfx(){
 // --- Nexora SDK ---
 let destroyed=false;
 let rafId=null;
+let highscore=0;
+try{highscore=parseInt(NexoraSDK.storage.get('drive_protocol_hi',0),10)||0}catch(e){highscore=0}
 window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
 window.addEventListener("message",e=>{
   if(e.data?.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
     const isM=e.data?.payload?.isMuted??e.data?.muted;
     setMute(isM!==undefined?isM:!muted);
+    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio)NexoraSDK.audio.setMuted(isM!==undefined?isM:!muted);
   }
   if(e.data?.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
     destroyed=true;
     if(rafId)cancelAnimationFrame(rafId);
     if(engineOsc){try{engineOsc.stop();}catch(err){}engineOsc=null}
     if(audioCtx&&audioCtx.state!=='closed'){try{audioCtx.close();}catch(err){}audioCtx=null}
+    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio){try{NexoraSDK.audio.destroy()}catch(err){}}
     if(canvas){canvas.width=0;canvas.height=0}
   }
 });
@@ -210,7 +214,16 @@ function updateCar(dt){
   // Distance / checkpoints
   dist=Math.max(dist,car.x-100);
   const cp=Math.floor(dist/CHECKPOINT_INTERVAL);
-  if(cp>checkpoints){checkpoints=cp;score=checkpoints;playCheckpointSfx()}
+  if(cp>checkpoints){
+    checkpoints=cp;score=checkpoints;
+    playCheckpointSfx();
+    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio)NexoraSDK.audio.playCombo(checkpoints);
+    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
+      NexoraSDK.juice.addTrauma(0.3);
+      NexoraSDK.juice.spawnScore(car.x,car.y-50,'CHECKPOINT '+checkpoints+'! +500','#00f3ff');
+      NexoraSDK.juice.burst(car.x,car.y,'#00f3ff',24);
+    }
+  }
 
   // Extend terrain
   const lastSeg=terrain[terrain.length-1];
@@ -235,11 +248,26 @@ function updateCar(dt){
 
 function gameOver(){
   state='gameover';playCrashSfx();
+  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
+    NexoraSDK.juice.addTrauma(0.85);
+    NexoraSDK.juice.explosion(car.x,car.y,40);
+  }
+  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio)NexoraSDK.audio.playCrash();
   if(engineGain)engineGain.gain.value=0;
+  if(score>highscore){
+    highscore=score;
+    try{NexoraSDK.storage.set('drive_protocol_hi',highscore)}catch(e){}
+  }
   const GAME_ID = 'drive-protocol';
-  window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-  window.parent.postMessage({type:'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
-  window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID } }, '*');
+  try{
+    if(typeof NexoraSDK!=='undefined'){
+      NexoraSDK.reportScore(score,GAME_ID);
+      NexoraSDK.gameOver({score,xp:Math.min(100,Math.max(10,Math.floor(score/10))),gameId:GAME_ID});
+    }
+    window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({type:'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID } }, '*');
+  }catch(e){}
   window.parent.postMessage({type:'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
 }
 
@@ -357,6 +385,7 @@ function drawHUD(){
   ctx.fillStyle='rgba(0,243,255,0.7)';ctx.font='bold 14px monospace';
   ctx.fillText('DIST: '+Math.floor(dist)+'m',20,36);
   ctx.fillText('CHECKPOINTS: '+checkpoints,20,56);
+  ctx.fillStyle='#ffd700';ctx.fillText('BEST: '+highscore,20,76);
   // Touch hints
   if('ontouchstart' in window){
     ctx.fillStyle='rgba(0,243,255,0.08)';
@@ -395,9 +424,11 @@ function drawGameOver(){
   ctx.fillText('Checkpoints: '+checkpoints,W/2,H*0.55);
   ctx.font='bold 24px monospace';
   ctx.fillText('Score: '+score,W/2,H*0.64);
+  ctx.fillStyle='#ffd700';ctx.font='18px monospace';
+  ctx.fillText('Best: '+highscore,W/2,H*0.70);
   const pulse=0.4+Math.sin(Date.now()*0.004)*0.3;
   ctx.fillStyle=`rgba(0,243,255,${pulse})`;ctx.font='bold 16px monospace';
-  ctx.fillText('CLICK / TAP TO RETRY',W/2,H*0.76);
+  ctx.fillText('CLICK / TAP TO RETRY',W/2,H*0.78);
   ctx.textAlign='left';ctx.shadowBlur=0;ctx.restore();
 }
 
@@ -405,13 +436,23 @@ function drawGameOver(){
 lastTime=performance.now();
 function loop(now){
   if(destroyed)return;
+  const dtClamped=Math.min((now-lastTime)/1000,0.1);
   const dt=Math.min(now-lastTime,50);lastTime=now;
+
+  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
+    NexoraSDK.juice.update(dtClamped);
+  }
 
   if(state==='title'){drawTitle();rafId=requestAnimationFrame(loop);return}
   if(state==='gameover'){
     ctx.fillStyle='#040508';ctx.fillRect(0,0,W,H);drawGrid();
     camera.x+=(car.x-W*0.35-camera.x)*0.05;camera.y+=(car.y-H*0.55-camera.y)*0.05;
+    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice)NexoraSDK.juice.applyCamera(ctx,W/2,H/2);
     drawTerrain();drawCheckpoints();drawCar();drawParticles();updateParticles(dt);
+    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
+      NexoraSDK.juice.draw(ctx);
+      NexoraSDK.juice.restoreCamera(ctx);
+    }
     drawGameOver();rafId=requestAnimationFrame(loop);return;
   }
   // Playing
@@ -423,7 +464,14 @@ function loop(now){
   camera.y+=(car.y-H*0.55-camera.y)*0.06;
 
   ctx.fillStyle='#040508';ctx.fillRect(0,0,W,H);
-  drawGrid();drawTerrain();drawCheckpoints();drawParticles();drawCar();drawHUD();
+  drawGrid();
+  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice)NexoraSDK.juice.applyCamera(ctx,W/2,H/2);
+  drawTerrain();drawCheckpoints();drawParticles();drawCar();
+  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
+    NexoraSDK.juice.draw(ctx);
+    NexoraSDK.juice.restoreCamera(ctx);
+  }
+  drawHUD();
   rafId=requestAnimationFrame(loop);
 }
 initGame();

@@ -26,13 +26,14 @@
 <canvas id="gameCanvas"></canvas>
 <div id="ui">
   <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
-    <div class="hud">SCORE: <span id="scoreEl">0</span> | <span id="turnEl">YOUR TURN (CYAN)</span></div>
+    <div class="hud">SCORE: <span id="scoreEl">0</span> | BEST: <span id="highScoreEl">0</span> | <span id="turnEl">YOUR TURN (CYAN)</span></div>
     <button class="btn" id="modeBtn" style="margin:0;padding:8px 14px;font-size:14px;">MODE: 1P vs AI</button>
   </div>
 </div>
 <div id="screens">
   <div class="title" id="screenTitle">GRID CONNECT 4</div>
-  <div class="hud" id="finalScore" style="display:none; margin-bottom: 20px;"></div>
+  <div class="hud" id="finalScore" style="display:none; margin-bottom: 10px;"></div>
+  <div class="hud" id="finalBest" style="display:none; margin-bottom: 20px; color:#ffea00;"></div>
   <button class="btn" id="startBtn">INITIALIZE</button>
 </div>
 
@@ -41,6 +42,18 @@
 // --- Audio System ---
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 let isMuted = false;
+let highScore = 0;
+
+try {
+  highScore = Number(window.NexoraSDK?.storage?.get('grid_connect_4_highscore', 0)) || 0;
+} catch(e) {
+  try {
+    highScore = Number(localStorage.getItem('grid_connect_4_highscore')) || 0;
+  } catch(err) {}
+}
+const highScoreEl = document.getElementById('highScoreEl');
+if (highScoreEl) highScoreEl.innerText = highScore;
+
 function playSound(type) {
   let _m = false;
   if (typeof isMuted !== 'undefined' && isMuted) _m = true;
@@ -81,17 +94,33 @@ function playSound(type) {
   }
 }
 
+function playSfx(type, streak = 1) {
+  if (isMuted) return;
+  if (window.NexoraSDK?.audio) {
+    if (type === 'drop') window.NexoraSDK.audio.playHit();
+    else if (type === 'win') {
+      window.NexoraSDK.audio.playVictory();
+      window.NexoraSDK.audio.playCombo(streak);
+    } else if (type === 'coin') window.NexoraSDK.audio.playCoin(880);
+    else if (type === 'over') window.NexoraSDK.audio.playDeath();
+    return;
+  }
+  playSound(type);
+}
+
 // --- SDK Integration ---
 window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 window.addEventListener("message", (e) => {
   if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    if (window.NexoraSDK?.audio) window.NexoraSDK.audio.setMuted(isMuted);
   } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
     gameState = 'over';
     if (rafId) cancelAnimationFrame(rafId);
     if (audioCtx && audioCtx.state !== 'closed') {
       try { audioCtx.close(); } catch(err){}
     }
+    if (window.NexoraSDK?.audio) window.NexoraSDK.audio.destroy();
     if (canvas) { canvas.width = 0; canvas.height = 0; }
   }
 });
@@ -106,6 +135,7 @@ const screens = document.getElementById('screens');
 const startBtn = document.getElementById('startBtn');
 const screenTitle = document.getElementById('screenTitle');
 const finalScore = document.getElementById('finalScore');
+const finalBest = document.getElementById('finalBest');
 
 let width, height;
 function resize() {
@@ -118,6 +148,7 @@ resize();
 const COLS = 7;
 const ROWS = 6;
 let board = [];
+let slotSquash = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
 let fallingDisc = null;
 let winLine = null;
 let currentTurn = 1; // 1 = Player 1 (Cyan), 2 = AI / Player 2 (Magenta)
@@ -127,6 +158,8 @@ let score = 0;
 let streakWins = 0;
 let gameState = 'title';
 let rafId;
+let lastTime = performance.now();
+let animPulse = 0;
 
 modeBtn.addEventListener('click', () => {
   vsAI = !vsAI;
@@ -136,6 +169,7 @@ modeBtn.addEventListener('click', () => {
 
 function initGame() {
   board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  slotSquash = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
   fallingDisc = null;
   winLine = null;
   currentTurn = 1;
@@ -143,6 +177,7 @@ function initGame() {
   gameState = 'play';
   screens.style.display = 'none';
   if (audioCtx.state === 'suspended') audioCtx.resume();
+  lastTime = performance.now();
   if (rafId) cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(loop);
 }
@@ -178,7 +213,7 @@ function checkWinner(b) {
           b[r + dr * 2][c + dc * 2] === p &&
           b[r + dr * 3][c + dc * 3] === p
         ) {
-          return { player: p, r1: r, c1: c, r2: r + dr * 3, c2: c + dc * 3 };
+          return { player: p, r1: r, c1: c, r2: r + dr * 3, c2: c + dc * 3, dr, dc };
         }
       }
     }
@@ -194,13 +229,16 @@ function isBoardFull(b) {
 function dropInColumn(col) {
   if (gameState !== 'play' || fallingDisc) return false;
   if (vsAI && currentTurn === 2) return false;
+  if (window.NexoraSDK?.juice) {
+    NexoraSDK.juice.bufferInput('drop');
+  }
   return startDiscDrop(col, currentTurn);
 }
 
 function startDiscDrop(col, player) {
   const targetRow = getLowestEmptyRow(board, col);
   if (targetRow === -1) return false;
-  playSound('drop');
+  playSfx('drop');
   fallingDisc = {
     col,
     targetRow,
@@ -306,9 +344,20 @@ function getBoardMetrics() {
   return { cellSize, boardW, boardH, offsetX, offsetY };
 }
 
+function getNormalizedCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+  const clientY = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
 window.addEventListener('pointermove', e => {
   const { cellSize, offsetX } = getBoardMetrics();
-  const c = Math.floor((e.clientX - offsetX) / cellSize);
+  const p = getNormalizedCoords(e);
+  const c = Math.floor((p.x - offsetX) / cellSize);
   if (c >= 0 && c < COLS) hoverCol = c;
 });
 
@@ -316,7 +365,8 @@ window.addEventListener('pointerdown', e => {
   if (gameState !== 'play') return;
   if (e.target.closest('button')) return;
   const { cellSize, offsetX } = getBoardMetrics();
-  const c = Math.floor((e.clientX - offsetX) / cellSize);
+  const p = getNormalizedCoords(e);
+  const c = Math.floor((p.x - offsetX) / cellSize);
   if (c >= 0 && c < COLS) {
     hoverCol = c;
     dropInColumn(c);
@@ -334,34 +384,76 @@ startBtn.addEventListener('click', initGame);
 
 function finishGame(winner) {
   gameState = 'over';
+  const { cellSize, offsetX, offsetY } = getBoardMetrics();
+
   if (winner === 1) {
     streakWins++;
-    score += 500 * streakWins;
+    const bonus = 500 * streakWins;
+    score += bonus;
     scoreEl.innerText = score;
-    playSound('win');
+    playSfx('win', streakWins);
     screenTitle.innerText = vsAI ? 'VICTORY! YOU CONNECTED 4' : 'PLAYER 1 WINS!';
+    
+    if (window.NexoraSDK?.juice) {
+      NexoraSDK.juice.addTrauma(0.5);
+      NexoraSDK.juice.spawnScore(width / 2, height / 2 - 40, `+${bonus} CONNECT 4!`, '#ffea00');
+    }
+
+    if (winLine) {
+      for (let i = 0; i < 4; i++) {
+        const rc = winLine.r1 + (winLine.dr || 0) * i;
+        const cc = winLine.c1 + (winLine.dc || 0) * i;
+        const cx = offsetX + cc * cellSize + cellSize / 2;
+        const cy = offsetY + rc * cellSize + cellSize / 2;
+        if (window.NexoraSDK?.juice) {
+          NexoraSDK.juice.burst(cx, cy, '#ffea00', 18);
+        }
+      }
+    }
+
     if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
       window.NexoraSDK.levelComplete({ level: streakWins, score });
     }
   } else if (winner === 2) {
     streakWins = 0;
     score = Math.max(100, score);
-    playSound('over');
+    playSfx('over');
     screenTitle.innerText = vsAI ? 'AI CONNECTED 4' : 'PLAYER 2 WINS!';
+    if (window.NexoraSDK?.juice) {
+      NexoraSDK.juice.addTrauma(0.35);
+    }
   } else {
     score += 150;
     scoreEl.innerText = score;
-    playSound('over');
+    playSfx('over');
     screenTitle.innerText = 'GRID DEADLOCK (DRAW)';
+  }
+
+  if (score > highScore) {
+    highScore = score;
+    try {
+      window.NexoraSDK?.storage?.set('grid_connect_4_highscore', highScore);
+    } catch(e) {
+      try { localStorage.setItem('grid_connect_4_highscore', String(highScore)); } catch(err){}
+    }
+    if (highScoreEl) highScoreEl.innerText = highScore;
   }
 
   setTimeout(() => {
     screens.style.display = 'flex';
     finalScore.style.display = 'block';
     finalScore.innerText = 'SCORE: ' + score;
+    if (finalBest) {
+      finalBest.style.display = 'block';
+      finalBest.innerText = 'BEST: ' + highScore;
+    }
     startBtn.innerText = 'PLAY AGAIN';
 
     const GAME_ID = 'grid-connect-4';
+    if (window.NexoraSDK) {
+      NexoraSDK.reportScore(score);
+      NexoraSDK.gameOver({ score, xp: Math.min(100, Math.max(15, Math.floor(score / 25))) });
+    }
     window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
     window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(15, Math.floor(score / 25))), score, gameId: GAME_ID } }, '*');
     window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
@@ -369,9 +461,28 @@ function finishGame(winner) {
   }, 750);
 }
 
-function loop() {
+function loop(currentTime) {
   if (gameState === 'title') return;
   rafId = requestAnimationFrame(loop);
+
+  const now = currentTime || performance.now();
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+  animPulse += dt * 4;
+
+  if (window.NexoraSDK?.juice) {
+    NexoraSDK.juice.update(dt);
+    NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+  }
+
+  // Decay slot squash
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (slotSquash[r] && slotSquash[r][c] > 0) {
+        slotSquash[r][c] = Math.max(0, slotSquash[r][c] - dt * 3.5);
+      }
+    }
+  }
 
   ctx.fillStyle = '#040508';
   ctx.fillRect(0, 0, width, height);
@@ -380,14 +491,27 @@ function loop() {
 
   // Animate falling disc
   if (fallingDisc) {
-    fallingDisc.vy += 0.045;
+    fallingDisc.vy += 0.052;
     fallingDisc.currentRow += fallingDisc.vy;
     if (fallingDisc.currentRow >= fallingDisc.targetRow) {
       const { col, targetRow, player } = fallingDisc;
       board[targetRow][col] = player;
+      slotSquash[targetRow][col] = 0.35;
       fallingDisc = null;
       score += player === 1 ? 25 : 0;
       scoreEl.innerText = score;
+
+      const cx = offsetX + col * cellSize + cellSize / 2;
+      const cy = offsetY + targetRow * cellSize + cellSize / 2;
+      const pColor = player === 1 ? '#00f3ff' : '#ff00ff';
+
+      if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.burst(cx, cy, pColor, 12);
+        NexoraSDK.juice.addTrauma(0.18);
+        if (player === 1) {
+          NexoraSDK.juice.spawnScore(cx, cy, '+25', pColor);
+        }
+      }
 
       const win = checkWinner(board);
       if (win) {
@@ -403,36 +527,59 @@ function loop() {
     }
   }
 
-  // Draw column hover indicator
+  // Draw column hover indicator & aim guide laser (Non-verbal UX cue)
   if (gameState === 'play' && !fallingDisc && (!vsAI || currentTurn === 1)) {
     const hx = offsetX + hoverCol * cellSize + cellSize / 2;
     const hy = offsetY - cellSize * 0.48;
     const pColor = currentTurn === 1 ? '#00f3ff' : '#ff00ff';
+    
+    // Aim guide ray to lowest available row
+    const targetR = getLowestEmptyRow(board, hoverCol);
+    if (targetR !== -1) {
+      const targetY = offsetY + targetR * cellSize + cellSize / 2;
+      ctx.save();
+      ctx.strokeStyle = pColor + '44';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(hx, targetY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.fillStyle = pColor;
     ctx.shadowColor = pColor;
     ctx.shadowBlur = 16;
     ctx.beginPath();
-    ctx.arc(hx, hy, cellSize * 0.36, 0, Math.PI * 2);
+    ctx.arc(hx, hy + Math.sin(animPulse) * 3, cellSize * 0.36, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // Draw Board Frame
+  // Draw Board Frame with neon cyber chamfers
   ctx.fillStyle = '#091020';
   ctx.strokeStyle = '#00f3ff66';
   ctx.lineWidth = 3;
   ctx.fillRect(offsetX - 8, offsetY - 8, boardW + 16, boardH + 16);
   ctx.strokeRect(offsetX - 8, offsetY - 8, boardW + 16, boardH + 16);
 
-  // Draw Slots & Placed Discs
+  // Draw Slots & Placed Discs with squash/stretch
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const cx = offsetX + c * cellSize + cellSize / 2;
       const cy = offsetY + r * cellSize + cellSize / 2;
       const val = board[r][c];
+      const sq = (slotSquash[r] && slotSquash[r][c]) || 0;
 
       ctx.save();
+      if (sq > 0) {
+        ctx.translate(cx, cy);
+        ctx.scale(1 + sq, 1 - sq);
+        ctx.translate(-cx, -cy);
+      }
+
       if (val === 0) {
         ctx.fillStyle = '#040508';
         ctx.strokeStyle = 'rgba(0, 243, 255, 0.18)';
@@ -468,7 +615,7 @@ function loop() {
     ctx.restore();
   }
 
-  // Draw Winning 4 Laser Line
+  // Draw Winning 4 Laser Line with pulsing glow
   if (winLine) {
     const x1 = offsetX + winLine.c1 * cellSize + cellSize / 2;
     const y1 = offsetY + winLine.r1 * cellSize + cellSize / 2;
@@ -477,13 +624,19 @@ function loop() {
     ctx.save();
     ctx.strokeStyle = '#ffea00';
     ctx.shadowColor = '#ffea00';
-    ctx.shadowBlur = 22;
-    ctx.lineWidth = 6;
+    ctx.shadowBlur = 24 + Math.sin(animPulse * 2) * 8;
+    ctx.lineWidth = 7;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
     ctx.restore();
+  }
+
+  // Juice Particles & Camera Restore
+  if (window.NexoraSDK?.juice) {
+    NexoraSDK.juice.draw(ctx);
+    NexoraSDK.juice.restoreCamera(ctx);
   }
 }
 </script>

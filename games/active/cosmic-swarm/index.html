@@ -45,9 +45,11 @@
     <div id="ui">
         <div id="startScreen">
             <h1>COSMIC SWARM</h1>
+            <div style="font-size:2.2rem; margin:10px 0; animation: float 1.2s ease-in-out infinite;">🕹️ ↔️</div>
             <p>MOVE: WASD / ARROWS / TOUCH DRAG</p>
             <p>WEAPONS: AUTO-FIRE</p>
             <p>COLLECT ENERGY CORES FOR UPGRADES</p>
+            <p id="highScoreText" style="color: #ffd700; font-weight: bold; margin-top: 8px;">HIGH SCORE: 0</p>
             <p class="blink">TAP OR PRESS SPACE TO INITIATE</p>
         </div>
         <div id="gameOverScreen" style="display:none;">
@@ -95,14 +97,25 @@
             if (audioCtx.state === 'suspended') audioCtx.resume();
         }
 
-        function playSound(type) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+        function playSound(type, param) {
+            let _m = false;
+            if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+            if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+            if (typeof muted !== 'undefined' && muted) _m = true;
+            if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+            if (_m) return;
+
+            if (window.NexoraSDK && NexoraSDK.audio) {
+                if (type === 'shoot') { NexoraSDK.audio.playLaser(1.1); return; }
+                if (type === 'hit') { NexoraSDK.audio.playHit(); return; }
+                if (type === 'explode') { NexoraSDK.audio.playExplosion(param || 1.0); return; }
+                if (type === 'powerup') { NexoraSDK.audio.playCoin(); return; }
+                if (type === 'combo') { NexoraSDK.audio.playCombo(param || 1); return; }
+                if (type === 'boss') { NexoraSDK.audio.playExplosion(1.8); return; }
+            }
+
+            if (typeof audioCtx === 'undefined' || !audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
 
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
@@ -145,6 +158,15 @@
                 gain.gain.setValueAtTime(0.3, t);
                 gain.gain.linearRampToValueAtTime(0.01, t + 1.0);
                 osc.start(t); osc.stop(t + 1.0);
+            } else if (type === 'combo') {
+                const streak = param || 1;
+                const baseFreq = 440 * Math.pow(1.05946, streak);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(baseFreq, t);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, t + 0.15);
+                gain.gain.setValueAtTime(0.15, t);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+                osc.start(t); osc.stop(t + 0.15);
             }
         }
 
@@ -201,6 +223,38 @@
         const uiScore = document.getElementById('scoreBoard');
         const uiShield = document.getElementById('shieldBoard');
 
+        // Juice & Game Feel Suite
+        let screenTrauma = 0;
+        function triggerScreenShake(amt) {
+            screenTrauma = Math.min(1.0, screenTrauma + amt);
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.addTrauma(amt);
+            }
+        }
+
+        const floatingScores = [];
+        function addFloatText(x, y, text, color = '#ffd700') {
+            floatingScores.push({ x, y, text, color, life: 1.0, vy: -70 });
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.spawnScore(x, y, text, color);
+            }
+        }
+
+        const playerSquash = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.createSquash(340, 24) : null;
+        let killStreak = 0;
+        let streakTimer = 0;
+
+        // Safe Persistence Engine
+        const GAME_ID = 'cosmic-swarm';
+        let highScore = 0;
+        try {
+            if (window.NexoraSDK && NexoraSDK.storage) {
+                highScore = parseInt(NexoraSDK.storage.get('cosmic_swarm_highscore', 0), 10) || 0;
+            }
+        } catch(e) {}
+        const highScoreEl = document.getElementById('highScoreText');
+        if (highScoreEl) highScoreEl.innerText = `HIGH SCORE: ${highScore}`;
+
         // Game Entities
         let player, bullets, enemies, particles, powerups, stars;
         let wave = 1;
@@ -210,12 +264,14 @@
 
         function resetGame() {
             score = 0; wave = 1; bossActive = false; nextBossScore = 1500;
+            killStreak = 0; streakTimer = 0; screenTrauma = 0;
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.reset();
             player = {
                 x: width/2, y: height - 100, size: 15, speed: 400,
                 hp: 100, maxHp: 100, weaponLevel: 1, fireTimer: 0,
                 vx: 0, vy: 0
             };
-            bullets = []; enemies = []; particles = []; powerups = [];
+            bullets = []; enemies = []; particles = []; powerups = []; floatingScores.length = 0;
             stars = [];
             for (let i=0; i<150; i++) stars.push({
                 x: Math.random()*width, y: Math.random()*height,
@@ -238,19 +294,33 @@
             state = 'GAMEOVER';
             uiGameOver.style.display = 'flex';
             uiHud.style.display = 'none';
+            triggerScreenShake(0.65);
             document.getElementById('finalScore').innerText = `FINAL SCORE: ${score}`;
+            
             try {
-       const GAME_ID = 'cosmic-swarm';
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: score, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
-            window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+                if (score > highScore) {
+                    highScore = score;
+                    if (window.NexoraSDK && NexoraSDK.storage) {
+                        NexoraSDK.storage.set('cosmic_swarm_highscore', highScore);
+                    }
+                    if (highScoreEl) highScoreEl.innerText = `HIGH SCORE: ${highScore}`;
+                }
+                if (window.NexoraSDK && typeof NexoraSDK.reportScore === 'function') {
+                    NexoraSDK.reportScore(score);
+                }
+                if (window.NexoraSDK && typeof NexoraSDK.gameOver === 'function') {
+                    NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID });
+                }
+                window.parent.postMessage({
+                    type: 'NEXORA_HIGHSCORE',
+                    payload: { score: score, gameId: GAME_ID }
+                }, '*');
+                window.parent.postMessage({
+                    type: 'NEXORA_GAME_XP',
+                    payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+                }, '*');
+                window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+            } catch(e) {}
         }
 
         function updateHUD() {
@@ -261,6 +331,9 @@
         }
 
         function spawnParticles(x, y, color, count, speedMulti = 1) {
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.burst(x, y, color, count, { speed: 160 * speedMulti });
+            }
             for (let i=0; i<count; i++) {
                 particles.push({
                     x: x, y: y,
@@ -295,6 +368,11 @@
         function update(dt) {
             if (state !== 'PLAYING') return;
 
+            if (streakTimer > 0) {
+                streakTimer -= dt;
+                if (streakTimer <= 0) killStreak = 0;
+            }
+
             // Player Movement
             let dx = 0, dy = 0;
             if (keys.a || keys.ArrowLeft) dx -= 1;
@@ -311,7 +389,6 @@
                 const ty = touchY - player.y;
                 const dist = Math.sqrt(tx*tx + ty*ty);
                 if (dist > 5) {
-                    // Smooth follow
                     player.vx = (tx/dist) * player.speed;
                     player.vy = (ty/dist) * player.speed;
                 } else {
@@ -332,6 +409,7 @@
             player.fireTimer -= dt;
             if (player.fireTimer <= 0) {
                 playSound('shoot');
+                if (playerSquash) playerSquash.trigger(-0.15);
                 const pSpeed = -600;
                 // Core blaster
                 bullets.push({x: player.x, y: player.y - player.size, vx: 0, vy: pSpeed, isPlayer: true, color: '#00f3ff'});
@@ -403,6 +481,8 @@
                 if (dist < player.size + e.size) {
                     player.hp -= (e.type==='boss' ? 50 : 20);
                     e.hp -= 50;
+                    triggerScreenShake(e.type === 'boss' ? 0.6 : 0.35);
+                    if (playerSquash) playerSquash.trigger(0.35);
                     playSound('explode');
                     spawnParticles(player.x, player.y, '#00f3ff', 15);
                     updateHUD();
@@ -416,7 +496,14 @@
                     if (e.type === 'boss') {
                         bossActive = false;
                         score += 1000;
-                        // Boss drops multiple powerups
+                        killStreak++;
+                        streakTimer = 3.0;
+                        addFloatText(e.x, e.y, '+1000', '#ffd700');
+                        triggerScreenShake(0.65);
+                        if (killStreak > 1) {
+                            playSound('combo', killStreak);
+                            addFloatText(e.x, e.y - 25, `${killStreak}x COMBO!`, '#ff00ff');
+                        }
                         for(let j=0; j<4; j++) {
                             powerups.push({
                                 x: e.x + (j-1.5)*30, y: e.y,
@@ -424,8 +511,16 @@
                             });
                         }
                     } else if (e.y <= height) {
-                        score += (e.type==='fast'?20:10);
-                        // 8% chance to drop powerup
+                        const pts = (e.type==='fast'?20:10);
+                        score += pts;
+                        killStreak++;
+                        streakTimer = 2.5;
+                        addFloatText(e.x, e.y, '+' + pts, '#00f3ff');
+                        triggerScreenShake(0.2);
+                        if (killStreak > 1) {
+                            playSound('combo', killStreak);
+                            addFloatText(e.x, e.y - 25, `${killStreak}x COMBO!`, '#ff00ff');
+                        }
                         if (Math.random() < 0.08) {
                             powerups.push({
                                 x: e.x, y: e.y, vy: 100,
@@ -443,7 +538,6 @@
                 let p = powerups[i];
                 p.y += p.vy * dt;
                 
-                // Magnet effect if close
                 const dx = player.x - p.x;
                 const dy = player.y - p.y;
                 const dist = Math.sqrt(dx*dx + dy*dy);
@@ -457,6 +551,7 @@
                     if (p.type === 'spread') player.weaponLevel = Math.min(3, player.weaponLevel + 1);
                     if (p.type === 'shield') player.hp = Math.min(100, player.hp + 40);
                     score += 100;
+                    addFloatText(p.x, p.y, '+100', '#39ff14');
                     spawnParticles(p.x, p.y, p.type==='spread'?'#ff00ff':'#00ff00', 10);
                     updateHUD();
                     powerups.splice(i, 1);
@@ -487,6 +582,8 @@
                     if (Math.sqrt((b.x-player.x)**2 + (b.y-player.y)**2) < player.size + 4) {
                         player.hp -= 15;
                         hit = true;
+                        triggerScreenShake(0.25);
+                        if (playerSquash) playerSquash.trigger(0.25);
                         playSound('hit');
                         spawnParticles(player.x, player.y, '#00f3ff', 8);
                         updateHUD();
@@ -510,13 +607,17 @@
             // Parallax Stars
             stars.forEach(s => {
                 let speedMultiplier = 1;
-                if (bossActive) speedMultiplier = 2; // Hyperspeed feel during boss
+                if (bossActive) speedMultiplier = 2;
                 s.y += s.speed * speedMultiplier * dt;
                 if (s.y > height) {
                     s.y = 0;
                     s.x = Math.random() * width;
                 }
             });
+
+            if (playerSquash) playerSquash.update(dt);
+            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
+            if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 1.5);
 
             if (player.hp <= 0) gameOver();
         }
@@ -526,6 +627,16 @@
             ctx.fillStyle = '#040508';
             ctx.fillRect(0, 0, width, height);
 
+            ctx.save();
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+            } else if (screenTrauma > 0) {
+                const shakeMag = screenTrauma * screenTrauma * 14;
+                const shakeX = (Math.random() - 0.5) * shakeMag;
+                const shakeY = (Math.random() - 0.5) * shakeMag;
+                ctx.translate(shakeX, shakeY);
+            }
+
             // Stars
             ctx.fillStyle = '#ffffff';
             stars.forEach(s => {
@@ -534,7 +645,10 @@
             });
             ctx.globalAlpha = 1;
 
-            if (state !== 'PLAYING') return;
+            if (state !== 'PLAYING') {
+                ctx.restore();
+                return;
+            }
 
             // Helper to draw with neon glow
             const drawNeon = (drawFunc, color, blur = 15) => {
@@ -543,11 +657,12 @@
                 ctx.fillStyle = color;
                 ctx.strokeStyle = color;
                 drawFunc();
-                ctx.shadowBlur = 0; // reset
+                ctx.shadowBlur = 0;
             };
 
             // Player Ship
             drawNeon(() => {
+                if (playerSquash) playerSquash.apply(ctx, player.x, player.y);
                 ctx.beginPath();
                 ctx.moveTo(player.x, player.y - player.size*1.2);
                 ctx.lineTo(player.x - player.size, player.y + player.size);
@@ -561,6 +676,7 @@
                 ctx.beginPath();
                 ctx.arc(player.x, player.y + player.size + Math.random()*5, 4, 0, Math.PI*2);
                 ctx.fill();
+                if (playerSquash) playerSquash.restore(ctx);
             }, '#00f3ff');
 
             // Shield visual
@@ -577,7 +693,6 @@
                 drawNeon(() => {
                     ctx.beginPath();
                     if (e.type === 'boss') {
-                        // Boss Polygon
                         ctx.moveTo(e.x, e.y + e.size);
                         ctx.lineTo(e.x - e.size, e.y);
                         ctx.lineTo(e.x - e.size*0.8, e.y - e.size);
@@ -586,20 +701,17 @@
                         ctx.closePath();
                         ctx.fill();
                         
-                        // Boss Core
                         ctx.fillStyle = '#ffffff';
                         ctx.beginPath();
                         ctx.arc(e.x, e.y, e.size*0.3, 0, Math.PI*2);
                         ctx.fill();
                     } else if (e.type === 'fast') {
-                        // Dart
                         ctx.moveTo(e.x, e.y + e.size);
                         ctx.lineTo(e.x - e.size*0.8, e.y - e.size);
                         ctx.lineTo(e.x + e.size*0.8, e.y - e.size);
                         ctx.closePath();
                         ctx.fill();
                     } else {
-                        // Standard Diamond
                         ctx.moveTo(e.x, e.y + e.size);
                         ctx.lineTo(e.x - e.size, e.y);
                         ctx.lineTo(e.x, e.y - e.size);
@@ -629,7 +741,6 @@
                 const color = isSpread ? '#ff00ff' : '#00ff00';
                 drawNeon(() => {
                     ctx.beginPath();
-                    // Pulsing effect
                     const pulse = 10 + Math.sin(performance.now()/100)*2;
                     ctx.arc(p.x, p.y, pulse, 0, Math.PI*2);
                     ctx.fill();
@@ -652,12 +763,39 @@
                     ctx.globalAlpha = 1;
                 }, p.color, 8);
             });
+
+            // Floating scores
+            for (let i = floatingScores.length - 1; i >= 0; i--) {
+                const fs = floatingScores[i];
+                fs.y += fs.vy * 0.016;
+                fs.life -= 0.02;
+                if (fs.life <= 0) {
+                    floatingScores.splice(i, 1);
+                } else {
+                    ctx.save();
+                    ctx.font = 'bold 16px "Courier New", monospace';
+                    ctx.fillStyle = fs.color;
+                    ctx.globalAlpha = fs.life;
+                    ctx.shadowColor = fs.color;
+                    ctx.shadowBlur = 8;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(fs.text, fs.x, fs.y);
+                    ctx.restore();
+                }
+            }
+
+            if (window.NexoraSDK && NexoraSDK.juice) {
+                NexoraSDK.juice.draw(ctx);
+                NexoraSDK.juice.restoreCamera(ctx);
+            }
+            ctx.restore();
         }
 
         // Main Game Loop
         function loop(timestamp) {
             if (!isRunning) return;
-            const dt = Math.min((timestamp - lastTime) / 1000, 0.1); // cap dt
+            const rawDt = Math.min((timestamp - lastTime) / 1000, 0.1);
+            const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(rawDt) : rawDt;
             lastTime = timestamp;
 
             update(dt);

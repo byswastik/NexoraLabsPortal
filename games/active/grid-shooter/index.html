@@ -33,11 +33,11 @@
 <body>
   <canvas id="canvas"></canvas>
   <div id="hud">
-    <div>WAVE: <span id="wave-val">1</span> | SCORE: <span id="score-val">0</span></div>
+    <div>WAVE: <span id="wave-val">1</span> | SCORE: <span id="score-val">0</span> | BEST: <span id="high-val">0</span></div>
     <div>HP: <span id="hp-val">10</span></div>
   </div>
   <div id="wave-ann">WAVE 1</div>
-  <div id="controls">[W/A/S/D] Move | [Mouse] Aim & Shoot</div>
+  <div id="controls"><span style="font-size:1.2rem; margin-right:6px;">🕹️ 🎯</span> [W/A/S/D / Joy] Move | [Mouse / Aim] Shoot</div>
   
   <div id="joy-move" class="mobile-joystick"><div class="knob" id="knob-move"></div></div>
   <div id="joy-aim" class="mobile-joystick"><div class="knob" id="knob-aim"></div></div>
@@ -84,6 +84,34 @@
       }
     });
     if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+
+    // Juice & Game Feel Suite
+    let screenTrauma = 0;
+    function triggerScreenShake(amt) {
+      screenTrauma = Math.min(1.0, screenTrauma + amt);
+      if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(amt);
+    }
+
+    const floatingScores = [];
+    function addFloatText(x, y, text, color = '#ffd700') {
+      floatingScores.push({ x, y, text, color, life: 1.0, vy: -60 });
+      if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.spawnScore(x, y, text, color);
+    }
+
+    const playerSquash = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.createSquash(320, 22) : null;
+    let killStreak = 0;
+    let streakTimer = 0;
+
+    // Safe Persistence Engine
+    const GAME_ID = 'grid-shooter';
+    let highScore = 0;
+    try {
+      if(window.NexoraSDK && NexoraSDK.storage) {
+        highScore = parseInt(NexoraSDK.storage.get('grid_shooter_highscore', 0), 10) || 0;
+      }
+    } catch(e){}
+    const highValEl = document.getElementById('high-val');
+    if(highValEl) highValEl.innerText = highScore;
 
     let player = { x: 0, y: 0, vx: 0, vy: 0, radius: 15, hp: 10, weaponLvl: 1, fireTimer: 0 };
     let bullets = [], enemies = [], powerups = [], particles = [];
@@ -139,11 +167,14 @@
 
     window.resetGame = function() {
       player = { x: W/2, y: H/2, vx: 0, vy: 0, radius: 15, hp: 10, weaponLvl: 1, fireTimer: 0 };
-      bullets = []; enemies = []; powerups = []; particles = [];
+      bullets = []; enemies = []; powerups = []; particles = []; floatingScores.length = 0;
       score = 0; wave = 1; isGameOver = false; waveState = 'break'; waveTimer = 3;
+      killStreak = 0; streakTimer = 0; screenTrauma = 0;
+      if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.reset();
       document.getElementById('score-val').innerText = score;
       document.getElementById('wave-val').innerText = wave;
       document.getElementById('hp-val').innerText = player.hp;
+      if(highValEl) highValEl.innerText = highScore;
       document.getElementById('gameover').classList.remove('show');
       showAnnounce("WAVE 1 PREP");
       if(rafId) cancelAnimationFrame(rafId);
@@ -200,7 +231,9 @@
       if(dirX===0 && dirY===0) return;
 
       player.fireTimer = 0.15 - (Math.min(player.weaponLvl, 5) * 0.02);
-      playSnd(800, 'square', 0.05);
+      if(playerSquash) playerSquash.trigger(-0.15);
+      if(window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playLaser(1.15);
+      else playSnd(800, 'square', 0.05);
 
       let bSpeed = 600;
       if(player.weaponLvl === 1) {
@@ -215,8 +248,9 @@
       }
     }
 
-    function addParticles(x, y, color) {
-      for(let i=0; i<8; i++) {
+    function addParticles(x, y, color, count = 10) {
+      if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.burst(x, y, color, count);
+      for(let i=0; i<count; i++) {
         let a = Math.random()*Math.PI*2; let s = Math.random()*100 + 50;
         particles.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life: 1, color});
       }
@@ -226,8 +260,14 @@
     function loop(t) {
       if(isGameOver) return;
       rafId = requestAnimationFrame(loop);
-      let dt = (t - lastTime)/1000 || 0.016; lastTime = t;
-      if(dt > 0.1) dt = 0.1;
+      const rawDt = Math.min((t - lastTime) / 1000 || 0.016, 0.1);
+      const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(rawDt) : Math.min(rawDt, 0.1);
+      lastTime = t;
+
+      if(streakTimer > 0) {
+        streakTimer -= dt;
+        if(streakTimer <= 0) killStreak = 0;
+      }
 
       // Wave Logic
       if(waveState === 'break') {
@@ -236,6 +276,9 @@
       } else if(waveState === 'playing') {
         if(waveSpawnsRemaining > 0 && Math.random() < 0.05 + (wave*0.01)) spawnEnemy();
         if(waveSpawnsRemaining === 0 && enemiesActive === 0) {
+          triggerScreenShake(0.3);
+          addFloatText(player.x, player.y - 30, "WAVE CLEAR!", '#ffd700');
+          if(window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playVictory();
           if(window.NexoraSDK) window.NexoraSDK.levelComplete({ level: wave, score });
           wave++; waveState = 'break'; waveTimer = 3;
           document.getElementById('wave-val').innerText = wave;
@@ -267,6 +310,16 @@
       // Clear
       ctx.fillStyle = '#040508'; ctx.fillRect(0,0,W,H);
 
+      ctx.save();
+      if(window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.applyCamera(ctx, W/2, H/2);
+      } else if(screenTrauma > 0) {
+        const shakeMag = screenTrauma * screenTrauma * 16;
+        const shakeX = (Math.random() - 0.5) * shakeMag;
+        const shakeY = (Math.random() - 0.5) * shakeMag;
+        ctx.translate(shakeX, shakeY);
+      }
+
       // Grid
       ctx.strokeStyle = 'rgba(0,243,255,0.1)'; ctx.lineWidth = 1;
       let ox = player.x % 50, oy = player.y % 50;
@@ -282,7 +335,9 @@
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
         
         if(Math.hypot(player.x - p.x, player.y - p.y) < player.radius + p.r) {
-          playSnd(1000, 'sine', 0.2);
+          if(window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playCoin();
+          else playSnd(1000, 'sine', 0.2);
+          addFloatText(p.x, p.y, p.type === 'heal' ? '+1 HP' : 'WEAPON UP!', p.type==='heal' ? '#34c759' : '#00f3ff');
           if(p.type === 'heal' && player.hp < 10) { player.hp++; document.getElementById('hp-val').innerText = player.hp; }
           if(p.type === 'weapon') player.weaponLvl++;
           powerups.splice(i,1);
@@ -314,10 +369,22 @@
         for(let j=bullets.length-1; j>=0; j--) {
           let b = bullets[j];
           if(Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 4) {
-            e.hp--; bullets.splice(j,1); playSnd(200, 'noise', 0.05);
-            addParticles(e.x, e.y, e.color);
+            e.hp--; bullets.splice(j,1);
+            if(window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playHit();
+            else playSnd(200, 'noise', 0.05);
+            addParticles(e.x, e.y, e.color, 6);
             if(e.hp <= 0) {
-              score += e.type==='tank'?50:10; document.getElementById('score-val').innerText = score;
+              const pts = e.type==='tank'?50:10;
+              score += pts; document.getElementById('score-val').innerText = score;
+              killStreak++;
+              streakTimer = 2.5;
+              triggerScreenShake(e.type==='tank' ? 0.45 : 0.2);
+              if(window.NexoraSDK && NexoraSDK.audio) {
+                NexoraSDK.audio.playExplosion(e.type === 'tank' ? 1.4 : 0.8);
+                if(killStreak > 1) NexoraSDK.audio.playCombo(killStreak);
+              }
+              addFloatText(e.x, e.y, '+' + pts, e.type==='tank' ? '#ff3b30' : '#00f3ff');
+              if(killStreak > 1) addFloatText(e.x, e.y - 25, `${killStreak}x COMBO!`, '#ff00ff');
               enemiesActive--;
               if(Math.random() < 0.05) powerups.push({x:e.x, y:e.y, type:'weapon', r:10, life:10});
               else if(Math.random() < 0.05) powerups.push({x:e.x, y:e.y, type:'heal', r:10, life:10});
@@ -329,17 +396,28 @@
         // Collision with player
         if(e.hp > 0 && dist < player.radius + e.radius) {
           player.hp--; document.getElementById('hp-val').innerText = player.hp;
-          playSnd(150, 'sawtooth', 0.3);
-          addParticles(player.x, player.y, '#ff3b30');
+          triggerScreenShake(0.5);
+          if(playerSquash) playerSquash.trigger(0.35);
+          if(window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playHit();
+          else playSnd(150, 'sawtooth', 0.3);
+          addParticles(player.x, player.y, '#ff3b30', 16);
           // knockback
           e.x -= (dx/dist)*50; e.y -= (dy/dist)*50;
           if(player.hp <= 0) {
             isGameOver = true;
+            triggerScreenShake(0.7);
+            if(window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playDeath();
             document.getElementById('final-wave').innerText = wave;
             document.getElementById('final-score').innerText = score;
             document.getElementById('gameover').classList.add('show');
+            if(score > highScore) {
+              highScore = score;
+              if(window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('grid_shooter_highscore', highScore);
+              if(highValEl) highValEl.innerText = highScore;
+            }
+            if(window.NexoraSDK && typeof NexoraSDK.reportScore === 'function') NexoraSDK.reportScore(score);
+            if(window.NexoraSDK && typeof NexoraSDK.gameOver === 'function') NexoraSDK.gameOver({ score, xp: Math.min(100, Math.max(10, Math.floor(score / 10))), gameId: GAME_ID });
             if(window.parent) {
-              const GAME_ID = 'grid-shooter';
               window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score, gameId: GAME_ID}}, '*');
               window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID}}, '*');
               window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score}}, '*');
@@ -351,8 +429,10 @@
 
       // Player
       ctx.fillStyle = '#00f3ff'; ctx.shadowBlur = 20; ctx.shadowColor = '#00f3ff';
+      if(playerSquash) playerSquash.apply(ctx, player.x, player.y);
       ctx.beginPath(); ctx.arc(player.x, player.y, player.radius, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = '#040508'; ctx.beginPath(); ctx.arc(player.x, player.y, player.radius-4, 0, Math.PI*2); ctx.fill();
+      if(playerSquash) playerSquash.restore(ctx);
       ctx.shadowBlur = 0;
 
       // Particles
@@ -362,6 +442,34 @@
         if(p.life <= 0) particles.splice(i,1);
         else { ctx.fillStyle = p.color; ctx.globalAlpha = p.life; ctx.fillRect(p.x, p.y, 3, 3); ctx.globalAlpha = 1; }
       }
+
+      // Floating Scores
+      for(let i=floatingScores.length-1; i>=0; i--) {
+        let fs = floatingScores[i];
+        fs.y += fs.vy * 0.016;
+        fs.life -= 0.02;
+        if(fs.life <= 0) floatingScores.splice(i,1);
+        else {
+          ctx.save();
+          ctx.font = 'bold 15px "Courier New", monospace';
+          ctx.fillStyle = fs.color;
+          ctx.globalAlpha = fs.life;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = fs.color;
+          ctx.textAlign = 'center';
+          ctx.fillText(fs.text, fs.x, fs.y);
+          ctx.restore();
+        }
+      }
+
+      if(playerSquash) playerSquash.update(dt);
+      if(window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.update(dt);
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+      }
+      if(screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 1.5);
+      ctx.restore();
     }
     
     resetGame();

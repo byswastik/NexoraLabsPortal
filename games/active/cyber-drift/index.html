@@ -31,60 +31,82 @@
 <body>
 <canvas id="gameCanvas"></canvas>
 <div id="hud">
-  <div>Score: <span id="scoreDisplay">0</span></div>
-  <div>Time: <span id="timeDisplay">30.0</span>s</div>
+  <div>SCORE: <span id="scoreDisplay">0</span> <span style="font-size:0.7em; color:#0ff; margin-left:10px;">BEST: <span id="bestDisplay">0</span></span></div>
+  <div>TIME: <span id="timeDisplay">30.0</span>s</div>
 </div>
 <div id="ui">
   <div id="startScreen" class="screen active">
     <h1>CYBER DRIFT</h1>
-    <p>Race the neon loop. Collect orbs for time.</p>
-    <p>Tap UP/W to jump, DOWN/S to dive.</p>
+    <p>Race the neon loop &bull; Collect orbs for time</p>
+    <p style="color:#0ff; font-weight:bold;">▲ W / UP : JUMP &bull; ▼ S / DOWN : DIVE</p>
+    <p style="color:#ffea00; font-size:0.9em;">BEST SCORE: <span id="startBest">0</span></p>
     <button id="startBtn">INITIALIZE</button>
   </div>
   <div id="gameOverScreen" class="screen">
     <h1>TIME OUT</h1>
-    <p>Score: <span id="finalScore">0</span></p>
+    <p>SCORE: <span id="finalScore">0</span></p>
+    <p style="color:#ffea00;">BEST: <span id="finalBest">0</span></p>
     <button id="restartBtn">REBOOT</button>
   </div>
 </div>
 <div id="controls">
-  <div class="ctrl-btn" id="btnDown">DIVE</div>
-  <div class="ctrl-btn" id="btnUp">JUMP</div>
+  <div class="ctrl-btn" id="btnDown">▼ DIVE</div>
+  <div class="ctrl-btn" id="btnUp">▲ JUMP</div>
 </div>
 
 <script>
-// Nexora SDK
+// --- Nexora SDK Lifecycle & Storage ---
 let sdkMuted = false;
+let highscore = 0;
+try {
+  highscore = parseInt(NexoraSDK.storage.get('cyber_drift_hi', 0), 10) || 0;
+} catch (e) {
+  highscore = 0;
+}
+document.getElementById('bestDisplay').innerText = highscore;
+document.getElementById('startBest').innerText = highscore;
+
 window.addEventListener("message", (e) => {
     if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
         sdkMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
+            NexoraSDK.audio.setMuted(sdkMuted);
+        }
     } else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         gameState = 'DESTROYED';
         if (typeof animId !== 'undefined' && animId) cancelAnimationFrame(animId);
         if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
             try { audioCtx.close(); } catch(err){}
         }
-        const cvs = document.getElementById('canvas');
+        if (typeof NexoraSDK !== 'undefined') {
+            try { NexoraSDK.audio?.destroy(); } catch(err){}
+        }
+        const cvs = document.getElementById('gameCanvas');
         if (cvs) { cvs.width = 0; cvs.height = 0; }
     }
 });
 window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 
-// Audio
+// Audio Context & Fallback Synthesizer
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 let audioCtx;
 function initAudio() {
     if (!audioCtx) audioCtx = new AudioContext();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended' && !sdkMuted) audioCtx.resume();
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
+        NexoraSDK.audio.ensureContext();
+    }
 }
-function playSound(type) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+function playSound(type, streak = 1) {
+    if (sdkMuted) return;
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
+        if (type === 'jump') { NexoraSDK.audio.playJump(); return; }
+        if (type === 'orb') { NexoraSDK.audio.playCombo(streak); return; }
+        if (type === 'over') { NexoraSDK.audio.playDeath(); return; }
+        if (type === 'start') { NexoraSDK.audio.playLaser(440); return; }
+    }
+    if (!audioCtx) initAudio();
+    if (!audioCtx || audioCtx.state !== 'running') return;
 
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -106,12 +128,13 @@ function playSound(type) {
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
         osc.start(now); osc.stop(now + 0.1);
     } else if (type === 'orb') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(800, now);
-        osc.frequency.setValueAtTime(1200, now + 0.05);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.linearRampToValueAtTime(0, now + 0.1);
-        osc.start(now); osc.stop(now + 0.1);
+        const baseF = 523.25 * Math.pow(1.05946, Math.min(20, streak));
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseF, now);
+        osc.frequency.setValueAtTime(baseF * 1.5, now + 0.05);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.linearRampToValueAtTime(0.005, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
     } else if (type === 'over') {
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(200, now);
@@ -122,21 +145,31 @@ function playSound(type) {
     }
 }
 
-// Canvas
+// Canvas & 16:9 Containment
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 let width, height;
 function resize() {
-    width = window.innerWidth; height = window.innerHeight;
-    canvas.width = width; canvas.height = height;
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
 }
-window.addEventListener('resize', resize); resize();
+window.addEventListener('resize', resize);
+resize();
 
-// Input
+// Input Buffering & Keys
 const keys = { up: false, down: false };
 window.addEventListener('keydown', e => {
-    if (e.key === 'w' || e.key === 'ArrowUp') keys.up = true;
-    if (e.key === 's' || e.key === 'ArrowDown') keys.down = true;
+    initAudio();
+    if (e.key === 'w' || e.key === 'ArrowUp') {
+        keys.up = true;
+        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.bufferInput('jump');
+    }
+    if (e.key === 's' || e.key === 'ArrowDown') {
+        keys.down = true;
+        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.bufferInput('dive');
+    }
 });
 window.addEventListener('keyup', e => {
     if (e.key === 'w' || e.key === 'ArrowUp') keys.up = false;
@@ -144,40 +177,56 @@ window.addEventListener('keyup', e => {
 });
 const bindTouch = (id, key) => {
     const el = document.getElementById(id);
-    el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; });
-    el.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; });
+    el.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        initAudio();
+        keys[key] = true;
+        if (key === 'up' && typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.bufferInput('jump');
+        if (key === 'down' && typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.bufferInput('dive');
+    }, { passive: false });
+    el.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; }, { passive: false });
 };
-bindTouch('btnUp', 'up'); bindTouch('btnDown', 'down');
+bindTouch('btnUp', 'up');
+bindTouch('btnDown', 'down');
 
-// Game State
+// Game State & Juice Entities
 let gameState = 'START';
 let lastTime = 0, animId;
 let score = 0, timeLeft = 30;
+let comboStreak = 0;
+let wasInAir = false;
 
-const player = { x: 200, y: 0, vy: 0, radius: 15, onGround: false, speed: 400 };
+const player = { x: 200, y: 0, vy: 0, radius: 15, onGround: false, speed: 420 };
+const squash = (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice)
+    ? NexoraSDK.juice.createSquash(320, 22)
+    : { update: ()=>{}, apply: ()=>{}, restore: ()=>{}, trigger: ()=>{} };
+
 let track = [];
 let orbs = [];
 let trackXOffset = 0;
 
 function noise(x) {
-    return Math.sin(x * 0.01) * 100 + Math.sin(x * 0.003) * 200 + Math.sin(x * 0.05) * 20;
+    return Math.sin(x * 0.01) * 90 + Math.sin(x * 0.003) * 180 + Math.sin(x * 0.05) * 25;
 }
 
 function resetGame() {
     player.y = height / 2;
     player.vy = 0;
-    player.speed = 400;
+    player.speed = 420;
     track = [];
     orbs = [];
     trackXOffset = 0;
     score = 0;
     timeLeft = 30;
+    comboStreak = 0;
+    wasInAir = false;
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.reset();
     
     for (let x = 0; x < width + 1000; x += 20) {
         let ty = height/2 + noise(x);
         track.push({ x: x, y: ty });
         if (x > 360 && x % 240 === 0) {
-            orbs.push({ x: x, y: ty - 35 - Math.random() * 65, radius: 12, collected: false });
+            orbs.push({ x: x, y: ty - 35 - Math.random() * 65, radius: 13, collected: false });
         }
     }
 }
@@ -185,6 +234,12 @@ function resetGame() {
 function update(dt) {
     if (gameState !== 'PLAYING') return;
     
+    // Update juice engine & squash
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.update(dt);
+    }
+    squash.update(dt);
+
     timeLeft -= dt;
     if (timeLeft <= 0) {
         timeLeft = 0;
@@ -192,36 +247,36 @@ function update(dt) {
         return;
     }
     
-    player.speed += dt * 10; // gradually speed up
+    player.speed += dt * 12; // gradual acceleration
     
     let moveX = player.speed * dt;
     trackXOffset += moveX;
-    score += Math.floor(moveX / 10);
+    score += Math.floor(moveX / 8);
     
     document.getElementById('scoreDisplay').innerText = score;
     document.getElementById('timeDisplay').innerText = timeLeft.toFixed(1);
     
     // Track generation
     let lastTrackPoint = track[track.length - 1];
-    while (lastTrackPoint.x - trackXOffset < width + 100) {
+    while (lastTrackPoint.x - trackXOffset < width + 120) {
         let nx = lastTrackPoint.x + 20;
         let ny = height/2 + noise(nx);
         track.push({ x: nx, y: ny });
         
-        // Spawn orb at reachable height above wave
-        if (Math.random() < 0.08) {
-            orbs.push({ x: nx, y: ny - 30 - Math.random() * 75, radius: 12, collected: false });
+        // Spawn reachable orbs
+        if (Math.random() < 0.09) {
+            orbs.push({ x: nx, y: ny - 32 - Math.random() * 75, radius: 13, collected: false });
         }
         lastTrackPoint = track[track.length - 1];
     }
     
     // Remove old track points
-    while (track[0].x - trackXOffset < -100) {
+    while (track[0].x - trackXOffset < -120) {
         track.shift();
     }
     
-    // Physics
-    let trackY = height / 2; // fallback
+    // Track surface interpolation
+    let trackY = height / 2;
     for (let i = 0; i < track.length - 1; i++) {
         if (track[i].x - trackXOffset <= player.x && track[i+1].x - trackXOffset > player.x) {
             let t = (player.x - (track[i].x - trackXOffset)) / (track[i+1].x - track[i].x);
@@ -230,7 +285,7 @@ function update(dt) {
         }
     }
     
-    let gravity = keys.down ? 3000 : 1000;
+    let gravity = keys.down ? 3200 : 1100;
     player.vy += gravity * dt;
     player.y += player.vy * dt;
     
@@ -239,15 +294,44 @@ function update(dt) {
         player.y = trackY - player.radius;
         player.vy = 0;
         player.onGround = true;
+
+        // Hard landing impact feedback
+        if (wasInAir) {
+            squash.trigger(-0.4);
+            if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+                NexoraSDK.juice.addTrauma(0.3);
+                NexoraSDK.juice.burst(player.x, player.y + player.radius, '#00f3ff', 12, { speed: 130 });
+                NexoraSDK.juice.sparks(player.x - 10, player.y + player.radius, 8, '#ffff00', Math.PI * 0.9, 0.4);
+            }
+        }
     }
+    wasInAir = !player.onGround;
     
-    if (keys.up && player.onGround) {
-        player.vy = -600;
+    // Jump with input buffer consumption
+    const wantsJump = keys.up || (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice && NexoraSDK.juice.consumeInput('jump', 150));
+    if (wantsJump && player.onGround) {
+        player.vy = -640;
         player.onGround = false;
+        squash.trigger(0.35);
         playSound('jump');
+        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+            NexoraSDK.juice.burst(player.x, player.y + player.radius, '#ff00ff', 10, { speed: 110 });
+        }
+    }
+
+    // Ground drift trail & diving sparks
+    if (player.onGround) {
+        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+            if (Math.random() < 0.6) {
+                NexoraSDK.juice.burst(player.x - 12, player.y + player.radius, '#00f3ff', 2, { speed: 45, size: 2 });
+            }
+            if (keys.down) {
+                NexoraSDK.juice.sparks(player.x - 15, player.y + player.radius, 2, '#ff00ff', Math.PI * 0.95, 0.3);
+            }
+        }
     }
     
-    // Orb collision
+    // Orb collection & combo cascade
     for (let i = orbs.length - 1; i >= 0; i--) {
         let orb = orbs[i];
         if (orb.collected) continue;
@@ -257,10 +341,20 @@ function update(dt) {
         let dy = orb.y - player.y;
         if (dx*dx + dy*dy < (orb.radius + player.radius) * (orb.radius + player.radius)) {
             orb.collected = true;
-            timeLeft += 2;
-            playSound('orb');
+            timeLeft += 2.0;
+            comboStreak++;
+            playSound('orb', comboStreak);
+            
+            if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+                NexoraSDK.juice.addTrauma(0.22);
+                NexoraSDK.juice.burst(orb.x, orb.y, '#ffff00', 16, { speed: 180 });
+                NexoraSDK.juice.spawnScore(orb.x, orb.y - 12, '+2s TIME!', '#ffea00');
+                const bonus = 100 * comboStreak;
+                score += bonus;
+                NexoraSDK.juice.spawnScore(player.x, player.y - 28, `+${bonus} COMBO x${comboStreak}`, '#00f3ff');
+            }
             orbs.splice(i, 1);
-        } else if (orb.x < -50) {
+        } else if (orb.x < -60) {
             orbs.splice(i, 1);
         }
     }
@@ -270,75 +364,102 @@ function draw() {
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, 0, width, height);
     if (gameState === 'START') return;
+
+    // Apply trauma-squared camera shake
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+    }
     
-    // Grid
-    ctx.strokeStyle = 'rgba(255, 0, 255, 0.1)';
+    // Neon Cyber Grid
+    ctx.strokeStyle = 'rgba(255, 0, 255, 0.12)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let y = 0; y < height; y += 50) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
+    for (let y = 0; y < height; y += 45) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
     ctx.stroke();
 
-    // Track
-    ctx.beginPath();
-    ctx.moveTo(track[0].x - trackXOffset, track[0].y);
-    for (let i = 1; i < track.length; i++) {
-        ctx.lineTo(track[i].x - trackXOffset, track[i].y);
+    // Track Fill & Neon Border
+    if (track.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(track[0].x - trackXOffset, track[0].y);
+        for (let i = 1; i < track.length; i++) {
+            ctx.lineTo(track[i].x - trackXOffset, track[i].y);
+        }
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        
+        const grad = ctx.createLinearGradient(0, height * 0.4, 0, height);
+        grad.addColorStop(0, 'rgba(0, 243, 255, 0.16)');
+        grad.addColorStop(1, 'rgba(255, 0, 255, 0.04)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.moveTo(track[0].x - trackXOffset, track[0].y);
+        for (let i = 1; i < track.length; i++) {
+            ctx.lineTo(track[i].x - trackXOffset, track[i].y);
+        }
+        ctx.strokeStyle = '#00f3ff';
+        ctx.lineWidth = 4;
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = '#00f3ff';
+        ctx.stroke();
+        ctx.shadowBlur = 0;
     }
-    ctx.lineTo(width, height);
-    ctx.lineTo(0, height);
-    ctx.closePath();
     
-    ctx.fillStyle = 'rgba(0, 255, 255, 0.1)';
-    ctx.fill();
-    
-    ctx.beginPath();
-    ctx.moveTo(track[0].x - trackXOffset, track[0].y);
-    for (let i = 1; i < track.length; i++) {
-        ctx.lineTo(track[i].x - trackXOffset, track[i].y);
-    }
-    ctx.strokeStyle = '#0ff';
-    ctx.lineWidth = 4;
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = '#0ff';
-    ctx.stroke();
-    
-    // Orbs
+    // Orbs with radiant glow
     orbs.forEach(orb => {
         if (orb.collected) return;
         ctx.beginPath();
-        ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI*2);
-        ctx.fillStyle = '#ff0';
-        ctx.shadowBlur = 20;
-        ctx.shadowColor = '#ff0';
+        ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffea00';
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = '#ffea00';
         ctx.fill();
+        ctx.shadowBlur = 0;
     });
     
-    // Player
+    // Player with Squash & Stretch
+    ctx.save();
+    squash.apply(ctx, player.x, player.y);
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius, 0, Math.PI*2);
-    ctx.fillStyle = '#f0f';
-    ctx.shadowBlur = 20;
-    ctx.shadowColor = '#f0f';
+    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff007f';
+    ctx.shadowBlur = 25;
+    ctx.shadowColor = '#ff007f';
     ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(player.x + 3, player.y - 3, player.radius * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    squash.restore(ctx);
+    ctx.restore();
     
-    // Trail (simple line to track)
+    // Ground Light Trail
     if (player.onGround) {
         ctx.beginPath();
-        ctx.moveTo(player.x - 20, player.y);
-        ctx.lineTo(player.x, player.y);
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
+        ctx.moveTo(player.x - 28, player.y + player.radius - 2);
+        ctx.lineTo(player.x, player.y + player.radius - 2);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#00f3ff';
         ctx.stroke();
+        ctx.shadowBlur = 0;
     }
-    
-    ctx.shadowBlur = 0;
+
+    // Render Juiced Particles & Floating Scores
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+    }
 }
 
 function loop(timestamp) {
     if (gameState === 'DESTROYED') return;
-    let dt = (timestamp - lastTime) / 1000;
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
     lastTime = timestamp;
-    if (dt > 0.1) dt = 0.1;
     
     update(dt);
     draw();
@@ -358,19 +479,38 @@ function startGame() {
 function gameOver() {
     gameState = 'GAMEOVER';
     playSound('over');
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.addTrauma(0.7);
+        NexoraSDK.juice.explosion(player.x, player.y, 40);
+    }
+    
     document.getElementById('gameOverScreen').classList.add('active');
     document.getElementById('finalScore').innerText = score;
+    
+    if (score > highscore) {
+        highscore = score;
+        try {
+            NexoraSDK.storage.set('cyber_drift_hi', highscore);
+        } catch(e){}
+    }
+    document.getElementById('bestDisplay').innerText = highscore;
+    document.getElementById('finalBest').innerText = highscore;
+
     try {
-       const GAME_ID = 'cyber-drift';
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: score, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
+        const GAME_ID = 'cyber-drift';
+        if (typeof NexoraSDK !== 'undefined') {
+            NexoraSDK.reportScore(score, GAME_ID);
+            NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID });
+        }
+        window.parent.postMessage({
+            type: 'NEXORA_HIGHSCORE',
+            payload: { score: score, gameId: GAME_ID }
+        }, '*');
+        window.parent.postMessage({
+            type: 'NEXORA_GAME_XP',
+            payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
+        }, '*');
+    } catch(e) {}
     window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
 }
 

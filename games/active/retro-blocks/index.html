@@ -31,6 +31,7 @@
 <body>
   <div id="hud">
     <div>SCORE: <span id="score-val">0</span></div>
+    <div>BEST: <span id="best-val">0</span></div>
     <div>LEVEL: <span id="level-val">1</span></div>
   </div>
   <div id="game-container">
@@ -125,10 +126,20 @@
     let grid = Array.from({length: ROWS}, () => Array(COLS).fill(0));
     let piece = null;
     let score = 0, level = 1, lines = 0;
+    let comboCount = 0;
+    let highScore = 0;
+    try {
+      if (window.NexoraSDK && NexoraSDK.storage) {
+        highScore = NexoraSDK.storage.get('retro_blocks_best', 0);
+      }
+    } catch(e) {}
+    const bestEl = document.getElementById('best-val');
+    if (bestEl) bestEl.innerText = highScore;
+
     let isGameOver = false;
     let dropCounter = 0;
     let dropInterval = 1000;
-    let lastTime = 0;
+    let lastTime = performance.now();
 
     function createPiece(type) {
       return {
@@ -146,7 +157,20 @@
         isGameOver = true;
         document.getElementById('final-score').innerText = score;
         document.getElementById('gameover').classList.add('show');
+        if (score > highScore) {
+          highScore = score;
+          if (bestEl) bestEl.innerText = highScore;
+          try {
+            if (window.NexoraSDK && NexoraSDK.storage) {
+              NexoraSDK.storage.set('retro_blocks_best', highScore);
+            }
+          } catch(e) {}
+        }
+        if (window.NexoraSDK && NexoraSDK.juice) {
+          NexoraSDK.juice.addTrauma(0.5);
+        }
         if (window.NexoraSDK) {
+          NexoraSDK.reportScore(score);
           NexoraSDK.gameplayStop();
           NexoraSDK.gameOver({ score: score });
         }
@@ -172,8 +196,14 @@
         for(let c=0; c<piece.matrix[r].length; c++) {
           if(piece.matrix[r][c] !== 0) {
             grid[piece.y + r][piece.x + c] = piece.type;
+            if (window.NexoraSDK && NexoraSDK.juice) {
+              NexoraSDK.juice.burst((piece.x + c) * BLOCK + BLOCK / 2, (piece.y + r) * BLOCK + BLOCK / 2, piece.color, 4);
+            }
           }
         }
+      }
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.addTrauma(0.12);
       }
       playSnd(200, 'square', 0.1);
     }
@@ -196,22 +226,59 @@
 
     function clearLines() {
       let linesCleared = 0;
+      let clearRows = [];
       outer: for(let r=ROWS-1; r>=0; r--) {
         for(let c=0; c<COLS; c++) if(grid[r][c] === 0) continue outer;
+        clearRows.push(r);
+        for(let c=0; c<COLS; c++) {
+          const blockColor = COLORS[grid[r][c]] || '#00f3ff';
+          if (window.NexoraSDK && NexoraSDK.juice) {
+            NexoraSDK.juice.burst(c * BLOCK + BLOCK / 2, r * BLOCK + BLOCK / 2, blockColor, 8);
+          }
+        }
         grid.splice(r, 1);
         grid.unshift(Array(COLS).fill(0));
         linesCleared++;
         r++; // check same row again
       }
       if(linesCleared > 0) {
+        comboCount++;
         let pts = [0, 100, 300, 500, 800];
-        score += pts[linesCleared] * level;
+        const basePts = (pts[linesCleared] || 1000) * level;
+        const comboBonus = (comboCount > 1) ? comboCount * 50 : 0;
+        score += basePts + comboBonus;
         lines += linesCleared;
         level = Math.floor(lines/10) + 1;
         dropInterval = Math.max(100, 1000 - (level-1)*100);
         document.getElementById('score-val').innerText = score;
         document.getElementById('level-val').innerText = level;
-        playSnd(400, 'square', 0.1); setTimeout(()=>playSnd(600, 'square', 0.2), 100);
+
+        if (score > highScore) {
+          highScore = score;
+          if (bestEl) bestEl.innerText = highScore;
+          try {
+            if (window.NexoraSDK && NexoraSDK.storage) {
+              NexoraSDK.storage.set('retro_blocks_best', highScore);
+            }
+          } catch(e) {}
+        }
+
+        const titles = ['', 'SINGLE +100', 'DOUBLE +300', 'TRIPLE +500', 'TETRA BLAST +800!'];
+        const text = titles[linesCleared] || `CLEARED x${linesCleared}!`;
+        const midY = clearRows.length > 0 ? (clearRows[0] * BLOCK) : (ROWS * BLOCK / 2);
+        if (window.NexoraSDK && NexoraSDK.juice) {
+          NexoraSDK.juice.spawnScore(COLS * BLOCK / 2, midY, text, linesCleared >= 4 ? '#ffea00' : '#00f3ff');
+          NexoraSDK.juice.addTrauma(0.2 + linesCleared * 0.1);
+        }
+
+        if (window.NexoraSDK && NexoraSDK.audio) {
+          NexoraSDK.audio.playCombo(comboCount);
+        } else {
+          playSnd(400 * Math.pow(1.05, comboCount), 'square', 0.1);
+          setTimeout(() => playSnd(600 * Math.pow(1.05, comboCount), 'square', 0.15), 100);
+        }
+      } else {
+        comboCount = 0;
       }
     }
 
@@ -244,9 +311,47 @@
     document.getElementById('btn-drop').onpointerdown = (e) => { initAudio(); drop(); e.preventDefault(); };
     document.getElementById('btn-rot').onpointerdown = (e) => { initAudio(); rotate(); e.preventDefault(); };
 
+    // Touch gesture swipe & tap controls on canvas
+    let touchStartX = 0, touchStartY = 0, touchMoved = false;
+    canvas.addEventListener('touchstart', e => {
+      initAudio();
+      if(isGameOver) return;
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchMoved = false;
+      e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+      if(isGameOver || !touchStartX) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      if (Math.abs(dx) > 28) {
+        move(dx > 0 ? 1 : -1);
+        touchStartX = t.clientX;
+        touchMoved = true;
+      } else if (dy > 32) {
+        drop();
+        touchStartY = t.clientY;
+        touchMoved = true;
+      }
+      e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', e => {
+      if(!touchMoved && !isGameOver) {
+        rotate();
+      }
+      touchStartX = 0;
+      touchStartY = 0;
+      e.preventDefault();
+    }, { passive: false });
+
     window.resetGame = function() {
       grid = Array.from({length: ROWS}, () => Array(COLS).fill(0));
-      score = 0; level = 1; lines = 0; isGameOver = false; dropInterval = 1000;
+      score = 0; level = 1; lines = 0; comboCount = 0; isGameOver = false; dropInterval = 1000;
       document.getElementById('score-val').innerText = score;
       document.getElementById('level-val').innerText = level;
       document.getElementById('gameover').classList.remove('show');
@@ -262,16 +367,24 @@
       if(isGameOver) return;
       rafId = requestAnimationFrame(update);
       
-      let dt = t - lastTime;
+      const dt = Math.min((t - lastTime) / 1000, 0.1);
       lastTime = t;
-      dropCounter += dt;
+      dropCounter += dt * 1000;
       if(dropCounter > dropInterval) drop();
 
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.update(dt);
+      }
+
       // Render
-      ctx.clearRect(0,0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.applyCamera(ctx, canvas.width / 2, canvas.height / 2);
+      }
       
       // draw grid lines
-      ctx.strokeStyle = 'rgba(0,243,255,0.1)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(0,243,255,0.08)'; ctx.lineWidth = 1;
       for(let r=0; r<ROWS; r++) {
         ctx.beginPath(); ctx.moveTo(0, r*BLOCK); ctx.lineTo(COLS*BLOCK, r*BLOCK); ctx.stroke();
       }
@@ -286,6 +399,21 @@
         ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(255,255,255,0.3)';
         ctx.fillRect(x*BLOCK+1, y*BLOCK+1, BLOCK-2, 4);
+      }
+
+      // draw ghost piece
+      if(piece) {
+        let ghostY = 0;
+        while(!collide(0, ghostY + 1)) ghostY++;
+        if (ghostY > 0) {
+          ctx.globalAlpha = 0.25;
+          for(let r=0; r<piece.matrix.length; r++) {
+            for(let c=0; c<piece.matrix[r].length; c++) {
+              if(piece.matrix[r][c] !== 0) drawBlock(piece.x + c, piece.y + r + ghostY, piece.color);
+            }
+          }
+          ctx.globalAlpha = 1.0;
+        }
       }
 
       // draw board
@@ -303,6 +431,12 @@
           }
         }
       }
+
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+      }
+      ctx.restore();
     }
     
     resetGame();

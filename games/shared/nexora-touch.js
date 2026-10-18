@@ -1,7 +1,8 @@
 /**
  * Nexora Touch - Mobile Touch Input & Virtual Controller Helper
  * Provides a responsive floating analog thumbstick, deadzone normalization,
- * gesture swipe detection (left, right, up, down, tap), and HUD rendering.
+ * gesture swipe detection (left, right, up, down, tap), canvas coordinate normalization
+ * for 16:9 letterboxed displays, virtual buttons, and HUD rendering.
  */
 
 (function(global) {
@@ -34,11 +35,16 @@
       this.swipeThreshold = 40; // minimum pixels for swipe
       this.swipeTimeoutMs = 300;
 
+      // Virtual Buttons
+      this.buttons = [];
+
       this.callbacks = {
         onMove: [],
         onSwipe: [],
         onTap: []
       };
+
+      this._listeners = [];
 
       if (typeof window !== 'undefined') {
         this._bindEvents();
@@ -48,6 +54,19 @@
     _bindEvents() {
       const onTouchStart = (e) => {
         if (!this.enabled) return;
+
+        // Check virtual buttons first
+        for (let j = 0; j < e.changedTouches.length; j++) {
+          const t = e.changedTouches[j];
+          for (let b of this.buttons) {
+            if (b.checkTouch(t.clientX, t.clientY)) {
+              b.active = true;
+              b.touchId = t.identifier;
+              if (typeof b.callback === 'function') b.callback();
+            }
+          }
+        }
+
         const touch = e.changedTouches[0];
         if (!this.active) {
           this.active = true;
@@ -58,58 +77,76 @@
           this.currentY = touch.clientY;
           this.startX = touch.clientX;
           this.startY = touch.clientY;
-          this.startTime = performance.now();
+          this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
           this._updateVector();
         }
       };
 
       const onTouchMove = (e) => {
-        if (!this.enabled || !this.active) return;
-        for (let i = 0; i < e.changedTouches.length; i++) {
-          const t = e.changedTouches[i];
-          if (t.identifier === this.touchId) {
-            this.currentX = t.clientX;
-            this.currentY = t.clientY;
-            this._updateVector();
-            break;
+        if (!this.enabled) return;
+
+        if (this.active) {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === this.touchId) {
+              this.currentX = t.clientX;
+              this.currentY = t.clientY;
+              this._updateVector();
+              break;
+            }
           }
         }
       };
 
       const onTouchEnd = (e) => {
-        if (!this.enabled || !this.active) return;
-        for (let i = 0; i < e.changedTouches.length; i++) {
-          const t = e.changedTouches[i];
-          if (t.identifier === this.touchId) {
-            // Check for gestures
-            const deltaX = t.clientX - this.startX;
-            const deltaY = t.clientY - this.startY;
-            const duration = performance.now() - this.startTime;
+        if (!this.enabled) return;
 
-            if (duration <= this.swipeTimeoutMs) {
-              const absX = Math.abs(deltaX);
-              const absY = Math.abs(deltaY);
-              if (absX >= this.swipeThreshold || absY >= this.swipeThreshold) {
-                let direction = 'right';
-                if (absX > absY) {
-                  direction = deltaX > 0 ? 'right' : 'left';
-                } else {
-                  direction = deltaY > 0 ? 'down' : 'up';
-                }
-                this.callbacks.onSwipe.forEach(fn => { try { fn(direction); } catch(err){} });
-              } else if (absX < 10 && absY < 10) {
-                this.callbacks.onTap.forEach(fn => { try { fn(t.clientX, t.clientY); } catch(err){} });
-              }
+        // Release buttons
+        for (let j = 0; j < e.changedTouches.length; j++) {
+          const t = e.changedTouches[j];
+          for (let b of this.buttons) {
+            if (b.touchId === t.identifier) {
+              b.active = false;
+              b.touchId = null;
             }
+          }
+        }
 
-            // Reset joystick
-            this.active = false;
-            this.touchId = null;
-            this.dx = 0;
-            this.dy = 0;
-            this.distance = 0;
-            this.callbacks.onMove.forEach(fn => { try { fn(0, 0, 0); } catch(err){} });
-            break;
+        if (this.active) {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === this.touchId) {
+              // Check for gestures
+              const deltaX = t.clientX - this.startX;
+              const deltaY = t.clientY - this.startY;
+              const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+              const duration = now - this.startTime;
+
+              if (duration <= this.swipeTimeoutMs) {
+                const absX = Math.abs(deltaX);
+                const absY = Math.abs(deltaY);
+                if (absX >= this.swipeThreshold || absY >= this.swipeThreshold) {
+                  let direction = 'right';
+                  if (absX > absY) {
+                    direction = deltaX > 0 ? 'right' : 'left';
+                  } else {
+                    direction = deltaY > 0 ? 'down' : 'up';
+                  }
+                  this.callbacks.onSwipe.forEach(fn => { try { fn(direction); } catch(err){} });
+                } else if (absX < 12 && absY < 12) {
+                  this.callbacks.onTap.forEach(fn => { try { fn(t.clientX, t.clientY); } catch(err){} });
+                }
+              }
+
+              // Reset joystick
+              this.active = false;
+              this.touchId = null;
+              this.dx = 0;
+              this.dy = 0;
+              this.distance = 0;
+              this.callbacks.onMove.forEach(fn => { try { fn(0, 0, 0); } catch(err){} });
+              break;
+            }
           }
         }
       };
@@ -118,6 +155,13 @@
       window.addEventListener('touchmove', onTouchMove, { passive: true });
       window.addEventListener('touchend', onTouchEnd, { passive: true });
       window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+      this._listeners.push(
+        { type: 'touchstart', fn: onTouchStart },
+        { type: 'touchmove', fn: onTouchMove },
+        { type: 'touchend', fn: onTouchEnd },
+        { type: 'touchcancel', fn: onTouchEnd }
+      );
     }
 
     _updateVector() {
@@ -139,7 +183,6 @@
           this.dy = 0;
           this.distance = 0;
         } else {
-          // Normalize past deadzone
           const scaledDist = (normDist - this.deadzone) / (1 - this.deadzone);
           this.dx = Math.cos(this.angle) * scaledDist;
           this.dy = Math.sin(this.angle) * scaledDist;
@@ -158,9 +201,64 @@
       return { x: this.dx, y: this.dy, angle: this.angle, distance: this.distance, active: this.active };
     }
 
+    // ── Coordinate Normalization for 16:9 Letterboxed Canvas ───────────
+
+    getCanvasCoords(clientX, clientY, canvas) {
+      if (!canvas) return { x: clientX, y: clientY };
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return { x: clientX, y: clientY };
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    // ── Virtual Buttons ────────────────────────────────────────────────
+
+    createButton(id, x, y, radius = 35, label = 'A', callback = null) {
+      const btn = {
+        id,
+        x,
+        y,
+        radius,
+        label,
+        callback,
+        active: false,
+        touchId: null,
+        checkTouch(tx, ty) {
+          return Math.hypot(tx - this.x, ty - this.y) <= this.radius;
+        }
+      };
+      this.buttons.push(btn);
+      return btn;
+    }
+
     // Optional canvas HUD renderer for the thumbstick
     draw(ctx) {
-      if (!this.active || !this.enabled) return;
+      if (!this.enabled) return;
+
+      // Draw virtual buttons
+      for (let b of this.buttons) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fillStyle = b.active ? 'rgba(255, 0, 255, 0.4)' : 'rgba(0, 240, 255, 0.15)';
+        ctx.fill();
+        ctx.strokeStyle = b.active ? this.accentColor : this.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.round(b.radius * 0.6)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.label, b.x, b.y);
+        ctx.restore();
+      }
+
+      if (!this.active) return;
 
       ctx.save();
       // Outer base ring
@@ -196,6 +294,15 @@
       ctx.stroke();
 
       ctx.restore();
+    }
+
+    destroy() {
+      this.enabled = false;
+      this.buttons = [];
+      this._listeners.forEach(({ type, fn }) => {
+        try { window.removeEventListener(type, fn); } catch(e) {}
+      });
+      this._listeners = [];
     }
   }
 

@@ -667,6 +667,22 @@ function spawnExplosion(x, y, color) {
   }
 }
 
+// --- Bouncy Floating Score Popups ---
+const floatingScores = [];
+function spawnScore(text, color = '#ffd700', x = W / 2, y = H * 0.45) {
+  floatingScores.push({
+    text: String(text),
+    color,
+    x,
+    y,
+    vy: -80,
+    life: 1.0
+  });
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+    NexoraSDK.juice.spawnScore(x, y, text, color);
+  }
+}
+
 // --- Main Simulation Update ---
 function updateGame(dt) {
   if (gameState !== 'PLAY') return;
@@ -733,21 +749,25 @@ function updateGame(dt) {
     if (p.z > 0 && p.z < 45 && Math.abs(p.lane - player.animLane) < 0.45) {
       const playerHeightCheck = player.isJumping ? player.y : (player.isSliding ? 15 : 30);
       if (Math.abs(p.y - playerHeightCheck) < 55) {
+        const proj = project3D(p.lane, p.z, p.y);
         if (p.type === 'COIN') {
           sessionCoins += 1 * scoreMult;
           coinsBank += 1 * scoreMult;
           sfx.coin();
-          const proj = project3D(p.lane, p.z, p.y);
           spawnExplosion(proj.x, proj.y, '#ffd700');
+          spawnScore(`+${scoreMult} COIN!`, '#ffd700', proj.x, proj.y);
         } else if (p.type === 'MAGNET') {
           player.magnetTimer = 10;
           sfx.powerup();
+          spawnScore('MAGNET ACTIVE!', '#ff007f', proj.x, proj.y);
         } else if (p.type === 'MULTIPLIER') {
           player.multiplierTimer = 12;
           sfx.powerup();
+          spawnScore('2X SCORE BOOST!', '#00f3ff', proj.x, proj.y);
         } else if (p.type === 'SNEAKER') {
           player.sneakerTimer = 10;
           sfx.powerup();
+          spawnScore('SUPER JUMP!', '#00ff88', proj.x, proj.y);
         }
         pickups.splice(i, 1);
         continue;
@@ -765,6 +785,14 @@ function updateGame(dt) {
     const ob = obstacles[i];
     const moveSpeed = speed + (ob.speedRel || 0);
     ob.z -= moveSpeed * dt;
+
+    // Obstacle Dodge Score Bonus
+    if (ob.z < 10 && !ob._cleared) {
+      ob._cleared = true;
+      if (Math.abs(ob.lane - player.animLane) < 0.6) {
+        spawnScore('+50 DODGE!', '#00ff88', W / 2, H * 0.42);
+      }
+    }
 
     // Collision Zone (Player is at z: 15 to 35)
     if (ob.type === 'TRAIN') {
@@ -820,6 +848,14 @@ function updateGame(dt) {
       p.y += p.vy * dt;
     }
     if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Update Floating Scores
+  for (let i = floatingScores.length - 1; i >= 0; i--) {
+    const fs = floatingScores[i];
+    fs.y += fs.vy * dt;
+    fs.life -= dt * 1.5;
+    if (fs.life <= 0) floatingScores.splice(i, 1);
   }
 
   // Update Camera Shake
@@ -1012,6 +1048,19 @@ function drawWorld() {
     }
   });
   ctx.globalAlpha = 1;
+
+  // 7. Draw Floating Score Popups
+  ctx.save();
+  floatingScores.forEach(fs => {
+    ctx.font = 'bold 22px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = fs.color;
+    ctx.globalAlpha = Math.max(0, fs.life);
+    ctx.shadowColor = fs.color;
+    ctx.shadowBlur = 10;
+    ctx.fillText(fs.text, fs.x, fs.y);
+  });
+  ctx.restore();
 
   ctx.restore();
 }

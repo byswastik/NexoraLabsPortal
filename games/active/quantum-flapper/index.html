@@ -884,9 +884,9 @@ function draw(rawDt) {
 
 function loop(timestamp) {
     if (gameState === 'DESTROYED') return;
-    let dt = (timestamp - lastTime) / 1000;
+    const rawDt = Math.min((timestamp - lastTime) / 1000 || 0.016, 0.1);
     lastTime = timestamp;
-    if (dt > 0.1) dt = 0.1;
+    const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(rawDt) : Math.min(rawDt, 0.1);
 
     update(dt);
     draw(dt);

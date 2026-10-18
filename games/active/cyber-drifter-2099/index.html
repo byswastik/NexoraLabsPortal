@@ -38,26 +38,37 @@
 <canvas id="gameCanvas"></canvas>
 <div id="ui">
   <div id="hud" class="hidden">
-    <div>DIST: <span id="scoreEl">0</span></div>
+    <div>DIST: <span id="scoreEl">0</span>m <span style="font-size:0.75em; color:#ffd700; margin-left:14px;">BEST: <span id="bestEl">0</span>m</span></div>
     <div>SPD: <span id="speedEl">0</span></div>
   </div>
   <div id="startScreen" class="screen">
     <h1>Cyber Drifter<br>2099</h1>
     <p>Desktop: Arrow Keys / WASD to Steer & Accelerate</p>
-    <p>Mobile: Touch Sides to Steer, Center to Accelerate</p>
+    <p style="color:#00f3ff; font-weight:bold;">▲ W / UP : ACCEL &bull; ◄► A/D : DRIFT & STEER</p>
+    <p style="color:#ffea00;">BEST DISTANCE: <span id="startBestEl">0</span>m</p>
     <button class="btn" id="startBtn">Initiate Drive</button>
   </div>
   <div id="gameOverScreen" class="screen hidden">
     <h1>SYSTEM FAILURE</h1>
-    <h2>FINAL DISTANCE: <span id="finalScore">0</span></h2>
+    <h2>FINAL DISTANCE: <span id="finalScore">0</span>m</h2>
+    <h3 style="color:#ffea00; margin-bottom:15px;">ALL-TIME BEST: <span id="finalBestEl">0</span>m</h3>
     <button class="btn" id="restartBtn">Reboot System</button>
   </div>
 </div>
 <script>
-// --- NEXORA SDK INTEGRATION ---
+// --- NEXORA SDK INTEGRATION & STORAGE ---
 window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
 let isMuted = false;
 let animFrame = null;
+let bestScore = 0;
+try {
+  bestScore = parseInt(NexoraSDK.storage.get('cyber_drifter_best', 0), 10) || 0;
+} catch(e) {
+  bestScore = 0;
+}
+document.getElementById('bestEl').innerText = bestScore;
+document.getElementById('startBestEl').innerText = bestScore;
+
 window.addEventListener("message", (e) => {
     if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
          let muteState;
@@ -70,12 +81,18 @@ window.addEventListener("message", (e) => {
          if (typeof sdkMuted !== 'undefined') sdkMuted = muteState;
          if (typeof muted !== 'undefined') muted = muteState;
          window.isMuted = muteState;
+         if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
+           NexoraSDK.audio.setMuted(muteState);
+         }
     }
     if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
         gameState = 'DESTROYED';
         if (animFrame) cancelAnimationFrame(animFrame);
         if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
             try { audioCtx.close(); } catch(err){}
+        }
+        if (typeof NexoraSDK !== 'undefined') {
+            try { NexoraSDK.audio?.destroy(); } catch(err){}
         }
         const cvs = document.getElementById('gameCanvas');
         if (cvs) { cvs.width = 0; cvs.height = 0; }
@@ -325,12 +342,22 @@ function drawSprite(seg, sprite) {
     ctx.fill();
 }
 
+const carSquash = (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice)
+    ? NexoraSDK.juice.createSquash(280, 20)
+    : { update: ()=>{}, apply: ()=>{}, restore: ()=>{}, trigger: ()=>{} };
+
+let driftCombo = 0;
+let driftTimer = 0;
+
 function drawPlayer() {
     let carW = 160;
     let carH = 50;
     let bounce = (Math.random()*2 - 1) * (speed/maxSpeed) * 3;
     let x = width/2;
     let y = height - 60 + bounce;
+
+    ctx.save();
+    carSquash.apply(ctx, x, y);
     
     ctx.shadowBlur = 20;
     ctx.shadowColor = COLORS.CAR;
@@ -358,33 +385,77 @@ function drawPlayer() {
     ctx.fillRect(x - carW/2.2, y - 15, 25, 8);
     ctx.fillRect(x + carW/2.2 - 25, y - 15, 25, 8);
     ctx.shadowBlur = 0;
+
+    carSquash.restore(ctx);
+    ctx.restore();
 }
 
 // --- GAME LOOP ---
 function update(dt) {
     if(gameState !== 'PLAYING') return;
+
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.update(dt);
+    }
+    carSquash.update(dt);
     
     let baseSegIndex = Math.floor(position/segmentLength) % trackLengthSegments;
     let baseSeg = segments[baseSegIndex];
     let speedRatio = speed / maxSpeed;
     let dX = dt * 2 * speedRatio;
     
-    if (isLeft()) playerX -= dX;
-    else if (isRight()) playerX += dX;
+    const turningLeft = isLeft();
+    const turningRight = isRight();
+    if (turningLeft) playerX -= dX;
+    else if (turningRight) playerX += dX;
     
     // Centrifugal force
     playerX -= (dX * speedRatio * baseSeg.curve * 3);
     
-    if (isAccel()) speed += accel * dt;
-    else if (isBrake()) speed += breaking * dt;
+    if (isAccel()) {
+        speed += accel * dt;
+        carSquash.trigger(-0.1);
+    }
+    else if (isBrake()) {
+        speed += breaking * dt;
+        carSquash.trigger(0.15);
+    }
     else speed += decel * dt;
     
-    if (playerX < -1.2 || playerX > 1.2) {
+    // Off-road handling
+    if (playerX < -1.1 || playerX > 1.1) {
         if (speed > offRoadLimit) speed += offRoadDecel * dt;
         playerX = Math.max(-2, Math.min(2, playerX));
+        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+            NexoraSDK.juice.addTrauma(0.15 * dt * 60);
+            NexoraSDK.juice.burst(width/2, height - 50, '#ff003c', 2, { speed: 80, size: 3 });
+        }
     }
     
     speed = Math.max(0, Math.min(maxSpeed, speed));
+
+    // Drift particles & scoring
+    const isDrifting = (turningLeft || turningRight) && speed > maxSpeed * 0.45;
+    if (isDrifting && typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        const driftSide = turningLeft ? -1 : 1;
+        NexoraSDK.juice.sparks(width/2 - 60, height - 50, 2, '#00f3ff', Math.PI * 0.85, 0.35);
+        NexoraSDK.juice.sparks(width/2 + 60, height - 50, 2, '#00f3ff', Math.PI * 0.15, 0.35);
+        NexoraSDK.juice.burst(width/2 + driftSide * 55, height - 45, '#ff003c', 2, { speed: 45, size: 2.5 });
+        
+        driftTimer += dt;
+        if (driftTimer >= 0.35) {
+            driftTimer = 0;
+            driftCombo++;
+            NexoraSDK.audio.playCombo(driftCombo);
+            NexoraSDK.juice.spawnScore(width/2 + driftSide * 80, height - 120, `+${100 * driftCombo} DRIFT!`, '#00f3ff');
+            score += 100 * driftCombo;
+        }
+    } else {
+        driftTimer = 0;
+        if (!isDrifting && driftCombo > 0) {
+            driftCombo = 0;
+        }
+    }
     
     let oldPosition = position;
     position += speed * dt;
@@ -394,7 +465,7 @@ function update(dt) {
     if (skyOffset > width) skyOffset -= width;
     if (skyOffset < -width) skyOffset += width;
     
-    // Collision Detection
+    // Collision & Near-Miss Detection
     let playerZOffset = 300;
     let oldZ = oldPosition + playerZOffset;
     let newZ = position + playerZOffset;
@@ -404,11 +475,25 @@ function update(dt) {
     for(let i=startSeg; i<=endSeg; i++) {
         let seg = segments[i % trackLengthSegments];
         for(let s of seg.sprites) {
-            if (Math.abs(playerX - s.x) < 0.35) {
+            const latDiff = Math.abs(playerX - s.x);
+            if (latDiff < 0.35) {
                 speed = 0;
+                if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+                    NexoraSDK.juice.addTrauma(0.85);
+                    NexoraSDK.juice.explosion(width/2, height - 70, 45);
+                    NexoraSDK.audio.playCrash();
+                }
                 playNoise(1.5, 0.8);
                 setGameOver();
                 return;
+            } else if (latDiff < 0.65 && !s.nearMissTriggered) {
+                s.nearMissTriggered = true;
+                if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+                    NexoraSDK.juice.addTrauma(0.2);
+                    NexoraSDK.audio.playCoin(1046.5);
+                    NexoraSDK.juice.spawnScore(width/2, height * 0.45, 'CLOSE CALL! +300', '#ffd700');
+                    score += 300;
+                }
             }
         }
     }
@@ -419,6 +504,11 @@ function update(dt) {
 }
 
 function render() {
+    // Apply camera trauma shake
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.applyCamera(ctx, width/2, height/2);
+    }
+
     // Sky
     let grad = ctx.createLinearGradient(0, 0, 0, height/2);
     grad.addColorStop(0, '#040508');
@@ -488,6 +578,12 @@ function render() {
     }
     
     drawPlayer();
+
+    // Render Juiced Particles & Floating Scores
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+    }
 }
 
 let lastTime = 0;
@@ -495,9 +591,8 @@ function loop(time) {
     if(gameState === 'DESTROYED') return;
     animFrame = requestAnimationFrame(loop);
     if(!lastTime) lastTime = time;
-    let dt = (time - lastTime)/1000;
+    const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
-    if(dt > 0.1) dt = 0.1; // Cap dt
     
     update(dt);
     if(gameState === 'PLAYING') render();
@@ -514,10 +609,26 @@ function setGameOver() {
     const finalScore = Math.floor(score);
     document.getElementById('finalScore').innerText = finalScore;
     
+    if (finalScore > bestScore) {
+        bestScore = finalScore;
+        try {
+            NexoraSDK.storage.set('cyber_drifter_best', bestScore);
+        } catch(e){}
+    }
+    document.getElementById('bestEl').innerText = bestScore;
+    document.getElementById('startBestEl').innerText = bestScore;
+    document.getElementById('finalBestEl').innerText = bestScore;
+    
     const GAME_ID = 'cyber-drifter-2099';
-    window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score: finalScore, gameId: GAME_ID}}, '*');
-    window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(finalScore / 20))), score: finalScore, gameId: GAME_ID}}, '*');
-    window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score: finalScore}, '*');
+    try {
+        if (typeof NexoraSDK !== 'undefined') {
+            NexoraSDK.reportScore(finalScore, GAME_ID);
+            NexoraSDK.gameOver({ score: finalScore, xp: Math.min(100, Math.max(10, Math.floor(finalScore / 20))), gameId: GAME_ID });
+        }
+        window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score: finalScore, gameId: GAME_ID}}, '*');
+        window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(finalScore / 20))), score: finalScore, gameId: GAME_ID}}, '*');
+        window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score: finalScore}, '*');
+    } catch(e){}
     window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score: finalScore, gameId: GAME_ID}}, '*');
 }
 

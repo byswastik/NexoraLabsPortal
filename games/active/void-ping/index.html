@@ -50,15 +50,25 @@
     window.addEventListener('resize', resize); resize();
 
     let audioCtx = null, muted = false;
-    function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+    let volleyStreak = 0;
+    function initAudio() {
+      if(!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+          if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+            NexoraSDK.registerAudioContext(audioCtx);
+          }
+        } catch(e){}
+      }
+    }
     function playSound(f, t='sine', d=0.1, vol=0.05) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+      let _m = false;
+      if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+      if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+      if (typeof muted !== 'undefined' && muted) _m = true;
+      if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+      if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
 
       if(muted||!audioCtx) return;
       try {
@@ -86,11 +96,15 @@
     });
     if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
 
-    let p1 = { x: 30, y: 0, w: 10, h: 100, score: 0, vy: 0 };
-    let p2 = { x: 0, y: 0, w: 10, h: 100, score: 0, vy: 0, speed: 5 };
-    let ball = { x: 0, y: 0, vx: 0, vy: 0, r: 8, baseSpeed: 8, trail: [] };
+    let p1 = { x: 30, y: 0, w: 10, h: 100, score: 0, vy: 0, scaleX: 1, scaleY: 1 };
+    let p2 = { x: 0, y: 0, w: 10, h: 100, score: 0, vy: 0, speed: 5, scaleX: 1, scaleY: 1 };
+    let ball = { x: 0, y: 0, vx: 0, vy: 0, r: 8, baseSpeed: 8, trail: [], scaleX: 1, scaleY: 1 };
     let powerups = [];
     let isGameOver = false;
+    let highScore = 0;
+    if (window.NexoraSDK && NexoraSDK.storage) {
+      highScore = NexoraSDK.storage.get('void_ping_hi', 0);
+    }
 
     function resetRound(winner) {
       ball.x = W/2; ball.y = H/2;
@@ -105,6 +119,7 @@
     let lastTime = performance.now();
     window.resetGame = function() {
       p1.score = 0; p2.score = 0; p2.speed = 5; ball.baseSpeed = 8;
+      volleyStreak = 0;
       document.getElementById('score-p1').innerText = '0';
       document.getElementById('score-p2').innerText = '0';
       document.getElementById('gameover').classList.remove('show');
@@ -123,6 +138,7 @@
 
     window.addEventListener('keydown', e => {
       initAudio();
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
       let k = e.key.toLowerCase();
       if(k==='w' || k==='arrowup') p1.vy = -10;
       if(k==='s' || k==='arrowdown') p1.vy = 10;
@@ -130,8 +146,14 @@
     window.addEventListener('keyup', e => { p1.vy = 0; });
 
     let tsY = null;
-    window.addEventListener('touchstart', e => { initAudio(); tsY = e.touches[0].clientY; p1.y = tsY - p1.h/2; });
+    window.addEventListener('touchstart', e => {
+      initAudio();
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
+      tsY = e.touches[0].clientY;
+      p1.y = tsY - p1.h/2;
+    });
     window.addEventListener('touchmove', e => {
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
       let y = e.touches[0].clientY;
       p1.y = y - p1.h/2;
     });
@@ -152,7 +174,19 @@
       const dt = Math.min((now - lastTime) / 1000, 0.1) || 0.016;
       lastTime = now;
       const dtScale = dt * 60;
-      ctx.fillStyle = '#040508'; ctx.fillRect(0,0,W,H);
+
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.consumeInput('move');
+        NexoraSDK.juice.update(dt);
+      }
+
+      // Squash and stretch decay
+      p1.scaleX += (1 - p1.scaleX) * Math.min(1, dt * 10);
+      p1.scaleY += (1 - p1.scaleY) * Math.min(1, dt * 10);
+      p2.scaleX += (1 - p2.scaleX) * Math.min(1, dt * 10);
+      p2.scaleY += (1 - p2.scaleY) * Math.min(1, dt * 10);
+      ball.scaleX += (1 - ball.scaleX) * Math.min(1, dt * 10);
+      ball.scaleY += (1 - ball.scaleY) * Math.min(1, dt * 10);
 
       p2.x = W - 40;
       
@@ -175,8 +209,18 @@
       // Wall bounce
       if(ball.y - ball.r < 0) {
         ball.y = ball.r; ball.vy = Math.abs(ball.vy); playSound(400, 'sine', 0.05);
+        ball.scaleX = 1.35; ball.scaleY = 0.65;
+        if (window.NexoraSDK && NexoraSDK.juice) {
+          NexoraSDK.juice.burst(ball.x, ball.y, '#00f3ff', 8);
+          NexoraSDK.juice.addTrauma(0.1);
+        }
       } else if(ball.y + ball.r > H) {
         ball.y = H - ball.r; ball.vy = -Math.abs(ball.vy); playSound(400, 'sine', 0.05);
+        ball.scaleX = 1.35; ball.scaleY = 0.65;
+        if (window.NexoraSDK && NexoraSDK.juice) {
+          NexoraSDK.juice.burst(ball.x, ball.y, '#00f3ff', 8);
+          NexoraSDK.juice.addTrauma(0.1);
+        }
       }
 
       // Paddle bounce
@@ -186,12 +230,28 @@
             ball.vx = Math.abs(ball.vx);
             ball.vy += (ball.y - (p.y + p.h/2)) * 0.1;
             playSound(600, 'square', 0.1);
+            volleyStreak++;
+            if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playCombo(volleyStreak);
+            ball.scaleX = 0.6; ball.scaleY = 1.4;
+            p.scaleX = 1.3; p.scaleY = 0.75;
+            if (window.NexoraSDK && NexoraSDK.juice) {
+              NexoraSDK.juice.burst(ball.x, ball.y, '#00f3ff', 16);
+              NexoraSDK.juice.addTrauma(0.22);
+              const pop = volleyStreak > 1 ? `+${volleyStreak * 10}` : '+10';
+              NexoraSDK.juice.spawnScore(p.x + 35, ball.y, pop, '#00f3ff');
+            }
           }
         } else {
           if(ball.x + ball.r > p.x && ball.x < p.x + p.w && ball.y > p.y && ball.y < p.y + p.h) {
             ball.vx = -Math.abs(ball.vx);
             ball.vy += (ball.y - (p.y + p.h/2)) * 0.1;
             playSound(600, 'square', 0.1);
+            ball.scaleX = 0.6; ball.scaleY = 1.4;
+            p.scaleX = 1.3; p.scaleY = 0.75;
+            if (window.NexoraSDK && NexoraSDK.juice) {
+              NexoraSDK.juice.burst(ball.x, ball.y, '#ff00ff', 16);
+              NexoraSDK.juice.addTrauma(0.15);
+            }
           }
         }
       }
@@ -201,10 +261,23 @@
       // Score
       if(ball.x < 0) {
         p2.score++; document.getElementById('score-p2').innerText = p2.score;
-        playSound(150, 'sawtooth', 0.3); resetRound(2);
+        playSound(150, 'sawtooth', 0.3);
+        if (window.NexoraSDK && NexoraSDK.juice) {
+          NexoraSDK.juice.burst(0, ball.y, '#ff0055', 24);
+          NexoraSDK.juice.addTrauma(0.5);
+          NexoraSDK.juice.spawnScore(100, H/2, 'POINT LOST', '#ff0055');
+        }
+        volleyStreak = 0;
+        resetRound(2);
       } else if(ball.x > W) {
         p1.score++; document.getElementById('score-p1').innerText = p1.score;
-        playSound(800, 'square', 0.3); resetRound(1);
+        playSound(800, 'square', 0.3);
+        if (window.NexoraSDK && NexoraSDK.juice) {
+          NexoraSDK.juice.burst(W, ball.y, '#00f3ff', 30);
+          NexoraSDK.juice.addTrauma(0.4);
+          NexoraSDK.juice.spawnScore(W - 100, H/2, '+GOAL!', '#00f3ff');
+        }
+        resetRound(1);
         ball.baseSpeed += 0.5; p2.speed += 0.5; // difficulty curve
       }
 
@@ -222,6 +295,11 @@
 
         if(Math.hypot(ball.x - pu.x, ball.y - pu.y) < ball.r + pu.r) {
           playSound(1000, 'sine', 0.2);
+          if (window.NexoraSDK && NexoraSDK.juice) {
+            NexoraSDK.juice.burst(pu.x, pu.y, pu.type==='big' ? '#34c759' : '#ffcc00', 20);
+            NexoraSDK.juice.addTrauma(0.25);
+            NexoraSDK.juice.spawnScore(pu.x, pu.y - 20, pu.type==='big' ? '+PADDLE GROW' : '+SUPER SPEED', '#ffcc00');
+          }
           if(pu.type === 'big') {
             if(ball.vx > 0) { p1.h += 50; showMsg("PADDLE +"); } else { p2.h += 50; }
           } else {
@@ -237,8 +315,18 @@
         let msg = p1.score >= 5 ? "YOU WIN" : "AI WINS";
         document.getElementById('go-title').innerText = msg;
         document.getElementById('gameover').classList.add('show');
+        let s = p1.score >= 5 ? 1000 : 250;
+        if (s > highScore) {
+          highScore = s;
+          if (window.NexoraSDK && NexoraSDK.storage) {
+            NexoraSDK.storage.set('void_ping_hi', highScore);
+          }
+        }
+        if (window.NexoraSDK) {
+          NexoraSDK.reportScore(s);
+          NexoraSDK.gameOver({ score: s });
+        }
         if(window.parent) {
-          let s = p1.score >= 5 ? 1000 : 0;
           const GAME_ID = 'void-ping';
           window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score:s, gameId: GAME_ID}}, '*');
           window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: p1.score >= 5 ? 100 : 25, score: s, gameId: GAME_ID}}, '*');
@@ -248,14 +336,38 @@
       }
 
       // Draw
-      ctx.fillStyle = '#00f3ff'; ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 15;
-      ctx.fillRect(p1.x, p1.y, p1.w, p1.h);
-      
-      ctx.fillStyle = '#ff00ff'; ctx.shadowColor = '#ff00ff';
-      ctx.fillRect(p2.x, p2.y, p2.w, p2.h);
+      ctx.save();
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx);
 
-      ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff';
-      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#040508'; ctx.fillRect(0,0,W,H);
+
+      // Center line
+      ctx.setLineDash([10, 15]); ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H);
+      ctx.strokeStyle = 'rgba(0,243,255,0.2)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+
+      // P1 Paddle with squash
+      ctx.save();
+      ctx.translate(p1.x + p1.w/2, p1.y + p1.h/2);
+      ctx.scale(p1.scaleX, p1.scaleY);
+      ctx.fillStyle = '#00f3ff'; ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 15;
+      ctx.fillRect(-p1.w/2, -p1.h/2, p1.w, p1.h);
+      ctx.restore();
+      
+      // P2 Paddle with squash
+      ctx.save();
+      ctx.translate(p2.x + p2.w/2, p2.y + p2.h/2);
+      ctx.scale(p2.scaleX, p2.scaleY);
+      ctx.fillStyle = '#ff00ff'; ctx.shadowColor = '#ff00ff'; ctx.shadowBlur = 15;
+      ctx.fillRect(-p2.w/2, -p2.h/2, p2.w, p2.h);
+      ctx.restore();
+
+      // Ball with squash
+      ctx.save();
+      ctx.translate(ball.x, ball.y);
+      ctx.scale(ball.scaleX, ball.scaleY);
+      ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 15;
+      ctx.beginPath(); ctx.arc(0, 0, ball.r, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
       ctx.shadowBlur = 0;
 
       // Trail
@@ -267,10 +379,12 @@
         ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = ball.r;
         ctx.stroke();
       }
-      
-      // Center line
-      ctx.setLineDash([10, 15]); ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H);
-      ctx.strokeStyle = 'rgba(0,243,255,0.2)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+      }
+      ctx.restore();
     }
     
     resetGame();

@@ -35,16 +35,28 @@
   // Nexora SDK Integration
   let isMuted = false;
   let animationFrameId = null;
+  let highScore = 0;
+
+  try {
+    highScore = Number(window.NexoraSDK?.storage?.get('hex_defense_highscore', 0)) || 0;
+  } catch(e) {
+    try {
+      highScore = Number(localStorage.getItem('hex_defense_highscore')) || 0;
+    } catch(err) {}
+  }
+
   window.addEventListener("message", (e) => {
     if (e.data && e.data.type) {
       if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
         isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+        if (window.NexoraSDK?.audio) window.NexoraSDK.audio.setMuted(isMuted);
       } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         state = 'DESTROYED';
         if (animationFrameId) cancelAnimationFrame(animationFrameId);
         if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
           try { audioCtx.close(); } catch(err){}
         }
+        if (window.NexoraSDK?.audio) window.NexoraSDK.audio.destroy();
         if (canvas) { canvas.width = 0; canvas.height = 0; }
       } else if (e.data.type === 'NEXORA_LOAD_STATE') {
         if (e.data.state && e.data.state.highScore) {
@@ -104,15 +116,31 @@
     }
   }
 
+  function playSfx(type, streak = 1) {
+    if (isMuted) return;
+    if (window.NexoraSDK?.audio) {
+      if (type === 'shoot') window.NexoraSDK.audio.playLaser(850);
+      else if (type === 'hit') window.NexoraSDK.audio.playHit();
+      else if (type === 'enemy_death') window.NexoraSDK.audio.playExplosion(0.45);
+      else if (type === 'place') window.NexoraSDK.audio.playCoin(700);
+      else if (type === 'wave_clear') {
+        window.NexoraSDK.audio.playVictory();
+        window.NexoraSDK.audio.playCombo(streak);
+      } else if (type === 'gameover') window.NexoraSDK.audio.playDeath();
+      return;
+    }
+    playSound(type);
+  }
+
   // Game State
   const STATE_MENU = 0;
   const STATE_PLAYING = 1;
   const STATE_GAMEOVER = 2;
   let state = STATE_MENU;
   let score = 0;
-  let highScore = 0;
-  // animationFrameId declared above
   let lastTime = 0;
+  let animPulse = 0;
+  let hoverHex = { col: -1, row: -1 };
   
   let money = 100;
   let lives = 10;
@@ -188,6 +216,11 @@
     update(dt) {
       if (this.pathIndex >= path.length - 1) {
         lives--;
+        if (window.NexoraSDK?.juice) {
+          NexoraSDK.juice.addTrauma(0.35);
+          NexoraSDK.juice.spawnScore(this.x, this.y, '-1 LIFE', '#ff0055');
+          NexoraSDK.juice.burst(this.x, this.y, '#ff0055', 20);
+        }
         if (lives <= 0) gameOver();
         return false; // remove
       }
@@ -254,7 +287,7 @@
           const p = new Projectile(this.x, this.y, target);
           p.damage = this.damage;
           projectiles.push(p);
-          playSound('shoot');
+          playSfx('shoot');
           this.cooldown = this.fireRate;
         }
       }
@@ -287,10 +320,18 @@
       
       if (dist < this.speed * dt) {
         this.target.hp -= this.damage;
+        if (window.NexoraSDK?.juice) {
+          NexoraSDK.juice.burst(this.x, this.y, '#ffff00', 5);
+        }
         if (this.target.hp <= 0) {
           money += 5;
           score += 10;
-          playSound('enemy_death');
+          playSfx('enemy_death');
+          if (window.NexoraSDK?.juice) {
+            NexoraSDK.juice.burst(this.target.x, this.target.y, '#00ffff', 18);
+            NexoraSDK.juice.addTrauma(0.2);
+            NexoraSDK.juice.spawnScore(this.target.x, this.target.y, '+10', '#00f3ff');
+          }
           let i = enemies.indexOf(this.target);
           if (i > -1) enemies.splice(i, 1);
         }
@@ -309,35 +350,69 @@
     }
   }
 
-  canvas.addEventListener('mousedown', e => handleInteraction(e.clientX, e.clientY));
+  function getNormalizedCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+    const cy = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (cx - rect.left) * (canvas.width / rect.width),
+      y: (cy - rect.top) * (canvas.height / rect.height)
+    };
+  }
+
+  canvas.addEventListener('mousedown', e => {
+    const p = getNormalizedCoords(e);
+    handleInteraction(p.x, p.y);
+  });
+  canvas.addEventListener('mousemove', e => {
+    const p = getNormalizedCoords(e);
+    updateHover(p.x, p.y);
+  });
   canvas.addEventListener('touchstart', e => {
     initAudio();
-    if (e.touches.length > 0) handleInteraction(e.touches[0].clientX, e.touches[0].clientY);
-  });
+    const p = getNormalizedCoords(e);
+    handleInteraction(p.x, p.y);
+  }, { passive: false });
+  canvas.addEventListener('touchmove', e => {
+    const p = getNormalizedCoords(e);
+    updateHover(p.x, p.y);
+  }, { passive: false });
+
+  function updateHover(tx, ty) {
+    let bestCol = -1, bestRow = -1;
+    let minDist = Infinity;
+    for (let r = 0; r < gridH; r++) {
+      for (let c = 0; c < gridW; c++) {
+        let pos = getHexCoords(c, r);
+        let dist = Math.hypot(pos.x - tx, pos.y - ty);
+        if (dist < hexSize && dist < minDist) {
+          minDist = dist;
+          bestCol = c;
+          bestRow = r;
+        }
+      }
+    }
+    hoverHex = { col: bestCol, row: bestRow };
+  }
 
   function handleInteraction(tx, ty) {
     if (state === STATE_MENU) startGame();
     else if (state === STATE_GAMEOVER) state = STATE_MENU;
     else if (state === STATE_PLAYING) {
-      // Find clicked hex
-      let bestCol = -1, bestRow = -1;
-      let minDist = Infinity;
-      for (let r = 0; r < gridH; r++) {
-        for (let c = 0; c < gridW; c++) {
-          let pos = getHexCoords(c, r);
-          let dist = Math.hypot(pos.x - tx, pos.y - ty);
-          if (dist < hexSize && dist < minDist) {
-            minDist = dist;
-            bestCol = c;
-            bestRow = r;
-          }
-        }
-      }
+      updateHover(tx, ty);
+      let bestCol = hoverHex.col, bestRow = hoverHex.row;
       if (bestCol !== -1 && grid[bestRow][bestCol] === 0) {
         if (money >= 50) {
           money -= 50;
           grid[bestRow][bestCol] = 2; // turret
           turrets.push(new Turret(bestCol, bestRow));
+          const pos = getHexCoords(bestCol, bestRow);
+          playSfx('place');
+          if (window.NexoraSDK?.juice) {
+            NexoraSDK.juice.burst(pos.x, pos.y, '#00f3ff', 16);
+            NexoraSDK.juice.addTrauma(0.08);
+            NexoraSDK.juice.bufferInput('place');
+          }
         }
       } else if (bestCol !== -1 && grid[bestRow][bestCol] === 2) {
         // Upgrade existing turret
@@ -348,7 +423,13 @@
           existing.damage += 4;
           existing.range += 18;
           existing.fireRate = Math.max(0.2, existing.fireRate * 0.85);
-          playSound('shoot');
+          const pos = getHexCoords(bestCol, bestRow);
+          playSfx('place');
+          if (window.NexoraSDK?.juice) {
+            NexoraSDK.juice.burst(pos.x, pos.y, '#ff00ff', 18);
+            NexoraSDK.juice.addTrauma(0.1);
+            NexoraSDK.juice.spawnScore(pos.x, pos.y, `LVL ${existing.level}`, '#ff00ff');
+          }
         }
       }
     }
@@ -377,12 +458,21 @@
 
   function gameOver() {
     state = STATE_GAMEOVER;
-    playSound('gameover');
+    playSfx('gameover');
     if (score > highScore) {
       highScore = score;
+      try {
+        window.NexoraSDK?.storage?.set('hex_defense_highscore', highScore);
+      } catch(e) {
+        try { localStorage.setItem('hex_defense_highscore', String(highScore)); } catch(err){}
+      }
       window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');
     }
     const GAME_ID = 'hex-defense';
+    if (window.NexoraSDK) {
+      NexoraSDK.reportScore(score);
+      NexoraSDK.gameOver({ score, xp: Math.min(100, Math.max(10, Math.floor(score / 20))) });
+    }
     window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
     window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 20))), score, gameId: GAME_ID } }, '*');
     window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
@@ -405,6 +495,11 @@
           wave++;
           enemiesToSpawn = 5 + wave * 2;
           waveTimer = 3;
+          playSfx('wave_clear', wave);
+          if (window.NexoraSDK?.juice) {
+            NexoraSDK.juice.addTrauma(0.25);
+            NexoraSDK.juice.spawnScore(cw / 2, ch / 2 - 30, `WAVE ${wave} INCOMING!`, '#00ff88');
+          }
         }
       }
 
@@ -441,6 +536,10 @@
   }
 
   function draw() {
+    if (window.NexoraSDK?.juice) {
+      NexoraSDK.juice.applyCamera(ctx, cw / 2, ch / 2);
+    }
+
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, 0, cw, ch);
 
@@ -456,6 +555,7 @@
       ctx.shadowBlur = 0;
       ctx.fillText('Tap to Start', cw / 2, ch / 2 + 20);
       ctx.fillText('Tap empty hex to build turret ($50)', cw / 2, ch / 2 + 60);
+      ctx.fillText(`BEST SCORE: ${highScore}`, cw / 2, ch / 2 + 100);
     } else if (state === STATE_PLAYING || state === STATE_GAMEOVER) {
       
       // Draw grid
@@ -469,6 +569,20 @@
         }
       }
 
+      // Interactive Hover Hex Wireframe (Non-verbal UX cue)
+      if (state === STATE_PLAYING && hoverHex.col >= 0 && hoverHex.col < gridW && hoverHex.row >= 0 && hoverHex.row < gridH) {
+        const hPos = getHexCoords(hoverHex.col, hoverHex.row);
+        const canBuild = grid[hoverHex.row][hoverHex.col] === 0 && money >= 50;
+        const canUpgrade = grid[hoverHex.row][hoverHex.col] === 2 && money >= 50;
+        ctx.save();
+        ctx.strokeStyle = canBuild ? '#00f3ff' : (canUpgrade ? '#ff00ff' : 'rgba(255,255,255,0.2)');
+        ctx.lineWidth = 2;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 8;
+        drawHex(hPos.x, hPos.y, hexSize + 2, null, ctx.strokeStyle);
+        ctx.restore();
+      }
+
       for (let t of turrets) t.draw(ctx);
       for (let e of enemies) e.draw(ctx);
       for (let p of projectiles) p.draw(ctx);
@@ -477,7 +591,7 @@
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'left';
       ctx.font = '20px "Courier New"';
-      ctx.fillText(`SCORE: ${score}`, 20, 30);
+      ctx.fillText(`SCORE: ${score} | BEST: ${highScore}`, 20, 30);
       ctx.fillText(`MONEY: $${money}`, 20, 60);
       ctx.fillText(`LIVES: ${lives}`, 20, 90);
       ctx.fillText(`WAVE: ${wave}`, 20, 120);
@@ -497,14 +611,23 @@
         ctx.fillText('Tap to Restart', cw / 2, ch / 2 + 80);
       }
     }
+
+    if (window.NexoraSDK?.juice) {
+      NexoraSDK.juice.draw(ctx);
+      NexoraSDK.juice.restoreCamera(ctx);
+    }
   }
 
   function loop(time) {
     if (state === 'DESTROYED') return;
     animationFrameId = requestAnimationFrame(loop);
-    let dt = (time - lastTime) / 1000;
+    const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
-    if (dt > 0.1) dt = 0.1;
+    animPulse += dt * 3;
+
+    if (window.NexoraSDK?.juice) {
+      NexoraSDK.juice.update(dt);
+    }
 
     update(dt);
     draw();

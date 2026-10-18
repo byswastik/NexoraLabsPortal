@@ -52,7 +52,41 @@
       }
     }
   });
-  window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+  window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'gravity-shift' }, '*');
+
+  // Safe Persistence Wrapper
+  const store = (() => {
+    let mem = {};
+    let hasLS = false;
+    try {
+      const k = '__t';
+      window.localStorage.setItem(k, k);
+      window.localStorage.removeItem(k);
+      hasLS = true;
+    } catch (e) {
+      hasLS = false;
+    }
+    return {
+      get: (k, fb = null) => {
+        if (hasLS) {
+          try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+        }
+        return k in mem ? mem[k] : fb;
+      },
+      set: (k, v) => {
+        const s = String(v);
+        mem[k] = s;
+        if (hasLS) {
+          try { window.localStorage.setItem(k, s); } catch (e) {}
+        }
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
+          }
+        } catch (e) {}
+      }
+    };
+  })();
 
   // Audio Setup
   let audioCtx;
@@ -61,6 +95,7 @@
     if (audioCtx.state === 'suspended') audioCtx.resume();
   }
 
+  let comboStreak = 0;
   function playSound(type) {
     let _m = false;
     if (typeof isMuted !== 'undefined' && isMuted) _m = true;
@@ -84,15 +119,65 @@
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
       osc.start(now);
       osc.stop(now + 0.1);
+    } else if (type === 'pass') {
+      comboStreak++;
+      // Combo pitch transposition: f0 * 1.05946^(comboStreak)
+      const freq = 320 * Math.pow(1.05946, Math.min(16, comboStreak * 2));
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.12);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + 0.12);
+      osc.start(now);
+      osc.stop(now + 0.12);
     } else if (type === 'crash') {
+      comboStreak = 0;
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(100, now);
-      osc.frequency.exponentialRampToValueAtTime(10, now + 0.5);
-      gain.gain.setValueAtTime(0.3, now);
+      osc.frequency.setValueAtTime(120, now);
+      osc.frequency.exponentialRampToValueAtTime(15, now + 0.5);
+      gain.gain.setValueAtTime(0.35, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
       osc.start(now);
       osc.stop(now + 0.5);
     }
+  }
+
+  // "Juice It or Lose It" Game Feel Suite: Trauma, Squash/Stretch, Floating Scores
+  let screenTrauma = 0;
+  function triggerTrauma(amount) {
+    screenTrauma = Math.min(1.0, screenTrauma + amount);
+  }
+
+  let playerScaleX = 1.0, playerScaleY = 1.0;
+
+  let floatingTexts = [];
+  function addFloatText(text, color, x, y) {
+    floatingTexts.push({
+      text, color, x, y,
+      vy: -80,
+      life: 1.0
+    });
+  }
+
+  function updateAndDrawFloatTexts(c, dt) {
+    c.save();
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy * dt;
+      ft.life -= dt * 1.5;
+      if (ft.life <= 0) {
+        floatingTexts.splice(i, 1);
+      } else {
+        c.globalAlpha = Math.max(0, ft.life);
+        c.font = 'bold 18px "Courier New", monospace';
+        c.textAlign = 'center';
+        c.fillStyle = ft.color;
+        c.shadowColor = ft.color;
+        c.shadowBlur = 10;
+        c.fillText(ft.text, ft.x, ft.y);
+      }
+    }
+    c.restore();
   }
 
   // Game State
@@ -150,6 +235,12 @@
     isGravityFlipped = !isGravityFlipped;
     player.vy = 0;
     playSound('shift');
+    triggerTrauma(0.2);
+    playerScaleX = 0.7;
+    playerScaleY = 1.35;
+    for (let i = 0; i < 6; i++) {
+      particles.push(new Particle(player.x, player.y, '#0ff'));
+    }
   }
 
   window.addEventListener('keydown', e => {
@@ -171,18 +262,25 @@
     initAudio();
     state = STATE_PLAYING;
     score = 0;
+    comboStreak = 0;
     player = { x: 100, y: ch / 2, vy: 0, size: 20 };
+    playerScaleX = 1.0;
+    playerScaleY = 1.0;
     isGravityFlipped = false;
     obstacles = [];
     particles = [];
+    floatingTexts = [];
     scrollSpeed = 300;
   }
 
   function gameOver() {
     state = STATE_GAMEOVER;
     playSound('crash');
-    for (let i = 0; i < 20; i++) particles.push(new Particle(player.x, player.y, '#0ff'));
+    triggerTrauma(0.7);
+    addFloatText('CRUSHED', '#ff003c', player.x, player.y - 30);
+    for (let i = 0; i < 30; i++) particles.push(new Particle(player.x, player.y, '#0ff'));
     let finalScore = Math.floor(score);
+    store.set('gravity_shift_high', Math.max(finalScore, parseInt(store.get('gravity_shift_high') || '0')));
     if (score > highScore) {
       highScore = score;
       window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');
@@ -196,6 +294,10 @@
 
   let spawnTimer = 0;
   function update(dt) {
+    // Spring player squash & stretch back to 1.0
+    playerScaleX += (1.0 - playerScaleX) * dt * 10;
+    playerScaleY += (1.0 - playerScaleY) * dt * 10;
+
     if (state === STATE_PLAYING) {
       scrollSpeed += dt * 5; // slowly increase speed
       score += dt * 10;
@@ -209,10 +311,14 @@
       if (player.y - player.size < 0) {
         player.y = player.size;
         player.vy = 0;
+        playerScaleX = 1.25;
+        playerScaleY = 0.8;
       }
       if (player.y + player.size > ch) {
         player.y = ch - player.size;
         player.vy = 0;
+        playerScaleX = 1.25;
+        playerScaleY = 0.8;
       }
 
       // Obstacles
@@ -230,6 +336,10 @@
         if (!obs.passed && obs.x + obs.w < player.x) {
           obs.passed = true;
           score += 50;
+          playSound('pass');
+          triggerTrauma(0.12);
+          addFloatText('+50 CLEAR!', '#00f3ff', player.x + 30, player.y - 20);
+          for (let p = 0; p < 8; p++) particles.push(new Particle(player.x, player.y, '#00f3ff'));
         }
 
         // Collision
@@ -251,7 +361,6 @@
       if (Math.random() < 0.3) {
         particles.push(new Particle(player.x - player.size, player.y, '#f0f'));
       }
-
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -260,7 +369,18 @@
     }
   }
 
-  function draw() {
+  function draw(dt = 0.016) {
+    let shakeX = 0, shakeY = 0;
+    if (screenTrauma > 0) {
+      const shakeMag = screenTrauma * screenTrauma * 18;
+      shakeX = (Math.random() - 0.5) * shakeMag;
+      shakeY = (Math.random() - 0.5) * shakeMag;
+      screenTrauma = Math.max(0, screenTrauma - dt * 2.0);
+    }
+
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+
     ctx.fillStyle = '#040508';
     ctx.fillRect(0, 0, cw, ch);
 
@@ -295,16 +415,23 @@
       }
       ctx.shadowBlur = 0;
 
-      // Draw Player
+      // Draw Player with squash & stretch
       if (state === STATE_PLAYING) {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.scale(playerScaleX, playerScaleY);
         ctx.fillStyle = '#0ff';
         ctx.shadowBlur = 15;
         ctx.shadowColor = '#0ff';
-        ctx.fillRect(player.x - player.size, player.y - player.size, player.size * 2, player.size * 2);
+        ctx.fillRect(-player.size, -player.size, player.size * 2, player.size * 2);
         ctx.shadowBlur = 0;
+        ctx.restore();
       }
 
       for (let p of particles) p.draw(ctx);
+
+      // Update & Draw Floating Scores
+      updateAndDrawFloatTexts(ctx, dt);
 
       // HUD
       ctx.fillStyle = '#fff';
@@ -327,17 +454,18 @@
         ctx.fillText('Tap to Restart', cw / 2, ch / 2 + 80);
       }
     }
+
+    ctx.restore();
   }
 
   function loop(time) {
     if (state === 'DESTROYED') return;
     animationFrameId = requestAnimationFrame(loop);
-    let dt = (time - lastTime) / 1000;
+    const dt = Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
-    if (dt > 0.1) dt = 0.1;
 
     update(dt);
-    draw();
+    draw(dt);
   }
 
   window.parent.postMessage({ type: 'NEXORA_LOAD_STATE' }, '*');

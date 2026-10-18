@@ -578,6 +578,7 @@ function addCombatText(x, y, text, color = '#fff') {
 function updateGame(rawDt) {
   if (gameState !== 'PLAY') return;
   const dt = rawDt * gameSpeed;
+  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
 
   // Wave Spawner
   if (waveSpawning) {
@@ -670,6 +671,7 @@ function updateGame(rawDt) {
       p.target.hp -= p.damage;
       spawnSparks(p.x, p.y, p.color, 12);
       addCombatText(p.x, p.y, `-${p.damage}`, p.color);
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.18);
       projectiles.splice(i, 1);
     }
   }
@@ -684,6 +686,7 @@ function updateGame(rawDt) {
       score += e.reward * 10;
       sfx.kill();
       spawnSparks(e.x, e.y, e.color, 16);
+      if (e.isBoss && window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.4);
       enemies.splice(i, 1);
       continue;
     }
@@ -706,6 +709,7 @@ function updateGame(rawDt) {
           // Reached Core!
           coreHP -= e.isBoss ? 5 : 1;
           spawnSparks(e.x, e.y, '#ff0055', 20);
+          if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(e.isBoss ? 0.6 : 0.35);
           enemies.splice(i, 1);
           if (coreHP <= 0) {
             handleGameOver();
@@ -762,6 +766,7 @@ function drawGame() {
   ctx.save();
   ctx.fillStyle = '#030408';
   ctx.fillRect(0, 0, W, H);
+  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx, W / 2, H / 2);
 
   // 1. Draw Grid Tiles
   for (let r = 0; r < rows; r++) {
@@ -927,6 +932,7 @@ function drawGame() {
   });
   ctx.globalAlpha = 1;
 
+  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.restoreCamera(ctx);
   ctx.restore();
 }
 
