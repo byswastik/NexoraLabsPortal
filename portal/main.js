@@ -188,6 +188,27 @@ window.synthDrone = {
   }
 };
 
+// Auto-suspend portal ambient synth when tab is hidden or while playing a game
+document.addEventListener('visibilitychange', () => {
+  if (!window.synthDrone?.isPlaying || !window.synthDrone?.audioCtx) return;
+  const onGamePage = document.body.classList.contains('on-game-page');
+  if (document.hidden || onGamePage) {
+    window.synthDrone.audioCtx.suspend().catch(() => {});
+  } else {
+    window.synthDrone.audioCtx.resume().catch(() => {});
+  }
+});
+
+window.addEventListener('nexora:route', (e) => {
+  if (!window.synthDrone?.isPlaying || !window.synthDrone?.audioCtx) return;
+  const isGameRoute = (e.detail?.path || '').startsWith('/game/');
+  if (isGameRoute) {
+    window.synthDrone.audioCtx.suspend().catch(() => {});
+  } else if (!document.hidden) {
+    window.synthDrone.audioCtx.resume().catch(() => {});
+  }
+});
+
 /**
  * Loads the player's saved theme from localStorage and applies it to body
  */

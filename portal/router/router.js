@@ -17,7 +17,7 @@ export class Router {
     this._navId = 0;
 
     // Handle back/forward actions
-    window.addEventListener('popstate', () => this.handleRoute());
+    window.addEventListener('popstate', () => this.handleRoute({ isPopState: true }));
 
     // Intercept clicks on links with [data-link] to navigate client-side
     document.addEventListener('click', (e) => {
@@ -34,13 +34,14 @@ export class Router {
    */
   navigateTo(path) {
     window.history.pushState(null, null, path);
-    this.handleRoute();
+    this.handleRoute({ isPopState: false });
   }
 
   /**
    * Resolves current pathname to its matching route handler
    */
-  async handleRoute() {
+  async handleRoute(options = {}) {
+    const { isPopState = false } = options;
     const currentNavId = ++this._navId;
     const rawPath = window.location.pathname;
     // Normalize trailing slashes: e.g. /game/water-sort/ -> /game/water-sort (P2-06)
@@ -55,12 +56,16 @@ export class Router {
       }
     }
 
-    // Call unmount on the active page before switching to reclaim memory
-    if (this.currentView && typeof this.currentView.unmount === 'function') {
-      try {
-        this.currentView.unmount();
-      } catch (err) {
-        console.error('Error during view unmount cleanup:', err);
+    // Call unmount on the active page and clear reference immediately so it can never be unmounted twice
+    if (this.currentView) {
+      const prevView = this.currentView;
+      this.currentView = null;
+      if (typeof prevView.unmount === 'function') {
+        try {
+          prevView.unmount();
+        } catch (err) {
+          console.error('Error during view unmount cleanup:', err);
+        }
       }
     }
 
@@ -105,12 +110,17 @@ export class Router {
 
     // Instantiation
     try {
-      this.currentView = new match.view(routeParams, this);
-      const renderedHtml = await this.currentView.render();
+      const candidateView = new match.view(routeParams, this);
+      const renderedHtml = await candidateView.render();
 
       // Guard check again after async render
-      if (currentNavId !== this._navId) return;
+      if (currentNavId !== this._navId) {
+        if (typeof candidateView.unmount === 'function') candidateView.unmount();
+        return;
+      }
 
+      this.currentView = candidateView;
+      this.currentPath = path;
       this.mountNode.innerHTML = renderedHtml;
       
       if (typeof this.currentView.init === 'function') {
@@ -121,11 +131,15 @@ export class Router {
       this.mountNode.classList.add('page-transition-enter');
       setTimeout(() => this.mountNode.classList.remove('page-transition-enter'), 300);
 
-      // Restore scroll position on back/forward navigation
+      // Restore scroll position ONLY on browser back/forward (popstate); otherwise scroll to top
       const viewport = document.querySelector('.main-viewport');
-      const savedScroll = this.scrollPositions.get(path);
-      if (savedScroll !== undefined && viewport) {
-        viewport.scrollTop = savedScroll;
+      if (viewport) {
+        const savedScroll = this.scrollPositions.get(path);
+        if (isPopState && savedScroll !== undefined) {
+          viewport.scrollTop = savedScroll;
+        } else {
+          viewport.scrollTop = 0;
+        }
       }
 
       // P1-06: Emit nexora:route event to notify shell components without re-rendering DOM

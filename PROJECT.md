@@ -94,6 +94,7 @@
 | M10 | AI Slop Eradication & Artistic Identity | Re-titled catalog games, purged bot terminology (`SYSTEM FAILURE`, etc.), implemented bespoke canvas artwork across 50 titles | M9 | DONE |
 | M11 | UI/UX Pro Max Glassmorphism & Aurora UI | Permanent docked card metadata, dynamic cursor spotlight sheen, Trending Top Picks shelf, and frosted glass category bar | M10 | DONE |
 | M12 | Permanent Quality Guardrails & Poki Invariants | Codified non-negotiable rules in `GEMINI.md`: zero padded tests, mandatory visual inspection, S-tier game feel, and Poki-beating standards | M11 | DONE |
+| M13 | Browser Engine & Game Lifecycle Audit (Argon 4) | Fixed all 9 forensic findings (GL-01 to GL-09): synchronous iframe DOM detachment cleanup, keyboard navigation trapping, WebAudio oscillator drift/pause, zombie RAF loops, mobile multi-touch ghosting, cross-iframe hotkey delegation, NextGameDrawer singleton/auto-dismiss, surrogate-safe seeded challenges, and router scroll isolation | M12 | DONE |
 
 ---
 

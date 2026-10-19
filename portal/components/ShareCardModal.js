@@ -24,13 +24,21 @@ export class ShareCardModal {
   static createChallengeUrl(gameId, score, challengerName, seed) {
     try {
       const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'https://nexoraplay.pages.dev';
+      const numScore = Number(score);
+      const safeScore = Number.isFinite(numScore) ? Math.min(999999999, Math.max(0, Math.floor(numScore))) : 0;
+      // Use Array.from() to slice by Unicode code points so surrogate pairs (emojis) are never split
+      const safeName = Array.from(String(challengerName || 'Arcade Rival')).slice(0, 24).join('');
+      const safeSeed = Array.from(String(seed || `${gameId}-${new Date().toISOString().slice(0, 10)}`)).slice(0, 64).join('');
       const payload = {
         g: String(gameId || ''),
-        s: Math.max(0, Math.floor(Number(score) || 0)),
-        n: String(challengerName || 'Arcade Rival').slice(0, 24),
-        d: String(seed || `${gameId}-${new Date().toISOString().slice(0, 10)}`)
+        s: safeScore,
+        n: safeName,
+        d: safeSeed
       };
-      const token = btoa(encodeURIComponent(JSON.stringify(payload)))
+      const bytes = new TextEncoder().encode(JSON.stringify(payload));
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const token = btoa(bin)
         .replace(/\+/g, '-')
         .replace(/\//g, '_')
         .replace(/=+$/, '');
@@ -40,7 +48,7 @@ export class ShareCardModal {
     }
   }
 
-  static parseChallengeFromUrl() {
+  static parseChallengeFromUrl(expectedGameId = null) {
     try {
       if (typeof window === 'undefined' || !window.location) return null;
       let search = window.location.search;
@@ -50,16 +58,32 @@ export class ShareCardModal {
       if (!search) return null;
       const params = new URLSearchParams(search);
       const token = params.get('challenge');
-      if (!token) return null;
+      if (!token || token.length > 512) return null;
       const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
       const padded = b64 + '==='.slice((b64.length + 3) % 4);
-      const decoded = JSON.parse(decodeURIComponent(atob(padded)));
+      const rawBin = atob(padded);
+      let decoded;
+      try {
+        // Support both legacy encodeURIComponent tokens and UTF-8 byte tokens
+        decoded = JSON.parse(decodeURIComponent(rawBin));
+      } catch (_) {
+        const bytes = Uint8Array.from(rawBin, c => c.charCodeAt(0));
+        decoded = JSON.parse(new TextDecoder().decode(bytes));
+      }
       if (!decoded || typeof decoded !== 'object') return null;
+
+      const gameId = String(decoded.g || '');
+      if (expectedGameId && gameId && gameId !== expectedGameId) {
+        return null;
+      }
+      const numScore = Number(decoded.s);
+      const targetScore = Number.isFinite(numScore) ? Math.min(999999999, Math.max(0, Math.floor(numScore))) : 0;
+
       return {
-        gameId: String(decoded.g || ''),
-        targetScore: Math.max(0, Math.floor(Number(decoded.s) || 0)),
-        challenger: String(decoded.n || 'Arcade Rival').slice(0, 24),
-        seed: String(decoded.d || '')
+        gameId,
+        targetScore,
+        challenger: Array.from(String(decoded.n || 'Arcade Rival')).slice(0, 24).join(''),
+        seed: Array.from(String(decoded.d || '')).slice(0, 64).join('')
       };
     } catch (e) {
       return null;
@@ -248,6 +272,11 @@ export class ShareCardModal {
 
     const closeBtn = this.element.querySelector('.close-btn');
     if (closeBtn) closeBtn.focus();
+
+    if (this.trapFocusHandler) {
+      document.removeEventListener('keydown', this.trapFocusHandler);
+      this.trapFocusHandler = null;
+    }
 
     this.trapFocusHandler = (e) => {
       if (this.element.classList.contains('hidden')) return;

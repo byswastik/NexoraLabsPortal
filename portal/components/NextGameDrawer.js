@@ -11,6 +11,9 @@
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
+import { escapeHtml } from '../utils/escapeHtml.js';
+
+let _activeDrawerInstance = null;
 
 export class NextGameDrawer {
   static show(options = {}) {
@@ -56,6 +59,11 @@ export class NextGameDrawer {
   }
 
   show() {
+    if (_activeDrawerInstance && _activeDrawerInstance !== this) {
+      _activeDrawerInstance.destroy();
+    }
+    _activeDrawerInstance = this;
+
     const existing = document.getElementById('nexora-next-game-drawer');
     if (existing && existing.parentNode) {
       existing.parentNode.removeChild(existing);
@@ -72,7 +80,7 @@ export class NextGameDrawer {
 
     const radius = this.radius;
     const circumference = this.circumference;
-    const tagsMarkup = (this.nextGame.tags || []).slice(0, 2).map(t => `#${t}`).join(' ');
+    const tagsMarkup = (this.nextGame.tags || []).slice(0, 2).map(t => `#${escapeHtml(t)}`).join(' ');
 
     this.element.innerHTML = `
       <div class="next-game-drawer-inner">
@@ -89,15 +97,15 @@ export class NextGameDrawer {
           <div class="next-drawer-info">
             <div class="next-drawer-badge-row">
               <span class="next-drawer-tagline">SWITCH IT UP?</span>
-              <span class="next-drawer-cat">#${(this.nextGame.category || 'ARCADE').toUpperCase()}</span>
+              <span class="next-drawer-cat">#${escapeHtml((this.nextGame.category || 'ARCADE').toUpperCase())}</span>
             </div>
-            <h3 class="next-drawer-title">${this.nextGame.title}</h3>
+            <h3 class="next-drawer-title">${escapeHtml(this.nextGame.title)}</h3>
             <span class="next-drawer-tags">${tagsMarkup}</span>
           </div>
         </div>
 
         <div class="next-drawer-teaser">
-          <img src="${this.nextGame.thumbnail}" alt="${this.nextGame.title}" class="next-teaser-img" loading="eager" />
+          <img src="${escapeHtml(this.nextGame.thumbnail)}" alt="${escapeHtml(this.nextGame.title)}" class="next-teaser-img" loading="eager" />
           <div class="next-teaser-glow"></div>
         </div>
 
@@ -127,9 +135,11 @@ export class NextGameDrawer {
   /**
    * Animates the subtle progress ring and gently auto-dismisses the suggestion
    * after 8 seconds so it NEVER interrupts or redirects the player against their will.
+   * Pauses progression when document.hidden is true.
    */
   startAutoHideTimer() {
-    const startTime = performance.now();
+    let lastTick = performance.now();
+    let elapsed = 0;
     const circle = document.getElementById('drawer-timer-circle');
     const circumference = this.circumference;
 
@@ -138,8 +148,12 @@ export class NextGameDrawer {
         this.clearTimer();
         return;
       }
+      const now = performance.now();
+      if (!document.hidden) {
+        elapsed += (now - lastTick);
+      }
+      lastTick = now;
 
-      const elapsed = performance.now() - startTime;
       this.remainingMs = Math.max(0, this.durationMs - elapsed);
       const progress = Math.min(1.0, elapsed / this.durationMs);
 
@@ -208,6 +222,9 @@ export class NextGameDrawer {
   }
 
   dismiss(callback) {
+    if (_activeDrawerInstance === this) {
+      _activeDrawerInstance = null;
+    }
     this.isCanceled = true;
     this.clearTimer();
 
@@ -240,6 +257,9 @@ export class NextGameDrawer {
   }
 
   destroy() {
+    if (_activeDrawerInstance === this) {
+      _activeDrawerInstance = null;
+    }
     this.isCanceled = true;
     this.clearTimer();
     if (this.escapeHandler) {

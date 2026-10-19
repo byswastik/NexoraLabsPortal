@@ -1258,6 +1258,11 @@ export function initGameCards(containerEl) {
       }
 
       function animate() {
+        if (!canvas.isConnected) {
+          animFrameId = null;
+          ctx = null;
+          return;
+        }
         ctx.clearRect(0, 0, width, height);
 
         // 1. Render micro-gameplay simulation

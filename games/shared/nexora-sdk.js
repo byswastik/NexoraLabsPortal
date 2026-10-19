@@ -419,11 +419,16 @@
       _scheduler() {
         if (!this.isPlayingBgm || !this.ctx || this.isDestroyed) return;
 
-        while (this.nextStepTime < this.ctx.currentTime + this.scheduleAheadSec) {
-          this._scheduleStep(this.currentStep, this.nextStepTime);
-          const secondsPerStep = (60 / this.tempoBpm) / 4;
-          this.nextStepTime += secondsPerStep;
-          this.currentStep = (this.currentStep + 1) % 16;
+        if (this.ctx.state === 'running' && !this.isMuted) {
+          if (this.nextStepTime < this.ctx.currentTime) {
+            this.nextStepTime = this.ctx.currentTime + 0.02;
+          }
+          while (this.nextStepTime < this.ctx.currentTime + this.scheduleAheadSec) {
+            this._scheduleStep(this.currentStep, this.nextStepTime);
+            const secondsPerStep = (60 / this.tempoBpm) / 4;
+            this.nextStepTime += secondsPerStep;
+            this.currentStep = (this.currentStep + 1) % 16;
+          }
         }
 
         this.timerId = setTimeout(() => this._scheduler(), this.lookaheadMs);
@@ -1085,27 +1090,27 @@
           if (!this.enabled) return;
           for (let j = 0; j < e.changedTouches.length; j++) {
             const t = e.changedTouches[j];
+            let hitButton = false;
             for (let b of this.buttons) {
               if (b.checkTouch(t.clientX, t.clientY)) {
                 b.active = true;
                 b.touchId = t.identifier;
+                hitButton = true;
                 if (typeof b.callback === 'function') b.callback();
               }
             }
-          }
-
-          const touch = e.changedTouches[0];
-          if (!this.active) {
-            this.active = true;
-            this.touchId = touch.identifier;
-            this.originX = touch.clientX;
-            this.originY = touch.clientY;
-            this.currentX = touch.clientX;
-            this.currentY = touch.clientY;
-            this.startX = touch.clientX;
-            this.startY = touch.clientY;
-            this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-            this._updateVector();
+            if (!hitButton && !this.active) {
+              this.active = true;
+              this.touchId = t.identifier;
+              this.originX = t.clientX;
+              this.originY = t.clientY;
+              this.currentX = t.clientX;
+              this.currentY = t.clientY;
+              this.startX = t.clientX;
+              this.startY = t.clientY;
+              this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+              this._updateVector();
+            }
           }
         };
 
@@ -1477,9 +1482,14 @@
       };
 
       // Initialize seed from URL params if present
+      this._hasExplicitChallengeSeed = false;
       this.seed = this._detectInitialSeed();
       this._prng = createMulberry32(hashSeedString(this.seed));
+      if (this._hasExplicitChallengeSeed) {
+        Math.random = () => this._prng();
+      }
       this.challengeData = null;
+      this._inGameOverState = false;
 
       // Initialize Three-Tier Safe Storage Engine
       this.storage = new NexoraStorageEngine(this);
@@ -1501,6 +1511,26 @@
       this._hookRequestAnimationFrame();
       this._initPostMessageListener();
       this._initVisibilityListener();
+      this._initKeyboardGuard();
+
+      if (typeof window !== 'undefined') {
+        const unloadCleanup = () => this.destroy();
+        window.addEventListener('pagehide', unloadCleanup, { once: true });
+        this.eventListeners.push({ target: window, type: 'pagehide', fn: unloadCleanup });
+
+        const onInteract = () => {
+          if (this._inGameOverState) {
+            this._inGameOverState = false;
+            this.gameplayStart();
+          }
+        };
+        window.addEventListener('pointerdown', onInteract, { passive: true });
+        window.addEventListener('keydown', onInteract, { passive: true });
+        this.eventListeners.push(
+          { target: window, type: 'pointerdown', fn: onInteract },
+          { target: window, type: 'keydown', fn: onInteract }
+        );
+      }
 
       // Handshake and request persisted save state
       this.notifyReady();
@@ -1517,7 +1547,10 @@
       try {
         if (typeof window !== 'undefined' && window.location && window.location.search) {
           const params = new URLSearchParams(window.location.search);
-          if (params.get('seed')) return params.get('seed');
+          if (params.get('seed')) {
+            this._hasExplicitChallengeSeed = true;
+            return params.get('seed');
+          }
         }
       } catch (e) {}
       const today = new Date().toISOString().slice(0, 10);
@@ -1527,6 +1560,7 @@
     setSeed(seedStr) {
       this.seed = String(seedStr || 'nexora');
       this._prng = createMulberry32(hashSeedString(this.seed));
+      Math.random = () => this._prng();
       return this.seed;
     }
 
@@ -1619,14 +1653,57 @@
 
     _initVisibilityListener() {
       if (typeof document !== 'undefined') {
-        document.addEventListener('visibilitychange', () => {
+        const onVis = () => {
           if (document.hidden) {
             this.setPause(true);
           } else {
             this.setPause(false);
           }
-        });
+        };
+        document.addEventListener('visibilitychange', onVis);
+        this.eventListeners.push({ target: document, type: 'visibilitychange', fn: onVis });
       }
+    }
+
+    _initKeyboardGuard() {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+      const SCROLL_KEYS = new Set([
+        ' ', 'Spacebar', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+        'PageUp', 'PageDown', 'Home', 'End'
+      ]);
+
+      const onKeyDown = (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
+          return;
+        }
+
+        // Prevent focused <button> inside hidden/active game overlays from being re-clicked by Space/Enter
+        if ((e.key === ' ' || e.key === 'Enter') && tag === 'BUTTON') {
+          try { e.target.blur(); } catch (_) {}
+        }
+
+        // Prevent arrow/spacebar scroll-chaining to parent portal viewport
+        if (SCROLL_KEYS.has(e.key)) {
+          e.preventDefault();
+        }
+
+        // Forward Portal-level Shift+[F/T/C/M/S] and Escape shortcuts to parent GamePlayer
+        if (e.key === 'Escape' || (e.shiftKey && ['f', 't', 'c', 'm', 's'].includes(e.key.toLowerCase()))) {
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({
+                type: 'NEXORA_PORTAL_SHORTCUT',
+                payload: { key: e.key, shiftKey: !!e.shiftKey }
+              }, '*');
+            }
+          } catch (_) {}
+        }
+      };
+
+      window.addEventListener('keydown', onKeyDown, { capture: true, passive: false });
+      this.eventListeners.push({ target: window, type: 'keydown', fn: onKeyDown });
     }
 
     _detectGameId() {
@@ -1841,6 +1918,7 @@
     }
 
     gameplayStart() {
+      this._inGameOverState = false;
       try {
         if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
           window.parent.postMessage({ type: 'NEXORA_GAMEPLAY_START', payload: { gameId: this.gameId } }, '*');
@@ -1897,6 +1975,7 @@
     }
 
     reportGameOver(score, gameId = this.gameId) {
+      this._inGameOverState = true;
       const numScore = Math.floor(Number(score) || 0);
       const xp = Math.min(50, Math.max(10, Math.floor(numScore / 10)));
       this.reportScore(numScore, gameId);

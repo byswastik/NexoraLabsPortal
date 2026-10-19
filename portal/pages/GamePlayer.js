@@ -50,16 +50,73 @@ export class GamePlayerView {
     this.speedrunStartTime = 0;
     this.speedrunRaf = null;
 
-    // Parse Zero-Backend Viral Challenge Link if present
-    this.challenge = ShareCardModal.parseChallengeFromUrl();
+    // Parse Zero-Backend Viral Challenge Link if present (validated against active gameId)
+    this.challenge = this.game ? ShareCardModal.parseChallengeFromUrl(this.game.id) : null;
     this.challengeBeaten = false;
 
-    if (this.game) {
-      this.touchController = new TouchController();
-      this.shareCardModal = new ShareCardModal();
-      this.leaderboard = new Leaderboard(this.game.id);
-      this.reviews = new Reviews(this.game.id);
+    // Sub-components are instantiated in init() to avoid DOM/window leaks during aborted router navigations
+    this.touchController = null;
+    this.shareCardModal = null;
+    this.leaderboard = null;
+    this.reviews = null;
+    this.highScoreToastTimeout = null;
+  }
+
+  /**
+   * Constructs the deterministic iframe src URL, injecting the challenge seed if active
+   */
+  _getIframeSrc() {
+    if (!this.game) return 'about:blank';
+    if (this.challenge && this.challenge.seed) {
+      const sep = this.game.src.includes('?') ? '&' : '?';
+      return `${this.game.src}${sep}seed=${encodeURIComponent(this.challenge.seed)}`;
     }
+    return this.game.src;
+  }
+
+  /**
+   * Synchronously tears down the active iframe game runtime before DOM detachment or reload.
+   * Necessary because window.postMessage() is asynchronous and gets dropped if removeChild()
+   * runs on the next synchronous line.
+   */
+  _teardownIframeRuntime() {
+    if (!this.iframeElement) return;
+    try {
+      const cw = this.iframeElement.contentWindow;
+      if (cw) {
+        // 1. Dispatch synchronous MessageEvent so in-game window.addEventListener('message') runs immediately
+        try {
+          cw.dispatchEvent(new cw.MessageEvent('message', {
+            data: { type: 'NEXORA_DESTROY_GAME' },
+            origin: window.location.origin,
+            source: window
+          }));
+        } catch (_) {
+          cw.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*');
+        }
+
+        // 2. Directly invoke NexoraSDK.destroy() if mounted on same-origin child window
+        if (cw.NexoraSDK && typeof cw.NexoraSDK.destroy === 'function') {
+          cw.NexoraSDK.destroy();
+        }
+      }
+    } catch (_) {}
+  }
+
+  /**
+   * Restores keyboard focus directly to the game iframe and contentWindow
+   */
+  focusGameFrame() {
+    if (!this.iframeElement) return;
+    try {
+      if (document.activeElement && document.activeElement !== this.iframeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      this.iframeElement.focus({ preventScroll: true });
+      if (this.iframeElement.contentWindow) {
+        this.iframeElement.contentWindow.focus();
+      }
+    } catch (_) {}
   }
 
   async render() {
@@ -217,9 +274,10 @@ export class GamePlayerView {
               ` : ''}
 
               <iframe 
-                src="${this.game.src}" 
+                src="${this._getIframeSrc()}" 
                 class="game-iframe" 
                 id="nexora-game-frame"
+                tabindex="0"
                 sandbox="allow-scripts allow-same-origin allow-pointer-lock"
                 allow="fullscreen; gamepad; autoplay"
                 allowfullscreen
@@ -387,6 +445,12 @@ export class GamePlayerView {
 
   init() {
     if (!this.game) return;
+
+    // Sub-components instantiated on active mount to avoid memory leaks during router transitions
+    this.touchController = new TouchController();
+    this.shareCardModal = new ShareCardModal();
+    this.leaderboard = new Leaderboard(this.game.id);
+    this.reviews = new Reviews(this.game.id);
 
     // Centralized Zero-KYC Monetization Config
     this.monetizationConfig = MONETIZATION_CONFIG;
@@ -607,9 +671,7 @@ export class GamePlayerView {
           this.nextGameDrawer.dismiss();
           this.nextGameDrawer = null;
         }
-        if (this.iframeElement) {
-          try { this.iframeElement.focus(); } catch (e) {}
-        }
+        this.focusGameFrame();
       });
     }
 
@@ -623,10 +685,14 @@ export class GamePlayerView {
     // System ratings click event handlers
     this.initRatings();
 
-    // Initialize 3D card effects for related games scroller
+    // Initialize 3D card effects, entrance observers, and favorite buttons for both related scroller and side rail
     const relatedScroller = document.querySelector('.related-scroller');
     if (relatedScroller) {
       initGameCards(relatedScroller);
+    }
+    const sideRailGrid = document.querySelector('.player-side-rail-grid');
+    if (sideRailGrid) {
+      initGameCards(sideRailGrid);
     }
 
     // Listen to SDK iframe messages
@@ -804,8 +870,10 @@ export class GamePlayerView {
    */
   reloadGame() {
     if (this.iframeElement) {
+      this._teardownIframeRuntime();
       this.loadStartTime = Date.now();
       this.speedrunStartTime = performance.now();
+      this.challengeBeaten = false;
       if (this.nextGameDrawer) {
         this.nextGameDrawer.destroy();
         this.nextGameDrawer = null;
@@ -815,7 +883,8 @@ export class GamePlayerView {
       if (loadingOverlay) {
         loadingOverlay.classList.remove('hidden');
       }
-      this.iframeElement.src = this.game.src;
+      this.iframeElement.src = this._getIframeSrc();
+      this.focusGameFrame();
     }
   }
 
@@ -852,6 +921,7 @@ export class GamePlayerView {
         this.speedrunRaf = null;
       }
     }
+    this.focusGameFrame();
   }
 
   /**
@@ -881,6 +951,7 @@ export class GamePlayerView {
       }
       this._exitPseudoFullscreen(container);
     }
+    this.focusGameFrame();
   }
 
   _enterPseudoFullscreen(container) {
@@ -926,6 +997,7 @@ export class GamePlayerView {
     }
 
     showToast(isTheater ? 'Theater Mode: Full-Bleed Viewport Engaged' : 'Standard Viewport Restored');
+    this.focusGameFrame();
   }
 
   /**
@@ -941,6 +1013,7 @@ export class GamePlayerView {
     }
 
     showToast(isCinema ? 'Cinema Lights Out: Ambilight ON' : 'Cinema Lights: Restored');
+    this.focusGameFrame();
   }
 
   /**
@@ -962,6 +1035,7 @@ export class GamePlayerView {
     const score = localStorage.getItem(`nexora_highscore_${this.game.id}`) || 0;
     const rank = this.leaderboard?.getMyRank() || 'Operative';
     if (this.shareCardModal) {
+      this.shareCardModal.previousActiveElement = this.iframeElement;
       analytics.trackShare(this.game.id, 'share_card');
       this.shareCardModal.open(this.game, score, rank, directScreenshot);
     }
@@ -974,6 +1048,7 @@ export class GamePlayerView {
     if (typeof window.toggleGlobalMute === 'function') {
       window.toggleGlobalMute();
     }
+    this.focusGameFrame();
   }
 
   /**
@@ -995,6 +1070,46 @@ export class GamePlayerView {
           if (overlay) overlay.classList.add('hidden');
           const duration = Date.now() - (this.loadStartTime || Date.now());
           analytics.trackGameReady(this.game.id, duration);
+          if (this.iframeElement && this.iframeElement.contentWindow) {
+            this.iframeElement.contentWindow.postMessage({
+              type: 'NEXORA_SDK_MUTE_TOGGLE',
+              payload: { isMuted: this.isMuted }
+            }, '*');
+            if (this.challenge) {
+              this.iframeElement.contentWindow.postMessage({
+                type: 'NEXORA_CHALLENGE_INIT',
+                payload: {
+                  seed: this.challenge.seed,
+                  targetScore: this.challenge.targetScore,
+                  challenger: this.challenge.challenger
+                }
+              }, '*');
+            }
+          }
+        }
+        break;
+      case 'NEXORA_PORTAL_SHORTCUT':
+        {
+          const { key, shiftKey } = data.payload || {};
+          if (key === 'Escape') {
+            if (document.body.classList.contains('cinema-lights-active')) {
+              this.toggleCinemaMode();
+            }
+            const container = document.getElementById('player-viewport-frame');
+            if (container && container.classList.contains('is-pseudo-fullscreen')) {
+              this._exitPseudoFullscreen(container);
+            }
+            if (document.fullscreenElement) {
+              document.exitFullscreen().catch(() => {});
+            }
+          } else if (shiftKey && typeof key === 'string') {
+            const k = key.toLowerCase();
+            if (k === 'f') this.toggleFullscreen();
+            if (k === 't') this.toggleTheaterMode();
+            if (k === 'c') this.toggleCinemaMode();
+            if (k === 'm') this.toggleMute();
+            if (k === 's') this.openShareCard();
+          }
         }
         break;
       case 'NEXORA_GAMEPLAY_START':
@@ -1161,7 +1276,7 @@ export class GamePlayerView {
       QuestManager.recordScore(scoreVal);
 
       // 4. Dispatch new record XP bonus
-      setTimeout(() => {
+      this.highScoreToastTimeout = setTimeout(() => {
         if (typeof window.addPlayerXp === 'function') {
           window.addPlayerXp(XP_AWARDS.NEW_PERSONAL_BEST);
         }
@@ -1191,6 +1306,12 @@ export class GamePlayerView {
       console.log('Teardown active: purging client-side iframe memory...');
     }
     
+    // Clear pending toast timeouts
+    if (this.highScoreToastTimeout) {
+      clearTimeout(this.highScoreToastTimeout);
+      this.highScoreToastTimeout = null;
+    }
+
     // Stop diagnostic ticking & speedrun timer
     this.diagActive = false;
     this.speedrunActive = false;
@@ -1255,6 +1376,11 @@ export class GamePlayerView {
       this.leaderboard = null;
     }
 
+    if (this.reviews && typeof this.reviews.destroy === 'function') {
+      this.reviews.destroy();
+      this.reviews = null;
+    }
+
     if (this.playtimeHeartbeat) {
       clearInterval(this.playtimeHeartbeat);
     }
@@ -1278,9 +1404,7 @@ export class GamePlayerView {
           this.iframeElement.removeEventListener('load', this.iframeLoadHandler);
           this.iframeLoadHandler = null;
         }
-        if (this.iframeElement.contentWindow) {
-          this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*');
-        }
+        this._teardownIframeRuntime();
         this.iframeElement.src = 'about:blank';
         if (this.iframeElement.parentNode) {
           this.iframeElement.parentNode.removeChild(this.iframeElement);

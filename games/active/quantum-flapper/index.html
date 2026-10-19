@@ -46,9 +46,9 @@
     background: radial-gradient(circle at center, rgba(11, 15, 26, 0.35) 0%, rgba(3, 4, 8, 0.65) 100%);
     backdrop-filter: blur(2px);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 100;
+    opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; z-index: 100;
   }
-  .modal-overlay.show { opacity: 1; pointer-events: auto; }
+  .modal-overlay.show { opacity: 1; pointer-events: auto; visibility: visible; }
   .cyber-card {
     background: linear-gradient(135deg, rgba(14, 20, 36, 0.94), rgba(8, 12, 22, 0.96));
     border: 1px solid rgba(0, 243, 255, 0.5); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6), 0 0 35px rgba(0, 243, 255, 0.3);
@@ -537,7 +537,10 @@ function flap() {
 }
 
 window.addEventListener('keydown', e => {
-    if (e.code === 'Space' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') flap();
+    if (e.code === 'Space' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+        e.preventDefault();
+        flap();
+    }
 });
 window.addEventListener('mousedown', (e) => {
     if (e.target.closest('.modal-overlay') || e.target.closest('button')) return;
@@ -545,6 +548,7 @@ window.addEventListener('mousedown', (e) => {
 });
 window.addEventListener('touchstart', e => {
     if (e.target.closest('.modal-overlay') || e.target.closest('button')) return;
+    if (e.cancelable) e.preventDefault();
     flap();
 }, { passive: false });
 
@@ -894,6 +898,16 @@ function loop(timestamp) {
 }
 
 function startGame() {
+    if (window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
+        window.NexoraSDK.gameplayStart();
+    } else if (window.parent) {
+        window.parent.postMessage({ type: 'NEXORA_GAMEPLAY_START' }, '*');
+    }
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+    }
+    window.focus();
+
     initAudio();
     playChord(440, 554.37, 659.25);
     document.getElementById('startScreen').classList.remove('show');

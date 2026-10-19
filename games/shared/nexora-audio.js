@@ -37,7 +37,7 @@
       if (typeof window === 'undefined') return;
       const unlock = () => {
         this.init();
-        if (this.ctx && this.ctx.state === 'suspended') {
+        if (this.ctx && this.ctx.state === 'suspended' && !this.isMuted && !this.isPaused) {
           this.ctx.resume().catch(() => {});
         }
         window.removeEventListener('pointerdown', unlock);
@@ -405,11 +405,16 @@
     _scheduler() {
       if (!this.isPlayingBgm || !this.ctx || this.isDestroyed) return;
 
-      while (this.nextStepTime < this.ctx.currentTime + this.scheduleAheadSec) {
-        this._scheduleStep(this.currentStep, this.nextStepTime);
-        const secondsPerStep = (60 / this.tempoBpm) / 4; // 16th notes
-        this.nextStepTime += secondsPerStep;
-        this.currentStep = (this.currentStep + 1) % 16;
+      if (this.ctx.state === 'running' && !this.isMuted) {
+        if (this.nextStepTime < this.ctx.currentTime) {
+          this.nextStepTime = this.ctx.currentTime + 0.02;
+        }
+        while (this.nextStepTime < this.ctx.currentTime + this.scheduleAheadSec) {
+          this._scheduleStep(this.currentStep, this.nextStepTime);
+          const secondsPerStep = (60 / this.tempoBpm) / 4; // 16th notes
+          this.nextStepTime += secondsPerStep;
+          this.currentStep = (this.currentStep + 1) % 16;
+        }
       }
 
       this.timerId = setTimeout(() => this._scheduler(), this.lookaheadMs);

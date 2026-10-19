@@ -81,9 +81,9 @@
       background: radial-gradient(circle at center, rgba(14, 20, 36, 0.5) 0%, rgba(4, 6, 12, 0.8) 100%);
       backdrop-filter: blur(8px);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 100;
+      opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; z-index: 100;
     }
-    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal-overlay.show { opacity: 1; pointer-events: auto; visibility: visible; }
     .cyber-card {
       background: rgba(12, 16, 28, 0.82);
       border: 1px solid rgba(0, 229, 255, 0.35); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(0, 229, 255, 0.2);
@@ -281,7 +281,7 @@
           masterGain.connect(audioCtx.destination);
         } catch(e){}
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isPaused) audioCtx.resume();
     }
 
     function setMute(muted) {
@@ -322,7 +322,7 @@
     function startMusic() {
       if (bgInterval) clearInterval(bgInterval);
       bgInterval = setInterval(() => {
-        if (!isGameOver && !isMuted && audioCtx) {
+        if (!isGameOver && !isPaused && !isMuted && audioCtx && audioCtx.state === 'running') {
           const f = arpNotes[arpStep % arpNotes.length];
           playTone(f * 0.5, 'sawtooth', 0.12, 0.025, f * 0.45);
           if (arpStep % 4 === 0) {
@@ -346,8 +346,10 @@
         setMute(!!payload.isMuted);
       } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {
         isPaused = true;
+        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
       } else if (type === 'NEXORA_RESUME_GAME') {
         isPaused = false;
+        if (audioCtx && audioCtx.state === 'suspended' && !isMuted) audioCtx.resume().catch(() => {});
       } else if (type === 'NEXORA_RESTART_GAME') {
         startGame();
       } else if (type === 'NEXORA_DESTROY_GAME') {
@@ -663,24 +665,31 @@
     // Keyboard controls
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
+      if (['arrowleft', 'a', 'arrowright', 'd', 'arrowup', 'w', ' ', 'arrowdown', 's'].includes(k)) {
+        e.preventDefault();
+      }
       if (['arrowleft', 'a'].includes(k)) moveLane('left');
       if (['arrowright', 'd'].includes(k)) moveLane('right');
       if (['arrowup', 'w', ' '].includes(k)) jump();
       if (['arrowdown', 's'].includes(k)) slide();
     });
 
-    // Touch Thumbstick Implementation
+    // Touch Thumbstick Implementation with Multi-Touch Identifier Tracking
     const stickZone = document.getElementById('touch-thumbstick-zone');
     const stickBase = document.getElementById('thumbstick-base');
     const stickKnob = document.getElementById('thumbstick-knob');
     let stickActive = false;
+    let stickTouchId = null;
     let stickStartX = 0, stickStartY = 0;
     let lastStickDir = 0;
 
     stickZone.addEventListener('touchstart', (e) => {
+      if (e.cancelable) e.preventDefault();
       initAudio();
-      const touch = e.touches[0];
+      const touch = e.changedTouches[0];
+      if (!touch) return;
       stickActive = true;
+      stickTouchId = touch.identifier;
       stickStartX = touch.clientX;
       stickStartY = touch.clientY;
       stickBase.style.display = 'block';
@@ -692,7 +701,15 @@
 
     stickZone.addEventListener('touchmove', (e) => {
       if (!stickActive) return;
-      const touch = e.touches[0];
+      if (e.cancelable) e.preventDefault();
+      let touch = null;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === stickTouchId) {
+          touch = e.changedTouches[i];
+          break;
+        }
+      }
+      if (!touch) return;
       const dx = touch.clientX - stickStartX;
       const dy = touch.clientY - stickStartY;
       const dist = Math.hypot(dx, dy);
@@ -726,17 +743,33 @@
       }
     }, { passive: false });
 
-    function resetStick() {
+    function resetStick(e) {
+      if (e && e.changedTouches && stickTouchId !== null) {
+        let matched = false;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === stickTouchId) { matched = true; break; }
+        }
+        if (!matched) return;
+      }
       stickActive = false;
+      stickTouchId = null;
       stickBase.style.display = 'none';
       lastStickDir = 0;
     }
     stickZone.addEventListener('touchend', resetStick, { passive: false });
     stickZone.addEventListener('touchcancel', resetStick, { passive: false });
 
-    // Buttons
-    document.getElementById('m-jump').addEventListener('click', jump);
-    document.getElementById('m-slide').addEventListener('click', slide);
+    // Multi-touch responsive Jump & Slide buttons (instant touchstart + click fallback)
+    const mJumpBtn = document.getElementById('m-jump');
+    const mSlideBtn = document.getElementById('m-slide');
+    if (mJumpBtn) {
+      mJumpBtn.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); jump(); }, { passive: false });
+      mJumpBtn.addEventListener('click', jump);
+    }
+    if (mSlideBtn) {
+      mSlideBtn.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); slide(); }, { passive: false });
+      mSlideBtn.addEventListener('click', slide);
+    }
 
     // Gamepad Bridge
     let lastPadLeft = false, lastPadRight = false, lastPadUp = false, lastPadDown = false;
@@ -781,6 +814,16 @@
 
     // ── Game Lifecycle ────────────────────────────────────────────────
     window.startGame = function() {
+      if (window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
+        window.NexoraSDK.gameplayStart();
+      } else if (window.parent) {
+        window.parent.postMessage({ type: 'NEXORA_GAMEPLAY_START' }, '*');
+      }
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      window.focus();
+
       initAudio();
       isGameOver = false;
       isPaused = false;
