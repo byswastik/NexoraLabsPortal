@@ -37,7 +37,7 @@ const DEFAULT_QUEST_TEMPLATES = [
   },
   {
     id: 'play_5_mins',
-    title: 'Engage Platform Runtime',
+    title: 'Daily Playtime',
     desc: 'Accumulate 5 minutes of total playtime today',
     type: 'play_time',
     progress: 0,
@@ -47,8 +47,8 @@ const DEFAULT_QUEST_TEMPLATES = [
   },
   {
     id: 'switch_theme',
-    title: 'Calibrate Neon Theme',
-    desc: 'Customize the portal interface with a cyber theme',
+    title: 'Switch Visual Theme',
+    desc: 'Customize the portal interface with a neon theme',
     type: 'switch_theme',
     progress: 0,
     target: 1,

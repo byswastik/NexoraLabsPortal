@@ -128,7 +128,7 @@ async function runVisualAudit() {
     // ----------------------------------------------------
     console.log('\n[STEP 3] Testing Global Search & Instant Filtering...');
     const searchInput = page.locator('#global-search-input');
-    await searchInput.fill('cyber');
+    await searchInput.fill('drift');
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(screenshotsDir, '05-search-dropdown-results.png') });
     console.log('  ✔ Search input populated & dropdown displayed. Screenshot: 05-search-dropdown-results.png');
@@ -177,9 +177,9 @@ async function runVisualAudit() {
     // Click "INITIATE RUN" inside the iframe to start active gameplay
     try {
       const frame = page.frameLocator('#nexora-game-frame');
-      const startBtn = frame.locator('button:has-text("INITIATE RUN"), .btn-cyber').first();
+      const startBtn = frame.locator('button:has-text("Start Sprint"), .btn-cyber').first();
       if (await startBtn.isVisible({ timeout: 3000 })) {
-        console.log('  -> Clicking "INITIATE RUN" inside game iframe to capture live action gameplay...');
+        console.log('  -> Clicking "Start Sprint" inside game iframe to capture live action gameplay...');
         await startBtn.click();
         await page.waitForTimeout(2500); // Allow character to run on track
       }
@@ -188,7 +188,7 @@ async function runVisualAudit() {
     }
 
     await page.screenshot({ path: path.join(screenshotsDir, '08-gameplayer-viewport-running.png') });
-    console.log('  ✔ Cyber Runner active gameplay running inside sandbox iframe. Screenshot: 08-gameplayer-viewport-running.png');
+    console.log('  ✔ Velocity Sprint active gameplay running inside sandbox iframe. Screenshot: 08-gameplayer-viewport-running.png');
 
     // Test Cinema Lights-Out Mode
     console.log('  -> Toggling Cinema Lights-Out mode...');

@@ -27,7 +27,7 @@ export class ShareCardModal {
       const payload = {
         g: String(gameId || ''),
         s: Math.max(0, Math.floor(Number(score) || 0)),
-        n: String(challengerName || 'Cyber Rival').slice(0, 24),
+        n: String(challengerName || 'Arcade Rival').slice(0, 24),
         d: String(seed || `${gameId}-${new Date().toISOString().slice(0, 10)}`)
       };
       const token = btoa(encodeURIComponent(JSON.stringify(payload)))
@@ -58,7 +58,7 @@ export class ShareCardModal {
       return {
         gameId: String(decoded.g || ''),
         targetScore: Math.max(0, Math.floor(Number(decoded.s) || 0)),
-        challenger: String(decoded.n || 'Cyber Rival').slice(0, 24),
+        challenger: String(decoded.n || 'Arcade Rival').slice(0, 24),
         seed: String(decoded.d || '')
       };
     } catch (e) {
@@ -109,7 +109,7 @@ export class ShareCardModal {
 
   getChallengeShareUrl() {
     const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-    const pName = userProfile.username || 'Cyber Operative';
+    const pName = userProfile.username || 'Arcade Master';
     return ShareCardModal.createChallengeUrl(this.gameId, this.score, pName);
   }
 
@@ -375,8 +375,8 @@ export class ShareCardModal {
       ctx.fillStyle = '#a0aec0';
       ctx.font = '14px "Outfit", sans-serif';
       const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-      const pName = userProfile.username || 'Cyber Operative';
-      ctx.fillText(`Operative: ${pName}`, 32, 258);
+      const pName = userProfile.username || 'Arcade Master';
+      ctx.fillText(`Player: ${pName}`, 32, 258);
 
       // Branding & Verified Stamp
       ctx.fillStyle = '#00f3ff';

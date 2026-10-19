@@ -69,7 +69,7 @@ export class DailyQuestsModal {
     this.element.innerHTML = `
       <div class="quests-modal">
         <div class="quests-header">
-          <h2 id="quests-modal-title">Daily Cyber Quests</h2>
+          <h2 id="quests-modal-title">Daily Quests</h2>
           <button class="close-btn" aria-label="Close quests dialog">&times;</button>
         </div>
         <div class="quests-list">

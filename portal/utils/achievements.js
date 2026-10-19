@@ -21,8 +21,8 @@ export const ACHIEVEMENTS_REGISTRY = [
     icon: 'M12 2L2 22h20L12 2zm0 3.99L19.53 19H4.47L12 5.99z'
   },
   {
-    id: 'MATRIX_LEGEND',
-    title: 'Matrix Legend',
+    id: 'ARCADE_LEGEND',
+    title: 'Arcade Legend',
     desc: 'Advance to elite Player Rank Level 5',
     icon: 'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z'
   },
@@ -34,7 +34,7 @@ export const ACHIEVEMENTS_REGISTRY = [
   },
   {
     id: 'STREAK_7',
-    title: '7-Day Cyber Master',
+    title: '7-Day Arcade Champion',
     desc: 'Maintain a 7-day daily gameplay streak',
     icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm0-4h-2V7h2v8z'
   },
@@ -104,13 +104,13 @@ export class AchievementsManager {
       this.unlock('LEVEL_OVERLORD', 'Level Overlord');
     }
     if (currentRank && currentRank.level >= 5) {
-      this.unlock('MATRIX_LEGEND', 'Matrix Legend');
+      this.unlock('ARCADE_LEGEND', 'Arcade Legend');
     }
 
     // Check streak badges
     const streak = XPManager.getStreak();
     if (streak >= 3) this.unlock('STREAK_3', '3-Day Fire Streak');
-    if (streak >= 7) this.unlock('STREAK_7', '7-Day Cyber Master');
+    if (streak >= 7) this.unlock('STREAK_7', '7-Day Arcade Champion');
 
     // Check if player has high scores
     try {

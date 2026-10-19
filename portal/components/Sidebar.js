@@ -452,7 +452,7 @@ export function initSidebar() {
  */
 function getUserProfile() {
   let profile = localStorage.getItem('nexora_user_profile');
-  const friendlyNames = ['ArcadeHero', 'PixelRider', 'CyberAce', 'NovaPlayer', 'StarGamer', 'PixelKnight', 'RetroChamp'];
+  const friendlyNames = ['ArcadeHero', 'PixelRider', 'NeonAce', 'NovaPlayer', 'StarGamer', 'PixelKnight', 'RetroChamp'];
   const generateName = () => `${friendlyNames[Math.floor(Math.random() * friendlyNames.length)]}_${Math.floor(100 + Math.random() * 900)}`;
 
   if (!profile) {

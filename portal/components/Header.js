@@ -68,7 +68,7 @@ export function renderHeader(searchValue = '') {
           <span class="header-label">THEME</span>
           <button class="theme-dot ${getThemeActive('cyan')}" data-theme="cyan" style="background: hsl(185, 100%, 50%);" title="Neon Cyan" role="button" tabindex="0" aria-label="Neon Cyan"></button>
           <button class="theme-dot ${getThemeActive('matrix')}" data-theme="matrix" style="background: hsl(120, 100%, 45%);" title="Matrix Green" role="button" tabindex="0" aria-label="Matrix Green"></button>
-          <button class="theme-dot ${getThemeActive('cyberpunk')}" data-theme="cyberpunk" style="background: hsl(50, 100%, 50%);" title="Cyberpunk Yellow" role="button" tabindex="0" aria-label="Cyberpunk Yellow"></button>
+          <button class="theme-dot ${getThemeActive('cyberpunk')}" data-theme="cyberpunk" style="background: hsl(50, 100%, 50%);" title="Solar Amber" role="button" tabindex="0" aria-label="Solar Amber"></button>
           <button class="theme-dot ${getThemeActive('synthwave')}" data-theme="synthwave" style="background: hsl(325, 100%, 50%);" title="Synthwave Pink" role="button" tabindex="0" aria-label="Synthwave Pink"></button>
           <button class="theme-dot ${getThemeActive('oceanic')}" data-theme="oceanic" style="background: hsl(210, 100%, 50%);" title="Oceanic Blue" role="button" tabindex="0" aria-label="Oceanic Blue"></button>
           <button class="theme-dot ${getThemeActive('frost')}" data-theme="frost" style="background: hsl(195, 100%, 80%);" title="Frost White" role="button" tabindex="0" aria-label="Frost White"></button>

@@ -132,7 +132,7 @@ export const GAMES_DATABASE = [
     "title": "Cosmic Swarm: Defender",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "A vertical-scrolling tactical space shooter. Navigate a cyber fighter ship, dodge bio-mechanical insectoid alien fire, and harvest glowing energy cores to unlock Double Lasers, Plasma Shields, and Exploding Rockets!",
+    "description": "A vertical-scrolling tactical space shooter. Navigate your starfighter, dodge bio-mechanical insectoid alien fire, and harvest glowing energy cores to unlock Double Lasers, Plasma Shields, and Exploding Rockets!",
     "howToPlay": "Defend your starsector against relentless alien swarms. Controls: Move ship with Arrow Keys or Mouse, Space or Click to fire laser cannons. Pro Tip: Target the dive-bombing swarm commanders first to neutralize their split-shot escort formations.",
     "thumbnail": "/thumbs/cosmic-swarm.webp",
     "screenshots": [
@@ -308,7 +308,7 @@ export const GAMES_DATABASE = [
     "title": "Galaxy Dash",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Pilot an agile cyber-cruiser through an intense, shifting neon asteroid belt. Dodge laser blockades, grab power cells, and survive in space.",
+    "description": "Pilot an agile starship through an intense, shifting neon asteroid belt. Dodge laser blockades, grab power cells, and survive in space.",
     "howToPlay": "Pilot your starcraft through dense asteroid minefields. Controls: A/D or Left/Right to dodge asteroids, W or Up to boost thrusters, Space to pulse shields. Pro Tip: Stay centered on the cosmic highway until hazards appear to maximize reaction window time.",
     "thumbnail": "/thumbs/galaxy-dash.webp",
     "screenshots": [
@@ -423,7 +423,7 @@ export const GAMES_DATABASE = [
     "title": "Retro Blocks",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Solve cyber block puzzles by clearing horizontal energy rows. Strategically rotate and lock descending geometry in an 8-column neon mainframe.",
+    "description": "Solve vibrant block puzzles by clearing horizontal energy rows. Strategically rotate and lock descending geometry in an 8-column arcade grid.",
     "howToPlay": "Master modern 7-bag SRS tetromino stacking. Controls: Left/Right to slide, Up or X to rotate, Down to soft drop, Space to hard drop, C to hold piece. Pro Tip: Keep your stack flat and save long I-pieces for 4-line Tetris clears to maximize score multipliers!",
     "thumbnail": "/thumbs/retro-blocks.webp",
     "screenshots": [
@@ -641,7 +641,7 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Virtual Analog Joystick + Drift Button",
-      "summary": "Steer with WASD or Left Stick. Hold Spacebar to initiate cyber drift."
+      "summary": "Steer with WASD or Left Stick. Hold Spacebar to initiate drift."
     }
   },
   {
@@ -704,8 +704,8 @@ export const GAMES_DATABASE = [
     "title": "Void Ping",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "An elegant cybernetic re-imagination of classic arcade table tennis. Play against smart physics engines with bending cyan ball trails.",
-    "howToPlay": "Play high-speed cyber pong against a learning AI bot. Controls: Move paddle vertically with W/S, Up/Down, or Mouse. Pro Tip: Hit the ball near the edge of your paddle to impart wicked spin angles that the AI bot cannot predict!",
+    "description": "An elegant modern re-imagination of classic arcade table tennis. Play against smart physics engines with bending cyan ball trails.",
+    "howToPlay": "Play high-speed table tennis against a responsive rival bot. Controls: Move paddle vertically with W/S, Up/Down, or Mouse. Pro Tip: Hit the ball near the edge of your paddle to impart wicked spin angles that the rival bot cannot predict!",
     "thumbnail": "/thumbs/void-ping.webp",
     "screenshots": [
       "/thumbs/void-ping.webp"
@@ -939,7 +939,7 @@ export const GAMES_DATABASE = [
             "A",
             "D"
           ],
-          "label": "Steer Cyber Vehicle"
+          "label": "Steer Racer"
         },
         {
           "keys": [
@@ -949,7 +949,7 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "On-Screen Steer Buttons + Nitro Pad",
-      "summary": "Navigate cyber traffic with WASD or Arrows. Trigger Overdrive with Spacebar."
+      "summary": "Navigate highway traffic with WASD or Arrows. Trigger Overdrive with Spacebar."
     }
   },
   {
@@ -1433,7 +1433,7 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Drag Finger Between Matching Circuit Terminals",
-      "summary": "Connect matching cyber terminals without letting circuit traces cross each other."
+      "summary": "Connect matching pulse terminals without letting circuit traces cross each other."
     }
   },
   {
@@ -1598,7 +1598,7 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Swipe in Desired Direction to Turn",
-      "summary": "Steer the cyber serpent with WASD or Arrow keys. Collect data orbs to grow."
+      "summary": "Steer the serpent with WASD or Arrow keys. Collect glowing energy orbs to grow."
     }
   },
   {
@@ -2042,7 +2042,7 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Pinch to Zoom, Drag to Pan, Tap to Build",
-      "summary": "Pan city grid with WASD. Select building category and Click to place cyber towers."
+      "summary": "Pan city grid with WASD. Select building category and Click to place skyline towers."
     }
   },
   {
@@ -2097,7 +2097,7 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Drag Finger Vertically to Guide Racket",
-      "summary": "Move paddle with W/S or Arrow keys. Angle return shots to outplay cyber bot."
+      "summary": "Move paddle with W/S or Arrow keys. Angle return shots to outplay the rival bot."
     }
   },
   {
@@ -2328,7 +2328,7 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Swipe Left/Right to Switch Tracks, Swipe Up to Jump, Swipe Down to Slide",
-      "summary": "Navigate 3 cyber rail tracks with A/D. Jump with Space/W, slide with S."
+      "summary": "Navigate 3 high-speed tracks with A/D. Jump with Space/W, slide with S."
     }
   },
   {
@@ -2575,7 +2575,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "NexoraPlay",
     "description": "Swipe across adjacent letter blocks to form hidden words. Valid words dissolve the blocks, causing gravity to shift the remaining grid. Clear everything to advance.",
-    "howToPlay": "Spell words by tracing across adjacent cyber letters. Controls: Click and drag across adjacent letter tiles to spell valid English words. Tiles dissolve and fall. Pro Tip: Target bottom tiles first—collapsing the base shifts the entire letter board and unlocks fresh vowel combinations!",
+    "howToPlay": "Spell words by tracing across adjacent glowing letters. Controls: Click and drag across adjacent letter tiles to spell valid English words. Tiles dissolve and fall. Pro Tip: Target bottom tiles first—collapsing the base shifts the entire letter board and unlocks fresh vowel combinations!",
     "thumbnail": "/thumbs/word-block.webp",
     "screenshots": [
       "/thumbs/word-block.webp"
@@ -2782,7 +2782,7 @@ export const TAGS_METADATA = {
   },
   'sports': {
     title: 'Sports Games',
-    description: 'Compete in high-energy retro football, cyber tennis, and motor sports showdowns with fast physics and quick matches.'
+    description: 'Compete in high-energy retro football, arcade tennis, and motor sports showdowns with fast physics and quick matches.'
   },
   'action': {
     title: 'Action & Adventure Games',

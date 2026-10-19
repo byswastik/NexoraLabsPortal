@@ -12,9 +12,9 @@ export const XP_RANKS = [
   { level: 2,  xpNeeded: 500,   title: 'Grid Runner' },
   { level: 3,  xpNeeded: 1200,  title: 'Arcade Adept' },
   { level: 4,  xpNeeded: 2500,  title: 'Synth Walker' },
-  { level: 5,  xpNeeded: 5000,  title: 'Cyber Knight' },
+  { level: 5,  xpNeeded: 5000,  title: 'Arcade Knight' },
   { level: 6,  xpNeeded: 8000,  title: 'Data Phantom' },
-  { level: 7,  xpNeeded: 12000, title: 'Matrix Overlord' },
+  { level: 7,  xpNeeded: 12000, title: 'Arcade Grandmaster' },
   { level: 8,  xpNeeded: 18000, title: 'Nexus Prime' },
   { level: 9,  xpNeeded: 25000, title: 'Digital Deity' },
   { level: 10, xpNeeded: 50000, title: 'Nexora Core Legend' }
@@ -174,8 +174,8 @@ export class XPManager {
    */
   static checkStreakBadges(streak) {
     if (streak >= 3) this.unlockBadge('STREAK_3', '3-Day Fire Streak');
-    if (streak >= 7) this.unlockBadge('STREAK_7', '7-Day Cyber Master Streak');
-    if (streak >= 14) this.unlockBadge('STREAK_14', '14-Day Matrix Legend');
+    if (streak >= 7) this.unlockBadge('STREAK_7', '7-Day Arcade Champion Streak');
+    if (streak >= 14) this.unlockBadge('STREAK_14', '14-Day Arcade Legend');
   }
 
   /**
