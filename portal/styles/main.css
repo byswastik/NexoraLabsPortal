@@ -64,6 +64,13 @@
   --surface-pill-bar: rgba(8, 12, 22, 0.65);
   --surface-modal: rgba(12, 16, 28, 0.96);
   --nav-active-text: #ffffff;
+
+  /* Hardware Safe Area Insets (Level 1 CSS Insets) */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --titlebar-h: env(titlebar-area-height, 0px);
 }
 
 /* ==========================================================================
@@ -250,6 +257,39 @@ body.on-game-page .aurora-glow {
   overflow-y: auto;
 }
 
+/* ==========================================================================
+   WINDOW CONTROLS OVERLAY (WCO) FOR DESKTOP STANDALONE PWA (Windows/macOS)
+   ========================================================================== */
+@media (display-mode: window-controls-overlay) {
+  .top-header {
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: max(44px, env(titlebar-area-height, 44px)) !important;
+    padding-top: 0 !important;
+    /* Clear OS controls: Windows buttons on right, macOS traffic lights on left */
+    padding-left: max(16px, calc(env(titlebar-area-x, 0px) + 8px)) !important;
+    padding-right: max(16px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px)) !important;
+    -webkit-app-region: drag;
+    app-region: drag;
+    user-select: none;
+  }
+
+  /* Mark ALL interactive header controls as explicitly non-draggable */
+  .top-header button,
+  .top-header input,
+  .top-header a,
+  .top-header .search-container,
+  .top-header .theme-switcher-grid,
+  .top-header .theme-dot,
+  .top-header .portal-status-badge,
+  .top-header .pwa-install-pill {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}
+
 /* Top Navigation Header */
 .top-header {
   height: 80px;
@@ -257,13 +297,32 @@ body.on-game-page .aurora-glow {
   background: var(--bg-glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding: 0 32px;
+  padding-top: var(--sat);
+  padding-bottom: 0;
+  padding-left: max(32px, var(--sal));
+  padding-right: max(32px, var(--sar));
   display: flex;
   align-items: center;
   justify-content: space-between;
   position: sticky;
   top: 0;
   z-index: 40;
+}
+
+.pwa-install-pill {
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.pwa-install-pill:hover {
+  background: rgba(0, 243, 255, 0.22) !important;
+  border-color: var(--accent-cyan) !important;
+  box-shadow: 0 0 14px rgba(0, 243, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.pwa-install-pill:active {
+  transform: translateY(0);
 }
 
 /* Main Inner Page Frame */
@@ -2125,14 +2184,15 @@ body.theme-hyperpop .card-info-title {
   bottom: 0;
   left: 0;
   right: 0;
-  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  height: calc(64px + var(--sab));
   background: rgba(5, 7, 10, 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-top: var(--border-glass);
   z-index: 100;
-  padding: 0 8px;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(8px, var(--sal));
+  padding-right: max(8px, var(--sar));
+  padding-bottom: var(--sab);
 }
 
 .mobile-bottom-nav-inner {
@@ -2581,7 +2641,7 @@ body.theme-hyperpop .carousel-slide::after {
   }
 
   .main-viewport {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(64px + var(--sab));
   }
 
   /* Mobile Ergonomics & WCAG 2.2 Touch Target Sizing */
@@ -2590,15 +2650,27 @@ body.theme-hyperpop .carousel-slide::after {
   .shortcuts-diagram-bar,
   .theme-switcher-label,
   .quests-label,
-  .shuffle-label {
+  .shuffle-label,
+  .install-label {
     display: none !important;
   }
 
   .top-header {
-    height: 56px;
-    padding: 0 10px !important;
+    height: calc(56px + var(--sat)) !important;
+    padding-top: var(--sat) !important;
+    padding-bottom: 8px !important;
+    padding-left: max(12px, var(--sal)) !important;
+    padding-right: max(12px, var(--sar)) !important;
     gap: 8px !important;
     overflow-x: clip;
+    align-items: flex-end;
+  }
+
+  .page-container {
+    padding-top: 16px;
+    padding-bottom: calc(20px + var(--sab));
+    padding-left: max(16px, var(--sal)) !important;
+    padding-right: max(16px, var(--sar)) !important;
   }
   
   .search-container {
@@ -5707,6 +5779,11 @@ body.cinema-lights-active .control-bar {
   height: 100dvh !important;
   max-width: 100vw !important;
   max-height: 100dvh !important;
+  padding-top: var(--sat) !important;
+  padding-bottom: var(--sab) !important;
+  padding-left: var(--sal) !important;
+  padding-right: var(--sar) !important;
+  box-sizing: border-box !important;
   z-index: 99990 !important;
   border-radius: 0 !important;
   border: none !important;

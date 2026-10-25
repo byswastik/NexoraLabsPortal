@@ -17,6 +17,7 @@ import { mountBannerAd } from '../components/AdContainer.js';
 import { showToast } from '../components/Toast.js';
 import { NextGameDrawer } from '../components/NextGameDrawer.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { signScore, verifyScore, verifyChallengeStatus } from '../utils/cryptoVerify.js';
 import { awardFirstPlayToday, awardRoundCompleted, clampGameXp, XP_AWARDS, XP_LIMITS } from '../utils/xpRules.js';
 import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
@@ -286,8 +287,8 @@ export class GamePlayerView {
               </div>
             </div>
           </div>
-          <span id="challenge-status-badge" style="font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff; color: #00f3ff;">
-            ⚔️ ACTIVE CHALLENGE
+          <span id="challenge-status-badge" style="font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; ${this.challenge.status === 'VERIFIED' ? 'background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff; color: #00f3ff;' : this.challenge.status === 'TAMPERED' ? 'background: rgba(255, 0, 85, 0.15); border: 1px solid #ff0055; color: #ff0055;' : this.challenge.status === 'EXPIRED' ? 'background: rgba(255, 170, 0, 0.15); border: 1px solid #ffaa00; color: #ffaa00;' : 'background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255,255,255,0.2); color: var(--text-dim);'}">
+            ${this.challenge.status === 'VERIFIED' ? '⚡ VERIFIED CHALLENGE' : this.challenge.status === 'TAMPERED' ? '⚠️ UNVERIFIED RECORD' : this.challenge.status === 'EXPIRED' ? '⏳ EXPIRED CHALLENGE' : 'VERIFYING RECORD...'}
           </span>
         </div>
         ` : ''}
@@ -522,6 +523,47 @@ export class GamePlayerView {
     this.shareCardModal = new ShareCardModal();
     this.leaderboard = new Leaderboard(this.game.id);
     this.reviews = new Reviews(this.game.id);
+
+    // Perform asynchronous challenge cryptographic verification (DEF-SEC-02, DEF-SEC-04)
+    if (this.challenge) {
+      const c = this.challenge;
+      verifyChallengeStatus(c.gameId, c.targetScore, c.challenger, c.seed, c.signature, c.timestamp, c.durationMs).then(res => {
+        if (c.version !== 3) {
+          this.challenge.status = res.status;
+          this.challenge.isVerified = (res.status === 'VERIFIED');
+        }
+        const badge = document.getElementById('challenge-status-badge');
+        if (!badge || badge.textContent.includes('CRUSHED')) return;
+
+        if (this.challenge.status === 'VERIFIED') {
+          badge.textContent = '⚡ VERIFIED CHALLENGE';
+          badge.style.borderColor = '#00f3ff';
+          badge.style.color = '#00f3ff';
+          badge.style.background = 'rgba(0, 243, 255, 0.15)';
+        } else if (this.challenge.status === 'EXPIRED') {
+          badge.textContent = '⏳ EXPIRED CHALLENGE';
+          badge.style.borderColor = '#ffaa00';
+          badge.style.color = '#ffaa00';
+          badge.style.background = 'rgba(255, 170, 0, 0.15)';
+        } else {
+          badge.textContent = '⚠️ UNVERIFIED RECORD';
+          badge.style.borderColor = '#ff0055';
+          badge.style.color = '#ff0055';
+          badge.style.background = 'rgba(255, 0, 85, 0.15)';
+        }
+      }).catch(() => {
+        if (this.challenge.version !== 3) {
+          this.challenge.status = 'TAMPERED';
+          this.challenge.isVerified = false;
+        }
+        const badge = document.getElementById('challenge-status-badge');
+        if (!badge || badge.textContent.includes('CRUSHED')) return;
+        badge.textContent = '⚠️ UNVERIFIED RECORD';
+        badge.style.borderColor = '#ff0055';
+        badge.style.color = '#ff0055';
+        badge.style.background = 'rgba(255, 0, 85, 0.15)';
+      });
+    }
 
     // Centralized Zero-KYC Monetization Config
     this.monetizationConfig = MONETIZATION_CONFIG;
@@ -1351,6 +1393,29 @@ export class GamePlayerView {
    * Opens Social Share Card Modal and captures live canvas screenshot (both direct same-origin + postMessage)
    */
   openShareCard() {
+    // On mobile touch devices with native Web Share API, invoke native share sheet for frictionless sharing (DEF-PWA-07)
+    const isTouchDevice = (typeof window !== 'undefined' && (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)));
+    if (isTouchDevice && typeof navigator !== 'undefined' && navigator.share) {
+      const rawScore = localStorage.getItem(`nexora_highscore_${this.game.id}`) || 0;
+      const scoreVal = Number(rawScore).toLocaleString();
+      const shareUrl = `${window.location.origin}/game/${this.game.id}`;
+      navigator.share({
+        title: `${this.game.title} - NexoraPlay`,
+        text: `🎮 I scored ${scoreVal} in ${this.game.title} on NexoraPlay! Can you beat my record?`,
+        url: shareUrl
+      }).then(() => {
+        analytics.trackShare(this.game.id, 'native_share');
+      }).catch((err) => {
+        if (err.name !== 'AbortError') {
+          this._openShareModal();
+        }
+      });
+      return;
+    }
+    this._openShareModal();
+  }
+
+  _openShareModal() {
     let directScreenshot = null;
     try {
       const iframeDoc = this.iframeElement?.contentDocument || this.iframeElement?.contentWindow?.document;
@@ -1363,15 +1428,26 @@ export class GamePlayerView {
     if (this.iframeElement && this.iframeElement.contentWindow) {
       this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_REQUEST_SCREENSHOT', nonce: this.sessionNonce }, '*');
     }
-    const score = localStorage.getItem(`nexora_highscore_${this.game.id}`) || 0;
+    const rawScore = localStorage.getItem(`nexora_highscore_${this.game.id}`) || 0;
+    const seal = localStorage.getItem(`nexora_scoreseal_${this.game.id}`);
+    const ts = localStorage.getItem(`nexora_scorets_${this.game.id}`) || 0;
     const rank = this.leaderboard?.getMyRank() || 'Operative';
     const activeSeed = this.currentSessionSeed;
     const runDurationMs = this.speedrunFreezeTime || (this.speedrunStartTime ? Math.max(0, performance.now() - this.speedrunStartTime) : 0);
-    if (this.shareCardModal) {
-      this.shareCardModal.previousActiveElement = this.iframeElement;
-      analytics.trackShare(this.game.id, 'share_card');
-      this.shareCardModal.open(this.game, score, rank, directScreenshot, activeSeed, runDurationMs);
-    }
+
+    verifyScore(this.game.id, rawScore, ts, seal).then(isVerified => {
+      if (this.shareCardModal) {
+        this.shareCardModal.previousActiveElement = this.iframeElement;
+        analytics.trackShare(this.game.id, 'share_card');
+        this.shareCardModal.open(this.game, rawScore, rank, directScreenshot, activeSeed, runDurationMs, isVerified);
+      }
+    }).catch(() => {
+      if (this.shareCardModal) {
+        this.shareCardModal.previousActiveElement = this.iframeElement;
+        analytics.trackShare(this.game.id, 'share_card');
+        this.shareCardModal.open(this.game, rawScore, rank, directScreenshot, activeSeed, runDurationMs, false);
+      }
+    });
   }
 
   /**
@@ -1762,9 +1838,9 @@ export class GamePlayerView {
     const scoreVal = parseInt(submittedScore || '0', 10);
     if (isNaN(scoreVal) || scoreVal <= 0) return;
 
-    // Check if player beat an active Friend Challenge!
+    // Check if player beat an active Friend Challenge! (Strict Anti-Exploit: Only if VERIFIED)
     let challengeBeatenThisRound = false;
-    if (this.challenge && !this.challengeBeaten && scoreVal > this.challenge.targetScore) {
+    if (this.challenge && !this.challengeBeaten && scoreVal > this.challenge.targetScore && this.challenge.isVerified) {
       this.challengeBeaten = true;
       challengeBeatenThisRound = true;
       const badge = document.getElementById('challenge-status-badge');
@@ -1794,8 +1870,14 @@ export class GamePlayerView {
     }
 
     if (isNewPersonalBest) {
-      // 1. Save locally
+      // 1. Save locally with cryptographic seal
       localStorage.setItem(`nexora_highscore_${gameId}`, scoreVal.toString());
+      const scoreTs = Date.now();
+      localStorage.setItem(`nexora_scorets_${gameId}`, scoreTs.toString());
+      signScore(gameId, scoreVal, scoreTs).then(seal => {
+        if (seal) localStorage.setItem(`nexora_scoreseal_${gameId}`, seal);
+      }).catch(() => {});
+
       window.dispatchEvent(new CustomEvent('nexora_highscore_updated', {
         detail: { gameId, score: scoreVal }
       }));

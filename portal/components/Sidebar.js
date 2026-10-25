@@ -250,12 +250,21 @@ export function initSidebar() {
 
   if (nameInput) {
     nameInput.addEventListener('change', () => {
-      // Enforce strict alphanumeric and underscore rules (max 15 chars)
-      const cleaned = nameInput.value.trim().replace(/[^a-zA-Z0-9_\-\s]/g, '').slice(0, 15);
+      // Enforce Unicode NFC normalization, control character stripping, and alphanumeric rules (max 15 chars)
+      const cleaned = nameInput.value.normalize('NFC').trim()
+        .replace(/[\u200B-\u200D\uFEFF\u202A-\u202E\x00-\x1F\x7F-\x9F]/g, '')
+        .replace(/[^a-zA-Z0-9_\-\s]/g, '')
+        .slice(0, 15);
       const newName = cleaned || 'ArcadeHero';
       nameInput.value = newName;
       
-      const profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
+      let profile = {};
+      try {
+        profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
+        if (!profile || typeof profile !== 'object') profile = {};
+      } catch (_) {
+        profile = {};
+      }
       profile.username = newName;
       localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
 

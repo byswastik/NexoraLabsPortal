@@ -613,6 +613,37 @@ export class HomeView {
           offlinePill.click();
         }
       }
+
+      // Handle ?action=quests shortcut routing from Web App Manifest (DEF-PWA-06)
+      if (urlParams.get('action') === 'quests') {
+        setTimeout(() => {
+          if (window.dailyQuestsModal && typeof window.dailyQuestsModal.open === 'function') {
+            window.dailyQuestsModal.open();
+          } else if (typeof window.openDailyQuests === 'function') {
+            window.openDailyQuests();
+          } else {
+            const questsBadge = document.getElementById('header-quests-badge');
+            if (questsBadge) questsBadge.click();
+          }
+        }, 300);
+      }
+
+      // Handle ?action=shuffle shortcut routing
+      if (urlParams.get('action') === 'shuffle') {
+        setTimeout(() => {
+          const shuffleBtn = document.getElementById('header-mystery-shuffle-btn');
+          if (shuffleBtn) shuffleBtn.click();
+        }, 300);
+      }
+
+      // Handle ?action=favorites shortcut routing
+      if (urlParams.get('action') === 'favorites') {
+        if (this.router && typeof this.router.navigateTo === 'function') {
+          this.router.navigateTo('/favorites');
+        } else {
+          window.location.href = '/favorites';
+        }
+      }
     } catch (_) {}
 
   }

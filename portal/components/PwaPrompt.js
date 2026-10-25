@@ -30,7 +30,11 @@ export function isStandaloneMode() {
 }
 
 export function canInstallPwa() {
-  return !isStandaloneMode() && (Boolean(deferredPrompt) || isIosSafari());
+  if (isStandaloneMode()) return false;
+  try {
+    if (localStorage.getItem('nexora_pwa_installed') === 'true') return false;
+  } catch (_) {}
+  return Boolean(deferredPrompt) || isIosSafari();
 }
 
 export function initPwaPrompt() {
@@ -61,6 +65,7 @@ export function initPwaPrompt() {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
+    window.dispatchEvent(new CustomEvent('nexora_pwa_installable'));
     evaluatePromptTrigger();
   });
 
@@ -77,6 +82,7 @@ export function initPwaPrompt() {
     if (modal) modal.remove();
     const sheet = document.getElementById('ios-pwa-sheet');
     if (sheet) sheet.remove();
+    window.dispatchEvent(new CustomEvent('nexora_pwa_installable'));
   });
 
   // Also evaluate trigger on initial page load
@@ -86,6 +92,9 @@ export function initPwaPrompt() {
   if (typeof window !== 'undefined') {
     window.nexoraPromptInstall = promptInstall;
     window.nexoraCanInstallPwa = canInstallPwa;
+    if (canInstallPwa()) {
+      window.dispatchEvent(new CustomEvent('nexora_pwa_installable'));
+    }
   }
 }
 
@@ -228,13 +237,22 @@ export function showCustomPwaPrompt(force = false) {
       return;
     }
     modal.style.display = 'none';
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (import.meta.env?.DEV) {
-      console.log(`User response to the install prompt: ${outcome}`);
+    try {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (import.meta.env?.DEV) {
+        console.log(`User response to the install prompt: ${outcome}`);
+      }
+      if (outcome === 'accepted') {
+        localStorage.setItem('nexora_pwa_installed', 'true');
+      }
+      deferredPrompt = null;
+      window.dispatchEvent(new CustomEvent('nexora_pwa_installable'));
+      dismiss(outcome === 'accepted' ? 365 : 7);
+    } catch (_) {
+      deferredPrompt = null;
+      dismiss(1);
     }
-    deferredPrompt = null;
-    dismiss(outcome === 'accepted' ? 365 : 7);
   });
 }
 

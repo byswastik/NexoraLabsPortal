@@ -301,7 +301,7 @@
         piece.y++;
         lockTimer = 0;
       } else {
-        lockTimer += dropInterval;
+        lockTimer += 50;
         if (lockTimer >= LOCK_DELAY) {
           merge();
           clearLines();
@@ -309,7 +309,6 @@
           lockTimer = 0;
         }
       }
-      dropCounter = 0;
     }
 
     function hardDrop() {
@@ -409,7 +408,11 @@
       const dt = Math.min((t - lastTime) / 1000, 0.1);
       lastTime = t;
       dropCounter += dt * 1000;
-      if(dropCounter > dropInterval) drop();
+      // While loop preserves excess time across frame lag spikes
+      while (dropCounter >= dropInterval && !isGameOver) {
+        drop();
+        dropCounter -= dropInterval;
+      }
 
       if (window.NexoraSDK && NexoraSDK.juice) {
         NexoraSDK.juice.update(dt);

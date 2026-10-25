@@ -512,13 +512,13 @@ function update(time) {
     ball.scaleX = (ball.scaleX || 1) + (1 - (ball.scaleX || 1)) * dtTotal * 12;
     ball.scaleY = (ball.scaleY || 1) + (1 - (ball.scaleY || 1)) * dtTotal * 12;
 
-    // Flipper update
-    const updateFlipper = (f, input) => {
+    // Flipper update (evaluated per sub-step for synchronized momentum transfer)
+    const updateFlipper = (f, input, subDt) => {
         let targetAngle = input ? f.maxAngle : f.baseAngle;
         let diff = targetAngle - f.currentAngle;
         let speed = input ? 18 : 7; // Fast up, responsive down
         f.angularVel = diff * speed;
-        f.currentAngle += f.angularVel * dtTotal;
+        f.currentAngle += f.angularVel * subDt;
         if (input && !f.isUp) { playSound('flipper'); f.isUp = true; }
         if (!input) f.isUp = false;
         
@@ -531,11 +531,11 @@ function update(time) {
         };
     };
 
-    updateFlipper(flipperL, leftInput);
-    updateFlipper(flipperR, rightInput);
-
     // Physics sub-steps
     for (let s = 0; s < steps; s++) {
+        updateFlipper(flipperL, leftInput, dt);
+        updateFlipper(flipperR, rightInput, dt);
+
         ball.vy += gravity * dt;
         
         // Speed limit

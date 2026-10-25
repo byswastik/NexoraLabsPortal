@@ -468,7 +468,9 @@ Events.on(engine, 'collisionStart', function(event) {
     }
 });
 
-// Main Loop with 60fps Clamped Delta Time
+// Matter.js Deterministic Fixed Timestep Accumulator
+const MATTER_FIXED_STEP = 16.666; // 16.666ms fixed physics tick
+let physicsAccumulator = 0;
 let lastTime = performance.now();
 function update(now = performance.now()) {
     if (isDestroyed) return;
@@ -476,6 +478,8 @@ function update(now = performance.now()) {
     const rawDt = Math.min((now - lastTime) / 1000, 0.1);
     lastTime = now;
     const dt = rawDt;
+    physicsAccumulator += dt * 1000;
+    if (physicsAccumulator > 100) physicsAccumulator = 100;
     
     // Screen Trauma camera shake
     let shakeX = 0, shakeY = 0;
@@ -508,7 +512,11 @@ function update(now = performance.now()) {
     }
     
     if(gameState !== 'START') {
-        Engine.update(engine, dt * 1000);
+        // Step Matter.js in discrete deterministic packets of exactly 16.666ms
+        while (physicsAccumulator >= 16.666) {
+            Engine.update(engine, 16.666);
+            physicsAccumulator -= 16.666;
+        }
         
         if(gameState === 'SIMULATING') {
             let allSmashed = true;

@@ -33,6 +33,7 @@ export function renderHeader(searchValue = '') {
             placeholder="Search 50+ games..." 
             value="${escapeAttribute(searchValue)}"
             aria-label="Search Games"
+            maxlength="64"
             style="width: 100%; padding-right: 48px;"
           />
           <span class="search-hotkey" style="position: absolute; right: 12px; font-size: 0.7rem; color: var(--text-dim); background: rgba(255,255,255,0.05); padding: 2px 7px; border-radius: 4px; pointer-events: none; border: 1px solid rgba(255,255,255,0.1); font-family: monospace;">/</span>
@@ -54,6 +55,12 @@ export function renderHeader(searchValue = '') {
       <button id="header-mystery-shuffle-btn" class="control-btn mystery-shuffle-btn" style="margin-left: 8px; padding: 6px 12px; border-radius: 20px; border-color: rgba(181, 55, 242, 0.4); background: linear-gradient(135deg, rgba(181, 55, 242, 0.15), rgba(0, 243, 255, 0.1)); display: flex; align-items: center; gap: 6px;" title="Play a Random Top-Rated Game!">
         <span style="font-size: 0.9rem;">🎲</span>
         <span class="shuffle-label" style="font-family: var(--font-display); font-size: 0.72rem; font-weight: 700; color: var(--text-high); letter-spacing: 0.5px;">SHUFFLE</span>
+      </button>
+
+      <!-- Ambient PWA Install Pill (Shown when browser supports installation) -->
+      <button id="header-install-btn" class="control-btn pwa-install-pill" style="display: none; margin-left: 8px; padding: 6px 12px; border-radius: 20px; border-color: rgba(0, 243, 255, 0.4); background: rgba(0, 243, 255, 0.1); color: var(--accent-cyan); align-items: center; gap: 6px;" title="Install NexoraPlay App" aria-label="Install App">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+        <span class="install-label" style="font-family: var(--font-display); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">INSTALL</span>
       </button>
 
       <!-- Theme Switcher & Status Indicators -->
@@ -321,7 +328,7 @@ export function initHeader(routerInstance) {
 
     searchInput.addEventListener('input', () => {
       clearTimeout(headerSearchDebounce);
-      const query = searchInput.value.trim();
+      const query = searchInput.value.trim().slice(0, 64);
       const currentPath = window.location.pathname;
 
       headerSearchDebounce = setTimeout(() => {
@@ -408,6 +415,37 @@ export function initHeader(routerInstance) {
       statusDot.style.boxShadow = '0 0 8px var(--color-danger)';
     }
   };
+
+  // Reactive PWA Install Button Handler
+  const installBtn = document.getElementById('header-install-btn');
+  if (installBtn) {
+    const updateInstallVisibility = () => {
+      if (typeof window.nexoraCanInstallPwa === 'function' && window.nexoraCanInstallPwa()) {
+        installBtn.style.display = 'inline-flex';
+      } else {
+        installBtn.style.display = 'none';
+      }
+    };
+    updateInstallVisibility();
+    if (window._nexoraPwaInstallableHandler) {
+      window.removeEventListener('nexora_pwa_installable', window._nexoraPwaInstallableHandler);
+    }
+    if (window._nexoraAppInstalledHandler) {
+      window.removeEventListener('appinstalled', window._nexoraAppInstalledHandler);
+    }
+    window._nexoraPwaInstallableHandler = updateInstallVisibility;
+    window._nexoraAppInstalledHandler = () => {
+      installBtn.style.display = 'none';
+    };
+    window.addEventListener('nexora_pwa_installable', window._nexoraPwaInstallableHandler);
+    window.addEventListener('appinstalled', window._nexoraAppInstalledHandler);
+
+    installBtn.addEventListener('click', () => {
+      if (typeof window.nexoraPromptInstall === 'function') {
+        window.nexoraPromptInstall();
+      }
+    });
+  }
 
   // Dynamic Offline Mode Status (leak-safe handler cleanup)
   if (window._nexoraOnlineHandler) {

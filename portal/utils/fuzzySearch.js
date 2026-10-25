@@ -97,7 +97,8 @@ const QUERY_SYNONYMS = {
 export function scoreField(query, target, fieldWeight = 1.0, isShortField = true) {
   if (!query || !target) return { matched: false, score: 0, ranges: [] };
 
-  const q = norm(query);
+  // Strict sanitization: Clamp query to 64 chars to prevent ReDoS
+  const q = norm(query).slice(0, 64);
   const t = norm(target);
 
   // 1. Exact Full Match
@@ -110,13 +111,23 @@ export function scoreField(query, target, fieldWeight = 1.0, isShortField = true
     return { matched: true, score: (220 + q.length * 6) * fieldWeight, ranges: [[0, q.length]] };
   }
 
-  const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
   // 3. Word-Boundary Match:
-  // For descriptions and short queries (<=3 chars), require exact whole-word boundary
-  // to avoid false positives like "car" matching "carve"
-  const pattern = (!isShortField && q.length <= 3) ? `\\b${escapedQ}\\b` : `\\b${escapedQ}`;
-  const wordBoundaryIdx = t.search(new RegExp(pattern));
+  // Optimized boundary matching via character code scanning (Zero dynamic RegExp)
+  let wordBoundaryIdx = -1;
+  let searchCursor = 0;
+  while (searchCursor <= t.length - q.length) {
+    const matchPos = t.indexOf(q, searchCursor);
+    if (matchPos === -1) break;
+    const isStartBoundary = (matchPos === 0) || !/[a-z0-9]/i.test(t[matchPos - 1]);
+    const isEndBoundary = (!isShortField && q.length <= 3) 
+      ? ((matchPos + q.length === t.length) || !/[a-z0-9]/i.test(t[matchPos + q.length]))
+      : true;
+    if (isStartBoundary && isEndBoundary) {
+      wordBoundaryIdx = matchPos;
+      break;
+    }
+    searchCursor = matchPos + 1;
+  }
   if (wordBoundaryIdx !== -1) {
     return {
       matched: true,
@@ -283,7 +294,7 @@ export function fuzzyScore(query, text) {
  */
 export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
   if (!Array.isArray(gamesList)) return [];
-  const q = norm(query);
+  const q = norm(query).slice(0, 64);
 
   if (!q) {
     return gamesList.map(game => ({

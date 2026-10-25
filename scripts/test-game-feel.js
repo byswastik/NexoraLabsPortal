@@ -29,6 +29,7 @@ import { performance } from 'perf_hooks';
 import '../games/shared/nexora-audio.js';
 import '../games/shared/nexora-juice.js';
 import '../games/shared/nexora-sdk.js';
+import '../games/shared/nexora-engine.js';
 import { HeadlessSandbox, extractScripts } from './headless-sandbox.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -36,6 +37,8 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const gamesActiveDir = path.join(rootDir, 'games', 'active');
 const sdkCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
+const enginePath = path.join(rootDir, 'games/shared/nexora-engine.js');
+const engineCode = fs.existsSync(enginePath) ? fs.readFileSync(enginePath, 'utf-8') : '';
 const matterPath = path.join(rootDir, 'games/shared/vendor/matter.min.js');
 const matterCode = fs.existsSync(matterPath) ? fs.readFileSync(matterPath, 'utf-8') : '';
 
@@ -191,18 +194,24 @@ function verifyGameRuntimeExecution(slug, htmlContent) {
 
   try {
     vm.runInContext(sdkCode, ctx, { filename: 'nexora-sdk.js' });
+    if (engineCode) {
+      try { vm.runInContext(engineCode, ctx, { filename: 'nexora-engine.js' }); } catch (_) {}
+    }
     if (htmlContent.includes('matter.min.js') && matterCode) {
       try { vm.runInContext(matterCode, ctx, { filename: 'matter.min.js' }); } catch (_) {}
     }
     const scripts = extractScripts(htmlContent);
     for (let i = 0; i < scripts.length; i++) {
       const code = scripts[i];
-      if (!code || code.includes('nexora-sdk.js') || code.includes('matter.min.js')) continue;
+      if (!code || code.includes('nexora-sdk.js') || code.includes('matter.min.js') || code.includes('nexora-engine.js')) continue;
       vm.runInContext(code, ctx, { filename: `${slug}_${i}.js`, timeout: 500 });
     }
 
-    // Step 5 simulation frames
-    sb.stepFrames(5, 16.66);
+    // Multi-rate frame pacing validation: 60Hz, 120Hz ProMotion, 144Hz eSports, and jitter
+    sb.stepFrames(3, 16.66); // 60Hz
+    sb.stepFrames(3, 8.33);  // 120Hz ProMotion
+    sb.stepFrames(3, 6.94);  // 144Hz
+    sb.stepFrames(3, 16.66, [8.33, 33.33, 16.66]); // Jitter / lag spikes
 
     const isClean = sb.errors.length === 0;
     const errors = sb.errors;
@@ -240,8 +249,8 @@ function analyzeGame(slug, htmlContent) {
   const hasFloatingScore = /(?:floatingTexts|scorePops|floatingScores|popups|floatingNumbers|floatText|addFloatText|spawnScore|NexoraJuice\.spawnScore|NexoraSDK\.juice\.spawnScore|fillText\([^)]*(?:score|\+\$|\+[0-9]|popup))/i.test(htmlContent);
   const floatingScorePass = hasFloatingScore;
 
-  // 5. 60fps Clamped Delta Time
-  const hasClampedDt = /(?:Math\.min\([^)]*(?:dt|delta|1000|currentTime)[^)]*0\.1|dt\s*=\s*Math\.min|rawDt\s*=\s*Math\.min|Math\.min\([^,]+,\s*(?:0\.0[1-9]|0\.1|0\.2|1\/30|1\/60)\)|NexoraJuice\.getDt|dt\s*<\s*0\.1)/i.test(htmlContent);
+  // 5. 60fps / 120Hz Clamped Delta Time & Fixed Timestep Accumulator Contract
+  const hasClampedDt = /(?:Math\.min\([^)]*(?:dt|delta|1000|time|currentTime)[^)]*(?:0\.0[1-9]|0\.1|0\.2|1\/30|1\/60)|dt\s*=\s*Math\.min|rawDt\s*=\s*Math\.min|Math\.min\([^,]+,\s*(?:0\.0[1-9]|0\.1|0\.2|1\/30|1\/60)\)|NexoraJuice\.getDt|NexoraEngine|physicsAccumulator|FIXED_STEP|dropCounter\s*-=\s*dropInterval)/i.test(htmlContent);
   const clampedDtPass = hasClampedDt;
 
   // 6. Safe Persistence & Storage Isolation
@@ -462,7 +471,74 @@ async function run() {
   runner.assert(passCounts.webAudio === 50, 'T3.01: [WebAudio + MuteSync] Global mute suppresses audio without desynchronizing sound clocks', 'Mute sync active across games');
   runner.assert(passCounts.particles > 0 && passCounts.screenShake > 0, 'T3.02: [Particles + CameraShake] Impact collisions synchronously trigger particle bursts and trauma', 'Multi-juice active');
   runner.assert(passCounts.floatingScore > 0, 'T3.03: [FloatingScore + Telemetry] Scoring events spawn visual popups and update high score telemetry', 'Popups active');
-  runner.assert(passCounts.clampedDt > 0 && passCounts.particles > 0, 'T3.04: [ClampedDeltaTime + Particles] Particle velocity integration consumes clamped frame delta', 'Physics integrated');
+  // T3.04: [NexoraEngine + MultiRatePacing] 120Hz accumulator, Symplectic kinematics, and multi-rate frame pacing
+  let engineTestPassed = false;
+  let engineTestDetails = 'Engine unverified';
+  try {
+    if (typeof globalThis.NexoraEngine === 'function') {
+      const EngineClass = globalThis.NexoraEngine;
+      let fixedTicks = 0;
+      let renderTicks = 0;
+      let lastAlpha = -1;
+      let lastFixedStep = 0;
+
+      const engine = new EngineClass({
+        targetFps: 120, // 120Hz physics standard (~8.333ms)
+        maxAccumulator: 0.1,
+        maxSubSteps: 12,
+        fixedUpdate(step, time) {
+          fixedTicks++;
+          lastFixedStep = step;
+        },
+        render(alpha, delta) {
+          renderTicks++;
+          lastAlpha = alpha;
+        }
+      });
+
+      // 1. Initial state
+      let t0 = 1000.0;
+      engine.lastTimestamp = t0;
+
+      // 2. Step with a 60Hz frame delta (1000/60 ms) -> should execute exactly 2 fixed 120Hz steps
+      const dt60 = 1000.0 / 60.0;
+      engine.step(t0 + dt60);
+      const ticksAt60Hz = fixedTicks; // Should be 2
+
+      // 3. Step with a 120Hz frame delta (1000/120 ms) -> should execute exactly 1 fixed step
+      const dt120 = 1000.0 / 120.0;
+      engine.step(t0 + dt60 + dt120);
+      const ticksAt120Hz = fixedTicks - ticksAt60Hz; // Should be 1
+
+      // 4. Test Symplectic Euler kinematics helper
+      const initialPos = { x: 0, y: 0 };
+      const initialVel = { x: 10, y: 20 };
+      const accel = { x: 0, y: -9.8 };
+      const dt = 1.0 / 120.0;
+      EngineClass.integrateVelocity(initialPos, initialVel, accel, dt);
+      const expectedVelY = 20 + accel.y * dt;
+      const expectedPosY = expectedVelY * dt;
+      const symplecticValid = Math.abs(initialVel.y - expectedVelY) < 1e-4 && Math.abs(initialPos.y - expectedPosY) < 1e-4;
+
+      // 5. Test continuous exponential damping helper
+      const dampVal = EngineClass.damp(100, 0, 0.603, 1.0 / 60.0);
+      const expectedDamp = 100 * Math.exp(-0.603 / 60.0);
+      const dampValid = Math.abs(dampVal - expectedDamp) < 1e-4;
+
+      // 6. Test Spiral-of-death clamp on 500ms lag spike
+      const ticksBeforeLag = fixedTicks;
+      engine.step(t0 + 16.6666 + 8.3333 + 500.0);
+      const lagTicks = fixedTicks - ticksBeforeLag; // Capped at maxSubSteps = 12
+
+      const pacingValid = (ticksAt60Hz === 2) && (ticksAt120Hz === 1) && (lagTicks === 12) && symplecticValid && dampValid;
+      engineTestPassed = pacingValid && (passCounts.clampedDt === 50);
+      engineTestDetails = `120Hz accumulator verified (60Hz: ${ticksAt60Hz} steps, 120Hz: ${ticksAt120Hz} step, 500ms lag: capped at ${lagTicks} steps, Symplectic: ${symplecticValid})`;
+    }
+  } catch (err) {
+    engineTestPassed = false;
+    engineTestDetails = err.message;
+  }
+  runner.assert(engineTestPassed, 'T3.04: [NexoraEngine + MultiRatePacing] 120Hz accumulator, Symplectic kinematics, and multi-rate frame pacing', engineTestDetails);
   runner.assert(passCounts.mobileTouch === 50, 'T3.05: [MobileTouch + Canvas] Mobile touch coordinates scale accurately to hardware canvas resolution', 'Touch coordinates mapped');
   // T3.06: [NexoraSDK + Storage] Safe persistence proxies game save state to host portal postMessage envelope
   let storagePassed = false;

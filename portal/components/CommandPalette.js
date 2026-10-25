@@ -52,6 +52,7 @@ export class CommandPalette {
             placeholder="Search 50+ games, genres, creators..." 
             autocomplete="off"
             spellcheck="false"
+            maxlength="64"
           >
           <button id="cp-close" class="cp-close-btn" aria-label="Close command palette">&times;</button>
         </div>
@@ -149,7 +150,7 @@ export class CommandPalette {
   }
 
   filterGames(query = '') {
-    const q = query.trim();
+    const q = String(query || '').trim().slice(0, 64);
     let searchMatches = fuzzySearch(q, this.games);
 
     if (this.activeCategory !== 'All') {

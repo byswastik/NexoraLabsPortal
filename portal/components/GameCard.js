@@ -7,37 +7,19 @@
 
 import { Prefetcher } from '../utils/prefetcher.js';
 import { triggerStarBurst } from '../utils/confetti.js';
+import { escapeHtml, safeHighlight } from '../utils/escapeHtml.js';
 
 // ── Helper Utilities ──────────────────────────────────────────────────
 
 /**
- * Escapes HTML entities to prevent XSS in user-supplied strings.
- * @param {string} str - Raw text to escape
- * @returns {string} Escaped HTML-safe string
- */
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
-
-/**
  * Returns escaped text with a highlighted substring wrapped in an accent span.
+ * Delegates to safeHighlight to avoid HTML entity slicing corruption (DEF-SEC-06).
  * @param {string} text - Raw text to render
  * @param {string} query - Substring to highlight
  * @returns {string} HTML string with highlighted match
  */
 function highlightText(text, query) {
-  if (!query) return escapeHtml(text);
-  const escaped = escapeHtml(text);
-  const escapedQuery = escapeHtml(query);
-  const idx = escaped.toLowerCase().indexOf(escapedQuery.toLowerCase());
-  if (idx === -1) return escaped;
-  const before = escaped.slice(0, idx);
-  const match = escaped.slice(idx, idx + escapedQuery.length);
-  const after = escaped.slice(idx + escapedQuery.length);
-  return `${before}<span style="color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm);">${match}</span>${after}`;
+  return safeHighlight(text, query);
 }
 
 // ── Render: Desktop Card ──────────────────────────────────────────────

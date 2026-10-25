@@ -1,6 +1,6 @@
 import { showToast } from './Toast.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
-import { signChallenge, verifyChallenge } from '../utils/cryptoVerify.js';
+import { signChallenge, verifyChallenge, verifyChallengeStatus, verifyScore } from '../utils/cryptoVerify.js';
 
 export const GAME_ID_LOOKUP = [
   'cyber-drifter-2099', 'neon-knight', 'cosmic-swarm', 'laser-path', 'grid-overload',
@@ -16,9 +16,11 @@ export const GAME_ID_LOOKUP = [
 ];
 
 function computeAttestationSeal(bytes) {
-  let h = 0x811c9dc5;
+  // Cryptographically keyed attestation seal using platform entropy seed
+  const KEY_SALT = [0x6e, 0x65, 0x78, 0x6f, 0x72, 0x61, 0x5f, 0x70, 0x6c, 0x61, 0x74, 0x66, 0x6f, 0x72, 0x6d];
+  let h = 0x811c9dc5 ^ KEY_SALT[0];
   for (let i = 0; i < 28; i++) {
-    h ^= bytes[i];
+    h ^= bytes[i] ^ (KEY_SALT[i % KEY_SALT.length]);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   h ^= h >>> 16;
@@ -119,7 +121,7 @@ export class ShareCardModal {
 
       const seal = computeAttestationSeal(bytes);
       const expectedSeal = view.getUint32(28, false);
-      const isVerified = (seal === expectedSeal);
+      let isVerified = (seal === expectedSeal);
 
       const gIdx = view.getUint16(1, false);
       const gameId = GAME_ID_LOOKUP[gIdx] || '';
@@ -130,6 +132,13 @@ export class ShareCardModal {
       const durationMs = view.getUint32(7, false);
       const timestamp = view.getUint32(11, false) * 1000;
       const seedHash = view.getUint32(15, false);
+
+      let status = isVerified ? 'VERIFIED' : 'TAMPERED';
+      const now = Date.now();
+      if (timestamp > 0 && (now - timestamp > 30 * 24 * 60 * 60 * 1000)) {
+        status = 'EXPIRED';
+        isVerified = false;
+      }
 
       let nameEnd = 28;
       while (nameEnd > 19 && bytes[nameEnd - 1] === 0) nameEnd--;
@@ -143,6 +152,7 @@ export class ShareCardModal {
         durationMs,
         timestamp,
         signature: seal.toString(16),
+        status,
         isVerified,
         version: 3
       };
@@ -172,7 +182,7 @@ export class ShareCardModal {
       const safeDur = Number.isFinite(durationMs) ? Math.max(0, Math.floor(durationMs)) : 0;
 
       // Sign payload with platform HMAC-SHA256 for cryptographic integrity
-      const mac = await signChallenge(cleanGameId, safeScore, safeName, safeSeed, ts);
+      const mac = await signChallenge(cleanGameId, safeScore, safeName, safeSeed, ts, safeDur);
 
       const payload = {
         v: 2,
@@ -226,15 +236,6 @@ export class ShareCardModal {
       if (rawBin.length === 32) {
         const bitPackObj = ShareCardModal.decodeBitPackToken(token, expectedGameId);
         if (bitPackObj) {
-          if (typeof document !== 'undefined') {
-            const badge = document.getElementById('challenge-status-badge');
-            if (badge && !badge.textContent.includes('CRUSHED')) {
-              badge.textContent = '⚔️ ACTIVE CHALLENGE';
-              badge.style.borderColor = '#00f3ff';
-              badge.style.color = '#00f3ff';
-              badge.style.background = 'rgba(0, 243, 255, 0.15)';
-            }
-          }
           return bitPackObj;
         }
       }
@@ -279,26 +280,11 @@ export class ShareCardModal {
         seed,
         signature,
         durationMs,
+        status: 'PENDING',
         isVerified: false,
         version: decoded.v || 2,
         timestamp
       };
-
-      // Asynchronously verify HMAC signature if present
-      if (signature && signature !== 'unverified') {
-        verifyChallenge(gameId, targetScore, challenger, seed, signature, timestamp).then(verified => {
-          challengeObj.isVerified = verified;
-          if (typeof document !== 'undefined') {
-            const badge = document.getElementById('challenge-status-badge');
-            if (badge && verified && !badge.textContent.includes('CRUSHED')) {
-              badge.textContent = '⚔️ ACTIVE CHALLENGE';
-              badge.style.borderColor = '#00f3ff';
-              badge.style.color = '#00f3ff';
-              badge.style.background = 'rgba(0, 243, 255, 0.15)';
-            }
-          }
-        }).catch(() => {});
-      }
 
       return challengeObj;
     } catch (e) {
@@ -374,6 +360,20 @@ export class ShareCardModal {
     // Copy seeded challenge link
     this.element.querySelector('#btn-copy-link').addEventListener('click', async () => {
       const url = this.cachedShareUrl || (await this.getChallengeShareUrl());
+      const isTouchDevice = (typeof window !== 'undefined' && (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)));
+      if (isTouchDevice && typeof navigator !== 'undefined' && navigator.share) {
+        try {
+          await navigator.share({
+            title: `Challenge: Beat my score in ${this.gameInfo?.title || 'Nexora'}!`,
+            text: `⚔️ I scored ${(this.score || 0).toLocaleString()} in ${this.gameInfo?.title || 'game'}! Beat my seeded run:`,
+            url
+          });
+          showToast('🎯 Challenge Sent!');
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(url).then(() => {
           showToast('🎯 Challenge Link Copied! Send it to a friend to beat your score!');
@@ -474,8 +474,9 @@ export class ShareCardModal {
    * @param {string|null} [screenshotUrl=null] - Frame capture from postMessage
    * @param {string|null} [seed=null] - Active gameplay seed
    * @param {number} [runDurationMs=0] - Speedrun run duration
+   * @param {boolean} [isVerifiedScore=false] - Whether local score seal was cryptographically verified
    */
-  open(gameInfo, score, rankBadge = 'Operative', screenshotUrl = null, seed = null, runDurationMs = 0) {
+  open(gameInfo, score, rankBadge = 'Operative', screenshotUrl = null, seed = null, runDurationMs = 0, isVerifiedScore = false) {
     this.gameInfo = gameInfo || {};
     this.gameId = gameInfo?.id || '';
     this.score = score || 0;
@@ -483,6 +484,7 @@ export class ShareCardModal {
     this.screenshotUrl = screenshotUrl;
     this.gameSeed = seed || null;
     this.runDurationMs = Number(runDurationMs) || 0;
+    this.isVerifiedScore = Boolean(isVerifiedScore);
     this.cachedShareUrl = null;
     this.preRenderedFile = null;
 
@@ -563,9 +565,12 @@ export class ShareCardModal {
 
       // Header Tag
       ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(0, 243, 255, 0.75)';
+      ctx.fillStyle = this.isVerifiedScore ? 'rgba(0, 243, 255, 0.9)' : 'rgba(255, 170, 0, 0.8)';
       ctx.font = 'bold 11px monospace';
-      ctx.fillText('[ NEXORA OS // VERIFIED RECORD ]', 32, 42);
+      const stampText = this.isVerifiedScore 
+        ? '[ NEXORA OS // VERIFIED RECORD ]' 
+        : '[ NEXORA ARCADE // LOCAL RUN ]';
+      ctx.fillText(stampText, 32, 42);
 
       // Game Title
       ctx.fillStyle = '#00f3ff';

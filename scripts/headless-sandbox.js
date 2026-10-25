@@ -384,14 +384,24 @@ export class HeadlessSandbox {
     }
   }
 
-  stepFrames(count = 10, dt = 16.66) {
+  stepFrames(count = 10, dt = 16.66, jitterPattern = null) {
+    let currentTime = performance.now();
     for (let f = 0; f < count; f++) {
       const callbacks = Array.from(this.rafCallbacks.entries());
       this.rafCallbacks.clear();
-      const now = performance.now() + f * dt;
+      // Support variable multi-rate stepping (60Hz = 16.66ms, 120Hz = 8.33ms, 144Hz = 6.94ms, and jitter/lag patterns)
+      let stepDt = (typeof dt === 'number') ? dt : 16.66;
+      if (Array.isArray(jitterPattern) && jitterPattern.length > 0) {
+        stepDt = jitterPattern[f % jitterPattern.length];
+      } else if (Array.isArray(dt) && dt.length > 0) {
+        stepDt = dt[f % dt.length];
+      } else if (typeof dt === 'function') {
+        stepDt = dt(f);
+      }
+      currentTime += stepDt;
       for (const [id, cb] of callbacks) {
         try {
-          cb(now);
+          cb(currentTime);
         } catch (err) {
           this.errors.push(`RAF Callback error: ${err.message}`);
         }

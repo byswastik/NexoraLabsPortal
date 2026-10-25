@@ -90,13 +90,21 @@ class Analytics {
       .replace(/file:\/\/\/[^\s]+/g, '[LOCAL_FILE]');
   }
 
-  _sanitizePayload(obj) {
+  _sanitizePayload(obj, seen = new WeakSet()) {
+    if (obj === null || typeof obj !== 'object') return obj;
+    if (seen.has(obj)) return '[CIRCULAR]';
+    seen.add(obj);
+
+    if (Array.isArray(obj)) {
+      return obj.map(item => this._sanitizePayload(item, seen));
+    }
+
     const clean = {};
     for (const [key, val] of Object.entries(obj)) {
       if (typeof val === 'string') {
         clean[key] = this._sanitizeString(val);
       } else if (typeof val === 'object' && val !== null) {
-        clean[key] = this._sanitizePayload(val);
+        clean[key] = this._sanitizePayload(val, seen);
       } else {
         clean[key] = val;
       }

@@ -1194,9 +1194,9 @@
       if (player.multTimer > 0) pBarHTML += `<div class="pup-tag" style="border-color:#ff007f; color:#ff007f;">2X COMBO ${Math.ceil(player.multTimer)}s</div>`;
       pBar.innerHTML = pBarHTML;
 
-      // Smooth Lane Interpolation (dt-independent)
+      // Smooth Lane Interpolation (framerate-independent exponential decay)
       const targetX = player.lane * LANE_WIDTH;
-      player.visualX += (targetX - player.visualX) * Math.min(1, dt * 14);
+      player.visualX = targetX + (player.visualX - targetX) * Math.exp(-14 * dt);
 
       // Jump buffer & coyote timers
       if (player.jumpBuffer > 0) player.jumpBuffer -= dt;
@@ -1209,8 +1209,9 @@
       // Jump & Slide States
       player.animTime += dt * 14;
       if (player.state === 'jump') {
-        player.y += player.vy * dt * 60;
+        // Symplectic Euler: Update velocity first, then position with updated velocity
         player.vy -= 1.1 * dt * 60;
+        player.y += player.vy * dt * 60;
         if (player.y <= 0) {
           player.y = 0;
           player.vy = 0;
@@ -1246,9 +1247,9 @@
         const prevItemZ = item.z;
         item.z -= speed * dt * 45;
 
-        // Magnet attraction
+        // Magnet attraction (framerate-independent exponential decay)
         if (player.magnetTimer > 0 && item.z < 650 && item.z > 0) {
-          item.lane += (player.lane - item.lane) * 0.18;
+          item.lane += (player.lane - item.lane) * (1 - Math.exp(-12 * dt));
         }
 
         if (item.z < -60) { items.splice(i, 1); continue; }

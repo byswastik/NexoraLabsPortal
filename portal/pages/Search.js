@@ -15,7 +15,7 @@ export class SearchView {
   constructor(params = {}, router) {
     this.params = params || {};
     this.router = router;
-    this.query = this.params.query ? this.params.query.trim() : '';
+    this.query = this.params.query ? this.params.query.trim().slice(0, 64) : '';
   }
 
   async render() {
@@ -103,7 +103,7 @@ export class SearchView {
    * @param {string} newQuery - Updated search string
    */
   updateSearch(newQuery) {
-    this.query = (newQuery || '').trim();
+    this.query = (newQuery || '').trim().slice(0, 64);
     this.params.query = this.query;
     const grid = document.querySelector('.game-grid');
     const titleSpan = document.querySelector('.section-title span:first-child');
