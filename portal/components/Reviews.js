@@ -34,18 +34,35 @@ export class Reviews {
     saveReview(rating, text, tags) {
         let userProfile = {};
         try {
-            userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
+            if (typeof localStorage !== 'undefined') {
+                userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
+            }
         } catch(e) {}
         const username = userProfile.username || 'Player';
         
-        this.reviews.unshift({
-            user: username,
-            rating,
-            text,
-            tags,
+        const newReview = {
+            user: String(username).slice(0, 32),
+            rating: Math.max(1, Math.min(5, Number(rating) || 5)),
+            text: String(text || '').slice(0, 500),
+            tags: Array.isArray(tags) ? tags.slice(0, 4) : [],
             date: 'Just now'
-        });
-        localStorage.setItem('nexora_reviews_' + this.gameId, JSON.stringify(this.reviews));
+        };
+
+        this.reviews.unshift(newReview);
+        
+        // Hard-cap reviews per game to 20 items to prevent storage exhaustion
+        if (this.reviews.length > 20) {
+            this.reviews = this.reviews.slice(0, 20);
+        }
+
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('nexora_reviews_' + this.gameId, JSON.stringify(this.reviews));
+            }
+        } catch (e) {
+            console.warn('Nexora: Review storage quota reached, continuing with in-memory render', e);
+        }
+
         this.render();
         showToast('Review submitted successfully!');
     }

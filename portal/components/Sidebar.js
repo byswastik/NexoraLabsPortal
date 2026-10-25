@@ -440,9 +440,9 @@ export function initSidebar() {
         const icon = rec.type === 'streak' ? '🔥' : rec.type === 'badge' ? '🏆' : '⭐';
         item.innerHTML = `
           <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px;">
-            ${icon} <span style="color: var(--text-high); font-weight: 600;">${rec.title}</span>
+            ${icon} <span style="color: var(--text-high); font-weight: 600;">${escapeHtml(rec.title)}</span>
           </span>
-          <span style="color: var(--accent-cyan); font-family: monospace; font-size: 0.65rem;">${rec.detail}</span>
+          <span style="color: var(--accent-cyan); font-family: monospace; font-size: 0.65rem;">${escapeHtml(rec.detail)}</span>
         `;
         feedList.appendChild(item);
       });

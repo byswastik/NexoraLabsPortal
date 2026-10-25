@@ -1,6 +1,6 @@
-# Cloudflare Pages Edge Security Headers & CDN Caching Configurations for Nexora
+# Cloudflare Pages Production Edge Security Headers & CDN Caching Hierarchy for NexoraPlay
 
-# Global Edge Security Headers & CSP for all routes
+# Global Edge Security Headers & CSP for Portal Shell routes
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -8,53 +8,80 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), microphone=(), payment=()
+  Timing-Allow-Origin: *
   Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io; frame-src 'self' https://googleads.g.doubleclick.net; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
 
-# Disable caching for root index.html to ensure clients fetch layout updates immediately
-/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-  Cloudflare-CDN-Cache-Control: no-cache
-
-# Local game thumbnails cache rule
-/thumbs/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
-
-# Short cache for games so updates propagate quickly, and isolate raw iframes from crawlers
+# Dedicated Sandboxed CSP Matrix & Runtime Headers for Game Runtimes
 /games/*
+  X-Content-Type-Options: nosniff
   X-Robots-Tag: noindex, nofollow
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://nexoraplay.com https://nexoraplay.pages.dev;
 
-# Block internal search from indexing per Google Search Essentials
+# Tier 1: HTML Entry Points & Dynamic SPA Routes (Sub-20ms Global Edge Delivery)
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+
+# Tier 2: Service Worker (Never Cache Stale Workers; Instant Edge Revalidation)
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate, no-cache
+  Cloudflare-CDN-Cache-Control: no-cache, max-age=0
+
+# Tier 3: Hashed Asset Bundles (Vite Content-Hashed JS/CSS - 1 Year Immutable)
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+# Tier 4: Static Media & Sound Assets
+/thumbs/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+  Cloudflare-CDN-Cache-Control: max-age=2592000, public
+
+*.png
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+  Cloudflare-CDN-Cache-Control: max-age=2592000, public
+
+*.webp
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+  Cloudflare-CDN-Cache-Control: max-age=2592000, public
+
+*.mp3
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+# Tier 5: Web Manifest, Favicon & Offline Documents
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+  Cloudflare-CDN-Cache-Control: max-age=86400, public
+
+/manifest.json
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+  Cloudflare-CDN-Cache-Control: max-age=86400, public
+
+/favicon.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Cloudflare-CDN-Cache-Control: max-age=604800, public
+
+/offline.html
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+  Cloudflare-CDN-Cache-Control: max-age=86400, public
+
+# SEO & Privacy Policy Control Routes
 /search
   X-Robots-Tag: noindex, follow
 
-# Block personal favorites vault from indexing
 /favorites
   X-Robots-Tag: noindex, nofollow
 
-# Disable caching for dynamic sitemap
 /sitemap.xml
   Cache-Control: no-cache, no-store, must-revalidate
 
-# Standard IAB ads.txt verification file
 /ads.txt
   Cache-Control: public, max-age=86400
   Cloudflare-CDN-Cache-Control: max-age=86400, public
-
-# Maximize edge caching for compiled modules (Vite hashed bundles)
-/assets/*.js
-  Cache-Control: public, max-age=31536000, immutable
-  Cloudflare-CDN-Cache-Control: max-age=2592000, public
-
-/assets/*.css
-  Cache-Control: public, max-age=31536000, immutable
-  Cloudflare-CDN-Cache-Control: max-age=2592000, public
-
-# Static media and sound assets
-/*.mp3
-  Cache-Control: public, max-age=31536000, immutable
-  Cloudflare-CDN-Cache-Control: max-age=2592000, public
-
-/*.png
-  Cache-Control: public, max-age=31536000, immutable
-  Cloudflare-CDN-Cache-Control: max-age=2592000, public

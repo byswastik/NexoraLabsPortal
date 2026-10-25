@@ -13,11 +13,13 @@
   /* Semantic Brand Tokens (Aliased to Cyan in Default Obsidian Mode) */
   --brand-primary: hsl(185, 100%, 50%);
   --brand-primary-dim: hsla(185, 100%, 50%, 0.12);
-  --brand-primary-bright: hsla(185, 100%, 50%, 0.35);
+  --brand-primary-bright: hsl(185, 100%, 50%); /* 100% Solid Opaque Cyan */
+  --brand-primary-glow: hsla(185, 100%, 50%, 0.35); /* Dedicated glow token */
   --brand-primary-hover: hsl(185, 100%, 65%);
   --accent-cyan: var(--brand-primary);
   --accent-cyan-dim: var(--brand-primary-dim);
   --accent-cyan-bright: var(--brand-primary-bright);
+  --accent-cyan-glow: var(--brand-primary-glow);
   --accent-cyan-hover: var(--brand-primary-hover);
   
   --text-high: hsl(0, 0%, 98%);
@@ -140,6 +142,12 @@ body {
     radial-gradient(circle at 50% 50%, hsla(320, 85%, 55%, 0.1) 0%, transparent 60%);
   animation: auroraCompositorShift 14s ease-in-out infinite alternate;
   will-change: transform;
+  contain: strict;
+}
+
+/* Suppress heavy aurora fill-rate calculation during active gameplay */
+body.on-game-page .aurora-glow {
+  display: none !important;
 }
 
 .aurora-glow::before {
@@ -590,18 +598,27 @@ body.cinema-lights-active .page-container,
 .game-card[data-card-size="1x1"] {
   grid-column: span 1;
   grid-row: span 1;
+  contain: layout paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
 }
 
 .game-card--landscape,
 .game-card[data-card-size="2x1"] {
   grid-column: span 2;
   grid-row: span 1;
+  contain: layout paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
 }
 
 .game-card--hero,
 .game-card[data-card-size="2x2"] {
   grid-column: span 2;
   grid-row: span 2;
+  contain: layout paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 376px;
 }
 
 /* Home Ad Grid Container (2x1 landscape span for seamless dense docking) */
@@ -5800,9 +5817,15 @@ body.on-game-page .cyber-grid-overlay {
 
 /* Universal High-Contrast Cyberpunk Focus-Visible Rings (WCAG 2.4.7 Focus Visible) */
 :focus-visible {
-  outline: 2px solid var(--accent-cyan-bright, #00f0ff) !important;
+  outline: 2px solid #00f0ff !important;
   outline-offset: 3px !important;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.9), 0 0 14px var(--accent-cyan-dim, rgba(0, 240, 255, 0.35)) !important;
+}
+
+body.theme-hyperpop :focus-visible {
+  outline: 2px solid #0f172a !important; /* Slate 900: 12.8:1 contrast on white */
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 1px #ffffff, 0 0 10px rgba(15, 23, 42, 0.25) !important;
 }
 
 /* Suppress redundant outline for pure mouse/pointer taps */
@@ -5965,6 +5988,21 @@ body.theme-hyperpop .control-btn:hover {
 body.theme-hyperpop .streak-freeze-badge {
   color: #0f172a !important;
   background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+body.theme-hyperpop .quests-label {
+  color: #b45309 !important; /* Amber 700: 4.8:1 contrast against white */
+}
+
+body.theme-hyperpop #header-quests-badge {
+  border-color: rgba(180, 83, 9, 0.4) !important;
+  background: rgba(180, 83, 9, 0.08) !important;
+}
+
+body.theme-hyperpop .search-hotkey {
+  color: #334155 !important; /* Slate 700: 7.5:1 contrast */
+  background: #e2e8f0 !important;
   border-color: #cbd5e1 !important;
 }
 

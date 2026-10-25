@@ -206,7 +206,10 @@ function syncServiceWorker() {
       let swContent = fs.readFileSync(swSrc, 'utf8');
       const distAssetsDir = path.join(rootDir, 'dist', 'assets');
       if (fs.existsSync(distAssetsDir)) {
-        const assetFiles = fs.readdirSync(distAssetsDir).filter(f => /\.(js|css)$/.test(f));
+        // Strictly precache ONLY the core main entrypoint and metadata bundles (DEF-EDGE-02)
+        const assetFiles = fs.readdirSync(distAssetsDir).filter(f => {
+          return (f.startsWith('main.') || f.startsWith('metadata.')) && /\.(js|css)$/.test(f);
+        });
         const extraAssets = assetFiles.map(f => `  '/assets/${f}'`);
         if (extraAssets.length > 0 && swContent.includes('const PRECACHE_SHELL = [')) {
           swContent = swContent.replace(

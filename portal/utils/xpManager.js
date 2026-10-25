@@ -18,6 +18,7 @@ import {
 
 const STORAGE_KEY_XP = 'nexora_player_xp';
 const STORAGE_KEY_LEDGER = 'nexora_progression_ledger';
+const STORAGE_KEY_BAK = 'nexora_progression_ledger_bak';
 const STORAGE_KEY_BADGES = 'nexora_badges';
 
 export function getUtcEpochDay() {
@@ -54,10 +55,16 @@ export const XP_RANKS = Array.from({ length: 50 }, (_, i) => {
 });
 
 export class XPManager {
+  static _cachedLedger = null;
+
   /**
    * Retrieves and verifies client progression ledger
    */
   static getLedger() {
+    if (this._cachedLedger) {
+      return { ...this._cachedLedger };
+    }
+
     const today = getUtcEpochDay();
     const defaultLedger = {
       xp: 0,
@@ -69,50 +76,64 @@ export class XPManager {
       checksum: ''
     };
 
+    let candidate = null;
+
+    // 1. Attempt Primary Read
     try {
       const raw = localStorage.getItem(STORAGE_KEY_LEDGER);
-      if (!raw) {
-        // Fallback / migration from legacy individual keys
+      if (raw) candidate = JSON.parse(raw);
+    } catch (_) {
+      candidate = null;
+    }
+
+    // 2. Attempt Recovery from Backup if primary corrupted
+    if (!candidate) {
+      try {
+        const bakRaw = localStorage.getItem(STORAGE_KEY_BAK);
+        if (bakRaw) {
+          candidate = JSON.parse(bakRaw);
+          console.warn('Nexora Progression: Primary ledger corrupt. Successfully restored from .bak archive.');
+        }
+      } catch (_) {
+        candidate = null;
+      }
+    }
+
+    // 3. Fallback to legacy keys if no ledger exists
+    if (!candidate) {
+      try {
         const legacyXp = parseInt(localStorage.getItem(STORAGE_KEY_XP) || '0', 10);
         const legacyStreak = parseInt(localStorage.getItem('nexora_login_streak') || '1', 10);
         const legacyFreezes = parseInt(localStorage.getItem('nexora_streak_freezes') || '1', 10);
-        
-        defaultLedger.xp = Number.isFinite(legacyXp) && legacyXp >= 0 ? legacyXp : 0;
-        defaultLedger.streak = Number.isFinite(legacyStreak) && legacyStreak >= 1 ? legacyStreak : 1;
-        defaultLedger.streakFreezes = Number.isFinite(legacyFreezes) && legacyFreezes >= 0 ? legacyFreezes : 1;
-        return defaultLedger;
+        candidate = {
+          ...defaultLedger,
+          xp: Math.max(0, legacyXp || 0),
+          streak: Math.max(1, legacyStreak || 1),
+          streakFreezes: Math.max(0, legacyFreezes || 0)
+        };
+      } catch (_) {
+        candidate = defaultLedger;
       }
-
-      const parsed = JSON.parse(raw);
-      const badges = this.getBadges();
-      const expectedChecksum = computeChecksum(
-        parsed.xp || 0,
-        parsed.streak || 1,
-        badges,
-        parsed.dailyGameplayXp || 0,
-        parsed.dailyXpDay || 0
-      );
-
-      if (parsed.checksum && parsed.checksum !== expectedChecksum) {
-        console.warn('Nexora Anti-Exploit: Progression ledger checksum mismatch. Validating state.');
-      }
-
-      return {
-        ...defaultLedger,
-        ...parsed,
-        xp: Number.isFinite(parsed.xp) && parsed.xp >= 0 ? parsed.xp : 0,
-        streak: Number.isFinite(parsed.streak) && parsed.streak >= 1 ? parsed.streak : 1,
-        streakFreezes: Number.isFinite(parsed.streakFreezes) && parsed.streakFreezes >= 0 ? parsed.streakFreezes : 0
-      };
-    } catch {
-      return defaultLedger;
     }
+
+    const sanitized = {
+      ...defaultLedger,
+      ...candidate,
+      xp: Number.isFinite(candidate.xp) && candidate.xp >= 0 ? candidate.xp : 0,
+      streak: Number.isFinite(candidate.streak) && candidate.streak >= 1 ? candidate.streak : 1,
+      streakFreezes: Number.isFinite(candidate.streakFreezes) && candidate.streakFreezes >= 0 ? candidate.streakFreezes : 0
+    };
+
+    this._cachedLedger = sanitized;
+    return { ...sanitized };
   }
 
   /**
-   * Persists validated ledger and syncs legacy keys
+   * Persists validated ledger and syncs legacy keys with two-phase commit
    */
   static saveLedger(ledger) {
+    this._cachedLedger = { ...ledger };
+
     try {
       const badges = this.getBadges();
       ledger.checksum = computeChecksum(
@@ -122,10 +143,26 @@ export class XPManager {
         ledger.dailyGameplayXp,
         ledger.dailyXpDay
       );
-      localStorage.setItem(STORAGE_KEY_LEDGER, JSON.stringify(ledger));
-      localStorage.setItem(STORAGE_KEY_XP, ledger.xp.toString());
-      localStorage.setItem('nexora_login_streak', ledger.streak.toString());
-      localStorage.setItem('nexora_streak_freezes', ledger.streakFreezes.toString());
+
+      const serialized = JSON.stringify(ledger);
+
+      // Two-phase commit: Archive existing before overwriting
+      try {
+        const currentActive = localStorage.getItem(STORAGE_KEY_LEDGER);
+        if (currentActive) {
+          localStorage.setItem(STORAGE_KEY_BAK, currentActive);
+        }
+      } catch (_) {}
+
+      // Commit primary
+      localStorage.setItem(STORAGE_KEY_LEDGER, serialized);
+
+      // Opportunistic non-blocking sync of legacy keys
+      try {
+        localStorage.setItem(STORAGE_KEY_XP, ledger.xp.toString());
+        localStorage.setItem('nexora_login_streak', ledger.streak.toString());
+        localStorage.setItem('nexora_streak_freezes', ledger.streakFreezes.toString());
+      } catch (_) {}
     } catch (e) {
       console.warn('Nexora Progression: Storage quota or write restriction:', e);
     }

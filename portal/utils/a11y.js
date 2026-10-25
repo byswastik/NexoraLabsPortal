@@ -1,9 +1,11 @@
 /**
  * Nexora Accessibility (a11y) Core Engine
- * Provides WAI-ARIA compliant Focus Trapping, Inert Background Isolation,
- * and Screen Reader Live Announcements.
+ * Provides WAI-ARIA 1.2 compliant Focus Trapping Stack, Inert Background Isolation,
+ * FIFO Screen Reader Live Announcement Queue, and Iframe Sentinels.
  * Adheres strictly to WCAG 2.1 AA / AAA standards (WCAG 2.1.2, 2.4.3, 4.1.2, 4.1.3).
  */
+
+const _activeTrapStack = [];
 
 export const FOCUSABLE_SELECTOR = [
   'a[href]:not([tabindex="-1"])',
@@ -31,6 +33,28 @@ export function makeInert(element, isInert = true) {
     element.setAttribute('aria-hidden', 'true');
   } else {
     element.removeAttribute('aria-hidden');
+  }
+}
+
+function updateGlobalInertState() {
+  if (typeof document === 'undefined') return;
+  const topTrap = _activeTrapStack[_activeTrapStack.length - 1];
+  const appRoot = document.getElementById('app');
+  const skipLink = document.querySelector('.skip-link');
+
+  if (!topTrap) {
+    if (appRoot) makeInert(appRoot, false);
+    if (skipLink) makeInert(skipLink, false);
+    return;
+  }
+
+  if (topTrap.options.isolateBackground) {
+    if (appRoot && !topTrap.element.contains(appRoot) && appRoot !== topTrap.element) {
+      makeInert(appRoot, true);
+    }
+    if (skipLink && !topTrap.element.contains(skipLink)) {
+      makeInert(skipLink, true);
+    }
   }
 }
 
@@ -65,6 +89,12 @@ export class FocusTrap {
         if (typeof el.closest === 'function') {
           if (el.closest('.hidden') || el.closest('[aria-hidden="true"]')) return false;
         }
+        if (typeof window !== 'undefined' && window.getComputedStyle) {
+          try {
+            const style = window.getComputedStyle(el);
+            if (style.visibility === 'hidden' || style.display === 'none') return false;
+          } catch (_) {}
+        }
         // Element must have rendered layout dimensions, or be activeElement, or have client rects
         const hasLayout = (el.offsetWidth > 0 || el.offsetHeight > 0) ||
           (typeof el.getClientRects === 'function' && el.getClientRects().length > 0);
@@ -81,14 +111,10 @@ export class FocusTrap {
       this.priorActiveElement = document.activeElement;
     }
     this.isActive = true;
+    _activeTrapStack.push(this);
 
     // 1. Isolate background DOM using inert and aria-hidden
-    if (this.options.isolateBackground && typeof document !== 'undefined') {
-      const appRoot = document.getElementById('app');
-      if (appRoot && !this.element.contains(appRoot) && appRoot !== this.element) {
-        makeInert(appRoot, true);
-      }
-    }
+    updateGlobalInertState();
 
     // 2. Attach keyboard boundary listener (capture phase for priority)
     if (typeof document !== 'undefined') {
@@ -173,13 +199,13 @@ export class FocusTrap {
     if (!this.isActive) return;
     this.isActive = false;
 
-    // 1. Restore background DOM
-    if (this.options.isolateBackground && typeof document !== 'undefined') {
-      const appRoot = document.getElementById('app');
-      if (appRoot) {
-        makeInert(appRoot, false);
-      }
+    const idx = _activeTrapStack.indexOf(this);
+    if (idx !== -1) {
+      _activeTrapStack.splice(idx, 1);
     }
+
+    // 1. Restore background DOM
+    updateGlobalInertState();
 
     // 2. Remove listener
     if (typeof document !== 'undefined') {
@@ -269,6 +295,10 @@ class ScreenReaderAnnouncer {
   constructor() {
     this.politeEl = null;
     this.assertiveEl = null;
+    this.queue = [];
+    this.isFlushing = false;
+    this.lastAnnouncement = '';
+    this.lastAnnouncementTime = 0;
     this.init();
   }
 
@@ -311,15 +341,39 @@ class ScreenReaderAnnouncer {
 
   announce(message, priority = 'polite') {
     if (!message) return;
-    if (!this.politeEl || !this.assertiveEl) this.init();
-    const target = priority === 'assertive' ? this.assertiveEl : this.politeEl;
-    if (!target) return;
+    const now = Date.now();
+    // Deduplicate identical messages arriving within 400ms
+    if (message === this.lastAnnouncement && now - this.lastAnnouncementTime < 400) {
+      return;
+    }
+    this.lastAnnouncement = message;
+    this.lastAnnouncementTime = now;
 
-    // Clear and update with micro-delay so AT recognizes DOM mutation
+    this.queue.push({ message, priority });
+    if (!this.isFlushing) {
+      this.flushQueue();
+    }
+  }
+
+  flushQueue() {
+    if (this.queue.length === 0) {
+      this.isFlushing = false;
+      return;
+    }
+    this.isFlushing = true;
+    if (!this.politeEl || !this.assertiveEl) this.init();
+    const { message, priority } = this.queue.shift();
+    const target = priority === 'assertive' ? this.assertiveEl : this.politeEl;
+    if (!target) {
+      this.flushQueue();
+      return;
+    }
+
     target.textContent = '';
     setTimeout(() => {
       target.textContent = message;
-    }, 50);
+      setTimeout(() => this.flushQueue(), 120);
+    }, 40);
   }
 }
 

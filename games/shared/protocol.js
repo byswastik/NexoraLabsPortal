@@ -26,7 +26,12 @@ export const GAME_TO_PORTAL = {
   REWARDED_BREAK: 'NEXORA_REWARDED_BREAK',
   PORTAL_SHORTCUT: 'NEXORA_PORTAL_SHORTCUT',
   ESCAPE_GAME_FOCUS: 'NEXORA_ESCAPE_GAME_FOCUS',
-  ACK_DESTROY: 'NEXORA_ACK_DESTROY'
+  ACK_DESTROY: 'NEXORA_ACK_DESTROY',
+  CRASH_REPORT: 'NEXORA_CRASH_REPORT',
+  WEBGL_CONTEXT_LOST: 'NEXORA_WEBGL_CONTEXT_LOST',
+  WEBGL_CONTEXT_RESTORED: 'NEXORA_WEBGL_CONTEXT_RESTORED',
+  PERF_METRICS: 'NEXORA_PERF_METRICS',
+  HEARTBEAT_PING: 'NEXORA_HEARTBEAT_PING'
 };
 
 /**
@@ -47,22 +52,27 @@ export const PORTAL_TO_GAME = {
   SAVE_STATE_ACK: 'NEXORA_SAVE_STATE_ACK',
   SAVE_STATE_ERROR: 'NEXORA_SAVE_STATE_ERROR',
   STORAGE_ERROR: 'NEXORA_STORAGE_ERROR',
-  GAMEPAD_INPUT: 'NEXORA_GAMEPAD_INPUT'
+  GAMEPAD_INPUT: 'NEXORA_GAMEPAD_INPUT',
+  REQUEST_PERF_METRICS: 'NEXORA_REQUEST_PERF_METRICS',
+  HEARTBEAT_ACK: 'NEXORA_HEARTBEAT_ACK'
 };
 
 /**
  * Formats a standardized protocol message envelope
  * @param {string} type Protocol message type constant
  * @param {Object} payload Message payload body
+ * @param {string} [nonce] Optional session security nonce
  * @returns {Object} Standardized envelope
  */
-export function createProtocolMessage(type, payload = {}) {
-  return {
+export function createProtocolMessage(type, payload = {}, nonce = undefined) {
+  const env = {
     version: PROTOCOL_VERSION,
     type,
     payload,
     timestamp: Date.now()
   };
+  if (nonce) env.nonce = nonce;
+  return env;
 }
 
 // CommonJS export fallback for Node test environments

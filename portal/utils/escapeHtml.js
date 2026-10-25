@@ -45,8 +45,14 @@ export function escapeAttribute(s) {
 export function sanitizeUrl(url, fallback = '#') {
   if (!url || typeof url !== 'string') return fallback;
   const clean = url.trim();
-  // Allow relative URLs starting with / or ./ or ../
-  if (clean.startsWith('/') || clean.startsWith('./') || clean.startsWith('../')) {
+
+  // SEC-05: Block protocol-relative (//) and backslash (/\, \\) bypasses
+  if (/^(?:\/\\|\/\/|\\\\)/.test(clean)) {
+    return fallback;
+  }
+
+  // Allow strictly relative paths starting with a single slash or relative dot notation
+  if (/^\/(?!\/|\\)/.test(clean) || clean.startsWith('./') || clean.startsWith('../')) {
     return clean;
   }
   try {

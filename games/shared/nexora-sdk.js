@@ -1947,6 +1947,10 @@
       this.memStore = Object.create(null);
       this.hasLocalStorage = false;
       this._onStateLoadedCbs = [];
+      this._isHydrated = false;
+      this.readyPromise = new Promise((resolve) => {
+        this._resolveReady = resolve;
+      });
       this._probeLocalStorage();
     }
 
@@ -1965,6 +1969,11 @@
 
     _key(k) {
       return `nexora_store_${this.client.gameId}_${k}`;
+    }
+
+    whenReady() {
+      if (this._isHydrated) return Promise.resolve(this.memStore);
+      return this.readyPromise;
     }
 
     get(key, fallback = null) {
@@ -2049,17 +2058,22 @@
             }
           }
         }
-        const clonedState = Object.assign({}, this.memStore);
-        this._onStateLoadedCbs.forEach(fn => {
-          try { fn(clonedState); } catch (err) {}
-        });
       }
+      this._isHydrated = true;
+      const clonedState = Object.assign({}, this.memStore);
+      if (this._resolveReady) {
+        this._resolveReady(clonedState);
+        this._resolveReady = null;
+      }
+      this._onStateLoadedCbs.forEach(fn => {
+        try { fn(clonedState); } catch (err) {}
+      });
     }
 
     onStateLoaded(fn) {
       if (typeof fn === 'function') {
         this._onStateLoadedCbs.push(fn);
-        if (Object.keys(this.memStore).length > 0) {
+        if (this._isHydrated || Object.keys(this.memStore).length > 0) {
           try { fn(Object.assign({}, this.memStore)); } catch (e) {}
         }
       }
@@ -2158,6 +2172,8 @@
       this._initPostMessageListener();
       this._initVisibilityListener();
       this._initKeyboardGuard();
+      this.isGraphicsSuspended = false;
+      this._setupErrorBoundaries();
 
       if (typeof window !== 'undefined') {
         const unloadCleanup = () => this.destroy();
@@ -2416,6 +2432,40 @@
       this.eventListeners.push({ target: window, type: 'keydown', fn: onKeyDown });
     }
 
+    _setupErrorBoundaries() {
+      if (typeof window === 'undefined') return;
+
+      // 1. Trap Unhandled Script Exceptions
+      const onError = (event) => {
+        try {
+          this._postToParent('NEXORA_CRASH_REPORT', {
+            gameId: this.gameId,
+            message: event.message || 'Script Error',
+            filename: event.filename || '',
+            lineno: event.lineno || 0,
+            colno: event.colno || 0,
+            stack: event.error?.stack ? event.error.stack.substring(0, 800) : ''
+          });
+        } catch (_) {}
+      };
+      window.addEventListener('error', onError);
+      this.eventListeners.push({ target: window, type: 'error', fn: onError });
+
+      // 2. Trap Unhandled Promise Rejections
+      const onUnhandledRejection = (event) => {
+        try {
+          const reason = event.reason;
+          this._postToParent('NEXORA_CRASH_REPORT', {
+            gameId: this.gameId,
+            message: reason?.message || String(reason) || 'Unhandled Promise Rejection',
+            stack: reason?.stack ? reason.stack.substring(0, 800) : ''
+          });
+        } catch (_) {}
+      };
+      window.addEventListener('unhandledrejection', onUnhandledRejection);
+      this.eventListeners.push({ target: window, type: 'unhandledrejection', fn: onUnhandledRejection });
+    }
+
     _detectGameId() {
       try {
         if (typeof window !== 'undefined' && window.location) {
@@ -2472,7 +2522,7 @@
         // 3. Validate Nonce if sessionNonce is active
         if (!e.data) return;
         const raw = e.data;
-        if (this.sessionNonce && raw.nonce && raw.nonce !== this.sessionNonce) {
+        if (this.sessionNonce && (!raw.nonce || raw.nonce !== this.sessionNonce)) {
           return;
         }
 
@@ -2694,10 +2744,30 @@
             if (e && typeof e.preventDefault === 'function') {
               e.preventDefault();
             }
+            this.isGraphicsSuspended = true;
             this.log('WebGL context lost event handled. Suspending graphics draws.');
+
+            let vendor = 'Unknown';
+            let renderer = 'Unknown';
+            try {
+              const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+              if (dbg) {
+                vendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || vendor;
+                renderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || renderer;
+              }
+            } catch (_) {}
+
+            this._postToParent('NEXORA_WEBGL_CONTEXT_LOST', {
+              gameId: this.gameId,
+              vendor,
+              renderer,
+              isContextLost: gl.isContextLost ? gl.isContextLost() : true
+            });
           };
           const onRestored = () => {
-            this.log('WebGL context restored event handled.');
+            this.isGraphicsSuspended = false;
+            this.log('WebGL context restored event handled. Resuming graphics draws.');
+            this._postToParent('NEXORA_WEBGL_CONTEXT_RESTORED', { gameId: this.gameId });
           };
           canvas.addEventListener('webglcontextlost', onLost, false);
           canvas.addEventListener('webglcontextrestored', onRestored, false);

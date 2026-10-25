@@ -31,13 +31,15 @@ function copyStaticGamesAndSwPlugin() {
         let swContent = fs.readFileSync(swSrc, 'utf8');
         const assetsDir = path.resolve(distDir, 'assets');
         if (fs.existsSync(assetsDir)) {
-          const assetFiles = fs.readdirSync(assetsDir)
-            .filter(file => file.endsWith('.js') || file.endsWith('.css'))
+          // Strictly precache ONLY the core main entrypoint and main CSS!
+          // Lazy route chunks (view-player, comp-palette, etc.) are fetched on-demand by SW fetch handler.
+          const coreAssetFiles = fs.readdirSync(assetsDir)
+            .filter(file => (file.startsWith('main.') && (file.endsWith('.js') || file.endsWith('.css'))) || file.startsWith('metadata.'))
             .map(file => `  '/assets/${file}',`);
-          if (assetFiles.length > 0) {
+          if (coreAssetFiles.length > 0) {
             swContent = swContent.replace(
               /(const PRECACHE_SHELL = \[\r?\n)/,
-              `$1${assetFiles.join('\n')}\n`
+              `$1${coreAssetFiles.join('\n')}\n`
             );
           }
         }
@@ -56,7 +58,8 @@ export default defineConfig({
     minify: 'esbuild',
     cssMinify: true,
     emptyOutDir: true,
-    target: 'es2020',
+    target: 'es2022',
+    cssCodeSplit: true,
     modulePreload: {
       polyfill: true,
       resolveDependencies(filename, deps, { hostId, hostType }) {
@@ -80,6 +83,7 @@ export default defineConfig({
           if (id.includes('node_modules')) return 'vendor';
           if (id.includes('/metadata/')) return 'metadata';
           if (id.includes('/pages/GamePlayer')) return 'view-player';
+          if (id.includes('/pages/Home')) return 'view-home';
           if (id.includes('/pages/Legal')) return 'view-legal';
           if (id.includes('/components/CommandPalette')) return 'comp-palette';
           if (id.includes('/components/DailyQuestsModal')) return 'comp-quests';

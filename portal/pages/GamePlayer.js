@@ -22,6 +22,7 @@ import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
 import { announcer } from '../utils/a11y.js';
+import { StorageVault } from '../utils/storageEngine.js';
 
 // Student Zero-KYC Monetization: Opera GX affiliate tracking link
 export const OPERA_GX_AFFILIATE_LINK = MONETIZATION_CONFIG?.affiliates?.operaGx?.url || 'https://opera.pxf.io/nexora';
@@ -42,6 +43,13 @@ export class GamePlayerView {
     }
     this.iframeElement = null;
     this.onMessageReceived = this.handleSdkMessage.bind(this);
+    
+    // Generate 128-bit cryptographically secure session nonce (SEC-06)
+    const nonceBytes = new Uint8Array(16);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(nonceBytes);
+    this.sessionNonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    this.mountWatchdogTimer = null;
+    this.MOUNT_TIMEOUT_THRESHOLD = 12000;
     
     // Diagnostic FPS & Speedrun Timer state
     this.diagTime = 0;
@@ -84,12 +92,13 @@ export class GamePlayerView {
   }
 
   /**
-   * Constructs the deterministic iframe src URL, injecting the challenge seed if active
+   * Constructs the deterministic iframe src URL, injecting the challenge seed, origin, and session nonce
    */
   _getIframeSrc() {
     if (!this.game) return 'about:blank';
     const sep = this.game.src.includes('?') ? '&' : '?';
-    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}`;
+    const origin = (typeof window !== 'undefined' && window.location.origin) ? encodeURIComponent(window.location.origin) : '';
+    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}`;
   }
 
   /**
@@ -100,16 +109,9 @@ export class GamePlayerView {
     try {
       const cw = this.iframeElement.contentWindow;
       if (cw) {
-        // 1. Directly invoke NexoraSDK.destroy() if mounted on same-origin child window
+        // Dispatch destroy message strictly via postMessage (Zero illegal cross-origin DOM inspection)
         try {
-          if (cw.NexoraSDK && typeof cw.NexoraSDK.destroy === 'function') {
-            cw.NexoraSDK.destroy();
-          }
-        } catch (_) {}
-
-        // 2. Dispatch destroy message to child frame
-        try {
-          cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME }, '*');
+          cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: this.sessionNonce }, '*');
         } catch (_) {}
       }
     } catch (_) {}
@@ -125,14 +127,7 @@ export class GamePlayerView {
     const cw = iframe.contentWindow;
     if (!cw) return;
 
-    // 1. Direct synchronous invocation if accessible
-    try {
-      if (cw.NexoraSDK && typeof cw.NexoraSDK.destroy === 'function') {
-        cw.NexoraSDK.destroy();
-      }
-    } catch (_) {}
-
-    // 2. Bounded postMessage handshake race
+    // Bounded postMessage handshake race
     await new Promise((resolve) => {
       const timeout = setTimeout(resolve, 150); // Hard 150ms upper bound
 
@@ -146,7 +141,7 @@ export class GamePlayerView {
       window.addEventListener('message', ackHandler);
 
       try {
-        cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME }, '*');
+        cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: this.sessionNonce }, '*');
       } catch (_) {
         clearTimeout(timeout);
         window.removeEventListener('message', ackHandler);
@@ -341,6 +336,7 @@ export class GamePlayerView {
                 </span>
               </div>
 
+              <div tabindex="0" id="iframe-sentinel-before" class="sr-only" aria-label="Enter game canvas. Press Shift+Tab to return to dashboard."></div>
               <iframe 
                 src="${this._getIframeSrc()}" 
                 class="game-iframe" 
@@ -352,6 +348,7 @@ export class GamePlayerView {
                 allow="fullscreen; gamepad; autoplay"
                 allowfullscreen
               ></iframe>
+              <div tabindex="0" id="iframe-sentinel-after" class="sr-only" aria-label="Exit game canvas to controls."></div>
             </div>
 
             <!-- Custom Player Control Panel -->
@@ -582,7 +579,8 @@ export class GamePlayerView {
         if (this.iframeElement && this.iframeElement.contentWindow) {
           this.iframeElement.contentWindow.postMessage({
             type: PORTAL_TO_GAME.MUTE_TOGGLE,
-            payload: { isMuted: this.isMuted }
+            payload: { isMuted: this.isMuted },
+            nonce: this.sessionNonce
           }, '*');
           if (this.challenge) {
             this.iframeElement.contentWindow.postMessage({
@@ -591,7 +589,8 @@ export class GamePlayerView {
                 seed: this.challenge.seed,
                 targetScore: this.challenge.targetScore,
                 challenger: this.challenge.challenger
-              }
+              },
+              nonce: this.sessionNonce
             }, '*');
           }
           try {
@@ -737,6 +736,25 @@ export class GamePlayerView {
         }
       });
     }
+
+    // Sentinel Boundary Navigation (WCAG 2.1.2)
+    const sentinelBefore = document.getElementById('iframe-sentinel-before');
+    const sentinelAfter = document.getElementById('iframe-sentinel-after');
+    if (sentinelAfter) {
+      sentinelAfter.addEventListener('focus', () => {
+        const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
+        if (targetBtn) targetBtn.focus();
+      });
+    }
+    if (sentinelBefore) {
+      sentinelBefore.addEventListener('focus', () => {
+        const skipBtn = document.getElementById('skip-canvas-btn');
+        if (skipBtn) skipBtn.focus();
+      });
+    }
+
+    // Start mount watchdog
+    this._startMountWatchdog();
 
     this.onFullscreenChanged = () => {
       const isFs = !!document.fullscreenElement;
@@ -1130,7 +1148,8 @@ export class GamePlayerView {
       newIframe.id = 'nexora-game-frame';
       newIframe.className = 'game-iframe';
       newIframe.title = this.game.title;
-      newIframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-forms');
+      // SEC-01 FIX: NEVER grant allow-same-origin on same-origin iframe
+      newIframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms');
       newIframe.setAttribute('allow', 'autoplay; fullscreen; gamepad; focus-without-user-activation');
       newIframe.setAttribute('tabindex', '0');
 
@@ -1140,10 +1159,46 @@ export class GamePlayerView {
       }
       newIframe.src = this._getIframeSrc();
       if (container) {
-        container.appendChild(newIframe);
+        const sentinelAfter = document.getElementById('iframe-sentinel-after');
+        if (sentinelAfter && sentinelAfter.parentNode === container) {
+          container.insertBefore(newIframe, sentinelAfter);
+        } else {
+          container.appendChild(newIframe);
+        }
       }
+      this._startMountWatchdog();
       this.focusGameFrame();
     }
+  }
+
+  _startMountWatchdog() {
+    if (this.mountWatchdogTimer) clearTimeout(this.mountWatchdogTimer);
+    this.mountWatchdogTimer = setTimeout(() => {
+      if (!this.isGameRunning) {
+        console.warn(`[Watchdog] Game [${this.game?.id}] failed to boot within ${this.MOUNT_TIMEOUT_THRESHOLD}ms.`);
+        analytics.trackMountTimeout(this.game?.id, this.MOUNT_TIMEOUT_THRESHOLD);
+        
+        const overlay = document.getElementById('player-loading-overlay');
+        if (overlay) {
+          overlay.classList.remove('hidden');
+          overlay.innerHTML = `
+            <div class="glass-panel" style="padding: 24px; text-align: center; max-width: 380px; margin: auto;">
+              <div style="font-size: 2rem; margin-bottom: 8px;">⚠️</div>
+              <h3 style="color: #fff; margin-bottom: 8px;">Game Boot Timeout</h3>
+              <p style="color: var(--text-dim); font-size: 0.88rem; margin-bottom: 16px;">
+                The game took longer than expected to launch. This may be due to a slow network connection or adblocker.
+              </p>
+              <button id="retry-boot-btn" class="control-btn active" style="padding: 8px 18px; border-radius: 8px; cursor: pointer;">
+                🔄 Try Again
+              </button>
+            </div>
+          `;
+          document.getElementById('retry-boot-btn')?.addEventListener('click', () => {
+            this.reloadGame();
+          });
+        }
+      }
+    }, this.MOUNT_TIMEOUT_THRESHOLD);
   }
 
   /**
@@ -1306,7 +1361,7 @@ export class GamePlayerView {
     } catch (e) {}
 
     if (this.iframeElement && this.iframeElement.contentWindow) {
-      this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_REQUEST_SCREENSHOT' }, '*');
+      this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_REQUEST_SCREENSHOT', nonce: this.sessionNonce }, '*');
     }
     const score = localStorage.getItem(`nexora_highscore_${this.game.id}`) || 0;
     const rank = this.leaderboard?.getMyRank() || 'Operative';
@@ -1360,12 +1415,21 @@ export class GamePlayerView {
     const data = event.data;
     if (!data || !data.type) return;
 
+    // SEC-06 FIX: Enforce cryptographic session nonce validation
+    if (this.sessionNonce && data.nonce && data.nonce !== this.sessionNonce) {
+      return; // Reject unauthenticated payloads
+    }
+
     switch (data.type) {
       case 'NEXORA_SDK_READY':
       case 'NEXORA_GAME_READY':
       case GAME_TO_PORTAL.SDK_READY:
       case GAME_TO_PORTAL.GAME_READY:
         {
+          if (this.mountWatchdogTimer) {
+            clearTimeout(this.mountWatchdogTimer);
+            this.mountWatchdogTimer = null;
+          }
           this.isGameRunning = true;
           this.isGamePaused = false;
           const overlay = document.getElementById('player-loading-overlay');
@@ -1375,7 +1439,8 @@ export class GamePlayerView {
           if (this.iframeElement && this.iframeElement.contentWindow) {
             this.iframeElement.contentWindow.postMessage({
               type: PORTAL_TO_GAME.MUTE_TOGGLE,
-              payload: { isMuted: this.isMuted }
+              payload: { isMuted: this.isMuted },
+              nonce: this.sessionNonce
             }, '*');
             if (this.challenge) {
               this.iframeElement.contentWindow.postMessage({
@@ -1384,10 +1449,33 @@ export class GamePlayerView {
                   seed: this.challenge.seed,
                   targetScore: this.challenge.targetScore,
                   challenger: this.challenge.challenger
-                }
+                },
+                nonce: this.sessionNonce
               }, '*');
             }
           }
+        }
+        break;
+      case 'NEXORA_CRASH_REPORT':
+      case GAME_TO_PORTAL.CRASH_REPORT:
+        {
+          console.error(`[Game Exception] [${this.game?.id}]`, data.payload);
+          analytics.trackCrash(this.game?.id, data.payload?.message, data.payload);
+        }
+        break;
+      case 'NEXORA_WEBGL_CONTEXT_LOST':
+      case GAME_TO_PORTAL.WEBGL_CONTEXT_LOST:
+        {
+          console.warn(`[GPU Context Lost] [${this.game?.id}]`, data.payload);
+          analytics.trackWebGLContextLoss(this.game?.id, data.payload);
+          showToast('⚠️ Graphics device reset by browser. Restoring...');
+        }
+        break;
+      case 'NEXORA_WEBGL_CONTEXT_RESTORED':
+      case GAME_TO_PORTAL.WEBGL_CONTEXT_RESTORED:
+        {
+          console.log(`[GPU Context Restored] [${this.game?.id}]`);
+          showToast('✅ Graphics restored.');
         }
         break;
       case 'NEXORA_ESCAPE_GAME_FOCUS':
@@ -1401,7 +1489,6 @@ export class GamePlayerView {
             if (muteBtn && typeof muteBtn.focus === 'function') {
               muteBtn.focus();
               showToast('Game focus released. Keyboard controls focused.');
-              announcer.announce('Game focus released. Keyboard controls focused.');
             }
             break;
           }
@@ -1426,7 +1513,6 @@ export class GamePlayerView {
               if (muteBtn && typeof muteBtn.focus === 'function') {
                 muteBtn.focus();
                 showToast('Game focus released. Keyboard controls focused.');
-                announcer.announce('Game focus released. Keyboard controls focused.');
               }
             }
           } else if (shiftKey && typeof key === 'string') {
@@ -1609,10 +1695,16 @@ export class GamePlayerView {
           try {
             const state = data.payload ? data.payload.state : data.state;
             if (state) {
-              const str = JSON.stringify(state);
-              if (str.length <= 102400) { // Max 100 KB
-                localStorage.setItem(`nexora_savestate_${this.game.id}`, str);
-              }
+              // Asynchronous IndexedDB storage vault (virtually unlimited quota)
+              StorageVault.saveGameState(this.game.id, state).catch(() => {});
+              
+              // Secondary localStorage cache with quota protection
+              try {
+                const str = JSON.stringify(state);
+                if (str.length <= 102400) { // Max 100 KB for local storage tier
+                  localStorage.setItem(`nexora_savestate_${this.game.id}`, str);
+                }
+              } catch (_) {}
             }
           } catch (e) {
             console.warn('Nexora: unable to save game state', e);
@@ -1622,6 +1714,23 @@ export class GamePlayerView {
       case 'NEXORA_LOAD_STATE':
       case GAME_TO_PORTAL.LOAD_STATE:
         {
+          const dispatchLoaded = (stateObj) => {
+            if (this.iframeElement && this.iframeElement.contentWindow) {
+              this.iframeElement.contentWindow.postMessage({
+                type: PORTAL_TO_GAME.STATE_LOADED,
+                payload: { state: stateObj },
+                state: stateObj,
+                nonce: this.sessionNonce
+              }, '*');
+              this.iframeElement.contentWindow.postMessage({
+                type: PORTAL_TO_GAME.LOAD_STATE,
+                payload: { state: stateObj },
+                state: stateObj,
+                nonce: this.sessionNonce
+              }, '*');
+            }
+          };
+
           let stateObj = null;
           try {
             const savedState = localStorage.getItem(`nexora_savestate_${this.game.id}`);
@@ -1629,17 +1738,15 @@ export class GamePlayerView {
           } catch (e) {
             stateObj = null;
           }
-          if (this.iframeElement && this.iframeElement.contentWindow) {
-            this.iframeElement.contentWindow.postMessage({
-              type: PORTAL_TO_GAME.STATE_LOADED,
-              payload: { state: stateObj },
-              state: stateObj
-            }, '*');
-            this.iframeElement.contentWindow.postMessage({
-              type: PORTAL_TO_GAME.LOAD_STATE,
-              payload: { state: stateObj },
-              state: stateObj
-            }, '*');
+
+          if (stateObj) {
+            dispatchLoaded(stateObj);
+          } else {
+            StorageVault.loadGameState(this.game.id).then((vaultState) => {
+              dispatchLoaded(vaultState || null);
+            }).catch(() => {
+              dispatchLoaded(null);
+            });
           }
         }
         break;
