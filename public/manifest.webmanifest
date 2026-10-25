@@ -33,7 +33,7 @@
       "purpose": "any"
     },
     {
-      "src": "/assets/logos/icon-maskable-512.png",
+      "src": "/assets/logos/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -44,7 +44,7 @@
       "name": "Offline Arcade Vault",
       "short_name": "Offline Vault",
       "description": "Play 50+ cached arcade games with zero Wi-Fi",
-      "url": "/?filter=offline#vault",
+      "url": "/?filter=offline",
       "icons": [{ "src": "/assets/logos/icon-192.png", "sizes": "192x192" }]
     },
     {

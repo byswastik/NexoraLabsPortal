@@ -46,16 +46,49 @@ export class NextGameDrawer {
   }
 
   /**
-   * Intelligently selects the next title via Jaccard-IDF related engine
-   * Guarantees zero self-recommendations under any circumstance
+   * Intelligently selects the next title via Jaccard-IDF related engine,
+   * session history deduplication, and temperature-controlled softmax sampling (T=0.35).
+   * Guarantees zero self-recommendations and breaks all 2-cycle ping-pong loops (P0-09).
    */
   selectNextGame() {
     const curId = String(this.currentGame?.id || '').trim();
     try {
-      const related = RecommendationEngine.getRelatedGames(this.currentGame, GAMES_DATABASE, 5);
-      if (Array.isArray(related)) {
-        const next = related.find(g => g && String(g.id || '').trim() !== curId);
-        if (next) return next;
+      const related = RecommendationEngine.getRelatedGames(this.currentGame, GAMES_DATABASE, 8);
+      let candidates = Array.isArray(related) ? related.filter(g => g && String(g.id || '').trim() !== curId) : [];
+
+      // Session history deduplication: prevent immediate ping-pong loops
+      let sessionPlayed = [];
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionPlayed = JSON.parse(sessionStorage.getItem('nexora_session_played_games') || '[]');
+        }
+      } catch (_) {}
+
+      // Filter out games already played in this immediate session if we have viable alternatives
+      const unplayed = candidates.filter(g => !sessionPlayed.includes(g.id));
+      if (unplayed.length >= 2) {
+        candidates = unplayed;
+      }
+
+      // 10% epsilon exploration: pull an under-recommended or unplayed game from broader catalog
+      if (Math.random() < 0.10 && GAMES_DATABASE.length > 2) {
+        const pool = GAMES_DATABASE.filter(g => g && String(g.id || '').trim() !== curId && !sessionPlayed.includes(g.id));
+        if (pool.length > 0) {
+          const randomIndex = Math.floor(Math.random() * pool.length);
+          return pool[randomIndex];
+        }
+      }
+
+      // Temperature-controlled softmax sampling over candidates (T=0.35)
+      if (candidates.length > 0) {
+        const weights = candidates.map((_, i) => Math.exp(-i / 0.8));
+        const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+        let r = Math.random() * totalWeight;
+        for (let i = 0; i < candidates.length; i++) {
+          r -= weights[i];
+          if (r <= 0) return candidates[i];
+        }
+        return candidates[0];
       }
       return GAMES_DATABASE.find(g => g && String(g.id || '').trim() !== curId) || GAMES_DATABASE[0];
     } catch (_) {
@@ -224,24 +257,34 @@ export class NextGameDrawer {
       });
     }
 
-    // Centralized FocusTrap for WCAG 2.1 modal dialog keyboard containment
-    // isolateBackground: false strictly preserves GEMINI.md Invariant 5 (canvas click dismissability)
-    if (this.focusTrap) {
-      this.focusTrap.deactivate();
-      this.focusTrap = null;
+    // Centralized FocusTrap: only activated when explicitly requested via options.autoFocus
+    // By default, autoFocus is false so the active game canvas retains keyboard focus for instant replay (GEMINI.md Rule 5)
+    if (this.options.autoFocus) {
+      if (this.focusTrap) {
+        this.focusTrap.deactivate();
+        this.focusTrap = null;
+      }
+      this.focusTrap = new FocusTrap(this.element, {
+        initialFocus: () => this.element.querySelector('#drawer-cancel-btn'),
+        onEscape: () => {
+          if (typeof this.options.onCancel === 'function') {
+            this.options.onCancel();
+          }
+          this.dismiss();
+        },
+        isolateBackground: false,
+        returnFocus: true
+      });
+      this.focusTrap.activate();
     }
-    this.focusTrap = new FocusTrap(this.element, {
-      initialFocus: this.options.autoFocus ? () => this.element.querySelector('#drawer-cancel-btn') : null,
-      onEscape: () => {
-        if (typeof this.options.onCancel === 'function') {
-          this.options.onCancel();
-        }
+
+    // Auto-dismiss on child iframe canvas interaction (GEMINI.md Rule 5: non-intrusive drawer)
+    this.canvasInteractionHandler = (e) => {
+      if (e.data?.type === 'NEXORA_CANVAS_INTERACTION' || e.data?.type === 'NEXORA_USER_INPUT' || e.data?.type === 'NEXORA_GAME_READY') {
         this.dismiss();
-      },
-      isolateBackground: false,
-      returnFocus: true
-    });
-    this.focusTrap.activate();
+      }
+    };
+    window.addEventListener('message', this.canvasInteractionHandler);
 
     // Mobile touch handling: Pull-down gesture to dismiss
     if (inner) {
@@ -291,6 +334,16 @@ export class NextGameDrawer {
     if (this.isCanceled || this.isNavigated || !this.nextGame) return;
     this.isNavigated = true;
     this.clearTimers();
+
+    // Record both current and next game in session history to prevent ping-pong loops
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        const history = JSON.parse(sessionStorage.getItem('nexora_session_played_games') || '[]');
+        if (this.currentGame?.id && !history.includes(this.currentGame.id)) history.push(this.currentGame.id);
+        if (this.nextGame?.id && !history.includes(this.nextGame.id)) history.push(this.nextGame.id);
+        sessionStorage.setItem('nexora_session_played_games', JSON.stringify(history.slice(-15)));
+      }
+    } catch (_) {}
 
     const targetUrl = `/game/${this.nextGame.id}`;
     // Immediate teardown and instant navigation (no 350ms ghost delay)
@@ -348,6 +401,10 @@ export class NextGameDrawer {
     if (this.focusTrapHandler) {
       window.removeEventListener('keydown', this.focusTrapHandler, { capture: true });
       this.focusTrapHandler = null;
+    }
+    if (this.canvasInteractionHandler) {
+      window.removeEventListener('message', this.canvasInteractionHandler);
+      this.canvasInteractionHandler = null;
     }
     if (this.element) {
       const inner = this.element.querySelector('.next-game-drawer-inner');

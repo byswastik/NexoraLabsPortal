@@ -217,21 +217,40 @@
   window.addEventListener('keydown', e => keys[e.code] = true);
   window.addEventListener('keyup', e => keys[e.code] = false);
 
+  let stickTouchId = null;
   canvas.addEventListener('touchstart', e => {
     if (gameState !== 'PLAY') return;
+    if (joystick.active) return;
     const t = e.changedTouches[0];
+    if (!t) return;
+    stickTouchId = t.identifier;
     joystick.active = true; joystick.ox = t.clientX; joystick.oy = t.clientY;
     joystick.x = t.clientX; joystick.y = t.clientY; updateJoystick();
   }, { passive: false });
 
   canvas.addEventListener('touchmove', e => {
     if (!joystick.active) return;
-    const t = e.changedTouches[0]; joystick.x = t.clientX; joystick.y = t.clientY; updateJoystick();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === stickTouchId) {
+        const t = e.changedTouches[i];
+        joystick.x = t.clientX; joystick.y = t.clientY; updateJoystick();
+        break;
+      }
+    }
   }, { passive: false });
 
-  canvas.addEventListener('touchend', e => {
-    joystick.active = false; joystick.dx = 0; joystick.dy = 0;
-  }, { passive: false });
+  const endStick = e => {
+    if (!joystick.active) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === stickTouchId) {
+        joystick.active = false; joystick.dx = 0; joystick.dy = 0;
+        stickTouchId = null;
+        break;
+      }
+    }
+  };
+  canvas.addEventListener('touchend', endStick, { passive: false });
+  canvas.addEventListener('touchcancel', endStick, { passive: false });
 
   function updateJoystick() {
     const dx = joystick.x - joystick.ox, dy = joystick.y - joystick.oy;

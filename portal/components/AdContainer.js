@@ -260,7 +260,9 @@ export async function detectAdBlock(options = {}) {
       }
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      let timedOut = false;
       const timeoutId = setTimeout(() => {
+        timedOut = true;
         if (controller) {
           try { controller.abort(); } catch (_) {}
         }
@@ -276,12 +278,20 @@ export async function detectAdBlock(options = {}) {
         signal: controller ? controller.signal : undefined
       })
         .then(() => {
-          clearTimeout(timeoutId);
-          resolve(false); // Request went through
+          if (!timedOut) {
+            clearTimeout(timeoutId);
+            resolve(false); // Request went through
+          }
         })
-        .catch(() => {
-          clearTimeout(timeoutId);
-          resolve(true); // Network blocked / DNS sinkholed
+        .catch((err) => {
+          if (!timedOut) {
+            clearTimeout(timeoutId);
+            if (err && err.name === 'AbortError') {
+              resolve(false);
+            } else {
+              resolve(true); // Network blocked / DNS sinkholed
+            }
+          }
         });
     });
 
@@ -364,13 +374,29 @@ function getBookmarkIconSvg(size = 20) {
   `;
 }
 
-export function renderOperaGxBannerMarkup(isMobile = false) {
+export function renderOperaGxBannerMarkup(isMobile = false, gameId = 'portal', creatorId = '') {
   const affiliate = MONETIZATION_CONFIG.affiliates?.operaGx || {};
-  const targetUrl = affiliate.url || 'https://opera.pxf.io/nexora';
+  
+  // Detect Mobile Operating System for Precise Campaign Routing (DEF-MON-04)
+  let targetUrl = affiliate.desktopUrl || affiliate.url || 'https://opera.pxf.io/c/nexora-desktop';
+  if (typeof navigator !== 'undefined') {
+    const ua = navigator.userAgent || '';
+    if (/android/i.test(ua)) {
+      targetUrl = affiliate.androidUrl || targetUrl;
+    } else if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      targetUrl = affiliate.iosUrl || targetUrl;
+    }
+  }
+
+  // Append Developer SubID Attribution for Verifiable Revshare (DEF-MON-05)
+  const subId1 = encodeURIComponent(gameId);
+  const subId2 = creatorId ? `&subId2=${encodeURIComponent(creatorId)}` : '';
+  const separator = targetUrl.includes('?') ? '&' : '?';
+  const finalUrl = `${targetUrl}${separator}subId1=${subId1}${subId2}`;
 
   if (isMobile) {
     return `
-      <a href="${targetUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser">
+      <a href="${finalUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser">
         <div style="display:flex; align-items:center; min-width:0;">
           <div class="opera-gx-icon-box">
             ${getOperaGxIconSvg(16)}
@@ -386,7 +412,7 @@ export function renderOperaGxBannerMarkup(isMobile = false) {
   }
 
   return `
-    <a href="${targetUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser for 60FPS">
+    <a href="${finalUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser for 60FPS">
       <div style="display:flex; align-items:center; min-width:0;">
         <div class="opera-gx-icon-box">
           ${getOperaGxIconSvg(22)}
@@ -420,8 +446,8 @@ export function renderSupporterMarkup(isMobile = false) {
   `;
 }
 
-export function renderIntermissionFallbackMarkup() {
-  return renderOperaGxBannerMarkup(false);
+export function renderIntermissionFallbackMarkup(gameId = 'portal', creatorId = '') {
+  return renderOperaGxBannerMarkup(false, gameId, creatorId);
 }
 
 export function bindSupporterEvents(container) {
@@ -467,13 +493,15 @@ export async function mountBannerAd(target, options = {}) {
   // Enforce zero-CLS envelope classes
   container.className = 'nexora-ad-slot-wrapper ad-zone-leaderboard';
   const isMobile = (options.isMobile !== undefined) ? options.isMobile : (typeof window !== 'undefined' ? window.innerWidth < 768 : false);
+  const gameId = options.gameId || container.dataset?.gameId || 'portal';
+  const creatorId = options.creatorId || container.dataset?.creatorId || '';
 
   // Check consent state
   const hasAdvertisingConsent = typeof window !== 'undefined' && window.NexoraConsent
     ? window.NexoraConsent.hasConsent('advertising')
     : true;
 
-  const isBlocked = await detectAdBlock();
+  const isBlocked = await detectAdBlock({ force: options.force });
 
   // Clean fallback rendering
   const activeAffiliate = MONETIZATION_CONFIG.adblock?.activeAffiliate || 'operaGx';
@@ -482,13 +510,13 @@ export async function mountBannerAd(target, options = {}) {
       container.innerHTML = renderSupporterMarkup(isMobile);
       bindSupporterEvents(container);
     } else {
-      container.innerHTML = renderOperaGxBannerMarkup(isMobile);
+      container.innerHTML = renderOperaGxBannerMarkup(isMobile, gameId, creatorId);
     }
     return container;
   }
 
   // Fallback to affiliate if programmatic network not active
-  container.innerHTML = renderOperaGxBannerMarkup(isMobile);
+  container.innerHTML = renderOperaGxBannerMarkup(isMobile, gameId, creatorId);
   return container;
 }
 
@@ -505,7 +533,9 @@ export async function mountIntermissionAd(target, options = {}) {
   const container = typeof target === 'string' ? document.querySelector(target) : target;
   if (!container) return null;
   container.className = 'ad-zone-intermission';
-  container.innerHTML = renderOperaGxBannerMarkup(false);
+  const gameId = options.gameId || container.dataset?.gameId || 'portal';
+  const creatorId = options.creatorId || container.dataset?.creatorId || '';
+  container.innerHTML = renderOperaGxBannerMarkup(false, gameId, creatorId);
   return container;
 }
 
@@ -552,7 +582,7 @@ export function initMonetization() {
     window.addEventListener('nexora:consent-updated', () => {
       const slot = document.getElementById('nexora-banner-slot') || document.getElementById('aads-banner-slot');
       if (slot) {
-        mountBannerAd(slot);
+        mountBannerAd(slot, { force: true });
       }
     });
   }

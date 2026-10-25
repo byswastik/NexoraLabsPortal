@@ -18,22 +18,7 @@
 /games/active/plasma-assault-5/*  /games/active/plasma-assault/:splat     301
 /games/active/shatter-crush-8/*   /games/active/shatter-crush/:splat      301
 
-# Prevent portal-in-portal loops: return 404 for missing static game assets
-/games/*    /404.html   404
-/assets/*   /404.html   404
-/thumbs/*   /404.html   404
-
-# SPA Route rewrites for known dynamic paths (P1-47)
-/game/*      /index.html  200
-/category/*  /index.html  200
-/tag/*       /index.html  200
-/search      /index.html  200
-/favorites   /index.html  200
-/privacy     /index.html  200
-/terms       /index.html  200
-/about       /index.html  200
-/contact     /index.html  200
-/dmca        /index.html  200
-
-# Catch-all fallback for SPA history navigation
+# Catch-all fallback for client-side SPA navigation
+# Pre-rendered static routes (/game/:id, /category/:cat, /tag/:tag, /privacy, etc.)
+# are served directly by CDN edge before this rule is evaluated.
 /*           /index.html  200

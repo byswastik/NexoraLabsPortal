@@ -300,6 +300,9 @@ export class XPManager {
       badges.push(badgeId);
       try {
         localStorage.setItem(STORAGE_KEY_BADGES, JSON.stringify(badges));
+        // Immediately re-sign master progression ledger with updated badges to prevent checksum desync (P0-10)
+        const ledger = this.getLedger();
+        this.saveLedger(ledger);
       } catch (e) {}
       showToast(`🏆 BADGE UNLOCKED: ${badgeName || badgeId}!`);
       window.dispatchEvent(new CustomEvent('nexora_badge_unlocked', { detail: { badgeId, badgeName } }));

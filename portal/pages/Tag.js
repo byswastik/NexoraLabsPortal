@@ -109,24 +109,42 @@ export class TagView {
     const tagGames = GAMES_DATABASE.filter(game => 
       Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === this.tagId)
     );
+    const canonical = `${SITE_CONFIG.url}/tag/${this.tagId}`;
     updatePageSEO(
       `Free ${details.title} Online (Instant Play) | NexoraPlay`,
       `Play the best collection of ${details.title} on NexoraPlay. ${details.description} High performance, instant loading, no downloads.`,
       tagGames[0]?.thumbnail || null,
       {
         "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [{
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": `${SITE_CONFIG.url}/`
-        },{
-          "@type": "ListItem",
-          "position": 2,
-          "name": details.title,
-          "item": `${SITE_CONFIG.url}/tag/${this.tagId}`
-        }]
+        "@graph": [
+          {
+            "@type": "CollectionPage",
+            "@id": `${canonical}#tag`,
+            "name": `Free ${details.title} Online`,
+            "description": `Play the best collection of ${details.title} on NexoraPlay.`,
+            "url": canonical,
+            "numberOfItems": tagGames.length
+          },
+          {
+            "@type": "ItemList",
+            "@id": `${canonical}#itemlist`,
+            "name": `${details.title} Games List`,
+            "itemListElement": tagGames.slice(0, 24).map((g, idx) => ({
+              "@type": "ListItem",
+              "position": idx + 1,
+              "name": g.title,
+              "url": `${SITE_CONFIG.url}/game/${g.id}`
+            }))
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": `${canonical}#breadcrumb`,
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_CONFIG.url}/` },
+              { "@type": "ListItem", "position": 2, "name": details.title, "item": canonical }
+            ]
+          }
+        ]
       }
     );
   }

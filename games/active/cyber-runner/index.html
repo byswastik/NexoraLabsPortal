@@ -284,7 +284,18 @@
           audioCtx = new AC();
           masterGain = audioCtx.createGain();
           masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);
-          masterGain.connect(audioCtx.destination);
+          if (typeof audioCtx.createDynamicsCompressor === 'function') {
+            const comp = audioCtx.createDynamicsCompressor();
+            comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+            comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+            masterGain.connect(comp);
+            comp.connect(audioCtx.destination);
+          } else {
+            masterGain.connect(audioCtx.destination);
+          }
+          if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+            NexoraSDK.registerAudioContext(audioCtx);
+          }
         } catch(e){}
       }
       if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isPaused) audioCtx.resume();
@@ -302,18 +313,24 @@
       try {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
+        const now = audioCtx.currentTime;
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(freq, now);
         if (slideTo) {
-          osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
         }
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        // Clickless C1 raised cosine onset & strictly zero termination
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration - 0.005);
+        gain.gain.linearRampToValueAtTime(0, now + duration);
         osc.connect(gain);
         gain.connect(masterGain);
-        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e){} };
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
+        const cleanup = () => { try { osc.disconnect(); gain.disconnect(); } catch(e){} };
+        osc.onended = cleanup;
+        setTimeout(cleanup, (duration + 0.05) * 1000);
+        osc.start(now);
+        osc.stop(now + duration);
       } catch(e){}
     }
 
@@ -516,22 +533,36 @@
 
     // ── Juice & Impact FX Engine ──────────────────────────────────────
     let screenTrauma = 0;
+    let recoilX = 0;
+    let recoilY = 0;
+    let shakeTime = 0;
     let hitStopTimer = 0;
     let chromaticFlash = 0;
 
-    function triggerTrauma(amt) {
+    function triggerTrauma(amt, dirX = 0, dirY = 0) {
       screenTrauma = Math.min(1.0, screenTrauma + amt);
+      if (dirX !== 0 || dirY !== 0) {
+        const len = Math.hypot(dirX, dirY) || 1;
+        recoilX = (dirX / len) * 16 * screenTrauma;
+        recoilY = (dirY / len) * 16 * screenTrauma;
+      }
+      if (window.NexoraSDK?.juice) {
+        NexoraSDK.juice.addTrauma(amt, dirX, dirY);
+      }
     }
     function triggerHitStop(duration=0.045) {
       hitStopTimer = duration;
+      if (window.NexoraSDK?.juice) NexoraSDK.juice.hitStop(duration);
     }
     function triggerFlash(intensity=0.8) {
       chromaticFlash = intensity;
+      if (window.NexoraSDK?.juice) NexoraSDK.juice.flash('#ffffff', 0.15, intensity);
     }
 
     // ── Pooled Additive Particle Engine ───────────────────────────────
     const MAX_PARTICLES = 350;
     const particlePool = [];
+    let nextParticleIdx = 0;
 
     // High-performance pre-rendered radial glow sprite cache (Zero runtime shadowBlur)
     const glowSprites = {};
@@ -566,24 +597,21 @@
     }
 
     function emitParticles(x, y, color, count=12, spd=6, isSpark=true) {
-      let spawned = 0;
-      for (let i = 0; i < MAX_PARTICLES && spawned < count; i++) {
-        const p = particlePool[i];
-        if (!p.active) {
-          p.active = true;
-          p.x = x;
-          p.y = y;
-          const ang = Math.random() * Math.PI * 2;
-          const v = (Math.random() * 0.8 + 0.2) * spd;
-          p.vx = Math.cos(ang) * v;
-          p.vy = Math.sin(ang) * v;
-          p.life = 1.0;
-          p.decay = Math.random() * 0.035 + 0.02;
-          p.color = color;
-          p.size = Math.random() * 3 + 2;
-          p.isSpark = isSpark;
-          spawned++;
-        }
+      for (let i = 0; i < count; i++) {
+        const p = particlePool[nextParticleIdx];
+        nextParticleIdx = (nextParticleIdx + 1) % MAX_PARTICLES;
+        p.active = true;
+        p.x = x;
+        p.y = y;
+        const ang = Math.random() * Math.PI * 2;
+        const v = (Math.random() * 0.8 + 0.2) * spd;
+        p.vx = Math.cos(ang) * v;
+        p.vy = Math.sin(ang) * v;
+        p.life = 1.0;
+        p.decay = Math.random() * 0.035 + 0.02;
+        p.color = color;
+        p.size = Math.random() * 3 + 2;
+        p.isSpark = isSpark;
       }
     }
 
@@ -611,7 +639,9 @@
       animTime: 0,
       shield: false,
       magnetTimer: 0,
-      multTimer: 0
+      multTimer: 0,
+      jumpBuffer: 0,
+      coyoteTimer: 0.1
     };
 
     let obstacles = [];
@@ -675,11 +705,17 @@
     function jump() {
       if (isGameOver || isPaused) return;
       initAudio();
-      if (player.state !== 'jump') {
+      // Integrated 150ms input buffer + 100ms coyote time
+      const canJump = (player.state !== 'jump') || (player.coyoteTimer > 0);
+      if (canJump) {
         player.state = 'jump';
+        player.coyoteTimer = 0;
+        player.jumpBuffer = 0;
         player.vy = 18;
         playTone(320, 'triangle', 0.15, 0.08, 650);
         emitParticles(W/2 + player.visualX, H * 0.84, '#00f3ff', 12, 5);
+      } else {
+        player.jumpBuffer = 0.15; // 150ms jump buffer
       }
     }
 
@@ -724,8 +760,10 @@
       if (!touch) return;
       stickActive = true;
       stickTouchId = touch.identifier;
-      stickStartX = touch.clientX;
-      stickStartY = touch.clientY;
+      // Anchor relative to stickZone containing block (DEF-TC-05)
+      const rect = stickZone.getBoundingClientRect();
+      stickStartX = touch.clientX - rect.left;
+      stickStartY = touch.clientY - rect.top;
       stickBase.style.display = 'block';
       stickBase.style.left = stickStartX + 'px';
       stickBase.style.top = stickStartY + 'px';
@@ -744,8 +782,11 @@
         }
       }
       if (!touch) return;
-      const dx = touch.clientX - stickStartX;
-      const dy = touch.clientY - stickStartY;
+      const rect = stickZone.getBoundingClientRect();
+      const currentX = touch.clientX - rect.left;
+      const currentY = touch.clientY - rect.top;
+      const dx = currentX - stickStartX;
+      const dy = currentY - stickStartY;
       const dist = Math.hypot(dx, dy);
       const maxRadius = 45;
       const angle = Math.atan2(dy, dx);
@@ -883,6 +924,8 @@
       player.y = 0;
       player.vy = 0;
       player.state = 'run';
+      player.jumpBuffer = 0;
+      player.coyoteTimer = 0.1;
       player.magnetTimer = 0;
       player.multTimer = 0;
 
@@ -954,17 +997,30 @@
       }
       const dt = hitStopTimer > 0 ? 0 : rawDt;
 
-      // Trauma-squared camera shake calculation
-      let shakeX = 0, shakeY = 0;
-      if (screenTrauma > 0) {
-        const shakeMagnitude = screenTrauma * screenTrauma * 24;
-        shakeX = (Math.random() - 0.5) * shakeMagnitude;
-        shakeY = (Math.random() - 0.5) * shakeMagnitude;
+      // Directional Trauma-squared camera shake with rotational momentum & overscan compensation
+      let shakeX = 0, shakeY = 0, shakeAngle = 0, shakeZoom = 1.0;
+      if (screenTrauma > 0 || Math.abs(recoilX) > 0.01 || Math.abs(recoilY) > 0.01) {
+        const shakePower = screenTrauma * screenTrauma;
+        shakeTime += rawDt;
+        const harmX = (Math.sin(shakeTime * 24.1) + 0.5 * Math.sin(shakeTime * 43.7)) / 1.5;
+        const harmY = (Math.cos(shakeTime * 21.3) + 0.5 * Math.cos(shakeTime * 39.1)) / 1.5;
+        const harmRot = Math.sin(shakeTime * 27.5);
+        shakeX = harmX * 20 * shakePower + recoilX;
+        shakeY = harmY * 20 * shakePower + recoilY;
+        shakeAngle = harmRot * 0.035 * shakePower;
+        shakeZoom = 1.0 + (40 / Math.min(W, H)) * shakePower;
         screenTrauma = Math.max(0, screenTrauma - rawDt * 1.6);
+        recoilX *= Math.pow(0.85, rawDt * 60);
+        recoilY *= Math.pow(0.85, rawDt * 60);
       }
 
       ctx.save();
-      ctx.translate(shakeX, shakeY);
+      if (shakeZoom > 1.0001 || shakeAngle !== 0 || shakeX !== 0 || shakeY !== 0) {
+        ctx.translate(W / 2, H / 2);
+        ctx.scale(shakeZoom, shakeZoom);
+        ctx.rotate(shakeAngle);
+        ctx.translate(-W / 2 + shakeX, -H / 2 + shakeY);
+      }
 
       // 1. Twilight Skyline & Sunset Atmosphere
       const skyGrad = ctx.createLinearGradient(0, 0, 0, H * HORIZON_RATIO);
@@ -1142,6 +1198,14 @@
       const targetX = player.lane * LANE_WIDTH;
       player.visualX += (targetX - player.visualX) * Math.min(1, dt * 14);
 
+      // Jump buffer & coyote timers
+      if (player.jumpBuffer > 0) player.jumpBuffer -= dt;
+      if (player.state === 'run') {
+        player.coyoteTimer = 0.1;
+      } else if (player.coyoteTimer > 0) {
+        player.coyoteTimer -= dt;
+      }
+
       // Jump & Slide States
       player.animTime += dt * 14;
       if (player.state === 'jump') {
@@ -1151,9 +1215,16 @@
           player.y = 0;
           player.vy = 0;
           player.state = 'run';
-          triggerTrauma(0.2);
-          playTone(160, 'sine', 0.08, 0.06);
-          emitParticles(W/2 + player.visualX, H * 0.84, '#00f3ff', 12, 3);
+          player.coyoteTimer = 0.1;
+          // Check buffered jump on landing (FEEL-P0-01)
+          if (player.jumpBuffer > 0) {
+            player.jumpBuffer = 0;
+            jump();
+          } else {
+            triggerTrauma(0.2, 0, 1);
+            playTone(160, 'sine', 0.08, 0.06);
+            emitParticles(W/2 + player.visualX, H * 0.84, '#00f3ff', 12, 3);
+          }
         }
       } else if (player.state === 'slide') {
         player.slideTimer -= dt * 60;
@@ -1440,7 +1511,8 @@
       // ── Render Additive Particles (Glow Sprite Blitting) ─────────────
       renderParticles();
 
-      // ── Render Floating Texts ───────────────────────────────────────
+      // ── Render Floating Texts (Pre-set font to prevent GPU cache thrashing) ──
+      ctx.font = 'bold 15px "Courier New", monospace';
       for (let i = floatingTexts.length - 1; i >= 0; i--) {
         const ft = floatingTexts[i];
         ft.y += ft.vy;
@@ -1448,7 +1520,6 @@
         if (ft.life <= 0) {
           floatingTexts.splice(i, 1);
         } else {
-          ctx.font = 'bold 15px "Courier New", monospace';
           ctx.globalAlpha = Math.max(0, ft.life);
           ctx.lineWidth = 3;
           ctx.strokeStyle = '#000000';

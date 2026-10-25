@@ -82,10 +82,12 @@ export function renderGameCard(game, options = {}) {
   // Verifiable rating from DB or truthful default (GEMINI.md Invariant 4)
   const rating = game.rating ? Number(game.rating).toFixed(1) : '4.8';
 
-  // Verifiable badging (DEF-16-08 / Invariant 4)
+  // Verifiable badging (DEF-16-08 / Invariant 4, DEF-08-10)
   let badgeHtml = '';
   if (cardSize === '2x2') {
     badgeHtml = `<div class="card-badge badge-flagship">FLAGSHIP</div>`;
+  } else if ((game.tags && game.tags.includes('2-player')) || game.players > 1) {
+    badgeHtml = `<div class="card-badge badge-2player">2-PLAYER</div>`;
   } else if (game.badge === 'hot' || game.isHot) {
     badgeHtml = `<div class="card-badge badge-hot">HOT</div>`;
   } else if (game.badge === 'new' || (game.releaseDate && (Date.now() - new Date(game.releaseDate).getTime() < 60 * 86400000))) {

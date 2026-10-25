@@ -68,7 +68,12 @@
 
     function initAudio() {
       if (window.NexoraSDK?.audio) NexoraSDK.audio.ensureContext();
-      if(!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+      if(!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx && window.NexoraSDK?.registerAudioContext) NexoraSDK.registerAudioContext(audioCtx);
+        } catch(e){}
+      }
     }
     function playSound(f, t='sine', d=0.1, vol=0.05) {
       let _m = false;
@@ -84,13 +89,22 @@
       }
       if(!audioCtx) return;
       try {
-        if(audioCtx.state === 'suspended') audioCtx.resume();
+        if(audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const now = audioCtx.currentTime;
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(vol, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
+        o.type = t;
+        o.frequency.setValueAtTime(f, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + d - 0.005);
+        g.gain.linearRampToValueAtTime(0, now + d);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        const cleanup = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
+        o.onended = cleanup;
+        setTimeout(cleanup, (d + 0.05) * 1000);
+        o.start(now);
+        o.stop(now + d);
       } catch(e){}
     }
 

@@ -107,6 +107,7 @@
     <div id="status">White's Turn</div>
     <div id="score-stat">SCORE: <span id="score-val" style="margin:0 6px;color:#f4ede2;font-weight:700;">0</span> | BEST: <span id="best-val" style="margin-left:6px;color:#f5c542;font-weight:700;">0</span></div>
     <div style="display:flex;gap:8px;">
+      <button class="wood-btn" id="flip-btn" style="padding:6px 12px; display:none;" onclick="toggleFlip()">FLIP: ON</button>
       <button class="wood-btn" id="mode-btn" style="padding:6px 12px;" onclick="toggleMode()">1P vs AI</button>
       <button class="wood-btn" style="padding:6px 12px;" onclick="reset()">PLAY AGAIN</button>
     </div>
@@ -172,10 +173,27 @@
       };
     }
 
+    let flipBoardOnTurn = true;
+    let sessionScore = { white: 0, black: 0, draws: 0 };
+
     window.toggleMode = function() {
       vsAI = !vsAI;
       document.getElementById('mode-btn').innerText = vsAI ? '1P vs AI' : '2P LOCAL';
+      const flipBtn = document.getElementById('flip-btn');
+      if (flipBtn) flipBtn.style.display = vsAI ? 'none' : 'inline-block';
+      if (!vsAI) {
+        document.getElementById('score-val').innerText = `W: ${sessionScore.white} | B: ${sessionScore.black}`;
+      } else {
+        document.getElementById('score-val').innerText = score;
+      }
       window.reset();
+    };
+
+    window.toggleFlip = function() {
+      flipBoardOnTurn = !flipBoardOnTurn;
+      const flipBtn = document.getElementById('flip-btn');
+      if (flipBtn) flipBtn.innerText = flipBoardOnTurn ? 'FLIP: ON' : 'FLIP: OFF';
+      render();
     };
 
     let audioCtx = null, muted = false;
@@ -225,7 +243,9 @@
     function render() {
       const bEl = document.getElementById('board');
       bEl.innerHTML = '';
-      for(let i=0; i<64; i++) {
+      const shouldInvert = (!vsAI && flipBoardOnTurn && turn === BLACK);
+      for(let idx=0; idx<64; idx++) {
+        let i = shouldInvert ? (63 - idx) : idx;
         let r = Math.floor(i/8), c = i%8;
         let d = document.createElement('div');
         d.className = 'sq ' + ((r+c)%2===0 ? 'l' : 'd');
@@ -547,31 +567,45 @@
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const isWin = msg.includes("WHITE");
-      if (isWin) {
-        score += 1000;
-        document.getElementById('score-val').innerText = score;
-        if (score > highScore) {
-          highScore = score;
-          if (bestValEl) bestValEl.innerText = highScore;
-          try {
-            if (window.NexoraSDK && NexoraSDK.storage) {
-              NexoraSDK.storage.set('neon_chess_best', highScore);
-            }
-          } catch(e) {}
-        }
+
+      if (!vsAI) {
+        if (msg.includes("WHITE")) sessionScore.white++;
+        else if (msg.includes("BLACK")) sessionScore.black++;
+        else sessionScore.draws++;
+        document.getElementById('score-val').innerText = `W: ${sessionScore.white} | B: ${sessionScore.black}`;
         if (window.NexoraSDK && NexoraSDK.juice) {
-          NexoraSDK.juice.burst(cx, cy, '#ffd700', 35);
-          NexoraSDK.juice.spawnScore(cx, cy - 30, 'VICTORY! +1000', '#ffd700');
-          NexoraSDK.juice.addTrauma(0.5);
-        }
-      } else {
-        if (window.NexoraSDK && NexoraSDK.juice) {
-          NexoraSDK.juice.burst(cx, cy, '#e76f51', 25);
+          NexoraSDK.juice.burst(cx, cy, isWin ? '#ffd700' : '#4a90e2', 35);
+          NexoraSDK.juice.spawnScore(cx, cy - 30, isWin ? 'WHITE WINS!' : 'BLACK WINS!', isWin ? '#ffd700' : '#4a90e2');
           NexoraSDK.juice.addTrauma(0.4);
         }
+      } else {
+        if (isWin) {
+          score += 1000;
+          document.getElementById('score-val').innerText = score;
+          if (score > highScore) {
+            highScore = score;
+            if (bestValEl) bestValEl.innerText = highScore;
+            try {
+              if (window.NexoraSDK && NexoraSDK.storage) {
+                NexoraSDK.storage.set('neon_chess_best', highScore);
+              }
+            } catch(e) {}
+          }
+          if (window.NexoraSDK && NexoraSDK.juice) {
+            NexoraSDK.juice.burst(cx, cy, '#ffd700', 35);
+            NexoraSDK.juice.spawnScore(cx, cy - 30, 'VICTORY! +1000', '#ffd700');
+            NexoraSDK.juice.addTrauma(0.5);
+          }
+        } else {
+          if (window.NexoraSDK && NexoraSDK.juice) {
+            NexoraSDK.juice.burst(cx, cy, '#e76f51', 25);
+            NexoraSDK.juice.addTrauma(0.4);
+          }
+        }
       }
+
       if (window.NexoraSDK) {
-        if (isWin && typeof NexoraSDK.levelComplete === 'function') {
+        if (vsAI && isWin && typeof NexoraSDK.levelComplete === 'function') {
           NexoraSDK.levelComplete({ level: 1, score });
         }
         NexoraSDK.reportScore(score);
@@ -580,7 +614,9 @@
       if(window.parent) {
         let s = isWin ? score : Math.max(score, 100);
         const GAME_ID = 'neon-chess';
-        window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score:s, gameId: GAME_ID}}, '*');
+        if (vsAI) {
+          window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score:s, gameId: GAME_ID}}, '*');
+        }
         window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: s > 500 ? 50 : 15, score: s, gameId: GAME_ID}}, '*');
         window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score:s}}, '*');
         window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score:s, gameId: GAME_ID}}, '*');

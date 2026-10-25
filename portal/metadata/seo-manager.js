@@ -24,21 +24,27 @@ export function normalizeCanonical(pathname = (typeof window !== 'undefined' ? w
 }
 
 /**
- * Deterministic hash-based aggregate rating calculation for catalog games
- * Ensures reproducible, realistic rating metrics for rich snippet star rendering
+ * Verified user reviews rating calculation for catalog games
+ * Strictly adheres to Google Structured Data Guidelines & GEMINI.md Rule 4 (Zero Deceptive UI Theatre)
+ * Only emits rating data when verified user reviews exist in local storage.
  * @param {string} gameId
- * @returns {{ rating: string, count: number }}
+ * @returns {{ rating: string, count: number } | null}
  */
 export function getGameRatingData(gameId) {
-  let hash = 0;
-  for (let i = 0; i < gameId.length; i++) {
-    hash = (hash << 5) - hash + gameId.charCodeAt(i);
-    hash |= 0;
-  }
-  const posHash = Math.abs(hash);
-  const rating = (4.7 + (posHash % 21) * 0.01).toFixed(1);
-  const count = 450 + (posHash % 1450);
-  return { rating, count };
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const stored = localStorage.getItem('nexora_reviews_' + gameId);
+      if (stored) {
+        const reviews = JSON.parse(stored);
+        if (Array.isArray(reviews) && reviews.length > 0) {
+          const sum = reviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+          const rating = (sum / reviews.length).toFixed(1);
+          return { rating, count: reviews.length };
+        }
+      }
+    }
+  } catch (_) {}
+  return null;
 }
 
 /**
@@ -141,48 +147,95 @@ export function generateGameSchema(game) {
   const ratingData = getGameRatingData(game.id);
   const isMultiplayer = Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === '2-player');
 
+  const gameNode = {
+    "@type": ["SoftwareApplication", "VideoGame"],
+    "@id": `${SITE_CONFIG.url}/game/${game.id}#game`,
+    "name": game.title,
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Web Browser, Windows, macOS, Linux, Android, iOS, ChromeOS",
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile", "Chromebook"],
+    "playMode": isMultiplayer ? ["SinglePlayer", "MultiPlayer"] : "SinglePlayer",
+    "description": descriptionText,
+    "genre": [game.category.charAt(0).toUpperCase() + game.category.slice(1), ...(game.tags || [])],
+    "inLanguage": "en",
+    "datePublished": game.releaseDate || "2024-03-01",
+    "dateModified": game.updatedAt || "2025-02-15",
+    "url": `${SITE_CONFIG.url}/game/${game.id}`,
+    "image": imageUrl,
+    "screenshot": imageUrl,
+    "offers": {
+      "@type": "Offer",
+      "price": "0.00",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock"
+    },
+    "potentialAction": {
+      "@type": "PlayAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": `${SITE_CONFIG.url}/game/${game.id}`,
+        "actionPlatform": [
+          "http://schema.org/DesktopWebPlatform",
+          "http://schema.org/MobileWebPlatform"
+        ]
+      }
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": SITE_CONFIG.name,
+      "url": SITE_CONFIG.url
+    },
+    "author": {
+      "@type": "Organization",
+      "name": game.creator || SITE_CONFIG.author
+    }
+  };
+
+  if (ratingData) {
+    gameNode.aggregateRating = {
+      "@type": "AggregateRating",
+      "ratingValue": ratingData.rating,
+      "bestRating": "5",
+      "worstRating": "1",
+      "ratingCount": String(ratingData.count)
+    };
+  }
+
+  const faqNode = {
+    "@type": "FAQPage",
+    "@id": `${SITE_CONFIG.url}/game/${game.id}#faq`,
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": `How do you play ${game.title} online?`,
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": `${game.title} is an instant-play ${game.category} game playable for free in any modern web browser. Controls: ${(game.controls && (game.controls.summary || game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD'}.`
+        }
+      },
+      {
+        "@type": "Question",
+        "name": `Is ${game.title} free to play without download?`,
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": `Yes, ${game.title} is 100% free with zero downloads, installs, or registration required.`
+        }
+      },
+      {
+        "@type": "Question",
+        "name": `Can I play ${game.title} offline on school Chromebook or mobile?`,
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": `Yes! ${game.title} is fully cached by NexoraPlay's Offline Vault PWA for seamless offline classroom and travel play.`
+        }
+      }
+    ]
+  };
+
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": ["SoftwareApplication", "VideoGame"],
-        "@id": `${SITE_CONFIG.url}/game/${game.id}#game`,
-        "name": game.title,
-        "applicationCategory": "GameApplication",
-        "operatingSystem": "Web Browser, Windows, macOS, Linux, Android, iOS, ChromeOS",
-        "gamePlatform": ["Web Browser", "Desktop", "Mobile", "Chromebook"],
-        "playMode": isMultiplayer ? ["SinglePlayer", "MultiPlayer"] : "SinglePlayer",
-        "description": descriptionText,
-        "genre": [game.category.charAt(0).toUpperCase() + game.category.slice(1), ...(game.tags || [])],
-        "inLanguage": "en",
-        "datePublished": game.releaseDate || "2024-03-01",
-        "dateModified": game.updatedAt || "2025-02-15",
-        "url": `${SITE_CONFIG.url}/game/${game.id}`,
-        "image": imageUrl,
-        "screenshot": imageUrl,
-        "offers": {
-          "@type": "Offer",
-          "price": "0.00",
-          "priceCurrency": "USD",
-          "availability": "https://schema.org/InStock"
-        },
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": ratingData.rating,
-          "bestRating": "5",
-          "worstRating": "1",
-          "ratingCount": String(ratingData.count)
-        },
-        "publisher": {
-          "@type": "Organization",
-          "name": SITE_CONFIG.name,
-          "url": SITE_CONFIG.url
-        },
-        "author": {
-          "@type": "Organization",
-          "name": game.creator || SITE_CONFIG.author
-        }
-      },
+      gameNode,
       {
         "@type": "BreadcrumbList",
         "@id": `${SITE_CONFIG.url}/game/${game.id}#breadcrumb`,
@@ -191,7 +244,8 @@ export function generateGameSchema(game) {
           { "@type": "ListItem", "position": 2, "name": game.category.charAt(0).toUpperCase() + game.category.slice(1), "item": `${SITE_CONFIG.url}/category/${game.category}` },
           { "@type": "ListItem", "position": 3, "name": game.title, "item": `${SITE_CONFIG.url}/game/${game.id}` }
         ]
-      }
+      },
+      faqNode
     ]
   };
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Cosmic Swarm</title>
+    <title>Cosmic Swarm: Defender</title>
     <style>
         body, html {
             margin: 0; padding: 0; width: 100%; height: 100%;
@@ -168,15 +168,23 @@
         const ctx = canvas.getContext('2d', { alpha: false });
         let width, height, dpr = 1;
         function resize() {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.floor(width * dpr);
-            canvas.height = Math.floor(height * dpr);
-            canvas.style.width = width + 'px';
-            canvas.style.height = height + 'px';
-            ctx.resetTransform?.();
-            ctx.scale(dpr, dpr);
+            if (window.NexoraSDK && NexoraSDK.setupCanvas) {
+                const res = NexoraSDK.setupCanvas(canvas);
+                width = res.width;
+                height = res.height;
+                dpr = res.dpr;
+            } else {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const targetW = Math.round(width * dpr);
+                const targetH = Math.round(height * dpr);
+                canvas.width = targetW;
+                canvas.height = targetH;
+                canvas.style.width = width + 'px';
+                canvas.style.height = height + 'px';
+                ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
+            }
         }
         window.addEventListener('resize', resize);
         canvas.addEventListener('webglcontextlost', (e) => { if (e && e.preventDefault) e.preventDefault(); }, false);
@@ -185,19 +193,22 @@
         // High-performance pre-rendered radial glow sprite cache (Zero runtime shadowBlur)
         const glowSprites = {};
         function getGlowSprite(color, size = 16) {
-            const key = `${color}_${size}`;
+            const activeDpr = (typeof dpr !== 'undefined' ? dpr : Math.min(window.devicePixelRatio || 1, 2));
+            const key = `${color}_${size}_${activeDpr}`;
             if (glowSprites[key]) return glowSprites[key];
             const c = document.createElement('canvas');
-            c.width = size * 2;
-            c.height = size * 2;
+            const targetDim = Math.round(size * 2 * activeDpr);
+            c.width = targetDim;
+            c.height = targetDim;
             const gCtx = c.getContext('2d');
             if (!gCtx) return c;
-            const rad = gCtx.createRadialGradient(size, size, 0, size, size, size);
+            const center = targetDim / 2;
+            const rad = gCtx.createRadialGradient(center, center, 0, center, center, center);
             rad.addColorStop(0, '#ffffff');
             rad.addColorStop(0.35, color);
             rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             gCtx.fillStyle = rad;
-            gCtx.fillRect(0, 0, size * 2, size * 2);
+            gCtx.fillRect(0, 0, targetDim, targetDim);
             glowSprites[key] = c;
             return c;
         }

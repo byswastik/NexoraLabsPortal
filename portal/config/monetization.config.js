@@ -22,8 +22,10 @@ export const MONETIZATION_CONFIG = {
   affiliates: {
     operaGx: {
       enabled: true,
-      url: 'https://opera.pxf.io/nexora',
-      affiliateUrl: 'https://opera.pxf.io/nexora',
+      url: 'https://opera.pxf.io/c/nexora-desktop',
+      desktopUrl: 'https://opera.pxf.io/c/nexora-desktop',
+      androidUrl: 'https://play.google.com/store/apps/details?id=com.opera.gx&referrer=utm_source%3Dnexoraplay',
+      iosUrl: 'https://apps.apple.com/app/opera-gx-gaming-browser/id1559740516',
       badgeText: 'Get Opera GX',
       buttonText: 'GET OPERA GX →',
       tagline: 'RECOMMENDED FOR 60FPS: OPERA GX',
@@ -38,6 +40,14 @@ export const MONETIZATION_CONFIG = {
     }
   },
 
+  // Developer Economics & Revenue Sharing Architecture
+  economics: {
+    developerSharePercent: 75,         // 75% developer / 25% platform split
+    payoutThresholdUsd: 25.00,          // Low $25 threshold for students
+    directSponsorKeepPercent: 100,      // 100% of direct developer donations kept
+    supportedPayoutRails: ['paypal', 'upi', 'stripe_express']
+  },
+
   // Ad-blocker detection & fallback behaviors
   adblock: {
     enabled: true,
@@ -50,14 +60,14 @@ export const MONETIZATION_CONFIG = {
   // Active Placement Zones
   zones: {
     playerBanner: true,                // Banner directly below game player
-    intermissionGameOver: false,       // Controlled via NextGameDrawer overlay (non-intrusive)
+    intermissionGameOver: true,        // Active non-intrusive break between rounds
     sideScaffolds: false,              // Permanently disabled to avoid layout thrashing
     categoryHeader: false              // Top of category browsing pages
   },
 
   // AFG Intermission Timing & Safety Frequency Caps
   intermission: {
-    minCooldownSeconds: 120,           // Google Policy: Minimum 120s between interstitials
+    minCooldownSeconds: 180,           // S-Tier Policy: 180s minimum between breaks
     countdownSeconds: 3,
     cooldownRounds: 1
   }

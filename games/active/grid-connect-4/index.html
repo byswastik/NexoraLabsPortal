@@ -216,6 +216,9 @@ let winLine = null;
 let currentTurn = 1; // 1 = Red (Player 1), 2 = Amber/Gold (AI / Player 2)
 let vsAI = true;
 let hoverCol = 3;
+let p1HoverCol = 3;
+let p2HoverCol = 3;
+let sessionScore = { p1: 0, p2: 0, draws: 0 };
 let score = 0;
 let streakWins = 0;
 let gameState = 'title';
@@ -235,6 +238,9 @@ function initGame() {
   fallingDisc = null;
   winLine = null;
   currentTurn = 1;
+  p1HoverCol = 3;
+  p2HoverCol = 3;
+  hoverCol = p1HoverCol;
   updateTurnHud();
   gameState = 'play';
   screens.style.display = 'none';
@@ -248,9 +254,16 @@ function updateTurnHud() {
   if (currentTurn === 1) {
     turnEl.innerText = vsAI ? 'YOUR TURN (RED)' : 'P1 TURN (RED)';
     turnEl.style.color = '#e63946';
+    hoverCol = p1HoverCol;
   } else {
     turnEl.innerText = vsAI ? 'AI THINKING...' : 'P2 TURN (YELLOW)';
     turnEl.style.color = '#ffb703';
+    hoverCol = p2HoverCol;
+  }
+  if (!vsAI) {
+    scoreEl.innerText = `P1 ${sessionScore.p1} - ${sessionScore.p2} P2`;
+  } else {
+    scoreEl.innerText = score;
   }
 }
 
@@ -420,28 +433,81 @@ window.addEventListener('pointermove', e => {
   const { cellSize, offsetX } = getBoardMetrics();
   const p = getNormalizedCoords(e);
   const c = Math.floor((p.x - offsetX) / cellSize);
-  if (c >= 0 && c < COLS) hoverCol = c;
+  if (c >= 0 && c < COLS) {
+    if (currentTurn === 1) {
+      p1HoverCol = c;
+      hoverCol = p1HoverCol;
+    } else if (!vsAI && currentTurn === 2) {
+      p2HoverCol = c;
+      hoverCol = p2HoverCol;
+    }
+  }
 });
 
 window.addEventListener('pointerdown', e => {
-  if (gameState !== 'play') return;
+  if (gameState !== 'play' || fallingDisc) return;
   if (e.target.closest('button')) return;
+  if (vsAI && currentTurn === 2) return;
   const { cellSize, offsetX, offsetY, boardW, boardH } = getBoardMetrics();
   const p = getNormalizedCoords(e);
   // Strict bounding box verification: ignore touches outside board & header drop slot
   if (p.x < offsetX || p.x > offsetX + boardW || p.y < offsetY - cellSize || p.y > offsetY + boardH) return;
   const c = Math.floor((p.x - offsetX) / cellSize);
   if (c >= 0 && c < COLS) {
-    hoverCol = c;
+    if (currentTurn === 1) {
+      p1HoverCol = c;
+      hoverCol = p1HoverCol;
+    } else if (!vsAI && currentTurn === 2) {
+      p2HoverCol = c;
+      hoverCol = p2HoverCol;
+    }
     dropInColumn(c);
   }
 });
 
+// Strict Turn Isolation & Non-Conflicting Orthogonal Keys (DEF-08-02)
 window.addEventListener('keydown', e => {
-  if (gameState !== 'play') return;
-  if (e.key === 'ArrowLeft' || e.key === 'a') hoverCol = Math.max(0, hoverCol - 1);
-  else if (e.key === 'ArrowRight' || e.key === 'd') hoverCol = Math.min(COLS - 1, hoverCol + 1);
-  else if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'Enter') dropInColumn(hoverCol);
+  if (gameState !== 'play' || fallingDisc) return;
+  const k = e.key;
+
+  // Player 1 turn handling (Active only when currentTurn === 1)
+  if (currentTurn === 1) {
+    if (k === 'a' || k === 'A' || (vsAI && k === 'ArrowLeft')) {
+      p1HoverCol = Math.max(0, p1HoverCol - 1);
+      hoverCol = p1HoverCol;
+    } else if (k === 'd' || k === 'D' || (vsAI && k === 'ArrowRight')) {
+      p1HoverCol = Math.min(COLS - 1, p1HoverCol + 1);
+      hoverCol = p1HoverCol;
+    } else if (k === 's' || k === 'S' || k === ' ' || (vsAI && (k === 'ArrowDown' || k === 'Enter'))) {
+      hoverCol = p1HoverCol;
+      dropInColumn(p1HoverCol);
+    }
+    const num = parseInt(k, 10);
+    if (num >= 1 && num <= 7) {
+      p1HoverCol = num - 1;
+      hoverCol = p1HoverCol;
+      dropInColumn(p1HoverCol);
+    }
+  }
+  // Player 2 turn handling (Active only in 2P mode when currentTurn === 2)
+  else if (!vsAI && currentTurn === 2) {
+    if (k === 'ArrowLeft' || k === 'j' || k === 'J') {
+      p2HoverCol = Math.max(0, p2HoverCol - 1);
+      hoverCol = p2HoverCol;
+    } else if (k === 'ArrowRight' || k === 'l' || k === 'L') {
+      p2HoverCol = Math.min(COLS - 1, p2HoverCol + 1);
+      hoverCol = p2HoverCol;
+    } else if (k === 'ArrowDown' || k === 'k' || k === 'K' || k === 'Enter') {
+      hoverCol = p2HoverCol;
+      dropInColumn(p2HoverCol);
+    }
+    const num = parseInt(k, 10);
+    if (num >= 1 && num <= 7) {
+      p2HoverCol = num - 1;
+      hoverCol = p2HoverCol;
+      dropInColumn(p2HoverCol);
+    }
+  }
 });
 
 startBtn.addEventListener('click', initGame);
@@ -451,12 +517,13 @@ function finishGame(winner) {
   const { cellSize, offsetX, offsetY } = getBoardMetrics();
 
   if (winner === 1) {
+    if (!vsAI) sessionScore.p1++;
     streakWins++;
     const bonus = 500 * streakWins;
     score += bonus;
-    scoreEl.innerText = score;
+    scoreEl.innerText = vsAI ? score : `P1 ${sessionScore.p1} - ${sessionScore.p2} P2`;
     playSfx('win', streakWins);
-    screenTitle.innerText = vsAI ? 'VICTORY! YOU CONNECTED 4' : 'PLAYER 1 WINS!';
+    screenTitle.innerText = vsAI ? 'VICTORY! YOU CONNECTED 4' : 'PLAYER 1 (RED) WINS!';
     
     if (window.NexoraSDK?.juice) {
       NexoraSDK.juice.addTrauma(0.5);
@@ -475,25 +542,29 @@ function finishGame(winner) {
       }
     }
 
-    if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
+    if (vsAI && window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
       window.NexoraSDK.levelComplete({ level: streakWins, score });
     }
   } else if (winner === 2) {
+    if (!vsAI) sessionScore.p2++;
     streakWins = 0;
     score = Math.max(100, score);
+    scoreEl.innerText = vsAI ? score : `P1 ${sessionScore.p1} - ${sessionScore.p2} P2`;
     playSfx('over');
-    screenTitle.innerText = vsAI ? 'AI CONNECTED 4' : 'PLAYER 2 WINS!';
+    screenTitle.innerText = vsAI ? 'AI CONNECTED 4' : 'PLAYER 2 (YELLOW) WINS!';
     if (window.NexoraSDK?.juice) {
       NexoraSDK.juice.addTrauma(0.35);
     }
   } else {
+    if (!vsAI) sessionScore.draws++;
     score += 150;
-    scoreEl.innerText = score;
+    scoreEl.innerText = vsAI ? score : `P1 ${sessionScore.p1} - ${sessionScore.p2} P2`;
     playSfx('over');
     screenTitle.innerText = 'STALEMATE DRAW';
   }
 
-  if (score > highScore) {
+  // Only update personal best high score database during solo play (Fixes DEF-08-09)
+  if (vsAI && score > highScore) {
     highScore = score;
     try {
       window.NexoraSDK?.storage?.set('grid_connect_4_highscore', highScore);
@@ -506,19 +577,21 @@ function finishGame(winner) {
   setTimeout(() => {
     screens.style.display = 'flex';
     finalScore.style.display = 'block';
-    finalScore.innerText = 'SCORE: ' + score;
+    finalScore.innerText = vsAI ? ('SCORE: ' + score) : (`SERIES: P1 [${sessionScore.p1}] - [${sessionScore.p2}] P2`);
     if (finalBest) {
-      finalBest.style.display = 'block';
+      finalBest.style.display = vsAI ? 'block' : 'none';
       finalBest.innerText = 'BEST: ' + highScore;
     }
-    startBtn.innerText = 'PLAY AGAIN';
+    startBtn.innerText = 'PLAY NEXT MATCH';
 
     const GAME_ID = 'grid-connect-4';
     if (window.NexoraSDK) {
       NexoraSDK.reportScore(score);
       NexoraSDK.gameOver({ score, xp: Math.min(100, Math.max(15, Math.floor(score / 25))) });
     }
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    if (vsAI) {
+      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    }
     window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(15, Math.floor(score / 25))), score, gameId: GAME_ID } }, '*');
     window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
     window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
@@ -646,6 +719,7 @@ function loop(currentTime) {
         finishGame(0);
       } else {
         currentTurn = currentTurn === 1 ? 2 : 1;
+        hoverCol = currentTurn === 1 ? p1HoverCol : p2HoverCol;
         updateTurnHud();
         if (vsAI && currentTurn === 2) runAITurn();
       }

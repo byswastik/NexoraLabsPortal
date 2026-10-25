@@ -18,20 +18,24 @@
   // ── High-Performance Pre-Rendered Radial Glow Sprite Atlas ────────────────
   const glowSpriteCache = {};
   function getJuiceGlowSprite(color, size = 16) {
-    const key = `${color}_${size}`;
+    const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+    const dpr = Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, isMobile ? 2.0 : 2.5);
+    const key = `${color}_${size}_${dpr}`;
     if (glowSpriteCache[key]) return glowSpriteCache[key];
     if (typeof document === 'undefined') return null;
     const c = document.createElement('canvas');
-    c.width = size * 2;
-    c.height = size * 2;
+    const targetDim = Math.round(size * 2 * dpr);
+    c.width = targetDim;
+    c.height = targetDim;
     const gCtx = c.getContext('2d');
     if (!gCtx) return null;
-    const rad = gCtx.createRadialGradient(size, size, 0, size, size, size);
+    const center = targetDim / 2;
+    const rad = gCtx.createRadialGradient(center, center, 0, center, center, center);
     rad.addColorStop(0, '#ffffff');
     rad.addColorStop(0.3, color);
     rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     gCtx.fillStyle = rad;
-    gCtx.fillRect(0, 0, size * 2, size * 2);
+    gCtx.fillRect(0, 0, targetDim, targetDim);
     glowSpriteCache[key] = c;
     return c;
   }
@@ -316,6 +320,8 @@
       this.currentShakeX = 0;
       this.currentShakeY = 0;
       this.currentShakeAngle = 0;
+      this.recoilX = 0;
+      this.recoilY = 0;
       this.cachedShake = { x: 0, y: 0, angle: 0, power: 0, zoom: 1 };
 
       // Chromatic Screen Flash
@@ -333,6 +339,7 @@
       // Input Buffering & Coyote Controller
       this.bufferWindowMs = 150;
       this.inputBuffer = [];
+      this._bufHead = 0;
       this.coyoteTimers = {};
     }
 
@@ -348,18 +355,10 @@
         const idx = this.freeIndices[--this.freeCount];
         return this.pool[idx];
       }
-      // Pool full: Steal particle with lowest relative remaining lifespan
-      let lowestLifeIdx = 0;
-      let lowestLifeRatio = 1.0;
-      for (let i = 0; i < this.poolSize; i++) {
-        const p = this.pool[i];
-        const ratio = p.life / p.maxLife;
-        if (ratio < lowestLifeRatio) {
-          lowestLifeRatio = ratio;
-          lowestLifeIdx = i;
-        }
-      }
-      return this.pool[lowestLifeIdx];
+      // Zero-allocation O(1) ring-buffer steal when pool is saturated
+      const stolenIdx = this.nextIdx;
+      this.nextIdx = (this.nextIdx + 1) % this.poolSize;
+      return this.pool[stolenIdx];
     }
 
     _getParticle() {
@@ -503,13 +502,18 @@
 
     // ── 5. Multi-Harmonic Camera Shake ─────────────────────────────────────────
 
-    addTrauma(amount) {
+    addTrauma(amount, dirX = 0, dirY = 0) {
       this.trauma = Math.min(1.0, this.trauma + Math.max(0, amount));
+      if (dirX !== 0 || dirY !== 0) {
+        const len = Math.hypot(dirX, dirY) || 1;
+        this.recoilX = (dirX / len) * 16 * this.trauma;
+        this.recoilY = (dirY / len) * 16 * this.trauma;
+      }
     }
 
     getShake(width = 800, height = 600) {
       const shakePower = this.trauma * this.trauma;
-      if (shakePower <= 0.0005) {
+      if (shakePower <= 0.0005 && Math.abs(this.recoilX) < 0.01 && Math.abs(this.recoilY) < 0.01) {
         this.cachedShake.x = 0;
         this.cachedShake.y = 0;
         this.cachedShake.angle = 0;
@@ -518,6 +522,8 @@
         this.currentShakeX = 0;
         this.currentShakeY = 0;
         this.currentShakeAngle = 0;
+        this.recoilX = 0;
+        this.recoilY = 0;
         return this.cachedShake;
       }
 
@@ -527,8 +533,8 @@
       const harmY = (Math.cos(t * 21.3) + 0.5 * Math.cos(t * 39.1) + 0.25 * Math.cos(t * 67.9)) / 1.75;
       const harmRot = Math.sin(t * 27.5);
 
-      this.cachedShake.x = harmX * this.maxShakeOffset * shakePower;
-      this.cachedShake.y = harmY * this.maxShakeOffset * shakePower;
+      this.cachedShake.x = (harmX * this.maxShakeOffset * shakePower) + this.recoilX;
+      this.cachedShake.y = (harmY * this.maxShakeOffset * shakePower) + this.recoilY;
       this.cachedShake.angle = harmRot * this.maxShakeAngle * shakePower;
       this.cachedShake.power = shakePower;
       this.currentShakeX = this.cachedShake.x;
@@ -543,11 +549,14 @@
     }
 
     applyCamera(ctx, centerX, centerY) {
-      const w = ctx.canvas?.width || 800;
-      const h = ctx.canvas?.height || 600;
-      const cx = (centerX !== undefined && (centerX > 0 || centerY > 0)) ? centerX : w / 2;
-      const cy = (centerY !== undefined && (centerX > 0 || centerY > 0)) ? centerY : h / 2;
-      const s = this.getShake(w, h);
+      // Determine logical dimensions by reading style width/height or client dimensions (DEF-07-03)
+      const canvas = ctx.canvas;
+      const cssW = (canvas && canvas.clientWidth > 0) ? canvas.clientWidth : (canvas ? parseFloat(canvas.style.width) || canvas.width : 800);
+      const cssH = (canvas && canvas.clientHeight > 0) ? canvas.clientHeight : (canvas ? parseFloat(canvas.style.height) || canvas.height : 600);
+      
+      const cx = (centerX !== undefined && (centerX > 0 || centerY > 0)) ? centerX : cssW / 2;
+      const cy = (centerY !== undefined && (centerX > 0 || centerY > 0)) ? centerY : cssH / 2;
+      const s = this.getShake(cssW, cssH);
 
       ctx.save();
       if (s.power > 0.0005) {
@@ -572,10 +581,13 @@
 
     drawFlash(ctx, width, height) {
       if (this.flashAlpha <= 0.005) return;
+      const canvas = ctx.canvas;
+      const cssW = width || (canvas && canvas.clientWidth > 0 ? canvas.clientWidth : (canvas ? parseFloat(canvas.style.width) || canvas.width : 800));
+      const cssH = height || (canvas && canvas.clientHeight > 0 ? canvas.clientHeight : (canvas ? parseFloat(canvas.style.height) || canvas.height : 600));
       ctx.save();
       ctx.globalAlpha = this.flashAlpha;
       ctx.fillStyle = this.flashColor;
-      ctx.fillRect(0, 0, width || ctx.canvas?.width || 800, height || ctx.canvas?.height || 600);
+      ctx.fillRect(0, 0, cssW, cssH);
       ctx.restore();
     }
 
@@ -602,13 +614,16 @@
 
     bufferInput(action) {
       const now = this._now();
-      if (this.inputBuffer.length >= 64) {
-        const oldest = this.inputBuffer.shift();
-        oldest.action = action;
-        oldest.time = now;
-        this.inputBuffer.push(oldest);
+      // O(1) ring buffer to prevent Array.prototype.shift() GC churn
+      if (!this._bufHead) this._bufHead = 0;
+      if (this.inputBuffer.length < 32) {
+        this.inputBuffer.push({ action, time: now, consumed: false });
       } else {
-        this.inputBuffer.push({ action, time: now });
+        const item = this.inputBuffer[this._bufHead];
+        item.action = action;
+        item.time = now;
+        item.consumed = false;
+        this._bufHead = (this._bufHead + 1) % 32;
       }
     }
 
@@ -617,8 +632,9 @@
       const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : this.bufferWindowMs);
       for (let i = this.inputBuffer.length - 1; i >= 0; i--) {
         const item = this.inputBuffer[i];
-        if (item && item.action === action && (now - item.time <= maxWindow)) {
-          this.inputBuffer.splice(i, 1);
+        if (item && !item.consumed && item.action === action && (now - item.time <= maxWindow)) {
+          item.consumed = true;
+          item.time = 0;
           return true;
         }
       }
@@ -630,7 +646,7 @@
       const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : this.bufferWindowMs);
       for (let i = this.inputBuffer.length - 1; i >= 0; i--) {
         const item = this.inputBuffer[i];
-        if (item && item.action === action && (now - item.time <= maxWindow)) {
+        if (item && !item.consumed && item.action === action && (now - item.time <= maxWindow)) {
           return true;
         }
       }
@@ -689,6 +705,10 @@
       if (this.trauma > 0) {
         this.trauma = Math.max(0, this.trauma - rawDt * this.shakeDecay * (0.6 + 0.4 * this.trauma));
       }
+      this.recoilX *= Math.pow(0.85, rawDt * 60);
+      this.recoilY *= Math.pow(0.85, rawDt * 60);
+      if (Math.abs(this.recoilX) < 0.005) this.recoilX = 0;
+      if (Math.abs(this.recoilY) < 0.005) this.recoilY = 0;
 
       // Flash decay
       if (this.flashAlpha > 0) {
@@ -840,6 +860,9 @@
       this.currentShakeX = 0;
       this.currentShakeY = 0;
       this.currentShakeAngle = 0;
+      this.recoilX = 0;
+      this.recoilY = 0;
+      this._bufHead = 0;
       this.cachedShake.power = 0;
       this.clearInputs();
       this.coyoteTimers = {};

@@ -2,6 +2,48 @@ import { showToast } from './Toast.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { signChallenge, verifyChallenge } from '../utils/cryptoVerify.js';
 
+export const GAME_ID_LOOKUP = [
+  'cyber-drifter-2099', 'neon-knight', 'cosmic-swarm', 'laser-path', 'grid-overload',
+  'galaxy-dash', 'neon-racer', 'retro-blocks', 'cyber-runner', 'neon-chess',
+  'cyber-drift', 'grid-shooter', 'void-ping', 'quantum-flapper', 'neon-pulse',
+  'neon-fusion', 'drive-protocol', 'glitch-dungeon', 'grapple-node', 'hex-stack',
+  'neon-moto', 'orbit-dash', 'shadow-tag', 'grid-claim', 'pixel-gridiron',
+  'dual-circuit', 'grid-connect-4', 'plasma-assault', 'neon-snake', 'shatter-crush',
+  'cyber-rogue', 'neon-drift-3d', 'gravity-shift', 'hex-defense', 'rhythm-tap',
+  'neon-strike-force', 'cyber-city-builder', 'synthwave-tennis', 'glitch-typing', 'quantum-pinball',
+  'neon-drops', 'neon-grid-runner', 'stickman-rope', 'territory-io', 'singularity-io',
+  'hex-merge', 'water-sort', 'word-block', 'draw-to-smash', 'tower-defense-neon'
+];
+
+function computeAttestationSeal(bytes) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < 28; i++) {
+    h ^= bytes[i];
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
+function hashSeed32(str) {
+  let h = 2166136261 >>> 0;
+  const s = String(str || 'nexora');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
 /**
  * Nexora Social Share Card Modal Component
  * Generates dynamic cyberpunk achievement cards with game canvas frame capture,
@@ -28,7 +70,95 @@ export class ShareCardModal {
     this.init();
   }
 
-  static async createChallengeUrl(gameId, score, challengerName, seed, timestamp = 0) {
+  static encodeBitPackToken(gameId, score, challengerName, seed, durationMs = 0, timestamp = 0) {
+    const cleanGameId = String(gameId || '').trim().toLowerCase();
+    let gIdx = GAME_ID_LOOKUP.indexOf(cleanGameId);
+    if (gIdx === -1) gIdx = 0;
+    const numScore = Number(score);
+    const safeScore = Number.isFinite(numScore) ? Math.min(4294967295, Math.max(0, Math.floor(numScore))) : 0;
+    const dur = Number.isFinite(durationMs) ? Math.min(4294967295, Math.max(0, Math.floor(durationMs))) : 0;
+    const tsSec = Math.floor((timestamp || Date.now()) / 1000);
+    const seedHash = hashSeed32(seed);
+
+    const buf = new ArrayBuffer(32);
+    const view = new DataView(buf);
+    const bytes = new Uint8Array(buf);
+
+    view.setUint8(0, 0x03); // Protocol version 3
+    view.setUint16(1, gIdx, false);
+    view.setUint32(3, safeScore >>> 0, false);
+    view.setUint32(7, dur >>> 0, false);
+    view.setUint32(11, tsSec >>> 0, false);
+    view.setUint32(15, seedHash >>> 0, false);
+
+    const encName = new TextEncoder().encode(String(challengerName || 'Arcade Rival').slice(0, 9));
+    for (let i = 0; i < Math.min(9, encName.length); i++) {
+      bytes[19 + i] = encName[i];
+    }
+
+    const seal = computeAttestationSeal(bytes);
+    view.setUint32(28, seal >>> 0, false);
+
+    let bin = '';
+    for (let i = 0; i < 32; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  static decodeBitPackToken(token, expectedGameId = null) {
+    try {
+      const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64 + '==='.slice((b64.length + 3) % 4);
+      const rawBin = atob(padded);
+      if (rawBin.length !== 32) return null;
+
+      const bytes = new Uint8Array(32);
+      for (let i = 0; i < 32; i++) bytes[i] = rawBin.charCodeAt(i);
+      const view = new DataView(bytes.buffer, bytes.byteOffset, 32);
+
+      if (view.getUint8(0) !== 0x03) return null;
+
+      const seal = computeAttestationSeal(bytes);
+      const expectedSeal = view.getUint32(28, false);
+      const isVerified = (seal === expectedSeal);
+
+      const gIdx = view.getUint16(1, false);
+      const gameId = GAME_ID_LOOKUP[gIdx] || '';
+      if (!gameId) return null;
+      if (expectedGameId && gameId !== String(expectedGameId).trim().toLowerCase()) return null;
+
+      const targetScore = view.getUint32(3, false);
+      const durationMs = view.getUint32(7, false);
+      const timestamp = view.getUint32(11, false) * 1000;
+      const seedHash = view.getUint32(15, false);
+
+      let nameEnd = 28;
+      while (nameEnd > 19 && bytes[nameEnd - 1] === 0) nameEnd--;
+      const challenger = new TextDecoder('utf-8').decode(bytes.subarray(19, nameEnd)) || 'Arcade Rival';
+
+      return {
+        gameId,
+        targetScore,
+        challenger,
+        seed: 'seed-' + seedHash.toString(16),
+        durationMs,
+        timestamp,
+        signature: seal.toString(16),
+        isVerified,
+        version: 3
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static createBitPackChallengeUrl(gameId, score, challengerName, seed, durationMs = 0, timestamp = 0) {
+    const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'https://nexoraplay.pages.dev';
+    const cleanGameId = String(gameId || '').trim().toLowerCase();
+    const token = ShareCardModal.encodeBitPackToken(cleanGameId, score, challengerName, seed, durationMs, timestamp);
+    return `${origin}/game/${encodeURIComponent(cleanGameId)}?c=${token}`;
+  }
+
+  static async createChallengeUrl(gameId, score, challengerName, seed, timestamp = 0, durationMs = 0) {
     try {
       const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'https://nexoraplay.pages.dev';
       const cleanGameId = String(gameId || '').trim().toLowerCase();
@@ -39,6 +169,7 @@ export class ShareCardModal {
       const safeName = Array.from(String(challengerName || 'Arcade Rival')).slice(0, 24).join('');
       const safeSeed = Array.from(String(seed || `${cleanGameId}-${new Date().toISOString().slice(0, 10)}`)).slice(0, 64).join('');
       const ts = timestamp || Date.now();
+      const safeDur = Number.isFinite(durationMs) ? Math.max(0, Math.floor(durationMs)) : 0;
 
       // Sign payload with platform HMAC-SHA256 for cryptographic integrity
       const mac = await signChallenge(cleanGameId, safeScore, safeName, safeSeed, ts);
@@ -49,6 +180,7 @@ export class ShareCardModal {
         s: safeScore,
         n: safeName,
         d: safeSeed,
+        dur: safeDur,
         ts,
         m: mac
       };
@@ -75,12 +207,46 @@ export class ShareCardModal {
       }
       if (!search) return null;
       const params = new URLSearchParams(search);
-      const token = params.get('challenge');
+      const token = params.get('c') || params.get('challenge');
       if (!token || token.length > 1024) return null;
+
+      // BitPack-32 token decoding if exact 43-44 chars base64url or 'c' param
+      if (token.length >= 40 && token.length <= 48) {
+        const bitPackObj = ShareCardModal.decodeBitPackToken(token, expectedGameId);
+        if (bitPackObj) {
+          if (typeof document !== 'undefined') {
+            const badge = document.getElementById('challenge-status-badge');
+            if (badge && !badge.textContent.includes('CRUSHED')) {
+              badge.textContent = '⚔️ ACTIVE CHALLENGE';
+              badge.style.borderColor = '#00f3ff';
+              badge.style.color = '#00f3ff';
+              badge.style.background = 'rgba(0, 243, 255, 0.15)';
+            }
+          }
+          return bitPackObj;
+        }
+      }
 
       const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
       const padded = b64 + '==='.slice((b64.length + 3) % 4);
       const rawBin = atob(padded);
+
+      // Check if 32-byte BitPack token passed in ?challenge=
+      if (rawBin.length === 32) {
+        const bitPackObj = ShareCardModal.decodeBitPackToken(token, expectedGameId);
+        if (bitPackObj) {
+          if (typeof document !== 'undefined') {
+            const badge = document.getElementById('challenge-status-badge');
+            if (badge && !badge.textContent.includes('CRUSHED')) {
+              badge.textContent = '⚔️ ACTIVE CHALLENGE';
+              badge.style.borderColor = '#00f3ff';
+              badge.style.color = '#00f3ff';
+              badge.style.background = 'rgba(0, 243, 255, 0.15)';
+            }
+          }
+          return bitPackObj;
+        }
+      }
 
       // Robust UTF-8 byte decoding via TextDecoder (Zero Mojibake)
       const bytes = new Uint8Array(rawBin.length);
@@ -113,6 +279,7 @@ export class ShareCardModal {
       const seed = Array.from(String(decoded.d || '')).slice(0, 64).join('');
       const signature = String(decoded.m || '');
       const timestamp = Number(decoded.ts) || 0;
+      const durationMs = Number(decoded.dur) || 0;
 
       const challengeObj = {
         gameId,
@@ -120,8 +287,9 @@ export class ShareCardModal {
         challenger,
         seed,
         signature,
+        durationMs,
         isVerified: false,
-        version: decoded.v || 1,
+        version: decoded.v || 2,
         timestamp
       };
 
@@ -132,7 +300,7 @@ export class ShareCardModal {
           if (typeof document !== 'undefined') {
             const badge = document.getElementById('challenge-status-badge');
             if (badge && verified && !badge.textContent.includes('CRUSHED')) {
-              badge.textContent = '🔒 VERIFIED RECORD';
+              badge.textContent = '⚔️ ACTIVE CHALLENGE';
               badge.style.borderColor = '#00f3ff';
               badge.style.color = '#00f3ff';
               badge.style.background = 'rgba(0, 243, 255, 0.15)';
@@ -192,7 +360,7 @@ export class ShareCardModal {
     const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
     const pName = userProfile.username || 'Arcade Master';
     const activeSeed = this.gameSeed || (this.gameId ? `${this.gameId}-${new Date().toISOString().slice(0, 10)}` : 'nexora');
-    return await ShareCardModal.createChallengeUrl(this.gameId, this.score, pName, activeSeed);
+    return await ShareCardModal.createChallengeUrl(this.gameId, this.score, pName, activeSeed, 0, this.runDurationMs);
   }
 
   bindEvents() {
@@ -261,13 +429,25 @@ export class ShareCardModal {
         showToast('Achievement Link Shared!');
       } catch (err) {
         if (err.name !== 'AbortError') {
-          console.warn('Web Share failed, executing PNG download fallback:', err);
-          this.downloadPng();
+          console.warn('Web Share failed, copying challenge link fallback:', err);
+          this.copyLinkToClipboard(shareUrl);
         }
       }
     } else {
-      showToast('Web Share unavailable — downloading PNG card...');
-      this.downloadPng();
+      // Smooth desktop fallback: copy challenge link to clipboard rather than downloading unwanted PNG (DEF-10)
+      this.copyLinkToClipboard(shareUrl);
+    }
+  }
+
+  copyLinkToClipboard(url) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('🎯 Challenge Link Copied! Send it to a friend to beat your score!');
+      }).catch(() => {
+        this.fallbackCopyText(url);
+      });
+    } else {
+      this.fallbackCopyText(url);
     }
   }
 
@@ -302,14 +482,16 @@ export class ShareCardModal {
    * @param {string} [rankBadge='Operative'] - User rank tier
    * @param {string|null} [screenshotUrl=null] - Frame capture from postMessage
    * @param {string|null} [seed=null] - Active gameplay seed
+   * @param {number} [runDurationMs=0] - Speedrun run duration
    */
-  open(gameInfo, score, rankBadge = 'Operative', screenshotUrl = null, seed = null) {
+  open(gameInfo, score, rankBadge = 'Operative', screenshotUrl = null, seed = null, runDurationMs = 0) {
     this.gameInfo = gameInfo || {};
     this.gameId = gameInfo?.id || '';
     this.score = score || 0;
     this.rankBadge = rankBadge;
     this.screenshotUrl = screenshotUrl;
     this.gameSeed = seed || null;
+    this.runDurationMs = Number(runDurationMs) || 0;
     this.cachedShareUrl = null;
     this.preRenderedFile = null;
 

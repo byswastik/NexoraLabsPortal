@@ -52,12 +52,20 @@
 
   function createMulberry32(seedInt) {
     let a = (seedInt >>> 0) || 1;
-    return function() {
+    const initialA = a;
+    const prng = function() {
       let t = (a = (a + 0x6D2B79F5) | 0);
       t = Math.imul(t ^ (t >>> 15), t | 1);
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    prng.reset = function() {
+      a = initialA;
+    };
+    prng.getInitialSeed = function() {
+      return initialA;
+    };
+    return prng;
   }
 
   // ─────────────────────────────────────────────────────────────────────
@@ -534,6 +542,37 @@
 
       playPowerup() {
         this.playChime([440, 554.37, 659.25, 880]);
+      }
+
+      playTone(freq, type = 'sine', duration = 0.1, vol = 0.08, slideTo = null) {
+        const ctx = this.ensureContext();
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const now = ctx.currentTime;
+          const dur = Math.max(0.02, Number(duration) || 0.1);
+          const v = Math.max(0.0001, Math.min(1.0, Number(vol) || 0.08));
+
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(Math.max(20, Math.min(20000, Number(freq) || 440)), now);
+          if (slideTo && Number(slideTo) > 20) {
+            osc.frequency.exponentialRampToValueAtTime(Math.min(20000, Number(slideTo)), now + dur);
+          }
+
+          // Clickless C1 raised-cosine onset & strictly zero termination
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(v, now + Math.min(0.008, dur * 0.2));
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
+          gain.gain.linearRampToValueAtTime(0, now + dur);
+
+          osc.connect(gain);
+          gain.connect(this.sfxGain || this.masterGain || ctx.destination);
+
+          this._bindVoiceCleanup([osc, gain], now + dur);
+          osc.start(now);
+          osc.stop(now + dur);
+        } catch (_) {}
       }
 
       playCrash() {
@@ -1048,6 +1087,8 @@
         this.currentShakeX = 0;
         this.currentShakeY = 0;
         this.currentShakeAngle = 0;
+        this.recoilX = 0;
+        this.recoilY = 0;
         this.cachedShake = { x: 0, y: 0, angle: 0, power: 0, zoom: 1 };
 
         // Chromatic Screen Flash
@@ -1065,6 +1106,7 @@
         // Input Buffering & Coyote Controller
         this.bufferWindowMs = 150;
         this.inputBuffer = [];
+        this._bufHead = 0;
         this.coyoteTimers = {};
       }
 
@@ -1080,18 +1122,10 @@
           const idx = this.freeIndices[--this.freeCount];
           return this.pool[idx];
         }
-        // Pool full: Steal particle with lowest relative remaining lifespan
-        let lowestLifeIdx = 0;
-        let lowestLifeRatio = 1.0;
-        for (let i = 0; i < this.poolSize; i++) {
-          const p = this.pool[i];
-          const ratio = p.life / p.maxLife;
-          if (ratio < lowestLifeRatio) {
-            lowestLifeRatio = ratio;
-            lowestLifeIdx = i;
-          }
-        }
-        return this.pool[lowestLifeIdx];
+        // Zero-allocation O(1) ring-buffer steal when pool is saturated
+        const stolenIdx = this.nextIdx;
+        this.nextIdx = (this.nextIdx + 1) % this.poolSize;
+        return this.pool[stolenIdx];
       }
 
       _getParticle() {
@@ -1235,13 +1269,18 @@
 
       // ── 5. Multi-Harmonic Camera Shake ─────────────────────────────────────────
 
-      addTrauma(amount) {
+      addTrauma(amount, dirX = 0, dirY = 0) {
         this.trauma = Math.min(1.0, this.trauma + Math.max(0, amount));
+        if (dirX !== 0 || dirY !== 0) {
+          const len = Math.hypot(dirX, dirY) || 1;
+          this.recoilX = (dirX / len) * 16 * this.trauma;
+          this.recoilY = (dirY / len) * 16 * this.trauma;
+        }
       }
 
       getShake(width = 800, height = 600) {
         const shakePower = this.trauma * this.trauma;
-        if (shakePower <= 0.0005) {
+        if (shakePower <= 0.0005 && Math.abs(this.recoilX) < 0.01 && Math.abs(this.recoilY) < 0.01) {
           this.cachedShake.x = 0;
           this.cachedShake.y = 0;
           this.cachedShake.angle = 0;
@@ -1250,6 +1289,8 @@
           this.currentShakeX = 0;
           this.currentShakeY = 0;
           this.currentShakeAngle = 0;
+          this.recoilX = 0;
+          this.recoilY = 0;
           return this.cachedShake;
         }
 
@@ -1259,8 +1300,8 @@
         const harmY = (Math.cos(t * 21.3) + 0.5 * Math.cos(t * 39.1) + 0.25 * Math.cos(t * 67.9)) / 1.75;
         const harmRot = Math.sin(t * 27.5);
 
-        this.cachedShake.x = harmX * this.maxShakeOffset * shakePower;
-        this.cachedShake.y = harmY * this.maxShakeOffset * shakePower;
+        this.cachedShake.x = (harmX * this.maxShakeOffset * shakePower) + this.recoilX;
+        this.cachedShake.y = (harmY * this.maxShakeOffset * shakePower) + this.recoilY;
         this.cachedShake.angle = harmRot * this.maxShakeAngle * shakePower;
         this.cachedShake.power = shakePower;
         this.currentShakeX = this.cachedShake.x;
@@ -1334,13 +1375,16 @@
 
       bufferInput(action) {
         const now = this._now();
-        if (this.inputBuffer.length >= 64) {
-          const oldest = this.inputBuffer.shift();
-          oldest.action = action;
-          oldest.time = now;
-          this.inputBuffer.push(oldest);
+        // O(1) ring buffer to prevent Array.prototype.shift() GC churn
+        if (!this._bufHead) this._bufHead = 0;
+        if (this.inputBuffer.length < 32) {
+          this.inputBuffer.push({ action, time: now, consumed: false });
         } else {
-          this.inputBuffer.push({ action, time: now });
+          const item = this.inputBuffer[this._bufHead];
+          item.action = action;
+          item.time = now;
+          item.consumed = false;
+          this._bufHead = (this._bufHead + 1) % 32;
         }
       }
 
@@ -1349,8 +1393,9 @@
         const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : this.bufferWindowMs);
         for (let i = this.inputBuffer.length - 1; i >= 0; i--) {
           const item = this.inputBuffer[i];
-          if (item && item.action === action && (now - item.time <= maxWindow)) {
-            this.inputBuffer.splice(i, 1);
+          if (item && !item.consumed && item.action === action && (now - item.time <= maxWindow)) {
+            item.consumed = true;
+            item.time = 0;
             return true;
           }
         }
@@ -1362,7 +1407,7 @@
         const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : this.bufferWindowMs);
         for (let i = this.inputBuffer.length - 1; i >= 0; i--) {
           const item = this.inputBuffer[i];
-          if (item && item.action === action && (now - item.time <= maxWindow)) {
+          if (item && !item.consumed && item.action === action && (now - item.time <= maxWindow)) {
             return true;
           }
         }
@@ -1421,6 +1466,10 @@
         if (this.trauma > 0) {
           this.trauma = Math.max(0, this.trauma - rawDt * this.shakeDecay * (0.6 + 0.4 * this.trauma));
         }
+        this.recoilX *= Math.pow(0.85, rawDt * 60);
+        this.recoilY *= Math.pow(0.85, rawDt * 60);
+        if (Math.abs(this.recoilX) < 0.005) this.recoilX = 0;
+        if (Math.abs(this.recoilY) < 0.005) this.recoilY = 0;
 
         // Flash decay
         if (this.flashAlpha > 0) {
@@ -1556,6 +1605,9 @@
         this.currentShakeX = 0;
         this.currentShakeY = 0;
         this.currentShakeAngle = 0;
+        this.recoilX = 0;
+        this.recoilY = 0;
+        this._bufHead = 0;
         this.cachedShake.power = 0;
         this.clearInputs();
         this.coyoteTimers = {};
@@ -1612,28 +1664,40 @@
           if (target && target.closest && target.closest('button, a, input, textarea, select, [role="button"], .modal, .dialog, [data-interactive="true"]')) {
             return;
           }
+
+          const claimedIds = new Set();
+          // Check virtual buttons first
           for (let j = 0; j < e.changedTouches.length; j++) {
             const t = e.changedTouches[j];
-            let hitButton = false;
             for (let b of this.buttons) {
               if (b.checkTouch(t.clientX, t.clientY)) {
                 b.active = true;
                 b.touchId = t.identifier;
-                hitButton = true;
+                claimedIds.add(t.identifier);
+                if (e.cancelable) e.preventDefault();
                 if (typeof b.callback === 'function') b.callback();
+                break;
               }
             }
-            if (!hitButton && !this.active) {
-              this.active = true;
-              this.touchId = t.identifier;
-              this.originX = t.clientX;
-              this.originY = t.clientY;
-              this.currentX = t.clientX;
-              this.currentY = t.clientY;
-              this.startX = t.clientX;
-              this.startY = t.clientY;
-              this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-              this._updateVector();
+          }
+
+          if (!this.active) {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              const touch = e.changedTouches[i];
+              if (!claimedIds.has(touch.identifier)) {
+                this.active = true;
+                this.touchId = touch.identifier;
+                this.originX = touch.clientX;
+                this.originY = touch.clientY;
+                this.currentX = touch.clientX;
+                this.currentY = touch.clientY;
+                this.startX = touch.clientX;
+                this.startY = touch.clientY;
+                this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+                if (e.cancelable) e.preventDefault();
+                this._updateVector();
+                break;
+              }
             }
           }
         };
@@ -1644,6 +1708,7 @@
             for (let i = 0; i < e.changedTouches.length; i++) {
               const t = e.changedTouches[i];
               if (t.identifier === this.touchId) {
+                if (e.cancelable) e.preventDefault();
                 this.currentX = t.clientX;
                 this.currentY = t.clientY;
                 this._updateVector();
@@ -1661,6 +1726,7 @@
               if (b.touchId === t.identifier) {
                 b.active = false;
                 b.touchId = null;
+                if (e.cancelable) e.preventDefault();
               }
             }
           }
@@ -1669,6 +1735,7 @@
             for (let i = 0; i < e.changedTouches.length; i++) {
               const t = e.changedTouches[i];
               if (t.identifier === this.touchId) {
+                if (e.cancelable) e.preventDefault();
                 const deltaX = t.clientX - this.startX;
                 const deltaY = t.clientY - this.startY;
                 const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -1702,10 +1769,10 @@
           }
         };
 
-        window.addEventListener('touchstart', onTouchStart, { passive: true });
-        window.addEventListener('touchmove', onTouchMove, { passive: true });
-        window.addEventListener('touchend', onTouchEnd, { passive: true });
-        window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+        window.addEventListener('touchstart', onTouchStart, { passive: false });
+        window.addEventListener('touchmove', onTouchMove, { passive: false });
+        window.addEventListener('touchend', onTouchEnd, { passive: false });
+        window.addEventListener('touchcancel', onTouchEnd, { passive: false });
 
         this._listeners.push(
           { type: 'touchstart', fn: onTouchStart },
@@ -1720,6 +1787,13 @@
         const ry = this.currentY - this.originY;
         const dist = Math.hypot(rx, ry);
         this.angle = Math.atan2(ry, rx);
+
+        // Dynamic Leash: Slide origin if dragged past maxRadius
+        if (dist > this.maxRadius) {
+          const excess = dist - this.maxRadius;
+          this.originX += Math.cos(this.angle) * excess;
+          this.originY += Math.sin(this.angle) * excess;
+        }
 
         if (dist < 0.001) {
           this.dx = 0;
@@ -1764,7 +1838,13 @@
         };
       }
 
+      attachCanvas(canvas) {
+        this.canvas = canvas;
+        return this;
+      }
+
       createButton(id, x, y, radius = 35, label = 'A', callback = null) {
+        const self = this;
         const btn = {
           id,
           x,
@@ -1775,7 +1855,14 @@
           active: false,
           touchId: null,
           checkTouch(tx, ty) {
-            return Math.hypot(tx - this.x, ty - this.y) <= this.radius;
+            let checkX = tx;
+            let checkY = ty;
+            if (self.canvas) {
+              const coords = self.getCanvasCoords(tx, ty, self.canvas);
+              checkX = coords.x;
+              checkY = coords.y;
+            }
+            return Math.hypot(checkX - this.x, checkY - this.y) <= this.radius;
           }
         };
         this.buttons.push(btn);
@@ -1999,9 +2086,16 @@
       this.glContexts = new Set();
       this.eventListeners = [];
       this.pausedRafQueue = [];
+      this._pendingResumeCallback = null;
+      this._pausedRafCounter = 5000000;
       this.pauseStartTimestamp = 0;
       this.totalPausedDuration = 0;
-      this.gamepadState = { up: false, down: false, left: false, right: false, action: false, pause: false };
+      this.gamepadStates = [
+        { up: false, down: false, left: false, right: false, action: false, actionA: false, actionB: false, pause: false },
+        { up: false, down: false, left: false, right: false, action: false, actionA: false, actionB: false, pause: false }
+      ];
+      this._lastGamepadStates = [null, null];
+      this.gamepadState = Object.assign({}, this.gamepadStates[0]);
       this._lastGamepadState = null;
 
       this.callbacks = {
@@ -2017,13 +2111,18 @@
       // Establish trusted origin and session nonce if present
       this._initOriginAndSecurity();
 
-      // Initialize seed from URL params if present
-      this._hasExplicitChallengeSeed = false;
+      // Initialize seed from URL params if present (Always seed deterministically for every session!)
+      this._hasExplicitChallengeSeed = true;
       this.seed = this._detectInitialSeed();
       this._prng = createMulberry32(hashSeedString(this.seed));
-      if (this._hasExplicitChallengeSeed) {
-        Math.random = () => this._prng();
-      }
+      this._fxPrng = cosmeticRandom;
+      this.prng = {
+        world: () => this._prng(),
+        fx: () => this._fxPrng()
+      };
+      this.fxRandom = () => this._fxPrng();
+      this.cosmeticRandom = () => this._fxPrng();
+      Math.random = () => this._prng();
       this.challengeData = null;
       this._inGameOverState = false;
 
@@ -2046,7 +2145,10 @@
 
       this.graphics = {
         setupCanvas: this.setupCanvas.bind(this),
-        getDpr: () => Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, 2)
+        getDpr: () => {
+          const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+          return Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, isMobile ? 2.0 : 2.5);
+        }
       };
 
       this._hookCanvasContext();
@@ -2063,6 +2165,7 @@
         this.eventListeners.push({ target: window, type: 'pagehide', fn: unloadCleanup });
 
         const onInteract = () => {
+          this._postToParent('NEXORA_CANVAS_INTERACTION', { gameId: this.gameId });
           if (this._inGameOverState) {
             this._inGameOverState = false;
             this.gameplayStart();
@@ -2138,7 +2241,18 @@
       this.seed = String(seedStr || 'nexora');
       this._prng = createMulberry32(hashSeedString(this.seed));
       Math.random = () => this._prng();
+      this.notifySeedSynchronized(this.seed);
       return this.seed;
+    }
+
+    notifySeedSynchronized(seed) {
+      this._postToParent('NEXORA_SEED_SYNCHRONIZED', { gameId: this.gameId, seed: seed || this.seed });
+    }
+
+    resetSeed() {
+      if (this._prng && typeof this._prng.reset === 'function') {
+        this._prng.reset();
+      }
     }
 
     getSeed() {
@@ -2207,16 +2321,20 @@
 
       const wrappedRaf = function(callback) {
         if (self.isDestroyed) return 0;
+        
+        // Atomic pause protection: hold single pending callback, never accumulate duplicate loops
         if (self.isPaused) {
+          self._pendingResumeCallback = callback;
           const fakeId = (self._pausedRafCounter = (self._pausedRafCounter || 5000000) + 1);
-          self.pausedRafQueue.push({ id: fakeId, cb: callback });
+          self.pausedRafQueue = [{ id: fakeId, cb: callback }];
           return fakeId;
         }
         const id = nativeRaf((nativeTs) => {
           self.activeRafIds.delete(id);
           if (self.isDestroyed) return;
           if (self.isPaused) {
-            self.pausedRafQueue.push({ id, cb: callback });
+            self._pendingResumeCallback = callback;
+            self.pausedRafQueue = [{ id, cb: callback }];
             return;
           }
           const virtualTs = self._getVirtualTimestamp(nativeTs);
@@ -2228,6 +2346,9 @@
 
       const wrappedCancel = function(id) {
         self.activeRafIds.delete(id);
+        if (self._pausedRafCounter === id) {
+          self._pendingResumeCallback = null;
+        }
         self.pausedRafQueue = self.pausedRafQueue.filter(item => item.id !== id);
         return nativeCancelRaf(id);
       };
@@ -2393,39 +2514,84 @@
 
     _handleGamepadInput(data = {}) {
       const gp = data.payload || data || {};
-      this.gamepadState = {
+      const playerIndex = typeof gp.playerIndex === 'number' ? gp.playerIndex : 0;
+
+      if (!this.gamepadStates) {
+        this.gamepadStates = [
+          { up: false, down: false, left: false, right: false, action: false, actionA: false, actionB: false, pause: false },
+          { up: false, down: false, left: false, right: false, action: false, actionA: false, actionB: false, pause: false }
+        ];
+        this._lastGamepadStates = [null, null];
+      }
+
+      this.gamepadStates[playerIndex] = {
         up: !!gp.up,
         down: !!gp.down,
         left: !!gp.left,
         right: !!gp.right,
-        action: !!gp.action,
+        action: !!gp.action || !!gp.btnA || !!gp.actionA,
+        actionA: !!gp.actionA || !!gp.btnA || !!gp.action,
+        actionB: !!gp.actionB || !!gp.btnB,
+        btnA: !!gp.btnA || !!gp.actionA || !!gp.action,
+        btnB: !!gp.btnB || !!gp.actionB,
+        btnX: !!gp.btnX,
+        btnY: !!gp.btnY,
+        x: typeof gp.x === 'number' ? gp.x : 0,
+        y: typeof gp.y === 'number' ? gp.y : 0,
         pause: !!gp.pause
       };
 
-      if (gp.pause && (!this._lastGamepadState || !this._lastGamepadState.pause)) {
+      // Backwards compatibility for single-player SDK callers
+      if (playerIndex === 0) {
+        this.gamepadState = Object.assign({}, this.gamepadStates[0]);
+      }
+
+      // Handle Pause
+      const lastState = (this._lastGamepadStates && this._lastGamepadStates[playerIndex]) || {};
+      if (gp.pause && !lastState.pause) {
         this.setPause(!this.isPaused);
       }
 
+      // Trigger indexed callbacks: fn(state, playerIndex)
       this.callbacks.onGamepad.forEach(fn => {
-        try { fn(this.gamepadState); } catch (err) {}
+        try { fn(this.gamepadStates[playerIndex], playerIndex); } catch (err) {}
       });
 
-      this._synthesizeGamepadKeyEvents(this.gamepadState);
-      this._lastGamepadState = Object.assign({}, this.gamepadState);
+      // Synthesize non-conflicting synthetic keys
+      this._synthesizeIndexedGamepadKeys(this.gamepadStates[playerIndex], playerIndex);
+      this._lastGamepadStates[playerIndex] = Object.assign({}, this.gamepadStates[playerIndex]);
+      if (playerIndex === 0) {
+        this._lastGamepadState = Object.assign({}, this.gamepadStates[0]);
+      }
     }
 
-    _synthesizeGamepadKeyEvents(state) {
+    _synthesizeIndexedGamepadKeys(state, playerIndex) {
       if (typeof window === 'undefined' || typeof document === 'undefined') return;
-      const keyMap = {
-        up: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
-        down: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
-        left: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
-        right: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
-        action: { key: ' ', code: 'Space', keyCode: 32 }
-      };
 
-      const last = this._lastGamepadState || {};
-      for (const [btn, keyDef] of Object.entries(keyMap)) {
+      // P0 maps to Arrows + Space + Shift; P1 maps to IJKL + O
+      const keyMaps = [
+        {
+          up: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
+          down: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
+          left: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
+          right: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
+          action: { key: ' ', code: 'Space', keyCode: 32 },
+          btnB: { key: 'Shift', code: 'ShiftLeft', keyCode: 16 }
+        },
+        {
+          up: { key: 'i', code: 'KeyI', keyCode: 73 },
+          down: { key: 'k', code: 'KeyK', keyCode: 75 },
+          left: { key: 'j', code: 'KeyJ', keyCode: 74 },
+          right: { key: 'l', code: 'KeyL', keyCode: 76 },
+          action: { key: 'o', code: 'KeyO', keyCode: 79 },
+          btnB: { key: 'u', code: 'KeyU', keyCode: 85 }
+        }
+      ];
+
+      const map = keyMaps[playerIndex] || keyMaps[0];
+      const last = (this._lastGamepadStates && this._lastGamepadStates[playerIndex]) || {};
+
+      for (const [btn, keyDef] of Object.entries(map)) {
         const isDown = !!state[btn];
         const wasDown = !!last[btn];
         if (isDown !== wasDown) {
@@ -2437,16 +2603,35 @@
               keyCode: keyDef.keyCode,
               which: keyDef.keyCode,
               bubbles: true,
-              cancelable: true
+              cancelable: true,
+              composed: true
             });
-            window.dispatchEvent(evt);
+            try {
+              Object.defineProperty(evt, 'keyCode', { get: () => keyDef.keyCode });
+              Object.defineProperty(evt, 'which', { get: () => keyDef.keyCode });
+            } catch (_) {}
+
+            // Dispatch to activeElement/Document so event bubbles through both Document and Window (DEF-TC-04)
+            const target = document.activeElement || document.body || document;
+            target.dispatchEvent(evt);
+            if (target !== window) {
+              window.dispatchEvent(evt);
+            }
           } catch (_) {}
         }
       }
     }
 
+    _synthesizeGamepadKeyEvents(state) {
+      this._synthesizeIndexedGamepadKeys(state, 0);
+    }
+
     _handleRestartCommand() {
       if (this.isPaused) this.setPause(false);
+      // Crucial: Reset Mulberry32 accumulator back to step 0 on every game retry (DEF-04)
+      if (this._prng && typeof this._prng.reset === 'function') {
+        this._prng.reset();
+      }
       if (this.callbacks.onRestart.length > 0) {
         this.callbacks.onRestart.forEach(fn => { try { fn(); } catch (err) {} });
         return;
@@ -2527,24 +2712,37 @@
 
     setupCanvas(canvas, options = {}) {
       if (!canvas || typeof window === 'undefined') return { dpr: 1, width: 0, height: 0 };
-      const maxDpr = options.maxDpr || 2;
+      
+      // Clamp mobile DPR to 2.0x to avoid 9x fill-rate penalty on 3x OLED panels
+      const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+      const maxDpr = options.maxDpr || (isMobile ? 2.0 : 2.5);
       const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-      const cssW = options.width || window.innerWidth;
-      const cssH = options.height || window.innerHeight;
-      const targetW = Math.floor(cssW * dpr);
-      const targetH = Math.floor(cssH * dpr);
+      
+      // Exact rect bounds from bounding box or client dimensions
+      const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
+      const cssW = options.width || (rect && rect.width > 0 ? rect.width : window.innerWidth);
+      const cssH = options.height || (rect && rect.height > 0 ? rect.height : window.innerHeight);
+      
+      // Exact integer backing store with zero fractional blur
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
         canvas.style.width = cssW + 'px';
         canvas.style.height = cssH + 'px';
+        
+        // Compute precise ratio for exact grid alignment on fractional DPR (e.g. 1.25x / 1.5x)
+        const scaleX = targetW / cssW;
+        const scaleY = targetH / cssH;
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.resetTransform?.();
-          ctx.scale(dpr, dpr);
+          ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
         }
       }
-      return { dpr, width: cssW, height: cssH };
+      this.registerCanvas(canvas);
+      return { dpr, width: cssW, height: cssH, physicalWidth: targetW, physicalHeight: targetH };
     }
 
     registerRaf(id) {
@@ -2569,7 +2767,12 @@
     onRestart(fn) { if (typeof fn === 'function') this.callbacks.onRestart.push(fn); return this; }
     onChallenge(fn) { if (typeof fn === 'function') this.callbacks.onChallenge.push(fn); return this; }
     onGamepad(fn) { if (typeof fn === 'function') this.callbacks.onGamepad.push(fn); return this; }
-    getGamepad() { return this.gamepadState || { up: false, down: false, left: false, right: false, action: false, pause: false }; }
+    getGamepad(playerIndex = 0) {
+      if (this.gamepadStates && this.gamepadStates[playerIndex]) {
+        return this.gamepadStates[playerIndex];
+      }
+      return this.gamepadState || { up: false, down: false, left: false, right: false, action: false, actionA: false, actionB: false, pause: false };
+    }
     onStateLoaded(fn) { return this.storage.onStateLoaded(fn); }
 
     setMute(muted) {
@@ -2622,16 +2825,29 @@
           });
         }
         this.callbacks.onResume.forEach(fn => { try { fn(); } catch (err) {} });
-        if (this.pausedRafQueue.length > 0 && this._nativeRaf) {
+
+        // Atomic single-flight unpause: execute strictly one callback to prevent loop multiplication
+        if (this._pendingResumeCallback && this._nativeRaf) {
+          const cb = this._pendingResumeCallback;
+          this._pendingResumeCallback = null;
+          this.pausedRafQueue = [];
+          this._nativeRaf((nativeTs) => {
+            if (!this.isPaused && !this.isDestroyed) {
+              const virtualTs = this._getVirtualTimestamp(nativeTs);
+              try { cb(virtualTs); } catch (e) {}
+            }
+          });
+        } else if (this.pausedRafQueue.length > 0 && this._nativeRaf) {
           const pending = this.pausedRafQueue.splice(0, this.pausedRafQueue.length);
-          pending.forEach(item => {
+          const item = pending[pending.length - 1]; // take latest single pending callback
+          if (item) {
             this._nativeRaf((nativeTs) => {
               if (!this.isPaused && !this.isDestroyed) {
                 const virtualTs = this._getVirtualTimestamp(nativeTs);
                 try { item.cb(virtualTs); } catch (e) {}
               }
             });
-          });
+          }
         }
       }
     }
@@ -2662,8 +2878,9 @@
     }
 
     notifyReady() {
-      this._postToParent('NEXORA_SDK_READY', { gameId: this.gameId, version: this.version });
-      this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version });
+      this._postToParent('NEXORA_SDK_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
+      this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
+      this.notifySeedSynchronized(this.seed);
     }
 
     gameReady() {
@@ -2732,14 +2949,37 @@
 
     commercialBreak() {
       return new Promise((resolve) => {
+        const breakHandler = (e) => {
+          if (e.data && e.data.type === 'NEXORA_RESUME_GAME') {
+            window.removeEventListener('message', breakHandler);
+            resolve(e.data.payload?.success ?? true);
+          }
+        };
+        window.addEventListener('message', breakHandler);
         this._postToParent('NEXORA_COMMERCIAL_BREAK', { gameId: this.gameId });
-        setTimeout(resolve, 80);
+        // Safety fallback timeout: Never hang game loop longer than 2000ms
+        setTimeout(() => {
+          window.removeEventListener('message', breakHandler);
+          resolve(true);
+        }, 2000);
       });
     }
 
     rewardedBreak() {
       return new Promise((resolve) => {
-        resolve(false);
+        const rewardHandler = (e) => {
+          if (e.data && e.data.type === 'NEXORA_RESUME_GAME') {
+            window.removeEventListener('message', rewardHandler);
+            const rewardGranted = !!(e.data.payload && e.data.payload.rewardGranted);
+            resolve(rewardGranted);
+          }
+        };
+        window.addEventListener('message', rewardHandler);
+        this._postToParent('NEXORA_REWARDED_BREAK', { gameId: this.gameId });
+        setTimeout(() => {
+          window.removeEventListener('message', rewardHandler);
+          resolve(false);
+        }, 3000);
       });
     }
 
@@ -2777,6 +3017,7 @@
       });
       this.activeRafIds.clear();
       this.pausedRafQueue = [];
+      this._pendingResumeCallback = null;
 
       // 4. Clear tracked intervals & timeouts
       this.activeIntervals.forEach(id => { try { clearInterval(id); } catch (e) {} });

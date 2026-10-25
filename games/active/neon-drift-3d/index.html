@@ -753,14 +753,17 @@
     let stickSteer = 0;
 
     stickZone.addEventListener('touchstart', (e) => {
+      if (stickActive) return; // Guard against secondary contact hijack (DEF-TC-06)
       if (e.cancelable) e.preventDefault();
       initAudio();
       const touch = e.changedTouches[0];
       if (!touch) return;
       stickActive = true;
       stickTouchId = touch.identifier;
-      stickStartX = touch.clientX;
-      stickStartY = touch.clientY;
+      // Anchor relative to stickZone containing block (DEF-TC-05)
+      const rect = stickZone.getBoundingClientRect();
+      stickStartX = touch.clientX - rect.left;
+      stickStartY = touch.clientY - rect.top;
       stickBase.style.display = 'block';
       stickBase.style.left = stickStartX + 'px';
       stickBase.style.top = stickStartY + 'px';
@@ -780,8 +783,11 @@
         }
       }
       if (!touch) return;
-      const dx = touch.clientX - stickStartX;
-      const dy = touch.clientY - stickStartY;
+      const rect = stickZone.getBoundingClientRect();
+      const currentX = touch.clientX - rect.left;
+      const currentY = touch.clientY - rect.top;
+      const dx = currentX - stickStartX;
+      const dy = currentY - stickStartY;
       const dist = Math.hypot(dx, dy);
       const maxRadius = 45;
       const angle = Math.atan2(dy, dx);

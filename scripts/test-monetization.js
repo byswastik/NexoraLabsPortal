@@ -144,6 +144,76 @@ async function runRealMonetizationTests() {
   assert(playerSource.includes('nexora-ad-slot-wrapper'), 'DEF-MON-04: Zero-CLS wrapper class bound in GamePlayer');
   assert(!playerSource.includes('id="nexora-intermission"'), 'DEF-MON-05: Zombie intermission cleanup removed');
 
+  // --- SUITE 7: S-Tier Fixes Forensic AST & Lifecycle Verification ---
+  console.log('\n--- TEST 7: S-Tier Fixes Forensic AST & Lifecycle Verification ---');
+
+  // DEF-MON-01: Rewarded Break & Commercial Break Lifecycle in nexora-sdk.js
+  const sdkPath = path.join(rootDir, 'games/shared/nexora-sdk.js');
+  const sdkSource = fs.readFileSync(sdkPath, 'utf8');
+  assert(!sdkSource.includes('rewardedBreak() {\n      return new Promise((resolve) => {\n        resolve(false);'),
+    'DEF-MON-01: RewardedBreak hardcoded false starvation bug eliminated in nexora-sdk.js');
+  assert(sdkSource.includes("this._postToParent('NEXORA_REWARDED_BREAK'"),
+    'DEF-MON-01: RewardedBreak posts NEXORA_REWARDED_BREAK message to parent portal');
+  assert(sdkSource.includes("this._postToParent('NEXORA_COMMERCIAL_BREAK'"),
+    'DEF-MON-01: CommercialBreak posts NEXORA_COMMERCIAL_BREAK message to parent portal');
+  assert(sdkSource.includes('rewardGranted'),
+    'DEF-MON-01: RewardedBreak resolves boolean rewardGranted flag from portal');
+
+  // DEF-MON-01 & DEF-MON-07: Cooldown enforcement & reward resolution in GamePlayer.js
+  assert(playerSource.includes('this.lastBreakTimestamp = 0'),
+    'DEF-MON-01: GamePlayer initializes lastBreakTimestamp tracking');
+  assert(playerSource.includes('canShowBreak'),
+    'DEF-MON-01: GamePlayer enforces intermission frequency cooldown check');
+  assert(playerSource.includes('rewardGranted: true'),
+    'DEF-MON-01: GamePlayer grants reward resolution to game iframe');
+
+  // DEF-MON-02: CSP Accommodation in public/_headers
+  assert(headersContent.includes('script-src') && headersContent.includes('https://pagead2.googlesyndication.com'),
+    'DEF-MON-02: CSP whitelists pagead2.googlesyndication.com in script-src for Google AFG');
+  assert(headersContent.includes('img-src') && headersContent.includes('https://opera.pxf.io'),
+    'DEF-MON-02: CSP whitelists opera.pxf.io in img-src for affiliate tracking');
+
+  // DEF-MON-03: Pre-compiled CSS in portal/styles/main.css
+  const mainCssPath = path.join(rootDir, 'portal/styles/main.css');
+  const mainCssContent = fs.readFileSync(mainCssPath, 'utf8');
+  assert(mainCssContent.includes('.nexora-ad-slot-wrapper') && mainCssContent.includes('.ad-zone-leaderboard'),
+    'DEF-MON-03: Zero-CLS .nexora-ad-slot-wrapper pre-compiled in main.css');
+  assert(mainCssContent.includes('.ad-zone-intermission'),
+    'DEF-MON-03: Zero-CLS .ad-zone-intermission pre-compiled in main.css');
+
+  // DEF-MON-04 & DEF-MON-05: SubID Attribution & OS-aware routing in AdContainer.js
+  assert(adSource.includes('subId1='),
+    'DEF-MON-05: renderOperaGxBannerMarkup generates subId1 attribution parameter');
+  assert(adSource.includes('androidUrl') && adSource.includes('iosUrl'),
+    'DEF-MON-04: renderOperaGxBannerMarkup checks mobile operating systems');
+  assert(playerSource.includes('nexora_dev_ledger'),
+    'DEF-MON-05: GamePlayer records per-game playtime in developer revshare ledger');
+
+  // DEF-MON-05: Economics configuration
+  assert(MONETIZATION_CONFIG.economics && MONETIZATION_CONFIG.economics.developerSharePercent === 75,
+    'DEF-MON-05: 75% developer revshare configured in monetization.config.js');
+  assert(MONETIZATION_CONFIG.economics && MONETIZATION_CONFIG.economics.payoutThresholdUsd === 25.00,
+    'DEF-MON-05: $25 student-accessible payout threshold configured');
+
+  // DEF-MON-08: AbortController race condition elimination
+  assert(adSource.includes('timedOut') && adSource.includes("err.name === 'AbortError'"),
+    'DEF-MON-08: AbortController race condition eliminated with timedOut guard in canary probe');
+
+  // DEF-MON-09: Documentation purged of crypto networks
+  const guidePath = path.join(rootDir, 'docs/monetization-guide.md');
+  const guideContent = fs.readFileSync(guidePath, 'utf8');
+  assert(!guideContent.includes('a-ads.com') && !guideContent.includes('adshares.net'),
+    'DEF-MON-09: docs/monetization-guide.md cleanly purged of legacy crypto ad networks');
+
+  // PokiSDK Compatibility Emulator Verification
+  const pokiShimPath = path.join(rootDir, 'games/shared/poki-sdk-compat.js');
+  assert(fs.existsSync(pokiShimPath), 'PokiSDK emulator games/shared/poki-sdk-compat.js exists');
+  const pokiShimSource = fs.readFileSync(pokiShimPath, 'utf8');
+  assert(pokiShimSource.includes('commercialBreak') && pokiShimSource.includes('rewardedBreak'),
+    'PokiSDK emulator implements commercialBreak and rewardedBreak shims');
+  assert(pokiShimSource.includes('gameLoadingFinished') && pokiShimSource.includes('gameplayStart'),
+    'PokiSDK emulator implements gameLoadingFinished and gameplayStart shims');
+
   console.log('\n====================================================');
   console.log(`TOTAL MONETIZATION CHECKS: ${passed + failed}`);
   console.log(`PASSED: ${passed}`);

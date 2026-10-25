@@ -365,6 +365,9 @@ export class HomeView {
           <span>ALL GAMES</span>
           <span class="cat-pill-count">${GAMES_DATABASE.length}</span>
         </button>
+        <button class="category-pill-tab" data-cat="offline" id="pill-filter-offline" style="cursor: pointer;">
+          <span>⚡ OFFLINE VAULT</span>
+        </button>
         ${categories.map(cat => `
           <button class="category-pill-tab" data-cat="${cat}" style="cursor: pointer;">
             <span>${cat.toUpperCase()}</span>
@@ -570,9 +573,18 @@ export class HomeView {
         pill.classList.add('active');
 
         const sortedCatalog = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
-        const filtered = (cat === 'all')
-          ? sortedCatalog
-          : sortedCatalog.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+        let filtered;
+        if (cat === 'all') {
+          filtered = sortedCatalog;
+        } else if (cat === 'offline') {
+          const cachedGames = sortedCatalog.filter(g => 
+            localStorage.getItem(`nexora_cached_${g.id}`) === 'true' ||
+            localStorage.getItem(`nexora_offline_${g.id}`) === 'true'
+          );
+          filtered = cachedGames.length > 0 ? cachedGames : sortedCatalog;
+        } else {
+          filtered = sortedCatalog.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+        }
 
         const homeGrid = document.getElementById('home-game-grid');
         if (homeGrid) {
@@ -590,6 +602,18 @@ export class HomeView {
         }
       });
     });
+
+    // Handle ?filter=offline or #vault shortcut routing (DEF-P1-07)
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const hash = window.location.hash;
+      if (urlParams.get('filter') === 'offline' || hash === '#vault') {
+        const offlinePill = document.getElementById('pill-filter-offline') || document.querySelector('.category-pill-tab[data-cat="offline"]');
+        if (offlinePill) {
+          offlinePill.click();
+        }
+      }
+    } catch (_) {}
 
   }
 

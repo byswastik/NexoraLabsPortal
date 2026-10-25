@@ -42,7 +42,9 @@ export class TouchController {
       existing.parentNode.removeChild(existing);
     }
     this.render();
-    document.body.appendChild(this.element);
+    // Mount inside #player-viewport-frame so virtual controls persist in native Fullscreen Top Layer (DEF-TC-01)
+    const container = document.getElementById('player-viewport-frame') || document.body;
+    container.appendChild(this.element);
     this.bindEvents();
   }
 
@@ -165,45 +167,63 @@ export class TouchController {
       zone.addEventListener('pointercancel', releaseStick);
     }
 
-    // ── Tactile Action Buttons (Isolated Pointer Tracking & Haptics) ──
-    const setupButton = (btn, key, prop) => {
-      if (!btn) return;
+    // ── Sliding Button Zone: Multi-Touch Thumb-Rolling Support (DEF-TC-06) ──
+    const actionsZone = this.element.querySelector('.tc-actions');
+    const btnA = this.element.querySelector('#tc-btn-a');
+    const btnB = this.element.querySelector('#tc-btn-b');
 
-      const press = (e) => {
-        if (e.cancelable) e.preventDefault();
-        this.buttonPointers.set(e.pointerId, prop);
-        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
-        btn.classList.add('active');
-        this.activeButtons[prop] = true;
-        this.activeButtons.action = true;
-
-        if (navigator.vibrate) {
-          try { navigator.vibrate(12); } catch (_) {}
-        }
-
-        this.dispatchDeepKey(key, 'keydown');
-        this.dispatchGamepadInput();
+    const updateButtonHit = (pointerId, clientX, clientY, isDown) => {
+      const hitTest = (btn) => {
+        if (!btn) return false;
+        const r = btn.getBoundingClientRect();
+        return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
       };
 
-      const release = (e) => {
-        if (!this.buttonPointers.has(e.pointerId)) return;
-        this.buttonPointers.delete(e.pointerId);
-        try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
-        btn.classList.remove('active');
-        this.activeButtons[prop] = false;
-        this.activeButtons.action = this.activeButtons.a || this.activeButtons.b;
+      const isOverA = hitTest(btnA) && isDown;
+      const isOverB = hitTest(btnB) && isDown;
 
-        this.dispatchDeepKey(key, 'keyup');
-        this.dispatchGamepadInput();
-      };
+      const prevA = this.activeButtons.a;
+      const prevB = this.activeButtons.b;
 
-      btn.addEventListener('pointerdown', press);
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
+      if (isOverA !== prevA) {
+        this.activeButtons.a = isOverA;
+        if (btnA) btnA.classList.toggle('active', isOverA);
+        this.dispatchDeepKey(' ', isOverA ? 'keydown' : 'keyup');
+        if (isOverA && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+      }
+
+      if (isOverB !== prevB) {
+        this.activeButtons.b = isOverB;
+        if (btnB) btnB.classList.toggle('active', isOverB);
+        this.dispatchDeepKey('Shift', isOverB ? 'keydown' : 'keyup');
+        if (isOverB && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+      }
+
+      this.activeButtons.action = this.activeButtons.a || this.activeButtons.b;
+      this.dispatchGamepadInput();
     };
 
-    setupButton(this.element.querySelector('#tc-btn-a'), ' ', 'a');
-    setupButton(this.element.querySelector('#tc-btn-b'), 'Shift', 'b');
+    if (actionsZone) {
+      actionsZone.addEventListener('pointerdown', (e) => {
+        if (e.cancelable) e.preventDefault();
+        try { actionsZone.setPointerCapture(e.pointerId); } catch (_) {}
+        this.buttonPointers.set(e.pointerId, true);
+        updateButtonHit(e.pointerId, e.clientX, e.clientY, true);
+      });
+      actionsZone.addEventListener('pointermove', (e) => {
+        if (!this.buttonPointers.has(e.pointerId)) return;
+        if (e.cancelable) e.preventDefault();
+        updateButtonHit(e.pointerId, e.clientX, e.clientY, true);
+      });
+      const releaseActions = (e) => {
+        if (!this.buttonPointers.has(e.pointerId)) return;
+        this.buttonPointers.delete(e.pointerId);
+        try { actionsZone.releasePointerCapture(e.pointerId); } catch (_) {}
+        updateButtonHit(e.pointerId, 0, 0, false);
+      };
+      actionsZone.addEventListener('pointerup', releaseActions);
+      actionsZone.addEventListener('pointercancel', releaseActions);
+    }
 
     // ── Preferences Listeners ──────────────────────────────────────────
     this.element.querySelector('#tc-flip')?.addEventListener('click', () => {
@@ -366,9 +386,14 @@ export class TouchController {
     }
 
     // Release all active buttons
-    for (const [pointerId, prop] of this.buttonPointers) {
-      this.activeButtons[prop] = false;
+    const actionsZone = this.element.querySelector('.tc-actions');
+    if (actionsZone) {
+      for (const [pointerId] of this.buttonPointers) {
+        try { actionsZone.releasePointerCapture(pointerId); } catch (_) {}
+      }
     }
+    this.activeButtons.a = false;
+    this.activeButtons.b = false;
     this.activeButtons.action = false;
     this.buttonPointers.clear();
     const btns = this.element.querySelectorAll('.tc-btn');

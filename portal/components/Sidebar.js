@@ -351,6 +351,27 @@ export function initSidebar() {
     });
   }
 
+  // Avatar switcher: Click to switch between unlocked avatar tiers (P1-10)
+  const avatarWrapper = document.querySelector('.profile-avatar-wrapper');
+  if (avatarWrapper) {
+    avatarWrapper.style.cursor = 'pointer';
+    avatarWrapper.title = 'Click to switch unlocked avatar';
+    avatarWrapper.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const currentRank = XPManager.getCurrentRank();
+      const maxUnlocked = currentRank.level >= 20 ? 3 : (currentRank.level >= 10 ? 2 : (currentRank.level >= 5 ? 1 : 0));
+      const profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
+      let nextIdx = ((profile.avatarIdx || 0) + 1) % (maxUnlocked + 1);
+      profile.avatarIdx = nextIdx;
+      localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
+      avatarWrapper.innerHTML = AVATAR_SVGS[nextIdx] || AVATAR_SVGS[0];
+      const avatarNames = ['Retro Pixel', 'Cyber Runner', 'Arcade Knight', 'Score Master'];
+      import('./Toast.js').then(module => {
+        module.showToast(`Avatar updated: ${avatarNames[nextIdx] || 'Arcade Hero'}!`);
+      });
+    });
+  }
+
   // Double Click / Click to open Neural modal
   if (profileCard) {
     profileCard.addEventListener('click', (e) => {

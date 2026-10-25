@@ -14,10 +14,11 @@ import { escapeHtml } from './utils/escapeHtml.js';
 import { AchievementsManager } from './utils/achievements.js';
 import { renderFooter } from './components/Footer.js';
 import { initConsentManager } from './components/ConsentBanner.js';
+import { HomeView } from './pages/Home.js';
 
-// Asynchronous Route Registry enabling dynamic chunk code-splitting (DEF-BOOT-02)
+// Asynchronous Route Registry enabling dynamic chunk code-splitting (DEF-BOOT-02, DEF-BOOT-04)
 const ROUTES = [
-  { path: '/', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
+  { path: '/', view: HomeView },
   { path: '/game/:id', loader: () => import('./pages/GamePlayer.js').then(m => m.GamePlayerView) },
   { path: '/category/:id', loader: () => import('./pages/Category.js').then(m => m.CategoryView) },
   { path: '/tag/:tag', loader: () => import('./pages/Tag.js').then(m => m.TagView) },
@@ -41,6 +42,25 @@ try {
   localStorage.setItem('nexora_ambient_on', 'false');
 } catch (_) {}
 
+/**
+ * Single-Context Audio Multiplexing (FEEL-P0-03)
+ * Mobile Safari enforces a strict process-wide ceiling of 4-6 hardware AudioContexts.
+ * Multiplex host portal UI audio and ambient synth through a single shared AudioContext.
+ */
+function getPortalHostAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!window._nexoraUIAudioCtx || window._nexoraUIAudioCtx.state === 'closed') {
+    try {
+      window._nexoraUIAudioCtx = new AudioContextClass();
+    } catch (e) {
+      console.warn('Portal AudioContext creation failed:', e);
+      return null;
+    }
+  }
+  return window._nexoraUIAudioCtx;
+}
+
 window.synthDrone = {
   audioCtx: null,
   osc1: null,
@@ -56,12 +76,10 @@ window.synthDrone = {
   start: async function() {
     if (this.isPlaying) return;
     try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
+      const ctx = getPortalHostAudioContext();
+      if (!ctx) return;
+      this.audioCtx = ctx;
 
-      if (!this.audioCtx || this.audioCtx.state === 'closed') {
-        this.audioCtx = new AudioContextClass();
-      }
       if (this.audioCtx.state === 'suspended') {
         await this.audioCtx.resume();
       }
@@ -182,10 +200,9 @@ window.synthDrone = {
       if (this.gainNode) { try { this.gainNode.disconnect(); } catch (_) {} this.gainNode = null; }
       if (this.analyser) { try { this.analyser.disconnect(); } catch (_) {} this.analyser = null; }
       if (this.audioCtx) {
-        if (this.audioCtx.state !== 'closed') {
-          try { this.audioCtx.close(); } catch (_) {}
+        if (this.audioCtx.state === 'running') {
+          try { this.audioCtx.suspend().catch(() => {}); } catch (_) {}
         }
-        this.audioCtx = null;
       }
       
       this.isPlaying = false;
@@ -278,13 +295,8 @@ window.playConsoleBeep = function(type = 'click') {
   if (!isUiSoundActive()) return;
 
   try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-
-    if (!window._nexoraUIAudioCtx || window._nexoraUIAudioCtx.state === 'closed') {
-      window._nexoraUIAudioCtx = new AudioContextClass();
-    }
-    const ctx = window._nexoraUIAudioCtx;
+    const ctx = getPortalHostAudioContext();
+    if (!ctx) return;
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
@@ -542,6 +554,12 @@ function initLayout() {
   const root = document.getElementById('app');
   if (!root) return;
 
+  // Non-destructive hydration guard (DEF-BOOT-09):
+  // If pre-rendered structure already exists, preserve it!
+  if (root.querySelector('#app-viewport-mount')) {
+    return;
+  }
+
   // Render main structural framework once
   root.innerHTML = `
     <div class="portal-container">
@@ -773,6 +791,60 @@ function boot() {
 
   // 5. Fire initial route match resolution
   router.handleRoute();
+
+  // 6. Service Worker Registration, Controller Change Handling & Offline Vault Sync
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (newWorker) {
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  console.log('[SW] New version available');
+                }
+              });
+            }
+          });
+        })
+        .catch((err) => {
+          console.warn('[SW] Registration failed:', err);
+        });
+
+      // Handle controller change cleanly (DEF-P2-10)
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        console.log('[SW] Controller changed to new version');
+      });
+
+      // Synchronize offline vault in background after idle
+      const scheduleVaultSync = () => {
+        import('./utils/prefetcher.js').then(({ Prefetcher }) => {
+          Prefetcher.syncAllGames();
+        }).catch(() => {});
+      };
+
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(scheduleVaultSync, { timeout: 8000 });
+      } else {
+        setTimeout(scheduleVaultSync, 5000);
+      }
+    });
+
+    // Listen for progress/readiness messages from SW
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      const data = event.data || {};
+      if (data.type === 'VAULT_SYNC_PROGRESS' && data.payload?.currentSlug) {
+        try {
+          localStorage.setItem(`nexora_cached_${data.payload.currentSlug}`, 'true');
+        } catch (_) {}
+      } else if (data.type === 'NEXORA_OFFLINE_VAULT_READY' || data.type === 'VAULT_SYNC_COMPLETE') {
+        try {
+          localStorage.setItem('nexora_vault_synced_at', String(Date.now()));
+        } catch (_) {}
+      }
+    });
+  }
 }
 
 // Bootstrap once DOM content is allocated

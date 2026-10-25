@@ -555,6 +555,15 @@ export const GAMES_DATABASE = [
       "strategy",
       "2-player"
     ],
+    "players": 2,
+    "playerModes": [
+      "1P_VS_AI",
+      "2P_DESK_MATE"
+    ],
+    "deskMateSchema": {
+      "p1": { "label": "White (Ivory)", "keys": ["Mouse", "Touch"], "touchZone": "board" },
+      "p2": { "label": "Black (Walnut)", "keys": ["Mouse", "Touch"], "touchZone": "board" }
+    },
     "src": "/games/active/neon-chess/index.html",
     "mobile": true,
     "orientation": "any",
@@ -705,7 +714,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "An elegant modern re-imagination of classic arcade table tennis. Play against smart physics engines with bending cyan ball trails.",
-    "howToPlay": "Play high-speed table tennis against a responsive rival bot. Controls: Move paddle vertically with W/S, Up/Down, or Mouse. Pro Tip: Hit the ball near the edge of your paddle to impart wicked spin angles that the rival bot cannot predict!",
+    "howToPlay": "Play high-speed table tennis solo vs AI or head-to-head in 2-Player Desk-Mate mode! Controls: P1 moves with W/S or Left Touch; P2 moves with Arrow Keys or I/K or Right Touch. Pro Tip: Hit the ball near the paddle edge to impart spinning cross-court angles!",
     "thumbnail": "/thumbs/void-ping.webp",
     "screenshots": [
       "/thumbs/void-ping.webp"
@@ -715,6 +724,15 @@ export const GAMES_DATABASE = [
       "sports",
       "2-player"
     ],
+    "players": 2,
+    "playerModes": [
+      "1P_VS_AI",
+      "2P_DESK_MATE"
+    ],
+    "deskMateSchema": {
+      "p1": { "label": "Cyan", "keys": ["W", "S"], "touchZone": "left" },
+      "p2": { "label": "Magenta", "keys": ["ArrowUp", "ArrowDown", "I", "K"], "touchZone": "right" }
+    },
     "src": "/games/active/void-ping/index.html",
     "mobile": true,
     "orientation": "any",
@@ -1300,8 +1318,7 @@ export const GAMES_DATABASE = [
     ],
     "tags": [
       "strategy",
-      "arcade",
-      "2-player"
+      "arcade"
     ],
     "src": "/games/active/grid-claim/index.html",
     "mobile": true,
@@ -1403,8 +1420,7 @@ export const GAMES_DATABASE = [
     ],
     "tags": [
       "puzzle",
-      "casual",
-      "2-player"
+      "casual"
     ],
     "src": "/games/active/dual-circuit/index.html",
     "mobile": true,
@@ -1442,7 +1458,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "NexoraPlay",
     "description": "Drop checkers into the classic vertical grid to connect four of your color in a row. Outsmart clever AI opponents across horizontal, vertical, and diagonal strategies.",
-    "howToPlay": "Connect 4 tokens in a row. Controls: Click or tap the column where you want to drop your checker. Pro Tip: Look for double-threat setups where you threaten two winning lines on the same turn.",
+    "howToPlay": "Connect 4 tokens in a row solo vs AI or in 2-Player Local Desk-Mate mode! Controls: P1 steers with A/D and drops with S or Space; P2 steers with Left/Right and drops with Down or Enter. Number keys 1-7 drop into columns. Pro Tip: Build double-threat diagonals to force an unavoidable win!",
     "thumbnail": "/thumbs/grid-connect-4.webp",
     "screenshots": [
       "/thumbs/grid-connect-4.webp"
@@ -1452,6 +1468,15 @@ export const GAMES_DATABASE = [
       "strategy",
       "2-player"
     ],
+    "players": 2,
+    "playerModes": [
+      "1P_VS_AI",
+      "2P_DESK_MATE"
+    ],
+    "deskMateSchema": {
+      "p1": { "label": "Red", "keys": ["A", "D", "S", "Space", "1-7"], "touchZone": "column" },
+      "p2": { "label": "Yellow", "keys": ["Left", "Right", "Down", "Enter", "J", "L", "K", "1-7"], "touchZone": "column" }
+    },
     "src": "/games/active/grid-connect-4/index.html",
     "mobile": true,
     "orientation": "any",
@@ -2058,8 +2083,7 @@ export const GAMES_DATABASE = [
     ],
     "tags": [
       "sports",
-      "arcade",
-      "2-player"
+      "arcade"
     ],
     "src": "/games/active/synthwave-tennis/index.html",
     "mobile": true,

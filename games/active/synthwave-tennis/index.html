@@ -91,28 +91,43 @@ function playSound(type) {
     if (_m) return;
     const ctx = getAudioContext();
     if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gainNode = ctx.createGain();
-    osc.connect(gainNode);
-    gainNode.connect(ctx.destination);
+    try {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        osc.connect(gainNode);
+        const dest = (window.NexoraSDK && NexoraSDK.audio && NexoraSDK.audio.sfxGain) ? NexoraSDK.audio.sfxGain : ctx.destination;
+        gainNode.connect(dest);
 
-    if (type === 'hit') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(400, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.1);
-        gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.1);
-    } else if (type === 'miss') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(150, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.4);
-        gainNode.gain.setValueAtTime(0.2, ctx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.4);
-    }
+        const now = ctx.currentTime;
+        const dur = type === 'hit' ? 0.1 : 0.4;
+        const vol = type === 'hit' ? 0.1 : 0.2;
+
+        // Safe voice lifecycle cleanup: strictly disconnect on completion
+        const cleanup = () => {
+            try { osc.disconnect(); gainNode.disconnect(); } catch (_) {}
+        };
+        osc.onended = cleanup;
+        setTimeout(cleanup, (dur + 0.05) * 1000);
+
+        // Clickless C1 envelope with zero termination
+        gainNode.gain.setValueAtTime(0.0001, now);
+        gainNode.gain.linearRampToValueAtTime(vol, now + 0.008);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
+        gainNode.gain.linearRampToValueAtTime(0, now + dur);
+
+        if (type === 'hit') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.exponentialRampToValueAtTime(600, now + dur);
+        } else if (type === 'miss') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(50, now + dur);
+        }
+        osc.start(now);
+        osc.stop(now + dur);
+    } catch (_) {}
 }
 
 // --- Game Setup ---
@@ -177,16 +192,13 @@ if (window.NexoraSDK && NexoraSDK.storage) {
 // --- Input ---
 canvas.addEventListener('mousemove', e => {
     playerX = e.clientX - cx;
-    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('paddle');
 });
 canvas.addEventListener('touchmove', e => {
     playerX = e.touches[0].clientX - cx;
-    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('paddle');
     e.preventDefault();
 }, {passive: false});
 canvas.addEventListener('touchstart', e => {
     playerX = e.touches[0].clientX - cx;
-    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('paddle');
     e.preventDefault();
 }, {passive: false});
 
@@ -263,18 +275,17 @@ function update(time) {
     lastTime = time;
 
     if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.consumeInput('paddle');
         NexoraSDK.juice.update(dt);
     }
 
     if (state === 'PLAYING') {
-        // Squash and stretch decay
+        // Volume-preserving squash and stretch decay (scaleX * scaleY === 1.0)
         playerSquashX += (1 - playerSquashX) * Math.min(1, dt * 10);
-        playerSquashY += (1 - playerSquashY) * Math.min(1, dt * 10);
+        playerSquashY = 1 / Math.max(0.2, playerSquashX);
         aiSquashX += (1 - aiSquashX) * Math.min(1, dt * 10);
-        aiSquashY += (1 - aiSquashY) * Math.min(1, dt * 10);
+        aiSquashY = 1 / Math.max(0.2, aiSquashX);
         ballSquashX += (1 - ballSquashX) * Math.min(1, dt * 10);
-        ballSquashY += (1 - ballSquashY) * Math.min(1, dt * 10);
+        ballSquashY = 1 / Math.max(0.2, ballSquashX);
 
         // AI movement
         if (ball.vz > 0) {

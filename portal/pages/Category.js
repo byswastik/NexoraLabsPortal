@@ -87,24 +87,42 @@ export class CategoryView {
 
     const details = getCategoryDetails(this.categoryId);
     const categoryGames = GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
+    const canonical = `${SITE_CONFIG.url}/category/${this.categoryId}`;
     updatePageSEO(
       `Free ${details.title} Games Online (Instant Play) | NexoraPlay`,
       `Explore the best collection of ${details.title} games on NexoraPlay. ${details.description} High performance, instant loading, and no downloads required.`,
       categoryGames[0]?.thumbnail || null,
       {
         "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [{
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": `${SITE_CONFIG.url}/`
-        },{
-          "@type": "ListItem",
-          "position": 2,
-          "name": details.title,
-          "item": `${SITE_CONFIG.url}/category/${this.categoryId}`
-        }]
+        "@graph": [
+          {
+            "@type": "CollectionPage",
+            "@id": `${canonical}#category`,
+            "name": `Free ${details.title} Games Online`,
+            "description": `Explore the best collection of ${details.title} games on NexoraPlay.`,
+            "url": canonical,
+            "numberOfItems": categoryGames.length
+          },
+          {
+            "@type": "ItemList",
+            "@id": `${canonical}#itemlist`,
+            "name": `${details.title} Games List`,
+            "itemListElement": categoryGames.slice(0, 24).map((g, idx) => ({
+              "@type": "ListItem",
+              "position": idx + 1,
+              "name": g.title,
+              "url": `${SITE_CONFIG.url}/game/${g.id}`
+            }))
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": `${canonical}#breadcrumb`,
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_CONFIG.url}/` },
+              { "@type": "ListItem", "position": 2, "name": `${details.title} Games`, "item": canonical }
+            ]
+          }
+        ]
       }
     );
   }

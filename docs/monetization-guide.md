@@ -8,7 +8,7 @@ This guide establishes the rules and technical implementation guidelines for pla
 
 * **Gameplay Priority**: Banners, intermissions, or video blocks must never cover active game controls, touch overlays, or canvas boundaries.
 * **Low Payload Impact**: Ad scripts should be loaded asynchronously, only after critical portal assets are fully loaded and rendered.
-* **Consent and Standards**: Placements must comply with GDPR/CCPA regulations, using lightweight non-tracking networks where possible (e.g., A-ADS, Adshares, Hops).
+* **Consent and Standards**: Placements must comply with GDPR/CCPA regulations, using lightweight non-tracking networks where possible (e.g., Google AFG with verified PUBLISHER_ID, Hops).
 
 ---
 
@@ -38,7 +38,7 @@ A root-level `ads.txt` is required by networks to verify seller authenticity.
 * **Format**:
   ```text
   # Nexora Platforms ads.txt
-  a-ads.com, [PUBLISHER_ID], DIRECT
-  adshares.net, [ACCOUNT_ADDRESS], DIRECT
+  # Direct family-friendly gaming affiliates only
+  # google.com, pub-[PUBLISHER_ID], DIRECT, f08c47fec0942fa0
   ```
 * **Security Rule**: Never commit actual publisher account credentials or verification private strings to public version control. Only write generic placeholders or rely on edge-level redirects for custom setups.

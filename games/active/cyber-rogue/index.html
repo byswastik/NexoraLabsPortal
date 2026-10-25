@@ -463,26 +463,34 @@
   }
 
   if (thumbstick && stickKnob) {
+    let stickPointerId = null;
     thumbstick.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
+      if (stickPointerId !== null) return;
+      if (e.cancelable) e.preventDefault();
+      stickPointerId = e.pointerId;
+      try { thumbstick.setPointerCapture(e.pointerId); } catch (_) {}
       const rect = thumbstick.getBoundingClientRect();
       stick.ox = rect.left + rect.width / 2;
       stick.oy = rect.top + rect.height / 2;
       stick.active = true;
       updateStick(e.clientX, e.clientY);
     });
-    window.addEventListener('pointermove', (e) => {
-      if (!stick.active) return;
+    thumbstick.addEventListener('pointermove', (e) => {
+      if (!stick.active || e.pointerId !== stickPointerId) return;
+      if (e.cancelable) e.preventDefault();
       updateStick(e.clientX, e.clientY);
     });
-    const stopStick = () => {
+    const stopStick = (e) => {
+      if (e && e.pointerId !== undefined && e.pointerId !== stickPointerId) return;
+      try { if (stickPointerId !== null) thumbstick.releasePointerCapture(stickPointerId); } catch (_) {}
+      stickPointerId = null;
       stick.active = false;
       stick.dx = 0;
       stick.dy = 0;
       stickKnob.style.transform = 'translate(0px, 0px)';
     };
-    window.addEventListener('pointerup', stopStick);
-    window.addEventListener('pointercancel', stopStick);
+    thumbstick.addEventListener('pointerup', stopStick);
+    thumbstick.addEventListener('pointercancel', stopStick);
 
     function updateStick(cx, cy) {
       const rx = cx - stick.ox;

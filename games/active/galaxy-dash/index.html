@@ -10,7 +10,7 @@
 </style>
 <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Galaxy Dash: Supernova 2099 - Masterpiece Edition</title>
+  <title>Galaxy Dash</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     body, html { width: 100vw; height: 100vh; overflow: hidden; background: #020307; font-family: 'Segoe UI', Tahoma, monospace; color: #00f3ff; touch-action: none; }
@@ -590,15 +590,22 @@
     const stickBase = document.getElementById('thumbstick-base');
     const stickKnob = document.getElementById('thumbstick-knob');
     let stickActive = false;
+    let stickTouchId = null;
     let stickStartX = 0, stickStartY = 0;
     let stickVx = 0, stickVy = 0;
 
     stickZone.addEventListener('touchstart', (e) => {
+      if (stickActive) return; // Prevent secondary contact hijack (DEF-TC-06)
+      if (e.cancelable) e.preventDefault();
       initAudio();
-      const touch = e.touches[0];
+      const touch = e.changedTouches[0];
+      if (!touch) return;
       stickActive = true;
-      stickStartX = touch.clientX;
-      stickStartY = touch.clientY;
+      stickTouchId = touch.identifier;
+      // Anchor relative to stickZone containing block (DEF-TC-05)
+      const rect = stickZone.getBoundingClientRect();
+      stickStartX = touch.clientX - rect.left;
+      stickStartY = touch.clientY - rect.top;
       stickBase.style.display = 'block';
       stickBase.style.left = stickStartX + 'px';
       stickBase.style.top = stickStartY + 'px';
@@ -609,9 +616,20 @@
 
     stickZone.addEventListener('touchmove', (e) => {
       if (!stickActive) return;
-      const touch = e.touches[0];
-      const dx = touch.clientX - stickStartX;
-      const dy = touch.clientY - stickStartY;
+      if (e.cancelable) e.preventDefault();
+      let touch = null;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === stickTouchId) {
+          touch = e.changedTouches[i];
+          break;
+        }
+      }
+      if (!touch) return;
+      const rect = stickZone.getBoundingClientRect();
+      const currentX = touch.clientX - rect.left;
+      const currentY = touch.clientY - rect.top;
+      const dx = currentX - stickStartX;
+      const dy = currentY - stickStartY;
       const dist = Math.hypot(dx, dy);
       const maxRadius = 45;
       const angle = Math.atan2(dy, dx);
@@ -630,8 +648,20 @@
       }
     }, { passive: false });
 
-    function resetStick() {
+    function resetStick(e) {
+      if (!stickActive) return;
+      if (e && e.changedTouches) {
+        let matched = false;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === stickTouchId) {
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) return;
+      }
       stickActive = false;
+      stickTouchId = null;
       stickBase.style.display = 'none';
       stickVx = 0;
       stickVy = 0;

@@ -10,10 +10,22 @@ import { GAMES_DATABASE } from '../metadata/games-db.js';
 
 export class Prefetcher {
   static init() {
-    if (!('IntersectionObserver' in window)) return;
-
+    if (this._initialized) return;
+    this._initialized = true;
     this.prefetchedUrls = new Set();
-    
+    this.concurrencyLimit = 2;
+    this.activeFetches = 0;
+    this.queue = [];
+
+    // Respect user data preferences & slow connections (DEF-BOOT-08)
+    if (typeof navigator !== 'undefined') {
+      if (navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || ''))) {
+        return; // Abort automatic speculative prefetching on cellular/metered connections
+      }
+    }
+
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+
     this.observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
@@ -21,8 +33,8 @@ export class Prefetcher {
           if (anchor) {
             const url = anchor.getAttribute('href');
             if (url && url.startsWith('/game/')) {
-              const gameId = url.split('/').pop();
-              this.prefetchGame(gameId);
+              const gameId = url.split('/').filter(Boolean).pop();
+              this.enqueuePrefetch(gameId);
               // Stop observing once prefetched
               this.observer.unobserve(entry.target);
             }
@@ -30,13 +42,13 @@ export class Prefetcher {
         }
       });
     }, {
-      rootMargin: '100px 0px', // Fetch slightly before they scroll into view
-      threshold: 0.1
+      rootMargin: '40px 0px', // Tighter bound avoids premature network firing
+      threshold: 0.2
     });
   }
 
   static observe(elements) {
-    if (!this.observer) this.init();
+    if (!this._initialized) this.init();
     if (!this.observer) return;
 
     elements.forEach(el => {
@@ -44,21 +56,39 @@ export class Prefetcher {
     });
   }
 
-  static async prefetchGame(gameId) {
+  static prefetchGame(gameId) {
+    this.enqueuePrefetch(gameId);
+  }
+
+  static enqueuePrefetch(gameId) {
+    if (!gameId) return;
     const url = `/games/active/${gameId}/index.html`;
-    
+    if (!this.prefetchedUrls) this.prefetchedUrls = new Set();
     if (this.prefetchedUrls.has(url)) return;
     this.prefetchedUrls.add(url);
+    if (!this.queue) this.queue = [];
+    this.queue.push(url);
+    this.processQueue();
+  }
 
-    try {
-      // Use low priority fetch to not disrupt main thread UI
-      await fetch(url, { priority: 'low' });
-      // The Service Worker (sw.js) intercepts this GET request and caches it.
-      if (import.meta.env?.DEV) {
-        console.log(`[ Prefetcher ] Successfully pre-cached: ${gameId}`);
-      }
-    } catch (e) {
-      // Ignore errors (e.g. offline)
+  static processQueue() {
+    if (!this.queue) this.queue = [];
+    const limit = this.concurrencyLimit || 2;
+    while ((this.activeFetches || 0) < limit && this.queue.length > 0) {
+      const url = this.queue.shift();
+      this.activeFetches = (this.activeFetches || 0) + 1;
+      
+      fetch(url, { priority: 'low' })
+        .then(() => {
+          if (import.meta.env?.DEV) {
+            console.log(`[ Prefetcher ] Successfully pre-cached: ${url}`);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.activeFetches = Math.max(0, (this.activeFetches || 1) - 1);
+          this.processQueue();
+        });
     }
   }
 

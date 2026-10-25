@@ -518,6 +518,37 @@
       this.playChime([440, 554.37, 659.25, 880]);
     }
 
+    playTone(freq, type = 'sine', duration = 0.1, vol = 0.08, slideTo = null) {
+      const ctx = this.ensureContext();
+      if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const now = ctx.currentTime;
+        const dur = Math.max(0.02, Number(duration) || 0.1);
+        const v = Math.max(0.0001, Math.min(1.0, Number(vol) || 0.08));
+
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(Math.max(20, Math.min(20000, Number(freq) || 440)), now);
+        if (slideTo && Number(slideTo) > 20) {
+          osc.frequency.exponentialRampToValueAtTime(Math.min(20000, Number(slideTo)), now + dur);
+        }
+
+        // Clickless C1 raised-cosine onset & strictly zero termination
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(v, now + Math.min(0.008, dur * 0.2));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
+        gain.gain.linearRampToValueAtTime(0, now + dur);
+
+        osc.connect(gain);
+        gain.connect(this.sfxGain || this.masterGain || ctx.destination);
+
+        this._bindVoiceCleanup([osc, gain], now + dur);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (_) {}
+    }
+
     playCrash() {
       this.playExplosion(0.85);
     }

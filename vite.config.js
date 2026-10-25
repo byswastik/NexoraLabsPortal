@@ -10,13 +10,11 @@ function copyStaticGamesAndSwPlugin() {
       const distDir = path.resolve(rootDir, 'dist');
       if (!fs.existsSync(distDir)) return;
 
-      // Copy sw.js and offline.html to dist/
-      for (const file of ['sw.js', 'offline.html']) {
-        const src = path.resolve(rootDir, file);
-        const dest = path.resolve(distDir, file);
-        if (fs.existsSync(src)) {
-          fs.copyFileSync(src, dest);
-        }
+      // Copy offline.html to dist/
+      const offlineSrc = path.resolve(rootDir, 'offline.html');
+      const offlineDest = path.resolve(distDir, 'offline.html');
+      if (fs.existsSync(offlineSrc)) {
+        fs.copyFileSync(offlineSrc, offlineDest);
       }
 
       // Recursively copy games/active and games/shared into dist/games/
@@ -24,6 +22,26 @@ function copyStaticGamesAndSwPlugin() {
       const gamesDest = path.resolve(distDir, 'games');
       if (fs.existsSync(gamesSrc)) {
         fs.cpSync(gamesSrc, gamesDest, { recursive: true, force: true });
+      }
+
+      // Copy sw.js and inject production hashed asset bundles into PRECACHE_SHELL
+      const swSrc = path.resolve(rootDir, 'sw.js');
+      const swDest = path.resolve(distDir, 'sw.js');
+      if (fs.existsSync(swSrc)) {
+        let swContent = fs.readFileSync(swSrc, 'utf8');
+        const assetsDir = path.resolve(distDir, 'assets');
+        if (fs.existsSync(assetsDir)) {
+          const assetFiles = fs.readdirSync(assetsDir)
+            .filter(file => file.endsWith('.js') || file.endsWith('.css'))
+            .map(file => `  '/assets/${file}',`);
+          if (assetFiles.length > 0) {
+            swContent = swContent.replace(
+              /(const PRECACHE_SHELL = \[\r?\n)/,
+              `$1${assetFiles.join('\n')}\n`
+            );
+          }
+        }
+        fs.writeFileSync(swDest, swContent, 'utf8');
       }
     }
   };
@@ -39,6 +57,20 @@ export default defineConfig({
     cssMinify: true,
     emptyOutDir: true,
     target: 'es2020',
+    modulePreload: {
+      polyfill: true,
+      resolveDependencies(filename, deps, { hostId, hostType }) {
+        // DEF-BOOT-05: Strip heavy gameplay sandbox and modal chunks from initial HTML preload!
+        // Only preload critical modules needed for the immediate catalog landing view.
+        return deps.filter(dep => {
+          const isUnneededPreload = dep.includes('view-player') ||
+                                   dep.includes('comp-palette') ||
+                                   dep.includes('comp-quests') ||
+                                   dep.includes('view-legal');
+          return !isUnneededPreload;
+        });
+      }
+    },
     rollupOptions: {
       input: {
         main: './index.html'

@@ -203,12 +203,24 @@ function syncServiceWorker() {
 
   try {
     if (fs.existsSync(swSrc)) {
-      fs.writeFileSync(swDest, fs.readFileSync(swSrc));
+      let swContent = fs.readFileSync(swSrc, 'utf8');
+      const distAssetsDir = path.join(rootDir, 'dist', 'assets');
+      if (fs.existsSync(distAssetsDir)) {
+        const assetFiles = fs.readdirSync(distAssetsDir).filter(f => /\.(js|css)$/.test(f));
+        const extraAssets = assetFiles.map(f => `  '/assets/${f}'`);
+        if (extraAssets.length > 0 && swContent.includes('const PRECACHE_SHELL = [')) {
+          swContent = swContent.replace(
+            'const PRECACHE_SHELL = [',
+            `const PRECACHE_SHELL = [\n${extraAssets.join(',\n')},`
+          );
+        }
+      }
+      fs.writeFileSync(swDest, swContent, 'utf8');
     }
     if (fs.existsSync(offlineSrc)) {
       fs.writeFileSync(offlineDest, fs.readFileSync(offlineSrc));
     }
-    console.log('[ PWA Sync ] sw.js and offline.html mirrored to dist successfully.');
+    console.log('[ PWA Sync ] sw.js and offline.html mirrored to dist successfully with hashed production assets.');
   } catch (err) {
     console.error('Failed to mirror sw.js or offline.html to dist:', err);
   }
@@ -294,6 +306,27 @@ function getLegalPageContent(section) {
         ${bodyMap[section] || bodyMap.privacy}
       </div>
     </main>
+  `;
+}
+
+function wrapInPortalShell(innerHtml) {
+  return `
+    <div class="portal-container" data-prerendered="true">
+      <div id="portal-sidebar-mount"></div>
+      <main class="main-viewport">
+        <div id="portal-header-mount">
+          <header class="top-header">
+            <div style="font-weight: 800; font-size: 1.2rem; color: #fff; letter-spacing: 0.05em;">NEXORA<span style="color: var(--accent-cyan);">PLAY</span></div>
+            <div style="color: var(--text-dim); font-size: 0.85rem;">INSTANT PLAY VAULT</div>
+          </header>
+        </div>
+        <div id="app-viewport-mount" tabindex="-1">
+          ${innerHtml}
+        </div>
+        <div id="portal-footer-mount"></div>
+      </main>
+    </div>
+    <div id="portal-mobile-nav-mount"></div>
   `;
 }
 
@@ -425,7 +458,7 @@ function generatePreRenderedRoutes() {
       canonical
     });
     html = injectDynamicSchema(html, legalSchema);
-    html = replaceAppMount(html, legalContent);
+    html = replaceAppMount(html, wrapInPortalShell(legalContent));
 
     const pageDir = path.join(distDir, p.slug);
     if (!fs.existsSync(pageDir)) fs.mkdirSync(pageDir, { recursive: true });
@@ -512,7 +545,7 @@ function generatePreRenderedRoutes() {
       image: catGames[0]?.thumbnail || null
     });
     html = injectDynamicSchema(html, categorySchema);
-    html = replaceAppMount(html, categoryHtml);
+    html = replaceAppMount(html, wrapInPortalShell(categoryHtml));
 
     const catDir = path.join(distDir, 'category', cat);
     if (!fs.existsSync(catDir)) fs.mkdirSync(catDir, { recursive: true });
@@ -598,7 +631,7 @@ function generatePreRenderedRoutes() {
       image: tagGames[0]?.thumbnail || null
     });
     html = injectDynamicSchema(html, tagSchema);
-    html = replaceAppMount(html, tagHtml);
+    html = replaceAppMount(html, wrapInPortalShell(tagHtml));
 
     const tagDir = path.join(distDir, 'tag', tag);
     if (!fs.existsSync(tagDir)) fs.mkdirSync(tagDir, { recursive: true });
@@ -694,7 +727,7 @@ function generatePreRenderedRoutes() {
       image
     });
     html = injectDynamicSchema(html, schema);
-    html = replaceAppMount(html, gameContent);
+    html = replaceAppMount(html, wrapInPortalShell(gameContent));
 
     const gameDir = path.join(distDir, 'game', game.id);
     if (!fs.existsSync(gameDir)) fs.mkdirSync(gameDir, { recursive: true });
@@ -726,7 +759,68 @@ function generatePreRenderedRoutes() {
   if (!fs.existsSync(favDir)) fs.mkdirSync(favDir, { recursive: true });
   fs.writeFileSync(path.join(favDir, 'index.html'), favHtml, 'utf8');
 
-  console.log(`[ Pre-render ] 50 game routes, 4 category routes, 5 legal pages, search, and favorites pre-rendered successfully.`);
+  // 5. Pre-render Root Homepage Shell (DEF-BOOT-03)
+  console.log('[ Pre-render ] Compiling instant-boot root homepage shell into dist/index.html...');
+  const topGames = GAMES_DATABASE.slice(0, 24);
+  const homeCanonical = `${domain}/`;
+
+  const homeCardsHtml = topGames.map((g, idx) => `
+    <a href="/game/${g.id}" class="game-card card-3d-container" data-link data-game-id="${g.id}">
+      <div class="card-thumbnail-wrapper">
+        <div class="card-media-box" style="aspect-ratio: 1 / 1;">
+          <img class="card-thumbnail loaded" src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="160" height="160" loading="${idx < 8 ? 'eager' : 'lazy'}" decoding="async" />
+        </div>
+        <div class="card-info-dock">
+          <div class="card-info-title" title="${escapeHtml(g.title)}">${escapeHtml(g.title)}</div>
+          <div class="card-info-meta">
+            <span class="card-genre-pill">${escapeHtml(g.category).toUpperCase()}</span>
+            <span class="card-rating-chip">★ ${g.rating ? Number(g.rating).toFixed(1) : '4.8'}</span>
+          </div>
+        </div>
+      </div>
+    </a>
+  `).join('');
+
+  const homePrerenderMarkup = `
+    <div class="portal-container" data-prerendered="true">
+      <div id="portal-sidebar-mount"></div>
+      <main class="main-viewport">
+        <div id="portal-header-mount">
+          <header class="top-header">
+            <div style="font-weight: 800; font-size: 1.2rem; color: #fff; letter-spacing: 0.05em;">NEXORA<span style="color: var(--accent-cyan);">PLAY</span></div>
+            <div style="color: var(--text-dim); font-size: 0.85rem;">INSTANT PLAY VAULT</div>
+          </header>
+        </div>
+        <div id="app-viewport-mount" tabindex="-1">
+          <section class="home-hero-carousel" style="padding: 24px 24px 0 24px;">
+            <div class="skeleton-hero" style="background: linear-gradient(135deg, #0d1222, #18223d); display: flex; align-items: center; padding: 32px; border-radius: 20px;">
+              <div>
+                <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 800; letter-spacing: 0.1em;">★ FEATURED GAME</span>
+                <h2 style="font-size: 2rem; color: #fff; margin: 8px 0 12px 0;">Swarm Survivor: Overload</h2>
+                <a href="/game/grid-overload" data-link style="display: inline-block; padding: 10px 24px; background: var(--accent-cyan); color: #07090e; font-weight: 800; border-radius: 8px; text-decoration: none;">PLAY NOW</a>
+              </div>
+            </div>
+          </section>
+          <section class="game-grid" id="home-game-grid">
+            ${homeCardsHtml}
+          </section>
+        </div>
+        <div id="portal-footer-mount"></div>
+      </main>
+    </div>
+    <div id="portal-mobile-nav-mount"></div>
+  `;
+
+  let rootHtml = applyMetaReplacements(template, {
+    title: `${SITE_CONFIG.name} | Play Free HTML5 Games Online (Instant Play)`,
+    desc: SITE_CONFIG.description,
+    canonical: homeCanonical
+  });
+  rootHtml = replaceAppMount(rootHtml, homePrerenderMarkup);
+  fs.writeFileSync(indexHtmlPath, rootHtml, 'utf8');
+  console.log('[ Pre-render ] dist/index.html compiled with 24 instant-boot game cards.');
+
+  console.log(`[ Pre-render ] 50 game routes, 4 category routes, 5 legal pages, search, favorites, and root homepage pre-rendered successfully.`);
 }
 
 // Fire automation triggers

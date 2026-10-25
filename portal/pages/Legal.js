@@ -291,7 +291,28 @@ export class LegalView {
     };
     const title = `${titles[this.currentSection] || 'Legal Information'} | ${SITE_CONFIG.name}`;
     const desc = `${titles[this.currentSection] || 'Legal documentation'} for ${SITE_CONFIG.name}. Transparent, kid-safe, and privacy-compliant web gaming.`;
-    updatePageSEO(title, desc, null, null);
+    const sectionTitle = titles[this.currentSection] || 'Legal Information';
+    const canonical = `${SITE_CONFIG.url}/${this.currentSection}`;
+    updatePageSEO(title, desc, null, {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": `${canonical}#webpage`,
+          "name": sectionTitle,
+          "description": desc,
+          "url": canonical
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": `${canonical}#breadcrumb`,
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_CONFIG.url}/` },
+            { "@type": "ListItem", "position": 2, "name": sectionTitle, "item": canonical }
+          ]
+        }
+      ]
+    });
   }
 
   unmount() {}
