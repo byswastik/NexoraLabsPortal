@@ -5,7 +5,9 @@
 
 import { GAMES_DATABASE, getCategoryDetails } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
+import { SITE_CONFIG } from '../../site.config.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
+import { escapeHtml } from '../utils/escapeHtml.js';
 
 export class CategoryView {
   constructor(params, router) {
@@ -38,10 +40,10 @@ export class CategoryView {
         <!-- Premium Section Hero Block -->
         <div class="glass-panel" style="padding: 32px; border-left: 3px solid var(--accent-cyan); margin-bottom: 40px;">
           <h1 style="font-family: 'Outfit', sans-serif; font-size: 1.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-high); margin-bottom: 8px;">
-            ${details.title}
+            ${escapeHtml(details.title)}
           </h1>
           <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; max-width: 700px;">
-            ${details.description}
+            ${escapeHtml(details.description)}
           </p>
         </div>
 
@@ -79,13 +81,16 @@ export class CategoryView {
     // Bind load-more button
     const loadMoreBtn = document.getElementById('load-more-btn');
     if (loadMoreBtn) {
-      loadMoreBtn.addEventListener('click', () => this._loadMore());
+      this._onLoadMore = () => this._loadMore();
+      loadMoreBtn.addEventListener('click', this._onLoadMore);
     }
 
     const details = getCategoryDetails(this.categoryId);
+    const categoryGames = GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
     updatePageSEO(
       `Free ${details.title} Games Online (Instant Play) | NexoraPlay`,
       `Explore the best collection of ${details.title} games on NexoraPlay. ${details.description} High performance, instant loading, and no downloads required.`,
+      categoryGames[0]?.thumbnail || null,
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -93,12 +98,12 @@ export class CategoryView {
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://nexora.io"
+          "item": `${SITE_CONFIG.url}/`
         },{
           "@type": "ListItem",
           "position": 2,
           "name": details.title,
-          "item": `https://nexora.io/category/${this.categoryId}`
+          "item": `${SITE_CONFIG.url}/category/${this.categoryId}`
         }]
       }
     );
@@ -106,24 +111,31 @@ export class CategoryView {
 
   _loadMore() {
     const categoryGames = GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
-    const filteredGames = categoryGames;
+    const prevCount = this.visibleCount;
     this.visibleCount += 24;
 
-    const visibleGames = filteredGames.slice(0, this.visibleCount);
+    const newGames = categoryGames.slice(prevCount, this.visibleCount);
     const grid = document.querySelector('.game-grid');
-    if (grid) {
-      grid.innerHTML = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
+    if (grid && newGames.length) {
+      const fragment = document.createRange().createContextualFragment(
+        newGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')
+      );
+      grid.appendChild(fragment);
       initGameCards(grid);
     }
 
     // Hide button if all games are now visible
-    if (this.visibleCount >= filteredGames.length) {
+    if (this.visibleCount >= categoryGames.length) {
       const btn = document.getElementById('load-more-btn');
-      if (btn) btn.parentElement.style.display = 'none';
+      if (btn && btn.parentElement) btn.parentElement.style.display = 'none';
     }
   }
 
   unmount() {
-    // Teardown
+    const loadMoreBtn = document.getElementById('load-more-btn');
+    if (loadMoreBtn && this._onLoadMore) {
+      loadMoreBtn.removeEventListener('click', this._onLoadMore);
+      this._onLoadMore = null;
+    }
   }
 }

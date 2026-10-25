@@ -1,7 +1,15 @@
 /**
- * Nexora XP Rules & Economy
- * Balanced XP awards, rate limits, and caps to prevent farming.
+ * Nexora Unified XP Curve, Economy Rules & Anti-Exploit Guardrails
+ * Production-ready continuous polynomial scaling, rate limiting, and daily caps.
  */
+
+export const ECONOMY_CONFIG = {
+  DAILY_GAMEPLAY_XP_CAP: 2500,     // Maximum base gameplay XP earnable per UTC day
+  MAX_MESSAGE_XP: 50,              // Hard ceiling on any single game event
+  RATE_LIMIT_INTERVAL_MS: 1500,    // Minimum interval between XP events
+  MAX_BURST_TOKENS: 3,             // Token bucket burst allowance
+  HEARTBEAT_MINUTES_DAILY_CAP: 60  // Maximum counted playtime minutes per day
+};
 
 export const XP_AWARDS = {
   FIRST_PLAY_TODAY: 50,       // Once per game per day
@@ -17,8 +25,100 @@ export const XP_LIMITS = {
   MAX_DAILY_HEARTBEAT_MINS: 60
 };
 
+export const RANK_TIERS = [
+  { minLevel: 1,   maxLevel: 4,   title: 'Arcade Novice',     perkTitle: 'Retro Pixel Avatar', perkIcon: '👾' },
+  { minLevel: 5,   maxLevel: 9,   title: 'Grid Runner',       perkTitle: 'Cyber Runner Avatar', perkIcon: '🏃' },
+  { minLevel: 10,  maxLevel: 19,  title: 'Arcade Knight',     perkTitle: '8-Bit Classic Audio', perkIcon: '🎵' },
+  { minLevel: 20,  maxLevel: 34,  title: 'Score Master',      perkTitle: 'Golden Crown Avatar', perkIcon: '👑' },
+  { minLevel: 35,  maxLevel: 49,  title: 'Arcade Champion',   perkTitle: 'Synthwave Audio',    perkIcon: '⚡' },
+  { minLevel: 50,  maxLevel: 74,  title: 'Nexus Grandmaster', perkTitle: 'Neon Cyber Avatar',   perkIcon: '🔮' },
+  { minLevel: 75,  maxLevel: 99,  title: 'Arcade Ascendant',  perkTitle: 'Cosmic Pulse Audio',  perkIcon: '🌌' },
+  { minLevel: 100, maxLevel: 999, title: 'Nexora Legend',     perkTitle: 'Prestige Gold Crest', perkIcon: '🏆' }
+];
+
 /**
- * Checks if first play of game today and awards XP
+ * Returns cumulative XP required to reach a specific level.
+ * Formula: floor(150 * (L - 1)^1.6 + 250 * (L - 1))
+ */
+export function getCumulativeXpForLevel(level) {
+  if (level <= 1) return 0;
+  return Math.floor(150 * Math.pow(level - 1, 1.6) + 250 * (level - 1));
+}
+
+/**
+ * Computes player level from cumulative XP via binary search over [1, 500].
+ */
+export function getLevelFromCumulativeXp(totalXp) {
+  if (!totalXp || totalXp <= 0) return 1;
+  let low = 1;
+  let high = 500;
+  let level = 1;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    if (getCumulativeXpForLevel(mid) <= totalXp) {
+      level = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return level;
+}
+
+/**
+ * Retrieves rank metadata for a given level.
+ */
+export function getRankForLevel(level) {
+  const safeLevel = Math.max(1, Math.floor(level || 1));
+  const tier = RANK_TIERS.find(t => safeLevel >= t.minLevel && safeLevel <= t.maxLevel) || RANK_TIERS[RANK_TIERS.length - 1];
+  return {
+    level: safeLevel,
+    title: tier.title,
+    perkTitle: tier.perkTitle,
+    perkIcon: tier.perkIcon,
+    xpNeeded: getCumulativeXpForLevel(safeLevel),
+    nextXpNeeded: getCumulativeXpForLevel(safeLevel + 1)
+  };
+}
+
+/**
+ * Token Bucket Rate Limiter state for game event debouncing
+ */
+class RateLimiter {
+  constructor() {
+    this.tokens = ECONOMY_CONFIG.MAX_BURST_TOKENS;
+    this.lastRefill = Date.now();
+  }
+
+  tryConsume() {
+    const now = Date.now();
+    const elapsed = now - this.lastRefill;
+    const refillTokens = elapsed / ECONOMY_CONFIG.RATE_LIMIT_INTERVAL_MS;
+    this.tokens = Math.min(ECONOMY_CONFIG.MAX_BURST_TOKENS, this.tokens + refillTokens);
+    this.lastRefill = now;
+
+    if (this.tokens >= 1) {
+      this.tokens -= 1;
+      return true;
+    }
+    return false;
+  }
+}
+
+export const gameEventRateLimiter = new RateLimiter();
+
+/**
+ * Sanitizes and clamps SDK game XP
+ */
+export function clampGameXp(rawXp) {
+  const val = Number(rawXp);
+  if (!Number.isFinite(val) || val <= 0) return 0;
+  return Math.min(Math.floor(val), ECONOMY_CONFIG.MAX_MESSAGE_XP);
+}
+
+/**
+ * Checks if first play of game today and awards XP (using UTC calendar day)
  */
 export function awardFirstPlayToday(gameId, addXpFn) {
   try {
@@ -36,7 +136,7 @@ export function awardFirstPlayToday(gameId, addXpFn) {
 }
 
 /**
- * Checks and awards round completion with daily cap per game
+ * Checks and awards round completion with daily cap per game (using UTC calendar day)
  */
 export function awardRoundCompleted(gameId, addXpFn) {
   try {
@@ -59,13 +159,4 @@ export function awardRoundCompleted(gameId, addXpFn) {
     }
   } catch (e) {}
   return false;
-}
-
-/**
- * Sanitizes and clamps SDK game XP
- */
-export function clampGameXp(rawXp) {
-  const val = Number(rawXp);
-  if (!Number.isFinite(val) || val <= 0) return 0;
-  return Math.min(Math.floor(val), XP_LIMITS.MAX_MESSAGE_XP);
 }

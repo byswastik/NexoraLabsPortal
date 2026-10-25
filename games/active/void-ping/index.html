@@ -223,40 +223,57 @@
         }
       }
 
-      // Paddle bounce
-      function checkPaddle(p, isLeft) {
-        if(isLeft) {
-          if(ball.x - ball.r < p.x + p.w && ball.x > p.x && ball.y > p.y && ball.y < p.y + p.h) {
-            ball.vx = Math.abs(ball.vx);
-            ball.vy += (ball.y - (p.y + p.h/2)) * 0.1;
-            playSound(600, 'square', 0.1);
+      // Continuous Swept Collision Detection (CCD)
+      function checkPaddleSwept(p, isLeft, prevX, prevY, currX, currY) {
+        const targetX = isLeft ? (p.x + p.w + ball.r) : (p.x - ball.r);
+        const movingTowards = isLeft ? (ball.vx < 0 && ((prevX >= targetX && currX <= targetX) || (currX <= targetX && currX >= p.x)))
+                                     : (ball.vx > 0 && ((prevX <= targetX && currX >= targetX) || (currX >= targetX && currX <= p.x + p.w)));
+        if (!movingTowards) return false;
+
+        // Compute exact time of plane crossing t in [0, 1]
+        let t = 0;
+        if (Math.abs(currX - prevX) > 1e-5) {
+          t = (targetX - prevX) / (currX - prevX);
+        }
+        t = Math.max(0, Math.min(1, t));
+
+        // Compute Y coordinate at exact moment of intersection
+        const hitY = prevY + (currY - prevY) * t;
+        if (hitY + ball.r >= p.y && hitY - ball.r <= p.y + p.h) {
+          ball.x = targetX;
+          ball.vx = isLeft ? Math.abs(ball.vx) : -Math.abs(ball.vx);
+          const offset = (hitY - (p.y + p.h / 2)) / (p.h / 2);
+          ball.vy = offset * 7.5; // Controlled spin
+
+          playSound(600, 'square', 0.1);
+          ball.scaleX = 0.6; ball.scaleY = 1.4;
+          p.scaleX = 1.3; p.scaleY = 0.75;
+
+          if (isLeft) {
             volleyStreak++;
             if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playCombo(volleyStreak);
-            ball.scaleX = 0.6; ball.scaleY = 1.4;
-            p.scaleX = 1.3; p.scaleY = 0.75;
             if (window.NexoraSDK && NexoraSDK.juice) {
-              NexoraSDK.juice.burst(ball.x, ball.y, '#00f3ff', 16);
+              NexoraSDK.juice.burst(ball.x, hitY, '#00f3ff', 16);
               NexoraSDK.juice.addTrauma(0.22);
               const pop = volleyStreak > 1 ? `+${volleyStreak * 10}` : '+10';
-              NexoraSDK.juice.spawnScore(p.x + 35, ball.y, pop, '#00f3ff');
+              NexoraSDK.juice.spawnScore(p.x + 35, hitY, pop, '#00f3ff');
             }
-          }
-        } else {
-          if(ball.x + ball.r > p.x && ball.x < p.x + p.w && ball.y > p.y && ball.y < p.y + p.h) {
-            ball.vx = -Math.abs(ball.vx);
-            ball.vy += (ball.y - (p.y + p.h/2)) * 0.1;
-            playSound(600, 'square', 0.1);
-            ball.scaleX = 0.6; ball.scaleY = 1.4;
-            p.scaleX = 1.3; p.scaleY = 0.75;
+          } else {
             if (window.NexoraSDK && NexoraSDK.juice) {
-              NexoraSDK.juice.burst(ball.x, ball.y, '#ff00ff', 16);
+              NexoraSDK.juice.burst(ball.x, hitY, '#ff00ff', 16);
               NexoraSDK.juice.addTrauma(0.15);
             }
           }
+          return true;
         }
+        return false;
       }
-      checkPaddle(p1, true);
-      checkPaddle(p2, false);
+
+      const prevBallX = ball.x - ball.vx * dtScale;
+      const prevBallY = ball.y - ball.vy * dtScale;
+      if (!checkPaddleSwept(p1, true, prevBallX, prevBallY, ball.x, ball.y)) {
+        checkPaddleSwept(p2, false, prevBallX, prevBallY, ball.x, ball.y);
+      }
 
       // Score
       if(ball.x < 0) {

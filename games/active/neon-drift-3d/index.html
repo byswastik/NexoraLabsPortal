@@ -87,7 +87,7 @@
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(224, 86, 253, 0.35); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     border-radius: 24px; padding: 36px 44px; max-width: 500px; width: 92%; text-align: center;
-    max-height: 90vh; overflow-y: auto;
+    max-height: 90vh; overflow-y: auto; touch-action: pan-y !important;
   }
   .cyber-title { font-size: 2rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; background: linear-gradient(135deg, #e056fd 0%, #00f3ff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 20px rgba(224, 86, 253, 0.5)); margin-bottom: 8px; }
   .cyber-subtitle { font-size: 0.95rem; color: #94a3b8; margin-bottom: 22px; line-height: 1.5; }
@@ -238,15 +238,22 @@
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d', { alpha: false });
-    let W, H;
+    let W, H, dpr = 1;
 
     function resize() {
       W = window.innerWidth;
       H = window.innerHeight;
-      canvas.width = W;
-      canvas.height = H;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.resetTransform?.();
+      ctx.scale(dpr, dpr);
     }
     window.addEventListener('resize', resize);
+    canvas.addEventListener('webglcontextlost', (e) => { if (e && e.preventDefault) e.preventDefault(); }, false);
+    canvas.addEventListener('webglcontextrestored', () => {}, false);
     resize();
 
     // ── Procedural WebAudio Synth Architecture & Outrun Synthwave BGM ─
@@ -258,6 +265,8 @@
     let engineOsc = null;
     let engineGain = null;
     let bgmInterval = null;
+    let engineFilter = null;
+    let nextBgmTime = 0;
 
     function initAudio() {
       if (!audioCtx) {
@@ -273,10 +282,15 @@
       if (!engineOsc && audioCtx && masterGain) {
         engineOsc = audioCtx.createOscillator();
         engineGain = audioCtx.createGain();
+        engineFilter = audioCtx.createBiquadFilter();
+        engineFilter.type = 'lowpass';
+        if (engineFilter.frequency && typeof engineFilter.frequency.setValueAtTime === 'function') engineFilter.frequency.setValueAtTime(450, audioCtx.currentTime);
+        if (engineFilter.Q && typeof engineFilter.Q.setValueAtTime === 'function') engineFilter.Q.setValueAtTime(2.5, audioCtx.currentTime);
         engineOsc.type = 'sawtooth';
         engineOsc.frequency.setValueAtTime(45, audioCtx.currentTime);
         engineGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-        engineOsc.connect(engineGain);
+        engineOsc.connect(engineFilter);
+        engineFilter.connect(engineGain);
         engineGain.connect(masterGain);
         engineOsc.start();
       }
@@ -291,10 +305,21 @@
 
     function updateEngineSound(speedRatio, isDrifting, isNitro) {
       if (!audioCtx || !engineGain || !engineOsc || isMuted) return;
-      const baseFreq = 40 + speedRatio * 180 + (isNitro ? 80 : 0);
-      engineOsc.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.05);
-      const vol = Math.min(0.08, 0.01 + speedRatio * 0.055);
-      engineGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.05);
+      // 5-Speed simulated gearbox transmission (DEF-SPD-13 Fix)
+      const numGears = 5;
+      const gearProgress = Math.min(numGears - 0.01, speedRatio * numGears);
+      const currentGear = Math.floor(gearProgress);
+      const gearFrac = gearProgress - currentGear;
+
+      const rpmFreq = 42 + gearFrac * 110 + (isNitro ? 50 : 0);
+      const filterCutoff = 320 + gearFrac * 1200 + (isNitro ? 600 : 0);
+
+      engineOsc.frequency.setTargetAtTime(rpmFreq, audioCtx.currentTime, 0.04);
+      if (engineFilter) {
+        engineFilter.frequency.setTargetAtTime(filterCutoff, audioCtx.currentTime, 0.04);
+      }
+      const vol = Math.min(0.08, 0.012 + speedRatio * 0.05);
+      engineGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.04);
     }
 
     function playTone(freq, type='sine', duration=0.1, vol=0.08, slideTo=null) {
@@ -316,36 +341,61 @@
       } catch(e){}
     }
 
-    // 124BPM Driving Outrun Synthwave Bassline & Leads
+    function scheduleBGMNote(freq, type, duration, vol, slideTo, time) {
+      if (isMuted || !audioCtx || !masterGain) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, time);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, time + duration);
+        }
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(time);
+        osc.stop(time + duration);
+      } catch(e){}
+    }
+
+    // 124BPM Driving Outrun Synthwave Bassline & Leads (WebAudio Clock Lookahead Scheduling - DEF-SPD-07 Fix)
     let bgmStep = 0;
     const OUTRUN_BASS = [65.41, 65.41, 130.81, 65.41, 82.41, 82.41, 164.81, 82.41, 87.31, 87.31, 174.61, 87.31, 98.00, 98.00, 196.00, 98.00];
-    function startBGM() {
-      if (bgmInterval) clearInterval(bgmInterval);
-      bgmInterval = setInterval(() => {
-        if (!isGameOver && !isMuted && audioCtx && audioCtx.state === 'running' && !isGamePaused) {
-          const bassFreq = OUTRUN_BASS[bgmStep % OUTRUN_BASS.length];
-          // Driving retro bassline
-          playTone(bassFreq, 'sawtooth', 0.12, 0.03, bassFreq * 0.95);
-          if (bgmStep % 4 === 0) {
-            playTone(55, 'sine', 0.16, 0.07, 28); // 80s kick drum
-          }
-          if (bgmStep % 4 === 2) {
-            playTone(340, 'triangle', 0.08, 0.025, 120); // Snare
-          }
-          // Synth lead melody every 8 beats
-          if (bgmStep % 8 === 0) {
-            playTone(bassFreq * 4, 'square', 0.22, 0.02, bassFreq * 3.8);
-          }
-          bgmStep++;
+
+    function scheduleBGM() {
+      if (!audioCtx || audioCtx.state !== 'running' || isGameOver || isMuted || isGamePaused) return;
+      const stepDuration = 0.121; // 124 BPM 16th notes
+      const scheduleAhead = 0.25; // schedule 250ms ahead of current audio clock
+      while (nextBgmTime < audioCtx.currentTime + scheduleAhead) {
+        const bassFreq = OUTRUN_BASS[bgmStep % OUTRUN_BASS.length];
+        scheduleBGMNote(bassFreq, 'sawtooth', 0.12, 0.03, bassFreq * 0.95, nextBgmTime);
+        if (bgmStep % 4 === 0) {
+          scheduleBGMNote(55, 'sine', 0.16, 0.07, 28, nextBgmTime); // 80s kick drum
         }
-      }, 121);
+        if (bgmStep % 4 === 2) {
+          scheduleBGMNote(340, 'triangle', 0.08, 0.025, 120, nextBgmTime); // Snare
+        }
+        if (bgmStep % 8 === 0) {
+          scheduleBGMNote(bassFreq * 4, 'square', 0.22, 0.02, bassFreq * 3.8, nextBgmTime);
+        }
+        nextBgmTime += stepDuration;
+        bgmStep++;
+      }
+    }
+
+    function startBGM() {
+      if (audioCtx) nextBgmTime = audioCtx.currentTime + 0.05;
+      if (bgmInterval) clearInterval(bgmInterval);
+      bgmInterval = setInterval(scheduleBGM, 50);
     }
 
     // ── Nexora SDK Integration ────────────────────────────────────────
     let isGamePaused = false;
     window.addEventListener("message", (e) => {
       if (!e.data) return;
-      const type = e.data.type;
+      const type = typeof e.data === 'string' ? e.data : (e.data.type || '');
       const payload = e.data.payload || {};
 
       if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
@@ -370,6 +420,13 @@
         if (audioCtx) {
           try { audioCtx.close(); } catch(err){}
         }
+        try {
+          const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+          if (gl) {
+            const ext = gl.getExtension('WEBGL_lose_context');
+            if (ext) ext.loseContext();
+          }
+        } catch (_) {}
         if (canvas) { canvas.width = 0; canvas.height = 0; }
       } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {
         try {
@@ -518,6 +575,30 @@
     // ── Additive Pooled Particle Engine ───────────────────────────────
     const MAX_PARTICLES = 300;
     const particlePool = [];
+
+    // High-performance pre-rendered radial glow sprite cache (Zero runtime shadowBlur)
+    const glowSprites = {};
+    function getGlowSprite(color, size = 16) {
+      const key = `${color}_${size}`;
+      if (glowSprites[key]) return glowSprites[key];
+      const c = document.createElement('canvas');
+      c.width = size * 2;
+      c.height = size * 2;
+      const gCtx = c.getContext('2d');
+      if (!gCtx) return c;
+      const rad = gCtx.createRadialGradient(size, size, 0, size, size, size);
+      rad.addColorStop(0, '#ffffff');
+      rad.addColorStop(0.35, color);
+      rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      gCtx.fillStyle = rad;
+      gCtx.fillRect(0, 0, size * 2, size * 2);
+      glowSprites[key] = c;
+      return c;
+    }
+    getGlowSprite('#00f3ff', 16);
+    getGlowSprite('#ff007f', 16);
+    getGlowSprite('#ffd700', 16);
+    getGlowSprite('#ff3b30', 16);
     for (let i = 0; i < MAX_PARTICLES; i++) {
       particlePool.push({
         active: false, x: 0, y: 0, vx: 0, vy: 0,
@@ -836,10 +917,22 @@
       } catch(e){}
     }
 
-    // ── 3D Projection Engine ──────────────────────────────────────────
+    // ── Fixed 3D Projection Engine with FoV Velocity Dilation ─────────
+    function projectPoint(worldX, worldY, worldZ, cameraX, cameraY, cameraZ, dynamicDepth) {
+      const relZ = Math.max(1, worldZ - cameraZ);
+      const scale = dynamicDepth / relZ;
+      return {
+        scale: scale,
+        x: Math.round((W / 2) + (scale * (worldX - cameraX) * W / 2)),
+        y: Math.round((H / 2) - (scale * (worldY - cameraY) * H / 2)),
+        w: Math.round(scale * ROAD_WIDTH * W / 2)
+      };
+    }
+
     function project(p, cameraX, cameraY, cameraZ) {
-      p.screen.scale = CAMERA_DEPTH / (p.world.z - cameraZ);
-      p.screen.x = Math.round((W / 2) + (p.screen.scale * (p.world.x || 0 - cameraX) * W / 2));
+      const relZ = Math.max(1, p.world.z - cameraZ);
+      p.screen.scale = CAMERA_DEPTH / relZ;
+      p.screen.x = Math.round((W / 2) + (p.screen.scale * ((p.world.x || 0) - cameraX) * W / 2));
       p.screen.y = Math.round((H / 2) - (p.screen.scale * (p.world.y - cameraY) * H / 2));
       p.screen.w = Math.round((p.screen.scale * ROAD_WIDTH * W / 2));
     }
@@ -908,10 +1001,7 @@
         ctx.fillRect(screenX - railW / 2, screenY - railH, railW, railH * 0.7);
 
         ctx.fillStyle = (obj.side > 0) ? '#ff5400' : '#ffd000';
-        ctx.shadowColor = ctx.fillStyle;
-        ctx.shadowBlur = 6 * scale;
         ctx.fillRect(screenX - 2 * scale, screenY - railH * 1.25, 4 * scale, 4 * scale);
-        ctx.shadowBlur = 0;
       } else if (obj.type === 'chevron') {
         // Touge Hairpin Turn Chevron Warning Sign
         const signW = Math.max(14, 45 * scale);
@@ -958,10 +1048,7 @@
         const lampX = screenX + armDir * armLen;
         const lampY = screenY - poleH;
         ctx.fillStyle = '#fbbf24';
-        ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 12 * scale;
         ctx.fillRect(lampX - 3 * scale, lampY - 2 * scale, 6 * scale, 4 * scale);
-        ctx.shadowBlur = 0;
 
         const coneGrad = ctx.createRadialGradient(lampX, lampY, 2, lampX, screenY, 40 * scale);
         coneGrad.addColorStop(0, 'rgba(251, 191, 36, 0.25)');
@@ -1136,8 +1223,18 @@
         driftMultiplier = Math.min(4.5, driftMultiplier + dt * 0.8 * gripBonus);
         runCredits += dt * 2.5 * driftMultiplier;
         document.getElementById('credit-val').innerText = Math.floor(runCredits);
-        addParticles(W / 2 - 35, H - 60, '#00f3ff', 2, 3);
-        addParticles(W / 2 + 35, H - 60, '#ff007f', 2, 3);
+
+        const carBaseX = W / 2;
+        const carBaseY = H - 95;
+        const carTilt = steer * 0.14;
+        const cosT = Math.cos(carTilt), sinT = Math.sin(carTilt);
+        // Dynamic tire contact patch anchoring (DEF-SPD-10 Fix)
+        const leftTireX = carBaseX - 43 * cosT - 18 * sinT;
+        const leftTireY = carBaseY - 43 * sinT + 18 * cosT;
+        const rightTireX = carBaseX + 43 * cosT - 18 * sinT;
+        const rightTireY = carBaseY + 43 * sinT + 18 * cosT;
+        addParticles(leftTireX, leftTireY, '#00f3ff', 2, 3);
+        addParticles(rightTireX, rightTireY, '#ff007f', 2, 3);
 
         driftScoreTimer += dt;
         if (driftScoreTimer >= 0.45) {
@@ -1177,7 +1274,7 @@
 
       updateEngineSound(speed / baseMaxSpeed, isDrifting, isNitroActive);
 
-      // Advance Competitor Traffic Vehicles along the highway
+      // Advance Competitor Traffic Vehicles along the highway (DEF-SPD-05 Fix)
       const totalTrackLength = NUM_SEGMENTS * SEGMENT_LENGTH;
       for (let i = 0; i < NUM_SEGMENTS; i++) {
         const c = segments[i].car;
@@ -1185,92 +1282,112 @@
           c._lastMovedFrame = now;
           c.z = (c.z + c.speed * dt * 28) % totalTrackLength;
           const newIdx = Math.floor(c.z / SEGMENT_LENGTH) % NUM_SEGMENTS;
-          if (newIdx !== i && !segments[newIdx].car) {
+          if (newIdx !== i) {
             segments[i].car = null;
-            segments[newIdx].car = c;
+            let targetIdx = newIdx;
+            while (segments[targetIdx].car && targetIdx !== i) {
+              targetIdx = (targetIdx + 1) % NUM_SEGMENTS;
+            }
+            segments[targetIdx].car = c;
+            c.z = targetIdx * SEGMENT_LENGTH;
           }
         }
       }
 
-      // ── 3D Road Rendering ───────────────────────────────────────────
-      const startPos = Math.floor(position / SEGMENT_LENGTH);
-      const startSegment = segments[startPos % NUM_SEGMENTS];
+      // ── Fixed 3D Road Rendering (DEF-SPD-01 & DEF-SPD-02 Fix) ────────
+      const totalTrackLen = NUM_SEGMENTS * SEGMENT_LENGTH;
+      const modPosition = ((position % totalTrackLen) + totalTrackLen) % totalTrackLen;
+      const baseSegIdx = Math.floor(modPosition / SEGMENT_LENGTH);
+      const basePercent = (modPosition % SEGMENT_LENGTH) / SEGMENT_LENGTH;
+      const baseSegment = segments[baseSegIdx];
+
+      // Dynamic Camera FOV Dilation based on speed
+      const dynamicDepth = CAMERA_DEPTH * (1.0 - (speed / baseMaxSpeed) * 0.18);
       const cameraX = playerX * ROAD_WIDTH;
-      const cameraY = CAMERA_HEIGHT + startSegment.p1.world.y;
+      const cameraY = CAMERA_HEIGHT + baseSegment.p1.world.y;
 
-      let maxY = H;
+      let dx = -(baseSegment.curve * basePercent);
+      let curX = 0;
+      const renderedSegments = [];
 
-      // First pass: render road segments back-to-front
-      for (let n = DRAW_DISTANCE - 1; n >= 0; n--) {
-        const seg = segments[(startPos + n) % NUM_SEGMENTS];
-        const looped = (startPos + n >= NUM_SEGMENTS);
-        const zOffset = looped ? NUM_SEGMENTS * SEGMENT_LENGTH : 0;
+      // 1. Calculate progressive curvature & projected coordinates front-to-back
+      for (let n = 0; n < DRAW_DISTANCE; n++) {
+        const segIdx = (baseSegIdx + n) % NUM_SEGMENTS;
+        const seg = segments[segIdx];
+        const segRelZ = (n * SEGMENT_LENGTH) - (modPosition % SEGMENT_LENGTH);
 
-        project(seg.p1, cameraX, cameraY, position - zOffset);
-        project(seg.p2, cameraX, cameraY, position - zOffset);
+        if (segRelZ <= 0) continue;
 
-        if (seg.p1.screen.y >= maxY || seg.p2.screen.y >= seg.p1.screen.y) continue;
+        const p1 = projectPoint(curX, seg.p1.world.y, segRelZ, cameraX, cameraY, 0, dynamicDepth);
+        const p2 = projectPoint(curX + dx, seg.p2.world.y, segRelZ + SEGMENT_LENGTH, cameraX, cameraY, 0, dynamicDepth);
 
-        // Render Grass
+        renderedSegments.push({ seg, p1, p2, n, relZ: segRelZ });
+        curX += dx;
+        dx += seg.curve;
+      }
+
+      // 2. Render Back-to-Front with Correct Horizon & Strip Filling
+      for (let i = renderedSegments.length - 1; i >= 0; i--) {
+        const { seg, p1, p2, n } = renderedSegments[i];
+        if (p1.y <= 0 || p2.y <= 0 || p1.y < p2.y) continue;
+
+        // Render Grass Strip (exact slice between p2 and p1)
         ctx.fillStyle = seg.color.grass;
-        ctx.fillRect(0, seg.p2.screen.y, W, seg.p1.screen.y - seg.p2.screen.y);
+        ctx.fillRect(0, p2.y, W, p1.y - p2.y + 1);
 
         // Render Curbs
         renderPolygon(
-          seg.p1.screen.x - seg.p1.screen.w * 1.15, seg.p1.screen.y,
-          seg.p1.screen.x - seg.p1.screen.w, seg.p1.screen.y,
-          seg.p2.screen.x - seg.p2.screen.w, seg.p2.screen.y,
-          seg.p2.screen.x - seg.p2.screen.w * 1.15, seg.p2.screen.y,
+          p1.x - p1.w * 1.15, p1.y,
+          p1.x - p1.w, p1.y,
+          p2.x - p2.w, p2.y,
+          p2.x - p2.w * 1.15, p2.y,
           seg.color.curb
         );
         renderPolygon(
-          seg.p1.screen.x + seg.p1.screen.w, seg.p1.screen.y,
-          seg.p1.screen.x + seg.p1.screen.w * 1.15, seg.p1.screen.y,
-          seg.p2.screen.x + seg.p2.screen.w * 1.15, seg.p2.screen.y,
-          seg.p2.screen.x + seg.p2.screen.w, seg.p2.screen.y,
+          p1.x + p1.w, p1.y,
+          p1.x + p1.w * 1.15, p1.y,
+          p2.x + p2.w * 1.15, p2.y,
+          p2.x + p2.w, p2.y,
           seg.color.curb
         );
 
         // Render Road Surface
         renderPolygon(
-          seg.p1.screen.x - seg.p1.screen.w, seg.p1.screen.y,
-          seg.p1.screen.x + seg.p1.screen.w, seg.p1.screen.y,
-          seg.p2.screen.x + seg.p2.screen.w, seg.p2.screen.y,
-          seg.p2.screen.x - seg.p2.screen.w, seg.p2.screen.y,
+          p1.x - p1.w, p1.y,
+          p1.x + p1.w, p1.y,
+          p2.x + p2.w, p2.y,
+          p2.x - p2.w, p2.y,
           seg.color.road
         );
 
         // Center White Dashed Stripe
         if (seg.color.strip !== 'transparent') {
           renderPolygon(
-            seg.p1.screen.x - seg.p1.screen.w * 0.02, seg.p1.screen.y,
-            seg.p1.screen.x + seg.p1.screen.w * 0.02, seg.p1.screen.y,
-            seg.p2.screen.x + seg.p2.screen.w * 0.02, seg.p2.screen.y,
-            seg.p2.screen.x - seg.p2.screen.w * 0.02, seg.p2.screen.y,
+            p1.x - p1.w * 0.02, p1.y,
+            p1.x + p1.w * 0.02, p1.y,
+            p2.x + p2.w * 0.02, p2.y,
+            p2.x - p2.w * 0.02, p2.y,
             seg.color.strip
           );
         }
 
         // Render Roadside Scenery (Towers & Palms)
         if (seg.roadside) {
-          const roadsideX = seg.p1.screen.x + seg.roadside.offset * seg.p1.screen.w;
-          const roadsideY = seg.p1.screen.y;
-          renderRoadside(seg.roadside, roadsideX, roadsideY, seg.p1.screen.scale);
+          const roadsideX = p1.x + seg.roadside.offset * p1.w;
+          const roadsideY = p1.y;
+          renderRoadside(seg.roadside, roadsideX, roadsideY, p1.scale);
         }
 
         // Competitor Vehicles
         if (seg.car) {
-          const carScale = seg.p1.screen.scale;
-          const carX = seg.p1.screen.x + seg.car.offset * seg.p1.screen.w;
-          const carY = seg.p1.screen.y;
+          const carScale = p1.scale;
+          const carX = p1.x + seg.car.offset * p1.w;
+          const carY = p1.y;
           const carW = 90 * carScale * W / 2;
           const carH = 45 * carScale * H / 2;
 
           ctx.fillStyle = seg.car.color;
-          ctx.shadowColor = seg.car.color;
-          ctx.shadowBlur = 10;
           ctx.fillRect(carX - carW / 2, carY - carH, carW, carH);
-          ctx.shadowBlur = 0;
 
           // Tail lights
           ctx.fillStyle = '#ff0033';
@@ -1307,9 +1424,17 @@
 
       // Nitro Flame Exhaust
       if (isNitroActive || speed > 240) {
+        ctx.fillStyle = isNitroActive ? 'rgba(255, 0, 127, 0.45)' : 'rgba(0, 243, 255, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(-24, 28);
+        ctx.lineTo(-24, 52 + Math.random() * 15);
+        ctx.lineTo(-12, 28);
+        ctx.moveTo(12, 28);
+        ctx.lineTo(24, 52 + Math.random() * 15);
+        ctx.lineTo(24, 28);
+        ctx.fill();
+
         ctx.fillStyle = isNitroActive ? '#ff007f' : '#00f3ff';
-        ctx.shadowColor = ctx.fillStyle;
-        ctx.shadowBlur = 20;
         ctx.beginPath();
         ctx.moveTo(-22, 28);
         ctx.lineTo(-22, 45 + Math.random() * 15);
@@ -1318,7 +1443,6 @@
         ctx.lineTo(22, 45 + Math.random() * 15);
         ctx.lineTo(22, 28);
         ctx.fill();
-        ctx.shadowBlur = 0;
       }
 
       // Wide Cyber Tires
@@ -1328,9 +1452,6 @@
 
       // Wedge Aerodynamic Chassis
       ctx.fillStyle = '#ff007f';
-      ctx.shadowColor = '#ff007f';
-      ctx.shadowBlur = 24;
-
       ctx.beginPath();
       ctx.moveTo(-42, 28);
       ctx.lineTo(42, 28);
@@ -1343,18 +1464,14 @@
 
       // Rear Spoiler Wing
       ctx.fillStyle = '#00f3ff';
-      ctx.shadowColor = '#00f3ff';
       ctx.fillRect(-48, 18, 96, 6);
 
       // Neon Taillight Bar
       ctx.fillStyle = keys.down ? '#ff3b30' : '#00f3ff';
-      ctx.shadowColor = ctx.fillStyle;
-      ctx.shadowBlur = 16;
       ctx.fillRect(-36, 10, 72, 5);
 
       // Dark Tinted Cockpit Glass
       ctx.fillStyle = '#020306';
-      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.moveTo(-20, -10);
       ctx.lineTo(20, -10);
@@ -1379,10 +1496,11 @@
         } else {
           ctx.font = 'bold 20px "Orbitron", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillStyle = fs.color;
           ctx.globalAlpha = Math.max(0, fs.life);
-          ctx.shadowColor = fs.color;
-          ctx.shadowBlur = 12;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#000000';
+          ctx.strokeText(fs.text, fs.x, fs.y);
+          ctx.fillStyle = fs.color;
           ctx.fillText(fs.text, fs.x, fs.y);
         }
       }
@@ -1411,14 +1529,14 @@
           if (pt.life <= 0) {
             pt.active = false;
           } else {
-            ctx.fillStyle = pt.color;
-            ctx.globalAlpha = pt.life;
-            ctx.shadowColor = pt.color;
-            ctx.shadowBlur = 8;
-            ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+            ctx.globalAlpha = Math.max(0, pt.life);
+            const sprite = getGlowSprite(pt.color, 16);
+            const drawSize = pt.size * 3.5;
+            ctx.drawImage(sprite, pt.x - drawSize / 2, pt.y - drawSize / 2, drawSize, drawSize);
           }
         }
       }
+      ctx.globalAlpha = 1.0;
       ctx.restore();
     }
 

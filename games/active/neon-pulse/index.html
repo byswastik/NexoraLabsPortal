@@ -177,6 +177,9 @@ if (window.NexoraSDK) {
 window.addEventListener("message", (e) => {
     if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
         sdkMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+        if (masterGain && audioCtx) {
+            masterGain.gain.setValueAtTime(sdkMuted ? 0 : 1, audioCtx.currentTime);
+        }
         if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.setMuted(sdkMuted);
     } else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         gameState = 'DESTROYED';
@@ -194,14 +197,29 @@ window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 // Audio Context & Sync
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 let audioCtx;
+let masterGain;
 function initAudio() {
     if (!audioCtx) {
-        audioCtx = new AudioContext();
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(sdkMuted ? 0 : 1, audioCtx.currentTime);
+        masterGain.connect(audioCtx.destination);
         if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
             NexoraSDK.registerAudioContext(audioCtx);
         }
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended' && !sdkMuted) audioCtx.resume();
+    if (audioCtx) {
+        const outLat = audioCtx.outputLatency || 0;
+        const baseLat = audioCtx.baseLatency || 0;
+        audioLatencyOffset = outLat + baseLat + 0.025; // 25ms visual compositor lead
+    }
+}
+
+let audioLatencyOffset = 0.040;
+function getAudibleTrackTime() {
+    if (!audioCtx || !startTime) return 0;
+    return Math.max(0, (audioCtx.currentTime - startTime) - audioLatencyOffset);
 }
 
 function playHitSound(lane) {
@@ -211,10 +229,10 @@ function playHitSound(lane) {
         return;
     }
     if (!audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended' && !sdkMuted) audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.connect(gain); gain.connect(masterGain || audioCtx.destination);
     const now = audioCtx.currentTime;
     
     // Different pitches for different lanes
@@ -227,31 +245,45 @@ function playHitSound(lane) {
     osc.start(now); osc.stop(now + 0.12);
 }
 
-let lastBeatPlayed = -1;
-function playBackingBeat(beatIndex) {
+let nextScheduleBeatIndex = 0;
+function scheduleProceduralBeat(beatIndex, scheduleTime) {
     if (sdkMuted || !audioCtx) return;
-    const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.connect(gain); gain.connect(masterGain || audioCtx.destination);
     if (beatIndex % 2 === 0) {
         // Kick + Bass
         const bassNotes = [110, 110, 87.31, 98.00];
         const root = bassNotes[Math.floor(beatIndex / 4) % bassNotes.length];
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(root * 1.5, now);
-        osc.frequency.exponentialRampToValueAtTime(root * 0.5, now + 0.15);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.18);
-        osc.start(now); osc.stop(now + 0.18);
+        osc.frequency.setValueAtTime(root * 1.5, scheduleTime);
+        osc.frequency.exponentialRampToValueAtTime(root * 0.5, scheduleTime + 0.15);
+        gain.gain.setValueAtTime(0.12, scheduleTime);
+        gain.gain.exponentialRampToValueAtTime(0.005, scheduleTime + 0.18);
+        osc.start(scheduleTime); osc.stop(scheduleTime + 0.18);
     } else {
         // Synth hi-hat pulse
         osc.type = 'square';
-        osc.frequency.setValueAtTime(880, now);
-        osc.frequency.exponentialRampToValueAtTime(220, now + 0.05);
-        gain.gain.setValueAtTime(0.05, now);
-        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.05);
-        osc.start(now); osc.stop(now + 0.05);
+        osc.frequency.setValueAtTime(880, scheduleTime);
+        osc.frequency.exponentialRampToValueAtTime(220, scheduleTime + 0.05);
+        gain.gain.setValueAtTime(0.05, scheduleTime);
+        gain.gain.exponentialRampToValueAtTime(0.005, scheduleTime + 0.05);
+        osc.start(scheduleTime); osc.stop(scheduleTime + 0.05);
+    }
+}
+
+function scheduleBackingBeats() {
+    if (sdkMuted || !audioCtx || gameState !== 'PLAYING') return;
+    const lookahead = 0.35; // Pre-schedule 350ms ahead on WebAudio timeline
+    const halfBeatDuration = CROCHET * 0.5;
+    const maxBeats = Math.floor(trackDuration / halfBeatDuration);
+    while (nextScheduleBeatIndex <= maxBeats) {
+        const beatAudioTime = startTime + nextScheduleBeatIndex * halfBeatDuration;
+        if (beatAudioTime > audioCtx.currentTime + lookahead) break;
+        if (beatAudioTime >= audioCtx.currentTime) {
+            scheduleProceduralBeat(nextScheduleBeatIndex, beatAudioTime);
+        }
+        nextScheduleBeatIndex++;
     }
 }
 
@@ -284,7 +316,7 @@ let trackDuration = 30; // seconds
 
 function generateTrack() {
     notes = [];
-    lastBeatPlayed = -1;
+    nextScheduleBeatIndex = 0;
     let currentTime = 2.0; // Wait 2s before first note
     while (currentTime < trackDuration) {
         let lane = Math.floor(Math.random() * 4);
@@ -308,7 +340,7 @@ function handleInput(lane) {
         NexoraSDK.juice.bufferInput('lane_' + lane);
     }
 
-    let nowTime = audioCtx.currentTime - startTime;
+    let nowTime = getAudibleTrackTime();
     
     // Find closest note
     let closest = null;
@@ -380,11 +412,17 @@ window.addEventListener('keydown', e => {
     let lane = laneKeys.indexOf(key);
     if (lane !== -1 && !e.repeat) handleInput(lane);
 });
+let lastBtnTap = [0, 0, 0, 0];
 ['btn0', 'btn1', 'btn2', 'btn3'].forEach((id, idx) => {
     let el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener('touchstart', e => { e.preventDefault(); handleInput(idx); }, {passive: false});
-    el.addEventListener('mousedown', e => { e.preventDefault(); handleInput(idx); });
+    el.addEventListener('pointerdown', e => {
+        if (e.cancelable) e.preventDefault();
+        const now = performance.now();
+        if (now - lastBtnTap[idx] < 80) return;
+        lastBtnTap[idx] = now;
+        handleInput(idx);
+    });
 });
 
 function getLaneX(lane) {
@@ -405,7 +443,8 @@ function createParticles(x, y, count, color) {
 function update(dt) {
     if (gameState !== 'PLAYING') return;
     
-    let nowTime = audioCtx.currentTime - startTime;
+    scheduleBackingBeats();
+    let nowTime = getAudibleTrackTime();
     
     if (nowTime > trackDuration + 2) {
         gameOver();
@@ -414,13 +453,6 @@ function update(dt) {
 
     if (window.NexoraSDK && NexoraSDK.juice) {
         NexoraSDK.juice.update(dt);
-    }
-    
-    // Schedule procedural 120 BPM synthwave backing beat (8th notes)
-    const halfBeatIndex = Math.floor(nowTime / (CROCHET * 0.5));
-    if (halfBeatIndex > lastBeatPlayed && nowTime <= trackDuration) {
-        lastBeatPlayed = halfBeatIndex;
-        playBackingBeat(halfBeatIndex);
     }
     
     for (let i = 0; i < 4; i++) {
@@ -463,7 +495,7 @@ function draw() {
         NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
     }
 
-    const nowTime = (audioCtx && startTime) ? Math.max(0, audioCtx.currentTime - startTime) : 0;
+    const nowTime = (audioCtx && startTime) ? getAudibleTrackTime() : 0;
     const beatPhase = (nowTime / CROCHET) % 1; // 0 to 1 with each beat
     const beatPulse = Math.sin(beatPhase * Math.PI); // peak on beat
 

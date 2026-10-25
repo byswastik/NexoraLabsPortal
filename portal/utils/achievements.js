@@ -1,10 +1,11 @@
 /**
- * Nexora Unified Achievements & Badge Registry (P1-05)
+ * Nexora Unified Achievements & Badge Registry
  * Consolidates all achievements, rank unlocks, streaks, and game milestones
  * into a single source of truth persisted in localStorage['nexora_badges'].
  */
 
 import { XPManager } from './xpManager.js';
+import { getRankForLevel } from './xpRules.js';
 import { showToast } from '../components/Toast.js';
 
 export const ACHIEVEMENTS_REGISTRY = [
@@ -27,6 +28,24 @@ export const ACHIEVEMENTS_REGISTRY = [
     icon: 'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z'
   },
   {
+    id: 'RANK_10',
+    title: 'Arcade Knight',
+    desc: 'Attain Player Rank Level 10 and unlock 8-Bit Audio',
+    icon: 'M12 2L1 21h22L12 2zm0 3.5l7.5 13.5H4.5L12 5.5z'
+  },
+  {
+    id: 'RANK_20',
+    title: 'Score Master',
+    desc: 'Attain Player Rank Level 20 and unlock Golden Crown',
+    icon: 'M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .55-.45 1-1 1H6c-.55 0-1-.45-1-1v-1h14v1z'
+  },
+  {
+    id: 'RANK_50',
+    title: 'Nexus Grandmaster',
+    desc: 'Attain Legendary Player Rank Level 50',
+    icon: 'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'
+  },
+  {
     id: 'STREAK_3',
     title: '3-Day Fire Streak',
     desc: 'Play games for 3 consecutive days',
@@ -37,6 +56,18 @@ export const ACHIEVEMENTS_REGISTRY = [
     title: '7-Day Arcade Champion',
     desc: 'Maintain a 7-day daily gameplay streak',
     icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm0-4h-2V7h2v8z'
+  },
+  {
+    id: 'STREAK_14',
+    title: '14-Day Arcade Legend',
+    desc: 'Sustain an incredible 14-day consecutive login streak',
+    icon: 'M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z'
+  },
+  {
+    id: 'STREAK_30',
+    title: '30-Day Grandmaster Streak',
+    desc: 'Reach legendary 30-day unbroken daily gameplay commitment',
+    icon: 'M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6.4-4.8-6.4 4.8 2.4-7.2-6-4.8h7.6z'
   },
   {
     id: 'MYSTERY_GAMBLER',
@@ -81,12 +112,14 @@ export class AchievementsManager {
     const unlocked = this.getUnlockedBadges();
     if (!unlocked.includes(badgeId)) {
       unlocked.push(badgeId);
-      localStorage.setItem('nexora_badges', JSON.stringify(unlocked));
-      
+      try {
+        localStorage.setItem('nexora_badges', JSON.stringify(unlocked));
+      } catch (e) {}
+
       const badgeDef = ACHIEVEMENTS_REGISTRY.find(b => b.id === badgeId);
       const title = badgeName || (badgeDef ? badgeDef.title : badgeId);
       showToast(`🏆 BADGE UNLOCKED: ${title}!`);
-      
+
       window.dispatchEvent(new CustomEvent('nexora_badge_unlocked', {
         detail: { badgeId, badgeName: title }
       }));
@@ -100,22 +133,48 @@ export class AchievementsManager {
    */
   static syncAutomaticAchievements() {
     const currentRank = XPManager.getCurrentRank();
-    if (currentRank && currentRank.level >= 3) {
-      this.unlock('LEVEL_OVERLORD', 'Level Overlord');
-    }
-    if (currentRank && currentRank.level >= 5) {
-      this.unlock('ARCADE_LEGEND', 'Arcade Legend');
+    if (currentRank) {
+      if (currentRank.level >= 3) {
+        this.unlock('LEVEL_OVERLORD', 'Level Overlord');
+      }
+      if (currentRank.level >= 5) {
+        this.unlock('ARCADE_LEGEND', 'Arcade Legend');
+      }
+      if (currentRank.level >= 10) {
+        this.unlock('RANK_10', 'Arcade Knight (Level 10)');
+      }
+      if (currentRank.level >= 20) {
+        this.unlock('RANK_20', 'Score Master (Level 20)');
+      }
+      if (currentRank.level >= 50) {
+        this.unlock('RANK_50', 'Nexus Grandmaster (Level 50)');
+      }
     }
 
-    // Check streak badges
+    // Check streak milestones
     const streak = XPManager.getStreak();
     if (streak >= 3) this.unlock('STREAK_3', '3-Day Fire Streak');
     if (streak >= 7) this.unlock('STREAK_7', '7-Day Arcade Champion');
+    if (streak >= 14) this.unlock('STREAK_14', '14-Day Arcade Legend');
+    if (streak >= 30) this.unlock('STREAK_30', '30-Day Grandmaster Streak');
 
-    // Check if player has high scores
+    // Check if player has high scores (resilient check against first-time profile race condition)
     try {
       const profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-      const hasScores = profile.highScores && Object.keys(profile.highScores).length > 0;
+      let hasScores = profile.highScores && Object.keys(profile.highScores).length > 0;
+      if (!hasScores) {
+        // Fallback: search localStorage for any nexora_highscore_* entries
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith('nexora_highscore_')) {
+            const scoreVal = parseInt(localStorage.getItem(key) || '0', 10);
+            if (scoreVal > 0) {
+              hasScores = true;
+              break;
+            }
+          }
+        }
+      }
       if (hasScores) {
         this.unlock('HIGH_SCORER', 'High Scorer');
       }
@@ -123,15 +182,39 @@ export class AchievementsManager {
   }
 
   /**
-   * Returns full achievements catalog merged with player unlock status
+   * Returns full achievements catalog merged with player unlock status,
+   * dynamically mapping any rank unlocks to prevent ghost badges.
    * @returns {Array<{id: string, title: string, desc: string, icon: string, unlocked: boolean}>}
    */
   static getAchievementsList() {
     this.syncAutomaticAchievements();
     const unlocked = new Set(this.getUnlockedBadges());
-    return ACHIEVEMENTS_REGISTRY.map(badge => ({
-      ...badge,
-      unlocked: unlocked.has(badge.id)
-    }));
+    const registryMap = new Map();
+
+    ACHIEVEMENTS_REGISTRY.forEach(badge => {
+      registryMap.set(badge.id, {
+        ...badge,
+        unlocked: unlocked.has(badge.id)
+      });
+    });
+
+    // Dynamically include any unlocked RANK_* badge not in the static registry
+    unlocked.forEach(id => {
+      if (!registryMap.has(id)) {
+        if (id.startsWith('RANK_')) {
+          const lvl = parseInt(id.replace('RANK_', ''), 10) || 1;
+          const rankInfo = getRankForLevel(lvl);
+          registryMap.set(id, {
+            id,
+            title: `${rankInfo.title} (Level ${lvl})`,
+            desc: `Attained Player Rank Level ${lvl}`,
+            icon: 'M12 2L2 22h20L12 2zm0 3.99L19.53 19H4.47L12 5.99z',
+            unlocked: true
+          });
+        }
+      }
+    });
+
+    return Array.from(registryMap.values());
   }
 }

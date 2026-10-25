@@ -293,9 +293,10 @@ function moveGrid(dirIdx) {
         return {q, r, key: k};
     });
     
-    cells.sort((a, b) => {
-        return (b.q * dir.q + b.r * dir.r) - (a.q * dir.q + a.r * dir.r);
-    });
+    const dx = Math.sqrt(3) * (dir.q + dir.r / 2);
+    const dy = 1.5 * dir.r;
+    const getProj = (c) => (Math.sqrt(3) * (c.q + c.r / 2)) * dx + (1.5 * c.r) * dy;
+    cells.sort((a, b) => getProj(b) - getProj(a));
     
     const centerX = width / 2;
     const centerY = height / 2;
@@ -399,7 +400,11 @@ function gameOver() {
     document.getElementById('gameOverScreen').classList.add('active');
     if (window.NexoraSDK) {
         NexoraSDK.reportScore(score);
+        if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
         NexoraSDK.gameOver({ score: score });
+    }
+    if (window.parent) {
+        window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: 'hex-merge' } }, '*');
     }
 }
 

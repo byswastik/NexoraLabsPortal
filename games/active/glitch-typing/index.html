@@ -106,7 +106,7 @@
     color: #040814;
     transform: scale(0.92);
   }
-  @media (min-width: 768px) { #keyboard { display: none !important; } }
+  @media (min-width: 1025px) and (pointer: fine) { #keyboard { display: none !important; } }
 
   /* Glassmorphic Overlay Modals */
   #ui {
@@ -252,7 +252,7 @@
     <div class="key" data-key="a">A</div><div class="key" data-key="s">S</div><div class="key" data-key="d">D</div><div class="key" data-key="f">F</div><div class="key" data-key="g">G</div><div class="key" data-key="h">H</div><div class="key" data-key="j">J</div><div class="key" data-key="k">K</div><div class="key" data-key="l">L</div>
   </div>
   <div class="key-row">
-    <div class="key" data-key="z">Z</div><div class="key" data-key="x">X</div><div class="key" data-key="c">C</div><div class="key" data-key="v">V</div><div class="key" data-key="b">B</div><div class="key" data-key="n">N</div><div class="key" data-key="m">M</div>
+    <div class="key" data-key="z">Z</div><div class="key" data-key="x">X</div><div class="key" data-key="c">C</div><div class="key" data-key="v">V</div><div class="key" data-key="b">B</div><div class="key" data-key="n">N</div><div class="key" data-key="m">M</div><div class="key" data-key="BACKSPACE" style="flex: 1.4; font-size: 13px;">⌫ DEL</div>
   </div>
 </div>
 
@@ -394,6 +394,14 @@ function playSound(type) {
         gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
         osc.start();
         osc.stop(audioCtx.currentTime + 0.1);
+    } else if (type === 'drop') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.12);
+        gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
     }
 }
 
@@ -408,7 +416,8 @@ function resize() {
     height = window.innerHeight;
     canvas.width = width;
     canvas.height = height;
-    isMobile = window.innerWidth < 768;
+    isMobile = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) || (window.innerWidth && window.innerWidth <= 1024);
+    if (isGameRunning && isMobile && keyboard) keyboard.style.display = 'flex';
 }
 window.addEventListener('resize', resize);
 resize();
@@ -485,6 +494,15 @@ function spawnWord() {
 
 function handleInput(char) {
     if (!isGameRunning) return;
+    if (char === 'BACKSPACE' || char === 'ESCAPE') {
+        if (targetWord) {
+            targetWord.typedCount = 0;
+            targetWord.squash = 1.0;
+            targetWord = null;
+            playSound('drop');
+        }
+        return;
+    }
     char = char.toUpperCase();
 
     if (window.NexoraSDK && NexoraSDK.juice) {
@@ -572,27 +590,35 @@ function handleInput(char) {
 }
 
 window.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' || e.key === 'Escape') {
+        handleInput('BACKSPACE');
+        return;
+    }
     if (e.key.length === 1 && e.key.match(/[a-z]/i)) {
         handleInput(e.key);
     }
 });
 
+// Deduplicated Pointer Handler to prevent double-firing
 document.querySelectorAll('.key').forEach(btn => {
+    let lastHandledTime = 0;
     const pressHandler = (e) => {
         if (e.cancelable) e.preventDefault();
+        const now = performance.now();
+        if (now - lastHandledTime < 120) return; // Debounce dual pointer/touch events
+        lastHandledTime = now;
         btn.style.background = '#0ff';
         btn.style.color = '#000';
         handleInput(btn.dataset.key);
     };
-    btn.addEventListener('touchstart', pressHandler, { passive: false });
     btn.addEventListener('pointerdown', pressHandler);
-    btn.addEventListener('touchend', e => {
-        btn.style.background = 'rgba(0,255,255,0.1)';
-        btn.style.color = '#0ff';
-    });
     btn.addEventListener('pointerup', () => {
-        btn.style.background = 'rgba(0,255,255,0.1)';
-        btn.style.color = '#0ff';
+        btn.style.background = '';
+        btn.style.color = '';
+    });
+    btn.addEventListener('pointercancel', () => {
+        btn.style.background = '';
+        btn.style.color = '';
     });
 });
 
@@ -693,7 +719,8 @@ function gameOver() {
     if (overBest) overBest.innerText = highScore;
 
     if (window.NexoraSDK) {
-        NexoraSDK.reportScore(score);
+        if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
+        if (typeof NexoraSDK.reportScore === 'function') NexoraSDK.reportScore(score);
         NexoraSDK.gameplayStop();
         NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 20))) });
     }

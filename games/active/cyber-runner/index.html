@@ -89,7 +89,7 @@
       border: 1px solid rgba(0, 229, 255, 0.35); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(0, 229, 255, 0.2);
       backdrop-filter: blur(16px);
       border-radius: 20px; padding: 32px 38px; max-width: 480px; width: 92%; text-align: center;
-      max-height: 90vh; overflow-y: auto;
+      max-height: 90vh; overflow-y: auto; touch-action: pan-y !important;
     }
     .cyber-title { font-size: 1.85rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #00e5ff; text-shadow: 0 0 14px rgba(0, 229, 255, 0.7); margin-bottom: 8px; }
     .cyber-subtitle { font-size: 0.88rem; color: #9ab0c8; margin-bottom: 20px; line-height: 1.5; }
@@ -253,14 +253,20 @@
   <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d', { alpha: false });
-    let W, H;
+    let W, H, dpr = 1;
     function resize() {
       W = window.innerWidth;
       H = window.innerHeight;
-      canvas.width = W;
-      canvas.height = H;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.resetTransform?.();
+      ctx.scale(dpr, dpr);
     }
     window.addEventListener('resize', resize);
+    canvas.addEventListener('webglcontextlost', (e) => { if (e && e.preventDefault) e.preventDefault(); }, false);
     resize();
 
     // ── Procedural WebAudio Synth Architecture ────────────────────────
@@ -305,6 +311,7 @@
         gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
         osc.connect(gain);
         gain.connect(masterGain);
+        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e){} };
         osc.start();
         osc.stop(audioCtx.currentTime + duration);
       } catch(e){}
@@ -525,6 +532,32 @@
     // ── Pooled Additive Particle Engine ───────────────────────────────
     const MAX_PARTICLES = 350;
     const particlePool = [];
+
+    // High-performance pre-rendered radial glow sprite cache (Zero runtime shadowBlur)
+    const glowSprites = {};
+    function getGlowSprite(color, size = 16) {
+      const key = `${color}_${size}`;
+      if (glowSprites[key]) return glowSprites[key];
+      const c = document.createElement('canvas');
+      c.width = size * 2;
+      c.height = size * 2;
+      const gCtx = c.getContext('2d');
+      if (!gCtx) return c;
+      const rad = gCtx.createRadialGradient(size, size, 0, size, size, size);
+      rad.addColorStop(0, '#ffffff');
+      rad.addColorStop(0.35, color);
+      rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      gCtx.fillStyle = rad;
+      gCtx.fillRect(0, 0, size * 2, size * 2);
+      glowSprites[key] = c;
+      return c;
+    }
+    // Pre-warm primary palette glows
+    getGlowSprite('#00e5ff', 16);
+    getGlowSprite('#ff007f', 16);
+    getGlowSprite('#ffd700', 16);
+    getGlowSprite('#00f3ff', 16);
+    getGlowSprite('#ff0055', 16);
     for (let i = 0; i < MAX_PARTICLES; i++) {
       particlePool.push({
         active: false, x: 0, y: 0, vx: 0, vy: 0,
@@ -684,6 +717,7 @@
     let lastStickDir = 0;
 
     stickZone.addEventListener('touchstart', (e) => {
+      if (stickActive) return; // Prevent secondary contact from hijacking active stick (DEF-07-08)
       if (e.cancelable) e.preventDefault();
       initAudio();
       const touch = e.changedTouches[0];
@@ -759,16 +793,24 @@
     stickZone.addEventListener('touchend', resetStick, { passive: false });
     stickZone.addEventListener('touchcancel', resetStick, { passive: false });
 
-    // Multi-touch responsive Jump & Slide buttons (instant touchstart + click fallback)
+    // Multi-touch responsive Jump & Slide buttons (DEF-07-09: pointerdown with haptics to prevent double-fire)
     const mJumpBtn = document.getElementById('m-jump');
     const mSlideBtn = document.getElementById('m-slide');
     if (mJumpBtn) {
-      mJumpBtn.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); jump(); }, { passive: false });
-      mJumpBtn.addEventListener('click', jump);
+      mJumpBtn.addEventListener('pointerdown', (e) => {
+        if (e.cancelable) e.preventDefault();
+        initAudio();
+        if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+        jump();
+      });
     }
     if (mSlideBtn) {
-      mSlideBtn.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); slide(); }, { passive: false });
-      mSlideBtn.addEventListener('click', slide);
+      mSlideBtn.addEventListener('pointerdown', (e) => {
+        if (e.cancelable) e.preventDefault();
+        initAudio();
+        if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+        slide();
+      });
     }
 
     // Gamepad Bridge
@@ -963,10 +1005,7 @@
         const vx = v.x * W;
         const vy = v.y * H * HORIZON_RATIO;
         ctx.fillStyle = v.color;
-        ctx.shadowColor = v.color;
-        ctx.shadowBlur = 8;
         ctx.fillRect(vx, vy, v.len, 2.5);
-        ctx.shadowBlur = 0;
       });
 
       // Draw Parallax Neon City Skyline
@@ -979,10 +1018,7 @@
         // Neon outline roof
         ctx.strokeStyle = b.accentColor;
         ctx.lineWidth = 2;
-        ctx.shadowColor = b.accentColor;
-        ctx.shadowBlur = 8;
         ctx.strokeRect(bx, by, b.w, 2);
-        ctx.shadowBlur = 0;
 
         // Rooftop Antenna with blinking beacon
         if (b.hasAntenna) {
@@ -997,22 +1033,16 @@
           // Blinking red aviation warning light
           const blink = Math.floor(currentTime / 400) % 2 === 0;
           ctx.fillStyle = blink ? '#ff2244' : '#551122';
-          ctx.shadowColor = '#ff2244';
-          ctx.shadowBlur = blink ? 10 : 0;
           ctx.beginPath();
           ctx.arc(antX, by - b.antennaHeight, 3, 0, Math.PI * 2);
           ctx.fill();
-          ctx.shadowBlur = 0;
         }
 
         // Rooftop Sign
         if (b.hasSign) {
           ctx.fillStyle = b.signColor;
-          ctx.shadowColor = b.signColor;
-          ctx.shadowBlur = 8;
           ctx.font = 'bold 9px "Inter", sans-serif';
           ctx.fillText(b.signText, bx + 6, by - 6);
-          ctx.shadowBlur = 0;
         }
 
         // Windows
@@ -1037,8 +1067,6 @@
 
       // Longitudinal Lane Grid Lines
       ctx.strokeStyle = '#00e5ff';
-      ctx.shadowColor = '#00e5ff';
-      ctx.shadowBlur = 10;
       ctx.lineWidth = 2.5;
       for (let i = -2; i <= 2; i++) {
         const pFar = project(i * LANE_WIDTH - LANE_WIDTH / 2, 0, 1200);
@@ -1048,7 +1076,6 @@
         ctx.lineTo(pNear.x, pNear.y);
         ctx.stroke();
       }
-      ctx.shadowBlur = 0;
 
       // Rooftop Edge Safety Parapets
       const pParapetL_Far = project(-2.8 * LANE_WIDTH, -25, 1200);
@@ -1057,8 +1084,6 @@
       const pParapetR_Near = project(2.8 * LANE_WIDTH, -25, 0);
 
       ctx.strokeStyle = '#ff9f43';
-      ctx.shadowColor = '#ff9f43';
-      ctx.shadowBlur = 8;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(pParapetL_Far.x, pParapetL_Far.y);
@@ -1066,7 +1091,6 @@
       ctx.moveTo(pParapetR_Far.x, pParapetR_Far.y);
       ctx.lineTo(pParapetR_Near.x, pParapetR_Near.y);
       ctx.stroke();
-      ctx.shadowBlur = 0;
 
       // Transverse Road Ribs with idle motion on start screen
       const isStartScreen = document.getElementById('start-modal') && document.getElementById('start-modal').classList.contains('show');
@@ -1075,9 +1099,7 @@
       }
       const scrollDist = isStartScreen ? (currentTime * 0.08) : distance;
       const zOffset = scrollDist % 120;
-      ctx.strokeStyle = 'rgba(255, 0, 127, 0.45)';
-      ctx.shadowColor = '#ff007f';
-      ctx.shadowBlur = 8;
+      ctx.strokeStyle = 'rgba(255, 0, 127, 0.65)';
       for (let z = 0; z < 1200; z += 120) {
         const pLeft = project(-2.5 * LANE_WIDTH, 0, z - zOffset);
         const pRight = project(2.5 * LANE_WIDTH, 0, z - zOffset);
@@ -1086,7 +1108,6 @@
         ctx.lineTo(pRight.x, pRight.y);
         ctx.stroke();
       }
-      ctx.shadowBlur = 0;
 
       if (isGameOver) {
         renderParticles();
@@ -1151,6 +1172,7 @@
       // ── Render Collectibles ─────────────────────────────────────────
       for (let i = items.length - 1; i >= 0; i--) {
         const item = items[i];
+        const prevItemZ = item.z;
         item.z -= speed * dt * 45;
 
         // Magnet attraction
@@ -1158,7 +1180,7 @@
           item.lane += (player.lane - item.lane) * 0.18;
         }
 
-        if (item.z < 0) { items.splice(i, 1); continue; }
+        if (item.z < -60) { items.splice(i, 1); continue; }
 
         const p = project(item.lane * LANE_WIDTH, -24, item.z);
         const radius = Math.max(2, 14 * p.scale);
@@ -1166,9 +1188,11 @@
         if (item.type === 'coin') {
           ctx.save();
           ctx.translate(p.x, p.y);
+          ctx.fillStyle = 'rgba(255, 215, 0, 0.35)';
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.35, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = '#ffd700';
-          ctx.shadowColor = '#ffd700';
-          ctx.shadowBlur = 14 * p.scale;
           ctx.beginPath();
           ctx.arc(0, 0, radius, 0, Math.PI * 2);
           ctx.fill();
@@ -1180,37 +1204,43 @@
         } else if (item.type === 'shield') {
           ctx.save();
           ctx.translate(p.x, p.y);
+          ctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(-radius * 1.15, -radius * 1.15, radius * 2.3, radius * 2.3);
           ctx.strokeStyle = '#00f3ff';
-          ctx.shadowColor = '#00f3ff';
-          ctx.shadowBlur = 16 * p.scale;
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 2.5;
           ctx.strokeRect(-radius, -radius, radius * 2, radius * 2);
           ctx.restore();
         } else if (item.type === 'magnet') {
           ctx.save();
           ctx.translate(p.x, p.y);
-          ctx.fillStyle = '#ff00ff';
-          ctx.shadowColor = '#ff00ff';
-          ctx.shadowBlur = 16 * p.scale;
+          ctx.fillStyle = 'rgba(255, 0, 255, 0.35)';
           ctx.beginPath();
-          ctx.arc(0, 0, radius * 1.2, 0, Math.PI * 2);
+          ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ff00ff';
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.1, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         } else if (item.type === 'multiplier') {
           ctx.save();
           ctx.translate(p.x, p.y);
+          ctx.fillStyle = 'rgba(255, 0, 127, 0.35)';
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.4, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = '#ff007f';
-          ctx.shadowColor = '#ff007f';
-          ctx.shadowBlur = 16 * p.scale;
           ctx.beginPath();
           ctx.arc(0, 0, radius * 1.1, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
-        // Collection Check
+        // Collection Check with Continuous Z-Span
         const distFromPlayer = Math.abs(player.visualX - item.lane * LANE_WIDTH);
-        if (item.z < 55 && item.z > -10 && distFromPlayer < 55 && player.y < 65) {
+        const itemCrossedZ = (prevItemZ >= -15 && item.z <= 55) || (item.z < 55 && item.z > -15);
+        if (itemCrossedZ && distFromPlayer < 55 && player.y < 65) {
           if (item.type === 'coin') {
             const mult = player.multTimer > 0 ? 2 : 1;
             runCoins += 1 * mult;
@@ -1243,6 +1273,7 @@
       // ── Render Obstacles ────────────────────────────────────────────
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const ob = obstacles[i];
+        const prevZ = ob.z;
         ob.z -= speed * dt * 45;
 
         if (ob.z < -120) { obstacles.splice(i, 1); continue; }
@@ -1254,8 +1285,6 @@
           const h = 42 * pBase.scale;
           ctx.save();
           ctx.fillStyle = '#ff2244';
-          ctx.shadowColor = '#ff2244';
-          ctx.shadowBlur = 14 * pBase.scale;
           ctx.fillRect(pBase.x - w / 2, pBase.y - h, w, h);
 
           // Pylons
@@ -1264,9 +1293,10 @@
           ctx.fillRect(pBase.x + w / 2 - 6 * pBase.scale, pBase.y - h, 6 * pBase.scale, h);
           ctx.restore();
 
-          // Collision Check
+          // Continuous Z-Collision Check (Spans across frame jump)
           const distFromPlayer = Math.abs(player.visualX - ob.lane * LANE_WIDTH);
-          if (ob.z < 35 && ob.z > -25 && distFromPlayer < 45) {
+          const crossedZ = (prevZ >= -25 && ob.z <= 35) || (ob.z < 35 && ob.z > -25);
+          if (!ob.passed && crossedZ && distFromPlayer < 45) {
             if (player.y < 35) {
               if (player.shield) {
                 player.shield = false;
@@ -1295,8 +1325,6 @@
           const yTop = project(ob.lane * LANE_WIDTH, -75, ob.z).y;
           ctx.save();
           ctx.fillStyle = '#ff007f';
-          ctx.shadowColor = '#ff007f';
-          ctx.shadowBlur = 14 * pBase.scale;
           ctx.fillRect(pBase.x - w / 2, yTop, w, h);
 
           // Center blinking drone scanner eye
@@ -1306,9 +1334,10 @@
           ctx.fill();
           ctx.restore();
 
-          // Collision Check
+          // Continuous Z-Collision Check
           const distFromPlayer = Math.abs(player.visualX - ob.lane * LANE_WIDTH);
-          if (ob.z < 35 && ob.z > -25 && distFromPlayer < 45) {
+          const crossedZ = (prevZ >= -25 && ob.z <= 35) || (ob.z < 35 && ob.z > -25);
+          if (!ob.passed && crossedZ && distFromPlayer < 45) {
             if (player.state !== 'slide') {
               if (player.shield) {
                 player.shield = false;
@@ -1351,9 +1380,12 @@
 
       // Shield Aura
       if (player.shield) {
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 38 * pPlayer.scale, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.strokeStyle = '#00f3ff';
-        ctx.shadowColor = '#00f3ff';
-        ctx.shadowBlur = 18;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(0, 0, 36 * pPlayer.scale, 0, Math.PI * 2);
@@ -1362,8 +1394,6 @@
 
       if (player.state === 'slide') {
         ctx.fillStyle = skin.primary;
-        ctx.shadowColor = skin.glow;
-        ctx.shadowBlur = 16;
         ctx.beginPath();
         ctx.ellipse(0, 0, 28 * pPlayer.scale, 12 * pPlayer.scale, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1375,8 +1405,6 @@
         const spinAngle = player.animTime * 3;
         ctx.rotate(spinAngle);
         ctx.fillStyle = skin.primary;
-        ctx.shadowColor = skin.glow;
-        ctx.shadowBlur = 20;
         ctx.fillRect(-14 * pPlayer.scale, -14 * pPlayer.scale, 28 * pPlayer.scale, 28 * pPlayer.scale);
         ctx.fillStyle = '#fff';
         ctx.fillRect(-6 * pPlayer.scale, -6 * pPlayer.scale, 12 * pPlayer.scale, 12 * pPlayer.scale);
@@ -1385,8 +1413,6 @@
 
         // Torso
         ctx.fillStyle = skin.primary;
-        ctx.shadowColor = skin.glow;
-        ctx.shadowBlur = 16;
         ctx.fillRect(-12 * pPlayer.scale, -26 * pPlayer.scale + bob, 24 * pPlayer.scale, 30 * pPlayer.scale);
 
         // Head & Visor
@@ -1411,7 +1437,7 @@
 
       ctx.restore();
 
-      // ── Render Additive Particles ───────────────────────────────────
+      // ── Render Additive Particles (Glow Sprite Blitting) ─────────────
       renderParticles();
 
       // ── Render Floating Texts ───────────────────────────────────────
@@ -1423,12 +1449,12 @@
           floatingTexts.splice(i, 1);
         } else {
           ctx.font = 'bold 15px "Courier New", monospace';
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#000000';
+          ctx.strokeText(ft.text, ft.x - 40, ft.y);
           ctx.fillStyle = ft.color;
-          ctx.globalAlpha = ft.life;
-          ctx.shadowColor = ft.color;
-          ctx.shadowBlur = 8;
           ctx.fillText(ft.text, ft.x - 40, ft.y);
-          ctx.shadowBlur = 0;
           ctx.globalAlpha = 1.0;
         }
       }
@@ -1455,14 +1481,14 @@
           if (pt.life <= 0) {
             pt.active = false;
           } else {
-            ctx.fillStyle = pt.color;
-            ctx.globalAlpha = pt.life;
-            ctx.shadowColor = pt.color;
-            ctx.shadowBlur = 8;
-            ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+            ctx.globalAlpha = Math.max(0, pt.life);
+            const sprite = getGlowSprite(pt.color, 16);
+            const drawSize = pt.size * 3.5;
+            ctx.drawImage(sprite, pt.x - drawSize / 2, pt.y - drawSize / 2, drawSize, drawSize);
           }
         }
       }
+      ctx.globalAlpha = 1.0;
       ctx.restore();
     }
 

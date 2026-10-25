@@ -10,8 +10,8 @@ function copyStaticGamesAndSwPlugin() {
       const distDir = path.resolve(rootDir, 'dist');
       if (!fs.existsSync(distDir)) return;
 
-      // Copy sw.js and manifest.json to dist/
-      for (const file of ['sw.js', 'manifest.json']) {
+      // Copy sw.js and offline.html to dist/
+      for (const file of ['sw.js', 'offline.html']) {
         const src = path.resolve(rootDir, file);
         const dest = path.resolve(distDir, file);
         if (fs.existsSync(src)) {
@@ -47,6 +47,10 @@ export default defineConfig({
         manualChunks: (id) => {
           if (id.includes('node_modules')) return 'vendor';
           if (id.includes('/metadata/')) return 'metadata';
+          if (id.includes('/pages/GamePlayer')) return 'view-player';
+          if (id.includes('/pages/Legal')) return 'view-legal';
+          if (id.includes('/components/CommandPalette')) return 'comp-palette';
+          if (id.includes('/components/DailyQuestsModal')) return 'comp-quests';
         },
         entryFileNames: 'assets/[name].[hash].js',
         chunkFileNames: 'assets/[name].[hash].js',

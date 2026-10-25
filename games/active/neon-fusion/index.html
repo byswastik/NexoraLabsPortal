@@ -104,6 +104,7 @@ window.addEventListener("message", (e) => {
     if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') sdkMuted = !!(e.data.payload?.isMuted ?? e.data.muted);
     else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         gameState = 'DESTROYED';
+        if (typeof dropTimerId !== 'undefined' && dropTimerId) { clearTimeout(dropTimerId); dropTimerId = null; }
         if (animId) cancelAnimationFrame(animId);
         if (audioCtx && audioCtx.state !== 'closed') {
             try { audioCtx.close(); } catch(err){}
@@ -244,6 +245,7 @@ const LEVELS = [
 ];
 
 function resetGame() {
+    if (dropTimerId) { clearTimeout(dropTimerId); dropTimerId = null; }
     circles = [];
     particles = [];
     floatingTexts = [];
@@ -301,13 +303,18 @@ function setInput(x) {
         currentDrop.x = Math.max(boxX + currentDrop.r, Math.min(boxX + boxW - currentDrop.r, inputX));
     }
 }
+let dropTimerId = null;
 function doDrop() {
     if (gameState === 'PLAYING' && currentDrop) {
         playSound('drop');
         triggerTrauma(0.12);
         circles.push(currentDrop);
         currentDrop = null;
-        setTimeout(() => { if(gameState==='PLAYING') spawnCurrent(); }, 850);
+        if (dropTimerId) clearTimeout(dropTimerId);
+        dropTimerId = setTimeout(() => {
+            dropTimerId = null;
+            if(gameState === 'PLAYING') spawnCurrent();
+        }, 180);
     }
 }
 
@@ -619,6 +626,7 @@ function startGame() {
 }
 
 function gameOver() {
+    if (dropTimerId) { clearTimeout(dropTimerId); dropTimerId = null; }
     gameState = 'GAMEOVER';
     triggerTrauma(0.65);
     playSound('over');

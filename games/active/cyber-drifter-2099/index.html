@@ -179,6 +179,9 @@ window.addEventListener("message", (e) => {
            NexoraSDK.audio.setMuted(muteState);
          }
     }
+    if (e.data && (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME')) {
+        startGame();
+    }
     if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
         gameState = 'DESTROYED';
         if (animFrame) cancelAnimationFrame(animFrame);
@@ -215,14 +218,25 @@ function playSynth(freq, type, duration, vol=0.1) {
     osc.stop(audioCtx.currentTime + duration);
 }
 
+// Pre-allocated static 1-second white noise buffer (reused permanently to eliminate GC spikes)
+let precomputedNoiseBuffer = null;
+function getNoiseBuffer() {
+    if (!precomputedNoiseBuffer && audioCtx) {
+        const bufLen = audioCtx.sampleRate;
+        precomputedNoiseBuffer = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+        const data = precomputedNoiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return precomputedNoiseBuffer;
+}
+
 function playNoise(duration, vol=0.2) {
     if (isMuted || !audioCtx) return;
-    const bufferSize = audioCtx.sampleRate * duration;
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const buf = getNoiseBuffer();
+    if (!buf) return;
     const noise = audioCtx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = buf;
+    noise.loop = true;
     const filter = audioCtx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 800;
@@ -233,17 +247,23 @@ function playNoise(duration, vol=0.2) {
     filter.connect(gain);
     gain.connect(audioCtx.destination);
     noise.start();
+    noise.stop(audioCtx.currentTime + duration);
 }
 
-let engineOsc, engineGain;
+let engineOsc, engineGain, engineFilter;
 function initEngine() {
     if(!audioCtx || engineOsc) return;
     engineOsc = audioCtx.createOscillator();
     engineGain = audioCtx.createGain();
+    engineFilter = audioCtx.createBiquadFilter();
+    engineFilter.type = 'lowpass';
+    engineFilter.frequency.value = 400;
+    engineFilter.Q.value = 2.5;
     engineOsc.type = 'sawtooth';
     engineOsc.frequency.value = 50;
     engineGain.gain.value = 0;
-    engineOsc.connect(engineGain);
+    engineOsc.connect(engineFilter);
+    engineFilter.connect(engineGain);
     engineGain.connect(audioCtx.destination);
     engineOsc.start();
 }
@@ -251,11 +271,19 @@ function initEngine() {
 function updateEngine(speedRatio) {
     if (!engineGain || !engineOsc) return;
     if (isMuted || gameState !== 'PLAYING') {
-        engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+        engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
         return;
     }
-    engineOsc.frequency.setTargetAtTime(50 + speedRatio * 150, audioCtx.currentTime, 0.1);
-    engineGain.gain.setTargetAtTime(0.02 + speedRatio * 0.08, audioCtx.currentTime, 0.1);
+    // 5-Speed simulated gearbox transmission (DEF-SPD-13 Fix)
+    const numGears = 5;
+    const gearProgress = Math.min(numGears - 0.01, speedRatio * numGears);
+    const currentGear = Math.floor(gearProgress);
+    const gearFrac = gearProgress - currentGear;
+    const rpmFreq = 48 + gearFrac * 95;
+    const filterFreq = 300 + gearFrac * 900;
+    engineOsc.frequency.setTargetAtTime(rpmFreq, audioCtx.currentTime, 0.08);
+    if (engineFilter) engineFilter.frequency.setTargetAtTime(filterFreq, audioCtx.currentTime, 0.08);
+    engineGain.gain.setTargetAtTime(0.015 + speedRatio * 0.05, audioCtx.currentTime, 0.08);
 }
 
 // --- GAME CONFIG & GLOBALS ---
@@ -486,9 +514,10 @@ function drawSegment(seg) {
     let x2 = seg.p2.screen.x, y2 = seg.p2.screen.y, w2 = seg.p2.screen.w;
     let r1 = w1/10, r2 = w2/10;
     
-    // Grass/Roadside terrain
-    let minY = Math.min(y1, y2);
-    drawPolygon(0, minY, width, minY, width, height, 0, height, seg.color.grass);
+    // Efficient Grass Strip (only fill segment trapezoid slice, not full screen - DEF-SPD-04 Fix)
+    if (y1 > y2) {
+        drawPolygon(0, y1, width, y1, width, y2, 0, y2, seg.color.grass);
+    }
     
     // Rumble Strips (Outrun curbs)
     drawPolygon(x1-w1-r1, y1, x1-w1, y1, x2-w2, y2, x2-w2-r2, y2, seg.color.rumble);

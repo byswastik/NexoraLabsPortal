@@ -329,11 +329,12 @@ function updatePower() {
 
     const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
     let poweredResCount = 0;
-    const maxPoweredRes = powerPlants * 8; // Each power plant can supply up to 8 residential zones within 10 road hops
+    const maxPoweredRes = powerPlants * 12; // Each power plant supplies up to 12 residential zones within 15 road hops
+    let head = 0;
 
-    while(queue.length > 0) {
-        let curr = queue.shift();
-        if (curr.dist >= 10) continue;
+    while(head < queue.length) {
+        let curr = queue[head++];
+        if (curr.dist >= 15) continue;
         for(let d of dirs) {
             let nx = curr.x + d[0];
             let ny = curr.y + d[1];

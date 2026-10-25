@@ -181,13 +181,15 @@ let sdkMuted = false;
 window.addEventListener("message", (e) => {
     if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
         sdkMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    } else if (e.data?.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+        if (typeof startGame === 'function') startGame();
     } else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         gameState = 'DESTROYED';
         if (typeof animId !== 'undefined' && animId) cancelAnimationFrame(animId);
         if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
             try { audioCtx.close(); } catch(err){}
         }
-        const cvs = document.getElementById('canvas');
+        const cvs = document.getElementById('gameCanvas');
         if (cvs) { cvs.width = 0; cvs.height = 0; }
     }
 });
@@ -377,6 +379,8 @@ function resetGame() {
     car.angle = 0;
     car.velocity = 0;
     car.speed = 180;
+    car.vx = 0;
+    car.vy = 0;
     trails = [];
     obstacles = [];
     particles.length = 0;
@@ -427,17 +431,23 @@ function update(dt) {
         if (keys.d) car.angle += car.turnSpeed * dt * dir;
     }
     
-    let vx = Math.sin(car.angle) * car.speed;
-    let vy = -Math.cos(car.angle) * car.speed;
+    // DEF-SPD-12 Fix: Dual-state tire friction model with lateral momentum slip
+    if (typeof car.vx !== 'number') { car.vx = 0; car.vy = 0; }
+    const headingX = Math.sin(car.angle) * car.speed;
+    const headingY = -Math.cos(car.angle) * car.speed;
+    const isDrifting = Math.abs(car.speed) > 100 && (keys.a || keys.d);
+    // Lower lateral grip when breaking traction (drift), preserving momentum while counter-steering
+    const grip = isDrifting ? 0.74 : 0.94;
+    car.vx = car.vx * (1 - grip) + headingX * grip;
+    car.vy = car.vy * (1 - grip) + headingY * grip;
     
-    car.x += vx * dt;
-    car.y += vy * dt;
+    car.x += car.vx * dt;
+    car.y += car.vy * dt;
     distDriven += Math.abs(car.speed) * dt * 0.08;
     score = Math.floor(distDriven + bonusScore);
     document.getElementById('scoreDisplay').innerText = score;
     
     // Drifting effect (skid marks, sparks & combo popups)
-    const isDrifting = Math.abs(car.speed) > 100 && (keys.a || keys.d);
     if (isDrifting) {
         trails.push({ x: car.x, y: car.y, a: 1 });
         bonusScore += dt * 15; // Drift bonus!

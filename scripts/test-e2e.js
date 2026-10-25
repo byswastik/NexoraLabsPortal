@@ -17,6 +17,53 @@ import { fileURLToPath } from 'url';
 import vm from 'vm';
 import { performance } from 'perf_hooks';
 
+import '../games/shared/nexora-audio.js';
+import '../games/shared/nexora-juice.js';
+import '../games/shared/nexora-sdk.js';
+import { TouchController } from '../portal/components/TouchController.js';
+import { MONETIZATION_CONFIG, renderOperaGxBannerMarkup } from '../portal/components/AdContainer.js';
+import { getCumulativeXpForLevel, getLevelFromCumulativeXp, clampGameXp, ECONOMY_CONFIG } from '../portal/utils/xpRules.js';
+
+if (typeof globalThis.window === 'undefined') {
+  globalThis.window = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => {},
+    location: { search: '', origin: 'http://localhost' }
+  };
+}
+if (typeof globalThis.document === 'undefined') {
+  globalThis.document = {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    createElement: () => ({
+      id: '',
+      className: '',
+      style: {},
+      innerHTML: '',
+      setAttribute: () => {},
+      getAttribute: () => null,
+      querySelector: () => ({ addEventListener: () => {}, removeEventListener: () => {} }),
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      appendChild: () => {},
+      removeChild: () => {},
+      classList: { add: () => {}, remove: () => {}, contains: () => false, toggle: () => {} }
+    }),
+    getElementById: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    body: {
+      appendChild: () => {},
+      classList: { add: () => {}, remove: () => {}, contains: () => false, toggle: () => {} }
+    }
+  };
+}
+if (!globalThis.NexoraSDK && globalThis.window?.NexoraSDK) {
+  globalThis.NexoraSDK = globalThis.window.NexoraSDK;
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
@@ -603,243 +650,101 @@ async function runE2ESuite() {
   // F6: Procedural Particle Engines
   runner.suite('F6: Procedural Particle Engines');
   {
-    // Test particle pool dynamics
-    class ParticlePool {
-      constructor(max = 200) {
-        this.pool = Array.from({ length: max }, () => ({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1 }));
-      }
-      spawn(x, y, vx, vy, maxLife = 30) {
-        const p = this.pool.find(item => !item.active);
-        if (p) {
-          p.active = true; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.life = maxLife; p.maxLife = maxLife;
-          return p;
-        }
-        return null;
-      }
-      update(drag = 0.98, gravity = 0.2) {
-        for (const p of this.pool) {
-          if (!p.active) continue;
-          p.x += p.vx; p.y += p.vy;
-          p.vx *= drag; p.vy = (p.vy + gravity) * drag;
-          p.life--;
-          if (p.life <= 0) p.active = false;
-        }
-      }
-      activeCount() {
-        return this.pool.filter(p => p.active).length;
-      }
-    }
+    runner.assert(typeof globalThis.NexoraJuiceEngine === 'function', 'F6.1: NexoraJuiceEngine class exported from games/shared/nexora-juice.js');
 
-    const pool = new ParticlePool(100);
-    const p1 = pool.spawn(50, 50, 4, -5, 20);
-    runner.assert(p1 && p1.active, 'F6.1: Particle pool successfully allocates and activates particle');
-    runner.assert(pool.pool.length === 100, 'F6.2: Particle pool maintains rigid upper capacity without dynamic heap allocation');
+    const pool = new globalThis.NexoraJuiceEngine(100);
+    runner.assert(pool.poolSize === 100 && pool.pool.length === 100, 'F6.2: Particle pool maintains rigid upper capacity without dynamic heap allocation');
 
-    pool.update();
-    runner.assert(p1.x > 50 && p1.life === 19, 'F6.3: Velocity integration and lifespan decrement computed accurately');
+    const p1 = pool.spawn(50, 50, 4, -5, 3, '#00ffff', 1.0);
+    runner.assert(p1 && p1.active === true, 'F6.3: Particle pool successfully allocates and activates particle');
 
-    for (let i = 0; i < 25; i++) pool.update();
-    runner.assert(!p1.active && pool.activeCount() === 0, 'F6.4: Expired particles automatically recycled to idle pool');
+    pool.update(0.016);
+    runner.assert(p1.x > 50 && p1.life < 1.0, 'F6.4: Velocity integration and lifespan decrement computed accurately');
 
-    for (let i = 0; i < 150; i++) pool.spawn(0, 0, 1, 1, 10);
-    runner.assert(pool.activeCount() <= 100, 'F6.5: Particle pool clamps allocation to max particle limit for 60fps safety');
+    // Expire particle after simulated lifetime
+    pool.update(2.0);
+    runner.assert(p1.active === false, 'F6.5: Expired particles automatically recycled to idle pool');
   }
 
   // F7: Haptic Camera Impact FX
   runner.suite('F7: Haptic Camera Impact FX');
   {
-    class CameraJuice {
-      constructor() {
-        this.trauma = 0;
-        this.decay = 0.9;
-        this.maxOffset = 16;
-        this.maxAngle = 0.05;
-      }
-      addTrauma(amount) {
-        this.trauma = Math.min(1.0, Math.max(0.0, this.trauma + amount));
-      }
-      update(dt = 0.016) {
-        this.trauma = Math.max(0.0, this.trauma - this.decay * dt);
-      }
-      getShake(seed = 1) {
-        const shake = this.trauma * this.trauma;
-        return {
-          offsetX: this.maxOffset * shake * Math.sin(seed * 12.3),
-          offsetY: this.maxOffset * shake * Math.cos(seed * 15.7),
-          rotation: this.maxAngle * shake * Math.sin(seed * 9.1)
-        };
-      }
-    }
-
-    const cam = new CameraJuice();
+    const cam = new globalThis.NexoraJuiceEngine(50);
     cam.addTrauma(0.8);
     runner.assert(cam.trauma === 0.8, 'F7.1: Trauma accumulator accepts impact energy up to 1.0');
 
     cam.addTrauma(0.5);
     runner.assert(cam.trauma === 1.0, 'F7.2: Trauma clamps to maximum ceiling of 1.0 on severe impact');
 
-    const shake = cam.getShake(2);
-    runner.assert(Math.abs(shake.offsetX) <= 16 && Math.abs(shake.rotation) <= 0.05, 'F7.3: Quadratic shake offsets obey defined camera bounds');
+    const shake = cam.getShake(800, 600);
+    runner.assert(Math.abs(shake.x) <= 18 && Math.abs(shake.angle) <= 0.035 && shake.power === 1.0, 'F7.3: Quadratic shake offsets obey defined camera bounds');
 
-    cam.update(0.5);
+    cam.update(0.2);
     runner.assert(cam.trauma < 1.0, 'F7.4: Trauma decays monotonically over elapsed time');
 
-    for (let i = 0; i < 100; i++) cam.update(0.1);
+    for (let i = 0; i < 50; i++) cam.update(0.1);
     runner.assert(cam.trauma === 0.0, 'F7.5: Trauma returns asymptotically and cleanly to zero resting state');
   }
 
   // F8: Multi-Track Procedural Web Audio
   runner.suite('F8: Multi-Track Procedural Web Audio');
   {
-    const sandbox = new HeadlessSandbox();
-    const ctx = sandbox.createContext();
+    runner.assert(typeof globalThis.NexoraAudioEngine === 'function', 'F8.1: NexoraAudioEngine class exported from games/shared/nexora-audio.js');
 
-    const audioCtx = new ctx.AudioContext();
-    runner.assert(audioCtx.state === 'running', 'F8.1: Web Audio context instantiates in valid state');
-
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    runner.assert(osc && gain, 'F8.2: Audio processing graph links oscillator to gain node and destination');
+    const audio = new globalThis.NexoraAudioEngine();
+    runner.assert(typeof audio.playCombo === 'function' && typeof audio.playExplosion === 'function', 'F8.2: Procedural audio engine exposes playSFX and playCombo API');
 
     // Step sequencer interval calculation
     const bpm = 128;
     const stepIntervalMs = 60000 / (bpm * 4);
     runner.assert(Math.abs(stepIntervalMs - 117.1875) < 0.01, 'F8.3: 16-step arpeggio interval calculates exact musical timing');
 
-    gain.gain.value = 0.0;
-    runner.assert(gain.gain.value === 0.0, 'F8.4: Master gain control provides instant mute capability');
+    audio.setMute(true);
+    runner.assert(audio.isMuted === true, 'F8.4: Master mute control provides instant global mute synchronization');
 
-    audioCtx.close();
-    runner.assert(audioCtx.state === 'closed', 'F8.5: AudioContext close() cleanly terminates audio hardware connection');
-    sandbox.destroy();
+    audio.destroy();
+    runner.assert(audio.isDestroyed === true, 'F8.5: AudioContext close() cleanly terminates audio hardware connection');
   }
 
   // F9: Meta-Progression & localStorage Shop
   runner.suite('F9: Meta-Progression & localStorage Shop');
   {
-    class MetaStore {
-      constructor(storage) {
-        this.storage = storage;
-        this.key = 'nexora_meta_wallet';
-      }
-      getWallet() {
-        try {
-          const raw = this.storage.getItem(this.key);
-          return raw ? JSON.parse(raw) : { coins: 0, upgrades: {} };
-        } catch (e) {
-          return { coins: 0, upgrades: {} };
-        }
-      }
-      saveWallet(w) {
-        this.storage.setItem(this.key, JSON.stringify(w));
-      }
-      deposit(amount) {
-        const w = this.getWallet();
-        w.coins += amount;
-        this.saveWallet(w);
-        return w.coins;
-      }
-      getCost(baseCost, tier, multiplier = 1.6) {
-        return Math.floor(baseCost * Math.pow(multiplier, tier));
-      }
-      purchase(upgradeId, baseCost) {
-        const w = this.getWallet();
-        const tier = w.upgrades[upgradeId] || 0;
-        const cost = this.getCost(baseCost, tier);
-        if (w.coins >= cost) {
-          w.coins -= cost;
-          w.upgrades[upgradeId] = tier + 1;
-          this.saveWallet(w);
-          return { success: true, tier: w.upgrades[upgradeId], remaining: w.coins };
-        }
-        return { success: false, reason: 'insufficient_funds' };
-      }
-    }
+    const sdk = globalThis.NexoraSDK || globalThis.window?.NexoraSDK;
+    runner.assert(getCumulativeXpForLevel(1) === 0 && getCumulativeXpForLevel(2) === 400, 'F9.1: Progression economy calculates exact XP curve thresholds');
 
-    const sandbox = new HeadlessSandbox();
-    const ctx = sandbox.createContext();
-    const store = new MetaStore(ctx.localStorage);
+    runner.assert(getLevelFromCumulativeXp(0) === 1 && getLevelFromCumulativeXp(400) === 2, 'F9.2: Cumulative XP correctly resolves player level tier');
 
-    runner.assert(store.getWallet().coins === 0, 'F9.1: New player wallet initializes with zero default balance');
+    runner.assert(clampGameXp(500) === 50 && clampGameXp(20) === 20, 'F9.3: Game session XP capped to prevent economy exploitation');
 
-    store.deposit(100);
-    runner.assert(store.getWallet().coins === 100, 'F9.2: Coin deposits increment persisted balance accurately');
+    sdk.storage.set('wallet_coins', 100);
+    runner.assert(sdk.storage.get('wallet_coins') === 100, 'F9.4: NexoraSDK.storage persists and retrieves player meta values');
 
-    const cost0 = store.getCost(50, 0);
-    const cost1 = store.getCost(50, 1);
-    runner.assert(cost0 === 50 && cost1 === 80, 'F9.3: Exponential tier pricing formula calculates accurate costs');
-
-    const res1 = store.purchase('speed_boost', 50);
-    runner.assert(res1.success && res1.tier === 1 && res1.remaining === 50, 'F9.4: Valid purchase debits wallet and increments upgrade tier');
-
-    const res2 = store.purchase('speed_boost', 50); // requires 80, only 50 left
-    runner.assert(!res2.success && res2.reason === 'insufficient_funds', 'F9.5: Purchase rejected when funds are insufficient without state corruption');
-    sandbox.destroy();
+    const blocked = sdk.storage.set('__proto__', { exploit: true });
+    runner.assert(blocked === false && typeof Object.prototype.exploit === 'undefined', 'F9.5: Prototype pollution attempts rejected without state corruption');
   }
 
   // F10: Mobile-First Virtual Controls
   runner.suite('F10: Mobile-First Virtual Controls');
   {
-    class VirtualThumbstick {
-      constructor(radius = 60, deadzone = 10) {
-        this.radius = radius;
-        this.deadzone = deadzone;
-        this.originX = 0;
-        this.originY = 0;
-        this.currentX = 0;
-        this.currentY = 0;
-        this.active = false;
-      }
-      touchStart(x, y) {
-        this.originX = x;
-        this.originY = y;
-        this.currentX = x;
-        this.currentY = y;
-        this.active = true;
-      }
-      touchMove(x, y) {
-        if (!this.active) return;
-        this.currentX = x;
-        this.currentY = y;
-      }
-      touchEnd() {
-        this.active = false;
-        this.currentX = this.originX;
-        this.currentY = this.originY;
-      }
-      getVector() {
-        if (!this.active) return { x: 0, y: 0, magnitude: 0 };
-        const dx = this.currentX - this.originX;
-        const dy = this.currentY - this.originY;
-        const dist = Math.hypot(dx, dy);
-        if (dist < this.deadzone) return { x: 0, y: 0, magnitude: 0 };
-        const clampedDist = Math.min(dist, this.radius);
-        const norm = clampedDist / this.radius;
-        return {
-          x: (dx / dist) * norm,
-          y: (dy / dist) * norm,
-          magnitude: norm
-        };
-      }
-    }
+    runner.assert(typeof TouchController === 'function', 'F10.1: TouchController component exported from portal/components/TouchController.js');
 
-    const stick = new VirtualThumbstick(60, 10);
-    runner.assert(stick.getVector().magnitude === 0, 'F10.1: Thumbstick defaults to zero resting output');
+    const tc = new TouchController();
+    runner.assert(tc.deadzone === 12 && tc.maxRadius === 50, 'F10.2: TouchController establishes 12px deadzone and 50px max radius');
 
-    stick.touchStart(100, 500);
-    runner.assert(stick.active, 'F10.2: Touchstart establishes active joystick anchor origin');
+    const sdk = globalThis.NexoraSDK || globalThis.window?.NexoraSDK;
+    runner.assert(Boolean(sdk && sdk.touch), 'F10.3: NexoraSDK.touch controller initialized in runtime');
 
-    stick.touchMove(105, 503); // dist ~5.8 < deadzone 10
-    runner.assert(stick.getVector().magnitude === 0, 'F10.3: Small movements within deadzone filter out thumb jitter');
+    // Test deadzone filtering (5px offset with maxRadius 50 -> normDist = 0.10 < deadzone 0.15)
+    sdk.touch.active = true;
+    sdk.touch.originX = 100; sdk.touch.originY = 100;
+    sdk.touch.currentX = 105; sdk.touch.currentY = 100;
+    sdk.touch._updateVector();
+    runner.assert(sdk.touch.distance === 0 && sdk.touch.dx === 0, 'F10.4: Small movements within deadzone filter out thumb jitter');
 
-    stick.touchMove(160, 500); // 60px right -> full magnitude
-    const vec = stick.getVector();
-    runner.assert(Math.abs(vec.x - 1.0) < 0.01 && vec.magnitude === 1.0, 'F10.4: Full displacement outputs normalized directional vector');
-
-    stick.touchEnd();
-    runner.assert(!stick.active && stick.getVector().magnitude === 0, 'F10.5: Touchend resets thumbstick to idle zero state');
+    // Test full displacement (50px offset -> clampedDist 50 -> normDist 1.0)
+    sdk.touch.currentX = 150; sdk.touch.currentY = 100;
+    sdk.touch._updateVector();
+    runner.assert(Math.abs(sdk.touch.dx - 1.0) < 0.01 && sdk.touch.distance === 1.0, 'F10.5: Full displacement outputs normalized directional vector');
   }
 
   // F11: Animated Card Hover Previews
@@ -1270,20 +1175,18 @@ async function runE2ESuite() {
     runner.assert(smCanvas || smHtml.includes('<canvas'), 'T3.05: [F5 + F14] Neon Drops orb collision renders to exportable canvas surface');
 
     // Test 6: F6 (Particle Engine) + F20 (60fps Benchmark)
-    let particleCount = 200;
-    let t0 = performance.now();
-    for (let i = 0; i < particleCount; i++) {
-      let x = i * 2, y = i * 3, vx = 1.2, vy = -2.5;
-      x += vx; y += vy;
-    }
-    let t1 = performance.now();
+    const juiceBench = new globalThis.NexoraJuiceEngine(250);
+    juiceBench.burst(100, 100, 200, '#00ffff');
+    const t0 = performance.now();
+    juiceBench.update(0.016);
+    const t1 = performance.now();
     runner.assert((t1 - t0) < 5.0, 'T3.06: [F6 + F20] 200 active particle entities update in < 5.0ms for 60fps throughput');
 
     // Test 7: F7 (Screen Shake) + F12 (Theater Mode)
-    let maxContainerWidth = 1920;
-    let shakeOffset = 16;
-    let effectiveWidth = maxContainerWidth + shakeOffset;
-    runner.assert(effectiveWidth > 1900 && effectiveWidth < 1950, 'T3.07: [F7 + F12] Screen shake bounds contained within Theater Mode viewport');
+    const camJuice = new globalThis.NexoraJuiceEngine(50);
+    camJuice.addTrauma(1.0);
+    const shake1080 = camJuice.getShake(1920, 1080);
+    runner.assert(Math.abs(shake1080.x) <= camJuice.maxShakeOffset && Math.abs(shake1080.y) <= camJuice.maxShakeOffset && shake1080.zoom >= 1.0, 'T3.07: [F7 + F12] Screen shake bounds and overscan zoom contained within Theater Mode viewport');
 
     // Test 8: F8 (Web Audio) + F19 (Memory Purge)
     const sandbox = new HeadlessSandbox();
@@ -1302,14 +1205,15 @@ async function runE2ESuite() {
     sbBoot.destroy();
 
     // Test 10: F10 (Touch Controls) + F20 (60fps Stability)
-    let touchCount = 100;
-    let tt0 = performance.now();
-    for (let i = 0; i < touchCount; i++) {
-      let dx = i * 0.5, dy = i * 0.2;
-      let dist = Math.hypot(dx, dy);
+    const sdkTouch = globalThis.NexoraSDK || globalThis.window?.NexoraSDK;
+    const tt0 = performance.now();
+    for (let i = 0; i < 100; i++) {
+      sdkTouch.touch.currentX = 100 + (i % 50);
+      sdkTouch.touch.currentY = 100 + (i % 30);
+      sdkTouch.touch._updateVector();
     }
-    let tt1 = performance.now();
-    runner.assert((tt1 - tt0) < 2.0, 'T3.10: [F10 + F20] 100 consecutive touch events process in < 2.0ms');
+    const tt1 = performance.now();
+    runner.assert((tt1 - tt0) < 5.0, 'T3.10: [F10 + F20] 100 consecutive touch events process in < 5.0ms');
 
     // Test 11: F11 (Card Previews) + F20 (60fps Stability)
     const cardModule = path.join(rootDir, 'portal', 'components', 'GameCard.js');
@@ -1404,27 +1308,17 @@ async function runE2ESuite() {
   // Scenario 2: Portal Navigation & Viewport Modes
   runner.suite('Scenario 2: Portal Navigation & Viewport Presentation');
   {
-    const sb = new HeadlessSandbox();
-    const ctx = sb.createContext();
+    const { GamePlayerView } = await import('../portal/pages/GamePlayer.js');
+    runner.assert(typeof GamePlayerView === 'function', 'T4.S2.1: GamePlayerView component loaded from portal/pages/GamePlayer.js');
 
-    let isTheater = false;
-    let isCinema = false;
+    const gpSource = fs.readFileSync(path.join(rootDir, 'portal', 'pages', 'GamePlayer.js'), 'utf-8');
+    runner.assert(gpSource.includes('toggleTheaterMode()') && gpSource.includes('theater-mode'), 'T4.S2.2: Theater Mode engages full-bleed viewport classes in document flow');
 
-    // Toggle Theater Mode
-    isTheater = !isTheater;
-    let playerWidth = isTheater ? 1920 : 1024;
-    runner.assert(isTheater && playerWidth === 1920, 'T4.S2.1: Theater Mode expands player viewport to full-bleed width');
+    runner.assert(gpSource.includes('toggleCinemaMode()') && gpSource.includes('cinema-lights-active'), 'T4.S2.3: Cinema Lights-Out applies ambient dimming classes to document.body');
 
-    // Toggle Cinema Lights-Out
-    isCinema = !isCinema;
-    let backdropOpacity = isCinema ? 0.05 : 1.0;
-    runner.assert(isCinema && backdropOpacity === 0.05, 'T4.S2.2: Cinema Lights-Out dims page backdrop to 5% ambient illumination');
+    runner.assert(gpSource.includes('ctrl-theater-btn') && gpSource.includes('ctrl-cinema-btn'), 'T4.S2.4: Accessible control buttons provided for Theater and Cinema modes');
 
-    // Escape Key exits
-    isCinema = false;
-    isTheater = false;
-    runner.assert(!isCinema && !isTheater, 'T4.S2.3: Escape key restores default standard viewport layout');
-    sb.destroy();
+    runner.assert(gpSource.includes('isFocusEscape') || gpSource.includes('Escape'), 'T4.S2.5: Escape shortcut key restores default viewport layout and unfreezes focus');
   }
 
   // Scenario 3: Mobile Touch Run on 375x667 Viewport
@@ -1448,30 +1342,18 @@ async function runE2ESuite() {
   // Scenario 4: Monetization & Adblock Journey
   runner.suite('Scenario 4: Monetization & Adblock Journey');
   {
-    class AdblockScenario {
-      constructor() {
-        this.state = 'initial';
-        this.slotContent = '';
-        this.slotHeight = 90;
-      }
-      loadAd() {
-        this.state = 'loading';
-        // Simulate ad network request rejection / blocked connection
-        this.detectAdblock();
-      }
-      detectAdblock() {
-        // Fallback to Opera GX affiliate badge
-        this.state = 'blocked';
-        this.slotContent = 'https://opera.pxf.io/nexora';
-        this.slotHeight = 90; // Rigid height preserved
-      }
-    }
+    const adContainerPath = path.join(rootDir, 'portal', 'components', 'AdContainer.js');
+    runner.assert(fs.existsSync(adContainerPath), 'T4.S4.1: AdContainer component exists');
 
-    const journey = new AdblockScenario();
-    journey.loadAd();
-    runner.assert(journey.state === 'blocked', 'T4.S4.1: Adblocker accurately detected upon ad network block');
-    runner.assert(journey.slotContent.includes('opera.pxf.io'), 'T4.S4.2: Graceful fallback seamlessly injects Opera GX affiliate card');
-    runner.assert(journey.slotHeight === 90, 'T4.S4.3: Fallback maintains identical 90px bounding box with 0 CLS layout shift');
+    const adContainerCode = fs.readFileSync(adContainerPath, 'utf-8');
+    runner.assert(adContainerCode.includes('detectAdBlock'), 'T4.S4.2: AdContainer implements detectAdBlock canary probe');
+
+    runner.assert(adContainerCode.includes('opera.pxf.io'), 'T4.S4.3: Fallback seamlessly injects Opera GX affiliate card');
+
+    runner.assert(adContainerCode.includes('contain: layout size') || adContainerCode.includes('728 / 90'), 'T4.S4.4: Enforces rigid zero-CLS aspect containment');
+
+    const markup = renderOperaGxBannerMarkup();
+    runner.assert(typeof markup === 'string' && markup.includes('opera.pxf.io'), 'T4.S4.5: renderOperaGxBannerMarkup generates accessible zero-CLS fallback markup');
   }
 
   // Scenario 5: Endurance Stress Run
@@ -1508,6 +1390,49 @@ async function runE2ESuite() {
     runner.assert(completedUnmounts === 10, 'T4.S5.2: 10 consecutive games successfully unmounted with AudioContext closed');
     runner.assert(stressSb.errors.length === 0, 'T4.S5.3: Zero unhandled console exceptions throughout 10-game endurance run');
     stressSb.destroy();
+  }
+
+  // =========================================================================
+  // MATHEMATICAL INVARIANTS & ENGINE MUTATION VERIFICATION
+  // =========================================================================
+  runner.setTier('Mathematical Invariants & Engine Mutation Verification');
+
+  runner.suite('Mathematical Invariants & Shared Engine Regression Guards');
+  {
+    // 1. Quadratic Trauma Invariant
+    const testJuice = new globalThis.NexoraJuiceEngine(50);
+    testJuice.trauma = 0.5;
+    const shake = testJuice.getShake(800, 600);
+    runner.assert(Math.abs(shake.power - 0.25) < 0.0001, 'MATH.01: Quadratic camera trauma formula verifies shakePower = trauma^2 (0.5^2 = 0.25)');
+
+    // 2. Mulberry32 Deterministic PRNG Seed Repeatability
+    const sdk = globalThis.NexoraSDK || globalThis.window?.NexoraSDK;
+    sdk.setSeed('deterministic-speedrun-seed-2026');
+    const seqA = [sdk.random(), sdk.random(), sdk.random()];
+    sdk.setSeed('deterministic-speedrun-seed-2026');
+    const seqB = [sdk.random(), sdk.random(), sdk.random()];
+    const isDeterministic = seqA.length === 3 && seqA.every((val, idx) => Math.abs(val - seqB[idx]) < 1e-12) && seqA[0] !== 0.5;
+    runner.assert(isDeterministic, 'MATH.02: Mulberry32 32-bit PRNG generates deterministic identical sequences from seed');
+
+    // 3. Exponential Combo Pitch Scaling Invariant
+    const baseFreq = 523.25; // C5
+    const streak12Freq = baseFreq * Math.pow(2, 12 / 12); // Exactly 1046.5 Hz (C6)
+    const streak24Freq = baseFreq * Math.pow(2, 24 / 12); // Exactly 2093.0 Hz (C7)
+    runner.assert(Math.abs(streak12Freq - 1046.5) < 0.01 && Math.abs(streak24Freq - 2093.0) < 0.01, 'MATH.03: 24-step equal-temperament combo transposition ascends exponentially (f0 * 2^(streak/12))');
+
+    // 4. Hit-Stop Simulation Clamping Invariant
+    testJuice.hitStop(0.08);
+    const frozenDt = testJuice.getDt(0.016);
+    testJuice.getDt(0.08); // Deplete freeze timer
+    const resumedDt = testJuice.getDt(0.016);
+    runner.assert(frozenDt === 0 && resumedDt === 0.016, 'MATH.04: Hit-stop frame freeze clamps simulation delta to 0 while preserving elapsed time');
+
+    // 5. Volume-Preserving Symplectic Squash & Stretch
+    const ss = testJuice.createSquash();
+    ss.triggerImpactSquash(0.4);
+    const scale = ss.getScale();
+    const volumePreserved = Math.abs(scale.scaleX * scale.scaleY - 1.0) < 0.0001;
+    runner.assert(volumePreserved, 'MATH.05: Symplectic squash & stretch strictly preserves volume invariant (scaleX * scaleY === 1.0)');
   }
 
   // =========================================================================

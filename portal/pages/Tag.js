@@ -6,6 +6,7 @@
 
 import { GAMES_DATABASE, getTagDetails, TAGS_METADATA } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
+import { SITE_CONFIG } from '../../site.config.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 
@@ -41,8 +42,8 @@ export class TagView {
     const tagPillsMarkup = allTags.map(tag => {
       const isActive = tag === this.tagId;
       return `
-        <a href="/tag/${tag}" data-link class="btn-filter ${isActive ? 'active' : ''}" style="text-decoration: none; padding: 6px 14px; font-size: 0.8rem; border-radius: 999px;">
-          #${tag}
+        <a href="/tag/${encodeURIComponent(tag)}" data-link class="btn-filter ${isActive ? 'active' : ''}" style="text-decoration: none; padding: 6px 14px; font-size: 0.8rem; border-radius: 999px;">
+          #${escapeHtml(tag)}
         </a>
       `;
     }).join('');
@@ -100,13 +101,18 @@ export class TagView {
 
     const loadMoreBtn = document.getElementById('load-more-btn');
     if (loadMoreBtn) {
-      loadMoreBtn.addEventListener('click', () => this._loadMore());
+      this._onLoadMore = () => this._loadMore();
+      loadMoreBtn.addEventListener('click', this._onLoadMore);
     }
 
     const details = getTagDetails(this.tagId);
+    const tagGames = GAMES_DATABASE.filter(game => 
+      Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === this.tagId)
+    );
     updatePageSEO(
       `Free ${details.title} Online (Instant Play) | NexoraPlay`,
       `Play the best collection of ${details.title} on NexoraPlay. ${details.description} High performance, instant loading, no downloads.`,
+      tagGames[0]?.thumbnail || null,
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -114,12 +120,12 @@ export class TagView {
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://nexoraplay.com"
+          "item": `${SITE_CONFIG.url}/`
         },{
           "@type": "ListItem",
           "position": 2,
           "name": details.title,
-          "item": `https://nexoraplay.com/tag/${this.tagId}`
+          "item": `${SITE_CONFIG.url}/tag/${this.tagId}`
         }]
       }
     );
@@ -129,12 +135,16 @@ export class TagView {
     const tagGames = GAMES_DATABASE.filter(game => 
       Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === this.tagId)
     );
+    const prevCount = this.visibleCount;
     this.visibleCount += 24;
 
-    const visibleGames = tagGames.slice(0, this.visibleCount);
+    const newGames = tagGames.slice(prevCount, this.visibleCount);
     const grid = document.querySelector('.game-grid');
-    if (grid) {
-      grid.innerHTML = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
+    if (grid && newGames.length) {
+      const fragment = document.createRange().createContextualFragment(
+        newGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')
+      );
+      grid.appendChild(fragment);
       initGameCards(grid);
     }
 
@@ -145,6 +155,10 @@ export class TagView {
   }
 
   unmount() {
-    // Teardown
+    const loadMoreBtn = document.getElementById('load-more-btn');
+    if (loadMoreBtn && this._onLoadMore) {
+      loadMoreBtn.removeEventListener('click', this._onLoadMore);
+      this._onLoadMore = null;
+    }
   }
 }

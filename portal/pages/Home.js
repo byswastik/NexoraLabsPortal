@@ -101,7 +101,9 @@ export class HomeView {
 
     // Touch tracking
     this._touchStartX = 0;
+    this._touchStartY = 0;
     this._touchEndX = 0;
+    this._touchEndY = 0;
 
     // Bound handlers for clean removal
     this._onCarouselClick = this._handleCarouselClick.bind(this);
@@ -204,14 +206,18 @@ export class HomeView {
 
   _handleTouchStart(e) {
     this._touchStartX = e.changedTouches[0].screenX;
+    this._touchStartY = e.changedTouches[0].screenY;
     this._pauseCarousel();
   }
 
   _handleTouchEnd(e) {
     this._touchEndX = e.changedTouches[0].screenX;
-    const delta = this._touchStartX - this._touchEndX;
-    if (Math.abs(delta) > 50) {
-      if (delta > 0) {
+    this._touchEndY = e.changedTouches[0].screenY;
+    const deltaX = this._touchStartX - this._touchEndX;
+    const deltaY = this._touchStartY - this._touchEndY;
+    // Only advance slide if horizontal swipe exceeds vertical scroll (prevent gesture hijacking)
+    if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      if (deltaX > 0) {
         this._nextSlide();
       } else {
         this._prevSlide();
@@ -277,7 +283,13 @@ export class HomeView {
     const hasRecents = recentGames.length > 0;
     const hasFavs = favoriteGames.length > 0;
 
-    const recentMarkup = recentGames
+    const defaultTrendingIds = ['cyber-runner', 'quantum-flapper', 'galaxy-dash', 'neon-drift-3d', 'grid-overload', 'laser-path'];
+    let trendingGames = RecommendationEngine.getTrendingGames(GAMES_DATABASE, 6);
+    if (!trendingGames || trendingGames.length === 0) {
+      trendingGames = defaultTrendingIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
+    }
+
+    const recentMarkup = (hasRecents ? recentGames : trendingGames)
       .map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' }))
       .join('');
 
@@ -285,15 +297,16 @@ export class HomeView {
       ? favoriteGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
       : '';
 
-    const shelvesMarkup = (hasRecents || hasFavs) ? `
+    // Shelves container is ALWAYS rendered to ensure target track nodes exist for reactive events
+    const shelvesMarkup = `
       <div class="discovery-shelves-container">
-        <!-- Shelf 1: Continue Playing (Shown when player has history) -->
-        <section class="carousel-shelf" id="shelf-recent" data-shelf="recent" style="${hasRecents ? '' : 'display: none;'}">
+        <!-- Shelf 1: Continue Playing / Trending Top Picks -->
+        <section class="carousel-shelf" id="shelf-recent" data-shelf="recent">
           <div class="shelf-header">
             <div class="shelf-title">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="var(--accent-cyan)"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-              <span id="shelf-recent-title">CONTINUE PLAYING</span>
-              <span class="shelf-pill-badge" id="shelf-recent-badge">${recentGames.length}</span>
+              <span id="shelf-recent-title">${hasRecents ? 'JUMP BACK IN' : '🔥 TRENDING TOP PICKS'}</span>
+              <span class="shelf-pill-badge" id="shelf-recent-badge">${hasRecents ? recentGames.length : 'HOT'}</span>
             </div>
             <div class="shelf-actions">
               <button class="shelf-nav-btn shelf-prev" data-target="shelf-recent-track" aria-label="Previous">
@@ -309,11 +322,11 @@ export class HomeView {
           </div>
         </section>
 
-        <!-- Shelf 2: Pinned Favorites (Dynamically shown when favorites are saved) -->
+        <!-- Shelf 2: Pinned Favorites (Hidden until games are favorited) -->
         <section class="carousel-shelf" id="shelf-favorites" data-shelf="favorites" style="${hasFavs ? '' : 'display: none;'}">
           <div class="shelf-header">
             <div class="shelf-title">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="#ffe600"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="#fbbf24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
               <span>FAVORITE GAMES</span>
               <span class="shelf-pill-badge" id="shelf-favorites-badge">${favoriteGames.length}</span>
             </div>
@@ -331,7 +344,7 @@ export class HomeView {
           </div>
         </section>
       </div>
-    ` : '';
+    `;
 
     // Quick filter pills with category game counts & glassmorphic styling
     const categories = ['action', 'racing', 'puzzle', 'arcade'];
@@ -399,8 +412,8 @@ export class HomeView {
 
     return `
       <div class="page-container" style="position: relative;">
-        <!-- 3D Particle Canvas Background -->
-        <canvas id="home-particles-bg" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.6;"></canvas>
+        <!-- Viewport-Fixed Particle Canvas Background (Caps VRAM < 1.5MB) -->
+        <canvas id="home-particles-bg" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; opacity: 0.4;"></canvas>
 
         <!-- Carousel Hero Container -->
         <div class="carousel-hero" id="home-carousel">
@@ -494,17 +507,18 @@ export class HomeView {
     if (favTrack) initGameCards(favTrack);
 
     // ── Shelves smooth scroll chevrons (R2) ──
-    document.querySelectorAll('.shelf-nav-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const targetId = btn.dataset.target;
-        const track = document.getElementById(targetId);
-        if (!track) return;
-        const isPrev = btn.classList.contains('shelf-prev');
-        const scrollAmount = isPrev ? -340 : 340;
-        track.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-      });
-    });
+    this._shelfNavHandler = (e) => {
+      const btn = e.target.closest('.shelf-nav-btn');
+      if (!btn) return;
+      e.preventDefault();
+      const targetId = btn.dataset.target;
+      const track = document.getElementById(targetId);
+      if (!track) return;
+      const isPrev = btn.classList.contains('shelf-prev');
+      const scrollAmount = isPrev ? -340 : 340;
+      track.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    };
+    document.addEventListener('click', this._shelfNavHandler);
 
     // ── Reactive real-time updates for Shelves (R2) ──
     this._onFavoritesUpdated = () => this._refreshFavoritesShelf();
@@ -674,13 +688,13 @@ export class HomeView {
     }
   }
 
-  // ── 3D Particle Canvas ──────────────────────────────────────────────────
+  // ── 3D Particle Canvas (DEF-BOOT-10) ────────────────────────────────────
   initParticles() {
     const canvas = document.getElementById('home-particles-bg');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    let width = canvas.offsetWidth;
-    let height = canvas.offsetHeight;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
     canvas.width = width;
     canvas.height = height;
 
@@ -699,7 +713,14 @@ export class HomeView {
     }
 
     this.particleAnimation = null;
+    let isVisible = true;
+
     const animate = () => {
+      if (!isVisible || document.hidden) {
+        this.particleAnimation = null;
+        return;
+      }
+
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = 'rgba(0, 243, 255, 0.8)';
       
@@ -720,15 +741,39 @@ export class HomeView {
 
       this.particleAnimation = requestAnimationFrame(animate);
     };
-    animate();
 
-    this._resizeHandler = () => {
-      width = canvas.offsetWidth;
-      height = canvas.offsetHeight;
-      canvas.width = width;
-      canvas.height = height;
+    // Pause RAF when canvas scrolled out of viewport
+    if ('IntersectionObserver' in window) {
+      this._particleObserver = new IntersectionObserver(([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible && !this.particleAnimation && !document.hidden) {
+          this.particleAnimation = requestAnimationFrame(animate);
+        }
+      }, { threshold: 0.05 });
+      this._particleObserver.observe(canvas);
+    } else {
+      animate();
+    }
+
+    this._particleVisibilityHandler = () => {
+      if (!document.hidden && isVisible && !this.particleAnimation) {
+        this.particleAnimation = requestAnimationFrame(animate);
+      }
     };
-    window.addEventListener('resize', this._resizeHandler);
+    document.addEventListener('visibilitychange', this._particleVisibilityHandler);
+
+    // Debounced window resize handler to prevent layout thrashing
+    let resizeTimer = null;
+    this._resizeHandler = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+      }, 150);
+    };
+    window.addEventListener('resize', this._resizeHandler, { passive: true });
   }
 
   // ── Unmount ────────────────────────────────────────────────────────────
@@ -750,6 +795,12 @@ export class HomeView {
       carousel.removeEventListener('touchend', this._onTouchEnd);
     }
 
+    // Remove shelf navigation delegated listener
+    if (this._shelfNavHandler) {
+      document.removeEventListener('click', this._shelfNavHandler);
+      this._shelfNavHandler = null;
+    }
+
     // Remove reactive shelf event listeners
     if (this._onFavoritesUpdated) {
       window.removeEventListener('nexora_favorites_updated', this._onFavoritesUpdated);
@@ -763,9 +814,19 @@ export class HomeView {
     // Stop particle animation
     if (this.particleAnimation) {
       cancelAnimationFrame(this.particleAnimation);
+      this.particleAnimation = null;
+    }
+    if (this._particleObserver) {
+      this._particleObserver.disconnect();
+      this._particleObserver = null;
+    }
+    if (this._particleVisibilityHandler) {
+      document.removeEventListener('visibilitychange', this._particleVisibilityHandler);
+      this._particleVisibilityHandler = null;
     }
     if (this._resizeHandler) {
       window.removeEventListener('resize', this._resizeHandler);
+      this._resizeHandler = null;
     }
   }
 }

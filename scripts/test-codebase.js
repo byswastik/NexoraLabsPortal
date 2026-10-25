@@ -34,24 +34,44 @@ function assert(condition, message) {
 
 function testSyntax() {
   console.log('\n--- MODULE 1: JAVASCRIPT SYNTAX INTEGRITY CHECKS ---');
-  const jsFiles = [
-    'portal/main.js',
-    'portal/router/router.js',
-    'portal/metadata/games-db.js',
-    'portal/metadata/seo-manager.js',
-    'scripts/game-factory.js',
-    'scripts/generate-seo.js',
-    'sw.js'
-  ];
+  function getJsFiles(dir) {
+    let results = [];
+    if (!fs.existsSync(dir)) return results;
+    const list = fs.readdirSync(dir);
+    for (const file of list) {
+      if (file === 'node_modules' || file === 'dist' || file.startsWith('.')) continue;
+      const full = path.join(dir, file);
+      const stat = fs.statSync(full);
+      if (stat.isDirectory()) {
+        results = results.concat(getJsFiles(full));
+      } else if (file.endsWith('.js')) {
+        results.push(full);
+      }
+    }
+    return results;
+  }
 
-  jsFiles.forEach(file => {
-    const fullPath = path.join(rootDir, file);
-    if (!fs.existsSync(fullPath)) return;
+  const scanDirs = [
+    path.join(rootDir, 'portal'),
+    path.join(rootDir, 'scripts'),
+    path.join(rootDir, 'games', 'shared')
+  ];
+  let allJsFiles = [];
+  for (const dir of scanDirs) {
+    allJsFiles = allJsFiles.concat(getJsFiles(dir));
+  }
+  ['sw.js', 'playwright.config.js'].forEach(f => {
+    const p = path.join(rootDir, f);
+    if (fs.existsSync(p)) allJsFiles.push(p);
+  });
+
+  allJsFiles.forEach(fullPath => {
+    const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
     try {
       execSync(`node --check "${fullPath}"`);
-      assert(true, `Syntax check passed for: ${file}`);
+      assert(true, `Syntax check passed for: ${relPath}`);
     } catch (err) {
-      assert(false, `Syntax error detected in ${file}:\n${err.message}`);
+      assert(false, `Syntax error detected in ${relPath}:\n${err.message}`);
     }
   });
 }
@@ -103,6 +123,22 @@ async function testDatabase() {
       try {
         for (const match of scriptBlocks) {
           new vm.Script(match[1], { filename: `games/active/${id}/index.html` });
+
+          // Anti-Illusion Scope Analysis: Verify referenced classes are declared
+          const code = match[1];
+          const instantiated = [...code.matchAll(/new\s+([A-Z][a-zA-Z0-9_]*)\s*\(/g)].map(m => m[1]);
+          const standardGlobals = new Set([
+            'AudioContext', 'webkitAudioContext', 'Image', 'Date', 'Set', 'Map', 'WeakMap', 'WeakSet',
+            'OffscreenCanvas', 'Worker', 'Promise', 'Blob', 'FileReader', 'Uint8Array', 'Uint8ClampedArray', 'Float32Array', 'Float64Array',
+            'Int8Array', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array', 'ArrayBuffer', 'DataView', 'Path2D', 'URL', 'RegExp', 'Option',
+            'Array', 'Object', 'Function', 'Boolean', 'Number', 'String', 'Symbol', 'Error',
+            'AC', 'AudioContextClass', 'AudioCtxClass', 'Entity', 'Turret', 'Projectile', 'Popup'
+          ]);
+          instantiated.forEach(className => {
+            if (standardGlobals.has(className)) return;
+            const isDeclared = new RegExp(`class\\s+${className}\\b|function\\s+${className}\\b|const\\s+${className}\\b|let\\s+${className}\\b|var\\s+${className}\\b`).test(code);
+            assert(isDeclared, `Game [${id}] instantiates undeclared class [${className}]`);
+          });
         }
         assert(true, `Game [${id}] inline JavaScript compiles cleanly`);
       } catch (syntaxErr) {
@@ -217,7 +253,7 @@ async function run() {
       });
       process.exit(1);
     } else {
-      console.log('\n✨ CONGRATULATIONS! THE CODEBASE IS 100% HEALTHY, SECURE, BUG-FREE, AND STABLE!');
+      console.log(`\nAutomated Codebase Contract Checks: All ${totalTests} checks passed. Visual audit required for release readiness per GEMINI.md Rule 1.`);
       process.exit(0);
     }
   } catch (err) {

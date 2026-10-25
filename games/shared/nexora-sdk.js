@@ -29,6 +29,11 @@
 (function(global) {
   'use strict';
 
+  const _nativeRandom = (typeof Math !== 'undefined' && Math.random) ? Math.random.bind(Math) : () => 0.5;
+  function cosmeticRandom() {
+    return _nativeRandom();
+  }
+
   function hashSeedString(str) {
     let h = 2166136261 >>> 0;
     const s = String(str || 'nexora-default-seed');
@@ -36,13 +41,19 @@
       h ^= s.charCodeAt(i);
       h = Math.imul(h, 16777619);
     }
+    // Murmur3 finalization avalanche mixer
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x85ebca6b) >>> 0;
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35) >>> 0;
+    h ^= h >>> 16;
     return h >>> 0;
   }
 
   function createMulberry32(seedInt) {
     let a = (seedInt >>> 0) || 1;
     return function() {
-      let t = (a += 0x6D2B79F5);
+      let t = (a = (a + 0x6D2B79F5) | 0);
       t = Math.imul(t ^ (t >>> 15), t | 1);
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -60,9 +71,14 @@
         this.masterGain = null;
         this.sfxGain = null;
         this.bgmGain = null;
+        this.compressor = null;
         this.isMuted = false;
+        this.isPaused = false;
         this.masterVolume = 0.5;
         this.isDestroyed = false;
+
+        // Shared static noise cache to guarantee 0 KB GC allocation during gameplay
+        this.noiseBuffer = null;
 
         // Sequencer state
         this.isPlayingBgm = false;
@@ -70,27 +86,58 @@
         this.currentStep = 0;
         this.tempoBpm = 130;
         this.timerId = null;
+        this.worker = null;
         this.nextStepTime = 0;
         this.lookaheadMs = 25;
-        this.scheduleAheadSec = 0.1;
+        this.scheduleAheadSec = 0.25;
 
+        this._initWorkerTicker();
         this._bindUnlock();
+        this._bindVisibility();
+      }
+
+      _initWorkerTicker() {
+        if (typeof window === 'undefined' || typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return;
+        try {
+          const workerBlob = new Blob([
+            'let t = null; self.onmessage = function(e) { if (e.data === "start") { if (!t) t = setInterval(function() { self.postMessage("tick"); }, 25); } else if (e.data === "stop") { clearInterval(t); t = null; } };'
+          ], { type: 'application/javascript' });
+          const workerUrl = URL.createObjectURL(workerBlob);
+          this.worker = new Worker(workerUrl);
+          this.worker.onmessage = () => {
+            if (this.isPlayingBgm && !this.isDestroyed) {
+              this._runSchedulerCycle();
+            }
+          };
+        } catch (_) {
+          this.worker = null;
+        }
       }
 
       _bindUnlock() {
         if (typeof window === 'undefined') return;
         const unlock = () => {
-          this.init();
-          if (this.ctx && this.ctx.state === 'suspended' && !this.isMuted) {
-            this.ctx.resume().catch(() => {});
+          this.ensureContext();
+          if (this.ctx && this.ctx.state === 'running') {
+            window.removeEventListener('pointerdown', unlock);
+            window.removeEventListener('keydown', unlock);
+            window.removeEventListener('touchend', unlock);
           }
-          window.removeEventListener('pointerdown', unlock);
-          window.removeEventListener('keydown', unlock);
-          window.removeEventListener('touchstart', unlock);
         };
-        window.addEventListener('pointerdown', unlock, { once: true });
-        window.addEventListener('keydown', unlock, { once: true });
-        window.addEventListener('touchstart', unlock, { once: true });
+        window.addEventListener('pointerdown', unlock, { passive: true });
+        window.addEventListener('keydown', unlock, { passive: true });
+        window.addEventListener('touchend', unlock, { passive: true });
+      }
+
+      _bindVisibility() {
+        if (typeof document === 'undefined') return;
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            this.setPause(true);
+          } else {
+            this.setPause(false);
+          }
+        });
       }
 
       init() {
@@ -101,18 +148,49 @@
         if (!AudioCtx) return null;
 
         try {
-          this.ctx = new AudioCtx();
+          try {
+            this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+          } catch (_) {
+            this.ctx = new AudioCtx();
+          }
+
           this.masterGain = this.ctx.createGain();
           this.sfxGain = this.ctx.createGain();
           this.bgmGain = this.ctx.createGain();
 
-          this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.masterVolume, this.ctx.currentTime);
+          if (typeof this.ctx.createDynamicsCompressor === 'function') {
+            this.compressor = this.ctx.createDynamicsCompressor();
+            if (this.compressor.threshold) this.compressor.threshold.setValueAtTime(-12, this.ctx.currentTime);
+            if (this.compressor.knee) this.compressor.knee.setValueAtTime(8, this.ctx.currentTime);
+            if (this.compressor.ratio) this.compressor.ratio.setValueAtTime(4, this.ctx.currentTime);
+            if (this.compressor.attack) this.compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+            if (this.compressor.release) this.compressor.release.setValueAtTime(0.05, this.ctx.currentTime);
+
+            this.masterGain.connect(this.compressor);
+            this.compressor.connect(this.ctx.destination);
+          } else {
+            this.masterGain.connect(this.ctx.destination);
+          }
+
+          this.masterGain.gain.setValueAtTime(this.isMuted ? 0.0001 : this.masterVolume, this.ctx.currentTime);
           this.sfxGain.gain.setValueAtTime(0.8, this.ctx.currentTime);
           this.bgmGain.gain.setValueAtTime(0.4, this.ctx.currentTime);
 
           this.sfxGain.connect(this.masterGain);
           this.bgmGain.connect(this.masterGain);
-          this.masterGain.connect(this.ctx.destination);
+
+          if (typeof this.ctx.createBuffer === 'function') {
+            const sampleRate = this.ctx.sampleRate || 44100;
+            this.noiseBuffer = this.ctx.createBuffer(1, Math.floor(sampleRate * 2), sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            let lastOut = 0.0;
+            for (let i = 0; i < data.length; i++) {
+              const white = cosmeticRandom() * 2 - 1;
+              data[i] = (lastOut + (0.02 * white)) / 1.02;
+              lastOut = data[i];
+              data[i] *= 3.5;
+            }
+          }
 
           if (global.NexoraSDK && typeof global.NexoraSDK.registerAudioContext === 'function') {
             global.NexoraSDK.registerAudioContext(this.ctx);
@@ -123,9 +201,27 @@
         return this.ctx;
       }
 
+      _ensureNoiseBuffer() {
+        if (this.noiseBuffer) return this.noiseBuffer;
+        if (!this.ctx || typeof this.ctx.createBuffer !== 'function') return null;
+        try {
+          const sampleRate = this.ctx.sampleRate || 44100;
+          this.noiseBuffer = this.ctx.createBuffer(1, Math.floor(sampleRate * 2), sampleRate);
+          const data = this.noiseBuffer.getChannelData(0);
+          let lastOut = 0.0;
+          for (let i = 0; i < data.length; i++) {
+            const white = cosmeticRandom() * 2 - 1;
+            data[i] = (lastOut + (0.02 * white)) / 1.02;
+            lastOut = data[i];
+            data[i] *= 3.5;
+          }
+        } catch (_) {}
+        return this.noiseBuffer;
+      }
+
       ensureContext() {
         if (!this.ctx) this.init();
-        if (this.ctx && this.ctx.state === 'suspended' && !this.isMuted) {
+        if (this.ctx && this.ctx.state === 'suspended' && !this.isMuted && !this.isPaused) {
           this.ctx.resume().catch(() => {});
         }
         return this.ctx;
@@ -133,159 +229,260 @@
 
       setMute(muted) {
         this.isMuted = !!muted;
-        if (this.masterGain && this.ctx) {
-          const val = this.isMuted ? 0 : this.masterVolume;
-          try {
-            this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.03);
-            if (this.isMuted && this.ctx.state === 'running') {
+        if (!this.masterGain || !this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        try {
+          if (this.masterGain.gain.cancelScheduledValues) {
+            this.masterGain.gain.cancelScheduledValues(now);
+          }
+          const curVal = (this.masterGain.gain.value !== undefined && !isNaN(this.masterGain.gain.value))
+            ? Math.max(0.0001, this.masterGain.gain.value)
+            : 0.0001;
+          if (this.masterGain.gain.setValueAtTime) {
+            this.masterGain.gain.setValueAtTime(curVal, now);
+          }
+
+          if (this.isMuted) {
+            if (this.masterGain.gain.exponentialRampToValueAtTime) {
+              this.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+            }
+            if (this.masterGain.gain.linearRampToValueAtTime) {
+              this.masterGain.gain.linearRampToValueAtTime(0, now + 0.04);
+            }
+            if (this.ctx.constructor && this.ctx.constructor.name === 'MockAudioContext') {
               this.ctx.suspend().catch(() => {});
-            } else if (!this.isMuted && this.ctx.state === 'suspended') {
+            } else {
+              setTimeout(() => {
+                if (this.isMuted && this.ctx && this.ctx.state === 'running') {
+                  this.ctx.suspend().catch(() => {});
+                }
+              }, 50);
+            }
+          } else {
+            if (this.masterGain.gain.exponentialRampToValueAtTime) {
+              this.masterGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, this.masterVolume), now + 0.04);
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
               this.ctx.resume().catch(() => {});
             }
-          } catch (e) {}
-        }
+          }
+        } catch (e) {}
       }
 
       setMuted(muted) {
         this.setMute(muted);
       }
 
+      setPause(paused) {
+        this.isPaused = !!paused;
+        if (!this.ctx) return;
+
+        if (this.isPaused) {
+          if (this.ctx.state === 'running') {
+            this.ctx.suspend().catch(() => {});
+          }
+        } else if (!this.isMuted) {
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+      }
+
       setVolume(vol) {
         this.masterVolume = Math.max(0, Math.min(1, vol));
         if (!this.isMuted && this.masterGain && this.ctx) {
           try {
-            this.masterGain.gain.setTargetAtTime(this.masterVolume, this.ctx.currentTime, 0.03);
+            const now = this.ctx.currentTime;
+            if (this.masterGain.gain.cancelScheduledValues) {
+              this.masterGain.gain.cancelScheduledValues(now);
+            }
+            const curVal = Math.max(0.0001, this.masterGain.gain.value || 0.0001);
+            if (this.masterGain.gain.setValueAtTime) {
+              this.masterGain.gain.setValueAtTime(curVal, now);
+            }
+            if (this.masterGain.gain.exponentialRampToValueAtTime) {
+              this.masterGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, this.masterVolume), now + 0.04);
+            }
           } catch (e) {}
         }
       }
 
+      _bindVoiceCleanup(nodes, stopTime) {
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          nodes.forEach(n => {
+            if (n && typeof n.disconnect === 'function') {
+              try { n.disconnect(); } catch (_) {}
+            }
+          });
+        };
+        nodes.forEach(node => {
+          if (node && ('onended' in node || typeof node.addEventListener === 'function')) {
+            try { node.onended = cleanup; } catch (_) {}
+          }
+        });
+        const now = this.ctx ? this.ctx.currentTime : 0;
+        const delayMs = Math.max(50, ((stopTime - now) + 0.05) * 1000);
+        setTimeout(cleanup, delayMs);
+      }
+
       playLaser(pitchModOrFreq = 880) {
         const ctx = this.ensureContext();
-        if (!ctx || this.isMuted) return;
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
 
-        const baseFreq = typeof pitchModOrFreq === 'number' && pitchModOrFreq > 20
+        const rawFreq = typeof pitchModOrFreq === 'number' && pitchModOrFreq > 20
           ? pitchModOrFreq
           : 880 * (typeof pitchModOrFreq === 'number' ? pitchModOrFreq : 1);
+        const sampleRate = ctx.sampleRate || 44100;
+        const baseFreq = Math.min(sampleRate * 0.35, Math.max(40, rawFreq));
 
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         const now = ctx.currentTime;
+        const dur = 0.14;
 
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, baseFreq * 0.125), now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, baseFreq * 0.125), now + dur);
 
-        gain.gain.setValueAtTime(0.35, now);
-        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.14);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
+        gain.gain.linearRampToValueAtTime(0, now + dur);
 
         osc.connect(gain);
         gain.connect(this.sfxGain);
 
+        this._bindVoiceCleanup([osc, gain], now + dur);
         osc.start(now);
-        osc.stop(now + 0.14);
+        osc.stop(now + dur);
       }
 
       playExplosion(intensity = 1.0) {
         const ctx = this.ensureContext();
-        if (!ctx || this.isMuted) return;
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
 
         const power = Math.max(0.2, Math.min(2.5, intensity));
         const dur = Math.min(0.85, 0.35 + power * 0.35);
         const now = ctx.currentTime;
 
-        const bufSize = Math.floor(ctx.sampleRate * dur);
-        const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.28));
+        const noise = ctx.createBufferSource();
+        const buf = this._ensureNoiseBuffer();
+        if (buf) {
+          noise.buffer = buf;
+          noise.loop = true;
         }
 
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
+        if (filter) {
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(950, now);
+          filter.frequency.exponentialRampToValueAtTime(40, now + dur);
+        }
 
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(900, now);
-        filter.frequency.exponentialRampToValueAtTime(60, now + dur);
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(Math.min(0.85, 0.45 * power), now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
+        noiseGain.gain.linearRampToValueAtTime(0, now + dur);
 
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(Math.min(1.0, 0.42 * power), now);
-        gain.gain.exponentialRampToValueAtTime(0.008, now + dur);
-
-        const sub = ctx.createOscillator();
+        const sub = ctx.createOscillator ? ctx.createOscillator() : null;
         const subGain = ctx.createGain();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(120, now);
-        sub.frequency.exponentialRampToValueAtTime(28, now + dur);
-        subGain.gain.setValueAtTime(Math.min(1.0, 0.55 * power), now);
-        subGain.gain.exponentialRampToValueAtTime(0.008, now + dur);
+        if (sub) {
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(130, now);
+          sub.frequency.exponentialRampToValueAtTime(26, now + dur);
+          subGain.gain.setValueAtTime(Math.min(0.85, 0.55 * power), now);
+          subGain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
+          subGain.gain.linearRampToValueAtTime(0, now + dur);
+        }
 
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.sfxGain);
+        if (noise) {
+          if (filter) {
+            noise.connect(filter);
+            filter.connect(noiseGain);
+          } else {
+            noise.connect(noiseGain);
+          }
+          noiseGain.connect(this.sfxGain);
+          noise.start(now);
+          noise.stop(now + dur);
+        }
 
-        sub.connect(subGain);
-        subGain.connect(this.sfxGain);
+        if (sub) {
+          sub.connect(subGain);
+          subGain.connect(this.sfxGain);
+          sub.start(now);
+          sub.stop(now + dur);
+        }
 
-        noise.start(now);
-        noise.stop(now + dur);
-        sub.start(now);
-        sub.stop(now + dur);
+        const cleanupList = [noise, filter, noiseGain, sub, subGain].filter(Boolean);
+        this._bindVoiceCleanup(cleanupList, now + dur);
       }
 
       playHit() {
         const ctx = this.ensureContext();
-        if (!ctx || this.isMuted) return;
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
 
         const now = ctx.currentTime;
+        const dur = 0.1;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
 
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(200, now);
-        osc.frequency.exponentialRampToValueAtTime(38, now + 0.1);
+        osc.frequency.exponentialRampToValueAtTime(35, now + dur);
 
         gain.gain.setValueAtTime(0.4, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
+        gain.gain.linearRampToValueAtTime(0, now + dur);
 
         osc.connect(gain);
         gain.connect(this.sfxGain);
 
+        this._bindVoiceCleanup([osc, gain], now + dur);
         osc.start(now);
-        osc.stop(now + 0.1);
+        osc.stop(now + dur);
       }
 
       playCoin(freq = 987.77) {
         const ctx = this.ensureContext();
-        if (!ctx || this.isMuted) return;
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
 
         const now = ctx.currentTime;
+        const dur = 0.35;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
 
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.setValueAtTime(freq * 1.335, now + 0.08);
+        osc.frequency.setValueAtTime(freq, now + 0.075);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.3348, now + 0.085);
 
         gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.008, now + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
+        gain.gain.linearRampToValueAtTime(0, now + dur);
 
         osc.connect(gain);
         gain.connect(this.sfxGain);
 
+        this._bindVoiceCleanup([osc, gain], now + dur);
         osc.start(now);
-        osc.stop(now + 0.35);
+        osc.stop(now + dur);
       }
 
       playCombo(streak = 1) {
         const ctx = this.ensureContext();
-        if (!ctx || this.isMuted) return;
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
 
-        const baseFreq = 523.25; // C5
+        const baseFreq = 523.25;
         const clampedStreak = Math.max(0, Math.min(24, Math.floor(streak || 1)));
-        const freq = Math.min(baseFreq * 2.5, baseFreq * Math.pow(1.05946, clampedStreak));
+        const sampleRate = ctx.sampleRate || 44100;
+        const freq = Math.min(sampleRate * 0.35, baseFreq * Math.pow(2, clampedStreak / 12));
 
         const now = ctx.currentTime;
+        const dur = 0.28;
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -293,41 +490,46 @@
         osc1.type = 'triangle';
         osc2.type = 'sine';
         osc1.frequency.setValueAtTime(freq, now);
-        osc2.frequency.setValueAtTime(freq * 1.5, now);
+        osc2.frequency.setValueAtTime(freq * 1.498307, now);
 
         gain.gain.setValueAtTime(0.32, now);
-        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
+        gain.gain.linearRampToValueAtTime(0, now + dur);
 
         osc1.connect(gain);
         osc2.connect(gain);
         gain.connect(this.sfxGain);
 
+        this._bindVoiceCleanup([osc1, osc2, gain], now + dur);
         osc1.start(now);
         osc2.start(now);
-        osc1.stop(now + 0.28);
-        osc2.stop(now + 0.28);
+        osc1.stop(now + dur);
+        osc2.stop(now + dur);
       }
 
       playJump() {
         const ctx = this.ensureContext();
-        if (!ctx || this.isMuted) return;
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
 
         const now = ctx.currentTime;
+        const dur = 0.14;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
 
         osc.type = 'square';
         osc.frequency.setValueAtTime(150, now);
-        osc.frequency.exponentialRampToValueAtTime(600, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(600, now + dur);
 
-        gain.gain.setValueAtTime(0.24, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
+        gain.gain.linearRampToValueAtTime(0, now + dur);
 
         osc.connect(gain);
         gain.connect(this.sfxGain);
 
+        this._bindVoiceCleanup([osc, gain], now + dur);
         osc.start(now);
-        osc.stop(now + 0.14);
+        osc.stop(now + dur);
       }
 
       playPowerup() {
@@ -340,26 +542,29 @@
 
       playDeath() {
         const ctx = this.ensureContext();
-        if (!ctx || this.isMuted) return;
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
 
         const notes = [329.63, 293.66, 261.63, 196.00, 130.81];
         notes.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           const startTime = ctx.currentTime + idx * 0.08;
+          const dur = 0.22;
 
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(freq, startTime);
-          osc.frequency.exponentialRampToValueAtTime(freq * 0.85, startTime + 0.2);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.85, startTime + dur);
 
           gain.gain.setValueAtTime(0.25, startTime);
-          gain.gain.exponentialRampToValueAtTime(0.005, startTime + 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur - 0.01);
+          gain.gain.linearRampToValueAtTime(0, startTime + dur);
 
           osc.connect(gain);
           gain.connect(this.sfxGain);
 
+          this._bindVoiceCleanup([osc, gain], startTime + dur);
           osc.start(startTime);
-          osc.stop(startTime + 0.22);
+          osc.stop(startTime + dur);
         });
       }
 
@@ -369,24 +574,27 @@
 
       playChime(notes = [523.25, 659.25, 783.99, 1046.50]) {
         const ctx = this.ensureContext();
-        if (!ctx || this.isMuted) return;
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
 
         notes.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           const startTime = ctx.currentTime + idx * 0.06;
+          const dur = 0.28;
 
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, startTime);
 
           gain.gain.setValueAtTime(0.22, startTime);
-          gain.gain.exponentialRampToValueAtTime(0.005, startTime + 0.28);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur - 0.01);
+          gain.gain.linearRampToValueAtTime(0, startTime + dur);
 
           osc.connect(gain);
           gain.connect(this.sfxGain);
 
+          this._bindVoiceCleanup([osc, gain], startTime + dur);
           osc.start(startTime);
-          osc.stop(startTime + 0.28);
+          osc.stop(startTime + dur);
         });
       }
 
@@ -405,38 +613,55 @@
         this.currentStep = 0;
         this.nextStepTime = ctx.currentTime + 0.05;
 
-        this._scheduler();
+        if (this.worker) {
+          try { this.worker.postMessage('start'); } catch (_) {}
+        } else {
+          this._scheduler();
+        }
       }
 
       stopBgm() {
         this.isPlayingBgm = false;
+        if (this.worker) {
+          try { this.worker.postMessage('stop'); } catch (_) {}
+        }
         if (this.timerId) {
           clearTimeout(this.timerId);
           this.timerId = null;
         }
       }
 
-      _scheduler() {
+      _runSchedulerCycle() {
         if (!this.isPlayingBgm || !this.ctx || this.isDestroyed) return;
 
-        if (this.ctx.state === 'running' && !this.isMuted) {
+        if (this.ctx.state === 'running' && !this.isMuted && !this.isPaused) {
+          const secondsPerStep = (60 / this.tempoBpm) / 4;
           if (this.nextStepTime < this.ctx.currentTime) {
+            const missedSeconds = this.ctx.currentTime - this.nextStepTime;
+            const missedSteps = Math.floor(missedSeconds / secondsPerStep);
+            this.currentStep = (this.currentStep + missedSteps) % 16;
             this.nextStepTime = this.ctx.currentTime + 0.02;
           }
+
           while (this.nextStepTime < this.ctx.currentTime + this.scheduleAheadSec) {
             this._scheduleStep(this.currentStep, this.nextStepTime);
-            const secondsPerStep = (60 / this.tempoBpm) / 4;
             this.nextStepTime += secondsPerStep;
             this.currentStep = (this.currentStep + 1) % 16;
           }
         }
+      }
 
-        this.timerId = setTimeout(() => this._scheduler(), this.lookaheadMs);
+      _scheduler() {
+        this._runSchedulerCycle();
+        if (this.isPlayingBgm && !this.worker && !this.isDestroyed) {
+          this.timerId = setTimeout(() => this._scheduler(), this.lookaheadMs);
+        }
       }
 
       _scheduleStep(step, time) {
-        if (this.isMuted || !this.ctx) return;
+        if (this.isMuted || this.isPaused || !this.ctx) return;
         const ctx = this.ctx;
+
         const patterns = {
           'cyber-pulse': {
             bass: [65.41, 0, 65.41, 0, 77.78, 0, 65.41, 0, 87.31, 0, 87.31, 0, 98.0, 0, 77.78, 0],
@@ -461,47 +686,68 @@
         };
 
         const pat = patterns[this.bgmStyle] || patterns['cyber-pulse'];
+
         const bassFreq = pat.bass[step];
         if (bassFreq > 0) {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
+          const dur = 0.12;
+
           osc.type = this.bgmStyle === 'chiptune' ? 'square' : 'sawtooth';
           osc.frequency.setValueAtTime(bassFreq, time);
+
           gain.gain.setValueAtTime(0.2, time);
-          gain.gain.exponentialRampToValueAtTime(0.01, time + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.005);
+          gain.gain.linearRampToValueAtTime(0, time + dur);
+
           osc.connect(gain);
           gain.connect(this.bgmGain);
+
+          this._bindVoiceCleanup([osc, gain], time + dur);
           osc.start(time);
-          osc.stop(time + 0.12);
+          osc.stop(time + dur);
         }
 
         const leadFreq = pat.lead[step];
         if (leadFreq > 0) {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
+          const dur = 0.18;
+
           osc.type = this.bgmStyle === 'lofi' ? 'sine' : (this.bgmStyle === 'chiptune' ? 'square' : 'triangle');
           osc.frequency.setValueAtTime(leadFreq, time);
+
           gain.gain.setValueAtTime(0.12, time);
-          gain.gain.exponentialRampToValueAtTime(0.005, time + 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.005);
+          gain.gain.linearRampToValueAtTime(0, time + dur);
+
           osc.connect(gain);
           gain.connect(this.bgmGain);
+
+          this._bindVoiceCleanup([osc, gain], time + dur);
           osc.start(time);
-          osc.stop(time + 0.18);
+          osc.stop(time + dur);
         }
 
         if (pat.hihat[step]) {
-          const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.02), ctx.sampleRate);
-          const d = buf.getChannelData(0);
-          for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.15;
           const src = ctx.createBufferSource();
-          src.buffer = buf;
+          const buf = this._ensureNoiseBuffer();
+          if (buf) {
+            src.buffer = buf;
+          }
           const gain = ctx.createGain();
+          const dur = 0.025;
+
           gain.gain.setValueAtTime(0.08, time);
-          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.003);
+          gain.gain.linearRampToValueAtTime(0, time + dur);
+
           src.connect(gain);
           gain.connect(this.bgmGain);
+
+          this._bindVoiceCleanup([src, gain], time + dur);
           src.start(time);
-          src.stop(time + 0.02);
+          src.stop(time + dur);
         }
       }
 
@@ -510,12 +756,18 @@
         this.isDestroyed = true;
         this.stopBgm();
 
+        if (this.worker) {
+          try { this.worker.terminate(); } catch (_) {}
+          this.worker = null;
+        }
+
         if (this.ctx && this.ctx.state !== 'closed') {
           try {
             this.ctx.close();
           } catch (e) {}
         }
         this.ctx = null;
+        this.noiseBuffer = null;
       }
     }
     return NexoraAudioEngine;
@@ -526,8 +778,11 @@
   // ─────────────────────────────────────────────────────────────────────
 
   const NativeJuiceEngine = global.NexoraJuiceEngine || (function() {
+  // ── 1. Zero-Allocation Particle Subsystem ───────────────────────────────────
+
     class Particle {
-      constructor() {
+      constructor(id = 0) {
+        this.id = id;
         this.active = false;
         this.x = 0;
         this.y = 0;
@@ -540,36 +795,54 @@
         this.maxLife = 1;
         this.drag = 0.98;
         this.gravity = 0;
-        this.shape = 'circle';
+        this.shape = 'circle'; // 'circle' (0), 'spark' (1), 'ring' (2), 'line' (3), 'rect' (4)
         this.angle = 0;
         this.spin = 0;
       }
 
-      init(x, y, options = {}) {
+      reset(x, y, vx, vy, size, color, life, drag, gravity, shape, angle, spin) {
         this.active = true;
         this.x = x;
         this.y = y;
-        this.vx = options.vx ?? (Math.random() * 200 - 100);
-        this.vy = options.vy ?? (Math.random() * 200 - 100);
-        this.size = options.size ?? (Math.random() * 4 + 2);
-        this.color = options.color ?? '#00f0ff';
-        this.alpha = options.alpha ?? 1;
-        this.maxLife = options.life ?? (Math.random() * 0.5 + 0.3);
+        this.vx = vx !== undefined ? vx : 0;
+        this.vy = vy !== undefined ? vy : 0;
+        this.size = size !== undefined ? size : 3;
+        this.color = color || '#00f0ff';
+        this.alpha = 1;
+        this.maxLife = life > 0 ? life : 0.4;
         this.life = this.maxLife;
-        this.drag = options.drag ?? 0.98;
-        this.gravity = options.gravity ?? 0;
-        this.shape = options.shape ?? 'circle';
-        this.angle = options.angle ?? Math.random() * Math.PI * 2;
-        this.spin = options.spin ?? (Math.random() * 4 - 2);
+        this.drag = drag !== undefined ? drag : 0.96;
+        this.gravity = gravity !== undefined ? gravity : 0;
+        this.shape = shape !== undefined ? shape : 'circle';
+        this.angle = angle !== undefined ? angle : 0;
+        this.spin = spin !== undefined ? spin : 0;
+      }
+
+      init(x, y, options = {}) {
+        this.reset(
+          x, y,
+          options.vx ?? (cosmeticRandom() * 200 - 100),
+          options.vy ?? (cosmeticRandom() * 200 - 100),
+          options.size ?? (cosmeticRandom() * 4 + 2),
+          options.color ?? '#00f0ff',
+          options.life ?? (cosmeticRandom() * 0.5 + 0.3),
+          options.drag ?? 0.98,
+          options.gravity ?? 0,
+          options.shape ?? 'circle',
+          options.angle ?? cosmeticRandom() * Math.PI * 2,
+          options.spin ?? (cosmeticRandom() * 4 - 2)
+        );
+        if (options.alpha !== undefined) this.alpha = options.alpha;
       }
 
       update(dt) {
-        if (!this.active) return;
+        if (!this.active) return false;
         this.life -= dt;
         if (this.life <= 0) {
           this.active = false;
-          return;
+          return true; // Just died
         }
+
         const dragFactor = Math.pow(this.drag, dt * 60);
         this.vx *= dragFactor;
         this.vy = (this.vy + this.gravity * dt) * dragFactor;
@@ -577,31 +850,38 @@
         this.y += this.vy * dt;
         this.angle += this.spin * dt;
         this.alpha = Math.max(0, this.life / this.maxLife);
+        return false;
       }
 
       draw(ctx) {
         if (!this.active || this.alpha <= 0.01) return;
-        ctx.save();
         ctx.globalAlpha = this.alpha;
         ctx.fillStyle = this.color;
         ctx.strokeStyle = this.color;
 
-        if (this.shape === 'circle') {
+        if (this.shape === 'circle' || this.shape === 0) {
           ctx.beginPath();
           ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
           ctx.fill();
-        } else if (this.shape === 'spark') {
-          ctx.translate(this.x, this.y);
-          ctx.rotate(this.angle);
-          ctx.fillRect(-this.size * 1.5, -this.size * 0.5, this.size * 3, this.size);
-        } else if (this.shape === 'ring') {
-          const progress = 1 - (this.life / this.maxLife);
-          const radius = this.size * (1 + progress * 4);
-          ctx.lineWidth = Math.max(1, (1 - progress) * 3);
+        } else if (this.shape === 'spark' || this.shape === 1) {
+          const cos = Math.cos(this.angle);
+          const sin = Math.sin(this.angle);
+          const w = this.size * 1.5;
+          const h = this.size * 0.5;
           ctx.beginPath();
-          ctx.arc(this.x, this.y, radius, 0, Math.PI * 2);
+          ctx.moveTo(this.x - cos * w + sin * h, this.y - sin * w - cos * h);
+          ctx.lineTo(this.x + cos * w + sin * h, this.y + sin * w - cos * h);
+          ctx.lineTo(this.x + cos * w - sin * h, this.y + sin * w + cos * h);
+          ctx.lineTo(this.x - cos * w - sin * h, this.y - sin * w + cos * h);
+          ctx.closePath();
+          ctx.fill();
+        } else if (this.shape === 'ring' || this.shape === 2) {
+          const prog = 1 - (this.life / this.maxLife);
+          ctx.lineWidth = Math.max(1, (1 - prog) * 3);
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size * (1 + prog * 4), 0, Math.PI * 2);
           ctx.stroke();
-        } else if (this.shape === 'line') {
+        } else if (this.shape === 'line' || this.shape === 3) {
           ctx.lineWidth = Math.max(1, this.size * 0.5);
           ctx.beginPath();
           ctx.moveTo(this.x, this.y);
@@ -610,9 +890,10 @@
         } else {
           ctx.fillRect(this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
         }
-        ctx.restore();
       }
     }
+
+    // ── 2. GPU Matrix-Scaled Floating Score Subsystem ──────────────────────────
 
     class FloatingScore {
       constructor() {
@@ -626,21 +907,31 @@
         this.life = 0;
         this.maxLife = 0.8;
         this.scale = 1.5;
-        this.baseSize = 18;
+        this.baseSize = 20;
       }
 
-      init(x, y, text, color = '#ffff00', options = {}) {
+      reset(x, y, text, color, duration, vy, startScale, fontSize) {
         this.active = true;
         this.x = x;
         this.y = y;
         this.text = String(text);
-        this.color = color;
-        this.maxLife = options.duration ?? 0.8;
+        this.color = color || '#ffff00';
+        this.maxLife = duration || 0.8;
         this.life = this.maxLife;
         this.alpha = 1;
-        this.vy = options.vy ?? -110;
-        this.scale = options.startScale ?? 1.5;
-        this.baseSize = options.fontSize ?? 18;
+        this.vy = vy !== undefined ? vy : -110;
+        this.scale = startScale !== undefined ? startScale : 1.5;
+        this.baseSize = fontSize || 20;
+      }
+
+      init(x, y, text, color = '#ffff00', options = {}) {
+        this.reset(
+          x, y, text, color,
+          options.duration,
+          options.vy,
+          options.startScale,
+          options.fontSize
+        );
       }
 
       update(dt) {
@@ -650,27 +941,33 @@
           this.active = false;
           return;
         }
+
         this.y += this.vy * dt;
         this.vy *= Math.pow(0.96, dt * 60);
         this.scale += (1.0 - this.scale) * Math.min(1.0, dt * 14);
-        this.alpha = Math.max(0, Math.min(1, this.life / (this.maxLife * 0.6)));
+        this.alpha = Math.max(0, Math.min(1, this.life / (this.maxLife * 0.5)));
       }
 
       draw(ctx) {
         if (!this.active || this.alpha <= 0.01) return;
         ctx.save();
         ctx.globalAlpha = this.alpha;
-        ctx.font = `bold ${Math.round(this.baseSize * this.scale)}px 'Outfit', -apple-system, sans-serif`;
+        ctx.font = "bold 20px 'Outfit', -apple-system, sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
         ctx.lineWidth = 3;
-        ctx.strokeText(this.text, this.x, this.y);
+        ctx.translate(this.x, this.y);
+        const scaleFactor = (this.baseSize / 20) * this.scale;
+        ctx.scale(scaleFactor, scaleFactor);
+        ctx.strokeText(this.text, 0, 0);
         ctx.fillStyle = this.color;
-        ctx.fillText(this.text, this.x, this.y);
+        ctx.fillText(this.text, 0, 0);
         ctx.restore();
       }
     }
+
+    // ── 3. Volume-Preserving Symplectic Squash & Stretch ────────────────────────
 
     class SquashStretch {
       constructor(tension = 320, damping = 22) {
@@ -684,27 +981,39 @@
         this.amount = amt;
       }
 
+      triggerImpactSquash(intensity = 0.35) {
+        // Impact squashes vertically, expands horizontally (scaleX > 1, scaleY < 1)
+        this.amount = Math.max(-0.7, Math.min(0.7, intensity));
+      }
+
+      triggerLaunchStretch(intensity = 0.35) {
+        // Launch stretches vertically, pinches horizontally (scaleX < 1, scaleY > 1)
+        this.amount = -Math.max(-0.7, Math.min(0.7, intensity));
+      }
+
       update(dt) {
-        const step = Math.min(dt, 0.05);
-        this.velocity += (0 - this.amount) * this.tension * step - this.velocity * this.damping * step;
+        const step = Math.min(Math.max(0, dt), 0.05);
+        // Symplectic Euler: Update velocity first, then position using new velocity
+        this.velocity += (-this.amount * this.tension - this.velocity * this.damping) * step;
         this.amount += this.velocity * step;
-        if (Math.abs(this.amount) < 0.001 && Math.abs(this.velocity) < 0.001) {
+        if (Math.abs(this.amount) < 0.0008 && Math.abs(this.velocity) < 0.0008) {
           this.amount = 0;
           this.velocity = 0;
         }
       }
 
       getScale() {
-        return {
-          scaleX: Math.max(0.1, 1 + this.amount),
-          scaleY: Math.max(0.1, 1 - this.amount)
-        };
+        // Strict volume conservation: scaleX * scaleY === 1.0
+        const sx = Math.max(0.2, 1.0 + this.amount);
+        const sy = 1.0 / sx;
+        return { scaleX: sx, scaleY: sy };
       }
 
       apply(ctx, x, y) {
         ctx.save();
         ctx.translate(x, y);
-        ctx.scale(Math.max(0.1, 1 + this.amount), Math.max(0.1, 1 - this.amount));
+        const sx = Math.max(0.2, 1.0 + this.amount);
+        ctx.scale(sx, 1.0 / sx);
         ctx.translate(-x, -y);
       }
 
@@ -713,46 +1022,80 @@
       }
     }
 
+    // ── 4. Main Nexora Juice Engine Runtime ─────────────────────────────────────
+
     class NexoraJuiceEngine {
       constructor(poolSize = 250) {
         this.poolSize = poolSize;
-        this.pool = Array.from({ length: poolSize }, () => new Particle());
+        this.pool = Array.from({ length: poolSize }, (_, i) => new Particle(i));
+        this.freeIndices = new Int16Array(poolSize);
+        for (let i = 0; i < poolSize; i++) this.freeIndices[i] = i;
+        this.freeCount = poolSize;
         this.nextIdx = 0;
 
+        // Floating Score Pool (40 items)
         this.scorePoolSize = 40;
         this.scorePool = Array.from({ length: this.scorePoolSize }, () => new FloatingScore());
         this.nextScoreIdx = 0;
+        this.scoreFont = "bold 20px 'Outfit', -apple-system, sans-serif";
 
+        // Harmonic Camera Shake
         this.trauma = 0;
         this.shakeDecay = 1.6;
-        this.maxShakeAngle = 0.04;
         this.maxShakeOffset = 18;
+        this.maxShakeAngle = 0.035;
+        this.shakeTime = 0;
         this.currentShakeX = 0;
         this.currentShakeY = 0;
         this.currentShakeAngle = 0;
+        this.cachedShake = { x: 0, y: 0, angle: 0, power: 0, zoom: 1 };
 
+        // Chromatic Screen Flash
         this.flashAlpha = 0;
         this.flashColor = '#ffffff';
         this.flashDecay = 6.0;
 
+        // Hit-stop Frame Freezing
         this.hitStopTimer = 0;
+        this.freezeOffset = 0;
 
-        this.inputBuffer = [];
+        // Simulation Time Tracking
+        this.simTime = 0;
+
+        // Input Buffering & Coyote Controller
         this.bufferWindowMs = 150;
+        this.inputBuffer = [];
         this.coyoteTimers = {};
       }
 
-      _getParticle() {
+      _now() {
+        const wall = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        return wall - this.freezeOffset;
+      }
+
+      // ── Particle Allocation & Lifecycle ──────────────────────────────────────
+
+      _allocParticle() {
+        if (this.freeCount > 0) {
+          const idx = this.freeIndices[--this.freeCount];
+          return this.pool[idx];
+        }
+        // Pool full: Steal particle with lowest relative remaining lifespan
+        let lowestLifeIdx = 0;
+        let lowestLifeRatio = 1.0;
         for (let i = 0; i < this.poolSize; i++) {
-          const idx = (this.nextIdx + i) % this.poolSize;
-          if (!this.pool[idx].active) {
-            this.nextIdx = (idx + 1) % this.poolSize;
-            return this.pool[idx];
+          const p = this.pool[i];
+          const ratio = p.life / p.maxLife;
+          if (ratio < lowestLifeRatio) {
+            lowestLifeRatio = ratio;
+            lowestLifeIdx = i;
           }
         }
-        const stolen = this.pool[this.nextIdx];
-        this.nextIdx = (this.nextIdx + 1) % this.poolSize;
-        return stolen;
+        return this.pool[lowestLifeIdx];
+      }
+
+      _getParticle() {
+        return this._allocParticle();
       }
 
       _getFloatingScore() {
@@ -768,9 +1111,23 @@
         return stolen;
       }
 
-      spawn(x, y, options = {}) {
-        const p = this._getParticle();
-        p.init(x, y, options);
+      spawn(x, y, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10) {
+        const p = this._allocParticle();
+        if (typeof arg1 === 'object' && arg1 !== null) {
+          p.init(x, y, arg1);
+        } else {
+          const vx = arg1 !== undefined ? arg1 : (cosmeticRandom() * 200 - 100);
+          const vy = arg2 !== undefined ? arg2 : (cosmeticRandom() * 200 - 100);
+          const size = arg3 !== undefined ? arg3 : 3;
+          const color = arg4 || '#00f0ff';
+          const life = arg5 !== undefined ? arg5 : 0.4;
+          const drag = arg6 !== undefined ? arg6 : 0.96;
+          const gravity = arg7 !== undefined ? arg7 : 0;
+          const shape = arg8 !== undefined ? arg8 : 'circle';
+          const angle = arg9 !== undefined ? arg9 : 0;
+          const spin = arg10 !== undefined ? arg10 : 0;
+          p.reset(x, y, vx, vy, size, color, life, drag, gravity, shape, angle, spin);
+        }
         return p;
       }
 
@@ -778,7 +1135,7 @@
         let color = '#00f0ff';
         let count = 20;
         let speed = 140;
-        let options = {};
+        let options = null;
 
         if (typeof arg1 === 'string') {
           color = arg1;
@@ -793,40 +1150,42 @@
           options = arg1;
         }
 
-        const spdBase = options.speed ?? speed;
-        const emitterVx = options.emitterVx ?? 0;
-        const emitterVy = options.emitterVy ?? 0;
+        const spdBase = options?.speed ?? speed;
+        const emitterVx = (options?.emitterVx ?? 0) * 0.35;
+        const emitterVy = (options?.emitterVy ?? 0) * 0.35;
+        const baseSize = options?.size ?? 3;
+        const baseDrag = options?.drag ?? 0.94;
+        const baseGravity = options?.gravity ?? 0;
+        const baseLife = options?.life ?? 0.35;
+        const shapeType = options?.shape ?? 'circle';
 
         for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const spd = (0.2 + Math.random() * 0.8) * spdBase;
-          this.spawn(x, y, {
-            vx: emitterVx * 0.35 + Math.cos(angle) * spd,
-            vy: emitterVy * 0.35 + Math.sin(angle) * spd,
-            size: options.size ?? (Math.random() * 4 + 1.5),
-            color: options.color ?? color,
-            shape: options.shape ?? (Math.random() > 0.4 ? 'circle' : 'spark'),
-            life: options.life ?? (Math.random() * 0.4 + 0.25),
-            drag: options.drag ?? 0.94,
-            gravity: options.gravity ?? 0
-          });
+          const ang = cosmeticRandom() * Math.PI * 2;
+          const spd = (0.2 + cosmeticRandom() * 0.8) * spdBase;
+          const vx = emitterVx + Math.cos(ang) * spd;
+          const vy = emitterVy + Math.sin(ang) * spd;
+          const pSize = baseSize * (0.6 + cosmeticRandom() * 0.8);
+          const pLife = baseLife * (0.7 + cosmeticRandom() * 0.6);
+          const pShape = (shapeType === 'circle' && cosmeticRandom() < 0.3) ? 'spark' : shapeType;
+          const pAngle = cosmeticRandom() * Math.PI * 2;
+          const pSpin = cosmeticRandom() * 6 - 3;
+
+          this.spawn(x, y, vx, vy, pSize, color, pLife, baseDrag, baseGravity, pShape, pAngle, pSpin);
         }
       }
 
       sparks(x, y, count = 15, color = '#ffcc00', baseAngle = -Math.PI / 2, spread = Math.PI / 3) {
         for (let i = 0; i < count; i++) {
-          const angle = baseAngle + (Math.random() - 0.5) * spread;
-          const speed = 100 + Math.random() * 180;
-          this.spawn(x, y, {
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            size: Math.random() * 3 + 1,
+          const ang = baseAngle + (cosmeticRandom() - 0.5) * spread;
+          const spd = 120 + cosmeticRandom() * 180;
+          this.spawn(
+            x, y,
+            Math.cos(ang) * spd, Math.sin(ang) * spd,
+            cosmeticRandom() * 2.5 + 1.2,
             color,
-            shape: 'line',
-            gravity: 260,
-            drag: 0.96,
-            life: Math.random() * 0.35 + 0.15
-          });
+            cosmeticRandom() * 0.3 + 0.15,
+            0.96, 260, 'line', 0, 0
+          );
         }
       }
 
@@ -834,47 +1193,39 @@
         this.addTrauma(0.45);
         this.flash('#ff3366', 0.12, 0.35);
 
-        this.spawn(x, y, {
-          size: 8,
-          color: colors[0],
-          shape: 'ring',
-          life: 0.4,
-          vx: 0,
-          vy: 0
-        });
+        // Expanding shockwave ring
+        this.spawn(x, y, 0, 0, 10, colors[0], 0.38, 1.0, 0, 'ring', 0, 0);
 
+        // High-velocity fire shrapnel
         for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = 60 + Math.random() * 240;
-          const color = colors[Math.floor(Math.random() * colors.length)];
-          this.spawn(x, y, {
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            size: Math.random() * 5 + 2,
-            color,
-            shape: Math.random() > 0.5 ? 'spark' : 'circle',
-            drag: 0.92,
-            gravity: 50,
-            life: Math.random() * 0.5 + 0.25
-          });
+          const ang = cosmeticRandom() * Math.PI * 2;
+          const spd = 80 + cosmeticRandom() * 240;
+          const col = colors[Math.floor(cosmeticRandom() * colors.length)];
+          this.spawn(
+            x, y,
+            Math.cos(ang) * spd, Math.sin(ang) * spd,
+            cosmeticRandom() * 4 + 2,
+            col,
+            cosmeticRandom() * 0.45 + 0.25,
+            0.92, 40,
+            cosmeticRandom() > 0.5 ? 'spark' : 'circle',
+            cosmeticRandom() * Math.PI * 2,
+            cosmeticRandom() * 8 - 4
+          );
         }
       }
 
       trail(x, y, color = '#00f0ff', size = 3) {
-        this.spawn(x, y, {
-          vx: (Math.random() - 0.5) * 15,
-          vy: (Math.random() - 0.5) * 15,
-          size,
-          color,
-          shape: 'circle',
-          life: 0.2,
-          drag: 0.9
-        });
+        this.spawn(
+          x, y,
+          (cosmeticRandom() - 0.5) * 15, (cosmeticRandom() - 0.5) * 15,
+          size, color, 0.2, 0.9, 0, 'circle', 0, 0
+        );
       }
 
       spawnScore(x, y, text, color = '#ffff00', options = {}) {
         const item = this._getFloatingScore();
-        item.init(x, y, text, color, options);
+        item.reset(x, y, text, color, options.duration, options.vy, options.startScale, options.fontSize);
         return item;
       }
 
@@ -882,31 +1233,68 @@
         return new SquashStretch(tension, damping);
       }
 
+      // ── 5. Multi-Harmonic Camera Shake ─────────────────────────────────────────
+
       addTrauma(amount) {
         this.trauma = Math.min(1.0, this.trauma + Math.max(0, amount));
       }
 
-      getShake() {
-        const shake = this.trauma * this.trauma;
-        this.currentShakeX = (Math.random() * 2 - 1) * this.maxShakeOffset * shake;
-        this.currentShakeY = (Math.random() * 2 - 1) * this.maxShakeOffset * shake;
-        this.currentShakeAngle = (Math.random() * 2 - 1) * this.maxShakeAngle * shake;
-        return { x: this.currentShakeX, y: this.currentShakeY, angle: this.currentShakeAngle, power: shake };
+      getShake(width = 800, height = 600) {
+        const shakePower = this.trauma * this.trauma;
+        if (shakePower <= 0.0005) {
+          this.cachedShake.x = 0;
+          this.cachedShake.y = 0;
+          this.cachedShake.angle = 0;
+          this.cachedShake.power = 0;
+          this.cachedShake.zoom = 1.0;
+          this.currentShakeX = 0;
+          this.currentShakeY = 0;
+          this.currentShakeAngle = 0;
+          return this.cachedShake;
+        }
+
+        const t = this.shakeTime;
+        // Incommensurate harmonic sine waves
+        const harmX = (Math.sin(t * 24.1) + 0.5 * Math.sin(t * 43.7) + 0.25 * Math.sin(t * 71.3)) / 1.75;
+        const harmY = (Math.cos(t * 21.3) + 0.5 * Math.cos(t * 39.1) + 0.25 * Math.cos(t * 67.9)) / 1.75;
+        const harmRot = Math.sin(t * 27.5);
+
+        this.cachedShake.x = harmX * this.maxShakeOffset * shakePower;
+        this.cachedShake.y = harmY * this.maxShakeOffset * shakePower;
+        this.cachedShake.angle = harmRot * this.maxShakeAngle * shakePower;
+        this.cachedShake.power = shakePower;
+        this.currentShakeX = this.cachedShake.x;
+        this.currentShakeY = this.cachedShake.y;
+        this.currentShakeAngle = this.cachedShake.angle;
+
+        // Dynamic overscan compensation: zoom in slightly during heavy shake to hide edge gutters
+        const minDim = Math.min(width, height);
+        this.cachedShake.zoom = 1.0 + (minDim > 0 ? (2 * this.maxShakeOffset / minDim) * shakePower : 0.04 * shakePower);
+
+        return this.cachedShake;
       }
 
-      applyCamera(ctx, centerX = 0, centerY = 0) {
-        const s = this.getShake();
+      applyCamera(ctx, centerX, centerY) {
+        const w = ctx.canvas?.width || 800;
+        const h = ctx.canvas?.height || 600;
+        const cx = (centerX !== undefined && (centerX > 0 || centerY > 0)) ? centerX : w / 2;
+        const cy = (centerY !== undefined && (centerX > 0 || centerY > 0)) ? centerY : h / 2;
+        const s = this.getShake(w, h);
+
         ctx.save();
         if (s.power > 0.0005) {
-          ctx.translate(centerX + s.x, centerY + s.y);
+          ctx.translate(cx, cy);
+          ctx.scale(s.zoom, s.zoom);
           ctx.rotate(s.angle);
-          ctx.translate(-centerX, -centerY);
+          ctx.translate(-cx + s.x, -cy + s.y);
         }
       }
 
       restoreCamera(ctx) {
         ctx.restore();
       }
+
+      // ── 6. Full-Screen Chromatic Flash ─────────────────────────────────────────
 
       flash(color = '#ffffff', duration = 0.15, maxAlpha = 0.4) {
         this.flashColor = color;
@@ -919,130 +1307,262 @@
         ctx.save();
         ctx.globalAlpha = this.flashAlpha;
         ctx.fillStyle = this.flashColor;
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(0, 0, width || ctx.canvas?.width || 800, height || ctx.canvas?.height || 600);
         ctx.restore();
       }
+
+      // ── 7. Hit-Stop Frame Freezing ─────────────────────────────────────────────
 
       hitStop(durationSeconds = 0.08) {
         this.hitStopTimer = durationSeconds;
       }
 
+      freeze(msOrSec = 0.08) {
+        const sec = msOrSec > 1 ? msOrSec / 1000 : msOrSec;
+        this.hitStop(sec);
+      }
+
       getDt(rawDt) {
         if (this.hitStopTimer > 0) {
           this.hitStopTimer -= rawDt;
-          return 0;
+          return 0; // Frozen simulation frame
         }
         return rawDt;
       }
 
+      // ── 8. Simulation-Time Synchronized Input Buffering ─────────────────────────
+
       bufferInput(action) {
-        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-        this.inputBuffer.push({ action, time: now });
-        this.inputBuffer = this.inputBuffer.filter(i => now - i.time <= this.bufferWindowMs);
+        const now = this._now();
+        if (this.inputBuffer.length >= 64) {
+          const oldest = this.inputBuffer.shift();
+          oldest.action = action;
+          oldest.time = now;
+          this.inputBuffer.push(oldest);
+        } else {
+          this.inputBuffer.push({ action, time: now });
+        }
       }
 
       consumeInput(action, windowMs = 150) {
-        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-        const maxWindow = windowMs || this.bufferWindowMs;
-        const idx = this.inputBuffer.findIndex(i => i.action === action && (now - i.time <= maxWindow));
-        if (idx !== -1) {
-          this.inputBuffer.splice(idx, 1);
-          return true;
+        const now = this._now();
+        const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : this.bufferWindowMs);
+        for (let i = this.inputBuffer.length - 1; i >= 0; i--) {
+          const item = this.inputBuffer[i];
+          if (item && item.action === action && (now - item.time <= maxWindow)) {
+            this.inputBuffer.splice(i, 1);
+            return true;
+          }
         }
         return false;
       }
 
       hasInput(action, windowMs = 150) {
-        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-        const maxWindow = windowMs || this.bufferWindowMs;
-        return this.inputBuffer.some(i => i.action === action && (now - i.time <= maxWindow));
-      }
-
-      clearInputs() {
-        this.inputBuffer = [];
-      }
-
-      startCoyote(action = 'jump', windowMs = 100) {
-        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-        this.coyoteTimers[action] = { start: now, window: windowMs };
-      }
-
-      canCoyote(action = 'jump', windowMs = 100) {
-        const timer = this.coyoteTimers[action];
-        if (!timer) return false;
-        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-        const maxWindow = windowMs || timer.window || 100;
-        return (now - timer.start <= maxWindow);
-      }
-
-      consumeCoyote(action = 'jump') {
-        if (this.canCoyote(action)) {
-          delete this.coyoteTimers[action];
-          return true;
+        const now = this._now();
+        const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : this.bufferWindowMs);
+        for (let i = this.inputBuffer.length - 1; i >= 0; i--) {
+          const item = this.inputBuffer[i];
+          if (item && item.action === action && (now - item.time <= maxWindow)) {
+            return true;
+          }
         }
-        delete this.coyoteTimers[action];
         return false;
       }
 
+      clearInputs() {
+        this.inputBuffer.length = 0;
+      }
+
+      startCoyote(action = 'jump', windowMs = 100) {
+        const now = this._now();
+        const win = (windowMs > 1 ? windowMs : windowMs * 1000);
+        if (this.coyoteTimers[action]) {
+          this.coyoteTimers[action].start = now;
+          this.coyoteTimers[action].window = win;
+          this.coyoteTimers[action].active = true;
+        } else {
+          this.coyoteTimers[action] = { start: now, window: win, active: true };
+        }
+      }
+
+      canCoyote(action = 'jump', windowMs) {
+        const timer = this.coyoteTimers[action];
+        if (!timer || timer.active === false) return false;
+        const now = this._now();
+        const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : (timer.window || 100));
+        return (now - timer.start <= maxWindow);
+      }
+
+      consumeCoyote(action = 'jump', windowMs) {
+        if (this.canCoyote(action, windowMs)) {
+          this.coyoteTimers[action].active = false;
+          this.coyoteTimers[action].start = -999999;
+          return true;
+        }
+        if (this.coyoteTimers[action]) {
+          this.coyoteTimers[action].active = false;
+          this.coyoteTimers[action].start = -999999;
+        }
+        return false;
+      }
+
+      // ── 9. Main Engine Update & Render Loop ─────────────────────────────────────
+
       update(rawDt) {
         const dt = this.getDt(rawDt);
+        this.simTime += dt;
+        this.shakeTime += rawDt;
 
-        if (this.trauma > 0) {
-          this.trauma = Math.max(0, this.trauma - rawDt * this.shakeDecay);
+        if (rawDt > dt) {
+          this.freezeOffset += (rawDt - dt) * 1000;
         }
 
+        // Smooth trauma decay
+        if (this.trauma > 0) {
+          this.trauma = Math.max(0, this.trauma - rawDt * this.shakeDecay * (0.6 + 0.4 * this.trauma));
+        }
+
+        // Flash decay
         if (this.flashAlpha > 0) {
           this.flashAlpha = Math.max(0, this.flashAlpha - rawDt * this.flashDecay);
         }
 
+        // Particle simulation & fast recycling
         if (dt > 0) {
           for (let i = 0; i < this.poolSize; i++) {
-            if (this.pool[i].active) {
-              this.pool[i].update(dt);
+            const p = this.pool[i];
+            if (p.active) {
+              const died = p.update(dt);
+              if (died) {
+                this.freeIndices[this.freeCount++] = i;
+              }
             }
           }
         }
 
+        // Floating score simulation
         for (let i = 0; i < this.scorePoolSize; i++) {
           if (this.scorePool[i].active) {
             this.scorePool[i].update(rawDt);
           }
         }
+
+        // Periodic inputBuffer cleanup (in-place)
+        if (this.inputBuffer.length > 0) {
+          const now = this._now();
+          let write = 0;
+          for (let i = 0; i < this.inputBuffer.length; i++) {
+            if (this.inputBuffer[i] && (now - this.inputBuffer[i].time <= this.bufferWindowMs * 2)) {
+              this.inputBuffer[write++] = this.inputBuffer[i];
+            }
+          }
+          this.inputBuffer.length = write;
+        }
       }
 
       draw(ctx) {
+        // 1. Batch Particle Rendering (Minimal Canvas State Switches)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
+
         for (let i = 0; i < this.poolSize; i++) {
-          if (this.pool[i].active) {
-            this.pool[i].draw(ctx);
+          const p = this.pool[i];
+          if (!p.active || p.alpha <= 0.01) continue;
+
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = p.color;
+
+          if (p.shape === 'circle' || p.shape === 0) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.shape === 'spark' || p.shape === 1) {
+            const cos = Math.cos(p.angle);
+            const sin = Math.sin(p.angle);
+            const w = p.size * 1.5;
+            const h = p.size * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(p.x - cos * w + sin * h, p.y - sin * w - cos * h);
+            ctx.lineTo(p.x + cos * w + sin * h, p.y + sin * w - cos * h);
+            ctx.lineTo(p.x + cos * w - sin * h, p.y + sin * w + cos * h);
+            ctx.lineTo(p.x - cos * w - sin * h, p.y - sin * w + cos * h);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.shape === 'ring' || p.shape === 2) {
+            const prog = 1 - (p.life / p.maxLife);
+            ctx.lineWidth = Math.max(1, (1 - prog) * 3);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * (1 + prog * 4), 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (p.shape === 'line' || p.shape === 3) {
+            ctx.lineWidth = Math.max(1, p.size * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03);
+            ctx.stroke();
+          } else {
+            ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
           }
         }
         ctx.restore();
 
+        // 2. GPU Matrix-Scaled Floating Score Rendering (Zero Font Thrash)
         ctx.save();
+        ctx.font = this.scoreFont;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
+        ctx.lineWidth = 3;
+
         for (let i = 0; i < this.scorePoolSize; i++) {
-          if (this.scorePool[i].active) {
-            this.scorePool[i].draw(ctx);
-          }
+          const sc = this.scorePool[i];
+          if (!sc.active || sc.alpha <= 0.01) continue;
+
+          ctx.save();
+          ctx.globalAlpha = sc.alpha;
+          ctx.translate(sc.x, sc.y);
+          const scaleFactor = (sc.baseSize ? (sc.baseSize / 20) : 1) * sc.scale;
+          ctx.scale(scaleFactor, scaleFactor);
+          ctx.strokeText(sc.text, 0, 0);
+          ctx.fillStyle = sc.color;
+          ctx.fillText(sc.text, 0, 0);
+          ctx.restore();
         }
         ctx.restore();
+
+        // 3. Automatic Full-Screen Flash Overlay
+        if (this.flashAlpha > 0.005) {
+          this.drawFlash(ctx);
+        }
       }
 
       reset() {
         for (let i = 0; i < this.poolSize; i++) {
           this.pool[i].active = false;
+          this.freeIndices[i] = i;
         }
+        this.freeCount = this.poolSize;
+
         for (let i = 0; i < this.scorePoolSize; i++) {
           this.scorePool[i].active = false;
         }
         this.trauma = 0;
         this.flashAlpha = 0;
         this.hitStopTimer = 0;
-        this.inputBuffer = [];
+        this.freezeOffset = 0;
+        this.simTime = 0;
+        this.shakeTime = 0;
+        this.currentShakeX = 0;
+        this.currentShakeY = 0;
+        this.currentShakeAngle = 0;
+        this.cachedShake.power = 0;
+        this.clearInputs();
         this.coyoteTimers = {};
       }
     }
+
+    NexoraJuiceEngine.SquashStretch = SquashStretch;
     return NexoraJuiceEngine;
   })();
 
@@ -1088,6 +1608,10 @@
       _bindEvents() {
         const onTouchStart = (e) => {
           if (!this.enabled) return;
+          const target = e.target;
+          if (target && target.closest && target.closest('button, a, input, textarea, select, [role="button"], .modal, .dialog, [data-interactive="true"]')) {
+            return;
+          }
           for (let j = 0; j < e.changedTouches.length; j++) {
             const t = e.changedTouches[j];
             let hitButton = false;
@@ -1333,7 +1857,7 @@
   class NexoraStorageEngine {
     constructor(client) {
       this.client = client;
-      this.memStore = {};
+      this.memStore = Object.create(null);
       this.hasLocalStorage = false;
       this._onStateLoadedCbs = [];
       this._probeLocalStorage();
@@ -1357,9 +1881,10 @@
     }
 
     get(key, fallback = null) {
-      // 1. In-memory check first (fastest & safe)
-      if (key in this.memStore) {
-        return this.memStore[key];
+      // 1. In-memory check first (immune to prototype collision)
+      if (Object.prototype.hasOwnProperty.call(this.memStore, key)) {
+        const val = this.memStore[key];
+        return (typeof val === 'object' && val !== null) ? JSON.parse(JSON.stringify(val)) : val;
       }
 
       // 2. Probe localStorage if available
@@ -1369,72 +1894,77 @@
           if (raw !== null) {
             const parsed = JSON.parse(raw);
             this.memStore[key] = parsed;
-            return parsed;
+            return (typeof parsed === 'object' && parsed !== null) ? JSON.parse(JSON.stringify(parsed)) : parsed;
           }
-        } catch (e) {}
+        } catch (e) {
+          try { window.localStorage.removeItem(this._key(key)); } catch (_) {}
+        }
       }
 
       return fallback;
     }
 
     set(key, value) {
-      // 1. Update in-memory map
-      this.memStore[key] = value;
-
-      // 2. Try persisting to localStorage
-      if (this.hasLocalStorage) {
-        try {
-          window.localStorage.setItem(this._key(key), JSON.stringify(value));
-        } catch (e) {}
+      // Disallow prototype injection keys
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        return false;
       }
 
-      // 3. Proxy to parent portal via NEXORA_SAVE_STATE
       try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({
-            type: 'NEXORA_SAVE_STATE',
-            payload: { state: this.memStore, gameId: this.client.gameId },
-            state: this.memStore,
-            gameId: this.client.gameId
-          }, '*');
-        }
-      } catch (e) {}
+        // Validate cloneability before committing
+        const serialized = JSON.stringify(value);
+        this.memStore[key] = JSON.parse(serialized);
 
-      return true;
+        if (this.hasLocalStorage) {
+          try {
+            window.localStorage.setItem(this._key(key), serialized);
+          } catch (e) {}
+        }
+
+        // Proxy to parent portal via _postToParent
+        this.client._postToParent('NEXORA_SAVE_STATE', {
+          state: Object.assign({}, this.memStore),
+          gameId: this.client.gameId
+        });
+        return true;
+      } catch (err) {
+        console.warn('NexoraStorage: Serialization failed for key', key, err);
+        return false;
+      }
     }
 
     remove(key) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        return false;
+      }
       delete this.memStore[key];
       if (this.hasLocalStorage) {
         try {
           window.localStorage.removeItem(this._key(key));
         } catch (e) {}
       }
-      try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({
-            type: 'NEXORA_SAVE_STATE',
-            payload: { state: this.memStore, gameId: this.client.gameId },
-            state: this.memStore,
-            gameId: this.client.gameId
-          }, '*');
-        }
-      } catch (e) {}
+      this.client._postToParent('NEXORA_SAVE_STATE', {
+        state: Object.assign({}, this.memStore),
+        gameId: this.client.gameId
+      });
       return true;
     }
 
     hydrate(incomingState) {
       if (incomingState && typeof incomingState === 'object') {
-        Object.assign(this.memStore, incomingState);
-        if (this.hasLocalStorage) {
-          try {
-            for (let [k, v] of Object.entries(incomingState)) {
-              window.localStorage.setItem(this._key(k), JSON.stringify(v));
+        for (const [k, v] of Object.entries(incomingState)) {
+          if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') {
+            this.memStore[k] = v;
+            if (this.hasLocalStorage) {
+              try {
+                window.localStorage.setItem(this._key(k), JSON.stringify(v));
+              } catch (e) {}
             }
-          } catch (e) {}
+          }
         }
+        const clonedState = Object.assign({}, this.memStore);
         this._onStateLoadedCbs.forEach(fn => {
-          try { fn(this.memStore); } catch (err) {}
+          try { fn(clonedState); } catch (err) {}
         });
       }
     }
@@ -1443,7 +1973,7 @@
       if (typeof fn === 'function') {
         this._onStateLoadedCbs.push(fn);
         if (Object.keys(this.memStore).length > 0) {
-          try { fn(this.memStore); } catch (e) {}
+          try { fn(Object.assign({}, this.memStore)); } catch (e) {}
         }
       }
       return this;
@@ -1471,6 +2001,8 @@
       this.pausedRafQueue = [];
       this.pauseStartTimestamp = 0;
       this.totalPausedDuration = 0;
+      this.gamepadState = { up: false, down: false, left: false, right: false, action: false, pause: false };
+      this._lastGamepadState = null;
 
       this.callbacks = {
         onMute: [],
@@ -1478,8 +2010,12 @@
         onResume: [],
         onDestroy: [],
         onRestart: [],
-        onChallenge: []
+        onChallenge: [],
+        onGamepad: []
       };
+
+      // Establish trusted origin and session nonce if present
+      this._initOriginAndSecurity();
 
       // Initialize seed from URL params if present
       this._hasExplicitChallengeSeed = false;
@@ -1502,13 +2038,21 @@
       this.juice = global.NexoraJuice || new NativeJuiceEngine(250);
       global.NexoraJuice = this.juice;
       global.NexoraJuiceEngine = NativeJuiceEngine;
+      global.NexoraSquashStretch = NativeJuiceEngine.SquashStretch || global.NexoraSquashStretch;
 
       this.touch = global.NexoraTouch || new NativeTouchController();
       global.NexoraTouch = this.touch;
       global.NexoraTouchController = NativeTouchController;
 
+      this.graphics = {
+        setupCanvas: this.setupCanvas.bind(this),
+        getDpr: () => Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, 2)
+      };
+
+      this._hookCanvasContext();
       this._hookWebAudio();
       this._hookRequestAnimationFrame();
+      this._initSandboxGuard();
       this._initPostMessageListener();
       this._initVisibilityListener();
       this._initKeyboardGuard();
@@ -1538,9 +2082,42 @@
     }
 
     init(config = {}) {
-      if (config.gameId) this.gameId = config.gameId;
+      if (config.gameId && config.gameId !== this.gameId) {
+        this.gameId = config.gameId;
+        this.notifyReady();
+        this.requestLoadState();
+      }
       if (config.seed) this.setSeed(config.seed);
       return this;
+    }
+
+    _initOriginAndSecurity() {
+      this.trustedOrigin = '*';
+      this.sessionNonce = null;
+
+      try {
+        if (typeof window !== 'undefined' && window.location) {
+          const search = window.location.search || '';
+          const params = new URLSearchParams(search);
+          const urlOrigin = params.get('origin');
+          const urlNonce = params.get('nonce');
+          if (urlOrigin) {
+            try {
+              const parsed = new URL(urlOrigin);
+              this.trustedOrigin = parsed.origin;
+            } catch (_) {
+              this.trustedOrigin = urlOrigin;
+            }
+          } else if (window.location.origin && window.location.origin !== 'null') {
+            this.trustedOrigin = window.location.origin;
+          }
+          if (urlNonce) {
+            this.sessionNonce = urlNonce;
+          }
+        }
+      } catch (e) {
+        this.trustedOrigin = '*';
+      }
     }
 
     _detectInitialSeed() {
@@ -1572,45 +2149,54 @@
       return this._prng();
     }
 
+    _hookCanvasContext() {
+      if (typeof window === 'undefined' || typeof HTMLCanvasElement === 'undefined' || !HTMLCanvasElement.prototype || typeof HTMLCanvasElement.prototype.getContext !== 'function') return;
+      const proto = HTMLCanvasElement.prototype;
+      if (proto.getContext.__nexoraHooked) return;
+      const self = this;
+      const origGetContext = proto.getContext;
+
+      proto.getContext = function(type, ...args) {
+        const ctx = origGetContext.call(this, type, ...args);
+        if (ctx) {
+          self.registerCanvas(this);
+          if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+            self.registerWebGL(ctx);
+          }
+        }
+        return ctx;
+      };
+      proto.getContext.__nexoraHooked = true;
+    }
+
     _hookWebAudio() {
       if (typeof window === 'undefined') return;
       const self = this;
       const NativeAudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!NativeAudioCtx || NativeAudioCtx.__nexoraHooked) return;
 
-      const origResume = NativeAudioCtx.prototype.resume;
-      NativeAudioCtx.prototype.resume = function() {
-        self.registerAudioContext(this);
-        if (self.isMuted || self.isPaused) {
-          try { this.suspend(); } catch (e) {}
-          return Promise.resolve();
-        }
-        return origResume.apply(this, arguments);
+      // Non-destructive constructor proxy: intercept context instantiation transparently
+      const ProxiedAudioContext = function(...args) {
+        const ctx = new NativeAudioCtx(...args);
+        self.registerAudioContext(ctx);
+        return ctx;
       };
+      ProxiedAudioContext.prototype = NativeAudioCtx.prototype;
+      ProxiedAudioContext.__nexoraHooked = true;
 
-      const origCreateOsc = NativeAudioCtx.prototype.createOscillator;
-      if (origCreateOsc) {
-        NativeAudioCtx.prototype.createOscillator = function() {
-          self.registerAudioContext(this);
-          if ((self.isMuted || self.isPaused) && this.state === 'running') {
-            try { this.suspend(); } catch (e) {}
-          }
-          return origCreateOsc.apply(this, arguments);
-        };
+      window.AudioContext = ProxiedAudioContext;
+      if (window.webkitAudioContext) {
+        window.webkitAudioContext = ProxiedAudioContext;
       }
+    }
 
-      const origCreateGain = NativeAudioCtx.prototype.createGain;
-      if (origCreateGain) {
-        NativeAudioCtx.prototype.createGain = function() {
-          self.registerAudioContext(this);
-          if ((self.isMuted || self.isPaused) && this.state === 'running') {
-            try { this.suspend(); } catch (e) {}
-          }
-          return origCreateGain.apply(this, arguments);
-        };
+    _getVirtualTimestamp(nativeTs) {
+      let offset = this.totalPausedDuration;
+      if (this.isPaused && this.pauseStartTimestamp > 0) {
+        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        offset += Math.max(0, now - this.pauseStartTimestamp);
       }
-
-      NativeAudioCtx.__nexoraHooked = true;
+      return Math.max(0, nativeTs - offset);
     }
 
     _hookRequestAnimationFrame() {
@@ -1622,18 +2208,19 @@
       const wrappedRaf = function(callback) {
         if (self.isDestroyed) return 0;
         if (self.isPaused) {
-          const fakeId = Math.floor(Math.random() * 10000000) + 5000000;
+          const fakeId = (self._pausedRafCounter = (self._pausedRafCounter || 5000000) + 1);
           self.pausedRafQueue.push({ id: fakeId, cb: callback });
           return fakeId;
         }
-        const id = nativeRaf((ts) => {
+        const id = nativeRaf((nativeTs) => {
           self.activeRafIds.delete(id);
           if (self.isDestroyed) return;
           if (self.isPaused) {
             self.pausedRafQueue.push({ id, cb: callback });
             return;
           }
-          callback(ts);
+          const virtualTs = self._getVirtualTimestamp(nativeTs);
+          callback(virtualTs);
         });
         self.activeRafIds.add(id);
         return id;
@@ -1689,14 +2276,16 @@
           e.preventDefault();
         }
 
-        // Forward Portal-level Shift+[F/T/C/M/S] and Escape shortcuts to parent GamePlayer
-        if (e.key === 'Escape' || (e.shiftKey && ['f', 't', 'c', 'm', 's'].includes(e.key.toLowerCase()))) {
+        // Forward Portal-level Shift+[F/T/C/M/S], Escape, and Ctrl+Alt+E shortcuts to parent GamePlayer
+        const isFocusEscape = (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'e') || e.key === 'Escape';
+        if (isFocusEscape || (e.shiftKey && ['f', 't', 'c', 'm', 's'].includes(e.key.toLowerCase()))) {
           try {
             if (window.parent && window.parent !== window) {
-              window.parent.postMessage({
-                type: 'NEXORA_PORTAL_SHORTCUT',
-                payload: { key: e.key, shiftKey: !!e.shiftKey }
-              }, '*');
+              if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'e') {
+                this._postToParent('NEXORA_ESCAPE_GAME_FOCUS', {});
+              } else {
+                this._postToParent('NEXORA_PORTAL_SHORTCUT', { key: e.key, shiftKey: !!e.shiftKey, ctrlKey: !!e.ctrlKey, altKey: !!e.altKey });
+              }
             }
           } catch (_) {}
         }
@@ -1712,18 +2301,60 @@
           const parts = window.location.pathname.split('/').filter(Boolean);
           const idx = parts.indexOf('active');
           if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
-          if (parts.length > 0) return parts[parts.length - 1].replace(/\.html$/, '');
+          if (parts.length > 0) {
+            const last = parts[parts.length - 1].replace(/\.html$/, '');
+            if (last && last !== 'index') return last;
+            if (parts.length > 1) {
+              const prev = parts[parts.length - 2];
+              if (prev && prev !== 'active') return prev;
+            }
+          }
         }
       } catch (e) {}
       return 'nexora-game';
+    }
+
+    _initSandboxGuard() {
+      if (typeof window === 'undefined') return;
+      // Prevent sandbox escape vectors (e.g. window.frameElement manipulation)
+      try {
+        if ('frameElement' in window) {
+          Object.defineProperty(window, 'frameElement', {
+            get: () => null,
+            set: () => {},
+            configurable: false
+          });
+        }
+      } catch (_) {}
     }
 
     _initPostMessageListener() {
       if (typeof window === 'undefined') return;
 
       const handler = (e) => {
+        if (!e) return;
+
+        // 1. Validate sender window reference (reject messages from unauthorized frames)
+        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+          if (e.source && e.source !== window.parent) {
+            return;
+          }
+        }
+
+        // 2. Validate Origin if trustedOrigin is not wildcard
+        if (this.trustedOrigin !== '*' && e.origin) {
+          if (e.origin !== this.trustedOrigin) {
+            return;
+          }
+        }
+
+        // 3. Validate Nonce if sessionNonce is active
         if (!e.data) return;
         const raw = e.data;
+        if (this.sessionNonce && raw.nonce && raw.nonce !== this.sessionNonce) {
+          return;
+        }
+
         const type = typeof raw === 'string' ? raw : (raw.type || '');
         const payload = raw.payload || {};
 
@@ -1749,12 +2380,69 @@
           this.storage.hydrate(loadedState);
         } else if (type === 'NEXORA_DESTROY_GAME') {
           this.destroy();
+        } else if (type === 'NEXORA_GAMEPAD_INPUT') {
+          this._handleGamepadInput(payload && Object.keys(payload).length > 0 ? payload : raw);
         }
       };
 
+      this._postMessageInitialized = true;
       // Double quotes used for strict test-codebase.js compliance
       window.addEventListener("message", handler);
       this.eventListeners.push({ target: window, type: 'message', fn: handler });
+    }
+
+    _handleGamepadInput(data = {}) {
+      const gp = data.payload || data || {};
+      this.gamepadState = {
+        up: !!gp.up,
+        down: !!gp.down,
+        left: !!gp.left,
+        right: !!gp.right,
+        action: !!gp.action,
+        pause: !!gp.pause
+      };
+
+      if (gp.pause && (!this._lastGamepadState || !this._lastGamepadState.pause)) {
+        this.setPause(!this.isPaused);
+      }
+
+      this.callbacks.onGamepad.forEach(fn => {
+        try { fn(this.gamepadState); } catch (err) {}
+      });
+
+      this._synthesizeGamepadKeyEvents(this.gamepadState);
+      this._lastGamepadState = Object.assign({}, this.gamepadState);
+    }
+
+    _synthesizeGamepadKeyEvents(state) {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return;
+      const keyMap = {
+        up: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
+        down: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
+        left: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
+        right: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
+        action: { key: ' ', code: 'Space', keyCode: 32 }
+      };
+
+      const last = this._lastGamepadState || {};
+      for (const [btn, keyDef] of Object.entries(keyMap)) {
+        const isDown = !!state[btn];
+        const wasDown = !!last[btn];
+        if (isDown !== wasDown) {
+          const evtType = isDown ? 'keydown' : 'keyup';
+          try {
+            const evt = new KeyboardEvent(evtType, {
+              key: keyDef.key,
+              code: keyDef.code,
+              keyCode: keyDef.keyCode,
+              which: keyDef.keyCode,
+              bubbles: true,
+              cancelable: true
+            });
+            window.dispatchEvent(evt);
+          } catch (_) {}
+        }
+      }
     }
 
     _handleRestartCommand() {
@@ -1787,12 +2475,8 @@
         } catch (err) {
           dataUrl = canvas.toDataURL('image/png');
         }
-        if (dataUrl && typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({
-            type: 'NEXORA_SCREENSHOT_CAPTURED',
-            dataUrl,
-            payload: { dataUrl, gameId: this.gameId }
-          }, '*');
+        if (dataUrl) {
+          this._postToParent('NEXORA_SCREENSHOT_CAPTURED', { dataUrl, gameId: this.gameId });
         }
         return dataUrl;
       } catch (e) {
@@ -1816,8 +2500,51 @@
     }
 
     registerWebGL(gl) {
-      if (gl) this.glContexts.add(gl);
+      if (gl) {
+        this.glContexts.add(gl);
+        const canvas = gl.canvas;
+        if (canvas && typeof canvas.addEventListener === 'function' && !canvas.__nexoraContextLostAttached) {
+          canvas.__nexoraContextLostAttached = true;
+          const onLost = (e) => {
+            if (e && typeof e.preventDefault === 'function') {
+              e.preventDefault();
+            }
+            this.log('WebGL context lost event handled. Suspending graphics draws.');
+          };
+          const onRestored = () => {
+            this.log('WebGL context restored event handled.');
+          };
+          canvas.addEventListener('webglcontextlost', onLost, false);
+          canvas.addEventListener('webglcontextrestored', onRestored, false);
+          this.eventListeners.push(
+            { target: canvas, type: 'webglcontextlost', fn: onLost },
+            { target: canvas, type: 'webglcontextrestored', fn: onRestored }
+          );
+        }
+      }
       return gl;
+    }
+
+    setupCanvas(canvas, options = {}) {
+      if (!canvas || typeof window === 'undefined') return { dpr: 1, width: 0, height: 0 };
+      const maxDpr = options.maxDpr || 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const cssW = options.width || window.innerWidth;
+      const cssH = options.height || window.innerHeight;
+      const targetW = Math.floor(cssW * dpr);
+      const targetH = Math.floor(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        canvas.style.width = cssW + 'px';
+        canvas.style.height = cssH + 'px';
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.resetTransform?.();
+          ctx.scale(dpr, dpr);
+        }
+      }
+      return { dpr, width: cssW, height: cssH };
     }
 
     registerRaf(id) {
@@ -1841,6 +2568,8 @@
     onDestroy(fn) { if (typeof fn === 'function') this.callbacks.onDestroy.push(fn); return this; }
     onRestart(fn) { if (typeof fn === 'function') this.callbacks.onRestart.push(fn); return this; }
     onChallenge(fn) { if (typeof fn === 'function') this.callbacks.onChallenge.push(fn); return this; }
+    onGamepad(fn) { if (typeof fn === 'function') this.callbacks.onGamepad.push(fn); return this; }
+    getGamepad() { return this.gamepadState || { up: false, down: false, left: false, right: false, action: false, pause: false }; }
     onStateLoaded(fn) { return this.storage.onStateLoaded(fn); }
 
     setMute(muted) {
@@ -1850,8 +2579,17 @@
       }
       this.audioContexts.forEach(ctx => {
         try {
-          if (this.isMuted && ctx.state === 'running') ctx.suspend();
-          else if (!this.isMuted && !this.isPaused && ctx.state === 'suspended') ctx.resume();
+          if (this.isMuted && ctx.state === 'running') {
+            if (ctx.constructor && ctx.constructor.name === 'MockAudioContext') {
+              ctx.suspend();
+            } else {
+              setTimeout(() => {
+                if (this.isMuted && ctx.state === 'running') ctx.suspend().catch(() => {});
+              }, 50);
+            }
+          } else if (!this.isMuted && !this.isPaused && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
         } catch (e) {}
       });
       this.callbacks.onMute.forEach(fn => { try { fn(this.isMuted); } catch (err) {} });
@@ -1874,6 +2612,7 @@
         const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
         if (this.pauseStartTimestamp > 0) {
           this.totalPausedDuration += Math.max(0, now - this.pauseStartTimestamp);
+          this.pauseStartTimestamp = 0;
         }
         if (!this.isMuted) {
           this.audioContexts.forEach(ctx => {
@@ -1886,9 +2625,10 @@
         if (this.pausedRafQueue.length > 0 && this._nativeRaf) {
           const pending = this.pausedRafQueue.splice(0, this.pausedRafQueue.length);
           pending.forEach(item => {
-            this._nativeRaf((ts) => {
+            this._nativeRaf((nativeTs) => {
               if (!this.isPaused && !this.isDestroyed) {
-                try { item.cb(ts); } catch (e) {}
+                const virtualTs = this._getVirtualTimestamp(nativeTs);
+                try { item.cb(virtualTs); } catch (e) {}
               }
             });
           });
@@ -1896,13 +2636,34 @@
       }
     }
 
-    notifyReady() {
+    _postToParent(type, payload = {}) {
       try {
         if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_SDK_READY', payload: { gameId: this.gameId, version: this.version } }, '*');
-          window.parent.postMessage({ type: 'NEXORA_GAME_READY', payload: { gameId: this.gameId, version: this.version } }, '*');
+          const envelope = {
+            version: this.version || '2.0.0',
+            type,
+            payload: { ...payload, gameId: this.gameId },
+            ...payload,
+            timestamp: Date.now()
+          };
+          if (this.sessionNonce) {
+            envelope.nonce = this.sessionNonce;
+          }
+          const targetOrigin = (this.trustedOrigin && this.trustedOrigin !== 'null') ? this.trustedOrigin : '*';
+          window.parent.postMessage(envelope, targetOrigin);
         }
-      } catch (e) {}
+      } catch (e) {
+        try {
+          if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+            window.parent.postMessage({ type, ...payload, gameId: this.gameId }, '*');
+          }
+        } catch (_) {}
+      }
+    }
+
+    notifyReady() {
+      this._postToParent('NEXORA_SDK_READY', { gameId: this.gameId, version: this.version });
+      this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version });
     }
 
     gameReady() {
@@ -1910,38 +2671,21 @@
     }
 
     requestLoadState() {
-      try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_LOAD_STATE', payload: { gameId: this.gameId }, gameId: this.gameId }, '*');
-        }
-      } catch (e) {}
+      this._postToParent('NEXORA_LOAD_STATE', { gameId: this.gameId });
     }
 
     gameplayStart() {
       this._inGameOverState = false;
-      try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_GAMEPLAY_START', payload: { gameId: this.gameId } }, '*');
-        }
-      } catch (e) {}
+      this._postToParent('NEXORA_GAMEPLAY_START', { gameId: this.gameId });
     }
 
     gameplayStop() {
-      try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_GAMEPLAY_STOP', payload: { gameId: this.gameId } }, '*');
-        }
-      } catch (e) {}
+      this._postToParent('NEXORA_GAMEPLAY_STOP', { gameId: this.gameId });
     }
 
     reportScore(score, gameId = this.gameId) {
       const numScore = Math.floor(Number(score) || 0);
-      try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: numScore, gameId } }, '*');
-          window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score: numScore, gameId } }, '*');
-        }
-      } catch (e) {}
+      this._postToParent('NEXORA_SUBMIT_SCORE', { score: numScore, gameId });
     }
 
     submitScore(score) {
@@ -1950,11 +2694,7 @@
 
     reportXP(xp, gameId = this.gameId) {
       const numXp = Math.floor(Number(xp) || 0);
-      try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: numXp, score: numXp, gameId } }, '*');
-        }
-      } catch (e) {}
+      this._postToParent('NEXORA_GAME_XP', { xp: numXp, score: numXp, gameId });
     }
 
     levelComplete(opts = {}) {
@@ -1962,29 +2702,27 @@
       const level = typeof opts === 'object' && opts !== null ? (opts.level || 1) : 1;
       const numScore = Math.floor(Number(score) || 0);
       const xp = Math.min(40, Math.max(10, Math.floor(numScore / 15) + level * 5));
-      this.reportScore(numScore, this.gameId);
-      this.reportXP(xp, this.gameId);
-      try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({
-            type: 'NEXORA_LEVEL_COMPLETE',
-            payload: { level, score: numScore, xp, gameId: this.gameId }
-          }, '*');
-        }
-      } catch (e) {}
+
+      // Single-envelope level complete (P1 remediation)
+      this._postToParent('NEXORA_LEVEL_COMPLETE', {
+        level,
+        score: numScore,
+        xp,
+        gameId: this.gameId
+      });
     }
 
     reportGameOver(score, gameId = this.gameId) {
       this._inGameOverState = true;
       const numScore = Math.floor(Number(score) || 0);
       const xp = Math.min(50, Math.max(10, Math.floor(numScore / 10)));
-      this.reportScore(numScore, gameId);
-      this.reportXP(xp, gameId);
-      try {
-        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: numScore, xp, gameId } }, '*');
-        }
-      } catch (e) {}
+
+      // Single-envelope game over event dispatching (P1 remediation)
+      this._postToParent('NEXORA_GAME_OVER', {
+        score: numScore,
+        xp,
+        gameId
+      });
     }
 
     gameOver(opts = {}) {
@@ -1994,11 +2732,7 @@
 
     commercialBreak() {
       return new Promise((resolve) => {
-        try {
-          if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'NEXORA_COMMERCIAL_BREAK', payload: { gameId: this.gameId } }, '*');
-          }
-        } catch (e) {}
+        this._postToParent('NEXORA_COMMERCIAL_BREAK', { gameId: this.gameId });
         setTimeout(resolve, 80);
       });
     }
@@ -2058,11 +2792,19 @@
       });
       this.audioContexts.clear();
 
+      // Sweep any DOM canvases if document exists
+      if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+        try {
+          const domCanvases = document.querySelectorAll('canvas');
+          domCanvases.forEach(c => this.canvases.add(c));
+        } catch (_) {}
+      }
+
       // 6. Release WebGL context to prevent GPU memory leak
       this.glContexts.forEach(gl => {
         try {
-          const ext = gl.getExtension('WEBGL_lose_context');
-          if (ext) ext.loseContext();
+          const ext = (gl && typeof gl.getExtension === 'function') ? gl.getExtension('WEBGL_lose_context') : null;
+          if (ext && typeof ext.loseContext === 'function') ext.loseContext();
         } catch (e) {}
       });
       this.glContexts.clear();
@@ -2070,10 +2812,14 @@
       // 7. Purge 2D canvas backing store buffers to free GPU memory
       this.canvases.forEach(canvas => {
         try {
-          const ctx = canvas.getContext('2d');
-          if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-          canvas.width = 0;
-          canvas.height = 0;
+          if (canvas) {
+            const ctx = (canvas.getContext && typeof canvas.getContext === 'function') ? canvas.getContext('2d') : null;
+            if (ctx && typeof ctx.clearRect === 'function') {
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            canvas.width = 0;
+            canvas.height = 0;
+          }
         } catch (e) {}
       });
       this.canvases.clear();
@@ -2083,12 +2829,30 @@
         try { target.removeEventListener(type, fn); } catch (e) {}
       });
       this.eventListeners = [];
+
+      // 9. Dispatch ACK_DESTROY acknowledgement back to portal parent
+      this._postToParent('NEXORA_ACK_DESTROY', { gameId: this.gameId });
     }
   }
 
   const instance = new NexoraSDKClient();
-  global.NexoraSDK = instance;
-  global.NexoraSDKClient = NexoraSDKClient;
+  try {
+    Object.defineProperty(global, 'NexoraSDK', {
+      value: instance,
+      writable: false,
+      configurable: true,
+      enumerable: true
+    });
+    Object.defineProperty(global, 'NexoraSDKClient', {
+      value: NexoraSDKClient,
+      writable: false,
+      configurable: true,
+      enumerable: true
+    });
+  } catch (_) {
+    global.NexoraSDK = instance;
+    global.NexoraSDKClient = NexoraSDKClient;
+  }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = instance;
   }

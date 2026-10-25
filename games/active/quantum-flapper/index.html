@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
 <style>
-  body, canvas {
+  #gameCanvas, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+  }
+  .cyber-card {
+    touch-action: pan-y !important;
   }
 </style>
 <meta charset="UTF-8">
@@ -13,7 +16,7 @@
 <title>Quantum Flapper: Slipstream 2099</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body, html { width: 100%; height: 100%; background: #030408; overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, monospace; color: #0ff; }
+  body, html { width: 100%; height: 100%; background: #030408; overflow: hidden; font-family: 'Segoe UI', Tahoma, monospace; color: #0ff; }
   canvas { display: block; width: 100vw; height: 100vh; }
 
   /* Top HUD */
@@ -112,6 +115,12 @@
   </div>
   <div class="hud-chip">
     <div>
+      <div class="hud-title">Best Record</div>
+      <div class="hud-val" id="bestDisplay" style="color: #ffd700;">0</div>
+    </div>
+  </div>
+  <div class="hud-chip">
+    <div>
       <div class="hud-title">Plasma Shards</div>
       <div class="hud-val shard-val" id="shardDisplay">0</div>
     </div>
@@ -177,11 +186,17 @@
     <div class="cyber-title" style="color: #ff3b30; text-shadow: 0 0 12px #ff3b30;">HULL BREACHED</div>
     <div class="cyber-subtitle" id="failReason">Quantum containment failure. Velocity vector collapsed.</div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px;">
       <div class="hud-chip" style="justify-content: center;">
         <div>
           <div class="hud-title">Final Score</div>
           <div class="hud-val" id="finalScore">0</div>
+        </div>
+      </div>
+      <div class="hud-chip" style="justify-content: center;">
+        <div>
+          <div class="hud-title">Best Record</div>
+          <div class="hud-val" id="finalBest" style="color: #ffd700;">0</div>
         </div>
       </div>
       <div class="hud-chip" style="justify-content: center;">
@@ -351,12 +366,23 @@ let upgrades = JSON.parse(store.get('nexora_floppy_upgrades') || '{}');
 UPGRADES_DEF.forEach(u => { if (typeof upgrades[u.id] !== 'number') upgrades[u.id] = 0; });
 
 let plasmaShards = parseInt(store.get('nexora_floppy_shards') || '0', 10);
+let highScore = parseInt(store.get('nexora_floppy_highscore') || '0', 10);
+try {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+        const sdkBest = parseInt(NexoraSDK.storage.get('quantum_flapper_highscore', 0), 10) || 0;
+        if (sdkBest > highScore) highScore = sdkBest;
+    }
+} catch(e){}
+const initBestDisp = document.getElementById('bestDisplay');
+if (initBestDisp) initBestDisp.innerText = highScore;
+
 let runShards = 0;
 let hasHullArmor = false;
 
 function saveEconomy() {
     store.set('nexora_floppy_shards', plasmaShards);
     store.set('nexora_floppy_upgrades', JSON.stringify(upgrades));
+    store.set('nexora_floppy_highscore', highScore);
 }
 
 function getUpgradeCost(upgDef, currentLvl) {
@@ -525,11 +551,15 @@ function addFloatText(text, color, x, y) {
 }
 
 // ── Thrust / Flap Input ───────────────────────────────────────────────
+let lastFlapTime = 0;
 function flap() {
     initAudio();
+    const now = performance.now();
     if (gameState === 'START') {
         startGame();
     } else if (gameState === 'PLAYING' && !isGamePaused) {
+        if (now - lastFlapTime < 70) return;
+        lastFlapTime = now;
         drone.vy = drone.jump;
         playTone(320, 'sine', 0.12, 0.08, 160);
         spawnParticles(drone.x - 14, drone.y + 6, 8, DRONES[activeDroneIdx].trail, 4);
@@ -542,12 +572,8 @@ window.addEventListener('keydown', e => {
         flap();
     }
 });
-window.addEventListener('mousedown', (e) => {
-    if (e.target.closest('.modal-overlay') || e.target.closest('button')) return;
-    flap();
-});
-window.addEventListener('touchstart', e => {
-    if (e.target.closest('.modal-overlay') || e.target.closest('button')) return;
+window.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.modal-overlay') || e.target.closest('button') || e.target.closest('.drone-btn')) return;
     if (e.cancelable) e.preventDefault();
     flap();
 }, { passive: false });
@@ -620,7 +646,7 @@ function update(rawDt) {
     if (gameState !== 'PLAYING') return;
 
     // Drone Physics
-    drone.vy += drone.gravity * dt;
+    drone.vy = Math.min(650, drone.vy + drone.gravity * dt);
     drone.y += drone.vy * dt;
     drone.angle = Math.min(Math.PI / 4, Math.max(-Math.PI / 4, (drone.vy / 600) * 0.8));
 
@@ -685,24 +711,33 @@ function update(rawDt) {
             }
         }
 
-        // Hitbox Collision
-        if (inXRange) {
-            if (drone.y - drone.radius < p.topHeight || drone.y + drone.radius > p.bottomY) {
-                if (hasHullArmor) {
-                    hasHullArmor = false;
-                    document.getElementById('shield-indicator').style.display = 'none';
-                    triggerTrauma(0.65);
-                    triggerHitStop(0.08);
-                    triggerFlash(0.8);
-                    playChord(280, 320, 400);
-                    p.nearMissed = true;
-                    drone.x += 30;
-                    addFloatText('QUANTUM HULL SHATTERED!', '#ff007f', drone.x, drone.y);
-                    spawnParticles(drone.x, drone.y, 30, '#00f3ff', 9);
-                } else {
-                    gameOver('Laser pylon containment impact.');
-                    return;
-                }
+        // Accurate Circle vs AABB Box / Corner Collision Test
+        function checkRectCircle(rx, ry, rw, rh, cx, cy, cr) {
+            const closeX = Math.max(rx, Math.min(cx, rx + rw));
+            const closeY = Math.max(ry, Math.min(cy, ry + rh));
+            const distX = cx - closeX;
+            const distY = cy - closeY;
+            return (distX * distX + distY * distY) < (cr * cr);
+        }
+
+        const hitTop = checkRectCircle(p.x, 0, p.width, p.topHeight, drone.x, drone.y, drone.radius);
+        const hitBottom = checkRectCircle(p.x, p.bottomY, p.width, height - p.bottomY, drone.x, drone.y, drone.radius);
+
+        if (hitTop || hitBottom) {
+            if (hasHullArmor) {
+                hasHullArmor = false;
+                document.getElementById('shield-indicator').style.display = 'none';
+                triggerTrauma(0.65);
+                triggerHitStop(0.08);
+                triggerFlash(0.8);
+                playChord(280, 320, 400);
+                p.nearMissed = true;
+                drone.x += 30;
+                addFloatText('QUANTUM HULL SHATTERED!', '#ff007f', drone.x, drone.y);
+                spawnParticles(drone.x, drone.y, 30, '#00f3ff', 9);
+            } else {
+                gameOver('Laser pylon containment impact.');
+                return;
             }
         }
 
@@ -929,14 +964,30 @@ function gameOver(reason) {
     playTone(180, 'sawtooth', 0.6, 0.25, 40);
 
     plasmaShards += runShards;
+    if (score > highScore) {
+        highScore = score;
+        try {
+            if (window.NexoraSDK && NexoraSDK.storage) {
+                NexoraSDK.storage.set('quantum_flapper_highscore', highScore);
+            }
+        } catch(e){}
+    }
     saveEconomy();
 
     document.getElementById('failReason').innerText = reason;
     document.getElementById('finalScore').innerText = score;
+    const finalBestEl = document.getElementById('finalBest');
+    if (finalBestEl) finalBestEl.innerText = highScore;
+    const bestDisp = document.getElementById('bestDisplay');
+    if (bestDisp) bestDisp.innerText = highScore;
     document.getElementById('finalShards').innerText = '+' + runShards;
     document.getElementById('gameOverScreen').classList.add('show');
 
     try {
+        if (window.NexoraSDK) {
+            if (NexoraSDK.reportScore) NexoraSDK.reportScore(score);
+            NexoraSDK.gameOver({ score: score, gameId: 'quantum-flapper' });
+        }
         window.parent.postMessage({
             type: 'NEXORA_HIGHSCORE',
             payload: { score: score, gameId: 'quantum-flapper' }
@@ -945,7 +996,8 @@ function gameOver(reason) {
             type: 'NEXORA_GAME_XP',
             payload: { xp: Math.min(150, Math.max(25, score * 5)), gameId: 'quantum-flapper' }
         }, '*');
-        window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+        window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
+        window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: 'quantum-flapper' } }, '*');
     } catch(e){}
 }
 

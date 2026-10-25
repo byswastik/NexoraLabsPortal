@@ -29,12 +29,14 @@
   window.addEventListener('resize', () => {
     cw = canvas.width = window.innerWidth;
     ch = canvas.height = window.innerHeight;
+    TARGET_Y = ch - 150;
   });
 
   // Nexora SDK Integration
   let isMuted = false;
   let animationFrameId = null;
   let highScore = 0;
+  let masterGain;
   try {
     if (window.NexoraSDK?.storage) {
       highScore = parseInt(NexoraSDK.storage.get('rhythm_tap_highscore') || '0', 10);
@@ -45,6 +47,9 @@
     if (e.data && e.data.type) {
       if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
         isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+        if (masterGain && audioCtx) {
+          masterGain.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
+        }
         if (window.NexoraSDK?.audio) NexoraSDK.audio.setMuted(isMuted);
       } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         state = 'DESTROYED';
@@ -65,17 +70,34 @@
 
   // Audio Setup
   let audioCtx;
+  let audioLatencyOffset = 0.040; // Default hardware latency compensation
   function initAudio() {
     if (window.NexoraSDK?.audio) NexoraSDK.audio.ensureContext();
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
+      masterGain.connect(audioCtx.destination);
+    }
     if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume();
+    if (audioCtx) {
+      const outLat = audioCtx.outputLatency || 0;
+      const baseLat = audioCtx.baseLatency || 0;
+      audioLatencyOffset = outLat + baseLat + 0.025; // 25ms visual compositor lead
+    }
+  }
+
+  function getAudibleTime() {
+    if (!audioCtx) return 0;
+    return Math.max(0, audioCtx.currentTime - audioLatencyOffset);
   }
 
   function playKick(time) {
+    if (isMuted || !audioCtx) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(masterGain || audioCtx.destination);
     
     osc.frequency.setValueAtTime(150, time);
     osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
@@ -88,11 +110,12 @@
   }
 
   function playHit(time) {
+    if (isMuted || !audioCtx) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'square';
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(masterGain || audioCtx.destination);
     
     osc.frequency.setValueAtTime(800, time);
     osc.frequency.exponentialRampToValueAtTime(400, time + 0.1);
@@ -105,11 +128,12 @@
   }
 
   function playMiss(time) {
+    if (isMuted || !audioCtx) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sawtooth';
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(masterGain || audioCtx.destination);
     
     osc.frequency.setValueAtTime(100, time);
     osc.frequency.linearRampToValueAtTime(50, time + 0.2);
@@ -137,7 +161,7 @@
 
   const LANE_COLORS = ['#0ff', '#f0f', '#ff0', '#0f0'];
   const KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
-  const TARGET_Y = ch - 150;
+  let TARGET_Y = ch - 150;
   const NOTE_SPEED = 400; // pixels per second
   const TRAVEL_TIME = TARGET_Y / NOTE_SPEED;
 
@@ -154,7 +178,8 @@
     notes = [];
     particles = [];
     popups = [];
-    nextBeatTime = audioCtx.currentTime + 1.0;
+    const leadTime = Math.max(1.5, TARGET_Y / NOTE_SPEED);
+    nextBeatTime = audioCtx.currentTime + leadTime + 0.5;
   }
 
   function gameOver() {
@@ -228,7 +253,7 @@
 
   function scheduleBeats() {
     if (!audioCtx) return;
-    let lookahead = 0.5;
+    let lookahead = Math.max(1.8, (TARGET_Y / NOTE_SPEED) + 0.4);
     while (nextBeatTime < audioCtx.currentTime + lookahead) {
       playKick(nextBeatTime);
       
@@ -256,7 +281,7 @@
   function handleHit(lane) {
     if (state !== STATE_PLAYING || !audioCtx) return;
 
-    let time = audioCtx.currentTime;
+    let time = getAudibleTime();
     // Find the oldest note in this lane that hasn't been hit
     let targetNote = null;
     let minDiff = Infinity;
@@ -270,7 +295,10 @@
       }
     }
 
-    let laneX = cw / 2 - 150 + lane * 100;
+    let trackWidth = Math.min(cw * 0.94, 400);
+    let trackLeft = (cw - trackWidth) / 2;
+    let laneWidth = trackWidth / 4;
+    let laneX = trackLeft + lane * laneWidth + laneWidth / 2;
     if (targetNote) {
       targetNote.hit = true;
       playHit(time);
@@ -320,12 +348,10 @@
   function getLaneFromX(clientX) {
     const rect = canvas.getBoundingClientRect();
     const x = (clientX - rect.left) * (cw / (rect.width || cw));
-    if (cw <= 400) {
-      const lane = Math.floor(x / (cw / 4));
-      return (lane >= 0 && lane < 4) ? lane : -1;
-    }
-    const trackLeft = cw / 2 - 200;
-    const lane = Math.floor((x - trackLeft) / 100);
+    const trackWidth = Math.min(cw * 0.94, 400);
+    const trackLeft = (cw - trackWidth) / 2;
+    const laneWidth = trackWidth / 4;
+    const lane = Math.floor((x - trackLeft) / laneWidth);
     return (lane >= 0 && lane < 4) ? lane : -1;
   }
 
@@ -345,34 +371,24 @@
     }
   }
 
+  // Exclusive Pointer Handler: Eliminates double-firing phantom misses
+  let lastTapTime = 0;
   canvas.addEventListener('pointerdown', e => {
+    const now = performance.now();
+    if (now - lastTapTime < 80) return;
+    lastTapTime = now;
     handleInputAt(e.clientX);
   });
-
-  canvas.addEventListener('touchstart', e => {
-    initAudio();
-    if (state === STATE_MENU) {
-      startGame();
-      return;
-    }
-    if (state === STATE_GAMEOVER) {
-      state = STATE_MENU;
-      return;
-    }
-    if (state === STATE_PLAYING) {
-      for (let i = 0; i < e.touches.length; i++) {
-        const lane = getLaneFromX(e.touches[i].clientX);
-        if (lane !== -1) handleHit(lane);
-      }
-    }
-  }, { passive: true });
 
   let lastDtTime = 0;
   function update(dt) {
     if (state === STATE_PLAYING) {
       scheduleBeats();
       
-      let time = audioCtx.currentTime;
+      let time = getAudibleTime();
+      let trackWidth = Math.min(cw * 0.94, 400);
+      let trackLeft = (cw - trackWidth) / 2;
+      let laneWidth = trackWidth / 4;
       for (let i = notes.length - 1; i >= 0; i--) {
         let n = notes[i];
         if (n.hit) {
@@ -384,7 +400,7 @@
           notes.splice(i, 1);
           combo = 0;
           hp -= 10;
-          let laneX = cw / 2 - 150 + n.lane * 100;
+          let laneX = trackLeft + n.lane * laneWidth + laneWidth / 2;
           if (window.NexoraSDK?.juice) {
             NexoraSDK.juice.addTrauma(0.25);
             NexoraSDK.juice.spawnScore(laneX, TARGET_Y + 50, 'MISS', '#f00');
@@ -425,10 +441,13 @@
       ctx.fillText('Tap or press Enter to Start', cw / 2, ch / 2 + 20);
       ctx.fillText('D F J K or Tap screen columns', cw / 2, ch / 2 + 60);
     } else if (state === STATE_PLAYING || state === STATE_GAMEOVER) {
+      const trackWidth = Math.min(cw * 0.94, 400);
+      const trackLeft = (cw - trackWidth) / 2;
+      const laneWidth = trackWidth / 4;
       
       // Draw lanes
       for (let i = 0; i < 4; i++) {
-        let laneX = cw / 2 - 200 + i * 100 + 50;
+        let laneX = trackLeft + i * laneWidth + laneWidth / 2;
         // Line
         ctx.strokeStyle = '#112233';
         ctx.lineWidth = 2;
@@ -441,23 +460,25 @@
         ctx.strokeStyle = LANE_COLORS[i];
         ctx.shadowBlur = 10;
         ctx.shadowColor = LANE_COLORS[i];
-        ctx.strokeRect(laneX - 30, TARGET_Y - 20, 60, 40);
+        const boxW = Math.min(60, laneWidth * 0.7);
+        ctx.strokeRect(laneX - boxW / 2, TARGET_Y - 20, boxW, 40);
         ctx.shadowBlur = 0;
       }
 
       // Draw notes
       if (state === STATE_PLAYING && audioCtx) {
-        let time = audioCtx.currentTime;
+        let time = getAudibleTime();
         for (let n of notes) {
           if (n.hit) continue;
-          let laneX = cw / 2 - 200 + n.lane * 100 + 50;
+          let laneX = trackLeft + n.lane * laneWidth + laneWidth / 2;
           let y = TARGET_Y - (n.targetTime - time) * NOTE_SPEED;
           
           if (y > -50 && y < ch + 50) {
+            const noteW = Math.min(50, laneWidth * 0.6);
             ctx.fillStyle = LANE_COLORS[n.lane];
             ctx.shadowBlur = 15;
             ctx.shadowColor = LANE_COLORS[n.lane];
-            ctx.fillRect(laneX - 25, y - 10, 50, 20);
+            ctx.fillRect(laneX - noteW / 2, y - 10, noteW, 20);
             ctx.shadowBlur = 0;
           }
         }

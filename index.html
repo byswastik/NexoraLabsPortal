@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>NexoraPlay | Play Free HTML5 Games Online (Instant Play)</title>
   
   <!-- SEO Meta Tags -->
@@ -18,19 +18,36 @@
   <meta property="og:image" content="https://nexoraplay.com/assets/logos/og-image.png">
 
   <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image">
-  <meta property="twitter:url" content="https://nexoraplay.com/">
-  <meta property="twitter:title" content="NexoraPlay | Play Free HTML5 Games Online (Instant Play)">
-  <meta property="twitter:description" content="Sleek, ultra-fast browser gaming platform. Play 50+ games instantly on any device with no downloads and no pop-ups.">
-  <meta property="twitter:image" content="https://nexoraplay.com/assets/logos/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:url" content="https://nexoraplay.com/">
+  <meta name="twitter:title" content="NexoraPlay | Play Free HTML5 Games Online (Instant Play)">
+  <meta name="twitter:description" content="Sleek, ultra-fast browser gaming platform. Play 50+ games instantly on any device with no downloads and no pop-ups.">
+  <meta name="twitter:image" content="https://nexoraplay.com/assets/logos/og-image.png">
 
-  <!-- Fonts & Preconnect -->
+  <!-- Preconnect to Font Origins (Single Connection) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"></noscript>
 
-  <!-- Global Stylesheet -->
+  <!-- Global Stylesheet with Preload -->
+  <link rel="preload" as="style" href="./portal/styles/main.css">
   <link rel="stylesheet" href="./portal/styles/main.css">
+
+  <!-- Critical Inline App Shell Styles (Instant FCP) -->
+  <style id="critical-shell-css">
+    :root { --bg-obsidian: hsl(228, 24%, 7%); --text-high: #f8fafc; --accent-cyan: hsl(185, 100%, 50%); }
+    body { margin: 0; background: var(--bg-obsidian); color: var(--text-high); font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif; overflow-x: hidden; }
+    .portal-container { display: flex; min-height: 100vh; }
+    .shell-sidebar-skeleton { width: 260px; height: 100vh; background: rgba(12, 16, 28, 0.7); border-right: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+    .shell-main-skeleton { flex-grow: 1; display: flex; flex-direction: column; }
+    .shell-header-skeleton { height: 80px; background: rgba(12, 16, 28, 0.7); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .shell-content-skeleton { padding: 32px; max-width: 1400px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+    .skeleton-hero { width: 100%; height: 260px; border-radius: 24px; background: linear-gradient(90deg, #101524 25%, #182035 50%, #101524 75%); background-size: 200% 100%; animation: shellShimmer 1.8s infinite; }
+    @keyframes shellShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @media (max-width: 768px) { .shell-sidebar-skeleton { display: none; } .shell-header-skeleton { height: 56px; } .shell-content-skeleton { padding: 16px; } }
+  </style>
   
   <!-- Web App Manifest, Favicon & Icons -->
   <link rel="manifest" href="/manifest.webmanifest">
@@ -59,6 +76,8 @@
   <script type="application/ld+json" id="seo-schema-dynamic"></script>
 </head>
 <body>
+  <!-- Accessible Skip Navigation Link (WCAG 2.4.1 Bypass Blocks) -->
+  <a href="#app-viewport-mount" class="skip-link">Skip to main content</a>
   
   <!-- Dynamic Mesh Background Grid -->
   <div class="cyber-grid-overlay"></div>
@@ -66,7 +85,17 @@
   <div class="floating-particles"></div>
 
   <!-- Primary Application Mount Node -->
-  <div id="app"></div>
+  <div id="app">
+    <div class="portal-container" id="initial-shell-fallback">
+      <aside class="shell-sidebar-skeleton"></aside>
+      <div class="shell-main-skeleton">
+        <header class="shell-header-skeleton"></header>
+        <main class="shell-content-skeleton">
+          <div class="skeleton-hero"></div>
+        </main>
+      </div>
+    </div>
+  </div>
 
   <!-- Main JavaScript Module Entry -->
   <script type="module" src="./portal/main.js"></script>

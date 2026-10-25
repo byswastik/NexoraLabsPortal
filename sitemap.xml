@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <!-- Core Layout Maps -->
   <url>
     <loc>https://nexoraplay.com/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-10-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://nexoraplay.com/search</loc>
-    <lastmod>2026-10-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.5</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/privacy</loc>
@@ -45,416 +39,666 @@
   </url>
   <url>
     <loc>https://nexoraplay.com/category/arcade</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/category/action</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/category/puzzle</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/category/racing</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/2-player</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/arcade</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/runner</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/shooter</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/strategy</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/board</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/puzzle</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/merge</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/physics</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/racing</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/rhythm</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/word</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/casual</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/sports</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/action</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/cyber-drifter-2099</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/cyber-drifter-2099.webp</image:loc>
+      <image:title>Sunset Slipstream</image:title>
+      <image:caption>Play Sunset Slipstream free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-knight</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-knight.webp</image:loc>
+      <image:title>Aegis Blade: Knight&#039;s Quest</image:title>
+      <image:caption>Play Aegis Blade: Knight&#039;s Quest free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/cosmic-swarm</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/cosmic-swarm.webp</image:loc>
+      <image:title>Cosmic Swarm: Defender</image:title>
+      <image:caption>Play Cosmic Swarm: Defender free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/laser-path</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/laser-path.webp</image:loc>
+      <image:title>Prism Logic: Light Router</image:title>
+      <image:caption>Play Prism Logic: Light Router free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/grid-overload</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/grid-overload.webp</image:loc>
+      <image:title>Swarm Survivor: Overload</image:title>
+      <image:caption>Play Swarm Survivor: Overload free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/galaxy-dash</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/galaxy-dash.webp</image:loc>
+      <image:title>Galaxy Dash</image:title>
+      <image:caption>Play Galaxy Dash free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-racer</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-racer.webp</image:loc>
+      <image:title>Turbo Horizon</image:title>
+      <image:caption>Play Turbo Horizon free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/retro-blocks</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/retro-blocks.webp</image:loc>
+      <image:title>Retro Blocks</image:title>
+      <image:caption>Play Retro Blocks free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/cyber-runner</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/cyber-runner.webp</image:loc>
+      <image:title>Velocity Sprint</image:title>
+      <image:caption>Play Velocity Sprint free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-chess</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-chess.webp</image:loc>
+      <image:title>Zen Chess Masters</image:title>
+      <image:caption>Play Zen Chess Masters free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/cyber-drift</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/cyber-drift.webp</image:loc>
+      <image:title>Apex Drift</image:title>
+      <image:caption>Play Apex Drift free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/grid-shooter</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/grid-shooter.webp</image:loc>
+      <image:title>Vortex Blaster</image:title>
+      <image:caption>Play Vortex Blaster free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/void-ping</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/void-ping.webp</image:loc>
+      <image:title>Void Ping</image:title>
+      <image:caption>Play Void Ping free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/quantum-flapper</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/quantum-flapper.webp</image:loc>
+      <image:title>Quantum Flapper</image:title>
+      <image:caption>Play Quantum Flapper free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-pulse</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-pulse.webp</image:loc>
+      <image:title>Beat Pulse: Rhythm Surge</image:title>
+      <image:caption>Play Beat Pulse: Rhythm Surge free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-fusion</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-fusion.webp</image:loc>
+      <image:title>Tile Clash 2048</image:title>
+      <image:caption>Play Tile Clash 2048 free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/drive-protocol</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/drive-protocol.webp</image:loc>
+      <image:title>Highway Rush</image:title>
+      <image:caption>Play Highway Rush free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/glitch-dungeon</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/glitch-dungeon.webp</image:loc>
+      <image:title>Dungeon Delver: Pixel Abyss</image:title>
+      <image:caption>Play Dungeon Delver: Pixel Abyss free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/grapple-node</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/grapple-node.webp</image:loc>
+      <image:title>Acrobat Swing</image:title>
+      <image:caption>Play Acrobat Swing free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/hex-stack</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/hex-stack.webp</image:loc>
+      <image:title>Hex Tower 3D</image:title>
+      <image:caption>Play Hex Tower 3D free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-moto</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-moto.webp</image:loc>
+      <image:title>Moto Stunt Trials</image:title>
+      <image:caption>Play Moto Stunt Trials free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/orbit-dash</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/orbit-dash.webp</image:loc>
+      <image:title>Orbit Dash</image:title>
+      <image:caption>Play Orbit Dash free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/shadow-tag</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/shadow-tag.webp</image:loc>
+      <image:title>Shadow Tag</image:title>
+      <image:caption>Play Shadow Tag free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/grid-claim</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/grid-claim.webp</image:loc>
+      <image:title>Domain Conquest</image:title>
+      <image:caption>Play Domain Conquest free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/pixel-gridiron</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/pixel-gridiron.webp</image:loc>
+      <image:title>Touchdown Blitz: Retro Football</image:title>
+      <image:caption>Play Touchdown Blitz: Retro Football free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/dual-circuit</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/dual-circuit.webp</image:loc>
+      <image:title>Dual Spark: Orbit Sync</image:title>
+      <image:caption>Play Dual Spark: Orbit Sync free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/grid-connect-4</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/grid-connect-4.webp</image:loc>
+      <image:title>Four in a Row: Master Blitz</image:title>
+      <image:caption>Play Four in a Row: Master Blitz free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/plasma-assault</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/plasma-assault.webp</image:loc>
+      <image:title>Plasma Assault</image:title>
+      <image:caption>Play Plasma Assault free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-snake</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-snake.webp</image:loc>
+      <image:title>Viper Arcade</image:title>
+      <image:caption>Play Viper Arcade free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/shatter-crush</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/shatter-crush.webp</image:loc>
+      <image:title>Shatter Crush</image:title>
+      <image:caption>Play Shatter Crush free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/cyber-rogue</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/cyber-rogue.webp</image:loc>
+      <image:title>Rift Hunter: Dungeon Raider</image:title>
+      <image:caption>Play Rift Hunter: Dungeon Raider free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-drift-3d</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-drift-3d.webp</image:loc>
+      <image:title>Touge Legends 3D</image:title>
+      <image:caption>Play Touge Legends 3D free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/gravity-shift</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/gravity-shift.webp</image:loc>
+      <image:title>Gravity Shift</image:title>
+      <image:caption>Play Gravity Shift free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/hex-defense</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/hex-defense.webp</image:loc>
+      <image:title>Citadel Hex: Bastion Defense</image:title>
+      <image:caption>Play Citadel Hex: Bastion Defense free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/rhythm-tap</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/rhythm-tap.webp</image:loc>
+      <image:title>Rhythm Tap</image:title>
+      <image:caption>Play Rhythm Tap free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-strike-force</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-strike-force.webp</image:loc>
+      <image:title>Sky Striker: Air Assault</image:title>
+      <image:caption>Play Sky Striker: Air Assault free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/cyber-city-builder</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/cyber-city-builder.webp</image:loc>
+      <image:title>Skyline Architect</image:title>
+      <image:caption>Play Skyline Architect free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/synthwave-tennis</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/synthwave-tennis.webp</image:loc>
+      <image:title>Synthwave Tennis</image:title>
+      <image:caption>Play Synthwave Tennis free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/glitch-typing</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/glitch-typing.webp</image:loc>
+      <image:title>Type Surge: Word Blitz</image:title>
+      <image:caption>Play Type Surge: Word Blitz free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/quantum-pinball</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/quantum-pinball.webp</image:loc>
+      <image:title>Quantum Pinball</image:title>
+      <image:caption>Play Quantum Pinball free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-drops</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-drops.webp</image:loc>
+      <image:title>Orb Drop: Bubble Merge</image:title>
+      <image:caption>Play Orb Drop: Bubble Merge free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/neon-grid-runner</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/neon-grid-runner.webp</image:loc>
+      <image:title>Phase Runner: Laser Sprint</image:title>
+      <image:caption>Play Phase Runner: Laser Sprint free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/stickman-rope</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/stickman-rope.webp</image:loc>
+      <image:title>Grapple Wire</image:title>
+      <image:caption>Play Grapple Wire free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/territory-io</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/territory-io.webp</image:loc>
+      <image:title>Territory.io</image:title>
+      <image:caption>Play Territory.io free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/singularity-io</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/singularity-io.webp</image:loc>
+      <image:title>Singularity.io</image:title>
+      <image:caption>Play Singularity.io free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/hex-merge</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/hex-merge.webp</image:loc>
+      <image:title>HexaMath 2048</image:title>
+      <image:caption>Play HexaMath 2048 free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/water-sort</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/water-sort.webp</image:loc>
+      <image:title>Liquid Logic</image:title>
+      <image:caption>Play Liquid Logic free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/word-block</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/word-block.webp</image:loc>
+      <image:title>Cipher Blocks</image:title>
+      <image:caption>Play Cipher Blocks free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/draw-to-smash</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/draw-to-smash.webp</image:loc>
+      <image:title>Gravity Smasher</image:title>
+      <image:caption>Play Gravity Smasher free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://nexoraplay.com/game/tower-defense-neon</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://nexoraplay.com/thumbs/tower-defense-neon.webp</image:loc>
+      <image:title>Aegis Tower Defense</image:title>
+      <image:caption>Play Aegis Tower Defense free online on NexoraPlay</image:caption>
+    </image:image>
   </url>
 </urlset>

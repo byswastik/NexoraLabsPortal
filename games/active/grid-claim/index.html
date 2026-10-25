@@ -239,6 +239,11 @@
     const CELL = 20; // 100x100 grid of 20px cells = 2000x2000 world
     let grid = new Uint8Array(GRID_SIZE * GRID_SIZE); // 0=empty, 1=player, 2=ai1, 3=ai2
     
+    // Pre-allocated static buffers to eradicate GC pauses during flood-fill
+    const staticExterior = new Uint8Array(GRID_SIZE * GRID_SIZE);
+    const staticQueue = new Int32Array(GRID_SIZE * GRID_SIZE);
+    const inputQueue = [];
+    
     let camera = {x:0, y:0};
     let timeRemaining = 120;
     let lastTime = 0;
@@ -344,48 +349,47 @@
           grid[t.y*GRID_SIZE + t.x] = this.id;
         }
         
-        // True exterior BFS flood-fill from perimeter
-        const exterior = new Uint8Array(GRID_SIZE * GRID_SIZE);
-        const queue = new Int32Array(GRID_SIZE * GRID_SIZE);
+        // True exterior BFS flood-fill from perimeter using STATIC buffers
+        staticExterior.fill(0);
         let head = 0, tail = 0;
 
         for(let x=0; x<GRID_SIZE; x++) {
           let topIdx = x;
-          if(grid[topIdx] !== this.id && !exterior[topIdx]) { exterior[topIdx] = 1; queue[tail++] = topIdx; }
+          if(grid[topIdx] !== this.id && !staticExterior[topIdx]) { staticExterior[topIdx] = 1; staticQueue[tail++] = topIdx; }
           let botIdx = (GRID_SIZE - 1) * GRID_SIZE + x;
-          if(grid[botIdx] !== this.id && !exterior[botIdx]) { exterior[botIdx] = 1; queue[tail++] = botIdx; }
+          if(grid[botIdx] !== this.id && !staticExterior[botIdx]) { staticExterior[botIdx] = 1; staticQueue[tail++] = botIdx; }
         }
         for(let y=0; y<GRID_SIZE; y++) {
           let leftIdx = y * GRID_SIZE;
-          if(grid[leftIdx] !== this.id && !exterior[leftIdx]) { exterior[leftIdx] = 1; queue[tail++] = leftIdx; }
+          if(grid[leftIdx] !== this.id && !staticExterior[leftIdx]) { staticExterior[leftIdx] = 1; staticQueue[tail++] = leftIdx; }
           let rightIdx = y * GRID_SIZE + (GRID_SIZE - 1);
-          if(grid[rightIdx] !== this.id && !exterior[rightIdx]) { exterior[rightIdx] = 1; queue[tail++] = rightIdx; }
+          if(grid[rightIdx] !== this.id && !staticExterior[rightIdx]) { staticExterior[rightIdx] = 1; staticQueue[tail++] = rightIdx; }
         }
 
         while(head < tail) {
-          const idx = queue[head++];
+          const idx = staticQueue[head++];
           const cx = idx % GRID_SIZE;
           const cy = (idx / GRID_SIZE) | 0;
           if(cx > 0) {
             const n = idx - 1;
-            if(!exterior[n] && grid[n] !== this.id) { exterior[n] = 1; queue[tail++] = n; }
+            if(!staticExterior[n] && grid[n] !== this.id) { staticExterior[n] = 1; staticQueue[tail++] = n; }
           }
           if(cx < GRID_SIZE - 1) {
             const n = idx + 1;
-            if(!exterior[n] && grid[n] !== this.id) { exterior[n] = 1; queue[tail++] = n; }
+            if(!staticExterior[n] && grid[n] !== this.id) { staticExterior[n] = 1; staticQueue[tail++] = n; }
           }
           if(cy > 0) {
             const n = idx - GRID_SIZE;
-            if(!exterior[n] && grid[n] !== this.id) { exterior[n] = 1; queue[tail++] = n; }
+            if(!staticExterior[n] && grid[n] !== this.id) { staticExterior[n] = 1; staticQueue[tail++] = n; }
           }
           if(cy < GRID_SIZE - 1) {
             const n = idx + GRID_SIZE;
-            if(!exterior[n] && grid[n] !== this.id) { exterior[n] = 1; queue[tail++] = n; }
+            if(!staticExterior[n] && grid[n] !== this.id) { staticExterior[n] = 1; staticQueue[tail++] = n; }
           }
         }
 
         for(let i=0; i<GRID_SIZE*GRID_SIZE; i++) {
-          if(!exterior[i] && grid[i] !== this.id) {
+          if(!staticExterior[i] && grid[i] !== this.id) {
             grid[i] = this.id;
           }
         }
@@ -443,6 +447,7 @@
     function reset() {
       grid.fill(0);
       claimStreak = 0;
+      inputQueue.length = 0;
       player = new Entity(1, '#00f3ff', 'rgba(0,243,255,0.6)', 20, 20);
       ais = [
         new Entity(2, '#ff3b30', 'rgba(255,59,48,0.6)', 80, 20),
@@ -503,10 +508,12 @@
     // Input Handling
     function setDirection(dx, dy) {
       initAudio();
-      if (dx !== 0 && player.vx === -dx) return;
-      if (dy !== 0 && player.vy === -dy) return;
-      player.nextVx = dx;
-      player.nextVy = dy;
+      if (inputQueue.length >= 2) return;
+      const lastDir = inputQueue.length > 0 ? inputQueue[inputQueue.length - 1] : { dx: player.vx, dy: player.vy };
+      if (dx !== 0 && lastDir.dx === -dx) return;
+      if (dy !== 0 && lastDir.dy === -dy) return;
+      if (dx === lastDir.dx && dy === lastDir.dy) return;
+      inputQueue.push({ dx, dy });
       if (window.NexoraSDK && NexoraSDK.juice) {
         NexoraSDK.juice.bufferInput(`${dx},${dy}`);
       }
@@ -539,12 +546,15 @@
     const bindBtn = (id, dx, dy) => {
       const b = document.getElementById(id);
       if (!b) return;
+      let lastTap = 0;
       const handler = (e) => {
         if (e.cancelable) e.preventDefault();
+        const now = performance.now();
+        if (now - lastTap < 80) return;
+        lastTap = now;
         setDirection(dx, dy);
       };
       b.addEventListener('pointerdown', handler);
-      b.addEventListener('touchstart', handler, { passive: false });
     };
     bindBtn('dpad-up', 0, -1);
     bindBtn('dpad-down', 0, 1);
@@ -599,6 +609,11 @@
       // Step Logic
       if(t - lastStepTime > STEP_DELAY) {
         lastStepTime = t;
+        if (inputQueue.length > 0) {
+          const next = inputQueue.shift();
+          player.nextVx = next.dx;
+          player.nextVy = next.dy;
+        }
         player.update();
         ais.forEach(ai => { updateAI(ai); ai.update(); });
       }

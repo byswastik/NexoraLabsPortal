@@ -194,6 +194,7 @@ function playTone(freq, dur, type='sine', vol=0.15, slide=0) {
     g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
     o.connect(g);
     g.connect(masterGain);
+    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch(e){} };
     o.start();
     o.stop(audioCtx.currentTime + dur);
   } catch(e){}
@@ -414,7 +415,7 @@ function detach() {
   if (!player.attached) return;
   const n = nodes[player.nodeIdx], L = player.ropeLen, a = player.angle, w = player.angVel;
   player.vx = w * L * Math.cos(a);
-  player.vy = w * L * Math.sin(a);
+  player.vy = -w * L * Math.sin(a); // Correct analytical derivative dy/dt: negative sign launches upward
   player.attached = false;
   player.nodeIdx = -1;
 
@@ -689,24 +690,34 @@ function draw(time) {
 
   ctx.restore();
 
-  // Sync DOM HUD
-  const hudDistEl = document.getElementById('hud-dist');
-  const hudBestEl = document.getElementById('hud-best');
-  const hudChainEl = document.getElementById('hud-chain');
-  const hudChainBox = document.getElementById('hud-chain-box');
-  const hudOverlay = document.getElementById('hud-overlay');
-  const cardStart = document.getElementById('card-start');
-  const cardOver = document.getElementById('card-over');
-  const finalDist = document.getElementById('final-dist');
-  const finalBest = document.getElementById('final-best');
+  // Cached DOM HUD synchronization (only mutate DOM on changes)
+  if (lastState !== state) {
+    lastState = state;
+    if (state === 'play') {
+      if (hudOverlay) hudOverlay.style.display = 'flex';
+      if (cardStart) cardStart.classList.remove('active');
+      if (cardOver) cardOver.classList.remove('active');
+    } else if (state === 'title') {
+      if (hudOverlay) hudOverlay.style.display = 'none';
+      if (cardStart) cardStart.classList.add('active');
+      if (cardOver) cardOver.classList.remove('active');
+    } else if (state === 'over') {
+      if (hudOverlay) hudOverlay.style.display = 'none';
+      if (cardStart) cardStart.classList.remove('active');
+      if (cardOver) cardOver.classList.add('active');
+      if (finalDist) finalDist.textContent = score;
+      if (finalBest) finalBest.textContent = bestScore;
+    }
+  }
 
   if (state === 'play') {
-    if (hudOverlay) hudOverlay.style.display = 'flex';
-    if (cardStart) cardStart.classList.remove('active');
-    if (cardOver) cardOver.classList.remove('active');
-    if (hudDistEl) hudDistEl.textContent = score;
-    if (hudBestEl) hudBestEl.textContent = bestScore;
-    if (hudChainBox && hudChainEl) {
+    if (lastScore !== score) {
+      lastScore = score;
+      if (hudDistEl) hudDistEl.textContent = score;
+      if (hudBestEl) hudBestEl.textContent = bestScore;
+    }
+    if (lastChain !== chainStreak && hudChainBox && hudChainEl) {
+      lastChain = chainStreak;
       if (chainStreak > 1) {
         hudChainBox.style.display = 'flex';
         hudChainEl.textContent = `CHAIN x${chainStreak}`;
@@ -714,18 +725,20 @@ function draw(time) {
         hudChainBox.style.display = 'none';
       }
     }
-  } else if (state === 'title') {
-    if (hudOverlay) hudOverlay.style.display = 'none';
-    if (cardStart) cardStart.classList.add('active');
-    if (cardOver) cardOver.classList.remove('active');
-  } else if (state === 'over') {
-    if (hudOverlay) hudOverlay.style.display = 'none';
-    if (cardStart) cardStart.classList.remove('active');
-    if (cardOver) cardOver.classList.add('active');
-    if (finalDist) finalDist.textContent = score;
-    if (finalBest) finalBest.textContent = bestScore;
   }
 }
+
+// Cached DOM element references
+const hudDistEl = document.getElementById('hud-dist');
+const hudBestEl = document.getElementById('hud-best');
+const hudChainEl = document.getElementById('hud-chain');
+const hudChainBox = document.getElementById('hud-chain-box');
+const hudOverlay = document.getElementById('hud-overlay');
+const cardStart = document.getElementById('card-start');
+const cardOver = document.getElementById('card-over');
+const finalDist = document.getElementById('final-dist');
+const finalBest = document.getElementById('final-best');
+let lastState = null, lastScore = -1, lastChain = -1;
 
 // UI Button Listeners
 const btnStart = document.getElementById('btn-start-swing');
@@ -756,6 +769,11 @@ window.addEventListener('message', e => {
   if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     const isM = e.data?.payload?.isMuted ?? e.data?.muted;
     setMute(isM !== undefined ? isM : !muted);
+  }
+  if (e.data?.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+    initAudio();
+    state = 'play';
+    initGame();
   }
   if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
     destroyed = true;

@@ -114,7 +114,7 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
         changedTouches: [touchObj]
       });
       target.dispatchEvent(evt);
-      return evt.defaultPrevented || true;
+      return evt.defaultPrevented;
     });
 
     expect(touchHandled).toBe(true);

@@ -81,12 +81,15 @@ const store = (() => {
     };
 })();
 
-// Audio Context & Procedural WebAudio Synthesizer
-const AudioContext = window.AudioContext || window.webkitAudioContext;
+// Audio Context & Procedural WebAudio Synthesizer (Lazy Sandbox-Compliant)
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
-try {
-    audioCtx = new AudioContext();
-} catch(e) {}
+function getAudioCtx() {
+    if (!audioCtx && AudioContextClass) {
+        try { audioCtx = new AudioContextClass(); } catch(e){}
+    }
+    return audioCtx;
+}
 
 window.addEventListener("message", (e) => {
     if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !!(e.data.payload?.isMuted ?? e.data.muted);
@@ -109,10 +112,11 @@ function playSound(type) {
     if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
     if (typeof muted !== 'undefined' && muted) _m = true;
     if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctx = getAudioCtx();
+    if (_m || !ctx || ctx.state === 'closed') return;
+    if (ctx.state === 'suspended') ctx.resume();
 
-    const now = audioCtx.currentTime;
+    const now = ctx.currentTime;
     
     if (type === 'smash') {
         // Combo pitch transposition: f0 * 1.05946^(comboStreak)
@@ -120,10 +124,10 @@ function playSound(type) {
         const pitchMultiplier = Math.pow(1.05946, Math.min(16, comboStreak * 2));
         const f0 = 150 * pitchMultiplier;
 
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(f0 * 1.5, now);
         osc.frequency.exponentialRampToValueAtTime(f0 * 0.35, now + 0.2);
@@ -132,10 +136,10 @@ function playSound(type) {
         osc.start(now); osc.stop(now + 0.2);
 
         // Resonant chime harmonic
-        const chime = audioCtx.createOscillator();
-        const cGain = audioCtx.createGain();
+        const chime = ctx.createOscillator();
+        const cGain = ctx.createGain();
         chime.connect(cGain);
-        cGain.connect(audioCtx.destination);
+        cGain.connect(ctx.destination);
         chime.type = 'sine';
         chime.frequency.setValueAtTime(f0 * 3, now);
         chime.frequency.exponentialRampToValueAtTime(f0 * 4.2, now + 0.25);
@@ -143,10 +147,10 @@ function playSound(type) {
         cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
         chime.start(now); chime.stop(now + 0.25);
     } else if (type === 'draw') {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.type = 'sine';
         osc.frequency.setValueAtTime(600 + Math.random() * 200, now);
         gain.gain.setValueAtTime(0.06, now);
@@ -154,10 +158,10 @@ function playSound(type) {
         osc.start(now); osc.stop(now + 0.05);
     } else if (type === 'fail') {
         comboStreak = 0;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.type = 'square';
         osc.frequency.setValueAtTime(120, now);
         osc.frequency.exponentialRampToValueAtTime(40, now + 0.4);
@@ -170,10 +174,10 @@ function playSound(type) {
         const notes = [440, 554.37, 659.25, 880];
         notes.forEach((freq, idx) => {
             const t = now + idx * 0.09;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
             osc.connect(gain);
-            gain.connect(audioCtx.destination);
+            gain.connect(ctx.destination);
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(freq, t);
             gain.gain.setValueAtTime(0.25, t);
@@ -275,7 +279,7 @@ const Engine = Matter.Engine,
       Body = Matter.Body,
       Events = Matter.Events;
 
-const engine = Engine.create();
+const engine = Engine.create({ enableSleeping: true });
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let width, height;
@@ -377,11 +381,32 @@ window.addEventListener('pointerup', e => {
     if(gameState !== 'DRAWING') return;
     gameState = 'SIMULATING';
     
-    if(currentPath.length > 2) {
+    // Ramer-Douglas-Peucker simplification (DOM13-003)
+    function rdp(points, epsilon) {
+        if (points.length <= 2) return points;
+        let maxDist = 0, index = 0;
+        const p1 = points[0], p2 = points[points.length - 1];
+        for (let i = 1; i < points.length - 1; i++) {
+            const p = points[i];
+            const num = Math.abs((p2.y - p1.y) * p.x - (p2.x - p1.x) * p.y + p2.x * p1.y - p2.y * p1.x);
+            const den = Math.hypot(p2.y - p1.y, p2.x - p1.x);
+            const d = den === 0 ? Math.hypot(p.x - p1.x, p.y - p1.y) : num / den;
+            if (d > maxDist) { maxDist = d; index = i; }
+        }
+        if (maxDist > epsilon) {
+            const left = rdp(points.slice(0, index + 1), epsilon);
+            const right = rdp(points.slice(index), epsilon);
+            return left.slice(0, left.length - 1).concat(right);
+        }
+        return [p1, p2];
+    }
+
+    const simplified = rdp(currentPath, 5.0);
+    if(simplified.length > 1) {
         let parts = [];
-        for(let i=0; i<currentPath.length-1; i++) {
-            let p1 = currentPath[i];
-            let p2 = currentPath[i+1];
+        for(let i=0; i<simplified.length-1; i++) {
+            let p1 = simplified[i];
+            let p2 = simplified[i+1];
             let dx = p2.x - p1.x;
             let dy = p2.y - p1.y;
             let dist = Math.hypot(dx, dy);
@@ -398,6 +423,7 @@ window.addEventListener('pointerup', e => {
             density: 0.05,
             label: 'drawn'
         });
+        drawnBody.simulationStartTime = Date.now();
         
         Composite.add(engine.world, drawnBody);
     } else {
@@ -492,9 +518,13 @@ function update(now = performance.now()) {
             if(allSmashed) {
                 gameOver(true);
             } else {
-                if(drawnBody && Math.abs(drawnBody.velocity.x) < 0.1 && Math.abs(drawnBody.velocity.y) < 0.1 && Math.abs(drawnBody.angularVelocity) < 0.01) {
-                    if(!drawnBody.settleTime) drawnBody.settleTime = Date.now();
-                    if(Date.now() - drawnBody.settleTime > 1500 && !allSmashed) {
+                const now = Date.now();
+                // Simulation timeout fallback (DOM13-010)
+                if (drawnBody && drawnBody.simulationStartTime && now - drawnBody.simulationStartTime > 6000) {
+                    gameOver(false);
+                } else if(drawnBody && (drawnBody.isSleeping || (Math.abs(drawnBody.velocity.x) < 0.25 && Math.abs(drawnBody.velocity.y) < 0.25 && Math.abs(drawnBody.angularVelocity) < 0.05))) {
+                    if(!drawnBody.settleTime) drawnBody.settleTime = now;
+                    if(now - drawnBody.settleTime > 1200 && !allSmashed) {
                         gameOver(false);
                     }
                 } else if(drawnBody) {
@@ -639,7 +669,7 @@ function gameOver(win) {
     } else {
         playSound('fail');
         triggerTrauma(0.5);
-        document.getElementById('endTitle').innerText = "SYSTEM FAILURE";
+        document.getElementById('endTitle').innerText = "TRY AGAIN";
         document.getElementById('restartBtn').innerText = "RETRY";
         store.set('draw_smash_high', Math.max(score, parseInt(store.get('draw_smash_high') || '0')));
         try {

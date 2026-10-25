@@ -189,6 +189,8 @@ window.addEventListener("message", (e) => {
         if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
             NexoraSDK.audio.setMuted(sdkMuted);
         }
+    } else if (e.data?.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+        if (typeof startGame === 'function') startGame();
     } else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         gameState = 'DESTROYED';
         if (typeof animId !== 'undefined' && animId) cancelAnimationFrame(animId);
@@ -387,9 +389,13 @@ function update(dt) {
         lastTrackPoint = track[track.length - 1];
     }
     
-    // Remove old track points
-    while (track[0].x - trackXOffset < -120) {
-        track.shift();
+    // Remove old track points (batch splice to avoid V8 array re-indexing thrash)
+    let pruneCount = 0;
+    while (pruneCount < track.length && track[pruneCount].x - trackXOffset < -120) {
+        pruneCount++;
+    }
+    if (pruneCount > 0) {
+        track.splice(0, pruneCount);
     }
     
     // Track surface interpolation
@@ -414,7 +420,8 @@ function update(dt) {
 
         // Hard landing impact feedback
         if (wasInAir) {
-            squash.trigger(-0.4);
+            if (squash.triggerImpactSquash) squash.triggerImpactSquash(0.35);
+            else squash.trigger(0.35);
             if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
                 NexoraSDK.juice.addTrauma(0.3);
                 NexoraSDK.juice.burst(player.x, player.y + player.radius, '#00f3ff', 12, { speed: 130 });
@@ -429,7 +436,8 @@ function update(dt) {
     if (wantsJump && player.onGround) {
         player.vy = -640;
         player.onGround = false;
-        squash.trigger(0.35);
+        if (squash.triggerLaunchStretch) squash.triggerLaunchStretch(0.35);
+        else squash.trigger(-0.35);
         playSound('jump');
         if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
             NexoraSDK.juice.burst(player.x, player.y + player.radius, '#ff00ff', 10, { speed: 110 });

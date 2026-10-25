@@ -247,21 +247,27 @@ window.addEventListener('touchmove', e => {
   touchTurn = e.touches[0].clientX < width / 2 ? -1 : 1;
 }, {passive:false});
 window.addEventListener('touchend', () => { touchTurn = 0; });
+window.addEventListener('touchcancel', () => { touchTurn = 0; });
 window.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') return;
   touchTurn = e.clientX < width / 2 ? -1 : 1;
   if (window.NexoraSDK && NexoraSDK.juice) {
     NexoraSDK.juice.bufferInput(touchTurn < 0 ? 'left' : 'right');
   }
 });
 window.addEventListener('pointerup', () => { touchTurn = 0; });
+window.addEventListener('pointercancel', () => { touchTurn = 0; });
 
 let growPending = 0;
+let distanceAccumulator = 0;
+const SEGMENT_DISTANCE = 5.0; // Fixed physical distance per body node in pixels
 function initGame() {
   snake = [];
-  for(let i=0; i<18; i++) snake.push({ x: width/2, y: height/2 + i*3 });
+  for(let i=0; i<22; i++) snake.push({ x: width/2, y: height/2 + i * SEGMENT_DISTANCE });
   snake.angle = -Math.PI/2;
   snake.speed = 170;
   growPending = 0;
+  distanceAccumulator = 0;
   foodStreak = 0;
   
   spawnFood();
@@ -304,9 +310,10 @@ function loop(time) {
   if(keys['ArrowLeft'] || keys['a'] || touchTurn === -1) snake.angle -= 3.8 * dt;
   if(keys['ArrowRight'] || keys['d'] || touchTurn === 1) snake.angle += 3.8 * dt;
   
+  const moveDist = snake.speed * dt;
   let head = { ...snake[0] };
-  head.x += Math.cos(snake.angle) * snake.speed * dt;
-  head.y += Math.sin(snake.angle) * snake.speed * dt;
+  head.x += Math.cos(snake.angle) * moveDist;
+  head.y += Math.sin(snake.angle) * moveDist;
   
   // Wrap around
   if(head.x < 0) head.x += width;
@@ -314,7 +321,17 @@ function loop(time) {
   if(head.y < 0) head.y += height;
   if(head.y > height) head.y -= height;
   
-  snake.unshift(head);
+  snake[0] = head; // Update current head position continuously
+  distanceAccumulator += moveDist;
+  while (distanceAccumulator >= SEGMENT_DISTANCE) {
+    distanceAccumulator -= SEGMENT_DISTANCE;
+    snake.unshift({ ...head });
+    if (growPending > 0) {
+      growPending--;
+    } else {
+      snake.pop();
+    }
+  }
 
   // Micro particle trail behind head
   if (Math.random() < 0.35 && window.NexoraSDK && NexoraSDK.juice) {
@@ -342,21 +359,20 @@ function loop(time) {
     }
     spawnFood();
   }
-  if (growPending > 0) {
-    growPending--;
-  } else {
-    snake.pop();
-  }
   
-  // Self collision (skip neck segments so tight turns don't false-trigger)
-  for(let i=26; i<snake.length; i++) {
+  // Frame-Rate Independent Self-Collision Check:
+  // Turn radius R = speed / 3.8 = 44.7px. Arc distance for 180° is π * R ≈ 140px.
+  // Minimum segments to skip before self-intersection is physically possible:
+  // SAFE_NECK_SEGMENTS = 22 (~110px arc distance)
+  const SAFE_NECK_SEGMENTS = 22;
+  for(let i = SAFE_NECK_SEGMENTS; i < snake.length; i++) {
     let dxx = head.x - snake[i].x;
     let dyy = head.y - snake[i].y;
     // Account for wrap-around distance
     let realDistX = Math.min(Math.abs(dxx), width - Math.abs(dxx));
     let realDistY = Math.min(Math.abs(dyy), height - Math.abs(dyy));
     
-    if(Math.sqrt(realDistX*realDistX + realDistY*realDistY) < 4.5) {
+    if((realDistX * realDistX + realDistY * realDistY) < 36.0) { // 6px collision threshold
       gameState = 'over';
       foodStreak = 0;
       if (streakEl) streakEl.innerText = foodStreak;

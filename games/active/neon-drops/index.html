@@ -69,7 +69,7 @@
       background: linear-gradient(145deg, rgba(28, 36, 68, 0.95), rgba(16, 22, 44, 0.98));
       border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
       border-radius: 24px; padding: 32px 36px; max-width: 440px; width: 92%; text-align: center;
-      max-height: 90vh; overflow-y: auto;
+      max-height: 90vh; overflow-y: auto; touch-action: pan-y !important;
     }
     .modal-title { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; margin-bottom: 8px; }
     .modal-subtitle { font-size: 0.92rem; color: #94a3b8; margin-bottom: 22px; line-height: 1.45; }
@@ -928,7 +928,8 @@
         }
       });
 
-      // Sphere vs Sphere Collisions & Fusion Checks
+      // Sphere vs Sphere Collisions & Fusion Checks (DOM13-006 & DOM13-012)
+      let pendingMerges = [];
       for (let iter = 0; iter < 3; iter++) {
         for (let i = 0; i < orbs.length; i++) {
           for (let j = i + 1; j < orbs.length; j++) {
@@ -936,80 +937,97 @@
             const b2 = orbs[j];
             if (b1.dead || b2.dead) continue;
 
-            const dx = b2.x - b1.x;
-            const dy = b2.y - b1.y;
-            const dist = Math.hypot(dx, dy);
+            let dx = b2.x - b1.x;
+            let dy = b2.y - b1.y;
+            let dist = Math.hypot(dx, dy);
             const minDist = b1.r + b2.r;
 
             if (dist < minDist) {
               if (b1.tier === b2.tier && b1.tier < TIERS.length - 1) {
                 b1.dead = true;
                 b2.dead = true;
-
-                const nextTier = b1.tier + 1;
-                const mergeX = (b1.x + b2.x) / 2;
-                const mergeY = (b1.y + b2.y) / 2;
-
-                orbs.push({
-                  x: mergeX,
-                  y: mergeY,
-                  vx: (b1.vx + b2.vx) * 0.3,
-                  vy: (b1.vy + b2.vy) * 0.3 - 80,
-                  tier: nextTier,
-                  r: TIERS[nextTier].r,
-                  scaleX: 1.35,
-                  scaleY: 0.65,
-                  overLimitTimer: 0
+                pendingMerges.push({
+                  b1,
+                  b2,
+                  tier: b1.tier + 1,
+                  x: (b1.x + b2.x) / 2,
+                  y: (b1.y + b2.y) / 2
                 });
-
-                const resBonus = 1 + (upgrades.resonator || 0) * 0.2;
-                const addedScore = Math.floor(TIERS[nextTier].score * resBonus);
-                score += addedScore;
-                document.getElementById('score-val').innerText = score;
-
-                const siphonBonus = 1 + (upgrades.shards || 0) * 0.25;
-                const earnedShards = Math.floor((nextTier + 1) * siphonBonus);
-                runShards += earnedShards;
-                document.getElementById('shard-val').innerText = runShards;
-
-                playMergeChime(nextTier);
-                triggerTrauma(0.3 + nextTier * 0.08);
-                if (nextTier >= 5) {
-                  triggerHitStop(0.05);
-                  triggerFlash(0.6);
-                }
-                emitShockwaveRing(mergeX, mergeY, TIERS[nextTier].color);
-                addFloatText(`+${addedScore} ${TIERS[nextTier].name.toUpperCase()}!`, TIERS[nextTier].color, mergeX - 35, mergeY - 20);
-
-                if (nextTier >= 4) {
-                  empCharges = Math.min(3, empCharges + 1);
-                  document.getElementById('emp-status').innerText = `${empCharges} READY`;
-                }
                 break;
               }
 
+              // Prevent coincident orb division-by-zero NaN hazard (DOM13-006)
+              if (dist <= 0.0001) { dx = 0.01; dy = 0; dist = 0.01; }
               const overlap = minDist - dist;
               const nx = dx / dist;
               const ny = dy / dist;
 
-              b1.x -= nx * overlap * 0.5;
-              b1.y -= ny * overlap * 0.5;
-              b2.x += nx * overlap * 0.5;
-              b2.y += ny * overlap * 0.5;
+              // Radius-squared mass distribution (DOM13-012)
+              const m1 = b1.r * b1.r;
+              const m2 = b2.r * b2.r;
+              const totalM = m1 + m2;
+              b1.x -= nx * overlap * (m2 / totalM);
+              b1.y -= ny * overlap * (m2 / totalM);
+              b2.x += nx * overlap * (m1 / totalM);
+              b2.y += ny * overlap * (m1 / totalM);
 
               b1.scaleX = 1.08; b1.scaleY = 0.92;
               b2.scaleX = 1.08; b2.scaleY = 0.92;
 
               const kx = b1.vx - b2.vx;
               const ky = b1.vy - b2.vy;
-              const p = 2 * (nx * kx + ny * ky) / 2;
-
-              b1.vx -= p * 0.6 * nx;
-              b1.vy -= p * 0.6 * ny;
-              b2.vx += p * 0.6 * nx;
-              b2.vy += p * 0.6 * ny;
+              const vDotN = nx * kx + ny * ky;
+              if (vDotN > 0) {
+                const impulse = 1.4 * vDotN / totalM;
+                b1.vx -= impulse * m2 * nx;
+                b1.vy -= impulse * m2 * ny;
+                b2.vx += impulse * m1 * nx;
+                b2.vy += impulse * m1 * ny;
+              }
             }
           }
+        }
+      }
+
+      for (const m of pendingMerges) {
+        const nextTier = m.tier;
+        const mergeX = m.x;
+        const mergeY = m.y;
+
+        orbs.push({
+          x: mergeX,
+          y: mergeY,
+          vx: (m.b1.vx + m.b2.vx) * 0.3,
+          vy: (m.b1.vy + m.b2.vy) * 0.3 - 80,
+          tier: nextTier,
+          r: TIERS[nextTier].r,
+          scaleX: 1.35,
+          scaleY: 0.65,
+          overLimitTimer: 0
+        });
+
+        const resBonus = 1 + (upgrades.resonator || 0) * 0.2;
+        const addedScore = Math.floor(TIERS[nextTier].score * resBonus);
+        score += addedScore;
+        document.getElementById('score-val').innerText = score;
+
+        const siphonBonus = 1 + (upgrades.shards || 0) * 0.25;
+        const earnedShards = Math.floor((nextTier + 1) * siphonBonus);
+        runShards += earnedShards;
+        document.getElementById('shard-val').innerText = runShards;
+
+        playMergeChime(nextTier);
+        triggerTrauma(0.3 + nextTier * 0.08);
+        if (nextTier >= 5) {
+          triggerHitStop(0.05);
+          triggerFlash(0.6);
+        }
+        emitShockwaveRing(mergeX, mergeY, TIERS[nextTier].color);
+        addFloatText(`+${addedScore} ${TIERS[nextTier].name.toUpperCase()}!`, TIERS[nextTier].color, mergeX - 35, mergeY - 20);
+
+        if (nextTier >= 4) {
+          empCharges = Math.min(3, empCharges + 1);
+          document.getElementById('emp-status').innerText = `${empCharges} READY`;
         }
       }
 

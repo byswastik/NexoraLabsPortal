@@ -36,15 +36,27 @@
 </div>
 
 <script>
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+// --- Production-Grade Lazy Audio Initializer ---
+let audioCtx = null;
+function getAudioContext() {
+    if (!audioCtx) {
+        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtxClass) {
+            audioCtx = new AudioCtxClass();
+            if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+                NexoraSDK.registerAudioContext(audioCtx);
+            }
+        }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+}
 let isMuted = false;
 let highScore = 0;
 try { if (window.NexoraSDK && NexoraSDK.storage) highScore = NexoraSDK.storage.get('shatter_crush_hi', 0); } catch(e){}
 let brickStreak = 0;
-
-if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
-  NexoraSDK.registerAudioContext(audioCtx);
-}
 
 function playSound(type) {
     let _m = false;
@@ -52,8 +64,9 @@ function playSound(type) {
     if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
     if (typeof muted !== 'undefined' && muted) _m = true;
     if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (_m) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
 
     if (type === 'hit') {
       if (window.NexoraSDK && NexoraSDK.audio) {
@@ -83,11 +96,11 @@ function playSound(type) {
     }
 
   try {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    const now = audioCtx.currentTime;
+    gain.connect(ctx.destination);
+    const now = ctx.currentTime;
     
     if (type === 'hit') {
       osc.type = 'square';
@@ -185,7 +198,8 @@ function initGame() {
   resetLevel();
   gameState = 'play';
   screens.style.display = 'none';
-  audioCtx.resume();
+  const ctx = getAudioContext();
+  if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
   lastTime = performance.now();
   rafId = requestAnimationFrame(loop);
 }
@@ -297,14 +311,43 @@ function loop(time) {
     return;
   }
   
-  // Paddle collision
-  if(ball.y + ball.radius > paddle.y && ball.y - ball.radius < paddle.y + paddle.height &&
-     ball.x + ball.radius > paddle.x && ball.x - ball.radius < paddle.x + paddle.width) {
+  // Paddle collision (Continuous Swept Detection + Discrete Overlap Guard)
+  const prevBallX = ball.x - ball.vx * dt;
+  const prevBallY = ball.y - ball.vy * dt;
+  const paddleTop = paddle.y - ball.radius;
+
+  let paddleHit = false;
+  let hitPointX = ball.x;
+
+  if (ball.vy > 0) {
+    if (prevBallY <= paddleTop && ball.y >= paddleTop) {
+      const t = (paddleTop - prevBallY) / ((ball.y - prevBallY) || 1e-5);
+      if (t >= 0 && t <= 1) {
+        const sweptX = prevBallX + (ball.x - prevBallX) * t;
+        if (sweptX + ball.radius >= paddle.x && sweptX - ball.radius <= paddle.x + paddle.width) {
+          paddleHit = true;
+          hitPointX = sweptX;
+          ball.x = sweptX;
+          ball.y = paddleTop;
+        }
+      }
+    }
+  }
+
+  if (!paddleHit && ball.vy > 0 &&
+      ball.y + ball.radius >= paddle.y && ball.y - ball.radius <= paddle.y + paddle.height &&
+      ball.x + ball.radius >= paddle.x && ball.x - ball.radius <= paddle.x + paddle.width) {
+    paddleHit = true;
+    hitPointX = ball.x;
+    ball.y = paddleTop;
+  }
+
+  if (paddleHit) {
     playSound('hit');
-    ball.y = paddle.y - ball.radius;
-    let hitPoint = (ball.x - (paddle.x + paddle.width/2)) / (paddle.width/2);
+    let hitPoint = (hitPointX - (paddle.x + paddle.width/2)) / (paddle.width/2);
+    hitPoint = Math.max(-0.95, Math.min(0.95, hitPoint));
     let angle = hitPoint * Math.PI/3; // Max 60 deg
-    let mag = Math.sqrt(ball.vx*ball.vx + ball.vy*ball.vy);
+    let mag = Math.hypot(ball.vx, ball.vy);
     ball.vx = Math.sin(angle) * mag;
     ball.vy = -Math.cos(angle) * mag;
     ball.scaleX = 1.35; ball.scaleY = 0.65;
@@ -316,7 +359,7 @@ function loop(time) {
     }
   }
   
-  // Brick collision
+  // Brick collision (Positional Overlap Resolution & Anti-Corner Trapping)
   for(let i=bricks.length-1; i>=0; i--) {
     let b = bricks[i];
     let testX = ball.x;
@@ -327,9 +370,32 @@ function loop(time) {
     
     let distX = ball.x - testX;
     let distY = ball.y - testY;
-    let distance = Math.sqrt((distX*distX) + (distY*distY));
+    let distSq = distX * distX + distY * distY;
+
+    // Guard against full brick embedding (anti-corner trapping)
+    if (ball.x >= b.x && ball.x <= b.x + b.w && ball.y >= b.y && ball.y <= b.y + b.h) {
+      const leftDist = ball.x - b.x;
+      const rightDist = (b.x + b.w) - ball.x;
+      const topDist = ball.y - b.y;
+      const bottomDist = (b.y + b.h) - ball.y;
+      const minDist = Math.min(leftDist, rightDist, topDist, bottomDist);
+      if (minDist === leftDist) { distX = -ball.radius; distY = 0; }
+      else if (minDist === rightDist) { distX = ball.radius; distY = 0; }
+      else if (minDist === topDist) { distY = -ball.radius; distX = 0; }
+      else { distY = ball.radius; distX = 0; }
+      distSq = ball.radius * ball.radius;
+    }
     
-    if (distance <= ball.radius) {
+    if (distSq <= ball.radius * ball.radius) {
+      let distance = Math.sqrt(distSq) || 1e-4;
+      let overlap = ball.radius - distance;
+      let nx = distX / distance;
+      let ny = distY / distance;
+
+      // Resolve positional overlap immediately so ball cannot stay embedded
+      ball.x += nx * (overlap + 0.5);
+      ball.y += ny * (overlap + 0.5);
+
       playSound('break');
       b.hp--;
       let pts = 10 * (brickStreak > 0 ? brickStreak : 1);
@@ -345,9 +411,12 @@ function loop(time) {
       
       if(b.hp <= 0) bricks.splice(i, 1);
       
-      // Reflect ball
-      if(Math.abs(distX) > Math.abs(distY)) ball.vx *= -1;
-      else ball.vy *= -1;
+      // Reflect velocity away from brick surface
+      if(Math.abs(distX) > Math.abs(distY)) {
+        ball.vx = (distX >= 0 ? 1 : -1) * Math.abs(ball.vx);
+      } else {
+        ball.vy = (distY >= 0 ? 1 : -1) * Math.abs(ball.vy);
+      }
       break; // Only hit one block per frame
     }
   }

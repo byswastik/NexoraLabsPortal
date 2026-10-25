@@ -166,19 +166,43 @@ function addFloatText(x, y, text, color = '#38bdf8') {
 let isMuted = false;
 let pourStreak = 0;
 
-// Audio Context
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-const audioCtx = new AudioContext();
+// Audio Context (Lazy & Sandbox-Compliant, DOM13-013)
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function getAudioCtx() {
+    if (!audioCtx && AudioContextClass) {
+        try {
+            audioCtx = new AudioContextClass();
+            if (window.NexoraSDK) NexoraSDK.registerAudioContext(audioCtx);
+        } catch(e) {}
+    }
+    return audioCtx;
+}
 
 if (window.NexoraSDK) {
-    NexoraSDK.registerAudioContext(audioCtx);
     NexoraSDK.onMute((m) => { isMuted = m; });
     NexoraSDK.onPause(() => { if (gameState === 'PLAYING') gameState = 'PAUSED'; });
     NexoraSDK.onResume(() => { if (gameState === 'PAUSED') gameState = 'PLAYING'; });
     NexoraSDK.onDestroy(() => {
         if (typeof rafId !== 'undefined') cancelAnimationFrame(rafId);
+        if (audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(e){}
+        }
     });
 }
+window.addEventListener('message', e => {
+    if (!e.data) return;
+    if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+        isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+    }
+    if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        gameState = 'DESTROYED';
+        if (typeof rafId !== 'undefined' && rafId) cancelAnimationFrame(rafId);
+        if (audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(err){}
+        }
+    }
+});
 
 function playSound(type) {
     let _m = false;
@@ -186,43 +210,44 @@ function playSound(type) {
     if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
     if (typeof muted !== 'undefined' && muted) _m = true;
     if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctx = getAudioCtx();
+    if (_m || !ctx || ctx.state === 'closed') return;
+    if (ctx.state === 'suspended') ctx.resume();
 
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(ctx.destination);
     
     if (type === 'select') {
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(580, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+        osc.frequency.setValueAtTime(580, ctx.currentTime);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+        osc.start(); osc.stop(ctx.currentTime + 0.08);
     } else if (type === 'pour') {
         pourStreak++;
         let freq = 380 * Math.pow(1.05946, Math.min(pourStreak, 12));
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        osc.frequency.linearRampToValueAtTime(freq * 1.5, audioCtx.currentTime + 0.22);
-        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.22);
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(freq * 1.5, ctx.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+        osc.start(); osc.stop(ctx.currentTime + 0.22);
     } else if (type === 'tube_done') {
         let base = 523.25; // C5
         [0, 4, 7].forEach((semi, i) => {
             setTimeout(() => {
-                if (!audioCtx || isMuted) return;
+                if (!ctx || ctx.state === 'closed' || isMuted) return;
                 try {
-                    let o = audioCtx.createOscillator();
-                    let g = audioCtx.createGain();
+                    let o = ctx.createOscillator();
+                    let g = ctx.createGain();
                     o.type = 'sine';
-                    o.frequency.setValueAtTime(base * Math.pow(1.05946, semi), audioCtx.currentTime);
-                    g.gain.setValueAtTime(0.2, audioCtx.currentTime);
-                    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
-                    o.connect(g); g.connect(audioCtx.destination);
-                    o.start(); o.stop(audioCtx.currentTime + 0.15);
+                    o.frequency.setValueAtTime(base * Math.pow(1.05946, semi), ctx.currentTime);
+                    g.gain.setValueAtTime(0.2, ctx.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+                    o.connect(g); g.connect(ctx.destination);
+                    o.start(); o.stop(ctx.currentTime + 0.15);
                 } catch(e){}
             }, i * 60);
         });
@@ -231,7 +256,7 @@ function playSound(type) {
         let base = 440;
         [0, 4, 7, 12, 16].forEach((semi, i) => {
             setTimeout(() => {
-                if (!audioCtx || isMuted) return;
+                if (!audioCtx || audioCtx.state === 'closed' || isMuted) return;
                 try {
                     let o = audioCtx.createOscillator();
                     let g = audioCtx.createGain();
@@ -284,43 +309,129 @@ let animatingPour = null;
 
 const TUBE_CAPACITY = 4;
 
+function isLevelSolvable(initialTubes) {
+    const maxStates = 4000;
+    const queue = [initialTubes.map(t => [...t])];
+    const visited = new Set();
+    const serialize = (state) => state.map(t => t.join(',')).sort().join('|');
+    visited.add(serialize(queue[0]));
+    
+    let head = 0;
+    while (head < queue.length && head < maxStates) {
+        const curr = queue[head++];
+        let won = true;
+        for (let t of curr) {
+            if (t.length > 0) {
+                if (t.length !== TUBE_CAPACITY) { won = false; break; }
+                for (let c of t) { if (c !== t[0]) { won = false; break; } }
+            }
+        }
+        if (won) return true;
+        
+        const possibleMoves = [];
+        for (let i = 0; i < curr.length; i++) {
+            if (curr[i].length === 0) continue;
+            const srcCol = curr[i][curr[i].length - 1];
+            if (curr[i].length === TUBE_CAPACITY && curr[i].every(c => c === srcCol)) continue;
+            
+            let run = 0;
+            for (let r = curr[i].length - 1; r >= 0; r--) {
+                if (curr[i][r] === srcCol) run++;
+                else break;
+            }
+            
+            for (let j = 0; j < curr.length; j++) {
+                if (i === j) continue;
+                if (curr[j].length === TUBE_CAPACITY) continue;
+                if (curr[j].length > 0 && curr[j][curr[j].length - 1] !== srcCol) continue;
+                if (curr[j].length === 0 && run === curr[i].length) continue;
+                
+                const count = Math.min(run, TUBE_CAPACITY - curr[j].length);
+                const priority = curr[j].length > 0 ? 1 : 0;
+                possibleMoves.push({ i, j, count, priority });
+            }
+        }
+        possibleMoves.sort((a, b) => b.priority - a.priority);
+        for (const move of possibleMoves) {
+            const next = curr.map(t => [...t]);
+            for (let k = 0; k < move.count; k++) {
+                next[move.j].push(next[move.i].pop());
+            }
+            const key = serialize(next);
+            if (!visited.has(key)) {
+                visited.add(key);
+                queue.push(next);
+            }
+        }
+    }
+    return false;
+}
+
 function generateLevel() {
     let numTubes = Math.min(4 + Math.floor(level / 2), 10);
     let numFilled = numTubes - 2;
     let colorsToUse = COLORS.slice(0, numFilled);
     
-    // Start from solved tubes and perform valid reverse-scrambling pours so 100% solvable
-    tubes = [];
-    for(let i=0; i<numTubes; i++) {
-        if(i < numFilled) {
-            tubes.push(new Array(TUBE_CAPACITY).fill(colorsToUse[i]));
-        } else {
-            tubes.push([]);
+    // Perform valid reverse-scrambling with BFS solvability verification (DOM13-002)
+    let candidateTubes = null;
+
+    for (let attempt = 0; attempt < 12; attempt++) {
+        let testTubes = [];
+        for (let i = 0; i < numTubes; i++) {
+            if (i < numFilled) {
+                testTubes.push(new Array(TUBE_CAPACITY).fill(colorsToUse[i]));
+            } else {
+                testTubes.push([]);
+            }
         }
+        const scrambleSteps = Math.max(16, 22 + Math.min(level * 3, 30) - attempt * 2);
+
+        for (let step = 0; step < scrambleSteps; step++) {
+            const validMoves = [];
+            for (let src = 0; src < testTubes.length; src++) {
+                if (testTubes[src].length === 0) continue;
+                const C = testTubes[src][testTubes[src].length - 1];
+                let run = 0;
+                for (let r = testTubes[src].length - 1; r >= 0; r--) {
+                    if (testTubes[src][r] === C) run++;
+                    else break;
+                }
+                for (let k = 1; k <= run; k++) {
+                    // Reverse rule: must leave src empty or with top == C
+                    if (testTubes[src].length !== k && testTubes[src][testTubes[src].length - k - 1] !== C) continue;
+                    for (let dst = 0; dst < testTubes.length; dst++) {
+                        if (dst === src) continue;
+                        if (testTubes[dst].length + k > TUBE_CAPACITY) continue;
+                        if (testTubes[dst].length > 0 && testTubes[dst][testTubes[dst].length - 1] === C && testTubes[src].length !== TUBE_CAPACITY) continue;
+                        validMoves.push({ src, dst, k });
+                    }
+                }
+            }
+            if (validMoves.length === 0) break;
+            const move = validMoves[Math.floor(Math.random() * validMoves.length)];
+            for (let m = 0; m < move.k; m++) {
+                testTubes[move.dst].push(testTubes[move.src].pop());
+            }
+        }
+
+        // Anti-win guard with strict capacity check (DOM13-005)
+        if (testTubes.every(t => t.length === 0 || (t.length === TUBE_CAPACITY && t.every(c => c === t[0])))) {
+            if (testTubes.length >= 3 && testTubes[testTubes.length - 1].length < TUBE_CAPACITY && testTubes[0].length > 0) {
+                testTubes[testTubes.length - 1].push(testTubes[0].pop());
+                if (testTubes[0].length < TUBE_CAPACITY && testTubes[1].length > 0) {
+                    testTubes[0].push(testTubes[1].pop());
+                }
+            }
+        }
+
+        if (isLevelSolvable(testTubes)) {
+            candidateTubes = testTubes;
+            break;
+        }
+        if (!candidateTubes) candidateTubes = testTubes;
     }
 
-    const scrambleSteps = 45 + level * 8;
-    for(let step = 0; step < scrambleSteps; step++) {
-        const nonEmpty = [];
-        const nonFull = [];
-        for(let i=0; i<numTubes; i++) {
-            if(tubes[i].length > 0) nonEmpty.push(i);
-            if(tubes[i].length < TUBE_CAPACITY) nonFull.push(i);
-        }
-        const srcIdx = nonEmpty[Math.floor(Math.random() * nonEmpty.length)];
-        const candidates = nonFull.filter(idx => idx !== srcIdx);
-        if(candidates.length > 0) {
-            const dstIdx = candidates[Math.floor(Math.random() * candidates.length)];
-            tubes[dstIdx].push(tubes[srcIdx].pop());
-        }
-    }
-
-    // Ensure it didn't accidentally end up already solved
-    if(checkWin() && tubes.length >= 3) {
-        tubes[tubes.length - 1].push(tubes[0].pop());
-        tubes[0].push(tubes[1].pop());
-    }
-
+    tubes = candidateTubes;
     moveHistory = [];
     selectedTube = -1;
     animatingPour = null;
@@ -707,7 +818,8 @@ document.getElementById('startBtn').addEventListener('click', () => {
     generateLevel();
     gameState = 'PLAYING';
     if (window.NexoraSDK) NexoraSDK.gameplayStart();
-    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const ctx = getAudioCtx();
+    if (ctx && ctx.state === 'suspended') ctx.resume();
 });
 
 document.getElementById('restartBtn').addEventListener('click', () => {

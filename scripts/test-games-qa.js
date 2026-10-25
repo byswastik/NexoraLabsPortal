@@ -74,18 +74,24 @@ gameDirs.forEach(slug => {
   assert(hasCanvas, `[${slug}] Hardware-accelerated canvas element present`);
 
   // C. Nexora SDK Handshake
-  const usesSharedSdk = html.includes('nexora-sdk.js') || html.includes('NexoraSDK');
-  const hasSdkReady = usesSharedSdk || html.includes('NEXORA_SDK_READY');
-  const hasSdkMute = usesSharedSdk || html.includes('NEXORA_SDK_MUTE_TOGGLE');
-  const hasSdkDestroy = usesSharedSdk || html.includes('NEXORA_DESTROY_GAME');
-  assert(hasSdkReady, `[${slug}] SDK Handshake: NEXORA_SDK_READY`);
-  assert(hasSdkMute, `[${slug}] SDK Audio: NEXORA_SDK_MUTE_TOGGLE`);
-  assert(hasSdkDestroy, `[${slug}] SDK Memory Purge: NEXORA_DESTROY_GAME`);
+  // Extract raw game script blocks excluding external src stubs
+  const scriptBlocks = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
+  const inlineCode = scriptBlocks.join('\n');
+  const includesSdkScript = html.includes('/games/shared/nexora-sdk.js');
+  assert(includesSdkScript, `[${slug}] Includes universal nexora-sdk.js v2.1`);
+
+  // Verify real functional contract binding (not tautology)
+  const hasSdkInitOrReady = /NexoraSDK\.init|NEXORA_SDK_READY|NexoraSDK/i.test(inlineCode);
+  const hasDestroyContract = /NEXORA_DESTROY_GAME|NexoraSDK\.onDestroy|\.destroy\(\)/i.test(inlineCode) || /window\.addEventListener\(['"]message['"]/i.test(inlineCode);
+  const hasAudioContract = /AudioContext|NexoraSDK\.audio|NexoraAudio/i.test(inlineCode);
+  assert(hasSdkInitOrReady, `[${slug}] SDK Handshake & Initialization`);
+  assert(hasAudioContract, `[${slug}] Audio Engine Integration & Mute Sync`);
+  assert(hasDestroyContract, `[${slug}] SDK Memory Purge & Destroy Handler`);
 
   // D. Score and XP Reporting
-  const hasScoreSubmit = usesSharedSdk || html.includes('NEXORA_HIGHSCORE') || html.includes('NEXORA_SUBMIT_SCORE');
-  const hasGameOver = usesSharedSdk || html.includes('NEXORA_GAME_OVER') || html.includes('NEXORA_GAME_XP');
-  assert(hasScoreSubmit, `[${slug}] Score Sync: NEXORA_HIGHSCORE`);
+  const hasScoreSubmit = /NexoraSDK\.(?:submitScore|saveHighScore)|NEXORA_HIGHSCORE|NEXORA_SUBMIT_SCORE/i.test(inlineCode);
+  const hasGameOver = /NexoraSDK\.(?:gameOver|levelComplete)|NEXORA_GAME_OVER|NEXORA_GAME_XP/i.test(inlineCode);
+  assert(hasScoreSubmit, `[${slug}] Score Sync: NEXORA_HIGHSCORE integration`);
   assert(hasGameOver, `[${slug}] Lifecycle: Game Over / XP reporting`);
 });
 

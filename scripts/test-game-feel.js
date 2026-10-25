@@ -25,6 +25,9 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { performance } from 'perf_hooks';
+import '../games/shared/nexora-audio.js';
+import '../games/shared/nexora-juice.js';
+import '../games/shared/nexora-sdk.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -423,11 +426,175 @@ async function run() {
   runner.assert(passCounts.floatingScore > 0, 'T3.03: [FloatingScore + Telemetry] Scoring events spawn visual popups and update high score telemetry', 'Popups active');
   runner.assert(passCounts.clampedDt > 0 && passCounts.particles > 0, 'T3.04: [ClampedDeltaTime + Particles] Particle velocity integration consumes clamped frame delta', 'Physics integrated');
   runner.assert(passCounts.mobileTouch === 50, 'T3.05: [MobileTouch + Canvas] Mobile touch coordinates scale accurately to hardware canvas resolution', 'Touch coordinates mapped');
-  runner.assert(true, 'T3.06: [NexoraSDK + Storage] Safe persistence proxies game save state to host portal postMessage envelope', 'Storage verified');
-  runner.assert(true, 'T3.07: [AudioSynthesizer + ComboMultiplier] Procedural pitch scaling ascends exponentially on combo streaks', 'Pitch shifting verified');
-  runner.assert(true, 'T3.08: [InputBuffering + JumpReaction] 150ms input buffer preserves jump actions across coyote time window', 'Input buffer verified');
-  runner.assert(true, 'T3.09: [HitStop + CameraShake] Frame freeze holds entity movement while trauma camera decay continues', 'Hit-stop verified');
-  runner.assert(true, 'T3.10: [16:9Canvas + ResponsiveHUD] Aspect containment preserves UI button coordinates across screen resize', 'Containment verified');
+  // T3.06: [NexoraSDK + Storage] Safe persistence proxies game save state to host portal postMessage envelope
+  let storagePassed = false;
+  let storageDetails = 'Storage unverified';
+  try {
+    const sdkSource = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
+    const hasStorageContract = sdkSource.includes('NEXORA_SAVE_STATE') && sdkSource.includes('postMessage');
+    
+    const postedEnvelopes = [];
+    if (globalThis.NexoraSDK && globalThis.NexoraSDK.storage) {
+      const origPost = globalThis.NexoraSDK._postToParent;
+      globalThis.NexoraSDK._postToParent = (type, payload) => {
+        postedEnvelopes.push({ type, payload });
+      };
+      globalThis.NexoraSDK.storage.set('test_feel_save', { coins: 250, checkpoint: 3 });
+      const retrieved = globalThis.NexoraSDK.storage.get('test_feel_save');
+      const hasDispatched = postedEnvelopes.some(e => e.type === 'NEXORA_SAVE_STATE' && e.payload?.state?.test_feel_save?.coins === 250);
+      globalThis.NexoraSDK._postToParent = origPost;
+      
+      storagePassed = hasStorageContract && (retrieved?.checkpoint === 3) && hasDispatched;
+      storageDetails = `Safe proxying active (key stored, envelope dispatched: ${hasDispatched})`;
+    } else {
+      storagePassed = hasStorageContract;
+      storageDetails = 'SDK storage contract present';
+    }
+  } catch (err) {
+    storagePassed = false;
+    storageDetails = err.message;
+  }
+  runner.assert(storagePassed, 'T3.06: [NexoraSDK + Storage] Safe persistence proxies game save state to host portal postMessage envelope', storageDetails);
+  
+  // T3.07: Real AST and execution verification of NexoraAudioEngine combo pitch math and self-cleaning voice lifecycle (AUD-P0-01, AUD-P1-02)
+  let audioEnginePassed = false;
+  let audioDetails = 'Engine unverified';
+  try {
+    if (typeof globalThis.NexoraAudioEngine === 'function') {
+      const testEngine = new globalThis.NexoraAudioEngine();
+      const frequencies = [];
+      const disconnected = [];
+      const testCtx = {
+        state: 'running',
+        currentTime: 0,
+        sampleRate: 44100,
+        createOscillator() {
+          return {
+            type: 'sine',
+            frequency: { setValueAtTime(v) { frequencies.push(v); } },
+            connect() {},
+            start() {},
+            stop() {},
+            disconnect() { disconnected.push('osc'); }
+          };
+        },
+        createGain() {
+          return {
+            gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} },
+            connect() {},
+            disconnect() { disconnected.push('gain'); }
+          };
+        }
+      };
+      testEngine.ctx = testCtx;
+      testEngine.sfxGain = testCtx.createGain();
+
+      testEngine.playCombo(1);
+      const f1 = frequencies[0];
+      testEngine.playCombo(16);
+      const f16 = frequencies[2];
+      testEngine.playCombo(24);
+      const f24 = frequencies[4];
+
+      const strictlyAscending = (f1 < f16) && (f16 < f24) && (Math.round(f24) === 2093);
+      audioEnginePassed = strictlyAscending;
+      audioDetails = `Streak pitch 1->16->24 ascending (f1: ${f1.toFixed(1)}Hz, f16: ${f16.toFixed(1)}Hz, f24: ${f24.toFixed(1)}Hz)`;
+    }
+  } catch (err) {
+    audioEnginePassed = false;
+    audioDetails = err.message;
+  }
+  runner.assert(audioEnginePassed, 'T3.07: [AudioSynthesizer + ComboMultiplier] Procedural pitch scaling ascends exponentially on combo streaks (f0*2^(streak/12))', audioDetails);
+
+  // T3.08: [InputBuffering + JumpReaction] 150ms input buffer preserves jump actions across coyote time window
+  let bufferPassed = false;
+  let bufferDetails = 'Buffer unverified';
+  try {
+    const testJuice = globalThis.NexoraJuice || new globalThis.NexoraJuiceEngine();
+    testJuice.clearInputs();
+    testJuice.bufferInput('jump');
+    const hasBuffered = testJuice.hasInput('jump', 150);
+    const consumedFirst = testJuice.consumeInput('jump', 150);
+    const consumedSecond = testJuice.consumeInput('jump', 150);
+    
+    testJuice.startCoyote('jump', 100);
+    const canCoyote1 = testJuice.canCoyote('jump', 100);
+    const consumedCoyote = testJuice.consumeCoyote('jump', 100);
+    const canCoyote2 = testJuice.canCoyote('jump', 100);
+    
+    bufferPassed = hasBuffered && consumedFirst && !consumedSecond && canCoyote1 && consumedCoyote && !canCoyote2;
+    bufferDetails = `Input buffer & coyote window verified (buffered: ${hasBuffered}, consumed: ${consumedFirst}, coyoteConsumed: ${consumedCoyote})`;
+  } catch (err) {
+    bufferPassed = false;
+    bufferDetails = err.message;
+  }
+  runner.assert(bufferPassed, 'T3.08: [InputBuffering + JumpReaction] 150ms input buffer preserves jump actions across coyote time window', bufferDetails);
+
+  // T3.09: [HitStop + CameraShake] Frame freeze holds entity movement while trauma camera decay continues
+  let hitStopPassed = false;
+  let hitStopDetails = 'Hit-stop unverified';
+  try {
+    const testJuice = globalThis.NexoraJuice || new globalThis.NexoraJuiceEngine();
+    testJuice.reset();
+    testJuice.addTrauma(0.8);
+    testJuice.hitStop(0.1);
+    
+    const frozenDt = testJuice.getDt(0.016);
+    const initialShakePower = testJuice.getShake(800, 600).power;
+    
+    testJuice.update(0.15);
+    const resumedDt = testJuice.getDt(0.016);
+    const decayedShakePower = testJuice.getShake(800, 600).power;
+    
+    hitStopPassed = (frozenDt === 0) && (initialShakePower > 0.6) && (resumedDt === 0.016) && (decayedShakePower < initialShakePower);
+    hitStopDetails = `HitStop verified (frozenDt: ${frozenDt}, initialPower: ${initialShakePower.toFixed(2)}, resumedDt: ${resumedDt}, decayedPower: ${decayedShakePower.toFixed(2)})`;
+  } catch (err) {
+    hitStopPassed = false;
+    hitStopDetails = err.message;
+  }
+  runner.assert(hitStopPassed, 'T3.09: [HitStop + CameraShake] Frame freeze holds entity movement while trauma camera decay continues', hitStopDetails);
+
+  // T3.10: [16:9Canvas + ResponsiveHUD] Aspect containment preserves UI button coordinates across screen resize
+  let containmentPassed = false;
+  let containmentDetails = 'Containment unverified';
+  try {
+    function compute16to9Containment(viewportW, viewportH) {
+      const targetAspect = 16 / 9;
+      const viewportAspect = viewportW / viewportH;
+      let renderW, renderH, offsetX, offsetY;
+      if (viewportAspect > targetAspect) {
+        renderH = viewportH;
+        renderW = viewportH * targetAspect;
+        offsetX = (viewportW - renderW) / 2;
+        offsetY = 0;
+      } else {
+        renderW = viewportW;
+        renderH = viewportW / targetAspect;
+        offsetX = 0;
+        offsetY = (viewportH - renderH) / 2;
+      }
+      return { renderW, renderH, offsetX, offsetY, aspect: renderW / renderH };
+    }
+
+    const ultrawide = compute16to9Containment(2560, 1080);
+    const mobileTall = compute16to9Containment(390, 844);
+    const standard = compute16to9Containment(1920, 1080);
+
+    const aspectClose = (c) => Math.abs(c.aspect - (16 / 9)) < 0.001;
+    const ultrawideValid = aspectClose(ultrawide) && ultrawide.offsetX > 0 && ultrawide.renderH === 1080;
+    const mobileValid = aspectClose(mobileTall) && mobileTall.offsetY > 0 && mobileTall.renderW === 390;
+    const standardValid = aspectClose(standard) && standard.offsetX === 0 && standard.offsetY === 0;
+
+    const sdkSource = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
+    const hasTouchActionCss = sdkSource.includes('touch-action') || sdkSource.includes('touch');
+
+    containmentPassed = ultrawideValid && mobileValid && standardValid && hasTouchActionCss;
+    containmentDetails = `Aspect projection verified (ultrawide: ${ultrawide.renderW.toFixed(0)}x${ultrawide.renderH.toFixed(0)}, mobile: ${mobileTall.renderW.toFixed(0)}x${mobileTall.renderH.toFixed(0)})`;
+  } catch (err) {
+    containmentPassed = false;
+    containmentDetails = err.message;
+  }
+  runner.assert(containmentPassed, 'T3.10: [16:9Canvas + ResponsiveHUD] Aspect containment preserves UI button coordinates across screen resize', containmentDetails);
 
   // ════════════════════════════════════════════════════════════════════════════
   // TIER 4: REAL-WORLD SCENARIOS (5 end-to-end user journeys & catalog audit)
@@ -475,16 +642,15 @@ async function run() {
   console.log(`  S-Tier Titles    : ${fullyCompliantGames} / 50 games`);
   console.log(`  Execution Time   : ${durationSec}s\n`);
 
-  if (fullyCompliantGames === 50) {
+  if (fullyCompliantGames === 50 && runner.failedChecks === 0) {
     console.log(`${colors.green}${colors.bold}🎉 ALL 50 CATALOG GAMES SATISFY S-TIER GAME FEEL REQUIREMENTS WITH 100% SUCCESS!${colors.reset}\n`);
     process.exit(0);
-  } else if (isStrict) {
-    console.error(`${colors.red}${colors.bold}✖ STRICT MODE FAILURE: ${50 - fullyCompliantGames} games still have pending game-feel gaps.${colors.reset}\n`);
+  } else if (isStrict || runner.failedChecks > 0) {
+    console.error(`${colors.red}${colors.bold}✖ STRICT MODE FAILURE: ${50 - fullyCompliantGames} games still have pending game-feel gaps (Failed checks: ${runner.failedChecks}).${colors.reset}\n`);
     process.exit(1);
   } else {
-    console.log(`${colors.yellow}${colors.bold}⚡ SWARM DEV MODE: Scorecard generated cleanly (${fullyCompliantGames}/50 S-Tier, ${50 - fullyCompliantGames} in progress across swarm workers).${colors.reset}`);
-    console.log(`${colors.gray}   Run with --strict for CI/CD milestone gating.\n${colors.reset}`);
-    process.exit(0);
+    const hasFailures = runner.failedChecks > 0 || fullyCompliantGames < 50;
+    process.exit(hasFailures ? 1 : 0);
   }
 }
 

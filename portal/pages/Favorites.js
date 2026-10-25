@@ -6,6 +6,7 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
+import { SITE_CONFIG } from '../../site.config.js';
 
 export class FavoritesView {
   constructor(params, router) {
@@ -35,9 +36,9 @@ export class FavoritesView {
     } else {
       cardsMarkup = `
         <div class="glass-panel" style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-dim);">
-          <div style="font-size: 2rem; margin-bottom: 16px;">💔</div>
+          <div style="font-size: 2rem; margin-bottom: 16px;">⭐</div>
           <h2 style="color: var(--text-high); font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin-bottom: 8px;">No Favorites Yet</h2>
-          <p>Tap the heart icon on any game card to save it to your collection.</p>
+          <p>Tap the star icon on any game card to bookmark it in your personal vault.</p>
         </div>
       `;
     }
@@ -85,14 +86,54 @@ export class FavoritesView {
 
     const loadMoreBtn = document.getElementById('load-more-btn');
     if (loadMoreBtn) {
-      loadMoreBtn.addEventListener('click', () => this._loadMore());
+      this._onLoadMore = () => this._loadMore();
+      loadMoreBtn.addEventListener('click', this._onLoadMore);
     }
 
+    // Reactive updates when player favorites/unfavorites items (DEF-16-07)
+    this._onFavUpdated = (e) => {
+      const grid = document.querySelector('.game-grid');
+      if (!grid) return;
+      const favIds = this.getFavoriteIds();
+      const favGames = GAMES_DATABASE.filter(g => favIds.includes(g.id));
+      const countEl = document.querySelector('.section-title span:last-child');
+      if (countEl) countEl.textContent = `${favGames.length} saved`;
+      
+      if (favGames.length === 0) {
+        grid.innerHTML = `
+          <div class="glass-panel" style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-dim);">
+            <div style="font-size: 2rem; margin-bottom: 16px;">⭐</div>
+            <h2 style="color: var(--text-high); font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin-bottom: 8px;">No Favorites Yet</h2>
+            <p>Tap the star icon on any game card to bookmark it in your personal vault.</p>
+          </div>
+        `;
+        const loadMore = document.querySelector('.load-more-wrapper');
+        if (loadMore) loadMore.remove();
+      } else if (e.detail && !e.detail.isFavorite) {
+        const card = grid.querySelector(`[data-game-id="${e.detail.gameId}"]`);
+        if (card) card.remove();
+      }
+    };
+    window.addEventListener('nexora_favorites_updated', this._onFavUpdated);
+
     updatePageSEO(
-      'My Collection | Nexora OS',
-      'Your personal vault of bookmarked games and favorite systems on Nexora.',
-      {}
+      `My Saved Games | ${SITE_CONFIG.name}`,
+      `Your personal collection of saved instant browser games on ${SITE_CONFIG.name}.`,
+      null,
+      null
     );
+
+    // Prevent indexing personal collection pages per Google Search Essentials
+    if (typeof document !== 'undefined') {
+      let robotsMeta = document.querySelector('meta[name="robots"]');
+      if (!robotsMeta) {
+        robotsMeta = document.createElement('meta');
+        robotsMeta.name = 'robots';
+        document.head.appendChild(robotsMeta);
+      }
+      this._previousRobots = robotsMeta.getAttribute('content');
+      robotsMeta.setAttribute('content', 'noindex, nofollow');
+    }
   }
 
   _loadMore() {
@@ -120,5 +161,25 @@ export class FavoritesView {
     }
   }
 
-  unmount() {}
+  unmount() {
+    if (this._onFavUpdated) {
+      window.removeEventListener('nexora_favorites_updated', this._onFavUpdated);
+      this._onFavUpdated = null;
+    }
+    const loadMoreBtn = document.getElementById('load-more-btn');
+    if (loadMoreBtn && this._onLoadMore) {
+      loadMoreBtn.removeEventListener('click', this._onLoadMore);
+      this._onLoadMore = null;
+    }
+    if (typeof document !== 'undefined') {
+      const robotsMeta = document.querySelector('meta[name="robots"]');
+      if (robotsMeta) {
+        if (this._previousRobots) {
+          robotsMeta.setAttribute('content', this._previousRobots);
+        } else {
+          robotsMeta.removeAttribute('content');
+        }
+      }
+    }
+  }
 }

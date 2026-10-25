@@ -9,6 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GAMES_DATABASE, TAGS_METADATA, getTagDetails } from '../portal/metadata/games-db.js';
 import { SITE_CONFIG } from '../site.config.js';
+import { generateGameSchema, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,7 +35,7 @@ function generateSitemap() {
   const today = new Date().toISOString().split('T')[0];
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <!-- Core Layout Maps -->
   <url>
     <loc>${domain}/</loc>
@@ -42,57 +43,70 @@ function generateSitemap() {
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
-  <url>
-    <loc>${domain}/search</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.5</priority>
-  </url>
 `;
 
   // Render static legal pages
   legalPages.forEach(page => {
     xml += `  <url>
     <loc>${domain}/${page}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>\n`;
   });
 
-  // Render static category portals
+  // Render static category portals with granular latest updatedAt
   categories.forEach(cat => {
+    const catGames = GAMES_DATABASE.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+    const latestCatMod = catGames.reduce((latest, g) => {
+      const d = g.updatedAt || g.releaseDate || '2025-02-15';
+      return d > latest ? d : latest;
+    }, '2024-01-01');
+
     xml += `  <url>
     <loc>${domain}/category/${cat}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${latestCatMod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>\n`;
   });
 
-  // Render controlled tag landing pages (P2-26)
+  // Render controlled tag landing pages (P2-26) with granular latest updatedAt
   Object.keys(TAGS_METADATA).forEach(tag => {
+    const tagGames = GAMES_DATABASE.filter(g => Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === tag.toLowerCase()));
+    const latestTagMod = tagGames.reduce((latest, g) => {
+      const d = g.updatedAt || g.releaseDate || '2025-02-15';
+      return d > latest ? d : latest;
+    }, '2024-01-01');
+
     xml += `  <url>
     <loc>${domain}/tag/${tag}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${latestTagMod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>\n`;
   });
 
-  // Render dynamic HTML5 canvas game links
+  // Render dynamic HTML5 canvas game links with Google Image sitemaps
   GAMES_DATABASE.forEach(game => {
+    const lastModDate = game.updatedAt || game.releaseDate || '2025-02-15';
+    const thumbUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
     xml += `  <url>
     <loc>${domain}/game/${game.id}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${lastModDate}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>${thumbUrl}</image:loc>
+      <image:title>${escapeHtml(game.title)}</image:title>
+      <image:caption>Play ${escapeHtml(game.title)} free online on ${SITE_CONFIG.name}</image:caption>
+    </image:image>
   </url>\n`;
   });
 
   xml += `</urlset>`;
 
-  // Save to root and dist
+  // Save to root, public, and dist
   fs.writeFileSync(path.join(rootDir, 'sitemap.xml'), xml, 'utf8');
   const publicDir = path.join(rootDir, 'public');
   if (fs.existsSync(publicDir)) {
@@ -102,7 +116,7 @@ function generateSitemap() {
   if (fs.existsSync(distDir)) {
     fs.writeFileSync(path.join(distDir, 'sitemap.xml'), xml, 'utf8');
   }
-  console.log('[ Sitemap ] sitemap.xml compiled successfully.');
+  console.log('[ Sitemap ] sitemap.xml compiled successfully with Google Image sitemaps.');
 }
 
 function generateRobots() {
@@ -110,6 +124,11 @@ function generateRobots() {
 
   const content = `User-agent: *
 Allow: /
+Disallow: /games/
+Disallow: /search
+Disallow: /search?*
+Disallow: /favorites
+Disallow: /_archive/
 
 # Sitemap index
 Sitemap: ${domain}/sitemap.xml
@@ -124,7 +143,7 @@ Sitemap: ${domain}/sitemap.xml
   if (fs.existsSync(distDir)) {
     fs.writeFileSync(path.join(distDir, 'robots.txt'), content, 'utf8');
   }
-  console.log('[ Robots ] robots.txt compiled successfully.');
+  console.log('[ Robots ] robots.txt compiled successfully with sandbox iframe protection.');
 }
 
 function copyFolderRecursiveSync(source, target) {
@@ -146,13 +165,31 @@ function copyFolderRecursiveSync(source, target) {
   });
 }
 
+function injectNoindexToIframeGames(dir) {
+  if (!fs.existsSync(dir)) return;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      injectNoindexToIframeGames(fullPath);
+    } else if (entry.name === 'index.html') {
+      let content = fs.readFileSync(fullPath, 'utf8');
+      if (!content.includes('name="robots"')) {
+        content = content.replace(/<head>/i, '<head>\n  <meta name="robots" content="noindex, nofollow">');
+        fs.writeFileSync(fullPath, content, 'utf8');
+      }
+    }
+  }
+}
+
 function syncGamesDirectory() {
   const gamesSrc = path.join(rootDir, 'games');
   const gamesDest = path.join(rootDir, 'dist', 'games');
 
   try {
     copyFolderRecursiveSync(gamesSrc, gamesDest);
-    console.log('[ Games Sync ] Games directory mirrored to /dist/games successfully.');
+    injectNoindexToIframeGames(path.join(gamesDest, 'active'));
+    console.log('[ Games Sync ] Games directory mirrored to /dist/games with noindex crawler isolation.');
   } catch (err) {
     console.error('Failed to mirror games directory to dist:', err);
   }
@@ -260,6 +297,75 @@ function getLegalPageContent(section) {
   `;
 }
 
+function replaceAppMount(htmlString, replacement) {
+  if (htmlString.includes('<div id="app"></div>')) {
+    return htmlString.replace('<div id="app"></div>', `<div id="app">${replacement}</div>`);
+  }
+  const startTag = '<div id="app">';
+  const startIdx = htmlString.indexOf(startTag);
+  if (startIdx !== -1) {
+    const endMarker = '<!-- Main JavaScript';
+    const markerIdx = htmlString.indexOf(endMarker, startIdx);
+    const searchLimit = markerIdx !== -1 ? markerIdx : htmlString.indexOf('</body>', startIdx);
+    if (searchLimit !== -1) {
+      const lastCloseDiv = htmlString.lastIndexOf('</div>', searchLimit);
+      if (lastCloseDiv !== -1) {
+        return htmlString.slice(0, startIdx) + `<div id="app">${replacement}</div>` + htmlString.slice(lastCloseDiv + 6);
+      }
+    }
+  }
+  return htmlString;
+}
+
+function injectDynamicSchema(html, schema) {
+  const schemaString = JSON.stringify(schema);
+  const scriptTag = `<script type="application/ld+json" id="seo-schema-dynamic">${schemaString}</script>`;
+  if (html.includes('<script type="application/ld+json" id="seo-schema-dynamic"></script>')) {
+    return html.replace('<script type="application/ld+json" id="seo-schema-dynamic"></script>', scriptTag);
+  }
+  if (/<script type="application\/ld\+json" id="seo-schema-dynamic">[\s\S]*?<\/script>/.test(html)) {
+    return html.replace(/<script type="application\/ld\+json" id="seo-schema-dynamic">[\s\S]*?<\/script>/, scriptTag);
+  }
+  return html.replace('</head>', `  ${scriptTag}\n</head>`);
+}
+
+function applyMetaReplacements(html, { title, desc, canonical, image = null, robots = null }) {
+  let updated = html
+    .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
+    .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
+    .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${canonical}">`)
+    .replace(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${title}">`)
+    .replace(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${desc}">`)
+    .replace(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${canonical}">`)
+    .replace(/<meta (?:name|property)="twitter:title" content=".*?">/, `<meta name="twitter:title" content="${title}">`)
+    .replace(/<meta (?:name|property)="twitter:description" content=".*?">/, `<meta name="twitter:description" content="${desc}">`)
+    .replace(/<meta (?:name|property)="twitter:url" content=".*?">/, `<meta name="twitter:url" content="${canonical}">`);
+
+  if (image) {
+    const fullImg = image.startsWith('http') ? image : `${domain}${image}`;
+    if (/<meta property="og:image" content=".*?">/.test(updated)) {
+      updated = updated.replace(/<meta property="og:image" content=".*?">/, `<meta property="og:image" content="${fullImg}">`);
+    } else {
+      updated = updated.replace('</head>', `  <meta property="og:image" content="${fullImg}">\n</head>`);
+    }
+    if (/<meta (?:name|property)="twitter:image" content=".*?">/.test(updated)) {
+      updated = updated.replace(/<meta (?:name|property)="twitter:image" content=".*?">/, `<meta name="twitter:image" content="${fullImg}">`);
+    } else {
+      updated = updated.replace('</head>', `  <meta name="twitter:image" content="${fullImg}">\n</head>`);
+    }
+  }
+
+  if (robots) {
+    if (/<meta name="robots" content=".*?">/.test(updated)) {
+      updated = updated.replace(/<meta name="robots" content=".*?">/, `<meta name="robots" content="${robots}">`);
+    } else {
+      updated = updated.replace('</head>', `  <meta name="robots" content="${robots}">\n</head>`);
+    }
+  }
+
+  return updated;
+}
+
 function generatePreRenderedRoutes() {
   console.log('Generating pre-rendered SEO static routes...');
   const distDir = path.join(rootDir, 'dist');
@@ -285,18 +391,41 @@ function generatePreRenderedRoutes() {
     const fullTitle = `${p.title} | ${SITE_CONFIG.name}`;
     const desc = `${p.title} for ${SITE_CONFIG.name}. Transparent, kid-safe, and privacy-compliant web gaming.`;
     const legalContent = getLegalPageContent(p.slug);
+    const canonical = `${domain}/${p.slug}`;
 
-    let html = template
-      .replace(/<title>.*?<\/title>/, `<title>${fullTitle}</title>`)
-      .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
-      .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${domain}/${p.slug}">`)
-      .replace(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${fullTitle}">`)
-      .replace(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${desc}">`)
-      .replace(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${domain}/${p.slug}">`)
-      .replace(/<meta property="twitter:title" content=".*?">/, `<meta property="twitter:title" content="${fullTitle}">`)
-      .replace(/<meta property="twitter:description" content=".*?">/, `<meta property="twitter:description" content="${desc}">`)
-      .replace(/<meta property="twitter:url" content=".*?">/, `<meta property="twitter:url" content="${domain}/${p.slug}">`)
-      .replace('<div id="app"></div>', `<div id="app">${legalContent}</div>`);
+    const legalSchema = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": `${canonical}#webpage`,
+          "name": fullTitle,
+          "description": desc,
+          "url": canonical,
+          "isPartOf": {
+            "@type": "WebSite",
+            "name": SITE_CONFIG.name,
+            "url": domain
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": `${canonical}#breadcrumb`,
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": `${domain}/` },
+            { "@type": "ListItem", "position": 2, "name": p.title, "item": canonical }
+          ]
+        }
+      ]
+    };
+
+    let html = applyMetaReplacements(template, {
+      title: fullTitle,
+      desc,
+      canonical
+    });
+    html = injectDynamicSchema(html, legalSchema);
+    html = replaceAppMount(html, legalContent);
 
     const pageDir = path.join(distDir, p.slug);
     if (!fs.existsSync(pageDir)) fs.mkdirSync(pageDir, { recursive: true });
@@ -310,6 +439,45 @@ function generatePreRenderedRoutes() {
     const title = `Free ${catName} Games Online (Instant Play) | ${SITE_CONFIG.name}`;
     const desc = `Explore the best collection of free online ${cat} games on ${SITE_CONFIG.name}. Instant loading, high-FPS canvas graphics, and no downloads required.`;
     const catGames = GAMES_DATABASE.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+    const canonical = `${domain}/category/${cat}`;
+
+    const categorySchema = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          "@id": `${canonical}#category`,
+          "name": `Free ${catName} Games Online`,
+          "description": desc,
+          "url": canonical,
+          "numberOfItems": catGames.length,
+          "isPartOf": {
+            "@type": "WebSite",
+            "name": SITE_CONFIG.name,
+            "url": domain
+          }
+        },
+        {
+          "@type": "ItemList",
+          "@id": `${canonical}#itemlist`,
+          "name": `${catName} Games List`,
+          "itemListElement": catGames.slice(0, 24).map((g, idx) => ({
+            "@type": "ListItem",
+            "position": idx + 1,
+            "name": g.title,
+            "url": `${domain}/game/${g.id}`
+          }))
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": `${canonical}#breadcrumb`,
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": `${domain}/` },
+            { "@type": "ListItem", "position": 2, "name": `${catName} Games`, "item": canonical }
+          ]
+        }
+      ]
+    };
 
     const categoryHtml = `
       <main class="category-prerender-layout" style="max-width: 1200px; margin: 0 auto; padding: 24px 16px; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
@@ -337,17 +505,14 @@ function generatePreRenderedRoutes() {
       </main>
     `;
 
-    let html = template
-      .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-      .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
-      .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${domain}/category/${cat}">`)
-      .replace(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${title}">`)
-      .replace(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${desc}">`)
-      .replace(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${domain}/category/${cat}">`)
-      .replace(/<meta property="twitter:title" content=".*?">/, `<meta property="twitter:title" content="${title}">`)
-      .replace(/<meta property="twitter:description" content=".*?">/, `<meta property="twitter:description" content="${desc}">`)
-      .replace(/<meta property="twitter:url" content=".*?">/, `<meta property="twitter:url" content="${domain}/category/${cat}">`)
-      .replace('<div id="app"></div>', `<div id="app">${categoryHtml}</div>`);
+    let html = applyMetaReplacements(template, {
+      title,
+      desc,
+      canonical,
+      image: catGames[0]?.thumbnail || null
+    });
+    html = injectDynamicSchema(html, categorySchema);
+    html = replaceAppMount(html, categoryHtml);
 
     const catDir = path.join(distDir, 'category', cat);
     if (!fs.existsSync(catDir)) fs.mkdirSync(catDir, { recursive: true });
@@ -360,6 +525,45 @@ function generatePreRenderedRoutes() {
     const title = `Free ${details.title} Online (Instant Play) | ${SITE_CONFIG.name}`;
     const desc = `Explore the best collection of free online ${tag} games on ${SITE_CONFIG.name}. ${details.description} Instant loading, high-FPS canvas graphics, and no downloads required.`;
     const tagGames = GAMES_DATABASE.filter(g => Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === tag.toLowerCase()));
+    const canonical = `${domain}/tag/${tag}`;
+
+    const tagSchema = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          "@id": `${canonical}#tag`,
+          "name": `Free ${details.title} Online`,
+          "description": desc,
+          "url": canonical,
+          "numberOfItems": tagGames.length,
+          "isPartOf": {
+            "@type": "WebSite",
+            "name": SITE_CONFIG.name,
+            "url": domain
+          }
+        },
+        {
+          "@type": "ItemList",
+          "@id": `${canonical}#itemlist`,
+          "name": `${details.title} Games List`,
+          "itemListElement": tagGames.slice(0, 24).map((g, idx) => ({
+            "@type": "ListItem",
+            "position": idx + 1,
+            "name": g.title,
+            "url": `${domain}/game/${g.id}`
+          }))
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": `${canonical}#breadcrumb`,
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": `${domain}/` },
+            { "@type": "ListItem", "position": 2, "name": details.title, "item": canonical }
+          ]
+        }
+      ]
+    };
 
     const tagHtml = `
       <main class="tag-prerender-layout" style="max-width: 1200px; margin: 0 auto; padding: 24px 16px; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
@@ -387,17 +591,14 @@ function generatePreRenderedRoutes() {
       </main>
     `;
 
-    let html = template
-      .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-      .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
-      .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${domain}/tag/${tag}">`)
-      .replace(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${title}">`)
-      .replace(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${desc}">`)
-      .replace(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${domain}/tag/${tag}">`)
-      .replace(/<meta property="twitter:title" content=".*?">/, `<meta property="twitter:title" content="${title}">`)
-      .replace(/<meta property="twitter:description" content=".*?">/, `<meta property="twitter:description" content="${desc}">`)
-      .replace(/<meta property="twitter:url" content=".*?">/, `<meta property="twitter:url" content="${domain}/tag/${tag}">`)
-      .replace('<div id="app"></div>', `<div id="app">${tagHtml}</div>`);
+    let html = applyMetaReplacements(template, {
+      title,
+      desc,
+      canonical,
+      image: tagGames[0]?.thumbnail || null
+    });
+    html = injectDynamicSchema(html, tagSchema);
+    html = replaceAppMount(html, tagHtml);
 
     const tagDir = path.join(distDir, 'tag', tag);
     if (!fs.existsSync(tagDir)) fs.mkdirSync(tagDir, { recursive: true });
@@ -410,63 +611,18 @@ function generatePreRenderedRoutes() {
     const title = `${game.title} - Play Free Online (Instant Play) | ${SITE_CONFIG.name}`;
     const desc = `Play ${game.title} for free instantly on ${SITE_CONFIG.name}. ${game.description}`;
     const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
+    const canonical = `${domain}/game/${game.id}`;
     
     // Find up to 4 related games in the same category
     const relatedGames = GAMES_DATABASE
       .filter(g => g.category === game.category && g.id !== game.id)
       .slice(0, 4);
 
-    const schema = {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "SoftwareApplication",
-          "name": game.title,
-          "applicationCategory": "GameApplication",
-          "operatingSystem": "Web Browser",
-          "description": desc,
-          "offers": { "@type": "Offer", "price": "0.00", "priceCurrency": "USD" }
-        },
-        {
-          "@type": "VideoGame",
-          "name": game.title,
-          "applicationCategory": "Game",
-          "operatingSystem": "Any",
-          "gamePlatform": "Web Browser",
-          "playMode": "SinglePlayer",
-          "description": desc,
-          "genre": game.category,
-          "url": `${domain}/game/${game.id}`,
-          "image": image,
-          "offers": { "@type": "Offer", "price": "0.00", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
-          "publisher": { "@type": "Organization", "name": SITE_CONFIG.name },
-          "author": { "@type": "Organization", "name": game.creator || SITE_CONFIG.author }
-        },
-        {
-          "@type": "BreadcrumbList",
-          "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": domain },
-            { "@type": "ListItem", "position": 2, "name": catName, "item": `${domain}/category/${game.category}` },
-            { "@type": "ListItem", "position": 3, "name": game.title, "item": `${domain}/game/${game.id}` }
-          ]
-        },
-        {
-          "@type": "FAQPage",
-          "mainEntity": [
-            {
-              "@type": "Question",
-              "name": `Is ${game.title} free to play?`,
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is completely free to play directly in your web browser with no downloads or installation required." }
-            },
-            {
-              "@type": "Question",
-              "name": `Can I play ${game.title} on mobile?`,
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is optimized for smartphones, tablets, Chromebooks, and desktop browsers." }
-            }
-          ]
-        }
-      ]
-    };
+    // Generate rich VideoGame JSON-LD schema with AggregateRating
+    const schema = generateGameSchema(game);
+
+    // Resolve controls text safely to prevent [object Object] coercion (DEF-SEO-01)
+    const controlsText = (game.controls && (game.controls.summary || game.controls.touch)) || (typeof game.controls === 'string' ? game.controls : 'Optimized for touchscreen taps and keyboard arrows or WASD.');
 
     const gameContent = `
       <main class="prerendered-game-layout" style="max-width: 1100px; margin: 0 auto; padding: 24px 16px; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
@@ -507,7 +663,7 @@ function generatePreRenderedRoutes() {
           <div style="color: #94a3b8; line-height: 1.7; font-size: 0.95rem; margin-bottom: 20px;">${escapeHtml(game.howToPlay || game.description)}</div>
 
           <h2 style="font-size: 1.3rem; color: #ffffff; margin-top: 24px; margin-bottom: 12px;">Controls &amp; Keybindings</h2>
-          <p style="color: #94a3b8; line-height: 1.7; font-size: 0.95rem; margin-bottom: 20px;">${escapeHtml(game.controls || 'Optimized for touchscreen taps and keyboard arrows or WASD.')}</p>
+          <p style="color: #94a3b8; line-height: 1.7; font-size: 0.95rem; margin-bottom: 20px;">${escapeHtml(controlsText)}</p>
 
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             ${(game.tags || []).map(tag => `<span style="padding: 4px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.8rem; color: #94a3b8;">#${escapeHtml(tag)}</span>`).join('')}
@@ -531,27 +687,46 @@ function generatePreRenderedRoutes() {
       </main>
     `;
 
-    let html = template
-      .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-      .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
-      .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${domain}/game/${game.id}">`)
-      .replace(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${title}">`)
-      .replace(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${desc}">`)
-      .replace(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${domain}/game/${game.id}">`)
-      .replace(/<meta property="og:image" content=".*?">/, `<meta property="og:image" content="${image}">`)
-      .replace(/<meta property="twitter:title" content=".*?">/, `<meta property="twitter:title" content="${title}">`)
-      .replace(/<meta property="twitter:description" content=".*?">/, `<meta property="twitter:description" content="${desc}">`)
-      .replace(/<meta property="twitter:url" content=".*?">/, `<meta property="twitter:url" content="${domain}/game/${game.id}">`)
-      .replace(/<meta property="twitter:image" content=".*?">/, `<meta property="twitter:image" content="${image}">`)
-      .replace('<script type="application/ld+json" id="seo-schema-dynamic"></script>', `<script type="application/ld+json" id="seo-schema-dynamic">${JSON.stringify(schema)}</script>`)
-      .replace('<div id="app"></div>', `<div id="app">${gameContent}</div>`);
+    let html = applyMetaReplacements(template, {
+      title,
+      desc,
+      canonical,
+      image
+    });
+    html = injectDynamicSchema(html, schema);
+    html = replaceAppMount(html, gameContent);
 
     const gameDir = path.join(distDir, 'game', game.id);
     if (!fs.existsSync(gameDir)) fs.mkdirSync(gameDir, { recursive: true });
     fs.writeFileSync(path.join(gameDir, 'index.html'), html, 'utf8');
   });
   
-  console.log(`[ Pre-render ] 50 game routes, 4 category routes, and 5 legal pages pre-rendered successfully.`);
+  // 4. Pre-render Search and Favorites Shells (DEF-SEO-14)
+  const searchTitle = `Search Free Games Online | ${SITE_CONFIG.name}`;
+  const searchDesc = `Search 50+ free instant HTML5 browser games on ${SITE_CONFIG.name}. Fast, responsive, and mobile-ready with zero downloads.`;
+  let searchHtml = applyMetaReplacements(template, {
+    title: searchTitle,
+    desc: searchDesc,
+    canonical: `${domain}/search`,
+    robots: 'noindex, follow'
+  });
+  const searchDir = path.join(distDir, 'search');
+  if (!fs.existsSync(searchDir)) fs.mkdirSync(searchDir, { recursive: true });
+  fs.writeFileSync(path.join(searchDir, 'index.html'), searchHtml, 'utf8');
+
+  const favTitle = `My Saved Games | ${SITE_CONFIG.name}`;
+  const favDesc = `Your personal collection of saved instant browser games on ${SITE_CONFIG.name}.`;
+  let favHtml = applyMetaReplacements(template, {
+    title: favTitle,
+    desc: favDesc,
+    canonical: `${domain}/favorites`,
+    robots: 'noindex, nofollow'
+  });
+  const favDir = path.join(distDir, 'favorites');
+  if (!fs.existsSync(favDir)) fs.mkdirSync(favDir, { recursive: true });
+  fs.writeFileSync(path.join(favDir, 'index.html'), favHtml, 'utf8');
+
+  console.log(`[ Pre-render ] 50 game routes, 4 category routes, 5 legal pages, search, and favorites pre-rendered successfully.`);
 }
 
 // Fire automation triggers

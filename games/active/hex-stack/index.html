@@ -386,7 +386,7 @@ function updateAndDrawFloatTexts(c, dt) {
   c.restore();
 }
 
-/* --- Hex math (pointy-top, odd-q offset) --- */
+/* --- Hex math (flat-topped, odd-q offset) --- */
 const sqrt3=Math.sqrt(3);
 function hexToPixel(col,row){
   const x=col*HEX_R*1.5;
@@ -400,16 +400,30 @@ function drawHexPrism(px, py, r, fill, glow, alpha = 1, is3D = true) {
   cx.globalAlpha = alpha;
   const depth = r * 0.32; // extrusion depth for 3D prism
 
-  // Calculate 6 vertices
+  // Calculate 6 vertices (flat-topped: 0, 60, 120, 180, 240, 300 deg)
   const verts = [];
   for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 180) * (60 * i - 30);
+    const a = (Math.PI / 180) * (60 * i);
     verts.push({ x: px + r * Math.cos(a), y: py + r * Math.sin(a) });
   }
 
   if (is3D) {
-    // Left-Bottom Facet (between vertex 2 and 1)
+    // Bottom-Left Facet (between vertex 3 and 2)
     cx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    cx.beginPath();
+    cx.moveTo(verts[3].x, verts[3].y);
+    cx.lineTo(verts[2].x, verts[2].y);
+    cx.lineTo(verts[2].x, verts[2].y + depth);
+    cx.lineTo(verts[3].x, verts[3].y + depth);
+    cx.closePath();
+    cx.fill();
+    cx.fillStyle = fill;
+    cx.globalAlpha = alpha * 0.5;
+    cx.fill();
+    cx.globalAlpha = alpha;
+
+    // Bottom Facet (between vertex 2 and 1)
+    cx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     cx.beginPath();
     cx.moveTo(verts[2].x, verts[2].y);
     cx.lineTo(verts[1].x, verts[1].y);
@@ -418,12 +432,12 @@ function drawHexPrism(px, py, r, fill, glow, alpha = 1, is3D = true) {
     cx.closePath();
     cx.fill();
     cx.fillStyle = fill;
-    cx.globalAlpha = alpha * 0.6;
+    cx.globalAlpha = alpha * 0.65;
     cx.fill();
     cx.globalAlpha = alpha;
 
-    // Right-Bottom Facet (between vertex 1 and 0)
-    cx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    // Bottom-Right Facet (between vertex 1 and 0)
+    cx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     cx.beginPath();
     cx.moveTo(verts[1].x, verts[1].y);
     cx.lineTo(verts[0].x, verts[0].y);
@@ -440,7 +454,8 @@ function drawHexPrism(px, py, r, fill, glow, alpha = 1, is3D = true) {
     cx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
     cx.lineWidth = 1.2;
     cx.beginPath();
-    cx.moveTo(verts[2].x, verts[2].y + depth);
+    cx.moveTo(verts[3].x, verts[3].y + depth);
+    cx.lineTo(verts[2].x, verts[2].y + depth);
     cx.lineTo(verts[1].x, verts[1].y + depth);
     cx.lineTo(verts[0].x, verts[0].y + depth);
     cx.stroke();
@@ -492,6 +507,7 @@ function drawHex(px, py, r, fill, glow, alpha = 1) {
 /* --- Grid --- */
 let grid=[];// grid[col][row] = colorIndex or -1
 function initGrid(){grid=[];for(let c=0;c<COLS;c++){grid[c]=[];for(let r=0;r<ROWS;r++)grid[c][r]=-1}}
+initGrid();
 
 /* --- Neighbors (odd-q offset, pointy-top) --- */
 function neighbors(c,r){
@@ -540,6 +556,7 @@ let curCol=3,curColor=0,nextColor=0,dropY=0,dropSpeed=1.8,dropTarget=-1;
 let clearAnim=0,gravAnim=0;
 let lastTime=0,animFrame=0;
 let flashGroups=[],flashTimer=0;
+let clearTimerId=null;
 let particles=[];
 let titlePulse=0;
 
@@ -559,6 +576,7 @@ function spawnPiece(){
 function findDropRow(c){for(let r=ROWS-1;r>=0;r--)if(grid[c][r]<0)return r;return-1}
 
 function resetGame(){
+  if (clearTimerId) { clearTimeout(clearTimerId); clearTimerId = null; }
   initGrid();
   score=0;
   level=1;
@@ -579,6 +597,7 @@ function resetGame(){
 }
 
 function endGame(){
+  if (clearTimerId) { clearTimeout(clearTimerId); clearTimerId = null; }
   state=STATE.OVER;
   sfxGameOver();
 
@@ -646,9 +665,19 @@ function startClearing(){
   state=STATE.CLEARING;
 }
 function finishClearing(){
+  if (state !== STATE.CLEARING) return;
+  state = STATE.GRAVITY; // Lock state immediately to prevent 60Hz cascade bomb (DOM13-001)
   for(const g of flashGroups)for(const[gc,gr]of g)grid[gc][gr]=-1;
-  flashGroups=[];applyGravity();
-  setTimeout(()=>{startClearing()},120);
+  flashGroups=[];
+  applyGravity();
+  flashTimer = 0;
+  if (clearTimerId) clearTimeout(clearTimerId);
+  clearTimerId = setTimeout(()=>{
+    clearTimerId = null;
+    if (state === STATE.GRAVITY) {
+      startClearing();
+    }
+  }, 120);
 }
 
 /* --- Place piece --- */
@@ -727,6 +756,7 @@ window.addEventListener("message",e=>{
   }
   if(e.data.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
     state='DESTROYED';
+    if(clearTimerId) { clearTimeout(clearTimerId); clearTimerId = null; }
     if(animFrame) cancelAnimationFrame(animFrame);
     if(typeof actx!=='undefined'&&actx&&actx.state!=='closed'){
       try{actx.close();}catch(err){}
@@ -836,14 +866,18 @@ function drawGrid(){
     const{x,y}=hexToPixel(c,r);
     drawHexPrism(x,y,HEX_R*.92,'rgba(0,243,255,0.03)',false,0.7,false);
     cx.beginPath();
-    for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);cx.lineTo(x+HEX_R*.92*Math.cos(a),y+HEX_R*.92*Math.sin(a))}
+    for(let i=0;i<6;i++){
+      const a=Math.PI/180*(60*i);
+      const hx=x+HEX_R*.92*Math.cos(a), hy=y+HEX_R*.92*Math.sin(a);
+      if(i===0) cx.moveTo(hx,hy); else cx.lineTo(hx,hy);
+    }
     cx.closePath();
     cx.strokeStyle='rgba(0,243,255,0.08)';cx.lineWidth=.8;cx.stroke();
   }
 
   // Placed 3D Prism Pieces
   for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
-    if(grid[c][r]<0)continue;
+    if(!grid[c] || grid[c][r]<0)continue;
     let flashing=false;
     for(const g of flashGroups)for(const[gc,gr]of g)if(gc===c&&gr===r)flashing=true;
     if(flashing){

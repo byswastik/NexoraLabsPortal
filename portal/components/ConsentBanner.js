@@ -4,6 +4,8 @@
  * Handles granular consent categories: Essential, Analytics, and Advertising.
  */
 
+import { FocusTrap } from '../utils/a11y.js';
+
 const STORAGE_KEY = 'nexora_consent_v1';
 
 export class ConsentManager {
@@ -11,6 +13,7 @@ export class ConsentManager {
     this.consent = this.loadConsent();
     this.bannerEl = null;
     this.modalEl = null;
+    this.focusTrap = null;
   }
 
   loadConsent() {
@@ -225,7 +228,7 @@ export class ConsentManager {
             <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; color: #fff; margin: 0;">
               Privacy & Storage Preferences
             </h3>
-            <button id="modal-close-x" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer; padding: 4px;">&times;</button>
+            <button id="modal-close-x" class="close-btn" aria-label="Close privacy preferences" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer; padding: 4px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
           </div>
 
           <p style="font-size: 0.85rem; color: #94a3b8; margin: 0 0 20px 0; line-height: 1.5;">
@@ -317,11 +320,34 @@ export class ConsentManager {
         advertising: adsBox.checked
       });
     });
+
+    // Backdrop click
+    this.modalEl.addEventListener('click', (e) => {
+      if (e.target === this.modalEl) {
+        this.closeModal();
+      }
+    });
+
+    // Centralized FocusTrap for strict keyboard containment & Escape dismissal
+    this.focusTrap = new FocusTrap(this.modalEl, {
+      initialFocus: () => document.getElementById('modal-close-x') || document.getElementById('modal-btn-save'),
+      onEscape: () => this.closeModal(),
+      returnFocus: true
+    });
+    this.focusTrap.activate();
   }
 
   closeModal() {
+    if (this.focusTrap) {
+      this.focusTrap.deactivate();
+      this.focusTrap = null;
+    }
     if (this.modalEl) {
-      this.modalEl.remove();
+      if (this.modalEl.parentNode) {
+        this.modalEl.parentNode.removeChild(this.modalEl);
+      } else if (typeof this.modalEl.remove === 'function') {
+        this.modalEl.remove();
+      }
       this.modalEl = null;
     }
   }

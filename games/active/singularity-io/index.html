@@ -46,24 +46,38 @@
     });
     window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 
-    // --- Audio ---
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    const audioCtx = new AudioContext();
-    if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
-        NexoraSDK.registerAudioContext(audioCtx);
+    // --- Production-Grade Lazy Audio Initializer ---
+    let audioCtx = null;
+    function getAudioContext() {
+        if (!audioCtx) {
+            const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtxClass) {
+                audioCtx = new AudioCtxClass();
+                if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+                    NexoraSDK.registerAudioContext(audioCtx);
+                }
+            }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
     }
+
     function playTone(freq, type, duration, vol=0.1) {
-        if (isMuted || !audioCtx || audioCtx.state === 'closed') return;
+        if (isMuted) return;
+        const ctx = getAudioContext();
+        if (!ctx || ctx.state === 'closed') return;
         try {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gainNode = audioCtx.createGain();
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
             osc.type = type;
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-            osc.connect(gainNode); gainNode.connect(audioCtx.destination);
-            osc.start(); osc.stop(audioCtx.currentTime + duration);
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            gainNode.gain.setValueAtTime(vol, ctx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+            osc.connect(gainNode); gainNode.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + duration);
         } catch(e){}
     }
     function playEatSound(size) {
@@ -109,6 +123,8 @@
         return {
             x: Math.random() * WORLD_SIZE,
             y: Math.random() * WORLD_SIZE,
+            vx: 0,
+            vy: 0,
             size: size,
             color: OBJ_COLORS[Math.floor(Math.random()*OBJ_COLORS.length)]
         };
@@ -142,7 +158,8 @@
     window.addEventListener('keydown', e => {
         if (state !== 'PLAY') {
             if (e.key === 'Enter' || e.key === ' ') {
-                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const actx = getAudioContext();
+                if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
                 resetGame();
             }
             return;
@@ -163,7 +180,8 @@
     let isTouching = false;
     let touchPos = {x: 0, y: 0};
     canvas.addEventListener('pointerdown', e => {
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const actx = getAudioContext();
+        if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
         if (state === 'TITLE' || state === 'GAMEOVER') { resetGame(); return; }
         isTouching = true; touchPos.x = e.clientX; touchPos.y = e.clientY;
         if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
@@ -260,12 +278,41 @@
                 if (h.x < 0) h.x = 0; if (h.x > WORLD_SIZE) h.x = WORLD_SIZE;
                 if (h.y < 0) h.y = 0; if (h.y > WORLD_SIZE) h.y = WORLD_SIZE;
 
-                // Eat objects
+                // Gravitational Accretion Field (Plummer Softening) & Consumption (solves DEF-11-09)
+                const gravRadius = h.radius * 3.2;
+                const gravRadiusSq = gravRadius * gravRadius;
+                const G = 1400; // Gravitational constant
+                const EPSILON_SQ = 35 * 35; // Plummer softening radius squared
+                const holeMass = h.radius * h.radius;
+
                 for (let i = objects.length - 1; i >= 0; i--) {
                     let o = objects[i];
-                    let dx = o.x - h.x, dy = o.y - h.y;
-                    let dist = Math.sqrt(dx*dx + dy*dy);
-                    if (dist < h.radius * 0.8 && h.radius > o.size * 0.7) {
+                    let dx = h.x - o.x;
+                    let dy = h.y - o.y;
+                    let distSq = dx * dx + dy * dy;
+
+                    // Gravitational attraction & accretion vortex
+                    if (distSq < gravRadiusSq && h.radius > o.size * 0.7) {
+                        const dist = Math.sqrt(distSq);
+                        const factor = (G * holeMass) / Math.pow(distSq + EPSILON_SQ, 1.5);
+                        let ax = dx * factor;
+                        let ay = dy * factor;
+
+                        // Accretion disk tangential swirl (vortex)
+                        const swirlSpeed = 75 * (h.radius / (dist + 35));
+                        const tx = -dy / (dist || 1);
+                        const ty = dx / (dist || 1);
+
+                        o.vx = (o.vx || 0) * 0.90 + (ax + tx * swirlSpeed) * dt;
+                        o.vy = (o.vy || 0) * 0.90 + (ay + ty * swirlSpeed) * dt;
+
+                        o.x += o.vx * dt;
+                        o.y += o.vy * dt;
+                    }
+
+                    // Event Horizon Consumption Check
+                    let curDist = Math.hypot(o.x - h.x, o.y - h.y);
+                    if (curDist < h.radius * 0.8 && h.radius > o.size * 0.7) {
                         objects.splice(i, 1);
                         let addedArea = o.size * 10;
                         let currentArea = Math.PI * h.radius * h.radius;

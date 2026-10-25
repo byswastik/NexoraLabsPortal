@@ -1,15 +1,46 @@
 /**
- * Nexora Juice - "Juice It or Lose It" Game Feel Suite
- * Pre-allocated particle pooling (250 items), trauma-squared camera shake,
- * squash-and-stretch helpers, bouncy floating score numbers, chromatic flash,
- * hit-stop frame freezes, input buffering, and coyote time.
+ * Nexora Juice v3.0 - S-Tier "Juice It or Lose It" Game Feel Suite
+ * Pre-allocated zero-allocation particle pooling (250 items with Int16Array free list),
+ * multi-octave continuous harmonic camera shake with overscan zoom bleed guard,
+ * volume-preserving symplectic squash & stretch (scaleX * scaleY === 1.0),
+ * GPU matrix-scaled floating score popups (zero font cache thrashing),
+ * chromatic flash, hit-stop frame freezes with simulation-time input buffering & coyote timers.
  */
 
 (function(global) {
   'use strict';
 
+  const _nativeRandom = (typeof Math !== 'undefined' && Math.random) ? Math.random.bind(Math) : () => 0.5;
+  function cosmeticRandom() {
+    return _nativeRandom();
+  }
+
+  // ── High-Performance Pre-Rendered Radial Glow Sprite Atlas ────────────────
+  const glowSpriteCache = {};
+  function getJuiceGlowSprite(color, size = 16) {
+    const key = `${color}_${size}`;
+    if (glowSpriteCache[key]) return glowSpriteCache[key];
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = size * 2;
+    c.height = size * 2;
+    const gCtx = c.getContext('2d');
+    if (!gCtx) return null;
+    const rad = gCtx.createRadialGradient(size, size, 0, size, size, size);
+    rad.addColorStop(0, '#ffffff');
+    rad.addColorStop(0.3, color);
+    rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    gCtx.fillStyle = rad;
+    gCtx.fillRect(0, 0, size * 2, size * 2);
+    glowSpriteCache[key] = c;
+    return c;
+  }
+
+  // ── 1. Zero-Allocation Particle Subsystem ───────────────────────────────────
+
   class Particle {
-    constructor() {
+    constructor(id = 0) {
+      this.id = id;
       this.active = false;
       this.x = 0;
       this.y = 0;
@@ -22,35 +53,52 @@
       this.maxLife = 1;
       this.drag = 0.98;
       this.gravity = 0;
-      this.shape = 'circle'; // 'circle', 'spark', 'ring', 'rect', 'line'
+      this.shape = 'circle'; // 'circle' (0), 'spark' (1), 'ring' (2), 'line' (3), 'rect' (4), 'glow' (5)
       this.angle = 0;
       this.spin = 0;
     }
 
-    init(x, y, options = {}) {
+    reset(x, y, vx, vy, size, color, life, drag, gravity, shape, angle, spin) {
       this.active = true;
       this.x = x;
       this.y = y;
-      this.vx = options.vx ?? (Math.random() * 200 - 100);
-      this.vy = options.vy ?? (Math.random() * 200 - 100);
-      this.size = options.size ?? (Math.random() * 4 + 2);
-      this.color = options.color ?? '#00f0ff';
-      this.alpha = options.alpha ?? 1;
-      this.maxLife = options.life ?? (Math.random() * 0.5 + 0.3);
+      this.vx = vx !== undefined ? vx : 0;
+      this.vy = vy !== undefined ? vy : 0;
+      this.size = size !== undefined ? size : 3;
+      this.color = color || '#00f0ff';
+      this.alpha = 1;
+      this.maxLife = life > 0 ? life : 0.4;
       this.life = this.maxLife;
-      this.drag = options.drag ?? 0.98;
-      this.gravity = options.gravity ?? 0;
-      this.shape = options.shape ?? 'circle';
-      this.angle = options.angle ?? Math.random() * Math.PI * 2;
-      this.spin = options.spin ?? (Math.random() * 4 - 2);
+      this.drag = drag !== undefined ? drag : 0.96;
+      this.gravity = gravity !== undefined ? gravity : 0;
+      this.shape = shape !== undefined ? shape : 'circle';
+      this.angle = angle !== undefined ? angle : 0;
+      this.spin = spin !== undefined ? spin : 0;
+    }
+
+    init(x, y, options = {}) {
+      this.reset(
+        x, y,
+        options.vx ?? (cosmeticRandom() * 200 - 100),
+        options.vy ?? (cosmeticRandom() * 200 - 100),
+        options.size ?? (cosmeticRandom() * 4 + 2),
+        options.color ?? '#00f0ff',
+        options.life ?? (cosmeticRandom() * 0.5 + 0.3),
+        options.drag ?? 0.98,
+        options.gravity ?? 0,
+        options.shape ?? 'circle',
+        options.angle ?? cosmeticRandom() * Math.PI * 2,
+        options.spin ?? (cosmeticRandom() * 4 - 2)
+      );
+      if (options.alpha !== undefined) this.alpha = options.alpha;
     }
 
     update(dt) {
-      if (!this.active) return;
+      if (!this.active) return false;
       this.life -= dt;
       if (this.life <= 0) {
         this.active = false;
-        return;
+        return true; // Just died
       }
 
       const dragFactor = Math.pow(this.drag, dt * 60);
@@ -60,42 +108,60 @@
       this.y += this.vy * dt;
       this.angle += this.spin * dt;
       this.alpha = Math.max(0, this.life / this.maxLife);
+      return false;
     }
 
     draw(ctx) {
       if (!this.active || this.alpha <= 0.01) return;
-      ctx.save();
       ctx.globalAlpha = this.alpha;
       ctx.fillStyle = this.color;
       ctx.strokeStyle = this.color;
 
-      if (this.shape === 'circle') {
+      if (this.shape === 'circle' || this.shape === 0) {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
         ctx.fill();
-      } else if (this.shape === 'spark') {
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.angle);
-        ctx.fillRect(-this.size * 1.5, -this.size * 0.5, this.size * 3, this.size);
-      } else if (this.shape === 'ring') {
-        const progress = 1 - (this.life / this.maxLife);
-        const radius = this.size * (1 + progress * 4);
-        ctx.lineWidth = Math.max(1, (1 - progress) * 3);
+      } else if (this.shape === 'spark' || this.shape === 1) {
+        const cos = Math.cos(this.angle);
+        const sin = Math.sin(this.angle);
+        const w = this.size * 1.5;
+        const h = this.size * 0.5;
         ctx.beginPath();
-        ctx.arc(this.x, this.y, radius, 0, Math.PI * 2);
+        ctx.moveTo(this.x - cos * w + sin * h, this.y - sin * w - cos * h);
+        ctx.lineTo(this.x + cos * w + sin * h, this.y + sin * w - cos * h);
+        ctx.lineTo(this.x + cos * w - sin * h, this.y + sin * w + cos * h);
+        ctx.lineTo(this.x - cos * w - sin * h, this.y - sin * w + cos * h);
+        ctx.closePath();
+        ctx.fill();
+      } else if (this.shape === 'ring' || this.shape === 2) {
+        const prog = 1 - (this.life / this.maxLife);
+        ctx.lineWidth = Math.max(1, (1 - prog) * 3);
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size * (1 + prog * 4), 0, Math.PI * 2);
         ctx.stroke();
-      } else if (this.shape === 'line') {
+      } else if (this.shape === 'line' || this.shape === 3) {
         ctx.lineWidth = Math.max(1, this.size * 0.5);
         ctx.beginPath();
         ctx.moveTo(this.x, this.y);
         ctx.lineTo(this.x - this.vx * 0.03, this.y - this.vy * 0.03);
         ctx.stroke();
+      } else if (this.shape === 'glow' || this.shape === 5) {
+        const sprite = getJuiceGlowSprite(this.color, 16);
+        if (sprite) {
+          const drawSize = this.size * 3.5;
+          ctx.drawImage(sprite, this.x - drawSize / 2, this.y - drawSize / 2, drawSize, drawSize);
+        } else {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else {
         ctx.fillRect(this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
       }
-      ctx.restore();
     }
   }
+
+  // ── 2. GPU Matrix-Scaled Floating Score Subsystem ──────────────────────────
 
   class FloatingScore {
     constructor() {
@@ -109,21 +175,31 @@
       this.life = 0;
       this.maxLife = 0.8;
       this.scale = 1.5;
-      this.baseSize = 18;
+      this.baseSize = 20;
     }
 
-    init(x, y, text, color = '#ffff00', options = {}) {
+    reset(x, y, text, color, duration, vy, startScale, fontSize) {
       this.active = true;
       this.x = x;
       this.y = y;
       this.text = String(text);
-      this.color = color;
-      this.maxLife = options.duration ?? 0.8;
+      this.color = color || '#ffff00';
+      this.maxLife = duration || 0.8;
       this.life = this.maxLife;
       this.alpha = 1;
-      this.vy = options.vy ?? -110;
-      this.scale = options.startScale ?? 1.5;
-      this.baseSize = options.fontSize ?? 18;
+      this.vy = vy !== undefined ? vy : -110;
+      this.scale = startScale !== undefined ? startScale : 1.5;
+      this.baseSize = fontSize || 20;
+    }
+
+    init(x, y, text, color = '#ffff00', options = {}) {
+      this.reset(
+        x, y, text, color,
+        options.duration,
+        options.vy,
+        options.startScale,
+        options.fontSize
+      );
     }
 
     update(dt) {
@@ -136,32 +212,30 @@
 
       this.y += this.vy * dt;
       this.vy *= Math.pow(0.96, dt * 60);
-
-      // Spring bounce down to scale 1.0
       this.scale += (1.0 - this.scale) * Math.min(1.0, dt * 14);
-
-      // Smooth fade out
-      this.alpha = Math.max(0, Math.min(1, this.life / (this.maxLife * 0.6)));
+      this.alpha = Math.max(0, Math.min(1, this.life / (this.maxLife * 0.5)));
     }
 
     draw(ctx) {
       if (!this.active || this.alpha <= 0.01) return;
       ctx.save();
       ctx.globalAlpha = this.alpha;
-      ctx.font = `bold ${Math.round(this.baseSize * this.scale)}px 'Outfit', -apple-system, sans-serif`;
+      ctx.font = "bold 20px 'Outfit', -apple-system, sans-serif";
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-
-      // Drop shadow / stroke for high-contrast neon readability
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
       ctx.lineWidth = 3;
-      ctx.strokeText(this.text, this.x, this.y);
-
+      ctx.translate(this.x, this.y);
+      const scaleFactor = (this.baseSize / 20) * this.scale;
+      ctx.scale(scaleFactor, scaleFactor);
+      ctx.strokeText(this.text, 0, 0);
       ctx.fillStyle = this.color;
-      ctx.fillText(this.text, this.x, this.y);
+      ctx.fillText(this.text, 0, 0);
       ctx.restore();
     }
   }
+
+  // ── 3. Volume-Preserving Symplectic Squash & Stretch ────────────────────────
 
   class SquashStretch {
     constructor(tension = 320, damping = 22) {
@@ -175,27 +249,39 @@
       this.amount = amt;
     }
 
+    triggerImpactSquash(intensity = 0.35) {
+      // Impact squashes vertically, expands horizontally (scaleX > 1, scaleY < 1)
+      this.amount = Math.max(-0.7, Math.min(0.7, intensity));
+    }
+
+    triggerLaunchStretch(intensity = 0.35) {
+      // Launch stretches vertically, pinches horizontally (scaleX < 1, scaleY > 1)
+      this.amount = -Math.max(-0.7, Math.min(0.7, intensity));
+    }
+
     update(dt) {
-      const step = Math.min(dt, 0.05);
-      this.velocity += (0 - this.amount) * this.tension * step - this.velocity * this.damping * step;
+      const step = Math.min(Math.max(0, dt), 0.05);
+      // Symplectic Euler: Update velocity first, then position using new velocity
+      this.velocity += (-this.amount * this.tension - this.velocity * this.damping) * step;
       this.amount += this.velocity * step;
-      if (Math.abs(this.amount) < 0.001 && Math.abs(this.velocity) < 0.001) {
+      if (Math.abs(this.amount) < 0.0008 && Math.abs(this.velocity) < 0.0008) {
         this.amount = 0;
         this.velocity = 0;
       }
     }
 
     getScale() {
-      return {
-        scaleX: Math.max(0.1, 1 + this.amount),
-        scaleY: Math.max(0.1, 1 - this.amount)
-      };
+      // Strict volume conservation: scaleX * scaleY === 1.0
+      const sx = Math.max(0.2, 1.0 + this.amount);
+      const sy = 1.0 / sx;
+      return { scaleX: sx, scaleY: sy };
     }
 
     apply(ctx, x, y) {
       ctx.save();
       ctx.translate(x, y);
-      ctx.scale(Math.max(0.1, 1 + this.amount), Math.max(0.1, 1 - this.amount));
+      const sx = Math.max(0.2, 1.0 + this.amount);
+      ctx.scale(sx, 1.0 / sx);
       ctx.translate(-x, -y);
     }
 
@@ -204,53 +290,80 @@
     }
   }
 
+  // ── 4. Main Nexora Juice Engine Runtime ─────────────────────────────────────
+
   class NexoraJuiceEngine {
     constructor(poolSize = 250) {
       this.poolSize = poolSize;
-      this.pool = Array.from({ length: poolSize }, () => new Particle());
+      this.pool = Array.from({ length: poolSize }, (_, i) => new Particle(i));
+      this.freeIndices = new Int16Array(poolSize);
+      for (let i = 0; i < poolSize; i++) this.freeIndices[i] = i;
+      this.freeCount = poolSize;
       this.nextIdx = 0;
 
-      // Floating Score Numbers (Pool of 40)
+      // Floating Score Pool (40 items)
       this.scorePoolSize = 40;
       this.scorePool = Array.from({ length: this.scorePoolSize }, () => new FloatingScore());
       this.nextScoreIdx = 0;
+      this.scoreFont = "bold 20px 'Outfit', -apple-system, sans-serif";
 
-      // Camera Shake (Trauma-Squared)
+      // Harmonic Camera Shake
       this.trauma = 0;
       this.shakeDecay = 1.6;
-      this.maxShakeAngle = 0.04;
       this.maxShakeOffset = 18;
+      this.maxShakeAngle = 0.035;
+      this.shakeTime = 0;
       this.currentShakeX = 0;
       this.currentShakeY = 0;
       this.currentShakeAngle = 0;
+      this.cachedShake = { x: 0, y: 0, angle: 0, power: 0, zoom: 1 };
 
-      // Chromatic Flash
+      // Chromatic Screen Flash
       this.flashAlpha = 0;
       this.flashColor = '#ffffff';
       this.flashDecay = 6.0;
 
       // Hit-stop Frame Freezing
       this.hitStopTimer = 0;
+      this.freezeOffset = 0;
 
-      // Input Buffering (150ms buffer)
-      this.inputBuffer = [];
+      // Simulation Time Tracking
+      this.simTime = 0;
+
+      // Input Buffering & Coyote Controller
       this.bufferWindowMs = 150;
-
-      // Coyote Time (80-120ms window)
+      this.inputBuffer = [];
       this.coyoteTimers = {};
     }
 
-    _getParticle() {
+    _now() {
+      const wall = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      return wall - this.freezeOffset;
+    }
+
+    // ── Particle Allocation & Lifecycle ──────────────────────────────────────
+
+    _allocParticle() {
+      if (this.freeCount > 0) {
+        const idx = this.freeIndices[--this.freeCount];
+        return this.pool[idx];
+      }
+      // Pool full: Steal particle with lowest relative remaining lifespan
+      let lowestLifeIdx = 0;
+      let lowestLifeRatio = 1.0;
       for (let i = 0; i < this.poolSize; i++) {
-        const idx = (this.nextIdx + i) % this.poolSize;
-        if (!this.pool[idx].active) {
-          this.nextIdx = (idx + 1) % this.poolSize;
-          return this.pool[idx];
+        const p = this.pool[i];
+        const ratio = p.life / p.maxLife;
+        if (ratio < lowestLifeRatio) {
+          lowestLifeRatio = ratio;
+          lowestLifeIdx = i;
         }
       }
-      const stolen = this.pool[this.nextIdx];
-      this.nextIdx = (this.nextIdx + 1) % this.poolSize;
-      return stolen;
+      return this.pool[lowestLifeIdx];
+    }
+
+    _getParticle() {
+      return this._allocParticle();
     }
 
     _getFloatingScore() {
@@ -266,22 +379,31 @@
       return stolen;
     }
 
-    // ── Spawning Methods ───────────────────────────────────────────────
-
-    spawn(x, y, options = {}) {
-      const p = this._getParticle();
-      p.init(x, y, options);
+    spawn(x, y, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10) {
+      const p = this._allocParticle();
+      if (typeof arg1 === 'object' && arg1 !== null) {
+        p.init(x, y, arg1);
+      } else {
+        const vx = arg1 !== undefined ? arg1 : (cosmeticRandom() * 200 - 100);
+        const vy = arg2 !== undefined ? arg2 : (cosmeticRandom() * 200 - 100);
+        const size = arg3 !== undefined ? arg3 : 3;
+        const color = arg4 || '#00f0ff';
+        const life = arg5 !== undefined ? arg5 : 0.4;
+        const drag = arg6 !== undefined ? arg6 : 0.96;
+        const gravity = arg7 !== undefined ? arg7 : 0;
+        const shape = arg8 !== undefined ? arg8 : 'circle';
+        const angle = arg9 !== undefined ? arg9 : 0;
+        const spin = arg10 !== undefined ? arg10 : 0;
+        p.reset(x, y, vx, vy, size, color, life, drag, gravity, shape, angle, spin);
+      }
       return p;
     }
 
     burst(x, y, arg1, arg2, arg3, arg4) {
-      // Intelligently supports both:
-      // burst(x, y, color = '#00f0ff', count = 20, options = {})
-      // burst(x, y, count = 20, color = '#00f0ff', speed = 140, options = {})
       let color = '#00f0ff';
       let count = 20;
       let speed = 140;
-      let options = {};
+      let options = null;
 
       if (typeof arg1 === 'string') {
         color = arg1;
@@ -296,40 +418,42 @@
         options = arg1;
       }
 
-      const spdBase = options.speed ?? speed;
-      const emitterVx = options.emitterVx ?? 0;
-      const emitterVy = options.emitterVy ?? 0;
+      const spdBase = options?.speed ?? speed;
+      const emitterVx = (options?.emitterVx ?? 0) * 0.35;
+      const emitterVy = (options?.emitterVy ?? 0) * 0.35;
+      const baseSize = options?.size ?? 3;
+      const baseDrag = options?.drag ?? 0.94;
+      const baseGravity = options?.gravity ?? 0;
+      const baseLife = options?.life ?? 0.35;
+      const shapeType = options?.shape ?? 'circle';
 
       for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const spd = (0.2 + Math.random() * 0.8) * spdBase;
-        this.spawn(x, y, {
-          vx: emitterVx * 0.35 + Math.cos(angle) * spd,
-          vy: emitterVy * 0.35 + Math.sin(angle) * spd,
-          size: options.size ?? (Math.random() * 4 + 1.5),
-          color: options.color ?? color,
-          shape: options.shape ?? (Math.random() > 0.4 ? 'circle' : 'spark'),
-          life: options.life ?? (Math.random() * 0.4 + 0.25),
-          drag: options.drag ?? 0.94,
-          gravity: options.gravity ?? 0
-        });
+        const ang = cosmeticRandom() * Math.PI * 2;
+        const spd = (0.2 + cosmeticRandom() * 0.8) * spdBase;
+        const vx = emitterVx + Math.cos(ang) * spd;
+        const vy = emitterVy + Math.sin(ang) * spd;
+        const pSize = baseSize * (0.6 + cosmeticRandom() * 0.8);
+        const pLife = baseLife * (0.7 + cosmeticRandom() * 0.6);
+        const pShape = (shapeType === 'circle' && cosmeticRandom() < 0.3) ? 'spark' : shapeType;
+        const pAngle = cosmeticRandom() * Math.PI * 2;
+        const pSpin = cosmeticRandom() * 6 - 3;
+
+        this.spawn(x, y, vx, vy, pSize, color, pLife, baseDrag, baseGravity, pShape, pAngle, pSpin);
       }
     }
 
     sparks(x, y, count = 15, color = '#ffcc00', baseAngle = -Math.PI / 2, spread = Math.PI / 3) {
       for (let i = 0; i < count; i++) {
-        const angle = baseAngle + (Math.random() - 0.5) * spread;
-        const speed = 100 + Math.random() * 180;
-        this.spawn(x, y, {
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          size: Math.random() * 3 + 1,
+        const ang = baseAngle + (cosmeticRandom() - 0.5) * spread;
+        const spd = 120 + cosmeticRandom() * 180;
+        this.spawn(
+          x, y,
+          Math.cos(ang) * spd, Math.sin(ang) * spd,
+          cosmeticRandom() * 2.5 + 1.2,
           color,
-          shape: 'line',
-          gravity: 260,
-          drag: 0.96,
-          life: Math.random() * 0.35 + 0.15
-        });
+          cosmeticRandom() * 0.3 + 0.15,
+          0.96, 260, 'line', 0, 0
+        );
       }
     }
 
@@ -338,48 +462,38 @@
       this.flash('#ff3366', 0.12, 0.35);
 
       // Expanding shockwave ring
-      this.spawn(x, y, {
-        size: 8,
-        color: colors[0],
-        shape: 'ring',
-        life: 0.4,
-        vx: 0,
-        vy: 0
-      });
+      this.spawn(x, y, 0, 0, 10, colors[0], 0.38, 1.0, 0, 'ring', 0, 0);
 
-      // Shrapnel / Fire particles
+      // High-velocity fire shrapnel
       for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 60 + Math.random() * 240;
-        const color = colors[Math.floor(Math.random() * colors.length)];
-        this.spawn(x, y, {
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          size: Math.random() * 5 + 2,
-          color,
-          shape: Math.random() > 0.5 ? 'spark' : 'circle',
-          drag: 0.92,
-          gravity: 50,
-          life: Math.random() * 0.5 + 0.25
-        });
+        const ang = cosmeticRandom() * Math.PI * 2;
+        const spd = 80 + cosmeticRandom() * 240;
+        const col = colors[Math.floor(cosmeticRandom() * colors.length)];
+        this.spawn(
+          x, y,
+          Math.cos(ang) * spd, Math.sin(ang) * spd,
+          cosmeticRandom() * 4 + 2,
+          col,
+          cosmeticRandom() * 0.45 + 0.25,
+          0.92, 40,
+          cosmeticRandom() > 0.5 ? 'spark' : 'circle',
+          cosmeticRandom() * Math.PI * 2,
+          cosmeticRandom() * 8 - 4
+        );
       }
     }
 
     trail(x, y, color = '#00f0ff', size = 3) {
-      this.spawn(x, y, {
-        vx: (Math.random() - 0.5) * 15,
-        vy: (Math.random() - 0.5) * 15,
-        size,
-        color,
-        shape: 'circle',
-        life: 0.2,
-        drag: 0.9
-      });
+      this.spawn(
+        x, y,
+        (cosmeticRandom() - 0.5) * 15, (cosmeticRandom() - 0.5) * 15,
+        size, color, 0.2, 0.9, 0, 'circle', 0, 0
+      );
     }
 
     spawnScore(x, y, text, color = '#ffff00', options = {}) {
       const item = this._getFloatingScore();
-      item.init(x, y, text, color, options);
+      item.reset(x, y, text, color, options.duration, options.vy, options.startScale, options.fontSize);
       return item;
     }
 
@@ -387,27 +501,60 @@
       return new SquashStretch(tension, damping);
     }
 
-    // ── Camera Trauma Shake (S = T^2) ──────────────────────────────────
+    // ── 5. Multi-Harmonic Camera Shake ─────────────────────────────────────────
 
     addTrauma(amount) {
       this.trauma = Math.min(1.0, this.trauma + Math.max(0, amount));
     }
 
-    getShake() {
-      const shake = this.trauma * this.trauma; // Trauma-squared rule
-      this.currentShakeX = (Math.random() * 2 - 1) * this.maxShakeOffset * shake;
-      this.currentShakeY = (Math.random() * 2 - 1) * this.maxShakeOffset * shake;
-      this.currentShakeAngle = (Math.random() * 2 - 1) * this.maxShakeAngle * shake;
-      return { x: this.currentShakeX, y: this.currentShakeY, angle: this.currentShakeAngle, power: shake };
+    getShake(width = 800, height = 600) {
+      const shakePower = this.trauma * this.trauma;
+      if (shakePower <= 0.0005) {
+        this.cachedShake.x = 0;
+        this.cachedShake.y = 0;
+        this.cachedShake.angle = 0;
+        this.cachedShake.power = 0;
+        this.cachedShake.zoom = 1.0;
+        this.currentShakeX = 0;
+        this.currentShakeY = 0;
+        this.currentShakeAngle = 0;
+        return this.cachedShake;
+      }
+
+      const t = this.shakeTime;
+      // Incommensurate harmonic sine waves
+      const harmX = (Math.sin(t * 24.1) + 0.5 * Math.sin(t * 43.7) + 0.25 * Math.sin(t * 71.3)) / 1.75;
+      const harmY = (Math.cos(t * 21.3) + 0.5 * Math.cos(t * 39.1) + 0.25 * Math.cos(t * 67.9)) / 1.75;
+      const harmRot = Math.sin(t * 27.5);
+
+      this.cachedShake.x = harmX * this.maxShakeOffset * shakePower;
+      this.cachedShake.y = harmY * this.maxShakeOffset * shakePower;
+      this.cachedShake.angle = harmRot * this.maxShakeAngle * shakePower;
+      this.cachedShake.power = shakePower;
+      this.currentShakeX = this.cachedShake.x;
+      this.currentShakeY = this.cachedShake.y;
+      this.currentShakeAngle = this.cachedShake.angle;
+
+      // Dynamic overscan compensation: zoom in slightly during heavy shake to hide edge gutters
+      const minDim = Math.min(width, height);
+      this.cachedShake.zoom = 1.0 + (minDim > 0 ? (2 * this.maxShakeOffset / minDim) * shakePower : 0.04 * shakePower);
+
+      return this.cachedShake;
     }
 
-    applyCamera(ctx, centerX = 0, centerY = 0) {
-      const s = this.getShake();
+    applyCamera(ctx, centerX, centerY) {
+      const w = ctx.canvas?.width || 800;
+      const h = ctx.canvas?.height || 600;
+      const cx = (centerX !== undefined && (centerX > 0 || centerY > 0)) ? centerX : w / 2;
+      const cy = (centerY !== undefined && (centerX > 0 || centerY > 0)) ? centerY : h / 2;
+      const s = this.getShake(w, h);
+
       ctx.save();
       if (s.power > 0.0005) {
-        ctx.translate(centerX + s.x, centerY + s.y);
+        ctx.translate(cx, cy);
+        ctx.scale(s.zoom, s.zoom);
         ctx.rotate(s.angle);
-        ctx.translate(-centerX, -centerY);
+        ctx.translate(-cx + s.x, -cy + s.y);
       }
     }
 
@@ -415,7 +562,7 @@
       ctx.restore();
     }
 
-    // ── Screen Flash ───────────────────────────────────────────────────
+    // ── 6. Full-Screen Chromatic Flash ─────────────────────────────────────────
 
     flash(color = '#ffffff', duration = 0.15, maxAlpha = 0.4) {
       this.flashColor = color;
@@ -428,141 +575,278 @@
       ctx.save();
       ctx.globalAlpha = this.flashAlpha;
       ctx.fillStyle = this.flashColor;
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(0, 0, width || ctx.canvas?.width || 800, height || ctx.canvas?.height || 600);
       ctx.restore();
     }
 
-    // ── Hit-Stop (Frame Freeze) ────────────────────────────────────────
+    // ── 7. Hit-Stop Frame Freezing ─────────────────────────────────────────────
 
     hitStop(durationSeconds = 0.08) {
       this.hitStopTimer = durationSeconds;
     }
 
+    freeze(msOrSec = 0.08) {
+      const sec = msOrSec > 1 ? msOrSec / 1000 : msOrSec;
+      this.hitStop(sec);
+    }
+
     getDt(rawDt) {
       if (this.hitStopTimer > 0) {
         this.hitStopTimer -= rawDt;
-        return 0; // Frozen frame
+        return 0; // Frozen simulation frame
       }
       return rawDt;
     }
 
-    // ── Input Buffering & Coyote Time ──────────────────────────────────
+    // ── 8. Simulation-Time Synchronized Input Buffering ─────────────────────────
 
     bufferInput(action) {
-      const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-      this.inputBuffer.push({ action, time: now });
-      this.inputBuffer = this.inputBuffer.filter(i => now - i.time <= this.bufferWindowMs);
+      const now = this._now();
+      if (this.inputBuffer.length >= 64) {
+        const oldest = this.inputBuffer.shift();
+        oldest.action = action;
+        oldest.time = now;
+        this.inputBuffer.push(oldest);
+      } else {
+        this.inputBuffer.push({ action, time: now });
+      }
     }
 
     consumeInput(action, windowMs = 150) {
-      const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-      const maxWindow = windowMs || this.bufferWindowMs;
-      const idx = this.inputBuffer.findIndex(i => i.action === action && (now - i.time <= maxWindow));
-      if (idx !== -1) {
-        this.inputBuffer.splice(idx, 1);
-        return true;
+      const now = this._now();
+      const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : this.bufferWindowMs);
+      for (let i = this.inputBuffer.length - 1; i >= 0; i--) {
+        const item = this.inputBuffer[i];
+        if (item && item.action === action && (now - item.time <= maxWindow)) {
+          this.inputBuffer.splice(i, 1);
+          return true;
+        }
       }
       return false;
     }
 
     hasInput(action, windowMs = 150) {
-      const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-      const maxWindow = windowMs || this.bufferWindowMs;
-      return this.inputBuffer.some(i => i.action === action && (now - i.time <= maxWindow));
-    }
-
-    clearInputs() {
-      this.inputBuffer = [];
-    }
-
-    startCoyote(action = 'jump', windowMs = 100) {
-      const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-      this.coyoteTimers[action] = { start: now, window: windowMs };
-    }
-
-    canCoyote(action = 'jump', windowMs = 100) {
-      const timer = this.coyoteTimers[action];
-      if (!timer) return false;
-      const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-      const maxWindow = windowMs || timer.window || 100;
-      return (now - timer.start <= maxWindow);
-    }
-
-    consumeCoyote(action = 'jump') {
-      if (this.canCoyote(action)) {
-        delete this.coyoteTimers[action];
-        return true;
+      const now = this._now();
+      const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : this.bufferWindowMs);
+      for (let i = this.inputBuffer.length - 1; i >= 0; i--) {
+        const item = this.inputBuffer[i];
+        if (item && item.action === action && (now - item.time <= maxWindow)) {
+          return true;
+        }
       }
-      delete this.coyoteTimers[action];
       return false;
     }
 
-    // ── Update & Render Loop ───────────────────────────────────────────
+    clearInputs() {
+      this.inputBuffer.length = 0;
+    }
+
+    startCoyote(action = 'jump', windowMs = 100) {
+      const now = this._now();
+      const win = (windowMs > 1 ? windowMs : windowMs * 1000);
+      if (this.coyoteTimers[action]) {
+        this.coyoteTimers[action].start = now;
+        this.coyoteTimers[action].window = win;
+        this.coyoteTimers[action].active = true;
+      } else {
+        this.coyoteTimers[action] = { start: now, window: win, active: true };
+      }
+    }
+
+    canCoyote(action = 'jump', windowMs) {
+      const timer = this.coyoteTimers[action];
+      if (!timer || timer.active === false) return false;
+      const now = this._now();
+      const maxWindow = (windowMs !== undefined ? (windowMs > 1 ? windowMs : windowMs * 1000) : (timer.window || 100));
+      return (now - timer.start <= maxWindow);
+    }
+
+    consumeCoyote(action = 'jump', windowMs) {
+      if (this.canCoyote(action, windowMs)) {
+        this.coyoteTimers[action].active = false;
+        this.coyoteTimers[action].start = -999999;
+        return true;
+      }
+      if (this.coyoteTimers[action]) {
+        this.coyoteTimers[action].active = false;
+        this.coyoteTimers[action].start = -999999;
+      }
+      return false;
+    }
+
+    // ── 9. Main Engine Update & Render Loop ─────────────────────────────────────
 
     update(rawDt) {
       const dt = this.getDt(rawDt);
+      this.simTime += dt;
+      this.shakeTime += rawDt;
 
-      // Decay trauma
-      if (this.trauma > 0) {
-        this.trauma = Math.max(0, this.trauma - rawDt * this.shakeDecay);
+      if (rawDt > dt) {
+        this.freezeOffset += (rawDt - dt) * 1000;
       }
 
-      // Decay flash
+      // Smooth trauma decay
+      if (this.trauma > 0) {
+        this.trauma = Math.max(0, this.trauma - rawDt * this.shakeDecay * (0.6 + 0.4 * this.trauma));
+      }
+
+      // Flash decay
       if (this.flashAlpha > 0) {
         this.flashAlpha = Math.max(0, this.flashAlpha - rawDt * this.flashDecay);
       }
 
-      // Update particles
+      // Particle simulation & fast recycling
       if (dt > 0) {
         for (let i = 0; i < this.poolSize; i++) {
-          if (this.pool[i].active) {
-            this.pool[i].update(dt);
+          const p = this.pool[i];
+          if (p.active) {
+            const died = p.update(dt);
+            if (died) {
+              this.freeIndices[this.freeCount++] = i;
+            }
           }
         }
       }
 
-      // Update floating scores
+      // Floating score simulation
       for (let i = 0; i < this.scorePoolSize; i++) {
         if (this.scorePool[i].active) {
           this.scorePool[i].update(rawDt);
         }
       }
+
+      // Periodic inputBuffer cleanup (in-place)
+      if (this.inputBuffer.length > 0) {
+        const now = this._now();
+        let write = 0;
+        for (let i = 0; i < this.inputBuffer.length; i++) {
+          if (this.inputBuffer[i] && (now - this.inputBuffer[i].time <= this.bufferWindowMs * 2)) {
+            this.inputBuffer[write++] = this.inputBuffer[i];
+          }
+        }
+        this.inputBuffer.length = write;
+      }
     }
 
     draw(ctx) {
+      // 1. Batch Particle Rendering (Minimal Canvas State Switches)
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter'; // Additive blending for neon glow
+      ctx.globalCompositeOperation = 'lighter';
+
       for (let i = 0; i < this.poolSize; i++) {
-        if (this.pool[i].active) {
-          this.pool[i].draw(ctx);
+        const p = this.pool[i];
+        if (!p.active || p.alpha <= 0.01) continue;
+
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = p.color;
+
+        if (p.shape === 'circle' || p.shape === 0) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === 'spark' || p.shape === 1) {
+          const cos = Math.cos(p.angle);
+          const sin = Math.sin(p.angle);
+          const w = p.size * 1.5;
+          const h = p.size * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(p.x - cos * w + sin * h, p.y - sin * w - cos * h);
+          ctx.lineTo(p.x + cos * w + sin * h, p.y + sin * w - cos * h);
+          ctx.lineTo(p.x + cos * w - sin * h, p.y + sin * w + cos * h);
+          ctx.lineTo(p.x - cos * w - sin * h, p.y - sin * w + cos * h);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.shape === 'ring' || p.shape === 2) {
+          const prog = 1 - (p.life / p.maxLife);
+          ctx.lineWidth = Math.max(1, (1 - prog) * 3);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (1 + prog * 4), 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (p.shape === 'line' || p.shape === 3) {
+          ctx.lineWidth = Math.max(1, p.size * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03);
+          ctx.stroke();
+        } else if (p.shape === 'glow' || p.shape === 5) {
+          const sprite = getJuiceGlowSprite(p.color, 16);
+          if (sprite) {
+            const drawSize = p.size * 3.5;
+            ctx.drawImage(sprite, p.x - drawSize / 2, p.y - drawSize / 2, drawSize, drawSize);
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
         }
       }
       ctx.restore();
 
-      // Draw floating score popups (normal blend mode for crisp readability)
+      // 2. GPU Matrix-Scaled Floating Score Rendering (Zero Font Thrash & Zero save/restore Stack Copies)
       ctx.save();
+      ctx.font = this.scoreFont;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
+      ctx.lineWidth = 3;
+
       for (let i = 0; i < this.scorePoolSize; i++) {
-        if (this.scorePool[i].active) {
-          this.scorePool[i].draw(ctx);
+        const sc = this.scorePool[i];
+        if (!sc.active || sc.alpha <= 0.01) continue;
+
+        ctx.globalAlpha = sc.alpha;
+        const scaleFactor = (sc.baseSize ? (sc.baseSize / 20) : 1) * sc.scale;
+        if (Math.abs(scaleFactor - 1.0) < 0.02) {
+          ctx.strokeText(sc.text, sc.x, sc.y);
+          ctx.fillStyle = sc.color;
+          ctx.fillText(sc.text, sc.x, sc.y);
+        } else {
+          ctx.translate(sc.x, sc.y);
+          ctx.scale(scaleFactor, scaleFactor);
+          ctx.strokeText(sc.text, 0, 0);
+          ctx.fillStyle = sc.color;
+          ctx.fillText(sc.text, 0, 0);
+          ctx.scale(1 / scaleFactor, 1 / scaleFactor);
+          ctx.translate(-sc.x, -sc.y);
         }
       }
       ctx.restore();
+
+      // 3. Automatic Full-Screen Flash Overlay
+      if (this.flashAlpha > 0.005) {
+        this.drawFlash(ctx);
+      }
     }
 
     reset() {
       for (let i = 0; i < this.poolSize; i++) {
         this.pool[i].active = false;
+        this.freeIndices[i] = i;
       }
+      this.freeCount = this.poolSize;
+
       for (let i = 0; i < this.scorePoolSize; i++) {
         this.scorePool[i].active = false;
       }
       this.trauma = 0;
       this.flashAlpha = 0;
       this.hitStopTimer = 0;
-      this.inputBuffer = [];
+      this.freezeOffset = 0;
+      this.simTime = 0;
+      this.shakeTime = 0;
+      this.currentShakeX = 0;
+      this.currentShakeY = 0;
+      this.currentShakeAngle = 0;
+      this.cachedShake.power = 0;
+      this.clearInputs();
       this.coyoteTimers = {};
     }
   }
+
+  NexoraJuiceEngine.prototype.getGlowSprite = getJuiceGlowSprite;
 
   const instance = new NexoraJuiceEngine(250);
   global.NexoraJuice = instance;

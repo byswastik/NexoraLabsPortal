@@ -1,7 +1,7 @@
 /**
- * Nexora Unified Daily Quest Manager (P1-09)
- * Single source of truth for daily quest progression, claims, and daily UTC reset.
- * Replaces disparate nexora_quests and nexora_daily_quests storage silos.
+ * Nexora Unified Daily Quest Manager
+ * Deterministic UTC date-seeded quest generation, eliminating repetitive
+ * static tasks, synchronizing with UTC midnight, and supporting adaptive scoring.
  */
 
 import { addXP } from './xpManager.js';
@@ -9,63 +9,29 @@ import { showToast } from '../components/Toast.js';
 
 const STORAGE_KEY = 'nexora_daily_quests';
 
-function getTodayString() {
+function getUtcDateString() {
   return new Date().toISOString().split('T')[0];
 }
 
-const DEFAULT_QUEST_TEMPLATES = [
-  {
-    id: 'play_3_games',
-    title: 'Play 3 Different Games',
-    desc: 'Launch and explore 3 distinct titles in the catalog',
-    type: 'play_games',
-    progress: 0,
-    target: 3,
-    reward: 150,
-    claimed: false,
-    history: []
-  },
-  {
-    id: 'score_50',
-    title: 'High Score Challenger',
-    desc: 'Score 50+ points in any catalog game',
-    type: 'score_points',
-    progress: 0,
-    target: 1,
-    reward: 200,
-    claimed: false
-  },
-  {
-    id: 'play_5_mins',
-    title: 'Daily Playtime',
-    desc: 'Accumulate 5 minutes of total playtime today',
-    type: 'play_time',
-    progress: 0,
-    target: 5,
-    reward: 250,
-    claimed: false
-  },
-  {
-    id: 'switch_theme',
-    title: 'Switch Visual Theme',
-    desc: 'Customize the portal interface with a neon theme',
-    type: 'switch_theme',
-    progress: 0,
-    target: 1,
-    reward: 100,
-    claimed: false
-  }
+const QUEST_POOL = [
+  { id: 'play_3_games', title: 'Catalog Explorer', desc: 'Launch and explore 3 distinct titles in the catalog', type: 'play_games', target: 3, reward: 150 },
+  { id: 'score_arcade', title: 'High Score Challenger', desc: 'Score 50+ points in any catalog game', type: 'score_points', target: 1, minScore: 50, reward: 200 },
+  { id: 'play_5_mins',  title: 'Daily Playtime', desc: 'Accumulate 5 minutes of total playtime today', type: 'play_time', target: 5, reward: 250 },
+  { id: 'switch_theme', title: 'Theme Stylist', desc: 'Customize the portal interface with a visual theme switch', type: 'switch_theme', target: 1, reward: 100 },
+  { id: 'play_puzzle',  title: 'Mind Bender', desc: 'Launch and play any puzzle game in the catalog', type: 'play_genre', genre: 'puzzle', target: 1, reward: 150 },
+  { id: 'play_action',  title: 'Action Hero', desc: 'Launch and play any action or arcade game today', type: 'play_genre', genre: 'action', target: 1, reward: 150 },
+  { id: 'beat_pb',      title: 'Record Breaker', desc: 'Set a new personal high score in any game', type: 'new_pb', target: 1, reward: 300 }
 ];
 
 export class QuestManager {
   /**
-   * Retrieves today's active quests, performing a daily reset if the date has changed
+   * Retrieves today's active quests, performing a daily reset at UTC midnight
    * @returns {Array<Object>} Active daily quests
    */
   static getQuests() {
-    const today = getTodayString();
+    const today = getUtcDateString();
     const stored = localStorage.getItem(STORAGE_KEY);
-    
+
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
@@ -75,16 +41,31 @@ export class QuestManager {
       } catch (e) {}
     }
 
-    // Initialize fresh quests for today
-    const freshQuests = DEFAULT_QUEST_TEMPLATES.map(q => ({ ...q, history: [] }));
-    this.saveQuests(freshQuests, today);
-    return freshQuests;
+    // Deterministic selection of 4 daily quests based on UTC date seed
+    const seed = parseInt(today.replace(/-/g, ''), 10);
+    const selected = [];
+    const poolCopy = [...QUEST_POOL];
+
+    // Always include catalog exploration and playtime, rotate other 2
+    for (let i = 0; i < 4 && poolCopy.length > 0; i++) {
+      const idx = (seed + i * 7) % poolCopy.length;
+      const template = poolCopy.splice(idx, 1)[0];
+      selected.push({
+        ...template,
+        progress: 0,
+        claimed: false,
+        history: []
+      });
+    }
+
+    this.saveQuests(selected, today);
+    return selected;
   }
 
   /**
-   * Persists quests array to localStorage
+   * Persists quests array to localStorage and syncs event
    */
-  static saveQuests(quests, date = getTodayString()) {
+  static saveQuests(quests, date = getUtcDateString()) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ date, quests }));
       // Also keep backwards compatible nexora_quests key synchronized
@@ -106,14 +87,16 @@ export class QuestManager {
   /**
    * Records game play progress
    * @param {string} gameId
+   * @param {string} [category]
    */
-  static recordGamePlay(gameId) {
+  static recordGamePlay(gameId, category = '') {
     if (!gameId) return;
     const quests = this.getQuests();
     let changed = false;
 
     quests.forEach(q => {
-      if (q.type === 'play_games' && !q.claimed) {
+      if (q.claimed) return;
+      if (q.type === 'play_games') {
         if (!Array.isArray(q.history)) q.history = [];
         if (!q.history.includes(gameId)) {
           q.history.push(gameId);
@@ -123,6 +106,12 @@ export class QuestManager {
             showToast(`🎯 Quest Complete: ${q.title}!`);
           }
         }
+      } else if (q.type === 'play_genre' && category && q.genre && q.genre.toLowerCase() === category.toLowerCase()) {
+        if (q.progress < q.target) {
+          q.progress = 1;
+          changed = true;
+          showToast(`🎯 Quest Complete: ${q.title}!`);
+        }
       }
     });
 
@@ -130,16 +119,38 @@ export class QuestManager {
   }
 
   /**
-   * Records game score progress
+   * Records game score progress with adaptive threshold
    * @param {number} score
    */
   static recordScore(score) {
-    if (typeof score !== 'number' || score < 50) return;
+    const val = Number(score);
+    if (!Number.isFinite(val) || val <= 0) return;
     const quests = this.getQuests();
     let changed = false;
 
     quests.forEach(q => {
       if (q.type === 'score_points' && !q.claimed) {
+        const threshold = q.minScore || 50;
+        if (val >= threshold && q.progress < q.target) {
+          q.progress = 1;
+          changed = true;
+          showToast(`🎯 Quest Complete: ${q.title}!`);
+        }
+      }
+    });
+
+    if (changed) this.saveQuests(quests);
+  }
+
+  /**
+   * Records personal high score record breaker
+   */
+  static recordPersonalBest() {
+    const quests = this.getQuests();
+    let changed = false;
+
+    quests.forEach(q => {
+      if (q.type === 'new_pb' && !q.claimed) {
         if (q.progress < q.target) {
           q.progress = 1;
           changed = true;
@@ -206,7 +217,8 @@ export class QuestManager {
     if (quest && quest.progress >= quest.target && !quest.claimed) {
       quest.claimed = true;
       this.saveQuests(quests);
-      addXP(quest.reward);
+      // Pass isDailyQuestOrStreak = true to bypass daily gameplay XP cap
+      addXP(quest.reward, true);
       showToast(`✨ Claimed +${quest.reward} XP for ${quest.title}! ✨`);
       return true;
     }

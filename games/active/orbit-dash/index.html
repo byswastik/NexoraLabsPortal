@@ -107,9 +107,10 @@ const TAU=Math.PI*2;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const rand=(a,b)=>Math.random()*(b-a)+a;
 function orbitRadius(o){return o===0?innerR:outerR}
+function posAt(angle,r){return{x:cx+Math.cos(angle)*r,y:cy+Math.sin(angle)*r}}
 function posOnOrbit(angle,orbit){
   const r=orbitRadius(orbit);
-  return{x:cx+Math.cos(angle)*r,y:cy+Math.sin(angle)*r};
+  return posAt(angle,r);
 }
 
 /* ── spawn logic ── */
@@ -119,7 +120,7 @@ function spawnObstacle(){
   // Spawn ahead on the opposite side of the orbit so it never teleports directly onto the player
   const pAngle=player?((player.angle%TAU)+TAU)%TAU:0;
   const spawnAngle=(pAngle+rand(1.4,TAU-1.4))%TAU;
-  obstacles.push({orbit,angle:spawnAngle,arcLen,speed:rand(1.2,2.2),age:0});
+  obstacles.push({orbit,angle:spawnAngle,arcLen,speed:rand(1.2,2.2),age:0,maxAge:rand(12,18)});
 }
 function spawnGem(){
   const orbit=Math.random()<0.5?0:1;
@@ -142,13 +143,13 @@ function emitDeath(x,y){
 function startGame(){
   ensureAudio();
   state='play';score=0;speedMul=1;gameTime=0;scoreTick=0;gemStreak=0;
-  player={angle:0,orbit:0,trail:[],scaleX:1,scaleY:1};
+  player={angle:0,orbit:0,r:innerR,trail:[],scaleX:1,scaleY:1};
   obstacles=[];gems=[];particles=[];
   for(let i=0;i<3;i++)spawnObstacle();
   spawnGem();
 }
 function die(){
-  const p=posOnOrbit(player.angle,player.orbit);
+  const p=posAt(player.angle,player.r||orbitRadius(player.orbit));
   emitDeath(p.x,p.y);sfxDeath();
   state='over';
   const finalScore = Math.floor(score);
@@ -170,6 +171,8 @@ function switchOrbit(){
   if(state==='title'){startGame();return}
   if(state==='over'){startGame();return}
   player.orbit=player.orbit===0?1:0;
+  player.scaleX = 0.55;
+  player.scaleY = 1.45;
   sfxSwitch();
 }
 
@@ -223,7 +226,7 @@ function drawPulsingCenter(t){
   ctx.beginPath();ctx.arc(cx,cy,4,0,TAU);ctx.fillStyle='#00f3ff';ctx.fill();
 }
 function drawPlayer(dt){
-  const p=posOnOrbit(player.angle,player.orbit);
+  const p=posAt(player.angle,player.r||orbitRadius(player.orbit));
   if(player.scaleX) player.scaleX = lerp(player.scaleX, 1, (dt||0.016)*10);
   if(player.scaleY) player.scaleY = lerp(player.scaleY, 1, (dt||0.016)*10);
   // trail
@@ -341,62 +344,107 @@ function drawGameOver(dt){
   ctx.fillText('TAP / SPACE TO RETRY',cx,cy+64);
 }
 
-/* ── collision ── */
-function checkCollisions(){
-  const pAngle=((player.angle%TAU)+TAU)%TAU;
+/* ── collision (Swept Angular Interval CCD) ── */
+function checkCollisions(dt){
+  const currentR = player.r || orbitRadius(player.orbit);
+  const playerAngularRadius = 10 / currentR;
+  const pAngle = ((player.angle % TAU) + TAU) % TAU;
+
   for(const ob of obstacles){
-    if(ob.orbit!==player.orbit)continue;
-    let start=((ob.angle%TAU)+TAU)%TAU;
-    let end=((start+ob.arcLen)%TAU+TAU)%TAU;
-    let hit=false;
-    if(start<end){hit=pAngle>=start&&pAngle<=end}
-    else{hit=pAngle>=start||pAngle<=end}
-    if(hit){die();return}
+    const obR = orbitRadius(ob.orbit);
+    // Radial proximity check: must be near obstacle orbit
+    if(Math.abs(currentR - obR) > 18 && ob.orbit !== player.orbit) continue;
+
+    // Relative angular advance during step
+    const deltaPlayer = (dt || 0.016) * 2.5 * speedMul;
+    const deltaOb = (dt || 0.016) * ob.speed * speedMul;
+    const sweepRange = deltaPlayer + deltaOb;
+
+    // Relative angle of player relative to obstacle start at end of frame
+    const relEnd = ((player.angle - ob.angle) % TAU + TAU) % TAU;
+    const phiStart = relEnd - sweepRange;
+    const phiEnd = relEnd;
+
+    // Hazard arc relative to obstacle start
+    const arcStart = -playerAngularRadius;
+    const arcEnd = ob.arcLen + playerAngularRadius;
+
+    let hit = false;
+    if(sweepRange >= TAU){
+      hit = true;
+    } else {
+      for(let k = -1; k <= 1; k++){
+        const segStart = arcStart + k * TAU;
+        const segEnd = arcEnd + k * TAU;
+        if(Math.max(phiStart, segStart) <= Math.min(phiEnd, segEnd)){
+          hit = true;
+          break;
+        }
+      }
+    }
+    if(hit){ die(); return; }
   }
+
   for(const g of gems){
-    if(g.collected||g.orbit!==player.orbit)continue;
-    let diff=Math.abs(pAngle-((g.angle%TAU)+TAU)%TAU);
-    if(diff>Math.PI)diff=TAU-diff;
-    if(diff<0.15){
-      g.collected=true;score+=50;sfxGem();
-      const gp=posOnOrbit(g.angle,g.orbit);
+    if(g.collected || g.orbit !== player.orbit) continue;
+    let diff = Math.abs(pAngle - ((g.angle % TAU) + TAU) % TAU);
+    if(diff > Math.PI) diff = TAU - diff;
+    if(diff < 0.16){
+      g.collected = true; score += 50; sfxGem();
+      const gp = posOnOrbit(g.angle, g.orbit);
       if(window.NexoraSDK && NexoraSDK.juice){
         NexoraSDK.juice.burst(gp.x, gp.y, '#ffe033', 25);
         NexoraSDK.juice.spawnScore(gp.x, gp.y, '+50', '#ffe033');
       }
-      for(let i=0;i<15;i++){const a=rand(0,TAU),sp=rand(1,3);
-        particles.push({x:gp.x,y:gp.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.7,color:'#ffe033'});}
+      for(let i=0; i<15; i++){
+        const a = rand(0, TAU), sp = rand(1, 3);
+        particles.push({x: gp.x, y: gp.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life: 0.7, color: '#ffe033'});
+      }
     }
   }
 }
 
 /* ── update ── */
 function updateGame(dt){
-  gameTime+=dt;
-  pulsePhase+=dt*2.5;
-  speedMul=1+gameTime*0.04;
-  if(speedMul>4)speedMul=4;
-  // player
-  player.angle+=dt*2.5*speedMul;
-  const pp=posOnOrbit(player.angle,player.orbit);
-  player.trail.push({x:pp.x,y:pp.y});
-  if(player.trail.length>22)player.trail.shift();
-  // obstacles
-  for(const ob of obstacles){ob.angle-=dt*ob.speed*speedMul}
+  gameTime += dt;
+  pulsePhase += dt * 2.5;
+  speedMul = 1 + gameTime * 0.04;
+  if(speedMul > 4) speedMul = 4;
+
+  // Smooth radial transition (solves DEF-11-10)
+  const targetR = orbitRadius(player.orbit);
+  if(player.r === undefined) player.r = targetR;
+  player.r = lerp(player.r, targetR, Math.min(1, dt * 22));
+
+  // player position & trail
+  player.angle += dt * 2.5 * speedMul;
+  const pp = posAt(player.angle, player.r);
+  player.trail.push({x: pp.x, y: pp.y});
+  if(player.trail.length > 22) player.trail.shift();
+
+  // obstacles update & aging (solves DEF-11-12)
+  for(const ob of obstacles){
+    ob.angle -= dt * ob.speed * speedMul;
+    ob.age = (ob.age || 0) + dt;
+  }
   // spawn obstacles
-  if(Math.random()<dt*1.3*speedMul&&obstacles.length<10)spawnObstacle();
-  // cleanup far obstacles
-  obstacles=obstacles.filter(()=>obstacles.length<=12||Math.random()>0.001);
+  if(Math.random() < dt * 1.3 * speedMul && obstacles.length < 8) spawnObstacle();
+  // cleanup expired obstacles
+  obstacles = obstacles.filter(ob => (ob.age || 0) < (ob.maxAge || 15));
+
   // gems
-  if(Math.random()<dt*0.35&&gems.filter(g=>!g.collected).length<3)spawnGem();
-  gems=gems.filter(g=>!g.collected||g.flash<1);
+  if(Math.random() < dt * 0.35 && gems.filter(g => !g.collected).length < 3) spawnGem();
+  gems = gems.filter(g => !g.collected || g.flash < 1);
+
   // score
-  scoreTick+=dt;
-  if(scoreTick>=0.1){score+=1;scoreTick-=0.1}
+  scoreTick += dt;
+  if(scoreTick >= 0.1){ score += 1; scoreTick -= 0.1; }
+
   // particles
-  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=0.96;p.vy*=0.96;p.life-=dt*1.5});
-  particles=particles.filter(p=>p.life>0);
-  checkCollisions();
+  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.life -= dt * 1.5; });
+  particles = particles.filter(p => p.life > 0);
+
+  checkCollisions(dt);
 }
 
 /* ── main loop ── */

@@ -83,6 +83,7 @@ const scanEl=document.getElementById('scanlines'),touchEl=document.getElementByI
 let W,H,GW=600,GH=400,scale=1,offX=0,offY=0;
 let state='title',isMuted=false,deaths=0,currentRoom=0,totalRooms=10,cleanStreak=0;
 let player=null,platforms=[],spikes=[],door={x:540,y:GH-60,w:22,h:40,glow:0},roomTimer=0,roomFlags={ceilY:0,ceilDrop:false,doorMoveDir:0,doorMoved:0,gravFlipped:false,wallClose:0,wallSpeed:0},glitchTimer=0;
+let deathRespawnTimer = null;
 const keys={};
 
 // ── Safe Persistence (NexoraSDK.storage & try/catch) ────────────────
@@ -139,6 +140,7 @@ function playTone(f, d, t='sine', v=0.15, slide=null) {
     g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
     o.connect(g);
     g.connect(masterGain);
+    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch(e){} };
     o.start();
     o.stop(audioCtx.currentTime + d);
   } catch(e){}
@@ -348,8 +350,14 @@ window.addEventListener('message', e => {
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     setMute(!!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted));
   }
+  if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+    if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
+    initAudio();
+    startGame();
+  }
   if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
     state = 'destroyed';
+    if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
     if (rafId) cancelAnimationFrame(rafId);
     if (audioCtx && audioCtx.state !== 'closed') {
       try { audioCtx.close(); } catch(err){}
@@ -364,6 +372,7 @@ function makePlayer(x, y) {
 }
 
 function loadRoom(n) {
+  if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
   roomTimer = 0;
   roomFlags = { ceilY: 0, ceilDrop: false, doorMoveDir: 0, doorMoved: 0, gravFlipped: false, wallClose: 0, wallSpeed: 0 };
   spikes = []; platforms = []; door = { x: 540, y: GH - 60, w: 22, h: 40, glow: 0 };
@@ -449,6 +458,7 @@ function loadRoom(n) {
 function die() {
   if (!player.alive) return;
   player.alive = false;
+  if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
   deaths++;
   cleanStreak = 0;
   streakDisp.textContent = 'Streak: 0';
@@ -459,7 +469,7 @@ function die() {
   emitParticles(player.x + player.w/2, player.y + player.h/2, '#ff00ff', 24, 160);
   spawnScore(player.x, player.y - 10, 'GLITCHED!', '#ff0055');
   deathDisp.textContent = 'Deaths: ' + deaths;
-  setTimeout(() => loadRoom(currentRoom), 550);
+  deathRespawnTimer = setTimeout(() => loadRoom(currentRoom), 550);
 }
 
 function completeRoom() {
@@ -549,47 +559,71 @@ function update(dt) {
     }
   }
 
+  const prevX = player.x;
+  const prevY = player.y;
   player.x += player.vx * dt;
   player.y += player.vy * dt;
   const wasGrounded = player.grounded;
   player.grounded = false;
 
-  // Platform collision
+  // Platform collision - Resolved with Prior Position Separation
   for (const p of platforms) {
     if (p.type === 'disappear' && p.gone) continue;
     if (p.type === 'shake' && p.fallen) continue;
     if (!rectOverlap(player, p)) continue;
 
-    const ox = Math.min(player.x + player.w - p.x, p.x + p.w - player.x);
-    const oy = Math.min(player.y + player.h - p.y, p.y + p.h - player.y);
-
-    if (ox < oy) {
-      if (player.vx > 0) player.x = p.x - player.w; else player.x = p.x + p.w;
-      player.vx = 0;
-    } else {
-      if ((gDir > 0 && player.vy > 0) || (gDir < 0 && player.vy < 0)) {
-        player.y = gDir > 0 ? p.y - player.h : p.y + p.h;
-        if (!wasGrounded) {
-          squash.trigger(-0.25);
-          emitParticles(player.x + player.w/2, player.y + (gDir > 0 ? player.h : 0), '#f39c12', 4, 40);
-        }
-        player.grounded = true;
-        player.vy = 0;
-
-        if (p.type === 'disappear' && !p.gone) {
-          p.timer += dt;
-          if (p.timer > 0.25) {
-            p.gone = true; sfxTrap(); addTrauma(0.2); glitchTimer = 0.12;
-            emitParticles(p.x + p.w/2, p.y + p.h/2, '#ff00ff', 12, 100);
-          }
-        }
-        if (p.type === 'shake' && !p.shaking) {
-          p.shaking = true; p.timer = 0;
-        }
-      } else {
-        player.y = gDir > 0 ? p.y + p.h : p.y - player.h;
-        player.vy = 0;
+    // If player was vertically clear in the previous frame, resolve vertically
+    if (gDir > 0 && prevY + player.h <= p.y + 4 && player.vy >= 0) {
+      player.y = p.y - player.h;
+      if (!wasGrounded) {
+        squash.trigger(-0.25);
+        emitParticles(player.x + player.w/2, player.y + player.h, '#f39c12', 4, 40);
       }
+      player.grounded = true;
+      player.vy = 0;
+
+      if (p.type === 'disappear' && !p.gone) {
+        p.timer += dt;
+        if (p.timer > 0.25) {
+          p.gone = true; sfxTrap(); addTrauma(0.2); glitchTimer = 0.12;
+          emitParticles(p.x + p.w/2, p.y + p.h/2, '#ff00ff', 12, 100);
+        }
+      }
+      if (p.type === 'shake' && !p.shaking) {
+        p.shaking = true; p.timer = 0;
+      }
+    } else if (gDir < 0 && prevY >= p.y + p.h - 4 && player.vy <= 0) {
+      player.y = p.y + p.h;
+      if (!wasGrounded) {
+        squash.trigger(-0.25);
+        emitParticles(player.x + player.w/2, player.y, '#f39c12', 4, 40);
+      }
+      player.grounded = true;
+      player.vy = 0;
+
+      if (p.type === 'disappear' && !p.gone) {
+        p.timer += dt;
+        if (p.timer > 0.25) {
+          p.gone = true; sfxTrap(); addTrauma(0.2); glitchTimer = 0.12;
+          emitParticles(p.x + p.w/2, p.y + p.h/2, '#ff00ff', 12, 100);
+        }
+      }
+      if (p.type === 'shake' && !p.shaking) {
+        p.shaking = true; p.timer = 0;
+      }
+    } else if (gDir > 0 && prevY >= p.y + p.h - 4 && player.vy < 0) {
+      // Ceiling head bonk
+      player.y = p.y + p.h;
+      player.vy = 0;
+    } else if (gDir < 0 && prevY + player.h <= p.y + 4 && player.vy > 0) {
+      // Inverted ceiling head bonk
+      player.y = p.y - player.h;
+      player.vy = 0;
+    } else {
+      // True lateral wall collision
+      if (player.vx > 0) player.x = p.x - player.w;
+      else if (player.vx < 0) player.x = p.x + p.w;
+      player.vx = 0;
     }
   }
 

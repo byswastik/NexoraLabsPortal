@@ -267,6 +267,9 @@ window.addEventListener("message", (e) => {
       if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
       else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
     }
+  } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+    initAudio();
+    if (typeof resetGame === 'function') resetGame();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
     isGameActive = false;
     if (rafId) cancelAnimationFrame(rafId);

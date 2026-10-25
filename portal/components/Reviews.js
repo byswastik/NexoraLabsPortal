@@ -74,7 +74,7 @@ export class Reviews {
                     <div class="rev-input-stars" id="rev-input-stars">
                         ${[1, 2, 3, 4, 5].map(i => `<span data-val="${i}" class="${i <= this.selectedRating ? 'filled' : ''}">★</span>`).join('')}
                     </div>
-                    <textarea id="rev-text" placeholder="Share your gameplay thoughts, tips, or favorite strategies..."></textarea>
+                    <textarea id="rev-text" maxlength="500" placeholder="Share your gameplay thoughts, tips, or favorite strategies..."></textarea>
                     <div class="rev-tags-select">
                         <span class="rev-tag-opt selected">Smooth 60FPS</span>
                         <span class="rev-tag-opt">Fun Gameplay</span>
@@ -145,7 +145,8 @@ export class Reviews {
                     showToast('Please type a review message first.');
                     return;
                 }
-                this.saveReview(this.selectedRating, text.trim(), tags);
+                const cleanText = text.trim().slice(0, 500);
+                this.saveReview(this.selectedRating, cleanText, tags);
                 if (textInput) textInput.value = '';
             }
         });

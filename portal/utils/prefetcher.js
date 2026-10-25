@@ -3,7 +3,10 @@
  * Uses IntersectionObserver to silently fetch game index.html files 
  * when their cards are visible in the viewport, leveraging the Service Worker cache 
  * to achieve zero-latency loads when the user clicks them.
+ * Also provides automated 1-click & background synchronization for the full 50-game Offline Arcade Vault.
  */
+
+import { GAMES_DATABASE } from '../metadata/games-db.js';
 
 export class Prefetcher {
   static init() {
@@ -56,6 +59,40 @@ export class Prefetcher {
       }
     } catch (e) {
       // Ignore errors (e.g. offline)
+    }
+  }
+
+  /**
+   * Dispatches bounded concurrency pre-caching message to Service Worker for all games in catalog
+   */
+  static syncAllGames(games = GAMES_DATABASE) {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+
+    const urls = (games || []).map(g => g.src || `/games/active/${g.id}/index.html`);
+    urls.push('/games/shared/vendor/matter.min.js');
+    urls.push('/games/shared/nexora-sdk.js');
+    urls.push('/games/shared/protocol.js');
+    urls.push('/games/shared/nexora-audio.js');
+    urls.push('/games/shared/nexora-juice.js');
+    urls.push('/games/shared/nexora-touch.js');
+    const uniqueUrls = Array.from(new Set(urls));
+
+    const post = (sw) => {
+      if (sw && typeof sw.postMessage === 'function') {
+        sw.postMessage({
+          type: 'PRECACHE_ALL_GAMES',
+          urls: uniqueUrls
+        });
+      }
+    };
+
+    if (navigator.serviceWorker.controller) {
+      post(navigator.serviceWorker.controller);
+    } else {
+      navigator.serviceWorker.ready.then(reg => {
+        post(reg.active || navigator.serviceWorker.controller);
+      });
     }
   }
 }

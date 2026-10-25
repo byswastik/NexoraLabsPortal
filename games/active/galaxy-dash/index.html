@@ -82,7 +82,7 @@
       background: linear-gradient(135deg, rgba(12, 16, 26, 0.98), rgba(7, 9, 15, 0.98));
       border: 1px solid #00f3ff; box-shadow: 0 0 40px rgba(0, 243, 255, 0.35);
       border-radius: 14px; padding: 28px 36px; max-width: 480px; width: 92%; text-align: center;
-      max-height: 90vh; overflow-y: auto;
+      max-height: 90vh; overflow-y: auto; touch-action: pan-y !important;
     }
     .cyber-title { font-size: 1.8rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #00f3ff; text-shadow: 0 0 12px #00f3ff; margin-bottom: 8px; }
     .cyber-subtitle { font-size: 0.85rem; color: #8fa0b5; margin-bottom: 18px; line-height: 1.4; }
@@ -706,6 +706,24 @@
     }
     document.getElementById('emp-btn').addEventListener('click', fireEMP);
 
+    // Continuous collision segment helper (distance squared from point to line segment)
+    function distSqToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) {
+        const dpx = px - x1, dpy = py - y1;
+        return dpx * dpx + dpy * dpy;
+      }
+      let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      const projX = x1 + t * dx;
+      const projY = y1 + t * dy;
+      const ex = px - projX;
+      const ey = py - projY;
+      return ex * ex + ey * ey;
+    }
+
     // ── Weapons & Shooting ────────────────────────────────────────────
     function firePlayerWeapons() {
       playLaser();
@@ -966,9 +984,11 @@
         spawnEnemy();
       }
 
-      // 3. Update & Draw Player Bullets
+      // 3. Update & Draw Player Bullets (Swept Continuous Collision Detection)
       for (let i = bullets.length - 1; i >= 0; i--) {
         const b = bullets[i];
+        const prevX = b.x;
+        const prevY = b.y;
         b.x += b.vx * dt * 60;
         b.y += b.vy * dt * 60;
 
@@ -980,13 +1000,24 @@
 
         if (b.y < -20) { bullets.splice(i, 1); continue; }
 
-        // Bullet vs Enemy
+        // Bullet vs Enemy (Continuous collision with broadphase bounding-box rejection)
+        const minBX = Math.min(prevX, b.x) - 26;
+        const maxBX = Math.max(prevX, b.x) + 26;
+        const minBY = Math.min(prevY, b.y) - 26;
+        const maxBY = Math.max(prevY, b.y) + 26;
+
+        let bulletRemoved = false;
         for (let j = enemies.length - 1; j >= 0; j--) {
           const en = enemies[j];
-          if (Math.hypot(b.x - en.x, b.y - en.y) < 26) {
+          // Broadphase AABB rejection
+          if (en.x < minBX || en.x > maxBX || en.y < minBY || en.y > maxBY) continue;
+
+          // Narrowphase continuous swept segment distance test
+          if (distSqToSegment(en.x, en.y, prevX, prevY, b.x, b.y) < 676) {
             en.hp--;
             emitParticles(b.x, b.y, b.color, 4, 3);
             bullets.splice(i, 1);
+            bulletRemoved = true;
 
             if (en.hp <= 0) {
               const pts = en.type === 'cruiser' ? 60 : (en.type === 'interceptor' ? 30 : 15);
@@ -1008,27 +1039,38 @@
             break;
           }
         }
+        if (bulletRemoved) continue;
 
-        // Bullet vs Boss
-        if (boss && Math.hypot(b.x - boss.x, b.y - boss.y) < boss.width / 2) {
-          boss.hp--;
-          emitParticles(b.x, b.y, '#00f3ff', 4, 3);
-          bullets.splice(i, 1);
-          document.getElementById('boss-hp').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        // Bullet vs Boss (Continuous collision)
+        if (boss) {
+          const bRad = boss.width / 2;
+          const minBossX = Math.min(prevX, b.x) - bRad;
+          const maxBossX = Math.max(prevX, b.x) + bRad;
+          const minBossY = Math.min(prevY, b.y) - bRad;
+          const maxBossY = Math.max(prevY, b.y) + bRad;
 
-          if (boss.hp <= 0) {
-            score += 500;
-            runCredits += 25;
-            document.getElementById('score-val').innerText = score;
-            document.getElementById('credit-val').innerText = runCredits;
-            triggerTrauma(0.9);
-            triggerHitStop(0.12);
-            triggerFlash(1.0);
-            playExplosion(true);
-            emitShockwaveRing(boss.x, boss.y, '#ff0080');
-            addFloatText('BOSS DESTROYED! +500 PTS +25 CREDITS', '#ffd700', boss.x - 100, boss.y);
-            document.getElementById('boss-hud').style.display = 'none';
-            boss = null;
+          if (boss.x >= minBossX && boss.x <= maxBossX && boss.y >= minBossY && boss.y <= maxBossY) {
+            if (distSqToSegment(boss.x, boss.y, prevX, prevY, b.x, b.y) < bRad * bRad) {
+              boss.hp--;
+              emitParticles(b.x, b.y, '#00f3ff', 4, 3);
+              bullets.splice(i, 1);
+              document.getElementById('boss-hp').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+
+              if (boss.hp <= 0) {
+                score += 500;
+                runCredits += 25;
+                document.getElementById('score-val').innerText = score;
+                document.getElementById('credit-val').innerText = runCredits;
+                triggerTrauma(0.9);
+                triggerHitStop(0.12);
+                triggerFlash(1.0);
+                playExplosion(true);
+                emitShockwaveRing(boss.x, boss.y, '#ff0080');
+                addFloatText('BOSS DESTROYED! +500 PTS +25 CREDITS', '#ffd700', boss.x - 100, boss.y);
+                document.getElementById('boss-hud').style.display = 'none';
+                boss = null;
+              }
+            }
           }
         }
       }

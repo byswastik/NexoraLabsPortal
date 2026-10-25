@@ -1,9 +1,12 @@
 import { showToast } from './Toast.js';
+import { FocusTrap, announcer } from '../utils/a11y.js';
+import { signChallenge, verifyChallenge } from '../utils/cryptoVerify.js';
 
 /**
  * Nexora Social Share Card Modal Component
  * Generates dynamic cyberpunk achievement cards with game canvas frame capture,
- * Web Share API (navigator.share) integration, and automatic PNG download fallback.
+ * Web Share API (navigator.share) integration, deterministic HMAC verification,
+ * and automatic PNG download fallback.
  */
 export class ShareCardModal {
   constructor() {
@@ -15,26 +18,41 @@ export class ShareCardModal {
     this.score = 0;
     this.rankBadge = 'Operative';
     this.screenshotUrl = null;
+    this.gameSeed = null;
+    this.cachedShareUrl = null;
+    this.preRenderedFile = null;
+    this.focusTrap = null;
     this.element.setAttribute('role', 'dialog');
     this.element.setAttribute('aria-modal', 'true');
     this.element.setAttribute('aria-labelledby', 'share-modal-title');
     this.init();
   }
 
-  static createChallengeUrl(gameId, score, challengerName, seed) {
+  static async createChallengeUrl(gameId, score, challengerName, seed, timestamp = 0) {
     try {
       const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'https://nexoraplay.pages.dev';
+      const cleanGameId = String(gameId || '').trim().toLowerCase();
+      if (!cleanGameId) return typeof window !== 'undefined' ? window.location.href : '';
       const numScore = Number(score);
       const safeScore = Number.isFinite(numScore) ? Math.min(999999999, Math.max(0, Math.floor(numScore))) : 0;
       // Use Array.from() to slice by Unicode code points so surrogate pairs (emojis) are never split
       const safeName = Array.from(String(challengerName || 'Arcade Rival')).slice(0, 24).join('');
-      const safeSeed = Array.from(String(seed || `${gameId}-${new Date().toISOString().slice(0, 10)}`)).slice(0, 64).join('');
+      const safeSeed = Array.from(String(seed || `${cleanGameId}-${new Date().toISOString().slice(0, 10)}`)).slice(0, 64).join('');
+      const ts = timestamp || Date.now();
+
+      // Sign payload with platform HMAC-SHA256 for cryptographic integrity
+      const mac = await signChallenge(cleanGameId, safeScore, safeName, safeSeed, ts);
+
       const payload = {
-        g: String(gameId || ''),
+        v: 2,
+        g: cleanGameId,
         s: safeScore,
         n: safeName,
-        d: safeSeed
+        d: safeSeed,
+        ts,
+        m: mac
       };
+
       const bytes = new TextEncoder().encode(JSON.stringify(payload));
       let bin = '';
       for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -42,7 +60,7 @@ export class ShareCardModal {
         .replace(/\+/g, '-')
         .replace(/\//g, '_')
         .replace(/=+$/, '');
-      return `${origin}/game/${encodeURIComponent(gameId)}?challenge=${token}`;
+      return `${origin}/game/${encodeURIComponent(cleanGameId)}?challenge=${token}`;
     } catch (e) {
       return typeof window !== 'undefined' ? window.location.href : '';
     }
@@ -58,33 +76,72 @@ export class ShareCardModal {
       if (!search) return null;
       const params = new URLSearchParams(search);
       const token = params.get('challenge');
-      if (!token || token.length > 512) return null;
+      if (!token || token.length > 1024) return null;
+
       const b64 = token.replace(/-/g, '+').replace(/_/g, '/');
       const padded = b64 + '==='.slice((b64.length + 3) % 4);
       const rawBin = atob(padded);
+
+      // Robust UTF-8 byte decoding via TextDecoder (Zero Mojibake)
+      const bytes = new Uint8Array(rawBin.length);
+      for (let i = 0; i < rawBin.length; i++) bytes[i] = rawBin.charCodeAt(i);
       let decoded;
       try {
-        // Support both legacy encodeURIComponent tokens and UTF-8 byte tokens
-        decoded = JSON.parse(decodeURIComponent(rawBin));
+        decoded = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
       } catch (_) {
-        const bytes = Uint8Array.from(rawBin, c => c.charCodeAt(0));
-        decoded = JSON.parse(new TextDecoder().decode(bytes));
+        try {
+          decoded = JSON.parse(decodeURIComponent(rawBin));
+        } catch (e2) {
+          decoded = JSON.parse(rawBin);
+        }
       }
+
       if (!decoded || typeof decoded !== 'object') return null;
 
-      const gameId = String(decoded.g || '');
-      if (expectedGameId && gameId && gameId !== expectedGameId) {
+      const gameId = String(decoded.g || '').trim().toLowerCase();
+      // Strict non-bypassable check: gameId must be non-empty and match expectedGameId exactly
+      if (!gameId) {
         return null;
       }
+      if (expectedGameId && gameId !== String(expectedGameId).trim().toLowerCase()) {
+        return null;
+      }
+
       const numScore = Number(decoded.s);
       const targetScore = Number.isFinite(numScore) ? Math.min(999999999, Math.max(0, Math.floor(numScore))) : 0;
+      const challenger = Array.from(String(decoded.n || 'Arcade Rival')).slice(0, 24).join('');
+      const seed = Array.from(String(decoded.d || '')).slice(0, 64).join('');
+      const signature = String(decoded.m || '');
+      const timestamp = Number(decoded.ts) || 0;
 
-      return {
+      const challengeObj = {
         gameId,
         targetScore,
-        challenger: Array.from(String(decoded.n || 'Arcade Rival')).slice(0, 24).join(''),
-        seed: Array.from(String(decoded.d || '')).slice(0, 64).join('')
+        challenger,
+        seed,
+        signature,
+        isVerified: false,
+        version: decoded.v || 1,
+        timestamp
       };
+
+      // Asynchronously verify HMAC signature if present
+      if (signature && signature !== 'unverified') {
+        verifyChallenge(gameId, targetScore, challenger, seed, signature, timestamp).then(verified => {
+          challengeObj.isVerified = verified;
+          if (typeof document !== 'undefined') {
+            const badge = document.getElementById('challenge-status-badge');
+            if (badge && verified && !badge.textContent.includes('CRUSHED')) {
+              badge.textContent = '🔒 VERIFIED RECORD';
+              badge.style.borderColor = '#00f3ff';
+              badge.style.color = '#00f3ff';
+              badge.style.background = 'rgba(0, 243, 255, 0.15)';
+            }
+          }
+        }).catch(() => {});
+      }
+
+      return challengeObj;
     } catch (e) {
       return null;
     }
@@ -111,7 +168,7 @@ export class ShareCardModal {
           <button class="close-btn" aria-label="Close modal">&times;</button>
         </div>
         <div class="share-canvas-container">
-          <canvas id="share-canvas" width="600" height="340"></canvas>
+          <canvas id="share-canvas" width="600" height="340" role="img" aria-label="Generated social achievement card with player score and challenge details"></canvas>
         </div>
         <div class="share-actions">
           <button id="btn-web-share" class="btn-cyber">
@@ -131,10 +188,11 @@ export class ShareCardModal {
     `;
   }
 
-  getChallengeShareUrl() {
+  async getChallengeShareUrl() {
     const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
     const pName = userProfile.username || 'Arcade Master';
-    return ShareCardModal.createChallengeUrl(this.gameId, this.score, pName);
+    const activeSeed = this.gameSeed || (this.gameId ? `${this.gameId}-${new Date().toISOString().slice(0, 10)}` : 'nexora');
+    return await ShareCardModal.createChallengeUrl(this.gameId, this.score, pName, activeSeed);
   }
 
   bindEvents() {
@@ -143,7 +201,7 @@ export class ShareCardModal {
       if (e.target === this.element) this.close();
     });
 
-    // Primary action: Web Share API with automatic download fallback
+    // Primary action: Web Share API with immediate synchronous invocation of pre-rendered asset
     const webShareBtn = this.element.querySelector('#btn-web-share');
     if (webShareBtn) {
       webShareBtn.addEventListener('click', () => this.handleWebShare());
@@ -155,8 +213,8 @@ export class ShareCardModal {
     });
 
     // Copy seeded challenge link
-    this.element.querySelector('#btn-copy-link').addEventListener('click', () => {
-      const url = this.getChallengeShareUrl();
+    this.element.querySelector('#btn-copy-link').addEventListener('click', async () => {
+      const url = this.cachedShareUrl || (await this.getChallengeShareUrl());
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(url).then(() => {
           showToast('🎯 Challenge Link Copied! Send it to a friend to beat your score!');
@@ -170,55 +228,44 @@ export class ShareCardModal {
   }
 
   /**
-   * Triggers the Web Share API (navigator.share) with PNG file payload,
-   * falling back automatically to PNG download if unsupported.
+   * Triggers the Web Share API (navigator.share) without losing transient user activation.
+   * Leverages pre-rendered File and pre-calculated challenge URL for tick-0 execution.
    */
   async handleWebShare() {
-    const canvas = this.element.querySelector('#share-canvas');
-    if (!canvas) return;
-
     const gameTitle = this.gameInfo?.title || 'Nexora Game';
     const scoreVal = (this.score || 0).toLocaleString();
-    const shareUrl = this.getChallengeShareUrl();
+    const shareUrl = this.cachedShareUrl || (await this.getChallengeShareUrl());
     const shareTitle = `${gameTitle} - High Score: ${scoreVal}`;
     const shareText = `🏆 I scored ${scoreVal} in ${gameTitle} on NexoraPlay! Click my Challenge Link to beat my record:`;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
-      canvas.toBlob(async (blob) => {
-        if (!blob) {
-          this.downloadPng();
+      try {
+        // If pre-encoded image file exists, share with file attachment immediately without user gesture expiration
+        if (this.preRenderedFile && navigator.canShare && navigator.canShare({ files: [this.preRenderedFile] })) {
+          await navigator.share({
+            title: shareTitle,
+            text: shareText,
+            url: shareUrl,
+            files: [this.preRenderedFile]
+          });
+          showToast('Achievement Shared Successfully!');
           return;
         }
 
-        const fileName = `Nexora-${this.gameId || 'game'}-Achievement.png`;
-        const file = new File([blob], fileName, { type: 'image/png' });
-
-        try {
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: shareTitle,
-              text: shareText,
-              url: shareUrl,
-              files: [file]
-            });
-            showToast('Achievement Shared Successfully!');
-          } else {
-            await navigator.share({
-              title: shareTitle,
-              text: shareText,
-              url: shareUrl
-            });
-            showToast('Achievement Link Shared!');
-          }
-        } catch (err) {
-          if (err.name !== 'AbortError') {
-            console.warn('Web Share API error, executing automatic PNG download fallback:', err);
-            this.downloadPng();
-          }
+        // Fast fallback sharing text and URL directly (100% reliable on iOS Safari)
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl
+        });
+        showToast('Achievement Link Shared!');
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.warn('Web Share failed, executing PNG download fallback:', err);
+          this.downloadPng();
         }
-      }, 'image/png');
+      }
     } else {
-      // Automatic download fallback for browsers without Web Share API
       showToast('Web Share unavailable — downloading PNG card...');
       this.downloadPng();
     }
@@ -249,20 +296,28 @@ export class ShareCardModal {
 
   /**
    * Opens the share modal and initiates canvas drawing.
-   * Accepts an optional screenshot Data URL captured from the game iframe.
+   * Accepts an optional screenshot Data URL captured from the game iframe and active run seed.
    * @param {Object} gameInfo - Game metadata
    * @param {number|string} score - Player score
    * @param {string} [rankBadge='Operative'] - User rank tier
    * @param {string|null} [screenshotUrl=null] - Frame capture from postMessage
+   * @param {string|null} [seed=null] - Active gameplay seed
    */
-  open(gameInfo, score, rankBadge = 'Operative', screenshotUrl = null) {
+  open(gameInfo, score, rankBadge = 'Operative', screenshotUrl = null, seed = null) {
     this.gameInfo = gameInfo || {};
     this.gameId = gameInfo?.id || '';
     this.score = score || 0;
     this.rankBadge = rankBadge;
     this.screenshotUrl = screenshotUrl;
+    this.gameSeed = seed || null;
+    this.cachedShareUrl = null;
+    this.preRenderedFile = null;
 
-    this.previousActiveElement = document.activeElement;
+    // Pre-calculate challenge share URL in background so Web Share never has to await
+    this.getChallengeShareUrl().then(url => {
+      this.cachedShareUrl = url;
+    }).catch(() => {});
+
     this.element.classList.remove('hidden');
 
     const activeDrawer = document.getElementById('nexora-next-game-drawer');
@@ -270,35 +325,21 @@ export class ShareCardModal {
 
     this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
 
-    const closeBtn = this.element.querySelector('.close-btn');
-    if (closeBtn) closeBtn.focus();
+    // Announce share modal open to screen readers
+    announcer.announce(`Share modal opened for ${gameInfo?.title || 'game'}. Score: ${this.score}.`, 'polite');
 
-    if (this.trapFocusHandler) {
-      document.removeEventListener('keydown', this.trapFocusHandler);
-      this.trapFocusHandler = null;
+    // Centralized FocusTrap activation
+    if (this.focusTrap) {
+      this.focusTrap.deactivate();
+      this.focusTrap = null;
     }
 
-    this.trapFocusHandler = (e) => {
-      if (this.element.classList.contains('hidden')) return;
-      if (e.key === 'Tab') {
-        const focusables = this.element.querySelectorAll('button:not([disabled]), [tabindex="0"]');
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        this.close();
-      }
-    };
-    document.addEventListener('keydown', this.trapFocusHandler);
+    this.focusTrap = new FocusTrap(this.element, {
+      initialFocus: () => this.element.querySelector('.close-btn') || this.element.querySelector('#btn-web-share'),
+      onEscape: () => this.close(),
+      returnFocus: true
+    });
+    this.focusTrap.activate();
   }
 
   /**
@@ -314,16 +355,12 @@ export class ShareCardModal {
   }
 
   close() {
-    if (this.trapFocusHandler) {
-      document.removeEventListener('keydown', this.trapFocusHandler);
-      this.trapFocusHandler = null;
+    if (this.focusTrap) {
+      this.focusTrap.deactivate();
+      this.focusTrap = null;
     }
     this.element.classList.add('hidden');
     this.screenshotUrl = null;
-    if (this.previousActiveElement && typeof this.previousActiveElement.focus === 'function') {
-      try { this.previousActiveElement.focus(); } catch (_) {}
-      this.previousActiveElement = null;
-    }
   }
 
   drawCanvas(gameInfo, score, rankBadge) {
@@ -415,6 +452,17 @@ export class ShareCardModal {
       ctx.fillStyle = '#718096';
       ctx.font = '11px monospace';
       ctx.fillText(new Date().toLocaleDateString(), 32, 305);
+
+      // Pre-encode canvas to Blob and File for instant zero-gesture-loss Web Share
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            try {
+              this.preRenderedFile = new File([blob], `Nexora-${this.gameId || 'game'}-Achievement.png`, { type: 'image/png' });
+            } catch (_) {}
+          }
+        }, 'image/png');
+      }
     };
 
     if (this.screenshotUrl) {

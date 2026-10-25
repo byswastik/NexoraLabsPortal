@@ -4,6 +4,8 @@
  * Features an integrated programmatic oscillator SFX cue that respects the global mute state.
  */
 
+import { announcer } from '../utils/a11y.js';
+
 let sharedAudioCtx = null;
 function getAudioContext() {
   if (!sharedAudioCtx) {
@@ -22,9 +24,14 @@ export function showToast(message) {
     container = document.createElement('div');
     container.id = 'nexora-toast-container';
     container.className = 'toast-container';
-    container.setAttribute('role', 'alert');
+    container.setAttribute('role', 'status');
     container.setAttribute('aria-live', 'polite');
     document.body.appendChild(container);
+  }
+
+  // Announce to screen reader
+  if (message) {
+    announcer.announce(message, 'polite');
   }
 
   // 2. Enforce max toast limit — remove oldest if exceeding threshold
@@ -38,11 +45,11 @@ export function showToast(message) {
 
   // 3. Determine active theme class to sync border colors
   let themeClass = '';
-  if (document.body.classList.contains('theme-pink')) {
+  if (document.body.classList.contains('theme-pink') || document.body.classList.contains('theme-synthwave')) {
     themeClass = 'toast-pink';
-  } else if (document.body.classList.contains('theme-green')) {
+  } else if (document.body.classList.contains('theme-green') || document.body.classList.contains('theme-matrix')) {
     themeClass = 'toast-green';
-  } else if (document.body.classList.contains('theme-orange')) {
+  } else if (document.body.classList.contains('theme-orange') || document.body.classList.contains('theme-cyberpunk')) {
     themeClass = 'toast-orange';
   }
 

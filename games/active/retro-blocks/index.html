@@ -139,6 +139,8 @@
     let isGameOver = false;
     let dropCounter = 0;
     let dropInterval = 1000;
+    let lockTimer = 0;
+    const LOCK_DELAY = 500; // 500ms standard SRS lock delay
     let lastTime = performance.now();
 
     function createPiece(type) {
@@ -171,8 +173,12 @@
         }
         if (window.NexoraSDK) {
           NexoraSDK.reportScore(score);
+          if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
           NexoraSDK.gameplayStop();
           NexoraSDK.gameOver({ score: score });
+        }
+        if (window.parent) {
+          window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: 'retro-blocks' } }, '*');
         }
       }
     }
@@ -209,7 +215,7 @@
     }
 
     function rotate() {
-      // proper SRS rotation (simplified)
+      // proper SRS rotation with wall kicks and floor kick
       let m = piece.matrix;
       let newM = [];
       for(let c=0; c<m[0].length; c++) {
@@ -218,10 +224,18 @@
         newM.push(row);
       }
       
-      let offset = 0;
-      if(!collide(offset, 0, newM)) { piece.matrix = newM; playSnd(800, 'sine', 0.05); }
-      else if(!collide(1, 0, newM)) { piece.matrix = newM; piece.x+=1; playSnd(800, 'sine', 0.05); }
-      else if(!collide(-1, 0, newM)) { piece.matrix = newM; piece.x-=1; playSnd(800, 'sine', 0.05); }
+      let success = false;
+      if(!collide(0, 0, newM)) { piece.matrix = newM; success = true; }
+      else if(!collide(1, 0, newM)) { piece.matrix = newM; piece.x+=1; success = true; }
+      else if(!collide(-1, 0, newM)) { piece.matrix = newM; piece.x-=1; success = true; }
+      else if(!collide(2, 0, newM)) { piece.matrix = newM; piece.x+=2; success = true; }
+      else if(!collide(-2, 0, newM)) { piece.matrix = newM; piece.x-=2; success = true; }
+      else if(!collide(0, -1, newM)) { piece.matrix = newM; piece.y-=1; success = true; } // Floor kick
+
+      if(success) {
+        if(collide(0, 1)) lockTimer = 0; // Reset lock delay on successful rotation
+        playSnd(800, 'sine', 0.05);
+      }
     }
 
     function clearLines() {
@@ -285,16 +299,40 @@
     function drop() {
       if(!collide(0, 1)) {
         piece.y++;
+        lockTimer = 0;
       } else {
-        merge();
-        clearLines();
-        spawn();
+        lockTimer += dropInterval;
+        if (lockTimer >= LOCK_DELAY) {
+          merge();
+          clearLines();
+          spawn();
+          lockTimer = 0;
+        }
       }
       dropCounter = 0;
     }
 
+    function hardDrop() {
+      while(!collide(0, 1)) {
+        piece.y++;
+      }
+      merge();
+      clearLines();
+      spawn();
+      lockTimer = 0;
+      dropCounter = 0;
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.addTrauma(0.2);
+      }
+      playSnd(300, 'square', 0.08);
+    }
+
     function move(dir) {
-      if(!collide(dir, 0)) { piece.x += dir; playSnd(400, 'sine', 0.05); }
+      if(!collide(dir, 0)) {
+        piece.x += dir;
+        if(collide(0, 1)) lockTimer = 0; // Reset lock delay on successful slide
+        playSnd(400, 'sine', 0.05);
+      }
     }
 
     window.addEventListener('keydown', e => {
@@ -304,6 +342,7 @@
       if(k==='d' || k==='arrowright') move(1);
       if(k==='s' || k==='arrowdown') drop();
       if(k==='w' || k==='arrowup') rotate();
+      if(k===' ' || k==='space') { hardDrop(); e.preventDefault(); }
     });
 
     document.getElementById('btn-left').onpointerdown = (e) => { initAudio(); move(-1); e.preventDefault(); };
@@ -351,7 +390,7 @@
 
     window.resetGame = function() {
       grid = Array.from({length: ROWS}, () => Array(COLS).fill(0));
-      score = 0; level = 1; lines = 0; comboCount = 0; isGameOver = false; dropInterval = 1000;
+      score = 0; level = 1; lines = 0; comboCount = 0; isGameOver = false; dropInterval = 1000; lockTimer = 0;
       document.getElementById('score-val').innerText = score;
       document.getElementById('level-val').innerText = level;
       document.getElementById('gameover').classList.remove('show');

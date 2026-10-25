@@ -5,45 +5,42 @@
  */
 
 import { Router } from './router/router.js';
-import { HomeView } from './pages/Home.js';
-import { GamePlayerView } from './pages/GamePlayer.js';
-import { CategoryView } from './pages/Category.js';
-import { SearchView } from './pages/Search.js';
-import { FavoritesView } from './pages/Favorites.js';
 import { renderSidebar, initSidebar, updateSidebarActive, AVATAR_SVGS } from './components/Sidebar.js';
 import { renderHeader, initHeader } from './components/Header.js';
 import { renderMobileNav, initMobileNav, updateMobileNavActive } from './components/MobileNav.js';
 import { initPwaPrompt } from './components/PwaPrompt.js';
-import { CommandPalette } from './components/CommandPalette.js';
-import { DailyQuestsModal } from './components/DailyQuestsModal.js';
 import { XPManager } from './utils/xpManager.js';
 import { escapeHtml } from './utils/escapeHtml.js';
 import { AchievementsManager } from './utils/achievements.js';
-import { LegalView } from './pages/Legal.js';
-import { TagView } from './pages/Tag.js';
 import { renderFooter } from './components/Footer.js';
 import { initConsentManager } from './components/ConsentBanner.js';
 
-// Define SPA Routes mapping pathways to corresponding view controllers
+// Asynchronous Route Registry enabling dynamic chunk code-splitting (DEF-BOOT-02)
 const ROUTES = [
-  { path: '/', view: HomeView },
-  { path: '/game/:id', view: GamePlayerView },
-  { path: '/category/:id', view: CategoryView },
-  { path: '/tag/:tag', view: TagView },
-  { path: '/search', view: SearchView },
-  { path: '/favorites', view: FavoritesView },
-  { path: '/privacy', view: LegalView },
-  { path: '/terms', view: LegalView },
-  { path: '/about', view: LegalView },
-  { path: '/contact', view: LegalView },
-  { path: '/dmca', view: LegalView },
-  { path: '/legal/:section', view: LegalView }
+  { path: '/', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
+  { path: '/game/:id', loader: () => import('./pages/GamePlayer.js').then(m => m.GamePlayerView) },
+  { path: '/category/:id', loader: () => import('./pages/Category.js').then(m => m.CategoryView) },
+  { path: '/tag/:tag', loader: () => import('./pages/Tag.js').then(m => m.TagView) },
+  { path: '/search', loader: () => import('./pages/Search.js').then(m => m.SearchView) },
+  { path: '/favorites', loader: () => import('./pages/Favorites.js').then(m => m.FavoritesView) },
+  { path: '/privacy', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },
+  { path: '/terms', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },
+  { path: '/about', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },
+  { path: '/contact', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },
+  { path: '/dmca', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },
+  { path: '/legal/:section', loader: () => import('./pages/Legal.js').then(m => m.LegalView) }
 ];
 
 /**
  * Procedural Space Ambient Drone Synthesizer Node
  * Creates breathing reactor hums using low-frequency oscillators.
+ * Decoupled strictly from game audio mute (nexora_game_muted) per GEMINI.md Rule 6.
+ * Ambient synth defaults to OFF on fresh boot.
  */
+try {
+  localStorage.setItem('nexora_ambient_on', 'false');
+} catch (_) {}
+
 window.synthDrone = {
   audioCtx: null,
   osc1: null,
@@ -53,38 +50,47 @@ window.synthDrone = {
   analyser: null,
   dataArray: null,
   animationId: null,
+  arpInterval: null,
   isPlaying: false,
 
-  start: function() {
+  start: async function() {
     if (this.isPlaying) return;
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
 
-      this.audioCtx = new AudioContextClass();
+      if (!this.audioCtx || this.audioCtx.state === 'closed') {
+        this.audioCtx = new AudioContextClass();
+      }
+      if (this.audioCtx.state === 'suspended') {
+        await this.audioCtx.resume();
+      }
+      const now = this.audioCtx.currentTime;
       
       this.osc1 = this.audioCtx.createOscillator();
       this.osc1.type = 'sawtooth';
-      this.osc1.frequency.setValueAtTime(110, this.audioCtx.currentTime); // A2 root
+      this.osc1.frequency.setValueAtTime(110, now); // A2 root
       
       this.osc2 = this.audioCtx.createOscillator();
       this.osc2.type = 'triangle';
-      this.osc2.frequency.setValueAtTime(164.81, this.audioCtx.currentTime); // E3 fifth
+      this.osc2.frequency.setValueAtTime(164.81, now); // E3 fifth
       
       const filter = this.audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(680, this.audioCtx.currentTime);
-      filter.Q.setValueAtTime(3.5, this.audioCtx.currentTime);
+      filter.frequency.setValueAtTime(680, now);
+      filter.Q.setValueAtTime(3.5, now);
       
       this.gainNode = this.audioCtx.createGain();
-      this.gainNode.gain.setValueAtTime(0.025, this.audioCtx.currentTime);
+      // Ramp up smoothly from zero to prevent transient start click
+      this.gainNode.gain.setValueAtTime(0.0001, now);
+      this.gainNode.gain.exponentialRampToValueAtTime(0.025, now + 0.1);
 
       this.lfo = this.audioCtx.createOscillator();
       this.lfo.type = 'sine';
-      this.lfo.frequency.setValueAtTime(0.35, this.audioCtx.currentTime);
+      this.lfo.frequency.setValueAtTime(0.35, now);
       
       const lfoGain = this.audioCtx.createGain();
-      lfoGain.gain.setValueAtTime(280, this.audioCtx.currentTime);
+      lfoGain.gain.setValueAtTime(280, now);
 
       this.lfo.connect(lfoGain);
       lfoGain.connect(filter.frequency);
@@ -102,9 +108,9 @@ window.synthDrone = {
       this.analyser.connect(this.gainNode);
       this.gainNode.connect(this.audioCtx.destination);
 
-      this.osc1.start();
-      this.osc2.start();
-      this.lfo.start();
+      this.osc1.start(now);
+      this.osc2.start(now);
+      this.lfo.start(now);
 
       // Gentle synthwave chord progression stepper
       const chords = [
@@ -117,9 +123,9 @@ window.synthDrone = {
       this.arpInterval = setInterval(() => {
         if (!this.isPlaying || !this.audioCtx || this.audioCtx.state !== 'running') return;
         step = (step + 1) % chords.length;
-        const now = this.audioCtx.currentTime;
-        this.osc1.frequency.setTargetAtTime(chords[step][0], now, 0.15);
-        this.osc2.frequency.setTargetAtTime(chords[step][1], now, 0.15);
+        const cur = this.audioCtx.currentTime;
+        this.osc1.frequency.setTargetAtTime(chords[step][0], cur, 0.15);
+        this.osc2.frequency.setTargetAtTime(chords[step][1], cur, 0.15);
       }, 2400);
       
       this.isPlaying = true;
@@ -132,12 +138,12 @@ window.synthDrone = {
   },
 
   drawVisualizer: function() {
-    if (!this.isPlaying) return;
+    if (!this.isPlaying || !this.analyser) return;
     
     const canvas = document.getElementById('synth-canvas');
     if (!canvas || !canvas.isConnected) {
-      if (this.animationId) cancelAnimationFrame(this.animationId);
-      this.animationId = null;
+      // Re-poll on next animation frame rather than permanently killing visualizer on route change (AUD-P1-05)
+      this.animationId = requestAnimationFrame(this.drawVisualizer.bind(this));
       return;
     }
     this.animationId = requestAnimationFrame(this.drawVisualizer.bind(this));
@@ -168,21 +174,30 @@ window.synthDrone = {
     if (!this.isPlaying) return;
     try {
       if (this.arpInterval) { clearInterval(this.arpInterval); this.arpInterval = null; }
-      if (this.osc1) { this.osc1.stop(); this.osc1.disconnect(); }
-      if (this.osc2) { this.osc2.stop(); this.osc2.disconnect(); }
-      if (this.lfo) { this.lfo.stop(); this.lfo.disconnect(); }
-      if (this.analyser) { this.analyser.disconnect(); }
-      if (this.audioCtx) { this.audioCtx.close(); }
-      if (this.animationId) { cancelAnimationFrame(this.animationId); }
+      if (this.animationId) { cancelAnimationFrame(this.animationId); this.animationId = null; }
+
+      if (this.osc1) { try { this.osc1.stop(); this.osc1.disconnect(); } catch (_) {} this.osc1 = null; }
+      if (this.osc2) { try { this.osc2.stop(); this.osc2.disconnect(); } catch (_) {} this.osc2 = null; }
+      if (this.lfo) { try { this.lfo.stop(); this.lfo.disconnect(); } catch (_) {} this.lfo = null; }
+      if (this.gainNode) { try { this.gainNode.disconnect(); } catch (_) {} this.gainNode = null; }
+      if (this.analyser) { try { this.analyser.disconnect(); } catch (_) {} this.analyser = null; }
+      if (this.audioCtx) {
+        if (this.audioCtx.state !== 'closed') {
+          try { this.audioCtx.close(); } catch (_) {}
+        }
+        this.audioCtx = null;
+      }
       
       this.isPlaying = false;
-      localStorage.setItem('nexora_ambient_on', 'false');
+      try {
+        localStorage.setItem('nexora_ambient_on', 'false');
+      } catch (_) {}
       
       // Clear canvas
       const canvas = document.getElementById('synth-canvas');
       if (canvas) {
         const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
       }
     } catch(e) {}
   }
@@ -190,7 +205,7 @@ window.synthDrone = {
 
 // Auto-suspend portal ambient synth when tab is hidden or while playing a game
 document.addEventListener('visibilitychange', () => {
-  if (!window.synthDrone?.isPlaying || !window.synthDrone?.audioCtx) return;
+  if (!window.synthDrone?.isPlaying || !window.synthDrone?.audioCtx || window.synthDrone.audioCtx.state === 'closed') return;
   const onGamePage = document.body.classList.contains('on-game-page');
   if (document.hidden || onGamePage) {
     window.synthDrone.audioCtx.suspend().catch(() => {});
@@ -200,7 +215,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('nexora:route', (e) => {
-  if (!window.synthDrone?.isPlaying || !window.synthDrone?.audioCtx) return;
+  if (!window.synthDrone?.isPlaying || !window.synthDrone?.audioCtx || window.synthDrone.audioCtx.state === 'closed') return;
   const isGameRoute = (e.detail?.path || '').startsWith('/game/');
   if (isGameRoute) {
     window.synthDrone.audioCtx.suspend().catch(() => {});
@@ -221,7 +236,7 @@ function applySavedTheme() {
     if (hour >= 6 && hour < 18) {
       savedTheme = 'cyan'; // Day Mode
     } else {
-      savedTheme = 'pink'; // Night Mode Matrix
+      savedTheme = 'synthwave'; // Night Mode Cyber Synthwave
     }
   }
 
@@ -231,63 +246,153 @@ function applySavedTheme() {
   }
 }
 
+// In-memory cache eliminates synchronous localStorage read storms on document click (DEF-BOOT-07)
+let _cachedUiSound = null;
+function isUiSoundActive() {
+  if (_cachedUiSound === null) {
+    try {
+      _cachedUiSound = localStorage.getItem('nexora_ui_sound') !== 'false';
+    } catch (_) {
+      _cachedUiSound = true;
+    }
+  }
+  return _cachedUiSound;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'nexora_ui_sound') {
+      _cachedUiSound = e.newValue !== 'false';
+    }
+  });
+}
+
 /**
  * Global Parent Console click SFX Synthesizer
  * Programmatically generates futuristic beep cues using the Web Audio API.
- * Instantly silences if nexora_game_muted is true or nexora_ui_sound is not enabled.
+ * Self-cleaning voice lifecycle guarantees zero native AudioNode memory leaks.
+ * Decoupled strictly from nexora_game_muted per GEMINI.md Rule 6.
  */
 window.playConsoleBeep = function(type = 'click') {
-  // Tactile UI audio enabled by default unless explicitly muted
-  if (localStorage.getItem('nexora_ui_sound') === 'false' || localStorage.getItem('nexora_game_muted') === 'true') return;
+  // Tactile UI audio enabled by default unless explicitly disabled via nexora_ui_sound (DEF-BOOT-06, DEF-BOOT-07)
+  if (!isUiSoundActive()) return;
 
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
 
-    if (!window._nexoraUIAudioCtx) {
+    if (!window._nexoraUIAudioCtx || window._nexoraUIAudioCtx.state === 'closed') {
       window._nexoraUIAudioCtx = new AudioContextClass();
     }
     const ctx = window._nexoraUIAudioCtx;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const now = ctx.currentTime;
+
+    const bindVoiceCleanup = (nodes, delayMs) => {
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        nodes.forEach(n => {
+          if (n && typeof n.disconnect === 'function') {
+            try { n.disconnect(); } catch (_) {}
+          }
+        });
+      };
+      const primary = nodes[0];
+      if (primary && 'onended' in primary) primary.onended = cleanup;
+      setTimeout(cleanup, delayMs);
+    };
 
     if (type === 'click') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(1400, ctx.currentTime);
-      gain.gain.setValueAtTime(0.015, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.05);
+      osc.frequency.setValueAtTime(1400, now);
+      gain.gain.setValueAtTime(0.015, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+      gain.gain.linearRampToValueAtTime(0, now + 0.05);
       
       osc.connect(gain);
       gain.connect(ctx.destination);
       
-      osc.start();
-      osc.stop(ctx.currentTime + 0.05);
+      bindVoiceCleanup([osc, gain], 80);
+      osc.start(now);
+      osc.stop(now + 0.05);
     } else if (type === 'modal') {
       // Futuristic dual chime chord
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      gain.gain.setValueAtTime(0.02, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.02, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      gain.gain.linearRampToValueAtTime(0, now + 0.12);
       
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.12);
+
+      bindVoiceCleanup([osc, gain], 160);
+      osc.start(now);
+      osc.stop(now + 0.12);
 
       const osc2 = ctx.createOscillator();
       const gain2 = ctx.createGain();
       
       osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(1100, ctx.currentTime + 0.04);
-      gain2.gain.setValueAtTime(0.015, ctx.currentTime + 0.04);
-      gain2.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.16);
+      osc2.frequency.setValueAtTime(1100, now + 0.04);
+      gain2.gain.setValueAtTime(0.015, now + 0.04);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.155);
+      gain2.gain.linearRampToValueAtTime(0, now + 0.16);
       
       osc2.connect(gain2);
       gain2.connect(ctx.destination);
-      osc2.start(ctx.currentTime + 0.04);
-      osc2.stop(ctx.currentTime + 0.16);
+
+      bindVoiceCleanup([osc2, gain2], 220);
+      osc2.start(now + 0.04);
+      osc2.stop(now + 0.16);
     }
   } catch (e) {}
+};
+
+/**
+ * Global Host Audio Bus Coordinator: Toggles game audio mute and broadcasts to active iframes.
+ * Decoupled strictly from portal ambient synth (nexora_ambient_on) per GEMINI.md Rule 6.
+ */
+window.toggleGlobalMute = function() {
+  const isCurrentlyMuted = localStorage.getItem('nexora_game_muted') === 'true';
+  const newMuted = !isCurrentlyMuted;
+  localStorage.setItem('nexora_game_muted', String(newMuted));
+
+  const muteBtn = document.getElementById('ctrl-mute-btn');
+  const volIcon = document.getElementById('volume-icon');
+  if (muteBtn) {
+    const label = muteBtn.querySelector('span');
+    if (label) label.textContent = newMuted ? 'Unmute' : 'Mute';
+  }
+  if (volIcon) {
+    volIcon.innerHTML = newMuted
+      ? `<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>`
+      : `<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>`;
+  }
+
+  // Broadcast to all active iframes (GamePlayer sandbox)
+  document.querySelectorAll('iframe').forEach(frame => {
+    try {
+      if (frame.contentWindow) {
+        frame.contentWindow.postMessage({
+          type: 'NEXORA_SDK_MUTE_TOGGLE',
+          payload: { isMuted: newMuted }
+        }, '*');
+      }
+    } catch (_) {}
+  });
+
+  return newMuted;
 };
 
 // Global click capturer listener to trigger interact SFX
@@ -321,7 +426,7 @@ window.openProfileModal = function() {
   // Compile Avatars grid markup
   const activeAvatarIdx = profile.avatarIdx || 0;
   const avatarGridMarkup = AVATAR_SVGS.map((svg, index) => `
-    <div class="avatar-card ${index === activeAvatarIdx ? 'active' : ''}" onclick="window.updateProfileAvatar(${index})">
+    <div class="avatar-card ${index === activeAvatarIdx ? 'active' : ''}" data-avatar-idx="${index}">
       ${svg}
     </div>
   `).join('');
@@ -359,7 +464,7 @@ window.openProfileModal = function() {
 
       <!-- Avatar Selection Grid -->
       <div>
-        <div class="avatar-selection-title">Select Avatar Matrix</div>
+        <div class="avatar-selection-title">Select Player Avatar</div>
         <div class="avatar-grid">
           ${avatarGridMarkup}
         </div>
@@ -367,7 +472,7 @@ window.openProfileModal = function() {
 
       <!-- Badges selection matrix -->
       <div>
-        <div class="avatar-selection-title">Matrix Achievements & Badges</div>
+        <div class="avatar-selection-title">Player Achievements & Badges</div>
         <div class="achievements-grid">
           ${badgesGridMarkup}
         </div>
@@ -377,75 +482,57 @@ window.openProfileModal = function() {
 
   document.body.appendChild(modal);
 
-  // Global window avatar switcher hook
-  window.updateProfileAvatar = function(idx) {
-    window.playConsoleBeep('click');
-    
-    // Save to localStorage
-    const pStr = localStorage.getItem('nexora_user_profile') || '{}';
-    try {
-      const p = JSON.parse(pStr);
-      p.avatarIdx = idx;
-      localStorage.setItem('nexora_user_profile', JSON.stringify(p));
-      
-      // Flash dynamic toast
-      import('./components/Toast.js').then(module => {
-        module.showToast(`Neural avatar matrix synced.`);
-      });
-
-      // Instantly redraw modal and sidebar
-      document.body.removeChild(modal);
-      window.openProfileModal();
-
-      const sidebarMount = document.getElementById('portal-sidebar-mount');
-      if (sidebarMount) {
-        sidebarMount.innerHTML = renderSidebar(window.location.pathname);
-        initSidebar();
-      }
-    } catch(e) {}
-  };
+  // Delegated avatar selection click listener
+  modal.addEventListener('click', (e) => {
+    const card = e.target.closest('.avatar-card');
+    if (card && card.dataset.avatarIdx !== undefined) {
+      window.updateProfileAvatar(parseInt(card.dataset.avatarIdx, 10));
+    }
+  });
 
   // Bind close action
   const closeBtn = document.getElementById('profile-modal-close');
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
       window.playConsoleBeep('click');
-      document.body.removeChild(modal);
-      delete window.updateProfileAvatar;
+      if (modal.parentNode) document.body.removeChild(modal);
     });
   }
 };
 
 /**
- * Global Synchronized Game Audio Mute Toggler Hook
- * Unifies game players, iframes, and game controls.
+ * Global player avatar switcher hook (permanent function to preserve V8 hidden class shape)
  */
-window.toggleGlobalMute = function() {
-  const isMuted = localStorage.getItem('nexora_game_muted') === 'true';
-  const newMutedState = !isMuted;
-  localStorage.setItem('nexora_game_muted', String(newMutedState));
+window.updateProfileAvatar = function(idx) {
+  if (typeof window.playConsoleBeep === 'function') {
+    window.playConsoleBeep('click');
+  }
+  
+  // Save to localStorage
+  const pStr = localStorage.getItem('nexora_user_profile') || '{}';
+  try {
+    const p = JSON.parse(pStr);
+    p.avatarIdx = idx;
+    localStorage.setItem('nexora_user_profile', JSON.stringify(p));
+    
+    // Flash dynamic toast
+    import('./components/Toast.js').then(module => {
+      module.showToast(`Player avatar updated.`);
+    }).catch(() => {});
 
-  // 1. Sync Game Player mute buttons
-  const muteBtn = document.getElementById('ctrl-mute-btn');
-  const volIcon = document.getElementById('volume-icon');
-  if (muteBtn) {
-    const label = muteBtn.querySelector('span');
-    if (label) label.textContent = newMutedState ? 'Unmute' : 'Mute';
-  }
-  if (volIcon) {
-    volIcon.innerHTML = newMutedState
-      ? `<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>`
-      : `<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>`;
-  }
+    // Instantly redraw modal and sidebar
+    const modal = document.getElementById('profile-modal');
+    if (modal && modal.parentNode) {
+      document.body.removeChild(modal);
+    }
+    window.openProfileModal();
 
-  // 2. Send message to IFrame
-  const iframe = document.getElementById('nexora-game-frame');
-  if (iframe && iframe.contentWindow) {
-    iframe.contentWindow.postMessage({
-      type: 'NEXORA_SDK_MUTE_TOGGLE',
-      payload: { isMuted: newMutedState }
-    }, '*');
-  }
+    const sidebarMount = document.getElementById('portal-sidebar-mount');
+    if (sidebarMount) {
+      sidebarMount.innerHTML = renderSidebar(window.location.pathname);
+      initSidebar();
+    }
+  } catch(e) {}
 };
 
 /**
@@ -461,7 +548,7 @@ function initLayout() {
       <div id="portal-sidebar-mount"></div>
       <main class="main-viewport">
         <div id="portal-header-mount"></div>
-        <div id="app-viewport-mount"></div>
+        <div id="app-viewport-mount" tabindex="-1"></div>
         <div id="portal-footer-mount"></div>
       </main>
     </div>
@@ -477,6 +564,11 @@ function boot() {
     console.log('Initiating Nexora OS Core Bootloader...');
   }
   
+  // Ambient synth audio must always default to OFF on page load (GEMINI.md Rule 6, DEF-BOOT-05)
+  try {
+    localStorage.setItem('nexora_ambient_on', 'false');
+  } catch (_) {}
+
   // 1. Apply active theme settings
   applySavedTheme();
 
@@ -509,18 +601,33 @@ function boot() {
         }
       })
       .catch(err => console.error('[ PWA ] Service Worker registration failed:', err));
+
+    navigator.serviceWorker.ready.then(() => {
+      // Background Offline Arcade Vault Sync (PWA-01/02)
+      // Safely schedule during browser idle time so initial load is 100% instantaneous
+      const scheduleVaultSync = () => {
+        import('./utils/prefetcher.js').then(({ Prefetcher }) => {
+          Prefetcher.syncAllGames();
+        }).catch(() => {});
+      };
+
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(scheduleVaultSync, { timeout: 8000 });
+      } else {
+        setTimeout(scheduleVaultSync, 4000);
+      }
+    });
   }
+
+  // Expose manual vault sync helper for UI triggers and testing
+  window.nexoraVaultSync = () => {
+    import('./utils/prefetcher.js').then(({ Prefetcher }) => {
+      Prefetcher.syncAllGames();
+    }).catch(() => {});
+  };
 
   // Initialize PWA Prompts overlay
   initPwaPrompt();
-  
-  // Initialize Global Components
-  if (!window.commandPalette) {
-      window.commandPalette = new CommandPalette();
-  }
-  if (!window.dailyQuestsModal) {
-      window.dailyQuestsModal = new DailyQuestsModal();
-  }
   
   // Check streak
   XPManager.checkStreak();
@@ -542,6 +649,55 @@ function boot() {
 
   // 3. Initialize Router and bind matching routes
   const router = new Router(ROUTES, appViewport);
+
+  // Defer heavy non-critical overlays to idle callback (DEF-BOOT-04)
+  const initCommandPalette = () => {
+    if (window.commandPalette) return Promise.resolve(window.commandPalette);
+    return import('./components/CommandPalette.js').then(m => {
+      if (!window.commandPalette) window.commandPalette = new m.CommandPalette(router);
+      return window.commandPalette;
+    }).catch(err => {
+      console.warn('CommandPalette lazy load failed:', err);
+      return null;
+    });
+  };
+
+  const initDailyQuests = () => {
+    if (window.dailyQuestsModal) return Promise.resolve(window.dailyQuestsModal);
+    return import('./components/DailyQuestsModal.js').then(m => {
+      if (!window.dailyQuestsModal) window.dailyQuestsModal = new m.DailyQuestsModal();
+      return window.dailyQuestsModal;
+    }).catch(err => {
+      console.warn('DailyQuestsModal lazy load failed:', err);
+      return null;
+    });
+  };
+
+  window.openCommandPalette = () => initCommandPalette().then(cp => cp && cp.open());
+  window.openDailyQuests = () => initDailyQuests().then(dq => dq && dq.open());
+
+  const initIdleComponents = () => {
+    initCommandPalette();
+    initDailyQuests();
+  };
+
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(initIdleComponents, { timeout: 2000 });
+  } else {
+    setTimeout(initIdleComponents, 1200);
+  }
+
+  // Pre-emptively load if keyboard shortcut occurs before idle timeout
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (!window.commandPalette) {
+        e.preventDefault();
+        initCommandPalette().then(cp => {
+          if (cp) cp.open();
+        });
+      }
+    }
+  }, { passive: false });
 
   // 4. Initial shell mount
   const searchParams = new URLSearchParams(window.location.search);
@@ -583,18 +739,16 @@ function boot() {
     }
   });
 
-
-
-
-  // Performance Prefetching: Prefetch game index.html only after pointer rests 150ms (P2-03)
+  // Performance Prefetching: Prefetch game index.html only after pointer rests 150ms (DEF-BOOT-09)
   let prefetchTimer = null;
   document.addEventListener('mouseover', (e) => {
     if (navigator.connection && navigator.connection.saveData) return;
     const card = e.target.closest('a[href^="/game/"]');
     if (!card) return;
 
-    const gameUrl = card.getAttribute('href');
-    const gameId = gameUrl.split('/').filter(Boolean).pop();
+    const rawUrl = card.getAttribute('href') || '';
+    const pathname = rawUrl.split('?')[0].split('#')[0];
+    const gameId = pathname.split('/').filter(Boolean).pop();
     if (!gameId) return;
     const prefetchUrl = `/games/active/${gameId}/index.html`;
 
@@ -612,7 +766,7 @@ function boot() {
 
   document.addEventListener('mouseout', (e) => {
     const card = e.target.closest('a[href^="/game/"]');
-    if (card) {
+    if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) {
       clearTimeout(prefetchTimer);
     }
   }, { capture: true, passive: true });

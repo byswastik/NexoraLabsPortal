@@ -15,6 +15,7 @@
  */
 
 import { chromium } from '@playwright/test';
+import { preview } from 'vite';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -33,10 +34,19 @@ async function runVisualAudit() {
   console.log('   NEXORA PLAY: REAL-BROWSER VISUAL & INTERACTION   ');
   console.log('====================================================\n');
 
-  const browser = await chromium.launch({
-    headless: true,
-    args: ['--disable-frame-rate-limit', '--disable-gpu-vsync']
-  });
+  let previewServer;
+  let browser;
+
+  try {
+    console.log('[STEP 0] Launching built preview server on 127.0.0.1:3000...');
+    previewServer = await preview({
+      root: rootDir,
+      preview: { port: 3000, host: '127.0.0.1' }
+    });
+
+    browser = await chromium.launch({
+      headless: true
+    });
 
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -57,12 +67,11 @@ async function runVisualAudit() {
     pageErrors.push(err.message);
   });
 
-  try {
     // ----------------------------------------------------
     // STEP 1: Boot Homepage & Accept Cookie Consent
     // ----------------------------------------------------
     console.log('[STEP 1] Booting NexoraPlay Homepage...');
-    await page.goto('http://127.0.0.1:3000/', { waitUntil: 'networkidle' });
+    await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1000);
 
     // Save baseline homepage screenshot
@@ -168,7 +177,7 @@ async function runVisualAudit() {
     // STEP 6: Launch Game & Test GamePlayer HUD
     // ----------------------------------------------------
     console.log('\n[STEP 6] Testing Live Game Boot & Ergonomic Controls (/game/cyber-runner)...');
-    await page.goto('http://127.0.0.1:3000/game/cyber-runner', { waitUntil: 'networkidle' });
+    await page.goto('http://127.0.0.1:3000/game/cyber-runner', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#player-viewport-frame iframe', { timeout: 8000 });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(screenshotsDir, '08a-gameplayer-start-screen.png') });
@@ -221,7 +230,7 @@ async function runVisualAudit() {
     // ----------------------------------------------------
     console.log('\n[STEP 7] Simulating Mobile Touch Smartphone Viewport (390x844)...');
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('http://127.0.0.1:3000/game/quantum-flapper', { waitUntil: 'networkidle' });
+    await page.goto('http://127.0.0.1:3000/game/quantum-flapper', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#player-viewport-frame iframe', { timeout: 8000 });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(screenshotsDir, '12-mobile-responsive-gameplayer.png') });
@@ -234,7 +243,7 @@ async function runVisualAudit() {
     // STEP 8: Footer & Legal Routing
     // ----------------------------------------------------
     console.log('\n[STEP 8] Testing Footer Navigation & Platform Information...');
-    await page.goto('http://127.0.0.1:3000/about', { waitUntil: 'networkidle' });
+    await page.goto('http://127.0.0.1:3000/about', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.legal-content-card', { timeout: 5000 });
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(screenshotsDir, '13-platform-info-about.png') });
@@ -259,7 +268,8 @@ async function runVisualAudit() {
   } catch (err) {
     console.error('Audit encountered an exception:', err);
   } finally {
-    await browser.close();
+    if (browser) await browser.close();
+    if (previewServer) await previewServer.close();
   }
 }
 

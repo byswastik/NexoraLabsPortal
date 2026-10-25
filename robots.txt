@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /games/
+Disallow: /search
+Disallow: /search?*
+Disallow: /favorites
+Disallow: /_archive/
 
 # Sitemap index
 Sitemap: https://nexoraplay.com/sitemap.xml

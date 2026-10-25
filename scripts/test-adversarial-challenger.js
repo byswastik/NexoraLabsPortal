@@ -125,6 +125,9 @@ class MockAudioContext {
         setValueAtTime: () => {},
         exponentialRampToValueAtTime: () => {}
       },
+      Q: {
+        setValueAtTime: () => {}
+      },
       connect: () => {},
       disconnect: () => {}
     };

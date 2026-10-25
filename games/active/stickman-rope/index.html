@@ -515,24 +515,31 @@ function updateGame(dt) {
     // Apply gravity
     player.vy += gravity * dt;
 
-    // Hooke's Elastic Tension Constraint
+    // Rigid Distance Constraint (Jakobsen Formulation)
     if (currentDist > rope.length) {
-      const stretch = currentDist - rope.length;
-      const springForce = stretch * 38;
-      player.vx -= nx * springForce * dt * 60;
-      player.vy -= ny * springForce * dt * 60;
+      // 1. Geometric position correction (zero stretch)
+      const correction = currentDist - rope.length;
+      player.x -= nx * correction;
+      player.y -= ny * correction;
 
-      // Project tangential momentum
-      const velRadial = player.vx * nx + player.vy * ny;
-      if (velRadial > 0) {
-        player.vx -= nx * velRadial * 0.92;
-        player.vy -= ny * velRadial * 0.92;
+      // 2. Velocity projection: eliminate 100% of outward radial velocity
+      const vRadial = player.vx * nx + player.vy * ny;
+      if (vRadial > 0) {
+        player.vx -= nx * vRadial;
+        player.vy -= ny * vRadial;
       }
+
+      // 3. Tangential pendulum velocity boost to reward smooth swinging
+      const tx = -ny;
+      const ty = nx;
+      const vTangent = player.vx * tx + player.vy * ty;
+      player.vx = tx * vTangent * 0.998;
+      player.vy = ty * vTangent * 0.998;
     }
 
     // Auto-shorten rope gently for satisfying reeling
-    rope.length = Math.max(90, rope.length - dt * 25);
-    if (rope.waveOffset > 0) rope.waveOffset -= dt * 4;
+    rope.length = Math.max(85, rope.length - dt * 30);
+    if (rope.waveOffset > 0) rope.waveOffset -= dt * 5;
 
     // Orient stickman towards grapple node
     player.angle = Math.atan2(dy, dx) - Math.PI / 2;
@@ -574,8 +581,11 @@ function updateGame(dt) {
       if (player.y + player.radius >= t.y && player.y - player.radius <= t.y + t.h) {
         if (player.vy > 0) {
           player.y = t.y - player.radius;
-          player.vy = -Math.max(680, Math.abs(player.vy) * 1.35); // Super Launch
-          player.vx = Math.max(520, player.vx * 1.15);
+          // Safe Trampoline Bounce with Strict Velocity Ceiling
+          const MAX_SUPER_LAUNCH_VY = 980;
+          const MAX_SUPER_LAUNCH_VX = 750;
+          player.vy = -Math.min(MAX_SUPER_LAUNCH_VY, Math.max(680, Math.abs(player.vy) * 1.25));
+          player.vx = Math.min(MAX_SUPER_LAUNCH_VX, Math.max(520, player.vx * 1.10));
           player.scaleX = 1.4;
           player.scaleY = 0.6;
           setTimeout(() => { player.scaleX = 0.65; player.scaleY = 1.45; }, 40);

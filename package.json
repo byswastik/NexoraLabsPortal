@@ -8,7 +8,8 @@
     "dev": "node scripts/generate-seo.js && vite",
     "build": "vite build && node scripts/generate-seo.js",
     "preview": "vite preview",
-    "test": "node scripts/test-codebase.js && node scripts/test-games-qa.js && node scripts/test-monetization.js && node scripts/test-e2e.js",
+    "test": "node scripts/test-codebase.js && node scripts/test-games-qa.js && node scripts/test-game-feel.js --strict && node scripts/test-monetization.js && node scripts/test-adversarial-challenger.js && node scripts/test-e2e.js",
+    "test:strict": "npm run test && npm run test:browser",
     "test:browser": "playwright test"
   },
   "keywords": [

@@ -123,6 +123,31 @@
     let receivers = [];
     let defenders = [];
     let targetReticle = { x:0, y:0, active: false };
+    let targetPointerX = null;
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      initAudio();
+      keys[e.key] = true;
+      if (e.key === ' ' || e.key === 'Enter') {
+        if (state === 'aiming') {
+          const leadReceiver = receivers[0] || { x: W / 2, y: H * 0.3 };
+          state = 'passing';
+          targetReticle.active = false;
+          ball = { x: qb.x, y: qb.y, target: { x: leadReceiver.x, y: leadReceiver.y - 40 }, active: true };
+          if (window.NexoraSDK?.juice) NexoraSDK.juice.addTrauma(0.08);
+          if (window.NexoraSDK?.audio) {
+            NexoraSDK.audio.playLaser();
+          } else {
+            playSound(300, 'sine', 0.1);
+          }
+          let dx = ball.target.x - ball.x, dy = ball.target.y - ball.y;
+          let dist = Math.max(1, Math.hypot(dx, dy));
+          let speed = 420;
+          ball.vx = (dx/dist) * speed; ball.vy = (dy/dist) * speed;
+        }
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.key] = false; });
 
     function initPlay() {
       state = 'aiming';
@@ -146,6 +171,7 @@
       
       ball.active = false;
       targetReticle.active = false;
+      targetPointerX = null;
       document.getElementById('drive-val').innerText = `${drive}/${maxDrives}`;
     }
 
@@ -227,8 +253,7 @@
     canvas.addEventListener('pointerdown', e => {
       initAudio();
       if(state === 'running') {
-        const runner = receivers.find(r => r.hasBall);
-        if (runner) runner.x += (e.clientX - runner.x) * 0.25;
+        targetPointerX = e.clientX;
       }
       if(state !== 'aiming') return;
       targetReticle = { x: e.clientX, y: e.clientY, active: true };
@@ -238,11 +263,7 @@
       if(state === 'aiming' && targetReticle.active) {
         targetReticle.x = e.clientX; targetReticle.y = e.clientY;
       } else if (state === 'running') {
-        const runner = receivers.find(r => r.hasBall);
-        if (runner) {
-          runner.x += (e.clientX - runner.x) * 0.2;
-          runner.x = Math.max(24, Math.min(W - 24, runner.x));
-        }
+        targetPointerX = e.clientX;
       }
     });
 
@@ -293,8 +314,17 @@
             r.y = Math.max(H * 0.12, r.y);
             r.x = Math.max(24, Math.min(W - 24, r.x));
           } else {
-            // Ball carrier runs straight to endzone
+            // Ball carrier runs straight to endzone with responsive steering
             r.y -= 160 * dt;
+            if (keys['ArrowLeft'] || keys['a']) {
+              r.x -= 220 * dt;
+            } else if (keys['ArrowRight'] || keys['d']) {
+              r.x += 220 * dt;
+            } else if (targetPointerX !== null) {
+              const diffX = targetPointerX - r.x;
+              r.x += diffX * Math.min(1.0, 10 * dt);
+            }
+            r.x = Math.max(24, Math.min(W - 24, r.x));
             if (window.NexoraSDK?.juice) NexoraSDK.juice.trail(r.x, r.y, '#00f3ff', 3);
             if(r.y < H * 0.1) endDrive(true, 7); // touchdown
           }

@@ -1,25 +1,24 @@
 /**
  * Nexora Monetization & Revenue Configuration
- * Centralized, student-friendly, zero-KYC ad network and affiliate configurations.
+ * High-trust, family-friendly, zero-cost monetization configuration.
  * Optimized for Cloudflare Pages edge delivery (*.pages.dev).
  */
 
 export const MONETIZATION_CONFIG = {
-  // Master toggle: Set to false to disable all ads and run 100% ad-free
+  // Master toggle: Set to false to disable all affiliate/ad slots
   enabled: true,
 
+  // Programmatic Game Ad Networks (Google AFG / H5 Games Ads)
   networks: {
-    // A-ADS (Bitcoin/Crypto ad network - disabled for student safety and clean UX)
-    aads: {
-      enabled: false,
-      bannerId: '2642598',             // Default banner ID (728x90)
-      bannerIdDesktop: '2642598',      // 728x90 desktop leaderboard
-      bannerIdMobile: '2642598',       // 320x50 mobile banner
-      interstitialId: '2642599'        // 300x250 intermission / game-over overlay
+    googleAfg: {
+      enabled: false,                  // Set true upon Google AFG approval
+      publisherId: '',                 // ca-pub-XXXXXXXXXXXXXXXX
+      coppaCompliant: true,            // Enforce TFCD child-directed treatment
+      channelId: 'nexora_portal'
     }
   },
 
-  // Gaming & Community Affiliates
+  // Verified Gaming & Community Affiliates
   affiliates: {
     operaGx: {
       enabled: true,
@@ -34,12 +33,12 @@ export const MONETIZATION_CONFIG = {
       enabled: true,
       badgeText: 'Bookmark NexoraPlay',
       buttonText: 'BOOKMARK (Ctrl+D)',
-      tagline: '100% FREE & CLEAN GAMING • NEXORA SUPPORTER',
+      tagline: '100% CLEAN & AD-FREE • NEXORA SUPPORTER',
       subtext: 'Love fast, pop-up free games? Press Ctrl+D to bookmark NexoraPlay!'
     }
   },
 
-  // Ad-blocker detection & non-intrusive fallback behaviors
+  // Ad-blocker detection & fallback behaviors
   adblock: {
     enabled: true,
     fallbackBadge: true,
@@ -51,15 +50,16 @@ export const MONETIZATION_CONFIG = {
   // Active Placement Zones
   zones: {
     playerBanner: true,                // Banner directly below game player
-    intermissionGameOver: true,        // 300x250 overlay on game over
-    sideScaffolds: false,              // Desktop 160x600 skyscrapers (>1280px)
+    intermissionGameOver: false,       // Controlled via NextGameDrawer overlay (non-intrusive)
+    sideScaffolds: false,              // Permanently disabled to avoid layout thrashing
     categoryHeader: false              // Top of category browsing pages
   },
 
-  // Intermission Timing & Frequency Cap
+  // AFG Intermission Timing & Safety Frequency Caps
   intermission: {
-    countdownSeconds: 3,               // Seconds before skip button unlocks
-    cooldownRounds: 1                  // Minimum game rounds between intermission modals
+    minCooldownSeconds: 120,           // Google Policy: Minimum 120s between interstitials
+    countdownSeconds: 3,
+    cooldownRounds: 1
   }
 };
 

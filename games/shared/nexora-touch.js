@@ -15,6 +15,7 @@
       this.deadzone = options.deadzone || 0.15;
       this.color = options.color || '#00f0ff';
       this.accentColor = options.accentColor || '#ff00ff';
+      this.canvas = options.canvas || null;
 
       // Joystick state
       this.active = false;
@@ -55,6 +56,7 @@
       const onTouchStart = (e) => {
         if (!this.enabled) return;
 
+        const claimedIds = new Set();
         // Check virtual buttons first
         for (let j = 0; j < e.changedTouches.length; j++) {
           const t = e.changedTouches[j];
@@ -62,23 +64,32 @@
             if (b.checkTouch(t.clientX, t.clientY)) {
               b.active = true;
               b.touchId = t.identifier;
+              claimedIds.add(t.identifier);
+              if (e.cancelable) e.preventDefault();
               if (typeof b.callback === 'function') b.callback();
+              break;
             }
           }
         }
 
-        const touch = e.changedTouches[0];
         if (!this.active) {
-          this.active = true;
-          this.touchId = touch.identifier;
-          this.originX = touch.clientX;
-          this.originY = touch.clientY;
-          this.currentX = touch.clientX;
-          this.currentY = touch.clientY;
-          this.startX = touch.clientX;
-          this.startY = touch.clientY;
-          this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-          this._updateVector();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+            if (!claimedIds.has(touch.identifier)) {
+              this.active = true;
+              this.touchId = touch.identifier;
+              this.originX = touch.clientX;
+              this.originY = touch.clientY;
+              this.currentX = touch.clientX;
+              this.currentY = touch.clientY;
+              this.startX = touch.clientX;
+              this.startY = touch.clientY;
+              this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+              if (e.cancelable) e.preventDefault();
+              this._updateVector();
+              break;
+            }
+          }
         }
       };
 
@@ -89,6 +100,7 @@
           for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             if (t.identifier === this.touchId) {
+              if (e.cancelable) e.preventDefault();
               this.currentX = t.clientX;
               this.currentY = t.clientY;
               this._updateVector();
@@ -108,6 +120,7 @@
             if (b.touchId === t.identifier) {
               b.active = false;
               b.touchId = null;
+              if (e.cancelable) e.preventDefault();
             }
           }
         }
@@ -116,6 +129,7 @@
           for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             if (t.identifier === this.touchId) {
+              if (e.cancelable) e.preventDefault();
               // Check for gestures
               const deltaX = t.clientX - this.startX;
               const deltaY = t.clientY - this.startY;
@@ -151,10 +165,10 @@
         }
       };
 
-      window.addEventListener('touchstart', onTouchStart, { passive: true });
-      window.addEventListener('touchmove', onTouchMove, { passive: true });
-      window.addEventListener('touchend', onTouchEnd, { passive: true });
-      window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+      window.addEventListener('touchstart', onTouchStart, { passive: false });
+      window.addEventListener('touchmove', onTouchMove, { passive: false });
+      window.addEventListener('touchend', onTouchEnd, { passive: false });
+      window.addEventListener('touchcancel', onTouchEnd, { passive: false });
 
       this._listeners.push(
         { type: 'touchstart', fn: onTouchStart },
@@ -169,6 +183,13 @@
       const ry = this.currentY - this.originY;
       const dist = Math.hypot(rx, ry);
       this.angle = Math.atan2(ry, rx);
+
+      // Dynamic Leash: Slide origin if dragged past maxRadius
+      if (dist > this.maxRadius) {
+        const excess = dist - this.maxRadius;
+        this.originX += Math.cos(this.angle) * excess;
+        this.originY += Math.sin(this.angle) * excess;
+      }
 
       if (dist < 0.001) {
         this.dx = 0;
@@ -215,9 +236,15 @@
       };
     }
 
+    attachCanvas(canvas) {
+      this.canvas = canvas;
+      return this;
+    }
+
     // ── Virtual Buttons ────────────────────────────────────────────────
 
     createButton(id, x, y, radius = 35, label = 'A', callback = null) {
+      const self = this;
       const btn = {
         id,
         x,
@@ -228,16 +255,35 @@
         active: false,
         touchId: null,
         checkTouch(tx, ty) {
-          return Math.hypot(tx - this.x, ty - this.y) <= this.radius;
+          let checkX = tx;
+          let checkY = ty;
+          if (self.canvas) {
+            const coords = self.getCanvasCoords(tx, ty, self.canvas);
+            checkX = coords.x;
+            checkY = coords.y;
+          }
+          return Math.hypot(checkX - this.x, checkY - this.y) <= this.radius;
         }
       };
       this.buttons.push(btn);
       return btn;
     }
 
-    // Optional canvas HUD renderer for the thumbstick
-    draw(ctx) {
-      if (!this.enabled) return;
+    // Optional canvas HUD renderer for the thumbstick with DPI / letterbox scaling (DEF-07-10)
+    draw(ctx, canvas = null) {
+      if (!this.enabled || !ctx) return;
+      if (canvas) this.canvas = canvas;
+      else if (!this.canvas && ctx.canvas) this.canvas = ctx.canvas;
+
+      let scale = 1;
+      if (this.canvas) {
+        const rect = this.canvas.getBoundingClientRect();
+        if (rect && rect.width > 0 && rect.height > 0) {
+          const sx = this.canvas.width / rect.width;
+          const sy = this.canvas.height / rect.height;
+          scale = (sx + sy) / 2;
+        }
+      }
 
       // Draw virtual buttons
       for (let b of this.buttons) {
@@ -247,7 +293,7 @@
         ctx.fillStyle = b.active ? 'rgba(255, 0, 255, 0.4)' : 'rgba(0, 240, 255, 0.15)';
         ctx.fill();
         ctx.strokeStyle = b.active ? this.accentColor : this.color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2 * scale;
         ctx.stroke();
 
         ctx.fillStyle = '#ffffff';
@@ -260,37 +306,47 @@
 
       if (!this.active) return;
 
+      let drawX = this.originX;
+      let drawY = this.originY;
+      if (this.canvas) {
+        const c = this.getCanvasCoords(this.originX, this.originY, this.canvas);
+        drawX = c.x;
+        drawY = c.y;
+      }
+
+      const scaledRadius = this.maxRadius * scale;
+
       ctx.save();
       // Outer base ring
       ctx.beginPath();
-      ctx.arc(this.originX, this.originY, this.maxRadius, 0, Math.PI * 2);
+      ctx.arc(drawX, drawY, scaledRadius, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(0, 240, 255, 0.08)';
       ctx.fill();
       ctx.strokeStyle = this.color;
-      ctx.lineWidth = 2;
-      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2 * scale;
+      ctx.shadowBlur = 10 * scale;
       ctx.shadowColor = this.color;
       ctx.stroke();
 
       // Deadzone ring
       ctx.beginPath();
-      ctx.arc(this.originX, this.originY, this.maxRadius * this.deadzone, 0, Math.PI * 2);
+      ctx.arc(drawX, drawY, scaledRadius * this.deadzone, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1 * scale;
       ctx.stroke();
 
       // Inner movable thumbstick knob
-      const knobX = this.originX + this.dx * (this.maxRadius * (1 - this.deadzone));
-      const knobY = this.originY + this.dy * (this.maxRadius * (1 - this.deadzone));
+      const knobX = drawX + this.dx * (scaledRadius * (1 - this.deadzone));
+      const knobY = drawY + this.dy * (scaledRadius * (1 - this.deadzone));
 
       ctx.beginPath();
-      ctx.arc(knobX, knobY, this.maxRadius * 0.38, 0, Math.PI * 2);
+      ctx.arc(knobX, knobY, scaledRadius * 0.38, 0, Math.PI * 2);
       ctx.fillStyle = this.accentColor;
-      ctx.shadowBlur = 15;
+      ctx.shadowBlur = 15 * scale;
       ctx.shadowColor = this.accentColor;
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2 * scale;
       ctx.stroke();
 
       ctx.restore();

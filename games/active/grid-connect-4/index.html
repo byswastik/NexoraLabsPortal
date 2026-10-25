@@ -426,8 +426,10 @@ window.addEventListener('pointermove', e => {
 window.addEventListener('pointerdown', e => {
   if (gameState !== 'play') return;
   if (e.target.closest('button')) return;
-  const { cellSize, offsetX } = getBoardMetrics();
+  const { cellSize, offsetX, offsetY, boardW, boardH } = getBoardMetrics();
   const p = getNormalizedCoords(e);
+  // Strict bounding box verification: ignore touches outside board & header drop slot
+  if (p.x < offsetX || p.x > offsetX + boardW || p.y < offsetY - cellSize || p.y > offsetY + boardH) return;
   const c = Math.floor((p.x - offsetX) / cellSize);
   if (c >= 0 && c < COLS) {
     hoverCol = c;
@@ -613,8 +615,8 @@ function loop(currentTime) {
 
   // Animate falling disc
   if (fallingDisc) {
-    fallingDisc.vy += 0.052;
-    fallingDisc.currentRow += fallingDisc.vy;
+    fallingDisc.vy += 22.0 * dt;
+    fallingDisc.currentRow += fallingDisc.vy * dt;
     if (fallingDisc.currentRow >= fallingDisc.targetRow) {
       const { col, targetRow, player } = fallingDisc;
       board[targetRow][col] = player;

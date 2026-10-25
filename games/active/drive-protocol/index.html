@@ -225,6 +225,11 @@ window.addEventListener("message",e=>{
     setMute(isM!==undefined?isM:!muted);
     if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio)NexoraSDK.audio.setMuted(isM!==undefined?isM:!muted);
   }
+  if(e.data?.type==='NEXORA_RESTART_GAME'||e.data==='NEXORA_RESTART_GAME'){
+    initAudio();
+    initGame();
+    state='playing';
+  }
   if(e.data?.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
     destroyed=true;
     if(rafId)cancelAnimationFrame(rafId);
@@ -245,9 +250,9 @@ function genTerrainSegment(startX,startY,diff){
   const count=20+Math.floor(Math.random()*10);
   for(let i=0;i<count;i++){
     const len=TERRAIN_SEG_LEN+Math.random()*20;
-    const maxSlope=Math.min(0.6+diff*0.15,1.4);
+    const maxSlope=Math.min(0.5+diff*0.06,0.85); // DEF-SPD-11: Capped to fair climbable angle
     let slope=(Math.random()-0.45)*maxSlope;
-    if(diff>3&&Math.random()<0.08*diff)slope=0.8+Math.random()*0.5;
+    if(diff>3&&Math.random()<0.05*diff)slope=0.55+Math.random()*0.25;
     if(diff>5&&Math.random()<0.04){x+=len;segs.push({x1:x-len,y1:y,x2:x,y2:y,gap:true});y-=10+Math.random()*15;continue}
     const nx=x+len,ny=y-slope*len;
     segs.push({x1:x,y1:y,x2:nx,y2:ny,gap:false});
@@ -389,8 +394,12 @@ function updateCar(dt){
   if(lastSeg&&car.x>lastSeg.x2-W*2){
     terrainDifficulty+=0.3;
     terrain.push(...genTerrainSegment(lastSeg.x2,lastSeg.y2,terrainDifficulty));
-    // Prune old
-    while(terrain.length>200&&terrain[0].x2<car.x-W)terrain.shift();
+    // Prune old (DEF-SPD-11: batch splice to eliminate shift micro-stutter)
+    if (terrain.length > 250) {
+      let pruneCount = 0;
+      while (pruneCount < terrain.length - 150 && terrain[pruneCount].x2 < car.x - W) pruneCount++;
+      if (pruneCount > 0) terrain.splice(0, pruneCount);
+    }
   }
 
   // Fall off / flip detection

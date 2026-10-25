@@ -5,6 +5,8 @@
  */
 
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { updatePageSEO } from '../metadata/seo-manager.js';
+import { SITE_CONFIG } from '../../site.config.js';
 
 export class LegalView {
   constructor(params = {}, router = null) {
@@ -125,7 +127,7 @@ export class LegalView {
         <p>You can clear this data at any time via your browser settings or by resetting your profile node in the portal sidebar.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">3. Game Sandboxing & Security</h2>
-        <p>All catalog games on NexoraPlay run in strictly isolated browser <code>&lt;iframe&gt;</code> sandboxes (with <code>sandbox="allow-scripts allow-same-origin allow-pointer-lock"</code>). Games cannot access your camera, microphone, geolocation, device storage, or credentials. Communication between games and the parent portal occurs solely via secure postMessage handshakes.</p>
+        <p>All catalog games on NexoraPlay run in strictly isolated browser <code>&lt;iframe&gt;</code> sandboxes (with <code>sandbox="allow-scripts allow-pointer-lock"</code>). Games cannot access your camera, microphone, geolocation, device storage, or credentials. Communication between games and the parent portal occurs solely via secure postMessage handshakes.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">4. Advertising & Third-Party Cookies</h2>
         <p>NexoraPlay is funded through digital advertising. We work with non-invasive ad providers (such as Google AdSense / H5 Games Ads and privacy-conscious display networks). In accordance with GDPR and ePrivacy guidelines:</p>
@@ -276,4 +278,21 @@ export class LegalView {
       </section>
     `;
   }
+
+  init() {
+    const viewport = document.querySelector('.main-viewport');
+    if (viewport) viewport.scrollTop = 0;
+    const titles = {
+      privacy: 'Privacy Policy',
+      terms: 'Terms of Service',
+      about: 'About NexoraPlay',
+      contact: 'Contact & Support',
+      dmca: 'DMCA Notice'
+    };
+    const title = `${titles[this.currentSection] || 'Legal Information'} | ${SITE_CONFIG.name}`;
+    const desc = `${titles[this.currentSection] || 'Legal documentation'} for ${SITE_CONFIG.name}. Transparent, kid-safe, and privacy-compliant web gaming.`;
+    updatePageSEO(title, desc, null, null);
+  }
+
+  unmount() {}
 }

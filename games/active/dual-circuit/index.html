@@ -134,10 +134,10 @@
   
   <div id="gameover" class="modal">
     <div class="modal-box">
-      <div class="circuit-badge">POLARITY DE-SYNC</div>
-      <h2 id="go-title" style="color:#ff3b30; font-size:26px; font-weight:800; margin-bottom:12px; letter-spacing:1px; text-transform:uppercase;">CIRCUIT BROKEN</h2>
-      <p style="color:#94a3b8; font-size:14px; margin-bottom:16px;">Electrostatic arc shorted the synchronized circuit flow.</p>
-      <button class="cyber-btn" id="retry-btn">RE-ENGAGE CIRCUIT</button>
+      <div class="circuit-badge">DE-SYNCHRONIZED</div>
+      <h2 id="go-title" style="color:#ff3b30; font-size:26px; font-weight:800; margin-bottom:12px; letter-spacing:1px; text-transform:uppercase;">TRY AGAIN</h2>
+      <p style="color:#94a3b8; font-size:14px; margin-bottom:16px;">Polarity contact lost. Realign both circuits.</p>
+      <button class="cyber-btn" id="retry-btn">RETRY</button>
     </div>
   </div>
 
@@ -310,10 +310,12 @@
     }
 
     let rafId = null, animRafId = null;
+    let transitionTimeoutId = null;
     window.addEventListener("message", e => {
       if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') muted = !!(e.data.payload?.isMuted ?? e.data.muted);
       if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
         isGameOver = true;
+        if(transitionTimeoutId) { clearTimeout(transitionTimeoutId); transitionTimeoutId = null; }
         if(rafId) cancelAnimationFrame(rafId);
         if(animRafId) cancelAnimationFrame(animRafId);
         if(audioCtx && audioCtx.state !== 'closed') {
@@ -439,10 +441,14 @@
     let currentLevel = 0;
     let isGameOver = false;
     let isMoving = false;
+    let isTransitioning = false;
     let charL = {x:0, y:0, color:'#00f3ff'};
     let charR = {x:0, y:0, color:'#ff00ff'};
 
     function loadLevel(lvlIdx) {
+      if (transitionTimeoutId) { clearTimeout(transitionTimeoutId); transitionTimeoutId = null; }
+      isTransitioning = false;
+      isMoving = false;
       if(lvlIdx >= levels.length) {
         document.getElementById('victory').classList.add('show');
         if(window.parent) {
@@ -464,18 +470,22 @@
       document.getElementById('victory').classList.remove('show');
       isGameOver = false;
       isMoving = false;
+      isTransitioning = false;
       if(rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     }
 
     window.resetGame = function(lvl) {
+      if (transitionTimeoutId) { clearTimeout(transitionTimeoutId); transitionTimeoutId = null; }
+      isTransitioning = false;
+      isMoving = false;
       document.getElementById('gameover').classList.remove('show');
       document.getElementById('victory').classList.remove('show');
       loadLevel(lvl !== undefined ? lvl : currentLevel);
     };
 
     function move(dx, dy) {
-      if(isGameOver || isMoving) return;
+      if(isGameOver || isMoving || isTransitioning) return;
       let d = levels[currentLevel];
       
       let nlx = charL.x + dx, nly = charL.y + dy;
@@ -526,7 +536,7 @@
         playSound(90, 'sawtooth', 0.35, 0.2);
         triggerTrauma(0.65);
         emitParticles(W / 2, H / 2, '#ff3b30', 35);
-        addFloatText('CIRCUIT BREACH', '#ff3b30', W / 2, H / 2 - 40);
+        addFloatText('TRY AGAIN', '#ff3b30', W / 2, H / 2 - 40);
         moveStreak = 0;
         isGameOver = true;
         document.getElementById('gameover').classList.add('show');
@@ -538,6 +548,10 @@
           window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score, gameId: GAME_ID}}, '*');
         }
       } else if(cellL === 4 && cellR === 5) {
+        // Lock input during level transition delay (DOM13-008)
+        if (isTransitioning) return;
+        isTransitioning = true;
+        isMoving = true;
         triggerTrauma(0.4);
         playVictoryArpeggio();
         emitParticles(W * 0.25, H / 2, '#00f3ff', 30);
@@ -545,7 +559,13 @@
         addFloatText('+100 SYNCHRONIZED!', '#00f3ff', W / 2, H / 2 - 50);
         store.set('dual_circuit_lvl', currentLevel + 1);
         if(window.NexoraSDK) window.NexoraSDK.levelComplete({ level: currentLevel + 1, score: (currentLevel + 1) * 100 });
-        setTimeout(() => loadLevel(currentLevel+1), 500);
+        if (transitionTimeoutId) clearTimeout(transitionTimeoutId);
+        transitionTimeoutId = setTimeout(() => {
+          transitionTimeoutId = null;
+          isTransitioning = false;
+          isMoving = false;
+          loadLevel(currentLevel+1);
+        }, 500);
       }
     }
 

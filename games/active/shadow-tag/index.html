@@ -1,20 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<style>
-  body, canvas {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Shadow Tag</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#040508;font-family:'Segoe UI',system-ui,sans-serif}
-canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+html,body{width:100%;height:100%;overflow:hidden;background:#040508;font-family:'Segoe UI',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);touch-action:none}
 #touch-left,#touch-right,#touch-up,#touch-down{position:absolute;width:56px;height:56px;border:2px solid rgba(0,243,255,.25);border-radius:14px;background:rgba(0,243,255,.07);display:none;z-index:10;touch-action:none;user-select:none;-webkit-user-select:none}
 #touch-up{bottom:130px;left:50px}#touch-down{bottom:18px;left:50px}
 #touch-left{bottom:74px;left:0px}#touch-right{bottom:74px;left:100px}
@@ -34,6 +27,14 @@ canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%
 'use strict';
 const C=document.getElementById('c'),X=C.getContext('2d');
 const COLS=15,ROWS=15,WALL=4;
+const GAME_ID = 'shadow-tag';
+let highScore = 0;
+try {
+  if (window.NexoraSDK && NexoraSDK.storage) {
+    highScore = parseInt(NexoraSDK.storage.get('shadow_tag_highscore', 0), 10) || 0;
+  }
+} catch(e){}
+
 let W,H,cell,muted=false,screen='title',score=0,timeAlive=0,gameOver=false;
 let maze=[],player={},shadows=[],orbs=[],powerUps=[],trail=[];
 let activePower=null,powerTimer=0,powerSpawnT=0;
@@ -99,21 +100,59 @@ function genMaze(){
   }
 }
 
-// --- BFS pathfinding ---
+// --- Zero-GC High-Performance BFS Pathfinding ---
+const MAX_BFS_NODES = ROWS * COLS;
+const bfsQueue = new Int16Array(MAX_BFS_NODES);
+const bfsParent = new Int16Array(MAX_BFS_NODES);
+const bfsVisited = new Uint8Array(MAX_BFS_NODES);
+
 function bfs(sr,sc,er,ec){
-  const q=[{r:sr,c:sc,path:[]}],vis=new Set();vis.add(sr*COLS+sc);
-  while(q.length){
-    const{r,c,path}=q.shift();
-    if(r===er&&c===ec)return path;
-    const dirs=[{dr:-1,dc:0,w:'top'},{dr:1,dc:0,w:'bottom'},{dr:0,dc:-1,w:'left'},{dr:0,dc:1,w:'right'}];
-    for(const d of dirs){
-      const nr=r+d.dr,nc=c+d.dc,k=nr*COLS+nc;
-      if(nr<0||nr>=ROWS||nc<0||nc>=COLS||vis.has(k))continue;
-      if(maze[r][c][d.w])continue;
-      vis.add(k);q.push({r:nr,c:nc,path:[...path,{r:nr,c:nc}]});
+  if(sr===er&&sc===ec) return [];
+  bfsVisited.fill(0);
+  bfsParent.fill(-1);
+  let head=0, tail=0;
+  const startIdx=sr*COLS+sc;
+  const targetIdx=er*COLS+ec;
+
+  bfsQueue[tail++]=startIdx;
+  bfsVisited[startIdx]=1;
+
+  let found=false;
+  const dirs=[{dr:-1,dc:0,w:'top'},{dr:1,dc:0,w:'bottom'},{dr:0,dc:-1,w:'left'},{dr:0,dc:1,w:'right'}];
+
+  while(head < tail){
+    const curr = bfsQueue[head++];
+    if(curr === targetIdx){
+      found = true;
+      break;
+    }
+    const r = (curr / COLS) | 0;
+    const c = curr % COLS;
+
+    for(let i=0; i<4; i++){
+      const d = dirs[i];
+      const nr = r + d.dr, nc = c + d.dc;
+      if(nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+      if(maze[r][c][d.w]) continue;
+      const nIdx = nr * COLS + nc;
+      if(!bfsVisited[nIdx]){
+        bfsVisited[nIdx] = 1;
+        bfsParent[nIdx] = curr;
+        bfsQueue[tail++] = nIdx;
+      }
     }
   }
-  return[];
+
+  if(!found) return [];
+
+  const path = [];
+  let curr = targetIdx;
+  while(curr !== -1 && curr !== startIdx){
+    path.push({ r: (curr / COLS) | 0, c: curr % COLS });
+    curr = bfsParent[curr];
+  }
+  path.reverse();
+  return path;
 }
 
 // --- Collision ---
@@ -300,19 +339,31 @@ function update(dt){
       triggerScreenShake(0.8);
       if(window.NexoraSDK&&NexoraSDK.juice)NexoraSDK.juice.freeze(100);
       const finalScore=Math.floor(score+timeAlive);
+      if(finalScore > highScore) {
+        highScore = finalScore;
+        try {
+          if (window.NexoraSDK && NexoraSDK.storage) {
+            NexoraSDK.storage.set('shadow_tag_highscore', highScore);
+          }
+        } catch(e){}
+      }
       setTimeout(()=>{screen='over';
-        try{try {
-       const GAME_ID = 'shadow-tag';
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: finalScore, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(finalScore / 5))), gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
-        window.parent.postMessage({type:'NEXORA_GAME_OVER'},'*');}catch(e){}
+        try{
+          if (window.NexoraSDK) {
+            if (NexoraSDK.reportScore) NexoraSDK.reportScore(finalScore);
+            NexoraSDK.gameOver({ score: finalScore, gameId: GAME_ID });
+          }
+          window.parent.postMessage({
+            type: 'NEXORA_HIGHSCORE',
+            payload: { score: finalScore, gameId: GAME_ID }
+          }, '*');
+          window.parent.postMessage({
+            type: 'NEXORA_GAME_XP',
+            payload: { xp: Math.min(100, Math.max(10, Math.floor(finalScore / 5))), gameId: GAME_ID }
+          }, '*');
+          window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score: finalScore } }, '*');
+          window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: finalScore, gameId: GAME_ID } }, '*');
+        }catch(e){}
       },600);return;
     }
   }
@@ -476,7 +527,7 @@ function drawHUD(){
   const fs=Math.max(13,cell*.38);
   X.font=`bold ${fs}px 'Segoe UI',system-ui,sans-serif`;X.textAlign='left';X.textBaseline='top';
   X.fillStyle='#00f3ff';X.shadowColor='#00f3ff';X.shadowBlur=6;
-  X.fillText(`SCORE  ${Math.floor(score+timeAlive)}`,10,10);
+  X.fillText(`SCORE  ${Math.floor(score+timeAlive)} | BEST  ${highScore}`,10,10);
   X.fillText(`TIME   ${Math.floor(timeAlive)}s`,10,14+fs);
   X.shadowBlur=0;
   if(activePower){
@@ -530,7 +581,7 @@ function drawOver(){
 
   X.font=`bold ${C.width*.04}px 'Segoe UI',system-ui,sans-serif`;
   X.fillStyle=`rgba(0,243,255,${overAlpha})`;
-  X.fillText(`SCORE: ${Math.floor(score+timeAlive)}`,cx,cy+C.height*.02);
+  X.fillText(`SCORE: ${Math.floor(score+timeAlive)} | BEST: ${highScore}`,cx,cy+C.height*.02);
 
   X.font=`${C.width*.025}px 'Segoe UI',system-ui,sans-serif`;
   X.fillStyle=`rgba(0,243,255,${overAlpha*.5})`;

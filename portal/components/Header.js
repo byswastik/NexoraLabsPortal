@@ -3,11 +3,13 @@ import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { showToast } from './Toast.js';
 import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 
 export function renderHeader(searchValue = '') {
   const savedTheme = localStorage.getItem('nexora_theme') || 'cyan';
   const getThemeActive = (themeName) => savedTheme === themeName ? 'active' : '';
   const hasUnclaimedQuests = typeof QuestManager !== 'undefined' && QuestManager.getQuests().some(q => q.progress >= q.target && !q.claimed);
+  const isSynthPlaying = typeof window !== 'undefined' && window.synthDrone ? window.synthDrone.isPlaying : false;
 
   return `
     <header class="top-header">
@@ -29,7 +31,7 @@ export function renderHeader(searchValue = '') {
             id="global-search-input"
             class="search-input" 
             placeholder="Search 50+ games..." 
-            value="${searchValue}"
+            value="${escapeAttribute(searchValue)}"
             aria-label="Search Games"
             style="width: 100%; padding-right: 48px;"
           />
@@ -56,11 +58,11 @@ export function renderHeader(searchValue = '') {
 
       <!-- Theme Switcher & Status Indicators -->
       <div class="header-right-section" style="display: flex; align-items: center; gap: 10px;">
-        <!-- Clean Single Pill Ambient Synth Toggle -->
-        <button id="header-synth-btn" class="control-btn synth-btn-inner ${localStorage.getItem('nexora_ambient_on') === 'true' ? 'active' : ''}" aria-label="Toggle Ambient Synth" title="Toggle Background Synth Audio" style="padding: 6px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px;">
+        <!-- Clean Single Pill Ambient Synth Toggle (Default OFF on boot per GEMINI.md Rule 6, DEF-BOOT-05) -->
+        <button id="header-synth-btn" class="control-btn synth-btn-inner ${isSynthPlaying ? 'active' : ''}" aria-label="Toggle Ambient Synth" title="Toggle Background Synth Audio" style="padding: 6px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px;">
           <span class="synth-label" style="font-family: var(--font-display); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px;">SYNTH</span>
           <canvas id="synth-canvas" width="30" height="16" style="margin: 0 2px;"></canvas>
-          <span class="synth-status-text" id="header-synth-text" style="font-size: 0.68rem; font-family: var(--font-display); color: var(--text-low);">${localStorage.getItem('nexora_ambient_on') === 'true' ? 'ON' : 'OFF'}</span>
+          <span class="synth-status-text" id="header-synth-text" style="font-size: 0.68rem; font-family: var(--font-display); color: var(--text-low);">${isSynthPlaying ? 'ON' : 'OFF'}</span>
         </button>
 
         <!-- Glowing theme dot selector grid -->
@@ -137,14 +139,22 @@ export function initHeader(routerInstance) {
   const cmdBtn = document.getElementById('header-cmd-palette-btn');
   if (cmdBtn) {
       cmdBtn.addEventListener('click', () => {
-          if (window.commandPalette) window.commandPalette.open();
+          if (window.commandPalette) {
+            window.commandPalette.open();
+          } else if (typeof window.openCommandPalette === 'function') {
+            window.openCommandPalette();
+          }
       });
   }
 
   const questsBadge = document.getElementById('header-quests-badge');
   if (questsBadge) {
       questsBadge.addEventListener('click', () => {
-          if (window.dailyQuestsModal) window.dailyQuestsModal.open();
+          if (window.dailyQuestsModal) {
+            window.dailyQuestsModal.open();
+          } else if (typeof window.openDailyQuests === 'function') {
+            window.openDailyQuests();
+          }
       });
   }
 
@@ -155,7 +165,11 @@ export function initHeader(routerInstance) {
       dot.style.display = hasUnclaimed ? 'block' : 'none';
     }
   };
-  window.addEventListener('nexora_quests_updated', updateQuestNotificationDot);
+  if (window._nexoraQuestUpdateHandler) {
+    window.removeEventListener('nexora_quests_updated', window._nexoraQuestUpdateHandler);
+  }
+  window._nexoraQuestUpdateHandler = updateQuestNotificationDot;
+  window.addEventListener('nexora_quests_updated', window._nexoraQuestUpdateHandler);
 
   // Mystery Shuffle Roulette Interaction (R4)
   const shuffleBtn = document.getElementById('header-mystery-shuffle-btn');
@@ -220,20 +234,20 @@ export function initHeader(routerInstance) {
     if (currentMatches.length === 0) {
       searchDropdown.innerHTML = `
         <div class="search-dropdown-empty">
-          No games found matching "${trimmed.slice(0, 20)}"
+          No games found matching "${escapeHtml(trimmed.slice(0, 20))}"
         </div>
       `;
     } else {
       searchDropdown.innerHTML = `
         <div class="header-search-results">
           ${currentMatches.map((m, idx) => `
-            <div class="search-dropdown-item" data-game-id="${m.game.id}" data-idx="${idx}">
-              <img src="${m.game.thumbnail || '/assets/logos/og-image.png'}" alt="${m.game.title}" class="search-item-thumb" onerror="this.src='/assets/logos/og-image.png'">
+            <div class="search-dropdown-item" data-game-id="${escapeAttribute(m.game.id)}" data-idx="${idx}">
+              <img src="${escapeAttribute(m.game.thumbnail || '/assets/logos/og-image.png')}" alt="${escapeAttribute(m.game.title)}" class="search-item-thumb">
               <div class="search-item-info">
                 <div class="search-item-title">${m.highlightedTitle}</div>
                 <div class="search-item-meta">
-                  <span class="card-badge" style="position: static; padding: 2px 6px; font-size: 0.6rem;">${m.game.category}</span>
-                  <span>by ${m.game.creator}</span>
+                  <span class="card-badge" style="position: static; padding: 2px 6px; font-size: 0.6rem;">${escapeHtml(m.game.category)}</span>
+                  <span>by ${escapeHtml(m.game.creator)}</span>
                 </div>
               </div>
               <div class="search-item-action">
@@ -249,6 +263,10 @@ export function initHeader(routerInstance) {
           <span><kbd>Esc</kbd> dismiss</span>
         </div>
       `;
+
+      searchDropdown.querySelectorAll('.search-item-thumb').forEach(img => {
+        img.addEventListener('error', () => { img.src = '/assets/logos/og-image.png'; }, { once: true });
+      });
 
       searchDropdown.querySelectorAll('.search-dropdown-item').forEach(item => {
         item.addEventListener('mouseenter', () => {
@@ -283,30 +301,42 @@ export function initHeader(routerInstance) {
       routerInstance.navigateTo(query ? `/search?q=${encodeURIComponent(query)}` : '/');
     });
 
-    // "/" focuses inline search bar; Ctrl+K is handled exclusively by CommandPalette
-    window.addEventListener('keydown', (e) => {
+    // "/" focuses inline search bar; Ctrl+K is handled exclusively by CommandPalette (leak-safe)
+    if (window._nexoraHeaderKeyHandler) {
+      window.removeEventListener('keydown', window._nexoraHeaderKeyHandler);
+    }
+    window._nexoraHeaderKeyHandler = (e) => {
       if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
         e.preventDefault();
         searchInput.focus();
         searchInput.select();
-        if (searchInput.value.trim()) {
+        if (searchInput.value.trim() && window.location.pathname !== '/search') {
           renderDropdown(searchInput.value.trim());
         }
       }
-    });
+    };
+    window.addEventListener('keydown', window._nexoraHeaderKeyHandler);
+
+    let headerSearchDebounce = null;
 
     searchInput.addEventListener('input', () => {
+      clearTimeout(headerSearchDebounce);
       const query = searchInput.value.trim();
       const currentPath = window.location.pathname;
 
-      if (currentPath === '/search') {
-        window.history.replaceState(null, null, `/search?q=${encodeURIComponent(query)}`);
-        if (routerInstance.currentView && typeof routerInstance.currentView.updateSearch === 'function') {
-          routerInstance.currentView.updateSearch(query);
+      headerSearchDebounce = setTimeout(() => {
+        if (currentPath === '/search') {
+          // User is on Search Results Page: update page grid directly & suppress floating dropdown
+          hideDropdown();
+          window.history.replaceState(null, null, query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+          if (routerInstance.currentView && typeof routerInstance.currentView.updateSearch === 'function') {
+            routerInstance.currentView.updateSearch(query);
+          }
+        } else {
+          // User is on any other page: render floating instant dropdown
+          renderDropdown(query);
         }
-      }
-
-      renderDropdown(query);
+      }, 180);
     });
 
     searchInput.addEventListener('keydown', (e) => {
@@ -331,12 +361,16 @@ export function initHeader(routerInstance) {
       }
     });
 
-    // Close dropdown on outside click
-    document.addEventListener('click', (e) => {
+    // Close dropdown on outside click (leak-safe)
+    if (window._nexoraSearchDropdownClickHandler) {
+      document.removeEventListener('click', window._nexoraSearchDropdownClickHandler);
+    }
+    window._nexoraSearchDropdownClickHandler = (e) => {
       if (!searchForm.contains(e.target)) {
         hideDropdown();
       }
-    });
+    };
+    document.addEventListener('click', window._nexoraSearchDropdownClickHandler);
   }
 
   // Responsive Sidebar Toggle
@@ -346,11 +380,15 @@ export function initHeader(routerInstance) {
       sidebar.classList.toggle('open');
     });
 
-    document.addEventListener('click', (e) => {
+    if (window._nexoraSidebarOutsideClickHandler) {
+      document.removeEventListener('click', window._nexoraSidebarOutsideClickHandler);
+    }
+    window._nexoraSidebarOutsideClickHandler = (e) => {
       if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target !== mobileToggle) {
         sidebar.classList.remove('open');
       }
-    });
+    };
+    document.addEventListener('click', window._nexoraSidebarOutsideClickHandler);
   }
 
   // Dynamic Offline Mode Status

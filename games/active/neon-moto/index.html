@@ -229,14 +229,14 @@
 
 <script>
 /**
- * CYBER MOTO X3M - AAA Masterpiece Edition
+ * Moto Stunt Trials - Retro Arcade Canyon Trials
  * Features:
- * - Real 2D rigid-body vehicle physics with dual shock-absorber suspension and tire friction.
- * - Dynamic terrain spline rasterizer with ramps, loops, collapsible bridges, and neon checkpoints.
- * - Dynamic multi-channel Web Audio engine with RPM pitch-shifted 2-stroke engine synthesis.
+ * - Responsive 2D arcade trials bike physics with dynamic air pitch control and ground alignment.
+ * - Dynamic canyon terrain spline rasterizer with ramps, loops, collapsible bridges, and checkpoints.
+ * - Dynamic multi-channel Web Audio engine with resonant lowpass filtered 2-stroke engine sound.
  * - Full 360° air stunt rotation tracker with multi-tier combo scoring.
- * - Suspension compression rendering with glowing wheel spokes and nitro exhaust flames.
- * - Complete Nexora SDK compliance: mute toggle, destroy purge, highscore/XP sync.
+ * - Suspension compression rendering with glowing wheel spokes and exhaust flames.
+ * - Complete Nexora SDK compliance: mute toggle, destroy purge, highscore/XP persistence.
  */
 
 // --- Nexora SDK Handshake & Teardown ---
@@ -250,6 +250,9 @@ window.addEventListener("message", (e) => {
       if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
       else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
     }
+  } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+    initAudio();
+    if (typeof resetGame === 'function') resetGame();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
     isGameActive = false;
     if (rafId) cancelAnimationFrame(rafId);
@@ -285,6 +288,7 @@ function playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.1, slideFreq 
 
 let engineOsc = null;
 let engineGain = null;
+let engineFilter = null;
 function updateEngineAudio(spd, isAccelerating) {
   if (isMuted || !audioCtx || audioCtx.state !== 'running' || gameState !== 'PLAY') {
     if (engineGain) engineGain.gain.setValueAtTime(0, audioCtx.currentTime);
@@ -294,16 +298,23 @@ function updateEngineAudio(spd, isAccelerating) {
     try {
       engineOsc = audioCtx.createOscillator();
       engineGain = audioCtx.createGain();
+      engineFilter = audioCtx.createBiquadFilter();
+      engineFilter.type = 'lowpass';
+      engineFilter.frequency.value = 520;
+      engineFilter.Q.value = 2.2;
       engineOsc.type = 'sawtooth';
       engineGain.gain.setValueAtTime(0.02, audioCtx.currentTime);
-      engineOsc.connect(engineGain);
+      engineOsc.connect(engineFilter);
+      engineFilter.connect(engineGain);
       engineGain.connect(audioCtx.destination);
       engineOsc.start();
     } catch(e) {}
   }
   if (engineOsc && engineGain) {
     const targetFreq = 75 + Math.min(260, spd * 0.45) + (isAccelerating ? 40 : 0);
+    const filterFreq = 350 + Math.min(1400, spd * 1.8) + (isAccelerating ? 250 : 0);
     engineOsc.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.05);
+    if (engineFilter) engineFilter.frequency.setTargetAtTime(filterFreq, audioCtx.currentTime, 0.05);
     engineGain.gain.setTargetAtTime(isAccelerating ? 0.045 : 0.02, audioCtx.currentTime, 0.05);
   }
 }
@@ -342,9 +353,44 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+// --- Safe Storage Wrapper (Prevents Sandbox SecurityError - DEF-SPD-09 Fix) ---
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch (e) {
+    hasLS = false;
+  }
+  return {
+    get: (k, fb = null) => {
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+      }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
+        }
+      } catch (e) {}
+    }
+  };
+})();
+
 // --- Game State & Track Geometry ---
 let gameState = 'START';
 let score = 0;
+let bestScore = parseInt(store.get('neon_moto_hi', 0), 10) || 0;
 let timeElapsed = 0;
 let lives = 3;
 let totalFlips = 0;
@@ -739,8 +785,12 @@ function handleCrash() {
 
   if (lives <= 0) {
     gameState = 'GAMEOVER';
+    if (score > bestScore) {
+      bestScore = score;
+      store.set('neon_moto_hi', bestScore);
+    }
     document.getElementById('go-title').textContent = 'RACE OVER';
-    document.getElementById('go-stat-summary').textContent = `Score: ${score} | Flips: ${totalFlips}`;
+    document.getElementById('go-stat-summary').textContent = `Score: ${score} (Best: ${bestScore}) | Flips: ${totalFlips}`;
     document.getElementById('modal-gameover').classList.remove('hidden');
 
     try {
@@ -773,9 +823,14 @@ function handleVictory() {
   const finalBonus = Math.max(500, Math.floor(3000 - timeElapsed * 40));
   score += finalBonus;
 
+  if (score > bestScore) {
+    bestScore = score;
+    store.set('neon_moto_hi', bestScore);
+  }
+
   document.getElementById('go-title').textContent = 'VICTORY!';
   document.getElementById('go-title').style.background = 'linear-gradient(135deg, #00ff88, #ffea00)';
-  document.getElementById('go-stat-summary').textContent = `Time: ${timeElapsed.toFixed(1)}s | Score: ${score} | Flips: ${totalFlips}`;
+  document.getElementById('go-stat-summary').textContent = `Time: ${timeElapsed.toFixed(1)}s | Score: ${score} (Best: ${bestScore}) | Flips: ${totalFlips}`;
   document.getElementById('modal-gameover').classList.remove('hidden');
 
   try {

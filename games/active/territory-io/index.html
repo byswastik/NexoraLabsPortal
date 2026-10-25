@@ -180,16 +180,19 @@ let isMuted = false;
 let isGameActive = true;
 window.addEventListener("message", (e) => {
   if (!e.data) return;
-  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
-    isMuted = !!e.data.muted;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+    if (window.NexoraSDK?.audio) NexoraSDK.audio.setMuted(isMuted);
     if (audioCtx) {
       if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
       else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
     }
-  } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
     isGameActive = false;
     if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx) { try { audioCtx.close(); } catch(err) {} }
+    if (window.NexoraSDK?.audio) NexoraSDK.audio.destroy();
+    if (audioCtx && audioCtx.state !== 'closed') { try { audioCtx.close(); } catch(err) {} }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
   }
 });
 window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
@@ -262,6 +265,9 @@ const MAP_HEIGHT = MAP_TILES * TILE_SIZE;
 // 0: Neutral, 1..6: Player / Bot IDs
 let territoryGrid = new Uint8Array(MAP_TILES * MAP_TILES);
 let trailGrid = new Uint8Array(MAP_TILES * MAP_TILES);
+// Pre-allocated static buffers to eliminate GC pauses during exterior flood-fill (DEF-12-12)
+const staticExterior = new Uint8Array(MAP_TILES * MAP_TILES);
+const staticQueue = new Int32Array(MAP_TILES * MAP_TILES);
 
 const AGENTS = [
   { id: 1, name: 'YOU', color: '#00f3ff', fill: 'rgba(0, 243, 255, 0.3)', trailColor: '#00f3ff' },
@@ -410,10 +416,9 @@ function captureTrail(p) {
     }
   });
 
-  // 2. Exterior BFS flood-fill from arena borders to find all un-enclosed tiles
+  // 2. Exterior BFS flood-fill from arena borders using static pre-allocated buffers
   const total = MAP_TILES * MAP_TILES;
-  const exterior = new Uint8Array(total);
-  const queue = new Int32Array(total);
+  staticExterior.fill(0);
   let head = 0, tail = 0;
 
   for (let i = 0; i < MAP_TILES; i++) {
@@ -422,40 +427,40 @@ function captureTrail(p) {
     const leftIdx = i * MAP_TILES;
     const rightIdx = i * MAP_TILES + (MAP_TILES - 1);
     for (const bIdx of [topIdx, botIdx, leftIdx, rightIdx]) {
-      if (!exterior[bIdx] && territoryGrid[bIdx] !== p.id) {
-        exterior[bIdx] = 1;
-        queue[tail++] = bIdx;
+      if (!staticExterior[bIdx] && territoryGrid[bIdx] !== p.id) {
+        staticExterior[bIdx] = 1;
+        staticQueue[tail++] = bIdx;
       }
     }
   }
 
   while (head < tail) {
-    const curr = queue[head++];
+    const curr = staticQueue[head++];
     const cx = curr % MAP_TILES;
     const cy = (curr / MAP_TILES) | 0;
 
     if (cx > 0) {
       const nIdx = curr - 1;
-      if (!exterior[nIdx] && territoryGrid[nIdx] !== p.id) { exterior[nIdx] = 1; queue[tail++] = nIdx; }
+      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) { staticExterior[nIdx] = 1; staticQueue[tail++] = nIdx; }
     }
     if (cx < MAP_TILES - 1) {
       const nIdx = curr + 1;
-      if (!exterior[nIdx] && territoryGrid[nIdx] !== p.id) { exterior[nIdx] = 1; queue[tail++] = nIdx; }
+      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) { staticExterior[nIdx] = 1; staticQueue[tail++] = nIdx; }
     }
     if (cy > 0) {
       const nIdx = curr - MAP_TILES;
-      if (!exterior[nIdx] && territoryGrid[nIdx] !== p.id) { exterior[nIdx] = 1; queue[tail++] = nIdx; }
+      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) { staticExterior[nIdx] = 1; staticQueue[tail++] = nIdx; }
     }
     if (cy < MAP_TILES - 1) {
       const nIdx = curr + MAP_TILES;
-      if (!exterior[nIdx] && territoryGrid[nIdx] !== p.id) { exterior[nIdx] = 1; queue[tail++] = nIdx; }
+      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) { staticExterior[nIdx] = 1; staticQueue[tail++] = nIdx; }
     }
   }
 
   // 3. Every tile not reachable from the exterior is enclosed by p.id
   let capturedCount = 0;
   for (let idx = 0; idx < total; idx++) {
-    if (!exterior[idx]) {
+    if (!staticExterior[idx]) {
       if (territoryGrid[idx] !== p.id) capturedCount++;
       territoryGrid[idx] = p.id;
     }
@@ -604,14 +609,25 @@ function updateGame(dt) {
         }
       }
 
-      // Check Tail Slice Collisions against other players
-      players.forEach(other => {
-        if (!other.alive || other.id === p.id) return;
-        const hitTail = other.trail.some(tpt => Math.hypot(tpt.x - p.x, tpt.y - p.y) < TILE_SIZE * 0.7);
-        if (hitTail) {
-          eliminatePlayer(other, p);
+      // Check Tail Slice Collisions against other players via spatial trailGrid lookup (DEF-12-13)
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = ty + dy;
+        if (ny < 0 || ny >= MAP_TILES) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = tx + dx;
+          if (nx < 0 || nx >= MAP_TILES) continue;
+          const tid = trailGrid[ny * MAP_TILES + nx];
+          if (tid > 0 && tid !== p.id) {
+            const victim = players.find(o => o.id === tid && o.alive);
+            if (victim) {
+              const hit = victim.trail.some(tpt => Math.hypot(tpt.x - p.x, tpt.y - p.y) < TILE_SIZE * 0.7);
+              if (hit) {
+                eliminatePlayer(victim, p);
+              }
+            }
+          }
         }
-      });
+      }
     }
   });
 

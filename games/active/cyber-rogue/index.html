@@ -197,6 +197,19 @@
   let highScore = Storage.get('highScore', 0);
   document.getElementById('best-score').innerText = highScore;
 
+  // ── Global State Variables ─────────────────────────────────────────
+  let gameState = 'START';
+  let isPaused = false;
+  let score = 0;
+  let comboStreak = 0;
+  let comboTimer = 0;
+  let wave = 1;
+  let spawnTimer = 0.5;
+  let player = null;
+  let enemies = [];
+  let projectiles = [];
+  let orbs = [];
+
   // ── Procedural WebAudio Synth Architecture ────────────────────────
   let audioCtx = null;
   let isMuted = false;
@@ -236,6 +249,7 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
       osc.connect(gain);
       gain.connect(masterGain);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e){} };
       osc.start();
       osc.stop(audioCtx.currentTime + duration);
     } catch(e){}
@@ -343,37 +357,214 @@
       this.vy *= Math.pow(0.96, dt * 60);
     }
     draw(ctx) {
+      if (!this.active) return;
+      const alpha = Math.max(0, this.life / this.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = this.color;
+      ctx.shadowBlur = 6; ctx.shadowColor = this.color;
+      if (this.shape === 'circle') {
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.size * alpha, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
+      }
+      ctx.restore();
+    }
+  }
+
+  const particlePool = Array.from({ length: 250 }, () => new Particle());
+  let particleIdx = 0;
+  function emitParticles(x, y, color='#f39c12', count=12, speed=160, shape='circle') {
+    for (let i = 0; i < count; i++) {
+      const p = particlePool[particleIdx];
+      particleIdx = (particleIdx + 1) % particlePool.length;
+      const angle = Math.random() * Math.PI * 2;
+      const spd = (0.3 + Math.random() * 0.7) * speed;
+      const life = 0.3 + Math.random() * 0.45;
+      const size = 2 + Math.random() * 3.5;
+      p.init(x, y, color, Math.cos(angle)*spd, Math.sin(angle)*spd, life, size, shape);
+    }
+  }
+
+  class FloatScore {
+    constructor() {
+      this.active = false; this.x = 0; this.y = 0; this.text = '';
+      this.color = '#fff'; this.life = 0; this.maxLife = 0.8; this.scale = 1.4;
+    }
+    init(x, y, text, color='#ffd700') {
+      this.active = true; this.x = x; this.y = y; this.text = text;
+      this.color = color; this.life = 0.8; this.maxLife = 0.8; this.scale = 1.4;
+    }
+    update(dt) {
+      if (!this.active) return;
+      this.life -= dt;
+      if (this.life <= 0) { this.active = false; return; }
+      this.y -= 55 * dt;
+      this.scale += (1.0 - this.scale) * Math.min(1.0, dt * 10);
+    }
+    draw(ctx) {
+      if (!this.active) return;
+      const alpha = Math.max(0, this.life / this.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = this.color;
+      ctx.font = `bold ${Math.round(18 * this.scale)}px 'Inter', system-ui, sans-serif`;
+      ctx.shadowBlur = 8; ctx.shadowColor = this.color;
+      ctx.fillText(this.text, this.x, this.y);
+      ctx.restore();
+    }
+  }
+  const floatingScores = Array.from({ length: 30 }, () => new FloatScore());
+  let scoreIdx = 0;
+  function spawnScore(x, y, text, color='#ffd700') {
+    const s = floatingScores[scoreIdx];
+    scoreIdx = (scoreIdx + 1) % floatingScores.length;
+    s.init(x, y, text, color);
+  }
+
+  class SquashStretch {
+    constructor() { this.amt = 0; this.vel = 0; }
+    trigger(a) { this.amt = a; }
+    update(dt) {
+      const step = Math.min(dt, 0.05);
+      this.vel += (0 - this.amt) * 300 * step - this.vel * 20 * step;
+      this.amt += this.vel * step;
+      if (Math.abs(this.amt) < 0.001) this.amt = 0;
+    }
+    apply(ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(Math.max(0.2, 1 + this.amt), Math.max(0.2, 1 - this.amt));
+      ctx.translate(-x, -y);
+    }
+    restore(ctx) { ctx.restore(); }
+  }
+
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      triggerDash();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  const stick = { active: false, x: 0, y: 0, ox: 0, oy: 0, dx: 0, dy: 0 };
+
+  const thumbstick = document.getElementById('touchThumbstick');
+  const stickKnob = document.getElementById('stickKnob');
+  const dashBtn = document.getElementById('dashBtn');
+
+  if (dashBtn) {
+    dashBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      triggerDash();
+    });
+  }
+
+  if (thumbstick && stickKnob) {
+    thumbstick.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const rect = thumbstick.getBoundingClientRect();
+      stick.ox = rect.left + rect.width / 2;
+      stick.oy = rect.top + rect.height / 2;
+      stick.active = true;
+      updateStick(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!stick.active) return;
+      updateStick(e.clientX, e.clientY);
+    });
+    const stopStick = () => {
+      stick.active = false;
+      stick.dx = 0;
+      stick.dy = 0;
+      stickKnob.style.transform = 'translate(0px, 0px)';
+    };
+    window.addEventListener('pointerup', stopStick);
+    window.addEventListener('pointercancel', stopStick);
+
+    function updateStick(cx, cy) {
+      const rx = cx - stick.ox;
+      const ry = cy - stick.oy;
+      const dist = Math.hypot(rx, ry);
+      const maxDist = 40;
+      const angle = Math.atan2(ry, rx);
+      const clampedDist = Math.min(dist, maxDist);
+      const kx = Math.cos(angle) * clampedDist;
+      const ky = Math.sin(angle) * clampedDist;
+      stickKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+      stick.dx = kx / maxDist;
+      stick.dy = ky / maxDist;
+    }
+  }
+
+  class Player {
+    constructor() {
+      this.x = GW / 2; this.y = GH / 2;
+      this.radius = 16; this.speed = 220;
+      this.hp = 100; this.maxHp = 100;
+      this.shootCooldown = 0;
+      this.dashCooldown = 0; this.isDashing = false; this.dashTimer = 0;
+      this.dashVx = 0; this.dashVy = 0;
+      this.squash = new SquashStretch();
+      this.facingAngle = 0;
+    }
+    update(dt) {
+      this.squash.update(dt);
+      this.shootCooldown -= dt;
+      this.dashCooldown -= dt;
+      if (this.isDashing) {
+        this.dashTimer -= dt;
+        this.x += this.dashVx * dt;
+        this.y += this.dashVy * dt;
+        if (this.dashTimer <= 0) this.isDashing = false;
+      } else {
+        let mx = 0, my = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+        if (stick.active) { mx = stick.dx; my = stick.dy; }
+        else if (mx !== 0 || my !== 0) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
+        this.x += mx * this.speed * dt;
+        this.y += my * this.speed * dt;
+        if (mx !== 0 || my !== 0) this.facingAngle = Math.atan2(my, mx);
+      }
+      this.x = Math.max(this.radius + 16, Math.min(GW - this.radius - 16, this.x));
+      this.y = Math.max(this.radius + 16, Math.min(GH - this.radius - 16, this.y));
+
+      if (this.shootCooldown <= 0 && enemies.length > 0) {
+        let nearest = null, minDist = 420;
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - this.x, e.y - this.y);
+          if (d < minDist) { minDist = d; nearest = e; }
+        }
+        if (nearest) {
+          const angle = Math.atan2(nearest.y - this.y, nearest.x - this.x);
+          projectiles.push(new Projectile(this.x, this.y, Math.cos(angle), Math.sin(angle)));
+          AudioSys.laser();
+          this.squash.trigger(-0.18);
+          this.shootCooldown = 0.18;
+        }
+      }
+    }
+    draw(ctx) {
       this.squash.apply(ctx, this.x, this.y);
       ctx.save();
       ctx.translate(this.x, this.y);
-
-      // Arcane protective aura
       ctx.shadowBlur = 16; ctx.shadowColor = '#f39c12';
-      ctx.strokeStyle = 'rgba(243, 156, 18, 0.4)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(243, 156, 18, 0.4)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2); ctx.stroke();
-
-      // Cloaked Hunter Body
       ctx.fillStyle = '#1e2536';
       ctx.beginPath(); ctx.arc(0, 0, this.radius, 0, Math.PI * 2); ctx.fill();
-
-      // Gilded Pauldrons & Cloak Trim
       ctx.fillStyle = '#f39c12';
-      ctx.beginPath();
-      ctx.arc(0, 0, this.radius * 0.65, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Arcane Visor / Glowing Eyes
+      ctx.beginPath(); ctx.arc(0, 0, this.radius * 0.65, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 8; ctx.shadowColor = '#fff';
       ctx.beginPath(); ctx.arc(0, 0, this.radius * 0.3, 0, Math.PI * 2); ctx.fill();
-
-      // Arcane Staff / Pointer
       ctx.rotate(this.facingAngle);
-      ctx.fillStyle = '#ffd700';
-      ctx.fillRect(8, -2.5, 12, 5);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(20, 0, 3.5, 0, Math.PI * 2); ctx.fill();
-
+      ctx.fillStyle = '#ffd700'; ctx.fillRect(8, -2.5, 12, 5);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(20, 0, 3.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       this.squash.restore(ctx);
     }
@@ -384,8 +575,8 @@
     player.isDashing = true;
     player.dashTimer = 0.18;
     player.dashCooldown = 0.9;
-    let dx = stick.active ? stick.dx : (keys['KeyD'] ? 1 : keys['KeyA'] ? -1 : 0);
-    let dy = stick.active ? stick.dy : (keys['KeyS'] ? 1 : keys['KeyW'] ? -1 : 0);
+    let dx = stick.active ? stick.dx : (keys['KeyD'] || keys['ArrowRight'] ? 1 : keys['KeyA'] || keys['ArrowLeft'] ? -1 : 0);
+    let dy = stick.active ? stick.dy : (keys['KeyS'] || keys['ArrowDown'] ? 1 : keys['KeyW'] || keys['ArrowUp'] ? -1 : 0);
     if (dx === 0 && dy === 0) {
       dx = Math.cos(player.facingAngle);
       dy = Math.sin(player.facingAngle);

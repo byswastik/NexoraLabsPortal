@@ -125,7 +125,7 @@
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
-<div id="scoreDisplay">SORTIE SCORE: <span id="scoreVal" style="color:#fff;">0</span></div>
+<div id="scoreDisplay">SCORE: <span id="scoreVal" style="color:#fff;">0</span> | BEST: <span id="bestVal" style="color:#ffd700;">0</span></div>
 <div id="healthDisplay">HULL: <span id="healthVal" style="color:#fff;">100</span>%</div>
 <div id="ui">
   <div id="startScreen" class="screen active">
@@ -144,7 +144,7 @@
     <h1 style="color:#f43f5e; text-shadow: 0 0 16px rgba(244,63,94,0.6);">JET SHOT DOWN</h1>
     <div class="subtitle">Airframe sustained critical structural damage. Pilot eject confirmed.</div>
     <div style="font-size: 20px; margin-bottom: 24px; color:#cbd5e1; font-weight: 700;">
-      FINAL SCORE: <span id="finalScore" style="color:#38bdf8; font-weight: 800;">0</span>
+      FINAL SCORE: <span id="finalScore" style="color:#38bdf8; font-weight: 800;">0</span> | BEST: <span id="finalBest" style="color:#ffd700; font-weight: 800;">0</span>
     </div>
     <button id="restartBtn">SCRAMBLE AGAIN</button>
   </div>
@@ -173,8 +173,21 @@ if (window.NexoraSDK) {
     NexoraSDK.onDestroy(() => {
         isGameRunning = false;
         if (gameLoopId) cancelAnimationFrame(gameLoopId);
+        if (audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(e){}
+        }
     });
 }
+
+window.addEventListener('message', e => {
+    if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+        isGameRunning = false;
+        if (gameLoopId) cancelAnimationFrame(gameLoopId);
+        if (audioCtx && audioCtx.state !== 'closed') {
+            try { audioCtx.close(); } catch(err){}
+        }
+    }
+});
 let comboStreak = 0;
 let comboTimer = 0;
 let screenTrauma = 0;
@@ -250,7 +263,22 @@ resize();
 
 // --- Game Objects ---
 let player = { x: 0, y: 0, radius: 15, speed: 220, hp: 100, maxHp: 100 };
-let bullets = [];
+const MAX_BULLETS = 250;
+const bulletPool = [];
+for (let i = 0; i < MAX_BULLETS; i++) {
+    bulletPool.push({ active: false, x: 0, y: 0, vx: 0, vy: 0, radius: 4, life: 0 });
+}
+function spawnBullet(x, y, vx, vy) {
+    for (let i = 0; i < MAX_BULLETS; i++) {
+        const b = bulletPool[i];
+        if (!b.active) {
+            b.active = true; b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.radius = 4; b.life = 2.0;
+            return b;
+        }
+    }
+    return null;
+}
+
 let enemies = [];
 let particles = [];
 let clouds = [];
@@ -264,6 +292,16 @@ let shootTimer = 0;
 const shootInterval = 0.15;
 let enemySpawnTimer = 0;
 let enemySpawnInterval = 1.0;
+let moveTouchId = null, aimTouchId = null;
+let joyBaseX = 0, joyBaseY = 0, joyCurX = 0, joyCurY = 0;
+let highScore = 0;
+try {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+        highScore = parseInt(NexoraSDK.storage.get('neon_strike_force_highscore', 0), 10) || 0;
+    }
+} catch(e) {}
+const initialBestEl = document.getElementById('bestVal');
+if (initialBestEl) initialBestEl.innerText = highScore;
 
 function initAtmosphere() {
     clouds = [];
@@ -307,9 +345,68 @@ window.addEventListener('keyup', e => { if(keys.hasOwnProperty(e.key)) keys[e.ke
 canvas.addEventListener('mousedown', e => { isShooting = true; targetX = e.clientX; targetY = e.clientY; });
 canvas.addEventListener('mousemove', e => { targetX = e.clientX; targetY = e.clientY; });
 window.addEventListener('mouseup', () => { isShooting = false; });
-canvas.addEventListener('touchstart', e => { isShooting = true; targetX = e.touches[0].clientX; targetY = e.touches[0].clientY; e.preventDefault(); }, {passive: false});
-canvas.addEventListener('touchmove', e => { targetX = e.touches[0].clientX; targetY = e.touches[0].clientY; e.preventDefault(); }, {passive: false});
-window.addEventListener('touchend', () => { isShooting = false; });
+canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.clientX < width * 0.45 && moveTouchId === null) {
+            moveTouchId = t.identifier;
+            joyBaseX = t.clientX; joyBaseY = t.clientY;
+            joyCurX = t.clientX; joyCurY = t.clientY;
+        } else if (aimTouchId === null) {
+            aimTouchId = t.identifier;
+            targetX = t.clientX; targetY = t.clientY;
+            isShooting = true;
+        }
+    }
+    if (moveTouchId === null && e.touches.length === 1) {
+        const t = e.touches[0];
+        joyBaseX = t.clientX; joyBaseY = t.clientY;
+        joyCurX = t.clientX; joyCurY = t.clientY;
+        moveTouchId = t.identifier;
+    }
+}, {passive: false});
+
+canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === moveTouchId) {
+            joyCurX = t.clientX;
+            joyCurY = t.clientY;
+        }
+        if (t.identifier === aimTouchId) {
+            targetX = t.clientX;
+            targetY = t.clientY;
+        }
+    }
+    if (e.touches.length === 1 && moveTouchId !== null) {
+        targetX = joyCurX;
+        targetY = joyCurY;
+        isShooting = true;
+    }
+}, {passive: false});
+
+function handleTouchEnd(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === moveTouchId) {
+            moveTouchId = null;
+            joyCurX = joyBaseX; joyCurY = joyBaseY;
+        }
+        if (t.identifier === aimTouchId) {
+            aimTouchId = null;
+            isShooting = false;
+        }
+    }
+    if (e.touches.length === 0) {
+        moveTouchId = null;
+        aimTouchId = null;
+        isShooting = false;
+    }
+}
+window.addEventListener('touchend', handleTouchEnd);
+window.addEventListener('touchcancel', handleTouchEnd);
 
 // --- UI ---
 const uiStart = document.getElementById('startScreen');
@@ -334,7 +431,7 @@ function startGame() {
     player.x = width / 2;
     player.y = height / 2;
     player.hp = player.maxHp;
-    bullets = [];
+    for (let i = 0; i < MAX_BULLETS; i++) bulletPool[i].active = false;
     enemies = [];
     particles = [];
     floatingScores.length = 0;
@@ -343,6 +440,8 @@ function startGame() {
     comboTimer = 0;
     score = 0;
     enemySpawnInterval = 1.0;
+    const bestEl = document.getElementById('bestVal');
+    if (bestEl) bestEl.innerText = highScore;
     if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.reset();
     
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -359,10 +458,20 @@ function gameOver() {
     uiOver.classList.add('active');
     scoreDisplay.style.display = 'none';
     healthDisplay.style.display = 'none';
+    if (score > highScore) {
+        highScore = score;
+        try {
+            if (window.NexoraSDK && NexoraSDK.storage) {
+                NexoraSDK.storage.set('neon_strike_force_highscore', highScore);
+            }
+        } catch(e) {}
+    }
     finalScore.innerText = score;
     if (window.NexoraSDK) {
+        if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
+        if (NexoraSDK.reportScore) NexoraSDK.reportScore(score);
         NexoraSDK.gameplayStop();
-        NexoraSDK.gameOver({ score: score });
+        NexoraSDK.gameOver({ score: score, gameId: 'neon-strike-force' });
     }
 }
 
@@ -414,6 +523,17 @@ function update(time) {
     if (keys.a || keys.ArrowLeft) dx -= 1;
     if (keys.d || keys.ArrowRight) dx += 1;
     
+    // Virtual Touch Movement Drag
+    if (moveTouchId !== null) {
+        const tdx = joyCurX - joyBaseX;
+        const tdy = joyCurY - joyBaseY;
+        const dist = Math.hypot(tdx, tdy);
+        if (dist > 12) {
+            dx = tdx / dist;
+            dy = tdy / dist;
+        }
+    }
+    
     if (dx !== 0 || dy !== 0) {
         const len = Math.sqrt(dx*dx + dy*dy);
         player.x += (dx/len) * player.speed * dt;
@@ -426,11 +546,7 @@ function update(time) {
     shootTimer -= dt;
     if (isShooting && shootTimer <= 0) {
         const angle = Math.atan2(targetY - player.y, targetX - player.x);
-        bullets.push({
-            x: player.x, y: player.y,
-            vx: Math.cos(angle) * 600, vy: Math.sin(angle) * 600,
-            radius: 4, life: 2.0
-        });
+        spawnBullet(player.x, player.y, Math.cos(angle) * 600, Math.sin(angle) * 600);
         shootTimer = shootInterval;
         playerSquash.sx = 1.25;
         playerSquash.sy = 0.82;
@@ -438,13 +554,14 @@ function update(time) {
     }
 
     // Update bullets
-    for (let i = bullets.length - 1; i >= 0; i--) {
-        const b = bullets[i];
+    for (let i = 0; i < MAX_BULLETS; i++) {
+        const b = bulletPool[i];
+        if (!b.active) continue;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         b.life -= dt;
         if (b.life <= 0 || b.x < 0 || b.x > width || b.y < 0 || b.y > height) {
-            bullets.splice(i, 1);
+            b.active = false;
         }
     }
 
@@ -489,8 +606,9 @@ function update(time) {
         }
 
         // Bullet collision
-        for (let j = bullets.length - 1; j >= 0; j--) {
-            const b = bullets[j];
+        for (let j = 0; j < MAX_BULLETS; j++) {
+            const b = bulletPool[j];
+            if (!b.active) continue;
             const dist = Math.hypot(b.x - e.x, b.y - e.y);
             if (dist < e.radius + b.radius) {
                 spawnParticles(e.x, e.y, '#0ff', 15);
@@ -502,7 +620,7 @@ function update(time) {
                 const pts = 10 * Math.min(4, comboStreak);
                 addFloatText(e.x, e.y, `+${pts}` + (comboStreak > 1 ? ` x${comboStreak}` : ''), '#0ff');
                 enemies.splice(i, 1);
-                bullets.splice(j, 1);
+                b.active = false;
                 score += pts;
                 break;
             }
@@ -616,13 +734,15 @@ function draw() {
     }
 
     // 6. High-Velocity Autocannon Tracer Rounds
-    bullets.forEach(b => {
+    for (let i = 0; i < MAX_BULLETS; i++) {
+        const b = bulletPool[i];
+        if (!b.active) continue;
         const bAngle = Math.atan2(b.vy, b.vx);
         ctx.save();
         ctx.translate(b.x, b.y);
         ctx.rotate(bAngle);
         ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 8;
 
         // Tracer beam
         ctx.fillStyle = '#38bdf8';
@@ -636,7 +756,30 @@ function draw() {
         ctx.rect(-6, -1, 12, 2);
         ctx.fill();
         ctx.restore();
-    });
+    }
+
+    // Virtual Touch Thumbstick Rendering
+    if (moveTouchId !== null) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(joyBaseX, joyBaseY, 36, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const knobDist = Math.min(32, Math.hypot(joyCurX - joyBaseX, joyCurY - joyBaseY));
+        const knobAng = Math.atan2(joyCurY - joyBaseY, joyCurX - joyBaseX);
+        const kx = joyBaseX + Math.cos(knobAng) * knobDist;
+        const ky = joyBaseY + Math.sin(knobAng) * knobDist;
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.6)';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
 
     // 7. Hostile Interceptor Jets & Attack Drones
     enemies.forEach(e => {

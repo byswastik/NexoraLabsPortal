@@ -328,7 +328,10 @@
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
     
-    window.addEventListener('keydown', e => { keys[e.key] = true; });
+    window.addEventListener('keydown', e => {
+        initAudio();
+        keys[e.key] = true;
+    });
     window.addEventListener('keyup', e => { keys[e.key] = false; });
 
     function circleLineIntersect(circle, line) {
@@ -425,25 +428,44 @@
         // Obstacles
         checkObstacleCollision();
 
-        // Lines
+        // Lines (DOM13-004 & DOM13-011)
         for (let line of lines) {
-            if (circleLineIntersect(ball, line)) {
-                let dx = line.x2 - line.x1;
-                let dy = line.y2 - line.y1;
-                let len = Math.hypot(dx, dy);
-                let nx = -dy / len;
-                let ny = dx / len;
-                let cx = ball.x - line.x1;
-                let cy = ball.y - line.y1;
-                if (cx * nx + cy * ny < 0) { nx = -nx; ny = -ny; }
+            let dx = line.x2 - line.x1;
+            let dy = line.y2 - line.y1;
+            let len = Math.hypot(dx, dy);
+            if (len === 0) continue;
+            let dot = (((ball.x - line.x1) * dx) + ((ball.y - line.y1) * dy)) / (len * len);
+            let closestX, closestY;
+            let isCap = false;
+            if (dot < 0) { closestX = line.x1; closestY = line.y1; isCap = true; }
+            else if (dot > 1) { closestX = line.x2; closestY = line.y2; isCap = true; }
+            else { closestX = line.x1 + dot * dx; closestY = line.y1 + dot * dy; }
+
+            let cdx = ball.x - closestX;
+            let cdy = ball.y - closestY;
+            let dist = Math.hypot(cdx, cdy);
+
+            if (dist < ball.radius) {
+                let nx, ny;
+                if (isCap && dist > 0.0001) {
+                    // Endpoint radial normal (DOM13-011)
+                    nx = cdx / dist;
+                    ny = cdy / dist;
+                } else {
+                    nx = -dy / len;
+                    ny = dx / len;
+                    if (cdx * nx + cdy * ny < 0) { nx = -nx; ny = -ny; }
+                }
 
                 let vDotN = ball.vx * nx + ball.vy * ny;
                 if (vDotN < 0) {
-                    let restitution = 1.25;
+                    let restitution = 0.75; // Strictly dissipative physical collision (DOM13-004)
                     ball.vx -= (1 + restitution) * vDotN * nx;
                     ball.vy -= (1 + restitution) * vDotN * ny;
-                    ball.x += nx * ball.radius;
-                    ball.y += ny * ball.radius;
+                    // Position separation: only push out by penetration depth
+                    let overlap = Math.max(0, ball.radius - dist);
+                    ball.x += nx * (overlap + 0.5);
+                    ball.y += ny * (overlap + 0.5);
                     soundBounce(true);
                     triggerTrauma(0.22);
                     spawnParticles(ball.x, ball.y, '#38bdf8', 12);

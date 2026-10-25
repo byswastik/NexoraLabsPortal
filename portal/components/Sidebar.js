@@ -9,12 +9,7 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 
 export const AVATAR_SVGS = [
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15.62V15h2v2.62c-1.57.19-2 1.38-2 1.38s-.43-1.19-2-1.38H7v-2h2v1.62c.76-.09 1-.62 1-.62zm5-4.62h-2v-2h2v2zm-6-2h2v2H9v-2zm3-5c2.76 0 5 2.24 5 5v2H7v-2c0-2.76 2.24-5 5-5z"/></svg>`,
@@ -126,7 +121,7 @@ export function renderSidebar(activePath = '/') {
             <input 
               type="text" 
               class="profile-username-input" 
-              value="${escapeHtml(profile.username)}" 
+              value="${escapeAttribute(profile.username)}" 
               id="profile-name-input" 
               maxlength="15" 
               title="Click to customize node username" 
@@ -255,7 +250,10 @@ export function initSidebar() {
 
   if (nameInput) {
     nameInput.addEventListener('change', () => {
-      const newName = nameInput.value.trim() || 'ArcadeHero';
+      // Enforce strict alphanumeric and underscore rules (max 15 chars)
+      const cleaned = nameInput.value.trim().replace(/[^a-zA-Z0-9_\-\s]/g, '').slice(0, 15);
+      const newName = cleaned || 'ArcadeHero';
+      nameInput.value = newName;
       
       const profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
       profile.username = newName;
@@ -313,12 +311,29 @@ export function initSidebar() {
     renderQuests(questsList);
   }
 
-  // Profile Reset Action Handler with Confirmation Guard
+  // Profile Reset Action Handler with Non-Blocking Confirmation Guard
   if (rebootBtn) {
+    let confirmTimeout = null;
     rebootBtn.addEventListener('click', (e) => {
       e.stopPropagation(); // Prevent opening modal
-      const confirmed = window.confirm('Reset your profile, high scores, streaks, and saved preferences on this device?');
-      if (!confirmed) return;
+      if (!rebootBtn.dataset.confirming) {
+        rebootBtn.dataset.confirming = 'true';
+        const originalHtml = rebootBtn.innerHTML;
+        rebootBtn.dataset.originalHtml = originalHtml;
+        rebootBtn.textContent = 'Confirm Reset?';
+        rebootBtn.style.color = '#ef4444';
+        rebootBtn.style.borderColor = '#ef4444';
+        confirmTimeout = setTimeout(() => {
+          delete rebootBtn.dataset.confirming;
+          rebootBtn.innerHTML = rebootBtn.dataset.originalHtml || 'Reset Profile';
+          rebootBtn.style.color = '';
+          rebootBtn.style.borderColor = '';
+        }, 3500);
+        return;
+      }
+
+      if (confirmTimeout) clearTimeout(confirmTimeout);
+      delete rebootBtn.dataset.confirming;
 
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const key = localStorage.key(i);
@@ -331,7 +346,7 @@ export function initSidebar() {
         module.showToast('Profile and local saved data reset. Reloading...');
         setTimeout(() => {
           window.location.reload();
-        }, 1000);
+        }, 800);
       });
     });
   }

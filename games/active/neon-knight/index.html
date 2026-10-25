@@ -1,13 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<style>
-  body, canvas {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-</style>
 <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Aegis Blade: Knight's Quest</title>
@@ -29,6 +22,7 @@
             display: block;
             width: 100%;
             height: 100%;
+            touch-action: none;
         }
 
         /* Top Glassmorphic HUD */
@@ -272,7 +266,9 @@
             if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.spawnScore(x, y, text, color);
         }
 
-        const playerSquash = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.createSquash(340, 24) : null;
+        let playerSquash = { sx: 1.0, sy: 1.0 };
+        let comboStreak = 0;
+        let comboTimer = 0;
         let killStreak = 0;
         let streakTimer = 0;
 
@@ -336,6 +332,10 @@
             if (hScore) hScore.innerText = '0';
             const hHigh = document.getElementById('hudHigh');
             if (hHigh) hHigh.innerText = highScore;
+            playerSquash.sx = 1.0;
+            playerSquash.sy = 1.0;
+            comboStreak = 0;
+            comboTimer = 0;
             if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.reset();
         }
 
@@ -449,6 +449,10 @@
             if (gom) gom.classList.add('show');
             try {
                 const GAME_ID = 'neon-knight';
+                if (window.NexoraSDK) {
+                    if (NexoraSDK.reportScore) NexoraSDK.reportScore(score);
+                    NexoraSDK.gameOver({ score: score, gameId: GAME_ID });
+                }
                 window.parent.postMessage({
                     type: 'NEXORA_HIGHSCORE',
                     payload: { score: score, gameId: GAME_ID }

@@ -618,8 +618,20 @@ function updateGame(rawDt) {
             addCombatText(e.x, e.y, `-${t.damage}`, '#ff007f');
           });
         } else {
-          // Target priority (closest to core)
-          inRangeEnemies.sort((a, b) => b.targetIdx - a.targetIdx);
+          // Target priority (closest to Citadel Core)
+          const getDistRemaining = (enemy) => {
+            if (!pathPoints || enemy.targetIdx >= pathPoints.length) return 0;
+            const curPt = pathPoints[enemy.targetIdx];
+            const ctx = gridOffsetX + curPt.c * cellSize + cellSize / 2;
+            const cty = gridOffsetY + curPt.r * cellSize + cellSize / 2;
+            let d = Math.hypot(ctx - enemy.x, cty - enemy.y);
+            for (let k = enemy.targetIdx; k < pathPoints.length - 1; k++) {
+              const p1 = pathPoints[k], p2 = pathPoints[k + 1];
+              d += Math.hypot((p2.c - p1.c) * cellSize, (p2.r - p1.r) * cellSize);
+            }
+            return d;
+          };
+          inRangeEnemies.sort((a, b) => getDistRemaining(a) - getDistRemaining(b));
           const target = inRangeEnemies[0];
 
           t.cooldown = t.rate;
@@ -660,8 +672,19 @@ function updateGame(rawDt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
     if (!enemies.includes(p.target)) {
-      projectiles.splice(i, 1);
-      continue;
+      // Find nearest living enemy if target was destroyed
+      let nearest = null, minDist = 80;
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - p.x, e.y - p.y);
+        if (d < minDist) { minDist = d; nearest = e; }
+      }
+      if (nearest) {
+        p.target = nearest;
+      } else {
+        spawnSparks(p.x, p.y, p.color, 6);
+        projectiles.splice(i, 1);
+        continue;
+      }
     }
     const angle = Math.atan2(p.target.y - p.y, p.target.x - p.x);
     p.x += Math.cos(angle) * p.speed * dt;
@@ -703,7 +726,10 @@ function updateGame(rawDt) {
       e.x += Math.cos(angle) * curSpeed * dt;
       e.y += Math.sin(angle) * curSpeed * dt;
 
-      if (Math.hypot(tx - e.x, ty - e.y) < 8) {
+      const stepDist = curSpeed * dt;
+      if (Math.hypot(tx - e.x, ty - e.y) <= Math.max(8, stepDist * 1.5)) {
+        e.x = tx;
+        e.y = ty;
         e.targetIdx++;
         if (e.targetIdx >= pathPoints.length) {
           // Reached Core!

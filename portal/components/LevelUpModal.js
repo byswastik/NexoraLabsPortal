@@ -7,10 +7,12 @@
  * - Pulsing rank badge icon with level number and title
  * - Procedural Web Audio harmonic fanfare chime
  * - Badge unlock synchronization
+ * - Centralized FocusTrap keyboard isolation (WCAG 2.1.2 & 2.4.3)
  * - [CLAIM & CONTINUE GAMING] spring dismissal
  */
 
 import { triggerConfetti } from '../utils/confetti.js';
+import { FocusTrap, announcer } from '../utils/a11y.js';
 
 export class LevelUpModal {
   /**
@@ -20,7 +22,13 @@ export class LevelUpModal {
   static show(rank) {
     const existing = document.getElementById('nexora-level-up-overlay');
     if (existing) {
-      if (existing.parentNode) existing.parentNode.removeChild(existing);
+      if (typeof existing.remove === 'function') {
+        existing.remove();
+      } else if (existing.parentNode) {
+        existing.parentNode.removeChild(existing);
+      } else if (document.body && typeof document.body.removeChild === 'function') {
+        document.body.removeChild(existing);
+      }
     }
 
     const modal = new LevelUpModal(rank);
@@ -31,10 +39,18 @@ export class LevelUpModal {
   constructor(rank) {
     this.rank = rank || { level: 2, title: 'Grid Runner' };
     this.element = null;
+    this.focusTrap = null;
+    this.isDismissing = false;
   }
 
   playFanfareSound() {
     try {
+      if (typeof localStorage !== 'undefined') {
+        if (localStorage.getItem('nexora_game_muted') === 'true' || localStorage.getItem('nexora_ui_sound') === 'false') {
+          return;
+        }
+      }
+
       if (typeof window.playConsoleBeep === 'function') {
         window.playConsoleBeep('level-up');
       }
@@ -77,95 +93,107 @@ export class LevelUpModal {
     this.element.className = 'level-up-modal-overlay';
     this.element.setAttribute('role', 'dialog');
     this.element.setAttribute('aria-modal', 'true');
-    this.element.setAttribute('aria-label', `Level Up: Level ${this.rank.level} ${this.rank.title}`);
+    this.element.setAttribute('aria-labelledby', 'level-up-heading-id');
+    this.element.setAttribute('aria-describedby', 'level-up-desc-id');
 
     this.element.innerHTML = `
-      <div class="level-up-backdrop"></div>
-      <div class="level-up-card">
-        <div class="level-up-glow-ring"></div>
-        <div class="level-up-header-tag">LEVEL UP!</div>
+      <div class="level-up-backdrop" aria-hidden="true"></div>
+      <div class="level-up-card" role="document">
+        <div class="level-up-glow-ring" aria-hidden="true"></div>
+        <div class="level-up-header-tag" aria-hidden="true">LEVEL UP!</div>
         
-        <div class="level-up-badge-container">
+        <div class="level-up-badge-container" aria-hidden="true">
           <div class="level-up-badge-glow"></div>
           <div class="level-up-badge-hex">
             <span class="level-up-level-num">${this.rank.level}</span>
           </div>
         </div>
 
-        <h2 class="level-up-heading">LEVEL UP!</h2>
+        <h2 class="level-up-heading" id="level-up-heading-id">LEVEL UP!</h2>
         <h3 class="level-up-title">${this.rank.title}</h3>
-        <p class="level-up-subtitle">Awesome streak! You've reached a new player rank: Level ${this.rank.level}.</p>
+        <p class="level-up-subtitle" id="level-up-desc-id">Awesome streak! You've reached a new player rank: Level ${this.rank.level}.</p>
 
         <div class="level-up-perks-grid">
           <div class="level-up-perk-item">
-            <span class="perk-icon">🎨</span>
-            <span class="perk-text">Profile Frame &amp; Theme Perks</span>
+            <span class="perk-icon" aria-hidden="true">${this.rank.perkIcon || '🎨'}</span>
+            <span class="perk-text">${this.rank.perkTitle || 'Exclusive Avatar &amp; Badge'}</span>
           </div>
           <div class="level-up-perk-item">
-            <span class="perk-icon">🔥</span>
+            <span class="perk-icon" aria-hidden="true">🎖️</span>
+            <span class="perk-text">Title "${this.rank.title}" Displayed on Scores</span>
+          </div>
+          <div class="level-up-perk-item">
+            <span class="perk-icon" aria-hidden="true">🔥</span>
             <span class="perk-text">Daily Streak Multiplier Active</span>
-          </div>
-          <div class="level-up-perk-item">
-            <span class="perk-icon">🛡️</span>
-            <span class="perk-text">Elite Player Badge Unlocked</span>
           </div>
         </div>
 
-        <button class="btn-cyber-3d level-up-claim-btn" id="level-up-claim-btn">
+        <button class="btn-cyber-3d level-up-claim-btn" id="level-up-claim-btn" aria-label="Claim perks and continue gaming">
           CLAIM &amp; CONTINUE GAMING
         </button>
       </div>
     `;
 
     document.body.appendChild(this.element);
+    this.element.parentNode = document.body;
+
+    // Announce level up to screen readers
+    announcer.announce(`Level Up! You reached Level ${this.rank.level}, ${this.rank.title}.`, 'assertive');
+
+    // Initialize centralized FocusTrap
+    this.focusTrap = new FocusTrap(this.element, {
+      initialFocus: () => this.element.querySelector('#level-up-claim-btn'),
+      onEscape: () => this.dismiss(),
+      returnFocus: true
+    });
+    this.focusTrap.activate();
 
     // Spring entrance animation
     requestAnimationFrame(() => {
-      this.element.classList.add('visible');
+      if (this.element) this.element.classList.add('visible');
     });
 
-    // Fire celebratory confetti shower
-    try {
-      triggerConfetti({
-        count: 120,
-        origin: { x: 0.5, y: 0.4 },
-        colors: ['#00f0ff', '#ff0055', '#ffe600', '#00ff88', '#9d00ff']
-      });
-    } catch (e) {
-      console.warn('Confetti trigger failed:', e);
+    // Fire celebratory confetti shower (respecting prefers-reduced-motion)
+    const prefersReducedMotion = typeof window !== 'undefined' && 
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion) {
+      try {
+        triggerConfetti({
+          count: 120,
+          origin: { x: 0.5, y: 0.4 },
+          colors: ['#00f0ff', '#ff0055', '#ffe600', '#00ff88', '#9d00ff']
+        });
+      } catch (e) {
+        console.warn('Confetti trigger failed:', e);
+      }
     }
 
     // Play fanfare sound
     this.playFanfareSound();
 
-    // Bind claim / dismissal button
+    // Bind claim / dismissal button & backdrop click
     const claimBtn = this.element.querySelector('#level-up-claim-btn');
-    this.previousActiveElement = document.activeElement;
     if (claimBtn) {
       claimBtn.addEventListener('click', () => this.dismiss());
-      claimBtn.focus();
     }
-
-    // Dismiss on escape key
-    this.keyHandler = (e) => {
-      if (e.key === 'Escape') this.dismiss();
-    };
-    window.addEventListener('keydown', this.keyHandler);
+    this.element.addEventListener('click', (e) => {
+      if (e.target === this.element || e.target.classList.contains('level-up-backdrop')) {
+        this.dismiss();
+      }
+    });
   }
 
   dismiss() {
-    if (!this.element) return;
-    if (this.keyHandler) {
-      window.removeEventListener('keydown', this.keyHandler);
+    if (!this.element || this.isDismissing) return;
+    this.isDismissing = true;
+
+    if (this.focusTrap) {
+      this.focusTrap.deactivate();
+      this.focusTrap = null;
     }
 
     this.element.classList.remove('visible');
     this.element.classList.add('fade-out');
-
-    if (this.previousActiveElement && typeof this.previousActiveElement.focus === 'function') {
-      try { this.previousActiveElement.focus(); } catch (_) {}
-      this.previousActiveElement = null;
-    }
 
     setTimeout(() => {
       if (this.element && this.element.parentNode) {

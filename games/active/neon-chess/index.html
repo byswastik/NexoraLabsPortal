@@ -149,6 +149,8 @@
     let vsAI = true;
     let score = 0;
     let comboCaptures = 0;
+    let kingMoved = { [WHITE]: false, [BLACK]: false };
+    let rookMoved = { 0: false, 7: false, 56: false, 63: false };
     let highScore = 0;
     try {
       if (window.NexoraSDK && NexoraSDK.storage) {
@@ -238,7 +240,6 @@
           d.appendChild(s);
         }
         d.onpointerdown = (e) => { e.preventDefault(); onSquareClick(i); };
-        d.onclick = () => onSquareClick(i);
         bEl.appendChild(d);
       }
       const inCheck = isKingInCheck(board, turn);
@@ -251,6 +252,11 @@
         document.getElementById('status').innerText = vsAI ? "AI Thinking..." : (inCheck ? "BLACK IN CHECK!" : "Black's Turn");
       }
     }
+
+    const KNIGHT_JUMPS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    const KING_STEPS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    const ORTHO_DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
+    const DIAG_DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
 
     function getMoves(b, color, rawOnly = false) {
       let moves = [];
@@ -274,39 +280,65 @@
 
           if(pType === PAWN) {
             if(r+dir >= 0 && r+dir < 8) {
+              const isPromo = (r+dir === 0 || r+dir === 7);
               if(!rawOnly && b[(r+dir)*8+c] === 0) {
-                moves.push({from:i, to:(r+dir)*8+c});
+                if(isPromo) {
+                  moves.push({from:i, to:(r+dir)*8+c, promo: QUEEN});
+                  moves.push({from:i, to:(r+dir)*8+c, promo: KNIGHT});
+                } else {
+                  moves.push({from:i, to:(r+dir)*8+c});
+                }
                 if((color===WHITE && r===6) || (color===BLACK && r===1)) {
                   if(b[(r+dir*2)*8+c] === 0) moves.push({from:i, to:(r+dir*2)*8+c});
                 }
               }
-              if(c>0 && (b[(r+dir)*8+c-1]&opp)) moves.push({from:i, to:(r+dir)*8+c-1});
-              if(c<7 && (b[(r+dir)*8+c+1]&opp)) moves.push({from:i, to:(r+dir)*8+c+1});
+              if(c>0 && (b[(r+dir)*8+c-1]&opp)) {
+                if(isPromo) {
+                  moves.push({from:i, to:(r+dir)*8+c-1, promo: QUEEN});
+                  moves.push({from:i, to:(r+dir)*8+c-1, promo: KNIGHT});
+                } else {
+                  moves.push({from:i, to:(r+dir)*8+c-1});
+                }
+              }
+              if(c<7 && (b[(r+dir)*8+c+1]&opp)) {
+                if(isPromo) {
+                  moves.push({from:i, to:(r+dir)*8+c+1, promo: QUEEN});
+                  moves.push({from:i, to:(r+dir)*8+c+1, promo: KNIGHT});
+                } else {
+                  moves.push({from:i, to:(r+dir)*8+c+1});
+                }
+              }
             }
           } else if(pType === KNIGHT) {
-            const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-            jumps.forEach(j => addIfValid(r+j[0], c+j[1]));
+            for(let j=0; j<KNIGHT_JUMPS.length; j++) {
+              addIfValid(r+KNIGHT_JUMPS[j][0], c+KNIGHT_JUMPS[j][1]);
+            }
           } else if(pType === KING) {
-            const steps = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-            steps.forEach(s => addIfValid(r+s[0], c+s[1]));
-            // Castling
-            if(!rawOnly && c === 4 && ((color===WHITE && r===7) || (color===BLACK && r===0))) {
-              if(b[r*8+7] === (color|ROOK) && b[r*8+5] === 0 && b[r*8+6] === 0) {
-                moves.push({from:i, to:r*8+6, castleRookFrom:r*8+7, castleRookTo:r*8+5});
-              }
-              if(b[r*8] === (color|ROOK) && b[r*8+1] === 0 && b[r*8+2] === 0 && b[r*8+3] === 0) {
-                moves.push({from:i, to:r*8+2, castleRookFrom:r*8, castleRookTo:r*8+3});
+            for(let s=0; s<KING_STEPS.length; s++) {
+              addIfValid(r+KING_STEPS[s][0], c+KING_STEPS[s][1]);
+            }
+            // Castling FIDE Compliance: King and Rook must not have moved, transit square and king not in check
+            if(!rawOnly && !kingMoved[color] && c === 4 && ((color===WHITE && r===7) || (color===BLACK && r===0))) {
+              const oppMoves = getMoves(b, opp, true);
+              const isSquareAttacked = (sq) => oppMoves.some(m => m.to === sq);
+              if(!isSquareAttacked(i)) {
+                // Kingside (O-O)
+                if(!rookMoved[r*8+7] && b[r*8+7] === (color|ROOK) && b[r*8+5] === 0 && b[r*8+6] === 0 && !isSquareAttacked(r*8+5) && !isSquareAttacked(r*8+6)) {
+                  moves.push({from:i, to:r*8+6, castleRookFrom:r*8+7, castleRookTo:r*8+5});
+                }
+                // Queenside (O-O-O)
+                if(!rookMoved[r*8] && b[r*8] === (color|ROOK) && b[r*8+1] === 0 && b[r*8+2] === 0 && b[r*8+3] === 0 && !isSquareAttacked(r*8+2) && !isSquareAttacked(r*8+3)) {
+                  moves.push({from:i, to:r*8+2, castleRookFrom:r*8, castleRookTo:r*8+3});
+                }
               }
             }
           } else {
-            const dirs = [];
-            if(pType===ROOK || pType===QUEEN) dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-            if(pType===BISHOP || pType===QUEEN) dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-            dirs.forEach(d => {
+            const dirs = (pType===ROOK) ? ORTHO_DIRS : (pType===BISHOP ? DIAG_DIRS : ORTHO_DIRS.concat(DIAG_DIRS));
+            for(let d=0; d<dirs.length; d++) {
               for(let step=1; step<8; step++) {
-                if(!addIfValid(r+d[0]*step, c+d[1]*step)) break;
+                if(!addIfValid(r+dirs[d][0]*step, c+dirs[d][1]*step)) break;
               }
-            });
+            }
           }
         }
       }
@@ -332,8 +364,9 @@
       }
       // promotion
       if((nb[m.to]&7) === PAWN) {
-        if(m.to < 8) nb[m.to] = WHITE|QUEEN;
-        if(m.to > 55) nb[m.to] = BLACK|QUEEN;
+        const promo = m.promo || QUEEN;
+        if(m.to < 8) nb[m.to] = WHITE|promo;
+        if(m.to > 55) nb[m.to] = BLACK|promo;
       }
       return nb;
     }
@@ -415,6 +448,9 @@
             NexoraSDK.juice.addTrauma(0.25);
           }
         }
+        if ((board[chosen.from] & 7) === KING) kingMoved[board[chosen.from] & (WHITE|BLACK)] = true;
+        if (chosen.from in rookMoved) rookMoved[chosen.from] = true;
+        if (chosen.to in rookMoved) rookMoved[chosen.to] = true;
         board = makeMove(board, chosen);
         playSnd(300);
         turn = WHITE;
@@ -471,7 +507,15 @@
             }
           }
 
-          board = makeMove(board, {from: selectedIdx, to: i});
+          let allMoves = getLegalMoves(board, turn);
+          let chosenMove = allMoves.find(m => m.from === selectedIdx && m.to === i);
+          if (!chosenMove) chosenMove = {from: selectedIdx, to: i};
+
+          if ((board[selectedIdx] & 7) === KING) kingMoved[board[selectedIdx] & (WHITE|BLACK)] = true;
+          if (selectedIdx in rookMoved) rookMoved[selectedIdx] = true;
+          if (i in rookMoved) rookMoved[i] = true;
+
+          board = makeMove(board, chosenMove);
           playSnd(600);
           selectedIdx = -1; possibleMoves = [];
           
@@ -546,6 +590,8 @@
     window.reset = function() {
       board = [...initialBoard];
       turn = WHITE; selectedIdx = -1; possibleMoves = []; comboCaptures = 0;
+      kingMoved = { [WHITE]: false, [BLACK]: false };
+      rookMoved = { 0: false, 7: false, 56: false, 63: false };
       document.getElementById('gameover').classList.remove('show');
       render();
     }
