@@ -286,8 +286,8 @@ export class GamePlayerView {
               </div>
             </div>
           </div>
-          <span id="challenge-status-badge" style="font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(255,0,122,0.2); border: 1px solid #ff007a; color: #ff007a;">
-            IN PROGRESS
+          <span id="challenge-status-badge" style="font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff; color: #00f3ff;">
+            ⚔️ ACTIVE CHALLENGE
           </span>
         </div>
         ` : ''}
@@ -1967,44 +1967,26 @@ export class GamePlayerView {
         this.iframeLoadHandler = null;
       }
 
-      // Execute async teardown without blocking synchronous route completion
-      (async () => {
-        try {
-          const cw = frameToClean.contentWindow;
-          if (cw) {
-            try {
-              if (cw.NexoraSDK && typeof cw.NexoraSDK.destroy === 'function') {
-                cw.NexoraSDK.destroy();
-              }
-            } catch (_) {}
-
-            await new Promise((resolve) => {
-              const timeout = setTimeout(resolve, 150);
-              const ackHandler = (e) => {
-                if (e.source === cw && (e.data?.type === 'NEXORA_ACK_DESTROY' || e.data?.type === GAME_TO_PORTAL.ACK_DESTROY)) {
-                  clearTimeout(timeout);
-                  window.removeEventListener('message', ackHandler);
-                  resolve();
-                }
-              };
-              window.addEventListener('message', ackHandler);
-              try {
-                cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME }, '*');
-              } catch (_) {
-                clearTimeout(timeout);
-                window.removeEventListener('message', ackHandler);
-                resolve();
-              }
-            });
-          }
-          frameToClean.src = 'about:blank';
-          if (frameToClean.parentNode) {
-            frameToClean.parentNode.removeChild(frameToClean);
-          }
-        } catch (err) {
-          console.error('Iframe cleanup failed:', err);
+      // Synchronous blanking & teardown to eliminate background script execution (DEF-ROUT-02)
+      try {
+        const cw = frameToClean.contentWindow;
+        if (cw) {
+          try {
+            if (cw.NexoraSDK && typeof cw.NexoraSDK.destroy === 'function') {
+              cw.NexoraSDK.destroy();
+            }
+          } catch (_) {}
+          try {
+            cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME }, '*');
+          } catch (_) {}
         }
-      })();
+      } catch (_) {}
+
+      // Immediately navigate to about:blank and detach from parent to release GPU/Audio memory
+      frameToClean.src = 'about:blank';
+      if (frameToClean.parentNode) {
+        frameToClean.parentNode.removeChild(frameToClean);
+      }
     }
   }
 }

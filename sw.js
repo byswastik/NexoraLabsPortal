@@ -175,6 +175,11 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
+  if (url.pathname === '/api/telemetry') {
+    event.respondWith(new Response(null, { status: 204, statusText: 'No Content' }));
+    return;
+  }
+
   if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
 

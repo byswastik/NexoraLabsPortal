@@ -67,6 +67,12 @@ async function runVisualAudit() {
     }
   });
 
+  page.on('response', res => {
+    if (res.status() === 404) {
+      console.log(`  ⚠️ 404 DETECTED: ${res.url()}`);
+    }
+  });
+
   page.on('pageerror', err => {
     pageErrors.push(err.message);
   });

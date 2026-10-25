@@ -42,6 +42,10 @@
       this.lookaheadMs = 25;
       this.scheduleAheadSec = 0.25; // 250ms lookahead for background/drift stability
 
+      // Polyphony clamping: max 8 concurrent active SFX voices to eliminate mobile CPU throttling
+      this._activeVoices = [];
+      this.MAX_CONCURRENT_VOICES = 8;
+
       this._initWorkerTicker();
       this._bindUnlock();
       this._bindVisibility();
@@ -68,18 +72,35 @@
 
     _bindUnlock() {
       if (typeof window === 'undefined') return;
+      const unlockEvents = ['touchstart', 'touchend', 'pointerdown', 'keydown', 'mousedown', 'click'];
       const unlock = () => {
-        this.ensureContext();
-        // Remove listeners only if context successfully unlocked
+        const ctx = this.ensureContext();
+        if (ctx) {
+          // Play a 1-sample silent buffer to prime the hardware CoreAudio session
+          try {
+            if (typeof ctx.createBuffer === 'function') {
+              const silentBuf = ctx.createBuffer(1, 1, 22050);
+              const source = ctx.createBufferSource();
+              source.buffer = silentBuf;
+              source.connect(ctx.destination);
+              source.start(0);
+            }
+          } catch (_) {}
+
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+        }
+        // Remove listeners once context is running
         if (this.ctx && this.ctx.state === 'running') {
-          window.removeEventListener('pointerdown', unlock);
-          window.removeEventListener('keydown', unlock);
-          window.removeEventListener('touchend', unlock);
+          unlockEvents.forEach(evt => {
+            try { window.removeEventListener(evt, unlock); } catch (_) {}
+          });
         }
       };
-      window.addEventListener('pointerdown', unlock, { passive: true });
-      window.addEventListener('keydown', unlock, { passive: true });
-      window.addEventListener('touchend', unlock, { passive: true });
+      unlockEvents.forEach(evt => {
+        window.addEventListener(evt, unlock, { passive: true, capture: true });
+      });
     }
 
     _bindVisibility() {
@@ -293,18 +314,37 @@
       }
     }
 
-    // ── Helper: Safe Self-Cleaning Voice Binder ──────────────────────────
+    // ── Helper: Safe Self-Cleaning Voice Binder with Polyphony Clamping ──
     _bindVoiceCleanup(nodes, stopTime) {
+      // Voice stealing: if at max capacity, steal oldest voice smoothly
+      if (this._activeVoices && this._activeVoices.length >= this.MAX_CONCURRENT_VOICES) {
+        const oldest = this._activeVoices.shift();
+        if (oldest && typeof oldest.cleanup === 'function') {
+          oldest.cleanup();
+        }
+      }
+
       let cleaned = false;
+      const voiceEntry = { nodes, stopTime, cleanup: null };
+
       const cleanup = () => {
         if (cleaned) return;
         cleaned = true;
+        if (this._activeVoices) {
+          const idx = this._activeVoices.indexOf(voiceEntry);
+          if (idx !== -1) this._activeVoices.splice(idx, 1);
+        }
         nodes.forEach(n => {
           if (n && typeof n.disconnect === 'function') {
             try { n.disconnect(); } catch (_) {}
           }
         });
       };
+      voiceEntry.cleanup = cleanup;
+      if (this._activeVoices) {
+        this._activeVoices.push(voiceEntry);
+      }
+
       nodes.forEach(node => {
         if (node && ('onended' in node || typeof node.addEventListener === 'function')) {
           try { node.onended = cleanup; } catch (_) {}

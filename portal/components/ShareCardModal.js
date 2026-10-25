@@ -214,15 +214,6 @@ export class ShareCardModal {
       if (token.length >= 40 && token.length <= 48) {
         const bitPackObj = ShareCardModal.decodeBitPackToken(token, expectedGameId);
         if (bitPackObj) {
-          if (typeof document !== 'undefined') {
-            const badge = document.getElementById('challenge-status-badge');
-            if (badge && !badge.textContent.includes('CRUSHED')) {
-              badge.textContent = '⚔️ ACTIVE CHALLENGE';
-              badge.style.borderColor = '#00f3ff';
-              badge.style.color = '#00f3ff';
-              badge.style.background = 'rgba(0, 243, 255, 0.15)';
-            }
-          }
           return bitPackObj;
         }
       }

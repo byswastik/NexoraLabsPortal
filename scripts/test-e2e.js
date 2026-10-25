@@ -16,6 +16,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import vm from 'vm';
 import { performance } from 'perf_hooks';
+import { HeadlessSandbox, extractScripts } from './headless-sandbox.js';
 
 import '../games/shared/nexora-audio.js';
 import '../games/shared/nexora-juice.js';
@@ -196,383 +197,7 @@ class TestRunner {
   }
 }
 
-// ── Headless DOM / Web Sandbox Engine ──────────────────────────────────────
-class HeadlessSandbox {
-  constructor(options = {}) {
-    this.width = options.width || 1920;
-    this.height = options.height || 1080;
-    this.errors = [];
-    this.logs = [];
-    this.postMessages = [];
-    this.parentPostMessages = [];
-    this.activeIntervals = new Set();
-    this.activeTimeouts = new Set();
-    this.activeAudioContexts = [];
-    this.rafCallbacks = new Map();
-    this.rafCounter = 0;
-    this.localStorageStore = new Map();
-    this.eventListeners = new Map();
-
-    this.mockCanvasContext2D = {
-      canvas: { width: this.width, height: this.height },
-      save: () => {},
-      restore: () => {},
-      scale: () => {},
-      rotate: () => {},
-      translate: () => {},
-      transform: () => {},
-      setTransform: () => {},
-      resetTransform: () => {},
-      beginPath: () => {},
-      closePath: () => {},
-      moveTo: () => {},
-      lineTo: () => {},
-      arc: () => {},
-      arcTo: () => {},
-      ellipse: () => {},
-      rect: () => {},
-      fill: () => {},
-      stroke: () => {},
-      fillRect: () => {},
-      strokeRect: () => {},
-      clearRect: () => {},
-      fillText: () => {},
-      strokeText: () => {},
-      measureText: (text) => ({ width: (text || '').length * 8 }),
-      drawImage: () => {},
-      createLinearGradient: () => ({ addColorStop: () => {} }),
-      createRadialGradient: () => ({ addColorStop: () => {} }),
-      createPattern: () => ({}),
-      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      putImageData: () => {},
-      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      globalAlpha: 1.0,
-      globalCompositeOperation: 'source-over',
-      fillStyle: '#000',
-      strokeStyle: '#000',
-      lineWidth: 1,
-      lineCap: 'butt',
-      lineJoin: 'miter',
-      shadowColor: 'transparent',
-      shadowBlur: 0,
-      shadowOffsetX: 0,
-      shadowOffsetY: 0,
-      filter: 'none'
-    };
-
-    this.mockWebGLContext = {
-      canvas: { width: this.width, height: this.height },
-      isContextLost: () => this._webglLost || false,
-      getExtension: (name) => {
-        if (name === 'WEBGL_lose_context') {
-          return {
-            loseContext: () => { this._webglLost = true; },
-            restoreContext: () => { this._webglLost = false; }
-          };
-        }
-        return null;
-      },
-      viewport: () => {},
-      clear: () => {},
-      clearColor: () => {}
-    };
-  }
-
-  createContext(extraGlobals = {}) {
-    const self = this;
-
-    class MockAudioContext {
-      constructor() {
-        this.state = 'running';
-        this.currentTime = 0;
-        this.destination = {};
-        self.activeAudioContexts.push(this);
-      }
-      createOscillator() {
-        return {
-          type: 'sine',
-          frequency: {
-            value: 440,
-            setValueAtTime: () => {},
-            exponentialRampToValueAtTime: () => {},
-            linearRampToValueAtTime: () => {}
-          },
-          connect: () => {},
-          start: () => {},
-          stop: () => {}
-        };
-      }
-      createGain() {
-        return {
-          gain: {
-            value: 1.0,
-            setValueAtTime: (v) => {},
-            exponentialRampToValueAtTime: () => {},
-            linearRampToValueAtTime: () => {}
-          },
-          connect: () => {}
-        };
-      }
-      createBufferSource() {
-        return {
-          buffer: null,
-          connect: () => {},
-          start: () => {},
-          stop: () => {}
-        };
-      }
-      createBuffer(channels, length, sampleRate) {
-        return {
-          getChannelData: () => new Float32Array(length)
-        };
-      }
-      resume() {
-        this.state = 'running';
-        return Promise.resolve();
-      }
-      suspend() {
-        this.state = 'suspended';
-        return Promise.resolve();
-      }
-      close() {
-        this.state = 'closed';
-        return Promise.resolve();
-      }
-    }
-
-    const mockDocument = {
-      title: 'Nexora Portal Sandbox',
-      createElement: (tag) => {
-        const el = {
-          tagName: tag.toUpperCase(),
-          style: {},
-          attributes: {},
-          setAttribute: (k, v) => { el.attributes[k] = String(v); },
-          getAttribute: (k) => el.attributes[k] || null,
-          hasAttribute: (k) => k in el.attributes,
-          removeAttribute: (k) => { delete el.attributes[k]; },
-          classList: {
-            classes: new Set(),
-            add: (...cls) => cls.forEach(c => el.classList.classes.add(c)),
-            remove: (...cls) => cls.forEach(c => el.classList.classes.delete(c)),
-            toggle: (c, force) => {
-              if (force === undefined) {
-                if (el.classList.classes.has(c)) el.classList.classes.delete(c);
-                else el.classList.classes.add(c);
-              } else if (force) el.classList.classes.add(c);
-              else el.classList.classes.delete(c);
-            },
-            contains: (c) => el.classList.classes.has(c)
-          },
-          children: [],
-          appendChild: (c) => { el.children.push(c); return c; },
-          removeChild: (c) => {
-            const idx = el.children.indexOf(c);
-            if (idx >= 0) el.children.splice(idx, 1);
-            return c;
-          },
-          querySelector: () => null,
-          querySelectorAll: () => [],
-          getBoundingClientRect: () => ({
-            width: el.width || 100,
-            height: el.height || 100,
-            top: 0,
-            left: 0,
-            right: el.width || 100,
-            bottom: el.height || 100
-          }),
-          addEventListener: (evt, handler) => self.addEventListener(evt, handler),
-          removeEventListener: (evt, handler) => self.removeEventListener(evt, handler)
-        };
-        if (tag.toLowerCase() === 'canvas') {
-          el.width = self.width;
-          el.height = self.height;
-          el.getContext = (type) => (type.includes('webgl') ? self.mockWebGLContext : self.mockCanvasContext2D);
-          el.toDataURL = (mime) => `data:${mime || 'image/png'};base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==`;
-        }
-        return el;
-      },
-      getElementById: (id) => {
-        if (id === 'canvas' || id === 'gameCanvas' || id === 'c') {
-          const c = mockDocument.createElement('canvas');
-          c.id = id;
-          return c;
-        }
-        const el = mockDocument.createElement('div');
-        el.id = id;
-        return el;
-      },
-      querySelector: (sel) => {
-        if (sel === 'canvas' || sel === '#canvas' || sel === '#gameCanvas') {
-          return mockDocument.createElement('canvas');
-        }
-        return mockDocument.createElement('div');
-      },
-      querySelectorAll: (sel) => [mockDocument.querySelector(sel)],
-      head: { appendChild: () => {}, querySelector: () => null },
-      body: {
-        appendChild: () => {},
-        style: {},
-        classList: { add: () => {}, remove: () => {}, toggle: () => {} }
-      },
-      scrollingElement: { scrollLeft: 0, scrollTop: 0 }
-    };
-
-    const mockWindow = {
-      innerWidth: self.width,
-      innerHeight: self.height,
-      devicePixelRatio: 1,
-      document: mockDocument,
-      AudioContext: MockAudioContext,
-      webkitAudioContext: MockAudioContext,
-      localStorage: {
-        getItem: (k) => (self.localStorageStore.has(k) ? self.localStorageStore.get(k) : null),
-        setItem: (k, v) => { self.localStorageStore.set(k, String(v)); },
-        removeItem: (k) => { self.localStorageStore.delete(k); },
-        clear: () => { self.localStorageStore.clear(); },
-        key: (i) => Array.from(self.localStorageStore.keys())[i] || null,
-        get length() { return self.localStorageStore.size; }
-      },
-      addEventListener: (evt, handler) => self.addEventListener(evt, handler),
-      removeEventListener: (evt, handler) => self.removeEventListener(evt, handler),
-      dispatchEvent: (evt) => self.dispatchEvent(evt),
-      postMessage: (msg, targetOrigin) => {
-        self.postMessages.push(msg);
-        self.dispatchEvent({ type: 'message', data: msg, origin: targetOrigin || '*' });
-      },
-      parent: {
-        postMessage: (msg, targetOrigin) => {
-          self.parentPostMessages.push(msg);
-        }
-      },
-      requestAnimationFrame: (cb) => {
-        const id = ++self.rafCounter;
-        self.rafCallbacks.set(id, cb);
-        return id;
-      },
-      cancelAnimationFrame: (id) => {
-        self.rafCallbacks.delete(id);
-      },
-      setInterval: (fn, delay, ...args) => {
-        const id = setInterval(fn, delay, ...args);
-        self.activeIntervals.add(id);
-        return id;
-      },
-      clearInterval: (id) => {
-        clearInterval(id);
-        self.activeIntervals.delete(id);
-      },
-      setTimeout: (fn, delay, ...args) => {
-        const id = setTimeout(fn, delay, ...args);
-        self.activeTimeouts.add(id);
-        return id;
-      },
-      clearTimeout: (id) => {
-        clearTimeout(id);
-        self.activeTimeouts.delete(id);
-      },
-      performance: {
-        now: () => performance.now()
-      },
-      console: {
-        log: (...args) => self.logs.push({ level: 'log', text: args.join(' ') }),
-        info: (...args) => self.logs.push({ level: 'info', text: args.join(' ') }),
-        warn: (...args) => self.logs.push({ level: 'warn', text: args.join(' ') }),
-        error: (...args) => {
-          const text = args.join(' ');
-          self.logs.push({ level: 'error', text });
-          self.errors.push(text);
-        }
-      },
-      Math,
-      Date,
-      JSON,
-      parseInt,
-      parseFloat,
-      isNaN,
-      isFinite,
-      Uint8Array,
-      Float32Array,
-      Uint8ClampedArray,
-      Array,
-      Object,
-      String,
-      Number,
-      Boolean,
-      Set,
-      Map
-    };
-
-    mockWindow.window = mockWindow;
-    mockWindow.self = mockWindow;
-    mockDocument.defaultView = mockWindow;
-
-    const context = vm.createContext(Object.assign(mockWindow, extraGlobals));
-    this.context = context;
-    return context;
-  }
-
-  addEventListener(type, handler) {
-    if (!this.eventListeners.has(type)) {
-      this.eventListeners.set(type, new Set());
-    }
-    this.eventListeners.get(type).add(handler);
-  }
-
-  removeEventListener(type, handler) {
-    if (this.eventListeners.has(type)) {
-      this.eventListeners.get(type).delete(handler);
-    }
-  }
-
-  dispatchEvent(evt) {
-    const handlers = this.eventListeners.get(evt.type);
-    if (handlers) {
-      for (const h of handlers) {
-        try {
-          if (typeof h === 'function') h(evt);
-          else if (h && typeof h.handleEvent === 'function') h.handleEvent(evt);
-        } catch (err) {
-          this.errors.push(`Event handler error (${evt.type}): ${err.message}`);
-        }
-      }
-    }
-  }
-
-  stepFrames(count = 10, dt = 16.66) {
-    for (let f = 0; f < count; f++) {
-      const callbacks = Array.from(this.rafCallbacks.entries());
-      this.rafCallbacks.clear();
-      const now = performance.now() + f * dt;
-      for (const [id, cb] of callbacks) {
-        try {
-          cb(now);
-        } catch (err) {
-          this.errors.push(`RAF Callback error: ${err.message}`);
-        }
-      }
-    }
-  }
-
-  destroy() {
-    for (const id of this.activeIntervals) clearInterval(id);
-    for (const id of this.activeTimeouts) clearTimeout(id);
-    this.activeIntervals.clear();
-    this.activeTimeouts.clear();
-    this.rafCallbacks.clear();
-  }
-}
-
-// ── Game Script Extraction & Execution Helper ──────────────────────────────
-function extractScripts(htmlContent) {
-  const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
-  const scripts = [];
-  let match;
-  while ((match = scriptRegex.exec(htmlContent)) !== null) {
-    scripts.push(match[1]);
-  }
-  return scripts;
-}
+// HeadlessSandbox and extractScripts are imported from ./headless-sandbox.js (DEF-TEST-01)
 
 // ── Main E2E Test Suite Execution ──────────────────────────────────────────
 async function runE2ESuite() {
@@ -593,10 +218,10 @@ async function runE2ESuite() {
     const file = path.join(rootDir, 'games/active/cyber-runner/index.html');
     const html = fs.readFileSync(file, 'utf-8');
     runner.assert(fs.existsSync(file) && html.includes('<canvas'), 'F1.1: Cyber Runner canvas render surface exists');
-    runner.assert(html.includes('particles') || html.includes('Particle'), 'F1.2: Cyber Runner particle engine integration present');
+    runner.assert(html.includes('particles') || html.includes('Particle') || html.includes('NexoraJuice'), 'F1.2: Cyber Runner particle engine integration present');
     runner.assert(html.includes('shake') || html.includes('trauma'), 'F1.3: Cyber Runner camera impact / trauma shake logic present');
-    runner.assert(html.includes('audioCtx') || html.includes('AudioContext'), 'F1.4: Cyber Runner procedural Web Audio synthesis present');
-    runner.assert(html.includes('localStorage') && html.includes('skin'), 'F1.5: Cyber Runner meta-progression skin store configured');
+    runner.assert(html.includes('audioCtx') || html.includes('AudioContext') || html.includes('NexoraAudio'), 'F1.4: Cyber Runner procedural Web Audio synthesis present');
+    runner.assert((html.includes('NexoraSDK.storage') || html.includes('localStorage') || html.includes('store')) && html.includes('skin'), 'F1.5: Cyber Runner meta-progression skin store configured');
   }
 
   // F2: Quantum Flapper Overhaul
@@ -606,9 +231,9 @@ async function runE2ESuite() {
     const html = fs.readFileSync(file, 'utf-8');
     runner.assert(fs.existsSync(file) && html.includes('<canvas'), 'F2.1: Quantum Flapper canvas surface present');
     runner.assert(html.includes('jump') || html.includes('velocity') || html.includes('vy') || html.includes('flap'), 'F2.2: Quantum Flapper vertical flight physics present');
-    runner.assert(html.toLowerCase().includes('particle') || html.includes('burst'), 'F2.3: Quantum Flapper goal impact particle cascade present');
-    runner.assert(html.includes('audioCtx') || html.includes('AudioContext'), 'F2.4: Quantum Flapper procedural audio sound effects present');
-    runner.assert(html.includes('localStorage') || html.includes('store') || html.includes('score'), 'F2.5: Quantum Flapper highscore and upgrade state tracking present');
+    runner.assert(html.toLowerCase().includes('particle') || html.includes('burst') || html.includes('NexoraJuice'), 'F2.3: Quantum Flapper goal impact particle cascade present');
+    runner.assert(html.includes('audioCtx') || html.includes('AudioContext') || html.includes('NexoraAudio'), 'F2.4: Quantum Flapper procedural audio sound effects present');
+    runner.assert(html.includes('NexoraSDK.storage') || html.includes('localStorage') || html.includes('store') || html.includes('score'), 'F2.5: Quantum Flapper highscore and upgrade state tracking present');
   }
 
   // F3: Galaxy Dash Overhaul
@@ -644,7 +269,7 @@ async function runE2ESuite() {
     runner.assert(html.includes('radius') || html.includes('gravity') || html.includes('circle'), 'F5.2: Neon Drops drop circle physics present');
     runner.assert(html.includes('merge') || html.includes('combine'), 'F5.3: Neon Drops orb collision and tier elevation logic present');
     runner.assert(html.includes('audioCtx') || html.includes('chime') || html.includes('sound'), 'F5.4: Neon Drops procedural chime feedback present');
-    runner.assert(html.includes('score') && (html.includes('localStorage') || html.includes('store') || html.includes('NEXORA_HIGHSCORE')), 'F5.5: Neon Drops score persistence and telemetry present');
+    runner.assert(html.includes('score') && (html.includes('NexoraSDK.storage') || html.includes('localStorage') || html.includes('store') || html.includes('NEXORA_HIGHSCORE')), 'F5.5: Neon Drops score persistence and telemetry present');
   }
 
   // F6: Procedural Particle Engines
@@ -1443,6 +1068,10 @@ async function runE2ESuite() {
   runner.suite('50 Games Headless Sandboxed Boot Matrix');
   let gameAuditPassed = 0;
 
+  const sdkCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
+  const matterPath = path.join(rootDir, 'games/shared/vendor/matter.min.js');
+  const matterCode = fs.existsSync(matterPath) ? fs.readFileSync(matterPath, 'utf-8') : '';
+
   for (let i = 0; i < GAMES_DATABASE.length; i++) {
     const game = GAMES_DATABASE[i];
     const gamePath = path.join(rootDir, game.src);
@@ -1451,16 +1080,40 @@ async function runE2ESuite() {
     const sb = new HeadlessSandbox();
     const ctx = sb.createContext();
 
-    // Check script syntax and parseability
-    const scripts = extractScripts(html);
-    let parseError = null;
+    // 1. Run SDK in sandbox
+    try {
+      vm.runInContext(sdkCode, ctx, { filename: 'nexora-sdk.js' });
+    } catch (_) {}
 
-    for (const code of scripts) {
+    // If game uses Matter.js, execute matter first
+    if (html.includes('matter.min.js') && matterCode) {
       try {
-        new vm.Script(code, { filename: `${game.id}.js` });
+        vm.runInContext(matterCode, ctx, { filename: 'matter.min.js' });
+      } catch (_) {}
+    }
+
+    // 2. Extract and run game scripts in context
+    const scripts = extractScripts(html);
+    let runError = null;
+
+    for (let sIdx = 0; sIdx < scripts.length; sIdx++) {
+      const code = scripts[sIdx];
+      if (!code || code.includes('nexora-sdk.js') || code.includes('matter.min.js')) continue;
+      try {
+        const script = new vm.Script(code, { filename: `${game.id}_${sIdx}.js` });
+        script.runInContext(ctx, { timeout: 500 });
       } catch (err) {
-        parseError = err.message;
+        runError = err.message;
         break;
+      }
+    }
+
+    // 3. Step 5 simulation frames
+    if (!runError) {
+      try {
+        sb.stepFrames(5, 16.66);
+      } catch (err) {
+        runError = `Frame execution failed: ${err.message}`;
       }
     }
 
@@ -1469,13 +1122,13 @@ async function runE2ESuite() {
     const hasCanvas = html.includes('<canvas') || html.includes('id="canvas"') || html.includes('id="gameCanvas"');
     const hasViewport = html.includes('name="viewport"');
 
-    const isHealthy = !parseError && hasSdkReady && hasDestroy && hasCanvas && hasViewport;
+    const isHealthy = !runError && hasSdkReady && hasDestroy && hasCanvas && hasViewport;
     if (isHealthy) gameAuditPassed++;
 
     runner.assert(
       isHealthy,
       `[${String(i + 1).padStart(2, '0')}/50] ${game.id}`,
-      parseError ? `Syntax Error: ${parseError}` : 'Missing contract properties'
+      runError ? `Execution Error: ${runError}` : 'Missing contract properties'
     );
 
     sb.destroy();

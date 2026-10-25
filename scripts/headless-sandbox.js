@@ -1,0 +1,422 @@
+/**
+ * NexoraPlay - Shared Empirical Headless Sandbox Engine
+ *
+ * Provides a standard headless DOM and Web sandbox for automated QA suites:
+ * - Mock 2D and WebGL canvas surfaces (supporting getContext, roundRect, measureText, etc.)
+ * - Mock Web Audio API context with state tracking and node mocks
+ * - Mock DOM tree with querySelector, getElementById, classList, and event dispatching
+ * - requestAnimationFrame frame stepping loop for deterministic time integration
+ * - Safe iframe parent postMessage stubs
+ *
+ * Zero external dependencies — executes cleanly under native Node.js 18+.
+ */
+
+import vm from 'vm';
+import { performance } from 'perf_hooks';
+
+export class HeadlessSandbox {
+  constructor(options = {}) {
+    this.width = options.width || 1920;
+    this.height = options.height || 1080;
+    this.errors = [];
+    this.logs = [];
+    this.postMessages = [];
+    this.parentPostMessages = [];
+    this.activeIntervals = new Set();
+    this.activeTimeouts = new Set();
+    this.activeAudioContexts = [];
+    this.rafCallbacks = new Map();
+    this.rafCounter = 0;
+    this.localStorageStore = new Map();
+    this.eventListeners = new Map();
+
+    this.mockCanvasContext2D = {
+      canvas: { width: this.width, height: this.height },
+      save: () => {},
+      restore: () => {},
+      scale: () => {},
+      rotate: () => {},
+      translate: () => {},
+      transform: () => {},
+      setTransform: () => {},
+      resetTransform: () => {},
+      beginPath: () => {},
+      closePath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      arc: () => {},
+      arcTo: () => {},
+      ellipse: () => {},
+      rect: () => {},
+      fill: () => {},
+      stroke: () => {},
+      fillRect: () => {},
+      strokeRect: () => {},
+      clearRect: () => {},
+      fillText: () => {},
+      strokeText: () => {},
+      measureText: (text) => ({ width: (text || '').length * 8 }),
+      drawImage: () => {},
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      createPattern: () => ({}),
+      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: () => {},
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      roundRect: () => {},
+      quadraticCurveTo: () => {},
+      bezierCurveTo: () => {},
+      setLineDash: () => {},
+      getLineDash: () => [],
+      globalAlpha: 1.0,
+      globalCompositeOperation: 'source-over',
+      fillStyle: '#000',
+      strokeStyle: '#000',
+      lineWidth: 1,
+      lineCap: 'butt',
+      lineJoin: 'miter',
+      shadowColor: 'transparent',
+      shadowBlur: 0,
+      shadowOffsetX: 0,
+      shadowOffsetY: 0,
+      filter: 'none'
+    };
+
+    this.mockWebGLContext = {
+      canvas: { width: this.width, height: this.height },
+      isContextLost: () => this._webglLost || false,
+      getExtension: (name) => {
+        if (name === 'WEBGL_lose_context') {
+          return {
+            loseContext: () => { this._webglLost = true; },
+            restoreContext: () => { this._webglLost = false; }
+          };
+        }
+        return null;
+      },
+      viewport: () => {},
+      clear: () => {},
+      clearColor: () => {}
+    };
+  }
+
+  createContext(extraGlobals = {}) {
+    const self = this;
+
+    class MockAudioContext {
+      constructor() {
+        this.state = 'running';
+        this.currentTime = 0;
+        this.sampleRate = 44100;
+        this.destination = {};
+        self.activeAudioContexts.push(this);
+      }
+      createOscillator() {
+        return {
+          type: 'sine',
+          frequency: {
+            value: 440,
+            setValueAtTime: () => {},
+            exponentialRampToValueAtTime: () => {},
+            linearRampToValueAtTime: () => {}
+          },
+          connect: () => {},
+          start: () => {},
+          stop: () => {},
+          disconnect: () => {}
+        };
+      }
+      createGain() {
+        return {
+          gain: {
+            value: 1.0,
+            setValueAtTime: () => {},
+            exponentialRampToValueAtTime: () => {},
+            linearRampToValueAtTime: () => {}
+          },
+          connect: () => {},
+          disconnect: () => {}
+        };
+      }
+      createBiquadFilter() {
+        return {
+          type: 'lowpass',
+          frequency: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+          Q: { setValueAtTime: () => {} },
+          connect: () => {},
+          disconnect: () => {}
+        };
+      }
+      createBufferSource() {
+        return {
+          buffer: null,
+          connect: () => {},
+          start: () => {},
+          stop: () => {},
+          disconnect: () => {}
+        };
+      }
+      createBuffer(channels, length, sampleRate) {
+        return {
+          getChannelData: () => new Float32Array(length)
+        };
+      }
+      resume() {
+        this.state = 'running';
+        return Promise.resolve();
+      }
+      suspend() {
+        this.state = 'suspended';
+        return Promise.resolve();
+      }
+      close() {
+        this.state = 'closed';
+        return Promise.resolve();
+      }
+    }
+
+    const mockDocument = {
+      title: 'Nexora Portal Sandbox',
+      createElement: (tag) => {
+        const el = {
+          tagName: tag.toUpperCase(),
+          style: {},
+          attributes: {},
+          setAttribute: (k, v) => { el.attributes[k] = String(v); },
+          getAttribute: (k) => el.attributes[k] || null,
+          hasAttribute: (k) => k in el.attributes,
+          removeAttribute: (k) => { delete el.attributes[k]; },
+          classList: {
+            classes: new Set(),
+            add: (...cls) => cls.forEach(c => el.classList.classes.add(c)),
+            remove: (...cls) => cls.forEach(c => el.classList.classes.delete(c)),
+            toggle: (c, force) => {
+              if (force === undefined) {
+                if (el.classList.classes.has(c)) el.classList.classes.delete(c);
+                else el.classList.classes.add(c);
+              } else if (force) el.classList.classes.add(c);
+              else el.classList.classes.delete(c);
+            },
+            contains: (c) => el.classList.classes.has(c)
+          },
+          children: [],
+          appendChild: (c) => { el.children.push(c); return c; },
+          removeChild: (c) => {
+            const idx = el.children.indexOf(c);
+            if (idx >= 0) el.children.splice(idx, 1);
+            return c;
+          },
+          querySelector: () => null,
+          querySelectorAll: () => [],
+          getBoundingClientRect: () => ({
+            width: el.width || 100,
+            height: el.height || 100,
+            top: 0,
+            left: 0,
+            right: el.width || 100,
+            bottom: el.height || 100
+          }),
+          addEventListener: (evt, handler) => self.addEventListener(evt, handler),
+          removeEventListener: (evt, handler) => self.removeEventListener(evt, handler)
+        };
+        if (tag.toLowerCase() === 'canvas') {
+          el.width = self.width;
+          el.height = self.height;
+          el.getContext = (type) => (type.includes('webgl') ? self.mockWebGLContext : self.mockCanvasContext2D);
+          el.toDataURL = (mime) => `data:${mime || 'image/png'};base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==`;
+        }
+        return el;
+      },
+      getElementById: (id) => {
+        const idLower = String(id || '').toLowerCase();
+        if (idLower.includes('canvas') || idLower === 'c' || idLower === 'gc' || idLower === 'board' || idLower === 'game' || idLower === 'gamearea') {
+          const c = mockDocument.createElement('canvas');
+          c.id = id;
+          return c;
+        }
+        const el = mockDocument.createElement('div');
+        el.id = id;
+        return el;
+      },
+      querySelector: (sel) => {
+        const selLower = String(sel || '').toLowerCase();
+        if (selLower.includes('canvas') || selLower === '#c' || selLower === '#gc' || selLower === '#board') {
+          return mockDocument.createElement('canvas');
+        }
+        return mockDocument.createElement('div');
+      },
+      querySelectorAll: (sel) => [mockDocument.querySelector(sel)],
+      addEventListener: (evt, handler) => self.addEventListener(evt, handler),
+      removeEventListener: (evt, handler) => self.removeEventListener(evt, handler),
+      dispatchEvent: (evt) => self.dispatchEvent(evt),
+      head: { appendChild: () => {}, querySelector: () => null },
+      body: {
+        appendChild: () => {},
+        style: {},
+        classList: { add: () => {}, remove: () => {}, toggle: () => {} }
+      },
+      scrollingElement: { scrollLeft: 0, scrollTop: 0 }
+    };
+
+    const mockWindow = {
+      innerWidth: self.width,
+      innerHeight: self.height,
+      devicePixelRatio: 1,
+      navigator: {
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)',
+        maxTouchPoints: 5,
+        platform: 'Win32'
+      },
+      document: mockDocument,
+      AudioContext: MockAudioContext,
+      webkitAudioContext: MockAudioContext,
+      localStorage: {
+        getItem: (k) => (self.localStorageStore.has(k) ? self.localStorageStore.get(k) : null),
+        setItem: (k, v) => { self.localStorageStore.set(k, String(v)); },
+        removeItem: (k) => { self.localStorageStore.delete(k); },
+        clear: () => { self.localStorageStore.clear(); },
+        key: (i) => Array.from(self.localStorageStore.keys())[i] || null,
+        get length() { return self.localStorageStore.size; }
+      },
+      addEventListener: (evt, handler) => self.addEventListener(evt, handler),
+      removeEventListener: (evt, handler) => self.removeEventListener(evt, handler),
+      dispatchEvent: (evt) => self.dispatchEvent(evt),
+      postMessage: (msg, targetOrigin) => {
+        self.postMessages.push(msg);
+        self.dispatchEvent({ type: 'message', data: msg, origin: targetOrigin || '*' });
+      },
+      parent: {
+        postMessage: (msg, targetOrigin) => {
+          self.parentPostMessages.push(msg);
+        }
+      },
+      requestAnimationFrame: (cb) => {
+        const id = ++self.rafCounter;
+        self.rafCallbacks.set(id, cb);
+        return id;
+      },
+      cancelAnimationFrame: (id) => {
+        self.rafCallbacks.delete(id);
+      },
+      setInterval: (fn, delay, ...args) => {
+        const id = setInterval(fn, delay, ...args);
+        self.activeIntervals.add(id);
+        return id;
+      },
+      clearInterval: (id) => {
+        clearInterval(id);
+        self.activeIntervals.delete(id);
+      },
+      setTimeout: (fn, delay, ...args) => {
+        const id = setTimeout(fn, delay, ...args);
+        self.activeTimeouts.add(id);
+        return id;
+      },
+      clearTimeout: (id) => {
+        clearTimeout(id);
+        self.activeTimeouts.delete(id);
+      },
+      performance: {
+        now: () => performance.now()
+      },
+      console: {
+        log: (...args) => self.logs.push({ level: 'log', text: args.join(' ') }),
+        info: (...args) => self.logs.push({ level: 'info', text: args.join(' ') }),
+        warn: (...args) => self.logs.push({ level: 'warn', text: args.join(' ') }),
+        error: (...args) => {
+          const text = args.join(' ');
+          self.logs.push({ level: 'error', text });
+          self.errors.push(text);
+        }
+      },
+      Math,
+      Date,
+      JSON,
+      parseInt,
+      parseFloat,
+      isNaN,
+      isFinite,
+      Uint8Array,
+      Float32Array,
+      Uint8ClampedArray,
+      Array,
+      Object,
+      String,
+      Number,
+      Boolean,
+      Set,
+      Map
+    };
+
+    mockWindow.window = mockWindow;
+    mockWindow.self = mockWindow;
+    mockDocument.defaultView = mockWindow;
+
+    const context = vm.createContext(Object.assign(mockWindow, extraGlobals));
+    this.context = context;
+    return context;
+  }
+
+  addEventListener(type, handler) {
+    if (!this.eventListeners.has(type)) {
+      this.eventListeners.set(type, new Set());
+    }
+    this.eventListeners.get(type).add(handler);
+  }
+
+  removeEventListener(type, handler) {
+    if (this.eventListeners.has(type)) {
+      this.eventListeners.get(type).delete(handler);
+    }
+  }
+
+  dispatchEvent(evt) {
+    const handlers = this.eventListeners.get(evt.type);
+    if (handlers) {
+      for (const h of handlers) {
+        try {
+          if (typeof h === 'function') h(evt);
+          else if (h && typeof h.handleEvent === 'function') h.handleEvent(evt);
+        } catch (err) {
+          this.errors.push(`Event handler error (${evt.type}): ${err.message}`);
+        }
+      }
+    }
+  }
+
+  stepFrames(count = 10, dt = 16.66) {
+    for (let f = 0; f < count; f++) {
+      const callbacks = Array.from(this.rafCallbacks.entries());
+      this.rafCallbacks.clear();
+      const now = performance.now() + f * dt;
+      for (const [id, cb] of callbacks) {
+        try {
+          cb(now);
+        } catch (err) {
+          this.errors.push(`RAF Callback error: ${err.message}`);
+        }
+      }
+    }
+  }
+
+  destroy() {
+    for (const id of this.activeIntervals) clearInterval(id);
+    for (const id of this.activeTimeouts) clearTimeout(id);
+    this.activeIntervals.clear();
+    this.activeTimeouts.clear();
+    this.rafCallbacks.clear();
+  }
+}
+
+export function extractScripts(htmlContent) {
+  const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+  const scripts = [];
+  let match;
+  while ((match = scriptRegex.exec(htmlContent)) !== null) {
+    const code = match[1].trim();
+    if (code.length > 0) {
+      scripts.push(code);
+    }
+  }
+  return scripts;
+}

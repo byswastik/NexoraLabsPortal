@@ -47,10 +47,14 @@ export class Router {
     // Bound listeners for clean destruction (DEF-02-15)
     this._onPopState = this._handlePopState.bind(this);
     this._onDocumentClick = this._handleDocumentClick.bind(this);
+    this._onPageShow = this._handlePageShow.bind(this);
+    this._onPageHide = this._handlePageHide.bind(this);
 
     if (typeof window !== 'undefined') {
       window.addEventListener('popstate', this._onPopState);
       document.addEventListener('click', this._onDocumentClick);
+      window.addEventListener('pageshow', this._onPageShow);
+      window.addEventListener('pagehide', this._onPageHide);
     }
   }
 
@@ -162,6 +166,26 @@ export class Router {
     this._saveCurrentScroll();
     this._activeHistoryKey = this._ensureHistoryStateKey();
     this.handleRoute({ isPopState: true });
+  }
+
+  /**
+   * Handles restoration from Back/Forward Cache (bfcache) (DEF-ROUT-01)
+   */
+  _handlePageShow(e) {
+    if (e && e.persisted) {
+      if (typeof window !== 'undefined' && window._nexoraUIAudioCtx && window._nexoraUIAudioCtx.state === 'suspended') {
+        window._nexoraUIAudioCtx.resume().catch(() => {});
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('nexora:bfcache_restore', {
+          detail: { path: this.currentPath, persisted: true }
+        }));
+      }
+    }
+  }
+
+  _handlePageHide() {
+    this._saveCurrentScroll();
   }
 
   /**
@@ -402,6 +426,8 @@ export class Router {
     if (typeof window !== 'undefined') {
       window.removeEventListener('popstate', this._onPopState);
       document.removeEventListener('click', this._onDocumentClick);
+      window.removeEventListener('pageshow', this._onPageShow);
+      window.removeEventListener('pagehide', this._onPageHide);
     }
     if (this.currentView && typeof this.currentView.unmount === 'function') {
       try {

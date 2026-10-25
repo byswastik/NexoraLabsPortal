@@ -24,15 +24,20 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import vm from 'vm';
 import { performance } from 'perf_hooks';
 import '../games/shared/nexora-audio.js';
 import '../games/shared/nexora-juice.js';
 import '../games/shared/nexora-sdk.js';
+import { HeadlessSandbox, extractScripts } from './headless-sandbox.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const gamesActiveDir = path.join(rootDir, 'games', 'active');
+const sdkCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
+const matterPath = path.join(rootDir, 'games/shared/vendor/matter.min.js');
+const matterCode = fs.existsSync(matterPath) ? fs.readFileSync(matterPath, 'utf-8') : '';
 
 // ── ANSI Formatting ───────────────────────────────────────────────────────────
 const colors = {
@@ -179,15 +184,48 @@ class GameFeelTestRunner {
   }
 }
 
+// ── Empirical Headless VM Sandbox Execution ──────────────────────────────────
+function verifyGameRuntimeExecution(slug, htmlContent) {
+  const sb = new HeadlessSandbox();
+  const ctx = sb.createContext();
+
+  try {
+    vm.runInContext(sdkCode, ctx, { filename: 'nexora-sdk.js' });
+    if (htmlContent.includes('matter.min.js') && matterCode) {
+      try { vm.runInContext(matterCode, ctx, { filename: 'matter.min.js' }); } catch (_) {}
+    }
+    const scripts = extractScripts(htmlContent);
+    for (let i = 0; i < scripts.length; i++) {
+      const code = scripts[i];
+      if (!code || code.includes('nexora-sdk.js') || code.includes('matter.min.js')) continue;
+      vm.runInContext(code, ctx, { filename: `${slug}_${i}.js`, timeout: 500 });
+    }
+
+    // Step 5 simulation frames
+    sb.stepFrames(5, 16.66);
+
+    const isClean = sb.errors.length === 0;
+    const errors = sb.errors;
+    sb.destroy();
+    return { success: isClean, errors };
+  } catch (err) {
+    sb.destroy();
+    return { success: false, errors: [err.message] };
+  }
+}
+
 // ── Game Analysis Engine ─────────────────────────────────────────────────────
 function analyzeGame(slug, htmlContent) {
+  // 0. Empirical Runtime Execution Check
+  const runtimeCheck = verifyGameRuntimeExecution(slug, htmlContent);
+
   // 1. Procedural Web Audio API
   const hasAudioContext = /(?:AudioContext|webkitAudioContext|NexoraSDK\.audio|NexoraAudio)/i.test(htmlContent);
   const externalAudioMatch = htmlContent.match(/\.(?:mp3|wav|ogg|m4a|aac|flac)(?:['"?#\s)]|$)/i);
   const hasNewAudio = /new\s+Audio\s*\(/i.test(htmlContent);
   const hasZeroExternalAudio = !externalAudioMatch && !hasNewAudio;
   const hasMuteSync = /(?:NEXORA_SDK_MUTE_TOGGLE|NEXORA_SET_MUTE|isMuted|setMute|sdkMuted|NexoraSDK\.audio\.setMuted|onMute|muted\s*=)/i.test(htmlContent);
-  const webAudioPass = hasAudioContext && hasZeroExternalAudio && hasMuteSync;
+  const webAudioPass = hasAudioContext && hasZeroExternalAudio && hasMuteSync && runtimeCheck.success;
 
   // 2. Active Particle Bursts
   const hasParticleCollection = /(?:particlePool|particles\s*=\s*\[|new\s+Particle|NexoraJuice\.burst|NexoraJuice\.spawn|NexoraSDK\.juice\.burst|particles\.push|emitParticles|spawnParticles|createParticles|addParticle|triggerParticles|emit\(|burst\()/i.test(htmlContent);

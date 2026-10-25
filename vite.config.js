@@ -49,10 +49,32 @@ function copyStaticGamesAndSwPlugin() {
   };
 }
 
+function mockApiEndpointsPlugin() {
+  const handleTelemetry = (req, res, next) => {
+    if (req.url === '/api/telemetry' && req.method === 'POST') {
+      res.statusCode = 204;
+      res.setHeader('Content-Type', 'text/plain');
+      res.end();
+      return;
+    }
+    next();
+  };
+
+  return {
+    name: 'mock-api-endpoints',
+    configureServer(server) {
+      server.middlewares.use(handleTelemetry);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(handleTelemetry);
+    }
+  };
+}
+
 export default defineConfig({
   root: '.',
   publicDir: 'public', // Use public as public assets directory
-  plugins: [copyStaticGamesAndSwPlugin()],
+  plugins: [copyStaticGamesAndSwPlugin(), mockApiEndpointsPlugin()],
   build: {
     outDir: 'dist',
     minify: 'esbuild',
