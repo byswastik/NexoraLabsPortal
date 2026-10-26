@@ -88,8 +88,22 @@ export class HeadlessSandbox {
       getExtension: (name) => {
         if (name === 'WEBGL_lose_context') {
           return {
-            loseContext: () => { this._webglLost = true; },
-            restoreContext: () => { this._webglLost = false; }
+            loseContext: () => {
+              this._webglLost = true;
+              const evt = { type: 'webglcontextlost', preventDefault: () => {} };
+              if (this.mockWebGLContext.canvas && typeof this.mockWebGLContext.canvas.dispatchEvent === 'function') {
+                this.mockWebGLContext.canvas.dispatchEvent(evt);
+              }
+              this.dispatchEvent(evt);
+            },
+            restoreContext: () => {
+              this._webglLost = false;
+              const evt = { type: 'webglcontextrestored', preventDefault: () => {} };
+              if (this.mockWebGLContext.canvas && typeof this.mockWebGLContext.canvas.dispatchEvent === 'function') {
+                this.mockWebGLContext.canvas.dispatchEvent(evt);
+              }
+              this.dispatchEvent(evt);
+            }
           };
         }
         return null;
@@ -217,12 +231,27 @@ export class HeadlessSandbox {
             bottom: el.height || 100
           }),
           addEventListener: (evt, handler) => self.addEventListener(evt, handler),
-          removeEventListener: (evt, handler) => self.removeEventListener(evt, handler)
+          removeEventListener: (evt, handler) => self.removeEventListener(evt, handler),
+          dispatchEvent: (evt) => self.dispatchEvent(evt)
         };
         if (tag.toLowerCase() === 'canvas') {
           el.width = self.width;
           el.height = self.height;
-          el.getContext = (type) => (type.includes('webgl') ? self.mockWebGLContext : self.mockCanvasContext2D);
+          let activeContextType = null;
+          el.getContext = (type) => {
+            const isGl = typeof type === 'string' && type.includes('webgl');
+            const targetType = isGl ? 'webgl' : (type === '2d' ? '2d' : type);
+            if (activeContextType && activeContextType !== targetType) {
+              return null; // Enforce HTML5 spec: mutually exclusive context types
+            }
+            activeContextType = targetType;
+            if (isGl) {
+              self.mockWebGLContext.canvas = el;
+              return self.mockWebGLContext;
+            }
+            self.mockCanvasContext2D.canvas = el;
+            return self.mockCanvasContext2D;
+          };
           el.toDataURL = (mime) => `data:${mime || 'image/png'};base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==`;
         }
         return el;

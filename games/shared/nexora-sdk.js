@@ -2119,7 +2119,8 @@
         onDestroy: [],
         onRestart: [],
         onChallenge: [],
-        onGamepad: []
+        onGamepad: [],
+        onContextRestored: []
       };
 
       // Establish trusted origin and session nonce if present
@@ -2338,8 +2339,8 @@
       const wrappedRaf = function(callback) {
         if (self.isDestroyed) return 0;
         
-        // Atomic pause protection: hold single pending callback, never accumulate duplicate loops
-        if (self.isPaused) {
+        // Atomic pause & graphics suspension protection: hold single pending callback, never accumulate duplicate loops
+        if (self.isPaused || self.isGraphicsSuspended) {
           self._pendingResumeCallback = callback;
           const fakeId = (self._pausedRafCounter = (self._pausedRafCounter || 5000000) + 1);
           self.pausedRafQueue = [{ id: fakeId, cb: callback }];
@@ -2348,7 +2349,7 @@
         const id = nativeRaf((nativeTs) => {
           self.activeRafIds.delete(id);
           if (self.isDestroyed) return;
-          if (self.isPaused) {
+          if (self.isPaused || self.isGraphicsSuspended) {
             self._pendingResumeCallback = callback;
             self.pausedRafQueue = [{ id, cb: callback }];
             return;
@@ -2729,52 +2730,139 @@
       return ctx;
     }
 
-    registerCanvas(canvas) {
-      if (canvas) this.canvases.add(canvas);
+    registerCanvas(canvas, options = {}) {
+      if (!canvas) return canvas;
+      this.canvases.add(canvas);
+
+      if (typeof canvas.addEventListener === 'function' && !canvas.__nexoraContextLostAttached) {
+        canvas.__nexoraContextLostAttached = true;
+
+        const onLost = (e) => {
+          if (e && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+          }
+          this.isGraphicsSuspended = true;
+          this.log('Canvas/GPU context lost event handled. Suspending graphics draws.');
+
+          let vendor = 'Unknown';
+          let renderer = 'Unknown';
+          let isWebGl = false;
+          try {
+            for (const gl of this.glContexts) {
+              if (gl.canvas === canvas) {
+                isWebGl = true;
+                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                if (dbg) {
+                  vendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || vendor;
+                  renderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || renderer;
+                }
+                break;
+              }
+            }
+          } catch (_) {}
+
+          const payload = {
+            gameId: this.gameId,
+            vendor,
+            renderer,
+            isWebGL: isWebGl,
+            isContextLost: true
+          };
+
+          this._postToParent('NEXORA_GPU_CONTEXT_LOST', payload);
+          if (isWebGl) {
+            this._postToParent('NEXORA_WEBGL_CONTEXT_LOST', payload);
+          } else {
+            this._postToParent('NEXORA_CANVAS2D_CONTEXT_LOST', payload);
+          }
+        };
+
+        const onRestored = () => {
+          this.isGraphicsSuspended = false;
+          this.log('Canvas/GPU context restored event handled. Resuming graphics simulation.');
+
+          let isWebGl = false;
+          let activeGl = null;
+          let ctx2d = null;
+
+          try {
+            for (const gl of this.glContexts) {
+              if (gl.canvas === canvas) {
+                isWebGl = true;
+                activeGl = gl;
+                break;
+              }
+            }
+          } catch (_) {}
+
+          if (!isWebGl) {
+            try {
+              ctx2d = canvas.getContext ? canvas.getContext('2d') : null;
+              if (ctx2d && canvas.__nexoraCssW && canvas.__nexoraCssH) {
+                const scaleX = canvas.width / canvas.__nexoraCssW;
+                const scaleY = canvas.height / canvas.__nexoraCssH;
+                if (typeof ctx2d.setTransform === 'function') {
+                  ctx2d.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+                }
+              }
+            } catch (_) {}
+          }
+
+          if (Array.isArray(this.callbacks.onContextRestored)) {
+            this.callbacks.onContextRestored.forEach(fn => {
+              try {
+                fn(isWebGl ? 'webgl' : '2d', canvas, isWebGl ? activeGl : ctx2d);
+              } catch (_) {}
+            });
+          }
+
+          if (this._pendingResumeCallback && this._nativeRaf && !this.isPaused && !this.isDestroyed) {
+            const cb = this._pendingResumeCallback;
+            this._pendingResumeCallback = null;
+            this.pausedRafQueue = [];
+            this._nativeRaf((nativeTs) => {
+              if (!this.isPaused && !this.isDestroyed && !this.isGraphicsSuspended) {
+                const virtualTs = this._getVirtualTimestamp(nativeTs);
+                try { cb(virtualTs); } catch (_) {}
+              }
+            });
+          }
+
+          const payload = {
+            gameId: this.gameId,
+            isWebGL: isWebGl,
+            verified: true
+          };
+
+          this._postToParent('NEXORA_GPU_CONTEXT_RESTORED', payload);
+          if (isWebGl) {
+            this._postToParent('NEXORA_WEBGL_CONTEXT_RESTORED', payload);
+          } else {
+            this._postToParent('NEXORA_CANVAS2D_CONTEXT_RESTORED', payload);
+          }
+        };
+
+        canvas.addEventListener('contextlost', onLost, false);
+        canvas.addEventListener('contextrestored', onRestored, false);
+        canvas.addEventListener('webglcontextlost', onLost, false);
+        canvas.addEventListener('webglcontextrestored', onRestored, false);
+
+        this.eventListeners.push(
+          { target: canvas, type: 'contextlost', fn: onLost },
+          { target: canvas, type: 'contextrestored', fn: onRestored },
+          { target: canvas, type: 'webglcontextlost', fn: onLost },
+          { target: canvas, type: 'webglcontextrestored', fn: onRestored }
+        );
+      }
+
       return canvas;
     }
 
     registerWebGL(gl) {
       if (gl) {
         this.glContexts.add(gl);
-        const canvas = gl.canvas;
-        if (canvas && typeof canvas.addEventListener === 'function' && !canvas.__nexoraContextLostAttached) {
-          canvas.__nexoraContextLostAttached = true;
-          const onLost = (e) => {
-            if (e && typeof e.preventDefault === 'function') {
-              e.preventDefault();
-            }
-            this.isGraphicsSuspended = true;
-            this.log('WebGL context lost event handled. Suspending graphics draws.');
-
-            let vendor = 'Unknown';
-            let renderer = 'Unknown';
-            try {
-              const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-              if (dbg) {
-                vendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || vendor;
-                renderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || renderer;
-              }
-            } catch (_) {}
-
-            this._postToParent('NEXORA_WEBGL_CONTEXT_LOST', {
-              gameId: this.gameId,
-              vendor,
-              renderer,
-              isContextLost: gl.isContextLost ? gl.isContextLost() : true
-            });
-          };
-          const onRestored = () => {
-            this.isGraphicsSuspended = false;
-            this.log('WebGL context restored event handled. Resuming graphics draws.');
-            this._postToParent('NEXORA_WEBGL_CONTEXT_RESTORED', { gameId: this.gameId });
-          };
-          canvas.addEventListener('webglcontextlost', onLost, false);
-          canvas.addEventListener('webglcontextrestored', onRestored, false);
-          this.eventListeners.push(
-            { target: canvas, type: 'webglcontextlost', fn: onLost },
-            { target: canvas, type: 'webglcontextrestored', fn: onRestored }
-          );
+        if (gl.canvas) {
+          this.registerCanvas(gl.canvas);
         }
       }
       return gl;
@@ -2797,6 +2885,10 @@
       const targetW = Math.round(cssW * dpr);
       const targetH = Math.round(cssH * dpr);
       
+      canvas.__nexoraDpr = dpr;
+      canvas.__nexoraCssW = cssW;
+      canvas.__nexoraCssH = cssH;
+
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
@@ -2837,6 +2929,7 @@
     onRestart(fn) { if (typeof fn === 'function') this.callbacks.onRestart.push(fn); return this; }
     onChallenge(fn) { if (typeof fn === 'function') this.callbacks.onChallenge.push(fn); return this; }
     onGamepad(fn) { if (typeof fn === 'function') this.callbacks.onGamepad.push(fn); return this; }
+    onContextRestored(fn) { if (typeof fn === 'function') this.callbacks.onContextRestored.push(fn); return this; }
     getGamepad(playerIndex = 0) {
       if (this.gamepadStates && this.gamepadStates[playerIndex]) {
         return this.gamepadStates[playerIndex];

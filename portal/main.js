@@ -15,6 +15,7 @@ import { AchievementsManager } from './utils/achievements.js';
 import { renderFooter } from './components/Footer.js';
 import { initConsentManager } from './components/ConsentBanner.js';
 import { HomeView } from './pages/Home.js';
+import { i18n } from './utils/i18n.js';
 
 // Asynchronous Route Registry enabling dynamic chunk code-splitting (DEF-BOOT-02, DEF-BOOT-04)
 const ROUTES = [
@@ -582,6 +583,9 @@ function boot() {
     console.log('Initiating Nexora OS Core Bootloader...');
   }
   
+  // Initialize internationalization engine and synchronize DOM attributes (DEF-I18N-06)
+  i18n.init();
+
   // Ambient synth audio must always default to OFF on page load (GEMINI.md Rule 6, DEF-BOOT-05)
   try {
     localStorage.setItem('nexora_ambient_on', 'false');

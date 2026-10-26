@@ -13,6 +13,154 @@
 (function(global) {
   'use strict';
 
+  /**
+   * GPUContextManager - Manages WebGL and Canvas 2D context loss and restoration lifecycle.
+   * Traps 'webglcontextlost' and Canvas 2D 'contextlost' with e.preventDefault().
+   * Provides topological resource registry for rebuild callbacks and DPR compensation.
+   */
+  class GPUContextManager {
+    constructor(options = {}) {
+      this.canvas = options.canvas || null;
+      this.gl = options.gl || null;
+      this.engine = options.engine || null;
+      this.isContextLost = false;
+      this.resourceRegistry = new Map();
+      this.onContextLostCallback = options.onContextLost || null;
+      this.onContextRestoredCallback = options.onContextRestored || null;
+
+      this._onContextLost = this._onContextLost.bind(this);
+      this._onContextRestored = this._onContextRestored.bind(this);
+
+      if (this.canvas) {
+        this.attachCanvas(this.canvas, this.gl);
+      }
+    }
+
+    attachCanvas(canvas, glOrCtx = null) {
+      if (!canvas || typeof canvas.addEventListener !== 'function') return;
+      this.canvas = canvas;
+      if (glOrCtx) this.gl = glOrCtx;
+
+      canvas.addEventListener('contextlost', this._onContextLost, false);
+      canvas.addEventListener('contextrestored', this._onContextRestored, false);
+      canvas.addEventListener('webglcontextlost', this._onContextLost, false);
+      canvas.addEventListener('webglcontextrestored', this._onContextRestored, false);
+    }
+
+    detachCanvas() {
+      if (!this.canvas || typeof this.canvas.removeEventListener !== 'function') return;
+      this.canvas.removeEventListener('contextlost', this._onContextLost, false);
+      this.canvas.removeEventListener('contextrestored', this._onContextRestored, false);
+      this.canvas.removeEventListener('webglcontextlost', this._onContextLost, false);
+      this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored, false);
+      this.canvas = null;
+    }
+
+    registerResource(id, priority, rebuilderFn, type = 'generic') {
+      this.resourceRegistry.set(id, { priority, type, rebuilderFn });
+      return this;
+    }
+
+    registerGPUResource(id, priority, rebuilderFn) {
+      return this.registerResource(id, priority, rebuilderFn, 'gpu');
+    }
+
+    registerShader(id, compileFn) {
+      return this.registerResource(id, 1, compileFn, 'shader');
+    }
+
+    registerBuffer(id, bufferFn) {
+      return this.registerResource(id, 2, bufferFn, 'buffer');
+    }
+
+    registerTexture(id, textureFn) {
+      return this.registerResource(id, 3, textureFn, 'texture');
+    }
+
+    registerOffscreenCanvas(id, offscreenFn) {
+      return this.registerResource(id, 4, offscreenFn, 'offscreen');
+    }
+
+    unregisterResource(id) {
+      this.resourceRegistry.delete(id);
+    }
+
+    unregisterGPUResource(id) {
+      this.resourceRegistry.delete(id);
+    }
+
+    _onContextLost(e) {
+      if (e && typeof e.preventDefault === 'function') {
+        e.preventDefault(); // Command browser to restore hardware context
+      }
+      this.isContextLost = true;
+      if (this.engine) {
+        this.engine.isContextLost = true;
+      }
+      if (typeof window !== 'undefined' && window.NexoraSDK) {
+        window.NexoraSDK.isGraphicsSuspended = true;
+      }
+      if (typeof this.onContextLostCallback === 'function') {
+        try {
+          this.onContextLostCallback(e, this.canvas, this.gl);
+        } catch (err) {
+          console.error('[GPUContextManager] onContextLostCallback error:', err);
+        }
+      }
+    }
+
+    _onContextRestored(e) {
+      // Re-acquire WebGL or 2D context reference
+      if (this.canvas) {
+        try {
+          const gl = this.canvas.getContext('webgl2') || this.canvas.getContext('webgl') || this.canvas.getContext('experimental-webgl');
+          if (gl) this.gl = gl;
+        } catch (_) {}
+
+        // DPR re-compensation for Canvas 2D
+        const ctx2d = this.canvas.getContext ? this.canvas.getContext('2d') : null;
+        if (ctx2d && this.canvas.__nexoraCssW && this.canvas.__nexoraCssH) {
+          const scaleX = this.canvas.width / this.canvas.__nexoraCssW;
+          const scaleY = this.canvas.height / this.canvas.__nexoraCssH;
+          if (typeof ctx2d.setTransform === 'function') {
+            ctx2d.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+          }
+        }
+      }
+
+      // Execute registered rebuilders in priority order (0 = Core Shaders -> 4 = Sprites)
+      const sorted = Array.from(this.resourceRegistry.values()).sort((a, b) => a.priority - b.priority);
+      for (const item of sorted) {
+        try {
+          if (typeof item.rebuilderFn === 'function') {
+            item.rebuilderFn(this.canvas, this.gl);
+          }
+        } catch (err) {
+          console.error(`[GPUContextManager] Resource rebuild failed (${item.type}):`, err);
+        }
+      }
+
+      if (typeof this.onContextRestoredCallback === 'function') {
+        try {
+          this.onContextRestoredCallback(this.canvas, this.gl);
+        } catch (err) {
+          console.error('[GPUContextManager] onContextRestoredCallback error:', err);
+        }
+      }
+
+      this.isContextLost = false;
+      if (this.engine) {
+        this.engine.isContextLost = false;
+        // Reset timestamp & accumulator to eliminate massive physics jumps on restore
+        this.engine.lastTimestamp = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        this.engine.accumulator = 0;
+      }
+      if (typeof window !== 'undefined' && window.NexoraSDK) {
+        window.NexoraSDK.isGraphicsSuspended = false;
+      }
+    }
+  }
+
   class NexoraEngine {
     constructor(options = {}) {
       // Configuration
@@ -38,6 +186,18 @@
       this.fps = 0;
       this._fpsTimer = 0;
       this._fpsFrames = 0;
+
+      // Context & GPU Lifecycle State
+      this.isContextLost = false;
+      this.canvas = options.canvas || null;
+      this.gl = options.gl || null;
+      this.gpuManager = new GPUContextManager({
+        canvas: this.canvas,
+        gl: this.gl,
+        engine: this,
+        onContextLost: options.onContextLost || null,
+        onContextRestored: options.onContextRestored || null
+      });
 
       // Bound Loop
       this._loop = this._loop.bind(this);
@@ -65,6 +225,50 @@
       }
     }
 
+    attachCanvas(canvas, glOrCtx = null) {
+      this.canvas = canvas;
+      if (glOrCtx) this.gl = glOrCtx;
+      this.gpuManager.attachCanvas(canvas, glOrCtx);
+      return this;
+    }
+
+    detachCanvas() {
+      this.canvas = null;
+      this.gl = null;
+      this.gpuManager.detachCanvas();
+      return this;
+    }
+
+    registerGPUResource(id, priority, rebuilderFn) {
+      this.gpuManager.registerGPUResource(id, priority, rebuilderFn);
+      return this;
+    }
+
+    registerShader(id, compileFn) {
+      this.gpuManager.registerShader(id, compileFn);
+      return this;
+    }
+
+    registerBuffer(id, bufferFn) {
+      this.gpuManager.registerBuffer(id, bufferFn);
+      return this;
+    }
+
+    registerTexture(id, textureFn) {
+      this.gpuManager.registerTexture(id, textureFn);
+      return this;
+    }
+
+    registerOffscreenCanvas(id, offscreenFn) {
+      this.gpuManager.registerOffscreenCanvas(id, offscreenFn);
+      return this;
+    }
+
+    unregisterGPUResource(id) {
+      this.gpuManager.unregisterGPUResource(id);
+      return this;
+    }
+
     pause() {
       this.isPaused = true;
     }
@@ -84,7 +288,7 @@
     }
 
     step(timestamp) {
-      if (this.isPaused) return;
+      if (this.isPaused || this.isContextLost || (this.gpuManager && this.gpuManager.isContextLost)) return;
 
       const now = (typeof timestamp === 'number')
         ? timestamp
@@ -225,10 +429,13 @@
   };
 
   // ── Global Export & SDK Integration ───────────────────────────────────────
+  NexoraEngine.GPUContextManager = GPUContextManager;
+  global.GPUContextManager = GPUContextManager;
   global.NexoraEngine = NexoraEngine;
 
   if (global.NexoraSDK) {
     global.NexoraSDK.engine = NexoraEngine;
+    global.NexoraSDK.GPUContextManager = GPUContextManager;
   }
 
   if (typeof module !== 'undefined' && module.exports) {

@@ -1,161 +1,397 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <!-- Core Layout Maps -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <!-- Core Layout Maps (Multi-Locale Reciprocal hreflang Matrix) -->
   <url>
     <loc>https://nexoraplay.com/</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-10-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja" />
   </url>
   <url>
     <loc>https://nexoraplay.com/privacy</loc>
     <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/privacy" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/privacy" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/privacy" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/privacy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/privacy" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/privacy" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/privacy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/privacy" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/privacy" />
   </url>
   <url>
     <loc>https://nexoraplay.com/terms</loc>
     <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/terms" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/terms" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/terms" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/terms" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/terms" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/terms" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/terms" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/terms" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/terms" />
   </url>
   <url>
     <loc>https://nexoraplay.com/about</loc>
     <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/about" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/about" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/about" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/about" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/about" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/about" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/about" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/about" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/about" />
   </url>
   <url>
     <loc>https://nexoraplay.com/contact</loc>
     <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/contact" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/contact" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/contact" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/contact" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/contact" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/contact" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/contact" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/contact" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/contact" />
   </url>
   <url>
     <loc>https://nexoraplay.com/dmca</loc>
     <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/dmca" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/dmca" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/dmca" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/dmca" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/dmca" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/dmca" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/dmca" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/dmca" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/dmca" />
   </url>
   <url>
     <loc>https://nexoraplay.com/category/arcade</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/category/arcade" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/category/arcade" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/category/arcade" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/category/arcade" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/category/arcade" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/category/arcade" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/category/arcade" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/category/arcade" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/category/arcade" />
   </url>
   <url>
     <loc>https://nexoraplay.com/category/action</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/category/action" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/category/action" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/category/action" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/category/action" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/category/action" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/category/action" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/category/action" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/category/action" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/category/action" />
   </url>
   <url>
     <loc>https://nexoraplay.com/category/puzzle</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/category/puzzle" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/category/puzzle" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/category/puzzle" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/category/puzzle" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/category/puzzle" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/category/puzzle" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/category/puzzle" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/category/puzzle" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/category/puzzle" />
   </url>
   <url>
     <loc>https://nexoraplay.com/category/racing</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/category/racing" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/category/racing" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/category/racing" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/category/racing" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/category/racing" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/category/racing" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/category/racing" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/category/racing" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/category/racing" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/2-player</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/2-player" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/2-player" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/2-player" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/2-player" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/2-player" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/2-player" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/2-player" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/2-player" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/2-player" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/arcade</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/arcade" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/arcade" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/arcade" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/arcade" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/arcade" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/arcade" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/arcade" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/arcade" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/arcade" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/runner</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/runner" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/runner" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/runner" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/runner" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/runner" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/runner" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/runner" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/runner" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/runner" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/shooter</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/shooter" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/shooter" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/shooter" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/shooter" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/shooter" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/shooter" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/shooter" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/shooter" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/shooter" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/strategy</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/strategy" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/strategy" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/strategy" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/strategy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/strategy" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/strategy" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/strategy" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/strategy" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/strategy" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/board</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/board" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/board" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/board" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/board" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/board" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/board" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/board" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/board" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/board" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/puzzle</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/puzzle" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/puzzle" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/puzzle" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/puzzle" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/puzzle" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/puzzle" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/puzzle" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/puzzle" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/puzzle" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/merge</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/merge" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/merge" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/merge" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/merge" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/merge" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/merge" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/merge" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/merge" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/merge" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/physics</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/physics" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/physics" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/physics" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/physics" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/physics" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/physics" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/physics" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/physics" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/physics" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/racing</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/racing" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/racing" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/racing" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/racing" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/racing" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/racing" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/racing" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/racing" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/racing" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/rhythm</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/rhythm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/rhythm" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/rhythm" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/rhythm" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/rhythm" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/rhythm" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/rhythm" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/rhythm" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/rhythm" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/word</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/word" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/word" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/word" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/word" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/word" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/word" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/word" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/word" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/word" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/casual</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/casual" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/casual" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/casual" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/casual" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/casual" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/casual" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/casual" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/casual" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/casual" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/sports</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/sports" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/sports" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/sports" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/sports" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/sports" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/sports" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/sports" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/sports" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/sports" />
   </url>
   <url>
     <loc>https://nexoraplay.com/tag/action</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/tag/action" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/tag/action" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/tag/action" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/tag/action" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/tag/action" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/tag/action" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/tag/action" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/tag/action" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/tag/action" />
   </url>
   <url>
     <loc>https://nexoraplay.com/game/cyber-drifter-2099</loc>
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/cyber-drifter-2099" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/cyber-drifter-2099" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/cyber-drifter-2099" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/cyber-drifter-2099" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/cyber-drifter-2099" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/cyber-drifter-2099" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/cyber-drifter-2099" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/cyber-drifter-2099" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/cyber-drifter-2099" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/cyber-drifter-2099.webp</image:loc>
       <image:title>Sunset Slipstream</image:title>
@@ -167,6 +403,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-knight" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-knight" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-knight" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-knight" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-knight" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-knight" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-knight" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-knight" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-knight" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-knight.webp</image:loc>
       <image:title>Aegis Blade: Knight&#039;s Quest</image:title>
@@ -178,6 +423,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/cosmic-swarm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/cosmic-swarm" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/cosmic-swarm" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/cosmic-swarm" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/cosmic-swarm" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/cosmic-swarm" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/cosmic-swarm" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/cosmic-swarm" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/cosmic-swarm" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/cosmic-swarm.webp</image:loc>
       <image:title>Cosmic Swarm: Defender</image:title>
@@ -189,6 +443,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/laser-path" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/laser-path" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/laser-path" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/laser-path" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/laser-path" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/laser-path" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/laser-path" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/laser-path" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/laser-path" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/laser-path.webp</image:loc>
       <image:title>Prism Logic: Light Router</image:title>
@@ -200,6 +463,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/grid-overload" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/grid-overload" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/grid-overload" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/grid-overload" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/grid-overload" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/grid-overload" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/grid-overload" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/grid-overload" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/grid-overload" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/grid-overload.webp</image:loc>
       <image:title>Swarm Survivor: Overload</image:title>
@@ -211,6 +483,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/galaxy-dash" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/galaxy-dash" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/galaxy-dash" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/galaxy-dash" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/galaxy-dash" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/galaxy-dash" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/galaxy-dash" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/galaxy-dash" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/galaxy-dash" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/galaxy-dash.webp</image:loc>
       <image:title>Galaxy Dash</image:title>
@@ -222,6 +503,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-racer" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-racer" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-racer" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-racer" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-racer" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-racer" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-racer" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-racer" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-racer" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-racer.webp</image:loc>
       <image:title>Turbo Horizon</image:title>
@@ -233,6 +523,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/retro-blocks" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/retro-blocks" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/retro-blocks" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/retro-blocks" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/retro-blocks" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/retro-blocks" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/retro-blocks" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/retro-blocks" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/retro-blocks" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/retro-blocks.webp</image:loc>
       <image:title>Retro Blocks</image:title>
@@ -244,6 +543,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/cyber-runner" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/cyber-runner" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/cyber-runner" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/cyber-runner" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/cyber-runner" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/cyber-runner" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/cyber-runner" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/cyber-runner" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/cyber-runner" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/cyber-runner.webp</image:loc>
       <image:title>Velocity Sprint</image:title>
@@ -255,6 +563,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-chess" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-chess" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-chess" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-chess" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-chess" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-chess" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-chess" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-chess" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-chess" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-chess.webp</image:loc>
       <image:title>Zen Chess Masters</image:title>
@@ -266,6 +583,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/cyber-drift" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/cyber-drift" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/cyber-drift" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/cyber-drift" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/cyber-drift" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/cyber-drift" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/cyber-drift" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/cyber-drift" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/cyber-drift" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/cyber-drift.webp</image:loc>
       <image:title>Apex Drift</image:title>
@@ -277,6 +603,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/grid-shooter" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/grid-shooter" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/grid-shooter" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/grid-shooter" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/grid-shooter" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/grid-shooter" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/grid-shooter" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/grid-shooter" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/grid-shooter" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/grid-shooter.webp</image:loc>
       <image:title>Vortex Blaster</image:title>
@@ -288,6 +623,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/void-ping" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/void-ping" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/void-ping" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/void-ping" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/void-ping" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/void-ping" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/void-ping" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/void-ping" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/void-ping" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/void-ping.webp</image:loc>
       <image:title>Void Ping</image:title>
@@ -299,6 +643,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/quantum-flapper" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/quantum-flapper" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/quantum-flapper" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/quantum-flapper" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/quantum-flapper" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/quantum-flapper" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/quantum-flapper" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/quantum-flapper" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/quantum-flapper" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/quantum-flapper.webp</image:loc>
       <image:title>Quantum Flapper</image:title>
@@ -310,6 +663,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-pulse" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-pulse" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-pulse" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-pulse" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-pulse" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-pulse" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-pulse" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-pulse" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-pulse" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-pulse.webp</image:loc>
       <image:title>Beat Pulse: Rhythm Surge</image:title>
@@ -321,6 +683,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-fusion" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-fusion" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-fusion" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-fusion" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-fusion" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-fusion" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-fusion" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-fusion" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-fusion" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-fusion.webp</image:loc>
       <image:title>Tile Clash 2048</image:title>
@@ -332,6 +703,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/drive-protocol" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/drive-protocol" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/drive-protocol" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/drive-protocol" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/drive-protocol" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/drive-protocol" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/drive-protocol" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/drive-protocol" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/drive-protocol" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/drive-protocol.webp</image:loc>
       <image:title>Highway Rush</image:title>
@@ -343,6 +723,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/glitch-dungeon" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/glitch-dungeon" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/glitch-dungeon" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/glitch-dungeon" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/glitch-dungeon" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/glitch-dungeon" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/glitch-dungeon" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/glitch-dungeon" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/glitch-dungeon" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/glitch-dungeon.webp</image:loc>
       <image:title>Dungeon Delver: Pixel Abyss</image:title>
@@ -354,6 +743,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/grapple-node" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/grapple-node" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/grapple-node" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/grapple-node" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/grapple-node" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/grapple-node" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/grapple-node" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/grapple-node" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/grapple-node" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/grapple-node.webp</image:loc>
       <image:title>Acrobat Swing</image:title>
@@ -365,6 +763,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/hex-stack" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/hex-stack" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/hex-stack" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/hex-stack" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/hex-stack" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/hex-stack" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/hex-stack" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/hex-stack" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/hex-stack" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/hex-stack.webp</image:loc>
       <image:title>Hex Tower 3D</image:title>
@@ -376,6 +783,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-moto" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-moto" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-moto" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-moto" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-moto" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-moto" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-moto" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-moto" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-moto" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-moto.webp</image:loc>
       <image:title>Moto Stunt Trials</image:title>
@@ -387,6 +803,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/orbit-dash" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/orbit-dash" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/orbit-dash" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/orbit-dash" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/orbit-dash" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/orbit-dash" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/orbit-dash" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/orbit-dash" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/orbit-dash" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/orbit-dash.webp</image:loc>
       <image:title>Orbit Dash</image:title>
@@ -398,6 +823,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/shadow-tag" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/shadow-tag" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/shadow-tag" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/shadow-tag" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/shadow-tag" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/shadow-tag" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/shadow-tag" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/shadow-tag" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/shadow-tag" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/shadow-tag.webp</image:loc>
       <image:title>Shadow Tag</image:title>
@@ -409,6 +843,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/grid-claim" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/grid-claim" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/grid-claim" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/grid-claim" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/grid-claim" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/grid-claim" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/grid-claim" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/grid-claim" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/grid-claim" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/grid-claim.webp</image:loc>
       <image:title>Domain Conquest</image:title>
@@ -420,6 +863,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/pixel-gridiron" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/pixel-gridiron" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/pixel-gridiron" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/pixel-gridiron" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/pixel-gridiron" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/pixel-gridiron" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/pixel-gridiron" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/pixel-gridiron" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/pixel-gridiron" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/pixel-gridiron.webp</image:loc>
       <image:title>Touchdown Blitz: Retro Football</image:title>
@@ -431,6 +883,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/dual-circuit" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/dual-circuit" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/dual-circuit" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/dual-circuit" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/dual-circuit" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/dual-circuit" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/dual-circuit" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/dual-circuit" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/dual-circuit" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/dual-circuit.webp</image:loc>
       <image:title>Dual Spark: Orbit Sync</image:title>
@@ -442,6 +903,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/grid-connect-4" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/grid-connect-4" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/grid-connect-4" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/grid-connect-4" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/grid-connect-4" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/grid-connect-4" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/grid-connect-4" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/grid-connect-4" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/grid-connect-4" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/grid-connect-4.webp</image:loc>
       <image:title>Four in a Row: Master Blitz</image:title>
@@ -453,6 +923,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/plasma-assault" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/plasma-assault" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/plasma-assault" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/plasma-assault" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/plasma-assault" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/plasma-assault" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/plasma-assault" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/plasma-assault" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/plasma-assault" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/plasma-assault.webp</image:loc>
       <image:title>Plasma Assault</image:title>
@@ -464,6 +943,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-snake" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-snake" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-snake" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-snake" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-snake" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-snake" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-snake" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-snake" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-snake" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-snake.webp</image:loc>
       <image:title>Viper Arcade</image:title>
@@ -475,6 +963,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/shatter-crush" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/shatter-crush" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/shatter-crush" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/shatter-crush" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/shatter-crush" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/shatter-crush" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/shatter-crush" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/shatter-crush" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/shatter-crush" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/shatter-crush.webp</image:loc>
       <image:title>Shatter Crush</image:title>
@@ -486,6 +983,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/cyber-rogue" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/cyber-rogue" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/cyber-rogue" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/cyber-rogue" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/cyber-rogue" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/cyber-rogue" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/cyber-rogue" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/cyber-rogue" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/cyber-rogue" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/cyber-rogue.webp</image:loc>
       <image:title>Rift Hunter: Dungeon Raider</image:title>
@@ -497,6 +1003,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-drift-3d" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-drift-3d" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-drift-3d" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-drift-3d" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-drift-3d" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-drift-3d" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-drift-3d" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-drift-3d" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-drift-3d" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-drift-3d.webp</image:loc>
       <image:title>Touge Legends 3D</image:title>
@@ -508,6 +1023,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/gravity-shift" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/gravity-shift" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/gravity-shift" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/gravity-shift" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/gravity-shift" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/gravity-shift" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/gravity-shift" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/gravity-shift" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/gravity-shift" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/gravity-shift.webp</image:loc>
       <image:title>Gravity Shift</image:title>
@@ -519,6 +1043,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/hex-defense" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/hex-defense" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/hex-defense" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/hex-defense" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/hex-defense" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/hex-defense" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/hex-defense" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/hex-defense" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/hex-defense" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/hex-defense.webp</image:loc>
       <image:title>Citadel Hex: Bastion Defense</image:title>
@@ -530,6 +1063,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/rhythm-tap" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/rhythm-tap" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/rhythm-tap" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/rhythm-tap" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/rhythm-tap" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/rhythm-tap" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/rhythm-tap" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/rhythm-tap" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/rhythm-tap" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/rhythm-tap.webp</image:loc>
       <image:title>Rhythm Tap</image:title>
@@ -541,6 +1083,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-strike-force" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-strike-force" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-strike-force" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-strike-force" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-strike-force" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-strike-force" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-strike-force" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-strike-force" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-strike-force" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-strike-force.webp</image:loc>
       <image:title>Sky Striker: Air Assault</image:title>
@@ -552,6 +1103,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/cyber-city-builder" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/cyber-city-builder" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/cyber-city-builder" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/cyber-city-builder" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/cyber-city-builder" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/cyber-city-builder" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/cyber-city-builder" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/cyber-city-builder" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/cyber-city-builder" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/cyber-city-builder.webp</image:loc>
       <image:title>Skyline Architect</image:title>
@@ -563,6 +1123,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/synthwave-tennis" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/synthwave-tennis" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/synthwave-tennis" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/synthwave-tennis" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/synthwave-tennis" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/synthwave-tennis" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/synthwave-tennis" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/synthwave-tennis" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/synthwave-tennis" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/synthwave-tennis.webp</image:loc>
       <image:title>Synthwave Tennis</image:title>
@@ -574,6 +1143,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/glitch-typing" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/glitch-typing" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/glitch-typing" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/glitch-typing" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/glitch-typing" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/glitch-typing" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/glitch-typing" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/glitch-typing" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/glitch-typing" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/glitch-typing.webp</image:loc>
       <image:title>Type Surge: Word Blitz</image:title>
@@ -585,6 +1163,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/quantum-pinball" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/quantum-pinball" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/quantum-pinball" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/quantum-pinball" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/quantum-pinball" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/quantum-pinball" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/quantum-pinball" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/quantum-pinball" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/quantum-pinball" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/quantum-pinball.webp</image:loc>
       <image:title>Quantum Pinball</image:title>
@@ -596,6 +1183,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-drops" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-drops" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-drops" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-drops" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-drops" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-drops" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-drops" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-drops" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-drops" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-drops.webp</image:loc>
       <image:title>Orb Drop: Bubble Merge</image:title>
@@ -607,6 +1203,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/neon-grid-runner" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/neon-grid-runner" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/neon-grid-runner" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/neon-grid-runner" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/neon-grid-runner" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/neon-grid-runner" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/neon-grid-runner" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/neon-grid-runner" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/neon-grid-runner" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/neon-grid-runner.webp</image:loc>
       <image:title>Phase Runner: Laser Sprint</image:title>
@@ -618,6 +1223,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/stickman-rope" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/stickman-rope" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/stickman-rope" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/stickman-rope" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/stickman-rope" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/stickman-rope" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/stickman-rope" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/stickman-rope" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/stickman-rope" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/stickman-rope.webp</image:loc>
       <image:title>Grapple Wire</image:title>
@@ -629,6 +1243,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/territory-io" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/territory-io" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/territory-io" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/territory-io" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/territory-io" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/territory-io" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/territory-io" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/territory-io" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/territory-io" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/territory-io.webp</image:loc>
       <image:title>Territory.io</image:title>
@@ -640,6 +1263,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/singularity-io" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/singularity-io" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/singularity-io" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/singularity-io" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/singularity-io" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/singularity-io" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/singularity-io" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/singularity-io" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/singularity-io" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/singularity-io.webp</image:loc>
       <image:title>Singularity.io</image:title>
@@ -651,6 +1283,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/hex-merge" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/hex-merge" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/hex-merge" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/hex-merge" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/hex-merge" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/hex-merge" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/hex-merge" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/hex-merge" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/hex-merge" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/hex-merge.webp</image:loc>
       <image:title>HexaMath 2048</image:title>
@@ -662,6 +1303,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/water-sort" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/water-sort" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/water-sort" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/water-sort" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/water-sort" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/water-sort" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/water-sort" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/water-sort" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/water-sort" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/water-sort.webp</image:loc>
       <image:title>Liquid Logic</image:title>
@@ -673,6 +1323,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/word-block" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/word-block" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/word-block" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/word-block" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/word-block" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/word-block" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/word-block" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/word-block" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/word-block" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/word-block.webp</image:loc>
       <image:title>Cipher Blocks</image:title>
@@ -684,6 +1343,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/draw-to-smash" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/draw-to-smash" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/draw-to-smash" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/draw-to-smash" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/draw-to-smash" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/draw-to-smash" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/draw-to-smash" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/draw-to-smash" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/draw-to-smash" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/draw-to-smash.webp</image:loc>
       <image:title>Gravity Smasher</image:title>
@@ -695,6 +1363,15 @@
     <lastmod>2025-02-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.com/game/tower-defense-neon" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.com/game/tower-defense-neon" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/tower-defense-neon" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.com/pt-br/game/tower-defense-neon" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.com/de/game/tower-defense-neon" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.com/fr/game/tower-defense-neon" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.com/tr/game/tower-defense-neon" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/tower-defense-neon" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja/game/tower-defense-neon" />
     <image:image>
       <image:loc>https://nexoraplay.com/thumbs/tower-defense-neon.webp</image:loc>
       <image:title>Aegis Tower Defense</image:title>

@@ -1,6 +1,7 @@
 import { showToast } from './Toast.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { signChallenge, verifyChallenge, verifyChallengeStatus, verifyScore } from '../utils/cryptoVerify.js';
+import { i18n } from '../utils/i18n.js';
 
 export const GAME_ID_LOOKUP = [
   'cyber-drifter-2099', 'neon-knight', 'cosmic-swarm', 'laser-path', 'grid-overload',
@@ -538,10 +539,48 @@ export class ShareCardModal {
     this.screenshotUrl = null;
   }
 
-  drawCanvas(gameInfo, score, rankBadge) {
+  async drawCanvas(gameInfo, score, rankBadge) {
     const canvas = this.element.querySelector('#share-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+
+    // 1. Universal Multi-Script Typography Pipeline (DEF-I18N-05)
+    const FONT_TITLE = '800 26px "Outfit", "Noto Sans Arabic", "Noto Sans JP", sans-serif';
+    const FONT_SCORE = '800 46px "Outfit", "Noto Sans Arabic", "Noto Sans JP", sans-serif';
+    const FONT_BANNER = 'bold 12px "Outfit", "Noto Sans Arabic", "Noto Sans JP", sans-serif';
+    const FONT_RANK = 'bold 16px "Outfit", "Noto Sans Arabic", "Noto Sans JP", sans-serif';
+    const FONT_BODY = '14px "Outfit", "Noto Sans Arabic", "Noto Sans JP", sans-serif';
+    const FONT_BRAND = 'bold 13px "Outfit", "Noto Sans Arabic", "Noto Sans JP", sans-serif';
+    const FONT_MONO = 'bold 11px monospace';
+
+    // 2. Asynchronous Font Loading Barrier Synchronization (DEF-I18N-08)
+    if (typeof document !== 'undefined' && document.fonts) {
+      try {
+        if (document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        if (typeof document.fonts.load === 'function') {
+          await Promise.allSettled([
+            document.fonts.load(FONT_TITLE),
+            document.fonts.load(FONT_SCORE),
+            document.fonts.load(FONT_BODY)
+          ]);
+        }
+      } catch (_) {}
+    }
+
+    const isRtl = typeof i18n !== 'undefined' ? i18n.isRTL() : false;
+    const width = 600;
+    const height = 340;
+
+    // Configure Context BiDi Alignment (DEF-I18N-05)
+    ctx.direction = isRtl ? 'rtl' : 'ltr';
+    ctx.textAlign = isRtl ? 'right' : 'left';
+
+    const renderText = (text, ltrX, y) => {
+      const renderX = isRtl ? (width - ltrX) : ltrX;
+      ctx.fillText(text, renderX, y);
+    };
 
     const renderCardContent = () => {
       // Outer Cyber Border Glow
@@ -566,70 +605,78 @@ export class ShareCardModal {
       // Header Tag
       ctx.shadowBlur = 0;
       ctx.fillStyle = this.isVerifiedScore ? 'rgba(0, 243, 255, 0.9)' : 'rgba(255, 170, 0, 0.8)';
-      ctx.font = 'bold 11px monospace';
+      ctx.font = FONT_MONO;
       const stampText = this.isVerifiedScore 
-        ? '[ NEXORA OS // VERIFIED RECORD ]' 
-        : '[ NEXORA ARCADE // LOCAL RUN ]';
-      ctx.fillText(stampText, 32, 42);
+        ? (typeof i18n !== 'undefined' ? i18n.t('share.verified_record') : '[ NEXORA OS // VERIFIED RECORD ]')
+        : (typeof i18n !== 'undefined' ? i18n.t('share.local_run') : '[ NEXORA ARCADE // LOCAL RUN ]');
+      renderText(stampText, 32, 42);
 
       // Game Title
       ctx.fillStyle = '#00f3ff';
       ctx.shadowBlur = 8;
       ctx.shadowColor = 'rgba(0, 243, 255, 0.5)';
-      ctx.font = '800 26px "Outfit", sans-serif';
+      ctx.font = FONT_TITLE;
       const title = (gameInfo.title || 'Nexora Game').toUpperCase();
-      ctx.fillText(title, 32, 75);
+      renderText(title, 32, 75);
 
       // Category Badge
       if (gameInfo.category) {
         ctx.shadowBlur = 0;
+        const catBadgeX = isRtl ? (width - 32 - 80) : 32;
         ctx.fillStyle = 'rgba(255, 0, 122, 0.2)';
-        ctx.fillRect(32, 88, 80, 18);
+        ctx.fillRect(catBadgeX, 88, 80, 18);
         ctx.strokeStyle = '#ff007a';
         ctx.lineWidth = 1;
-        ctx.strokeRect(32, 88, 80, 18);
+        ctx.strokeRect(catBadgeX, 88, 80, 18);
         ctx.fillStyle = '#ff007a';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText(gameInfo.category.toUpperCase(), 40, 101);
+        const prevAlign = ctx.textAlign;
+        ctx.textAlign = 'center';
+        ctx.fillText(gameInfo.category.toUpperCase(), catBadgeX + 40, 101);
+        ctx.textAlign = prevAlign;
       }
 
       // High Score Banner
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#8e9bb0';
-      ctx.font = 'bold 12px "Outfit", sans-serif';
-      ctx.fillText('HIGH SCORE RECORD', 32, 136);
+      ctx.font = FONT_BANNER;
+      const bannerText = typeof i18n !== 'undefined' ? i18n.t('share.high_score_record') : 'HIGH SCORE RECORD';
+      renderText(bannerText, 32, 136);
 
       // Formatted Numeric Score
       ctx.fillStyle = '#ffffff';
       ctx.shadowBlur = 12;
       ctx.shadowColor = '#00f3ff';
-      ctx.font = '800 46px "Outfit", sans-serif';
-      const formattedScore = (score || 0).toLocaleString();
-      ctx.fillText(formattedScore, 32, 184);
+      ctx.font = FONT_SCORE;
+      const formattedScore = typeof i18n !== 'undefined' ? i18n.formatNumber(score || 0) : (score || 0).toLocaleString();
+      renderText(formattedScore, 32, 184);
 
       // Rank Badge
       ctx.shadowBlur = 6;
       ctx.shadowColor = '#ff007a';
       ctx.fillStyle = '#ff007a';
-      ctx.font = 'bold 16px "Outfit", sans-serif';
-      ctx.fillText(`⚡ Rank Tier: ${rankBadge || 'Operative'}`, 32, 224);
+      ctx.font = FONT_RANK;
+      const rankLabel = typeof i18n !== 'undefined' ? i18n.t('share.rank_tier') : 'Rank Tier';
+      renderText(`⚡ ${rankLabel}: ${rankBadge || 'Operative'}`, 32, 224);
 
       // Operative Name
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#a0aec0';
-      ctx.font = '14px "Outfit", sans-serif';
+      ctx.font = FONT_BODY;
       const userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
       const pName = userProfile.username || 'Arcade Master';
-      ctx.fillText(`Player: ${pName}`, 32, 258);
+      const playerLabel = typeof i18n !== 'undefined' ? i18n.t('share.player') : 'Player';
+      renderText(`${playerLabel}: ${pName}`, 32, 258);
 
       // Branding & Verified Stamp
       ctx.fillStyle = '#00f3ff';
-      ctx.font = 'bold 13px "Outfit", sans-serif';
-      ctx.fillText('NEXORA OS // INSTANT PLAY', 340, 305);
+      ctx.font = FONT_BRAND;
+      renderText('NEXORA OS // INSTANT PLAY', 340, 305);
 
       ctx.fillStyle = '#718096';
-      ctx.font = '11px monospace';
-      ctx.fillText(new Date().toLocaleDateString(), 32, 305);
+      ctx.font = FONT_MONO;
+      const dateText = typeof i18n !== 'undefined' ? i18n.formatDate(new Date()) : new Date().toLocaleDateString();
+      renderText(dateText, 32, 305);
 
       // Pre-encode canvas to Blob and File for instant zero-gesture-loss Web Share
       if (typeof canvas.toBlob === 'function') {

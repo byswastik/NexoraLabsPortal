@@ -378,7 +378,7 @@ export class HomeView {
     `;
 
     const questsBanner = `
-      <div class="glass-panel quests-banner" style="margin-bottom: 24px; padding: 16px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--accent-cyan);">
+      <div class="glass-panel quests-banner" style="margin-bottom: 24px; padding: 16px; display: flex; justify-content: space-between; align-items: center; border-inline-start: 4px solid var(--accent-cyan);">
         <div>
           <h3 style="margin: 0; font-size: 1.1rem; color: var(--accent-cyan);">Daily Quests</h3>
           <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: var(--text-medium);">Complete fun challenges to earn XP and level up!</p>

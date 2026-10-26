@@ -157,7 +157,7 @@ export function generateGameSchema(game) {
     "playMode": isMultiplayer ? ["SinglePlayer", "MultiPlayer"] : "SinglePlayer",
     "description": descriptionText,
     "genre": [game.category.charAt(0).toUpperCase() + game.category.slice(1), ...(game.tags || [])],
-    "inLanguage": "en",
+    "inLanguage": typeof document !== 'undefined' && document.documentElement.lang ? document.documentElement.lang : "en",
     "datePublished": game.releaseDate || "2024-03-01",
     "dateModified": game.updatedAt || "2025-02-15",
     "url": `${SITE_CONFIG.url}/game/${game.id}`,

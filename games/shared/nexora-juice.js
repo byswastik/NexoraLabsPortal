@@ -309,7 +309,7 @@
       this.scorePoolSize = 40;
       this.scorePool = Array.from({ length: this.scorePoolSize }, () => new FloatingScore());
       this.nextScoreIdx = 0;
-      this.scoreFont = "bold 20px 'Outfit', -apple-system, sans-serif";
+      this.scoreFont = "bold 20px 'Outfit', 'Noto Sans Arabic', 'Noto Sans JP', -apple-system, sans-serif";
 
       // Harmonic Camera Shake
       this.trauma = 0;

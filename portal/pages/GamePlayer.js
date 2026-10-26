@@ -1131,12 +1131,11 @@ export class GamePlayerView {
   }
 
   /**
-   * Safe reload without router teardown (fixes deleted runBootLogs() crash)
+   * Safe reload with awaited teardown flush (eliminates VRAM leaks and race conditions)
    */
-  reloadGame() {
+  async reloadGame() {
     if (this.iframeElement) {
       this.isReloading = true;
-      this._teardownIframeRuntime();
       this.loadStartTime = Date.now();
       this.speedrunStartTime = performance.now();
       this.speedrunFreezeTime = 0;
@@ -1172,6 +1171,9 @@ export class GamePlayerView {
       if (loadingOverlay) {
         loadingOverlay.classList.remove('hidden');
       }
+
+      // Phase 1: Wait up to 50ms for clean WebGL/Audio teardown handshake
+      await this._teardownIframeRuntime();
 
       // Clean 4-phase iframe replacement (P0-11: eliminates dirty iframe memory leaks)
       const container = document.getElementById('player-viewport-frame');
@@ -1211,6 +1213,31 @@ export class GamePlayerView {
       this._startMountWatchdog();
       this.focusGameFrame();
     }
+  }
+
+  _teardownIframeRuntime() {
+    return new Promise((resolve) => {
+      const frame = this.iframeElement;
+      if (!frame || !frame.contentWindow) {
+        resolve();
+        return;
+      }
+
+      try {
+        const cw = frame.contentWindow;
+        try {
+          if (cw.NexoraSDK && typeof cw.NexoraSDK.destroy === 'function') {
+            cw.NexoraSDK.destroy();
+          }
+        } catch (_) {}
+        try {
+          cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: this.sessionNonce }, '*');
+        } catch (_) {}
+      } catch (_) {}
+
+      // Allow 50ms flush for the child frame's event loop to dispatch loseContext() and purge canvas memory
+      setTimeout(resolve, 50);
+    });
   }
 
   _startMountWatchdog() {
@@ -1540,7 +1567,11 @@ export class GamePlayerView {
         }
         break;
       case 'NEXORA_WEBGL_CONTEXT_LOST':
+      case 'NEXORA_GPU_CONTEXT_LOST':
+      case 'NEXORA_CANVAS2D_CONTEXT_LOST':
       case GAME_TO_PORTAL.WEBGL_CONTEXT_LOST:
+      case GAME_TO_PORTAL.GPU_CONTEXT_LOST:
+      case GAME_TO_PORTAL.CANVAS2D_CONTEXT_LOST:
         {
           console.warn(`[GPU Context Lost] [${this.game?.id}]`, data.payload);
           analytics.trackWebGLContextLoss(this.game?.id, data.payload);
@@ -1548,10 +1579,19 @@ export class GamePlayerView {
         }
         break;
       case 'NEXORA_WEBGL_CONTEXT_RESTORED':
+      case 'NEXORA_GPU_CONTEXT_RESTORED':
+      case 'NEXORA_CANVAS2D_CONTEXT_RESTORED':
       case GAME_TO_PORTAL.WEBGL_CONTEXT_RESTORED:
+      case GAME_TO_PORTAL.GPU_CONTEXT_RESTORED:
+      case GAME_TO_PORTAL.CANVAS2D_CONTEXT_RESTORED:
         {
-          console.log(`[GPU Context Restored] [${this.game?.id}]`);
-          showToast('✅ Graphics restored.');
+          console.log(`[GPU Context Restored] [${this.game?.id}]`, data.payload);
+          // GEMINI.md Rule 4: Absolute Honesty. Only show success toast if verified is true.
+          if (data.payload && data.payload.verified === false) {
+            console.warn(`[GPU Context Restored] [${this.game?.id}] Context recovery unverified.`);
+          } else {
+            showToast('✅ Graphics restored.');
+          }
         }
         break;
       case 'NEXORA_ESCAPE_GAME_FOCUS':
@@ -2049,7 +2089,7 @@ export class GamePlayerView {
         this.iframeLoadHandler = null;
       }
 
-      // Synchronous blanking & teardown to eliminate background script execution (DEF-ROUT-02)
+      // Dispatch DESTROY_GAME and allow child window to flush before blanking & detaching (DEF-GPU-04)
       try {
         const cw = frameToClean.contentWindow;
         if (cw) {
@@ -2059,16 +2099,20 @@ export class GamePlayerView {
             }
           } catch (_) {}
           try {
-            cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME }, '*');
+            cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: this.sessionNonce }, '*');
           } catch (_) {}
         }
       } catch (_) {}
 
-      // Immediately navigate to about:blank and detach from parent to release GPU/Audio memory
-      frameToClean.src = 'about:blank';
-      if (frameToClean.parentNode) {
-        frameToClean.parentNode.removeChild(frameToClean);
-      }
+      // Flush microtasks/raf before navigating to about:blank and detaching to allow clean VRAM deallocation
+      setTimeout(() => {
+        try {
+          frameToClean.src = 'about:blank';
+          if (frameToClean.parentNode) {
+            frameToClean.parentNode.removeChild(frameToClean);
+          }
+        } catch (_) {}
+      }, 50);
     }
   }
 }

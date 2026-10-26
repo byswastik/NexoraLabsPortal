@@ -33,16 +33,28 @@ function generateSitemap() {
   const categories = ['arcade', 'action', 'puzzle', 'racing'];
   const legalPages = ['privacy', 'terms', 'about', 'contact', 'dmca'];
   const today = new Date().toISOString().split('T')[0];
+  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+
+  function buildHreflangLinks(basePath) {
+    let links = `    <xhtml:link rel="alternate" hreflang="x-default" href="${domain}${basePath}" />\n`;
+    LOCALES.forEach(loc => {
+      const localizedPath = loc === 'en' ? basePath : `/${loc}${basePath === '/' ? '' : basePath}`;
+      links += `    <xhtml:link rel="alternate" hreflang="${loc}" href="${domain}${localizedPath}" />\n`;
+    });
+    return links;
+  }
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <!-- Core Layout Maps -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <!-- Core Layout Maps (Multi-Locale Reciprocal hreflang Matrix) -->
   <url>
     <loc>${domain}/</loc>
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
-  </url>
+${buildHreflangLinks('/')}  </url>
 `;
 
   // Render static legal pages
@@ -52,7 +64,7 @@ function generateSitemap() {
     <lastmod>2026-10-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
-  </url>\n`;
+${buildHreflangLinks(`/${page}`)}  </url>\n`;
   });
 
   // Render static category portals with granular latest updatedAt
@@ -68,7 +80,7 @@ function generateSitemap() {
     <lastmod>${latestCatMod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-  </url>\n`;
+${buildHreflangLinks(`/category/${cat}`)}  </url>\n`;
   });
 
   // Render controlled tag landing pages (P2-26) with granular latest updatedAt
@@ -84,10 +96,10 @@ function generateSitemap() {
     <lastmod>${latestTagMod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
-  </url>\n`;
+${buildHreflangLinks(`/tag/${tag}`)}  </url>\n`;
   });
 
-  // Render dynamic HTML5 canvas game links with Google Image sitemaps
+  // Render dynamic HTML5 canvas game links with Google Image sitemaps and reciprocal hreflang
   GAMES_DATABASE.forEach(game => {
     const lastModDate = game.updatedAt || game.releaseDate || '2025-02-15';
     const thumbUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
@@ -96,7 +108,7 @@ function generateSitemap() {
     <lastmod>${lastModDate}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
-    <image:image>
+${buildHreflangLinks(`/game/${game.id}`)}    <image:image>
       <image:loc>${thumbUrl}</image:loc>
       <image:title>${escapeHtml(game.title)}</image:title>
       <image:caption>Play ${escapeHtml(game.title)} free online on ${SITE_CONFIG.name}</image:caption>
@@ -397,6 +409,21 @@ function applyMetaReplacements(html, { title, desc, canonical, image = null, rob
     } else {
       updated = updated.replace('</head>', `  <meta name="robots" content="${robots}">\n</head>`);
     }
+  }
+
+  // Inject reciprocal hreflang links if not present (DEF-I18N-04)
+  if (!updated.includes('rel="alternate" hreflang="x-default"')) {
+    const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+    try {
+      const u = new URL(canonical);
+      const basePath = u.pathname;
+      let hreflangTags = `  <link rel="alternate" hreflang="x-default" href="${domain}${basePath}">\n`;
+      LOCALES.forEach(loc => {
+        const locPath = loc === 'en' ? basePath : `/${loc}${basePath === '/' ? '' : basePath}`;
+        hreflangTags += `  <link rel="alternate" hreflang="${loc}" href="${domain}${locPath}">\n`;
+      });
+      updated = updated.replace('</head>', `${hreflangTags}</head>`);
+    } catch (_) {}
   }
 
   return updated;

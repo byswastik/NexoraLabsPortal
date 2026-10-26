@@ -10,6 +10,7 @@
 
 import { NotFoundView } from '../pages/NotFound.js';
 import { analytics } from '../utils/analytics.js';
+import { i18n, SUPPORTED_LOCALES, DEFAULT_LOCALE } from '../utils/i18n.js';
 
 export class Router {
   /**
@@ -156,8 +157,17 @@ export class Router {
       if (targetUrl.origin !== window.location.origin) return;
 
       e.preventDefault();
-      const relativePath = targetUrl.pathname + targetUrl.search + targetUrl.hash;
-      this.navigateTo(relativePath);
+
+      // Auto-prefix relative links with active locale if not in default English (DEF-I18N-02)
+      const { locale, cleanPath } = this._decomposeLocalePath(targetUrl.pathname);
+      const activeLocale = typeof i18n !== 'undefined' ? i18n.getLocale() : DEFAULT_LOCALE;
+
+      let finalPath = targetUrl.pathname;
+      if (activeLocale !== DEFAULT_LOCALE && locale === DEFAULT_LOCALE) {
+        finalPath = `/${activeLocale}${cleanPath === '/' ? '' : cleanPath}`;
+      }
+
+      this.navigateTo(finalPath + targetUrl.search + targetUrl.hash);
     } catch (_) {}
   }
 
@@ -211,6 +221,41 @@ export class Router {
   }
 
   /**
+   * Normalizes path and extracts active locale prefix (DEF-I18N-02)
+   * Converts "/es/game/cyber-drifter-2099" -> { cleanPath: "/game/cyber-drifter-2099", locale: "es" }
+   */
+  _decomposeLocalePath(rawPath) {
+    const normalized = this._normalizePath(rawPath);
+    const segments = normalized.split('/').filter(Boolean);
+    const firstSeg = segments[0]?.toLowerCase();
+
+    if (firstSeg && SUPPORTED_LOCALES[firstSeg]) {
+      const rest = '/' + segments.slice(1).join('/');
+      return {
+        locale: firstSeg,
+        cleanPath: rest === '' ? '/' : rest
+      };
+    }
+
+    return {
+      locale: typeof i18n !== 'undefined' ? i18n.getLocale() : DEFAULT_LOCALE,
+      cleanPath: normalized
+    };
+  }
+
+  /**
+   * Reconstructs localized path preserving active language
+   */
+  localizePath(cleanPath, targetLocale = null) {
+    const locale = targetLocale || (typeof i18n !== 'undefined' ? i18n.getLocale() : DEFAULT_LOCALE);
+    const normalized = this._normalizePath(cleanPath);
+    if (!locale || locale === DEFAULT_LOCALE) {
+      return normalized;
+    }
+    return normalized === '/' ? `/${locale}` : `/${locale}${normalized}`;
+  }
+
+  /**
    * Normalizes pathname, handling edge cases like multiple slashes and trailing slashes (DEF-02-10)
    */
   _normalizePath(rawPath) {
@@ -250,7 +295,13 @@ export class Router {
     this._activeHistoryKey = historyKey;
 
     const rawPath = typeof window !== 'undefined' ? window.location.pathname : '/';
-    const path = this._normalizePath(rawPath);
+    const { locale, cleanPath } = this._decomposeLocalePath(rawPath);
+    const path = cleanPath;
+
+    // Synchronize i18n state if route explicitly declares locale (DEF-I18N-02)
+    if (locale && typeof i18n !== 'undefined' && locale !== i18n.getLocale()) {
+      i18n.setLocale(locale);
+    }
     
     let searchParams;
     try {
@@ -266,7 +317,7 @@ export class Router {
 
     // 2. Find matching compiled route (DEF-02-09)
     let matchedRoute = null;
-    let routeParams = {};
+    let routeParams = { locale };
 
     for (const route of this.compiledRoutes) {
       const match = path.match(route.regex);
@@ -387,6 +438,8 @@ export class Router {
       window.dispatchEvent(new CustomEvent('nexora:route', {
         detail: {
           path,
+          rawPath,
+          locale,
           query: routeParams.query,
           view: matchedRoute.view?.name || 'View'
         }
@@ -400,16 +453,21 @@ export class Router {
    * Renders resilient error boundary markup (DEF-02-14)
    */
   _renderErrorBoundary(err) {
+    const title = (typeof i18n !== 'undefined' && i18n.t('error_boundary.title')) || 'Interface Sync Error';
+    const desc = (typeof i18n !== 'undefined' && i18n.t('error_boundary.desc')) || 'We encountered a fault while rendering this interface. Your high scores and progress remain secure.';
+    const returnBtn = (typeof i18n !== 'undefined' && i18n.t('error_boundary.return_btn')) || 'Return to Dashboard';
+    const returnHref = this.localizePath('/');
+
     this.mountNode.innerHTML = `
       <div class="page-container" style="max-width: 600px; margin: 60px auto; text-align: center; padding: 24px;">
         <div class="glass-panel" style="padding: 40px; border-radius: 16px; border: 1px solid rgba(255, 0, 122, 0.3);">
           <div style="font-size: 3rem; margin-bottom: 16px;">⚠️</div>
-          <h2 style="color: #ffffff; font-size: 1.6rem; font-weight: 700; margin-bottom: 8px;">Interface Sync Error</h2>
+          <h2 style="color: #ffffff; font-size: 1.6rem; font-weight: 700; margin-bottom: 8px;">${title}</h2>
           <p style="color: var(--text-dim); font-size: 0.95rem; line-height: 1.6; margin-bottom: 24px;">
-            We encountered a fault while rendering this interface. Your high scores and progress remain secure.
+            ${desc}
           </p>
-          <a href="/" data-link class="btn-cyber" style="display: inline-block; padding: 12px 28px; text-decoration: none;">
-            Return to Dashboard
+          <a href="${returnHref}" data-link class="btn-cyber" style="display: inline-block; padding: 12px 28px; text-decoration: none;">
+            ${returnBtn}
           </a>
         </div>
       </div>
