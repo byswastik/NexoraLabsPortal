@@ -314,6 +314,18 @@
       }
     }
 
+    setMasterVolume(vol) {
+      this.setVolume(vol);
+    }
+
+    mute() {
+      this.setMute(true);
+    }
+
+    unmute() {
+      this.setMute(false);
+    }
+
     // ── Helper: Safe Self-Cleaning Voice Binder with Polyphony Clamping ──
     _bindVoiceCleanup(nodes, stopTime) {
       // Voice stealing: if at max capacity, steal oldest voice smoothly

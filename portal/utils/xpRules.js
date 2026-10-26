@@ -6,6 +6,7 @@
 export const ECONOMY_CONFIG = {
   DAILY_GAMEPLAY_XP_CAP: 2500,     // Maximum base gameplay XP earnable per UTC day
   MAX_MESSAGE_XP: 50,              // Hard ceiling on any single game event
+  MAX_GAME_XP_PER_ROUND: 50,       // Alias for single-round cap
   RATE_LIMIT_INTERVAL_MS: 1500,    // Minimum interval between XP events
   MAX_BURST_TOKENS: 3,             // Token bucket burst allowance
   HEARTBEAT_MINUTES_DAILY_CAP: 60  // Maximum counted playtime minutes per day

@@ -11,6 +11,8 @@
  * Zero external dependencies — executes cleanly under native Node.js 18+.
  */
 
+import fs from 'fs';
+import path from 'path';
 import vm from 'vm';
 import { performance } from 'perf_hooks';
 
@@ -18,6 +20,7 @@ export class HeadlessSandbox {
   constructor(options = {}) {
     this.width = options.width || 1920;
     this.height = options.height || 1080;
+    this.baseDir = options.baseDir || process.cwd();
     this.errors = [];
     this.logs = [];
     this.postMessages = [];
@@ -31,58 +34,15 @@ export class HeadlessSandbox {
     this.eventListeners = new Map();
     this.mockGamepads = [];
     this.hapticVibrations = [];
+    this.elementRegistry = new Map();
 
-    this.mockCanvasContext2D = {
-      canvas: { width: this.width, height: this.height },
-      save: () => {},
-      restore: () => {},
-      scale: () => {},
-      rotate: () => {},
-      translate: () => {},
-      transform: () => {},
-      setTransform: () => {},
-      resetTransform: () => {},
-      beginPath: () => {},
-      closePath: () => {},
-      moveTo: () => {},
-      lineTo: () => {},
-      arc: () => {},
-      arcTo: () => {},
-      ellipse: () => {},
-      rect: () => {},
-      fill: () => {},
-      stroke: () => {},
-      fillRect: () => {},
-      strokeRect: () => {},
-      clearRect: () => {},
-      fillText: () => {},
-      strokeText: () => {},
-      measureText: (text) => ({ width: (text || '').length * 8 }),
-      drawImage: () => {},
-      createLinearGradient: () => ({ addColorStop: () => {} }),
-      createRadialGradient: () => ({ addColorStop: () => {} }),
-      createPattern: () => ({}),
-      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      putImageData: () => {},
-      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      roundRect: () => {},
-      quadraticCurveTo: () => {},
-      bezierCurveTo: () => {},
-      setLineDash: () => {},
-      getLineDash: () => [],
-      globalAlpha: 1.0,
-      globalCompositeOperation: 'source-over',
-      fillStyle: '#000',
-      strokeStyle: '#000',
-      lineWidth: 1,
-      lineCap: 'butt',
-      lineJoin: 'miter',
-      shadowColor: 'transparent',
-      shadowBlur: 0,
-      shadowOffsetX: 0,
-      shadowOffsetY: 0,
-      filter: 'none'
+    this.mockCanvasContext2D = this.createCanvasContext2D({ width: this.width, height: this.height });
+
+    this._onProcessUnhandledRejection = (reason) => {
+      const msg = reason instanceof Error ? (reason.stack || reason.message) : String(reason);
+      this.errors.push(`Unhandled Promise Rejection: ${msg}`);
     };
+    process.on('unhandledRejection', this._onProcessUnhandledRejection);
 
     this.mockWebGLContext = {
       canvas: { width: this.width, height: this.height },
@@ -120,6 +80,139 @@ export class HeadlessSandbox {
       pixelStorei: (pname, param) => {},
       deleteTexture: (tex) => { if (tex) tex.bound = false; },
       activeTexture: (unit) => {}
+    };
+  }
+
+  createCanvasContext2D(canvasEl) {
+    const width = (canvasEl && canvasEl.width) || this.width;
+    const height = (canvasEl && canvasEl.height) || this.height;
+    const pixelBuffer = new Uint8ClampedArray(width * height * 4);
+
+    return {
+      canvas: canvasEl,
+      globalAlpha: 1.0,
+      globalCompositeOperation: 'source-over',
+      fillStyle: '#000000',
+      strokeStyle: '#000000',
+      lineWidth: 1,
+      lineCap: 'butt',
+      lineJoin: 'miter',
+      font: '10px sans-serif',
+      textAlign: 'start',
+      textBaseline: 'alphabetic',
+      shadowColor: 'transparent',
+      shadowBlur: 0,
+      shadowOffsetX: 0,
+      shadowOffsetY: 0,
+      filter: 'none',
+      _transformMatrix: [1, 0, 0, 1, 0, 0],
+      _transformStack: [],
+
+      save() {
+        this._transformStack.push([...this._transformMatrix]);
+      },
+      restore() {
+        if (this._transformStack.length > 0) {
+          this._transformMatrix = this._transformStack.pop();
+        }
+      },
+      scale(sx, sy) {
+        this._transformMatrix[0] *= sx;
+        this._transformMatrix[3] *= sy;
+      },
+      rotate(rad) {
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const [a, b, c, d, e, f] = this._transformMatrix;
+        this._transformMatrix[0] = a * cos + c * sin;
+        this._transformMatrix[1] = b * cos + d * sin;
+        this._transformMatrix[2] = a * -sin + c * cos;
+        this._transformMatrix[3] = b * -sin + d * cos;
+      },
+      translate(tx, ty) {
+        this._transformMatrix[4] += tx;
+        this._transformMatrix[5] += ty;
+      },
+      transform(a, b, c, d, e, f) {
+        const [m0, m1, m2, m3, m4, m5] = this._transformMatrix;
+        this._transformMatrix[0] = m0 * a + m2 * b;
+        this._transformMatrix[1] = m1 * a + m3 * b;
+        this._transformMatrix[2] = m0 * c + m2 * d;
+        this._transformMatrix[3] = m1 * c + m3 * d;
+        this._transformMatrix[4] = m0 * e + m2 * f + m4;
+        this._transformMatrix[5] = m1 * e + m3 * f + m5;
+      },
+      setTransform(a, b, c, d, e, f) {
+        if (typeof a === 'object' && a !== null) {
+          this._transformMatrix = [a.a || 1, a.b || 0, a.c || 0, a.d || 1, a.e || 0, a.f || 0];
+        } else if (a !== undefined) {
+          this._transformMatrix = [a, b || 0, c || 0, d || 1, e || 0, f || 0];
+        } else {
+          this._transformMatrix = [1, 0, 0, 1, 0, 0];
+        }
+      },
+      resetTransform() {
+        this._transformMatrix = [1, 0, 0, 1, 0, 0];
+      },
+      beginPath: () => {},
+      closePath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      arc: () => {},
+      arcTo: () => {},
+      ellipse: () => {},
+      rect: () => {},
+      fill: () => {},
+      stroke: () => {},
+      fillRect(x, y, w, h) {
+        const startX = Math.max(0, Math.floor(x));
+        const startY = Math.max(0, Math.floor(y));
+        const endX = Math.min(width, Math.floor(x + w));
+        const endY = Math.min(height, Math.floor(y + h));
+        for (let py = startY; py < endY; py++) {
+          for (let px = startX; px < endX; px++) {
+            const idx = (py * width + px) * 4;
+            pixelBuffer[idx + 3] = 255;
+          }
+        }
+      },
+      strokeRect: () => {},
+      clearRect(x, y, w, h) {
+        const startX = Math.max(0, Math.floor(x));
+        const startY = Math.max(0, Math.floor(y));
+        const endX = Math.min(width, Math.floor(x + w));
+        const endY = Math.min(height, Math.floor(y + h));
+        for (let py = startY; py < endY; py++) {
+          for (let px = startX; px < endX; px++) {
+            const idx = (py * width + px) * 4;
+            pixelBuffer[idx + 3] = 0;
+          }
+        }
+      },
+      fillText: () => {},
+      strokeText: () => {},
+      measureText(text) {
+        const str = String(text || '');
+        const fontSizeMatch = (this.font || '').match(/(\d+)px/);
+        const fontSize = fontSizeMatch ? parseInt(fontSizeMatch[1], 10) : 10;
+        return { width: str.length * (fontSize * 0.6) };
+      },
+      drawImage: () => {},
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      createPattern: () => ({}),
+      getImageData: (x, y, w, h) => ({
+        width: w,
+        height: h,
+        data: pixelBuffer.slice(0, w * h * 4)
+      }),
+      putImageData: () => {},
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      roundRect: () => {},
+      quadraticCurveTo: () => {},
+      bezierCurveTo: () => {},
+      setLineDash: () => {},
+      getLineDash: () => []
     };
   }
 
@@ -215,9 +308,16 @@ export class HeadlessSandbox {
       constructor(width = 300, height = 150) {
         this.width = width;
         this.height = height;
+        this._context2D = null;
       }
       getContext(type) {
-        return self.mockCanvasContext2D;
+        if (type === '2d') {
+          if (!this._context2D) {
+            this._context2D = self.createCanvasContext2D(this);
+          }
+          return this._context2D;
+        }
+        return null;
       }
       transferToImageBitmap() {
         return new MockImageBitmap(this.width, this.height);
@@ -263,11 +363,17 @@ export class HeadlessSandbox {
     const mockDocument = {
       title: 'Nexora Portal Sandbox',
       createElement: (tag) => {
+        let elId = '';
         const el = {
           tagName: tag.toUpperCase(),
           style: {},
           attributes: {},
-          setAttribute: (k, v) => { el.attributes[k] = String(v); },
+          setAttribute: (k, v) => {
+            el.attributes[k] = String(v);
+            if (k === 'id') {
+              el.id = String(v);
+            }
+          },
           getAttribute: (k) => el.attributes[k] || null,
           hasAttribute: (k) => k in el.attributes,
           removeAttribute: (k) => { delete el.attributes[k]; },
@@ -291,8 +397,8 @@ export class HeadlessSandbox {
             if (idx >= 0) el.children.splice(idx, 1);
             return c;
           },
-          querySelector: () => null,
-          querySelectorAll: () => [],
+          querySelector: (sel) => mockDocument.querySelector(sel),
+          querySelectorAll: (sel) => mockDocument.querySelectorAll(sel),
           getBoundingClientRect: () => ({
             width: el.width || 100,
             height: el.height || 100,
@@ -305,10 +411,25 @@ export class HeadlessSandbox {
           removeEventListener: (evt, handler) => self.removeEventListener(evt, handler),
           dispatchEvent: (evt) => self.dispatchEvent(evt)
         };
+
+        Object.defineProperty(el, 'id', {
+          get: () => elId,
+          set: (val) => {
+            elId = String(val);
+            if (val) {
+              self.elementRegistry.set(String(val), el);
+            }
+          },
+          configurable: true,
+          enumerable: true
+        });
+
         if (tag.toLowerCase() === 'canvas') {
           el.width = self.width;
           el.height = self.height;
           let activeContextType = null;
+          let context2D = null;
+          let contextGL = null;
           el.getContext = (type) => {
             const isGl = typeof type === 'string' && type.includes('webgl');
             const targetType = isGl ? 'webgl' : (type === '2d' ? '2d' : type);
@@ -317,11 +438,41 @@ export class HeadlessSandbox {
             }
             activeContextType = targetType;
             if (isGl) {
-              self.mockWebGLContext.canvas = el;
-              return self.mockWebGLContext;
+              if (!contextGL) {
+                contextGL = Object.assign({}, self.mockWebGLContext, {
+                  canvas: el,
+                  isContextLost: () => self._webglLost || false,
+                  getExtension: (name) => {
+                    if (name === 'WEBGL_lose_context') {
+                      return {
+                        loseContext: () => {
+                          self._webglLost = true;
+                          const evt = { type: 'webglcontextlost', preventDefault: () => {} };
+                          if (typeof el.dispatchEvent === 'function') {
+                            el.dispatchEvent(evt);
+                          }
+                          self.dispatchEvent(evt);
+                        },
+                        restoreContext: () => {
+                          self._webglLost = false;
+                          const evt = { type: 'webglcontextrestored', preventDefault: () => {} };
+                          if (typeof el.dispatchEvent === 'function') {
+                            el.dispatchEvent(evt);
+                          }
+                          self.dispatchEvent(evt);
+                        }
+                      };
+                    }
+                    return null;
+                  }
+                });
+              }
+              return contextGL;
             }
-            self.mockCanvasContext2D.canvas = el;
-            return self.mockCanvasContext2D;
+            if (!context2D) {
+              context2D = self.createCanvasContext2D(el);
+            }
+            return context2D;
           };
           el.toDataURL = (mime) => `data:${mime || 'image/png'};base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==`;
         }
@@ -334,22 +485,39 @@ export class HeadlessSandbox {
         return el;
       },
       getElementById: (id) => {
-        const idLower = String(id || '').toLowerCase();
-        if (idLower.includes('canvas') || idLower === 'c' || idLower === 'gc' || idLower === 'board' || idLower === 'game' || idLower === 'gamearea') {
-          const c = mockDocument.createElement('canvas');
-          c.id = id;
-          return c;
+        if (!id) return null;
+        if (self.elementRegistry.has(id)) {
+          return self.elementRegistry.get(id);
         }
-        const el = mockDocument.createElement('div');
+        const idLower = String(id || '').toLowerCase();
+        let el;
+        if (idLower.includes('canvas') || idLower === 'c' || idLower === 'gc' || idLower === 'board' || idLower === 'game' || idLower === 'gamearea') {
+          el = mockDocument.createElement('canvas');
+        } else {
+          el = mockDocument.createElement('div');
+        }
         el.id = id;
+        self.elementRegistry.set(id, el);
         return el;
       },
       querySelector: (sel) => {
-        const selLower = String(sel || '').toLowerCase();
-        if (selLower.includes('canvas') || selLower === '#c' || selLower === '#gc' || selLower === '#board') {
-          return mockDocument.createElement('canvas');
+        if (!sel) return null;
+        if (self.elementRegistry.has(sel)) {
+          return self.elementRegistry.get(sel);
         }
-        return mockDocument.createElement('div');
+        if (sel.startsWith('#')) {
+          const id = sel.slice(1);
+          return mockDocument.getElementById(id);
+        }
+        const selLower = String(sel || '').toLowerCase();
+        let el;
+        if (selLower.includes('canvas') || selLower === '#c' || selLower === '#gc' || selLower === '#board') {
+          el = mockDocument.getElementById('canvas');
+        } else {
+          el = mockDocument.createElement('div');
+          self.elementRegistry.set(sel, el);
+        }
+        return el;
       },
       querySelectorAll: (sel) => [mockDocument.querySelector(sel)],
       addEventListener: (evt, handler) => self.addEventListener(evt, handler),
@@ -570,17 +738,74 @@ export class HeadlessSandbox {
     this.activeIntervals.clear();
     this.activeTimeouts.clear();
     this.rafCallbacks.clear();
+    this.elementRegistry.clear();
+    if (this._onProcessUnhandledRejection) {
+      process.removeListener('unhandledRejection', this._onProcessUnhandledRejection);
+    }
   }
 }
 
-export function extractScripts(htmlContent) {
-  const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+export function extractScripts(htmlContent, baseDir = process.cwd()) {
+  const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   const scripts = [];
   let match;
   while ((match = scriptRegex.exec(htmlContent)) !== null) {
-    const code = match[1].trim();
-    if (code.length > 0) {
-      scripts.push(code);
+    const attrs = match[1];
+    const inlineCode = match[2].trim();
+    const srcMatch = attrs.match(/\bsrc=["']([^"']+)["']/i);
+    if (srcMatch) {
+      const srcPath = srcMatch[1];
+      let resolved;
+      if (srcPath.startsWith('/')) {
+        resolved = path.join(process.cwd(), srcPath.replace(/^\//, ''));
+      } else {
+        resolved = path.resolve(baseDir, srcPath);
+      }
+      if (!fs.existsSync(resolved)) {
+        const alt = path.join(process.cwd(), srcPath);
+        if (fs.existsSync(alt)) resolved = alt;
+      }
+      if (fs.existsSync(resolved)) {
+        try {
+          const code = fs.readFileSync(resolved, 'utf-8');
+          scripts.push(code);
+        } catch (_) {}
+      }
+    } else if (inlineCode.length > 0) {
+      scripts.push(inlineCode);
+    }
+  }
+  return scripts;
+}
+
+export function extractScriptsWithSources(htmlContent, baseDir = process.cwd()) {
+  const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  const scripts = [];
+  let match;
+  while ((match = scriptRegex.exec(htmlContent)) !== null) {
+    const attrs = match[1];
+    const inlineCode = match[2].trim();
+    const srcMatch = attrs.match(/\bsrc=["']([^"']+)["']/i);
+    if (srcMatch) {
+      const srcPath = srcMatch[1];
+      let resolved;
+      if (srcPath.startsWith('/')) {
+        resolved = path.join(process.cwd(), srcPath.replace(/^\//, ''));
+      } else {
+        resolved = path.resolve(baseDir, srcPath);
+      }
+      if (!fs.existsSync(resolved)) {
+        const alt = path.join(process.cwd(), srcPath);
+        if (fs.existsSync(alt)) resolved = alt;
+      }
+      if (fs.existsSync(resolved)) {
+        try {
+          const code = fs.readFileSync(resolved, 'utf-8');
+          scripts.push({ filename: path.basename(resolved), code, src: srcPath });
+        } catch (_) {}
+      }
+    } else if (inlineCode.length > 0) {
+      scripts.push({ filename: 'inline_script.js', code: inlineCode, src: null });
     }
   }
   return scripts;

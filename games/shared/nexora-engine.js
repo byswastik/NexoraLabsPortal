@@ -429,6 +429,31 @@
   };
 
   /**
+   * Bounded Value Clamp
+   * clamp(min, max, val)
+   */
+  NexoraEngine.clamp = function(min, max, val) {
+    return Math.max(min, Math.min(max, val));
+  };
+
+  /**
+   * Euclidean Distance between two 2D points
+   */
+  NexoraEngine.distance = function(p1, p2) {
+    const dx = (p2 && typeof p2.x === 'number' ? p2.x : 0) - (p1 && typeof p1.x === 'number' ? p1.x : 0);
+    const dy = (p2 && typeof p2.y === 'number' ? p2.y : 0) - (p1 && typeof p1.y === 'number' ? p1.y : 0);
+    return Math.hypot(dx, dy);
+  };
+
+  /**
+   * Circle vs Circle Overlap Check
+   */
+  NexoraEngine.circlesOverlap = function(c1, c2) {
+    const r = ((c1 && c1.r) || 0) + ((c2 && c2.r) || 0);
+    return NexoraEngine.distance(c1, c2) <= r;
+  };
+
+  /**
    * ClampedLRUTextureCache - Bounded GPU Texture, Canvas, and Sprite Cache
    * Implements strict dual-constraint LRU eviction (Item Count + VRAM Byte Budget).
    * Directly invokes ImageBitmap.close() or deletes WebGL texture upon eviction for instant native GPU memory reclamation.

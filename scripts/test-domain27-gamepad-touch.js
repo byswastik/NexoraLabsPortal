@@ -45,6 +45,7 @@ if (typeof globalThis.document === 'undefined') {
     const styleObj = {};
     const listeners = new Map();
     const children = [];
+    const childMap = new Map();
     const el = {
       tagName: tag.toUpperCase(),
       className: '',
@@ -84,15 +85,31 @@ if (typeof globalThis.document === 'undefined') {
       focus: () => {},
       blur: () => {},
       scrollIntoView: () => {},
-      getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 }),
-      appendChild: (c) => children.push(c),
+      getBoundingClientRect: () => {
+        if (el.id === 'tc-btn-a') return { left: 100, top: 100, right: 140, bottom: 140, width: 40, height: 40 };
+        if (el.id === 'tc-btn-b') return { left: 200, top: 100, right: 240, bottom: 140, width: 40, height: 40 };
+        return { left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 };
+      },
+      appendChild: (c) => {
+        children.push(c);
+        if (c.id) childMap.set('#' + c.id, c);
+        return c;
+      },
       contains: (c) => children.includes(c) || true,
       removeChild: (c) => {
         const idx = children.indexOf(c);
         if (idx !== -1) children.splice(idx, 1);
       },
-      querySelector: () => null,
-      querySelectorAll: () => [],
+      querySelector: (sel) => {
+        if (childMap.has(sel)) return childMap.get(sel);
+        const child = makeElement(sel.includes('btn') ? 'button' : 'div');
+        if (sel.startsWith('#')) child.id = sel.slice(1);
+        if (sel.startsWith('.')) child.className = sel.slice(1);
+        childMap.set(sel, child);
+        children.push(child);
+        return child;
+      },
+      querySelectorAll: (sel) => (childMap.has(sel) ? [childMap.get(sel)] : []),
       setPointerCapture: () => {},
       releasePointerCapture: () => {},
       closest: () => null
@@ -261,23 +278,33 @@ check('TouchController uses pointerButtonMap and buttonPointers Set for multi-to
   assert.ok(tc.buttonPointers.a instanceof Set, 'buttonPointers.a is a Set');
   assert.ok(tc.buttonPointers.b instanceof Set, 'buttonPointers.b is a Set');
 
-  // Simulate Pointer 1 pressing Button A
-  tc.pointerButtonMap.set(1, 'a');
-  tc.buttonPointers.a.add(1);
-  assert.strictEqual(tc.buttonPointers.a.size, 1);
-  assert.strictEqual(tc.buttonPointers.b.size, 0);
+  const actionsZone = tc.element.querySelector('.tc-actions');
+  assert.ok(actionsZone, 'tc-actions zone is mounted and queryable');
 
-  // Simulate Pointer 2 pressing Button B while Pointer 1 is still holding Button A
-  tc.pointerButtonMap.set(2, 'b');
-  tc.buttonPointers.b.add(2);
-  assert.strictEqual(tc.buttonPointers.a.size, 1, 'Pointer 1 still holds Button A');
+  // Real pointer simulation: Pointer 1 presses Button A at clientX=120, clientY=120
+  actionsZone.dispatchEvent({ type: 'pointerdown', pointerId: 1, clientX: 120, clientY: 120, cancelable: true, preventDefault: () => {} });
+  assert.strictEqual(tc.buttonPointers.a.size, 1, 'Pointer 1 assigned to Button A');
+  assert.strictEqual(tc.buttonPointers.b.size, 0, 'Button B remains unpressed');
+  assert.strictEqual(tc.activeButtons.a, true, 'Button A active in activeButtons state');
+
+  // Real pointer simulation: Pointer 2 presses Button B at clientX=220, clientY=120 while Pointer 1 is still holding Button A
+  actionsZone.dispatchEvent({ type: 'pointerdown', pointerId: 2, clientX: 220, clientY: 120, cancelable: true, preventDefault: () => {} });
+  assert.strictEqual(tc.buttonPointers.a.size, 1, 'Pointer 1 still holds Button A during multi-touch');
   assert.strictEqual(tc.buttonPointers.b.size, 1, 'Pointer 2 holds Button B');
+  assert.strictEqual(tc.activeButtons.a, true, 'Button A active');
+  assert.strictEqual(tc.activeButtons.b, true, 'Button B active');
 
   // Releasing Pointer 2 must leave Button A held
-  tc.pointerButtonMap.delete(2);
-  tc.buttonPointers.b.delete(2);
+  actionsZone.dispatchEvent({ type: 'pointerup', pointerId: 2, cancelable: true, preventDefault: () => {} });
   assert.strictEqual(tc.buttonPointers.a.size, 1, 'Button A remains firmly active after Button B released');
   assert.strictEqual(tc.buttonPointers.b.size, 0, 'Button B cleanly released');
+  assert.strictEqual(tc.activeButtons.a, true, 'Button A remains active');
+  assert.strictEqual(tc.activeButtons.b, false, 'Button B deactivated');
+
+  // Releasing Pointer 1 deactivates Button A
+  actionsZone.dispatchEvent({ type: 'pointerup', pointerId: 1, cancelable: true, preventDefault: () => {} });
+  assert.strictEqual(tc.buttonPointers.a.size, 0, 'Button A cleanly released');
+  assert.strictEqual(tc.activeButtons.a, false, 'Button A deactivated');
 
   tc.destroy();
 });

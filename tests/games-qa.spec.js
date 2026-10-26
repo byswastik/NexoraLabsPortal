@@ -136,38 +136,38 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
     expect(isCleaned).toBe(true);
   });
 
-  // 5. Portal Shell Integration: Theater & Cinema Modes
+  // 5. Portal Shell Integration: Theater & Cinema Modes (DEF-29-05)
   test('[Portal Shell UX] Theater Mode & Cinema Lights-Out Toggles', async ({ page }) => {
     await page.goto('/game/cyber-runner', { waitUntil: 'domcontentloaded' });
 
-    // Check player container exists
-    const playerContainer = page.locator('#game-player, .player-container, .game-viewport-wrapper');
-    if (await playerContainer.count() > 0) {
-      // Toggle Theater Mode
-      const theaterBtn = page.locator('#btn-theater, [data-action="theater"]');
-      if (await theaterBtn.count() > 0) {
-        await theaterBtn.first().click();
-        const hasTheaterClass = await page.evaluate(() => {
-          return document.body.classList.contains('is-theater') ||
-                 document.querySelector('.player-wrapper')?.classList.contains('theater-mode');
-        });
-        expect(hasTheaterClass).toBe(true);
-      }
-    }
+    // Check player container exists (Strict assertion without conditional guard)
+    const playerContainer = page.locator('#game-player, .player-container, .game-viewport-wrapper, #player-viewport-frame');
+    await expect(playerContainer.first()).toBeVisible({ timeout: 5000 });
+
+    // Toggle Theater Mode
+    const theaterBtn = page.locator('#btn-theater, #ctrl-theater-btn, [data-action="theater"]');
+    await expect(theaterBtn.first()).toBeVisible({ timeout: 5000 });
+    await theaterBtn.first().click();
+
+    const hasTheaterClass = await page.evaluate(() => {
+      return document.body.classList.contains('is-theater') ||
+             document.querySelector('.player-wrapper')?.classList.contains('theater-mode') ||
+             document.querySelector('#player-viewport-frame')?.classList.contains('theater-mode');
+    });
+    expect(hasTheaterClass).toBe(true);
   });
 
-  // 6. Zero-CLS Ad Containers & CSP Validation
+  // 6. Zero-CLS Ad Containers & CSP Validation (DEF-29-05)
   test('[Monetization] AdContainer adheres to rigid 728x90 layout envelope', async ({ page }) => {
     await page.goto('/game/neon-drift-3d', { waitUntil: 'domcontentloaded' });
 
-    const adContainer = page.locator('#aads-banner-container, .ad-cyber-frame, .ad-zone-leaderboard');
-    if (await adContainer.count() > 0) {
-      const box = await adContainer.first().boundingBox();
-      if (box) {
-        // Assert height is strictly bounded to prevent CLS
-        expect(box.height).toBeGreaterThanOrEqual(50);
-        expect(box.height).toBeLessThanOrEqual(120);
-      }
-    }
+    const adContainer = page.locator('#aads-banner-container, .ad-cyber-frame, .ad-zone-leaderboard, #nexora-banner-slot');
+    await expect(adContainer.first()).toBeVisible({ timeout: 5000 });
+
+    const box = await adContainer.first().boundingBox();
+    expect(box).not.toBeNull();
+    // Assert height is strictly bounded to prevent CLS
+    expect(box.height).toBeGreaterThanOrEqual(50);
+    expect(box.height).toBeLessThanOrEqual(120);
   });
 });

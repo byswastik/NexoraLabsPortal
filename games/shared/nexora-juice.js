@@ -350,6 +350,10 @@
 
     // ── Particle Allocation & Lifecycle ──────────────────────────────────────
 
+    get particles() {
+      return this.pool.filter(p => p.active);
+    }
+
     _allocParticle() {
       if (this.freeCount > 0) {
         const idx = this.freeIndices[--this.freeCount];
@@ -415,6 +419,13 @@
         if (typeof arg4 === 'object' && arg4 !== null) options = arg4;
       } else if (typeof arg1 === 'object' && arg1 !== null) {
         options = arg1;
+      }
+
+      if (options && typeof options.count === 'number') {
+        count = options.count;
+      }
+      if (options && options.color) {
+        color = options.color;
       }
 
       const spdBase = options?.speed ?? speed;

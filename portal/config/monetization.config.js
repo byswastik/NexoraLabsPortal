@@ -8,6 +8,13 @@ export const MONETIZATION_CONFIG = {
   // Master toggle: Set to false to disable all affiliate/ad slots
   enabled: true,
 
+  // A-ADS and Network Verification Constants (DEF-29-01)
+  AADS_PUBLISHER_ID: 2642598,
+  AADS_INTERSTITIAL_ID: 2642599,
+  CREATOR_REV_SHARE: 0.70,
+  OPERA_GX_AFFILIATE_URL: 'https://opera.pxf.io/c/nexora-desktop',
+  ADBLOCK_DETECTION_TIMEOUT_MS: 1200,
+
   // Programmatic Game Ad Networks (Google AFG / H5 Games Ads)
   networks: {
     googleAfg: {
