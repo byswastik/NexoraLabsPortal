@@ -29,6 +29,8 @@ export class HeadlessSandbox {
     this.rafCounter = 0;
     this.localStorageStore = new Map();
     this.eventListeners = new Map();
+    this.mockGamepads = [];
+    this.hapticVibrations = [];
 
     this.mockCanvasContext2D = {
       canvas: { width: this.width, height: this.height },
@@ -110,7 +112,14 @@ export class HeadlessSandbox {
       },
       viewport: () => {},
       clear: () => {},
-      clearColor: () => {}
+      clearColor: () => {},
+      createTexture: () => ({ id: Math.random(), bound: false }),
+      bindTexture: (target, tex) => { if (tex) tex.bound = true; },
+      texImage2D: (target, level, internalformat, format, type, source) => {},
+      texParameteri: (target, pname, param) => {},
+      pixelStorei: (pname, param) => {},
+      deleteTexture: (tex) => { if (tex) tex.bound = false; },
+      activeTexture: (unit) => {}
     };
   }
 
@@ -189,6 +198,68 @@ export class HeadlessSandbox {
       }
     }
 
+    class MockImageBitmap {
+      constructor(width = 64, height = 64) {
+        this.width = width;
+        this.height = height;
+        this.isClosed = false;
+      }
+      close() {
+        this.isClosed = true;
+        this.width = 0;
+        this.height = 0;
+      }
+    }
+
+    class MockOffscreenCanvas {
+      constructor(width = 300, height = 150) {
+        this.width = width;
+        this.height = height;
+      }
+      getContext(type) {
+        return self.mockCanvasContext2D;
+      }
+      transferToImageBitmap() {
+        return new MockImageBitmap(this.width, this.height);
+      }
+    }
+
+    class MockImage {
+      constructor(width, height) {
+        this.width = width || 0;
+        this.height = height || 0;
+        this.naturalWidth = width || 160;
+        this.naturalHeight = height || 160;
+        this.complete = true;
+        this.src = '';
+        this.crossOrigin = null;
+        this.decoding = 'auto';
+        this.dataset = {};
+        this.classList = {
+          classes: new Set(),
+          add: (...cls) => cls.forEach(c => this.classList.classes.add(c)),
+          remove: (...cls) => cls.forEach(c => this.classList.classes.delete(c)),
+          contains: (c) => this.classList.classes.has(c)
+        };
+        this._listeners = new Map();
+      }
+      addEventListener(evt, fn) {
+        if (!this._listeners.has(evt)) this._listeners.set(evt, []);
+        this._listeners.get(evt).push(fn);
+      }
+      removeEventListener(evt, fn) {
+        const list = this._listeners.get(evt);
+        if (list) {
+          const idx = list.indexOf(fn);
+          if (idx !== -1) list.splice(idx, 1);
+        }
+      }
+      decode() {
+        this.complete = true;
+        return Promise.resolve();
+      }
+    }
+
     const mockDocument = {
       title: 'Nexora Portal Sandbox',
       createElement: (tag) => {
@@ -254,6 +325,12 @@ export class HeadlessSandbox {
           };
           el.toDataURL = (mime) => `data:${mime || 'image/png'};base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==`;
         }
+        if (tag.toLowerCase() === 'img') {
+          el.complete = true;
+          el.naturalWidth = 160;
+          el.naturalHeight = 160;
+          el.decode = () => Promise.resolve();
+        }
         return el;
       },
       getElementById: (id) => {
@@ -291,10 +368,20 @@ export class HeadlessSandbox {
       innerWidth: self.width,
       innerHeight: self.height,
       devicePixelRatio: 1,
+      _mockGamepads: self.mockGamepads,
+      _hapticVibrations: self.hapticVibrations,
       navigator: {
         userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)',
         maxTouchPoints: 5,
-        platform: 'Win32'
+        platform: 'Win32',
+        getGamepads: () => (self.context && self.context._mockGamepads) || self.mockGamepads || [],
+        vibrate: (pattern) => {
+          self.hapticVibrations.push(pattern);
+          if (self.context && self.context._hapticVibrations && self.context._hapticVibrations !== self.hapticVibrations) {
+            self.context._hapticVibrations.push(pattern);
+          }
+          return true;
+        }
       },
       document: mockDocument,
       AudioContext: MockAudioContext,
@@ -374,7 +461,17 @@ export class HeadlessSandbox {
       Number,
       Boolean,
       Set,
-      Map
+      Map,
+      ImageBitmap: MockImageBitmap,
+      OffscreenCanvas: MockOffscreenCanvas,
+      Image: MockImage,
+      createImageBitmap: (source, ...args) => {
+        const w = (source && (source.width || source.naturalWidth)) || 64;
+        const h = (source && (source.height || source.naturalHeight)) || 64;
+        return Promise.resolve(new MockImageBitmap(w, h));
+      },
+      requestIdleCallback: (cb, opts) => setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
+      cancelIdleCallback: (id) => clearTimeout(id)
     };
 
     mockWindow.window = mockWindow;
@@ -436,6 +533,35 @@ export class HeadlessSandbox {
         }
       }
     }
+  }
+
+  addMockGamepad(padOptions = {}) {
+    const pad = {
+      id: padOptions.id || 'Standard Gamepad (Xbox 360)',
+      index: padOptions.index !== undefined ? padOptions.index : this.mockGamepads.length,
+      connected: padOptions.connected !== undefined ? padOptions.connected : true,
+      mapping: 'standard',
+      timestamp: performance.now(),
+      axes: padOptions.axes || [0, 0, 0, 0],
+      buttons: (padOptions.buttons || Array(17).fill(0)).map(b => (typeof b === 'object' ? b : { pressed: !!b, value: b ? 1.0 : 0.0 })),
+      vibrationActuator: {
+        type: 'dual-rumble',
+        playEffect: (effectType, params) => {
+          const rec = { type: effectType, ...params };
+          this.hapticVibrations.push(rec);
+          if (this.context && this.context._hapticVibrations && this.context._hapticVibrations !== this.hapticVibrations) {
+            this.context._hapticVibrations.push(rec);
+          }
+          return Promise.resolve('complete');
+        },
+        reset: () => Promise.resolve('complete')
+      }
+    };
+    this.mockGamepads.push(pad);
+    if (this.context && this.context._mockGamepads && this.context._mockGamepads !== this.mockGamepads) {
+      this.context._mockGamepads.push(pad);
+    }
+    return pad;
   }
 
   destroy() {

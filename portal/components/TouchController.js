@@ -28,7 +28,8 @@ export class TouchController {
 
     // Active Button Pointer Tracking (pointerId -> prop)
     this.activeButtons = { a: false, b: false, action: false };
-    this.buttonPointers = new Map();
+    this.pointerButtonMap = new Map(); // pointerId -> 'a' | 'b' (DEF-27-02)
+    this.buttonPointers = { a: new Set(), b: new Set() };
 
     // Track active simulated keyboard keys to guarantee keyup pairings
     this.activeKeys = new Set();
@@ -122,12 +123,15 @@ export class TouchController {
         const dist = Math.hypot(dx, dy);
         const angle = Math.atan2(dy, dx);
 
-        // Dynamic Leash: Slide origin if dragged past maxRadius
+        // Clamped Dynamic Leash: Slide origin within zone bounds (DEF-27-07)
         if (dist > this.maxRadius) {
           const excess = dist - this.maxRadius;
-          this.originX += Math.cos(angle) * excess;
-          this.originY += Math.sin(angle) * excess;
           const rect = this.zoneRect || zone.getBoundingClientRect();
+          const newOrigX = this.originX + Math.cos(angle) * excess;
+          const newOrigY = this.originY + Math.sin(angle) * excess;
+          const margin = 30;
+          this.originX = Math.max(rect.left + margin, Math.min(rect.right - margin, newOrigX));
+          this.originY = Math.max(rect.top + margin, Math.min(rect.bottom - margin, newOrigY));
           base.style.left = `${this.originX - rect.left}px`;
           base.style.top = `${this.originY - rect.top}px`;
         }
@@ -167,39 +171,55 @@ export class TouchController {
       zone.addEventListener('pointercancel', releaseStick);
     }
 
-    // ── Sliding Button Zone: Multi-Touch Thumb-Rolling Support (DEF-TC-06) ──
+    // ── Sliding Button Zone: Multi-Touch Isolation & Thumb-Rolling Support (DEF-27-02, DEF-TC-06) ──
     const actionsZone = this.element.querySelector('.tc-actions');
     const btnA = this.element.querySelector('#tc-btn-a');
     const btnB = this.element.querySelector('#tc-btn-b');
 
-    const updateButtonHit = (pointerId, clientX, clientY, isDown) => {
-      const hitTest = (btn) => {
-        if (!btn) return false;
-        const r = btn.getBoundingClientRect();
-        return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
-      };
+    const hitTestButton = (clientX, clientY) => {
+      if (btnA) {
+        const rA = btnA.getBoundingClientRect();
+        if (clientX >= rA.left && clientX <= rA.right && clientY >= rA.top && clientY <= rA.bottom) return 'a';
+      }
+      if (btnB) {
+        const rB = btnB.getBoundingClientRect();
+        if (clientX >= rB.left && clientX <= rB.right && clientY >= rB.top && clientY <= rB.bottom) return 'b';
+      }
+      return null;
+    };
 
-      const isOverA = hitTest(btnA) && isDown;
-      const isOverB = hitTest(btnB) && isDown;
+    const updatePointerAssignment = (pointerId, newBtn) => {
+      const oldBtn = this.pointerButtonMap.get(pointerId) || null;
+      if (oldBtn === newBtn) return;
 
-      const prevA = this.activeButtons.a;
-      const prevB = this.activeButtons.b;
-
-      if (isOverA !== prevA) {
-        this.activeButtons.a = isOverA;
-        if (btnA) btnA.classList.toggle('active', isOverA);
-        this.dispatchDeepKey(' ', isOverA ? 'keydown' : 'keyup');
-        if (isOverA && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+      if (oldBtn) {
+        this.buttonPointers[oldBtn].delete(pointerId);
+        if (this.buttonPointers[oldBtn].size === 0) {
+          this.activeButtons[oldBtn] = false;
+          const btnEl = oldBtn === 'a' ? btnA : btnB;
+          if (btnEl) btnEl.classList.remove('active');
+          this.dispatchDeepKey(oldBtn === 'a' ? ' ' : 'Shift', 'keyup');
+        }
       }
 
-      if (isOverB !== prevB) {
-        this.activeButtons.b = isOverB;
-        if (btnB) btnB.classList.toggle('active', isOverB);
-        this.dispatchDeepKey('Shift', isOverB ? 'keydown' : 'keyup');
-        if (isOverB && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+      if (newBtn) {
+        this.pointerButtonMap.set(pointerId, newBtn);
+        const wasActive = this.buttonPointers[newBtn].size > 0;
+        this.buttonPointers[newBtn].add(pointerId);
+        this.activeButtons[newBtn] = true;
+        if (!wasActive) {
+          const btnEl = newBtn === 'a' ? btnA : btnB;
+          if (btnEl) btnEl.classList.add('active');
+          this.dispatchDeepKey(newBtn === 'a' ? ' ' : 'Shift', 'keydown');
+          if (typeof navigator !== 'undefined' && navigator.vibrate) {
+            try { navigator.vibrate(10); } catch (_) {}
+          }
+        }
+      } else {
+        this.pointerButtonMap.delete(pointerId);
       }
 
-      this.activeButtons.action = this.activeButtons.a || this.activeButtons.b;
+      this.activeButtons.action = this.buttonPointers.a.size > 0 || this.buttonPointers.b.size > 0;
       this.dispatchGamepadInput();
     };
 
@@ -207,19 +227,18 @@ export class TouchController {
       actionsZone.addEventListener('pointerdown', (e) => {
         if (e.cancelable) e.preventDefault();
         try { actionsZone.setPointerCapture(e.pointerId); } catch (_) {}
-        this.buttonPointers.set(e.pointerId, true);
-        updateButtonHit(e.pointerId, e.clientX, e.clientY, true);
+        const target = hitTestButton(e.clientX, e.clientY);
+        updatePointerAssignment(e.pointerId, target);
       });
       actionsZone.addEventListener('pointermove', (e) => {
-        if (!this.buttonPointers.has(e.pointerId)) return;
+        if (!this.pointerButtonMap.has(e.pointerId) && !hitTestButton(e.clientX, e.clientY)) return;
         if (e.cancelable) e.preventDefault();
-        updateButtonHit(e.pointerId, e.clientX, e.clientY, true);
+        const target = hitTestButton(e.clientX, e.clientY);
+        updatePointerAssignment(e.pointerId, target);
       });
       const releaseActions = (e) => {
-        if (!this.buttonPointers.has(e.pointerId)) return;
-        this.buttonPointers.delete(e.pointerId);
         try { actionsZone.releasePointerCapture(e.pointerId); } catch (_) {}
-        updateButtonHit(e.pointerId, 0, 0, false);
+        updatePointerAssignment(e.pointerId, null);
       };
       actionsZone.addEventListener('pointerup', releaseActions);
       actionsZone.addEventListener('pointercancel', releaseActions);
@@ -279,20 +298,26 @@ export class TouchController {
   }
 
   /**
-   * Deep-tree keyboard event dispatch targeting iframe document/activeElement (DEF-07-03)
+   * Deep-tree keyboard event dispatch targeting iframe document/activeElement (DEF-07-03, DEF-27-04)
+   * Cross-origin security guarded to eliminate Realm SecurityError DOMException.
    */
   dispatchDeepKey(key, type) {
     const iframe = document.getElementById('nexora-game-frame');
     if (!iframe || !iframe.contentWindow) return;
 
     let target = null;
-    let targetDoc = null;
     try {
-      targetDoc = iframe.contentDocument || iframe.contentWindow.document;
+      const targetDoc = iframe.contentDocument || iframe.contentWindow.document;
       if (targetDoc) {
         target = targetDoc.activeElement || targetDoc.body || targetDoc.documentElement;
       }
     } catch (_) {}
+
+    // Security Guard (DEF-27-04): If iframe is cross-origin or sandboxed without allow-same-origin,
+    // accessing contentDocument throws or returns null. Dispatching an event constructed in the
+    // parent realm via contentWindow.dispatchEvent throws a fatal SecurityError DOMException.
+    // In cross-origin scenarios, inputs are securely transferred via postMessage in dispatchGamepadInput().
+    if (!target) return;
 
     const KEY_CODES = {
       'ArrowUp': 38, 'ArrowDown': 40, 'ArrowLeft': 37, 'ArrowRight': 39,
@@ -320,17 +345,8 @@ export class TouchController {
         Object.defineProperty(evt, 'which', { get: () => legacy });
       } catch (_) {}
 
-      if (target) {
-        target.dispatchEvent(evt);
-      } else {
-        iframe.contentWindow.dispatchEvent(evt);
-      }
-    } catch (_) {
-      try {
-        const fallbackEvt = new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true });
-        iframe.contentWindow.dispatchEvent(fallbackEvt);
-      } catch (_) {}
-    }
+      target.dispatchEvent(evt);
+    } catch (_) {}
   }
 
   dispatchKeyEvent(key, type) {
@@ -339,10 +355,15 @@ export class TouchController {
 
   /**
    * Emits NEXORA_GAMEPAD_INPUT postMessage payload
+   * Formatted with dual payload schema (top-level and nested buttons) for 100% SDK compatibility (DEF-27-03)
    */
   dispatchGamepadInput() {
     const iframe = document.getElementById('nexora-game-frame');
     if (!iframe || !iframe.contentWindow) return;
+
+    const isDownA = this.buttonPointers.a.size > 0;
+    const isDownB = this.buttonPointers.b.size > 0;
+    const isAction = isDownA || isDownB;
 
     const payload = {
       x: this.vectorX,
@@ -351,7 +372,12 @@ export class TouchController {
       down: this.vectorY > 0.35,
       left: this.vectorX < -0.35,
       right: this.vectorX > 0.35,
-      buttons: { ...this.activeButtons },
+      action: isAction,
+      actionA: isDownA,
+      actionB: isDownB,
+      btnA: isDownA,
+      btnB: isDownB,
+      buttons: { a: isDownA, b: isDownB, action: isAction },
       timestamp: (typeof performance !== 'undefined' ? performance.now() : Date.now())
     };
 
@@ -385,17 +411,19 @@ export class TouchController {
       this.vectorY = 0;
     }
 
-    // Release all active buttons
+    // Release all active buttons (DEF-27-02)
     const actionsZone = this.element.querySelector('.tc-actions');
     if (actionsZone) {
-      for (const [pointerId] of this.buttonPointers) {
+      for (const [pointerId] of this.pointerButtonMap) {
         try { actionsZone.releasePointerCapture(pointerId); } catch (_) {}
       }
     }
+    this.pointerButtonMap.clear();
+    this.buttonPointers.a.clear();
+    this.buttonPointers.b.clear();
     this.activeButtons.a = false;
     this.activeButtons.b = false;
     this.activeButtons.action = false;
-    this.buttonPointers.clear();
     const btns = this.element.querySelectorAll('.tc-btn');
     btns.forEach(b => b.classList.remove('active'));
 

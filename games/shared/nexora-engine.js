@@ -428,14 +428,260 @@
     return prev + (curr - prev) * alpha;
   };
 
+  /**
+   * ClampedLRUTextureCache - Bounded GPU Texture, Canvas, and Sprite Cache
+   * Implements strict dual-constraint LRU eviction (Item Count + VRAM Byte Budget).
+   * Directly invokes ImageBitmap.close() or deletes WebGL texture upon eviction for instant native GPU memory reclamation.
+   */
+  class ClampedLRUTextureCache {
+    constructor(options = {}) {
+      this.maxItems = typeof options.maxItems === 'number' ? options.maxItems : 64;
+      this.maxBytes = typeof options.maxBytes === 'number' ? options.maxBytes : (16 * 1024 * 1024); // 16 MB default VRAM budget
+      this.currentBytes = 0;
+      this.map = new Map();
+      this.head = null;
+      this.tail = null;
+      this.onEvict = typeof options.onEvict === 'function' ? options.onEvict : null;
+    }
+
+    _unlink(node) {
+      if (node.prev) node.prev.next = node.next;
+      else this.head = node.next;
+      if (node.next) node.next.prev = node.prev;
+      else this.tail = node.prev;
+      node.prev = null;
+      node.next = null;
+    }
+
+    _insertHead(node) {
+      node.next = this.head;
+      node.prev = null;
+      if (this.head) this.head.prev = node;
+      this.head = node;
+      if (!this.tail) this.tail = node;
+    }
+
+    get(key) {
+      const node = this.map.get(key);
+      if (!node) return null;
+      // Move to head (most recently used)
+      this._unlink(node);
+      this._insertHead(node);
+      return node.value;
+    }
+
+    has(key) {
+      return this.map.has(key);
+    }
+
+    get size() {
+      return this.map.size;
+    }
+
+    get itemCount() {
+      return this.map.size;
+    }
+
+    get bytes() {
+      return this.currentBytes;
+    }
+
+    put(key, bitmap, width, height) {
+      if (!key || bitmap == null) return;
+      const w = width || bitmap.width || (bitmap.naturalWidth || 32);
+      const h = height || bitmap.height || (bitmap.naturalHeight || 32);
+      const bytes = (typeof bitmap.byteLength === 'number') ? bitmap.byteLength : (w * h * 4);
+
+      // If key already exists, replace value and update memory
+      if (this.map.has(key)) {
+        const existing = this.map.get(key);
+        this.currentBytes -= existing.bytes;
+        this._disposeValue(existing.value, key);
+        this._unlink(existing);
+        this.map.delete(key);
+      }
+
+      // Evict while exceeding constraints
+      while ((this.map.size >= this.maxItems || (this.currentBytes + bytes > this.maxBytes)) && this.tail) {
+        this.evictTail();
+      }
+
+      const node = { key, value: bitmap, bytes, width: w, height: h, prev: null, next: null };
+      this._insertHead(node);
+      this.map.set(key, node);
+      this.currentBytes += bytes;
+    }
+
+    _disposeValue(val, key) {
+      if (!val) return;
+      if (this.onEvict) {
+        try { this.onEvict(val, key); } catch (_) {}
+      }
+      if (typeof val.close === 'function') {
+        try { val.close(); } catch (_) {}
+      } else if (val.gl && val.texture && typeof val.gl.deleteTexture === 'function') {
+        try { val.gl.deleteTexture(val.texture); } catch (_) {}
+      } else if (val.width !== undefined && val.height !== undefined && typeof val.getContext === 'function') {
+        // Fallback for canvas elements: zero backing store
+        try {
+          val.width = 0;
+          val.height = 0;
+        } catch (_) {}
+      }
+    }
+
+    evictTail() {
+      if (!this.tail) return null;
+      const victim = this.tail;
+      this._unlink(victim);
+      this.map.delete(victim.key);
+      this.currentBytes -= victim.bytes;
+      this._disposeValue(victim.value, victim.key);
+      return victim.value;
+    }
+
+    delete(key) {
+      const node = this.map.get(key);
+      if (!node) return false;
+      this._unlink(node);
+      this.map.delete(key);
+      this.currentBytes -= node.bytes;
+      this._disposeValue(node.value, key);
+      return true;
+    }
+
+    clear() {
+      let curr = this.head;
+      while (curr) {
+        const next = curr.next;
+        this._disposeValue(curr.value, curr.key);
+        curr = next;
+      }
+      this.map.clear();
+      this.head = null;
+      this.tail = null;
+      this.currentBytes = 0;
+    }
+  }
+
+  /**
+   * OffscreenAssetDecoder - Hardware-Accelerated Asynchronous Image and Texture Pipeline
+   * Decodes images off the main thread via createImageBitmap (or HTMLImageElement.decode fallback)
+   * and provides zero-copy WebGL texture uploading with premultiplied alpha and Y-flip.
+   */
+  const OffscreenAssetDecoder = {
+    get isSupported() {
+      return (typeof createImageBitmap === 'function') ||
+        (typeof globalThis !== 'undefined' && typeof globalThis.createImageBitmap === 'function') ||
+        (typeof window !== 'undefined' && typeof window.createImageBitmap === 'function');
+    },
+
+    async decodeImage(source, options = {}) {
+      const opts = Object.assign({
+        premultiplyAlpha: 'premultiply',
+        imageOrientation: 'none',
+        colorSpaceConversion: 'default'
+      }, options);
+
+      const cibFn = (typeof createImageBitmap === 'function') ? createImageBitmap :
+        (typeof globalThis !== 'undefined' && typeof globalThis.createImageBitmap === 'function') ? globalThis.createImageBitmap :
+        (typeof window !== 'undefined' && typeof window.createImageBitmap === 'function') ? window.createImageBitmap : null;
+
+      if (cibFn) {
+        try {
+          if ((typeof Blob !== 'undefined' && source instanceof Blob) ||
+              (typeof ImageData !== 'undefined' && source instanceof ImageData)) {
+            return await cibFn(source, opts);
+          } else if (typeof source === 'string') {
+            if (typeof fetch === 'function') {
+              const res = await fetch(source, { priority: 'low' });
+              const blob = await res.blob();
+              return await cibFn(blob, opts);
+            }
+          } else if (source && (source.tagName === 'IMG' || source.tagName === 'CANVAS' || (typeof OffscreenCanvas !== 'undefined' && source instanceof OffscreenCanvas))) {
+            return await cibFn(source, opts);
+          }
+        } catch (err) {
+          // Fall back gracefully to HTMLImageElement decode()
+        }
+      }
+
+      // Spec-compliant HTMLImageElement decode() fallback
+      return new Promise((resolve, reject) => {
+        let ImageCtor = null;
+        if (typeof Image !== 'undefined') ImageCtor = Image;
+        else if (typeof window !== 'undefined' && window.Image) ImageCtor = window.Image;
+        else if (typeof globalThis !== 'undefined' && globalThis.Image) ImageCtor = globalThis.Image;
+
+        if (!ImageCtor) {
+          if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+            const el = document.createElement('img');
+            setupImg(el);
+            return;
+          }
+          return reject(new Error('OffscreenAssetDecoder: Neither createImageBitmap nor Image constructor is available in environment'));
+        }
+
+        const img = new ImageCtor();
+        setupImg(img);
+
+        function setupImg(targetImg) {
+          targetImg.crossOrigin = 'anonymous';
+          targetImg.decoding = 'async';
+          targetImg.onload = () => {
+            if (typeof targetImg.decode === 'function') {
+              targetImg.decode().then(() => resolve(targetImg)).catch(() => resolve(targetImg));
+            } else {
+              resolve(targetImg);
+            }
+          };
+          targetImg.onerror = (e) => reject(e || new Error('Image load failed'));
+          if (typeof source === 'string') {
+            targetImg.src = source;
+          } else if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && source) {
+            targetImg.src = URL.createObjectURL(source);
+          } else {
+            resolve(targetImg);
+          }
+        }
+      });
+    },
+
+    async uploadWebGLTexture(gl, texture, source, options = {}) {
+      if (!gl) throw new Error('uploadWebGLTexture requires active WebGLRenderingContext');
+      const targetTexture = texture || (typeof gl.createTexture === 'function' ? gl.createTexture() : null);
+
+      const opts = Object.assign({
+        imageOrientation: 'flipY',
+        premultiplyAlpha: 'premultiply'
+      }, options);
+
+      const bitmap = await this.decodeImage(source, opts);
+      gl.bindTexture(gl.TEXTURE_2D, targetTexture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+
+      if (!options.keepBitmap && bitmap && typeof bitmap.close === 'function') {
+        bitmap.close();
+      }
+      return targetTexture;
+    }
+  };
+
   // ── Global Export & SDK Integration ───────────────────────────────────────
   NexoraEngine.GPUContextManager = GPUContextManager;
+  NexoraEngine.ClampedLRUTextureCache = ClampedLRUTextureCache;
+  NexoraEngine.OffscreenAssetDecoder = OffscreenAssetDecoder;
+
   global.GPUContextManager = GPUContextManager;
+  global.ClampedLRUTextureCache = ClampedLRUTextureCache;
+  global.OffscreenAssetDecoder = OffscreenAssetDecoder;
   global.NexoraEngine = NexoraEngine;
 
   if (global.NexoraSDK) {
     global.NexoraSDK.engine = NexoraEngine;
     global.NexoraSDK.GPUContextManager = GPUContextManager;
+    global.NexoraSDK.ClampedLRUTextureCache = ClampedLRUTextureCache;
+    global.NexoraSDK.OffscreenAssetDecoder = OffscreenAssetDecoder;
   }
 
   if (typeof module !== 'undefined' && module.exports) {

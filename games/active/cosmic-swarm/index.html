@@ -79,6 +79,9 @@
                 }
                 const cvs = document.getElementById('gameCanvas');
                 if (cvs) { cvs.width = 0; cvs.height = 0; }
+                if (typeof clearAllGlowSprites === 'function') {
+                    clearAllGlowSprites();
+                }
             }
         });
 
@@ -190,16 +193,69 @@
         canvas.addEventListener('webglcontextlost', (e) => { if (e && e.preventDefault) e.preventDefault(); }, false);
         resize();
 
-        // High-performance pre-rendered radial glow sprite cache (Zero runtime shadowBlur)
-        const glowSprites = {};
+        // ── Bounded Procedural Sprite Cache with OffscreenCanvas & LRU Eviction ──
+        const GLOW_CACHE_LIMIT = 48;
+        const glowCache = new Map();
+        const glowLruQueue = [];
+
+        function evictOldestGlowSprite() {
+            if (glowLruQueue.length === 0) return;
+            const oldestKey = glowLruQueue.shift();
+            const sprite = glowCache.get(oldestKey);
+            if (sprite) {
+                if (typeof sprite.close === 'function') {
+                    try { sprite.close(); } catch (_) {}
+                } else {
+                    try { sprite.width = 0; sprite.height = 0; } catch (_) {}
+                }
+                glowCache.delete(oldestKey);
+            }
+        }
+
+        function clearAllGlowSprites() {
+            glowCache.forEach((sprite) => {
+                if (typeof sprite.close === 'function') {
+                    try { sprite.close(); } catch (_) {}
+                } else {
+                    try { sprite.width = 0; sprite.height = 0; } catch (_) {}
+                }
+            });
+            glowCache.clear();
+            glowLruQueue.length = 0;
+        }
+
         function getGlowSprite(color, size = 16) {
             const activeDpr = (typeof dpr !== 'undefined' ? dpr : Math.min(window.devicePixelRatio || 1, 2));
             const key = `${color}_${size}_${activeDpr}`;
-            if (glowSprites[key]) return glowSprites[key];
-            const c = document.createElement('canvas');
+            if (glowCache.has(key)) {
+                const idx = glowLruQueue.indexOf(key);
+                if (idx !== -1) {
+                    glowLruQueue.splice(idx, 1);
+                    glowLruQueue.push(key);
+                }
+                return glowCache.get(key);
+            }
+
+            if (glowCache.size >= GLOW_CACHE_LIMIT) {
+                evictOldestGlowSprite();
+            }
+
             const targetDim = Math.round(size * 2 * activeDpr);
-            c.width = targetDim;
-            c.height = targetDim;
+            let c;
+            if (typeof OffscreenCanvas !== 'undefined') {
+                try {
+                    c = new OffscreenCanvas(targetDim, targetDim);
+                } catch (_) {
+                    c = document.createElement('canvas');
+                    c.width = targetDim;
+                    c.height = targetDim;
+                }
+            } else {
+                c = document.createElement('canvas');
+                c.width = targetDim;
+                c.height = targetDim;
+            }
+
             const gCtx = c.getContext('2d');
             if (!gCtx) return c;
             const center = targetDim / 2;
@@ -209,14 +265,16 @@
             rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             gCtx.fillStyle = rad;
             gCtx.fillRect(0, 0, targetDim, targetDim);
-            glowSprites[key] = c;
+
+            glowCache.set(key, c);
+            glowLruQueue.push(key);
             return c;
         }
-        getGlowSprite('#00f3ff', 16);
-        getGlowSprite('#ff003c', 16);
-        getGlowSprite('#ff00ff', 16);
-        getGlowSprite('#00ff00', 16);
-        getGlowSprite('#ffd700', 16);
+
+        // Pre-warm primary palette glows on startup so NO createElement('canvas') occurs in 120Hz loops
+        ['#00f3ff', '#ff003c', '#ff00ff', '#00ff00', '#ffd700', '#ffffff', '#ff8800'].forEach(col => {
+            getGlowSprite(col, 16);
+        });
 
         // Input Handling
         const keys = { w:0, a:0, s:0, d:0, ArrowUp:0, ArrowLeft:0, ArrowDown:0, ArrowRight:0, ' ':0 };

@@ -385,6 +385,9 @@
           try { audioCtx.close(); } catch(err){}
         }
         if (canvas) { canvas.width = 0; canvas.height = 0; }
+        if (typeof clearAllGlowSprites === 'function') {
+          clearAllGlowSprites();
+        }
       } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {
         try {
           const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
@@ -564,14 +567,68 @@
     const particlePool = [];
     let nextParticleIdx = 0;
 
-    // High-performance pre-rendered radial glow sprite cache (Zero runtime shadowBlur)
-    const glowSprites = {};
+    // ── Bounded Procedural Sprite Cache with OffscreenCanvas & LRU Eviction ──
+    const GLOW_CACHE_LIMIT = 48;
+    const glowCache = new Map();
+    const glowLruQueue = [];
+
+    function evictOldestGlowSprite() {
+      if (glowLruQueue.length === 0) return;
+      const oldestKey = glowLruQueue.shift();
+      const sprite = glowCache.get(oldestKey);
+      if (sprite) {
+        if (typeof sprite.close === 'function') {
+          try { sprite.close(); } catch (_) {}
+        } else {
+          try { sprite.width = 0; sprite.height = 0; } catch (_) {}
+        }
+        glowCache.delete(oldestKey);
+      }
+    }
+
+    function clearAllGlowSprites() {
+      glowCache.forEach((sprite) => {
+        if (typeof sprite.close === 'function') {
+          try { sprite.close(); } catch (_) {}
+        } else {
+          try { sprite.width = 0; sprite.height = 0; } catch (_) {}
+        }
+      });
+      glowCache.clear();
+      glowLruQueue.length = 0;
+    }
+
     function getGlowSprite(color, size = 16) {
       const key = `${color}_${size}`;
-      if (glowSprites[key]) return glowSprites[key];
-      const c = document.createElement('canvas');
-      c.width = size * 2;
-      c.height = size * 2;
+      if (glowCache.has(key)) {
+        const idx = glowLruQueue.indexOf(key);
+        if (idx !== -1) {
+          glowLruQueue.splice(idx, 1);
+          glowLruQueue.push(key);
+        }
+        return glowCache.get(key);
+      }
+
+      if (glowCache.size >= GLOW_CACHE_LIMIT) {
+        evictOldestGlowSprite();
+      }
+
+      const targetDim = size * 2;
+      let c;
+      if (typeof OffscreenCanvas !== 'undefined') {
+        try {
+          c = new OffscreenCanvas(targetDim, targetDim);
+        } catch (_) {
+          c = document.createElement('canvas');
+          c.width = targetDim;
+          c.height = targetDim;
+        }
+      } else {
+        c = document.createElement('canvas');
+        c.width = targetDim;
+        c.height = targetDim;
+      }
+
       const gCtx = c.getContext('2d');
       if (!gCtx) return c;
       const rad = gCtx.createRadialGradient(size, size, 0, size, size, size);
@@ -579,16 +636,17 @@
       rad.addColorStop(0.35, color);
       rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       gCtx.fillStyle = rad;
-      gCtx.fillRect(0, 0, size * 2, size * 2);
-      glowSprites[key] = c;
+      gCtx.fillRect(0, 0, targetDim, targetDim);
+
+      glowCache.set(key, c);
+      glowLruQueue.push(key);
       return c;
     }
-    // Pre-warm primary palette glows
-    getGlowSprite('#00e5ff', 16);
-    getGlowSprite('#ff007f', 16);
-    getGlowSprite('#ffd700', 16);
-    getGlowSprite('#00f3ff', 16);
-    getGlowSprite('#ff0055', 16);
+
+    // Pre-warm primary palette glows on startup so NO createElement('canvas') occurs in 120Hz loops
+    ['#00e5ff', '#ff007f', '#ffd700', '#00f3ff', '#ff0055', '#ffffff', '#00ff88'].forEach(col => {
+      getGlowSprite(col, 16);
+    });
     for (let i = 0; i < MAX_PARTICLES; i++) {
       particlePool.push({
         active: false, x: 0, y: 0, vx: 0, vy: 0,

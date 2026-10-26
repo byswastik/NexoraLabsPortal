@@ -504,6 +504,35 @@
 
     addTrauma(amount, dirX = 0, dirY = 0) {
       this.trauma = Math.min(1.0, this.trauma + Math.max(0, amount));
+
+      // Physical Controller DualSense Haptics & Mobile Vibration (DEF-27-06)
+      const trauma = this.trauma;
+      if (trauma > 0.05) {
+        let hapticTriggered = false;
+        if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+          try {
+            const gamepads = navigator.getGamepads() || [];
+            for (let i = 0; i < gamepads.length; i++) {
+              const gp = gamepads[i];
+              if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+                gp.vibrationActuator.playEffect('dual-rumble', {
+                  startDelay: 0,
+                  duration: 120,
+                  weakMagnitude: Math.min(1, trauma),
+                  strongMagnitude: Math.min(1, trauma * 0.8)
+                }).catch(() => {});
+                hapticTriggered = true;
+              }
+            }
+          } catch (_) {}
+        }
+        if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try {
+            navigator.vibrate(Math.round(trauma * 80));
+          } catch (_) {}
+        }
+      }
+
       if (dirX !== 0 || dirY !== 0) {
         const len = Math.hypot(dirX, dirY) || 1;
         this.recoilX = (dirX / len) * 16 * this.trauma;

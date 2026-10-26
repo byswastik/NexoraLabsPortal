@@ -2082,6 +2082,137 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────
+  // 4.5. Standalone Clamped LRU Texture Cache (Fallback if Engine Not Loaded)
+  // ─────────────────────────────────────────────────────────────────────
+
+  class StandaloneClampedLRUCache {
+    constructor(options = {}) {
+      this.maxItems = typeof options.maxItems === 'number' ? options.maxItems : 64;
+      this.maxBytes = typeof options.maxBytes === 'number' ? options.maxBytes : (16 * 1024 * 1024);
+      this.currentBytes = 0;
+      this.map = new Map();
+      this.head = null;
+      this.tail = null;
+      this.onEvict = typeof options.onEvict === 'function' ? options.onEvict : null;
+    }
+
+    _unlink(node) {
+      if (node.prev) node.prev.next = node.next;
+      else this.head = node.next;
+      if (node.next) node.next.prev = node.prev;
+      else this.tail = node.prev;
+      node.prev = null;
+      node.next = null;
+    }
+
+    _insertHead(node) {
+      node.next = this.head;
+      node.prev = null;
+      if (this.head) this.head.prev = node;
+      this.head = node;
+      if (!this.tail) this.tail = node;
+    }
+
+    get(key) {
+      const node = this.map.get(key);
+      if (!node) return null;
+      this._unlink(node);
+      this._insertHead(node);
+      return node.value;
+    }
+
+    has(key) {
+      return this.map.has(key);
+    }
+
+    get size() {
+      return this.map.size;
+    }
+
+    get itemCount() {
+      return this.map.size;
+    }
+
+    get bytes() {
+      return this.currentBytes;
+    }
+
+    put(key, bitmap, width, height) {
+      if (!key || bitmap == null) return;
+      const w = width || bitmap.width || (bitmap.naturalWidth || 32);
+      const h = height || bitmap.height || (bitmap.naturalHeight || 32);
+      const bytes = (typeof bitmap.byteLength === 'number') ? bitmap.byteLength : (w * h * 4);
+
+      if (this.map.has(key)) {
+        const existing = this.map.get(key);
+        this.currentBytes -= existing.bytes;
+        this._disposeValue(existing.value, key);
+        this._unlink(existing);
+        this.map.delete(key);
+      }
+
+      while ((this.map.size >= this.maxItems || (this.currentBytes + bytes > this.maxBytes)) && this.tail) {
+        this.evictTail();
+      }
+
+      const node = { key, value: bitmap, bytes, width: w, height: h, prev: null, next: null };
+      this._insertHead(node);
+      this.map.set(key, node);
+      this.currentBytes += bytes;
+    }
+
+    _disposeValue(val, key) {
+      if (!val) return;
+      if (this.onEvict) {
+        try { this.onEvict(val, key); } catch (_) {}
+      }
+      if (typeof val.close === 'function') {
+        try { val.close(); } catch (_) {}
+      } else if (val.gl && val.texture && typeof val.gl.deleteTexture === 'function') {
+        try { val.gl.deleteTexture(val.texture); } catch (_) {}
+      } else if (val.width !== undefined && val.height !== undefined && typeof val.getContext === 'function') {
+        try {
+          val.width = 0;
+          val.height = 0;
+        } catch (_) {}
+      }
+    }
+
+    evictTail() {
+      if (!this.tail) return null;
+      const victim = this.tail;
+      this._unlink(victim);
+      this.map.delete(victim.key);
+      this.currentBytes -= victim.bytes;
+      this._disposeValue(victim.value, victim.key);
+      return victim.value;
+    }
+
+    delete(key) {
+      const node = this.map.get(key);
+      if (!node) return false;
+      this._unlink(node);
+      this.map.delete(key);
+      this.currentBytes -= node.bytes;
+      this._disposeValue(node.value, key);
+      return true;
+    }
+
+    clear() {
+      let curr = this.head;
+      while (curr) {
+        const next = curr.next;
+        this._disposeValue(curr.value, curr.key);
+        curr = next;
+      }
+      this.map.clear();
+      this.head = null;
+      this.tail = null;
+      this.currentBytes = 0;
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────
   // 5. Unified Master Client (NexoraSDKClient)
   // ─────────────────────────────────────────────────────────────────────
 
@@ -2163,6 +2294,71 @@
         getDpr: () => {
           const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
           return Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, isMobile ? 2.0 : 2.5);
+        }
+      };
+
+      // ── Hardware-Accelerated Asset & Texture Pipeline (Domain 28) ─────────
+      this._textureCaches = new Set();
+      this.assets = {
+        decodeImage: (source, options) => {
+          const decoder = (typeof global !== 'undefined' && global.NexoraEngine && global.NexoraEngine.OffscreenAssetDecoder) ||
+                          (typeof window !== 'undefined' && window.NexoraEngine && window.NexoraEngine.OffscreenAssetDecoder) ||
+                          (typeof OffscreenAssetDecoder !== 'undefined' ? OffscreenAssetDecoder : null);
+          if (decoder && typeof decoder.decodeImage === 'function') {
+            return decoder.decodeImage(source, options);
+          }
+          if (typeof createImageBitmap === 'function') {
+            return createImageBitmap(source, options);
+          }
+          return new Promise((resolve, reject) => {
+            const Img = (typeof Image !== 'undefined') ? Image : (typeof window !== 'undefined' ? window.Image : null);
+            if (!Img) {
+              if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+                const img = document.createElement('img');
+                img.crossOrigin = 'anonymous';
+                img.decoding = 'async';
+                img.onload = () => {
+                  if (typeof img.decode === 'function') {
+                    img.decode().then(() => resolve(img)).catch(() => resolve(img));
+                  } else {
+                    resolve(img);
+                  }
+                };
+                img.onerror = reject;
+                img.src = typeof source === 'string' ? source : (typeof URL !== 'undefined' ? URL.createObjectURL(source) : '');
+                return;
+              }
+              return resolve(source);
+            }
+            const img = new Img();
+            img.crossOrigin = 'anonymous';
+            img.decoding = 'async';
+            img.onload = () => {
+              if (typeof img.decode === 'function') {
+                img.decode().then(() => resolve(img)).catch(() => resolve(img));
+              } else {
+                resolve(img);
+              }
+            };
+            img.onerror = reject;
+            img.src = typeof source === 'string' ? source : (typeof URL !== 'undefined' ? URL.createObjectURL(source) : '');
+          });
+        },
+        createTextureCache: (options = {}) => {
+          const CacheCtor = (typeof global !== 'undefined' && global.NexoraEngine && global.NexoraEngine.ClampedLRUTextureCache) ||
+                            (typeof window !== 'undefined' && window.NexoraEngine && window.NexoraEngine.ClampedLRUTextureCache) ||
+                            (typeof ClampedLRUTextureCache !== 'undefined' ? ClampedLRUTextureCache : null) ||
+                            StandaloneClampedLRUCache;
+          const cache = new CacheCtor(options);
+          this._textureCaches.add(cache);
+          return cache;
+        },
+        getCaches: () => Array.from(this._textureCaches),
+        clearAllCaches: () => {
+          this._textureCaches.forEach(c => {
+            try { if (typeof c.clear === 'function') c.clear(); } catch (_) {}
+          });
+          this._textureCaches.clear();
         }
       };
 
@@ -2575,18 +2771,30 @@
         this._lastGamepadStates = [null, null];
       }
 
+      const rawBtns = gp.buttons || {};
+      const isAction = !!gp.action || !!gp.btnA || !!gp.actionA || !!rawBtns.action || !!rawBtns.a;
+      const isActionB = !!gp.actionB || !!gp.btnB || !!rawBtns.b;
+
       this.gamepadStates[playerIndex] = {
         up: !!gp.up,
         down: !!gp.down,
         left: !!gp.left,
         right: !!gp.right,
-        action: !!gp.action || !!gp.btnA || !!gp.actionA,
-        actionA: !!gp.actionA || !!gp.btnA || !!gp.action,
-        actionB: !!gp.actionB || !!gp.btnB,
-        btnA: !!gp.btnA || !!gp.actionA || !!gp.action,
-        btnB: !!gp.btnB || !!gp.actionB,
-        btnX: !!gp.btnX,
-        btnY: !!gp.btnY,
+        action: isAction,
+        actionA: isAction,
+        actionB: isActionB,
+        btnA: isAction,
+        btnB: isActionB,
+        btnX: !!gp.btnX || !!rawBtns.x,
+        btnY: !!gp.btnY || !!rawBtns.y,
+        bumperL: !!gp.bumperL,
+        bumperR: !!gp.bumperR,
+        triggerL: typeof gp.triggerL === 'number' ? gp.triggerL : 0,
+        triggerR: typeof gp.triggerR === 'number' ? gp.triggerR : 0,
+        rightStickX: typeof gp.rightStickX === 'number' ? gp.rightStickX : (typeof gp.rx === 'number' ? gp.rx : 0),
+        rightStickY: typeof gp.rightStickY === 'number' ? gp.rightStickY : (typeof gp.ry === 'number' ? gp.ry : 0),
+        rx: typeof gp.rx === 'number' ? gp.rx : (typeof gp.rightStickX === 'number' ? gp.rightStickX : 0),
+        ry: typeof gp.ry === 'number' ? gp.ry : (typeof gp.rightStickY === 'number' ? gp.rightStickY : 0),
         x: typeof gp.x === 'number' ? gp.x : 0,
         y: typeof gp.y === 'number' ? gp.y : 0,
         pause: !!gp.pause
@@ -3050,6 +3258,40 @@
       this.notifyReady();
     }
 
+    /**
+     * Universal Hardware Gamepad & Mobile Haptics Actuator (DEF-27-06)
+     */
+    triggerHaptic(options = {}) {
+      const duration = typeof options.duration === 'number' ? options.duration : 120;
+      const weakMagnitude = typeof options.weakMagnitude === 'number' ? options.weakMagnitude : 0.5;
+      const strongMagnitude = typeof options.strongMagnitude === 'number' ? options.strongMagnitude : 0.5;
+
+      let hapticTriggered = false;
+      if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+        try {
+          const gamepads = navigator.getGamepads() || [];
+          for (let i = 0; i < gamepads.length; i++) {
+            const gp = gamepads[i];
+            if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+              gp.vibrationActuator.playEffect('dual-rumble', {
+                startDelay: 0,
+                duration,
+                weakMagnitude: Math.min(1, weakMagnitude),
+                strongMagnitude: Math.min(1, strongMagnitude)
+              }).catch(() => {});
+              hapticTriggered = true;
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(Math.round(duration * (weakMagnitude + strongMagnitude) / 2));
+        } catch (_) {}
+      }
+    }
+
     requestLoadState() {
       this._postToParent('NEXORA_LOAD_STATE', { gameId: this.gameId });
     }
@@ -3166,6 +3408,13 @@
       try {
         if (this.touch && typeof this.touch.destroy === 'function') {
           this.touch.destroy();
+        }
+      } catch (e) {}
+
+      // 1.5. Clean all tracked texture and sprite caches (Domain 28 VRAM leak prevention)
+      try {
+        if (this.assets && typeof this.assets.clearAllCaches === 'function') {
+          this.assets.clearAllCaches();
         }
       } catch (e) {}
 

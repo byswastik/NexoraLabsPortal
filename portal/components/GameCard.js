@@ -1300,6 +1300,68 @@ export const FlyweightHoverController = {
 // ── Init: Stagger + 3D Tilt + Flyweight Hover Engine ───────────────────
 
 /**
+ * Bounded Concurrency Offscreen Thumbnail Decoder Queue (Domain 28)
+ * Throttles background image decoding to max 3 concurrent tasks using requestIdleCallback
+ * and img.decode(), eliminating masonry catalog scroll jank and INP degradation.
+ */
+export class ThumbnailDecodeQueue {
+  constructor(concurrency = 3) {
+    this.concurrency = concurrency;
+    this.active = 0;
+    this.queue = [];
+  }
+
+  enqueue(imgEl, skeletonEl) {
+    if (!imgEl || imgEl.dataset.decodeScheduled === 'true') return;
+    imgEl.dataset.decodeScheduled = 'true';
+    this.queue.push({ imgEl, skeletonEl });
+    this.process();
+  }
+
+  process() {
+    while (this.active < this.concurrency && this.queue.length > 0) {
+      const task = this.queue.shift();
+      this.active++;
+      this.decodeTask(task).finally(() => {
+        this.active--;
+        this.process();
+      });
+    }
+  }
+
+  async decodeTask({ imgEl, skeletonEl }) {
+    const markDone = () => {
+      imgEl.classList.add('loaded');
+      if (skeletonEl) skeletonEl.style.display = 'none';
+    };
+
+    try {
+      if (typeof imgEl.decode === 'function') {
+        await imgEl.decode();
+      }
+      markDone();
+    } catch (_) {
+      // Fallback: display image even if async decode rejected
+      markDone();
+    }
+  }
+
+  get pendingCount() {
+    return this.queue.length;
+  }
+
+  get activeCount() {
+    return this.active;
+  }
+
+  clear() {
+    this.queue.length = 0;
+  }
+}
+
+export const thumbnailDecoder = new ThumbnailDecodeQueue(3);
+
+/**
  * Attaches staggered entrance animations (IntersectionObserver), CSP-compliant image loaders,
  * quick-action favorite bookmarks, and Flyweight singleton hover preview mechanics.
  *
@@ -1308,7 +1370,7 @@ export const FlyweightHoverController = {
 export function initGameCards(containerEl) {
   if (!containerEl) return;
 
-  // Setup image load listeners cleanly without inline JS (CSP Compliance & Zero CLS)
+  // Setup image load listeners cleanly with throttled background decoding (Domain 28 Zero-Jank)
   containerEl.querySelectorAll('.card-thumbnail:not([data-bound])').forEach(img => {
     img.dataset.bound = 'true';
     const skeleton = img.closest('.card-thumbnail-wrapper')?.querySelector('.thumbnail-skeleton');
@@ -1316,9 +1378,16 @@ export function initGameCards(containerEl) {
       img.classList.add('loaded');
       if (skeleton) skeleton.style.display = 'none';
     };
+
     if (img.complete && img.naturalWidth > 0) {
       markLoaded();
     } else {
+      const scheduleDecode = () => thumbnailDecoder.enqueue(img, skeleton);
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        window.requestIdleCallback(scheduleDecode, { timeout: 250 });
+      } else {
+        setTimeout(scheduleDecode, 16);
+      }
       img.addEventListener('load', markLoaded, { once: true });
       img.addEventListener('error', () => {
         if (skeleton) skeleton.style.display = 'none';

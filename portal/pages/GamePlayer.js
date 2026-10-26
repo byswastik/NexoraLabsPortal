@@ -981,30 +981,44 @@ export class GamePlayerView {
    * Dual-Gamepad Multiplexer: polls all connected gamepads and routes by playerIndex (0 | 1)
    */
   initGamepadSupport() {
-    this.lastGamepadCommands = [null, null, null, null];
+    this.lastGamepadStateHashes = ['', '', '', ''];
     this.gamepadRaf = null;
 
     const pollGamepad = () => {
       if (!this.iframeElement || !this.iframeElement.contentWindow) return;
       const rawGamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-      const connectedGamepads = [...rawGamepads].filter(Boolean);
 
-      if (connectedGamepads.length > 0 && !document.hidden) {
-        connectedGamepads.forEach((gp, idx) => {
-          // Support up to 2 local players (Player 0 and Player 1)
-          if (idx > 1) return;
+      if (!document.hidden) {
+        for (let slot = 0; slot < Math.min(rawGamepads.length, 2); slot++) {
+          const gp = rawGamepads[slot];
+          if (!gp) continue;
 
           const axes = gp.axes || [];
           const buttons = gp.buttons || [];
           const deadzone = 0.18; // S-Tier responsive deadzone (DEF-TC-03, DEF-TC-07)
 
+          // Primary Stick (Left Thumbstick)
           const ax0 = Math.abs(axes[0] || 0) > deadzone ? axes[0] : 0;
           const ax1 = Math.abs(axes[1] || 0) > deadzone ? axes[1] : 0;
 
+          // Secondary Stick (Right Thumbstick)
+          const ax2 = Math.abs(axes[2] || 0) > deadzone ? axes[2] : 0;
+          const ax3 = Math.abs(axes[3] || 0) > deadzone ? axes[3] : 0;
+
+          // Analog Triggers (LT = buttons[6], RT = buttons[7])
+          const triggerL = (buttons[6]?.value !== undefined) ? buttons[6].value : (buttons[6]?.pressed ? 1.0 : 0.0);
+          const triggerR = (buttons[7]?.value !== undefined) ? buttons[7].value : (buttons[7]?.pressed ? 1.0 : 0.0);
+
           const commands = {
-            playerIndex: idx, // Strict player routing (0 | 1)
+            playerIndex: slot, // Preserves hardware slot index (0 | 1) across disconnects (DEF-27-09)
             x: +ax0.toFixed(3),
             y: +ax1.toFixed(3),
+            rightStickX: +ax2.toFixed(3),
+            rightStickY: +ax3.toFixed(3),
+            rx: +ax2.toFixed(3),
+            ry: +ax3.toFixed(3),
+            triggerL: +triggerL.toFixed(3),
+            triggerR: +triggerR.toFixed(3),
             up: ax1 < -deadzone || !!buttons[12]?.pressed,
             down: ax1 > deadzone || !!buttons[13]?.pressed,
             left: ax0 < -deadzone || !!buttons[14]?.pressed,
@@ -1013,22 +1027,30 @@ export class GamePlayerView {
             btnB: !!buttons[1]?.pressed,
             btnX: !!buttons[2]?.pressed,
             btnY: !!buttons[3]?.pressed,
+            bumperL: !!buttons[4]?.pressed,
+            bumperR: !!buttons[5]?.pressed,
             actionA: !!buttons[0]?.pressed, // Cross / A
             actionB: !!buttons[1]?.pressed, // Circle / B
             action: !!buttons[0]?.pressed || !!buttons[1]?.pressed,
-            pause: !!buttons[9]?.pressed,   // Start / Options
-            timestamp: (typeof performance !== 'undefined' ? performance.now() : Date.now())
+            pause: !!buttons[9]?.pressed   // Start / Options
           };
 
-          const cmdStr = JSON.stringify(commands);
-          if (cmdStr !== this.lastGamepadCommands[idx]) {
+          // Deduplicate state strictly on inputs WITHOUT volatile timestamp (DEF-27-05)
+          const stateHash = `${commands.x},${commands.y},${commands.rightStickX},${commands.rightStickY},` +
+            `${commands.triggerL},${commands.triggerR},${commands.up ? 1 : 0}${commands.down ? 1 : 0}${commands.left ? 1 : 0}${commands.right ? 1 : 0}` +
+            `${commands.btnA ? 1 : 0}${commands.btnB ? 1 : 0}${commands.btnX ? 1 : 0}${commands.btnY ? 1 : 0}${commands.bumperL ? 1 : 0}${commands.bumperR ? 1 : 0}${commands.pause ? 1 : 0}`;
+
+          if (stateHash !== this.lastGamepadStateHashes[slot]) {
             this.iframeElement.contentWindow.postMessage({
               type: 'NEXORA_GAMEPAD_INPUT',
-              payload: commands
+              payload: {
+                ...commands,
+                timestamp: (typeof performance !== 'undefined' ? performance.now() : Date.now())
+              }
             }, '*');
-            this.lastGamepadCommands[idx] = cmdStr;
+            this.lastGamepadStateHashes[slot] = stateHash;
           }
-        });
+        }
       }
 
       // Continue polling if any gamepad remains connected

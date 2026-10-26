@@ -53,6 +53,12 @@
     }
 
     _bindEvents() {
+      const isInteractiveHtml = (el) => {
+        if (!el || !el.tagName) return false;
+        const tag = el.tagName.toUpperCase();
+        return tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el.closest?.('button, a, input, textarea, select');
+      };
+
       const onTouchStart = (e) => {
         if (!this.enabled) return;
 
@@ -65,7 +71,7 @@
               b.active = true;
               b.touchId = t.identifier;
               claimedIds.add(t.identifier);
-              if (e.cancelable) e.preventDefault();
+              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
               if (typeof b.callback === 'function') b.callback();
               break;
             }
@@ -85,7 +91,7 @@
               this.startX = touch.clientX;
               this.startY = touch.clientY;
               this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-              if (e.cancelable) e.preventDefault();
+              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
               this._updateVector();
               break;
             }
@@ -100,7 +106,7 @@
           for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             if (t.identifier === this.touchId) {
-              if (e.cancelable) e.preventDefault();
+              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
               this.currentX = t.clientX;
               this.currentY = t.clientY;
               this._updateVector();
@@ -120,7 +126,7 @@
             if (b.touchId === t.identifier) {
               b.active = false;
               b.touchId = null;
-              if (e.cancelable) e.preventDefault();
+              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
             }
           }
         }
@@ -129,7 +135,7 @@
           for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             if (t.identifier === this.touchId) {
-              if (e.cancelable) e.preventDefault();
+              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
               // Check for gestures
               const deltaX = t.clientX - this.startX;
               const deltaY = t.clientY - this.startY;
@@ -184,11 +190,20 @@
       const dist = Math.hypot(rx, ry);
       this.angle = Math.atan2(ry, rx);
 
-      // Dynamic Leash: Slide origin if dragged past maxRadius
+      // Dynamic Leash: Slide origin if dragged past maxRadius (clamped to canvas bounds)
       if (dist > this.maxRadius) {
         const excess = dist - this.maxRadius;
-        this.originX += Math.cos(this.angle) * excess;
-        this.originY += Math.sin(this.angle) * excess;
+        const newX = this.originX + Math.cos(this.angle) * excess;
+        const newY = this.originY + Math.sin(this.angle) * excess;
+        const canvas = typeof document !== 'undefined' ? document.querySelector('canvas') : null;
+        if (canvas) {
+          const rect = canvas.getBoundingClientRect();
+          this.originX = Math.max(rect.left + 20, Math.min(rect.right - 20, newX));
+          this.originY = Math.max(rect.top + 20, Math.min(rect.bottom - 20, newY));
+        } else {
+          this.originX = newX;
+          this.originY = newY;
+        }
       }
 
       if (dist < 0.001) {

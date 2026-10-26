@@ -16,6 +16,7 @@ import { renderFooter } from './components/Footer.js';
 import { initConsentManager } from './components/ConsentBanner.js';
 import { HomeView } from './pages/Home.js';
 import { i18n } from './utils/i18n.js';
+import { GamepadNavigation } from './components/GamepadNavigation.js';
 
 // Asynchronous Route Registry enabling dynamic chunk code-splitting (DEF-BOOT-02, DEF-BOOT-04)
 const ROUTES = [
@@ -671,6 +672,10 @@ function boot() {
 
   // 3. Initialize Router and bind matching routes
   const router = new Router(ROUTES, appViewport);
+
+  // Initialize Spatial Gamepad Navigation for 10-foot couch & console browsing (DEF-27-01)
+  window.gamepadNav = new GamepadNavigation(router);
+  window.gamepadNav.init();
 
   // Defer heavy non-critical overlays to idle callback (DEF-BOOT-04)
   const initCommandPalette = () => {
