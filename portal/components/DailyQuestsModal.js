@@ -12,8 +12,8 @@
 
 import { QuestManager } from '../utils/questManager.js';
 import { XPManager } from '../utils/xpManager.js';
-import { escapeHtml } from '../utils/escapeHtml.js';
-import { FocusTrap, announcer } from '../utils/a11y.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { FocusTrap, announcer, FOCUSABLE_SELECTOR } from '../utils/a11y.js';
 
 export class DailyQuestsModal {
   constructor() {
@@ -24,6 +24,9 @@ export class DailyQuestsModal {
     this.element.setAttribute('aria-modal', 'true');
     this.element.setAttribute('aria-labelledby', 'quests-modal-title');
     this.focusTrap = null;
+    this.previousActiveElement = null;
+    this._reRenderFocusRaf = null;
+    this._onQuestsUpdated = null;
     this.init();
   }
 
@@ -36,12 +39,13 @@ export class DailyQuestsModal {
     document.body.appendChild(this.element);
     this.bindEvents();
 
-    window.addEventListener('nexora_quests_updated', (e) => {
+    this._onQuestsUpdated = (e) => {
       if (this.isOpen()) {
         const claimedId = e?.detail?.questId || null;
         this.render(claimedId);
       }
-    });
+    };
+    window.addEventListener('nexora_quests_updated', this._onQuestsUpdated);
   }
 
   render(claimedQuestId = null) {
@@ -50,31 +54,34 @@ export class DailyQuestsModal {
     const streakFreezes = XPManager.getStreakFreezes();
 
     // Check if an element inside the modal currently holds focus
-    const activeEl = document.activeElement;
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
     const hadModalFocus = activeEl && this.element.contains(activeEl);
     const targetClaimId = claimedQuestId || (activeEl?.dataset?.id) || null;
 
+    this.element.style.backdropFilter = 'blur(8px)';
+    this.element.style.webkitBackdropFilter = 'blur(8px)';
     const questHtml = quests.map(q => {
       const isComplete = q.progress >= q.target;
       const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+      const safeTitleAttr = escapeAttribute(q.title);
 
       return `
-        <div class="quest-card ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}">
-          <div class="quest-info">
+        <div class="quest-card ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem" style="gap: 12px; flex-wrap: wrap;">
+          <div class="quest-info" style="flex: 1 1 180px; min-width: 0;">
             <h4 style="color: var(--text-high); font-size: 0.95rem; margin-bottom: 4px;">${escapeHtml(q.title)}</h4>
-            <p style="font-size: 0.75rem; color: var(--text-dim); margin: 0 0 8px 0;">${escapeHtml(q.desc || '')}</p>
-            <div class="quest-progress">
+            <p style="font-size: 0.78rem; color: var(--text-dim); margin: 0 0 8px 0;">${escapeHtml(q.desc || '')}</p>
+            <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${safeTitleAttr} progress">
               <div class="progress-bar" style="width: ${pct}%"></div>
             </div>
-            <span style="font-size: 0.72rem; color: var(--text-medium); margin-top: 4px; display: inline-block;">
+            <span style="font-size: 0.74rem; color: var(--text-medium); margin-top: 4px; display: inline-block;">
               ${q.progress} / ${q.target}
             </span>
           </div>
-          <div class="quest-action">
+          <div class="quest-action" style="flex-shrink: 0;">
             ${q.claimed 
               ? '<span class="status" style="color: var(--accent-cyan); font-weight: 700;">Claimed ✓</span>' 
               : (isComplete 
-                  ? `<button class="claim-btn" data-id="${q.id}">Claim +${q.reward} XP</button>` 
+                  ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="Claim +${q.reward} XP for ${safeTitleAttr}">Claim +${q.reward} XP</button>` 
                   : `<span class="status" style="color: var(--accent-cyan); font-weight: 700;">+${q.reward} XP</span>`)}
           </div>
         </div>
@@ -82,24 +89,24 @@ export class DailyQuestsModal {
     }).join('');
 
     this.element.innerHTML = `
-      <div class="quests-modal">
-        <div class="quests-header">
+      <div class="quests-modal" style="width: min(94vw, 500px); box-sizing: border-box; padding: 20px; background: var(--surface-modal, rgba(13, 18, 30, 0.97)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);">
+        <div class="quests-header" style="margin-bottom: 14px;">
           <h2 id="quests-modal-title">Daily Quests</h2>
-          <button class="close-btn" aria-label="Close quests dialog">&times;</button>
+          <button type="button" class="close-btn" aria-label="Close quests dialog" style="min-width: 36px; min-height: 36px;">&times;</button>
         </div>
-        <div class="quests-list">
+        <div class="quests-list" role="list" style="gap: 10px;">
           ${questHtml}
         </div>
-        <div class="streak-panel">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <h3 style="margin: 0; font-size: 1rem; color: var(--text-high);">${currentStreak}-Day Active Login Streak</h3>
+        <div class="streak-panel" style="margin-top: 16px; padding-top: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+            <h3 style="margin: 0; font-size: 0.95rem; color: var(--text-high);">${currentStreak}-Day Active Login Streak</h3>
             <span class="streak-freeze-badge" title="Streak Shields protect your login streak from resetting if you miss a day" style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 700; background: rgba(0, 240, 255, 0.1); border: 1px solid rgba(0, 240, 255, 0.3); border-radius: 12px; padding: 2px 8px;">
               🛡️ ${streakFreezes} Shield${streakFreezes === 1 ? '' : 's'}
             </span>
           </div>
-          <div class="streak-days">
+          <div class="streak-days" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 6px;">
             ${[1, 2, 3, 4, 5, 6, 7].map(d => `
-              <div class="streak-day ${d <= currentStreak ? 'active' : ''}">Day ${d}</div>
+              <div class="streak-day ${d <= currentStreak ? 'active' : ''}" style="padding: 6px 4px; text-align: center; font-size: 0.74rem;">Day ${d}</div>
             `).join('')}
           </div>
         </div>
@@ -108,11 +115,17 @@ export class DailyQuestsModal {
 
     // A11Y-05: Preserve focus on re-render to prevent focus leaking to document.body
     if (this.isOpen()) {
-      requestAnimationFrame(() => {
+      if (this._reRenderFocusRaf !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(this._reRenderFocusRaf);
+        this._reRenderFocusRaf = null;
+      }
+      const restoreClaimFocus = () => {
+        this._reRenderFocusRaf = null;
         if (!this.isOpen()) return;
         let nextTarget = null;
         if (targetClaimId) {
-          nextTarget = this.element.querySelector(`.claim-btn:not([data-id="${targetClaimId}"])`);
+          nextTarget = Array.from(this.element.querySelectorAll('.claim-btn'))
+            .find(b => b.dataset.id !== String(targetClaimId)) || null;
         }
         if (!nextTarget) {
           nextTarget = this.element.querySelector('.claim-btn') || this.element.querySelector('.close-btn');
@@ -121,10 +134,15 @@ export class DailyQuestsModal {
           if (this.focusTrap) {
             this.focusTrap.maintainFocus(nextTarget);
           } else if (nextTarget && typeof nextTarget.focus === 'function') {
-            try { nextTarget.focus(); } catch (_) {}
+            try { nextTarget.focus({ preventScroll: true }); } catch (_) {}
           }
         }
-      });
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        this._reRenderFocusRaf = requestAnimationFrame(restoreClaimFocus);
+      } else {
+        setTimeout(restoreClaimFocus, 0);
+      }
     }
   }
 
@@ -140,14 +158,33 @@ export class DailyQuestsModal {
         const id = claimBtn.dataset.id;
         if (id) {
           this.createParticles(claimBtn);
-          const quest = this.quests.find(q => String(q.id) === String(id));
-          if (quest) {
-            announcer.announce(`Quest claimed: ${quest.title}! +${quest.reward} XP awarded.`, 'polite');
-          }
-          // Synchronous claim emits 'nexora_quests_updated' which triggers render() with questId
+          // Synchronous claim emits 'nexora_quests_updated' and single crisp toast+ARIA announcement via QuestManager.claimReward
           QuestManager.claimReward(id);
         }
       }
+    });
+
+    // Keyboard arrow navigation between interactive modal controls
+    this.element.addEventListener('keydown', (e) => {
+      if (!this.isOpen()) return;
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+      const interactive = Array.from(this.element.querySelectorAll(FOCUSABLE_SELECTOR))
+        .filter(el => !el.disabled && el.getAttribute('tabindex') !== '-1');
+      if (interactive.length === 0) return;
+
+      e.preventDefault();
+      const idx = interactive.indexOf(document.activeElement);
+      let nextIdx = 0;
+      if (e.key === 'ArrowDown') {
+        nextIdx = idx === -1 ? 0 : (idx + 1) % interactive.length;
+      } else if (e.key === 'ArrowUp') {
+        nextIdx = idx <= 0 ? interactive.length - 1 : idx - 1;
+      } else if (e.key === 'Home') {
+        nextIdx = 0;
+      } else if (e.key === 'End') {
+        nextIdx = interactive.length - 1;
+      }
+      interactive[nextIdx]?.focus({ preventScroll: true });
     });
   }
 
@@ -170,29 +207,87 @@ export class DailyQuestsModal {
     }
   }
 
+  _syncTriggerExpanded(expanded) {
+    if (typeof document === 'undefined') return;
+    const triggers = document.querySelectorAll(
+      '#header-quests-badge, #home-open-quests-btn, [aria-controls="daily-quests-modal"]'
+    );
+    triggers.forEach(btn => {
+      if (typeof btn.setAttribute === 'function') {
+        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      }
+    });
+  }
+
   open() {
+    // Capture opener element BEFORE mutating DOM or rendering
+    this.previousActiveElement = typeof document !== 'undefined' ? document.activeElement : null;
+
     this.render();
     this.element.classList.remove('hidden');
+    this._syncTriggerExpanded(true);
 
-    if (!this.focusTrap) {
-      this.focusTrap = new FocusTrap(this.element, {
-        initialFocus: () => this.element.querySelector('.close-btn'),
-        onEscape: () => this.close(),
-        returnFocus: true
-      });
+    announcer.announce('Daily Quests modal opened.', 'polite');
+
+    if (this.focusTrap) {
+      this.focusTrap.deactivate({ restoreFocus: false });
+      this.focusTrap = null;
     }
+    this.focusTrap = new FocusTrap(this.element, {
+      initialFocus: () => this.element.querySelector('.close-btn'),
+      onEscape: () => this.close(),
+      returnFocus: true,
+      returnFocusElement: this.previousActiveElement
+    });
     this.focusTrap.activate();
   }
 
   close() {
+    if (!this.isOpen() && !this.focusTrap) return;
+
+    if (this._reRenderFocusRaf !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._reRenderFocusRaf);
+      this._reRenderFocusRaf = null;
+    }
+
+    const opener = this.previousActiveElement;
+    this.previousActiveElement = null;
+
     if (this.focusTrap) {
-      this.focusTrap.deactivate();
+      this.focusTrap.deactivate({ restoreFocus: false });
       this.focusTrap = null;
     }
+
     this.element.classList.add('hidden');
+    this._syncTriggerExpanded(false);
+
+    if (
+      opener &&
+      opener.isConnected !== false &&
+      (!document.body || document.body.contains(opener)) &&
+      !opener.disabled &&
+      typeof opener.focus === 'function'
+    ) {
+      try {
+        opener.focus({ preventScroll: true });
+      } catch (_) {
+        try { opener.focus(); } catch (_) {}
+      }
+    }
   }
 
   isOpen() {
     return !this.element.classList.contains('hidden');
+  }
+
+  destroy() {
+    this.close();
+    if (this._onQuestsUpdated) {
+      window.removeEventListener('nexora_quests_updated', this._onQuestsUpdated);
+      this._onQuestsUpdated = null;
+    }
+    if (this.element && this.element.parentNode) {
+      this.element.parentNode.removeChild(this.element);
+    }
   }
 }

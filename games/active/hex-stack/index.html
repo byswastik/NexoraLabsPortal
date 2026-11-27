@@ -2,970 +2,1391 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Hex Tower 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hex Stack</title>
 <style>
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
   body, html {
-    margin: 0; padding: 0; width: 100%; height: 100%;
-    overflow: hidden; background: #070914;
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 25%, #2c1d13 0%, #1b110b 65%, #100906 100%);
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: #e0e0e0; user-select: none; -webkit-user-select: none;
-    touch-action: none;
+    color: #fef3c7; touch-action: none;
   }
   body, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-  canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-
-  /* Top Glassmorphic HUD Dock */
-  #hud-dock {
-    position: absolute;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: none;
-    gap: 12px;
-    align-items: center;
-    background: rgba(12, 16, 28, 0.72);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(0, 243, 255, 0.25);
-    border-radius: 999px;
-    padding: 7px 20px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 16px rgba(0, 243, 255, 0.1);
-    z-index: 10;
-    pointer-events: none;
+  canvas {
+    display: block; width: 100%; height: 100%;
+    position: absolute; top: 0; left: 0; z-index: 1;
   }
-  .hud-pill {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0 4px;
+
+  /* Warm Amber & Walnut Top HUD */
+  #hud-dock {
+    position: absolute; top: 12px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 12px; align-items: center;
+    max-width: calc(100vw - 12px);
+    background: rgba(34, 21, 14, 0.92);
+    border: 1.5px solid rgba(245, 158, 11, 0.42);
+    border-radius: 999px;
+    padding: 7px 18px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    z-index: 10; pointer-events: auto;
+  }
+  .hud-stat {
+    display: flex; flex-direction: column; align-items: center; min-width: 52px;
   }
   .hud-label {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.55);
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    color: rgba(253, 230, 138, 0.72); text-transform: uppercase; white-space: nowrap;
   }
   .hud-val {
-    font-size: 15px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: #fff;
-    text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
+    font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
+    color: #fef3c7; white-space: nowrap;
   }
-  .hud-val.score { color: #00f3ff; }
-  .hud-val.level { color: #bf00ff; }
-  .hud-val.combo { color: #ff00ff; }
-  .hud-sep {
-    width: 1px;
-    height: 22px;
-    background: rgba(255, 255, 255, 0.15);
-  }
-  .next-preview-box {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
-    margin-top: 1px;
-  }
+  .hud-val.cyan { color: #fbbf24; }
+  .hud-val.gold { color: #fde047; }
+  .hud-val.combo { color: #fb7185; }
+  .hud-sep { width: 1px; height: 24px; background: rgba(253, 230, 138, 0.18); flex-shrink: 0; }
 
-  /* Bottom Mobile Touch Controls */
-  #touch-controls {
-    position: absolute;
-    bottom: 20px;
-    left: 50%;
+  .hud-btn {
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 999px;
+    color: #fef3c7; font-size: 12px; font-weight: 800;
+    padding: 8px 14px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; letter-spacing: 0.04em;
+    transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
+  }
+  .hud-btn:hover { background: rgba(245, 158, 11, 0.3); color: #fff; }
+
+  /* Next Disc Floating Indicator */
+  #next-dock {
+    position: absolute; top: 68px; left: 50%;
     transform: translateX(-50%);
-    display: none;
-    gap: 14px;
-    z-index: 20;
-    pointer-events: auto;
+    display: flex; gap: 10px; align-items: center;
+    background: rgba(34, 21, 14, 0.9);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    border-radius: 999px; padding: 4px 16px;
+    z-index: 10; pointer-events: none;
   }
-  .ctrl-btn {
-    width: 58px;
-    height: 54px;
-    background: rgba(15, 22, 38, 0.75);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(0, 243, 255, 0.3);
-    border-radius: 14px;
-    color: #00f3ff;
-    font-size: 18px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    touch-action: manipulation;
-    cursor: pointer;
-    transition: transform 0.1s ease, background 0.1s ease;
-  }
-  .ctrl-btn:active {
-    transform: scale(0.92);
-    background: rgba(0, 243, 255, 0.25);
-  }
-  .ctrl-btn.drop {
-    width: 90px;
-    font-size: 13px;
-    letter-spacing: 0.1em;
-    background: rgba(0, 243, 255, 0.15);
-    border-color: rgba(0, 243, 255, 0.5);
+  .next-label {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.12em;
+    color: rgba(253, 230, 138, 0.78); text-transform: uppercase;
   }
 
-  /* Glassmorphic Overlay Modals */
+  /* Modals */
   .modal-overlay {
-    position: absolute;
-    inset: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(4, 7, 15, 0.78);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    z-index: 50;
+    position: absolute; inset: 0; z-index: 50;
+    background: rgba(18, 10, 6, 0.76);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+    overflow-y: auto;
   }
   .modal-overlay.active { display: flex; }
-
-  .glass-card {
-    background: rgba(12, 18, 34, 0.88);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(0, 243, 255, 0.35);
-    border-radius: 20px;
-    padding: 30px 34px;
-    max-width: 420px;
-    width: 88%;
-    text-align: center;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 243, 255, 0.15);
+  .modal-card {
+    background: linear-gradient(145deg, rgba(44, 27, 17, 0.97), rgba(24, 14, 9, 0.99));
+    border: 1.5px solid rgba(245, 158, 11, 0.5);
+    border-radius: 24px; padding: 28px 34px; text-align: center;
+    max-width: 450px; width: 94%; max-height: calc(100vh - 14px); overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
   }
-  .game-title {
-    font-size: 26px;
-    font-weight: 900;
-    letter-spacing: 0.14em;
-    color: #ffffff;
-    text-transform: uppercase;
-    margin: 0 0 6px 0;
-    text-shadow: 0 0 16px rgba(0, 243, 255, 0.6);
+  .modal-icon { font-size: 34px; margin-bottom: 6px; line-height: 1.1; }
+  .modal-title {
+    font-size: 28px; font-weight: 900; letter-spacing: 0.02em;
+    color: #fbbf24; margin-bottom: 8px;
   }
-  .game-subtitle {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    color: #00f3ff;
-    text-transform: uppercase;
-    margin-bottom: 18px;
-  }
-  .badges-row {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 20px;
-  }
-  .badge {
-    background: rgba(0, 243, 255, 0.08);
-    border: 1px solid rgba(0, 243, 255, 0.25);
-    border-radius: 8px;
-    padding: 4px 10px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: #00f3ff;
-  }
-  .stats-panel {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 22px;
-    display: flex;
-    justify-content: space-around;
-  }
-  .stat-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .stat-label {
-    font-size: 10px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.5);
-    text-transform: uppercase;
-  }
-  .stat-val {
-    font-size: 20px;
-    font-weight: 800;
-    color: #ffffff;
+  .modal-subtitle {
+    font-size: 13px; color: #e7d7c1; line-height: 1.5; margin-bottom: 18px;
   }
   .primary-btn {
-    width: 100%;
-    padding: 14px 20px;
-    background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
-    border: none;
-    border-radius: 14px;
-    color: #040814;
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0, 243, 255, 0.35);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: none; border-radius: 9999px; color: #1a0f08;
+    font-size: 15px; font-weight: 900; padding: 12px 36px; min-height: 46px;
+    cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase;
+    box-shadow: 0 6px 22px rgba(245, 158, 11, 0.38);
+    transition: all 0.15s ease; font-family: inherit;
   }
-  .primary-btn:active {
-    transform: scale(0.97);
-    box-shadow: 0 4px 12px rgba(0, 243, 255, 0.2);
+  .primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.55);
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
   }
-  .danger-btn {
-    background: linear-gradient(135deg, #ff00ff 0%, #a855f7 100%);
-    box-shadow: 0 8px 24px rgba(255, 0, 255, 0.35);
-    color: #fff;
+  .primary-btn:active { transform: translateY(1px); }
+  .secondary-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 9999px; color: #cbd5e1;
+    font-size: 14px; font-weight: 700; padding: 10px 28px;
+    cursor: pointer; margin-top: 8px; font-family: inherit;
+  }
+  .secondary-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+
+  @media (max-width: 560px) {
+    #hud-dock { top: 8px; gap: 6px; padding: 5px 10px; }
+    .hud-stat { min-width: 0; }
+    .hud-label { font-size: 7px; letter-spacing: 0.05em; }
+    .hud-val { font-size: 12px; }
+    .hud-sep { height: 16px; }
+    .hud-btn { font-size: 10px; padding: 6px 8px; min-height: 44px; }
+    #next-dock { top: 56px; padding: 2px 12px; }
+  }
+  @media (max-height: 440px) {
+    .modal-overlay { padding: 6px; }
+    .modal-card { padding: 12px 16px; border-radius: 14px; }
+    .modal-icon { font-size: 20px; margin-bottom: 2px; }
+    .modal-title { font-size: 18px; margin-bottom: 4px; }
+    .modal-subtitle { font-size: 11px; line-height: 1.3; margin-bottom: 10px; }
+    .modal-details-extra { display: none; }
+    .primary-btn { font-size: 12px; padding: 8px 22px; min-height: 44px; }
+    .secondary-btn { font-size: 11px; padding: 8px 18px; min-height: 44px; margin-top: 6px; }
   }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
-<!-- Top Glassmorphic HUD Dock -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top HUD Dock -->
 <div id="hud-dock">
-  <div class="hud-pill">
-    <span class="hud-label">Score</span>
-    <span class="hud-val score" id="hudScore">0</span>
+  <div class="hud-stat">
+    <div class="hud-label">SCORE</div>
+    <div class="hud-val cyan" id="scoreEl">0</div>
   </div>
   <div class="hud-sep"></div>
-  <div class="hud-pill">
-    <span class="hud-label">Level</span>
-    <span class="hud-val level" id="hudLevel">1</span>
+  <div class="hud-stat">
+    <div class="hud-label">BEST</div>
+    <div class="hud-val gold" id="bestEl">0</div>
   </div>
   <div class="hud-sep"></div>
-  <div class="hud-pill">
-    <span class="hud-label">Combo</span>
-    <span class="hud-val combo" id="hudCombo">x1</span>
+  <div class="hud-stat">
+    <div class="hud-label">CHAIN COMBO</div>
+    <div class="hud-val combo" id="comboEl">x1</div>
   </div>
   <div class="hud-sep"></div>
-  <div class="hud-pill">
-    <span class="hud-label">Next</span>
-    <div class="next-preview-box" id="hudNextPreview"></div>
+  <button class="hud-btn" id="pauseBtn">⏸ PAUSE</button>
+</div>
+
+<div id="next-dock">
+  <span class="next-label">NEXT DISC:</span>
+  <span id="nextDiscPreview" style="font-size:16px; font-weight:900; color:#00f3ff;">7</span>
+</div>
+
+<!-- Start Modal -->
+<div id="startModal" class="modal-overlay active">
+  <div class="modal-card">
+    <div class="modal-icon">🍯🔶✨</div>
+    <h1 class="modal-title">Hex Stack</h1>
+    <div class="modal-subtitle">
+      Drop numbered jewel hexes into the walnut honeycomb tray!
+      <span class="modal-details-extra"><br><br>
+      • <b>Shatter Rule:</b> A hex shatters when its number equals the count of connected hexes in its <b>Row</b> or <b>Diagonal chain</b>!<br>
+      • <b>Mystery Stones:</b> Slate hexes crack when adjacent jewels shatter.<br>
+      • <b>Cascade Combos:</b> Chain reactions unleash harmonic multipliers!</span>
+    </div>
+    <button class="primary-btn" id="startBtn">PLAY</button>
   </div>
 </div>
 
-<!-- Mobile Touch Controls -->
-<div id="touch-controls">
-  <button class="ctrl-btn" id="btnLeft">◀</button>
-  <button class="ctrl-btn drop" id="btnDrop">DROP ▼</button>
-  <button class="ctrl-btn" id="btnRight">▶</button>
-</div>
-
-<!-- Start Modal Overlay -->
-<div class="modal-overlay active" id="startModal">
-  <div class="glass-card">
-    <h1 class="game-title">Hex Stack</h1>
-    <div class="game-subtitle">Isometric Prism Cascade</div>
-    <div class="badges-row">
-      <span class="badge">3D PRISMS</span>
-      <span class="badge">CASCADE COMBOS</span>
-      <span class="badge">FAST DROP</span>
-    </div>
-    <div class="stats-panel">
-      <div class="stat-col">
-        <span class="stat-label">Best Record</span>
-        <span class="stat-val" id="startBestScore">0</span>
-      </div>
-      <div class="stat-col">
-        <span class="stat-label">Match Rule</span>
-        <span class="stat-val" style="color: #00f3ff; font-size: 16px;">3+ Adjoining</span>
-      </div>
-    </div>
-    <button class="primary-btn" id="btnStartGame">Stack Prisms</button>
+<!-- Pause Modal -->
+<div id="pauseModal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-icon">⏸️</div>
+    <div class="modal-title">GAME PAUSED</div>
+    <div class="modal-subtitle">Take a breather. Plan your next diagonal shatter combo!</div>
+    <button class="primary-btn" id="resumeBtn">RESUME GAME</button>
+    <br>
+    <button class="secondary-btn" id="restartFromPauseBtn">RESTART</button>
   </div>
 </div>
 
-<!-- Game Over Modal Overlay -->
-<div class="modal-overlay" id="gameoverModal">
-  <div class="glass-card" style="border-color: rgba(255, 0, 255, 0.45); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 0, 255, 0.2);">
-    <h1 class="game-title" style="text-shadow: 0 0 16px rgba(255, 0, 255, 0.6);">Tower Overflow</h1>
-    <div class="game-subtitle" style="color: #ff00ff;">Hex Grid Capacity Exceeded</div>
-    <div class="stats-panel">
-      <div class="stat-col">
-        <span class="stat-label">Final Score</span>
-        <span class="stat-val" id="overScore">0</span>
-      </div>
-      <div class="stat-col">
-        <span class="stat-label">Peak Level</span>
-        <span class="stat-val" id="overLevel">1</span>
-      </div>
-      <div class="stat-col">
-        <span class="stat-label">High Score</span>
-        <span class="stat-val" id="overBest">0</span>
-      </div>
+<!-- Game Over Modal -->
+<div id="gameOverModal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-icon">💥💥</div>
+    <div class="modal-title" style="color:#ef4444;">GAME OVER</div>
+    <div class="modal-subtitle" id="goSubtitle">
+      The hex grid reached the top! Great cascade chains.
     </div>
-    <button class="primary-btn danger-btn" id="btnRestartGame">Rebuild Tower</button>
+    <div style="font-size:18px; font-weight:800; color:#00f3ff; margin-bottom:6px;" id="finalScoreEl">
+      FINAL SCORE: 0
+    </div>
+    <div style="font-size:14px; font-weight:700; color:#facc15; margin-bottom:14px;" id="maxComboEl">
+      MAX COMBO: x1
+    </div>
+    <button class="primary-btn" id="restartBtn">PLAY AGAIN</button>
   </div>
 </div>
 
-<canvas id="c"></canvas>
 <script>
-'use strict';
-const cv=document.getElementById('c'),cx=cv.getContext('2d');
-let W,H,scale,offX,offY;
-const COLS=7,ROWS=12,HEX_R=28;
-const COLORS=['#00f3ff','#ff00ff','#39ff14','#ff6600','#bf00ff'];
-const COLOR_NAMES=['Cyan','Magenta','Lime','Orange','Purple'];
-let muted=false,actx=null;
 
-function initAudio(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)()}
-function playTone(f,d,type='square',vol=.12){
-  if(muted||!actx||actx.state==='closed')return;try{
-  if(actx.state==='suspended') actx.resume();
-  const o=actx.createOscillator(),g=actx.createGain();
-  o.type=type;o.frequency.value=f;g.gain.value=vol;
-  g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
-  o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);
-  }catch(e){}
-}
-function sfxDrop(){playTone(220,.1,'sine',.15)}
-function sfxClear(){playTone(660,.2,'square',.1);setTimeout(()=>playTone(880,.15,'square',.08),80)}
-function sfxCombo(multiplier=1){
-  const baseFreq = 440 * Math.pow(1.05946, Math.min(16, multiplier * 2));
-  playTone(baseFreq,.1);
-  playTone(baseFreq * 1.5,.12,'sine',.1);
-  setTimeout(()=>playTone(baseFreq * 2,.2,'triangle',.12),100);
-}
-function sfxGameOver(){playTone(200,.4,'sawtooth',.1);setTimeout(()=>playTone(150,.5,'sawtooth',.08),200)}
-function sfxMove(){playTone(500,.05,'sine',.06)}
-
-// Safe High Score Persistence
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+// --- Safe Storage & High Score ---
 let highScore = 0;
 try {
   highScore = Number(window.NexoraSDK?.storage?.get('hex_stack_highscore', 0)) || 0;
 } catch(e) {
-  try { highScore = Number(localStorage.getItem('hex_stack_highscore')) || 0; } catch(err){}
+  try {
+    highScore = Number(localStorage.getItem('hex_stack_highscore')) || 0;
+  } catch(err) {}
 }
-const startBestEl = document.getElementById('startBestScore');
-if (startBestEl) startBestEl.textContent = highScore;
+document.getElementById('bestEl').innerText = highScore;
 
-// "Juice It or Lose It" Game Feel Suite: Camera Trauma & Floating Scores
+// --- Procedural Web Audio API ---
+let audioCtx = null;
+let isMuted = false;
+let _audioBus = null, _audioBusCtx = null;
+
+function getAudioBus(ctx) {
+  if (!ctx) return null;
+  if (_audioBus && _audioBusCtx === ctx) return _audioBus;
+  _audioBusCtx = ctx;
+  if (typeof ctx.createDynamicsCompressor === 'function') {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-12, ctx.currentTime);
+    comp.ratio.setValueAtTime(4, ctx.currentTime);
+    comp.connect(ctx.destination);
+    _audioBus = comp;
+  } else {
+    _audioBus = ctx.destination;
+  }
+  return _audioBus;
+}
+
+function getAudioContext() {
+  if (!audioCtx) {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+        if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+          NexoraSDK.registerAudioContext(audioCtx);
+        }
+      }
+    } catch(e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playSound(type, comboStreak = 1) {
+  if (isMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state === 'closed') return;
+  const now = ctx.currentTime;
+  const bus = getAudioBus(ctx);
+
+  try {
+    if (type === 'drop') {
+      // Warm wooden marimba tap
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(160, now + 0.07);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.004);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.075);
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === 'shatter') {
+      // Harmonic crystal xylophone chime with ascending octave overtone
+      const baseFreq = 440 * Math.pow(2, Math.min(18, comboStreak) / 12);
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      harm.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      harm.frequency.setValueAtTime(baseFreq * 2.0, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.18, now + 0.16);
+      harm.frequency.exponentialRampToValueAtTime(baseFreq * 2.36, now + 0.16);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.15, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain);
+      harm.connect(gain);
+      gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); harm.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now);
+      harm.start(now);
+      osc.stop(now + 0.21);
+      harm.stop(now + 0.21);
+    } else if (type === 'crack') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(760, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.055);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.1, now + 0.004);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } else if (type === 'danger') {
+      // Escalating wooden-bell pressure warning chime
+      const level = Math.max(1, comboStreak);
+      const base = level >= 2 ? 784 : 587.33;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.84, now + 0.14);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(level >= 2 ? 0.13 : 0.08, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (type === 'over') {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(60, now + 0.4);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.2, now + 0.004);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now);
+      osc.stop(now + 0.45);
+    }
+  } catch(e) {}
+}
+
+// --- Nexora SDK Handshake & Clean Lifecycle ---
+let isDestroyed = false;
+let isPaused = false;
+let rafId = null;
+
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
+    }
+  } catch (_) {}
+}
+
+if (window.NexoraSDK) {
+  NexoraSDK.init?.();
+  NexoraSDK.onMute?.((m) => { isMuted = m; });
+  NexoraSDK.onPause?.(() => { pauseGame(); });
+  NexoraSDK.onResume?.(() => { resumeGame(); lastTime = null; });
+  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); initGame(); });
+  NexoraSDK.onDestroy?.(() => {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch(e){}
+    }
+  });
+}
+window.addEventListener('message', (e) => {
+  if (!e.data || typeof e.data !== 'object') return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!e.data.isMuted;
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch(e){}
+    }
+  }
+});
+window.parent?.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+// --- Canvas & Resize ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let cw = 0, ch = 0;
+let lastShakeX = 0, lastShakeY = 0;
+
+function resizeCanvas() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    cw = m.width;
+    ch = m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    const targetW = Math.max(1, Math.round(cw * dpr));
+    const targetH = Math.max(1, Math.round(ch * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = cw + 'px';
+      canvas.style.height = ch + 'px';
+    }
+    ctx.setTransform(targetW / cw, 0, 0, targetH / ch, 0, 0);
+  }
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resizeCanvas(), { target: document.body });
+} else {
+  let _hsResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_hsResizeRaf) cancelAnimationFrame(_hsResizeRaf);
+    _hsResizeRaf = requestAnimationFrame(resizeCanvas);
+  }, { passive: true });
+}
+resizeCanvas();
+
+// --- Game Polish Systems ---
 let screenTrauma = 0;
+let particles = [];
+let floatingTexts = [];
+
 function triggerTrauma(amount) {
   screenTrauma = Math.min(1.0, screenTrauma + amount);
 }
 
-let floatingTexts = [];
-function addFloatText(text, color, x, y) {
+function addFloatText(x, y, text, color = '#00f3ff') {
   floatingTexts.push({
-    text, color, x, y,
-    vy: -60,
-    life: 1.0
+    x, y, text, color,
+    life: 1.0,
+    vy: -50,
+    scale: 1.2
   });
 }
 
-function updateAndDrawFloatTexts(c, dt) {
-  c.save();
-  for (let i = floatingTexts.length - 1; i >= 0; i--) {
-    const ft = floatingTexts[i];
-    ft.y += ft.vy * dt;
-    ft.life -= dt * 1.4;
-    if (ft.life <= 0) {
-      floatingTexts.splice(i, 1);
-    } else {
-      c.globalAlpha = Math.max(0, ft.life);
-      c.font = 'bold 20px "Segoe UI", sans-serif';
-      c.textAlign = 'center';
-      c.strokeStyle = '#000';
-      c.lineWidth = 3;
-      c.strokeText(ft.text, ft.x, ft.y);
-      c.fillStyle = ft.color;
-      c.shadowColor = ft.color;
-      c.shadowBlur = 10;
-      c.fillText(ft.text, ft.x, ft.y);
-    }
+function spawnParticles(x, y, count, color = '#00f3ff', speed = 90) {
+  for (let i = 0; i < count; i++) {
+    const angle = cosmeticRand() * Math.PI * 2;
+    const spd = (cosmeticRand() * 0.7 + 0.3) * speed;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      color,
+      size: cosmeticRand() * 4 + 2,
+      life: 1.0,
+      decay: cosmeticRand() * 1.6 + 1.2
+    });
   }
-  c.restore();
 }
 
-/* --- Hex math (flat-topped, odd-q offset) --- */
-const sqrt3=Math.sqrt(3);
-function hexToPixel(col,row){
-  const x=col*HEX_R*1.5;
-  const y=row*HEX_R*sqrt3+(col%2?HEX_R*sqrt3/2:0);
-  return{x,y};
+// --- Hex Matrix Geometry ---
+const COLS = 7;
+const MAX_ROWS = 8;
+const DISC_COLORS = {
+  1: '#e11d48', // Ruby
+  2: '#ea580c', // Amber-Orange
+  3: '#eab308', // Topaz Gold
+  4: '#16a34a', // Emerald
+  5: '#0284c7', // Sapphire
+  6: '#4f46e5', // Cobalt
+  7: '#9333ea', // Amethyst
+  mystery: '#64748b', // Slate Mystery
+  cracked: '#94a3b8', // Cracked Stone
+  nova: '#38bdf8'     // Catalyst Nova Gem
+};
+const DISC_LIGHT = {
+  1: '#fda4af', 2: '#fdba74', 3: '#fef08a', 4: '#86efac', 5: '#7dd3fc', 6: '#a5b4fc', 7: '#d8b4fe', nova: '#e0f2fe'
+};
+
+// Grid array: grid[col][row]
+// col 0..6, row 0..7 (0 = bottom, 7 = top)
+let grid = [];
+let nextDisc = 0;
+let incomingDiscCol = 3;
+let score = 0;
+let maxComboStreak = 1;
+let currentCombo = 1;
+let dropsSinceLevelUp = 0;
+let pendingBottomSurge = false;
+let isResolvingCascades = false;
+let statusBanner = null;
+let dangerPulseTimer = 0;
+function setStatusBanner(text, color = '#fbbf24') {
+  statusBanner = { text, color, life: 1.6 };
 }
 
-/* 3D Geometric Isometric Prism Hex Block Renderer */
-function drawHexPrism(px, py, r, fill, glow, alpha = 1, is3D = true) {
-  cx.save();
-  cx.globalAlpha = alpha;
-  const depth = r * 0.32; // extrusion depth for 3D prism
+// Geometry coordinates calculation
+let discRadius = 24;
+let gridOriginX = 0;
+let gridOriginY = 0;
+let colSpacing = 0;
+let rowSpacing = 0;
 
-  // Calculate 6 vertices (flat-topped: 0, 60, 120, 180, 240, 300 deg)
-  const verts = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 180) * (60 * i);
-    verts.push({ x: px + r * Math.cos(a), y: py + r * Math.sin(a) });
-  }
-
-  if (is3D) {
-    // Bottom-Left Facet (between vertex 3 and 2)
-    cx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    cx.beginPath();
-    cx.moveTo(verts[3].x, verts[3].y);
-    cx.lineTo(verts[2].x, verts[2].y);
-    cx.lineTo(verts[2].x, verts[2].y + depth);
-    cx.lineTo(verts[3].x, verts[3].y + depth);
-    cx.closePath();
-    cx.fill();
-    cx.fillStyle = fill;
-    cx.globalAlpha = alpha * 0.5;
-    cx.fill();
-    cx.globalAlpha = alpha;
-
-    // Bottom Facet (between vertex 2 and 1)
-    cx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    cx.beginPath();
-    cx.moveTo(verts[2].x, verts[2].y);
-    cx.lineTo(verts[1].x, verts[1].y);
-    cx.lineTo(verts[1].x, verts[1].y + depth);
-    cx.lineTo(verts[2].x, verts[2].y + depth);
-    cx.closePath();
-    cx.fill();
-    cx.fillStyle = fill;
-    cx.globalAlpha = alpha * 0.65;
-    cx.fill();
-    cx.globalAlpha = alpha;
-
-    // Bottom-Right Facet (between vertex 1 and 0)
-    cx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-    cx.beginPath();
-    cx.moveTo(verts[1].x, verts[1].y);
-    cx.lineTo(verts[0].x, verts[0].y);
-    cx.lineTo(verts[0].x, verts[0].y + depth);
-    cx.lineTo(verts[1].x, verts[1].y + depth);
-    cx.closePath();
-    cx.fill();
-    cx.fillStyle = fill;
-    cx.globalAlpha = alpha * 0.8;
-    cx.fill();
-    cx.globalAlpha = alpha;
-
-    // Bottom Edge Bevel Outline
-    cx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
-    cx.lineWidth = 1.2;
-    cx.beginPath();
-    cx.moveTo(verts[3].x, verts[3].y + depth);
-    cx.lineTo(verts[2].x, verts[2].y + depth);
-    cx.lineTo(verts[1].x, verts[1].y + depth);
-    cx.lineTo(verts[0].x, verts[0].y + depth);
-    cx.stroke();
-  }
-
-  // Top Hexagonal Face
-  if (glow) {
-    cx.shadowColor = fill;
-    cx.shadowBlur = 14 * scale;
-  }
-  cx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    if (i === 0) cx.moveTo(verts[i].x, verts[i].y);
-    else cx.lineTo(verts[i].x, verts[i].y);
-  }
-  cx.closePath();
-
-  // Vibrant Top Gradient (specular glint at apex)
-  const topGrad = cx.createLinearGradient(px, py - r, px, py + r);
-  topGrad.addColorStop(0, '#ffffff');
-  topGrad.addColorStop(0.22, fill);
-  topGrad.addColorStop(1, fill);
-  cx.fillStyle = topGrad;
-  cx.fill();
-
-  // Specular Top Rim / Bevel
-  cx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-  cx.lineWidth = 1.2;
-  cx.stroke();
-
-  // Center Facet Star Glint Lines
-  cx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-  cx.lineWidth = 0.8;
-  cx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    cx.moveTo(px, py);
-    cx.lineTo(verts[i].x, verts[i].y);
-  }
-  cx.stroke();
-
-  cx.shadowBlur = 0;
-  cx.restore();
+function computeLayout() {
+  const maxBoardW = Math.min(cw * 0.88, 480);
+  discRadius = Math.floor(maxBoardW / (COLS * 2.2));
+  colSpacing = discRadius * 2.15;
+  rowSpacing = discRadius * 1.85;
+  gridOriginX = (cw - (COLS - 1) * colSpacing) * 0.5;
+  gridOriginY = ch * 0.78;
 }
 
-function drawHex(px, py, r, fill, glow, alpha = 1) {
-  drawHexPrism(px, py, r, fill, glow, alpha, true);
+function getSlotPos(col, row) {
+  // Stagger odd columns slightly in y for hexagonal pack
+  const staggerY = (col % 2 === 1) ? rowSpacing * 0.5 : 0;
+  const x = gridOriginX + col * colSpacing;
+  const y = gridOriginY - row * rowSpacing - staggerY;
+  return { x, y };
 }
 
-/* --- Grid --- */
-let grid=[];// grid[col][row] = colorIndex or -1
-function initGrid(){grid=[];for(let c=0;c<COLS;c++){grid[c]=[];for(let r=0;r<ROWS;r++)grid[c][r]=-1}}
-initGrid();
+function initGame() {
+  resetChallengeSeedIfPresent();
+  grid = Array.from({ length: COLS }, () => []);
+  score = 0;
+  maxComboStreak = 1;
+  currentCombo = 1;
+  dropsSinceLevelUp = 0;
+  pendingBottomSurge = false;
+  statusBanner = null;
+  isResolvingCascades = false;
 
-/* --- Neighbors (odd-q offset, pointy-top) --- */
-function neighbors(c,r){
-  const parity=c&1;
-  const dirs=parity
-    ?[[1,0],[1,1],[ 0,1],[-1,1],[-1,0],[0,-1]]
-    :[[1,-1],[1,0],[0,1],[-1,0],[-1,-1],[0,-1]];
-  const res=[];
-  for(const[dc,dr]of dirs){const nc=c+dc,nr=r+dr;if(nc>=0&&nc<COLS&&nr>=0&&nr<ROWS)res.push([nc,nr])}
-  return res;
-}
-
-/* --- Match finding (BFS, 3+ adjacent same color) --- */
-function findMatches(){
-  const visited=Array.from({length:COLS},()=>Array(ROWS).fill(false));
-  const groups=[];
-  for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
-    if(grid[c][r]<0||visited[c][r])continue;
-    const color=grid[c][r],group=[[c,r]];
-    const q=[[c,r]];visited[c][r]=true;
-    while(q.length){const[qc,qr]=q.shift();
-      for(const[nc,nr]of neighbors(qc,qr)){
-        if(!visited[nc][nr]&&grid[nc][nr]===color){visited[nc][nr]=true;group.push([nc,nr]);q.push([nc,nr])}
-      }
-    }
-    if(group.length>=3)groups.push(group);
-  }
-  return groups;
-}
-
-/* --- Gravity: drop cells down --- */
-function applyGravity(){
-  let moved=false;
-  for(let c=0;c<COLS;c++){
-    let write=ROWS-1;
-    for(let r=ROWS-1;r>=0;r--){if(grid[c][r]>=0){if(r!==write)moved=true;grid[c][write--]=grid[c][r]}}
-    for(let r=write;r>=0;r--)grid[c][r]=-1;
-  }
-  return moved;
-}
-
-/* --- Game state --- */
-const STATE={TITLE:0,PLAY:1,CLEARING:2,GRAVITY:3,OVER:4};
-let state=STATE.TITLE,score=0,level=1,combo=0,comboTimer=0;
-let curCol=3,curColor=0,nextColor=0,dropY=0,dropSpeed=1.8,dropTarget=-1;
-let clearAnim=0,gravAnim=0;
-let lastTime=0,animFrame=0;
-let flashGroups=[],flashTimer=0;
-let clearTimerId=null;
-let particles=[];
-let titlePulse=0;
-
-function randomColor(){return Math.floor(Math.random()*COLORS.length)}
-function spawnPiece(){
-  curCol=3;
-  curColor=nextColor;
-  nextColor=randomColor();
-  dropY=0;
-  dropTarget=findDropRow(curCol);
-  if(dropTarget<0||(dropTarget===0&&grid[curCol][0]>=0)){
-    endGame();
-    return false;
-  }
-  return true;
-}
-function findDropRow(c){for(let r=ROWS-1;r>=0;r--)if(grid[c][r]<0)return r;return-1}
-
-function resetGame(){
-  if (clearTimerId) { clearTimeout(clearTimerId); clearTimerId = null; }
-  initGrid();
-  score=0;
-  level=1;
-  combo=0;
-  comboTimer=0;
-  dropSpeed=1.8;
-  particles=[];
-  nextColor=randomColor();
-  flashGroups=[];
-  flashTimer=0;
-  spawnPiece();
-  state=STATE.PLAY;
-
-  document.getElementById('startModal').classList.remove('active');
-  document.getElementById('gameoverModal').classList.remove('active');
-  document.getElementById('hud-dock').style.display = 'flex';
-  document.getElementById('touch-controls').style.display = 'flex';
-}
-
-function endGame(){
-  if (clearTimerId) { clearTimeout(clearTimerId); clearTimerId = null; }
-  state=STATE.OVER;
-  sfxGameOver();
-
-  if (score > highScore) {
-    highScore = score;
-    try {
-      window.NexoraSDK?.storage?.set('hex_stack_highscore', highScore);
-    } catch(e) {
-      try { localStorage.setItem('hex_stack_highscore', String(highScore)); } catch(err){}
-    }
-    window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');
-  }
-
-  document.getElementById('startModal').classList.remove('active');
-  document.getElementById('gameoverModal').classList.add('active');
-  document.getElementById('hud-dock').style.display = 'none';
-  document.getElementById('touch-controls').style.display = 'none';
-
-  document.getElementById('overScore').textContent = score;
-  document.getElementById('overLevel').textContent = level;
-  document.getElementById('overBest').textContent = highScore;
-
-  const GAME_ID = 'hex-stack';
-  window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score, gameId: GAME_ID}}, '*');
-  window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(score / 25))), score, gameId: GAME_ID}}, '*');
-  window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE',score},'*');
-  window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score, gameId: GAME_ID}},'*');
-}
-
-/* --- Clearing & chain logic --- */
-function startClearing(){
-  const groups=findMatches();
-  if(groups.length===0){combo=0;comboTimer=0;if(!spawnPiece())return;state=STATE.PLAY;return}
-  combo++;comboTimer=2;
-  triggerTrauma(0.35 + Math.min(0.4, combo * 0.1));
-  flashGroups=groups;flashTimer=.45;
-  let pts=0;
-  for(const g of groups)pts+=g.length*10;
-  pts*=combo;score+=pts;
-  level=1+Math.floor(score/500);
-  dropSpeed=1.8+level*.35;
-  if(combo>1)sfxCombo(combo);else sfxClear();
-  addFloatText(`+${pts} COMBO x${combo}!`, '#00f3ff', W / 2, H * 0.35);
-
-  // Spawn Prismatic Collapse Shards
-  for(const g of groups)for(const[gc,gr]of g){
-    const p=hexToPixel(gc,gr);
-    const col=COLORS[grid[gc][gr]];
-    for(let i=0;i<12;i++){
-      const angle = Math.random() * Math.PI * 2;
-      const spd = 60 + Math.random() * 160;
-      particles.push({
-        x: p.x,
-        y: p.y,
-        vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd,
-        rot: Math.random() * Math.PI,
-        vRot: (Math.random() - 0.5) * 8,
-        size: 4 + Math.random() * 6,
-        life: 1.0,
-        color: col
+  // Initial starter discs (3 rows of mystery & numbers)
+  for (let c = 0; c < COLS; c++) {
+    const h = Math.floor(Math.random() * 3) + 1;
+    for (let r = 0; r < h; r++) {
+      const isMystery = Math.random() < 0.35;
+      grid[c].push({
+        val: isMystery ? 'mystery' : Math.floor(Math.random() * 7) + 1,
+        yOffset: 0,
+        squash: 1.0
       });
     }
   }
-  state=STATE.CLEARING;
+
+  nextDisc = generateNextDisc();
+  updateNextPreview();
+  updateHUD();
 }
-function finishClearing(){
-  if (state !== STATE.CLEARING) return;
-  state = STATE.GRAVITY; // Lock state immediately to prevent 60Hz cascade bomb (DOM13-001)
-  for(const g of flashGroups)for(const[gc,gr]of g)grid[gc][gr]=-1;
-  flashGroups=[];
-  applyGravity();
-  flashTimer = 0;
-  if (clearTimerId) clearTimeout(clearTimerId);
-  clearTimerId = setTimeout(()=>{
-    clearTimerId = null;
-    if (state === STATE.GRAVITY) {
-      startClearing();
+
+let currentRound = 1;
+let totalShattered = 0;
+let totalMysteriesRevealed = 0;
+
+function generateNextDisc() {
+  // Occasional special power discs (Bomb + Catalyst Nova Gem)
+  const roll = Math.random();
+  if (roll < 0.05) return 'bomb'; // Bomb disc: explodes adjacent discs
+  if (roll < 0.11) return 'nova'; // Catalyst Nova Gem: clears matching number ring + sparks cascades
+  if (roll < 0.22) return 'mystery';
+  return Math.floor(Math.random() * 7) + 1;
+}
+
+function updateNextPreview() {
+  const previewEl = document.getElementById('nextDiscPreview');
+  if (previewEl) {
+    if (nextDisc === 'bomb') {
+      previewEl.innerText = '💣';
+      previewEl.style.color = '#ef4444';
+    } else if (nextDisc === 'nova') {
+      previewEl.innerText = '✦';
+      previewEl.style.color = '#38bdf8';
+    } else if (nextDisc === 'mystery') {
+      previewEl.innerText = '❓';
+      previewEl.style.color = '#94a3b8';
+    } else {
+      previewEl.innerText = nextDisc;
+      previewEl.style.color = DISC_COLORS[nextDisc];
     }
-  }, 120);
-}
-
-/* --- Place piece --- */
-function placePiece(){
-  const r=findDropRow(curCol);
-  if(r<0){endGame();return}
-  triggerTrauma(0.12);
-  grid[curCol][r]=curColor;sfxDrop();
-  startClearing();
-}
-
-/* --- Input --- */
-function moveLeft(){if(state!==STATE.PLAY)return;if(curCol>0){curCol--;dropTarget=findDropRow(curCol);sfxMove()}}
-function moveRight(){if(state!==STATE.PLAY)return;if(curCol<COLS-1){curCol++;dropTarget=findDropRow(curCol);sfxMove()}}
-let fastDrop=false;
-function instantDrop(){if(state===STATE.PLAY)placePiece()}
-
-document.addEventListener('keydown',e=>{
-  if(state===STATE.TITLE){initAudio();resetGame();return}
-  if(state===STATE.OVER){initAudio();resetGame();return}
-  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')moveLeft();
-  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')moveRight();
-  if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')fastDrop=true;
-  if(e.key===' ')instantDrop();
-});
-document.addEventListener('keyup',e=>{if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')fastDrop=false});
-
-// Modal and Touch Button Handlers
-document.getElementById('btnStartGame').addEventListener('click', (e) => {
-  e.stopPropagation();
-  initAudio();
-  resetGame();
-});
-document.getElementById('btnRestartGame').addEventListener('click', (e) => {
-  e.stopPropagation();
-  initAudio();
-  resetGame();
-});
-document.getElementById('btnLeft').addEventListener('click', (e) => {
-  e.stopPropagation();
-  moveLeft();
-});
-document.getElementById('btnRight').addEventListener('click', (e) => {
-  e.stopPropagation();
-  moveRight();
-});
-document.getElementById('btnDrop').addEventListener('click', (e) => {
-  e.stopPropagation();
-  instantDrop();
-});
-
-/* Touch Swipe Handling */
-let touchSX=0,touchSY=0,touchId=null;
-cv.addEventListener('touchstart',e=>{
-  initAudio();
-  if(state===STATE.TITLE||state===STATE.OVER){return}
-  const t=e.touches[0];touchSX=t.clientX;touchSY=t.clientY;touchId=t.identifier;
-},{passive:false});
-cv.addEventListener('touchmove',e=>{e.preventDefault()},{passive:false});
-cv.addEventListener('touchend',e=>{
-  if(state!==STATE.PLAY)return;
-  const t=e.changedTouches[0];if(touchId===null)return;
-  const dx=t.clientX-touchSX,dy=t.clientY-touchSY;
-  if(Math.abs(dx)<15&&Math.abs(dy)<15){instantDrop();touchId=null;return}
-  if(Math.abs(dx)>Math.abs(dy)){dx<0?moveLeft():moveRight()}
-  else if(dy>20)instantDrop();
-  touchId=null;
-},{passive:false});
-
-/* --- Nexora SDK --- */
-window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
-window.addEventListener("message",e=>{
-  if(!e.data) return;
-  if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
-    muted=!!(e.data?.payload?.isMuted ?? e.data?.muted ?? !muted);
   }
-  if(e.data.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
-    state='DESTROYED';
-    if(clearTimerId) { clearTimeout(clearTimerId); clearTimerId = null; }
-    if(animFrame) cancelAnimationFrame(animFrame);
-    if(typeof actx!=='undefined'&&actx&&actx.state!=='closed'){
-      try{actx.close();}catch(err){}
+}
+
+function checkRoundAdvance() {
+  const targetScore = currentRound * 4000;
+  if (score >= targetScore) {
+    currentRound++;
+    playSound('shatter', 8);
+    triggerTrauma(0.35);
+    setStatusBanner(`ROUND ${currentRound} UNLOCKED!`, '#4ade80');
+    if (window.NexoraSDK && typeof NexoraSDK.levelComplete === 'function') {
+      NexoraSDK.levelComplete(currentRound, score);
     }
-    if(cv){cv.width=0;cv.height=0;}
-  }
-  if(e.data.type==='NEXORA_LOAD_STATE' && e.data.state?.highScore){
-    highScore = e.data.state.highScore;
-    if (startBestEl) startBestEl.textContent = highScore;
-  }
-});
-
-/* --- Resize --- */
-function resize(){
-  cv.width=W=window.innerWidth;cv.height=H=window.innerHeight;
-  const gridW=COLS*HEX_R*1.5+HEX_R;
-  const gridH=ROWS*HEX_R*sqrt3+HEX_R*sqrt3/2;
-  scale=Math.min((W*.7)/gridW,(H*.74)/gridH,2.2);
-  offX=W/2-gridW*scale/2+HEX_R*scale*.5;
-  offY=H*.13;
-}
-window.addEventListener('resize',resize);resize();
-
-/* --- Prismatic Particle Shards --- */
-function updateParticles(dt){
-  for(let i=particles.length-1;i>=0;i--){
-    const p=particles[i];
-    p.x+=p.vx*dt;
-    p.y+=p.vy*dt;
-    p.vy+=120*dt; // gravity
-    p.rot+=p.vRot*dt;
-    p.life-=dt*1.5;
-    if(p.life<=0)particles.splice(i,1);
-  }
-}
-function drawParticles(){
-  for(const p of particles){
-    const px=offX+p.x*scale,py=offY+p.y*scale;
-    cx.save();
-    cx.translate(px, py);
-    cx.rotate(p.rot);
-    cx.globalAlpha=p.life*.85;
-    cx.shadowColor=p.color;
-    cx.shadowBlur=8;
-    cx.fillStyle=p.color;
-    // Draw triangular crystalline shard
-    const s = (p.size || 5) * scale;
-    cx.beginPath();
-    cx.moveTo(0, -s);
-    cx.lineTo(s * 0.7, s * 0.7);
-    cx.lineTo(-s * 0.7, s * 0.7);
-    cx.closePath();
-    cx.fill();
-    cx.strokeStyle = '#ffffff';
-    cx.lineWidth = 0.8;
-    cx.stroke();
-    cx.restore();
   }
 }
 
-/* --- Draw Board & Isometric Pedestal --- */
-function drawGrid(){
-  const gw=COLS*HEX_R*1.5+HEX_R*0.5, gh=ROWS*HEX_R*sqrt3+HEX_R*sqrt3/2;
-  cx.save();
-  cx.translate(offX,offY);
-  cx.scale(scale,scale);
+function updateHUD() {
+  document.getElementById('scoreEl').innerText = score;
+  document.getElementById('comboEl').innerText = `x${currentCombo}`;
+  checkRoundAdvance();
+  if (score > highScore) {
+    highScore = score;
+    document.getElementById('bestEl').innerText = highScore;
+    NexoraSDK.storage?.set('hex_stack_highscore', highScore);
+    NexoraSDK.submitScore?.(highScore);
+  }
+}
 
-  // Isometric Pedestal Tray Foundation
-  cx.save();
-  const pad = 16;
-  const trayX = -pad, trayY = -pad, trayW = gw + pad * 2, trayH = gh + pad * 2 + 10;
-  
-  // Tray Drop Shadow & Edge Bevel
-  cx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-  cx.beginPath();
-  if (cx.roundRect) cx.roundRect(trayX - 4, trayY - 4, trayW + 8, trayH + 16, 20);
-  else cx.rect(trayX - 4, trayY - 4, trayW + 8, trayH + 16);
-  cx.fill();
+// Drop Disc into Column
+function dropDisc(col) {
+  if (isResolvingCascades || isPaused) return;
+  if (col < 0 || col >= COLS) return;
+  if (grid[col].length >= MAX_ROWS) {
+    // Column full
+    triggerTrauma(0.1);
+    return;
+  }
 
-  // Pedestal Plate Substrate
-  const trayGrad = cx.createLinearGradient(trayX, trayY, trayX, trayY + trayH);
-  trayGrad.addColorStop(0, '#0e1424');
-  trayGrad.addColorStop(1, '#060a14');
-  cx.fillStyle = trayGrad;
-  cx.strokeStyle = 'rgba(0, 243, 255, 0.28)';
-  cx.lineWidth = 2;
-  cx.beginPath();
-  if (cx.roundRect) cx.roundRect(trayX, trayY, trayW, trayH, 16);
-  else cx.rect(trayX, trayY, trayW, trayH);
-  cx.fill();
-  cx.stroke();
+  playSound('drop');
+  const landingRow = grid[col].length;
+  grid[col].push({
+    val: nextDisc,
+    yOffset: -120, // smooth falling animation from above
+    squash: 1.3
+  });
 
-  // Vertical Guide Sockets along columns
+  // If dropped a Bomb or Catalyst Nova Gem, trigger its special burst!
+  const droppedSpecial = nextDisc;
+  if (droppedSpecial === 'bomb' || droppedSpecial === 'nova') {
+    nextDisc = generateNextDisc();
+    updateNextPreview();
+    setTimeout(() => {
+      if (droppedSpecial === 'bomb') detonateBomb(col, landingRow);
+      else triggerCatalystNova(col, landingRow);
+    }, 150);
+    return;
+  }
+
+  nextDisc = generateNextDisc();
+  updateNextPreview();
+
+  dropsSinceLevelUp++;
+  if (dropsSinceLevelUp >= 6) {
+    dropsSinceLevelUp = 0;
+    // Defer surge until AFTER cascade matches resolve so valid clears never falsely trigger Game Over
+    pendingBottomSurge = true;
+  }
+
+  // Trigger cascade check
+  currentCombo = 1;
+  resolveMatches();
+}
+
+/** Cracks or reveals mystery stones surrounding a shattered/nova cell. */
+function crackAdjacentMysteries(col, row) {
+  const offsets = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, 1], [1, 1], [-1, -1], [1, -1]];
+  for (const [oc, or] of offsets) {
+    const nc = col + oc;
+    const nr = row + or;
+    if (nc >= 0 && nc < COLS && nr >= 0 && nr < grid[nc].length) {
+      const neighbor = grid[nc][nr];
+      if (neighbor.val === 'mystery') {
+        neighbor.val = 'cracked';
+        playSound('crack');
+        spawnParticles(getSlotPos(nc, nr).x, getSlotPos(nc, nr).y, 5, '#94a3b8', 40);
+      } else if (neighbor.val === 'cracked') {
+        neighbor.val = Math.floor(Math.random() * 7) + 1;
+        playSound('crack');
+        spawnParticles(getSlotPos(nc, nr).x, getSlotPos(nc, nr).y, 8, DISC_COLORS[neighbor.val], 60);
+      }
+    }
+  }
+}
+
+function triggerCatalystNova(col, row) {
+  playSound('shatter', 10);
+  triggerTrauma(0.36);
+  const originPos = getSlotPos(col, row);
+  // Pick adjacent number or most frequent number currently on board
+  let targetNum = null;
+  const adj = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  for (const [oc, or] of adj) {
+    const nc = col + oc;
+    const nr = row + or;
+    if (nc >= 0 && nc < COLS && nr >= 0 && nr < grid[nc].length && typeof grid[nc][nr].val === 'number') {
+      targetNum = grid[nc][nr].val;
+      break;
+    }
+  }
+  if (!targetNum) {
+    const counts = new Map();
+    for (let c = 0; c < COLS; c++) {
+      for (const d of grid[c]) {
+        if (typeof d.val === 'number') counts.set(d.val, (counts.get(d.val) || 0) + 1);
+      }
+    }
+    let bestCount = -1;
+    for (const [num, cnt] of counts.entries()) {
+      if (cnt > bestCount) { bestCount = cnt; targetNum = num; }
+    }
+  }
+
+  const toRemove = [{ col, row }];
+  if (targetNum !== null) {
+    for (let c = 0; c < COLS; c++) {
+      for (let r = 0; r < grid[c].length; r++) {
+        if (grid[c][r].val === targetNum) toRemove.push({ col: c, row: r });
+      }
+    }
+  }
+  const seen = new Set();
+  const uniqueRemove = toRemove.filter(s => {
+    const k = `${s.col},${s.row}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+
+  uniqueRemove.forEach(s => {
+    const p = getSlotPos(s.col, s.row);
+    spawnParticles(p.x, p.y, 12, targetNum ? (DISC_COLORS[targetNum] || '#38bdf8') : '#38bdf8', 135);
+    crackAdjacentMysteries(s.col, s.row);
+  });
+  uniqueRemove.sort((a, b) => b.row - a.row);
+  uniqueRemove.forEach(s => {
+    if (grid[s.col] && grid[s.col][s.row]) grid[s.col].splice(s.row, 1);
+  });
+
+  const bonus = Math.max(350, uniqueRemove.length * (targetNum || 2) * 150);
+  score += bonus;
+  spawnParticles(originPos.x, originPos.y, 26, '#38bdf8', 165);
+  addFloatText(originPos.x, originPos.y - 28, `✦ NOVA CLEAR +${bonus}`, '#38bdf8');
+  setStatusBanner(targetNum ? `✦ NOVA CLEARED ALL ${targetNum}s!` : '✦ NOVA CATALYST!', '#38bdf8');
+  updateHUD();
+  setTimeout(() => { resolveMatches(); }, 240);
+}
+
+function detonateBomb(col, row) {
+  playSound('over');
+  triggerTrauma(0.4);
+  const pos = getSlotPos(col, row);
+  spawnParticles(pos.x, pos.y, 35, '#f97316', 160);
+  addFloatText(pos.x, pos.y - 30, '💣 BOMB BLAST! +1,000', '#f97316');
+  score += 1000;
+
+  // Remove bomb and adjacent slots
+  const toRemove = [{ col, row }];
+  const offsets = [
+    [-1, 0], [1, 0], [0, -1], [0, 1],
+    [-1, 1], [1, 1], [-1, -1], [1, -1]
+  ];
+  for (const [oc, or] of offsets) {
+    const nc = col + oc;
+    const nr = row + or;
+    if (nc >= 0 && nc < COLS && nr >= 0 && nr < grid[nc].length) {
+      toRemove.push({ col: nc, row: nr });
+    }
+  }
+
+  toRemove.sort((a, b) => b.row - a.row);
+  toRemove.forEach(s => {
+    if (grid[s.col] && grid[s.col][s.row]) {
+      grid[s.col].splice(s.row, 1);
+    }
+  });
+
+  updateHUD();
+  setTimeout(() => {
+    resolveMatches();
+  }, 250);
+}
+
+// Pushes a row of mystery discs from the bottom (classic Drop7 mechanic)
+function pushBottomRow() {
+  // Check if any column overflows
   for (let c = 0; c < COLS; c++) {
-    const colX = hexToPixel(c, 0).x;
-    cx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-    cx.lineWidth = 1;
-    cx.beginPath();
-    cx.moveTo(colX, 0);
-    cx.lineTo(colX, gh);
-    cx.stroke();
-  }
-  cx.restore();
-
-  // Subtle Empty Cell Socket Wireframes
-  for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
-    const{x,y}=hexToPixel(c,r);
-    drawHexPrism(x,y,HEX_R*.92,'rgba(0,243,255,0.03)',false,0.7,false);
-    cx.beginPath();
-    for(let i=0;i<6;i++){
-      const a=Math.PI/180*(60*i);
-      const hx=x+HEX_R*.92*Math.cos(a), hy=y+HEX_R*.92*Math.sin(a);
-      if(i===0) cx.moveTo(hx,hy); else cx.lineTo(hx,hy);
-    }
-    cx.closePath();
-    cx.strokeStyle='rgba(0,243,255,0.08)';cx.lineWidth=.8;cx.stroke();
-  }
-
-  // Placed 3D Prism Pieces
-  for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
-    if(!grid[c] || grid[c][r]<0)continue;
-    let flashing=false;
-    for(const g of flashGroups)for(const[gc,gr]of g)if(gc===c&&gr===r)flashing=true;
-    if(flashing){
-      const alpha=.3+.7*Math.abs(Math.sin(flashTimer*12));
-      drawHexPrism(hexToPixel(c,r).x,hexToPixel(c,r).y,HEX_R*.88,COLORS[grid[c][r]],true,alpha,true);
-    }else{
-      const{x,y}=hexToPixel(c,r);
-      drawHexPrism(x,y,HEX_R*.88,COLORS[grid[c][r]],true,1,true);
+    if (grid[c].length >= MAX_ROWS) {
+      triggerGameOver();
+      return false;
     }
   }
-
-  // Drop Preview Ghost Prism
-  if(state===STATE.PLAY&&dropTarget>=0){
-    const{x,y}=hexToPixel(curCol,dropTarget);
-    drawHexPrism(x,y,HEX_R*.85,COLORS[curColor],false,.22,false);
+  for (let c = 0; c < COLS; c++) {
+    grid[c].unshift({
+      val: 'mystery',
+      yOffset: 30,
+      squash: 1.0
+    });
   }
-
-  // Active Falling 3D Prism Piece
-  if(state===STATE.PLAY){
-    const{x}=hexToPixel(curCol,0);
-    drawHexPrism(x,dropY,HEX_R*.88,COLORS[curColor],true,1,true);
-  }
-  cx.restore();
+  setStatusBanner('BOTTOM ROW SURGE!', '#fbbf24');
+  triggerTrauma(0.2);
+  return true;
 }
 
-/* --- Main Loop --- */
-function loop(ts){
-  if(state==='DESTROYED') return;
-  animFrame=requestAnimationFrame(loop);
-  const dt=Math.min((ts-(lastTime||ts))/1000, 0.1);lastTime=ts;
+// Check and shatter matching discs
+function resolveMatches() {
+  isResolvingCascades = true;
+  let shattersFound = false;
+  const toShatter = [];
 
-  // Screen trauma camera shake
-  let shakeX = 0, shakeY = 0;
-  if (screenTrauma > 0) {
-    const shakeMag = screenTrauma * screenTrauma * 16;
-    shakeX = (Math.random() - 0.5) * shakeMag;
-    shakeY = (Math.random() - 0.5) * shakeMag;
-    screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
-  }
+  // Check each disc in grid
+  for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < grid[c].length; r++) {
+      const disc = grid[c][r];
+      if (typeof disc.val !== 'number') continue;
 
-  cx.save();
-  cx.translate(shakeX, shakeY);
+      // 1. Row count (contiguous horizontal line)
+      let rowChainCount = 1;
+      // Check left
+      let lc = c - 1;
+      while (lc >= 0 && grid[lc].length > r) { rowChainCount++; lc--; }
+      // Check right
+      let rc = c + 1;
+      while (rc < COLS && grid[rc].length > r) { rowChainCount++; rc++; }
 
-  // Deep Starfield / Studio Backdrop
-  const bgGrad = cx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, Math.max(W, H) * 0.7);
-  bgGrad.addColorStop(0, '#0c1022');
-  bgGrad.addColorStop(1, '#050711');
-  cx.fillStyle = bgGrad;
-  cx.fillRect(0, 0, W, H);
+      // 2. Diagonal Chain Count
+      let diag1Count = 1;
+      // up-right / down-left
+      let dc = c + 1, dr = r + 1;
+      while (dc < COLS && dr < MAX_ROWS && grid[dc].length > dr) { diag1Count++; dc++; dr++; }
+      dc = c - 1; dr = r - 1;
+      while (dc >= 0 && dr >= 0 && grid[dc].length > dr) { diag1Count++; dc--; dr--; }
 
-  // Gameplay Update
-  if(state===STATE.PLAY){
-    const target=hexToPixel(curCol,dropTarget>=0?dropTarget:0).y;
-    const speed=(fastDrop?dropSpeed*5:dropSpeed)*HEX_R*sqrt3;
-    dropY+=speed*dt;
-    if(dropY>=target){dropY=target;placePiece()}
-  }
+      let diag2Count = 1;
+      // up-left / down-right
+      dc = c - 1; dr = r + 1;
+      while (dc >= 0 && dr < MAX_ROWS && grid[dc].length > dr) { diag2Count++; dc--; dr++; }
+      dc = c + 1; dr = r - 1;
+      while (dc < COLS && dr >= 0 && grid[dc].length > dr) { diag2Count++; dc++; dr--; }
 
-  if(state===STATE.CLEARING){
-    flashTimer-=dt;
-    if(flashTimer<=0)finishClearing();
-  }
-
-  if(comboTimer>0)comboTimer-=dt;
-  updateParticles(dt);
-
-  drawGrid();
-  drawParticles();
-  updateAndDrawFloatTexts(cx, dt);
-
-  // Synchronize Glassmorphic Top HUD Dock
-  if (state === STATE.PLAY || state === STATE.CLEARING) {
-    const hudScoreEl = document.getElementById('hudScore');
-    const hudLevelEl = document.getElementById('hudLevel');
-    const hudComboEl = document.getElementById('hudCombo');
-    const hudNextEl = document.getElementById('hudNextPreview');
-    if (hudScoreEl) hudScoreEl.textContent = score;
-    if (hudLevelEl) hudLevelEl.textContent = level;
-    if (hudComboEl) hudComboEl.textContent = 'x' + Math.max(1, combo);
-    if (hudNextEl) {
-      hudNextEl.style.backgroundColor = COLORS[nextColor];
-      hudNextEl.style.boxShadow = `0 0 10px ${COLORS[nextColor]}`;
+      // Match check!
+      if (disc.val === rowChainCount || disc.val === diag1Count || disc.val === diag2Count) {
+        toShatter.push({ col: c, row: r, val: disc.val });
+        shattersFound = true;
+      }
     }
   }
 
-  cx.restore();
+  if (shattersFound) {
+    // Process shatters
+    playSound('shatter', currentCombo);
+    triggerTrauma(0.15 + currentCombo * 0.08);
+
+    // Crack adjacent mystery discs
+    const crackedMystery = new Set();
+
+    toShatter.forEach(s => {
+      const pos = getSlotPos(s.col, s.row);
+      const color = DISC_COLORS[s.val] || '#00f3ff';
+      spawnParticles(pos.x, pos.y, 14, color, 120);
+
+      const pts = s.val * 100 * Math.pow(2, currentCombo - 1);
+      score += pts;
+      addFloatText(pos.x, pos.y - 20, `+${pts}`, color);
+      crackAdjacentMysteries(s.col, s.row);
+    });
+
+    // Remove shattered discs (sort descending by row to remove cleanly)
+    toShatter.sort((a, b) => b.row - a.row);
+    toShatter.forEach(s => {
+      if (grid[s.col] && grid[s.col][s.row]) {
+        grid[s.col].splice(s.row, 1);
+      }
+    });
+
+    // Discs above fall down
+    for (let c = 0; c < COLS; c++) {
+      for (let r = 0; r < grid[c].length; r++) {
+        grid[c][r].yOffset = -25;
+      }
+    }
+
+    currentCombo++;
+    if (currentCombo > maxComboStreak) maxComboStreak = currentCombo;
+    updateHUD();
+
+    // Cascade after short delay for animation
+    setTimeout(() => {
+      resolveMatches();
+    }, 280);
+
+  } else {
+    // No more cascades in this wave
+    if (pendingBottomSurge) {
+      pendingBottomSurge = false;
+      const ok = pushBottomRow();
+      if (!ok) {
+        isResolvingCascades = false;
+        return;
+      }
+      // Re-check matches cleanly once after bottom row push
+      setTimeout(() => { resolveMatches(); }, 180);
+      return;
+    }
+
+    isResolvingCascades = false;
+    currentCombo = 1;
+    updateHUD();
+
+    // Check if board overflowed
+    for (let c = 0; c < COLS; c++) {
+      if (grid[c].length >= MAX_ROWS) {
+        triggerGameOver();
+        return;
+      }
+    }
+  }
 }
-animFrame=requestAnimationFrame(loop);
+
+function triggerGameOver() {
+  playSound('over');
+  triggerTrauma(0.4);
+  document.getElementById('finalScoreEl').innerText = `FINAL SCORE: ${score}`;
+  document.getElementById('maxComboEl').innerText = `MAX COMBO: x${maxComboStreak}`;
+  document.getElementById('gameOverModal').classList.add('active');
+
+  if (window.NexoraSDK) {
+    if (typeof NexoraSDK.submitScore === 'function') {
+      NexoraSDK.submitScore(score);
+    }
+    if (typeof NexoraSDK.gameOver === 'function') {
+      NexoraSDK.gameOver(score);
+    }
+  }
+}
+
+// Pause / Resume Handlers
+function pauseGame() {
+  if (isPaused) return;
+  isPaused = true;
+  document.getElementById('pauseModal').classList.add('active');
+}
+function resumeGame() {
+  if (!isPaused) return;
+  isPaused = false;
+  document.getElementById('pauseModal').classList.remove('active');
+  lastTime = null;
+}
+
+document.getElementById('pauseBtn').addEventListener('click', pauseGame);
+document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+document.getElementById('restartFromPauseBtn').addEventListener('click', () => {
+  document.getElementById('pauseModal').classList.remove('active');
+  isPaused = false;
+  initGame();
+});
+
+// Modals
+document.getElementById('startBtn').addEventListener('click', () => {
+  getAudioContext();
+  document.getElementById('startModal').classList.remove('active');
+  initGame();
+});
+document.getElementById('restartBtn').addEventListener('click', () => {
+  document.getElementById('gameOverModal').classList.remove('active');
+  initGame();
+});
+
+function unprojectX(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: cw, height: ch };
+  const rawX = (clientX - (rect.left || 0)) * (cw / (rect.width || cw || 1));
+  const rawY = (clientY - (rect.top || 0)) * (ch / (rect.height || ch || 1));
+  if (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function') {
+    return NexoraSDK.unprojectPoint(rawX, rawY).x;
+  }
+  return rawX - lastShakeX;
+}
+
+// Direct Tap / Click Column Controls
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('#hud-dock') || e.target.closest('#next-dock') || isPaused) return;
+
+  const mx = unprojectX(e.clientX, e.clientY);
+  // Determine nearest column
+  let bestCol = 0;
+  let minDist = 9999;
+  for (let c = 0; c < COLS; c++) {
+    const cx = gridOriginX + c * colSpacing;
+    const d = Math.abs(mx - cx);
+    if (d < minDist) {
+      minDist = d;
+      bestCol = c;
+    }
+  }
+  dropDisc(bestCol);
+});
+
+// Hover preview tracking
+window.addEventListener('pointermove', (e) => {
+  const mx = unprojectX(e.clientX, e.clientY);
+  let bestCol = 0;
+  let minDist = 9999;
+  for (let c = 0; c < COLS; c++) {
+    const cx = gridOriginX + c * colSpacing;
+    const d = Math.abs(mx - cx);
+    if (d < minDist) {
+      minDist = d;
+      bestCol = c;
+    }
+  }
+  incomingDiscCol = bestCol;
+});
+
+// Keyboard controls (Keys 1-7, Arrow keys + Space)
+window.addEventListener('keydown', (e) => {
+  if (isPaused) return;
+  if (e.key >= '1' && e.key <= '7') {
+    dropDisc(parseInt(e.key, 10) - 1);
+  } else if (e.key === 'ArrowLeft') {
+    incomingDiscCol = Math.max(0, incomingDiscCol - 1);
+  } else if (e.key === 'ArrowRight') {
+    incomingDiscCol = Math.min(COLS - 1, incomingDiscCol + 1);
+  } else if (e.key === ' ' || e.key === 'ArrowDown') {
+    dropDisc(incomingDiscCol);
+  } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    if (isPaused) resumeGame(); else pauseGame();
+  }
+});
+
+// --- Drawing Routines ---
+function drawBoard(dt) {
+  // Tactile Walnut & Brass Honeycomb Tray Frame
+  const leftX = gridOriginX - discRadius - 18;
+  const rightX = gridOriginX + (COLS - 1) * colSpacing + discRadius + 18;
+  const topY = gridOriginY - (MAX_ROWS - 0.35) * rowSpacing - discRadius - 14;
+  const botY = gridOriginY + discRadius + 18;
+  const trayW = rightX - leftX;
+  const trayH = botY - topY;
+
+  const maxHeight = Math.max(0, ...grid.map(c => c.length));
+  const inDanger = maxHeight >= MAX_ROWS - 2;
+  const dangerFlash = inDanger ? (0.45 + 0.35 * Math.sin(Date.now() * (maxHeight >= MAX_ROWS - 1 ? 0.014 : 0.008))) : 0;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(28, 17, 10, 0.92)';
+  ctx.strokeStyle = inDanger ? `rgba(244, 63, 94, ${dangerFlash})` : 'rgba(217, 119, 6, 0.45)';
+  ctx.lineWidth = inDanger ? 4 : 3;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(leftX, topY, trayW, trayH, 18);
+  else ctx.rect(leftX, topY, trayW, trayH);
+  ctx.fill();
+  ctx.stroke();
+
+  // Subtle recessed inner brass trim
+  ctx.strokeStyle = 'rgba(253, 230, 138, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(leftX + 5, topY + 5, trayW - 10, trayH - 10, 14);
+  else ctx.rect(leftX + 5, topY + 5, trayW - 10, trayH - 10);
+  ctx.stroke();
+  ctx.restore();
+
+  // Dedicated non-overlapping Status Banner above tray
+  if (statusBanner && statusBanner.life > 0) {
+    statusBanner.life -= dt;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, statusBanner.life * 1.5);
+    ctx.font = '900 15px "Inter", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const by = Math.max(106, topY - 18);
+    ctx.fillStyle = 'rgba(34, 21, 14, 0.92)';
+    const tw = ctx.measureText(statusBanner.text).width + 28;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cw * 0.5 - tw * 0.5, by - 14, tw, 28, 999);
+    else ctx.rect(cw * 0.5 - tw * 0.5, by - 14, tw, 28);
+    ctx.fill();
+    ctx.strokeStyle = statusBanner.color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = statusBanner.color;
+    ctx.fillText(statusBanner.text, cw * 0.5, by + 0.5);
+    ctx.restore();
+  }
+
+  // Column indicator rails & recessed honeycomb socket hints
+  for (let c = 0; c < COLS; c++) {
+    const isHovered = (c === incomingDiscCol);
+    const bottomPos = getSlotPos(c, 0);
+    const topPos = getSlotPos(c, MAX_ROWS - 1);
+
+    ctx.save();
+    if (isHovered) {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+      ctx.fillRect(bottomPos.x - discRadius, topPos.y - discRadius, discRadius * 2, (bottomPos.y - topPos.y) + discRadius * 2);
+    }
+    ctx.strokeStyle = isHovered ? 'rgba(251, 191, 36, 0.55)' : 'rgba(253, 230, 138, 0.08)';
+    ctx.lineWidth = isHovered ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(bottomPos.x, bottomPos.y + discRadius + 2);
+    ctx.lineTo(topPos.x, topPos.y - discRadius - 6);
+    ctx.stroke();
+
+    // Column slot base stud
+    ctx.fillStyle = isHovered ? '#fbbf24' : 'rgba(217, 119, 6, 0.35)';
+    ctx.beginPath();
+    ctx.arc(bottomPos.x, bottomPos.y + discRadius + 9, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ghost Drop Preview Disc
+    if (isHovered && !isResolvingCascades) {
+      const dropRow = grid[c].length;
+      if (dropRow < MAX_ROWS) {
+        const previewPos = getSlotPos(c, dropRow);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        drawHexPolygon(ctx, previewPos.x, previewPos.y, discRadius * 0.92);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Draw Discs in Grid
+  for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < grid[c].length; r++) {
+      const disc = grid[c][r];
+
+      // Smooth yOffset spring restoration
+      if (Math.abs(disc.yOffset) > 0.1) {
+        disc.yOffset += (0 - disc.yOffset) * dt * 14;
+      } else {
+        disc.yOffset = 0;
+      }
+
+      // Squash restoration
+      disc.squash += (1.0 - disc.squash) * dt * 10;
+
+      const pos = getSlotPos(c, r);
+      drawDisc(pos.x, pos.y + disc.yOffset, disc.val, discRadius, disc.squash);
+    }
+  }
+}
+
+function drawHexPolygon(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    const px = x + Math.cos(a) * r;
+    const py = y + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function drawDisc(x, y, val, radius, squash = 1.0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1 / squash, squash);
+
+  const isMystery = (val === 'mystery');
+  const isCracked = (val === 'cracked');
+  const isNova = (val === 'nova');
+  const color = DISC_COLORS[val] || '#64748b';
+
+  // Drop Shadow (zero shadowBlur)
+  ctx.fillStyle = 'rgba(10, 5, 2, 0.45)';
+  drawHexPolygon(ctx, 1.5, 3, radius * 0.98);
+  ctx.fill();
+
+  // Faceted Jewel Hex Body
+  if (isNova) {
+    const nGrad = ctx.createLinearGradient(-radius, -radius, radius, radius);
+    nGrad.addColorStop(0, '#38bdf8');
+    nGrad.addColorStop(0.5, '#818cf8');
+    nGrad.addColorStop(1, '#f472b6');
+    ctx.fillStyle = nGrad;
+  } else {
+    ctx.fillStyle = isMystery ? '#44403c' : (isCracked ? '#78716c' : color);
+  }
+  drawHexPolygon(ctx, 0, 0, radius);
+  ctx.fill();
+
+  // Inner Beveled Facet Table
+  ctx.fillStyle = isMystery ? '#57534e' : (isCracked ? '#a8a29e' : (DISC_LIGHT[val] || 'rgba(255,255,255,0.28)'));
+  ctx.globalAlpha = (isMystery || isCracked) ? 0.55 : (isNova ? 0.45 : 0.28);
+  drawHexPolygon(ctx, -radius * 0.05, -radius * 0.08, radius * 0.72);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Glossy Upper Specular Sheen
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+  ctx.beginPath();
+  ctx.ellipse(0, -radius * 0.36, radius * 0.42, radius * 0.16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Chamfered Brass/Glass Rim
+  ctx.strokeStyle = isNova ? '#fef08a' : (isMystery ? 'rgba(214, 211, 209, 0.38)' : 'rgba(255, 255, 255, 0.52)');
+  ctx.lineWidth = isNova ? 2.5 : 2;
+  drawHexPolygon(ctx, 0, 0, radius);
+  ctx.stroke();
+
+  // Embossed Number or Mystery Stone Rune
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `900 ${Math.floor(radius * 1.08)}px "Inter", system-ui, sans-serif`;
+
+  const label = isNova ? '✦' : (isMystery ? '?' : (isCracked ? '⚡' : String(val)));
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(15, 8, 4, 0.55)';
+  ctx.strokeText(label, 0, 1);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(label, 0, 1);
+
+  ctx.restore();
+}
+
+function drawParticles(dt) {
+  ctx.save();
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= p.decay * dt;
+
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFloatingTexts(dt) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 15px "Inter", system-ui, sans-serif';
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.life -= dt * 1.3;
+
+    if (ft.life <= 0) {
+      floatingTexts.splice(i, 1);
+      continue;
+    }
+
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(15, 8, 4, 0.85)';
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.restore();
+}
+
+// --- Main Simulation Loop ---
+let lastTime = null;
+
+window.addEventListener('nexora:resume', () => { lastTime = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+
+function gameLoop(time) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (isDestroyed) return;
+
+  if (lastTime === null) lastTime = time;
+  const rawDt = (time - lastTime) / 1000;
+  const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
+  lastTime = time;
+
+  if (!isPaused) {
+    // Screen Trauma Decay
+    if (screenTrauma > 0) {
+      screenTrauma = Math.max(0, screenTrauma - dt * 1.6);
+    }
+    // Escalating Danger Pressure Warning Chimes when board nears top
+    const modalOpen = document.getElementById('startModal')?.classList.contains('active') ||
+                      document.getElementById('gameOverModal')?.classList.contains('active');
+    if (!modalOpen && !isResolvingCascades) {
+      const peakH = Math.max(0, ...grid.map(c => c.length));
+      if (peakH >= MAX_ROWS - 2) {
+        const interval = peakH >= MAX_ROWS - 1 ? 0.78 : 1.38;
+        dangerPulseTimer += dt;
+        if (dangerPulseTimer >= interval) {
+          dangerPulseTimer = 0;
+          playSound('danger', peakH >= MAX_ROWS - 1 ? 2 : 1);
+        }
+      } else {
+        dangerPulseTimer = 0;
+      }
+    }
+  }
+
+  const shakeMag = screenTrauma * screenTrauma * 16;
+  const shakeX = shakeMag > 0 ? (cosmeticRand() - 0.5) * 2 * shakeMag : 0;
+  const shakeY = shakeMag > 0 ? (cosmeticRand() - 0.5) * 2 * shakeMag : 0;
+  lastShakeX = shakeX;
+  lastShakeY = shakeY;
+  if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+    NexoraSDK.juice.setShakeTransform(shakeX, shakeY);
+  }
+
+  computeLayout();
+
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  drawBoard(dt);
+  drawParticles(dt);
+  drawFloatingTexts(dt);
+
+  ctx.restore();
+
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+// Start Game
+rafId = requestAnimationFrame(gameLoop);
+initGame();
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resizeCanvas === 'function') { resizeCanvas(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(gameLoop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

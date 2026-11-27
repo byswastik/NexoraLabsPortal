@@ -2,144 +2,146 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Highway Rush</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Hill Climb Offroad</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #060913;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
+    width: 100%; height: 100%; overflow: hidden;
+    background: #080d1a; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none;
   }
   canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
+    display: block; width: 100%; height: 100%;
+    touch-action: none; user-select: none; -webkit-user-select: none;
   }
   #ui-layer {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    z-index: 20;
+    position: absolute; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between; z-index: 20;
   }
   .hud-top {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    right: 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 0.5px;
-    pointer-events: none;
+    position: absolute; top: 16px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 800; font-size: 14px; letter-spacing: 0.5px; pointer-events: none;
   }
   .hud-stat {
-    background: rgba(10, 16, 28, 0.78);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(0, 243, 255, 0.28);
-    padding: 7px 16px;
-    border-radius: 9999px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 12px rgba(0, 243, 255, 0.15);
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    background: rgba(24, 34, 48, 0.88);
+    border: 1.5px solid rgba(245, 158, 11, 0.45); padding: 8px 18px; border-radius: 9999px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    display: flex; align-items: center; gap: 8px;
   }
-  .hud-dist { color: #00f3ff; text-shadow: 0 0 8px rgba(0, 243, 255, 0.6); }
-  .hud-cp { color: #10b981; border-color: rgba(16, 185, 129, 0.35); }
-  .hud-best { color: #ffd700; border-color: rgba(255, 215, 0, 0.35); }
+  .hud-dist { color: #fef3c7; }
+  .hud-coins { color: #fbbf24; border-color: rgba(251, 191, 36, 0.55); }
+  .hud-terrain { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
+
+  /* Fuel Gauge HUD */
+  #fuel-container {
+    position: absolute; top: 72px; left: 16px;
+    width: 200px; display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+  }
+  .fuel-header {
+    display: flex; justify-content: space-between; font-size: 11px; font-weight: 800;
+    color: #fef3c7; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  }
+  .fuel-bar-bg {
+    width: 100%; height: 12px; background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 8px; overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  }
+  #fuel-bar-fill {
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, #ef4444 0%, #f59e0b 40%, #10b981 100%);
+    transition: width 0.05s linear;
+  }
+
+  /* Dual Touch Pedals */
+  .touch-pedals {
+    position: absolute; bottom: 24px; left: 0; right: 0;
+    display: none; justify-content: space-between; padding: 0 24px;
+    pointer-events: none; z-index: 30;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .touch-pedals { display: flex; }
+  }
+  .pedal-btn {
+    width: 90px; height: 90px; border-radius: 24px;
+    background: rgba(24, 34, 48, 0.88);
+    border: 2px solid #f59e0b; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 16px; letter-spacing: 1px; pointer-events: auto;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); transition: transform 0.08s, background 0.08s;
+    touch-action: manipulation;
+  }
+  .pedal-btn:active { transform: scale(0.92); }
+  .pedal-brake { border-color: #ef4444; color: #fca5a5; }
+  .pedal-brake:active { background: rgba(239, 68, 68, 0.35); }
+  .pedal-gas { border-color: #22c55e; color: #86efac; }
+  .pedal-gas:active { background: rgba(34, 197, 94, 0.35); }
+
+  /* Modals */
   .overlay-modal {
-    position: absolute;
-    inset: 0;
-    background: rgba(3, 5, 10, 0.82);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    pointer-events: auto;
-    padding: 20px;
-    text-align: center;
-    z-index: 50;
-    transition: opacity 0.3s ease;
+    position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(15, 28, 46, 0.45) 0%, rgba(10, 18, 30, 0.72) 100%);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    pointer-events: auto; padding: 20px; text-align: center; z-index: 50; transition: opacity 0.3s ease;
   }
   .overlay-modal.hidden { display: none; }
   .modal-card {
-    background: rgba(10, 16, 28, 0.86);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(0, 243, 255, 0.28);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 243, 255, 0.2);
-    border-radius: 24px;
-    padding: 34px 38px;
-    max-width: 480px;
-    width: 90%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    background: linear-gradient(155deg, rgba(28, 39, 54, 0.95), rgba(18, 26, 38, 0.98));
+    border: 1.5px solid rgba(245, 158, 11, 0.5); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    border-radius: 24px; padding: 32px 38px; max-width: 540px; width: 92%; max-height: 90vh; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center; touch-action: pan-y !important;
   }
   .title-h1 {
-    font-size: clamp(30px, 6vw, 48px);
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 2.5px;
-    background: linear-gradient(135deg, #00f3ff 0%, #38bdf8 50%, #f43f5e 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 20px rgba(0, 243, 255, 0.5));
+    font-size: clamp(26px, 5.5vw, 44px); font-weight: 900; text-transform: uppercase; letter-spacing: 2px;
+    background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #ea580c 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     margin-bottom: 6px;
   }
-  .subtitle {
-    font-size: 13px;
-    color: #94a3b8;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-bottom: 24px;
-    font-weight: 600;
-  }
+  .subtitle { font-size: 13px; color: #cbd5e1; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 20px; font-weight: 700; }
+
   .btn-primary {
-    background: linear-gradient(135deg, #00f3ff, #0284c7);
-    color: #030408;
-    font-size: 16px;
-    font-weight: 800;
-    border: none;
-    padding: 14px 44px;
-    border-radius: 9999px;
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    box-shadow: 0 0 24px rgba(0, 243, 255, 0.45);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    background: linear-gradient(135deg, #22c55e, #15803d); color: #ffffff; font-size: 16px; font-weight: 800;
+    border: none; padding: 13px 36px; min-height: 46px; border-radius: 9999px; cursor: pointer; text-transform: uppercase;
+    letter-spacing: 1.5px; box-shadow: 0 6px 20px rgba(21, 128, 61, 0.45); transition: transform 0.15s ease, box-shadow 0.15s ease;
+    margin: 6px; touch-action: manipulation;
   }
-  .btn-primary:hover {
-    box-shadow: 0 0 32px rgba(0, 243, 255, 0.7);
-    transform: translateY(-1px);
-  }
+  .btn-primary:hover { box-shadow: 0 8px 26px rgba(34, 197, 94, 0.6); transform: translateY(-1px); }
   .btn-primary:active { transform: scale(0.96); }
+
+  .btn-garage {
+    background: linear-gradient(135deg, #fbbf24, #d97706); color: #111827; box-shadow: 0 6px 20px rgba(217, 119, 6, 0.45);
+  }
+  .btn-garage:hover { box-shadow: 0 8px 26px rgba(251, 191, 36, 0.6); }
+
+  /* Garage Upgrade Items */
+  .garage-grid { display: flex; flex-direction: column; gap: 10px; width: 100%; margin: 16px 0; text-align: left; }
+  .garage-item {
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .garage-info-title { font-size: 0.9rem; font-weight: 800; color: #00f3ff; }
+  .garage-info-desc { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+  .garage-pips { display: flex; gap: 4px; margin-top: 6px; }
+  .pip { width: 14px; height: 7px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); }
+  .pip.filled { background: #ffd700; box-shadow: 0 0 6px #ffd700; }
+  .garage-buy-btn {
+    padding: 8px 14px; font-size: 0.78rem; font-weight: 800; border-radius: 10px;
+    background: #ffd700; color: #000; border: none; cursor: pointer; transition: transform 0.1s; touch-action: manipulation;
+  }
+  .garage-buy-btn:disabled { background: rgba(255, 255, 255, 0.12); color: #64748b; cursor: not-allowed; }
+  .garage-buy-btn:not(:disabled):hover { transform: scale(1.05); }
+
   .controls-guide {
-    margin-top: 20px;
-    font-size: 12px;
-    color: #cbd5e1;
-    line-height: 1.7;
-    background: rgba(15, 23, 42, 0.65);
-    padding: 12px 20px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    width: 100%;
+    margin-top: 18px; font-size: 12px; color: #cbd5e1; line-height: 1.7;
+    background: rgba(15, 23, 42, 0.65); padding: 12px 20px; border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08); width: 100%;
+  }
+  @media (max-height: 290px) {
+    .overlay-modal { padding: 8px; }
+    .modal-card { padding: 10px 16px; border-radius: 14px; max-height: calc(100vh - 12px); }
+    .title-h1 { font-size: 20px; margin-bottom: 2px; letter-spacing: 1px; }
+    .subtitle { font-size: 10px; margin-bottom: 8px; }
+    .controls-guide { display: none; }
+    .btn-primary { padding: 8px 20px; min-height: 44px; font-size: 13px; margin: 3px; }
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -150,781 +152,1310 @@
 <div id="ui-layer">
   <div class="hud-top">
     <div class="hud-stat hud-dist">⚡ <span id="ui-dist">0</span>m</div>
-    <div class="hud-stat hud-cp">🏁 CP <span id="ui-cp">0</span></div>
-    <div class="hud-stat hud-best">👑 BEST <span id="ui-best">0</span></div>
+    <div class="hud-stat hud-coins">🪙 <span id="ui-coins">0</span></div>
+    <div class="hud-stat hud-terrain">📍 <span id="ui-terrain">Countryside</span></div>
   </div>
 
+  <div id="fuel-container">
+    <div class="fuel-header">
+      <span>FUEL TANK</span>
+      <span id="fuel-pct">100%</span>
+    </div>
+    <div class="fuel-bar-bg">
+      <div id="fuel-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- Dual Touch Pedals -->
+  <div class="touch-pedals">
+    <button class="pedal-btn pedal-brake" id="touch-brake">
+      <span>BRAKE</span>
+      <span style="font-size:10px; opacity:0.8;">◄ TILT</span>
+    </button>
+    <button class="pedal-btn pedal-gas" id="touch-gas">
+      <span>GAS</span>
+      <span style="font-size:10px; opacity:0.8;">TILT ►</span>
+    </button>
+  </div>
+
+  <!-- Start Modal -->
   <div id="modal-start" class="overlay-modal">
     <div class="modal-card">
-      <h1 class="title-h1">Highway Rush</h1>
-      <p class="subtitle">High-Speed Midnight Expressway</p>
-      <button id="btn-play" class="btn-primary">Hit the Gas</button>
+      <h1 class="title-h1">Hill Climb Offroad</h1>
+      <p class="subtitle">Physics 4x4 Mountain Expedition</p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <button id="btn-play" class="btn-primary">Hit the Gas</button>
+        <button id="btn-garage" class="btn-primary btn-garage" onclick="openGarage()">4x4 Tuning</button>
+      </div>
       <div class="controls-guide">
-        <b>[A] / [D]</b> or <b>[←] / [→]</b> : Balance Car Tilt<br>
-        <i>Mobile: Touch Left / Right screen half to balance</i>
+        <b>[D] / [Right Arrow]</b> : Gas Throttle &bull; <b>[A] / [Left Arrow]</b> : Brake / Reverse<br>
+        <i>Collect Fuel Cans &amp; Gold Coins across Countryside, Desert &amp; Snowy Ice Peaks!</i>
       </div>
     </div>
   </div>
 
+  <!-- Garage Tuning Modal -->
+  <div id="modal-garage" class="overlay-modal hidden">
+    <div class="modal-card">
+      <h1 class="title-h1" style="color: #ffd700; text-shadow: 0 0 16px #ffd700;">4x4 WORKSHOP</h1>
+      <p class="subtitle">Upgrade Engine Torque, Suspension, Grip &amp; 4WD</p>
+
+      <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; background: rgba(0,0,0,0.5); padding: 8px 18px; border-radius: 20px; border: 1px solid rgba(255, 215, 0, 0.4);">
+        <span style="font-size: 0.85rem; color: #94a3b8;">COINS STORED:</span>
+        <span class="hud-coins" id="garage-coins-val" style="font-size: 1.2rem; font-weight: 800;">0</span>
+      </div>
+
+      <div class="garage-grid" id="garage-items-container">
+        <!-- Injected via renderGarage() -->
+      </div>
+
+      <button class="btn-primary" onclick="closeGarage()">Return to Trails</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
   <div id="modal-gameover" class="overlay-modal hidden">
     <div class="modal-card">
-      <h1 class="title-h1" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">WIPED OUT</h1>
-      <p class="subtitle" id="go-stat-summary">Distance: 0m | Checkpoints: 0</p>
-      <button id="btn-restart" class="btn-primary">Drive Again</button>
+      <h1 class="title-h1" id="go-title" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">WIPED OUT</h1>
+      <p class="subtitle" id="go-stat-summary">Distance: 0m | Coins: 0</p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <button id="btn-restart" class="btn-primary">Drive Again</button>
+        <button class="btn-primary btn-garage" onclick="openGarage()">4x4 Tuning</button>
+      </div>
     </div>
   </div>
 </div>
+
 <script>
 (()=>{
 'use strict';
-const canvas=document.getElementById('gc');
-const ctx=canvas.getContext('2d');
-let W,H;
-function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
-resize();window.addEventListener('resize',resize);
 
-// --- Audio ---
-let audioCtx=null,muted=false,engineOsc=null,engineGain=null,masterGain=null;
-function initAudio(){
-  if(audioCtx)return;
-  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-  masterGain=audioCtx.createGain();masterGain.connect(audioCtx.destination);
-  engineGain=audioCtx.createGain();engineGain.gain.value=0;
-  engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=55;
-  const lp=audioCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=200;
-  engineOsc.connect(lp);lp.connect(engineGain);engineGain.connect(masterGain);
+    let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+const canvas = document.getElementById('gc');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize(){
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    W = m.width;
+    H = m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const targetW = Math.max(1, Math.round(W * dpr));
+    const targetH = Math.max(1, Math.round(H * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+    }
+    ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+  }
+}
+resize();
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _dpResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_dpResizeRaf) cancelAnimationFrame(_dpResizeRaf);
+    _dpResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
+
+// --- 1. Procedural WebAudio Synth Architecture ---
+let audioCtx = null, muted = false, engineOsc = null, engineGain = null, masterGain = null;
+function initAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended' && !muted && !(window.NexoraSDK && NexoraSDK.isMuted)) {
+      audioCtx.resume().catch(() => {});
+    }
+    return;
+  }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+    NexoraSDK.registerAudioContext(audioCtx);
+  }
+  masterGain = audioCtx.createGain();
+  masterGain.gain.setValueAtTime(muted ? 0.0001 : 1, audioCtx.currentTime);
+  if (typeof audioCtx.createDynamicsCompressor === 'function') {
+    const comp = audioCtx.createDynamicsCompressor();
+    if (comp.threshold) comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+    if (comp.ratio) comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+    masterGain.connect(comp);
+    comp.connect(audioCtx.destination);
+  } else {
+    masterGain.connect(audioCtx.destination);
+  }
+  engineGain = audioCtx.createGain();
+  engineGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+  engineOsc = audioCtx.createOscillator();
+  engineOsc.type = 'sawtooth';
+  engineOsc.frequency.setValueAtTime(45, audioCtx.currentTime);
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(320, audioCtx.currentTime);
+  engineOsc.connect(lp);
+  lp.connect(engineGain);
+  engineGain.connect(masterGain);
   engineOsc.start();
 }
-function setMute(m){muted=m;if(masterGain)masterGain.gain.value=m?0:1}
-function playTone(freq,dur,type='sine',vol=0.15){
-  if(!audioCtx||muted)return;
-  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-  o.type=type;o.frequency.value=freq;g.gain.value=vol;
-  o.connect(g);g.connect(masterGain);o.start();
-  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
-  o.stop(audioCtx.currentTime+dur);
+function setMute(m) {
+  muted = !!m;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(muted ? 0.0001 : 1, audioCtx.currentTime, 0.01);
+  }
 }
-function playCheckpointSfx(){playTone(523,0.1);setTimeout(()=>playTone(659,0.1),80);setTimeout(()=>playTone(784,0.15),160)}
-function playCrashSfx(){
-  if(!audioCtx||muted)return;
-  const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.3,audioCtx.sampleRate);
-  const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*0.15));
-  const s=audioCtx.createBufferSource(),g=audioCtx.createGain();g.gain.value=0.35;
-  s.buffer=buf;s.connect(g);g.connect(masterGain);s.start();
+function playTone(freq, dur, type = 'sine', vol = 0.15) {
+  if (!audioCtx || muted || !masterGain) return;
+  const now = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, now);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(Math.max(0.0001, vol), now + Math.min(0.003, dur * 0.25));
+  g.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.005, dur - 0.004));
+  g.gain.linearRampToValueAtTime(0, now + dur);
+  o.connect(g); g.connect(masterGain);
+  o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
+  o.start(now);
+  o.stop(now + dur);
+}
+function playCoinSfx() {
+  playTone(987, 0.08, 'triangle', 0.12);
+  setTimeout(() => playTone(1318, 0.12, 'triangle', 0.14), 60);
+}
+function playFuelSfx() {
+  [440, 554, 659, 880].forEach((f, idx) => {
+    setTimeout(() => playTone(f, 0.12, 'sine', 0.15), idx * 70);
+  });
+}
+function dpCosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+let lastPlankSfxAt = 0, lastMudSfxAt = 0;
+function playNoiseBurst(dur, filterType, freq, vol) {
+  if (!audioCtx || muted || !masterGain) return;
+  try {
+    const now = audioCtx.currentTime;
+    const buf = audioCtx.createBuffer(1, Math.max(256, Math.floor(audioCtx.sampleRate * dur)), audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (dpCosmeticRand() * 2 - 1) * Math.exp(-i / (d.length * 0.25));
+    const s = audioCtx.createBufferSource();
+    const flt = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    flt.type = filterType;
+    flt.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.004);
+    g.gain.linearRampToValueAtTime(0, now + dur);
+    s.buffer = buf;
+    s.connect(flt); flt.connect(g); g.connect(masterGain);
+    s.onended = () => { try { s.disconnect(); flt.disconnect(); g.disconnect(); } catch (_) {} };
+    s.start(now);
+    s.stop(now + dur);
+  } catch (_) {}
+}
+function playSuspensionThump(impact) {
+  if (!audioCtx || muted || !masterGain) return;
+  const now = audioCtx.currentTime;
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(95, now);
+    o.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+    const v = Math.min(0.24, 0.08 + impact * 0.02);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(v, now + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+    o.connect(g); g.connect(masterGain);
+    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
+    o.start(now); o.stop(now + 0.16);
+  } catch (_) {}
+  playNoiseBurst(0.11, 'bandpass', 720, Math.min(0.14, 0.04 + impact * 0.015));
+}
+function playCrateSmashSfx() {
+  playTone(190, 0.08, 'triangle', 0.16);
+  playNoiseBurst(0.16, 'bandpass', 640, 0.22);
+}
+function playPlankSfx() {
+  const t = performance.now();
+  if (t - lastPlankSfxAt < 110) return;
+  lastPlankSfxAt = t;
+  playTone(165 + dpCosmeticRand() * 30, 0.055, 'triangle', 0.09);
+}
+function playMudSplashSfx() {
+  const t = performance.now();
+  if (t - lastMudSfxAt < 140) return;
+  lastMudSfxAt = t;
+  playNoiseBurst(0.08, 'lowpass', 480, 0.08);
+}
+function playCrashSfx() {
+  playNoiseBurst(0.4, 'lowpass', 1050, 0.36);
 }
 
-// --- Nexora SDK ---
-let destroyed=false;
-let rafId=null;
-let highscore=0;
-try{highscore=parseInt(NexoraSDK.storage.get('drive_protocol_hi',0),10)||0}catch(e){highscore=0}
-window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
-window.addEventListener("message",e=>{
-  if(e.data?.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
-    const isM=e.data?.payload?.isMuted??e.data?.muted;
-    setMute(isM!==undefined?isM:!muted);
-    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio)NexoraSDK.audio.setMuted(isM!==undefined?isM:!muted);
+// --- 2. Safe Persistence & Meta-Progression Economy ---
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch (e) {
+    hasLS = false;
   }
-  if(e.data?.type==='NEXORA_RESTART_GAME'||e.data==='NEXORA_RESTART_GAME'){
+  return {
+    get: (k, fb = null) => {
+      try {
+        if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
+          const sv = NexoraSDK.storage.get(k, null);
+          if (sv !== undefined && sv !== null) return sv;
+        }
+      } catch (e) {}
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      try {
+        if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
+          NexoraSDK.storage.set(k, v);
+        }
+      } catch (e) {}
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+      }
+    }
+  };
+})();
+
+let totalCoins = parseInt(store.get('drive_coins', '0'), 10) || 0;
+let highscore = parseInt(store.get('drive_protocol_hi', '0'), 10) || 0;
+
+const UPGRADES_DEF = [
+  { id: 'engine', name: 'V8 Engine Torque', desc: '+25% hill climb power & throttle torque', baseCost: 150, maxLvl: 5 },
+  { id: 'suspension', name: 'Heavy-Duty Shocks', desc: '+25% suspension travel & bump dampening', baseCost: 120, maxLvl: 5 },
+  { id: 'tires', name: 'Mud-Terrain Tires', desc: '+20% grip & reduced slip on steep dirt & ice', baseCost: 100, maxLvl: 5 },
+  { id: 'fourWD', name: '4x4 Front Axle Lock', desc: 'Distributes engine drive power to front wheels', baseCost: 200, maxLvl: 5 }
+];
+
+let upgrades = JSON.parse(store.get('drive_upgrades') || '{}');
+UPGRADES_DEF.forEach(u => { if (typeof upgrades[u.id] !== 'number') upgrades[u.id] = 0; });
+
+function _hydrateEconomy() {
+  try {
+    const c = parseInt(store.get('drive_coins', '0'), 10) || 0;
+    if (c > totalCoins) totalCoins = c;
+    const h = parseInt(store.get('drive_protocol_hi', '0'), 10) || 0;
+    if (h > highscore) highscore = h;
+    const rawU = store.get('drive_upgrades');
+    const parsedU = typeof rawU === 'string' ? JSON.parse(rawU || '{}') : (rawU && typeof rawU === 'object' ? rawU : null);
+    if (parsedU) {
+      UPGRADES_DEF.forEach(u => {
+        if (typeof parsedU[u.id] === 'number' && parsedU[u.id] > (upgrades[u.id] || 0)) {
+          upgrades[u.id] = parsedU[u.id];
+        }
+      });
+    }
+  } catch (e) {}
+}
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  NexoraSDK.storage.onStateLoaded(_hydrateEconomy);
+}
+window.addEventListener('nexora:state:hydrated', _hydrateEconomy);
+window.addEventListener('nexora:state_hydrated', _hydrateEconomy);
+
+function saveEconomy() {
+  store.set('drive_coins', totalCoins);
+  store.set('drive_upgrades', JSON.stringify(upgrades));
+  store.set('drive_protocol_hi', highscore);
+}
+
+function getUpgradeCost(upgDef, lvl) {
+  return Math.floor(upgDef.baseCost * Math.pow(1.65, lvl));
+}
+
+window.openGarage = function() {
+  document.getElementById('garage-coins-val').innerText = totalCoins;
+  renderGarage();
+  document.getElementById('modal-garage').classList.remove('hidden');
+};
+
+window.closeGarage = function() {
+  document.getElementById('modal-garage').classList.add('hidden');
+};
+
+function renderGarage() {
+  const container = document.getElementById('garage-items-container');
+  container.innerHTML = '';
+  UPGRADES_DEF.forEach(u => {
+    const lvl = upgrades[u.id] || 0;
+    const maxed = lvl >= u.maxLvl;
+    const cost = getUpgradeCost(u, lvl);
+    const canAfford = totalCoins >= cost && !maxed;
+
+    let pipsHtml = '';
+    for (let i = 0; i < u.maxLvl; i++) {
+      pipsHtml += `<div class="pip ${i < lvl ? 'filled' : ''}"></div>`;
+    }
+
+    const div = document.createElement('div');
+    div.className = 'garage-item';
+    div.innerHTML = `
+      <div>
+        <div class="garage-info-title">${u.name} (Lvl ${lvl}/${u.maxLvl})</div>
+        <div class="garage-info-desc">${u.desc}</div>
+        <div class="garage-pips">${pipsHtml}</div>
+      </div>
+      <div>
+        <button class="garage-buy-btn" ${!canAfford ? 'disabled' : ''} onclick="buyUpgrade('${u.id}')">
+          ${maxed ? 'MAX' : cost + ' COINS'}
+        </button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+window.buyUpgrade = function(id) {
+  const def = UPGRADES_DEF.find(u => u.id === id);
+  const lvl = upgrades[id] || 0;
+  if (!def || lvl >= def.maxLvl) return;
+  const cost = getUpgradeCost(def, lvl);
+  if (totalCoins >= cost) {
+    totalCoins -= cost;
+    upgrades[id] = lvl + 1;
+    saveEconomy();
+    initAudio();
+    playTone(580, 0.15, 'triangle', 0.1);
+    document.getElementById('garage-coins-val').innerText = totalCoins;
+    document.getElementById('ui-coins').innerText = totalCoins;
+    renderGarage();
+  }
+};
+
+// --- 3. Nexora SDK Integration ---
+let destroyed = false;
+let rafId = null;
+
+window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'drive-protocol' }, '*');
+window.addEventListener("message", e => {
+  if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    const isM = e.data?.payload?.isMuted ?? e.data?.muted;
+    setMute(isM !== undefined ? isM : !muted);
+  }
+  if (e.data?.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
     initAudio();
     initGame();
-    state='playing';
+    state = 'playing';
   }
-  if(e.data?.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
-    destroyed=true;
-    if(rafId)cancelAnimationFrame(rafId);
-    if(engineOsc){try{engineOsc.stop();}catch(err){}engineOsc=null}
-    if(audioCtx&&audioCtx.state!=='closed'){try{audioCtx.close();}catch(err){}audioCtx=null}
-    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio){try{NexoraSDK.audio.destroy()}catch(err){}}
-    if(canvas){canvas.width=0;canvas.height=0}
+  if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    destroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (engineOsc) { try { engineOsc.stop(); } catch(err){} engineOsc = null; }
+    if (audioCtx && audioCtx.state !== 'closed') { try { audioCtx.close(); } catch(err){} audioCtx = null; }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
   }
 });
 
-// --- Game State ---
-const GRAVITY=0.45,TILT_FORCE=0.0035,AUTO_SPEED=3.2,WHEEL_RADIUS=14,BODY_W=56,BODY_H=20;
-const CHECKPOINT_INTERVAL=500,TERRAIN_SEG_LEN=40;
-let state='title',car,terrain,camera,particles,score,dist,checkpoints,lastTime,tiltInput,terrainDifficulty;
+// --- 4. Vehicle Physics Entities & Terrain Defs ---
+const GRAVITY = 0.52;
+const WHEEL_RADIUS = 16;
+const BODY_W = 62;
+const BODY_H = 24;
 
-function genTerrainSegment(startX,startY,diff){
-  const segs=[];let x=startX,y=startY;
-  const count=20+Math.floor(Math.random()*10);
-  for(let i=0;i<count;i++){
-    const len=TERRAIN_SEG_LEN+Math.random()*20;
-    const maxSlope=Math.min(0.5+diff*0.06,0.85); // DEF-SPD-11: Capped to fair climbable angle
-    let slope=(Math.random()-0.45)*maxSlope;
-    if(diff>3&&Math.random()<0.05*diff)slope=0.55+Math.random()*0.25;
-    if(diff>5&&Math.random()<0.04){x+=len;segs.push({x1:x-len,y1:y,x2:x,y2:y,gap:true});y-=10+Math.random()*15;continue}
-    const nx=x+len,ny=y-slope*len;
-    segs.push({x1:x,y1:y,x2:nx,y2:ny,gap:false});
-    x=nx;y=ny;
+let state = 'title';
+let car, terrain, camera, particles, score, dist, coinsEarned, fuel, maxFuel;
+let keysDown = { gas: false, brake: false };
+let collectibles = []; // fuel cans, gold coins, gems
+let obstacles = []; // destructible wooden crate stacks
+
+// Terrains: 1 = Countryside Hills, 2 = Desert Dunes, 3 = Snowy Peaks
+let currentTerrainTheme = 1;
+
+function getThemeName(theme) {
+  if (theme === 1) return 'Countryside Hills';
+  if (theme === 2) return 'Desert Dunes';
+  return 'Snowy Peaks';
+}
+
+function genTerrainSegment(startX, startY, theme) {
+  const segs = [];
+  let x = startX, y = startY;
+  const count = 30;
+
+  for (let i = 0; i < count; i++) {
+    const len = 45 + Math.random() * 15;
+    let slope = 0;
+    const isBridge = (x >= 420 && i >= 18 && i <= 21);
+    const isMud = (!isBridge && x >= 320 && theme <= 2 && i >= 11 && i <= 13);
+
+    if (x < 240) {
+      // Smooth starting paddock apron (prevents abrupt spawn dips or sheared cliffs)
+      slope = 0;
+    } else if (isBridge) {
+      // Level timber plank bridge span over creek/dip
+      slope = 0.02 * Math.sin(i);
+    } else if (theme === 1) {
+      // Rolling countryside pasture
+      slope = Math.sin(x * 0.004) * 0.42 + Math.cos(x * 0.009) * 0.18;
+    } else if (theme === 2) {
+      // Desert sand dunes with steep crests & bowls
+      slope = Math.sin(x * 0.005) * 0.58 + (Math.sin(x * 0.015) * 0.22);
+    } else {
+      // Snowy jagged peaks & icy descents
+      slope = Math.sin(x * 0.006) * 0.68 + (Math.cos(x * 0.02) * 0.15);
+    }
+
+    const nx = x + len;
+    const ny = y - slope * len;
+
+    const isIce = (!isBridge && theme === 3 && Math.random() < 0.35);
+    const propKind = (!isBridge && x >= 240 && i % 5 === 2) ? (theme === 1 ? (i % 10 === 2 ? 'tree' : 'post') : (theme === 2 ? 'cactus' : 'rock')) : null;
+    segs.push({
+      x1: x, y1: y,
+      x2: nx, y2: ny,
+      theme,
+      isIce,
+      isMud,
+      isBridge,
+      prop: propKind
+    });
+
+    // Destructible Wooden Crate Stack on stable approaches
+    if (!isBridge && !isMud && x >= 440 && i === 6) {
+      obstacles.push({ x: nx - 12, y: ny, w: 22, h: 20, smashed: false });
+      obstacles.push({ x: nx + 12, y: ny, w: 22, h: 20, smashed: false });
+      obstacles.push({ x: nx, y: ny - 20, w: 22, h: 20, smashed: false });
+    }
+
+    // Spawn Collectibles along terrain (only ahead of starting pad)
+    if (x >= 260 && i % 8 === 4) {
+      collectibles.push({
+        x: nx,
+        y: ny - 30,
+        type: 'coin',
+        val: 25,
+        collected: false
+      });
+    } else if (x >= 260 && i % 24 === 12) {
+      collectibles.push({
+        x: nx,
+        y: ny - 35,
+        type: 'fuel',
+        collected: false
+      });
+    } else if (x >= 260 && theme >= 2 && i % 20 === 18) {
+      collectibles.push({
+        x: nx,
+        y: ny - 45,
+        type: 'gem',
+        val: 100,
+        collected: false
+      });
+    }
+
+    x = nx;
+    y = ny;
   }
   return segs;
 }
 
-function initGame(){
-  terrain=[];camera={x:0,y:0};particles=[];score=0;dist=0;checkpoints=0;tiltInput=0;terrainDifficulty=0;
-  let startY=H*0.6;
-  for(let i=0;i<6;i++){
-    const last=terrain.length?terrain[terrain.length-1]:null;
-    const sx=last?last.x2:0,sy=last?last.y2:startY;
-    terrain.push(...genTerrainSegment(sx,sy,i*0.5));
-  }
-  car={
-    x:100,y:0,angle:0,angVel:0,vx:AUTO_SPEED,vy:0,
-    w1:{x:0,y:0,vx:0,vy:0,angle:0,grounded:false},
-    w2:{x:0,y:0,vx:0,vy:0,angle:0,grounded:false},
-    grounded:false
-  };
-  placeCarOnTerrain();
-  if(engineGain)engineGain.gain.value=0.06;
+function initGame(showStart = false) {
+  terrain = [];
+  collectibles = [];
+  obstacles = [];
+  camera = { x: -320, y: 0 };
+  particles = [];
+  score = 0;
+  dist = 0;
+  coinsEarned = 0;
+  maxFuel = 100;
+  fuel = maxFuel;
+  currentTerrainTheme = 1;
 
-  const mStart = document.getElementById('modal-start');
-  if (mStart) mStart.classList.add('hidden');
-  const mGO = document.getElementById('modal-gameover');
-  if (mGO) mGO.classList.add('hidden');
+  let startY = H * 0.62;
+  // Start terrain at x = -1200 so the left edge NEVER exposes a sheared vertical wall
+  for (let i = 0; i < 5; i++) {
+    const last = terrain.length ? terrain[terrain.length - 1] : null;
+    const sx = last ? last.x2 : -1200, sy = last ? last.y2 : startY;
+    terrain.push(...genTerrainSegment(sx, sy, 1));
+  }
+
+  car = {
+    x: 120, y: startY - 40,
+    angle: 0, angVel: 0,
+    vx: 0, vy: 0,
+    squashY: 1,
+    w1: { x: 0, y: 0, vx: 0, vy: 0, angle: 0, grounded: false, compression: 0 }, // Rear
+    w2: { x: 0, y: 0, vx: 0, vy: 0, angle: 0, grounded: false, compression: 0 }, // Front
+    grounded: false
+  };
+
+  placeCarOnTerrain();
+  camera.x = car.x - W * 0.35;
+  camera.y = car.y - H * 0.55;
+  if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(showStart ? 0.0001 : 0.05, audioCtx.currentTime, 0.02);
+
+  if (showStart) {
+    document.getElementById('modal-start').classList.remove('hidden');
+  } else {
+    document.getElementById('modal-start').classList.add('hidden');
+  }
+  document.getElementById('modal-gameover').classList.add('hidden');
+  document.getElementById('modal-garage').classList.add('hidden');
 }
 
-function placeCarOnTerrain(){
-  const seg=getTerrainAt(car.x);
-  if(!seg)return;
-  const t=(car.x-seg.x1)/(seg.x2-seg.x1);
-  const groundY=seg.y1+t*(seg.y2-seg.y1);
-  car.y=groundY-WHEEL_RADIUS-BODY_H/2;
-  car.angle=Math.atan2(seg.y2-seg.y1,seg.x2-seg.x1);
-  car.vy=0;car.angVel=0;
+function placeCarOnTerrain() {
+  const seg = getTerrainAt(car.x);
+  if (!seg) return;
+  const t = (car.x - seg.x1) / (seg.x2 - seg.x1);
+  const groundY = seg.y1 + t * (seg.y2 - seg.y1);
+  car.y = groundY - WHEEL_RADIUS - BODY_H / 2;
+  car.angle = Math.atan2(seg.y2 - seg.y1, seg.x2 - seg.x1);
+  car.vy = 0; car.angVel = 0;
   updateWheelPositions();
 }
 
-function getTerrainAt(x){
-  for(let i=0;i<terrain.length;i++){
-    const s=terrain[i];
-    if(x>=s.x1&&x<s.x2)return s;
+function getTerrainAt(x) {
+  for (let i = 0; i < terrain.length; i++) {
+    const s = terrain[i];
+    if (x >= s.x1 && x < s.x2) return s;
   }
   return null;
 }
 
-function getGroundY(x){
-  const seg=getTerrainAt(x);
-  if(!seg||seg.gap)return null;
-  const t=Math.max(0,Math.min(1,(x-seg.x1)/(seg.x2-seg.x1)));
-  return seg.y1+t*(seg.y2-seg.y1);
+function getGroundY(x) {
+  const seg = getTerrainAt(x);
+  if (!seg) return null;
+  const t = Math.max(0, Math.min(1, (x - seg.x1) / (seg.x2 - seg.x1 || 1)));
+  return seg.y1 + t * (seg.y2 - seg.y1);
 }
 
-function updateWheelPositions(){
-  const cos=Math.cos(car.angle),sin=Math.sin(car.angle);
-  const hw=BODY_W*0.38;
-  car.w1.x=car.x-hw*cos;car.w1.y=car.y-hw*sin;
-  car.w2.x=car.x+hw*cos;car.w2.y=car.y+hw*sin;
+function updateWheelPositions() {
+  const cos = Math.cos(car.angle), sin = Math.sin(car.angle);
+  const hw = BODY_W * 0.40;
+  car.w1.x = car.x - hw * cos;
+  car.w1.y = car.y - hw * sin + car.w1.compression;
+  car.w2.x = car.x + hw * cos;
+  car.w2.y = car.y + hw * sin + car.w2.compression;
 }
 
-function updateCar(dt){
-  const dtS=dt/16.67;
-  // Auto drive
-  car.vx=AUTO_SPEED+dist*0.0008;
-  // Tilt
-  car.angVel+=tiltInput*TILT_FORCE*dtS;
+// --- 5. Main Physics Integration ---
+function updateCar(dt) {
+  const dtS = dt / 16.67;
+
+  // Fuel Consumption
+  const isThrottling = keysDown.gas;
+  fuel -= (isThrottling ? 0.08 : 0.02) * dtS;
+  if (fuel <= 0) {
+    fuel = 0;
+    gameOver('OUT OF FUEL!');
+    return;
+  }
+  const fuelPct = Math.round((fuel / maxFuel) * 100);
+  document.getElementById('fuel-pct').innerText = `${fuelPct}%`;
+  document.getElementById('fuel-bar-fill').style.width = `${fuelPct}%`;
+
+  // Upgrades factors
+  const enginePower = 0.42 * (1 + (upgrades.engine || 0) * 0.25);
+  const gripFactor = 1 + (upgrades.tires || 0) * 0.20;
+  const has4WD = (upgrades.fourWD || 0) > 0;
+  const suspTravel = 1 + (upgrades.suspension || 0) * 0.25;
+
+  // Ground raycasts for dual wheels
+  const gy1 = getGroundY(car.w1.x);
+  const gy2 = getGroundY(car.w2.x);
+
+  const wasGrounded = car.grounded;
+  const preLandVy = car.vy;
+  car.w1.grounded = (gy1 !== null && car.w1.y + WHEEL_RADIUS >= gy1);
+  car.w2.grounded = (gy2 !== null && car.w2.y + WHEEL_RADIUS >= gy2);
+  car.grounded = car.w1.grounded || car.w2.grounded;
+  car.squashY = (car.squashY || 1) + (1 - (car.squashY || 1)) * Math.min(1, dtS * 0.25);
+
+  if (!wasGrounded && car.grounded && preLandVy > 2.2) {
+    car.squashY = Math.max(0.76, 1 - Math.min(0.24, preLandVy * 0.035));
+    playSuspensionThump(preLandVy);
+    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+      NexoraSDK.juice.addTrauma(Math.min(0.32, preLandVy * 0.04));
+      if (preLandVy > 4.5) {
+        NexoraSDK.juice.spawnScore(car.x, car.y - 35, 'SOLID LANDING!', '#38bdf8');
+      }
+    }
+  }
+
+  const segUnderCar = getTerrainAt(car.x);
+  const isIce = segUnderCar && segUnderCar.isIce;
+  const isMud = segUnderCar && segUnderCar.isMud;
+  const isBridge = segUnderCar && segUnderCar.isBridge;
+  const effectiveGrip = (isIce ? 0.35 : (isMud ? 0.55 : 1.0)) * gripFactor;
+  if (isMud && car.grounded && Math.abs(car.vx) > 0.6) {
+    car.vx *= 0.985;
+    playMudSplashSfx();
+  } else if (isBridge && car.grounded && Math.abs(car.vx) > 0.8) {
+    playPlankSfx();
+  }
+
+  // 1. Gas Throttle & Wheel Drive Torque
+  if (keysDown.gas) {
+    if (car.w1.grounded) {
+      car.vx += Math.cos(car.angle) * enginePower * effectiveGrip * dtS;
+      car.vy += Math.sin(car.angle) * enginePower * effectiveGrip * dtS;
+      car.angVel += 0.0035 * dtS; // Front lift torque
+    }
+    if (car.w2.grounded && has4WD) {
+      car.vx += Math.cos(car.angle) * (enginePower * 0.7) * effectiveGrip * dtS;
+      car.vy += Math.sin(car.angle) * (enginePower * 0.7) * effectiveGrip * dtS;
+    }
+    // Air tilt up
+    if (!car.grounded) {
+      car.angVel += 0.0042 * dtS;
+    }
+  }
+
+  // 2. Brake / Reverse
+  if (keysDown.brake) {
+    if (car.w1.grounded || car.w2.grounded) {
+      car.vx -= Math.cos(car.angle) * (enginePower * 0.75) * effectiveGrip * dtS;
+      car.angVel -= 0.003 * dtS;
+    }
+    // Air tilt down
+    if (!car.grounded) {
+      car.angVel -= 0.0042 * dtS;
+    }
+  }
+
   // Gravity
-  car.vy+=GRAVITY*dtS;
-  // Move
-  car.x+=car.vx*dtS;car.y+=car.vy*dtS;
-  car.angle+=car.angVel*dtS;
-  // Damping
-  car.angVel*=0.96;
-  updateWheelPositions();
+  car.vy += GRAVITY * dtS;
 
-  // Wheel-terrain collision
-  let anyGround=false;
-  [car.w1,car.w2].forEach(w=>{
-    const gy=getGroundY(w.x);
-    w.grounded=false;
-    if(gy!==null&&w.y+WHEEL_RADIUS>gy){
-      w.y=gy-WHEEL_RADIUS;
-      w.grounded=true;anyGround=true;
-      // Spin wheels
-      const seg=getTerrainAt(w.x);
-      if(seg)w.angle+=car.vx*0.08*dtS;
+  // Move chassis
+  car.x += car.vx * dtS;
+  car.y += car.vy * dtS;
+  car.angle += car.angVel * dtS;
+
+  // Air resistance & angular damping
+  car.vx *= 0.992;
+  car.angVel *= 0.95;
+
+  // 3. Wheel Spring Suspensions & Terrain Reaction
+  [car.w1, car.w2].forEach(w => {
+    const gy = getGroundY(w.x);
+    if (gy !== null && w.y + WHEEL_RADIUS >= gy) {
+      const penetration = (w.y + WHEEL_RADIUS) - gy;
+      w.y = gy - WHEEL_RADIUS;
+      w.compression = Math.min(12 * suspTravel, penetration * 0.6);
+      car.vy -= penetration * 0.18;
+      // Wheel spin
+      w.angle += car.vx * 0.08 * dtS;
+    } else {
+      w.compression = 0;
     }
   });
-  car.grounded=anyGround;
 
-  if(anyGround){
-    // Terrain-angle correction
-    const seg=getTerrainAt(car.x);
-    if(seg&&!seg.gap){
-      const terrainAngle=Math.atan2(seg.y2-seg.y1,seg.x2-seg.x1);
-      const diff=terrainAngle-car.angle;
-      car.angVel+=diff*0.04*dtS;
+  // Reposition chassis above wheels
+  if (car.grounded) {
+    const midY = (car.w1.y + car.w2.y) / 2;
+    if (car.y > midY - BODY_H * 0.45) {
+      car.y += (midY - BODY_H * 0.45 - car.y) * 0.35;
+      if (car.vy > 0) car.vy *= 0.25;
     }
-    // Reposition body based on wheels
-    const midY=(car.w1.y+car.w2.y)/2;
-    if(car.y>midY-BODY_H*0.3){
-      car.y+=(midY-BODY_H*0.3-car.y)*0.3;
-      if(car.vy>0)car.vy*=0.3;
-    }
-    // Suspension push-up
-    const gy1=getGroundY(car.w1.x),gy2=getGroundY(car.w2.x);
-    if(gy1!==null&&gy2!==null){
-      const targetAngle=Math.atan2(gy2-gy1,car.w2.x-car.w1.x);
-      car.angVel+=(targetAngle-car.angle)*0.02*dtS;
+    // Chassis terrain slope alignment
+    if (gy1 !== null && gy2 !== null) {
+      const slopeAngle = Math.atan2(gy2 - gy1, car.w2.x - car.w1.x);
+      let angleDiff = slopeAngle - car.angle;
+      while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+      while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      car.angVel += angleDiff * 0.04 * dtS;
     }
   }
 
-  // Particles from grounded wheels
-  if(anyGround&&Math.random()<0.4){
-    const w=car.w2.grounded?car.w2:car.w1;
-    particles.push({x:w.x,y:w.y+WHEEL_RADIUS,vx:-car.vx*0.3+Math.random()*1.5-0.75,vy:-Math.random()*2,life:30+Math.random()*20,maxLife:50});
-  }
+  updateWheelPositions();
 
-  // Distance / checkpoints
-  dist=Math.max(dist,car.x-100);
-  const cp=Math.floor(dist/CHECKPOINT_INTERVAL);
-  if(cp>checkpoints){
-    checkpoints=cp;score=checkpoints;
-    playCheckpointSfx();
-    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio)NexoraSDK.audio.playCombo(checkpoints);
-    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
-      NexoraSDK.juice.addTrauma(0.3);
-      NexoraSDK.juice.spawnScore(car.x,car.y-50,'CHECKPOINT '+checkpoints+'! +500','#00f3ff');
-      NexoraSDK.juice.burst(car.x,car.y,'#00f3ff',24);
-    }
-  }
-
-  // Extend terrain
-  const lastSeg=terrain[terrain.length-1];
-  if(lastSeg&&car.x>lastSeg.x2-W*2){
-    terrainDifficulty+=0.3;
-    terrain.push(...genTerrainSegment(lastSeg.x2,lastSeg.y2,terrainDifficulty));
-    // Prune old (DEF-SPD-11: batch splice to eliminate shift micro-stutter)
-    if (terrain.length > 250) {
-      let pruneCount = 0;
-      while (pruneCount < terrain.length - 150 && terrain[pruneCount].x2 < car.x - W) pruneCount++;
-      if (pruneCount > 0) terrain.splice(0, pruneCount);
-    }
-  }
-
-  // Fall off / flip detection
-  if(car.y>H+200){gameOver();return}
-  const uprightDiff=Math.abs(((car.angle%(Math.PI*2))+(Math.PI*2))%(Math.PI*2));
-  if(uprightDiff>Math.PI*0.66&&uprightDiff<Math.PI*1.34&&car.grounded){gameOver();return}
-
-  // Engine sound
-  if(engineGain&&!muted){
-    engineGain.gain.value=0.04+Math.abs(car.angVel)*2;
-    if(engineOsc)engineOsc.frequency.value=50+car.vx*8;
-  }
-}
-
-function gameOver(){
-  state='gameover';playCrashSfx();
-  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
-    NexoraSDK.juice.addTrauma(0.85);
-    NexoraSDK.juice.explosion(car.x,car.y,40);
-  }
-  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.audio)NexoraSDK.audio.playCrash();
-  if(engineGain)engineGain.gain.value=0;
-  if(score>highscore){
-    highscore=score;
-    try{NexoraSDK.storage.set('drive_protocol_hi',highscore)}catch(e){}
-  }
-  const GAME_ID = 'drive-protocol';
-  try{
-    if(typeof NexoraSDK!=='undefined'){
-      NexoraSDK.reportScore(score,GAME_ID);
-      NexoraSDK.gameOver({score,xp:Math.min(100,Math.max(10,Math.floor(score/10))),gameId:GAME_ID});
-    }
-    window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({type:'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID } }, '*');
-  }catch(e){}
-  window.parent.postMessage({type:'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
-}
-
-// --- Particles ---
-function updateParticles(dt){
-  const dtS=dt/16.67;
-  for(let i=particles.length-1;i>=0;i--){
-    const p=particles[i];p.x+=p.vx*dtS;p.y+=p.vy*dtS;p.vy+=0.1*dtS;p.life-=dtS;
-    if(p.life<=0)particles.splice(i,1);
-  }
-}
-
-// --- Input ---
-let keysDown={};
-window.addEventListener('keydown',e=>{keysDown[e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault()});
-window.addEventListener('keyup',e=>{keysDown[e.key]=false});
-let touchSide=0;
-canvas.addEventListener('touchstart',e=>{e.preventDefault();handleTouch(e.touches[0])},{passive:false});
-canvas.addEventListener('touchmove',e=>{e.preventDefault();handleTouch(e.touches[0])},{passive:false});
-canvas.addEventListener('touchend',e=>{e.preventDefault();touchSide=0},{passive:false});
-canvas.addEventListener('mousedown',e=>{handleClick(e)});
-canvas.addEventListener('mouseup',()=>{touchSide=0});
-function handleTouch(t){touchSide=t.clientX<W/2?-1:1}
-function handleClick(e){
-  if(state==='title'){initAudio();initGame();state='playing';return}
-  if(state==='gameover'){initGame();state='playing';return}
-  touchSide=e.clientX<W/2?-1:1;
-}
-
-function processInput(){
-  tiltInput=0;
-  if(keysDown['ArrowLeft']||keysDown['a'])tiltInput=-1;
-  if(keysDown['ArrowRight']||keysDown['d'])tiltInput=1;
-  if(touchSide!==0)tiltInput=touchSide;
-}
-
-// --- Drawing ---
-function drawSkyline(){
-  // 1. Midnight Sky Backdrop
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-  skyGrad.addColorStop(0, '#02040a');
-  skyGrad.addColorStop(0.45, '#070d20');
-  skyGrad.addColorStop(0.8, '#141032');
-  skyGrad.addColorStop(1, '#0a0d18');
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  // 2. Shimmering High-Altitude Stars
-  const timeSec = performance.now() * 0.001;
-  ctx.fillStyle = '#ffffff';
-  for (let s = 0; s < 36; s++) {
-    const sx = ((s * 179 - camera.x * 0.04) % W + W) % W;
-    const sy = (s * 89) % (H * 0.42);
-    ctx.globalAlpha = 0.25 + 0.4 * Math.sin(timeSec * 2.2 + s);
-    ctx.fillRect(sx, sy, (s % 4 === 0) ? 2 : 1.2, (s % 4 === 0) ? 2 : 1.2);
-  }
-  ctx.globalAlpha = 1.0;
-
-  // 3. Distant Megacity Skyline (Parallax Layer 1 - Deep Background)
-  const bldgW1 = 54;
-  for (let bx = -bldgW1; bx < W + bldgW1; bx += bldgW1) {
-    const worldX = bx + (camera.x * 0.08);
-    const seed = Math.abs(Math.floor(worldX / bldgW1) * 37) % 100;
-    const bH = 55 + seed * 1.1;
-    const bY = H * 0.72 - bH;
-    ctx.fillStyle = '#060a17';
-    ctx.fillRect(bx, bY, bldgW1 - 6, bH + H * 0.3);
-
-    // Illuminated window pixels
-    for (let wy = bY + 8; wy < H * 0.72; wy += 9) {
-      for (let wx = bx + 6; wx < bx + bldgW1 - 10; wx += 7) {
-        if ((wx * 13 + wy * 19) % 4 === 0) {
-          ctx.fillStyle = ((wx + wy) % 5 === 0) ? 'rgba(255, 0, 127, 0.45)' : 'rgba(0, 243, 255, 0.4)';
-          ctx.fillRect(wx, wy, 2.5, 3.5);
+  // 4. Collectibles Checking
+  collectibles.forEach(item => {
+    if (!item.collected) {
+      const d = Math.hypot(car.x - item.x, car.y - item.y);
+      if (d < 45) {
+        item.collected = true;
+        if (item.type === 'coin') {
+          totalCoins += item.val;
+          coinsEarned += item.val;
+          playCoinSfx();
+          document.getElementById('ui-coins').innerText = totalCoins;
+          if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+            NexoraSDK.juice.spawnScore(item.x, item.y - 20, `+${item.val}`, '#ffd700');
+            NexoraSDK.juice.addTrauma(0.08);
+          }
+        } else if (item.type === 'gem') {
+          totalCoins += item.val;
+          coinsEarned += item.val;
+          playCoinSfx();
+          document.getElementById('ui-coins').innerText = totalCoins;
+          if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+            NexoraSDK.juice.spawnScore(item.x, item.y - 25, `+${item.val} GEM!`, '#f43f5e');
+            NexoraSDK.juice.addTrauma(0.16);
+          }
+        } else if (item.type === 'fuel') {
+          fuel = maxFuel;
+          playFuelSfx();
+          if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+            NexoraSDK.juice.spawnScore(item.x, item.y - 30, 'FUEL REFILLED!', '#10b981');
+            NexoraSDK.juice.burst(item.x, item.y, '#10b981', 18);
+            NexoraSDK.juice.addTrauma(0.18);
+          }
         }
       }
     }
+  });
 
-    // Radio spire beacon on tall towers
-    if (seed > 65) {
-      ctx.strokeStyle = '#ff0055';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(bx + bldgW1 / 2 - 3, bY);
-      ctx.lineTo(bx + bldgW1 / 2 - 3, bY - 18);
-      ctx.stroke();
-
-      ctx.fillStyle = (Math.floor(timeSec * 3) % 2 === 0) ? '#ff0055' : '#ffffff';
-      ctx.beginPath();
-      ctx.arc(bx + bldgW1 / 2 - 3, bY - 18, 2, 0, Math.PI * 2);
-      ctx.fill();
+  // 4b. Destructible Crate Stacks Collision
+  for (let i = 0; i < obstacles.length; i++) {
+    const ob = obstacles[i];
+    if (ob.smashed) continue;
+    if (Math.abs(car.x - ob.x) < 34 && Math.abs(car.y - (ob.y - ob.h * 0.5)) < 36) {
+      ob.smashed = true;
+      car.vx *= 0.93;
+      totalCoins += 15;
+      coinsEarned += 15;
+      document.getElementById('ui-coins').innerText = totalCoins;
+      playCrateSmashSfx();
+      if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+        NexoraSDK.juice.addTrauma(0.12);
+        NexoraSDK.juice.spawnScore(ob.x, ob.y - 28, 'SMASH +15', '#fbbf24');
+      }
+      for (let k = 0; k < 8; k++) {
+        particles.push({
+          x: ob.x + (dpCosmeticRand() - 0.5) * 14,
+          y: ob.y - 10 + (dpCosmeticRand() - 0.5) * 10,
+          vx: car.vx * 0.45 + (dpCosmeticRand() - 0.5) * 5.2,
+          vy: -1.8 - dpCosmeticRand() * 3.8,
+          size: 3 + dpCosmeticRand() * 3,
+          color: k % 2 === 0 ? '#b45309' : '#d97706',
+          life: 0.75
+        });
+      }
     }
   }
 
-  // 4. Mid-Ground Waterfront / Industrial Silhouettes (Parallax Layer 2)
-  const bldgW2 = 36;
-  for (let bx = -bldgW2; bx < W + bldgW2; bx += bldgW2) {
-    const worldX = bx + (camera.x * 0.18);
-    const seed = Math.abs(Math.floor(worldX / bldgW2) * 53) % 100;
-    const bH = 30 + seed * 0.75;
-    const bY = H * 0.8 - bH;
-    ctx.fillStyle = '#091022';
-    ctx.fillRect(bx, bY, bldgW2 - 4, bH + H * 0.2);
+  // 5. Distance and Terrain Extension
+  dist = Math.max(dist, car.x - 120);
+  score = Math.floor(dist);
+
+  // Extend terrain stream
+  const lastSeg = terrain[terrain.length - 1];
+  if (lastSeg && car.x > lastSeg.x2 - W * 2.5) {
+    if (car.x > 3500) currentTerrainTheme = 3;
+    else if (car.x > 1500) currentTerrainTheme = 2;
+    else currentTerrainTheme = 1;
+
+    document.getElementById('ui-terrain').innerText = getThemeName(currentTerrainTheme);
+    terrain.push(...genTerrainSegment(lastSeg.x2, lastSeg.y2, currentTerrainTheme));
+
+    if (terrain.length > 250) {
+      let pruneCount = 0;
+      while (pruneCount < terrain.length - 140 && terrain[pruneCount].x2 < car.x - W * 1.5) pruneCount++;
+      if (pruneCount > 0) terrain.splice(0, pruneCount);
+    }
+    if (obstacles.length > 90) {
+      obstacles = obstacles.filter(o => !o.smashed && o.x >= car.x - W * 1.2);
+    }
   }
 
-  // Horizon ambient city glow
-  const cityGlow = ctx.createLinearGradient(0, H * 0.65, 0, H * 0.85);
-  cityGlow.addColorStop(0, 'rgba(0, 243, 255, 0)');
-  cityGlow.addColorStop(1, 'rgba(0, 243, 255, 0.08)');
-  ctx.fillStyle = cityGlow;
-  ctx.fillRect(0, H * 0.65, W, H * 0.2);
+  // 6. SAFE CRASH & FALL CHECKS (Zero False Fall Deaths)
+  const localGroundY = getGroundY(car.x);
+  if (localGroundY !== null) {
+    // Only die if fallen into deep abyss 450px below the ground line
+    if (car.y > localGroundY + 450) {
+      gameOver('FALLEN INTO ABYSS!');
+      return;
+    }
+  }
+
+  // Driver Head Ground Contact Check (Roof/Neck Snapped)
+  const uprightDiff = Math.abs(((car.angle % (Math.PI * 2)) + (Math.PI * 2)) % (Math.PI * 2));
+  if (uprightDiff > Math.PI * 0.65 && uprightDiff < Math.PI * 1.35 && car.grounded) {
+    gameOver('DRIVER CRUSHED!');
+    return;
+  }
+
+  // Mud / Dust Particle Kicker + Update
+  if (keysDown.gas && (car.w1.grounded || car.w2.grounded) && dpCosmeticRand() < (isMud ? 0.85 : 0.45)) {
+    particles.push({
+      x: car.w1.x - 10,
+      y: car.w1.y + WHEEL_RADIUS - 3,
+      vx: -car.vx * 0.3 - dpCosmeticRand() * 1.4,
+      vy: -dpCosmeticRand() * (isMud ? 2.6 : 1.8),
+      size: (isMud ? 3.5 : 2.5) + dpCosmeticRand() * 3,
+      color: isMud ? '#5c2d10' : (currentTerrainTheme === 1 ? '#854d0e' : (currentTerrainTheme === 2 ? '#d97706' : '#e2e8f0')),
+      life: 0.7
+    });
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dtS;
+    p.y += p.vy * dtS;
+    p.vy += 0.08 * dtS;
+    p.life -= 0.025 * dtS;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Engine Audio Modulation
+  if (engineGain && !muted && audioCtx) {
+    const spd = Math.hypot(car.vx, car.vy);
+    const throttlePitch = keysDown.gas ? 35 : 0;
+    engineGain.gain.setTargetAtTime(keysDown.gas ? 0.08 : 0.035, audioCtx.currentTime, 0.04);
+    if (engineOsc) {
+      engineOsc.frequency.setTargetAtTime(45 + spd * 6.5 + throttlePitch, audioCtx.currentTime, 0.04);
+    }
+  }
 }
 
-function drawTerrain(){
-  ctx.save();
-  ctx.translate(-camera.x, -camera.y);
-
-  // 1. Elevated Highway Bridge Pylons (Concrete Pillars dropping to bottom)
-  for (const s of terrain) {
-    if (s.x2 < camera.x - 80 || s.x1 > camera.x + W + 80 || s.gap) continue;
-    const pylonSpacing = 220;
-    const pylonStart = Math.ceil(s.x1 / pylonSpacing) * pylonSpacing;
-    for (let px = pylonStart; px <= s.x2; px += pylonSpacing) {
-      const t = (px - s.x1) / (s.x2 - s.x1);
-      const py = s.y1 + t * (s.y2 - s.y1);
-      const pylonW = 20;
-
-      // Concrete Pillar
-      const pylonGrad = ctx.createLinearGradient(px - pylonW / 2, 0, px + pylonW / 2, 0);
-      pylonGrad.addColorStop(0, '#151d2c');
-      pylonGrad.addColorStop(0.5, '#293548');
-      pylonGrad.addColorStop(1, '#0e1522');
-      ctx.fillStyle = pylonGrad;
-      ctx.fillRect(px - pylonW / 2, py + 14, pylonW, H + camera.y + 300);
-
-      // Capital bracket under girder
-      ctx.fillStyle = '#3b495e';
-      ctx.fillRect(px - pylonW * 0.85, py + 14, pylonW * 1.7, 7);
-    }
+function gameOver(reason = 'WIPED OUT') {
+  state = 'gameover';
+  playCrashSfx();
+  if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.02);
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
+    NexoraSDK.juice.addTrauma(0.85);
+    NexoraSDK.juice.explosion(car.x, car.y, 40);
   }
 
-  // 2. Concrete Girder Sub-structure (Deck Slab)
-  for (const s of terrain) {
-    if (s.x2 < camera.x - 80 || s.x1 > camera.x + W + 80 || s.gap) continue;
-    const roadThick = 18;
-    ctx.fillStyle = '#1e293b';
+  totalCoins += coinsEarned;
+  saveEconomy();
+
+  if (score > highscore) {
+    highscore = score;
+    saveEconomy();
+  }
+
+  const GAME_ID = 'drive-protocol';
+  try {
+    if (typeof NexoraSDK !== 'undefined') {
+      NexoraSDK.reportScore(score, GAME_ID);
+      NexoraSDK.gameOver({ score, coins: totalCoins, gameId: GAME_ID });
+    }
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+  } catch(e) {}
+
+  document.getElementById('go-title').innerText = reason;
+  document.getElementById('go-stat-summary').innerText = `Distance: ${score}m | Coins Earned: +${coinsEarned} (Total: ${totalCoins})`;
+  document.getElementById('modal-gameover').classList.remove('hidden');
+}
+
+// --- 6. Input Handlers ---
+window.addEventListener('keydown', e => {
+  initAudio();
+  if (state !== 'playing') {
+    if (e.code === 'Enter' || e.code === 'Space') {
+      initGame();
+      state = 'playing';
+    }
+    return;
+  }
+  if (['ArrowRight', 'd', 'ArrowUp', 'w'].includes(e.key)) { e.preventDefault(); keysDown.gas = true; }
+  if (['ArrowLeft', 'a', 'ArrowDown', 's'].includes(e.key)) { e.preventDefault(); keysDown.brake = true; }
+});
+
+window.addEventListener('keyup', e => {
+  if (['ArrowRight', 'd', 'ArrowUp', 'w'].includes(e.key)) keysDown.gas = false;
+  if (['ArrowLeft', 'a', 'ArrowDown', 's'].includes(e.key)) keysDown.brake = false;
+});
+
+// Mobile Pedals
+const tGas = document.getElementById('touch-gas');
+const tBrake = document.getElementById('touch-brake');
+if (tGas) {
+  tGas.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); keysDown.gas = true; });
+  tGas.addEventListener('pointerup', () => { keysDown.gas = false; });
+  tGas.addEventListener('pointercancel', () => { keysDown.gas = false; });
+}
+if (tBrake) {
+  tBrake.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); keysDown.brake = true; });
+  tBrake.addEventListener('pointerup', () => { keysDown.brake = false; });
+  tBrake.addEventListener('pointercancel', () => { keysDown.brake = false; });
+}
+
+// --- 7. Rendering Pipeline ---
+function drawBackdrop() {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+
+  if (currentTerrainTheme === 1) {
+    skyGrad.addColorStop(0, '#0c67b8');
+    skyGrad.addColorStop(0.45, '#38bdf8');
+    skyGrad.addColorStop(0.82, '#bae6fd');
+    skyGrad.addColorStop(1, '#fef9c3');
+  } else if (currentTerrainTheme === 2) {
+    skyGrad.addColorStop(0, '#7c2d12');
+    skyGrad.addColorStop(0.45, '#c2410c');
+    skyGrad.addColorStop(0.78, '#fb923c');
+    skyGrad.addColorStop(1, '#fde68a');
+  } else {
+    skyGrad.addColorStop(0, '#0f172a');
+    skyGrad.addColorStop(0.45, '#1e3a5f');
+    skyGrad.addColorStop(0.8, '#64748b');
+    skyGrad.addColorStop(1, '#cbd5e1');
+  }
+
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Warm Sun / Moon Disc
+  ctx.fillStyle = currentTerrainTheme === 1 ? 'rgba(254, 249, 195, 0.92)' : (currentTerrainTheme === 2 ? 'rgba(254, 215, 170, 0.92)' : 'rgba(226, 232, 240, 0.85)');
+  ctx.beginPath();
+  ctx.arc(W * 0.82, H * 0.2, Math.min(W, H) * 0.065, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Drifting Fluffy Clouds
+  const cloudDrift = camera.x * 0.08;
+  ctx.fillStyle = currentTerrainTheme === 2 ? 'rgba(254, 215, 170, 0.35)' : 'rgba(255, 255, 255, 0.72)';
+  for (let c = 0; c < 5; c++) {
+    const cx = ((c * 310 - cloudDrift) % (W + 260) + (W + 260)) % (W + 260) - 130;
+    const cy = H * (0.14 + (c % 3) * 0.08);
     ctx.beginPath();
-    ctx.moveTo(s.x1, s.y1);
-    ctx.lineTo(s.x2, s.y2);
-    ctx.lineTo(s.x2, s.y2 + roadThick);
-    ctx.lineTo(s.x1, s.y1 + roadThick);
-    ctx.closePath();
+    ctx.ellipse(cx, cy, 52, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx - 28, cy + 5, 32, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 30, cy + 4, 34, 15, 0, 0, Math.PI * 2);
     ctx.fill();
-
-    // Steel underside trim
-    ctx.strokeStyle = '#00f3ff';
-    ctx.lineWidth = 1.5;
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = 6;
-    ctx.beginPath();
-    ctx.moveTo(s.x1, s.y1 + roadThick);
-    ctx.lineTo(s.x2, s.y2 + roadThick);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
   }
 
-  // 3. Dark Asphalt Roadway Surface
-  ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 11;
-  ctx.lineCap = 'round';
+  // Far Parallax Mountain Range
+  ctx.fillStyle = currentTerrainTheme === 1 ? '#3b82b6' : (currentTerrainTheme === 2 ? '#9a3412' : '#334155');
   ctx.beginPath();
-  let started = false;
-  for (const s of terrain) {
-    if (s.x2 < camera.x - 50 || s.x1 > camera.x + W + 50) continue;
-    if (s.gap) { started = false; continue; }
-    if (!started) { ctx.moveTo(s.x1, s.y1); started = true; }
-    ctx.lineTo(s.x2, s.y2);
+  ctx.moveTo(0, H);
+  const farOff = camera.x * 0.12;
+  for (let x = -120; x <= W + 120; x += 70) {
+    const py = H * 0.52 + Math.sin((x + farOff) * 0.014) * 48 + Math.cos((x + farOff) * 0.028) * 20;
+    ctx.lineTo(x, py);
   }
-  ctx.stroke();
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
 
-  // 4. Smooth Tarmac Highway Surface
-  ctx.strokeStyle = '#1e2533';
-  ctx.lineWidth = 7;
+  // Midground Rolling Foothills
+  ctx.fillStyle = currentTerrainTheme === 1 ? '#256b48' : (currentTerrainTheme === 2 ? '#7c2d12' : '#1e293b');
   ctx.beginPath();
-  started = false;
-  for (const s of terrain) {
-    if (s.x2 < camera.x - 50 || s.x1 > camera.x + W + 50) continue;
-    if (s.gap) { started = false; continue; }
-    if (!started) { ctx.moveTo(s.x1, s.y1); started = true; }
-    ctx.lineTo(s.x2, s.y2);
+  ctx.moveTo(0, H);
+  const midOff = camera.x * 0.25;
+  for (let x = -120; x <= W + 120; x += 60) {
+    const py = H * 0.64 + Math.sin((x + midOff) * 0.018) * 28;
+    ctx.lineTo(x, py);
   }
-  ctx.stroke();
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+}
 
-  // 5. White / Yellow Dashed Highway Center Line
-  ctx.strokeStyle = '#f8fafc';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([14, 12]);
+function drawTerrain() {
+  if (terrain.length === 0) return;
+  const groundBaseY = camera.y + H + 500;
+
+  ctx.save();
+  ctx.translate(-camera.x, -camera.y);
+
+  // 1. Subsurface Earth Strata
   ctx.beginPath();
-  started = false;
-  for (const s of terrain) {
-    if (s.x2 < camera.x - 50 || s.x1 > camera.x + W + 50) continue;
-    if (s.gap) { started = false; continue; }
-    if (!started) { ctx.moveTo(s.x1, s.y1); started = true; }
-    ctx.lineTo(s.x2, s.y2);
+  ctx.moveTo(terrain[0].x1, terrain[0].y1);
+  terrain.forEach(s => ctx.lineTo(s.x2, s.y2));
+  ctx.lineTo(terrain[terrain.length - 1].x2, groundBaseY);
+  ctx.lineTo(terrain[0].x1, groundBaseY);
+  ctx.closePath();
+  ctx.fillStyle = currentTerrainTheme === 1 ? '#4a3219' : (currentTerrainTheme === 2 ? '#78350f' : '#1e293b');
+  ctx.fill();
+
+  // Lighter Topsoil Under-Layer (+26px deep)
+  ctx.beginPath();
+  ctx.moveTo(terrain[0].x1, terrain[0].y1);
+  terrain.forEach(s => ctx.lineTo(s.x2, s.y2));
+  for (let i = terrain.length - 1; i >= 0; i--) {
+    ctx.lineTo(terrain[i].x2, terrain[i].y2 + 26);
   }
-  ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.lineTo(terrain[0].x1, terrain[0].y1 + 26);
+  ctx.closePath();
+  ctx.fillStyle = currentTerrainTheme === 1 ? '#694726' : (currentTerrainTheme === 2 ? '#9a4a18' : '#334155');
+  ctx.fill();
 
-  // 6. Armco Guardrail & Streetlights
-  for (const s of terrain) {
-    if (s.x2 < camera.x - 80 || s.x1 > camera.x + W + 80 || s.gap) continue;
-    const segLen = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
-    const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    const normX = -sin, normY = cos;
-
-    // Armco Steel Guardrail
-    const railOffset = -8;
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(s.x1 + normX * railOffset, s.y1 + normY * railOffset);
-    ctx.lineTo(s.x2 + normX * railOffset, s.y2 + normY * railOffset);
-    ctx.stroke();
-
-    // Guardrail Posts & Reflectors
-    for (let d = 0; d < segLen; d += 25) {
-      const px = s.x1 + cos * d;
-      const py = s.y1 + sin * d;
-      // Post
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2;
+  // Roadside Scenery Props & Embedded Soil Pebbles
+  terrain.forEach((s, idx) => {
+    if (s.x2 < camera.x - 100 || s.x1 > camera.x + W + 100) return;
+    if (idx % 3 === 0) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
       ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(px + normX * railOffset, py + normY * railOffset);
-      ctx.stroke();
-
-      // Amber Reflector Dot
-      ctx.fillStyle = '#ffb703';
-      ctx.fillRect(px + normX * (railOffset - 2) - 1, py + normY * (railOffset - 2) - 1, 2, 2);
-    }
-
-    // Highway Streetlights every 180px
-    const lightSpacing = 180;
-    const lightStart = Math.ceil(s.x1 / lightSpacing) * lightSpacing;
-    for (let lx = lightStart; lx <= s.x2; lx += lightSpacing) {
-      const t = (lx - s.x1) / (s.x2 - s.x1);
-      const ly = s.y1 + t * (s.y2 - s.y1);
-      const poleH = 46;
-
-      // Curved pole
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      ctx.lineTo(lx, ly - poleH);
-      ctx.quadraticCurveTo(lx, ly - poleH - 12, lx + 16, ly - poleH - 10);
-      ctx.stroke();
-
-      // Lamp Head
-      ctx.fillStyle = '#f59e0b';
-      ctx.shadowColor = '#f59e0b';
-      ctx.shadowBlur = 10;
-      ctx.fillRect(lx + 13, ly - poleH - 12, 6, 4);
-      ctx.shadowBlur = 0;
-
-      // Soft amber downward light pool
-      const lightGrad = ctx.createRadialGradient(lx + 16, ly - poleH - 10, 4, lx + 16, ly, 45);
-      lightGrad.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
-      lightGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
-      ctx.fillStyle = lightGrad;
-      ctx.beginPath();
-      ctx.arc(lx + 16, ly, 45, 0, Math.PI * 2);
+      ctx.ellipse((s.x1 + s.x2) * 0.5, (s.y1 + s.y2) * 0.5 + 36, 9, 5, 0.2, 0, Math.PI * 2);
       ctx.fill();
     }
-  }
+    if (s.prop === 'tree') {
+      ctx.fillStyle = '#5c3a21';
+      ctx.fillRect(s.x1 - 4, s.y1 - 36, 8, 36);
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath(); ctx.arc(s.x1, s.y1 - 46, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.arc(s.x1 - 5, s.y1 - 52, 13, 0, Math.PI * 2); ctx.fill();
+    } else if (s.prop === 'post') {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(s.x1 - 2, s.y1 - 16, 4, 16);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(s.x1 - 12, s.y1 - 12, 24, 3);
+    } else if (s.prop === 'cactus') {
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(s.x1 - 4, s.y1 - 34, 8, 34);
+      ctx.fillRect(s.x1 - 13, s.y1 - 24, 9, 5);
+      ctx.fillRect(s.x1 - 13, s.y1 - 32, 5, 10);
+      ctx.fillRect(s.x1 + 4, s.y1 - 20, 9, 5);
+      ctx.fillRect(s.x1 + 8, s.y1 - 29, 5, 12);
+    } else if (s.prop === 'rock') {
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(s.x1 - 14, s.y1 + 2);
+      ctx.lineTo(s.x1 - 5, s.y1 - 16);
+      ctx.lineTo(s.x1 + 9, s.y1 - 12);
+      ctx.lineTo(s.x1 + 16, s.y1 + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
 
-  ctx.restore();
-}
+  // 2. Terrain Surface Grass / Sand / Snow / Mud / Timber Bridge Crest Line
+  terrain.forEach(s => {
+    if (s.x2 < camera.x - 60 || s.x1 > camera.x + W + 60) return;
+    if (s.isBridge) {
+      // Creek chasm pilings + oak plank deck
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(s.x1 + 4, s.y1 + 2, 6, 34);
+      ctx.fillRect(s.x2 - 10, s.y2 + 2, 6, 34);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1 - 2);
+      ctx.lineTo(s.x2, s.y2 - 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (s.isMud) {
+      ctx.strokeStyle = '#5c2d10';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1 + 1);
+      ctx.lineTo(s.x2, s.y2 + 1);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = s.theme === 1 ? '#22c55e' : (s.theme === 2 ? '#f59e0b' : (s.isIce ? '#38bdf8' : '#f8fafc'));
+      ctx.lineWidth = s.isIce ? 10 : 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+    }
+  });
 
-function drawCheckpoints(){
-  ctx.save();
-  ctx.translate(-camera.x, -camera.y);
-  const startCp = Math.max(0, Math.floor((camera.x - 100) / CHECKPOINT_INTERVAL));
-  const endCp = Math.ceil((camera.x + W) / CHECKPOINT_INTERVAL) + 1;
-
-  for (let i = startCp; i <= endCp; i++) {
-    const cx = 100 + i * CHECKPOINT_INTERVAL;
-    if (cx < camera.x - 80 || cx > camera.x + W + 80) continue;
-    const gy = getGroundY(cx);
-    if (!gy) continue;
-
-    const isPassed = (i < checkpoints);
-    const gantryH = 105;
-    const signW = 76, signH = 38;
-
-    // Overhead Sign Gantry Truss
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx, gy);
-    ctx.lineTo(cx, gy - gantryH);
-    ctx.lineTo(cx + signW + 10, gy - gantryH);
-    ctx.stroke();
-
-    // Overhead Interstate-style Sign Board
-    ctx.fillStyle = isPassed ? '#065f46' : '#1e3a8a';
-    ctx.strokeStyle = isPassed ? '#10b981' : '#38bdf8';
+  // 2b. Destructible Wooden Crates
+  for (let i = 0; i < obstacles.length; i++) {
+    const ob = obstacles[i];
+    if (ob.smashed || ob.x < camera.x - 50 || ob.x > camera.x + W + 50) continue;
+    const hw = ob.w * 0.5;
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(ob.x - hw, ob.y - ob.h, ob.w, ob.h);
+    ctx.strokeStyle = '#78350f';
     ctx.lineWidth = 2;
-    ctx.shadowColor = ctx.strokeStyle;
-    ctx.shadowBlur = 10;
-    ctx.fillRect(cx - 5, gy - gantryH - signH / 2, signW, signH);
-    ctx.strokeRect(cx - 5, gy - gantryH - signH / 2, signW, signH);
-    ctx.shadowBlur = 0;
-
-    // Sign Text
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('EXPRESSWAY', cx + signW / 2 - 5, gy - gantryH - 4);
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.fillStyle = isPassed ? '#34d399' : '#fef08a';
-    ctx.fillText('MILE ' + (i + 1), cx + signW / 2 - 5, gy - gantryH + 12);
+    ctx.strokeRect(ob.x - hw, ob.y - ob.h, ob.w, ob.h);
+    ctx.beginPath();
+    ctx.moveTo(ob.x - hw + 2, ob.y - ob.h + 2);
+    ctx.lineTo(ob.x + hw - 2, ob.y - 2);
+    ctx.moveTo(ob.x + hw - 2, ob.y - ob.h + 2);
+    ctx.lineTo(ob.x - hw + 2, ob.y - 2);
+    ctx.stroke();
   }
+
+  // 3. Draw Collectibles
+  collectibles.forEach(item => {
+    if (!item.collected && item.x > camera.x - 50 && item.x < camera.x + W + 50) {
+      if (item.type === 'coin') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#b45309';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('$', item.x, item.y + 0.5);
+      } else if (item.type === 'gem') {
+        ctx.fillStyle = '#f43f5e';
+        ctx.strokeStyle = '#fecdd3';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(item.x, item.y - 11);
+        ctx.lineTo(item.x + 9, item.y);
+        ctx.lineTo(item.x, item.y + 11);
+        ctx.lineTo(item.x - 9, item.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'fuel') {
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#fee2e2';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(item.x - 10, item.y - 13, 20, 24);
+        ctx.strokeRect(item.x - 10, item.y - 13, 20, 24);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(item.x - 8, item.y - 16, 8, 4);
+        ctx.font = 'bold 8px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('FUEL', item.x, item.y + 3);
+      }
+    }
+  });
+
+  // Mud / Dirt Kickup Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
   ctx.restore();
 }
 
-function drawCar(){
+function drawCar() {
+  // Visible Coilover Suspension Struts linking chassis corners to wheels
+  const cosA = Math.cos(car.angle), sinA = Math.sin(car.angle);
+  const rearAnchorX = (car.x - cosA * 22) - camera.x;
+  const rearAnchorY = (car.y - sinA * 22) - camera.y;
+  const frontAnchorX = (car.x + cosA * 22) - camera.x;
+  const frontAnchorY = (car.y + sinA * 22) - camera.y;
+
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(rearAnchorX, rearAnchorY);
+  ctx.lineTo(car.w1.x - camera.x, car.w1.y - camera.y);
+  ctx.moveTo(frontAnchorX, frontAnchorY);
+  ctx.lineTo(car.w2.x - camera.x, car.w2.y - camera.y);
+  ctx.stroke();
+
   ctx.save();
-  ctx.translate(-camera.x, -camera.y);
-  ctx.translate(car.x, car.y);
+  ctx.translate(car.x - camera.x, car.y - camera.y);
   ctx.rotate(car.angle);
+  const sy = car.squashY || 1;
+  ctx.scale(2 - sy, sy);
 
-  // 1. Neon Underglow
-  ctx.shadowColor = '#00f3ff';
-  ctx.shadowBlur = 16;
-  ctx.fillStyle = 'rgba(0, 243, 255, 0.4)';
-  ctx.fillRect(-BODY_W * 0.4, BODY_H * 0.2, BODY_W * 0.8, 6);
-  ctx.shadowBlur = 0;
-
-  // 2. High-Beam Front Headlights Projecting Forward
-  const beamGrad = ctx.createLinearGradient(BODY_W * 0.45, 0, BODY_W * 0.45 + 160, 0);
-  beamGrad.addColorStop(0, 'rgba(255, 245, 200, 0.6)');
-  beamGrad.addColorStop(0.3, 'rgba(0, 243, 255, 0.25)');
-  beamGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
-  ctx.fillStyle = beamGrad;
+  // Rugged 4x4 Rally Buggy Body
+  ctx.fillStyle = '#ea580c';
+  ctx.strokeStyle = '#fed7aa';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(BODY_W * 0.45, -4);
-  ctx.lineTo(BODY_W * 0.45 + 160, -32);
-  ctx.lineTo(BODY_W * 0.45 + 160, 32);
-  ctx.lineTo(BODY_W * 0.45, 6);
-  ctx.closePath();
-  ctx.fill();
-
-  // 3. Aerodynamic Sports GT Coupe Chassis
-  const bodyGrad = ctx.createLinearGradient(0, -BODY_H / 2, 0, BODY_H / 2);
-  bodyGrad.addColorStop(0, '#00f3ff');
-  bodyGrad.addColorStop(0.5, '#0284c7');
-  bodyGrad.addColorStop(1, '#034575');
-  ctx.fillStyle = bodyGrad;
-  ctx.strokeStyle = '#00f3ff';
-  ctx.lineWidth = 1.5;
-
-  ctx.beginPath();
-  ctx.moveTo(-BODY_W * 0.48, BODY_H * 0.4);
-  ctx.lineTo(-BODY_W * 0.48, -BODY_H * 0.1);
-  ctx.lineTo(-BODY_W * 0.42, -BODY_H * 0.35); // spoiler lip
-  ctx.lineTo(-BODY_W * 0.18, -BODY_H * 0.6);  // rear window
-  ctx.lineTo(BODY_W * 0.08, -BODY_H * 0.6);   // roofline
-  ctx.lineTo(BODY_W * 0.28, -BODY_H * 0.2);   // windshield
-  ctx.lineTo(BODY_W * 0.48, -BODY_H * 0.05);  // hood
-  ctx.lineTo(BODY_W * 0.5, BODY_H * 0.4);     // nose & splitter
-  ctx.lineTo(-BODY_W * 0.48, BODY_H * 0.4);
+  ctx.moveTo(-BODY_W * 0.5, BODY_H * 0.38);
+  ctx.lineTo(-BODY_W * 0.5, -BODY_H * 0.14);
+  ctx.lineTo(-BODY_W * 0.2, -BODY_H * 0.68);
+  ctx.lineTo(BODY_W * 0.16, -BODY_H * 0.68);
+  ctx.lineTo(BODY_W * 0.36, -BODY_H * 0.15);
+  ctx.lineTo(BODY_W * 0.52, BODY_H * 0.15);
+  ctx.lineTo(BODY_W * 0.52, BODY_H * 0.38);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // 4. Tinted Cabin Windows
-  ctx.fillStyle = '#0a192f';
-  ctx.strokeStyle = 'rgba(0, 243, 255, 0.6)';
-  ctx.lineWidth = 1;
+  // Racing Stripe & Fender Trim
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(-BODY_W * 0.45, BODY_H * 0.06, BODY_W * 0.92, 4);
+
+  // Headlight Pod
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(BODY_W * 0.44, -BODY_H * 0.08, 6, 7);
+
+  // Roll Cage Bars
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-BODY_W * 0.15, -BODY_H * 0.52);
-  ctx.lineTo(BODY_W * 0.06, -BODY_H * 0.52);
-  ctx.lineTo(BODY_W * 0.22, -BODY_H * 0.2);
-  ctx.lineTo(-BODY_W * 0.1, -BODY_H * 0.2);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(-BODY_W * 0.46, -BODY_H * 0.12);
+  ctx.lineTo(-BODY_W * 0.18, -BODY_H * 0.68);
+  ctx.lineTo(BODY_W * 0.14, -BODY_H * 0.68);
+  ctx.lineTo(BODY_W * 0.32, -BODY_H * 0.15);
   ctx.stroke();
 
-  // 5. LED Taillight Bar
-  ctx.fillStyle = '#ff0055';
-  ctx.shadowColor = '#ff0055';
-  ctx.shadowBlur = 10;
-  ctx.fillRect(-BODY_W * 0.49, -BODY_H * 0.12, 4, 6);
-
-  // 6. LED Headlight Lamp
-  ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = '#00f3ff';
-  ctx.shadowBlur = 10;
-  ctx.fillRect(BODY_W * 0.46, -BODY_H * 0.08, 4, 5);
-  ctx.shadowBlur = 0;
+  // Driver Helmet + Goggles
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(-2, -BODY_H * 0.34, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, -BODY_H * 0.42, 6, 4);
 
   ctx.restore();
 
-  // 7. Detailed Alloy Wheels
+  // Deep-Tread Knobby Offroad Wheels
   [car.w1, car.w2].forEach(w => {
     ctx.save();
     ctx.translate(w.x - camera.x, w.y - camera.y);
     ctx.rotate(w.angle);
 
-    // Tire Rubber
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 3;
+    ctx.fillStyle = '#18181b';
+    ctx.strokeStyle = '#3f3f46';
+    ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(0, 0, WHEEL_RADIUS, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Metallic Rim Lip
-    ctx.strokeStyle = '#00f3ff';
-    ctx.lineWidth = 1.5;
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = 8;
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(0, 0, WHEEL_RADIUS * 0.75, 0, Math.PI * 2);
+    ctx.arc(0, 0, WHEEL_RADIUS * 0.6, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
-    // Red Brake Caliper inside
-    ctx.fillStyle = '#ff0055';
-    ctx.fillRect(-2, -WHEEL_RADIUS * 0.65, 4, 4);
-
-    // Alloy Spokes
     ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.6;
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a) * WHEEL_RADIUS * 0.72, Math.sin(a) * WHEEL_RADIUS * 0.72);
+      ctx.lineTo(Math.cos(a) * WHEEL_RADIUS * 0.58, Math.sin(a) * WHEEL_RADIUS * 0.58);
       ctx.stroke();
     }
-
-    // Wheel Center Cap
-    ctx.fillStyle = '#00f3ff';
-    ctx.beginPath();
-    ctx.arc(0, 0, 3, 0, Math.PI * 2);
-    ctx.fill();
-
     ctx.restore();
   });
 }
 
-function drawParticles(){
-  ctx.save();ctx.translate(-camera.x,-camera.y);
-  for(const p of particles){
-    const a=p.life/p.maxLife;
-    ctx.fillStyle=`rgba(0,243,255,${a*0.5})`;
-    ctx.beginPath();ctx.arc(p.x,p.y,2*a,0,Math.PI*2);ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawHUD(){
+function drawHUD() {
   const uiDist = document.getElementById('ui-dist');
   if (uiDist) uiDist.textContent = Math.floor(dist);
-  const uiCp = document.getElementById('ui-cp');
-  if (uiCp) uiCp.textContent = checkpoints;
-  const uiBest = document.getElementById('ui-best');
-  if (uiBest) uiBest.textContent = highscore;
-
-  // Touch hints on mobile
-  if('ontouchstart' in window){
-    ctx.fillStyle='rgba(0,243,255,0.06)';
-    ctx.fillRect(0,H*0.5,W/2,H*0.5);ctx.fillRect(W/2,H*0.5,W/2,H*0.5);
-    ctx.fillStyle='rgba(0,243,255,0.2)';ctx.font='12px system-ui, sans-serif';
-    ctx.fillText('◄ TILT LEFT',20,H-20);
-    ctx.textAlign='right';
-    ctx.fillText('TILT RIGHT ►',W-20,H-20);
-    ctx.textAlign='left';
-  }
+  const uiCoins = document.getElementById('ui-coins');
+  if (uiCoins) uiCoins.textContent = totalCoins;
 }
 
 // Button listeners
 const btnPlay = document.getElementById('btn-play');
 if (btnPlay) {
-  btnPlay.addEventListener('click', (e) => {
-    e.stopPropagation();
+  btnPlay.addEventListener('click', () => {
     initAudio();
     initGame();
     state = 'playing';
@@ -932,68 +1463,101 @@ if (btnPlay) {
 }
 const btnRestart = document.getElementById('btn-restart');
 if (btnRestart) {
-  btnRestart.addEventListener('click', (e) => {
-    e.stopPropagation();
+  btnRestart.addEventListener('click', () => {
+    initAudio();
     initGame();
     state = 'playing';
   });
 }
 
-// --- Main Loop ---
-lastTime=performance.now();
-function loop(now){
-  if(destroyed)return;
-  const dtClamped=Math.min((now-lastTime)/1000,0.1);
-  const dt=Math.min(now-lastTime,50);lastTime=now;
+// --- 8. Main Loop ---
+let lastTime = performance.now();
+function _rebaseLoopClock() {
+  lastTime = performance.now();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) _rebaseLoopClock();
+});
+window.addEventListener('nexora:resume', _rebaseLoopClock);
+function loop(now) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (destroyed) return;
+  const dtClamped = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05);
+  const dt = Math.min(Math.max(now - lastTime, 0), 50);
+  lastTime = now;
 
-  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
     NexoraSDK.juice.update(dtClamped);
   }
 
-  if(state==='title'){
-    drawSkyline();
-    camera.x+=(car.x-W*0.35-camera.x)*0.05;
-    camera.y+=(car.y-H*0.55-camera.y)*0.05;
-    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice)NexoraSDK.juice.applyCamera(ctx,W/2,H/2);
-    drawTerrain();drawCheckpoints();drawCar();
-    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
-      NexoraSDK.juice.draw(ctx);
-      NexoraSDK.juice.restoreCamera(ctx);
-    }
-    rafId=requestAnimationFrame(loop);
+  if (state === 'title') {
+    drawBackdrop();
+    camera.x += (car.x - W * 0.35 - camera.x) * 0.05;
+    camera.y += (car.y - H * 0.55 - camera.y) * 0.05;
+    drawTerrain();
+    drawCar();
+    rafId = requestAnimationFrame(loop);
     return;
   }
-  if(state==='gameover'){
-    drawSkyline();
-    camera.x+=(car.x-W*0.35-camera.x)*0.05;camera.y+=(car.y-H*0.55-camera.y)*0.05;
-    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice)NexoraSDK.juice.applyCamera(ctx,W/2,H/2);
-    drawTerrain();drawCheckpoints();drawCar();drawParticles();updateParticles(dt);
-    if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
-      NexoraSDK.juice.draw(ctx);
-      NexoraSDK.juice.restoreCamera(ctx);
-    }
-    rafId=requestAnimationFrame(loop);return;
+  if (state === 'gameover') {
+    drawBackdrop();
+    camera.x += (car.x - W * 0.35 - camera.x) * 0.05;
+    camera.y += (car.y - H * 0.55 - camera.y) * 0.05;
+    drawTerrain();
+    drawCar();
+    rafId = requestAnimationFrame(loop);
+    return;
   }
-  // Playing
-  processInput();
-  updateCar(dt);
-  updateParticles(dt);
-  // Camera
-  camera.x+=(car.x-W*0.35-camera.x)*0.08;
-  camera.y+=(car.y-H*0.55-camera.y)*0.06;
 
-  drawSkyline();
-  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice)NexoraSDK.juice.applyCamera(ctx,W/2,H/2);
-  drawTerrain();drawCheckpoints();drawParticles();drawCar();
-  if(typeof NexoraSDK!=='undefined'&&NexoraSDK.juice){
+  // Playing
+  updateCar(dt);
+
+  camera.x += (car.x - W * 0.35 - camera.x) * 0.08;
+  camera.y += (car.y - H * 0.55 - camera.y) * 0.06;
+
+  drawBackdrop();
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx, W / 2, H / 2);
+  drawTerrain();
+  drawCar();
+  if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
     NexoraSDK.juice.draw(ctx);
     NexoraSDK.juice.restoreCamera(ctx);
   }
   drawHUD();
-  rafId=requestAnimationFrame(loop);
+
+  rafId = requestAnimationFrame(loop);
 }
-initGame();
-rafId=requestAnimationFrame(loop);
+
+initGame(true);
+rafId = requestAnimationFrame(loop);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = performance.now();
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
 })();
 </script>
 </body>

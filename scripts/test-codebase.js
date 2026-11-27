@@ -8,10 +8,53 @@ import path from 'path';
 import vm from 'vm';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { stripJsComments, stripHtmlComments } from './headless-sandbox.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
+
+function collectDeclaredGlobals(jsCode, targetSet) {
+  const clean = stripJsComments(jsCode);
+  const declPatterns = [
+    /\bclass\s+([A-Z][a-zA-Z0-9_]*)\b/g,
+    /\bfunction\s*\*?\s+([A-Z][a-zA-Z0-9_]*)\b/g,
+    /(?:const|let|var)\s+([A-Z][a-zA-Z0-9_]*)\b/g,
+    /(?:window|global|globalThis|self)\.([A-Z][a-zA-Z0-9_]*)\s*=/g,
+    /^\s*([A-Z][a-zA-Z0-9_]*)\s*=\s*(?:class|function|window\.|globalThis\.|\()/gm
+  ];
+  for (const re of declPatterns) {
+    let m;
+    while ((m = re.exec(clean)) !== null) {
+      targetSet.add(m[1]);
+    }
+  }
+  // Destructured declarations: const { Foo, Bar: Baz } = ...
+  const destructRe = /(?:const|let|var)\s*\{([^}]+)\}\s*=/g;
+  let dm;
+  while ((dm = destructRe.exec(clean)) !== null) {
+    dm[1].split(',').forEach(part => {
+      const alias = part.includes(':') ? part.split(':')[1] : part;
+      const ident = alias.trim().split(/[=\s]/)[0];
+      if (/^[A-Z][a-zA-Z0-9_]*$/.test(ident)) targetSet.add(ident);
+    });
+  }
+  return clean;
+}
+
+function resolveExternalScriptPath(srcPath, gameDir) {
+  let resolved;
+  if (srcPath.startsWith('/')) {
+    resolved = path.join(rootDir, srcPath.replace(/^\//, ''));
+  } else {
+    resolved = path.resolve(gameDir, srcPath);
+  }
+  if (!fs.existsSync(resolved)) {
+    const alt = path.join(rootDir, srcPath);
+    if (fs.existsSync(alt)) resolved = alt;
+  }
+  return resolved;
+}
 
 console.log('====================================================');
 console.log('    NEXORA AUTOMATED CODEBASE BUG-TESTING ENGINE   ');
@@ -110,40 +153,64 @@ async function testDatabase() {
 
     if (fs.existsSync(physicalHtml)) {
       const htmlContent = fs.readFileSync(physicalHtml, 'utf8');
-      assert(htmlContent.includes('<meta name="viewport"'), `Game [${id}] has viewport tag`);
-      assert(htmlContent.includes('<canvas'), `Game [${id}] has canvas element`);
-      assert(htmlContent.includes('<script'), `Game [${id}] has script tag`);
-      assert(htmlContent.includes('/games/shared/nexora-sdk.js'), `Game [${id}] includes universal nexora-sdk.js v2.0`);
-      assert(htmlContent.includes('window.addEventListener("message"') || htmlContent.includes('nexora-sdk.js'), `Game [${id}] has message listener or SDK bridge`);
-      assert(htmlContent.includes('window.parent.postMessage(') || htmlContent.includes('nexora-sdk.js') || htmlContent.includes('NexoraSDK'), `Game [${id}] emits portal telemetry`);
+      const strippedHtml = stripHtmlComments(htmlContent);
+      assert(strippedHtml.includes('<meta name="viewport"'), `Game [${id}] has viewport tag`);
+      assert(strippedHtml.includes('<canvas'), `Game [${id}] has canvas element`);
+      assert(strippedHtml.includes('<script'), `Game [${id}] has script tag`);
+      assert(/<script[^>]+src=["'][^"']*\/games\/shared\/nexora-sdk\.js["']/i.test(strippedHtml), `Game [${id}] includes universal nexora-sdk.js v2.0`);
+
+      // Resolve declared symbols/globals from actually imported <script src="..."> tags in this HTML
+      const gameDir = path.dirname(physicalHtml);
+      const declaredInScope = new Set();
+      const srcScriptTags = [...strippedHtml.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)];
+      for (const sm of srcScriptTags) {
+        const resolved = resolveExternalScriptPath(sm[1], gameDir);
+        assert(fs.existsSync(resolved), `Game [${id}] external script exists on disk: ${sm[1]}`);
+        if (fs.existsSync(resolved)) {
+          const extCode = fs.readFileSync(resolved, 'utf8');
+          collectDeclaredGlobals(extCode, declaredInScope);
+        }
+      }
 
       // Compile inline script blocks with vm.Script to catch any syntax errors in all 50 games
-      const scriptBlocks = [...htmlContent.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)];
+      const scriptBlocks = [...strippedHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
       assert(scriptBlocks.length > 0, `Game [${id}] has inline game logic script`);
-      try {
-        for (const match of scriptBlocks) {
-          new vm.Script(match[1], { filename: `games/active/${id}/index.html` });
 
-          // Anti-Illusion Scope Analysis: Verify referenced classes are declared
-          const code = match[1];
-          const instantiated = [...code.matchAll(/new\s+([A-Z][a-zA-Z0-9_]*)\s*\(/g)].map(m => m[1]);
-          const standardGlobals = new Set([
-            'AudioContext', 'webkitAudioContext', 'Image', 'Date', 'Set', 'Map', 'WeakMap', 'WeakSet',
-            'OffscreenCanvas', 'Worker', 'Promise', 'Blob', 'FileReader', 'Uint8Array', 'Uint8ClampedArray', 'Float32Array', 'Float64Array',
-            'Int8Array', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array', 'ArrayBuffer', 'DataView', 'Path2D', 'URL', 'RegExp', 'Option',
-            'Array', 'Object', 'Function', 'Boolean', 'Number', 'String', 'Symbol', 'Error',
-            'AC', 'AudioContextClass', 'AudioCtxClass', 'Entity', 'Turret', 'Projectile', 'Popup'
-          ]);
-          instantiated.forEach(className => {
-            if (standardGlobals.has(className)) return;
-            const isDeclared = new RegExp(`class\\s+${className}\\b|function\\s+${className}\\b|const\\s+${className}\\b|let\\s+${className}\\b|var\\s+${className}\\b`).test(code);
-            assert(isDeclared, `Game [${id}] instantiates undeclared class [${className}]`);
-          });
+      const cleanedBlocks = [];
+      let compileOk = true;
+      let compileErr = '';
+      for (const match of scriptBlocks) {
+        try {
+          new vm.Script(match[1], { filename: `games/active/${id}/index.html` });
+          const cleanCode = collectDeclaredGlobals(match[1], declaredInScope);
+          cleanedBlocks.push(cleanCode);
+        } catch (syntaxErr) {
+          compileOk = false;
+          compileErr = syntaxErr.message;
         }
-        assert(true, `Game [${id}] inline JavaScript compiles cleanly`);
-      } catch (syntaxErr) {
-        assert(false, `Game [${id}] inline JavaScript syntax error: ${syntaxErr.message}`);
       }
+      assert(compileOk, `Game [${id}] inline JavaScript compiles cleanly${compileErr ? ': ' + compileErr : ''}`);
+
+      // Verify all instantiated classes are genuine browser globals, local declarations, or exported by imported <script src>
+      const standardWebGlobals = new Set([
+        'AudioContext', 'webkitAudioContext', 'Image', 'Date', 'Set', 'Map', 'WeakMap', 'WeakSet',
+        'OffscreenCanvas', 'Worker', 'Promise', 'Blob', 'FileReader', 'Uint8Array', 'Uint8ClampedArray',
+        'Float32Array', 'Float64Array', 'Int8Array', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array',
+        'ArrayBuffer', 'DataView', 'Path2D', 'URL', 'URLSearchParams', 'RegExp', 'Option', 'ImageData',
+        'Array', 'Object', 'Function', 'Boolean', 'Number', 'String', 'Symbol', 'Error', 'TypeError',
+        'RangeError', 'IntersectionObserver', 'ResizeObserver', 'MutationObserver', 'Event', 'CustomEvent'
+      ]);
+
+      const combinedClean = cleanedBlocks.join('\n');
+      const instantiated = [...combinedClean.matchAll(/\bnew\s+([A-Z][a-zA-Z0-9_]*)\s*\(/g)].map(m => m[1]);
+      for (const className of instantiated) {
+        if (standardWebGlobals.has(className)) continue;
+        assert(declaredInScope.has(className), `Game [${id}] instantiates undeclared class [${className}]`);
+      }
+
+      const combinedAllScripts = combinedClean + '\n' + srcScriptTags.map(m => m[1]).join('\n');
+      assert(combinedAllScripts.includes('nexora-sdk.js') || /\baddEventListener\s*\(\s*['"]message['"]/.test(combinedClean), `Game [${id}] has message listener or SDK bridge`);
+      assert(combinedAllScripts.includes('nexora-sdk.js') || /\bNexoraSDK\b/.test(combinedClean) || /postMessage\s*\(/.test(combinedClean), `Game [${id}] emits portal telemetry`);
     }
   });
 }

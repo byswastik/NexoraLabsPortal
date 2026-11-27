@@ -1,106 +1,174 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Aero Flutter</title>
 <style>
   #gameCanvas, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-  .cyber-card {
+  .aero-card, .cyber-card {
     touch-action: pan-y !important;
   }
-</style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Quantum Flapper</title>
-<style>
+  .modal-overlay, .aero-btn, .btn-cyber, .drone-btn, .shop-buy-btn {
+    touch-action: pan-y !important;
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body, html { width: 100%; height: 100%; background: #030408; overflow: hidden; font-family: 'Segoe UI', Tahoma, monospace; color: #0ff; }
+  body, html {
+    width: 100%; height: 100%;
+    background: linear-gradient(180deg, #2b6cb0 0%, #63b3ed 48%, #fbd38d 100%);
+    overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #1e293b;
+  }
   canvas { display: block; width: 100vw; height: 100vh; }
 
   /* Top HUD */
   #hud {
     position: absolute; top: 14px; left: 16px; right: 16px;
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
     pointer-events: none; z-index: 10;
   }
   .hud-chip {
-    background: rgba(8, 12, 20, 0.8); border: 1px solid rgba(0, 243, 255, 0.4);
-    backdrop-filter: blur(8px); padding: 8px 16px; border-radius: 8px;
-    display: flex; align-items: center; gap: 8px; box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+    background: rgba(255, 250, 240, 0.88);
+    border: 1px solid rgba(180, 120, 40, 0.35);
+    backdrop-filter: blur(10px);
+    padding: 8px 16px; border-radius: 12px;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
   }
-  .hud-title { font-size: 0.65rem; color: #00f3ff; text-transform: uppercase; letter-spacing: 0.12em; font-weight: bold; }
-  .hud-val { font-size: 1.25rem; font-weight: 800; color: #fff; font-family: 'Courier New', monospace; text-shadow: 0 0 8px #00f3ff; }
-  .combo-val { color: #ff007f; text-shadow: 0 0 8px #ff007f; }
-  .shard-val { color: #ffd700; text-shadow: 0 0 8px #ffd700; }
+  .hud-title {
+    font-size: 0.65rem; color: #92400e; text-transform: uppercase;
+    letter-spacing: 0.1em; font-weight: 800;
+  }
+  .hud-val {
+    font-size: 1.25rem; font-weight: 800; color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+  .combo-val { color: #b45309; }
+  .shard-val { color: #d97706; }
 
   /* Shield indicator */
   #shield-indicator {
-    position: absolute; top: 75px; left: 16px; display: none;
-    background: rgba(0,0,0,0.85); border-left: 3px solid #00f3ff; padding: 4px 10px; border-radius: 4px;
-    font-size: 0.75rem; font-weight: bold; color: #00f3ff; letter-spacing: 0.05em;
-    box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); pointer-events: none; z-index: 10;
+    position: absolute; top: 76px; left: 16px; display: none;
+    background: rgba(255, 250, 240, 0.92); border-left: 3px solid #0284c7;
+    padding: 5px 12px; border-radius: 6px;
+    font-size: 0.75rem; font-weight: 800; color: #0369a1; letter-spacing: 0.05em;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14); pointer-events: none; z-index: 10;
   }
 
   /* Overlay Menus */
   .modal-overlay {
     position: absolute; inset: 0;
-    background: radial-gradient(circle at center, rgba(11, 15, 26, 0.35) 0%, rgba(3, 4, 8, 0.65) 100%);
-    backdrop-filter: blur(2px);
+    background: radial-gradient(circle at center, rgba(254, 243, 199, 0.16) 0%, rgba(15, 23, 42, 0.42) 100%);
+    backdrop-filter: blur(3px);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; z-index: 100;
+    padding: 12px;
   }
   .modal-overlay.show { opacity: 1; pointer-events: auto; visibility: visible; }
   .cyber-card {
-    background: linear-gradient(135deg, rgba(14, 20, 36, 0.94), rgba(8, 12, 22, 0.96));
-    border: 1px solid rgba(0, 243, 255, 0.5); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6), 0 0 35px rgba(0, 243, 255, 0.3);
-    border-radius: 18px; padding: 28px 36px; max-width: 480px; width: 92%; text-align: center;
-    max-height: 90vh; overflow-y: auto;
+    background: linear-gradient(155deg, rgba(255, 251, 242, 0.96), rgba(248, 240, 224, 0.97));
+    border: 2px solid rgba(180, 115, 42, 0.42);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    border-radius: 20px; padding: 26px 32px; max-width: 490px; width: 94%; text-align: center;
+    max-height: 92vh; overflow-y: auto; color: #1e293b;
   }
-  .cyber-title { font-size: 1.8rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #00f3ff; text-shadow: 0 0 12px #00f3ff; margin-bottom: 8px; }
-  .cyber-subtitle { font-size: 0.85rem; color: #8fa0b5; margin-bottom: 18px; line-height: 1.4; }
+  .cyber-title {
+    font-size: 1.9rem; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
+    color: #92400e; margin-bottom: 8px;
+  }
+  .cyber-subtitle { font-size: 0.88rem; color: #475569; margin-bottom: 16px; line-height: 1.45; }
 
   .btn-cyber {
-    background: linear-gradient(90deg, #00f3ff, #0099ff); border: none; color: #030408;
-    padding: 12px 26px; border-radius: 6px; font-weight: 800; font-size: 0.95rem;
-    letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
-    box-shadow: 0 0 20px rgba(0, 243, 255, 0.4); transition: transform 0.15s, box-shadow 0.15s; margin: 6px;
+    background: linear-gradient(180deg, #0284c7, #0369a1);
+    border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff;
+    min-height: 44px; padding: 11px 26px; border-radius: 10px;
+    font-weight: 800; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 18px rgba(3, 105, 161, 0.28); transition: transform 0.15s, box-shadow 0.15s; margin: 4px;
   }
-  .btn-cyber:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0, 243, 255, 0.7); }
+  .btn-cyber:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(3, 105, 161, 0.42); }
   .btn-shop {
-    background: linear-gradient(90deg, #ffd700, #ff8800); color: #000; box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+    background: linear-gradient(180deg, #f59e0b, #d97706); color: #ffffff;
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.28);
   }
-  .btn-shop:hover { box-shadow: 0 0 30px rgba(255, 215, 0, 0.7); }
+  .btn-shop:hover { box-shadow: 0 8px 22px rgba(217, 119, 6, 0.45); }
 
-  /* Drone Skins */
-  .drone-selector { display: flex; justify-content: center; gap: 10px; margin: 12px 0 16px 0; }
+  /* Glider Skins */
+  .drone-selector { display: flex; justify-content: center; gap: 8px; margin: 10px 0 16px 0; flex-wrap: wrap; }
   .drone-btn {
-    border: 2px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 6px 12px;
-    cursor: pointer; background: rgba(0,0,0,0.4); font-size: 0.75rem; font-weight: bold;
-    transition: all 0.2s;
+    border: 2px solid rgba(146, 64, 14, 0.24); border-radius: 10px;
+    min-height: 44px; padding: 8px 12px;
+    cursor: pointer; background: rgba(255, 255, 255, 0.72); color: #334155;
+    font-size: 0.76rem; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: all 0.18s;
   }
-  .drone-btn.active { border-color: #00f3ff; box-shadow: 0 0 12px #00f3ff; background: rgba(0, 243, 255, 0.15); color: #fff; }
+  .drone-btn.active {
+    border-color: #0284c7; background: #e0f2fe; color: #0c4a6e;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+  }
 
   /* Shop Grid */
-  .shop-grid { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; text-align: left; }
+  .shop-grid { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; text-align: left; }
   .shop-item {
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(0, 243, 255, 0.2);
-    border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(180, 115, 42, 0.25);
+    border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
   }
-  .shop-info-title { font-size: 0.85rem; font-weight: bold; color: #00f3ff; }
-  .shop-info-desc { font-size: 0.7rem; color: #8fa0b5; margin-top: 2px; }
-  .shop-pips { display: flex; gap: 3px; margin-top: 4px; }
-  .pip { width: 10px; height: 6px; border-radius: 2px; background: rgba(255,255,255,0.2); }
-  .pip.filled { background: #00f3ff; box-shadow: 0 0 6px #00f3ff; }
+  .shop-info-title { font-size: 0.86rem; font-weight: 800; color: #92400e; }
+  .shop-info-desc { font-size: 0.74rem; color: #475569; margin-top: 2px; }
+  .shop-pips { display: flex; gap: 4px; margin-top: 5px; }
+  .pip { width: 11px; height: 6px; border-radius: 2px; background: rgba(15, 23, 42, 0.15); }
+  .pip.filled { background: #0284c7; }
   .shop-buy-btn {
-    padding: 6px 12px; font-size: 0.75rem; font-weight: bold; border-radius: 4px;
-    background: #ffd700; color: #000; border: none; cursor: pointer; transition: transform 0.1s;
+    min-height: 44px; padding: 8px 14px; font-size: 0.76rem; font-weight: 800; border-radius: 8px;
+    background: linear-gradient(180deg, #f59e0b, #d97706); color: #ffffff; border: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; transition: transform 0.1s; white-space: nowrap;
   }
-  .shop-buy-btn:disabled { background: rgba(255,255,255,0.15); color: #777; cursor: not-allowed; }
-  .shop-buy-btn:not(:disabled):hover { transform: scale(1.05); }
+  .shop-buy-btn:disabled { background: rgba(15, 23, 42, 0.12); color: #64748b; cursor: not-allowed; }
+  .shop-buy-btn:not(:disabled):hover { transform: scale(1.04); }
+
+  @media (max-width: 560px), (max-height: 480px) {
+    #hud {
+      top: 8px; left: 8px; right: 8px;
+      flex-wrap: wrap; gap: 5px;
+    }
+    .hud-chip {
+      padding: 5px 10px; gap: 4px; border-radius: 8px;
+    }
+    .hud-title { font-size: 0.56rem; }
+    .hud-val { font-size: 0.92rem; }
+    .cyber-card {
+      padding: 16px 14px;
+      border-radius: 16px;
+      max-height: calc(100vh - 16px);
+    }
+    .cyber-title { font-size: 1.35rem; margin-bottom: 4px; }
+    .cyber-subtitle { font-size: 0.78rem; margin-bottom: 10px; line-height: 1.35; }
+    .drone-selector { gap: 6px; margin: 8px 0 12px 0; }
+    .drone-btn { min-height: 44px; padding: 8px 10px; font-size: 0.72rem; }
+    .btn-cyber { min-height: 44px; padding: 10px 18px; font-size: 0.85rem; margin: 3px; }
+    .shop-grid { gap: 8px; margin: 10px 0; }
+    .shop-item { padding: 8px 10px; }
+    .go-stats-grid { gap: 6px !important; margin-bottom: 12px !important; }
+  }
+  @media (max-height: 280px) {
+    .modal-overlay { padding: 28px 8px 6px 8px; justify-content: center; }
+    .cyber-subtitle, .chassis-label, .start-hint { display: none; }
+    .cyber-card { padding: 7px 10px; border-radius: 12px; max-height: calc(100vh - 32px); width: 96%; }
+    .cyber-title { font-size: 0.94rem; margin-bottom: 4px; }
+    .drone-selector { gap: 4px; margin: 3px 0 6px 0; flex-wrap: wrap; }
+    .drone-btn { min-height: 24px; padding: 3px 7px; font-size: 0.56rem; border-radius: 6px; border-width: 1.5px; }
+    .btn-cyber { min-height: 30px; padding: 5px 14px; font-size: 0.72rem; margin: 2px; border-radius: 8px; }
+    .go-stats-grid { gap: 4px !important; margin-bottom: 6px !important; }
+  }
 </style>
   <script src="/games/shared/nexora-sdk.js"></script>
+  <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -109,54 +177,56 @@
 <div id="hud">
   <div class="hud-chip">
     <div>
-      <div class="hud-title">Nodes Cleared</div>
+      <div class="hud-title">Gates Cleared</div>
       <div class="hud-val" id="scoreDisplay">0</div>
     </div>
   </div>
   <div class="hud-chip">
     <div>
-      <div class="hud-title">Best Record</div>
-      <div class="hud-val" id="bestDisplay" style="color: #ffd700;">0</div>
+      <div class="hud-title">Best Flight</div>
+      <div class="hud-val" id="bestDisplay" style="color: #b45309;">0</div>
     </div>
   </div>
   <div class="hud-chip">
     <div>
-      <div class="hud-title">Plasma Shards</div>
+      <div class="hud-title">Sun Shards</div>
       <div class="hud-val shard-val" id="shardDisplay">0</div>
     </div>
   </div>
   <div class="hud-chip">
     <div>
-      <div class="hud-title">Slipstream</div>
+      <div class="hud-title">Draft Bonus</div>
       <div class="hud-val combo-val" id="comboDisplay">1x</div>
     </div>
   </div>
 </div>
 
-<div id="shield-indicator">QUANTUM HULL ACTIVE</div>
+<div id="shield-indicator">CANOPY SHIELD ACTIVE</div>
 
 <!-- Start Overlay -->
 <div id="startScreen" class="modal-overlay show">
   <div class="cyber-card">
-    <div class="cyber-title">QUANTUM FLAPPER</div>
-    <div class="cyber-subtitle">Navigate the quantum conduit. Skim laser pylons for <strong>SLIPSTREAM NEAR-MISS MULTIPLIERS</strong>.</div>
+    <div class="cyber-title">AERO FLUTTER</div>
+    <div class="cyber-subtitle">Soar through sunlit limestone sky-gates. Skim copper capitals for <strong>SLIPSTREAM DRAFT MULTIPLIERS</strong>.</div>
 
-    <div style="font-size: 0.75rem; text-transform: uppercase; color: #00f3ff; letter-spacing: 0.1em; margin-bottom: 6px;">
-      Flight Chassis
+    <div class="chassis-label" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: #0369a1; letter-spacing: 0.1em; margin-bottom: 4px;">
+      Select Glider
     </div>
-    <div class="drone-selector">
-      <div class="drone-btn active" onclick="selectDrone(0)">QUANTUM DART</div>
-      <div class="drone-btn" onclick="selectDrone(1)">NEON FALCON</div>
-      <div class="drone-btn" onclick="selectDrone(2)">VOID WING</div>
-    </div>
-
-    <div style="display: flex; justify-content: center; gap: 8px;">
-      <button class="btn-cyber" id="startBtn">ENGAGE THRUSTERS</button>
-      <button class="btn-cyber btn-shop" onclick="openShop()">DRONE LAB</button>
+    <div class="drone-selector" style="flex-wrap: wrap;">
+      <button type="button" class="drone-btn active" onclick="selectDrone(0)">SUNLIT LARK</button>
+      <button type="button" class="drone-btn" onclick="selectDrone(1)">COPPER HAWK</button>
+      <button type="button" class="drone-btn" onclick="selectDrone(2)">ALBATROSS</button>
+      <button type="button" class="drone-btn" onclick="selectDrone(3)">GOLDEN SWIFT</button>
+      <button type="button" class="drone-btn" onclick="selectDrone(4)">BIPLANE ACE</button>
     </div>
 
-    <div style="font-size: 0.75rem; color: #52637a; margin-top: 14px;">
-      Click, Tap, or [SPACE/W/Up] to fire thruster pulses • Gamepad supported
+    <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+      <button class="btn-cyber" id="startBtn">TAKE OFF</button>
+      <button class="btn-cyber btn-shop" onclick="openShop()">HANGAR</button>
+    </div>
+
+    <div class="start-hint" style="font-size: 0.76rem; color: #64748b; margin-top: 12px;">
+      Tap, Click, or [SPACE / W / Up] to climb • Gamepad supported
     </div>
   </div>
 </div>
@@ -164,12 +234,12 @@
 <!-- Upgrade Shop Overlay -->
 <div id="shopScreen" class="modal-overlay">
   <div class="cyber-card">
-    <div class="cyber-title" style="color: #ffd700; text-shadow: 0 0 12px #ffd700;">DRONE LAB UPGRADES</div>
-    <div class="cyber-subtitle">Enhance chassis avionics and conduit survivability using mined Plasma Shards.</div>
+    <div class="cyber-title" style="color: #b45309;">AIRFIELD HANGAR</div>
+    <div class="cyber-subtitle">Tune wing lift and canopy resilience with collected Sun Shards.</div>
 
-    <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; background: rgba(0,0,0,0.5); padding: 6px 16px; border-radius: 20px; border: 1px solid #ffd700;">
-      <span style="font-size: 0.8rem; color: #8fa0b5;">STORED SHARDS:</span>
-      <span class="hud-val shard-val" id="shop-shard-val" style="font-size: 1.1rem;">0</span>
+    <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; background: rgba(254, 243, 199, 0.8); padding: 6px 16px; border-radius: 20px; border: 1px solid #d97706;">
+      <span style="font-size: 0.78rem; font-weight: 700; color: #78350f;">STORED SHARDS:</span>
+      <span class="hud-val shard-val" id="shop-shard-val" style="font-size: 1.08rem;">0</span>
     </div>
 
     <div class="shop-grid" id="shop-items-container">
@@ -183,41 +253,45 @@
 <!-- Game Over Overlay -->
 <div id="gameOverScreen" class="modal-overlay">
   <div class="cyber-card">
-    <div class="cyber-title" style="color: #ff3b30; text-shadow: 0 0 12px #ff3b30;">HULL BREACHED</div>
-    <div class="cyber-subtitle" id="failReason">Quantum containment failure. Velocity vector collapsed.</div>
+    <div class="cyber-title" style="color: #b91c1c;">FLIGHT ENDED</div>
+    <div class="cyber-subtitle" id="failReason">Clipped a sky pillar.</div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px;">
+    <div class="go-stats-grid" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px;">
       <div class="hud-chip" style="justify-content: center;">
         <div>
-          <div class="hud-title">Final Score</div>
+          <div class="hud-title">Gates</div>
           <div class="hud-val" id="finalScore">0</div>
         </div>
       </div>
       <div class="hud-chip" style="justify-content: center;">
         <div>
-          <div class="hud-title">Best Record</div>
-          <div class="hud-val" id="finalBest" style="color: #ffd700;">0</div>
+          <div class="hud-title">Best</div>
+          <div class="hud-val" id="finalBest" style="color: #b45309;">0</div>
         </div>
       </div>
       <div class="hud-chip" style="justify-content: center;">
         <div>
-          <div class="hud-title">Shards Mined</div>
+          <div class="hud-title">Shards</div>
           <div class="hud-val shard-val" id="finalShards">+0</div>
         </div>
       </div>
     </div>
 
-    <div style="display: flex; justify-content: center; gap: 8px;">
-      <button class="btn-cyber" id="restartBtn">RE-ENGAGE</button>
-      <button class="btn-cyber btn-shop" onclick="openShop()">DRONE LAB</button>
+    <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+      <button class="btn-cyber" id="restartBtn">FLY AGAIN</button>
+      <button class="btn-cyber btn-shop" onclick="openShop()">HANGAR</button>
     </div>
   </div>
 </div>
 
 <script>
+
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
 // ── Nexora SDK Integration ────────────────────────────────────────────
 let sdkMuted = false;
 let isGamePaused = false;
+let engine = null;
 
 window.addEventListener("message", (e) => {
     if (!e.data) return;
@@ -231,16 +305,21 @@ window.addEventListener("message", (e) => {
         }
     } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {
         isGamePaused = true;
+        if (engine) engine.pause();
     } else if (type === 'NEXORA_RESUME_GAME') {
         isGamePaused = false;
+        if (engine) engine.resume();
     } else if (type === 'NEXORA_RESTART_GAME') {
         startGame();
     } else if (type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
         gameState = 'DESTROYED';
+        if (engine) engine.stop();
         cancelAnimationFrame(animId);
         if (bgMusicInterval) clearInterval(bgMusicInterval);
-        if (audioCtx) {
-            try { audioCtx.close(); } catch(err){}
+        if (audioCtx && audioCtx.state !== 'closed') {
+            try { Promise.resolve(audioCtx.close()).catch(()=>{}); } catch(err){}
         }
     } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {
         try {
@@ -256,68 +335,141 @@ if (window.parent) {
     window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'quantum-flapper' }, '*');
 }
 
-// ── WebAudio Multi-Channel Synthesizer & Procedural BGM ───────────────
+// ── WebAudio Acoustic Foley & Warm Sky Ambience ───────────────────────
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 let masterGain = null;
+let masterCompressor = null;
+let noiseBuffer = null;
 let bgMusicInterval = null;
 
 function initAudio() {
     if (!audioCtx) {
         try {
             audioCtx = new AudioContext();
+            masterCompressor = audioCtx.createDynamicsCompressor();
+            masterCompressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+            masterCompressor.knee.setValueAtTime(10, audioCtx.currentTime);
+            masterCompressor.ratio.setValueAtTime(3.5, audioCtx.currentTime);
+            masterCompressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+            masterCompressor.release.setValueAtTime(0.08, audioCtx.currentTime);
+            masterCompressor.connect(audioCtx.destination);
             masterGain = audioCtx.createGain();
             masterGain.gain.setValueAtTime(sdkMuted ? 0 : 0.85, audioCtx.currentTime);
-            masterGain.connect(audioCtx.destination);
+            masterGain.connect(masterCompressor);
+            if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+                NexoraSDK.registerAudioContext(audioCtx);
+            }
+
+            // Pre-bake white noise buffer for wind/wingbeat/stone foley
+            const len = Math.floor(audioCtx.sampleRate * 0.35);
+            noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
         } catch(e){}
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx && audioCtx.state === 'suspended' && !sdkMuted && !(window.NexoraSDK && NexoraSDK.isMuted)) {
+        audioCtx.resume().catch(()=>{});
+    }
 }
 
 function playTone(freq, type='sine', duration=0.1, vol=0.1, slideTo=null) {
-    if (sdkMuted || !audioCtx || !masterGain) return;
+    if (sdkMuted || !audioCtx || !masterGain || audioCtx.state === 'closed') return;
     try {
+        const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(freq, now);
         if (slideTo) {
-            osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
         }
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(Math.max(0.0002, vol), now + Math.min(0.006, duration * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         osc.connect(gain);
         gain.connect(masterGain);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
+        osc.onended = () => {
+            try { osc.disconnect(); } catch(_){}
+            try { gain.disconnect(); } catch(_){}
+        };
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+    } catch(e){}
+}
+
+function playWingFlap() {
+    if (sdkMuted || !audioCtx || !masterGain || audioCtx.state === 'closed') return;
+    try {
+        const now = audioCtx.currentTime;
+        // Soft filtered air whoosh (canvas wing / breeze gust)
+        if (noiseBuffer) {
+            const src = audioCtx.createBufferSource();
+            src.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(520, now);
+            filter.frequency.exponentialRampToValueAtTime(220, now + 0.14);
+            filter.Q.setValueAtTime(1.5, now);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.11, now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+            src.connect(filter); filter.connect(g); g.connect(masterGain);
+            src.onended = () => { try { src.disconnect(); filter.disconnect(); g.disconnect(); } catch(_){} };
+            src.start(now);
+            src.stop(now + 0.15);
+        }
+        // Subtle warm canvas flutter thump
+        playTone(195, 'sine', 0.09, 0.06, 98);
+    } catch(e){}
+}
+
+function playCrashFoley() {
+    if (sdkMuted || !audioCtx || !masterGain || audioCtx.state === 'closed') return;
+    try {
+        const now = audioCtx.currentTime;
+        if (noiseBuffer) {
+            const src = audioCtx.createBufferSource();
+            src.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(680, now);
+            filter.frequency.exponentialRampToValueAtTime(120, now + 0.32);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.24, now + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+            src.connect(filter); filter.connect(g); g.connect(masterGain);
+            src.onended = () => { try { src.disconnect(); filter.disconnect(); g.disconnect(); } catch(_){} };
+            src.start(now);
+            src.stop(now + 0.35);
+        }
+        playTone(145, 'triangle', 0.32, 0.16, 48);
     } catch(e){}
 }
 
 function playChord(f1, f2, f3) {
-    playTone(f1, 'triangle', 0.16, 0.06);
-    playTone(f2, 'triangle', 0.18, 0.05);
-    playTone(f3, 'triangle', 0.22, 0.05);
+    playTone(f1, 'sine', 0.2, 0.07);
+    playTone(f2, 'triangle', 0.22, 0.045);
+    playTone(f3, 'sine', 0.26, 0.045);
 }
 
-// Procedural 135BPM Driving Pulse BGM
+// Gentle sunlit pentatonic marimba/harp arpeggio
 let bgmStep = 0;
-const BGM_SCALE = [130.81, 146.83, 164.81, 196.00, 220.00, 261.63];
+const BGM_SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00];
 function startBGM() {
     if (bgMusicInterval) clearInterval(bgMusicInterval);
     bgMusicInterval = setInterval(() => {
         if (gameState === 'PLAYING' && !sdkMuted && audioCtx && !isGamePaused) {
-            const root = BGM_SCALE[bgmStep % BGM_SCALE.length];
-            // Driving sub pulse
-            playTone(root * 0.5, 'sawtooth', 0.11, 0.03, root * 0.45);
+            const note = BGM_SCALE[bgmStep % BGM_SCALE.length];
+            playTone(note, 'sine', 0.24, 0.028);
             if (bgmStep % 4 === 0) {
-                playTone(65, 'sine', 0.15, 0.07, 35); // Sub kick
-            }
-            if (bgmStep % 4 === 2) {
-                playTone(480, 'triangle', 0.06, 0.025, 200); // Electro hi-hat
+                playTone(note * 0.5, 'triangle', 0.32, 0.022);
             }
             bgmStep++;
         }
-    }, 125);
+    }, 260);
 }
 
 // ── Safe Storage Wrapper (Prevents Sandbox SecurityError) ─────────
@@ -334,6 +486,12 @@ const store = (() => {
   }
   return {
     get: (k, fb = null) => {
+      try {
+        if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
+          const sv = NexoraSDK.storage.get(k, null);
+          if (sv !== undefined && sv !== null) return sv;
+        }
+      } catch (e) {}
       if (hasLS) {
         try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
       }
@@ -342,24 +500,24 @@ const store = (() => {
     set: (k, v) => {
       const s = String(v);
       mem[k] = s;
+      try {
+        if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
+          NexoraSDK.storage.set(k, v);
+        }
+      } catch (e) {}
       if (hasLS) {
         try { window.localStorage.setItem(k, s); } catch (e) {}
       }
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
-        }
-      } catch (e) {}
     }
   };
 })();
 
 // ── Meta-Progression & Economy ────────────────────────────────────────
 const UPGRADES_DEF = [
-    { id: 'gap', name: 'Conduit Expander', desc: '+6% laser pylon vertical gap', baseCost: 10, maxLvl: 5 },
-    { id: 'slipstream', name: 'Slipstream Booster', desc: '+25% near-miss shard reward', baseCost: 15, maxLvl: 5 },
-    { id: 'armor', name: 'Quantum Hull', desc: 'Absorb 1 pylon impact before breach', baseCost: 30, maxLvl: 5 },
-    { id: 'chrono', name: 'Chrono Dilator', desc: '+30% near-miss slow-motion time', baseCost: 20, maxLvl: 5 }
+    { id: 'gap', name: 'Wide Gate Span', desc: '+6% vertical sky-gate clearance', baseCost: 10, maxLvl: 5 },
+    { id: 'slipstream', name: 'Draft Harvester', desc: '+25% near-miss shard bonus', baseCost: 15, maxLvl: 5 },
+    { id: 'armor', name: 'Aegis Canopy', desc: 'Absorb 1 pillar impact per flight', baseCost: 30, maxLvl: 5 },
+    { id: 'chrono', name: 'Thermal Calm', desc: '+30% slipstream focus duration', baseCost: 20, maxLvl: 5 }
 ];
 
 let upgrades = JSON.parse(store.get('nexora_floppy_upgrades') || '{}');
@@ -375,6 +533,35 @@ try {
 } catch(e){}
 const initBestDisp = document.getElementById('bestDisplay');
 if (initBestDisp) initBestDisp.innerText = highScore;
+function _hydrateEconomy() {
+    try {
+        const rawU = store.get('nexora_floppy_upgrades');
+        const parsedU = typeof rawU === 'string' ? JSON.parse(rawU || '{}') : (rawU && typeof rawU === 'object' ? rawU : null);
+        if (parsedU) {
+            UPGRADES_DEF.forEach(u => {
+                if (typeof parsedU[u.id] === 'number' && parsedU[u.id] > (upgrades[u.id] || 0)) {
+                    upgrades[u.id] = parsedU[u.id];
+                }
+            });
+        }
+        const s = parseInt(store.get('nexora_floppy_shards') || '0', 10) || 0;
+        if (s > plasmaShards) plasmaShards = s;
+        let b = parseInt(store.get('nexora_floppy_highscore') || '0', 10) || 0;
+        if (window.NexoraSDK && NexoraSDK.storage) {
+            const sdkBest = parseInt(NexoraSDK.storage.get('quantum_flapper_highscore', 0), 10) || 0;
+            if (sdkBest > b) b = sdkBest;
+        }
+        if (b > highScore) {
+            highScore = b;
+            if (initBestDisp) initBestDisp.innerText = highScore;
+        }
+    } catch (e) {}
+}
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+    NexoraSDK.storage.onStateLoaded(_hydrateEconomy);
+}
+window.addEventListener('nexora:state:hydrated', _hydrateEconomy);
+window.addEventListener('nexora:state_hydrated', _hydrateEconomy);
 
 let runShards = 0;
 let hasHullArmor = false;
@@ -447,17 +634,26 @@ window.buyUpgrade = function(id) {
     }
 };
 
-// ── Drone Skins ───────────────────────────────────────────────────────
+// ── Glider Skins & Aerodynamic Avionics ────────────────────────────────
 const DRONES = [
-    { name: 'Quantum Dart', primary: '#00f3ff', glow: 'rgba(0, 243, 255, 0.8)', trail: '#00f3ff' },
-    { name: 'Neon Falcon', primary: '#ffaa00', glow: 'rgba(255, 170, 0, 0.8)', trail: '#ff3300' },
-    { name: 'Void Wing', primary: '#bb00ff', glow: 'rgba(187, 0, 255, 0.8)', trail: '#ff007f' }
+    { name: 'Sunlit Lark', primary: '#f59e0b', wing: '#fef3c7', trim: '#b45309', glow: 'rgba(251, 191, 36, 0.65)', trail: '#fffbeb', jump: -440, gravity: 1380, magnet: 95, contrailWidth: 3.5, desc: 'Balanced canvas biplane' },
+    { name: 'Copper Hawk', primary: '#ea580c', wing: '#ffedd5', trim: '#7c2d12', glow: 'rgba(234, 88, 12, 0.6)', trail: '#fed7aa', jump: -465, gravity: 1460, magnet: 115, contrailWidth: 4.2, desc: 'Agile climbs & crisp dive' },
+    { name: 'Albatross', primary: '#0284c7', wing: '#e0f2fe', trim: '#0c4a6e', glow: 'rgba(56, 189, 248, 0.6)', trail: '#bae6fd', jump: -415, gravity: 1230, magnet: 155, contrailWidth: 4.8, desc: 'buoyant low-gravity wing' },
+    { name: 'Golden Swift', primary: '#d97706', wing: '#fef08a', trim: '#78350f', glow: 'rgba(245, 158, 11, 0.7)', trail: '#fde047', jump: -450, gravity: 1310, magnet: 225, contrailWidth: 5.5, desc: 'Thermal shard vortex' },
+    { name: 'Biplane Ace', primary: '#be123c', wing: '#ffe4e6', trim: '#881337', glow: 'rgba(244, 63, 94, 0.65)', trail: '#fbcfe8', jump: -460, gravity: 1270, magnet: 280, contrailWidth: 6.2, desc: 'Twin-wing wide magnet' }
 ];
 let activeDroneIdx = parseInt(store.get('nexora_floppy_drone') || '0', 10);
+if (isNaN(activeDroneIdx) || activeDroneIdx < 0 || activeDroneIdx >= DRONES.length) activeDroneIdx = 0;
+
+let contrailHistory = [];
+let collectibleOrbs = [];
 
 window.selectDrone = function(idx) {
     activeDroneIdx = idx;
     store.set('nexora_floppy_drone', idx);
+    const chassis = DRONES[idx] || DRONES[0];
+    drone.jump = chassis.jump;
+    drone.gravity = chassis.gravity;
     document.querySelectorAll('.drone-btn').forEach((btn, i) => {
         btn.classList.toggle('active', i === idx);
     });
@@ -516,12 +712,36 @@ const ctx = canvas.getContext('2d', { alpha: false });
 let width, height;
 
 function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
+    const w = window.innerWidth || 800;
+    const h = window.innerHeight || 600;
+    if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+        const m = NexoraSDK.setupCanvas(canvas, { width: w, height: h });
+        width = m.logicalWidth;
+        height = m.logicalHeight;
+    } else {
+        const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, isMobile ? 2.5 : 3.0));
+        width = w;
+        height = h;
+        const tw = Math.round(w * dpr);
+        const th = Math.round(h * dpr);
+        if (canvas.width !== tw || canvas.height !== th) {
+            canvas.width = tw;
+            canvas.height = th;
+        }
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        ctx.setTransform(tw / w, 0, 0, th / h, 0, 0);
+    }
 }
-window.addEventListener('resize', resize);
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+    NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+}
+let _qfResizeRaf = 0;
+window.addEventListener('resize', () => {
+    if (_qfResizeRaf) cancelAnimationFrame(_qfResizeRaf);
+    _qfResizeRaf = requestAnimationFrame(resize);
+});
 resize();
 
 // ── Game State ────────────────────────────────────────────────────────
@@ -542,7 +762,10 @@ const drone = {
 };
 
 let pipes = [];
+let windCurrents = [];
+let windLeaves = [];
 let floatingTexts = [];
+let slipstreamPulse = 0;
 let speed = 280;
 let baseGap = 220;
 
@@ -552,6 +775,8 @@ function addFloatText(text, color, x, y) {
 
 // ── Thrust / Flap Input ───────────────────────────────────────────────
 let lastFlapTime = 0;
+let glideGraceTimer = 0;
+let hasFlappedThisRun = false;
 function flap() {
     initAudio();
     const now = performance.now();
@@ -560,9 +785,11 @@ function flap() {
     } else if (gameState === 'PLAYING' && !isGamePaused) {
         if (now - lastFlapTime < 70) return;
         lastFlapTime = now;
+        hasFlappedThisRun = true;
+        glideGraceTimer = 0;
         drone.vy = drone.jump;
-        playTone(320, 'sine', 0.12, 0.08, 160);
-        spawnParticles(drone.x - 14, drone.y + 6, 8, DRONES[activeDroneIdx].trail, 4);
+        playWingFlap();
+        spawnParticles(drone.x - 16, drone.y + 6, 7, DRONES[activeDroneIdx].trail, 3.8);
     }
 }
 
@@ -582,16 +809,29 @@ document.getElementById('startBtn').addEventListener('click', (e) => { e.stopPro
 document.getElementById('restartBtn').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
 
 function resetGame() {
-    drone.y = height / 2;
+    drone.x = Math.max(84, Math.min(140, width * 0.22));
+    drone.y = height * 0.46;
     drone.vy = 0;
     drone.angle = 0;
+    drone.prevY = drone.y;
+    drone.prevAngle = 0;
+    glideGraceTimer = 1.2;
+    hasFlappedThisRun = false;
+    const chassis = DRONES[activeDroneIdx] || DRONES[0];
+    drone.jump = chassis.jump;
+    drone.gravity = chassis.gravity;
     pipes = [];
+    windCurrents = [];
+    windLeaves = [];
+    collectibleOrbs = [];
+    contrailHistory = [];
     floatingTexts = [];
+    slipstreamPulse = 0;
     score = 0;
     combo = 1;
     maxCombo = 1;
     runShards = 0;
-    speed = 280;
+    speed = 275;
     screenTrauma = 0;
     hitStopTimer = 0;
     chromaticFlash = 0;
@@ -600,7 +840,7 @@ function resetGame() {
 
     // Apply Upgrades
     const gapExpansion = 1 + (upgrades.gap || 0) * 0.06;
-    baseGap = Math.max(180, height * 0.28) * gapExpansion;
+    baseGap = Math.max(185, height * 0.28) * gapExpansion;
 
     hasHullArmor = (upgrades.armor || 0) > 0;
     document.getElementById('shield-indicator').style.display = hasHullArmor ? 'block' : 'none';
@@ -608,24 +848,67 @@ function resetGame() {
     document.getElementById('scoreDisplay').innerText = '0';
     document.getElementById('shardDisplay').innerText = '0';
     document.getElementById('comboDisplay').innerText = '1x';
-    spawnPipe(width + 200);
+    spawnPipe(width + 320);
 }
 
 function spawnPipe(xPos) {
     const minHeight = 70;
     const maxHeight = height - baseGap - minHeight;
     const topHeight = minHeight + Math.random() * (maxHeight - minHeight);
+    const shouldMove = pipes.length >= 1 && (score >= 3 || Math.random() < 0.45);
     pipes.push({
         x: xPos,
+        prevX: xPos,
         topHeight,
+        baseTopHeight: topHeight,
         bottomY: topHeight + baseGap,
         width: 75,
+        moving: shouldMove,
+        ampY: shouldMove ? (24 + Math.min(32, score * 1.1)) : 0,
+        moveFreq: 1.5 + Math.random() * 0.7,
+        movePhase: Math.random() * Math.PI * 2,
         passed: false,
         nearMissed: false
     });
+
+    // Vertical Updraft / Gust Wind Current between columns
+    if (Math.random() < 0.48) {
+        const isUpdraft = Math.random() < 0.72;
+        windCurrents.push({
+            x: xPos + 150,
+            w: 72,
+            dir: isUpdraft ? -1 : 1,
+            strength: isUpdraft ? 540 : 420,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+
+    // 60% chance to spawn collectible plasma orb in conduit gap
+    if (Math.random() < 0.6) {
+        collectibleOrbs.push({
+            x: xPos + 75 / 2,
+            y: topHeight + baseGap / 2 + (Math.random() - 0.5) * (baseGap * 0.4),
+            radius: 8,
+            pulse: Math.random() * Math.PI * 2
+        });
+    }
 }
 
 // ── Physics Updates ───────────────────────────────────────────────────
+function updateParticles(dt) {
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+        const pt = particlePool[i];
+        if (pt.active) {
+            pt.x += pt.vx * (dt * 60);
+            pt.y += pt.vy * (dt * 60);
+            pt.life -= pt.decay * (dt * 60);
+            if (pt.life <= 0) {
+                pt.active = false;
+            }
+        }
+    }
+}
+
 function update(rawDt) {
     if (isGamePaused) return;
 
@@ -633,6 +916,8 @@ function update(rawDt) {
         hitStopTimer -= rawDt;
     }
     const safeRawDt = hitStopTimer > 0 ? 0 : rawDt;
+
+    updateParticles(rawDt);
 
     const chronoBoost = 1 + (upgrades.chrono || 0) * 0.3;
     if (slowMoTimer > 0) {
@@ -645,10 +930,18 @@ function update(rawDt) {
     const dt = safeRawDt * timeScale;
     if (gameState !== 'PLAYING') return;
 
-    // Drone Physics
-    drone.vy = Math.min(650, drone.vy + drone.gravity * dt);
-    drone.y += drone.vy * dt;
-    drone.angle = Math.min(Math.PI / 4, Math.max(-Math.PI / 4, (drone.vy / 600) * 0.8));
+    // Glider Physics with smooth opening glide grace
+    if (glideGraceTimer > 0 && !hasFlappedThisRun) {
+        glideGraceTimer = Math.max(0, glideGraceTimer - dt);
+        const targetY = height * 0.46 + Math.sin(performance.now() * 0.004) * 6;
+        drone.y += (targetY - drone.y) * Math.min(1, dt * 5);
+        drone.vy = 0;
+        drone.angle = Math.sin(performance.now() * 0.004) * 0.04;
+    } else {
+        drone.vy = Math.min(650, drone.vy + drone.gravity * dt);
+        drone.y += drone.vy * dt;
+        drone.angle = Math.min(Math.PI / 4, Math.max(-Math.PI / 4, (drone.vy / 600) * 0.8));
+    }
 
     // Ceiling & Floor Collision
     if (drone.y + drone.radius >= height || drone.y - drone.radius <= 0) {
@@ -660,21 +953,28 @@ function update(rawDt) {
             triggerFlash(0.7);
             playChord(280, 320, 400);
             drone.vy = drone.y <= drone.radius ? 300 : -350;
-            addFloatText('QUANTUM HULL SHATTERED!', '#ff007f', drone.x, drone.y);
-            spawnParticles(drone.x, drone.y, 25, '#00f3ff', 8);
+            addFloatText('CANOPY SHIELD!', '#0284c7', drone.x, drone.y);
+            spawnParticles(drone.x, drone.y, 25, '#fef3c7', 8);
         } else {
-            gameOver('Structural conduit breach.');
+            gameOver('Drifted out of flight altitude.');
             return;
         }
     }
 
-    // Spawn and advance Laser Pylons
-    speed = Math.min(480, 280 + score * 4);
+    // Spawn and advance Sky Pillars (including oscillating moving gate columns)
+    if (slipstreamPulse > 0) slipstreamPulse = Math.max(0, slipstreamPulse - safeRawDt * 2.2);
+    speed = Math.min(480, 275 + score * 4);
     for (let i = pipes.length - 1; i >= 0; i--) {
         const p = pipes[i];
+        p.prevX = p.x;
         p.x -= speed * dt;
+        if (p.moving) {
+            p.movePhase += p.moveFreq * dt;
+            p.topHeight = Math.max(58, Math.min(height - baseGap - 58, p.baseTopHeight + Math.sin(p.movePhase) * p.ampY));
+            p.bottomY = p.topHeight + baseGap;
+        }
 
-        // Pipe Clearance Score
+        // Gate Clearance Score
         if (!p.passed && p.x + p.width < drone.x) {
             p.passed = true;
             score += 1 * combo;
@@ -682,7 +982,7 @@ function update(rawDt) {
             document.getElementById('scoreDisplay').innerText = score;
             document.getElementById('shardDisplay').innerText = runShards;
             playChord(523.25, 659.25, 783.99);
-            spawnParticles(drone.x, drone.y, 14, '#00f3ff', 5);
+            spawnParticles(drone.x, drone.y, 14, '#fbbf24', 5);
         }
 
         // Near-Miss Calculation
@@ -702,12 +1002,13 @@ function update(rawDt) {
                 document.getElementById('comboDisplay').innerText = combo + 'x';
                 document.getElementById('shardDisplay').innerText = runShards;
 
-                triggerTrauma(0.4);
+                triggerTrauma(0.35);
                 slowMoTimer = 0.28 * chronoBoost;
-                triggerFlash(0.5);
-                playChord(880, 1100, 1320);
-                addFloatText(`SLIPSTREAM! +${bonusShards} SHARDS (${combo}x)`, '#ff007f', drone.x + 30, drone.y - 20);
-                spawnParticles(drone.x, drone.y, 22, '#ff007f', 7);
+                slipstreamPulse = 1.0;
+                triggerFlash(0.4);
+                playChord(783.99, 987.77, 1174.66);
+                addFloatText(`SLIPSTREAM ${combo}X! +${bonusShards} SHARDS`, '#b45309', drone.x + 30, drone.y - 20);
+                spawnParticles(drone.x, drone.y, 20, '#f59e0b', 6.5);
             }
         }
 
@@ -733,10 +1034,10 @@ function update(rawDt) {
                 playChord(280, 320, 400);
                 p.nearMissed = true;
                 drone.x += 30;
-                addFloatText('QUANTUM HULL SHATTERED!', '#ff007f', drone.x, drone.y);
-                spawnParticles(drone.x, drone.y, 30, '#00f3ff', 9);
+                addFloatText('CANOPY SHIELD!', '#0284c7', drone.x, drone.y);
+                spawnParticles(drone.x, drone.y, 30, '#fef3c7', 9);
             } else {
-                gameOver('Laser pylon containment impact.');
+                gameOver('Clipped a sky pillar.');
                 return;
             }
         }
@@ -745,175 +1046,481 @@ function update(rawDt) {
         if (p.x + p.width < -100) pipes.splice(i, 1);
     }
 
+    // Vertical Updraft / Gust Wind Currents + Leaf/Gust Trails
+    for (let i = windCurrents.length - 1; i >= 0; i--) {
+        const wc = windCurrents[i];
+        wc.x -= speed * dt;
+        wc.phase += dt * 4.5;
+        if (Math.random() < 0.28) {
+            windLeaves.push({
+                x: wc.x + (Math.random() - 0.5) * wc.w * 0.75,
+                y: wc.dir < 0 ? height * 0.92 : height * 0.08,
+                vy: wc.dir * (160 + Math.random() * 110),
+                vx: -speed * 0.45 + (Math.random() - 0.5) * 40,
+                rot: Math.random() * Math.PI * 2,
+                life: 1.4,
+                isUp: wc.dir < 0
+            });
+        }
+        if (Math.abs(drone.x - wc.x) < wc.w * 0.55) {
+            drone.vy = Math.max(-520, Math.min(540, drone.vy + wc.dir * wc.strength * dt));
+        }
+        if (wc.x + wc.w < -100) windCurrents.splice(i, 1);
+    }
+    for (let i = windLeaves.length - 1; i >= 0; i--) {
+        const lf = windLeaves[i];
+        lf.x += lf.vx * dt;
+        lf.y += lf.vy * dt;
+        lf.rot += dt * 4.2;
+        lf.life -= dt;
+        if (lf.life <= 0) windLeaves.splice(i, 1);
+    }
+
+    // Contrail history tracking
+    contrailHistory.unshift({ x: drone.x - 14, y: drone.y });
+    for (let c of contrailHistory) {
+        c.x -= speed * dt * 0.45;
+    }
+    while (contrailHistory.length > 25) contrailHistory.pop();
+
+    // Collectible Orbs & Coin Magnet Ability
+    const chassis = DRONES[activeDroneIdx] || DRONES[0];
+    const magnetRange = chassis.magnet;
+    for (let i = collectibleOrbs.length - 1; i >= 0; i--) {
+        const orb = collectibleOrbs[i];
+        orb.x -= speed * dt;
+        orb.pulse += dt * 5;
+
+        // Magnet attraction towards drone
+        const dx = drone.x - orb.x;
+        const dy = drone.y - orb.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < magnetRange && dist > 1) {
+            const pullSpeed = (1 - dist / magnetRange) * 550 * dt;
+            orb.x += (dx / dist) * pullSpeed;
+            orb.y += (dy / dist) * pullSpeed;
+        }
+
+        // Collection detection
+        if (dist < drone.radius + orb.radius + 6) {
+            runShards += 2;
+            document.getElementById('shardDisplay').innerText = runShards;
+            playChord(880, 1046, 1318);
+            addFloatText('+2 SHARDS', '#ffd700', orb.x, orb.y);
+            spawnParticles(orb.x, orb.y, 16, '#ffd700', 6);
+            collectibleOrbs.splice(i, 1);
+            continue;
+        }
+
+        if (orb.x < -50) {
+            collectibleOrbs.splice(i, 1);
+        }
+    }
+
     // Spawn Next Pipe
     if (pipes.length > 0 && pipes[pipes.length - 1].x < width - 280) {
         spawnPipe(width + 50);
     }
 
-    // Update Floating Texts
+    // Update Floating Texts (dt-scaled)
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
         const ft = floatingTexts[i];
-        ft.y += ft.vy;
+        ft.y += ft.vy * (dt * 60);
         ft.life -= safeRawDt * 1.6;
         if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
 }
 
 // ── Render Engine ─────────────────────────────────────────────────────
-function draw(rawDt) {
+function drawCloudBank(cx, cy, scale, alpha, timeSec) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+    // Soft shadow belly (moveTo before each arc prevents connecting chord artifacts)
+    ctx.fillStyle = '#dbeafe';
+    ctx.beginPath();
+    ctx.moveTo(30, 6); ctx.arc(0, 6, 30, 0, Math.PI * 2);
+    ctx.moveTo(-6, 12); ctx.arc(-28, 12, 22, 0, Math.PI * 2);
+    ctx.moveTo(52, 12); ctx.arc(28, 12, 24, 0, Math.PI * 2);
+    ctx.fill();
+    // Sunlit warm cream upper puffs
+    ctx.fillStyle = '#fffbeb';
+    ctx.beginPath();
+    ctx.moveTo(28, 0); ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.moveTo(-6, 7); ctx.arc(-26, 7, 20, 0, Math.PI * 2);
+    ctx.moveTo(48, 7); ctx.arc(26, 7, 22, 0, Math.PI * 2);
+    ctx.moveTo(10, -10); ctx.arc(-10, -10, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function draw(alpha = 1, rawDt = 1/60) {
+    const nowMs = performance.now();
+    const timeSec = nowMs * 0.001;
     let shakeX = 0, shakeY = 0;
     if (screenTrauma > 0) {
-        const shakeMag = screenTrauma * screenTrauma * 24;
-        shakeX = (Math.random() - 0.5) * shakeMag;
-        shakeY = (Math.random() - 0.5) * shakeMag;
+        const shakeMag = screenTrauma * screenTrauma * 22;
+        shakeX = Math.sin(timeSec * 67) * shakeMag * 0.5;
+        shakeY = Math.cos(timeSec * 53) * shakeMag * 0.5;
         screenTrauma = Math.max(0, screenTrauma - rawDt * 1.8);
     }
 
     ctx.save();
     ctx.translate(shakeX, shakeY);
 
-    // 1. Deep Space Cyber Background
+    // 1. Golden-Hour Sunlit Sky Backdrop
     const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, '#020306');
-    bgGrad.addColorStop(0.5, '#060a14');
-    bgGrad.addColorStop(1, '#020306');
+    bgGrad.addColorStop(0, '#2c6fb8');
+    bgGrad.addColorStop(0.45, '#6cb6e6');
+    bgGrad.addColorStop(0.8, '#fbd38d');
+    bgGrad.addColorStop(1, '#fef3c7');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Scrolling Quantum Speed Grid Lines
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
-    ctx.lineWidth = 1;
-    const gridOffset = (performance.now() * 0.25) % 60;
-    for (let y = 0; y < height; y += 60) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-        ctx.stroke();
-    }
-    for (let x = -gridOffset; x < width; x += 60) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
-        ctx.stroke();
-    }
+    // Sun Disc & Warm Atmospheric Halo (no shadowBlur)
+    const sunX = width * 0.78;
+    const sunY = height * 0.24;
+    const sunHalo = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, Math.min(width, height) * 0.42);
+    sunHalo.addColorStop(0, 'rgba(255, 251, 235, 0.95)');
+    sunHalo.addColorStop(0.18, 'rgba(253, 224, 71, 0.45)');
+    sunHalo.addColorStop(0.55, 'rgba(251, 191, 36, 0.14)');
+    sunHalo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = sunHalo;
+    ctx.fillRect(0, 0, width, height);
 
-    // 2. High-Voltage Laser Pylons
-    pipes.forEach(p => {
-        const topGrad = ctx.createLinearGradient(p.x, 0, p.x + p.width, 0);
-        topGrad.addColorStop(0, '#0c1626');
-        topGrad.addColorStop(0.5, '#1b2c47');
-        topGrad.addColorStop(1, '#0c1626');
-        ctx.fillStyle = topGrad;
-        ctx.fillRect(p.x, 0, p.width, p.topHeight);
-        ctx.fillRect(p.x, p.bottomY, p.width, height - p.bottomY);
-
-        // Glowing Laser Emitter Edges
-        ctx.fillStyle = '#ff007f';
-        ctx.shadowColor = '#ff007f';
-        ctx.shadowBlur = 15;
-        ctx.fillRect(p.x - 2, p.topHeight - 8, p.width + 4, 8);
-        ctx.fillRect(p.x - 2, p.bottomY, p.width + 4, 8);
-
-        // Electric Core Stream inside Pylon
-        ctx.strokeStyle = '#00f3ff';
-        ctx.lineWidth = 2;
-        ctx.shadowColor = '#00f3ff';
-        ctx.shadowBlur = 10;
-        ctx.beginPath();
-        ctx.moveTo(p.x + p.width / 2, 0);
-        ctx.lineTo(p.x + p.width / 2, p.topHeight);
-        ctx.moveTo(p.x + p.width / 2, p.bottomY);
-        ctx.lineTo(p.x + p.width / 2, height);
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-    });
-
-    // 3. Render Drone / Interceptor
-    const skin = DRONES[activeDroneIdx];
-    ctx.save();
-    ctx.translate(drone.x, drone.y);
-    ctx.rotate(drone.angle);
-
-    // Glowing Plasma Exhaust
-    ctx.fillStyle = skin.trail;
-    ctx.shadowColor = skin.trail;
-    ctx.shadowBlur = 18;
+    // Parallax Layer 1: Distant Sunlit Ridges & Sanctuary Spires
+    const farShift = (timeSec * 22) % 320;
+    ctx.fillStyle = 'rgba(120, 145, 185, 0.34)';
     ctx.beginPath();
-    ctx.moveTo(-16, -4);
-    ctx.lineTo(-28 - Math.random() * 8, 0);
-    ctx.lineTo(-16, 4);
-    ctx.fill();
-
-    // Swept-Back Cyber Chassis
-    ctx.fillStyle = skin.primary;
-    ctx.shadowColor = skin.glow;
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.moveTo(18, 0);
-    ctx.lineTo(-12, -12);
-    ctx.lineTo(-6, 0);
-    ctx.lineTo(-12, 12);
+    ctx.moveTo(0, height);
+    for (let x = -320; x <= width + 320; x += 160) {
+        const sx = x - farShift;
+        ctx.lineTo(sx, height * 0.76 - Math.sin(x * 0.015) * 28);
+        ctx.lineTo(sx + 80, height * 0.71 - Math.cos(x * 0.02) * 24);
+    }
+    ctx.lineTo(width, height);
     ctx.closePath();
     ctx.fill();
 
-    // Inner Cockpit Core
-    ctx.fillStyle = '#fff';
+    // Parallax Layer 2: Drifting Cumulus Clouds
+    const cloudSpan = width + 360;
+    for (let i = 0; i < 6; i++) {
+        const cx = ((i * 260 - timeSec * (24 + (i % 3) * 10)) % cloudSpan + cloudSpan) % cloudSpan - 120;
+        const cy = height * (0.14 + (i % 3) * 0.18);
+        drawCloudBank(cx, cy, 0.75 + (i % 3) * 0.28, 0.72, timeSec);
+    }
+
+    // Parallax Layer 3: Warm Sun-Lit Foreground Foothills
+    const nearShift = (timeSec * 52) % 240;
+    ctx.fillStyle = 'rgba(146, 179, 138, 0.42)';
     ctx.beginPath();
-    ctx.arc(2, 0, 4, 0, Math.PI * 2);
+    ctx.moveTo(0, height);
+    for (let x = -240; x <= width + 240; x += 120) {
+        const sx = x - nearShift;
+        ctx.lineTo(sx, height * 0.89 - Math.sin(x * 0.03) * 14);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
     ctx.fill();
 
-    // Quantum Hull Shield Aura
-    if (hasHullArmor) {
-        ctx.strokeStyle = '#00f3ff';
-        ctx.shadowColor = '#00f3ff';
-        ctx.shadowBlur = 16;
+    // 1.8 Vertical Updraft / Gust Wind Currents & Animated Leaves
+    windCurrents.forEach(wc => {
+        const isUp = wc.dir < 0;
+        const wGrad = ctx.createLinearGradient(0, isUp ? height : 0, 0, isUp ? 0 : height);
+        wGrad.addColorStop(0, isUp ? 'rgba(52, 211, 153, 0.22)' : 'rgba(56, 189, 248, 0.18)');
+        wGrad.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
+        ctx.fillStyle = wGrad;
+        ctx.fillRect(wc.x - wc.w / 2, 0, wc.w, height);
+        ctx.strokeStyle = isUp ? 'rgba(167, 243, 208, 0.52)' : 'rgba(186, 230, 253, 0.45)';
+        ctx.lineWidth = 2;
+        for (let s = -1; s <= 1; s++) {
+            const sy = ((wc.phase * 120 + (s + 1) * 180) % height);
+            const yDraw = isUp ? height - sy : sy;
+            ctx.beginPath();
+            ctx.moveTo(wc.x + s * 18, yDraw);
+            ctx.lineTo(wc.x + s * 18, yDraw + (isUp ? -42 : 42));
+            ctx.stroke();
+        }
+    });
+    windLeaves.forEach(lf => {
+        ctx.save();
+        ctx.translate(lf.x, lf.y);
+        ctx.rotate(lf.rot);
+        ctx.globalAlpha = Math.max(0, Math.min(0.85, lf.life));
+        ctx.fillStyle = lf.isUp ? '#6ee7b7' : '#bae6fd';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 5.5, 2.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // 2. Limestone & Burnished Copper Sky-Gates (alpha interpolated)
+    pipes.forEach(p => {
+        const px = NexoraEngine.lerp(p.prevX ?? p.x, p.x, alpha);
+        if (p.moving) {
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(px + p.width / 2, 0);
+            ctx.lineTo(px + p.width / 2, height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        const colGrad = ctx.createLinearGradient(px, 0, px + p.width, 0);
+        colGrad.addColorStop(0, '#c8b69b');
+        colGrad.addColorStop(0.28, '#f5ebd9');
+        colGrad.addColorStop(0.7, '#dfd0b8');
+        colGrad.addColorStop(1, '#9f8c70');
+
+        // Stone Shafts
+        ctx.fillStyle = colGrad;
+        ctx.fillRect(px, 0, p.width, p.topHeight);
+        ctx.fillRect(px, p.bottomY, p.width, height - p.bottomY);
+
+        // Subtle stone masonry courses
+        ctx.strokeStyle = 'rgba(120, 95, 65, 0.22)';
+        ctx.lineWidth = 1;
+        for (let sy = 28; sy < p.topHeight - 16; sy += 34) {
+            ctx.beginPath(); ctx.moveTo(px + 3, sy); ctx.lineTo(px + p.width - 3, sy); ctx.stroke();
+        }
+        for (let sy = p.bottomY + 28; sy < height; sy += 34) {
+            ctx.beginPath(); ctx.moveTo(px + 3, sy); ctx.lineTo(px + p.width - 3, sy); ctx.stroke();
+        }
+
+        // Vertical sun highlight rim & dark right edge
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillRect(px + 4, 0, 5, Math.max(0, p.topHeight - 12));
+        ctx.fillRect(px + 4, p.bottomY + 12, 5, Math.max(0, height - p.bottomY - 12));
+
+        // Burnished Copper Capitals
+        const capGrad = ctx.createLinearGradient(px - 4, 0, px + p.width + 4, 0);
+        capGrad.addColorStop(0, '#92400e');
+        capGrad.addColorStop(0.32, '#f59e0b');
+        capGrad.addColorStop(0.68, '#d97706');
+        capGrad.addColorStop(1, '#78350f');
+
+        ctx.fillStyle = capGrad;
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.5;
+        // Top cap
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(px - 5, p.topHeight - 16, p.width + 10, 16, 4);
+        else ctx.rect(px - 5, p.topHeight - 16, p.width + 10, 16);
+        ctx.fill(); ctx.stroke();
+        // Bottom cap
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(px - 5, p.bottomY, p.width + 10, 16, 4);
+        else ctx.rect(px - 5, p.bottomY, p.width + 10, 16);
+        ctx.fill(); ctx.stroke();
+
+        // Warm Sunlight Rim on Caps
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.55)';
+        ctx.fillRect(px - 3, p.topHeight - 14, p.width + 6, 3);
+        ctx.fillRect(px - 3, p.bottomY + 2, p.width + 6, 3);
+    });
+
+    // 2.5 Render Collectible Sun Shards (faceted amber gems, zero shadowBlur)
+    for (const orb of collectibleOrbs) {
+        ctx.save();
+        ctx.translate(orb.x, orb.y);
+        const pulseScale = 1 + Math.sin(orb.pulse) * 0.12;
+        ctx.scale(pulseScale, pulseScale);
+        // Soft sunlit aura
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, orb.radius * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        // Faceted Diamond Shard
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -orb.radius * 1.25);
+        ctx.lineTo(orb.radius, 0);
+        ctx.lineTo(0, orb.radius * 1.25);
+        ctx.lineTo(-orb.radius, 0);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Inner bright facet
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.moveTo(0, -orb.radius * 0.8);
+        ctx.lineTo(orb.radius * 0.45, -orb.radius * 0.1);
+        ctx.lineTo(0, orb.radius * 0.2);
+        ctx.lineTo(-orb.radius * 0.45, -orb.radius * 0.1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Render Wingtip Air-Ribbon Contrail (zero shadowBlur)
+    const skin = DRONES[activeDroneIdx] || DRONES[0];
+    if (contrailHistory.length > 2) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let i = 0; i < contrailHistory.length - 1; i++) {
+            const p1 = contrailHistory[i];
+            const p2 = contrailHistory[i + 1];
+            const ratio = 1 - (i / contrailHistory.length);
+            ctx.strokeStyle = skin.trail;
+            ctx.lineWidth = Math.max(1, (skin.contrailWidth || 4) * ratio);
+            ctx.globalAlpha = ratio * 0.65;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // 3. Render Sculpted Biplane / Aero Glider (alpha interpolated)
+    const startHoverY = gameState === 'START' ? (height * 0.45 + Math.sin(timeSec * 2.4) * 14) : drone.y;
+    const startHoverA = gameState === 'START' ? Math.cos(timeSec * 2.4) * 0.08 : drone.angle;
+    const dy = gameState === 'START' ? startHoverY : NexoraEngine.lerp(drone.prevY ?? drone.y, drone.y, alpha);
+    const da = gameState === 'START' ? startHoverA : NexoraEngine.lerpAngle(drone.prevAngle ?? drone.angle, drone.angle, alpha);
+    const gx = gameState === 'START' ? width * 0.22 : drone.x;
+
+    ctx.save();
+    ctx.translate(gx, dy);
+    ctx.rotate(da);
+
+    // Active Slipstream Combo Aero Halo around Glider
+    if (combo > 1 || slipstreamPulse > 0) {
+        ctx.strokeStyle = slipstreamPulse > 0 ? 'rgba(245, 158, 11, 0.72)' : 'rgba(251, 191, 36, 0.35)';
+        ctx.lineWidth = slipstreamPulse > 0 ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, drone.radius + 7 + slipstreamPulse * 6, -Math.PI * 0.75, Math.PI * 0.75);
+        ctx.stroke();
+    }
+
+    // Tail fin & horizontal stabilizer
+    ctx.fillStyle = skin.trim;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, -2);
+    ctx.lineTo(-22, -13);
+    ctx.lineTo(-10, -4);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Lower Wing
+    ctx.fillStyle = skin.wing;
+    ctx.beginPath();
+    ctx.moveTo(-8, 4);
+    ctx.lineTo(6, 4);
+    ctx.lineTo(1, 13);
+    ctx.lineTo(-12, 11);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Sculpted Fuselage Body
+    ctx.fillStyle = skin.primary;
+    ctx.beginPath();
+    ctx.moveTo(19, 0);
+    ctx.quadraticCurveTo(10, -9, -18, -3);
+    ctx.lineTo(-18, 4);
+    ctx.quadraticCurveTo(10, 9, 19, 0);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Upper Biplane Wing
+    ctx.fillStyle = skin.wing;
+    ctx.beginPath();
+    ctx.moveTo(-6, -12);
+    ctx.lineTo(10, -12);
+    ctx.lineTo(5, -5);
+    ctx.lineTo(-10, -5);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Wing Struts
+    ctx.strokeStyle = skin.trim;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-2, -5); ctx.lineTo(-3, 4);
+    ctx.moveTo(4, -5); ctx.lineTo(3, 4);
+    ctx.stroke();
+
+    // Pilot Goggles & Glass Canopy
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(2, -4, 4.5, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(3.2, -5.5, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Spinning Nose Propeller
+    const propLen = 7 + Math.abs(Math.sin(timeSec * 38)) * 9;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(20, -propLen);
+    ctx.lineTo(20, propLen);
+    ctx.stroke();
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.arc(20, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Opening glide grace badge
+    if (gameState === 'PLAYING' && glideGraceTimer > 0 && !hasFlappedThisRun) {
+        ctx.restore();
+        ctx.save();
+        ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fillText('TAP / SPACE TO CLIMB', gx + 48, dy - 30);
+    } else if (hasHullArmor) {
+        // Canopy Shield Bubble
+        ctx.strokeStyle = 'rgba(14, 165, 233, 0.78)';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.18)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.arc(0, 0, 25, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
     }
 
     ctx.restore();
 
-    // 4. Render Additive Particles
+    // 4. Render Particles (pure render — integrated in fixedUpdate)
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < MAX_PARTICLES; i++) {
         const pt = particlePool[i];
         if (pt.active) {
-            pt.x += pt.vx;
-            pt.y += pt.vy;
-            pt.life -= pt.decay;
-            if (pt.life <= 0) {
-                pt.active = false;
-            } else {
-                ctx.fillStyle = pt.color;
-                ctx.globalAlpha = pt.life;
-                ctx.shadowColor = pt.color;
-                ctx.shadowBlur = 8;
-                ctx.beginPath();
-                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-                ctx.fill();
-            }
+            ctx.fillStyle = pt.color;
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
         }
     }
     ctx.restore();
 
     // 5. Render Floating Combo / Near-Miss Texts
+    ctx.save();
+    ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
     floatingTexts.forEach(ft => {
-        ctx.font = 'bold 16px "Courier New", monospace';
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, ft.x, ft.y);
         ctx.fillStyle = ft.color;
-        ctx.shadowColor = ft.color;
-        ctx.shadowBlur = 12;
-        ctx.globalAlpha = ft.life;
         ctx.fillText(ft.text, ft.x, ft.y);
     });
-    ctx.shadowBlur = 0;
-    ctx.globalAlpha = 1.0;
+    ctx.restore();
 
-    // Chromatic damage flash overlay
+    // Warm damage flash overlay
     if (chromaticFlash > 0) {
-        ctx.fillStyle = `rgba(255, 0, 85, ${chromaticFlash * 0.35})`;
+        ctx.fillStyle = `rgba(220, 38, 38, ${chromaticFlash * 0.28})`;
         ctx.fillRect(0, 0, width, height);
         chromaticFlash = Math.max(0, chromaticFlash - rawDt * 3.0);
     }
@@ -921,16 +1528,26 @@ function draw(rawDt) {
     ctx.restore();
 }
 
-function loop(timestamp) {
-    if (gameState === 'DESTROYED') return;
-    const rawDt = Math.min((timestamp - lastTime) / 1000 || 0.016, 0.1);
-    lastTime = timestamp;
-    const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(rawDt) : Math.min(rawDt, 0.1);
-
-    update(dt);
-    draw(dt);
-    animId = requestAnimationFrame(loop);
-}
+engine = new NexoraEngine({
+    targetFps: 120,
+    maxAccumulator: 0.05,
+    saveState: () => {
+        drone.prevY = drone.y;
+        drone.prevAngle = drone.angle;
+        for (let i = 0; i < pipes.length; i++) {
+            pipes[i].prevX = pipes[i].x;
+        }
+    },
+    fixedUpdate: (fixedDt) => {
+        if (gameState === 'DESTROYED') return;
+        const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(fixedDt) : fixedDt;
+        update(dt);
+    },
+    render: (alpha, frameDt) => {
+        if (gameState === 'DESTROYED') return;
+        draw(alpha, frameDt);
+    }
+});
 
 function startGame() {
     if (window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
@@ -956,12 +1573,16 @@ function startGame() {
 
 function gameOver(reason) {
     gameState = 'GAMEOVER';
+    if (bgMusicInterval) {
+        clearInterval(bgMusicInterval);
+        bgMusicInterval = null;
+    }
     triggerTrauma(0.9);
     triggerHitStop(0.1);
     triggerFlash(1.0);
-    spawnParticles(drone.x, drone.y, 45, '#ff3b30', 9);
-    spawnParticles(drone.x, drone.y, 25, '#ff9900', 7);
-    playTone(180, 'sawtooth', 0.6, 0.25, 40);
+    spawnParticles(drone.x, drone.y, 40, '#f59e0b', 8.5);
+    spawnParticles(drone.x, drone.y, 22, '#fef3c7', 6.5);
+    playCrashFoley();
 
     plasmaShards += runShards;
     if (score > highScore) {
@@ -1001,7 +1622,43 @@ function gameOver(reason) {
     } catch(e){}
 }
 
-animId = requestAnimationFrame(loop);
+engine.start();
+function _rebaseEngineClock() {
+    const now = performance.now();
+    lastTime = now;
+    if (engine) {
+        engine.lastTimestamp = now;
+        engine.accumulator = 0;
+    }
+}
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) _rebaseEngineClock();
+});
+window.addEventListener('nexora:resume', _rebaseEngineClock);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (typeof engine !== 'undefined' && engine && typeof engine.stop === 'function') { engine.stop(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed && typeof engine !== 'undefined' && engine && typeof engine.start === 'function') { engine.start(); }
+        }, false);
+      }
 </script>
 </body>
 </html>

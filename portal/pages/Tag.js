@@ -15,7 +15,15 @@ export class TagView {
     this.params = params;
     this.router = router;
     this.tagId = (params.tag || '').toLowerCase().trim();
-    this.visibleCount = 24;
+    const savedStateCount = typeof window !== 'undefined' ? window.history.state?.visibleCount : 0;
+    let sessionCount = 0;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionCount = parseInt(sessionStorage.getItem(`nexora_visible_tag_${this.tagId}`) || '0', 10) || 0;
+      }
+    } catch (_) {}
+    const restored = Math.max(savedStateCount || 0, sessionCount || 0);
+    this.visibleCount = restored >= 24 ? restored : 24;
   }
 
   async render() {
@@ -154,7 +162,17 @@ export class TagView {
       Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === this.tagId)
     );
     const prevCount = this.visibleCount;
-    this.visibleCount += 24;
+    this.visibleCount = Math.min(this.visibleCount + 24, tagGames.length);
+
+    try {
+      const state = (typeof window !== 'undefined' ? window.history.state : null) || {};
+      window.history.replaceState({ ...state, visibleCount: this.visibleCount }, '', window.location.href);
+    } catch (_) {}
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(`nexora_visible_tag_${this.tagId}`, String(this.visibleCount));
+      }
+    } catch (_) {}
 
     const newGames = tagGames.slice(prevCount, this.visibleCount);
     const grid = document.querySelector('.game-grid');

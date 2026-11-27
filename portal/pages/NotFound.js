@@ -54,7 +54,7 @@ export class NotFoundView {
             Sector Not Found
           </h1>
           <p style="color: var(--text-dim); font-size: 1rem; line-height: 1.6; margin: 0 0 24px 0; max-width: 520px; margin-left: auto; margin-right: auto;">
-            The requested terminal coordinates at <code style="background: rgba(255,255,255,0.08); padding: 3px 8px; border-radius: 4px; color: #00f3ff; font-family: monospace;">${escapeHtml(this.attemptedPath)}</code> do not exist in the Nexora platform registry.
+            We couldn't find a game at <code style="background: rgba(255,255,255,0.08); padding: 3px 8px; border-radius: 4px; color: var(--accent-cyan); font-family: var(--font-display); font-weight: 700;">${escapeHtml(this.attemptedPath)}</code>. Don't worry—there are 50+ free games waiting for you below!
           </p>
           <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
             <a href="/" data-link class="btn-cyber" style="padding: 12px 28px; text-decoration: none;">
@@ -111,10 +111,10 @@ export class NotFoundView {
       }
     }
 
-    // 3. Track 404 Telemetry
+    // 3. Track 404 Telemetry (GDPR Legitimate Interest operational route diagnostic)
     if (analytics && typeof analytics.track === 'function') {
       try {
-        analytics.track('404_view', { attemptedPath: this.attemptedPath });
+        analytics.track('404_view', { attemptedPath: this.attemptedPath }, true);
       } catch (_) {}
     }
   }

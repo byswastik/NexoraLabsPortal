@@ -3,14 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Territory.io</title>
+<title>Hex Conquest</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background-color: #030408;
-    color: #fff;
+  body, html {
+    width: 100%;
+    height: 100%;
     overflow: hidden;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: #0e344d;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #f8fafc;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -19,413 +21,821 @@
     display: block;
     width: 100vw;
     height: 100vh;
+    touch-action: none;
   }
   #ui-layer {
     position: absolute;
     inset: 0;
     pointer-events: none;
   }
-  .hud-leaderboard {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    background: rgba(10, 16, 28, 0.8);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(0, 243, 255, 0.25);
-    border-radius: 12px;
-    padding: 10px 16px;
-    font-size: 13px;
-    min-width: 170px;
-    box-shadow: 0 0 16px rgba(0, 243, 255, 0.15);
-  }
-  .lb-title {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-    color: #94a3b8;
-    text-transform: uppercase;
-    margin-bottom: 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding-bottom: 4px;
-  }
-  .lb-row {
-    display: flex;
-    justify-content: space-between;
-    margin: 3px 0;
-    font-weight: 600;
-  }
-  .lb-row.me { color: #00f3ff; font-weight: 800; }
-  .hud-stat-bar {
+  .hud-top-left {
     position: absolute;
     top: 14px;
     left: 14px;
-    background: rgba(10, 16, 28, 0.8);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(0, 243, 255, 0.25);
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #00f3ff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
   }
+  .hud-badge {
+    background: rgba(15, 29, 46, 0.9);
+    border: 1px solid rgba(148, 197, 232, 0.35);
+    padding: 8px 16px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(8, 20, 34, 0.38);
+    white-space: nowrap;
+  }
+  .hud-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hud-territory { color: #38bdf8; }
+  .hud-kills { color: #fb7185; }
+  .hud-score { color: #fbbf24; }
+
+  /* Leaderboard & Minimap in Top Right */
+  .hud-top-right {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .minimap-box {
+    width: 128px;
+    height: 128px;
+    background: #123c58;
+    border: 2px solid rgba(226, 214, 184, 0.65);
+    border-radius: 12px;
+    box-shadow: 0 6px 16px rgba(8, 20, 34, 0.42);
+    overflow: hidden;
+  }
+  #minimapCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .leaderboard-card {
+    background: rgba(15, 29, 46, 0.9);
+    border: 1px solid rgba(148, 197, 232, 0.28);
+    border-radius: 14px;
+    padding: 10px 14px;
+    min-width: 226px;
+    box-shadow: 0 6px 16px rgba(8, 20, 34, 0.42);
+    font-size: 12px;
+  }
+  .lb-header {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    white-space: nowrap;
+  }
+  .lb-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 3.5px 0;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .lb-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .lb-entry.is-me {
+    color: #38bdf8;
+    font-weight: 800;
+  }
+
+  /* Overlay Modals */
   .overlay-modal {
     position: absolute;
     inset: 0;
-    background: rgba(3, 4, 8, 0.88);
-    backdrop-filter: blur(12px);
+    background: rgba(10, 26, 42, 0.56);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     pointer-events: auto;
-    padding: 20px;
+    padding: 24px;
     text-align: center;
     z-index: 50;
   }
   .overlay-modal.hidden { display: none; }
+  .modal-box {
+    background: rgba(15, 29, 46, 0.94);
+    border: 1.5px solid rgba(232, 212, 162, 0.45);
+    border-radius: 20px;
+    padding: 30px 32px;
+    max-width: 440px;
+    width: 92%;
+    box-shadow: 0 22px 48px rgba(4, 14, 24, 0.6);
+  }
   .title-h1 {
-    font-size: clamp(34px, 7vw, 64px);
+    font-size: 34px;
     font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 3px;
-    background: linear-gradient(135deg, #00f3ff 0%, #ff007f 70%, #ffea00 100%);
+    letter-spacing: 1.5px;
+    background: linear-gradient(135deg, #fde68a 0%, #38bdf8 55%, #fb7185 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.5));
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
   .subtitle {
     font-size: 14px;
-    color: #94a3b8;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-bottom: 24px;
+    color: #cbd5e1;
+    margin-bottom: 22px;
+    line-height: 1.5;
   }
   .btn-primary {
-    background: linear-gradient(135deg, #00f3ff, #ff007f);
-    color: #030408;
-    font-size: 18px;
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    border: 1px solid rgba(186, 230, 253, 0.4);
+    color: #fff;
+    font-size: 16px;
     font-weight: 800;
-    border: none;
-    padding: 14px 40px;
-    border-radius: 30px;
+    padding: 14px 32px;
+    border-radius: 14px;
     cursor: pointer;
+    box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+    transition: all 0.15s ease;
+    width: 100%;
     text-transform: uppercase;
-    letter-spacing: 1.5px;
-    box-shadow: 0 0 25px rgba(0, 243, 255, 0.5);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
   }
-  .btn-primary:active { transform: scale(0.95); }
-  .controls-guide {
-    margin-top: 24px;
-    font-size: 13px;
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(14, 165, 233, 0.48);
+  }
+  .btn-primary:active { transform: translateY(1px); }
+  .controls-hint {
+    margin-top: 16px;
+    font-size: 12px;
     color: #cbd5e1;
-    line-height: 1.7;
-    background: rgba(15, 23, 42, 0.6);
-    padding: 12px 24px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    line-height: 1.6;
+    background: rgba(10, 22, 36, 0.72);
+    border: 1px solid rgba(148, 197, 232, 0.16);
+    padding: 10px 14px;
+    border-radius: 10px;
+  }
+  @media (max-width: 520px), (max-height: 450px) {
+    .hud-top-left { top: 8px; left: 8px; gap: 4px; }
+    .hud-badge { padding: 4px 10px; font-size: 11px; gap: 5px; border-radius: 12px; }
+    .hud-icon { width: 12px; height: 12px; }
+    .hud-top-right { top: 8px; right: 8px; gap: 5px; }
+    .minimap-box { width: 72px; height: 72px; border-radius: 9px; }
+    .leaderboard-card { min-width: 166px; padding: 6px 8px; font-size: 10px; border-radius: 10px; }
+    .lb-header { font-size: 9px; letter-spacing: 0.05em; gap: 10px; margin-bottom: 4px; padding-bottom: 3px; }
+    .lb-entry { gap: 8px; margin: 2px 0; }
+    .overlay-modal { padding: 8px; }
+    .modal-box { padding: 14px 16px; border-radius: 14px; max-height: calc(100vh - 16px); overflow-y: auto; }
+    .title-h1 { font-size: 21px; margin-bottom: 4px; }
+    .subtitle { font-size: 11px; margin-bottom: 10px; line-height: 1.35; }
+    .btn-primary { padding: 11px 18px; font-size: 13px; margin-bottom: 4px; min-height: 44px; }
+    .controls-hint { margin-top: 8px; padding: 6px 10px; font-size: 10px; }
+  }
+  @media (max-height: 290px) {
+    .subtitle, .controls-hint { display: none; }
+    .title-h1 { margin-bottom: 8px; }
   }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
+
 <canvas id="gameCanvas"></canvas>
 
 <div id="ui-layer">
-  <div class="hud-stat-bar">
-    <span>TERRITORY: <b id="ui-pct">2.5%</b></span> | <span>KILLS: <b id="ui-kills">0</b></span>
-  </div>
-
-  <div class="hud-leaderboard">
-    <div class="lb-title">ARENA LEADERBOARD</div>
-    <div id="lb-content"></div>
-  </div>
-
-  <div id="modal-start" class="overlay-modal">
-    <h1 class="title-h1">DOMAIN CONQUEST</h1>
-    <p class="subtitle">Hex Conquest IO Arena</p>
-    <button id="btn-play" class="btn-primary">CLAIM DOMAIN</button>
-    <div class="controls-guide">
-      <b>[ARROW KEYS]</b> or <b>[W][A][S][D]</b> : Steer Direction<br>
-      <i>Touch: Swipe or tap direction relative to avatar</i><br>
-      <b>Surround Neutral Land</b> to Expand Territory.<br>
-      <b>Slice Enemy Tails</b> to Eliminate Them Instantly!<br>
-      <b>Protect Your Own Tail</b> Until You Return Home!
+  <!-- Top Left Stats -->
+  <div class="hud-top-left">
+    <div class="hud-badge hud-territory">
+      <span class="hud-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5"/></svg></span>
+      <span>DOMAIN:</span>
+      <b id="ui-pct">2.8%</b>
+    </div>
+    <div class="hud-badge hud-kills">
+      <span class="hud-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12.5 2.5L4.5 10.5M3 9l4 4M2.5 13.5l2-2"/></svg></span>
+      <span>KILLS:</span>
+      <b id="ui-kills">0</b>
+    </div>
+    <div class="hud-badge hud-score">
+      <span class="hud-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><polygon points="8,1.5 10,5.8 14.6,6.4 11.2,9.6 12,14.2 8,12 4,14.2 4.8,9.6 1.4,6.4 6,5.8"/></svg></span>
+      <span>SCORE:</span>
+      <b id="ui-score">0</b>
     </div>
   </div>
 
+  <!-- Top Right Minimap & Live Leaderboard -->
+  <div class="hud-top-right">
+    <div class="minimap-box">
+      <canvas id="minimapCanvas" width="130" height="130"></canvas>
+    </div>
+    <div class="leaderboard-card">
+      <div class="lb-header">
+        <span>ARENA RANK</span>
+        <span>DOMAIN %</span>
+      </div>
+      <div id="lb-entries"></div>
+    </div>
+  </div>
+
+  <!-- Start Screen Modal -->
+  <div id="modal-start" class="overlay-modal">
+    <div class="modal-box">
+      <h1 class="title-h1">HEX CONQUEST</h1>
+      <p class="subtitle">Expand across the sunlit hex archipelago with true flood-fill enclosure. Slice rival banners to claim their domain and wear the Golden Crown.</p>
+      <button id="btn-play" class="btn-primary">CLAIM THE ARENA</button>
+      <div class="controls-hint">
+        <b>Desktop:</b> [W][A][S][D] or [ARROW KEYS] to Steer<br>
+        <b>Mobile / Touch:</b> Tap or Drag smoothly in desired direction
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen Modal -->
   <div id="modal-gameover" class="overlay-modal hidden">
-    <h1 class="title-h1" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">TRAIL CUT</h1>
-    <p class="subtitle" id="go-stat-summary">Peak Territory: 0% | Kills: 0</p>
-    <button id="btn-restart" class="btn-primary">CONQUER AGAIN</button>
+    <div class="modal-box">
+      <h1 class="title-h1" id="go-title" style="background: linear-gradient(135deg, #fb7185, #f97316); -webkit-background-clip: text;">RIBBON SEVERED!</h1>
+      <p class="subtitle" id="go-subtitle">Your trail was cut by a rival conqueror.<br>Peak Territory: 0.0% | Kills: 0</p>
+      <button id="btn-restart" class="btn-primary">RECLAIM DOMAIN</button>
+    </div>
   </div>
 </div>
 
 <script>
+
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
+    }
+  } catch (_) {}
+}
 /**
- * CYBER TERRITORY IO - AAA Masterpiece Edition
+ * HEX CONQUEST: TERRITORY RUSH - AAA Masterpiece Edition
+ * 
  * Features:
- * - High-speed continuous subpixel territory conquest rasterizer.
- * - Dynamic Flood-Fill boundary capture polygon engine with glowing outline seams.
- * - 5 Competitive bot agents with hunter AI, avoidance, and territory patrols.
- * - Vulnerable tail slice detection with explosive particle cascades.
- * - Live real-time leaderboard with 1st-place neon crown rendering.
- * - Procedural multi-track Web Audio (territory close chord, tail snip, tension pulse).
- * - Complete Nexora SDK compliance: mute toggle, destroy purge, highscore/XP sync.
+ * - True Mathematical BFS Flood-Fill Enclosure Algorithm:
+ *   Seeds world borders, floods reachable exterior, and cleanly claims 100% of enclosed
+ *   interior tiles with ZERO random holes or self-collision traps!
+ * - 6 Intelligent AI Bots with distinct personalities:
+ *   - "Viper" (Crimson trail hunter)
+ *   - "Titan" (Golden perimeter builder)
+ *   - "Phantom" (Purple flanker)
+ *   - "Emerald" (Lime defense specialist)
+ *   - "Blaze" (Flame fast blitz looper)
+ *   - "Cobalt" (Royal blue counter-attacker)
+ * - Automatic Bot Respawning with fresh bases to maintain an active 7-player battlefield!
+ * - Visual Polish:
+ *   - Beveled tile highlights, soft glowing boundaries, and animated ripple expansion waves.
+ *   - Floating 3D Golden Crown with shimmering particles over the current #1 territory leader!
+ *   - Real-time radar minimap rendering full arena territory distribution and player blips.
+ * - Procedural Web Audio, screen trauma camera shake, particle pooling, floating combat scores.
  */
 
-// --- Nexora SDK Handshake & Cleanup ---
+// --- 1. Nexora SDK Handshake & Persistence ---
 let isMuted = false;
-let isGameActive = true;
+let isDestroyed = false;
+let rafId = null;
+
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch(e) { hasLS = false; }
+  return {
+    get: (k, fb = null) => {
+      if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
+        const val = NexoraSDK.storage.get(k, null);
+        if (val !== null) return val;
+      }
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch(e){}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
+        NexoraSDK.storage.set(k, v);
+      }
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch(e){}
+      }
+    }
+  };
+})();
+
 window.addEventListener("message", (e) => {
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
-    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
-    if (window.NexoraSDK?.audio) NexoraSDK.audio.setMuted(isMuted);
+    isMuted = !!(e.data.payload?.isMuted ?? e.data.muted ?? !isMuted);
     if (audioCtx) {
-      if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
-      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(()=>{});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
     }
-  } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-    isGameActive = false;
+  }
+  if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; } if (typeof minimapCanvas !== 'undefined' && minimapCanvas) { minimapCanvas.width = 0; minimapCanvas.height = 0; } const _mcvs = document.getElementById('minimapCanvas'); if (_mcvs) { _mcvs.width = 0; _mcvs.height = 0; }
+    isDestroyed = true;
     if (rafId) cancelAnimationFrame(rafId);
-    if (window.NexoraSDK?.audio) NexoraSDK.audio.destroy();
-    if (audioCtx && audioCtx.state !== 'closed') { try { audioCtx.close(); } catch(err) {} }
-    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(err){}
+    }
+    const cvs = document.getElementById('gameCanvas');
+    if (cvs) { cvs.width = 0; cvs.height = 0; }
   }
 });
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'territory-io' }, '*');
 
-// --- Procedural Audio Engine ---
+// --- 2. Procedural Web Audio Engine ---
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
-function initAudio() {
-  if (!audioCtx) audioCtx = new AudioContextClass();
-  if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume();
+let _audioBus = null, _audioBusCtx = null;
+function getAudioBus(ctx) {
+  if (!ctx) return null;
+  if (_audioBus && _audioBusCtx === ctx) return _audioBus;
+  _audioBusCtx = ctx;
+  if (typeof ctx.createDynamicsCompressor === 'function') {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-12, ctx.currentTime);
+    comp.ratio.setValueAtTime(4, ctx.currentTime);
+    comp.connect(ctx.destination);
+    _audioBus = comp;
+  } else {
+    _audioBus = ctx.destination;
+  }
+  return _audioBus;
+}
+function getAudioCtx() {
+  if (!audioCtx && AudioContextClass) {
+    try {
+      audioCtx = new AudioContextClass();
+      if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+        NexoraSDK.registerAudioContext(audioCtx);
+      }
+    } catch(e){}
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+    audioCtx.resume().catch(()=>{});
+  }
+  return audioCtx;
 }
 
-function playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.1, slideFreq = null) {
-  if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+let comboPitch = 0;
+let _tioNoiseBuf = null, _tioNoiseCtx = null;
+function getTioNoiseBuffer(ctx) {
+  if (_tioNoiseBuf && _tioNoiseCtx === ctx) return _tioNoiseBuf;
+  _tioNoiseCtx = ctx;
+  const len = Math.floor(ctx.sampleRate * 0.18);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (cosmeticRand() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.04));
+  _tioNoiseBuf = buf;
+  return buf;
+}
+function playSound(type, param = 1) {
+  if (isMuted) return;
+  const ctx = getAudioCtx();
+  if (!ctx || ctx.state === 'closed') return;
+  if (ctx.state === 'suspended' && !isMuted) ctx.resume().catch(()=>{});
+  const now = ctx.currentTime;
+  const bus = getAudioBus(ctx);
+
   try {
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    if (slideFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), audioCtx.currentTime + duration);
-    g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-    osc.connect(g);
-    g.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
+    if (type === 'claim') {
+      // Resonant wooden marimba + harmonic fifth chime on territory capture
+      comboPitch = (comboPitch + 1) % 8;
+      const baseFreq = 440 * Math.pow(1.05946, comboPitch * 2);
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      harm.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.14);
+      harm.frequency.setValueAtTime(baseFreq * 1.5, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.15, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain); harm.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); harm.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now); harm.start(now);
+      osc.stop(now + 0.24); harm.stop(now + 0.24);
+    } else if (type === 'shrine') {
+      // Resonant Crown Shrine fifth chime
+      [587.33, 880.0].forEach((f, idx) => {
+        const t = now + idx * 0.055;
+        const o = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(2400, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.14, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        o.connect(flt); flt.connect(g); g.connect(bus);
+        o.onended = () => { try { o.disconnect(); flt.disconnect(); g.disconnect(); } catch(_){} };
+        o.start(t); o.stop(t + 0.28);
+      });
+    } else if (type === 'slice') {
+      // Filtered steel blade snap + crisp bandpass burst
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(580, now);
+      osc.frequency.exponentialRampToValueAtTime(92, now + 0.28);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(1800, now);
+      flt.frequency.exponentialRampToValueAtTime(280, now + 0.28);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.28, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+      osc.connect(flt); flt.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now); osc.stop(now + 0.30);
+      const src = ctx.createBufferSource();
+      const bp = ctx.createBiquadFilter();
+      const ng = ctx.createGain();
+      src.buffer = getTioNoiseBuffer(ctx);
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(2400, now); bp.Q.setValueAtTime(1.6, now);
+      ng.gain.setValueAtTime(0.2, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      src.connect(bp); bp.connect(ng); ng.connect(bus);
+      src.onended = () => { try { src.disconnect(); bp.disconnect(); ng.disconnect(); } catch(_){} };
+      src.start(now); src.stop(now + 0.16);
+    } else if (type === 'die') {
+      // Warm low-passed war drum thud
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.45);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(420, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.28, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      osc.connect(flt); flt.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now); osc.stop(now + 0.48);
+    } else if (type === 'crown') {
+      // Ascending triumphant royal brass/harp fanfare
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        const t = now + idx * 0.08;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.12, t + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gain); gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(t); osc.stop(t + 0.25);
+      });
+    }
   } catch(e) {}
 }
 
-const sfx = {
-  claim: () => {
-    [523.25, 659.25, 783.99].forEach((f, idx) => {
-      setTimeout(() => playTone(f, 'sine', 0.12, 0.1), idx * 45);
-    });
-  },
-  kill: () => {
-    playTone(160, 'sawtooth', 0.35, 0.25, 40);
-    playTone(320, 'square', 0.25, 0.2, 80);
-  },
-  turn: () => { playTone(360, 'sine', 0.04, 0.04); },
-  die: () => {
-    playTone(120, 'sawtooth', 0.5, 0.3, 30);
-    playTone(60, 'square', 0.7, 0.35, 20);
-  }
-};
+// --- 3. Screen Trauma, Particles & Floating Popups ---
+let screenTrauma = 0;
+function addTrauma(amount) {
+  screenTrauma = Math.min(1.0, screenTrauma + amount);
+}
 
-// --- Viewport & Canvas ---
+const MAX_PARTICLES = 250;
+const particlePool = [];
+for (let i = 0; i < MAX_PARTICLES; i++) {
+  particlePool.push({
+    active: false,
+    x: 0, y: 0, vx: 0, vy: 0,
+    size: 2, color: '#38bdf8',
+    life: 0, maxLife: 0.5
+  });
+}
+
+function spawnParticles(x, y, count = 15, options = {}) {
+  const color = options.color || '#38bdf8';
+  const speedScale = options.speedScale || 1.0;
+
+  let spawned = 0;
+  for (let i = 0; i < MAX_PARTICLES && spawned < count; i++) {
+    const p = particlePool[i];
+    if (!p.active) {
+      p.active = true;
+      p.x = x;
+      p.y = y;
+      const angle = cosmeticRand() * Math.PI * 2;
+      const spd = (50 + cosmeticRand() * 200) * speedScale;
+      p.vx = Math.cos(angle) * spd;
+      p.vy = Math.sin(angle) * spd;
+      p.size = options.size || (3 + cosmeticRand() * 4);
+      p.color = color;
+      p.life = 1.0;
+      p.maxLife = 0.4 + cosmeticRand() * 0.45;
+      spawned++;
+    }
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    const p = particlePool[i];
+    if (p.active) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.95;
+      p.vy *= 0.95;
+      p.life -= dt / p.maxLife;
+      if (p.life <= 0) p.active = false;
+    }
+  }
+}
+
+function drawParticles(c) {
+  c.save();
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    const p = particlePool[i];
+    if (p.active) {
+      c.globalAlpha = Math.max(0, p.life);
+      c.fillStyle = p.color;
+      c.beginPath();
+      c.arc(p.x, p.y, Math.max(0.5, p.size * p.life), 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+
+// Floating Combat Score Popups
+const floatingTexts = [];
+function addFloatText(text, color, x, y) {
+  floatingTexts.push({
+    text, color, x, y,
+    vy: -75,
+    life: 1.0,
+    scale: 1.3
+  });
+}
+
+function updateAndDrawFloatTexts(c, dt) {
+  c.save();
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.vy *= 0.94;
+    ft.life -= dt * 1.5;
+    ft.scale += (1.0 - ft.scale) * Math.min(1.0, dt * 10);
+    if (ft.life <= 0) {
+      floatingTexts.splice(i, 1);
+    } else {
+      c.globalAlpha = Math.max(0, ft.life);
+      c.font = `bold ${Math.round(16 * ft.scale)}px 'Segoe UI', system-ui, sans-serif`;
+      c.textAlign = 'center';
+      c.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      c.lineWidth = 3.5;
+      c.strokeText(ft.text, ft.x, ft.y);
+      c.fillStyle = ft.color;
+      c.fillText(ft.text, ft.x, ft.y);
+    }
+  }
+  c.restore();
+}
+
+// --- 4. Arena Grid & Mathematical BFS Enclosure ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
+const minimapCanvas = document.getElementById('minimapCanvas');
+const mmCtx = minimapCanvas.getContext('2d');
 let W = 0, H = 0, dpr = 1;
 
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth;
-  H = window.innerHeight;
-  canvas.width = Math.round(W * dpr);
-  canvas.height = Math.round(H * dpr);
-  ctx.resetTransform?.();
-  ctx.scale(dpr, dpr);
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    W = m.width;
+    H = m.height;
+    dpr = m.dpr;
+  } else {
+    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const targetW = Math.max(1, Math.round(W * dpr));
+    const targetH = Math.max(1, Math.round(H * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+    }
+    ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+  }
 }
-window.addEventListener('resize', resize);
-resize();
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _tioResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_tioResizeRaf) cancelAnimationFrame(_tioResizeRaf);
+    _tioResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
 
-// --- Arena Grid Map Constants ---
-const MAP_TILES = 70;
-const TILE_SIZE = 32;
-const MAP_WIDTH = MAP_TILES * TILE_SIZE;
-const MAP_HEIGHT = MAP_TILES * TILE_SIZE;
+const MAP_TILES = 75; // 75x75 grid = 5,625 tiles
+const TILE_SIZE = 26;
+const WORLD_WIDTH = MAP_TILES * TILE_SIZE;
+const WORLD_HEIGHT = MAP_TILES * TILE_SIZE;
 
-// 0: Neutral, 1..6: Player / Bot IDs
-let territoryGrid = new Uint8Array(MAP_TILES * MAP_TILES);
-let trailGrid = new Uint8Array(MAP_TILES * MAP_TILES);
-// Pre-allocated static buffers to eliminate GC pauses during exterior flood-fill (DEF-12-12)
+// Flat 1D arrays for fast lookup & 0 GC allocation
+const territoryGrid = new Uint8Array(MAP_TILES * MAP_TILES);
+const trailGrid = new Uint8Array(MAP_TILES * MAP_TILES);
+
+// Pre-allocated static buffers for BFS flood-fill
 const staticExterior = new Uint8Array(MAP_TILES * MAP_TILES);
 const staticQueue = new Int32Array(MAP_TILES * MAP_TILES);
 
-const AGENTS = [
-  { id: 1, name: 'YOU', color: '#00f3ff', fill: 'rgba(0, 243, 255, 0.3)', trailColor: '#00f3ff' },
-  { id: 2, name: 'ViperX', color: '#ff007f', fill: 'rgba(255, 0, 127, 0.3)', trailColor: '#ff007f' },
-  { id: 3, name: 'NeonGhost', color: '#ffea00', fill: 'rgba(255, 234, 0, 0.3)', trailColor: '#ffea00' },
-  { id: 4, name: 'NeonApex', color: '#00ff88', fill: 'rgba(0, 255, 136, 0.3)', trailColor: '#00ff88' },
-  { id: 5, name: 'VoltRunner', color: '#a855f7', fill: 'rgba(168, 85, 247, 0.3)', trailColor: '#a855f7' },
-  { id: 6, name: 'ShadowBit', color: '#f97316', fill: 'rgba(249, 115, 22, 0.3)', trailColor: '#f97316' }
+// Animated capture ripple rings
+const captureRipples = [];
+
+// Roster: 1 Human Player + 6 Rival Kingdoms
+const PLAYER_CONFIGS = [
+  { id: 1, name: "Player (You)", color: '#0284c7', light: '#38bdf8', dark: '#075985', glow: 'rgba(14, 165, 233, 0.48)', isHuman: true },
+  { id: 2, name: "Crimson Baron", color: '#e11d48', light: '#fb7185', dark: '#9f1239', glow: 'rgba(225, 29, 72, 0.44)', persona: 'hunter' },
+  { id: 3, name: "Amber Duke", color: '#d97706', light: '#fbbf24', dark: '#92400e', glow: 'rgba(217, 119, 6, 0.44)', persona: 'expander' },
+  { id: 4, name: "Amethyst Archon", color: '#7c3aed', light: '#c084fc', dark: '#5b21b6', glow: 'rgba(124, 58, 237, 0.44)', persona: 'flanker' },
+  { id: 5, name: "Jade Warden", color: '#059669', light: '#34d399', dark: '#065f46', glow: 'rgba(5, 150, 105, 0.44)', persona: 'defender' },
+  { id: 6, name: "Saffron Raider", color: '#ea580c', light: '#fb923c', dark: '#9a3412', glow: 'rgba(234, 88, 12, 0.44)', persona: 'blitz' },
+  { id: 7, name: "Indigo Vanguard", color: '#4338ca', light: '#818cf8', dark: '#312e81', glow: 'rgba(67, 56, 202, 0.44)', persona: 'counter' }
 ];
 
-let gameState = 'START';
 let players = [];
-let particles = [];
+let gameState = 'START'; // START, PLAY, GAMEOVER
 let playerKills = 0;
 let peakTerritory = 0;
-let camX = 0, camY = 0;
+let totalGameScore = 0;
+let leaderId = 1;
 
-function resetGame() {
+function seedStarterKingdoms() {
   territoryGrid.fill(0);
   trailGrid.fill(0);
-  particles = [];
+  captureRipples.length = 0;
+  players = PLAYER_CONFIGS.map(cfg => ({
+    id: cfg.id,
+    name: cfg.name,
+    color: cfg.color,
+    light: cfg.light,
+    dark: cfg.dark,
+    glow: cfg.glow,
+    isHuman: !!cfg.isHuman,
+    persona: cfg.persona || 'balanced',
+    x: 0,
+    y: 0,
+    dirX: 1,
+    dirY: 0,
+    nextDirX: 1,
+    nextDirY: 0,
+    speed: 155,
+    trail: [],
+    alive: true,
+    respawnTimer: 0,
+    territoryCount: 0,
+    territoryPct: '0.0',
+    decisionTimer: Math.random() * 0.4,
+    targetBot: null
+  }));
+  const spawnPoints = [
+    { tx: 38, ty: 38 },
+    { tx: 12, ty: 12 },
+    { tx: 62, ty: 12 },
+    { tx: 12, ty: 62 },
+    { tx: 62, ty: 62 },
+    { tx: 38, ty: 14 },
+    { tx: 38, ty: 60 }
+  ];
+  players.forEach((p, idx) => {
+    initPlayerBase(p, spawnPoints[idx].tx, spawnPoints[idx].ty);
+  });
+}
+
+const CROWN_SHRINES = [
+  { tx: 38, ty: 24, ownerId: 0, tick: 0 },
+  { tx: 22, ty: 48, ownerId: 0, tick: 0 },
+  { tx: 54, ty: 48, ownerId: 0, tick: 0 }
+];
+let shrineScoreAccum = 0;
+
+function resetGame() {
+  resetChallengeSeedIfPresent();
   playerKills = 0;
   peakTerritory = 0;
+  totalGameScore = 0;
+  shrineScoreAccum = 0;
+  CROWN_SHRINES.forEach(s => { s.ownerId = 0; s.tick = 0; });
+  document.getElementById('ui-kills').textContent = '0';
+  document.getElementById('ui-score').textContent = '0';
+  seedStarterKingdoms();
 
-  // Initialize Players with 3x3 bases
-  players = AGENTS.map((agent, idx) => {
-    const angle = (idx / AGENTS.length) * Math.PI * 2;
-    const spawnDist = (MAP_TILES * 0.32) * TILE_SIZE;
-    const cx = Math.floor(MAP_TILES / 2 + Math.cos(angle) * (MAP_TILES * 0.3));
-    const cy = Math.floor(MAP_TILES / 2 + Math.sin(angle) * (MAP_TILES * 0.3));
-
-    // Carve initial territory base
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        const tx = cx + dx;
-        const ty = cy + dy;
-        if (tx >= 0 && tx < MAP_TILES && ty >= 0 && ty < MAP_TILES) {
-          territoryGrid[ty * MAP_TILES + tx] = agent.id;
-        }
-      }
-    }
-
-    return {
-      id: agent.id,
-      name: agent.name,
-      isHuman: agent.id === 1,
-      x: cx * TILE_SIZE + TILE_SIZE / 2,
-      y: cy * TILE_SIZE + TILE_SIZE / 2,
-      dirX: 1,
-      dirY: 0,
-      nextDirX: 1,
-      nextDirY: 0,
-      speed: 180,
-      alive: true,
-      trail: [],
-      territoryCount: 25,
-      color: agent.color,
-      fill: agent.fill,
-      trailColor: agent.trailColor,
-      botDecisionTimer: Math.random() * 0.5
-    };
-  });
-
-  const me = players[0];
-  camX = me.x - W / 2;
-  camY = me.y - H / 2;
-
-  gameState = 'PLAY';
   document.getElementById('modal-start').classList.add('hidden');
   document.getElementById('modal-gameover').classList.add('hidden');
+  gameState = 'PLAY';
 }
 
-// --- Player Input Handling ---
-function setPlayerDirection(dx, dy) {
-  if (gameState !== 'PLAY') return;
-  const me = players[0];
-  if (!me || !me.alive) return;
-  // Disallow 180-degree instant reversal into own tail
-  if (dx === -me.dirX && dy === -me.dirY) return;
-  me.nextDirX = dx;
-  me.nextDirY = dy;
-  sfx.turn();
+function initPlayerBase(p, cx, cy) {
+  p.x = cx * TILE_SIZE + TILE_SIZE / 2;
+  p.y = cy * TILE_SIZE + TILE_SIZE / 2;
+  p.trail = [];
+  p.alive = true;
+  p.respawnTimer = 0;
+
+  // Clear existing tiles for this player
+  for (let i = 0; i < MAP_TILES * MAP_TILES; i++) {
+    if (territoryGrid[i] === p.id) territoryGrid[i] = 0;
+    if (trailGrid[i] === p.id) trailGrid[i] = 0;
+  }
+
+  // Stamp 5x5 starting base
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const tx = cx + dx;
+      const ty = cy + dy;
+      if (tx >= 0 && tx < MAP_TILES && ty >= 0 && ty < MAP_TILES) {
+        territoryGrid[ty * MAP_TILES + tx] = p.id;
+      }
+    }
+  }
+
+  // Set safe starting direction away from borders
+  if (cx < MAP_TILES / 2) p.nextDirX = 1; else p.nextDirX = -1;
+  p.nextDirY = 0;
+  p.dirX = p.nextDirX;
+  p.dirY = p.nextDirY;
 }
 
-window.addEventListener('keydown', (e) => {
-  initAudio();
-  if (gameState !== 'PLAY') {
-    if (e.code === 'Enter' || e.code === 'Space') resetGame();
-    return;
-  }
-  if (e.code === 'ArrowUp' || e.code === 'KeyW') setPlayerDirection(0, -1);
-  if (e.code === 'ArrowDown' || e.code === 'KeyS') setPlayerDirection(0, 1);
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') setPlayerDirection(-1, 0);
-  if (e.code === 'ArrowRight' || e.code === 'KeyD') setPlayerDirection(1, 0);
-});
-
-// Touch Swipe / Tap
-let touchStartX = 0, touchStartY = 0;
-window.addEventListener('touchstart', (e) => {
-  initAudio();
-  if (e.touches && e.touches[0]) {
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-  }
-}, { passive: false });
-
-window.addEventListener('touchend', (e) => {
-  if (gameState !== 'PLAY') return;
-  if (!e.changedTouches || !e.changedTouches[0]) return;
-  const dx = e.changedTouches[0].clientX - touchStartX;
-  const dy = e.changedTouches[0].clientY - touchStartY;
-  if (Math.hypot(dx, dy) > 20) {
-    if (Math.abs(dx) > Math.abs(dy)) setPlayerDirection(dx > 0 ? 1 : -1, 0);
-    else setPlayerDirection(0, dy > 0 ? 1 : -1);
-  }
-}, { passive: false });
-
-document.getElementById('btn-play').addEventListener('click', () => { initAudio(); resetGame(); });
-document.getElementById('btn-restart').addEventListener('click', () => { initAudio(); resetGame(); });
-
-// --- Particle Spawning ---
-function spawnExplosion(x, y, color) {
-  for (let i = 0; i < 28; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const spd = Math.random() * 200 + 60;
-    particles.push({
-      x, y,
-      vx: Math.cos(angle) * spd,
-      vy: Math.sin(angle) * spd,
-      color,
-      size: Math.random() * 4 + 2,
-      life: 0.6
-    });
-  }
-}
-
-// --- Territory Polygon Flood Fill (Exact Exterior BFS) ---
-function captureTrail(p) {
+// --- 5. True Mathematical BFS Flood-Fill Enclosure ---
+function captureEnclosedDomain(p) {
   if (p.trail.length === 0) return;
 
-  // 1. Convert trail points into owned territory
+  // 1. Convert all ribbon trail tiles into owned territory
   p.trail.forEach(pt => {
     if (pt.tx >= 0 && pt.tx < MAP_TILES && pt.ty >= 0 && pt.ty < MAP_TILES) {
-      territoryGrid[pt.ty * MAP_TILES + pt.tx] = p.id;
-      trailGrid[pt.ty * MAP_TILES + pt.tx] = 0;
+      const idx = pt.ty * MAP_TILES + pt.tx;
+      territoryGrid[idx] = p.id;
+      trailGrid[idx] = 0;
     }
   });
 
-  // 2. Exterior BFS flood-fill from arena borders using static pre-allocated buffers
+  // 2. Exterior BFS from the 4 outer world borders
   const total = MAP_TILES * MAP_TILES;
   staticExterior.fill(0);
   let head = 0, tail = 0;
 
+  // Seed all border tiles that do not belong to p.id
   for (let i = 0; i < MAP_TILES; i++) {
     const topIdx = i;
     const botIdx = (MAP_TILES - 1) * MAP_TILES + i;
     const leftIdx = i * MAP_TILES;
     const rightIdx = i * MAP_TILES + (MAP_TILES - 1);
+
     for (const bIdx of [topIdx, botIdx, leftIdx, rightIdx]) {
       if (!staticExterior[bIdx] && territoryGrid[bIdx] !== p.id) {
         staticExterior[bIdx] = 1;
@@ -434,193 +844,302 @@ function captureTrail(p) {
     }
   }
 
+  // 4-Way BFS queue traversal
   while (head < tail) {
     const curr = staticQueue[head++];
     const cx = curr % MAP_TILES;
     const cy = (curr / MAP_TILES) | 0;
 
+    // Check West
     if (cx > 0) {
       const nIdx = curr - 1;
-      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) { staticExterior[nIdx] = 1; staticQueue[tail++] = nIdx; }
+      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) {
+        staticExterior[nIdx] = 1;
+        staticQueue[tail++] = nIdx;
+      }
     }
+    // Check East
     if (cx < MAP_TILES - 1) {
       const nIdx = curr + 1;
-      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) { staticExterior[nIdx] = 1; staticQueue[tail++] = nIdx; }
+      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) {
+        staticExterior[nIdx] = 1;
+        staticQueue[tail++] = nIdx;
+      }
     }
+    // Check North
     if (cy > 0) {
       const nIdx = curr - MAP_TILES;
-      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) { staticExterior[nIdx] = 1; staticQueue[tail++] = nIdx; }
+      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) {
+        staticExterior[nIdx] = 1;
+        staticQueue[tail++] = nIdx;
+      }
     }
+    // Check South
     if (cy < MAP_TILES - 1) {
       const nIdx = curr + MAP_TILES;
-      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) { staticExterior[nIdx] = 1; staticQueue[tail++] = nIdx; }
+      if (!staticExterior[nIdx] && territoryGrid[nIdx] !== p.id) {
+        staticExterior[nIdx] = 1;
+        staticQueue[tail++] = nIdx;
+      }
     }
   }
 
-  // 3. Every tile not reachable from the exterior is enclosed by p.id
-  let capturedCount = 0;
+  // 3. Every cell NOT reachable from the exterior is strictly ENCLOSED!
+  let newlyCaptured = 0;
   for (let idx = 0; idx < total; idx++) {
     if (!staticExterior[idx]) {
-      if (territoryGrid[idx] !== p.id) capturedCount++;
+      if (territoryGrid[idx] !== p.id) newlyCaptured++;
       territoryGrid[idx] = p.id;
     }
   }
 
   p.trail = [];
-  sfx.claim();
-  if (p.isHuman && window.NexoraSDK?.juice) {
-    NexoraSDK.juice.addTrauma(0.18);
-    NexoraSDK.juice.spawnScore(p.x, p.y, `+${capturedCount} HEX`, '#00f3ff');
+  playSound('claim');
+
+  // Trigger luminous capture ripple
+  captureRipples.push({
+    x: p.x,
+    y: p.y,
+    color: p.color,
+    radius: 20,
+    maxRadius: Math.min(240, 40 + newlyCaptured * 2),
+    life: 0.45,
+    maxLife: 0.45
+  });
+
+  if (p.isHuman) {
+    addTrauma(0.2);
+    totalGameScore += newlyCaptured * 15;
+    document.getElementById('ui-score').textContent = totalGameScore;
+    addFloatText(`+${newlyCaptured} HEX ENCLOSED!`, p.color, p.x, p.y - 25);
   }
 }
 
-function respawnBot(bot) {
-  const cx = Math.floor(8 + Math.random() * (MAP_TILES - 16));
-  const cy = Math.floor(8 + Math.random() * (MAP_TILES - 16));
-  for (let dy = -2; dy <= 2; dy++) {
-    for (let dx = -2; dx <= 2; dx++) {
-      const tx = cx + dx;
-      const ty = cy + dy;
-      if (tx >= 0 && tx < MAP_TILES && ty >= 0 && ty < MAP_TILES) {
-        territoryGrid[ty * MAP_TILES + tx] = bot.id;
-      }
-    }
-  }
-  bot.x = cx * TILE_SIZE + TILE_SIZE / 2;
-  bot.y = cy * TILE_SIZE + TILE_SIZE / 2;
-  bot.trail = [];
-  bot.alive = true;
-  bot.respawnTimer = 0;
-}
-
+// Eliminate a conqueror when their trail is severed or they hit an arena border
 function eliminatePlayer(victim, killer) {
   if (!victim.alive) return;
   victim.alive = false;
-  spawnExplosion(victim.x, victim.y, victim.color);
 
-  // Clear victim's trail and territory
+  playSound('slice');
+  addTrauma(victim.isHuman ? 0.6 : 0.35);
+  spawnParticles(victim.x, victim.y, 35, { color: victim.color });
+
+  // Clear victim's active trail and owned territory
   for (let i = 0; i < MAP_TILES * MAP_TILES; i++) {
     if (trailGrid[i] === victim.id) trailGrid[i] = 0;
     if (territoryGrid[i] === victim.id) territoryGrid[i] = 0;
   }
+  victim.trail = [];
 
   if (victim.isHuman) {
-    sfx.die();
-    if (window.NexoraSDK?.juice) {
-      NexoraSDK.juice.addTrauma(0.65);
-      NexoraSDK.juice.spawnScore(victim.x, victim.y, 'TRAIL CUT!', '#ff0055');
-    }
+    playSound('die');
     handleGameOver();
   } else {
-    sfx.kill();
-    victim.respawnTimer = 3.5;
+    victim.respawnTimer = 3.5; // Auto respawn in 3.5 seconds!
     if (killer && killer.isHuman) {
       playerKills++;
-      if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.addTrauma(0.35);
-        NexoraSDK.juice.spawnScore(victim.x, victim.y, '+500 KILL!', '#ff007f');
-      }
+      totalGameScore += 500;
+      document.getElementById('ui-kills').textContent = playerKills;
+      document.getElementById('ui-score').textContent = totalGameScore;
+      addFloatText(`+500 SEVERED ${victim.name.toUpperCase()}!`, '#f43f5e', victim.x, victim.y - 30);
     }
   }
 }
 
-// --- Simulation Engine Loop ---
-function updateGame(dt) {
-  if (gameState !== 'PLAY') return;
+function handleGameOver() {
+  gameState = 'GAMEOVER';
+  const modal = document.getElementById('modal-gameover');
+  const sub = document.getElementById('go-subtitle');
+  sub.innerHTML = `Your ribbon was sliced by a rival conqueror.<br>Peak Territory: <b>${peakTerritory}%</b> | Kills: <b>${playerKills}</b> | Score: <b>${totalGameScore}</b>`;
+  modal.classList.remove('hidden');
 
-  // Update Players & Bots
-  players.forEach(p => {
-    if (!p.alive) {
-      if (!p.isHuman && p.respawnTimer > 0) {
-        p.respawnTimer -= dt;
-        if (p.respawnTimer <= 0) respawnBot(p);
-      }
-      return;
+  store.set('hex_conquest_high', Math.max(totalGameScore, parseInt(store.get('hex_conquest_high', '0'), 10)));
+  if (window.NexoraSDK) {
+    if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(totalGameScore);
+    if (typeof NexoraSDK.reportScore === 'function') NexoraSDK.reportScore(totalGameScore);
+    if (typeof NexoraSDK.gameOver === 'function') NexoraSDK.gameOver({ score: totalGameScore, kills: playerKills });
+  }
+}
+
+// --- 6. Intelligent AI Bot Behaviors & Respawning ---
+function updateBotAI(bot, dt) {
+  if (!bot.alive) {
+    bot.respawnTimer -= dt;
+    if (bot.respawnTimer <= 0) {
+      // Find open location away from human player
+      const me = players[0];
+      let cx = Math.floor(10 + Math.random() * (MAP_TILES - 20));
+      let cy = Math.floor(10 + Math.random() * (MAP_TILES - 20));
+      initPlayerBase(bot, cx, cy);
+      spawnParticles(bot.x, bot.y, 25, { color: bot.color });
     }
+    return;
+  }
 
-    // Bot AI Logic
-    if (!p.isHuman) {
-      p.botDecisionTimer -= dt;
-      if (p.botDecisionTimer <= 0) {
-        p.botDecisionTimer = 0.35 + Math.random() * 0.4;
-        const currentTX = Math.floor(p.x / TILE_SIZE);
-        const currentTY = Math.floor(p.y / TILE_SIZE);
-        const onHome = territoryGrid[currentTY * MAP_TILES + currentTX] === p.id;
+  bot.decisionTimer -= dt;
+  if (bot.decisionTimer > 0) return;
+  bot.decisionTimer = 0.22 + Math.random() * 0.18;
 
-        const dirs = [
-          { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
-          { dx: 0, dy: 1 }, { dx: 0, dy: -1 }
-        ].filter(d => !(d.dx === -p.dirX && d.dy === -p.dirY));
+  const currentTX = Math.floor(bot.x / TILE_SIZE);
+  const currentTY = Math.floor(bot.y / TILE_SIZE);
+  const onHome = territoryGrid[currentTY * MAP_TILES + currentTX] === bot.id;
 
-        // Avoid map boundary
-        const safeDirs = dirs.filter(d => {
-          const nx = currentTX + d.dx * 3;
-          const ny = currentTY + d.dy * 3;
-          return nx > 2 && nx < MAP_TILES - 2 && ny > 2 && ny < MAP_TILES - 2;
+  const validDirs = [
+    { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
+    { dx: 0, dy: 1 }, { dx: 0, dy: -1 }
+  ].filter(d => !(d.dx === -bot.dirX && d.dy === -bot.dirY)); // Never 180 snap
+
+  // 1. Flanking & Trail Hunter Instinct: intercept ahead of enemy head or cut exposed ribbons
+  let huntDir = null;
+  if (bot.persona === 'hunter' || bot.persona === 'flanker' || Math.random() < 0.72) {
+    let nearestDist = 22;
+    players.forEach(other => {
+      if (other !== bot && other.alive && other.trail.length > 1) {
+        const leadTX = Math.floor(other.x / TILE_SIZE) + other.dirX * 3;
+        const leadTY = Math.floor(other.y / TILE_SIZE) + other.dirY * 3;
+        const pts = [...other.trail, { tx: leadTX, ty: leadTY }];
+        pts.forEach(tpt => {
+          const d = Math.hypot(tpt.tx - currentTX, tpt.ty - currentTY);
+          if (d < nearestDist) {
+            nearestDist = d;
+            const targetDx = Math.sign(tpt.tx - currentTX);
+            const targetDy = Math.sign(tpt.ty - currentTY);
+            huntDir = validDirs.find(vd => (targetDx !== 0 && vd.dx === targetDx) || (targetDy !== 0 && vd.dy === targetDy));
+          }
         });
+      }
+    });
+  }
+  // Contested Crown Shrine attraction when safe
+  if (!huntDir && (onHome || bot.trail.length < 9) && Math.random() < 0.55) {
+    let bestS = null, bestD = 26;
+    for (const sh of CROWN_SHRINES) {
+      if (sh.ownerId !== bot.id) {
+        const d = Math.hypot(sh.tx - currentTX, sh.ty - currentTY);
+        if (d < bestD) { bestD = d; bestS = sh; }
+      }
+    }
+    if (bestS) {
+      const dx = Math.sign(bestS.tx - currentTX), dy = Math.sign(bestS.ty - currentTY);
+      huntDir = validDirs.find(vd => (dx !== 0 && vd.dx === dx) || (dy !== 0 && vd.dy === dy));
+    }
+  }
 
-        const chosen = safeDirs.length > 0 ? safeDirs[Math.floor(Math.random() * safeDirs.length)] : dirs[0];
-        if (chosen) {
-          p.nextDirX = chosen.dx;
-          p.nextDirY = chosen.dy;
+  // 2. Safe Base Retreat: If trail gets too long, head back home!
+  const maxSafeTrail = (bot.persona === 'blitz') ? 14 : (bot.persona === 'expander') ? 24 : 18;
+  if (bot.trail.length > maxSafeTrail && !onHome) {
+    // Find nearest owned tile
+    let bestDist = 999;
+    let retreatDir = null;
+    for (let dy = -6; dy <= 6; dy++) {
+      for (let dx = -6; dx <= 6; dx++) {
+        const nx = currentTX + dx, ny = currentTY + dy;
+        if (nx >= 0 && nx < MAP_TILES && ny >= 0 && ny < MAP_TILES) {
+          if (territoryGrid[ny * MAP_TILES + nx] === bot.id) {
+            const d = Math.hypot(dx, dy);
+            if (d < bestDist) {
+              bestDist = d;
+              retreatDir = validDirs.find(vd => (dx !== 0 && vd.dx === Math.sign(dx)) || (dy !== 0 && vd.dy === Math.sign(dy)));
+            }
+          }
         }
       }
     }
+    if (retreatDir) {
+      bot.nextDirX = retreatDir.dx;
+      bot.nextDirY = retreatDir.dy;
+      return;
+    }
+  }
 
-    // Step direction
+  if (huntDir) {
+    bot.nextDirX = huntDir.dx;
+    bot.nextDirY = huntDir.dy;
+    return;
+  }
+
+  // 3. Avoid map borders & own trail
+  const safeDirs = validDirs.filter(d => {
+    const nx = currentTX + d.dx * 3;
+    const ny = currentTY + d.dy * 3;
+    const hitsBorder = (nx < 2 || nx >= MAP_TILES - 2 || ny < 2 || ny >= MAP_TILES - 2);
+    const hitsOwnTrail = bot.trail.some(t => t.tx === currentTX + d.dx && t.ty === currentTY + d.dy);
+    return !hitsBorder && !hitsOwnTrail;
+  });
+
+  const chosen = safeDirs.length > 0 ? safeDirs[Math.floor(Math.random() * safeDirs.length)] : validDirs[0];
+  if (chosen) {
+    bot.nextDirX = chosen.dx;
+    bot.nextDirY = chosen.dy;
+  }
+}
+
+// --- 7. Simulation Loop & Ribbon Collision Engine ---
+function updateGame(rawDt) {
+  if (gameState !== 'PLAY') return;
+
+  const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
+
+  // Update Players & Bots Movement
+  players.forEach(p => {
+    if (!p.isHuman) {
+      updateBotAI(p, dt);
+    }
+
+    if (!p.alive) return;
+
+    // Apply directional steering
     p.dirX = p.nextDirX;
     p.dirY = p.nextDirY;
 
-    // Move
     p.x += p.dirX * p.speed * dt;
     p.y += p.dirY * p.speed * dt;
 
-    // Arena boundary collision
-    if (p.x < 10 || p.x > MAP_WIDTH - 10 || p.y < 10 || p.y > MAP_HEIGHT - 10) {
+    // Arena boundary collision check
+    if (p.x < 12 || p.x > WORLD_WIDTH - 12 || p.y < 12 || p.y > WORLD_HEIGHT - 12) {
       eliminatePlayer(p, null);
       return;
     }
 
-    // Tile coordinates
     const tx = Math.floor(p.x / TILE_SIZE);
     const ty = Math.floor(p.y / TILE_SIZE);
     const tileIdx = ty * MAP_TILES + tx;
 
     if (tx >= 0 && tx < MAP_TILES && ty >= 0 && ty < MAP_TILES) {
-      const tileOwner = territoryGrid[tileIdx];
+      const owner = territoryGrid[tileIdx];
 
-      if (tileOwner === p.id) {
-        // Returned home -> capture enclosed trail
+      if (owner === p.id) {
+        // Safely re-entered home territory -> capture enclosed domain!
         if (p.trail.length > 0) {
-          captureTrail(p);
+          captureEnclosedDomain(p);
         }
       } else {
-        // Outside territory -> extending vulnerable ribbon
-        const alreadyInTrail = p.trail.some(pt => pt.tx === tx && pt.ty === ty);
-        if (alreadyInTrail && p.trail.length > 6) {
-          // Crashed into own trail!
+        // Outside territory -> extending ribbon trail
+        const hitsOwnTrail = p.trail.some((pt, idx) => pt.tx === tx && pt.ty === ty && idx < p.trail.length - 4);
+        if (hitsOwnTrail) {
+          // Self collision!
           eliminatePlayer(p, null);
           return;
         }
 
-        if (!alreadyInTrail) {
+        const isNewTile = !p.trail.some(pt => pt.tx === tx && pt.ty === ty);
+        if (isNewTile) {
           p.trail.push({ tx, ty, x: p.x, y: p.y });
           trailGrid[tileIdx] = p.id;
         }
       }
 
-      // Check Tail Slice Collisions against other players via spatial trailGrid lookup (DEF-12-13)
+      // Ribbon Slicing Collision Check against other players
       for (let dy = -1; dy <= 1; dy++) {
-        const ny = ty + dy;
-        if (ny < 0 || ny >= MAP_TILES) continue;
         for (let dx = -1; dx <= 1; dx++) {
-          const nx = tx + dx;
-          if (nx < 0 || nx >= MAP_TILES) continue;
+          const nx = tx + dx, ny = ty + dy;
+          if (nx < 0 || nx >= MAP_TILES || ny < 0 || ny >= MAP_TILES) continue;
           const tid = trailGrid[ny * MAP_TILES + nx];
+
           if (tid > 0 && tid !== p.id) {
             const victim = players.find(o => o.id === tid && o.alive);
             if (victim) {
-              const hit = victim.trail.some(tpt => Math.hypot(tpt.x - p.x, tpt.y - p.y) < TILE_SIZE * 0.7);
+              const hit = victim.trail.some(tpt => Math.hypot(tpt.x - p.x, tpt.y - p.y) < TILE_SIZE * 0.75);
               if (hit) {
                 eliminatePlayer(victim, p);
               }
@@ -631,236 +1150,698 @@ function updateGame(dt) {
     }
   });
 
-  // Calculate Territory Percentages
-  const counts = new Array(7).fill(0);
+  // Update Crown Shrines (King-of-the-Hill 2x Territory Trickle)
+  let playerHeldShrines = 0;
+  for (const sh of CROWN_SHRINES) {
+    const centerOwner = territoryGrid[sh.ty * MAP_TILES + sh.tx];
+    let prevOwner = sh.ownerId;
+    if (centerOwner > 0) sh.ownerId = centerOwner;
+    for (const pl of players) {
+      if (!pl.alive) continue;
+      const ptx = Math.floor(pl.x / TILE_SIZE);
+      const pty = Math.floor(pl.y / TILE_SIZE);
+      if (Math.hypot(ptx - sh.tx, pty - sh.ty) <= 2.4) {
+        sh.ownerId = pl.id;
+        // Claim shrine 3x3 plinth immediately on arrival
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = sh.tx + dx, ny = sh.ty + dy;
+            if (nx >= 0 && nx < MAP_TILES && ny >= 0 && ny < MAP_TILES) {
+              territoryGrid[ny * MAP_TILES + nx] = pl.id;
+            }
+          }
+        }
+        break;
+      }
+    }
+    if (sh.ownerId !== prevOwner && sh.ownerId === 1) {
+      playSound('shrine');
+      addFloatText('SHRINE CAPTURED! 2x TRICKLE', '#fbbf24', sh.tx * TILE_SIZE, sh.ty * TILE_SIZE - 26);
+    }
+    if (sh.ownerId > 0) {
+      const holder = players[sh.ownerId - 1];
+      if (holder && holder.alive) {
+        if (holder.isHuman) playerHeldShrines++;
+        sh.tick += dt;
+        if (sh.tick >= 0.9) {
+          sh.tick = 0;
+          // 2x territory trickle: claim 2 adjacent perimeter tiles around the shrine
+          let claimed = 0;
+          for (let ring = 2; ring <= 4 && claimed < 2; ring++) {
+            for (let dy = -ring; dy <= ring && claimed < 2; dy++) {
+              for (let dx = -ring; dx <= ring && claimed < 2; dx++) {
+                const nx = sh.tx + dx, ny = sh.ty + dy;
+                if (nx >= 0 && nx < MAP_TILES && ny >= 0 && ny < MAP_TILES) {
+                  const idx = ny * MAP_TILES + nx;
+                  if (territoryGrid[idx] !== sh.ownerId && trailGrid[idx] === 0) {
+                    territoryGrid[idx] = sh.ownerId;
+                    claimed++;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  if (playerHeldShrines > 0) {
+    shrineScoreAccum += dt * 18 * playerHeldShrines;
+    if (shrineScoreAccum >= 1) {
+      const pts = Math.floor(shrineScoreAccum);
+      shrineScoreAccum -= pts;
+      totalGameScore += pts;
+      document.getElementById('ui-score').textContent = totalGameScore;
+    }
+  }
+
+  // Calculate live territory distribution & #1 crown leader
+  const counts = new Array(8).fill(0);
   for (let i = 0; i < MAP_TILES * MAP_TILES; i++) {
     const owner = territoryGrid[i];
     if (owner > 0) counts[owner]++;
   }
 
   const totalTiles = MAP_TILES * MAP_TILES;
+  let maxCount = -1;
+  let newLeaderId = 1;
+
   players.forEach(p => {
     p.territoryCount = counts[p.id];
     p.territoryPct = ((p.territoryCount / totalTiles) * 100).toFixed(1);
+    if (p.territoryCount > maxCount && p.alive) {
+      maxCount = p.territoryCount;
+      newLeaderId = p.id;
+    }
   });
+
+  if (newLeaderId !== leaderId) {
+    leaderId = newLeaderId;
+    if (leaderId === 1) playSound('crown');
+  }
 
   // Update UI Stats
   const me = players[0];
   if (me && me.alive) {
-    peakTerritory = Math.max(peakTerritory, parseFloat(me.territoryPct));
+    const curPct = parseFloat(me.territoryPct);
+    peakTerritory = Math.max(peakTerritory, curPct);
     document.getElementById('ui-pct').textContent = `${me.territoryPct}%`;
-    document.getElementById('ui-kills').textContent = playerKills;
-
-    // Camera follow player
-    camX += (me.x - W / 2 - camX) * Math.min(1, dt * 8);
-    camY += (me.y - H / 2 - camY) * Math.min(1, dt * 8);
   }
 
   // Update Leaderboard DOM
-  const sortedPlayers = [...players].sort((a, b) => b.territoryCount - a.territoryCount);
-  const lbHtml = sortedPlayers.map((p, idx) => `
-    <div class="lb-row ${p.isHuman ? 'me' : ''}">
-      <span>#${idx + 1} ${p.name} ${idx === 0 ? '👑' : ''}</span>
-      <span>${p.alive ? p.territoryPct + '%' : 'DEAD'}</span>
-    </div>
-  `).join('');
-  document.getElementById('lb-content').innerHTML = lbHtml;
+  updateLeaderboardUI();
 
-  // Update Particles
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const pt = particles[i];
-    pt.life -= dt;
-    pt.x += pt.vx * dt;
-    pt.y += pt.vy * dt;
-    if (pt.life <= 0) particles.splice(i, 1);
+  // Update capture ripples
+  for (let i = captureRipples.length - 1; i >= 0; i--) {
+    const rip = captureRipples[i];
+    rip.life -= dt;
+    rip.radius += (rip.maxRadius - rip.radius) * dt * 8;
+    if (rip.life <= 0) captureRipples.splice(i, 1);
   }
+
+  updateParticles(dt);
 }
 
-function handleGameOver() {
-  gameState = 'GAMEOVER';
-  const finalScore = Math.floor(peakTerritory * 100 + playerKills * 500);
+function updateLeaderboardUI() {
+  const container = document.getElementById('lb-entries');
+  const sorted = [...players].sort((a, b) => b.territoryCount - a.territoryCount);
+  const crownSvg = '<svg viewBox="0 0 16 14" width="12" height="11" style="flex-shrink:0;vertical-align:-1px;" aria-hidden="true"><polygon points="1,12 1,4 5,7 8,1 11,7 15,4 15,12" fill="#facc15" stroke="#a16207" stroke-width="1.2"/></svg>';
 
-  // Nexora SDK Lifecycle Handshake
-  try {
-    if (window.NexoraSDK?.storage) {
-      const prev = parseInt(NexoraSDK.storage.get('territory_io_highscore') || '0', 10);
-      if (finalScore > prev) {
-        NexoraSDK.storage.set('territory_io_highscore', finalScore);
+  let html = '';
+  sorted.forEach((p, idx) => {
+    const crown = (p.id === leaderId && p.alive) ? crownSvg : '';
+    html += `
+      <div class="lb-entry ${p.isHuman ? 'is-me' : ''}" style="color: ${p.isHuman ? '#38bdf8' : p.light || p.color};">
+        <span class="lb-name">#${idx + 1} ${crown}${p.name}</span>
+        <span>${p.territoryPct}%</span>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+// --- 8. Controls (WASD / Arrows & Mobile Touch Drag) ---
+window.addEventListener('keydown', (e) => {
+  const me = players[0];
+  if (!me || !me.alive) return;
+
+  const key = e.key.toLowerCase();
+  if ((key === 'w' || key === 'arrowup') && me.dirY !== 1) { me.nextDirX = 0; me.nextDirY = -1; }
+  else if ((key === 's' || key === 'arrowdown') && me.dirY !== -1) { me.nextDirX = 0; me.nextDirY = 1; }
+  else if ((key === 'a' || key === 'arrowleft') && me.dirX !== 1) { me.nextDirX = -1; me.nextDirY = 0; }
+  else if ((key === 'd' || key === 'arrowright') && me.dirX !== -1) { me.nextDirX = 1; me.nextDirY = 0; }
+});
+
+// Smooth Analog/Touch Steering
+let isTouchActive = false;
+let touchStartX = 0, touchStartY = 0;
+
+window.addEventListener('pointerdown', (e) => {
+  if (gameState !== 'PLAY') return;
+  if (e.target.closest('#ui-layer')) return;
+  isTouchActive = true;
+  touchStartX = e.clientX;
+  touchStartY = e.clientY;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!isTouchActive) return;
+  const me = players[0];
+  if (!me || !me.alive) return;
+
+  const dx = e.clientX - touchStartX;
+  const dy = e.clientY - touchStartY;
+  if (Math.hypot(dx, dy) > 18) {
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0 && me.dirX !== -1) { me.nextDirX = 1; me.nextDirY = 0; }
+      else if (dx < 0 && me.dirX !== 1) { me.nextDirX = -1; me.nextDirY = 0; }
+    } else {
+      if (dy > 0 && me.dirY !== -1) { me.nextDirX = 0; me.nextDirY = 1; }
+      else if (dy < 0 && me.dirY !== 1) { me.nextDirX = 0; me.nextDirY = -1; }
+    }
+    touchStartX = e.clientX;
+    touchStartY = e.clientY;
+  }
+});
+
+window.addEventListener('pointerup', () => { isTouchActive = false; });
+window.addEventListener('pointercancel', () => { isTouchActive = false; });
+
+// --- 9. Canvas Rendering Pipeline & Radar Minimap ---
+let lastTime = null;
+window.addEventListener('nexora:resume', () => { lastTime = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+if (window.NexoraSDK) {
+  window.NexoraSDK.onResume?.(() => { lastTime = null; });
+  window.NexoraSDK.onChallenge?.(() => { resetGame(); });
+}
+
+let mapCacheCanvas = null;
+function releaseRenderCaches() {
+  if (mapCacheCanvas) { mapCacheCanvas.width = 0; mapCacheCanvas.height = 0; mapCacheCanvas = null; }
+}
+
+function drawHexOutline(c, cx, cy, r) {
+  c.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i - Math.PI / 6;
+    const vx = cx + Math.cos(a) * r;
+    const vy = cy + Math.sin(a) * r;
+    if (i === 0) c.moveTo(vx, vy);
+    else c.lineTo(vx, vy);
+  }
+  c.closePath();
+}
+
+function getMapCache() {
+  if (mapCacheCanvas) return mapCacheCanvas;
+  const off = document.createElement('canvas');
+  off.width = WORLD_WIDTH;
+  off.height = WORLD_HEIGHT;
+  const oc = off.getContext('2d');
+
+  // Sunlit cartographic limestone & parchment landmass
+  const landGrad = oc.createRadialGradient(
+    WORLD_WIDTH * 0.48, WORLD_HEIGHT * 0.42, 120,
+    WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.5, WORLD_WIDTH * 0.72
+  );
+  landGrad.addColorStop(0, '#eee6d1');
+  landGrad.addColorStop(0.65, '#e2d7bc');
+  landGrad.addColorStop(1, '#d3c4a3');
+  oc.fillStyle = landGrad;
+  oc.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+  // Sandy coastal reef border strip
+  oc.strokeStyle = '#efe2b8';
+  oc.lineWidth = 22;
+  oc.strokeRect(11, 11, WORLD_WIDTH - 22, WORLD_HEIGHT - 22);
+
+  // Interlocking pointy-top hex lattice covering the archipelago
+  const hexR = TILE_SIZE * 0.92;
+  const hexW = Math.sqrt(3) * hexR;
+  const hexH = 1.5 * hexR;
+  const cols = Math.ceil(WORLD_WIDTH / hexW) + 2;
+  const rows = Math.ceil(WORLD_HEIGHT / hexH) + 2;
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const cx = col * hexW + ((row & 1) ? hexW * 0.5 : 0);
+      const cy = row * hexH;
+      const hash = ((row * 73856093) ^ (col * 19349663)) >>> 0;
+      const biome = hash % 17;
+
+      drawHexOutline(oc, cx, cy, hexR - 0.8);
+      if (biome < 2) {
+        oc.fillStyle = 'rgba(134, 168, 122, 0.24)'; // Highland grove
+        oc.fill();
+      } else if (biome === 3) {
+        oc.fillStyle = 'rgba(181, 162, 126, 0.20)'; // Sandstone terrace
+        oc.fill();
+      } else if (biome === 4) {
+        oc.fillStyle = 'rgba(255, 252, 240, 0.22)'; // Sunlit plateau
+        oc.fill();
+      }
+      oc.strokeStyle = 'rgba(110, 95, 70, 0.14)';
+      oc.lineWidth = 1;
+      oc.stroke();
+
+      // Occasional miniature forest or ridge icon on neutral land
+      if (biome === 0 && cx > 60 && cx < WORLD_WIDTH - 60 && cy > 60 && cy < WORLD_HEIGHT - 60) {
+        oc.fillStyle = 'rgba(78, 120, 74, 0.34)';
+        oc.beginPath();
+        oc.arc(cx - 4, cy + 2, 4.5, 0, Math.PI * 2);
+        oc.arc(cx + 4, cy + 3, 4, 0, Math.PI * 2);
+        oc.arc(cx, cy - 3, 5, 0, Math.PI * 2);
+        oc.fill();
+      } else if (biome === 5 && cx > 80 && cx < WORLD_WIDTH - 80 && cy > 80 && cy < WORLD_HEIGHT - 80) {
+        oc.strokeStyle = 'rgba(128, 108, 82, 0.25)';
+        oc.lineWidth = 1.4;
+        oc.beginPath();
+        oc.moveTo(cx - 7, cy + 4);
+        oc.lineTo(cx, cy - 5);
+        oc.lineTo(cx + 7, cy + 4);
+        oc.stroke();
       }
     }
-    const GAME_ID = 'territory-io';
-    window.parent.postMessage({
-      type: 'NEXORA_HIGHSCORE',
-      payload: { score: finalScore, gameId: GAME_ID }
-    }, '*');
-    window.parent.postMessage({
-      type: 'NEXORA_GAME_XP',
-      payload: { xp: Math.min(100, Math.max(10, Math.floor(finalScore / 20))), gameId: GAME_ID }
-    }, '*');
-  } catch(e) {}
-  window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+  }
 
-  document.getElementById('go-stat-summary').textContent = `Peak Territory: ${peakTerritory}% | Kills: ${playerKills}`;
-  document.getElementById('modal-gameover').classList.remove('hidden');
+  // Subtle cartographic compass rose watermark near center
+  const midX = WORLD_WIDTH * 0.5, midY = WORLD_HEIGHT * 0.5;
+  oc.save();
+  oc.translate(midX, midY);
+  oc.strokeStyle = 'rgba(105, 88, 62, 0.14)';
+  oc.lineWidth = 2;
+  oc.beginPath();
+  oc.arc(0, 0, 120, 0, Math.PI * 2);
+  oc.arc(0, 0, 92, 0, Math.PI * 2);
+  oc.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI / 4) * i;
+    oc.beginPath();
+    oc.moveTo(Math.cos(a) * 26, Math.sin(a) * 26);
+    oc.lineTo(Math.cos(a) * (i % 2 === 0 ? 128 : 88), Math.sin(a) * (i % 2 === 0 ? 128 : 88));
+    oc.stroke();
+  }
+  oc.restore();
+
+  // Outer brass seawall & hazard rim
+  oc.strokeStyle = '#b45309';
+  oc.lineWidth = 8;
+  oc.strokeRect(4, 4, WORLD_WIDTH - 8, WORLD_HEIGHT - 8);
+  oc.strokeStyle = '#dc2626';
+  oc.lineWidth = 2.5;
+  oc.setLineDash([14, 10]);
+  oc.strokeRect(10, 10, WORLD_WIDTH - 20, WORLD_HEIGHT - 20);
+  oc.setLineDash([]);
+
+  mapCacheCanvas = off;
+  return off;
 }
 
-// --- Renderer ---
-function drawGame() {
+function render(now = performance.now()) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (isDestroyed) return;
+  rafId = requestAnimationFrame(render);
+
+  if (lastTime === null) lastTime = now;
+  const rawDt = Math.max(0, Math.min(Number.isFinite(now - lastTime) ? (now - lastTime) / 1000 : 0, 0.05));
+  lastTime = now;
+
+  updateGame(rawDt);
+
+  // Camera tracking centered on human player (or slow scenic pan on Start modal)
+  const me = players[0];
+  let targetCamX = me ? me.x : WORLD_WIDTH / 2;
+  let targetCamY = me ? me.y : WORLD_HEIGHT / 2;
+  if (gameState === 'START') {
+    targetCamX = WORLD_WIDTH * 0.5 + Math.cos(now * 0.00035) * 260;
+    targetCamY = WORLD_HEIGHT * 0.5 + Math.sin(now * 0.00028) * 180;
+  }
+
+  // Screen Trauma Decay
+  let shakeX = 0, shakeY = 0;
+  if (screenTrauma > 0) {
+    const mag = screenTrauma * screenTrauma * 18;
+    shakeX = (cosmeticRand() - 0.5) * mag;
+    shakeY = (cosmeticRand() - 0.5) * mag;
+    screenTrauma = Math.max(0, screenTrauma - rawDt * 2.2);
+  }
+
   ctx.save();
-  ctx.fillStyle = '#030408';
+  ctx.translate(shakeX, shakeY);
+
+  // Sunlit coastal cerulean ocean surround outside the island
+  const seaGrad = ctx.createLinearGradient(0, 0, 0, H);
+  seaGrad.addColorStop(0, '#0f4c6e');
+  seaGrad.addColorStop(1, '#1a688c');
+  ctx.fillStyle = seaGrad;
   ctx.fillRect(0, 0, W, H);
 
-  if (window.NexoraSDK?.juice) {
-    NexoraSDK.juice.applyCamera(ctx, W / 2, H / 2);
-  }
+  // Camera Translation
+  ctx.save();
+  ctx.translate(W / 2 - targetCamX, H / 2 - targetCamY);
 
-  ctx.translate(-camX, -camY);
+  // 1. Draw World Archipelago Hex Map
+  drawArenaGrid(ctx, targetCamX, targetCamY);
 
-  // 1. Draw Arena Boundary Grid
-  ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
-  ctx.lineWidth = 1;
-  const startX = Math.max(0, Math.floor(camX / TILE_SIZE) * TILE_SIZE);
-  const endX = Math.min(MAP_WIDTH, Math.ceil((camX + W) / TILE_SIZE) * TILE_SIZE);
-  const startY = Math.max(0, Math.floor(camY / TILE_SIZE) * TILE_SIZE);
-  const endY = Math.min(MAP_HEIGHT, Math.ceil((camY + H) / TILE_SIZE) * TILE_SIZE);
+  // 2. Draw Territory Tiles (Viewport Culled + Hex Mosaic Seam + Outer Bevel)
+  drawTerritoryTiles(ctx, targetCamX, targetCamY);
 
-  for (let x = startX; x <= endX; x += TILE_SIZE) {
-    ctx.beginPath();
-    ctx.moveTo(x, startY);
-    ctx.lineTo(x, endY);
+  // 2b. Draw King-of-the-Hill Crown Shrines
+  for (const sh of CROWN_SHRINES) {
+    const sx = (sh.tx + 0.5) * TILE_SIZE;
+    const sy = (sh.ty + 0.5) * TILE_SIZE;
+    if (Math.abs(sx - targetCamX) > W * 0.7 || Math.abs(sy - targetCamY) > H * 0.7) continue;
+    const ownerP = sh.ownerId > 0 ? players[sh.ownerId - 1] : null;
+    const ringCol = ownerP ? ownerP.color : '#facc15';
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.fillStyle = ownerP ? ownerP.glow : 'rgba(250, 204, 21, 0.22)';
+    drawHexOutline(ctx, 0, 0, TILE_SIZE * 2.2);
+    ctx.fill();
+    ctx.strokeStyle = ringCol;
+    ctx.lineWidth = 3;
     ctx.stroke();
-  }
-  for (let y = startY; y <= endY; y += TILE_SIZE) {
-    ctx.beginPath();
-    ctx.moveTo(startX, y);
-    ctx.lineTo(endX, y);
+    ctx.rotate(now * 0.0012);
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    drawHexOutline(ctx, 0, 0, TILE_SIZE * 1.15);
     ctx.stroke();
+    ctx.rotate(-now * 0.0012);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(-11, 7); ctx.lineTo(-11, -3); ctx.lineTo(-4, 2); ctx.lineTo(0, -8); ctx.lineTo(4, 2); ctx.lineTo(11, -3); ctx.lineTo(11, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
-  // 2. Draw Territory Tiles
-  for (let ty = Math.floor(startY / TILE_SIZE); ty <= Math.floor(endY / TILE_SIZE); ty++) {
-    for (let tx = Math.floor(startX / TILE_SIZE); tx <= Math.floor(endX / TILE_SIZE); tx++) {
-      if (tx >= 0 && tx < MAP_TILES && ty >= 0 && ty < MAP_TILES) {
-        const owner = territoryGrid[ty * MAP_TILES + tx];
-        if (owner > 0) {
-          const agent = AGENTS[owner - 1];
-          ctx.fillStyle = agent.fill;
-          ctx.fillRect(tx * TILE_SIZE, ty * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+  // 3. Draw Ribbons / Trails
+  drawPlayerTrails(ctx);
+
+  // 4. Draw Capture Ripple Rings
+  drawCaptureRipples(ctx);
+
+  // 5. Draw Players & Golden Leader Crown
+  drawPlayersAndCrowns(ctx, now);
+
+  // 6. Draw Particles & Combat Popups
+  drawParticles(ctx);
+  updateAndDrawFloatTexts(ctx, rawDt);
+
+  ctx.restore();
+  ctx.restore();
+
+  // 7. Render Real-Time Radar Minimap
+  renderMinimap();
+}
+
+function drawArenaGrid(c, camX, camY) {
+  // Coastal shallow reef shadow around island edge
+  c.fillStyle = 'rgba(56, 189, 248, 0.22)';
+  c.fillRect(-26, -26, WORLD_WIDTH + 52, WORLD_HEIGHT + 52);
+  c.fillStyle = 'rgba(186, 230, 253, 0.16)';
+  c.fillRect(-10, -10, WORLD_WIDTH + 20, WORLD_HEIGHT + 20);
+
+  const cache = getMapCache();
+  c.drawImage(cache, 0, 0);
+}
+
+function drawTerritoryTiles(c, camX, camY) {
+  const halfW = W * 0.5 + TILE_SIZE * 2;
+  const halfH = H * 0.5 + TILE_SIZE * 2;
+  const minTX = Math.max(0, Math.floor((camX - halfW) / TILE_SIZE));
+  const maxTX = Math.min(MAP_TILES - 1, Math.ceil((camX + halfW) / TILE_SIZE));
+  const minTY = Math.max(0, Math.floor((camY - halfH) / TILE_SIZE));
+  const maxTY = Math.min(MAP_TILES - 1, Math.ceil((camY + halfH) / TILE_SIZE));
+
+  c.save();
+  for (let ty = minTY; ty <= maxTY; ty++) {
+    const rowOffset = ty * MAP_TILES;
+    const py = ty * TILE_SIZE;
+    for (let tx = minTX; tx <= maxTX; tx++) {
+      const owner = territoryGrid[rowOffset + tx];
+      if (owner <= 0) continue;
+      const p = players[owner - 1];
+      if (!p) continue;
+      const px = tx * TILE_SIZE;
+
+      // Rich saturated map territory wash + crisp inner hex crest
+      c.fillStyle = p.glow;
+      c.fillRect(px, py, TILE_SIZE + 0.5, TILE_SIZE + 0.5);
+
+      drawHexOutline(c, px + TILE_SIZE * 0.5, py + TILE_SIZE * 0.5, TILE_SIZE * 0.44);
+      c.fillStyle = p.color;
+      c.globalAlpha = 0.28;
+      c.fill();
+      c.strokeStyle = p.light || p.color;
+      c.globalAlpha = 0.36;
+      c.lineWidth = 1;
+      c.stroke();
+      c.globalAlpha = 1.0;
+
+      // Exterior territory border bevels where neighbor owner differs
+      c.fillStyle = p.dark || p.color;
+      if (ty === 0 || territoryGrid[(ty - 1) * MAP_TILES + tx] !== owner) {
+        c.fillRect(px, py, TILE_SIZE, 3);
+      }
+      if (ty === MAP_TILES - 1 || territoryGrid[(ty + 1) * MAP_TILES + tx] !== owner) {
+        c.fillRect(px, py + TILE_SIZE - 3, TILE_SIZE, 3);
+      }
+      if (tx === 0 || territoryGrid[rowOffset + tx - 1] !== owner) {
+        c.fillRect(px, py, 3, TILE_SIZE);
+      }
+      if (tx === MAP_TILES - 1 || territoryGrid[rowOffset + tx + 1] !== owner) {
+        c.fillRect(px + TILE_SIZE - 3, py, 3, TILE_SIZE);
+      }
+    }
+  }
+  c.restore();
+}
+
+function drawPlayerTrails(c) {
+  c.save();
+  players.forEach(p => {
+    if (!p.alive || p.trail.length === 0) return;
+
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    // Dark outline rim for daylight parchment contrast
+    c.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+    c.lineWidth = TILE_SIZE * 0.78;
+    c.beginPath();
+    c.moveTo(p.trail[0].x, p.trail[0].y);
+    for (let i = 1; i < p.trail.length; i++) c.lineTo(p.trail[i].x, p.trail[i].y);
+    c.lineTo(p.x, p.y);
+    c.stroke();
+
+    // Saturated heraldic ribbon body
+    c.strokeStyle = p.color;
+    c.lineWidth = TILE_SIZE * 0.58;
+    c.stroke();
+
+    // Crisp bright centerline
+    c.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    c.lineWidth = 3;
+    c.setLineDash([8, 8]);
+    c.stroke();
+    c.setLineDash([]);
+  });
+  c.restore();
+}
+
+function drawCaptureRipples(c) {
+  c.save();
+  captureRipples.forEach(rip => {
+    c.strokeStyle = rip.color;
+    c.globalAlpha = Math.max(0, rip.life / rip.maxLife);
+    c.lineWidth = 4;
+    c.beginPath();
+    c.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
+    c.stroke();
+  });
+  c.restore();
+}
+
+function drawPlayersAndCrowns(c, now) {
+  players.forEach(p => {
+    if (!p.alive) return;
+    c.save();
+    c.translate(p.x, p.y);
+
+    // Contact ground shadow beneath vanguard craft
+    c.fillStyle = 'rgba(15, 23, 42, 0.28)';
+    c.beginPath();
+    c.ellipse(2, 6, TILE_SIZE * 0.66, TILE_SIZE * 0.52, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Directional heraldic hex-shield chariot pointing toward motion
+    const ang = Math.atan2(p.dirY, p.dirX);
+    c.save();
+    c.rotate(ang);
+    const r = TILE_SIZE * 0.62;
+    c.fillStyle = p.color;
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(r * 1.15, 0);
+    c.lineTo(r * 0.35, -r * 0.85);
+    c.lineTo(-r * 0.8, -r * 0.68);
+    c.lineTo(-r * 0.52, 0);
+    c.lineTo(-r * 0.8, r * 0.68);
+    c.lineTo(r * 0.35, r * 0.85);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Inner bright cockpit chevron
+    c.fillStyle = p.light || '#ffffff';
+    c.beginPath();
+    c.moveTo(r * 0.62, 0);
+    c.lineTo(-r * 0.2, -r * 0.38);
+    c.lineTo(-r * 0.08, 0);
+    c.lineTo(-r * 0.2, r * 0.38);
+    c.closePath();
+    c.fill();
+    c.restore();
+
+    // Floating 3D Golden Crown over #1 Leader
+    if (p.id === leaderId) {
+      const crownBob = Math.sin(now * 0.006) * 4;
+      c.save();
+      c.translate(0, -TILE_SIZE - 8 + crownBob);
+
+      c.fillStyle = '#facc15';
+      c.strokeStyle = '#92400e';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-12, 0);
+      c.lineTo(-15, -12);
+      c.lineTo(-6, -6);
+      c.lineTo(0, -15);
+      c.lineTo(6, -6);
+      c.lineTo(15, -12);
+      c.lineTo(12, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#e11d48';
+      c.beginPath();
+      c.arc(0, -6, 2.2, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    c.restore();
+  });
+}
+
+function renderMinimap() {
+  mmCtx.fillStyle = '#e2d7bc';
+  mmCtx.fillRect(0, 0, 130, 130);
+
+  const scale = 130 / WORLD_WIDTH;
+
+  // Draw territories on minimap
+  for (let ty = 0; ty < MAP_TILES; ty += 2) {
+    for (let tx = 0; tx < MAP_TILES; tx += 2) {
+      const owner = territoryGrid[ty * MAP_TILES + tx];
+      if (owner > 0) {
+        const p = players[owner - 1];
+        if (p) {
+          mmCtx.fillStyle = p.color;
+          mmCtx.fillRect(tx * TILE_SIZE * scale, ty * TILE_SIZE * scale, 2 * TILE_SIZE * scale, 2 * TILE_SIZE * scale);
         }
       }
     }
   }
 
-  // 3. Draw Active Ribbons / Trails
-  players.forEach(p => {
-    if (!p.alive || p.trail.length === 0) return;
-    ctx.save();
-    ctx.strokeStyle = p.trailColor;
-    ctx.shadowColor = p.trailColor;
-    ctx.shadowBlur = 12;
-    ctx.lineWidth = TILE_SIZE * 0.7;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    ctx.beginPath();
-    ctx.moveTo(p.trail[0].x, p.trail[0].y);
-    for (let i = 1; i < p.trail.length; i++) {
-      ctx.lineTo(p.trail[i].x, p.trail[i].y);
-    }
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-    ctx.restore();
-  });
-
-  // 4. Draw Arena Neon Perimeter Fence
-  ctx.save();
-  ctx.strokeStyle = '#ff0055';
-  ctx.shadowColor = '#ff0055';
-  ctx.shadowBlur = 18;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
-  ctx.restore();
-
-  // 5. Draw Player & Bot Avatars
-  const topPlayer = [...players].sort((a, b) => b.territoryCount - a.territoryCount)[0];
-
+  // Draw Player Blips
   players.forEach(p => {
     if (!p.alive) return;
-    ctx.save();
-    ctx.translate(p.x, p.y);
-
-    // Glow Aura
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = p.color;
-
-    ctx.beginPath();
-    ctx.arc(0, 0, TILE_SIZE * 0.65, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Inner Core
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(0, 0, TILE_SIZE * 0.35, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 1st Place Golden Crown
-    if (topPlayer && topPlayer.id === p.id) {
-      ctx.fillStyle = '#ffd700';
-      ctx.shadowColor = '#ffd700';
-      ctx.shadowBlur = 12;
-      ctx.font = '18px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('👑', 0, -TILE_SIZE * 0.85);
+    mmCtx.fillStyle = p.isHuman ? '#0f172a' : p.color;
+    mmCtx.beginPath();
+    mmCtx.arc(p.x * scale, p.y * scale, p.isHuman ? 4.2 : 2.6, 0, Math.PI * 2);
+    mmCtx.fill();
+    if (p.isHuman) {
+      mmCtx.fillStyle = '#ffffff';
+      mmCtx.beginPath();
+      mmCtx.arc(p.x * scale, p.y * scale, 2.4, 0, Math.PI * 2);
+      mmCtx.fill();
     }
-
-    // Name Label
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowBlur = 0;
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(p.name, 0, TILE_SIZE + 4);
-
-    ctx.restore();
   });
-
-  // 6. Draw Particles
-  particles.forEach(pt => {
-    ctx.fillStyle = pt.color;
-    ctx.globalAlpha = pt.life * 2;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  ctx.globalAlpha = 1;
-
-  if (window.NexoraSDK?.juice) {
-    NexoraSDK.juice.draw(ctx);
-  }
-
-  ctx.restore();
-
-  if (window.NexoraSDK?.juice) {
-    NexoraSDK.juice.restoreCamera(ctx);
-  }
 }
 
-// --- RAF Loop ---
-let lastTime = performance.now();
-let rafId = null;
+// UI Modals
+document.getElementById('btn-play').addEventListener('click', () => {
+  getAudioCtx();
+  resetGame();
+});
 
-function loop(time) {
-  if (!isGameActive) return;
-  const dt = Math.min((time - lastTime) / 1000, 0.05);
-  lastTime = time;
+document.getElementById('btn-restart').addEventListener('click', () => {
+  getAudioCtx();
+  resetGame();
+});
 
-  if (window.NexoraSDK?.juice) NexoraSDK.juice.update(dt);
-  updateGame(dt);
-  drawGame();
+// Initialization
+seedStarterKingdoms();
+updateLeaderboardUI();
+resize();
+rafId = requestAnimationFrame(render);
 
-  rafId = requestAnimationFrame(loop);
-}
-rafId = requestAnimationFrame(loop);
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(render);
+          }
+        }, false);
+      }
+
+      if (typeof minimapCanvas !== 'undefined' && minimapCanvas && !minimapCanvas.__nexoraGameContextWired) {
+        minimapCanvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(minimapCanvas, { contextType: '2d' });
+        }
+        minimapCanvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        minimapCanvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          
+        }, false);
+      }
 </script>
 </body>
 </html>

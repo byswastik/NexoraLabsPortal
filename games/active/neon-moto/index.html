@@ -6,19 +6,22 @@
 <title>Moto Stunt Trials</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background-color: #120608;
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #1e3a5f;
     color: #fff;
     overflow: hidden;
-    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
   #gameCanvas {
     display: block;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
   }
   #ui-layer {
     position: absolute;
@@ -28,32 +31,71 @@
   }
   .hud-top {
     position: absolute;
-    top: 18px;
-    left: 18px;
-    right: 18px;
+    top: 16px;
+    left: 16px;
+    right: 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-weight: 800;
-    font-size: 15px;
+    font-size: 14px;
     letter-spacing: 0.5px;
   }
   .hud-stat {
-    background: rgba(22, 10, 14, 0.75);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 165, 2, 0.3);
+    background: rgba(22, 10, 16, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 165, 2, 0.35);
     padding: 8px 18px;
     border-radius: 20px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .hud-time { color: #ffd700; }
   .hud-score { color: #ffa502; text-shadow: 0 0 10px rgba(255, 165, 2, 0.6); }
   .hud-lives { color: #ff3838; }
+  .hud-stage { color: #00f3ff; }
+
+  /* Nitro Gauge */
+  #nitro-hud {
+    position: absolute;
+    top: 68px;
+    left: 16px;
+    width: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: none;
+  }
+  .nitro-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: #00f3ff;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .nitro-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: rgba(10, 5, 12, 0.85);
+    border: 1px solid rgba(0, 243, 255, 0.4);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+  }
+  #nitro-bar-fill {
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, #00f3ff, #e056fd);
+    transition: width 0.05s linear;
+  }
+
   .overlay-modal {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at center, rgba(30, 12, 16, 0.75) 0%, rgba(10, 3, 5, 0.92) 100%);
+    background: radial-gradient(circle at center, rgba(30, 12, 18, 0.8) 0%, rgba(10, 3, 6, 0.94) 100%);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     display: flex;
@@ -67,21 +109,21 @@
   }
   .overlay-modal.hidden { display: none; }
   .modal-panel {
-    background: rgba(28, 12, 16, 0.82);
+    background: rgba(28, 12, 18, 0.86);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 165, 2, 0.35);
     border-radius: 24px;
     padding: 38px 46px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    max-width: 500px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    max-width: 520px;
     width: 90%;
     display: flex;
     flex-direction: column;
     align-items: center;
   }
   .title-h1 {
-    font-size: clamp(30px, 6vw, 54px);
+    font-size: clamp(30px, 6vw, 52px);
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 2px;
@@ -100,19 +142,24 @@
     font-weight: 600;
   }
   .btn-primary {
-    background: linear-gradient(135deg, #ffa502 0%, #ff4757 100%);
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
     color: #ffffff;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
-    border: none;
-    padding: 15px 44px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    min-height: 46px;
+    padding: 12px 44px;
     border-radius: 14px;
     cursor: pointer;
     text-transform: uppercase;
     letter-spacing: 1.5px;
-    box-shadow: 0 10px 28px rgba(255, 165, 2, 0.45);
+    box-shadow: 0 8px 24px rgba(217, 119, 6, 0.42);
     transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
     font-family: inherit;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .btn-primary:hover {
     transform: translateY(-2px);
@@ -146,40 +193,76 @@
     pointer-events: none;
     z-index: 45;
   }
+
+  /* Dual Mobile Controls */
   .touch-controls {
     position: absolute;
-    bottom: 24px;
+    bottom: 20px;
     left: 0;
     right: 0;
     display: none;
     justify-content: space-between;
-    padding: 0 24px;
-    pointer-events: auto;
+    padding: 0 20px;
+    pointer-events: none;
     z-index: 45;
   }
   @media (hover: none) and (pointer: coarse) {
     .touch-controls { display: flex; }
   }
+  .touch-group {
+    display: flex;
+    gap: 12px;
+    pointer-events: auto;
+  }
   .t-btn {
-    width: 68px;
-    height: 68px;
-    background: rgba(24, 10, 14, 0.7);
+    width: 66px;
+    height: 66px;
+    background: rgba(24, 10, 16, 0.78);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 165, 2, 0.35);
+    border: 1px solid rgba(255, 165, 2, 0.4);
     border-radius: 18px;
     color: #ffa502;
-    font-size: 14px;
-    font-weight: 800;
+    font-size: 13px;
+    font-weight: 900;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-    transition: transform 0.1s, background 0.1s;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    transition: transform 0.08s, background 0.08s;
+    touch-action: manipulation;
   }
-  .t-btn:active { transform: scale(0.94); background: rgba(255, 165, 2, 0.3); }
+  .t-btn:active { transform: scale(0.92); background: rgba(255, 165, 2, 0.35); }
+  .t-btn.gas { border-color: #22c55e; color: #22c55e; }
+  .t-btn.brake { border-color: #ef4444; color: #ef4444; }
+  .t-btn.nitro { border-color: #00f3ff; color: #00f3ff; }
+  @media (max-width: 560px), (max-height: 440px) {
+    .hud-top { top: 6px; left: 8px; right: 8px; font-size: 11px; gap: 4px; flex-wrap: wrap; }
+    .hud-stat { padding: 5px 10px; gap: 4px; }
+    #nitro-hud { top: 44px; left: 8px; width: 136px; }
+    .touch-controls { bottom: 10px; padding: 0 8px; }
+    .touch-group { gap: 6px; }
+    .t-btn { width: 52px; height: 52px; font-size: 11px; border-radius: 14px; flex-shrink: 0; }
+    .overlay-modal { padding: 8px; }
+    .modal-panel { padding: 16px 18px; border-radius: 16px; max-height: calc(100vh - 14px); overflow-y: auto; touch-action: pan-y; }
+    .title-h1 { font-size: 24px; letter-spacing: 1px; margin-bottom: 4px; }
+    .subtitle { font-size: 11px; margin-bottom: 10px; }
+    .btn-primary { min-height: 44px; font-size: 14px; padding: 10px 26px; }
+    .controls-guide { margin-top: 10px; padding: 8px 12px; font-size: 11px; line-height: 1.45; }
+  }
+  @media (max-height: 300px) {
+    .touch-controls { bottom: 6px; padding: 0 8px; }
+    .touch-group { gap: 5px; }
+    .t-btn { width: 44px; height: 44px; font-size: 9.5px; border-radius: 12px; }
+    .overlay-modal { padding: 26px 8px 6px 8px; }
+    .modal-panel { padding: 10px 14px; }
+    .title-h1 { font-size: 18px; }
+    .subtitle { font-size: 10px; margin-bottom: 6px; }
+    .controls-guide { display: none; }
+    .btn-primary { min-height: 34px; font-size: 12.5px; padding: 6px 22px; }
+  }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -188,64 +271,67 @@
   <div class="hud-top">
     <div class="hud-stat hud-time">⏱ <span id="ui-time">0.0s</span></div>
     <div class="hud-stat hud-score">★ <span id="ui-score">0</span></div>
+    <div class="hud-stat hud-stage">STAGE <span id="ui-stage">1</span></div>
     <div class="hud-stat hud-lives">♥ <span id="ui-lives">3</span></div>
+  </div>
+
+  <div id="nitro-hud">
+    <div class="nitro-label">NITRO BOOST</div>
+    <div class="nitro-bar-bg">
+      <div id="nitro-bar-fill"></div>
+    </div>
   </div>
 
   <div id="stunt-banner" class="stunt-banner">BACKFLIP! +500</div>
 
+  <!-- Dual Thumb Touch Controls -->
+  <div class="touch-controls">
+    <div class="touch-group">
+      <button class="t-btn brake" id="t-brake">BRAKE</button>
+      <button class="t-btn gas" id="t-gas">GAS</button>
+    </div>
+    <div class="touch-group">
+      <button class="t-btn nitro" id="t-nitro">NITRO</button>
+      <button class="t-btn" id="t-tilt-left">◄ TILT</button>
+      <button class="t-btn" id="t-tilt-right">TILT ►</button>
+    </div>
+  </div>
+
   <div id="modal-start" class="overlay-modal">
     <div class="modal-panel">
       <h1 class="title-h1">Moto Stunt Trials</h1>
-      <p class="subtitle">Canyon Dirt Slope Challenge</p>
+      <p class="subtitle">Endless Canyon Dirt & Loop Challenge</p>
       <button id="btn-play" class="btn-primary">Start Trial</button>
       <div class="controls-guide">
-        <b>[↑] / [W]</b> : Throttle & Gas<br>
-        <b>[↓] / [S]</b> : Hydraulic Brake<br>
-        <b>[←] / [A]</b> & <b>[→] / [D]</b> : Air Pitch & Balance<br>
-        <i>Stick full 360° backflips across canyon gaps for huge combo multipliers!</i>
+        <b>[W] / [▲]</b> : Gas Throttle &bull; <b>[S] / [▼]</b> : Brake / Reverse<br>
+        <b>[A/D] / [◄►]</b> : Lean &amp; Air Flips &bull; <b>[SPACE]</b> : Nitro Boost<br>
+        <i>Touch: Left Gas/Brake &bull; Right Tilt &amp; Nitro</i>
       </div>
     </div>
   </div>
 
   <div id="modal-gameover" class="overlay-modal hidden">
     <div class="modal-panel">
-      <h1 class="title-h1" id="go-title" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">WIPEOUT!</h1>
+      <h1 class="title-h1" id="go-title">RACE OVER</h1>
       <p class="subtitle" id="go-stat-summary">Score: 0 | Flips: 0</p>
-      <button id="btn-restart" class="btn-primary">Retry Course</button>
-    </div>
-  </div>
-
-  <div class="touch-controls">
-    <div style="display: flex; gap: 12px;">
-      <div class="t-btn" id="t-tilt-left" style="color: #ff4757;">◀ TILT</div>
-      <div class="t-btn" id="t-brake" style="color: #ff6b81;">BRAKE</div>
-    </div>
-    <div style="display: flex; gap: 12px;">
-      <div class="t-btn" id="t-gas" style="color: #00ff88;">GAS</div>
-      <div class="t-btn" id="t-tilt-right" style="color: #ffa502;">TILT ▶</div>
+      <button id="btn-restart" class="btn-primary">Retry Run</button>
     </div>
   </div>
 </div>
 
 <script>
-/**
- * Moto Stunt Trials - Retro Arcade Canyon Trials
- * Features:
- * - Responsive 2D arcade trials bike physics with dynamic air pitch control and ground alignment.
- * - Dynamic canyon terrain spline rasterizer with ramps, loops, collapsible bridges, and checkpoints.
- * - Dynamic multi-channel Web Audio engine with resonant lowpass filtered 2-stroke engine sound.
- * - Full 360° air stunt rotation tracker with multi-tier combo scoring.
- * - Suspension compression rendering with glowing wheel spokes and exhaust flames.
- * - Complete Nexora SDK compliance: mute toggle, destroy purge, highscore/XP persistence.
- */
 
-// --- Nexora SDK Handshake & Teardown ---
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+// --- 1. Nexora SDK Handshake & Cleanup ---
 let isMuted = false;
 let isGameActive = true;
+let rafId = null;
+
 window.addEventListener("message", (e) => {
   if (!e.data) return;
-  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
-    isMuted = !!e.data.muted;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
     if (audioCtx) {
       if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
       else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
@@ -254,106 +340,226 @@ window.addEventListener("message", (e) => {
     initAudio();
     if (typeof resetGame === 'function') resetGame();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
     isGameActive = false;
     if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx) { try { audioCtx.close(); } catch(err) {} }
+    stopEngineAudio();
+    if (audioCtx && audioCtx.state !== 'closed') { try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err) {} }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
   }
 });
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'neon-moto' }, '*');
 
-// --- Procedural Audio Engine ---
+// --- 2. Procedural WebAudio Synth Architecture ---
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 function initAudio() {
-  if (!audioCtx) audioCtx = new AudioContextClass();
+  if (!audioCtx) {
+    audioCtx = new AudioContextClass();
+    if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+      NexoraSDK.registerAudioContext(audioCtx);
+    }
+  }
   if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume();
+}
+
+let _audioBus = null, _audioBusCtx = null;
+function getAudioBus(ctx) {
+  if (!ctx) return null;
+  if (_audioBus && _audioBusCtx === ctx) return _audioBus;
+  _audioBusCtx = ctx;
+  if (typeof ctx.createDynamicsCompressor === 'function') {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-12, ctx.currentTime);
+    comp.ratio.setValueAtTime(4, ctx.currentTime);
+    comp.connect(ctx.destination);
+    _audioBus = comp;
+  } else {
+    _audioBus = ctx.destination;
+  }
+  return _audioBus;
 }
 
 function playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.1, slideFreq = null) {
   if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
   try {
+    const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    if (slideFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), audioCtx.currentTime + duration);
-    g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), now + duration);
+    const attackEnd = Math.min(duration * 0.25, 0.004);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gainVal, now + attackEnd);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(g);
-    g.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
+    g.connect(getAudioBus(audioCtx));
+    osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch(e){} };
+    osc.start(now);
+    osc.stop(now + duration);
   } catch(e) {}
 }
 
 let engineOsc = null;
+let engineHarmonicOsc = null;
 let engineGain = null;
 let engineFilter = null;
-function updateEngineAudio(spd, isAccelerating) {
+
+function stopEngineAudio() {
+  if (!audioCtx) return;
+  if (engineGain) {
+    try {
+      engineGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.015);
+    } catch(e){}
+  }
+}
+
+function updateEngineAudio(spd, isAccelerating, isNitro) {
   if (isMuted || !audioCtx || audioCtx.state !== 'running' || gameState !== 'PLAY') {
-    if (engineGain) engineGain.gain.setValueAtTime(0, audioCtx.currentTime);
+    stopEngineAudio();
     return;
   }
   if (!engineOsc) {
     try {
       engineOsc = audioCtx.createOscillator();
+      engineHarmonicOsc = audioCtx.createOscillator();
       engineGain = audioCtx.createGain();
       engineFilter = audioCtx.createBiquadFilter();
       engineFilter.type = 'lowpass';
       engineFilter.frequency.value = 520;
       engineFilter.Q.value = 2.2;
+
       engineOsc.type = 'sawtooth';
-      engineGain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+      engineHarmonicOsc.type = 'triangle';
+      engineGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+
       engineOsc.connect(engineFilter);
+      engineHarmonicOsc.connect(engineFilter);
       engineFilter.connect(engineGain);
-      engineGain.connect(audioCtx.destination);
+      engineGain.connect(getAudioBus(audioCtx));
+
       engineOsc.start();
+      engineHarmonicOsc.start();
     } catch(e) {}
   }
   if (engineOsc && engineGain) {
-    const targetFreq = 75 + Math.min(260, spd * 0.45) + (isAccelerating ? 40 : 0);
-    const filterFreq = 350 + Math.min(1400, spd * 1.8) + (isAccelerating ? 250 : 0);
-    engineOsc.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.05);
-    if (engineFilter) engineFilter.frequency.setTargetAtTime(filterFreq, audioCtx.currentTime, 0.05);
-    engineGain.gain.setTargetAtTime(isAccelerating ? 0.045 : 0.02, audioCtx.currentTime, 0.05);
+    const nitroBoostFreq = isNitro ? 55 : 0;
+    const targetFreq = 70 + Math.min(280, spd * 0.48) + (isAccelerating ? 45 : 0) + nitroBoostFreq;
+    const filterFreq = 340 + Math.min(1500, spd * 1.9) + (isAccelerating ? 280 : 0) + (isNitro ? 450 : 0);
+
+    engineOsc.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.04);
+    if (engineHarmonicOsc) engineHarmonicOsc.frequency.setTargetAtTime(targetFreq * 2.01, audioCtx.currentTime, 0.04);
+    if (engineFilter) engineFilter.frequency.setTargetAtTime(filterFreq, audioCtx.currentTime, 0.04);
+    engineGain.gain.setTargetAtTime(isAccelerating ? 0.05 : 0.022, audioCtx.currentTime, 0.04);
   }
+}
+
+let _nmNoiseBuf = null;
+function playNoiseBurst(dur, cutoff, startVol, endCutoff = 120) {
+  if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+  try {
+    if (!_nmNoiseBuf) {
+      const len = Math.floor(audioCtx.sampleRate * 0.5);
+      _nmNoiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = _nmNoiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const now = audioCtx.currentTime;
+    const src = audioCtx.createBufferSource();
+    src.buffer = _nmNoiseBuf;
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(cutoff, now);
+    filt.frequency.exponentialRampToValueAtTime(Math.max(60, endCutoff), now + dur);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(startVol, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(filt);
+    filt.connect(gain);
+    gain.connect(getAudioBus(audioCtx));
+    src.onended = () => { try { src.disconnect(); filt.disconnect(); gain.disconnect(); } catch (_) {} };
+    src.start(now);
+    src.stop(now + dur);
+  } catch (_) {}
 }
 
 const sfx = {
   flip: () => {
-    playTone(650, 'sine', 0.1, 0.12);
-    setTimeout(() => playTone(980, 'sine', 0.15, 0.14), 70);
+    playTone(580, 'triangle', 0.09, 0.11);
+    setTimeout(() => playTone(880, 'sine', 0.14, 0.12), 65);
   },
-  land: () => { playTone(120, 'triangle', 0.12, 0.15, 45); },
+  land: () => {
+    // Gravel burst + suspension spring compression resonance
+    playNoiseBurst(0.11, 720, 0.19, 140);
+    playTone(105, 'triangle', 0.11, 0.14, 42);
+    playTone(165, 'sine', 0.13, 0.08, 220);
+  },
+  ring: () => {
+    [587.33, 880, 1174.66].forEach((f, idx) => {
+      setTimeout(() => playTone(f, 'triangle', 0.14, 0.1), idx * 42);
+    });
+  },
+  nitro: () => {
+    playNoiseBurst(0.24, 1800, 0.12, 420);
+    playTone(220, 'triangle', 0.25, 0.1, 90);
+  },
+  explode: () => {
+    playNoiseBurst(0.45, 950, 0.32, 90);
+    playTone(80, 'sawtooth', 0.42, 0.24, 24);
+  },
   crash: () => {
-    playTone(130, 'sawtooth', 0.5, 0.35, 30);
-    playTone(60, 'square', 0.6, 0.3, 20);
+    playNoiseBurst(0.32, 1100, 0.28, 110);
+    playTone(120, 'triangle', 0.35, 0.22, 32);
   },
   checkpoint: () => {
     [523, 659, 783, 1046].forEach((f, idx) => {
-      setTimeout(() => playTone(f, 'sine', 0.12, 0.1), idx * 60);
+      setTimeout(() => playTone(f, 'triangle', 0.12, 0.09), idx * 55);
     });
   }
 };
 
-// --- Viewport & Canvas ---
+// --- 3. Viewport & Canvas ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, dpr = 1;
 
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth;
-  H = window.innerHeight;
-  canvas.width = Math.round(W * dpr);
-  canvas.height = Math.round(H * dpr);
-  ctx.resetTransform?.();
-  ctx.scale(dpr, dpr);
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    W = m.width;
+    H = m.height;
+    dpr = m.dpr;
+  } else {
+    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const targetW = Math.max(1, Math.round(W * dpr));
+    const targetH = Math.max(1, Math.round(H * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+    }
+    ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+  }
 }
-window.addEventListener('resize', resize);
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _nmResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_nmResizeRaf) cancelAnimationFrame(_nmResizeRaf);
+    _nmResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
 resize();
 
-// --- Safe Storage Wrapper (Prevents Sandbox SecurityError - DEF-SPD-09 Fix) ---
+// --- 4. Safe Storage Wrapper ---
 const store = (() => {
   let mem = {};
   let hasLS = false;
@@ -387,15 +593,21 @@ const store = (() => {
   };
 })();
 
-// --- Game State & Track Geometry ---
+// --- 5. Game State & Stunt Physics Entities ---
 let gameState = 'START';
 let score = 0;
 let bestScore = parseInt(store.get('neon_moto_hi', 0), 10) || 0;
+let bestDist = parseInt(store.get('neon_moto_dist', 0), 10) || 0;
+let pbPassed = false;
 let timeElapsed = 0;
 let lives = 3;
+let currentStage = 1;
 let totalFlips = 0;
+let wheelieTimer = 0;
 let screenShake = 0;
 let screenTrauma = 0;
+let nitroFuel = 50;
+const MAX_NITRO = 100;
 
 function addTrauma(amt) {
   screenTrauma = Math.min(1.0, screenTrauma + amt);
@@ -404,7 +616,7 @@ function addTrauma(amt) {
   }
 }
 
-// --- Floating Score Popups ---
+// Floating Score Popups
 const floatingScores = [];
 function spawnScore(text, color = '#ffea00', x = (bike ? bike.x : 0), y = (bike ? bike.y - 35 : 0)) {
   floatingScores.push({
@@ -420,98 +632,160 @@ function spawnScore(text, color = '#ffea00', x = (bike ? bike.x : 0), y = (bike 
   }
 }
 
-let keys = { gas: false, brake: false, left: false, right: false };
+const keys = { gas: false, brake: false, left: false, right: false, nitro: false };
+
+// --- 6. Full Dual-Wheel Suspension Stunt Bike Physics ---
+const WHEEL_RADIUS = 16;
+const WHEEL_BASE = 52; // distance between rear and front axle
 
 let bike = {
-  x: 100,
+  x: 120,
   y: 300,
   vx: 0,
   vy: 0,
   angle: 0,
   angVel: 0,
+  wRear: { x: 0, y: 0, grounded: false, compression: 0 },
+  wFront: { x: 0, y: 0, grounded: false, compression: 0 },
   grounded: false,
-  wheelR: 16,
-  suspension: 0,
   flipAngleAccum: 0
 };
 
 let track = [];
 let checkpoints = [];
+let barrels = [];
+let nitroRings = [];
+let loops = [];
 let lastCheckpointIdx = 0;
 let particles = [];
-let finishX = 3800;
+let terrainExtX = 0;
 
-function generateTrack() {
+// Catmull-Rom spline / segmented procedural terrain streamer
+function generateTerrainChunk(startX, length = 3200, stageNum = 1) {
+  let curX = startX;
+  let curY = track.length > 0 ? track[track.length - 1].y2 : (H * 0.65);
+
+  const segmentStep = 60;
+  const numSteps = Math.floor(length / segmentStep);
+
+  for (let i = 0; i < numSteps; i++) {
+    const nextX = curX + segmentStep;
+    let nextY = curY;
+
+    // Stage 0: Flat Dirt Starting Paddock (-1200 .. 240, eliminates sheared x=0 cliff!)
+    if (stageNum === 0) {
+      nextY = (H * 0.65);
+    }
+    // Stage 1: Canyon Dirt Dunes (rolling sinusoidal hills)
+    else if (stageNum === 1) {
+      const hillFreq = 0.0035;
+      const hillAmp = 95;
+      nextY = (H * 0.65) + Math.sin(nextX * hillFreq) * hillAmp + Math.cos(nextX * hillFreq * 2.2) * 35;
+
+      // Occasional tabletop jump ramp + Stunt Nitro Ring overhead
+      if (i % 24 === 20) {
+        nextY -= 65;
+        nitroRings.push({ x: nextX + 45, y: nextY - 82, r: 24, collected: false });
+      }
+    }
+    // Stage 2: Rollercoaster loops & canyon gap jumps
+    else if (stageNum === 2) {
+      const hillFreq = 0.004;
+      nextY = (H * 0.62) + Math.sin(nextX * hillFreq) * 130;
+
+      // Gap jumps + Stunt Nitro Ring over canyon gap
+      if (i % 28 === 22) {
+        nitroRings.push({ x: nextX, y: nextY - 95, r: 26, collected: false });
+        // Gap pit! Leave gap in collision or lower valley
+        nextY += 280;
+      }
+    }
+    // Stage 3: Extreme Mountain Crags & Steeps
+    else {
+      const hillFreq = 0.005;
+      nextY = (H * 0.60) + Math.sin(nextX * hillFreq) * 160 + (Math.sin(nextX * 0.02) * 20);
+    }
+
+    track.push({
+      x1: curX, y1: curY,
+      x2: nextX, y2: nextY,
+      angle: Math.atan2(nextY - curY, nextX - curX)
+    });
+
+    // Checkpoint placement every 650m (only forward of start)
+    if (nextX > 400 && nextX - (checkpoints.length > 0 ? checkpoints[checkpoints.length - 1].x : 0) > 650) {
+      checkpoints.push({
+        x: nextX,
+        y: nextY,
+        stage: stageNum
+      });
+    }
+
+    // Explosive TNT Barrels on slopes (Stages 2 & 3)
+    if (stageNum >= 2 && i % 30 === 15 && Math.random() < 0.6) {
+      barrels.push({
+        x: nextX,
+        y: nextY - 18,
+        active: true
+      });
+    }
+
+    curX = nextX;
+    curY = nextY;
+  }
+
+  terrainExtX = curX;
+}
+
+function initWorld() {
   track = [];
   checkpoints = [];
+  barrels = [];
+  nitroRings = [];
+  loops = [];
+  pbPassed = false;
   lastCheckpointIdx = 0;
+  terrainExtX = 0;
 
-  let x = 0;
-  let y = H * 0.65;
-  const seg = (dx, dy, isSpecial = false) => {
-    track.push({ x1: x, y1: y, x2: x + dx, y2: y + dy, special: isSpecial });
-    x += dx;
-    y += dy;
-  };
+  // Lead-in starting paddock (-1200 .. 240) + first 3 stages
+  generateTerrainChunk(-1200, 1440, 0);
+  generateTerrainChunk(terrainExtX, 3200, 1);
+  generateTerrainChunk(terrainExtX, 3600, 2);
+  generateTerrainChunk(terrainExtX, 4200, 3);
+}
 
-  // Section 1: Intro flat sprint
-  for (let i = 0; i < 8; i++) seg(80, Math.sin(i * 0.3) * 6);
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
 
-  // Ramp 1: Gentle air jump
-  checkpoints.push({ x, y, id: 1 });
-  seg(90, -45);
-  seg(60, -10);
-  seg(110, 60);
-  for (let i = 0; i < 5; i++) seg(70, 0);
-
-  // Section 2: Big stunt hill
-  checkpoints.push({ x, y, id: 2 });
-  seg(80, -90);
-  seg(60, -40);
-  seg(140, 20); // big air chasm
-  seg(90, 110);
-  for (let i = 0; i < 6; i++) seg(70, Math.sin(i * 0.5) * 12);
-
-  // Section 3: Loop / steep wave
-  checkpoints.push({ x, y, id: 3 });
-  seg(100, -120);
-  seg(80, -30);
-  seg(140, 50);
-  seg(90, 100);
-  for (let i = 0; i < 6; i++) seg(80, 0);
-
-  // Section 4: Double Canyon Mega Jump
-  checkpoints.push({ x, y, id: 4 });
-  seg(90, -100);
-  seg(70, -55);
-  seg(180, 40);
-  seg(100, 115);
-  for (let i = 0; i < 5; i++) seg(75, Math.cos(i * 0.6) * 14);
-
-  // Section 5: Final Whoops & Sky Ramp
-  checkpoints.push({ x, y, id: 5 });
-  for (let i = 0; i < 6; i++) seg(55, (i % 2 === 0 ? -35 : 35));
-  seg(110, -110);
-  seg(150, 110);
-
-  // Finish stretch
-  finishX = x + 300;
-  for (let i = 0; i < 6; i++) seg(80, 0);
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
+    }
+  } catch (_) {}
 }
 
 function resetGame() {
+  resetChallengeSeedIfPresent();
   score = 0;
   timeElapsed = 0;
   lives = 3;
+  currentStage = 1;
   totalFlips = 0;
+  wheelieTimer = 0;
   screenShake = 0;
   screenTrauma = 0;
+  nitroFuel = 50;
   floatingScores.length = 0;
 
-  generateTrack();
+  initWorld();
 
   bike.x = 120;
-  bike.y = H * 0.6;
+  bike.y = H * 0.58;
   bike.vx = 0;
   bike.vy = 0;
   bike.angle = 0;
@@ -524,17 +798,18 @@ function resetGame() {
   document.getElementById('modal-gameover').classList.add('hidden');
 }
 
-// --- Input Bindings ---
+// --- 7. Input Bindings ---
 window.addEventListener('keydown', (e) => {
   initAudio();
   if (gameState !== 'PLAY') {
     if (e.code === 'Enter' || e.code === 'Space') resetGame();
     return;
   }
-  if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.gas = true;
-  if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.brake = true;
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); keys.gas = true; }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); keys.brake = true; }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); keys.left = true; }
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); keys.right = true; }
+  if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); keys.nitro = true; }
 });
 
 window.addEventListener('keyup', (e) => {
@@ -542,30 +817,33 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.brake = false;
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  if (e.code === 'Space' || e.code === 'ShiftLeft') keys.nitro = false;
 });
 
 // Touch HUD Buttons
 const bindTouchBtn = (id, keyName) => {
   const el = document.getElementById(id);
+  if (!el) return;
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); keys[keyName] = true; });
-  el.addEventListener('pointerup', () => { keys[keyName] = false; });
-  el.addEventListener('pointercancel', () => { keys[keyName] = false; });
+  el.addEventListener('pointerup', (e) => { e.preventDefault(); keys[keyName] = false; });
+  el.addEventListener('pointercancel', (e) => { e.preventDefault(); keys[keyName] = false; });
 };
 bindTouchBtn('t-gas', 'gas');
 bindTouchBtn('t-brake', 'brake');
 bindTouchBtn('t-tilt-left', 'left');
 bindTouchBtn('t-tilt-right', 'right');
+bindTouchBtn('t-nitro', 'nitro');
 
 document.getElementById('btn-play').addEventListener('click', () => { initAudio(); resetGame(); });
 document.getElementById('btn-restart').addEventListener('click', () => { initAudio(); resetGame(); });
 
-// --- Stunt Banner Notification ---
+// Stunt Banner Notification
 let stuntTimeout = null;
 function showStunt(text) {
   const el = document.getElementById('stunt-banner');
   el.textContent = text;
   el.style.opacity = '1';
-  el.style.transform = 'translate(-50%, -50%) scale(1.15)';
+  el.style.transform = 'translate(-50%, -50%) scale(1.18)';
   clearTimeout(stuntTimeout);
   stuntTimeout = setTimeout(() => {
     el.style.opacity = '0';
@@ -573,181 +851,285 @@ function showStunt(text) {
   }, 950);
 }
 
-// --- Particles Engine ---
-function spawnSparks(x, y, color, count = 10) {
+// Particles Engine
+function spawnSparks(x, y, color, count = 10, spd = 160) {
   for (let i = 0; i < count; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const spd = Math.random() * 150 + 40;
+    const angle = cosmeticRand() * Math.PI * 2;
+    const v = cosmeticRand() * spd + 40;
     particles.push({
       x, y,
-      vx: Math.cos(angle) * spd,
-      vy: Math.sin(angle) * spd,
+      vx: Math.cos(angle) * v,
+      vy: Math.sin(angle) * v,
       color,
-      size: Math.random() * 3 + 1.5,
-      life: 0.4
+      size: cosmeticRand() * 3.5 + 1.5,
+      life: 0.45
     });
   }
 }
 
-// --- Track Collision Detection ---
+// Track Collision Detection
 function getGroundAt(px) {
-  for (const s of track) {
+  for (let i = 0; i < track.length; i++) {
+    const s = track[i];
     if (px >= s.x1 && px <= s.x2) {
       const t = (px - s.x1) / (s.x2 - s.x1 || 1);
       return {
         y: s.y1 + t * (s.y2 - s.y1),
-        angle: Math.atan2(s.y2 - s.y1, s.x2 - s.x1)
+        angle: s.angle
       };
     }
   }
   return null;
 }
 
-// --- Physics Simulation Update ---
+// --- 8. Physics Simulation Update ---
 function updateGame(dt) {
   if (gameState !== 'PLAY') {
-    updateEngineAudio(0, false);
+    stopEngineAudio();
     return;
   }
 
   timeElapsed += dt;
   const gravity = 880;
-  const accel = 380;
-  const brakeForce = 220;
-  const airTilt = 4.8;
-  const maxSpeed = 520;
+  const baseAccel = 460;
+  const brakeForce = 280;
+  const airTilt = 5.2;
+  const maxSpeed = 620;
 
-  const wasAirborne = !bike.grounded;
+  const isNitro = keys.nitro && nitroFuel > 5;
+  if (isNitro) {
+    nitroFuel = Math.max(0, nitroFuel - dt * 40);
+    spawnSparks(bike.x - Math.cos(bike.angle) * 30, bike.y - Math.sin(bike.angle) * 30, '#00f3ff', 3, 240);
+  } else {
+    nitroFuel = Math.min(MAX_NITRO, nitroFuel + dt * 4);
+  }
+  document.getElementById('nitro-bar-fill').style.width = `${(nitroFuel / MAX_NITRO) * 100}%`;
 
-  // 1. Acceleration & Braking
-  if (keys.gas) {
-    const thrustAngle = bike.grounded ? bike.angle : 0;
-    bike.vx += Math.cos(thrustAngle) * accel * dt;
-    if (bike.grounded) bike.vy += Math.sin(thrustAngle) * accel * dt;
+  const accel = isNitro ? (baseAccel * 1.6) : baseAccel;
 
-    // Nitro exhaust particles
-    spawnSparks(
-      bike.x - Math.cos(bike.angle) * 22,
-      bike.y - Math.sin(bike.angle) * 22,
-      '#ff007f', 2
-    );
+  // 1. Calculate Axle World Positions
+  const halfBase = WHEEL_BASE / 2;
+  const cosA = Math.cos(bike.angle);
+  const sinA = Math.sin(bike.angle);
+
+  const rearAxleX = bike.x - cosA * halfBase;
+  const rearAxleY = bike.y - sinA * halfBase;
+  const frontAxleX = bike.x + cosA * halfBase;
+  const frontAxleY = bike.y + sinA * halfBase;
+
+  // Raycasts against terrain for both wheels
+  const gRear = getGroundAt(rearAxleX);
+  const gFront = getGroundAt(frontAxleX);
+
+  bike.wRear.grounded = false;
+  bike.wFront.grounded = false;
+
+  let rearNormalForce = 0;
+  let frontNormalForce = 0;
+
+  if (gRear && rearAxleY + WHEEL_RADIUS >= gRear.y) {
+    const depth = (rearAxleY + WHEEL_RADIUS) - gRear.y;
+    bike.wRear.grounded = true;
+    bike.wRear.compression = Math.min(10, depth * 0.6);
+    rearNormalForce = depth * 14;
+    bike.vy -= rearNormalForce;
+  } else {
+    bike.wRear.compression = 0;
   }
 
+  if (gFront && frontAxleY + WHEEL_RADIUS >= gFront.y) {
+    const depth = (frontAxleY + WHEEL_RADIUS) - gFront.y;
+    bike.wFront.grounded = true;
+    bike.wFront.compression = Math.min(10, depth * 0.6);
+    frontNormalForce = depth * 14;
+    bike.vy -= frontNormalForce;
+  } else {
+    bike.wFront.compression = 0;
+  }
+
+  const wasAirborne = !bike.grounded;
+  bike.grounded = bike.wRear.grounded || bike.wFront.grounded;
+
+  // 2. Drive Torque & Acceleration
+  if (keys.gas && bike.wRear.grounded) {
+    const driveAngle = gRear ? gRear.angle : bike.angle;
+    bike.vx += Math.cos(driveAngle) * accel * dt;
+    bike.vy += Math.sin(driveAngle) * accel * dt;
+
+    // Tire smoke sparks from rear wheel
+    spawnSparks(rearAxleX, rearAxleY + WHEEL_RADIUS, '#e2e8f0', 2, 80);
+  }
+
+  // 3. Braking
   if (keys.brake) {
-    const curSpeed = Math.hypot(bike.vx, bike.vy);
-    if (curSpeed > 10) {
-      const bRatio = (brakeForce * dt) / curSpeed;
-      bike.vx -= bike.vx * bRatio;
-      bike.vy -= bike.vy * bRatio;
+    if (bike.wFront.grounded || bike.wRear.grounded) {
+      const curSpeed = Math.hypot(bike.vx, bike.vy);
+      if (curSpeed > 10) {
+        const bRatio = (brakeForce * dt) / curSpeed;
+        bike.vx -= bike.vx * bRatio;
+        bike.vy -= bike.vy * bRatio;
+      }
+      // Weight transfer stoppies
+      if (bike.wFront.grounded && !bike.wRear.grounded) {
+        bike.angVel += dt * 3.5;
+      }
     }
   }
 
-  // 2. Air Tilt & Acrobatics
+  // 4. Air Acrobatics & Flips
   if (!bike.grounded) {
     if (keys.left) bike.angVel -= airTilt * dt;
     if (keys.right) bike.angVel += airTilt * dt;
     bike.angVel *= 0.96;
     bike.angle += bike.angVel * dt;
     bike.flipAngleAccum += bike.angVel * dt;
+
+    wheelieTimer = 0;
+  } else {
+    // Wheelie detection: rear wheel grounded, front wheel up in air
+    if (bike.wRear.grounded && !bike.wFront.grounded && bike.vx > 80) {
+      wheelieTimer += dt;
+      if (wheelieTimer > 0.8) {
+        score += Math.floor(dt * 150);
+        showStunt('WHEELIE BONUS!');
+        nitroFuel = Math.min(MAX_NITRO, nitroFuel + dt * 15);
+      }
+    } else {
+      wheelieTimer = 0;
+    }
+
+    // Ground slope alignment torque
+    if (bike.wRear.grounded && bike.wFront.grounded && gRear && gFront) {
+      const targetAngle = Math.atan2(gFront.y - gRear.y, frontAxleX - rearAxleX);
+      let angleDiff = targetAngle - bike.angle;
+      while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+      while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      bike.angle += angleDiff * dt * 8.5;
+      bike.angVel *= 0.5;
+    }
   }
 
-  // 3. Gravity
+  // 5. Landing Stunt Evaluations
+  if (bike.grounded && wasAirborne) {
+    const flips = Math.floor(Math.abs(bike.flipAngleAccum) / (Math.PI * 2));
+    if (flips > 0) {
+      totalFlips += flips;
+      const pts = flips === 1 ? 500 : (flips === 2 ? 1500 : 3500);
+      score += pts;
+      nitroFuel = Math.min(MAX_NITRO, nitroFuel + 40);
+      sfx.flip();
+      showStunt(`${flips > 1 ? 'MULTI-' : ''}FLIP x${flips}! +${pts}`);
+      spawnScore(`STUNT x${flips}! +${pts}`, '#ffd700', bike.x, bike.y - 45);
+      addTrauma(0.45);
+      spawnSparks(bike.x, bike.y, '#ffd700', 25, 200);
+    }
+
+    // Head crash check (angle relative to ground)
+    const refGround = gRear || gFront;
+    if (refGround) {
+      let relAngle = bike.angle - refGround.angle;
+      while (relAngle > Math.PI) relAngle -= Math.PI * 2;
+      while (relAngle < -Math.PI) relAngle += Math.PI * 2;
+
+      if (Math.abs(relAngle) > Math.PI * 0.46) {
+        handleCrash();
+        return;
+      }
+    }
+
+    sfx.land();
+    spawnSparks(bike.x, bike.y + WHEEL_RADIUS, '#00f3ff', 8);
+    bike.flipAngleAccum = 0;
+    addTrauma(0.2);
+  }
+
+  // 6. Gravity & Position Integration
   bike.vy += gravity * dt;
 
-  // Cap speed
   const totalSpeed = Math.hypot(bike.vx, bike.vy);
   if (totalSpeed > maxSpeed) {
     bike.vx = (bike.vx / totalSpeed) * maxSpeed;
     bike.vy = (bike.vy / totalSpeed) * maxSpeed;
   }
 
-  // Position integration
   bike.x += bike.vx * dt;
   bike.y += bike.vy * dt;
 
-  // 4. Ground Collision Detection
-  const ground = getGroundAt(bike.x);
-  bike.grounded = false;
-
-  if (ground && bike.y + bike.wheelR >= ground.y) {
-    bike.y = ground.y - bike.wheelR;
-    const surfaceAngle = ground.angle;
-
-    // Check crash angle relative to ground slope
-    let relAngle = bike.angle - surfaceAngle;
-    while (relAngle > Math.PI) relAngle -= Math.PI * 2;
-    while (relAngle < -Math.PI) relAngle += Math.PI * 2;
-
-    if (wasAirborne) {
-      // Completed flips check
-      const flips = Math.floor(Math.abs(bike.flipAngleAccum) / (Math.PI * 2));
-      if (flips > 0) {
-        totalFlips += flips;
-        const pts = flips * 600;
-        score += pts;
-        sfx.flip();
-        showStunt(`STUNT x${flips}! +${pts}`);
-        spawnScore(`BACKFLIP x${flips}! +${pts}`, '#ffd700', bike.x, bike.y - 45);
-        addTrauma(0.45);
-        spawnSparks(bike.x, bike.y, '#ffea00', 16);
+  // 7. Explosive Barrels Interaction
+  barrels.forEach(b => {
+    if (b.active) {
+      const dist = Math.hypot(bike.x - b.x, bike.y - b.y);
+      if (dist < 45) {
+        b.active = false;
+        sfx.explode();
+        triggerTrauma(0.8);
+        spawnScore('EXPLOSIVE LAUNCH! +400', '#ff3b30', b.x, b.y - 30);
+        score += 400;
+        spawnSparks(b.x, b.y, '#ff3b30', 35, 320);
+        spawnSparks(b.x, b.y, '#ffaa00', 25, 240);
+        // Rocket vertical impulse
+        bike.vy = -750;
+        bike.vx += 300;
       }
-
-      // Check severe head crash
-      if (Math.abs(relAngle) > Math.PI * 0.44) {
-        handleCrash();
-        return;
-      }
-
-      sfx.land();
-      spawnSparks(bike.x, bike.y, '#00f3ff', 8);
-      bike.suspension = 8;
-      bike.flipAngleAccum = 0;
-      addTrauma(0.25);
-      spawnScore('LANDED! +50', '#00f3ff', bike.x, bike.y - 25);
     }
+  });
 
-    bike.grounded = true;
-    bike.angle += (surfaceAngle - bike.angle) * 0.28;
-    bike.angVel *= 0.5;
+  // 8. Infinite Course Streaming
+  if (bike.x > terrainExtX - 3000) {
+    currentStage++;
+    document.getElementById('ui-stage').textContent = currentStage;
+    generateTerrainChunk(terrainExtX, 3600, currentStage);
 
-    // Project velocity along surface
-    const nx = Math.cos(surfaceAngle);
-    const ny = Math.sin(surfaceAngle);
-    const dot = bike.vx * nx + bike.vy * ny;
-    bike.vx = dot * nx * 0.994;
-    bike.vy = dot * ny * 0.994;
+    // Prune old terrain far behind
+    while (track.length > 300 && track[0].x2 < bike.x - 2000) {
+      track.shift();
+    }
   }
 
-  // Suspension rebound
-  if (bike.suspension > 0) bike.suspension -= dt * 25;
-
-  // 5. Fall into Void
-  if (bike.y > H + 250) {
+  // 9. Void Fall Check
+  if (bike.y > H + 400) {
     handleCrash();
     return;
   }
 
-  // 6. Checkpoint Tracker
+  // 10. Checkpoints, Stunt Nitro Rings & Personal-Best Ghost Pace Marker
   checkpoints.forEach((cp, idx) => {
     if (idx > lastCheckpointIdx && bike.x >= cp.x) {
       lastCheckpointIdx = idx;
       sfx.checkpoint();
-      score += 300;
-      showStunt(`CHECKPOINT ${idx}!`);
-      spawnScore(`CHECKPOINT ${idx}! +300`, '#00ff88', cp.x, cp.y - 35);
+      score += 350;
+      showStunt(`CHECKPOINT REACHED!`);
+      spawnScore(`CHECKPOINT! +350`, '#00ff88', cp.x, cp.y - 35);
       addTrauma(0.2);
-      spawnSparks(cp.x, cp.y, '#00ff88', 20);
+      spawnSparks(cp.x, cp.y, '#00ff88', 25);
     }
   });
 
-  // 7. Finish Line Check
-  if (bike.x >= finishX) {
-    handleVictory();
-    return;
+  nitroRings.forEach(ring => {
+    if (!ring.collected && Math.hypot(bike.x - ring.x, bike.y - ring.y) < ring.r + 22) {
+      ring.collected = true;
+      nitroFuel = Math.min(MAX_NITRO, nitroFuel + 35);
+      score += 300;
+      sfx.ring();
+      addTrauma(0.18);
+      showStunt('NITRO RING! +300');
+      spawnScore('+300 NITRO RING!', '#38bdf8', ring.x, ring.y - 26);
+      spawnSparks(ring.x, ring.y, '#38bdf8', 22, 220);
+    }
+  });
+
+  if (bestDist > 400 && !pbPassed && bike.x > bestDist) {
+    pbPassed = true;
+    score += 250;
+    sfx.checkpoint();
+    spawnScore('NEW PB PACE! +250', '#fde047', bike.x, bike.y - 50);
+  }
+  if (Math.floor(bike.x) > bestDist) {
+    bestDist = Math.floor(bike.x);
   }
 
-  // Engine Audio modulation
-  updateEngineAudio(totalSpeed, keys.gas);
+  // Sound Engine
+  updateEngineAudio(totalSpeed, keys.gas, isNitro);
 
   // Particles update
   for (let i = particles.length - 1; i >= 0; i--) {
@@ -769,7 +1151,7 @@ function updateGame(dt) {
   if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
   if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 25);
 
-  score += Math.floor(bike.vx * dt * 0.1);
+  score += Math.floor(bike.vx * dt * 0.12);
   document.getElementById('ui-time').textContent = `${timeElapsed.toFixed(1)}s`;
   document.getElementById('ui-score').textContent = score;
   document.getElementById('ui-lives').textContent = lives;
@@ -777,20 +1159,26 @@ function updateGame(dt) {
 
 function handleCrash() {
   sfx.crash();
+  stopEngineAudio();
   lives--;
-  screenShake = 14;
-  addTrauma(0.85);
+  screenShake = 16;
+  addTrauma(0.9);
   spawnScore('WRECKED! -1 LIFE', '#ff0055', bike.x, bike.y - 35);
-  spawnSparks(bike.x, bike.y, '#ff0055', 30);
+  spawnSparks(bike.x, bike.y, '#ff0055', 35, 260);
 
   if (lives <= 0) {
     gameState = 'GAMEOVER';
+    stopEngineAudio();
     if (score > bestScore) {
       bestScore = score;
       store.set('neon_moto_hi', bestScore);
     }
+    if (Math.floor(bike.x) >= bestDist) {
+      bestDist = Math.floor(bike.x);
+      store.set('neon_moto_dist', bestDist);
+    }
     document.getElementById('go-title').textContent = 'RACE OVER';
-    document.getElementById('go-stat-summary').textContent = `Score: ${score} (Best: ${bestScore}) | Flips: ${totalFlips}`;
+    document.getElementById('go-stat-summary').textContent = `Score: ${score} (Best: ${bestScore}) | Flips: ${totalFlips} | Stage: ${currentStage}`;
     document.getElementById('modal-gameover').classList.remove('hidden');
 
     try {
@@ -803,13 +1191,13 @@ function handleCrash() {
         type: 'NEXORA_GAME_XP',
         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
       }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
     } catch(e) {}
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
   } else {
     // Respawn at last checkpoint
-    const cp = checkpoints[lastCheckpointIdx] || { x: 120, y: H * 0.6 };
+    const cp = checkpoints[lastCheckpointIdx] || { x: 120, y: H * 0.58 };
     bike.x = cp.x;
-    bike.y = cp.y - 40;
+    bike.y = cp.y - 45;
     bike.vx = 0;
     bike.vy = 0;
     bike.angle = 0;
@@ -818,104 +1206,141 @@ function handleCrash() {
   }
 }
 
-function handleVictory() {
-  gameState = 'GAMEOVER';
-  const finalBonus = Math.max(500, Math.floor(3000 - timeElapsed * 40));
-  score += finalBonus;
-
-  if (score > bestScore) {
-    bestScore = score;
-    store.set('neon_moto_hi', bestScore);
-  }
-
-  document.getElementById('go-title').textContent = 'VICTORY!';
-  document.getElementById('go-title').style.background = 'linear-gradient(135deg, #00ff88, #ffea00)';
-  document.getElementById('go-stat-summary').textContent = `Time: ${timeElapsed.toFixed(1)}s | Score: ${score} (Best: ${bestScore}) | Flips: ${totalFlips}`;
-  document.getElementById('modal-gameover').classList.remove('hidden');
-
-  try {
-    const GAME_ID = 'neon-moto';
-    window.parent.postMessage({
-      type: 'NEXORA_HIGHSCORE',
-      payload: { score, gameId: GAME_ID }
-    }, '*');
-    window.parent.postMessage({
-      type: 'NEXORA_GAME_XP',
-      payload: { xp: 100, gameId: GAME_ID }
-    }, '*');
-  } catch(e) {}
-  window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
-}
-
-// --- Renderer ---
+// --- 9. Renderer ---
 function drawGame() {
   ctx.save();
 
   // Screen shake (trauma-squared camera impact)
   const shakeMag = (screenTrauma * screenTrauma * 24) + screenShake;
   if (shakeMag > 0.01) {
-    const shakeX = (Math.random() - 0.5) * shakeMag;
-    const shakeY = (Math.random() - 0.5) * shakeMag;
+    const shakeX = (cosmeticRand() - 0.5) * shakeMag;
+    const shakeY = (cosmeticRand() - 0.5) * shakeMag;
     ctx.translate(shakeX, shakeY);
   }
 
-  // 1. Canyon Dusk Sky & Parallax Mesas
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.75);
-  skyGrad.addColorStop(0, '#0c030c');
-  skyGrad.addColorStop(0.35, '#260916');
-  skyGrad.addColorStop(0.68, '#591d12');
-  skyGrad.addColorStop(1, '#a13b19');
+  // 1. Sunlit Golden-Hour Alpine Canyon Sky, Cumulus Clouds & Parallax Ridges
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.78);
+  skyGrad.addColorStop(0, '#1e3a5f');
+  skyGrad.addColorStop(0.45, '#3b6ea5');
+  skyGrad.addColorStop(0.78, '#d97742');
+  skyGrad.addColorStop(1, '#fbbf24');
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Distant Desert Stars
-  ctx.fillStyle = '#ffffff';
-  for (let s = 0; s < 45; s++) {
-    const sx = ((s * 137) % W);
-    const sy = ((s * 83) % (H * 0.45));
-    ctx.globalAlpha = 0.3 + (s % 5) * 0.12;
-    ctx.fillRect(sx, sy, 1.5, 1.5);
-  }
-  ctx.globalAlpha = 1.0;
+  // Warm Golden-Hour Sun Disc & Halo
+  const sunX = W * 0.78;
+  const sunY = H * 0.24;
+  const sunHalo = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 130);
+  sunHalo.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+  sunHalo.addColorStop(0.32, 'rgba(251, 146, 60, 0.35)');
+  sunHalo.addColorStop(1, 'rgba(251, 146, 60, 0)');
+  ctx.fillStyle = sunHalo;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 130, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+  ctx.fill();
 
-  // Parallax Canyon Mesa Range 1 (Far Rocky Plateaus)
   const camX = bike.x - W * 0.35;
   const camY = bike.y - H * 0.55;
 
-  ctx.fillStyle = '#1c0a13';
+  // Soft Drifting Cumulus Clouds
+  ctx.fillStyle = 'rgba(255, 247, 237, 0.24)';
+  for (let c = 0; c < 6; c++) {
+    const cx = ((c * 290 - camX * 0.04) % (W + 320) + (W + 320)) % (W + 320) - 160;
+    const cy = H * (0.12 + (c % 3) * 0.09);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+    ctx.moveTo(cx + 46, cy + 4);
+    ctx.arc(cx + 26, cy + 4, 20, 0, Math.PI * 2);
+    ctx.moveTo(cx - 4, cy + 6);
+    ctx.arc(cx - 22, cy + 6, 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Far Alpine Canyon Silhouettes
+  ctx.fillStyle = '#31445e';
   ctx.beginPath();
   ctx.moveTo(0, H);
-  const farOffset = (camX * 0.12) % 360;
-  for (let x = -360; x < W + 360; x += 120) {
-    const mesaY = H * 0.42 + Math.sin((x + farOffset) * 0.012) * 35;
-    ctx.lineTo(x, mesaY);
-    ctx.lineTo(x + 70, mesaY);
+  const farStart = Math.floor((camX * 0.1) / 140) * 140;
+  for (let wx = farStart - 140; wx <= farStart + W + 280; wx += 140) {
+    const sx = wx - camX * 0.1;
+    const peak = H * 0.44 - Math.abs(Math.sin(wx * 0.0055)) * 75;
+    ctx.lineTo(sx, peak);
+    ctx.lineTo(sx + 65, peak + 14);
   }
   ctx.lineTo(W, H);
   ctx.closePath();
   ctx.fill();
 
-  // Parallax Canyon Mesa Range 2 (Mid Sandstone Cliffs)
-  ctx.fillStyle = '#301217';
+  // Mid Terracotta Pine Ridges
+  ctx.fillStyle = '#5c3128';
   ctx.beginPath();
   ctx.moveTo(0, H);
-  const midOffset = (camX * 0.28) % 280;
-  for (let x = -280; x < W + 280; x += 90) {
-    const cliffY = H * 0.52 + Math.sin((x + midOffset) * 0.02) * 45;
-    ctx.lineTo(x, cliffY);
+  const midStart = Math.floor((camX * 0.24) / 110) * 110;
+  for (let wx = midStart - 110; wx <= midStart + W + 220; wx += 110) {
+    const sx = wx - camX * 0.24;
+    const ridgeY = H * 0.56 - Math.cos(wx * 0.008) * 38;
+    ctx.lineTo(sx, ridgeY);
   }
   ctx.lineTo(W, H);
   ctx.closePath();
   ctx.fill();
 
-  // Camera translation for World Coordinates
+  // Foreground Pine Silhouette Band along Ridge
+  ctx.fillStyle = '#253b2c';
+  const pineStart = Math.floor((camX * 0.36) / 64) * 64;
+  for (let px = pineStart - 64; px <= pineStart + W + 128; px += 64) {
+    const sx = px - camX * 0.36;
+    const baseY = H * 0.65 + Math.sin(px * 0.015) * 20;
+    const h = 28 + Math.abs(Math.sin(px * 0.09)) * 22;
+    ctx.beginPath();
+    ctx.moveTo(sx, baseY - h);
+    ctx.lineTo(sx - 13, baseY);
+    ctx.lineTo(sx + 13, baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // World Camera Offset
   ctx.translate(-camX, -camY);
 
-  // 2. Canyon Dirt Slopes Terrain Body (Filled Sandstone & Earth Strata)
+  // Starting Paddock Timber Fence & Timber Launch Gate (anchored to ground height)
+  const startGroundY = track.length > 0 ? track[0].y1 : H * 0.65;
+  ctx.save();
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 4;
+  for (let fx = -260; fx <= -20; fx += 60) {
+    ctx.beginPath();
+    ctx.moveTo(fx, startGroundY + 2);
+    ctx.lineTo(fx, startGroundY - 32);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-280, startGroundY - 24);
+  ctx.lineTo(0, startGroundY - 24);
+  ctx.moveTo(-280, startGroundY - 12);
+  ctx.lineTo(0, startGroundY - 12);
+  ctx.stroke();
+  // Starting Gantry Banner
+  ctx.fillStyle = '#451a03';
+  ctx.fillRect(-10, startGroundY - 118, 8, 120);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(-26, startGroundY - 118, 42, 22);
+  ctx.fillStyle = '#1e293b';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('START', -5, startGroundY - 103);
+  ctx.restore();
+
+  // 2. Terracotta Canyon Dirt & Top Turf Trail
   if (track.length > 0) {
-    const groundBaseY = camY + H + 400;
-    
-    // Solid Canyon Soil Fill
+    const groundBaseY = camY + H + 520;
+
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(track[0].x1, track[0].y1);
@@ -927,17 +1352,18 @@ function drawGame() {
     ctx.closePath();
 
     const soilGrad = ctx.createLinearGradient(0, camY + H * 0.2, 0, groundBaseY);
-    soilGrad.addColorStop(0, '#8c351b'); // Top packed canyon clay
-    soilGrad.addColorStop(0.25, '#5c2214'); // Sandstone strata
-    soilGrad.addColorStop(0.65, '#33120d'); // Deep canyon bedrock
-    soilGrad.addColorStop(1, '#150606');
+    soilGrad.addColorStop(0, '#9a4424');
+    soilGrad.addColorStop(0.24, '#6e2d18');
+    soilGrad.addColorStop(0.62, '#431a10');
+    soilGrad.addColorStop(1, '#1c0b07');
     ctx.fillStyle = soilGrad;
     ctx.fill();
+    ctx.clip();
 
-    // Sandstone Sedimentary Strata Lines
-    ctx.strokeStyle = 'rgba(255, 175, 120, 0.07)';
-    ctx.lineWidth = 3;
-    for (let strataY = camY - 200; strataY < groundBaseY; strataY += 45) {
+    // Sandstone Sedimentary Strata Lines (clipped inside canyon dirt!)
+    ctx.strokeStyle = 'rgba(253, 186, 116, 0.1)';
+    ctx.lineWidth = 2.5;
+    for (let strataY = camY - 180; strataY < groundBaseY; strataY += 48) {
       ctx.beginPath();
       ctx.moveTo(camX - 200, strataY);
       ctx.lineTo(camX + W + 400, strataY);
@@ -945,10 +1371,10 @@ function drawGame() {
     }
     ctx.restore();
 
-    // Packed Canyon Trail Dirt Crest (Surface Layer)
+    // Packed Trail Crust + Sunlit Rim Highlight (zero shadowBlur)
     ctx.save();
-    ctx.strokeStyle = '#d4652f';
-    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#7c2d12';
+    ctx.lineWidth = 11;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -958,152 +1384,290 @@ function drawGame() {
     });
     ctx.stroke();
 
-    // Glowing Trail Ridge Line
-    ctx.strokeStyle = '#ffa502';
-    ctx.lineWidth = 2.5;
-    ctx.shadowColor = '#ff7700';
-    ctx.shadowBlur = 10;
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 4;
     ctx.stroke();
-    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.restore();
   }
 
-  // 2. Draw Checkpoints
+  // 3. Draw Checkpoints (Crisp Pennants)
   checkpoints.forEach((cp, idx) => {
     const active = idx <= lastCheckpointIdx;
     ctx.save();
-    ctx.strokeStyle = active ? '#00ff88' : '#64748b';
-    ctx.fillStyle = active ? '#00ff88' : '#64748b';
-    ctx.shadowColor = active ? '#00ff88' : 'transparent';
-    ctx.shadowBlur = active ? 14 : 0;
-    ctx.lineWidth = 2;
-
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(cp.x, cp.y);
-    ctx.lineTo(cp.x, cp.y - 45);
+    ctx.lineTo(cp.x, cp.y - 48);
     ctx.stroke();
 
-    ctx.fillRect(cp.x, cp.y - 45, 18, 12);
+    ctx.fillStyle = active ? '#22c55e' : '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(cp.x, cp.y - 48);
+    ctx.lineTo(cp.x + 22, cp.y - 41);
+    ctx.lineTo(cp.x, cp.y - 34);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   });
 
-  // Finish Flag
-  ctx.save();
-  ctx.strokeStyle = '#ffea00';
-  ctx.fillStyle = '#ffea00';
-  ctx.shadowColor = '#ffea00';
-  ctx.shadowBlur = 18;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(finishX, H * 0.3);
-  ctx.lineTo(finishX, H * 0.85);
-  ctx.stroke();
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText('FINISH ★', finishX + 8, H * 0.5);
-  ctx.restore();
+  // 3b. Draw Personal-Best Ghost Pace Marker & Stunt Nitro Rings
+  if (bestDist > 400) {
+    const pbY = getGroundAt(bestDist);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(bestDist, pbY); ctx.lineTo(bestDist, pbY - 64); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+    ctx.fillRect(bestDist, pbY - 64, 42, 16);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PB PACE', bestDist + 21, pbY - 53);
+    ctx.restore();
+  }
 
-  // 3. Draw Cyber Stunt Motorcycle
+  nitroRings.forEach(ring => {
+    if (ring.collected) return;
+    ctx.save();
+    ctx.translate(ring.x, ring.y);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(0, 0, ring.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, 0, ring.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, ring.r * 0.7, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  });
+
+  // 4. Draw Hazard Fuel Drums
+  barrels.forEach(b => {
+    if (b.active) {
+      ctx.save();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.roundRect(b.x - 12, b.y - 20, 24, 30, 3);
+      ctx.fill();
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(b.x - 13, b.y - 16, 26, 4);
+      ctx.fillRect(b.x - 13, b.y + 1, 26, 4);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(b.x - 11, b.y - 10, 22, 9);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FUEL', b.x, b.y - 3);
+      ctx.restore();
+    }
+  });
+
+  // 5. Draw Articulated Trials Dirtbike & Leaned Rider (zero shadowBlur)
   ctx.save();
   ctx.translate(bike.x, bike.y);
   ctx.rotate(bike.angle);
 
-  const wr = bike.wheelR;
-  const suspOffset = bike.suspension;
+  const wr = WHEEL_RADIUS;
+  const suspR = bike.wRear.compression;
+  const suspF = bike.wFront.compression;
+  const rearRot = performance.now() * 0.025 * (bike.vx / 100);
 
-  ctx.shadowColor = '#00f3ff';
-  ctx.shadowBlur = 14;
+  const drawKnobbyWheel = (wx, wy) => {
+    ctx.save();
+    ctx.translate(wx, wy);
+    // Tire knobs
+    ctx.fillStyle = '#111827';
+    for (let k = 0; k < 10; k++) {
+      const ka = rearRot + (k * Math.PI * 2) / 10;
+      ctx.save();
+      ctx.rotate(ka);
+      ctx.fillRect(-2, -wr - 2.5, 4, 3.5);
+      ctx.restore();
+    }
+    // Rubber Tire
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, wr - 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+    // Alloy Rim
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, wr - 5.5, 0, Math.PI * 2);
+    ctx.stroke();
+    // Spokes
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.2;
+    for (let s = 0; s < 3; s++) {
+      const sa = rearRot + (s * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(sa) * (wr - 6), Math.sin(sa) * (wr - 6));
+      ctx.lineTo(-Math.cos(sa) * (wr - 6), -Math.sin(sa) * (wr - 6));
+      ctx.stroke();
+    }
+    // Brake disc hub
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
 
-  // Rear Wheel
-  ctx.strokeStyle = '#00f3ff';
+  drawKnobbyWheel(-WHEEL_BASE / 2, suspR);
+  drawKnobbyWheel(WHEEL_BASE / 2, suspF);
+
+  // Rear Swingarm & Gold Monoshock
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-10, -5);
+  ctx.lineTo(-WHEEL_BASE / 2, suspR);
+  ctx.stroke();
+
+  // Inverted Gold Front Forks
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(11, -15);
+  ctx.lineTo(WHEEL_BASE / 2, suspF);
+  ctx.stroke();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(15, -5);
+  ctx.lineTo(WHEEL_BASE / 2, suspF);
+  ctx.stroke();
+
+  // Engine Crankcase & Exhaust Pipe
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.roundRect(-10, -8, 18, 12, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(-22, suspOffset, wr, 0, Math.PI * 2);
+  ctx.moveTo(-2, 0);
+  ctx.lineTo(-22, -7);
   ctx.stroke();
 
-  // Rear Wheel Spokes
-  const rearRot = Date.now() * 0.02 * (bike.vx / 100);
+  // Front & Rear Fenders + Race Shroud Fairings
+  ctx.fillStyle = '#ea580c';
   ctx.beginPath();
-  ctx.moveTo(-22 + Math.cos(rearRot) * wr, suspOffset + Math.sin(rearRot) * wr);
-  ctx.lineTo(-22 - Math.cos(rearRot) * wr, suspOffset - Math.sin(rearRot) * wr);
-  ctx.stroke();
-
-  // Front Wheel
-  ctx.beginPath();
-  ctx.arc(24, suspOffset, wr, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Front Wheel Spokes
-  ctx.beginPath();
-  ctx.moveTo(24 + Math.cos(rearRot) * wr, suspOffset + Math.sin(rearRot) * wr);
-  ctx.lineTo(24 - Math.cos(rearRot) * wr, suspOffset - Math.sin(rearRot) * wr);
-  ctx.stroke();
-
-  // Motorcycle Frame Chassis
-  ctx.fillStyle = '#ff007f';
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-22, suspOffset);
-  ctx.lineTo(0, -wr - 2);
-  ctx.lineTo(24, suspOffset);
-  ctx.lineTo(12, -wr - 8);
-  ctx.lineTo(-12, -wr - 6);
+  ctx.moveTo(-WHEEL_BASE / 2 - 6, suspR - wr - 3);
+  ctx.quadraticCurveTo(-18, -wr - 14, -4, -wr - 7);
+  ctx.lineTo(14, -wr - 12);
+  ctx.lineTo(22, -wr - 5);
+  ctx.lineTo(6, -3);
+  ctx.lineTo(-14, -6);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = '#fed7aa';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Animated Biker Figure
-  const leanAngle = keys.gas ? 0.25 : (keys.brake ? -0.25 : 0);
-  ctx.save();
-  ctx.translate(-4, -wr - 8);
-  ctx.rotate(leanAngle);
-
-  // Torso
-  ctx.fillStyle = '#0f172a';
-  ctx.strokeStyle = '#00f3ff';
-  ctx.lineWidth = 2;
-  ctx.fillRect(-6, -14, 12, 14);
-  ctx.strokeRect(-6, -14, 12, 14);
-
-  // Helmet
-  ctx.fillStyle = '#ffea00';
+  // Seat & Number Plate
+  ctx.fillStyle = '#1e293b';
   ctx.beginPath();
-  ctx.arc(0, -20, 7, 0, Math.PI * 2);
+  ctx.moveTo(-17, -wr - 9);
+  ctx.lineTo(2, -wr - 8);
+  ctx.lineTo(0, -wr - 4);
+  ctx.lineTo(-15, -wr - 5);
+  ctx.closePath();
   ctx.fill();
 
-  // Helmet Visor
-  ctx.fillStyle = '#00f3ff';
-  ctx.fillRect(1, -22, 6, 4);
+  // Articulated Biker Figure with Rider Lean & Flowing Scarf
+  const leanAngle = keys.gas ? 0.32 : (keys.brake ? -0.26 : 0.06);
+  ctx.save();
+  ctx.translate(-5, -wr - 9);
+  ctx.rotate(leanAngle);
 
-  // Handlebar arms
-  ctx.strokeStyle = '#fff';
+  // Flowing Race Scarf
+  const scarfFlutter = Math.sin(performance.now() * 0.015 + bike.x * 0.03) * 4;
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(2, -8);
-  ctx.lineTo(16, -2);
+  ctx.moveTo(-2, -14);
+  ctx.quadraticCurveTo(-14, -15 + scarfFlutter, -24, -10 - scarfFlutter * 0.7);
+  ctx.stroke();
+
+  // Bent Knees & Boots gripping tank
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-1, -1);
+  ctx.lineTo(6, 4);
+  ctx.lineTo(4, 11);
+  ctx.stroke();
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(1, 9, 7, 4);
+
+  // Armored Motocross Jersey Torso
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.roundRect(-6, -15, 11, 15, 4);
+  ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(-4, -12, 7, 4);
+
+  // Full-Face MX Helmet & Peak Visor
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(0, -21, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ea580c';
+  ctx.beginPath();
+  ctx.moveTo(2, -27);
+  ctx.lineTo(11, -24);
+  ctx.lineTo(3, -22);
+  ctx.closePath();
+  ctx.fill();
+  // Dark Goggles
+  ctx.fillStyle = '#0ea5e9';
+  ctx.fillRect(2, -23, 5.5, 3.8);
+
+  // Gripping Arms to Handlebars
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(2, -11);
+  ctx.lineTo(11, -7);
+  ctx.lineTo(18, -3);
   ctx.stroke();
 
   ctx.restore();
   ctx.restore();
 
-  // 4. Draw Particles
+  // 6. Draw Particles
   particles.forEach(p => {
     ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.life * 2.5;
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2.2));
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
     ctx.fill();
   });
   ctx.globalAlpha = 1;
 
-  // 5. Draw Floating Score Popups
+  // 7. Draw Floating Score Popups (Crisp outline, zero shadowBlur)
   floatingScores.forEach(fs => {
     ctx.save();
     ctx.font = '900 18px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = fs.color;
     ctx.globalAlpha = Math.max(0, fs.life);
-    ctx.shadowColor = fs.color;
-    ctx.shadowBlur = 10;
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.strokeText(fs.text, fs.x, fs.y);
+    ctx.fillStyle = fs.color;
     ctx.fillText(fs.text, fs.x, fs.y);
     ctx.restore();
   });
@@ -1111,13 +1675,21 @@ function drawGame() {
   ctx.restore();
 }
 
-// --- RAF Loop ---
-let lastTime = performance.now();
-let rafId = null;
+// --- 10. RAF Loop ---
+let lastTime = null;
+window.addEventListener('nexora:resume', () => { lastTime = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+if (window.NexoraSDK) {
+  window.NexoraSDK.onResume?.(() => { lastTime = null; });
+  window.NexoraSDK.onChallenge?.(() => { resetGame(); });
+}
 
 function loop(time) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
   if (!isGameActive) return;
-  const dt = Math.min((time - lastTime) / 1000, 0.05);
+  if (lastTime === null) lastTime = time;
+  const rawDt = (time - lastTime) / 1000;
+  const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
   lastTime = time;
 
   updateGame(dt);
@@ -1126,6 +1698,34 @@ function loop(time) {
   rafId = requestAnimationFrame(loop);
 }
 rafId = requestAnimationFrame(loop);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

@@ -8,7 +8,7 @@ import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { analytics } from '../utils/analytics.js';
-import { FocusTrap } from '../utils/a11y.js';
+import { FocusTrap, isModalOpen } from '../utils/a11y.js';
 
 let _activeDrawerInstance = null;
 
@@ -34,6 +34,7 @@ export class NextGameDrawer {
     this.nextGame = null;
     this.isCanceled = false;
     this.isNavigated = false;
+    this.isPaused = false;
     this.radius = 24;
     this.circumference = 2 * Math.PI * this.radius;
     this.escapeHandler = null;
@@ -45,54 +46,92 @@ export class NextGameDrawer {
     this.previouslyFocusedElement = null;
   }
 
+  _pushSessionLru(history, id, maxLen = 15) {
+    if (!id) return Array.isArray(history) ? history : [];
+    const list = Array.isArray(history) ? history.filter(x => x && x !== id) : [];
+    list.push(id);
+    return list.slice(-maxLen);
+  }
+
   /**
    * Intelligently selects the next title via Jaccard-IDF related engine,
-   * session history deduplication, and temperature-controlled softmax sampling (T=0.35).
-   * Guarantees zero self-recommendations and breaks all 2-cycle ping-pong loops (P0-09).
+   * true LRU session history deduplication, and temperature-controlled softmax sampling (T=0.35).
+   * Guarantees zero self-recommendations and breaks all 2-cycle ping-pong loops (P0-09, DEF-40-05).
    */
   selectNextGame() {
     const curId = String(this.currentGame?.id || '').trim();
     try {
-      const related = RecommendationEngine.getRelatedGames(this.currentGame, GAMES_DATABASE, 8);
-      let candidates = Array.isArray(related) ? related.filter(g => g && String(g.id || '').trim() !== curId) : [];
+      // 1. Fetch broader scored candidates (24) with calibrated similarity & diversity scores
+      const scoredCandidates = RecommendationEngine.getScoredRelatedGames(this.currentGame, GAMES_DATABASE, 24);
+      if (!scoredCandidates || scoredCandidates.length === 0) {
+        return GAMES_DATABASE.find(g => g && String(g.id).trim() !== curId) || GAMES_DATABASE[0];
+      }
 
-      // Session history deduplication: prevent immediate ping-pong loops
+      // 2. Comprehensive true-LRU session history tracking to eliminate closed 2-cycle ping-pong loops
       let sessionPlayed = [];
       try {
         if (typeof sessionStorage !== 'undefined') {
           sessionPlayed = JSON.parse(sessionStorage.getItem('nexora_session_played_games') || '[]');
         }
       } catch (_) {}
+      try {
+        if (sessionPlayed.length === 0 && typeof localStorage !== 'undefined') {
+          const recents = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]');
+          sessionPlayed = recents.slice(0, 5);
+        }
+      } catch (_) {}
 
-      // Filter out games already played in this immediate session if we have viable alternatives
-      const unplayed = candidates.filter(g => !sessionPlayed.includes(g.id));
-      if (unplayed.length >= 2) {
-        candidates = unplayed;
+      // Immediately promote current game to most-recent LRU slot in session history
+      if (curId) {
+        sessionPlayed = this._pushSessionLru(sessionPlayed, curId, 15);
+        try {
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.setItem('nexora_session_played_games', JSON.stringify(sessionPlayed));
+          }
+        } catch (_) {}
       }
 
-      // 10% epsilon exploration: pull an under-recommended or unplayed game from broader catalog
-      if (Math.random() < 0.10 && GAMES_DATABASE.length > 2) {
-        const pool = GAMES_DATABASE.filter(g => g && String(g.id || '').trim() !== curId && !sessionPlayed.includes(g.id));
-        if (pool.length > 0) {
-          const randomIndex = Math.floor(Math.random() * pool.length);
-          return pool[randomIndex];
+      // Exclude current game and recent session history (last 5 played games)
+      const recentWindow = new Set([curId, ...sessionPlayed.slice(-5)]);
+      let pool = scoredCandidates.filter(item => item.game && !recentWindow.has(String(item.game.id).trim()));
+
+      // If all related candidates were played, relax constraint to any candidate except curId
+      if (pool.length === 0) {
+        pool = scoredCandidates.filter(item => item.game && String(item.game.id).trim() !== curId);
+      }
+
+      // 3. Epsilon-Greedy exploration (20%) to guarantee 100% of catalog (all 50 titles) is reachable
+      if (Math.random() < 0.20 && GAMES_DATABASE.length > 2) {
+        // Pool of catalog games not in recent window
+        const explorationPool = GAMES_DATABASE.filter(g => 
+          g && String(g.id).trim() !== curId && !recentWindow.has(String(g.id).trim())
+        );
+        if (explorationPool.length > 0) {
+          const randomIndex = Math.floor(Math.random() * explorationPool.length);
+          return explorationPool[randomIndex];
         }
       }
 
-      // Temperature-controlled softmax sampling over candidates (T=0.35)
-      if (candidates.length > 0) {
-        const weights = candidates.map((_, i) => Math.exp(-i / 0.8));
-        const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+      // 4. True Softmax Boltzmann Sampling over calibrated similarity scores (tau = 0.35)
+      if (pool.length > 0) {
+        const tau = 0.35;
+        const maxScore = Math.max(...pool.map(p => p.score));
+        // Numerically stable exponentiation
+        const expWeights = pool.map(p => Math.exp((p.score - maxScore) / tau));
+        const totalWeight = expWeights.reduce((sum, w) => sum + w, 0);
+
         let r = Math.random() * totalWeight;
-        for (let i = 0; i < candidates.length; i++) {
-          r -= weights[i];
-          if (r <= 0) return candidates[i];
+        for (let i = 0; i < pool.length; i++) {
+          r -= expWeights[i];
+          if (r <= 0) return pool[i].game;
         }
-        return candidates[0];
+        return pool[0].game;
       }
-      return GAMES_DATABASE.find(g => g && String(g.id || '').trim() !== curId) || GAMES_DATABASE[0];
-    } catch (_) {
-      return GAMES_DATABASE.find(g => g && String(g.id || '').trim() !== curId) || GAMES_DATABASE[0];
+
+      return GAMES_DATABASE.find(g => g && String(g.id).trim() !== curId) || GAMES_DATABASE[0];
+    } catch (err) {
+      console.warn('Nexora: selectNextGame fallback', err);
+      return GAMES_DATABASE.find(g => g && String(g.id).trim() !== curId) || GAMES_DATABASE[0];
     }
   }
 
@@ -117,8 +156,13 @@ export class NextGameDrawer {
     this.element = document.createElement('div');
     this.element.id = 'nexora-next-game-drawer';
     this.element.className = 'next-game-drawer-dock';
-    this.element.setAttribute('role', 'dialog');
-    this.element.setAttribute('aria-modal', 'true');
+    // Use role="region" by default to prevent trapping screen readers in false modal isolation (DEF-09-04)
+    if (this.options.autoFocus) {
+      this.element.setAttribute('role', 'dialog');
+      this.element.setAttribute('aria-modal', 'true');
+    } else {
+      this.element.setAttribute('role', 'region');
+    }
     this.element.setAttribute('aria-label', 'Recommended Next Game');
 
     const radius = this.radius;
@@ -128,7 +172,7 @@ export class NextGameDrawer {
     this.element.innerHTML = `
       <div class="next-game-drawer-inner">
         <div class="next-drawer-left">
-          <div class="countdown-circle-container" title="Auto-hides in 8 seconds">
+          <div class="countdown-circle-container" title="Recommendation auto-hides in 8 seconds">
             <svg class="countdown-circle-svg" width="64" height="64" viewBox="0 0 64 64">
               <circle class="countdown-circle-track" cx="32" cy="32" r="${radius}" />
               <circle class="countdown-circle-progress" cx="32" cy="32" r="${radius}"
@@ -139,7 +183,7 @@ export class NextGameDrawer {
 
           <div class="next-drawer-info">
             <div class="next-drawer-badge-row">
-              <span class="next-drawer-tagline">SWITCH IT UP?</span>
+              <span class="next-drawer-tagline">NEXT UP</span>
               <span class="next-drawer-cat">#${escapeHtml((this.nextGame.category || 'ARCADE').toUpperCase())}</span>
             </div>
             <h3 class="next-drawer-title">${escapeHtml(this.nextGame.title)}</h3>
@@ -148,22 +192,23 @@ export class NextGameDrawer {
         </div>
 
         <div class="next-drawer-teaser">
-          <img src="${escapeHtml(this.nextGame.thumbnail)}" alt="${escapeHtml(this.nextGame.title)}" class="next-teaser-img" loading="eager" />
+          <img src="${escapeHtml(this.nextGame.thumbnail)}" alt="${escapeHtml(this.nextGame.title)}" class="next-teaser-img" loading="eager" style="object-fit: cover; border-radius: 8px;" />
           <div class="next-teaser-glow"></div>
         </div>
 
         <div class="next-drawer-actions">
-          <button class="btn-cyber-3d next-play-btn" id="drawer-play-now-btn" aria-label="Play Suggested Game">
-            ▶ TRY THIS GAME
+          <button type="button" class="btn-cyber-3d next-play-btn" id="drawer-play-now-btn" aria-label="Play Next Game">
+            ▶ Play Next
           </button>
-          <button class="control-btn next-cancel-btn" id="drawer-cancel-btn" aria-label="Keep Playing Current Game">
-            ✕ KEEP PLAYING
+          <button type="button" class="control-btn next-cancel-btn" id="drawer-cancel-btn" aria-label="Keep Playing Current Game">
+            Keep Playing
           </button>
         </div>
       </div>
     `;
 
     document.body.appendChild(this.element);
+    document.body.classList.add('has-next-drawer');
 
     requestAnimationFrame(() => {
       if (this.element) {
@@ -196,7 +241,12 @@ export class NextGameDrawer {
     const tick = (now) => {
       if (this.isCanceled || this.isNavigated || !this.element) return;
 
-      if (!document.hidden) {
+      let isUserActiveInDrawer = false;
+      try {
+        isUserActiveInDrawer = this.element.matches(':focus-within') || this.element.matches(':hover');
+      } catch (_) {}
+
+      if (!document.hidden && !this.isPaused && !isUserActiveInDrawer) {
         elapsed += (now - lastTick);
       }
       lastTick = now;
@@ -214,6 +264,15 @@ export class NextGameDrawer {
       }
 
       if (this.remainingMs <= 0) {
+        // Defer auto-dismiss while pointer hovers or keyboard focus remains inside drawer
+        let stillInteracting = this.isPaused;
+        try {
+          stillInteracting = stillInteracting || this.element.matches(':focus-within') || this.element.matches(':hover');
+        } catch (_) {}
+        if (stillInteracting) {
+          this.timerRaf = requestAnimationFrame(tick);
+          return;
+        }
         analytics.track('drawer_auto_dismiss', { gameId: this.nextGame?.id });
         this.dismiss();
       } else {
@@ -229,6 +288,31 @@ export class NextGameDrawer {
     const playBtn = this.element.querySelector('#drawer-play-now-btn');
     const cancelBtn = this.element.querySelector('#drawer-cancel-btn');
     const inner = this.element.querySelector('.next-game-drawer-inner');
+
+    // Pause timer on hover and focus-within, resume on leave
+    if (inner) {
+      inner.addEventListener('mouseenter', () => { this.isPaused = true; });
+      inner.addEventListener('mouseleave', () => { this.isPaused = false; });
+      inner.addEventListener('focusin', () => { this.isPaused = true; });
+      inner.addEventListener('focusout', (e) => {
+        if (!this.element || !this.element.contains(e.relatedTarget)) {
+          this.isPaused = false;
+        }
+      });
+    }
+
+    // Accessible Escape key listener (DEF-09-04, DEF-35-03: yield cleanly to any open modal dialog)
+    this.escapeHandler = (e) => {
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented || isModalOpen()) return;
+        e.preventDefault();
+        if (typeof this.options.onCancel === 'function') {
+          this.options.onCancel();
+        }
+        this.dismiss();
+      }
+    };
+    document.addEventListener('keydown', this.escapeHandler);
 
     if (playBtn) {
       playBtn.addEventListener('click', (e) => {
@@ -273,7 +357,8 @@ export class NextGameDrawer {
           this.dismiss();
         },
         isolateBackground: false,
-        returnFocus: true
+        returnFocus: true,
+        returnFocusElement: this.previouslyFocusedElement
       });
       this.focusTrap.activate();
     }
@@ -286,7 +371,7 @@ export class NextGameDrawer {
     };
     window.addEventListener('message', this.canvasInteractionHandler);
 
-    // Mobile touch handling: Pull-down gesture to dismiss
+    // Mobile touch handling: Pull-down gesture to dismiss (smooth transition, no sudden jerk)
     if (inner) {
       let startY = 0;
       let currentY = 0;
@@ -309,16 +394,16 @@ export class NextGameDrawer {
 
       this.touchEndHandler = () => {
         const diff = currentY - startY;
-        if (inner) {
-          inner.style.transform = '';
-          inner.style.transition = '';
-        }
         if (diff > 45) {
           analytics.track('drawer_swipe_dismiss', { gameId: this.nextGame?.id });
           if (typeof this.options.onCancel === 'function') {
             this.options.onCancel();
           }
           this.dismiss();
+        } else if (inner) {
+          inner.style.transform = '';
+          inner.style.transition = 'transform 0.2s ease-out';
+          setTimeout(() => { if (inner) inner.style.transition = ''; }, 200);
         }
         startY = 0;
         currentY = 0;
@@ -335,24 +420,48 @@ export class NextGameDrawer {
     this.isNavigated = true;
     this.clearTimers();
 
-    // Record both current and next game in session history to prevent ping-pong loops
+    // Record both current and next game in true-LRU session history to prevent ping-pong loops
     try {
       if (typeof sessionStorage !== 'undefined') {
-        const history = JSON.parse(sessionStorage.getItem('nexora_session_played_games') || '[]');
-        if (this.currentGame?.id && !history.includes(this.currentGame.id)) history.push(this.currentGame.id);
-        if (this.nextGame?.id && !history.includes(this.nextGame.id)) history.push(this.nextGame.id);
-        sessionStorage.setItem('nexora_session_played_games', JSON.stringify(history.slice(-15)));
+        let history = JSON.parse(sessionStorage.getItem('nexora_session_played_games') || '[]');
+        if (this.currentGame?.id) history = this._pushSessionLru(history, this.currentGame.id, 15);
+        if (this.nextGame?.id) history = this._pushSessionLru(history, this.nextGame.id, 15);
+        sessionStorage.setItem('nexora_session_played_games', JSON.stringify(history));
       }
     } catch (_) {}
 
-    const targetUrl = `/game/${this.nextGame.id}`;
+    const targetPath = `/game/${this.nextGame.id}`;
+    const localizedUrl = (this.router && typeof this.router.localizePath === 'function')
+      ? this.router.localizePath(targetPath)
+      : targetPath;
+
     // Immediate teardown and instant navigation (no 350ms ghost delay)
     this.destroy();
 
     if (this.router && typeof this.router.navigateTo === 'function') {
-      this.router.navigateTo(targetUrl);
+      this.router.navigateTo(localizedUrl);
     } else {
-      window.location.href = targetUrl;
+      window.location.href = localizedUrl;
+    }
+  }
+
+  _restorePreviousFocus() {
+    const opener = this.previouslyFocusedElement;
+    this.previouslyFocusedElement = null;
+    if (
+      !this.isNavigated &&
+      opener &&
+      opener !== document.body &&
+      opener.isConnected !== false &&
+      (!document.body || document.body.contains(opener)) &&
+      !opener.disabled &&
+      typeof opener.focus === 'function'
+    ) {
+      try {
+        opener.focus({ preventScroll: true });
+      } catch (_) {
+        try { opener.focus(); } catch (_) {}
+      }
     }
   }
 
@@ -364,17 +473,15 @@ export class NextGameDrawer {
     this.clearTimers();
     this.cleanupListeners();
 
-    // Restore previous focus if valid
-    if (this.previouslyFocusedElement && typeof this.previouslyFocusedElement.focus === 'function') {
-      try {
-        this.previouslyFocusedElement.focus();
-      } catch (_) {}
-      this.previouslyFocusedElement = null;
-    }
+    // Restore previous focus only if element remains connected in DOM
+    this._restorePreviousFocus();
 
     if (this.element) {
       this.element.classList.remove('slide-in');
       this.element.classList.add('slide-out');
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.remove('has-next-drawer');
+      }
 
       this.dismissTimeout = setTimeout(() => {
         if (this.element && this.element.parentNode) {
@@ -391,11 +498,11 @@ export class NextGameDrawer {
 
   cleanupListeners() {
     if (this.focusTrap) {
-      this.focusTrap.deactivate();
+      this.focusTrap.deactivate({ restoreFocus: false });
       this.focusTrap = null;
     }
     if (this.escapeHandler) {
-      window.removeEventListener('keydown', this.escapeHandler, { capture: true });
+      document.removeEventListener('keydown', this.escapeHandler);
       this.escapeHandler = null;
     }
     if (this.focusTrapHandler) {
@@ -438,16 +545,14 @@ export class NextGameDrawer {
     this.clearTimers();
     this.cleanupListeners();
 
-    if (this.previouslyFocusedElement && typeof this.previouslyFocusedElement.focus === 'function') {
-      try {
-        this.previouslyFocusedElement.focus();
-      } catch (_) {}
-      this.previouslyFocusedElement = null;
-    }
+    this._restorePreviousFocus();
 
     if (this.element && this.element.parentNode) {
       this.element.parentNode.removeChild(this.element);
     }
     this.element = null;
+    if (typeof document !== 'undefined' && document.body && !document.getElementById('nexora-next-game-drawer')) {
+      document.body.classList.remove('has-next-drawer');
+    }
   }
 }

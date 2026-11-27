@@ -38,13 +38,24 @@
 
     attachCanvas(canvas, glOrCtx = null) {
       if (!canvas || typeof canvas.addEventListener !== 'function') return;
+      if (this.canvas === canvas && this._attachedIsWebGL !== undefined) return;
+      if (this.canvas && this.canvas !== canvas) this.detachCanvas();
       this.canvas = canvas;
       if (glOrCtx) this.gl = glOrCtx;
+      const isWebGL = Boolean(glOrCtx && (
+        typeof glOrCtx.createBuffer === 'function' ||
+        typeof glOrCtx.viewport === 'function' ||
+        typeof glOrCtx.getShaderPrecisionFormat === 'function'
+      ));
+      this._attachedIsWebGL = isWebGL;
 
-      canvas.addEventListener('contextlost', this._onContextLost, false);
-      canvas.addEventListener('contextrestored', this._onContextRestored, false);
-      canvas.addEventListener('webglcontextlost', this._onContextLost, false);
-      canvas.addEventListener('webglcontextrestored', this._onContextRestored, false);
+      if (isWebGL) {
+        canvas.addEventListener('webglcontextlost', this._onContextLost, false);
+        canvas.addEventListener('webglcontextrestored', this._onContextRestored, false);
+      } else {
+        canvas.addEventListener('contextlost', this._onContextLost, false);
+        canvas.addEventListener('contextrestored', this._onContextRestored, false);
+      }
     }
 
     detachCanvas() {
@@ -54,6 +65,7 @@
       this.canvas.removeEventListener('webglcontextlost', this._onContextLost, false);
       this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored, false);
       this.canvas = null;
+      this._attachedIsWebGL = undefined;
     }
 
     registerResource(id, priority, rebuilderFn, type = 'generic') {
@@ -167,7 +179,7 @@
       this.targetFps = options.targetFps || 120; // 120Hz physics standard
       this.fixedStep = options.fixedStep || (1.0 / this.targetFps); // e.g. 0.008333s (~8.333ms)
       this.maxAccumulator = options.maxAccumulator || 0.1; // Max 100ms lag budget
-      this.maxSubSteps = options.maxSubSteps || 12; // Prevent spiral of death (up to 12 x 8.33ms = 100ms)
+      this.maxSubSteps = options.maxSubSteps || Math.max(12, Math.ceil(this.maxAccumulator / this.fixedStep) + 1); // Prevent spiral of death
 
       // Callbacks
       this.onFixedUpdate = options.fixedUpdate || options.onFixedUpdate || (() => {});
@@ -203,10 +215,12 @@
       this._loop = this._loop.bind(this);
     }
 
-    start() {
+    start(initialTimestamp) {
       if (this.isRunning) return;
       this.isRunning = true;
-      this.lastTimestamp = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      this.lastTimestamp = (typeof initialTimestamp === 'number')
+        ? initialTimestamp
+        : (typeof performance !== 'undefined' ? performance.now() : Date.now());
       this.accumulator = 0;
       const reqRaf = (typeof window !== 'undefined' && window.requestAnimationFrame)
         ? window.requestAnimationFrame.bind(window)
@@ -280,11 +294,13 @@
       this.lastTimestamp = (typeof performance !== 'undefined' ? performance.now() : Date.now());
     }
 
-    reset() {
+    reset(initialTimestamp) {
       this.accumulator = 0;
       this.simTime = 0;
       this.frameCount = 0;
-      this.lastTimestamp = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      this.lastTimestamp = (typeof initialTimestamp === 'number')
+        ? initialTimestamp
+        : (typeof performance !== 'undefined' ? performance.now() : Date.now());
     }
 
     step(timestamp) {
@@ -330,6 +346,8 @@
       const epsilon = 1e-6;
       let stepsTaken = 0;
       while (this.accumulator >= (this.fixedStep - epsilon) && stepsTaken < this.maxSubSteps) {
+        if (this.isPaused || this.isContextLost || (this.gpuManager && this.gpuManager.isContextLost)) break;
+
         // Snapshot previous state before advancing physics
         this.onSaveState();
 
@@ -411,6 +429,7 @@
   NexoraEngine.damp = function(current, target, lambda, dt) {
     return target + (current - target) * Math.exp(-lambda * dt);
   };
+  NexoraEngine.expDamp = NexoraEngine.damp;
 
   /**
    * Continuous Framerate-Independent Velocity Drag
@@ -419,6 +438,16 @@
   NexoraEngine.drag = function(velocity, lambda, dt) {
     return velocity * Math.exp(-lambda * dt);
   };
+  NexoraEngine.expDecay = NexoraEngine.drag;
+
+  /**
+   * 60Hz-Equivalent Exponential Drag Helper
+   * Converts a legacy 60fps per-frame damping multiplier (e.g. 0.96 or 0.985)
+   * into exact continuous exponential decay: v * (factorAt60Hz ^ (dt * 60))
+   */
+  NexoraEngine.expDrag = function(velocity, factorAt60Hz, dt) {
+    return velocity * Math.pow(factorAt60Hz, dt * 60.0);
+  };
 
   /**
    * Linear Interpolation for alpha-blended rendering
@@ -426,6 +455,88 @@
    */
   NexoraEngine.lerp = function(prev, curr, alpha) {
     return prev + (curr - prev) * alpha;
+  };
+
+  /**
+   * Shortest-path Angular Linear Interpolation for alpha-blended rendering
+   */
+  NexoraEngine.lerpAngle = function(prevAngle, currAngle, alpha) {
+    let diff = (currAngle - prevAngle) % (Math.PI * 2);
+    if (diff > Math.PI) diff -= Math.PI * 2;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return prevAngle + diff * alpha;
+  };
+
+  /**
+   * Squared distance from point (px, py) to finite line segment (x1, y1)-(x2, y2)
+   * Used for zero-allocation Continuous Collision Detection (CCD).
+   */
+  NexoraEngine.segmentPointDistSq = function(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq <= 1e-12) {
+      const ex = px - x1;
+      const ey = py - y1;
+      return ex * ex + ey * ey;
+    }
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    const cx = x1 + t * dx;
+    const cy = y1 + t * dy;
+    const ex = px - cx;
+    const ey = py - cy;
+    return ex * ex + ey * ey;
+  };
+  NexoraEngine.distSqToSegment = NexoraEngine.segmentPointDistSq;
+
+  /**
+   * Swept Segment vs Circle Continuous Collision Detection
+   */
+  NexoraEngine.sweptCircleHit = function(cx, cy, r, x1, y1, x2, y2) {
+    return NexoraEngine.segmentPointDistSq(cx, cy, x1, y1, x2, y2) <= (r * r);
+  };
+
+  /**
+   * Swept AABB vs Moving AABB Continuous Collision Detection (Minkowski slab test)
+   * Tests whether moving box A [(ax0,ay0)->(ax1,ay1), size (aw,ah)] intersects
+   * moving box B [(bx0,by0)->(bx1,by1), size (bw,bh)] at any t in [0, 1].
+   */
+  NexoraEngine.sweptAABBOverlap = function(ax0, ay0, ax1, ay1, aw, ah, bx0, by0, bx1, by1, bw, bh) {
+    const dvx = (ax1 - ax0) - (bx1 - bx0);
+    const dvy = (ay1 - ay0) - (by1 - by0);
+    if (Math.abs(dvx) <= 1e-9 && Math.abs(dvy) <= 1e-9) {
+      return ax0 < bx0 + bw && ax0 + aw > bx0 && ay0 < by0 + bh && ay0 + ah > by0;
+    }
+
+    let tMinX, tMaxX;
+    if (Math.abs(dvx) <= 1e-9) {
+      if (ax0 >= bx0 + bw || ax0 + aw <= bx0) return false;
+      tMinX = -Infinity;
+      tMaxX = Infinity;
+    } else {
+      const invX = 1.0 / dvx;
+      const tx1 = (bx0 - aw - ax0) * invX;
+      const tx2 = (bx0 + bw - ax0) * invX;
+      tMinX = Math.min(tx1, tx2);
+      tMaxX = Math.max(tx1, tx2);
+    }
+
+    let tMinY, tMaxY;
+    if (Math.abs(dvy) <= 1e-9) {
+      if (ay0 >= by0 + bh || ay0 + ah <= by0) return false;
+      tMinY = -Infinity;
+      tMaxY = Infinity;
+    } else {
+      const invY = 1.0 / dvy;
+      const ty1 = (by0 - ah - ay0) * invY;
+      const ty2 = (by0 + bh - ay0) * invY;
+      tMinY = Math.min(ty1, ty2);
+      tMaxY = Math.max(ty1, ty2);
+    }
+
+    const tEnter = Math.max(0.0, tMinX, tMinY);
+    const tExit = Math.min(1.0, tMaxX, tMaxY);
+    return tEnter <= tExit;
   };
 
   /**
@@ -512,18 +623,29 @@
     }
 
     put(key, bitmap, width, height) {
-      if (!key || bitmap == null) return;
+      if (!key || bitmap == null) return false;
       const w = width || bitmap.width || (bitmap.naturalWidth || 32);
       const h = height || bitmap.height || (bitmap.naturalHeight || 32);
       const bytes = (typeof bitmap.byteLength === 'number') ? bitmap.byteLength : (w * h * 4);
 
-      // If key already exists, replace value and update memory
       if (this.map.has(key)) {
         const existing = this.map.get(key);
+        if (existing.value === bitmap) {
+          // Same reference re-inserted: refresh LRU position without disposing active asset
+          this._unlink(existing);
+          this._insertHead(existing);
+          return true;
+        }
+        if (bytes > this.maxBytes || this.maxItems <= 0) {
+          return false;
+        }
         this.currentBytes -= existing.bytes;
         this._disposeValue(existing.value, key);
         this._unlink(existing);
         this.map.delete(key);
+      } else if (bytes > this.maxBytes || this.maxItems <= 0) {
+        // Reject single asset exceeding total VRAM budget without flushing valid cache entries
+        return false;
       }
 
       // Evict while exceeding constraints
@@ -535,6 +657,7 @@
       this._insertHead(node);
       this.map.set(key, node);
       this.currentBytes += bytes;
+      return true;
     }
 
     _disposeValue(val, key) {
@@ -546,6 +669,8 @@
         try { val.close(); } catch (_) {}
       } else if (val.gl && val.texture && typeof val.gl.deleteTexture === 'function') {
         try { val.gl.deleteTexture(val.texture); } catch (_) {}
+      } else if (typeof WebGLTexture !== 'undefined' && val instanceof WebGLTexture && this.gl && typeof this.gl.deleteTexture === 'function') {
+        try { this.gl.deleteTexture(val); } catch (_) {}
       } else if (val.width !== undefined && val.height !== undefined && typeof val.getContext === 'function') {
         // Fallback for canvas elements: zero backing store
         try {
@@ -651,20 +776,45 @@
         setupImg(img);
 
         function setupImg(targetImg) {
+          let objectUrl = null;
+          let urlRevoked = false;
+          const revokeObjectUrl = () => {
+            if (objectUrl && !urlRevoked && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+              urlRevoked = true;
+              try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+              objectUrl = null;
+            }
+          };
+
           targetImg.crossOrigin = 'anonymous';
           targetImg.decoding = 'async';
           targetImg.onload = () => {
             if (typeof targetImg.decode === 'function') {
-              targetImg.decode().then(() => resolve(targetImg)).catch(() => resolve(targetImg));
+              Promise.resolve(targetImg.decode())
+                .catch(() => {})
+                .finally(() => {
+                  revokeObjectUrl();
+                  resolve(targetImg);
+                });
             } else {
+              revokeObjectUrl();
               resolve(targetImg);
             }
           };
-          targetImg.onerror = (e) => reject(e || new Error('Image load failed'));
+          targetImg.onerror = (e) => {
+            revokeObjectUrl();
+            reject(e || new Error('Image load failed'));
+          };
           if (typeof source === 'string') {
             targetImg.src = source;
           } else if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && source) {
-            targetImg.src = URL.createObjectURL(source);
+            try {
+              objectUrl = URL.createObjectURL(source);
+              targetImg.src = objectUrl;
+            } catch (err) {
+              revokeObjectUrl();
+              reject(err);
+            }
           } else {
             resolve(targetImg);
           }
@@ -673,8 +823,7 @@
     },
 
     async uploadWebGLTexture(gl, texture, source, options = {}) {
-      if (!gl) throw new Error('uploadWebGLTexture requires active WebGLRenderingContext');
-      const targetTexture = texture || (typeof gl.createTexture === 'function' ? gl.createTexture() : null);
+      if (!gl || (typeof gl.isContextLost === 'function' && gl.isContextLost())) return null;
 
       const opts = Object.assign({
         imageOrientation: 'flipY',
@@ -682,21 +831,57 @@
       }, options);
 
       const bitmap = await this.decodeImage(source, opts);
-      gl.bindTexture(gl.TEXTURE_2D, targetTexture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+      if (typeof gl.isContextLost === 'function' && gl.isContextLost()) {
+        if (bitmap && typeof bitmap.close === 'function') {
+          try { bitmap.close(); } catch (_) {}
+        }
+        return null;
+      }
 
-      if (!options.keepBitmap && bitmap && typeof bitmap.close === 'function') {
-        bitmap.close();
+      const targetTexture = texture || (typeof gl.createTexture === 'function' ? gl.createTexture() : null);
+      if (!targetTexture) {
+        if (bitmap && typeof bitmap.close === 'function') {
+          try { bitmap.close(); } catch (_) {}
+        }
+        return null;
+      }
+
+      const isImageBitmap = (typeof ImageBitmap !== 'undefined' && bitmap instanceof ImageBitmap) ||
+        (bitmap && typeof bitmap.close === 'function' && !bitmap.tagName);
+      const wantsFlipY = opts.imageOrientation === 'flipY';
+      const wantsPremul = opts.premultiplyAlpha === 'premultiply';
+      const canPixelStore = typeof gl.pixelStorei === 'function';
+      const flipYParam = typeof gl.UNPACK_FLIP_Y_WEBGL !== 'undefined' ? gl.UNPACK_FLIP_Y_WEBGL : 0x9240;
+      const premulParam = typeof gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL !== 'undefined' ? gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL : 0x9241;
+
+      if (!isImageBitmap && canPixelStore) {
+        gl.pixelStorei(flipYParam, wantsFlipY);
+        gl.pixelStorei(premulParam, wantsPremul);
+      }
+
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, targetTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+      } finally {
+        if (!isImageBitmap && canPixelStore) {
+          if (wantsFlipY) gl.pixelStorei(flipYParam, false);
+          if (wantsPremul) gl.pixelStorei(premulParam, false);
+        }
+        if (!options.keepBitmap && bitmap && typeof bitmap.close === 'function') {
+          bitmap.close();
+        }
       }
       return targetTexture;
     }
   };
 
   // ── Global Export & SDK Integration ───────────────────────────────────────
+  NexoraEngine.FixedTimestepLoop = NexoraEngine;
   NexoraEngine.GPUContextManager = GPUContextManager;
   NexoraEngine.ClampedLRUTextureCache = ClampedLRUTextureCache;
   NexoraEngine.OffscreenAssetDecoder = OffscreenAssetDecoder;
 
+  global.FixedTimestepLoop = NexoraEngine;
   global.GPUContextManager = GPUContextManager;
   global.ClampedLRUTextureCache = ClampedLRUTextureCache;
   global.OffscreenAssetDecoder = OffscreenAssetDecoder;
@@ -704,6 +889,7 @@
 
   if (global.NexoraSDK) {
     global.NexoraSDK.engine = NexoraEngine;
+    global.NexoraSDK.FixedTimestepLoop = NexoraEngine;
     global.NexoraSDK.GPUContextManager = GPUContextManager;
     global.NexoraSDK.ClampedLRUTextureCache = ClampedLRUTextureCache;
     global.NexoraSDK.OffscreenAssetDecoder = OffscreenAssetDecoder;

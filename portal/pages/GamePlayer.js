@@ -16,13 +16,30 @@ import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { mountBannerAd } from '../components/AdContainer.js';
 import { showToast } from '../components/Toast.js';
 import { NextGameDrawer } from '../components/NextGameDrawer.js';
-import { escapeHtml } from '../utils/escapeHtml.js';
-import { signScore, verifyScore, verifyChallengeStatus } from '../utils/cryptoVerify.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { i18n } from '../utils/i18n.js';
+import {
+  signScore,
+  verifyScore,
+  verifyChallengeStatus,
+  validateScoreInput,
+  sanitizeSeed,
+  sanitizeNickname,
+  computeChallengeFingerprint,
+  hasConsumedChallenge,
+  markChallengeConsumed,
+  signGameplayTelemetry,
+  verifyGameplayPlausibility,
+  DEFAULT_MAX_POINTS_PER_SECOND,
+  MIN_NONZERO_SCORE_DURATION_MS,
+  EMPTY_INPUT_TRACE_DIGEST
+} from '../utils/cryptoVerify.js';
+import { verifyBitPackChallengeStatus } from '../utils/challengeManager.js';
 import { awardFirstPlayToday, awardRoundCompleted, clampGameXp, XP_AWARDS, XP_LIMITS } from '../utils/xpRules.js';
 import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
-import { announcer } from '../utils/a11y.js';
+import { announcer, isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 
 // Student Zero-KYC Monetization: Opera GX affiliate tracking link
@@ -39,7 +56,8 @@ export class GamePlayerView {
     if (this.game && this.game.id !== params.id && typeof window !== 'undefined') {
       try {
         const search = window.location.search || '';
-        window.history.replaceState(null, '', `/game/${this.game.id}${search}`);
+        const currentState = window.history.state || {};
+        window.history.replaceState(currentState, '', `/game/${this.game.id}${search}`);
       } catch (_) {}
     }
     this.iframeElement = null;
@@ -47,8 +65,16 @@ export class GamePlayerView {
     
     // Generate 128-bit cryptographically secure session nonce (SEC-06)
     const nonceBytes = new Uint8Array(16);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(nonceBytes);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      crypto.getRandomValues(nonceBytes);
+    } else {
+      for (let i = 0; i < 16; i++) nonceBytes[i] = Math.floor(Math.random() * 256);
+    }
     this.sessionNonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    this._invalidatedNonces = new Set();
+    this._isDisposed = false;
+    this._isTearingDown = false;
+    this.isMounting = false;
     this.mountWatchdogTimer = null;
     this.MOUNT_TIMEOUT_THRESHOLD = 12000;
     
@@ -62,16 +88,46 @@ export class GamePlayerView {
     this.speedrunStartTime = 0;
     this.speedrunRaf = null;
     this.isReloading = false;
+    this._suppressNextLoadXp = false;
     this.isGameRunning = false;
     this.isGamePaused = false;
+    this._isGraphicsContextLost = false;
+    this._lastContextLostToastAt = 0;
+    this._lastContextRestoredToastAt = 0;
     this.speedrunRaf = null;
 
     // Parse Zero-Backend Viral Challenge Link if present (validated against active gameId)
+    const rawSeedParam = params?.seed || params?.queryMap?.seed;
+    const sanitizedParamSeed = sanitizeSeed(rawSeedParam, 64, '');
     this.challenge = this.game ? ShareCardModal.parseChallengeFromUrl(this.game.id) : null;
     this.challengeBeaten = false;
-    this.currentSessionSeed = this.challenge?.seed || `${this.game?.id || 'game'}-${Date.now().toString(36)}`;
+    this._activeChallengeFingerprint = this.challenge ? computeChallengeFingerprint(this.challenge) : '';
+    this._challengeAlreadyConsumed = !!(this._activeChallengeFingerprint && hasConsumedChallenge(this._activeChallengeFingerprint));
+    if (this.challenge && this._challengeAlreadyConsumed) {
+      this.challenge.alreadyClaimed = true;
+    }
+    this.currentSessionSeed = this.challenge?.seed ||
+                              sanitizedParamSeed ||
+                              `${this.game?.id || 'game'}-${Date.now().toString(36)}`;
+    this.gameplayStartTime = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    this._bootPerfNow = this.gameplayStartTime;
+    this._sessionInteractionCount = 0;
+    this._latestTelemetry = null;
+    this._latestTelemetrySig = null;
     this.speedrunFreezeTime = 0;
     this.speedrunPausedAccumulator = 0;
+    this._speedrunPausedAt = 0;
+    this.breakTimeout = null;
+    this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
+    this._isScrolledOut = false;
+    this._inAdBreak = false;
+    this._hasTrackedReady = false;
+    this._hasSentChallengeInit = false;
+    this._pendingScoreSealPromise = null;
+    this._saveStateLastSentAt = 0;
+    this._saveStateThrottleTimer = null;
+    this._saveStatePending = null;
+    this._saveStateChain = Promise.resolve();
 
     // Sub-components are instantiated in init() to avoid DOM/window leaks during aborted router navigations
     this.touchController = null;
@@ -90,72 +146,239 @@ export class GamePlayerView {
       }
     };
     this._onWindowBlur = null;
+    this._lastHapticTime = 0;
+    this._gamepadHudActive = false;
+    this._gamepadHudFocusedEl = null;
+  }
+
+  _safeStorageGet(key, fallback = null) {
+    try {
+      if (typeof localStorage === 'undefined') return fallback;
+      const val = localStorage.getItem(key);
+      return val !== null && val !== undefined ? val : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  _safeStorageSet(key, value) {
+    try {
+      if (typeof localStorage === 'undefined') return false;
+      localStorage.setItem(key, String(value));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  _safeStorageRemove(key) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(key);
+      }
+    } catch (_) {}
+  }
+
+  _safeJsonParse(raw, fallback = null) {
+    if (!raw || typeof raw !== 'string') return fallback;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed ?? fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  _isAnyPaused() {
+    return Boolean(this._isTabHidden || this._isScrolledOut || this._gamepadHudActive || this._inAdBreak);
+  }
+
+  _syncPauseState({ allowResume = true, breakPayload = null } = {}) {
+    const shouldPause = this._isAnyPaused();
+    const wasPaused = this.isGamePaused;
+    this.isGamePaused = shouldPause;
+    const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (shouldPause && !wasPaused) {
+      this._speedrunPausedAt = nowPerf;
+    } else if (!shouldPause && wasPaused && this._speedrunPausedAt) {
+      this.speedrunPausedAccumulator = (this.speedrunPausedAccumulator || 0) + Math.max(0, nowPerf - this._speedrunPausedAt);
+      this._speedrunPausedAt = 0;
+    }
+    const cw = this.iframeElement?.contentWindow;
+    if (!cw || this._isDisposed) return;
+    try {
+      if (shouldPause) {
+        if (!wasPaused) {
+          cw.postMessage({
+            type: PORTAL_TO_GAME.PAUSE_GAME,
+            nonce: this.sessionNonce,
+            payload: { isPaused: true }
+          }, '*');
+        }
+      } else if (allowResume && (wasPaused || breakPayload)) {
+        const msg = {
+          type: PORTAL_TO_GAME.RESUME_GAME,
+          nonce: this.sessionNonce
+        };
+        if (breakPayload) msg.payload = breakPayload;
+        cw.postMessage(msg, '*');
+      }
+    } catch (_) {}
+  }
+
+  _getSpeedrunElapsedMs() {
+    if (this.speedrunFreezeTime) return this.speedrunFreezeTime;
+    const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const activePauseMs = (this.isGamePaused && this._speedrunPausedAt)
+      ? Math.max(0, nowPerf - this._speedrunPausedAt)
+      : 0;
+    return Math.max(0, nowPerf - this.speedrunStartTime - (this.speedrunPausedAccumulator || 0) - activePauseMs);
+  }
+
+  _startSpeedrunLoop() {
+    if (this.speedrunRaf) {
+      cancelAnimationFrame(this.speedrunRaf);
+      this.speedrunRaf = null;
+    }
+    const updateTimer = () => {
+      if (!this.speedrunActive || this._isDisposed) return;
+      const elapsed = this._getSpeedrunElapsedMs();
+      const mins = Math.floor(elapsed / 60000);
+      const secs = Math.floor((elapsed % 60000) / 1000);
+      const ms = Math.floor(elapsed % 1000);
+      const label = document.getElementById('speedrun-time-val');
+      if (label) {
+        label.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+      }
+      if (!this.speedrunFreezeTime) {
+        this.speedrunRaf = requestAnimationFrame(updateTimer);
+      }
+    };
+    this.speedrunRaf = requestAnimationFrame(updateTimer);
   }
 
   /**
-   * Constructs the deterministic iframe src URL, injecting the challenge seed, origin, and session nonce
+   * Constructs the deterministic iframe src URL, injecting the challenge seed, origin, session nonce,
+   * Frame-0 mute state, and bounded initial save state (<= 8192 chars) for sandboxed instant hydration.
    */
   _getIframeSrc() {
     if (!this.game) return 'about:blank';
     const sep = this.game.src.includes('?') ? '&' : '?';
     const origin = (typeof window !== 'undefined' && window.location.origin) ? encodeURIComponent(window.location.origin) : '';
-    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}`;
+
+    const isMuted = this._safeStorageGet('nexora_game_muted') === 'true';
+    let initialStateParam = '';
+    const rawSave = this._safeStorageGet('nexora_savestate_' + this.game.id);
+    if (rawSave) {
+      const parsed = this._safeJsonParse(rawSave, null);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const isEnvelope = Object.prototype.hasOwnProperty.call(parsed, 'state') &&
+          (Object.prototype.hasOwnProperty.call(parsed, 'updatedAt') || Object.prototype.hasOwnProperty.call(parsed, 'version'));
+        const unwrapped = isEnvelope ? parsed.state : parsed;
+        if (unwrapped && typeof unwrapped === 'object' && !Array.isArray(unwrapped)) {
+          try {
+            const json = JSON.stringify(unwrapped);
+            if (typeof json === 'string' && json.length > 0 && json.length <= 8192) {
+              initialStateParam = `&initialState=${encodeURIComponent(json)}`;
+            }
+          } catch (_) {}
+        }
+      }
+    }
+
+    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${initialStateParam}`;
   }
 
   /**
-   * Synchronously signals teardown to the active iframe game runtime.
+   * Two-phase asynchronous teardown with bounded postMessage handshake race.
+   * Guarantees WebGL loseContext, canvas purge, and AudioContext close before DOM detachment.
+   * Completely eliminates cross-origin SecurityError exceptions on sandboxed iframes (DEF-11-01, DEF-11-02).
    */
-  _teardownIframeRuntime() {
-    if (!this.iframeElement) return;
-    try {
-      const cw = this.iframeElement.contentWindow;
-      if (cw) {
+  async _teardownIframeRuntime(targetFrame = null) {
+    const iframe = targetFrame || this.iframeElement;
+    if (!iframe) return;
+    if (iframe.__nexoraTeardownPromise) {
+      return iframe.__nexoraTeardownPromise;
+    }
+
+    const teardownNonce = this.sessionNonce;
+    const teardownPromise = (async () => {
+      let cw = null;
+      try {
+        cw = iframe.contentWindow;
+      } catch (_) {}
+
+      if (!cw) {
+        try { iframe.src = 'about:blank'; } catch (_) {}
+        return;
+      }
+
+      // Phase 1: Bounded postMessage handshake race (strict 150ms upper bound) (DEF-11-01, DEF-11-02)
+      await new Promise((resolve) => {
+        let settled = false;
+        let timeout = null;
+        let ackHandler = null;
+
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          if (timeout !== null) {
+            clearTimeout(timeout);
+            timeout = null;
+          }
+          if (ackHandler) {
+            try { window.removeEventListener('message', ackHandler); } catch (_) {}
+            ackHandler = null;
+          }
+          resolve();
+        };
+
+        timeout = setTimeout(finish, 150);
+
+        ackHandler = (e) => {
+          if (!e || e.source !== cw) return;
+          const msgType = e.data?.type;
+          if (msgType !== 'NEXORA_ACK_DESTROY' && msgType !== GAME_TO_PORTAL?.ACK_DESTROY) return;
+          const ackNonce = e.data?.payload?.nonce ?? e.data?.nonce;
+          if (teardownNonce && ackNonce !== teardownNonce) return;
+          finish();
+        };
+        window.addEventListener('message', ackHandler);
+
         // Dispatch destroy message strictly via postMessage (Zero illegal cross-origin DOM inspection)
         try {
-          cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: this.sessionNonce }, '*');
-        } catch (_) {}
+          cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: teardownNonce }, '*');
+        } catch (_) {
+          finish();
+        }
+      });
+
+      // Phase 2: Sever browsing context while STILL CONNECTED to DOM
+      // Flushes canvas backing store, WebGL textures, and Web Audio in Blink/WebKit
+      try {
+        iframe.src = 'about:blank';
+      } catch (_) {}
+    })();
+
+    iframe.__nexoraTeardownPromise = teardownPromise;
+    try {
+      await teardownPromise;
+    } finally {
+      if (iframe.__nexoraTeardownPromise === teardownPromise) {
+        delete iframe.__nexoraTeardownPromise;
       }
-    } catch (_) {}
+    }
   }
 
-  /**
-   * Two-phase asynchronous teardown with bounded timeout race.
-   * Guarantees WebGL loseContext and AudioContext close before DOM detachment.
-   */
-  async _teardownIframeRuntimeAsync() {
-    if (!this.iframeElement) return;
-    const iframe = this.iframeElement;
-    const cw = iframe.contentWindow;
-    if (!cw) return;
-
-    // Bounded postMessage handshake race
-    await new Promise((resolve) => {
-      const timeout = setTimeout(resolve, 150); // Hard 150ms upper bound
-
-      const ackHandler = (e) => {
-        if (e.source === cw && (e.data?.type === 'NEXORA_ACK_DESTROY' || e.data?.type === GAME_TO_PORTAL.ACK_DESTROY)) {
-          clearTimeout(timeout);
-          window.removeEventListener('message', ackHandler);
-          resolve();
-        }
-      };
-      window.addEventListener('message', ackHandler);
-
-      try {
-        cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: this.sessionNonce }, '*');
-      } catch (_) {
-        clearTimeout(timeout);
-        window.removeEventListener('message', ackHandler);
-        resolve();
-      }
-    });
+  async _teardownIframeRuntimeAsync(targetFrame = null) {
+    return this._teardownIframeRuntime(targetFrame);
   }
 
   /**
    * Restores keyboard focus directly to the game iframe and contentWindow
    */
   focusGameFrame() {
-    if (!this.iframeElement) return;
+    if (!this.iframeElement || this._gamepadHudActive) return;
     try {
       if (document.activeElement && document.activeElement !== this.iframeElement && typeof document.activeElement.blur === 'function') {
         document.activeElement.blur();
@@ -180,13 +403,35 @@ export class GamePlayerView {
       `;
     }
 
-    // Generate dynamic tag and category-based related games carousel using RecommendationEngine (P3-04)
-    const relatedGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 6);
+    // Single recommendation pass: top 6 for Related carousel, distinct next 4 for Quick Play side-rail (DEF-39-07, DEF-40-04)
+    const allRecommendations = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 10);
+    const relatedGames = allRecommendations.slice(0, 6);
     const relatedMarkup = relatedGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i })).join('');
 
     // Instant Side-Rail Discovery (Desktop >= 1280px) (PQ-11)
-    const sideRailGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 4);
-    const sideRailMarkup = sideRailGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i, cardSize: '1x1' })).join('');
+    const relatedIds = new Set(relatedGames.map(g => g.id));
+    const distinctSideRail = allRecommendations.filter(g => !relatedIds.has(g.id)).slice(0, 4);
+    const sideRailGames = distinctSideRail.length >= 4
+      ? distinctSideRail
+      : [...distinctSideRail, ...relatedGames.slice(0, 4 - distinctSideRail.length)];
+    const sideRailMarkup = sideRailGames.map((rg) => {
+      const rgId = escapeAttribute(rg.id);
+      const rgTitle = escapeHtml(rg.title);
+      const rgCat = escapeHtml((rg.category || 'arcade').toUpperCase());
+      const rgRating = (typeof rg.rating === 'number' && rg.rating > 0) ? rg.rating.toFixed(1) : '4.8';
+      return `
+        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rg.category)} game, Rating ${rgRating} stars" style="display: flex; align-items: center; gap: 10px; padding: 7px; border-radius: 10px; background: var(--bg-glass); border: var(--border-glass); text-decoration: none; color: inherit; transition: transform 0.18s ease, border-color 0.18s ease;">
+          <img src="${escapeHtml(rg.thumbnail)}" alt="" width="84" height="63" loading="eager" decoding="async" style="width: 84px; height: 63px; border-radius: 7px; object-fit: cover; flex-shrink: 0; background: #0b101b;">
+          <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px;">
+            <div class="card-info-title" style="white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; font-size: 0.84rem; font-weight: 700; text-shadow: none;">${rgTitle}</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.68rem;">
+              <span style="color: var(--text-medium); font-weight: 700; letter-spacing: 0.04em;">${rgCat}</span>
+              <span style="color: #fbbf24; font-weight: 700;">★ ${rgRating}</span>
+            </div>
+          </div>
+        </a>
+      `;
+    }).join('');
 
     // Dynamic Tags with crawlable deep links to /tag/:tag (P2-26)
     const tagsMarkup = (this.game.tags || []).map(tag => `
@@ -205,11 +450,11 @@ export class GamePlayerView {
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
             <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: rgba(0, 243, 255, 0.08); border: 1px solid rgba(0, 243, 255, 0.2); font-size: 0.8rem; color: #00f3ff;">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
-              Desktop Keyboard
+              ${escapeHtml(i18n.t('common.player_controls.desktop_keyboard'))}
             </span>
             <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: rgba(57, 255, 20, 0.08); border: 1px solid rgba(57, 255, 20, 0.2); font-size: 0.8rem; color: #39ff14;">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
-              Touchscreen & Mobile
+              ${escapeHtml(i18n.t('common.player_controls.touchscreen_mobile'))}
             </span>
           </div>
         </div>
@@ -219,7 +464,7 @@ export class GamePlayerView {
       controlsContent = `
         <div class="controls-diagram-grid">
           <div class="controls-group-box">
-            <div class="controls-group-title">Keyboard Commands</div>
+            <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.keyboard_commands'))}</div>
             <div style="display: flex; flex-direction: column; gap: 4px;">
               ${kb.map(b => `
                 <div class="controls-binding-row">
@@ -230,7 +475,7 @@ export class GamePlayerView {
             </div>
           </div>
           <div class="controls-group-box">
-            <div class="controls-group-title">Mobile & Touch Gestures</div>
+            <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.mobile_touch_gestures'))}</div>
             <div class="touch-control-badge">
               <span>${escapeHtml(this.game.controls.touch || 'Touchscreen Tap / Swipe')}</span>
             </div>
@@ -251,13 +496,21 @@ export class GamePlayerView {
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 12px;">
           <h2 style="font-size: 1.05rem; font-weight: 700; text-transform: uppercase; color: var(--accent-cyan); display: flex; align-items: center; gap: 8px; margin: 0;">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
-            GAME CONTROLS
+            ${escapeHtml(i18n.t('common.player_controls.game_controls').toUpperCase())}
           </h2>
           <span style="font-size: 0.72rem; color: #39ff14; background: rgba(57,255,20,0.1); border: 1px solid rgba(57,255,20,0.3); border-radius: 4px; padding: 3px 8px; font-weight: 700; letter-spacing: 0.05em;">
-            KEYBOARD &amp; TOUCH OPTIMIZED
+            ${escapeHtml(i18n.t('common.player_controls.keyboard_touch_optimized').toUpperCase())}
           </span>
         </div>
         ${controlsContent}
+        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.78rem; color: var(--text-dim);">
+          <span><strong style="color: var(--text-medium);">Player Hotkeys:</strong></span>
+          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+F</kbd> ${escapeHtml(i18n.t('hud.fullscreen'))}</span>
+          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+T</kbd> ${escapeHtml(i18n.t('hud.theater'))}</span>
+          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+C</kbd> ${escapeHtml(i18n.t('hud.lights_out'))}</span>
+          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+M</kbd> ${escapeHtml(i18n.t('hud.mute'))}</span>
+          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+S</kbd> ${escapeHtml(i18n.t('hud.share'))}</span>
+        </div>
       </div>
     `;
 
@@ -270,7 +523,7 @@ export class GamePlayerView {
         <div class="back-btn-container">
           <a href="/" data-link class="control-btn" style="border: none; padding-left: 0; font-size: 0.95rem;">
             <svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            Back to Dashboard
+            ${escapeHtml(i18n.t('hud.back_to_dashboard'))}
           </a>
         </div>
 
@@ -280,15 +533,15 @@ export class GamePlayerView {
             <span style="font-size: 1.2rem;">🎯</span>
             <div>
               <div id="challenge-banner-title" style="font-weight: 800; color: #00f3ff; font-size: 0.92rem; letter-spacing: 0.03em;">
-                CHALLENGE MODE: BEAT ${escapeHtml(this.challenge.challenger.toUpperCase())}'S SCORE!
+                CHALLENGE MODE: BEAT ${escapeHtml(sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival').toUpperCase())}'S SCORE!
               </div>
               <div style="font-size: 0.78rem; color: var(--text-medium);">
-                Target Record: <strong style="color: #fff;">${this.challenge.targetScore.toLocaleString()} PTS</strong> • Seed: <code>${escapeHtml(this.challenge.seed || 'daily')}</code>
+                Target Record: <strong style="color: #fff;">${this.challenge.targetScore.toLocaleString()} PTS</strong> • Seed: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
               </div>
             </div>
           </div>
-          <span id="challenge-status-badge" style="font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; ${this.challenge.status === 'VERIFIED' ? 'background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff; color: #00f3ff;' : this.challenge.status === 'TAMPERED' ? 'background: rgba(255, 0, 85, 0.15); border: 1px solid #ff0055; color: #ff0055;' : this.challenge.status === 'EXPIRED' ? 'background: rgba(255, 170, 0, 0.15); border: 1px solid #ffaa00; color: #ffaa00;' : 'background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255,255,255,0.2); color: var(--text-dim);'}">
-            ${this.challenge.status === 'VERIFIED' ? '⚡ VERIFIED CHALLENGE' : this.challenge.status === 'TAMPERED' ? '⚠️ UNVERIFIED RECORD' : this.challenge.status === 'EXPIRED' ? '⏳ EXPIRED CHALLENGE' : 'VERIFYING RECORD...'}
+          <span id="challenge-status-badge" style="font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; ${this.challenge.status === 'VERIFIED' ? (this._challengeAlreadyConsumed ? 'background: rgba(57, 255, 20, 0.12); border: 1px solid #39ff14; color: #39ff14;' : 'background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff; color: #00f3ff;') : this.challenge.status === 'TAMPERED' ? 'background: rgba(255, 0, 85, 0.15); border: 1px solid #ff0055; color: #ff0055;' : this.challenge.status === 'EXPIRED' ? 'background: rgba(255, 170, 0, 0.15); border: 1px solid #ffaa00; color: #ffaa00;' : 'background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255,255,255,0.2); color: var(--text-dim);'}">
+            ${this.challenge.status === 'VERIFIED' ? (this._challengeAlreadyConsumed ? '🔁 COMPLETED CHALLENGE' : '⚡ SIGNED CHALLENGE') : this.challenge.status === 'TAMPERED' ? '⚠️ UNVERIFIED RECORD' : this.challenge.status === 'EXPIRED' ? '⏳ EXPIRED CHALLENGE' : 'VERIFYING RECORD...'}
           </span>
         </div>
         ` : ''}
@@ -297,9 +550,9 @@ export class GamePlayerView {
         <div class="player-stage-grid">
           <div class="player-stage-main">
             <!-- Dynamic Game Player Iframe Container -->
-            <div class="iframe-container ${this.game?.orientation === 'portrait' ? 'portrait-mode' : ''}" id="player-viewport-frame" style="--game-aspect: ${this.game?.orientation === 'portrait' ? '9/16' : '16/9'}; ${this.game?.orientation === 'portrait' ? 'max-width: 480px; margin: 0 auto;' : ''}">
+            <div class="iframe-container ${this.game?.orientation === 'portrait' ? 'portrait-mode' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeHtml(String(this.game?.aspectRatio || this.game?.aspect || (this.game?.orientation === 'portrait' ? '9 / 16' : '16 / 9')))}; ${this.game?.orientation === 'portrait' ? 'max-width: 480px; margin: 0 auto;' : ''}">
               <!-- Built-In Speedrun Split Timer HUD -->
-              <div id="speedrun-hud-overlay" class="speedrun-hud-overlay hidden" style="position: absolute; top: 12px; right: 12px; z-index: 25; background: rgba(6, 8, 16, 0.85); border: 1px solid rgba(0, 243, 255, 0.45); border-radius: 8px; padding: 6px 12px; font-family: monospace; pointer-events: none; backdrop-filter: blur(6px);">
+              <div id="speedrun-hud-overlay" class="speedrun-hud-overlay hidden" style="position: absolute; z-index: 25; background: rgba(6, 8, 16, 0.85); border: 1px solid rgba(0, 243, 255, 0.45); border-radius: 8px; padding: 6px 12px; font-family: monospace; pointer-events: none; backdrop-filter: blur(6px);">
                 <div style="font-size: 0.65rem; color: var(--text-dim); letter-spacing: 0.08em;">SPEEDRUN TIMER</div>
                 <div id="speedrun-time-val" style="font-size: 1.15rem; font-weight: 800; color: #39ff14; text-shadow: 0 0 8px rgba(57,255,20,0.5);">00:00.000</div>
               </div>
@@ -309,27 +562,27 @@ export class GamePlayerView {
                 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;">
                   <div class="player-loading-spinner" style="width: 48px; height: 48px; border-top-color: var(--accent-cyan);"></div>
                   <div style="font-size: 1rem; color: var(--text-high); font-weight: 600; letter-spacing: 0.05em;">
-                    Loading ${escapeHtml(this.game.title)}...
+                    ${escapeHtml(i18n.t('player.loading_game', { title: this.game.title }))}
                   </div>
                 </div>
               </div>
 
               <!-- In-Viewport Floating Pseudo-Fullscreen Exit Button -->
-              <button class="pseudo-fs-exit-btn hidden" id="pseudo-fs-exit-btn" aria-label="Exit Fullscreen">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-14v3h3v2h-5V5h2z"/></svg>
+              <button type="button" class="pseudo-fs-exit-btn hidden" id="pseudo-fs-exit-btn" aria-label="Exit Fullscreen">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-14v3h3v2h-5V5h2z"/></svg>
                 <span>EXIT FULLSCREEN</span>
               </button>
 
               ${isMobile ? `
-              <button class="fullscreen-prompt" id="mobile-fs-prompt" aria-label="Enter fullscreen">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-                <span id="mobile-fs-prompt-text">${typeof document !== 'undefined' && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? 'TAP FOR FULLSCREEN' : 'TAP TO EXPAND'}</span>
+              <button type="button" class="fullscreen-prompt" id="mobile-fs-prompt" aria-label="Enter fullscreen">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                <span id="mobile-fs-prompt-text">${typeof document !== 'undefined' && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? (typeof window !== 'undefined' && window.innerWidth <= 480 ? 'FULLSCREEN' : 'TAP FOR FULLSCREEN') : (typeof window !== 'undefined' && window.innerWidth <= 480 ? 'EXPAND' : 'TAP TO EXPAND')}</span>
               </button>
               ` : ''}
 
               <!-- Accessible Keyboard Skip Bar (WCAG 2.1.2 No Keyboard Trap) -->
               <div class="canvas-a11y-bar">
-                <button class="skip-canvas-btn" id="skip-canvas-btn" aria-label="Skip game canvas and jump to controls">
+                <button type="button" class="skip-canvas-btn" id="skip-canvas-btn" aria-label="Skip game canvas and jump to controls">
                   Skip Game Canvas to Controls (Tab to Mute &amp; Controls)
                 </button>
                 <span class="sr-only" id="canvas-keyboard-help">
@@ -337,7 +590,7 @@ export class GamePlayerView {
                 </span>
               </div>
 
-              <div tabindex="0" id="iframe-sentinel-before" class="sr-only" aria-label="Enter game canvas. Press Shift+Tab to return to dashboard."></div>
+              <div tabindex="0" id="iframe-sentinel-before" class="sr-only" aria-label="Game frame start boundary"></div>
               <iframe 
                 src="${this._getIframeSrc()}" 
                 class="game-iframe" 
@@ -346,68 +599,71 @@ export class GamePlayerView {
                 tabindex="0"
                 aria-describedby="canvas-keyboard-help"
                 sandbox="allow-scripts allow-pointer-lock"
-                allow="fullscreen; gamepad; autoplay"
+                allow="fullscreen; gamepad; autoplay; vibrate; focus-without-user-activation"
                 allowfullscreen
               ></iframe>
-              <div tabindex="0" id="iframe-sentinel-after" class="sr-only" aria-label="Exit game canvas to controls."></div>
+              <div tabindex="0" id="iframe-sentinel-after" class="sr-only" aria-label="Game frame end boundary"></div>
             </div>
 
             <!-- Custom Player Control Panel -->
-            <div class="control-bar">
-              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <h1 style="font-size: 1.2rem; font-weight: 700; color: var(--text-high); text-transform: uppercase; margin: 0;">
-                  ${escapeHtml(this.game.title)}
-                </h1>
-                <span style="font-size: 0.72rem; text-transform: uppercase; background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 4px; color: var(--text-medium); border: var(--border-glass);">
-                  ${escapeHtml(this.game.category)}
-                </span>
+            <div class="control-bar" style="padding: 12px 16px; gap: 10px 14px;">
+              <div class="control-bar-header" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; flex: 1 1 auto;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0;">
+                  <h1 style="font-size: 1.1rem; font-weight: 700; color: var(--text-high); text-transform: uppercase; margin: 0; overflow-wrap: anywhere; line-height: 1.2;">
+                    ${escapeHtml(this.game.title)}
+                  </h1>
+                  <span style="font-size: 0.7rem; text-transform: uppercase; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 5px; color: var(--text-medium); border: var(--border-glass); font-weight: 600;">
+                    ${escapeHtml(this.game.category)}
+                  </span>
+                </div>
 
                 <!-- System Rating Buttons -->
-                <div style="display: flex; gap: 6px; margin-left: 12px;">
-                  <button class="player-rating-btn" id="ctrl-favorite-btn" title="Save to My Collection" aria-label="Favorite">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                  <button class="player-rating-btn" id="ctrl-favorite-btn" title="${escapeAttribute(i18n.t('player.favorite_title'))}" aria-label="${escapeAttribute(i18n.t('player.favorite_title'))}" aria-pressed="false" style="min-width: 36px; min-height: 36px; padding: 6px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                   </button>
-                  <button class="player-rating-btn" id="ctrl-like-btn" title="Rate: Positive" aria-label="Like">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
+                  <button class="player-rating-btn" id="ctrl-like-btn" title="${escapeAttribute(i18n.t('player.like_title'))}" aria-label="${escapeAttribute(i18n.t('player.like_title'))}" aria-pressed="false" style="min-width: 36px; min-height: 36px; padding: 6px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
                   </button>
-                  <button class="player-rating-btn" id="ctrl-dislike-btn" title="Rate: Negative" aria-label="Dislike">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L8.83 23l6.59-6.59c.37-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0h4v12h-4V3z"/></svg>
+                  <button class="player-rating-btn" id="ctrl-dislike-btn" title="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-label="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-pressed="false" style="min-width: 36px; min-height: 36px; padding: 6px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L8.83 23l6.59-6.59c.37-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0h4v12h-4V3z"/></svg>
                   </button>
                 </div>
               </div>
 
-              <div class="control-group">
-                <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="Toggle Mute">
-                  <svg viewBox="0 0 24 24" id="volume-icon" width="16" height="16"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-                  <span>Mute</span>
+              <div class="control-group" style="gap: 6px;">
+                <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                  <svg viewBox="0 0 24 24" id="volume-icon" width="15" height="15" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                  <span>${escapeHtml(i18n.t('hud.mute'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-reload-btn" title="Restart Game" aria-label="Reload Game">
-                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-                  Reload
+                <button class="control-btn" id="ctrl-reload-btn" title="${escapeAttribute(i18n.t('hud.reload'))}" aria-label="${escapeAttribute(i18n.t('hud.reload'))}" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                  ${escapeHtml(i18n.t('hud.reload'))}
                 </button>
-                <button class="control-btn" id="ctrl-speedrun-btn" title="Toggle Speedrun Split Timer" aria-label="Toggle Speedrun Timer">
-                  ⏱️ <span>Timer</span>
+                <button class="control-btn" id="ctrl-speedrun-btn" title="${escapeAttribute(i18n.t('hud.timer'))}" aria-label="${escapeAttribute(i18n.t('hud.timer'))}" aria-pressed="false" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+                  <span>${escapeHtml(i18n.t('hud.timer'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-fs-btn" style="border-color: var(--accent-cyan-bright); color: var(--accent-cyan);" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="Toggle Fullscreen">
-                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-                  <span>Fullscreen</span>
+                <button class="control-btn" id="ctrl-fs-btn" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px; border-color: var(--accent-cyan-bright); color: var(--accent-cyan);" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="${escapeAttribute(i18n.t('hud.fullscreen'))}" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                  <span>${escapeHtml(i18n.t('hud.fullscreen'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="Theater Mode">
-                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
-                  <span>Theater</span>
+                <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
+                  <span>${escapeHtml(i18n.t('hud.theater'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="Cinema Lights-Out">
-                  <svg viewBox="0 0 24 24" width="16" height="16" id="cinema-icon"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
-                  <span>Lights Out</span>
+                <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                  <svg viewBox="0 0 24 24" width="15" height="15" id="cinema-icon" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+                  <span>${escapeHtml(i18n.t('hud.lights_out'))}</span>
                 </button>
                 ${this.game.supportsVirtualPad ? `
-                <button class="control-btn" id="ctrl-touch-btn" title="Toggle Virtual Touch Controller" aria-label="Toggle Touch">
-                  TouchHUD
+                <button class="control-btn" id="ctrl-touch-btn" title="${escapeAttribute(i18n.t('player.touch_hud'))}" aria-label="${escapeAttribute(i18n.t('player.touch_hud'))}" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                  ${escapeHtml(i18n.t('player.touch_hud'))}
                 </button>
                 ` : ''}
-                <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="Share Card">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
-                  <span>Share</span>
+                <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="${escapeAttribute(i18n.t('hud.share'))}" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+                  <span>${escapeHtml(i18n.t('hud.share'))}</span>
                 </button>
               </div>
             </div>
@@ -417,21 +673,12 @@ export class GamePlayerView {
           <aside class="player-side-rail">
             <div class="player-side-rail-title">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="var(--accent-cyan)"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-              <span>QUICK PLAY</span>
+              <span>${escapeHtml(i18n.t('player.quick_play'))}</span>
             </div>
-            <div class="player-side-rail-grid">
+            <div class="player-side-rail-grid" style="display: flex; flex-direction: column; gap: 10px;">
               ${sideRailMarkup}
             </div>
           </aside>
-        </div>
-
-        <!-- Graphical Shortcuts Diagram Bar -->
-        <div class="shortcuts-diagram-bar">
-          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+F</kbd> <span>Fullscreen</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+T</kbd> <span>Theater Mode</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+C</kbd> <span>Lights Out</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+M</kbd> <span>Mute Audio</span></div>
-          <div class="shortcut-item"><kbd class="cyber-keycap">Shift+S</kbd> <span>Share Card</span></div>
         </div>
 
         <!-- Clean Zero-CLS Advertisement Slot -->
@@ -448,12 +695,12 @@ export class GamePlayerView {
         <div class="player-meta-grid">
           <div class="glass-panel" style="padding: 24px; border-radius: var(--radius-md); display: flex; flex-direction: column; justify-content: space-between;">
             <div>
-              <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 12px;">ABOUT THIS GAME</h2>
+              <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 12px;">${escapeHtml(i18n.t('common.player_controls.about_game').toUpperCase())}</h2>
               <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.6; margin-bottom: 16px;">
                 ${escapeHtml(this.game.description)}
               </p>
               ${this.game.howToPlay ? `
-              <h3 style="font-size: 0.95rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-top: 16px; margin-bottom: 8px;">HOW TO PLAY & STRATEGY</h3>
+              <h3 style="font-size: 0.95rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-top: 16px; margin-bottom: 8px;">${escapeHtml(i18n.t('common.player_controls.how_to_play').toUpperCase())}</h3>
               <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px;">
                 ${escapeHtml(this.game.howToPlay)}
               </p>
@@ -462,9 +709,9 @@ export class GamePlayerView {
             
             <!-- High Score Personal Record Box -->
             <div class="player-highscore-box">
-              <span style="font-size: 0.7rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em;">PERSONAL RECORD</span>
+              <span style="font-size: 0.7rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em;">${escapeHtml(i18n.t('common.player_controls.personal_record').toUpperCase())}</span>
               <span style="font-size: 1.1rem; font-weight: 800; color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm);" id="player-record-val">
-                ${localStorage.getItem(`nexora_highscore_${this.game.id}`) || '0'}
+                ${escapeHtml(String(Math.max(0, parseInt((() => { try { return localStorage.getItem(`nexora_highscore_${this.game.id}`); } catch (_) { return '0'; } })() || '0', 10) || 0)))}
               </span>
             </div>
           </div>
@@ -474,7 +721,7 @@ export class GamePlayerView {
               <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px;">Developer</div>
               <div style="display: flex; align-items: center; gap: 8px;">
                 <div style="font-size: 1rem; font-weight: 700; color: var(--text-high);">${escapeHtml(this.game.creator)}</div>
-                <span style="background: rgba(0, 243, 255, 0.08); color: var(--accent-cyan); font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0, 243, 255, 0.2);">Kid-Safe • Rated Everyone</span>
+                <span style="background: rgba(0, 243, 255, 0.08); color: var(--accent-cyan); font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0, 243, 255, 0.2);">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
               </div>
             </div>
             <div>
@@ -486,6 +733,25 @@ export class GamePlayerView {
           </div>
         </div>
 
+        <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
+        <section class="glass-panel game-faq-section" style="padding: 24px; border-radius: var(--radius-md); margin-top: 24px;" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
+          <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 16px;">${escapeHtml(i18n.t('seo.faq_heading').toUpperCase())}</h2>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="faq-item">
+              <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--text-high); margin-bottom: 4px;">${escapeHtml(i18n.t('seo.faq_q1', { title: this.game.title }))}</h3>
+              <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin: 0;">${escapeHtml(i18n.t('seo.faq_a1', { title: this.game.title, cat: this.game.category, controls: (this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD' }))}</p>
+            </div>
+            <div class="faq-item">
+              <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--text-high); margin-bottom: 4px;">${escapeHtml(i18n.t('seo.faq_q2', { title: this.game.title }))}</h3>
+              <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin: 0;">${escapeHtml(i18n.t('seo.faq_a2', { title: this.game.title }))}</p>
+            </div>
+            <div class="faq-item">
+              <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--text-high); margin-bottom: 4px;">${escapeHtml(i18n.t('seo.faq_q3', { title: this.game.title }))}</h3>
+              <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin: 0;">${escapeHtml(i18n.t('seo.faq_a3', { title: this.game.title }))}</p>
+            </div>
+          </div>
+        </section>
+
         <!-- Leaderboard & Reviews -->
         <div id="player-leaderboard-mount" style="margin-top: 24px;"></div>
         <div id="player-reviews-mount" style="margin-top: 24px;"></div>
@@ -495,7 +761,7 @@ export class GamePlayerView {
         <div class="glass-panel" style="padding: 24px; border-radius: var(--radius-md);">
           <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
-            MORE GAMES LIKE THIS
+            ${escapeHtml(i18n.t('common.player_controls.more_games_like_this').toUpperCase())}
           </h2>
           <div class="related-scroller">
             ${relatedMarkup}
@@ -507,62 +773,41 @@ export class GamePlayerView {
   }
 
   init() {
-    if (!this.game) return;
-
-    // Sub-components instantiated on active mount to avoid memory leaks during router transitions
-    this.touchController = new TouchController();
+    if (!this.game || this._isDisposed || this.isMounting) return;
+    this.isMounting = true;
+    try {
+      // Sub-components instantiated on active mount to avoid memory leaks during router transitions
+    this.touchController = new TouchController({
+      getSessionNonce: () => this.sessionNonce
+    });
+    this.touchController.sessionNonce = this.sessionNonce;
+    this.touchController.gameSupportsVirtualPad = (this.game.supportsVirtualPad === true);
     const frameContainer = document.getElementById('player-viewport-frame');
-    if (frameContainer && this.touchController.element && this.touchController.element.parentNode !== frameContainer) {
-      frameContainer.appendChild(this.touchController.element);
+    if (frameContainer) {
+      const gameAspect = String(this.game?.aspectRatio || this.game?.aspect || (this.game?.orientation === 'portrait' ? '9 / 16' : '16 / 9'));
+      if (frameContainer.style && typeof frameContainer.style.setProperty === 'function') {
+        frameContainer.style.setProperty('--game-aspect', gameAspect);
+      }
+      if (this.touchController.element && this.touchController.element.parentNode !== frameContainer) {
+        frameContainer.appendChild(this.touchController.element);
+      }
     }
-    // Auto-mount TouchHUD on touch-capable mobile devices (DEF-TC-01, DEF-TC-09)
-    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    if (isTouchDevice && (this.game.mobile || this.game.supportsVirtualPad)) {
+    // Mount TouchHUD ONLY on coarse-pointer mobile/tablet devices for titles designed for virtual gamepads (DEF-05-01, BRUTAL_24)
+    const isTouchDevice = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ||
+      ('ontouchstart' in window && (navigator.maxTouchPoints || 0) > 0 && window.innerWidth <= 991);
+    if (isTouchDevice && this.game.supportsVirtualPad === true) {
       this.touchController.show();
+    } else {
+      this.touchController.hide();
     }
-    this.shareCardModal = new ShareCardModal();
-    this.leaderboard = new Leaderboard(this.game.id);
-    this.reviews = new Reviews(this.game.id);
 
-    // Perform asynchronous challenge cryptographic verification (DEF-SEC-02, DEF-SEC-04)
+    try { this.shareCardModal = new ShareCardModal(); } catch (_) { this.shareCardModal = null; }
+    try { this.leaderboard = new Leaderboard(this.game.id); } catch (_) { this.leaderboard = null; }
+    try { this.reviews = new Reviews(this.game.id); } catch (_) { this.reviews = null; }
+
+    // Perform asynchronous challenge cryptographic verification (DEF-23-02, DEF-23-10)
     if (this.challenge) {
-      const c = this.challenge;
-      verifyChallengeStatus(c.gameId, c.targetScore, c.challenger, c.seed, c.signature, c.timestamp, c.durationMs).then(res => {
-        if (c.version !== 3) {
-          this.challenge.status = res.status;
-          this.challenge.isVerified = (res.status === 'VERIFIED');
-        }
-        const badge = document.getElementById('challenge-status-badge');
-        if (!badge || badge.textContent.includes('CRUSHED')) return;
-
-        if (this.challenge.status === 'VERIFIED') {
-          badge.textContent = '⚡ VERIFIED CHALLENGE';
-          badge.style.borderColor = '#00f3ff';
-          badge.style.color = '#00f3ff';
-          badge.style.background = 'rgba(0, 243, 255, 0.15)';
-        } else if (this.challenge.status === 'EXPIRED') {
-          badge.textContent = '⏳ EXPIRED CHALLENGE';
-          badge.style.borderColor = '#ffaa00';
-          badge.style.color = '#ffaa00';
-          badge.style.background = 'rgba(255, 170, 0, 0.15)';
-        } else {
-          badge.textContent = '⚠️ UNVERIFIED RECORD';
-          badge.style.borderColor = '#ff0055';
-          badge.style.color = '#ff0055';
-          badge.style.background = 'rgba(255, 0, 85, 0.15)';
-        }
-      }).catch(() => {
-        if (this.challenge.version !== 3) {
-          this.challenge.status = 'TAMPERED';
-          this.challenge.isVerified = false;
-        }
-        const badge = document.getElementById('challenge-status-badge');
-        if (!badge || badge.textContent.includes('CRUSHED')) return;
-        badge.textContent = '⚠️ UNVERIFIED RECORD';
-        badge.style.borderColor = '#ff0055';
-        badge.style.color = '#ff0055';
-        badge.style.background = 'rgba(255, 0, 85, 0.15)';
-      });
+      this._verifyActiveChallenge();
     }
 
     // Centralized Zero-KYC Monetization Config
@@ -574,6 +819,9 @@ export class GamePlayerView {
 
     // Suppress background shader/aurora animations during active game session (P2-28)
     document.body.classList.add('on-game-page');
+    if (typeof window !== 'undefined' && window.synthDrone && typeof window.synthDrone.suspendDrone === 'function') {
+      window.synthDrone.suspendDrone();
+    }
 
     // Dynamically update Search Engine Optimization tags & structured schema JSON-LD
     updatePageSEO(
@@ -587,20 +835,21 @@ export class GamePlayerView {
     const loadingOverlay = document.getElementById('player-loading-overlay');
 
     // P1-40: Track privacy-compliant game open event
-    analytics.trackGameOpen(this.game.id);
+    try { analytics.trackGameOpen(this.game.id); } catch (_) {}
 
     // Mark as locally cached for offline mode filtering
-    localStorage.setItem(`nexora_cached_${this.game.id}`, 'true');
+    this._safeStorageSet(`nexora_cached_${this.game.id}`, 'true');
 
     // Retrieve Global Volume mute settings from localStorage
-    this.isMuted = localStorage.getItem('nexora_game_muted') === 'true';
+    this.isMuted = this._safeStorageGet('nexora_game_muted') === 'true';
 
     // Sync button UI with stored Mute preference
-    const muteBtn = document.getElementById('ctrl-mute-btn');
-    const volIcon = document.getElementById('volume-icon');
+    const muteBtn = typeof document !== 'undefined' ? document.getElementById('ctrl-mute-btn') : null;
+    const volIcon = typeof document !== 'undefined' ? document.getElementById('volume-icon') : null;
     if (muteBtn) {
+      muteBtn.setAttribute('aria-pressed', String(this.isMuted));
       const label = muteBtn.querySelector('span');
-      if (label) label.textContent = this.isMuted ? 'Unmute' : 'Mute';
+      if (label) label.textContent = this.isMuted ? 'Unmute' : i18n.t('hud.mute');
     }
     if (volIcon) {
       volIcon.innerHTML = this.isMuted
@@ -617,26 +866,40 @@ export class GamePlayerView {
 
     if (this.iframeElement && loadingOverlay) {
       this.iframeLoadHandler = () => {
-        // Send initial mute state and optional Challenge Seed to the newly booted game frame
-        if (this.iframeElement && this.iframeElement.contentWindow) {
-          this.iframeElement.contentWindow.postMessage({
-            type: PORTAL_TO_GAME.MUTE_TOGGLE,
-            payload: { isMuted: this.isMuted },
-            nonce: this.sessionNonce
-          }, '*');
-          if (this.challenge) {
-            this.iframeElement.contentWindow.postMessage({
-              type: PORTAL_TO_GAME.CHALLENGE_INIT,
-              payload: {
-                seed: this.challenge.seed,
-                targetScore: this.challenge.targetScore,
-                challenger: this.challenge.challenger
-              },
+        // Send initial mute state and optional Challenge display metadata to the newly booted game frame.
+        // DEF-23-13: Child iframe uses sandbox="allow-scripts allow-pointer-lock" without allow-same-origin,
+        // so its origin is opaque 'null'. targetOrigin='*' is required to cross the opaque boundary, while
+        // event.source + 128-bit sessionNonce authenticate directionality and payloads carry public display data only.
+        try {
+          const cw = this.iframeElement?.contentWindow;
+          if (cw) {
+            cw.postMessage({
+              type: PORTAL_TO_GAME.MUTE_TOGGLE,
+              payload: { isMuted: this.isMuted },
               nonce: this.sessionNonce
             }, '*');
+            if (this.challenge && !this._hasSentChallengeInit) {
+              this._hasSentChallengeInit = true;
+              const safeChallengeMeta = {
+                seed: sanitizeSeed(this.challenge.seed, 64, ''),
+                targetScore: Math.max(0, Math.floor(Number(this.challenge.targetScore) || 0)),
+                challenger: sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival')
+              };
+              cw.postMessage({
+                type: PORTAL_TO_GAME.CHALLENGE_INIT,
+                payload: safeChallengeMeta,
+                nonce: this.sessionNonce
+              }, '*');
+            }
           }
+        } catch (_) {}
+
+        if (this.iframeElement) {
           try {
-            this.iframeElement.focus();
+            const active = document.activeElement;
+            if (!active || active === document.body || active === document.documentElement || active === this.iframeElement) {
+              this.iframeElement?.focus?.({ preventScroll: true });
+            }
           } catch (e) {}
 
           // Bind cross-iframe canvas interaction listener to auto-dismiss NextGameDrawer on canvas click/tap (GEMINI.md Invariant 5)
@@ -656,7 +919,7 @@ export class GamePlayerView {
         this.speedrunStartTime = performance.now();
 
         // Guard against duplicate first-play XP, recommendation inflation, and quest farming on reload
-        if (!this.isReloading) {
+        if (!this.isReloading && !this._suppressNextLoadXp) {
           // Award first play of this game today (capped and balanced)
           awardFirstPlayToday(this.game.id, window.addPlayerXp);
           
@@ -666,19 +929,21 @@ export class GamePlayerView {
           // Safe storage handling for recents and quests
           try {
             // Track recently played games (up to 10) - ALWAYS runs!
-            let recentGames = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]');
+            const parsedRecents = this._safeJsonParse(this._safeStorageGet('nexora_recent_games', '[]'), []);
+            let recentGames = Array.isArray(parsedRecents) ? parsedRecents : [];
             recentGames = recentGames.filter(id => id !== this.game.id);
             recentGames.unshift(this.game.id);
             if (recentGames.length > 10) recentGames.pop();
-            localStorage.setItem('nexora_recent_games', JSON.stringify(recentGames));
+            this._safeStorageSet('nexora_recent_games', JSON.stringify(recentGames));
 
             // Quest Progress: Record game play in unified QuestManager (P1-09)
-            QuestManager.recordGamePlay(this.game.id);
+            QuestManager.recordGamePlay(this.game.id, this.game.category || '');
           } catch (err) {
             console.warn('Storage parsing error in load handler:', err);
           }
         }
         this.isReloading = false;
+        this._suppressNextLoadXp = false;
       };
       this.iframeElement.addEventListener('load', this.iframeLoadHandler);
     }
@@ -779,19 +1044,89 @@ export class GamePlayerView {
       });
     }
 
-    // Sentinel Boundary Navigation (WCAG 2.1.2)
+    // Direction-Aware Bidirectional Sentinel Boundary Navigation (WCAG 2.1.2 - DEF-13-01)
     const sentinelBefore = document.getElementById('iframe-sentinel-before');
     const sentinelAfter = document.getElementById('iframe-sentinel-after');
-    if (sentinelAfter) {
-      sentinelAfter.addEventListener('focus', () => {
-        const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
-        if (targetBtn) targetBtn.focus();
+    let lastNonSentinelFocus = null;
+    let isSentinelRedirecting = false;
+
+    if (this._onSentinelFocusIn) {
+      document.removeEventListener('focusin', this._onSentinelFocusIn, true);
+    }
+    this._onSentinelFocusIn = (e) => {
+      if (isSentinelRedirecting) return;
+      if (e.target && e.target !== sentinelBefore && e.target !== sentinelAfter) {
+        lastNonSentinelFocus = e.target;
+      }
+    };
+    document.addEventListener('focusin', this._onSentinelFocusIn, true);
+
+    const getControlBarTarget = () =>
+      document.getElementById('ctrl-mute-btn') ||
+      document.querySelector('.control-bar button:not([disabled])');
+
+    if (sentinelBefore) {
+      sentinelBefore.addEventListener('focus', (e) => {
+        if (isSentinelRedirecting) return;
+        const fromEl = (e && e.relatedTarget) || lastNonSentinelFocus;
+        const skipBtn = document.getElementById('skip-canvas-btn');
+        const iframeEl = this.iframeElement || document.getElementById('nexora-game-frame');
+        const cameBeforeSentinel = Boolean(
+          fromEl &&
+          fromEl !== iframeEl &&
+          (fromEl === skipBtn ||
+            (typeof sentinelBefore.compareDocumentPosition === 'function' &&
+              (sentinelBefore.compareDocumentPosition(fromEl) & 2) !== 0))
+        );
+
+        isSentinelRedirecting = true;
+        try {
+          if (cameBeforeSentinel) {
+            // Forward Tab from Skip button (or preceding portal chrome) -> enter game canvas cleanly
+            this.focusGameFrame();
+            lastNonSentinelFocus = this.iframeElement || iframeEl;
+          } else if (skipBtn && typeof skipBtn.focus === 'function') {
+            // Reverse Shift+Tab out of game canvas -> exit canvas upward to Skip button
+            skipBtn.focus();
+            lastNonSentinelFocus = skipBtn;
+          }
+        } finally {
+          isSentinelRedirecting = false;
+        }
       });
     }
-    if (sentinelBefore) {
-      sentinelBefore.addEventListener('focus', () => {
-        const skipBtn = document.getElementById('skip-canvas-btn');
-        if (skipBtn) skipBtn.focus();
+
+    if (sentinelAfter) {
+      sentinelAfter.addEventListener('focus', (e) => {
+        if (isSentinelRedirecting) return;
+        const fromEl = (e && e.relatedTarget) || lastNonSentinelFocus;
+        const controlBar = document.querySelector('.control-bar');
+        const iframeEl = this.iframeElement || document.getElementById('nexora-game-frame');
+        const cameAfterSentinel = Boolean(
+          fromEl &&
+          fromEl !== iframeEl &&
+          (controlBar?.contains(fromEl) ||
+            (typeof sentinelAfter.compareDocumentPosition === 'function' &&
+              (sentinelAfter.compareDocumentPosition(fromEl) & 4) !== 0))
+        );
+
+        isSentinelRedirecting = true;
+        try {
+          if (cameAfterSentinel) {
+            // Reverse Shift+Tab from control bar -> re-enter game canvas cleanly
+            this.focusGameFrame();
+            lastNonSentinelFocus = this.iframeElement || iframeEl;
+          } else {
+            // Forward Tab exiting game canvas -> focus game control bar
+            const targetBtn = getControlBarTarget();
+            if (targetBtn && typeof targetBtn.focus === 'function') {
+              targetBtn.focus();
+              lastNonSentinelFocus = targetBtn;
+            }
+          }
+        } finally {
+          isSentinelRedirecting = false;
+        }
       });
     }
 
@@ -799,17 +1134,20 @@ export class GamePlayerView {
     this._startMountWatchdog();
 
     this.onFullscreenChanged = () => {
-      const isFs = !!document.fullscreenElement;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       if (fsBtn) {
         fsBtn.classList.toggle('active', isFs);
+        fsBtn.setAttribute('aria-pressed', String(isFs));
         const label = fsBtn.querySelector('span');
         if (label) label.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
       }
     };
     document.addEventListener('fullscreenchange', this.onFullscreenChanged);
+    document.addEventListener('webkitfullscreenchange', this.onFullscreenChanged);
 
     this.onKeyDown = (e) => {
-        // Never hijack input elements
+        // Never hijack input elements or active modal dialogs
+        if (isModalOpen()) return;
         const isEditable = e.target.tagName === 'INPUT' || 
                            e.target.tagName === 'TEXTAREA' || 
                            e.target.tagName === 'SELECT' || 
@@ -844,18 +1182,17 @@ export class GamePlayerView {
             if (targetBtn && typeof targetBtn.focus === 'function') {
               targetBtn.focus();
               showToast('Game focus released. Keyboard controls focused.');
-              announcer.announce('Game focus released. Keyboard controls focused.');
             }
           }
         }
 
-        // Require Shift modifier for portal shortcuts to prevent hijacking in-game WASD/actions
-        if (e.shiftKey) {
-          if (key === 'f') this.toggleFullscreen();
-          if (key === 't') this.toggleTheaterMode();
-          if (key === 'c') this.toggleCinemaMode();
-          if (key === 'm') this.toggleMute();
-          if (key === 's') this.openShareCard();
+        // Require Shift modifier (without Ctrl/Meta/Alt) for portal shortcuts to prevent hijacking in-game WASD/actions
+        if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          if (key === 'f') { e.preventDefault(); this.toggleFullscreen(); }
+          if (key === 't') { e.preventDefault(); this.toggleTheaterMode(); }
+          if (key === 'c') { e.preventDefault(); this.toggleCinemaMode(); }
+          if (key === 'm') { e.preventDefault(); this.toggleMute(); }
+          if (key === 's') { e.preventDefault(); this.openShareCard(); }
         }
     };
     document.addEventListener('keydown', this.onKeyDown);
@@ -889,10 +1226,10 @@ export class GamePlayerView {
 
     // Mount Leaderboard and Reviews
     const lbMount = document.getElementById('player-leaderboard-mount');
-    if (lbMount) lbMount.appendChild(this.leaderboard.getElement());
+    if (lbMount && this.leaderboard) lbMount.appendChild(this.leaderboard.getElement());
 
     const revMount = document.getElementById('player-reviews-mount');
-    if (revMount) revMount.appendChild(this.reviews.getElement());
+    if (revMount && this.reviews) revMount.appendChild(this.reviews.getElement());
 
     // System ratings click event handlers
     this.initRatings();
@@ -920,11 +1257,8 @@ export class GamePlayerView {
       this.intersectionObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           const isVisible = entry.isIntersecting && entry.intersectionRatio >= 0.15;
-          if (this.iframeElement && this.iframeElement.contentWindow && !document.hidden) {
-            this.iframeElement.contentWindow.postMessage({
-              type: isVisible ? PORTAL_TO_GAME.RESUME_GAME : PORTAL_TO_GAME.PAUSE_GAME
-            }, '*');
-          }
+          this._isScrolledOut = !isVisible;
+          this._syncPauseState({ allowResume: isVisible });
         });
       }, { threshold: [0.0, 0.15] });
       this.intersectionObserver.observe(container);
@@ -932,11 +1266,12 @@ export class GamePlayerView {
 
     // Heartbeat logic for Playtime tracking (Awards XP_AWARDS.ACTIVE_PLAY_MINUTE and updates daily quest)
     this.playtimeHeartbeat = setInterval(() => {
-      if (document.hidden || this.isGamePaused || !this.isGameRunning) return;
-      
-      let playtime = parseInt(localStorage.getItem('nexora_total_playtime') || '0', 10);
+      this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
+      if (this._isAnyPaused() || !this.isGameRunning) return;
+
+      let playtime = parseInt(this._safeStorageGet('nexora_total_playtime', '0'), 10) || 0;
       playtime++;
-      localStorage.setItem('nexora_total_playtime', playtime.toString());
+      this._safeStorageSet('nexora_total_playtime', playtime.toString());
 
       // Advance Daily Playtime Quest ('play_5_mins')
       QuestManager.recordPlayTime(1);
@@ -945,13 +1280,13 @@ export class GamePlayerView {
       try {
         if (this.game && this.game.id) {
           const ledgerKey = 'nexora_dev_ledger';
-          const rawLedger = localStorage.getItem(ledgerKey);
-          const ledger = rawLedger ? JSON.parse(rawLedger) : {};
+          const parsedLedger = this._safeJsonParse(this._safeStorageGet(ledgerKey, '{}'), {});
+          const ledger = (parsedLedger && typeof parsedLedger === 'object' && !Array.isArray(parsedLedger)) ? parsedLedger : {};
           const entry = ledger[this.game.id] || { minutes: 0, creator: this.game.creator || 'NexoraPlay' };
           entry.minutes = (entry.minutes || 0) + 1;
           entry.lastActive = Date.now();
           ledger[this.game.id] = entry;
-          localStorage.setItem(ledgerKey, JSON.stringify(ledger));
+          this._safeStorageSet(ledgerKey, JSON.stringify(ledger));
         }
       } catch (_) {}
 
@@ -959,13 +1294,13 @@ export class GamePlayerView {
       const today = new Date().toISOString().split('T')[0];
       const hbDateKey = 'nexora_hb_date';
       const hbCountKey = 'nexora_hb_mins';
-      if (localStorage.getItem(hbDateKey) !== today) {
-        localStorage.setItem(hbDateKey, today);
-        localStorage.setItem(hbCountKey, '0');
+      if (this._safeStorageGet(hbDateKey) !== today) {
+        this._safeStorageSet(hbDateKey, today);
+        this._safeStorageSet(hbCountKey, '0');
       }
-      const minsToday = parseInt(localStorage.getItem(hbCountKey) || '0', 10);
+      const minsToday = parseInt(this._safeStorageGet(hbCountKey, '0'), 10) || 0;
       if (minsToday < XP_LIMITS.MAX_DAILY_HEARTBEAT_MINS) {
-        localStorage.setItem(hbCountKey, String(minsToday + 1));
+        this._safeStorageSet(hbCountKey, String(minsToday + 1));
         if (typeof window.addPlayerXp === 'function') {
           window.addPlayerXp(XP_AWARDS.ACTIVE_PLAY_MINUTE);
         }
@@ -974,40 +1309,411 @@ export class GamePlayerView {
 
     // Initialize Gamepad API support
     this.initGamepadSupport();
+    } finally {
+      this.isMounting = false;
+    }
   }
 
   /**
-   * Hardware Gamepad Controller API Integration (P1-16, DEF-08-04)
-   * Dual-Gamepad Multiplexer: polls all connected gamepads and routes by playerIndex (0 | 1)
+   * Continuous Radial Deadzone Vector Scaling (DEF-27-05)
+   * Eliminates axial cross-snapping and discontinuous 0.0 -> 0.18 jumps.
+   */
+  _applyRadialDeadzone(rawX = 0, rawY = 0, deadzone = 0.18) {
+    const x = Number(rawX) || 0;
+    const y = Number(rawY) || 0;
+    const mag = Math.hypot(x, y);
+    if (mag <= deadzone || mag === 0) {
+      return { x: 0, y: 0 };
+    }
+    const clampedMag = Math.min(1.0, mag);
+    const scaledMag = (clampedMag - deadzone) / (1.0 - deadzone);
+    const factor = scaledMag / mag;
+    return {
+      x: x * factor,
+      y: y * factor
+    };
+  }
+
+  /**
+   * Dispatches a guaranteed zeroed/released neutral gamepad packet for a slot (DEF-27-08, DEF-08-02)
+   */
+  _dispatchNeutralGamepadState(slot, connected = false) {
+    if (!this.iframeElement || !this.iframeElement.contentWindow) return;
+    try {
+      this.iframeElement.contentWindow.postMessage({
+        type: 'NEXORA_GAMEPAD_INPUT',
+        payload: {
+          playerIndex: slot,
+          connected,
+          x: 0, y: 0, rightStickX: 0, rightStickY: 0, rx: 0, ry: 0,
+          triggerL: 0, triggerR: 0,
+          up: false, down: false, left: false, right: false,
+          btnA: false, btnB: false, btnX: false, btnY: false,
+          bumperL: false, bumperR: false,
+          actionA: false, actionB: false, action: false, pause: false,
+          timestamp: (typeof performance !== 'undefined' ? performance.now() : Date.now())
+        },
+        nonce: this.sessionNonce
+      }, '*');
+    } catch (_) {}
+    if (!connected && this.lastGamepadStateHashes) {
+      this.lastGamepadStateHashes[slot] = 'DISCONNECTED';
+    }
+  }
+
+  /**
+   * Host-level DualSense / Xbox / Mobile Haptic Proxy (DEF-27-04)
+   */
+  _triggerHostHaptic(payload = {}) {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - (this._lastHapticTime || 0) < 40) return false;
+    this._lastHapticTime = now;
+
+    const duration = Math.max(10, Math.min(1000, Math.round(Number(payload.duration) || 140)));
+    const weakMagnitude = Math.max(0, Math.min(1, Number(payload.weakMagnitude ?? 0.5)));
+    const strongMagnitude = Math.max(0, Math.min(1, Number(payload.strongMagnitude ?? 0.5)));
+    const leftTrigger = Math.max(0, Math.min(1, Number(payload.leftTrigger ?? weakMagnitude)));
+    const rightTrigger = Math.max(0, Math.min(1, Number(payload.rightTrigger ?? strongMagnitude)));
+    const wantTriggerRumble = Boolean(payload.triggerRumble || payload.leftTrigger > 0 || payload.rightTrigger > 0);
+
+    let triggered = false;
+    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+      try {
+        const pads = navigator.getGamepads() || [];
+        for (let i = 0; i < pads.length; i++) {
+          const gp = pads[i];
+          if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+            const act = gp.vibrationActuator;
+            const supportsTrigger = Array.isArray(act.effects) && act.effects.includes('trigger-rumble');
+            const effectType = (wantTriggerRumble && supportsTrigger) ? 'trigger-rumble' : 'dual-rumble';
+            const options = effectType === 'trigger-rumble'
+              ? { startDelay: 0, duration, weakMagnitude, strongMagnitude, leftTrigger, rightTrigger }
+              : { startDelay: 0, duration, weakMagnitude, strongMagnitude };
+            act.playEffect(effectType, options).catch(() => {});
+            triggered = true;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!triggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        const ms = Math.max(10, Math.min(500, Math.round(duration * Math.max(0.25, (weakMagnitude + strongMagnitude) / 2))));
+        navigator.vibrate(ms);
+        triggered = true;
+      } catch (_) {}
+    }
+    return triggered;
+  }
+
+  _getFirstActiveGamepad(rawGamepads) {
+    const pads = rawGamepads || [];
+    for (let i = 0; i < Math.min(pads.length, 4); i++) {
+      if (pads[i]) return { gp: pads[i], slot: i };
+    }
+    return { gp: null, slot: 0 };
+  }
+
+  _getOpenShareModal() {
+    if (this.shareCardModal && this.shareCardModal.isOpen) {
+      return (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+        ? (document.getElementById('share-card-modal') || this.shareCardModal.modalElement || null)
+        : (this.shareCardModal.modalElement || null);
+    }
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return null;
+    const modal = document.getElementById('share-card-modal');
+    if (!modal) return null;
+    if (!modal.classList?.contains('show') && !modal.classList?.contains('active')) return null;
+    if (modal.hidden || modal.classList?.contains('hidden')) return null;
+    if (modal.style?.display === 'none' || modal.style?.visibility === 'hidden') return null;
+    if (typeof modal.getAttribute === 'function' && modal.getAttribute('aria-hidden') === 'true') return null;
+    return modal;
+  }
+
+  _getCouchHudTargets() {
+    if (typeof document === 'undefined') return [];
+    const shareModal = this._getOpenShareModal();
+    if (shareModal && typeof shareModal.querySelectorAll === 'function') {
+      const modalBtns = Array.from(shareModal.querySelectorAll('button:not([disabled])')).filter(
+        el => !el.hidden && !el.classList?.contains('hidden') && el.style?.display !== 'none'
+      );
+      if (modalBtns.length > 0) return modalBtns;
+    }
+
+    const selectors = [
+      '#nexora-next-game-drawer #drawer-play-now-btn',
+      '#nexora-next-game-drawer #drawer-cancel-btn',
+      '#pseudo-fs-exit-btn',
+      '#ctrl-fs-btn',
+      '#ctrl-mute-btn',
+      '#ctrl-reload-btn',
+      '#ctrl-restart-btn',
+      '#ctrl-speedrun-btn',
+      '#ctrl-theater-btn',
+      '#ctrl-cinema-btn',
+      '#ctrl-share-btn',
+      '.back-btn-container a[href="/"][data-link]',
+      '.back-btn-container a[data-link]'
+    ];
+    const targets = [];
+    const seen = new Set();
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (!el || seen.has(el)) continue;
+      if (el.disabled || el.classList?.contains('hidden') || el.closest?.('.hidden')) continue;
+      if (el.style?.display === 'none' || el.style?.visibility === 'hidden') continue;
+      seen.add(el);
+      targets.push(el);
+    }
+    return targets;
+  }
+
+  _setCouchHudFocus(el) {
+    if (this._gamepadHudFocusedEl && this._gamepadHudFocusedEl !== el) {
+      this._gamepadHudFocusedEl.classList?.remove('gamepad-focused');
+    }
+    this._gamepadHudFocusedEl = el || null;
+    if (el) {
+      el.classList?.add('gamepad-focused');
+      try { el.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (_) {}
+      try { el.focus?.({ preventScroll: true }); } catch (_) {}
+    }
+  }
+
+  _enterCouchHudMode(activeSlot = 0) {
+    this._gamepadHudActive = true;
+    this._hudHeldDir = null;
+    this._hudHasRepeated = false;
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.add('gamepad-mode-active');
+    }
+    // Neutralize active in-game inputs so character does not drift while navigating HUD
+    this._dispatchNeutralGamepadState(activeSlot, true);
+    if (activeSlot !== 0) {
+      this._dispatchNeutralGamepadState(0, true);
+    }
+    if (this.lastGamepadStateHashes) {
+      this.lastGamepadStateHashes[activeSlot] = 'HUD_PAUSED';
+      this.lastGamepadStateHashes[0] = 'HUD_PAUSED';
+    }
+    // Pause active gameplay while operating 10-foot Couch HUD (DEF-38-02)
+    this._syncPauseState({ allowResume: false });
+    const targets = this._getCouchHudTargets();
+    if (targets.length > 0) {
+      this._setCouchHudFocus(targets[0]);
+    }
+    showToast('Gamepad HUD: D-Pad select • A press • B resume game');
+  }
+
+  _exitCouchHudMode(restoreFrameFocus = true) {
+    this._gamepadHudActive = false;
+    this._hudHeldDir = null;
+    this._hudHasRepeated = false;
+    if (this._gamepadHudFocusedEl) {
+      this._gamepadHudFocusedEl.classList?.remove('gamepad-focused');
+      this._gamepadHudFocusedEl = null;
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.remove('gamepad-mode-active');
+    }
+    if (this.lastGamepadStateHashes) {
+      for (let i = 0; i < this.lastGamepadStateHashes.length; i++) {
+        if (this.lastGamepadStateHashes[i] === 'HUD_PAUSED') {
+          this.lastGamepadStateHashes[i] = '';
+        }
+      }
+    }
+    this._syncPauseState({ allowResume: restoreFrameFocus });
+    if (restoreFrameFocus) {
+      this.focusGameFrame();
+    }
+  }
+
+  _navigateCouchHud(step) {
+    const targets = this._getCouchHudTargets();
+    if (targets.length === 0) return;
+    let idx = targets.indexOf(this._gamepadHudFocusedEl);
+    if (idx === -1) idx = 0;
+    else idx = (idx + step + targets.length) % targets.length;
+    this._setCouchHudFocus(targets[idx]);
+  }
+
+  _navigateHomeFromGamepad() {
+    this._exitCouchHudMode(false);
+    if (this.router && typeof this.router.navigateTo === 'function') {
+      const homePath = typeof this.router.localizePath === 'function' ? this.router.localizePath('/') : '/';
+      this.router.navigateTo(homePath);
+    } else if (this.router && typeof this.router.navigate === 'function') {
+      this.router.navigate('/');
+    } else if (typeof window !== 'undefined') {
+      window.location.href = '/';
+    }
+  }
+
+  /**
+   * Hardware Gamepad Controller API Integration (P1-16, DEF-08-04, DEF-38-01..04)
+   * Dual-Gamepad Multiplexer: polls all connected gamepads across slots 0..3 and routes by playerIndex (0 | 1)
+   * Includes 10-foot Couch HUD Focus Control Mode (DEF-27-02)
    */
   initGamepadSupport() {
     this.lastGamepadStateHashes = ['', '', '', ''];
     this.gamepadRaf = null;
+    this._hudToggleChordDown = false;
+    this._hudLastBtnA = false;
+    this._hudLastBtnB = false;
+    this._hudLastBtnX = false;
+    this._hudLastNavTime = 0;
+    this._hudHeldDir = null;
+    this._hudHasRepeated = false;
+    this._btnBHoldStart = 0;
+    this._btnBHoldTriggered = false;
 
     const pollGamepad = () => {
-      if (!this.iframeElement || !this.iframeElement.contentWindow) return;
+      if (this._isDisposed || !this.iframeElement || !this.iframeElement.contentWindow) return;
       const rawGamepads = navigator.getGamepads ? navigator.getGamepads() : [];
 
       if (!document.hidden) {
-        for (let slot = 0; slot < Math.min(rawGamepads.length, 2); slot++) {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const { gp: primaryGp, slot: primarySlot } = this._getFirstActiveGamepad(rawGamepads);
+
+        // 10-Foot Couch HUD Escape Hatches across any connected slot 0..3 (DEF-38-01)
+        if (primaryGp) {
+          const pBtns = primaryGp.buttons || [];
+          const pAxes = primaryGp.axes || [];
+          const chordActive = Boolean(
+            pBtns[16]?.pressed ||
+            (pBtns[4]?.pressed && pBtns[5]?.pressed) ||
+            (pBtns[8]?.pressed && pBtns[9]?.pressed)
+          );
+          if (chordActive && !this._hudToggleChordDown) {
+            if (this._gamepadHudActive) this._exitCouchHudMode(true);
+            else this._enterCouchHudMode(primarySlot);
+          }
+          this._hudToggleChordDown = chordActive;
+
+          const btnBPressed = !!pBtns[1]?.pressed;
+          if (btnBPressed) {
+            if (!this._btnBHoldStart) {
+              this._btnBHoldStart = now;
+              this._btnBHoldTriggered = false;
+            } else if (!this._btnBHoldTriggered && (now - this._btnBHoldStart) >= 650) {
+              this._btnBHoldTriggered = true;
+              if (!this._gamepadHudActive) {
+                this._enterCouchHudMode(primarySlot);
+              } else {
+                this._navigateHomeFromGamepad();
+                return;
+              }
+            }
+          } else {
+            this._btnBHoldStart = 0;
+            this._btnBHoldTriggered = false;
+          }
+
+          if (this._gamepadHudActive) {
+            const stickL = this._applyRadialDeadzone(pAxes[0], pAxes[1], 0.18);
+            const hUp = !!pBtns[12]?.pressed || stickL.y < -0.35;
+            const hDown = !!pBtns[13]?.pressed || stickL.y > 0.35;
+            const hLeft = !!pBtns[14]?.pressed || stickL.x < -0.35;
+            const hRight = !!pBtns[15]?.pressed || stickL.x > 0.35;
+            const dir = (hLeft || hUp) ? -1 : ((hRight || hDown) ? 1 : 0);
+
+            // Two-stage typematic repeat curve: 380ms initial hold delay, 95ms rapid repeat (DEF-38-04)
+            if (dir === 0) {
+              this._hudHeldDir = null;
+              this._hudHasRepeated = false;
+            } else if (dir !== this._hudHeldDir) {
+              if (now - this._hudLastNavTime > 40) {
+                this._navigateCouchHud(dir);
+                this._hudLastNavTime = now;
+              }
+              this._hudHeldDir = dir;
+              this._hudHasRepeated = false;
+            } else {
+              const delay = this._hudHasRepeated ? 95 : 380;
+              if (now - this._hudLastNavTime >= delay) {
+                this._navigateCouchHud(dir);
+                this._hudLastNavTime = now;
+                this._hudHasRepeated = true;
+              }
+            }
+
+            const btnAPressed = !!pBtns[0]?.pressed;
+            if (btnAPressed && !this._hudLastBtnA) {
+              const target = this._gamepadHudFocusedEl;
+              if (target && typeof target.click === 'function') {
+                target.click();
+              }
+            }
+            this._hudLastBtnA = btnAPressed;
+
+            if (btnBPressed && !this._hudLastBtnB && !this._btnBHoldTriggered) {
+              const openShare = this._getOpenShareModal();
+              if (openShare || (this.shareCardModal && this.shareCardModal.isOpen)) {
+                if (this.shareCardModal && typeof this.shareCardModal.close === 'function') {
+                  this.shareCardModal.close();
+                } else if (openShare) {
+                  openShare.classList?.add('hidden');
+                }
+                const shareBtn = typeof document !== 'undefined' ? document.getElementById('ctrl-share-btn') : null;
+                if (shareBtn) this._setCouchHudFocus(shareBtn);
+              } else {
+                this._exitCouchHudMode(true);
+              }
+            }
+            this._hudLastBtnB = btnBPressed;
+
+            const btnXPressed = !!pBtns[2]?.pressed;
+            if (btnXPressed && !this._hudLastBtnX) {
+              this._navigateHomeFromGamepad();
+              return;
+            }
+            this._hudLastBtnX = btnXPressed;
+          } else {
+            this._hudLastBtnA = !!pBtns[0]?.pressed;
+            this._hudLastBtnB = btnBPressed;
+            this._hudLastBtnX = !!pBtns[2]?.pressed;
+          }
+        }
+
+        const processPadSlot = (slot) => {
           const gp = rawGamepads[slot];
-          if (!gp) continue;
+          if (!gp) {
+            // Controller disconnected or absent: immediately dispatch zeroed state once (DEF-08-02, DEF-27-08)
+            if (this.lastGamepadStateHashes[slot] !== 'DISCONNECTED') {
+              this._dispatchNeutralGamepadState(slot, false);
+            }
+            return;
+          }
+
+          // Suppress piping active primary slot into iframe while player is operating Couch HUD Mode
+          if ((slot === 0 || slot === primarySlot) && this._gamepadHudActive) {
+            return;
+          }
 
           const axes = gp.axes || [];
           const buttons = gp.buttons || [];
-          const deadzone = 0.18; // S-Tier responsive deadzone (DEF-TC-03, DEF-TC-07)
+          const deadzone = 0.18; // Continuous radial deadzone threshold (DEF-27-05)
 
-          // Primary Stick (Left Thumbstick)
-          const ax0 = Math.abs(axes[0] || 0) > deadzone ? axes[0] : 0;
-          const ax1 = Math.abs(axes[1] || 0) > deadzone ? axes[1] : 0;
+          // Primary Stick (Left Thumbstick) - Continuous Radial Scaling
+          const leftStick = this._applyRadialDeadzone(axes[0], axes[1], deadzone);
+          const ax0 = leftStick.x;
+          const ax1 = leftStick.y;
 
-          // Secondary Stick (Right Thumbstick)
-          const ax2 = Math.abs(axes[2] || 0) > deadzone ? axes[2] : 0;
-          const ax3 = Math.abs(axes[3] || 0) > deadzone ? axes[3] : 0;
+          // Secondary Stick (Right Thumbstick) - Continuous Radial Scaling
+          const rightStick = this._applyRadialDeadzone(axes[2], axes[3], deadzone);
+          const ax2 = rightStick.x;
+          const ax3 = rightStick.y;
 
           // Analog Triggers (LT = buttons[6], RT = buttons[7])
           const triggerL = (buttons[6]?.value !== undefined) ? buttons[6].value : (buttons[6]?.pressed ? 1.0 : 0.0);
           const triggerR = (buttons[7]?.value !== undefined) ? buttons[7].value : (buttons[7]?.pressed ? 1.0 : 0.0);
+
+          // Suppress btnB leakage once B is held >= 150ms toward the 650ms Couch HUD threshold (DEF-38-02)
+          const suppressHoldB = (slot === primarySlot) && (this._btnBHoldTriggered || (this._btnBHoldStart > 0 && (now - this._btnBHoldStart) >= 150));
+          const btnAPressed = !!buttons[0]?.pressed;
+          const btnBPressed = !suppressHoldB && !!buttons[1]?.pressed;
+          const chordHud = Boolean(buttons[16]?.pressed || (buttons[4]?.pressed && buttons[5]?.pressed) || (buttons[8]?.pressed && buttons[9]?.pressed));
 
           const commands = {
             playerIndex: slot, // Preserves hardware slot index (0 | 1) across disconnects (DEF-27-09)
@@ -1019,20 +1725,22 @@ export class GamePlayerView {
             ry: +ax3.toFixed(3),
             triggerL: +triggerL.toFixed(3),
             triggerR: +triggerR.toFixed(3),
-            up: ax1 < -deadzone || !!buttons[12]?.pressed,
-            down: ax1 > deadzone || !!buttons[13]?.pressed,
-            left: ax0 < -deadzone || !!buttons[14]?.pressed,
-            right: ax0 > deadzone || !!buttons[15]?.pressed,
-            btnA: !!buttons[0]?.pressed,
-            btnB: !!buttons[1]?.pressed,
+            up: ax1 < -0.25 || !!buttons[12]?.pressed,
+            down: ax1 > 0.25 || !!buttons[13]?.pressed,
+            left: ax0 < -0.25 || !!buttons[14]?.pressed,
+            right: ax0 > 0.25 || !!buttons[15]?.pressed,
+            btnA: btnAPressed,
+            btnB: btnBPressed,
             btnX: !!buttons[2]?.pressed,
             btnY: !!buttons[3]?.pressed,
             bumperL: !!buttons[4]?.pressed,
             bumperR: !!buttons[5]?.pressed,
-            actionA: !!buttons[0]?.pressed, // Cross / A
-            actionB: !!buttons[1]?.pressed, // Circle / B
-            action: !!buttons[0]?.pressed || !!buttons[1]?.pressed,
-            pause: !!buttons[9]?.pressed   // Start / Options
+            actionA: btnAPressed, // Cross / A
+            actionB: btnBPressed, // Circle / B
+            action: btnAPressed || btnBPressed,
+            select: !!buttons[8]?.pressed,
+            chordHud,
+            pause: !chordHud && !!buttons[9]?.pressed   // Start / Options
           };
 
           // Deduplicate state strictly on inputs WITHOUT volatile timestamp (DEF-27-05)
@@ -1041,14 +1749,26 @@ export class GamePlayerView {
             `${commands.btnA ? 1 : 0}${commands.btnB ? 1 : 0}${commands.btnX ? 1 : 0}${commands.btnY ? 1 : 0}${commands.bumperL ? 1 : 0}${commands.bumperR ? 1 : 0}${commands.pause ? 1 : 0}`;
 
           if (stateHash !== this.lastGamepadStateHashes[slot]) {
-            this.iframeElement.contentWindow.postMessage({
-              type: 'NEXORA_GAMEPAD_INPUT',
-              payload: {
-                ...commands,
-                timestamp: (typeof performance !== 'undefined' ? performance.now() : Date.now())
-              }
-            }, '*');
+            try {
+              this.iframeElement.contentWindow.postMessage({
+                type: 'NEXORA_GAMEPAD_INPUT',
+                payload: {
+                  ...commands,
+                  timestamp: (typeof performance !== 'undefined' ? performance.now() : Date.now())
+                },
+                nonce: this.sessionNonce
+              }, '*');
+            } catch (_) {}
             this.lastGamepadStateHashes[slot] = stateHash;
+          }
+        };
+
+        for (let slot = 0; slot < Math.min(rawGamepads.length, 2); slot++) {
+          processPadSlot(slot);
+        }
+        for (let slot = 2; slot < Math.min(rawGamepads.length, 4); slot++) {
+          if (rawGamepads[slot] || this.lastGamepadStateHashes[slot] !== 'DISCONNECTED') {
+            processPadSlot(slot);
           }
         }
       }
@@ -1067,11 +1787,21 @@ export class GamePlayerView {
       }
     };
 
-    this.onGamepadDisconnected = () => {
+    this.onGamepadDisconnected = (e) => {
+      // Immediately zero out disconnected gamepad to prevent infinite latched inputs (DEF-08-02, DEF-27-08)
+      const disconnectedIndex = e?.gamepad?.index ?? -1;
+      const slotsToCheck = (disconnectedIndex >= 0 && disconnectedIndex < 4) ? [disconnectedIndex] : [0, 1, 2, 3];
+      slotsToCheck.forEach(slot => {
+        this._dispatchNeutralGamepadState(slot, false);
+      });
+
       const raw = navigator.getGamepads ? navigator.getGamepads() : [];
-      if (![...raw].some(Boolean) && this.gamepadRaf) {
-        cancelAnimationFrame(this.gamepadRaf);
-        this.gamepadRaf = null;
+      if (![...raw].some(Boolean)) {
+        this._exitCouchHudMode(false);
+        if (this.gamepadRaf) {
+          cancelAnimationFrame(this.gamepadRaf);
+          this.gamepadRaf = null;
+        }
       }
     };
 
@@ -1095,36 +1825,44 @@ export class GamePlayerView {
     const favoriteBtn = document.getElementById('ctrl-favorite-btn');
 
     if (favoriteBtn) {
-      const favs = JSON.parse(localStorage.getItem('nexora_favorites') || '[]');
-      if (favs.includes(this.game.id)) {
+      const parsedFavs = this._safeJsonParse(this._safeStorageGet('nexora_favorites', '[]'), []);
+      const favs = Array.isArray(parsedFavs) ? parsedFavs : [];
+      const isFavInit = favs.includes(this.game.id);
+      favoriteBtn.setAttribute('aria-pressed', String(isFavInit));
+      if (isFavInit) {
         favoriteBtn.classList.add('active');
         favoriteBtn.style.color = 'var(--accent-pink)';
         favoriteBtn.style.borderColor = 'var(--accent-pink)';
       }
       favoriteBtn.addEventListener('click', () => {
-        let currentFavs = JSON.parse(localStorage.getItem('nexora_favorites') || '[]');
+        const parsedCurrent = this._safeJsonParse(this._safeStorageGet('nexora_favorites', '[]'), []);
+        let currentFavs = Array.isArray(parsedCurrent) ? parsedCurrent : [];
         if (currentFavs.includes(this.game.id)) {
           currentFavs = currentFavs.filter(id => id !== this.game.id);
           favoriteBtn.classList.remove('active');
+          favoriteBtn.setAttribute('aria-pressed', 'false');
           favoriteBtn.style.color = '';
           favoriteBtn.style.borderColor = '';
           analytics.trackFavorite(this.game.id, false);
         } else {
           currentFavs.push(this.game.id);
           favoriteBtn.classList.add('active');
+          favoriteBtn.setAttribute('aria-pressed', 'true');
           favoriteBtn.style.color = 'var(--accent-pink)';
           favoriteBtn.style.borderColor = 'var(--accent-pink)';
           showToast(`Saved to My Collection`);
           analytics.trackFavorite(this.game.id, true);
         }
-        localStorage.setItem('nexora_favorites', JSON.stringify(currentFavs));
+        this._safeStorageSet('nexora_favorites', JSON.stringify(currentFavs));
         this.focusGameFrame();
       });
     }
 
     if (!likeBtn || !dislikeBtn) return;
 
-    const savedRating = localStorage.getItem(`nexora_rating_${this.game.id}`);
+    const savedRating = this._safeStorageGet(`nexora_rating_${this.game.id}`);
+    likeBtn.setAttribute('aria-pressed', String(savedRating === 'like'));
+    dislikeBtn.setAttribute('aria-pressed', String(savedRating === 'dislike'));
     if (savedRating === 'like') {
       likeBtn.classList.add('active');
     } else if (savedRating === 'dislike') {
@@ -1134,20 +1872,24 @@ export class GamePlayerView {
     }
 
     likeBtn.addEventListener('click', () => {
-      localStorage.setItem(`nexora_rating_${this.game.id}`, 'like');
+      this._safeStorageSet(`nexora_rating_${this.game.id}`, 'like');
       likeBtn.classList.add('active');
+      likeBtn.setAttribute('aria-pressed', 'true');
       dislikeBtn.classList.remove('active');
+      dislikeBtn.setAttribute('aria-pressed', 'false');
       dislikeBtn.style.borderColor = '';
       dislikeBtn.style.color = '';
       this.focusGameFrame();
     });
 
     dislikeBtn.addEventListener('click', () => {
-      localStorage.setItem(`nexora_rating_${this.game.id}`, 'dislike');
+      this._safeStorageSet(`nexora_rating_${this.game.id}`, 'dislike');
       dislikeBtn.classList.add('active');
+      dislikeBtn.setAttribute('aria-pressed', 'true');
       dislikeBtn.style.borderColor = 'var(--color-danger)';
       dislikeBtn.style.color = 'var(--color-danger)';
       likeBtn.classList.remove('active');
+      likeBtn.setAttribute('aria-pressed', 'false');
       this.focusGameFrame();
     });
   }
@@ -1156,116 +1898,143 @@ export class GamePlayerView {
    * Safe reload with awaited teardown flush (eliminates VRAM leaks and race conditions)
    */
   async reloadGame() {
-    if (this.iframeElement) {
-      this.isReloading = true;
-      this.loadStartTime = Date.now();
-      this.speedrunStartTime = performance.now();
-      this.speedrunFreezeTime = 0;
-      this.speedrunPausedAccumulator = 0;
-      this.challengeBeaten = false;
-      if (this.nextGameDrawer) {
-        this.nextGameDrawer.destroy();
-        this.nextGameDrawer = null;
-      }
-      if (this.speedrunRaf) {
-        cancelAnimationFrame(this.speedrunRaf);
-        this.speedrunRaf = null;
-      }
-      if (this.speedrunActive) {
-        const updateTimer = () => {
-          if (!this.speedrunActive) return;
-          const elapsed = this.speedrunFreezeTime ? this.speedrunFreezeTime : Math.max(0, performance.now() - this.speedrunStartTime);
-          const mins = Math.floor(elapsed / 60000);
-          const secs = Math.floor((elapsed % 60000) / 1000);
-          const ms = Math.floor(elapsed % 1000);
-          const label = document.getElementById('speedrun-time-val');
-          if (label) {
-            label.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
-          }
-          if (!this.speedrunFreezeTime) {
-            this.speedrunRaf = requestAnimationFrame(updateTimer);
-          }
-        };
-        this.speedrunRaf = requestAnimationFrame(updateTimer);
-      }
-      analytics.trackGameRestart(this.game.id);
-      const loadingOverlay = document.getElementById('player-loading-overlay');
-      if (loadingOverlay) {
-        loadingOverlay.classList.remove('hidden');
-      }
+    if (this._isTearingDown || this.isReloading || this.isMounting || this._isDisposed || !this.iframeElement) return;
+    this._isTearingDown = true;
+    this.isReloading = true;
+    this._lastGameOverTime = 0;
+    this.isGameRunning = false;
+    this._inAdBreak = false;
+    this._hasTrackedReady = false;
+    this._hasSentChallengeInit = false;
+    this._pendingScoreSealPromise = null;
+    this._suppressNextLoadXp = true;
+    this._isGraphicsContextLost = false;
+    if (this.mountWatchdogTimer) {
+      clearTimeout(this.mountWatchdogTimer);
+      this.mountWatchdogTimer = null;
+    }
+    if (this.highScoreToastTimeout) {
+      clearTimeout(this.highScoreToastTimeout);
+      this.highScoreToastTimeout = null;
+    }
+    if (this.breakTimeout) {
+      clearTimeout(this.breakTimeout);
+      this.breakTimeout = null;
+    }
+    if (this._saveStateThrottleTimer) {
+      clearTimeout(this._saveStateThrottleTimer);
+      this._saveStateThrottleTimer = null;
+    }
+    this._saveStatePending = null;
+    this._saveStateChain = Promise.resolve();
+    this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
+    this.isGamePaused = this._isAnyPaused();
+    this.loadStartTime = Date.now();
+    this.gameplayStartTime = performance.now();
+    this._bootPerfNow = this.gameplayStartTime;
+    this._sessionInteractionCount = 0;
+    this._latestTelemetry = null;
+    this._latestTelemetrySig = null;
+    this.speedrunStartTime = performance.now();
+    this.speedrunFreezeTime = 0;
+    this.speedrunPausedAccumulator = 0;
+    this._speedrunPausedAt = 0;
+    this.challengeBeaten = false;
+    if (this.nextGameDrawer) {
+      this.nextGameDrawer.destroy();
+      this.nextGameDrawer = null;
+    }
+    if (this.speedrunRaf) {
+      cancelAnimationFrame(this.speedrunRaf);
+      this.speedrunRaf = null;
+    }
+    if (this.speedrunActive) {
+      this._startSpeedrunLoop();
+    }
+    analytics.trackGameRestart(this.game.id);
+    const loadingOverlay = document.getElementById('player-loading-overlay');
+    if (loadingOverlay) {
+      loadingOverlay.classList.remove('hidden');
+    }
 
-      // Phase 1: Wait up to 50ms for clean WebGL/Audio teardown handshake
-      await this._teardownIframeRuntime();
+    // Phase 1: Wait up to 150ms for clean WebGL/Audio teardown handshake and about:blank blanking
+    await this._teardownIframeRuntime();
 
-      // Clean 4-phase iframe replacement (P0-11: eliminates dirty iframe memory leaks)
-      const container = document.getElementById('player-viewport-frame');
-      const oldFrame = this.iframeElement;
-      if (oldFrame) {
-        if (this.iframeLoadHandler) {
-          oldFrame.removeEventListener('load', this.iframeLoadHandler);
-        }
-        oldFrame.src = 'about:blank';
-        if (oldFrame.parentNode) {
-          oldFrame.parentNode.removeChild(oldFrame);
-        }
+    // Guard against view disposal during async await
+    if (this._isDisposed) {
+      this._isTearingDown = false;
+      this.isReloading = false;
+      return;
+    }
+
+    // Invalidate old nonce and generate fresh session nonce (DEF-11-04)
+    this._invalidatedNonces.add(this.sessionNonce);
+    const nonceBytes = new Uint8Array(16);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      crypto.getRandomValues(nonceBytes);
+    } else {
+      for (let i = 0; i < 16; i++) nonceBytes[i] = Math.floor(Math.random() * 256);
+    }
+    this.sessionNonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    if (this.touchController) {
+      this.touchController.sessionNonce = this.sessionNonce;
+    }
+
+    // Clean 4-phase iframe replacement (P0-11: eliminates dirty iframe memory leaks)
+    const container = document.getElementById('player-viewport-frame');
+    const oldFrame = this.iframeElement;
+    if (oldFrame) {
+      if (this.iframeLoadHandler) {
+        oldFrame.removeEventListener('load', this.iframeLoadHandler);
       }
+      if (oldFrame.parentNode) {
+        oldFrame.parentNode.removeChild(oldFrame);
+      }
+    }
+
+    // Guard against view disposal or detached container
+    if (this._isDisposed || !container) {
+      this._isTearingDown = false;
+      this.isReloading = false;
+      return;
+    }
 
       const newIframe = document.createElement('iframe');
       newIframe.id = 'nexora-game-frame';
       newIframe.className = 'game-iframe';
-      newIframe.title = this.game.title;
+      newIframe.title = `${this.game.title} Game Surface`;
       // SEC-01 FIX: NEVER grant allow-same-origin on same-origin iframe
-      newIframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms');
-      newIframe.setAttribute('allow', 'autoplay; fullscreen; gamepad; focus-without-user-activation');
+      newIframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
+      newIframe.setAttribute('allow', 'autoplay; fullscreen; gamepad; vibrate; focus-without-user-activation');
       newIframe.setAttribute('tabindex', '0');
+      newIframe.setAttribute('aria-describedby', 'canvas-keyboard-help');
 
       this.iframeElement = newIframe;
       if (this.iframeLoadHandler) {
         newIframe.addEventListener('load', this.iframeLoadHandler);
       }
       newIframe.src = this._getIframeSrc();
-      if (container) {
-        const sentinelAfter = document.getElementById('iframe-sentinel-after');
-        if (sentinelAfter && sentinelAfter.parentNode === container) {
-          container.insertBefore(newIframe, sentinelAfter);
-        } else {
-          container.appendChild(newIframe);
-        }
+      const sentinelAfter = document.getElementById('iframe-sentinel-after');
+      if (sentinelAfter && sentinelAfter.parentNode === container) {
+        container.insertBefore(newIframe, sentinelAfter);
+      } else {
+        container.appendChild(newIframe);
       }
+      this._isTearingDown = false;
       this._startMountWatchdog();
       this.focusGameFrame();
-    }
-  }
-
-  _teardownIframeRuntime() {
-    return new Promise((resolve) => {
-      const frame = this.iframeElement;
-      if (!frame || !frame.contentWindow) {
-        resolve();
-        return;
-      }
-
-      try {
-        const cw = frame.contentWindow;
-        try {
-          if (cw.NexoraSDK && typeof cw.NexoraSDK.destroy === 'function') {
-            cw.NexoraSDK.destroy();
-          }
-        } catch (_) {}
-        try {
-          cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: this.sessionNonce }, '*');
-        } catch (_) {}
-      } catch (_) {}
-
-      // Allow 50ms flush for the child frame's event loop to dispatch loseContext() and purge canvas memory
-      setTimeout(resolve, 50);
-    });
   }
 
   _startMountWatchdog() {
-    if (this.mountWatchdogTimer) clearTimeout(this.mountWatchdogTimer);
+    if (this.mountWatchdogTimer) {
+      clearTimeout(this.mountWatchdogTimer);
+      this.mountWatchdogTimer = null;
+    }
+    if (this._isDisposed) return;
     this.mountWatchdogTimer = setTimeout(() => {
-      if (!this.isGameRunning) {
+      this.mountWatchdogTimer = null;
+      this.isReloading = false;
+      if (!this.isGameRunning && !this._isDisposed) {
         console.warn(`[Watchdog] Game [${this.game?.id}] failed to boot within ${this.MOUNT_TIMEOUT_THRESHOLD}ms.`);
         analytics.trackMountTimeout(this.game?.id, this.MOUNT_TIMEOUT_THRESHOLD);
         
@@ -1299,29 +2068,20 @@ export class GamePlayerView {
     this.speedrunActive = !this.speedrunActive;
     const hud = document.getElementById('speedrun-hud-overlay');
     const btn = document.getElementById('ctrl-speedrun-btn');
-    if (btn) btn.classList.toggle('active', this.speedrunActive);
+    if (btn) {
+      btn.classList.toggle('active', this.speedrunActive);
+      btn.setAttribute('aria-pressed', String(this.speedrunActive));
+    }
 
     if (this.speedrunActive) {
       if (hud) hud.classList.remove('hidden');
       if (!this.speedrunStartTime || this.speedrunFreezeTime) {
         this.speedrunStartTime = performance.now();
         this.speedrunFreezeTime = 0;
+        this.speedrunPausedAccumulator = 0;
+        this._speedrunPausedAt = 0;
       }
-      const updateTimer = () => {
-        if (!this.speedrunActive) return;
-        const elapsed = this.speedrunFreezeTime ? this.speedrunFreezeTime : Math.max(0, performance.now() - this.speedrunStartTime);
-        const mins = Math.floor(elapsed / 60000);
-        const secs = Math.floor((elapsed % 60000) / 1000);
-        const ms = Math.floor(elapsed % 1000);
-        const label = document.getElementById('speedrun-time-val');
-        if (label) {
-          label.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
-        }
-        if (!this.speedrunFreezeTime) {
-          this.speedrunRaf = requestAnimationFrame(updateTimer);
-        }
-      };
-      this.speedrunRaf = requestAnimationFrame(updateTimer);
+      this._startSpeedrunLoop();
       showToast('⏱️ Speedrun Split Timer Activated');
     } else {
       if (hud) hud.classList.add('hidden');
@@ -1376,6 +2136,7 @@ export class GamePlayerView {
     const fsBtn = document.getElementById('ctrl-fs-btn');
     if (fsBtn) {
       fsBtn.classList.add('active');
+      fsBtn.setAttribute('aria-pressed', 'true');
       const label = fsBtn.querySelector('span');
       if (label) label.textContent = 'Collapse';
     }
@@ -1390,8 +2151,9 @@ export class GamePlayerView {
     const fsBtn = document.getElementById('ctrl-fs-btn');
     if (fsBtn) {
       fsBtn.classList.remove('active');
+      fsBtn.setAttribute('aria-pressed', 'false');
       const label = fsBtn.querySelector('span');
-      if (label) label.textContent = 'Fullscreen';
+      if (label) label.textContent = i18n.t('hud.fullscreen');
     }
     const mobileFsPrompt = document.getElementById('mobile-fs-prompt');
     if (mobileFsPrompt) {
@@ -1414,6 +2176,7 @@ export class GamePlayerView {
 
     if (theaterBtn) {
       theaterBtn.classList.toggle('active', isTheater);
+      theaterBtn.setAttribute('aria-pressed', String(isTheater));
       const label = theaterBtn.querySelector('span');
       if (label) label.textContent = isTheater ? 'Exit Theater' : 'Theater';
     }
@@ -1427,9 +2190,14 @@ export class GamePlayerView {
    */
   toggleCinemaMode() {
     const isCinema = document.body.classList.toggle('cinema-lights-active');
+    if (isCinema && this.nextGameDrawer) {
+      this.nextGameDrawer.dismiss();
+      this.nextGameDrawer = null;
+    }
     const cinemaBtn = document.getElementById('ctrl-cinema-btn');
     if (cinemaBtn) {
       cinemaBtn.classList.toggle('active', isCinema);
+      cinemaBtn.setAttribute('aria-pressed', String(isCinema));
       const label = cinemaBtn.querySelector('span');
       if (label) label.textContent = isCinema ? 'Lights On' : 'Lights Out';
     }
@@ -1442,29 +2210,145 @@ export class GamePlayerView {
    * Opens Social Share Card Modal and captures live canvas screenshot (both direct same-origin + postMessage)
    */
   openShareCard() {
-    // On mobile touch devices with native Web Share API, invoke native share sheet for frictionless sharing (DEF-PWA-07)
-    const isTouchDevice = (typeof window !== 'undefined' && (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)));
-    if (isTouchDevice && typeof navigator !== 'undefined' && navigator.share) {
-      const rawScore = localStorage.getItem(`nexora_highscore_${this.game.id}`) || 0;
+    const capturedTrigger = (document.activeElement && document.activeElement !== document.body)
+      ? document.activeElement
+      : (document.getElementById('ctrl-share-btn') || this.iframeElement);
+    // Allow native Web Share API cleanly across both desktop & mobile without touch gating (DEF-24-09)
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      const rawScore = Math.max(0, parseInt(this._safeStorageGet(`nexora_highscore_${this.game.id}`, '0'), 10) || 0);
       const scoreVal = Number(rawScore).toLocaleString();
       const shareUrl = `${window.location.origin}/game/${this.game.id}`;
-      navigator.share({
+      const sharePayload = {
         title: `${this.game.title} - NexoraPlay`,
         text: `🎮 I scored ${scoreVal} in ${this.game.title} on NexoraPlay! Can you beat my record?`,
         url: shareUrl
-      }).then(() => {
-        analytics.trackShare(this.game.id, 'native_share');
-      }).catch((err) => {
-        if (err.name !== 'AbortError') {
-          this._openShareModal();
-        }
-      });
-      return;
+      };
+      if (typeof navigator.canShare !== 'function' || navigator.canShare(sharePayload)) {
+        navigator.share(sharePayload).then(() => {
+          analytics.trackShare(this.game.id, 'native_share');
+        }).catch((err) => {
+          if (err && err.name !== 'AbortError') {
+            this._openShareModal(capturedTrigger);
+          }
+        });
+        return;
+      }
     }
-    this._openShareModal();
+    this._openShareModal(capturedTrigger);
   }
 
-  _openShareModal() {
+  _extractRawBitPackToken() {
+    try {
+      if (typeof window === 'undefined' || !window.location) return '';
+      let search = window.location.search || '';
+      if (!search && window.location.hash && window.location.hash.includes('?')) {
+        search = window.location.hash.slice(window.location.hash.indexOf('?'));
+      }
+      if (!search) return '';
+      const params = new URLSearchParams(search);
+      const cParam = params.get('c');
+      if (cParam) return cParam;
+      const challengeParam = params.get('challenge');
+      if (challengeParam && this.challenge?.isBitPack) return challengeParam;
+    } catch (_) {}
+    return '';
+  }
+
+  async _verifyActiveChallenge() {
+    if (!this.challenge || this._isDisposed) return;
+    const c = this.challenge;
+    const activeNavNonce = this.sessionNonce;
+    let res;
+    try {
+      const rawToken = this._extractRawBitPackToken();
+      const isBitPack = c.isBitPack === true || c.version === 5 || c.version === 3;
+      if (isBitPack && rawToken) {
+        res = await verifyBitPackChallengeStatus(rawToken, c.gameId);
+      } else if (isBitPack) {
+        res = { status: c.status || 'TAMPERED', isVerified: !!c.isVerified, reason: c.reason || 'BITPACK_STATUS' };
+      } else {
+        res = await verifyChallengeStatus(
+          c.gameId,
+          c.targetScore,
+          c.challenger,
+          c.seed,
+          c.signature,
+          c.timestamp,
+          c.durationMs,
+          { inputDigest: c.inputDigest, tickCount: c.tickCount, nonce: c.nonce }
+        );
+      }
+    } catch (_) {
+      res = { status: 'TAMPERED', reason: 'VERIFICATION_ERROR' };
+    }
+
+    if (this._isDisposed || this.sessionNonce !== activeNavNonce) return;
+
+    this.challenge.status = res.status;
+    this.challenge.isVerified = (res.status === 'VERIFIED');
+    this.challenge.reason = res.reason || '';
+
+    const fp = computeChallengeFingerprint(this.challenge);
+    this._activeChallengeFingerprint = fp;
+    const alreadyConsumed = !!(fp && hasConsumedChallenge(fp));
+    this._challengeAlreadyConsumed = alreadyConsumed;
+    if (alreadyConsumed) {
+      this.challenge.alreadyClaimed = true;
+    }
+
+    const badge = document.getElementById('challenge-status-badge');
+    if (!badge || badge.textContent.includes('CRUSHED')) return;
+
+    if (this.challenge.status === 'VERIFIED') {
+      if (alreadyConsumed) {
+        badge.textContent = '🔁 COMPLETED CHALLENGE';
+        badge.style.borderColor = '#39ff14';
+        badge.style.color = '#39ff14';
+        badge.style.background = 'rgba(57, 255, 20, 0.12)';
+      } else {
+        badge.textContent = '⚡ SIGNED CHALLENGE';
+        badge.style.borderColor = '#00f3ff';
+        badge.style.color = '#00f3ff';
+        badge.style.background = 'rgba(0, 243, 255, 0.15)';
+      }
+    } else if (this.challenge.status === 'EXPIRED') {
+      badge.textContent = '⏳ EXPIRED CHALLENGE';
+      badge.style.borderColor = '#ffaa00';
+      badge.style.color = '#ffaa00';
+      badge.style.background = 'rgba(255, 170, 0, 0.15)';
+    } else {
+      badge.textContent = '⚠️ UNVERIFIED RECORD';
+      badge.style.borderColor = '#ff0055';
+      badge.style.color = '#ff0055';
+      badge.style.background = 'rgba(255, 0, 85, 0.15)';
+    }
+  }
+
+  _extractIncomingTelemetry(rawData) {
+    const p = rawData?.payload || rawData || {};
+    const rawDur = p.durationMs ?? rawData?.durationMs;
+    const rawTicks = p.tickCount ?? rawData?.tickCount;
+    const rawDigest = p.inputDigest ?? rawData?.inputDigest;
+    const rawSeed = p.seed ?? rawData?.seed ?? this.currentSessionSeed;
+    const elapsedFallback = this.gameplayStartTime ? Math.max(0, Math.floor(performance.now() - this.gameplayStartTime)) : 0;
+    return {
+      durationMs: (rawDur !== undefined && rawDur !== null && typeof rawDur !== 'boolean' && rawDur !== '' && Number.isFinite(Number(rawDur)) && Number(rawDur) >= 0)
+        ? Math.floor(Number(rawDur))
+        : elapsedFallback,
+      tickCount: (rawTicks !== undefined && rawTicks !== null && typeof rawTicks !== 'boolean' && rawTicks !== '' && Number.isInteger(Number(rawTicks)) && Number(rawTicks) >= 0)
+        ? Number(rawTicks)
+        : undefined,
+      inputDigest: (typeof rawDigest === 'string' && rawDigest.trim()) ? rawDigest.trim().toLowerCase() : undefined,
+      seed: sanitizeSeed(rawSeed, 64, this.currentSessionSeed)
+    };
+  }
+
+  async _openShareModal(returnFocusTarget = null) {
+    const shareTrigger = (returnFocusTarget && returnFocusTarget !== document.body && returnFocusTarget.isConnected !== false)
+      ? returnFocusTarget
+      : ((document.activeElement && document.activeElement !== document.body)
+          ? document.activeElement
+          : (document.getElementById('ctrl-share-btn') || this.iframeElement));
     let directScreenshot = null;
     try {
       const iframeDoc = this.iframeElement?.contentDocument || this.iframeElement?.contentWindow?.document;
@@ -1477,24 +2361,60 @@ export class GamePlayerView {
     if (this.iframeElement && this.iframeElement.contentWindow) {
       this.iframeElement.contentWindow.postMessage({ type: 'NEXORA_REQUEST_SCREENSHOT', nonce: this.sessionNonce }, '*');
     }
-    const rawScore = localStorage.getItem(`nexora_highscore_${this.game.id}`) || 0;
-    const seal = localStorage.getItem(`nexora_scoreseal_${this.game.id}`);
-    const ts = localStorage.getItem(`nexora_scorets_${this.game.id}`) || 0;
-    const rank = this.leaderboard?.getMyRank() || 'Operative';
-    const activeSeed = this.currentSessionSeed;
-    const runDurationMs = this.speedrunFreezeTime || (this.speedrunStartTime ? Math.max(0, performance.now() - this.speedrunStartTime) : 0);
+    if (this._pendingScoreSealPromise) {
+      try {
+        await this._pendingScoreSealPromise;
+      } catch (_) {}
+      if (this._isDisposed) return;
+    }
 
-    verifyScore(this.game.id, rawScore, ts, seal).then(isVerified => {
-      if (this.shareCardModal) {
-        this.shareCardModal.previousActiveElement = this.iframeElement;
+    const rawScore = Math.max(0, parseInt(this._safeStorageGet(`nexora_highscore_${this.game.id}`, '0'), 10) || 0);
+    const seal = this._safeStorageGet(`nexora_scoreseal_${this.game.id}`, null);
+    const ts = parseInt(this._safeStorageGet(`nexora_scorets_${this.game.id}`, '0'), 10) || 0;
+    const storedDur = Math.max(0, parseInt(this._safeStorageGet(`nexora_scoredur_${this.game.id}`, '0'), 10) || 0);
+    const storedTicks = Math.max(0, parseInt(this._safeStorageGet(`nexora_scoreticks_${this.game.id}`, '0'), 10) || 0);
+    const storedDigest = this._safeStorageGet(`nexora_scoretrace_${this.game.id}`, '');
+
+    const hasStoredPog = storedDur > 0 && storedTicks > 0 && storedDigest && storedDigest !== EMPTY_INPUT_TRACE_DIGEST;
+    const telemetryForVerify = hasStoredPog
+      ? { durationMs: storedDur, tickCount: storedTicks, inputDigest: storedDigest }
+      : null;
+
+    const rank = sanitizeNickname(this.leaderboard?.getMyRank() || 'Contender', 24, 'Contender');
+    const activeSeed = sanitizeSeed(this.currentSessionSeed, 64, `${this.game.id}-daily`);
+    const liveRunDurationMs = this.speedrunFreezeTime || (this.speedrunStartTime ? this._getSpeedrunElapsedMs() : 0);
+    const runDurationMs = storedDur > 0 ? storedDur : liveRunDurationMs;
+
+    verifyScore(this.game.id, rawScore, ts, seal, telemetryForVerify).then(async isSealValid => {
+      if (this._isDisposed) return;
+      let isVerified = !!isSealValid && rawScore > 0;
+      if (isVerified && hasStoredPog && this._latestTelemetrySig && this._latestTelemetry?.score === rawScore) {
+        const plausibility = await verifyGameplayPlausibility({
+          gameId: this.game.id,
+          seed: activeSeed,
+          score: rawScore,
+          durationMs: storedDur,
+          tickCount: storedTicks,
+          inputDigest: storedDigest,
+          timestamp: ts,
+          signature: this._latestTelemetrySig
+        });
+        isVerified = plausibility.plausible;
+      }
+      if (!this._isDisposed && this.shareCardModal) {
         analytics.trackShare(this.game.id, 'share_card');
-        this.shareCardModal.open(this.game, rawScore, rank, directScreenshot, activeSeed, runDurationMs, isVerified);
+        this.shareCardModal.open(this.game, rawScore, rank, directScreenshot, activeSeed, runDurationMs, isVerified, {
+          inputDigest: storedDigest,
+          tickCount: storedTicks
+        }, { returnFocusElement: shareTrigger });
       }
     }).catch(() => {
-      if (this.shareCardModal) {
-        this.shareCardModal.previousActiveElement = this.iframeElement;
+      if (!this._isDisposed && this.shareCardModal) {
         analytics.trackShare(this.game.id, 'share_card');
-        this.shareCardModal.open(this.game, rawScore, rank, directScreenshot, activeSeed, runDurationMs, false);
+        this.shareCardModal.open(this.game, rawScore, rank, directScreenshot, activeSeed, runDurationMs, false, {
+          inputDigest: storedDigest,
+          tickCount: storedTicks
+        }, { returnFocusElement: shareTrigger });
       }
     });
   }
@@ -1504,13 +2424,14 @@ export class GamePlayerView {
    */
   toggleMute() {
     this.isMuted = !this.isMuted;
-    localStorage.setItem('nexora_game_muted', String(this.isMuted));
+    this._safeStorageSet('nexora_game_muted', String(this.isMuted));
 
-    const muteBtn = document.getElementById('ctrl-mute-btn');
-    const volIcon = document.getElementById('volume-icon');
+    const muteBtn = typeof document !== 'undefined' ? document.getElementById('ctrl-mute-btn') : null;
+    const volIcon = typeof document !== 'undefined' ? document.getElementById('volume-icon') : null;
     if (muteBtn) {
+      muteBtn.setAttribute('aria-pressed', String(this.isMuted));
       const label = muteBtn.querySelector('span');
-      if (label) label.textContent = this.isMuted ? 'Unmute' : 'Mute';
+      if (label) label.textContent = this.isMuted ? 'Unmute' : i18n.t('hud.mute');
     }
     if (volIcon) {
       volIcon.innerHTML = this.isMuted
@@ -1521,7 +2442,8 @@ export class GamePlayerView {
     if (this.iframeElement && this.iframeElement.contentWindow) {
       this.iframeElement.contentWindow.postMessage({
         type: 'NEXORA_SDK_MUTE_TOGGLE',
-        payload: { isMuted: this.isMuted }
+        payload: { isMuted: this.isMuted },
+        nonce: this.sessionNonce
       }, '*');
     }
 
@@ -1533,16 +2455,26 @@ export class GamePlayerView {
    * Catches postMessage payloads from game iframe SDK to handle achievements/ad triggers
    */
   handleSdkMessage(event) {
-    // Validate sender window for security (checking event.source instead of event.origin because sandboxed iframes have origin "null")
-    if (event.source !== this.iframeElement?.contentWindow) {
+    if (this._isDisposed) return;
+    // Validate sender window strictly (checking cw truthiness prevents null === null detached-iframe bypass)
+    const cw = this.iframeElement?.contentWindow;
+    if (!cw || event.source !== cw) {
       return;
     }
     const data = event.data;
     if (!data || !data.type) return;
 
-    // SEC-06 FIX: Enforce cryptographic session nonce validation
-    if (this.sessionNonce && data.nonce && data.nonce !== this.sessionNonce) {
-      return; // Reject unauthenticated payloads
+    // DEF-14-01 & DEF-10-01: Mandatory Cryptographic Session Nonce Validation
+    const incomingNonce = data.payload?.nonce ?? data.nonce;
+    if (this._invalidatedNonces && incomingNonce && this._invalidatedNonces.has(incomingNonce)) {
+      console.warn(`[Nexora Security] Blocked postMessage from invalidated/dead session: type=${data.type}`);
+      return; // Reject messages from dead/reloaded sessions
+    }
+    if (this.sessionNonce) {
+      if (!incomingNonce || incomingNonce !== this.sessionNonce) {
+        console.warn(`[Nexora Security] Blocked unauthenticated postMessage: type=${data.type}. Expected nonce=${this.sessionNonce}, received=${incomingNonce}`);
+        return; // Reject unauthenticated payloads
+      }
     }
 
     switch (data.type) {
@@ -1556,29 +2488,36 @@ export class GamePlayerView {
             this.mountWatchdogTimer = null;
           }
           this.isGameRunning = true;
-          this.isGamePaused = false;
+          this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
+          this.isGamePaused = this._isAnyPaused();
           const overlay = document.getElementById('player-loading-overlay');
           if (overlay) overlay.classList.add('hidden');
-          const duration = Date.now() - (this.loadStartTime || Date.now());
-          analytics.trackGameReady(this.game.id, duration);
-          if (this.iframeElement && this.iframeElement.contentWindow) {
-            this.iframeElement.contentWindow.postMessage({
+          if (!this._hasTrackedReady) {
+            this._hasTrackedReady = true;
+            const duration = Date.now() - (this.loadStartTime || Date.now());
+            analytics.trackGameReady(this.game.id, duration);
+          }
+          try {
+            cw.postMessage({
               type: PORTAL_TO_GAME.MUTE_TOGGLE,
               payload: { isMuted: this.isMuted },
               nonce: this.sessionNonce
             }, '*');
-            if (this.challenge) {
-              this.iframeElement.contentWindow.postMessage({
+            if (this.challenge && !this._hasSentChallengeInit) {
+              this._hasSentChallengeInit = true;
+              // DEF-23-13: Sanitize public display fields only (never leak tokens/keys across opaque sandbox boundary)
+              const safeChallengeMeta = {
+                seed: sanitizeSeed(this.challenge.seed, 64, ''),
+                targetScore: Math.max(0, Math.floor(Number(this.challenge.targetScore) || 0)),
+                challenger: sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival')
+              };
+              cw.postMessage({
                 type: PORTAL_TO_GAME.CHALLENGE_INIT,
-                payload: {
-                  seed: this.challenge.seed,
-                  targetScore: this.challenge.targetScore,
-                  challenger: this.challenge.challenger
-                },
+                payload: safeChallengeMeta,
                 nonce: this.sessionNonce
               }, '*');
             }
-          }
+          } catch (_) {}
         }
         break;
       case 'NEXORA_CRASH_REPORT':
@@ -1596,8 +2535,13 @@ export class GamePlayerView {
       case GAME_TO_PORTAL.CANVAS2D_CONTEXT_LOST:
         {
           console.warn(`[GPU Context Lost] [${this.game?.id}]`, data.payload);
-          analytics.trackWebGLContextLoss(this.game?.id, data.payload);
-          showToast('⚠️ Graphics device reset by browser. Restoring...');
+          const now = Date.now();
+          if (!this._isGraphicsContextLost || (now - this._lastContextLostToastAt) > 500) {
+            this._isGraphicsContextLost = true;
+            this._lastContextLostToastAt = now;
+            analytics.trackWebGLContextLoss(this.game?.id, data.payload);
+            showToast('⚠️ Graphics device reset by browser. Restoring...');
+          }
         }
         break;
       case 'NEXORA_WEBGL_CONTEXT_RESTORED':
@@ -1608,10 +2552,16 @@ export class GamePlayerView {
       case GAME_TO_PORTAL.CANVAS2D_CONTEXT_RESTORED:
         {
           console.log(`[GPU Context Restored] [${this.game?.id}]`, data.payload);
-          // GEMINI.md Rule 4: Absolute Honesty. Only show success toast if verified is true.
-          if (data.payload && data.payload.verified === false) {
-            console.warn(`[GPU Context Restored] [${this.game?.id}] Context recovery unverified.`);
-          } else {
+          // GEMINI.md Rule 4: Absolute Honesty. Strictly require verified === true and healthy context before claiming restoration.
+          const isVerified = data.payload?.verified === true && data.payload?.isContextLost !== true;
+          if (!isVerified) {
+            console.warn(`[GPU Context Restored] [${this.game?.id}] Context recovery unverified.`, data.payload);
+            break;
+          }
+          const now = Date.now();
+          if (this._isGraphicsContextLost || (now - this._lastContextRestoredToastAt) > 500) {
+            this._isGraphicsContextLost = false;
+            this._lastContextRestoredToastAt = now;
             showToast('✅ Graphics restored.');
           }
         }
@@ -1621,12 +2571,22 @@ export class GamePlayerView {
       case 'NEXORA_PORTAL_SHORTCUT':
       case GAME_TO_PORTAL.PORTAL_SHORTCUT:
         {
-          const { key, shiftKey, ctrlKey, altKey } = data.payload || {};
+          if (isModalOpen()) break;
+          const { key, shiftKey, ctrlKey, metaKey, altKey } = data.payload || {};
           if (data.type === 'NEXORA_ESCAPE_GAME_FOCUS' || (ctrlKey && altKey && key?.toLowerCase() === 'e')) {
             const muteBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
             if (muteBtn && typeof muteBtn.focus === 'function') {
               muteBtn.focus();
               showToast('Game focus released. Keyboard controls focused.');
+            }
+            break;
+          }
+
+          if ((ctrlKey || metaKey) && !altKey && key?.toLowerCase() === 'k') {
+            if (typeof window.openCommandPalette === 'function') {
+              window.openCommandPalette();
+            } else if (window.commandPalette && typeof window.commandPalette.open === 'function') {
+              window.commandPalette.open();
             }
             break;
           }
@@ -1653,7 +2613,7 @@ export class GamePlayerView {
                 showToast('Game focus released. Keyboard controls focused.');
               }
             }
-          } else if (shiftKey && typeof key === 'string') {
+          } else if (shiftKey && !ctrlKey && !metaKey && !altKey && typeof key === 'string') {
             const k = key.toLowerCase();
             if (k === 'f') this.toggleFullscreen();
             if (k === 't') this.toggleTheaterMode();
@@ -1667,8 +2627,16 @@ export class GamePlayerView {
       case GAME_TO_PORTAL.GAMEPLAY_START:
         {
           this.isGameRunning = true;
-          this.isGamePaused = false;
+          this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
+          this.isGamePaused = this._isAnyPaused();
+          this.gameplayStartTime = performance.now();
           this.speedrunStartTime = performance.now();
+          this.speedrunFreezeTime = 0;
+          this.speedrunPausedAccumulator = 0;
+          this._speedrunPausedAt = 0;
+          if (this.speedrunActive) {
+            this._startSpeedrunLoop();
+          }
           if (this.nextGameDrawer) {
             this.nextGameDrawer.dismiss();
             this.nextGameDrawer = null;
@@ -1690,42 +2658,70 @@ export class GamePlayerView {
           const now = Date.now();
           const cooldownSec = MONETIZATION_CONFIG.intermission?.minCooldownSeconds || 180;
           const cooldownMs = cooldownSec * 1000;
-          const canShowBreak = (now - this.lastBreakTimestamp) >= cooldownMs;
+          const sessionDurationMs = now - (this.loadStartTime || now);
+          const bootShieldMs = 120 * 1000; // 120s boot shield
+          const isBootShielded = !isRewarded && (sessionDurationMs < bootShieldMs);
+          const isCooldownActive = !isRewarded && (now - this.lastBreakTimestamp < cooldownMs);
+          const canShowBreak = !isBootShielded && !isCooldownActive;
 
-          if (this.iframeElement && this.iframeElement.contentWindow) {
-            if (!canShowBreak && !isRewarded) {
-              // Enforce 180s Cooldown: Resume immediately without showing ad
-              this.iframeElement.contentWindow.postMessage({
-                type: PORTAL_TO_GAME.RESUME_GAME,
-                payload: { success: true, rewardGranted: false, reason: 'COOLDOWN_ACTIVE' }
-              }, '*');
-              return;
-            }
+          if (this.iframeElement) {
+            try {
+              const cwBreak = this.iframeElement.contentWindow;
+              if (cwBreak) {
+                if (!canShowBreak && !isRewarded) {
+                  // Enforce 180s Cooldown & Boot Shield: Resume immediately without showing ad
+                  cwBreak.postMessage({
+                    type: PORTAL_TO_GAME.RESUME_GAME,
+                    nonce: this.sessionNonce,
+                    payload: {
+                      success: true,
+                      rewardGranted: false,
+                      breakComplete: true,
+                      reason: isBootShielded ? 'BOOT_SHIELD_ACTIVE' : 'COOLDOWN_ACTIVE'
+                    }
+                  }, '*');
+                  return;
+                }
 
-            // Show non-intrusive sponsor modal or toast reward
-            this.lastBreakTimestamp = now;
-            if (isRewarded) {
-              // Simulate high-intent rewarded completion
-              showToast('🏆 Bonus Reward Unlocked! Thanks for supporting the creator.');
-              setTimeout(() => {
-                if (this.iframeElement && this.iframeElement.contentWindow) {
-                  this.iframeElement.contentWindow.postMessage({
-                    type: PORTAL_TO_GAME.RESUME_GAME,
-                    payload: { success: true, rewardGranted: true }
-                  }, '*');
+                // DEF-02-01: Freeze game loop & WebAudio while break is active
+                this._inAdBreak = true;
+                this._syncPauseState({ allowResume: false });
+
+                this.lastBreakTimestamp = now;
+                const reqNonce = this.sessionNonce;
+                const finishBreak = (breakPayload) => {
+                  this.breakTimeout = null;
+                  if (this._isDisposed || this.sessionNonce !== reqNonce) return;
+                  this._inAdBreak = false;
+                  if (this._isAnyPaused()) {
+                    // Keep game paused for remaining active pause reasons while settling break promise
+                    try {
+                      this.iframeElement?.contentWindow?.postMessage({
+                        type: PORTAL_TO_GAME.RESUME_GAME,
+                        nonce: reqNonce,
+                        payload: breakPayload
+                      }, '*');
+                      this.iframeElement?.contentWindow?.postMessage({
+                        type: PORTAL_TO_GAME.PAUSE_GAME,
+                        nonce: reqNonce,
+                        payload: { isPaused: true }
+                      }, '*');
+                    } catch (_) {}
+                  } else {
+                    this._syncPauseState({ allowResume: true, breakPayload });
+                  }
+                };
+
+                if (this.breakTimeout) clearTimeout(this.breakTimeout);
+                if (isRewarded) {
+                  showToast('🏆 Bonus Reward Unlocked! Thanks for supporting the creator.');
+                  const resolveDelay = 1200;
+                  this.breakTimeout = setTimeout(() => finishBreak({ success: true, rewardGranted: true, breakComplete: true }), resolveDelay);
+                } else {
+                  this.breakTimeout = setTimeout(() => finishBreak({ success: true, rewardGranted: false, breakComplete: true }), 800);
                 }
-              }, 1200);
-            } else {
-              // Commercial break completed cleanly
-              setTimeout(() => {
-                if (this.iframeElement && this.iframeElement.contentWindow) {
-                  this.iframeElement.contentWindow.postMessage({
-                    type: PORTAL_TO_GAME.RESUME_GAME,
-                    payload: { success: true, rewardGranted: false }
-                  }, '*');
-                }
-              }, 800);
-            }
+              }
+            } catch (_) {}
           }
         }
         break;
@@ -1735,20 +2731,21 @@ export class GamePlayerView {
       case GAME_TO_PORTAL.SCREENSHOT_CAPTURED:
         {
           const dataUrl = data.payload?.dataUrl || data.dataUrl;
-          if (dataUrl && this.shareCardModal) {
+          if (
+            typeof dataUrl === 'string' &&
+            dataUrl.length <= 4_194_304 &&
+            /^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) &&
+            this.shareCardModal
+          ) {
             this.shareCardModal.setScreenshot(dataUrl);
           }
         }
         break;
       case 'NEXORA_SEED_SYNCHRONIZED':
-      case 'NEXORA_SDK_READY':
-      case 'NEXORA_GAME_READY':
-      case GAME_TO_PORTAL.SDK_READY:
-      case GAME_TO_PORTAL.GAME_READY:
         {
           const s = data.payload?.seed || data.seed;
-          if (s) {
-            this.currentSessionSeed = String(s);
+          if (s && !this.challenge?.seed) {
+            this.currentSessionSeed = sanitizeSeed(s, 64, this.currentSessionSeed);
           }
         }
         break;
@@ -1756,7 +2753,8 @@ export class GamePlayerView {
       case GAME_TO_PORTAL.LEVEL_COMPLETE:
         {
           const levelScore = data.payload?.score ?? data.score ?? 0;
-          if (levelScore > 0) this.registerNewScore(levelScore);
+          const telemetry = this._extractIncomingTelemetry(data);
+          this.registerNewScore(levelScore, telemetry);
           const xp = clampGameXp(data.payload?.xp ?? data.xp ?? 15);
           if (xp > 0 && typeof window.addPlayerXp === 'function') {
             window.addPlayerXp(xp);
@@ -1764,6 +2762,7 @@ export class GamePlayerView {
         }
         break;
       case 'NEXORA_CANVAS_INTERACTION':
+        this._sessionInteractionCount = (this._sessionInteractionCount || 0) + 1;
         if (this.nextGameDrawer) {
           this.nextGameDrawer.dismiss();
           this.nextGameDrawer = null;
@@ -1779,22 +2778,48 @@ export class GamePlayerView {
 
           this.isGameRunning = false;
           if (this.speedrunActive && !this.speedrunFreezeTime && this.speedrunStartTime) {
-            this.speedrunFreezeTime = Math.max(0, performance.now() - this.speedrunStartTime);
+            this.speedrunFreezeTime = this._getSpeedrunElapsedMs();
           }
           awardRoundCompleted(this.game.id, window.addPlayerXp);
           const finalScore = data.payload?.score ?? data.score ?? 0;
-          if (finalScore > 0) this.registerNewScore(finalScore);
+          const telemetry = this._extractIncomingTelemetry(data);
+          const accepted = this.registerNewScore(finalScore, telemetry);
+          if (accepted) {
+            QuestManager.recordScore(finalScore);
+          }
           const playDuration = (Date.now() - (this.loadStartTime || Date.now())) / 1000;
-          analytics.trackGameOver(this.game.id, finalScore, playDuration);
+          analytics.trackGameOver(this.game.id, accepted ? finalScore : 0, playDuration);
 
           // Record category play with actual elapsed session duration
           RecommendationEngine.recordPlay(this.game.category, this.game.id, playDuration);
 
           if (this.nextGameDrawer) {
             this.nextGameDrawer.destroy();
+            this.nextGameDrawer = null;
           }
-          this.nextGameDrawer = new NextGameDrawer(this.game, this.router);
-          this.nextGameDrawer.show();
+          const isCinemaLightsOut = document.body.classList.contains('cinema-lights-active') ||
+            document.body.classList.contains('lights-out');
+          if (!isCinemaLightsOut) {
+            this.nextGameDrawer = new NextGameDrawer(this.game, this.router);
+            this.nextGameDrawer.show();
+          }
+
+          // Auto-focus NextGameDrawer in Couch HUD when a hardware gamepad is connected (DEF-38-04)
+          if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+            try {
+              const rawPads = navigator.getGamepads() || [];
+              const { gp: activePad, slot: activeSlot } = this._getFirstActiveGamepad(rawPads);
+              if (activePad) {
+                this._enterCouchHudMode(activeSlot);
+                const playNowBtn = typeof document !== 'undefined'
+                  ? document.querySelector('#nexora-next-game-drawer #drawer-play-now-btn')
+                  : null;
+                if (playNowBtn) {
+                  this._setCouchHudFocus(playNowBtn);
+                }
+              }
+            } catch (_) {}
+          }
         }
         break;
       case 'NEXORA_SUBMIT_SCORE':
@@ -1809,7 +2834,8 @@ export class GamePlayerView {
           }
           this._lastScoreTime = now;
           const score = data.payload ? data.payload.score : data.score;
-          this.registerNewScore(score);
+          const telemetry = this._extractIncomingTelemetry(data);
+          this.registerNewScore(score, telemetry);
         }
         break;
       case 'NEXORA_GAME_XP':
@@ -1830,63 +2856,258 @@ export class GamePlayerView {
       case 'NEXORA_SAVE_STATE':
       case GAME_TO_PORTAL.SAVE_STATE:
         {
-          try {
-            const state = data.payload ? data.payload.state : data.state;
-            if (state) {
-              // Asynchronous IndexedDB storage vault (virtually unlimited quota)
-              StorageVault.saveGameState(this.game.id, state).catch(() => {});
-              
-              // Secondary localStorage cache with quota protection
+          const reqNonce = this.sessionNonce;
+          const reqGameId = this.game?.id;
+          const txId = data.payload?.txId || data.txId || null;
+          const sendSaveResult = (ackIds, success, errMsg) => {
+            if (this._isDisposed || this.sessionNonce !== reqNonce) return;
+            const targetCw = this.iframeElement?.contentWindow;
+            if (!targetCw) return;
+            const idsToAck = ackIds.length > 0 ? ackIds : [null];
+            for (const id of idsToAck) {
               try {
-                const str = JSON.stringify(state);
-                if (str.length <= 102400) { // Max 100 KB for local storage tier
-                  localStorage.setItem(`nexora_savestate_${this.game.id}`, str);
-                }
+                targetCw.postMessage({
+                  type: success ? PORTAL_TO_GAME.SAVE_STATE_ACK : PORTAL_TO_GAME.SAVE_STATE_ERROR,
+                  payload: { txId: id, success: !!success, ...(success ? {} : { error: errMsg || 'STORAGE_WRITE_FAILED' }) },
+                  txId: id,
+                  success: !!success,
+                  nonce: reqNonce
+                }, '*');
               } catch (_) {}
             }
-          } catch (e) {
-            console.warn('Nexora: unable to save game state', e);
+          };
+
+          const rawState = data.payload ? data.payload.state : data.state;
+          if (!rawState || typeof rawState !== 'object' || Array.isArray(rawState)) {
+            sendSaveResult(txId ? [txId] : [], false, 'INVALID_SAVE_PAYLOAD');
+            break;
+          }
+
+          let serializedState = '';
+          try {
+            serializedState = JSON.stringify(rawState);
+          } catch (_) {
+            sendSaveResult(txId ? [txId] : [], false, 'CYCLIC_SAVE_PAYLOAD');
+            break;
+          }
+          if (typeof serializedState !== 'string' || serializedState.length > 524288) {
+            sendSaveResult(txId ? [txId] : [], false, 'SAVE_PAYLOAD_TOO_LARGE');
+            break;
+          }
+
+          let safeState = rawState;
+          try {
+            safeState = JSON.parse(serializedState);
+          } catch (_) {
+            sendSaveResult(txId ? [txId] : [], false, 'INVALID_SAVE_PAYLOAD');
+            break;
+          }
+
+          const isPartial = Boolean(data.payload?.partial === true || data.partial === true);
+          const safeKeyList = (arr, fallbackKeys = []) => {
+            const list = Array.isArray(arr) ? arr : fallbackKeys;
+            const out = new Set();
+            for (let i = 0; i < list.length && out.size < 10000; i++) {
+              const k = list[i];
+              if (typeof k === 'string' && k !== '__proto__' && k !== 'constructor' && k !== 'prototype') {
+                out.add(k);
+              }
+            }
+            return out;
+          };
+          const incomingDirty = isPartial ? safeKeyList(data.payload?.dirtyKeys ?? data.dirtyKeys, Object.keys(safeState)) : new Set();
+          const incomingDeleted = isPartial ? safeKeyList(data.payload?.deletedKeys ?? data.deletedKeys, []) : new Set();
+
+          const rawVer = safeState._version;
+          const version = (typeof rawVer === 'number' && Number.isSafeInteger(rawVer) && rawVer >= 0) ? rawVer : Date.now();
+          const envelope = {
+            state: safeState,
+            updatedAt: Date.now(),
+            version
+          };
+
+          const commitSave = (saveGameId, saveEntry, ackIds) => {
+            this._saveStateLastSentAt = Date.now();
+            const prevChain = this._saveStateChain || Promise.resolve();
+            this._saveStateChain = prevChain.catch(() => {}).then(async () => {
+              if (this._isDisposed || this.sessionNonce !== reqNonce) return;
+              let finalEnvelope = saveEntry.envelope;
+              if (saveEntry.isPartial) {
+                let existing = null;
+                try {
+                  existing = await StorageVault.loadGameState(saveGameId);
+                } catch (_) {
+                  const savedRaw = this._safeStorageGet(`nexora_savestate_${saveGameId}`, null);
+                  const parsed = this._safeJsonParse(savedRaw, null);
+                  const isEnv = Boolean(
+                    parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+                    Object.prototype.hasOwnProperty.call(parsed, 'state') &&
+                    (Object.prototype.hasOwnProperty.call(parsed, 'updatedAt') || Object.prototype.hasOwnProperty.call(parsed, 'version'))
+                  );
+                  existing = isEnv ? parsed.state : parsed;
+                }
+                if (this._isDisposed || this.sessionNonce !== reqNonce) return;
+                const merged = {};
+                if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
+                  for (const k of Object.keys(existing)) {
+                    if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') {
+                      merged[k] = existing[k];
+                    }
+                  }
+                }
+                const patchState = saveEntry.envelope.state;
+                for (const k of saveEntry.dirtyKeys) {
+                  if (Object.prototype.hasOwnProperty.call(patchState, k)) {
+                    merged[k] = patchState[k];
+                  }
+                }
+                for (const k of saveEntry.deletedKeys) {
+                  delete merged[k];
+                }
+                let mergedStr = '';
+                try {
+                  mergedStr = JSON.stringify(merged);
+                } catch (_) {
+                  sendSaveResult(ackIds, false, 'INVALID_SAVE_PAYLOAD');
+                  return;
+                }
+                if (typeof mergedStr !== 'string' || mergedStr.length > 524288) {
+                  sendSaveResult(ackIds, false, 'SAVE_PAYLOAD_TOO_LARGE');
+                  return;
+                }
+                finalEnvelope = {
+                  state: merged,
+                  updatedAt: Date.now(),
+                  version: saveEntry.envelope.version
+                };
+              }
+
+              let success = false;
+              try {
+                success = await StorageVault.saveGameState(saveGameId, finalEnvelope);
+              } catch (_) {
+                success = false;
+              }
+              if (!success && typeof StorageVault._checkStorageQuota === 'function') {
+                StorageVault._checkStorageQuota().catch(() => {});
+              }
+              sendSaveResult(ackIds, success, success ? null : 'STORAGE_WRITE_FAILED');
+            });
+          };
+
+          const nowMs = Date.now();
+          const throttleMs = 200;
+          const elapsedSinceSave = nowMs - (this._saveStateLastSentAt || 0);
+          if (!this._saveStateThrottleTimer && elapsedSinceSave >= throttleMs) {
+            commitSave(reqGameId, { isPartial, envelope, dirtyKeys: incomingDirty, deletedKeys: incomingDeleted }, txId ? [txId] : []);
+          } else {
+            const pending = this._saveStatePending && this._saveStatePending.reqNonce === reqNonce
+              ? this._saveStatePending
+              : { reqGameId, isPartial, envelope, dirtyKeys: new Set(incomingDirty), deletedKeys: new Set(incomingDeleted), txIds: [], reqNonce };
+            if (pending !== this._saveStatePending) {
+              this._saveStatePending = pending;
+            } else if (!isPartial) {
+              pending.isPartial = false;
+              pending.envelope = envelope;
+              pending.dirtyKeys.clear();
+              pending.deletedKeys.clear();
+            } else if (pending.isPartial) {
+              for (const k of incomingDirty) {
+                if (Object.prototype.hasOwnProperty.call(safeState, k)) {
+                  pending.envelope.state[k] = safeState[k];
+                }
+                pending.dirtyKeys.add(k);
+                pending.deletedKeys.delete(k);
+              }
+              for (const k of incomingDeleted) {
+                delete pending.envelope.state[k];
+                pending.deletedKeys.add(k);
+                pending.dirtyKeys.delete(k);
+              }
+              pending.envelope.updatedAt = envelope.updatedAt;
+              pending.envelope.version = envelope.version;
+            } else {
+              for (const k of incomingDirty) {
+                if (Object.prototype.hasOwnProperty.call(safeState, k)) {
+                  pending.envelope.state[k] = safeState[k];
+                }
+              }
+              for (const k of incomingDeleted) {
+                delete pending.envelope.state[k];
+              }
+              pending.envelope.updatedAt = envelope.updatedAt;
+              pending.envelope.version = envelope.version;
+            }
+            if (txId) pending.txIds.push(txId);
+            if (!this._saveStateThrottleTimer) {
+              const delay = Math.max(16, throttleMs - elapsedSinceSave);
+              this._saveStateThrottleTimer = setTimeout(() => {
+                this._saveStateThrottleTimer = null;
+                const p = this._saveStatePending;
+                this._saveStatePending = null;
+                if (!p || this._isDisposed || this.sessionNonce !== p.reqNonce) return;
+                commitSave(p.reqGameId, p, p.txIds);
+              }, delay);
+            }
           }
         }
         break;
       case 'NEXORA_LOAD_STATE':
       case GAME_TO_PORTAL.LOAD_STATE:
         {
+          const reqNonce = this.sessionNonce;
+          const reqGameId = this.game?.id;
           const dispatchLoaded = (stateObj) => {
-            if (this.iframeElement && this.iframeElement.contentWindow) {
-              this.iframeElement.contentWindow.postMessage({
-                type: PORTAL_TO_GAME.STATE_LOADED,
-                payload: { state: stateObj },
-                state: stateObj,
-                nonce: this.sessionNonce
-              }, '*');
-              this.iframeElement.contentWindow.postMessage({
-                type: PORTAL_TO_GAME.LOAD_STATE,
-                payload: { state: stateObj },
-                state: stateObj,
-                nonce: this.sessionNonce
-              }, '*');
-            }
+            if (this._isDisposed || this.sessionNonce !== reqNonce || !this.iframeElement) return;
+            try {
+              const targetCw = this.iframeElement.contentWindow;
+              if (targetCw) {
+                targetCw.postMessage({
+                  type: PORTAL_TO_GAME.STATE_LOADED,
+                  payload: { state: stateObj },
+                  state: stateObj,
+                  nonce: reqNonce
+                }, '*');
+              }
+            } catch (_) {}
           };
 
-          let stateObj = null;
-          try {
-            const savedState = localStorage.getItem(`nexora_savestate_${this.game.id}`);
-            stateObj = savedState ? JSON.parse(savedState) : null;
-          } catch (e) {
-            stateObj = null;
-          }
-
-          if (stateObj) {
-            dispatchLoaded(stateObj);
-          } else {
-            StorageVault.loadGameState(this.game.id).then((vaultState) => {
-              dispatchLoaded(vaultState || null);
-            }).catch(() => {
-              dispatchLoaded(null);
-            });
-          }
+          // Serialize behind any in-flight partial/full save before reconciled dual-tier load
+          const waitSaves = this._saveStateChain ? this._saveStateChain.catch(() => {}) : Promise.resolve();
+          waitSaves.then(() => StorageVault.loadGameState(reqGameId)).then((reconciledState) => {
+            dispatchLoaded(reconciledState || null);
+          }).catch(() => {
+            // Emergency fallback to localStorage if IndexedDB completely fails
+            const saved = this._safeStorageGet(`nexora_savestate_${reqGameId}`, null);
+            const parsed = this._safeJsonParse(saved, null);
+            const isEnvelope = Boolean(
+              parsed &&
+              typeof parsed === 'object' &&
+              !Array.isArray(parsed) &&
+              Object.prototype.hasOwnProperty.call(parsed, 'state') &&
+              (Object.prototype.hasOwnProperty.call(parsed, 'updatedAt') || Object.prototype.hasOwnProperty.call(parsed, 'version'))
+            );
+            const unwrapped = isEnvelope ? parsed.state : parsed;
+            dispatchLoaded((unwrapped && typeof unwrapped === 'object' && !Array.isArray(unwrapped)) ? unwrapped : null);
+          });
         }
+        break;
+      case 'NEXORA_BFCACHE_RESUMED':
+        {
+          this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
+          this._inAdBreak = false;
+          try {
+            cw.postMessage({
+              type: PORTAL_TO_GAME.MUTE_TOGGLE,
+              payload: { isMuted: this.isMuted },
+              nonce: this.sessionNonce
+            }, '*');
+          } catch (_) {}
+          this._syncPauseState({ allowResume: true });
+        }
+        break;
+      case 'NEXORA_TRIGGER_HAPTIC':
+        this._triggerHostHaptic(data.payload || {});
         break;
       default:
         break;
@@ -1894,17 +3115,83 @@ export class GamePlayerView {
   }
 
   /**
-   * Processes score handshakes, commits best to localStorage and triggers neon toasts
+   * Processes score handshakes with Proof-of-Gameplay plausibility checks,
+   * commits personal bests to localStorage with POG telemetry seals, and updates UI.
    */
-  registerNewScore(submittedScore) {
-    const scoreVal = parseInt(submittedScore || '0', 10);
-    if (isNaN(scoreVal) || scoreVal <= 0) return;
+  registerNewScore(submittedScore, telemetry = {}) {
+    const scoreCheck = validateScoreInput(submittedScore);
+    if (!scoreCheck.valid || scoreCheck.value <= 0) {
+      if (!scoreCheck.valid) {
+        console.warn(`[Nexora Security] Rejected invalid score (${scoreCheck.reason}):`, submittedScore);
+      }
+      return false;
+    }
+    const scoreVal = scoreCheck.value;
 
-    // Check if player beat an active Friend Challenge! (Strict Anti-Exploit: Only if VERIFIED)
+    const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const maxHostElapsed = Math.max(0, Math.floor(nowPerf - (this._bootPerfNow ?? nowPerf)));
+    const fallbackDuration = this.gameplayStartTime ? Math.max(0, Math.floor(nowPerf - this.gameplayStartTime)) : 0;
+    const explicitDur = telemetry && telemetry.durationMs !== undefined && telemetry.durationMs !== null;
+    const rawDur = explicitDur && Number.isFinite(Number(telemetry.durationMs)) && Number(telemetry.durationMs) >= 0
+      ? Math.floor(Number(telemetry.durationMs))
+      : fallbackDuration;
+    const durationMs = Math.min(rawDur, maxHostElapsed + 250);
+    const explicitTicks = telemetry && telemetry.tickCount !== undefined && telemetry.tickCount !== null;
+    const tickCount = explicitTicks && Number.isInteger(Number(telemetry.tickCount)) && Number(telemetry.tickCount) >= 0
+      ? Number(telemetry.tickCount)
+      : Math.max(1, Math.floor(durationMs / 16));
+    const inputDigest = (telemetry && typeof telemetry.inputDigest === 'string' && /^[0-9a-fA-F]{32,64}$/.test(telemetry.inputDigest.trim()))
+      ? telemetry.inputDigest.trim().toLowerCase()
+      : '';
+
+    // Reject implausible duration, zero-frame, impossible tick density, or implausible score-rate submissions
+    if (scoreVal > 0 && durationMs < MIN_NONZERO_SCORE_DURATION_MS) {
+      console.warn(`[Nexora Security] Rejected score with implausible durationMs=${durationMs}`);
+      return false;
+    }
+    if (explicitTicks && Number(telemetry.tickCount) === 0) {
+      console.warn('[Nexora Security] Rejected score with zero animation ticks');
+      return false;
+    }
+    const maxPlausibleTicks = Math.ceil((durationMs / 1000) * 300) + 120;
+    if (tickCount > maxPlausibleTicks) {
+      console.warn(`[Nexora Security] Rejected implausible tick density (${tickCount} > ${maxPlausibleTicks})`);
+      return false;
+    }
+    const effectiveSec = Math.max(0.25, durationMs / 1000);
+    if ((scoreVal / effectiveSec) > DEFAULT_MAX_POINTS_PER_SECOND) {
+      console.warn(`[Nexora Security] Rejected implausible score rate (${scoreVal} pts / ${durationMs}ms)`);
+      return false;
+    }
+
+    const hasValidInputTrace = Boolean(inputDigest && inputDigest !== EMPTY_INPUT_TRACE_DIGEST && !/^0+$/.test(inputDigest));
+    const hasValidPogTelemetry = Boolean(
+      durationMs >= MIN_NONZERO_SCORE_DURATION_MS &&
+      tickCount >= 1 &&
+      hasValidInputTrace
+    );
+
+    const fp = this._activeChallengeFingerprint || (this.challenge ? computeChallengeFingerprint(this.challenge) : '');
+    const alreadyClaimed = Boolean(this.challenge?.alreadyClaimed || (fp && hasConsumedChallenge(fp)));
+
+    // Check if player beat an active Friend Challenge! (Strict Anti-Exploit: Verified + Valid POG + First Claim Only)
     let challengeBeatenThisRound = false;
-    if (this.challenge && !this.challengeBeaten && scoreVal > this.challenge.targetScore && this.challenge.isVerified) {
+    if (
+      this.challenge &&
+      !this.challengeBeaten &&
+      !alreadyClaimed &&
+      hasValidPogTelemetry &&
+      scoreVal > this.challenge.targetScore &&
+      this.challenge.isVerified
+    ) {
       this.challengeBeaten = true;
       challengeBeatenThisRound = true;
+      if (fp) {
+        markChallengeConsumed(fp, { gameId: this.game.id, score: scoreVal });
+        this.challenge.alreadyClaimed = true;
+        this._challengeAlreadyConsumed = true;
+      }
+      const safeChallenger = sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival');
       const badge = document.getElementById('challenge-status-badge');
       const title = document.getElementById('challenge-banner-title');
       if (badge) {
@@ -1914,14 +3201,14 @@ export class GamePlayerView {
         badge.style.color = '#39ff14';
       }
       if (title) {
-        title.textContent = `VICTORY! YOU BEAT ${this.challenge.challenger.toUpperCase()}'S ${this.challenge.targetScore.toLocaleString()} PTS!`;
+        title.textContent = `VICTORY! YOU BEAT ${safeChallenger.toUpperCase()}'S ${this.challenge.targetScore.toLocaleString()} PTS!`;
         title.style.color = '#39ff14';
       }
-      showToast(`🎯 CHALLENGE VICTORY! You beat ${this.challenge.challenger}'s record with ${scoreVal} PTS!`);
+      showToast(`🎯 CHALLENGE VICTORY! You beat ${safeChallenger}'s record with ${scoreVal} PTS!`);
     }
 
     const gameId = this.game.id;
-    const currentHigh = parseInt(localStorage.getItem(`nexora_highscore_${gameId}`) || '0', 10);
+    const currentHigh = Math.max(0, parseInt(this._safeStorageGet(`nexora_highscore_${gameId}`, '0'), 10) || 0);
     const isNewPersonalBest = scoreVal > currentHigh;
 
     // Award XP once: only award challenge XP if not already receiving new personal best XP below (DEF-GAM-01)
@@ -1932,13 +3219,53 @@ export class GamePlayerView {
     }
 
     if (isNewPersonalBest) {
-      // 1. Save locally with cryptographic seal
-      localStorage.setItem(`nexora_highscore_${gameId}`, scoreVal.toString());
       const scoreTs = Date.now();
-      localStorage.setItem(`nexora_scorets_${gameId}`, scoreTs.toString());
-      signScore(gameId, scoreVal, scoreTs).then(seal => {
-        if (seal) localStorage.setItem(`nexora_scoreseal_${gameId}`, seal);
-      }).catch(() => {});
+      const sealSessionNonce = this.sessionNonce;
+      const pogSeed = sanitizeSeed(telemetry?.seed || this.currentSessionSeed, 64, `${gameId}-daily`);
+      const pogTelemetry = hasValidPogTelemetry
+        ? {
+            gameId,
+            seed: pogSeed,
+            score: scoreVal,
+            durationMs,
+            tickCount,
+            inputDigest,
+            timestamp: scoreTs
+          }
+        : null;
+      this._latestTelemetry = pogTelemetry;
+      this._latestTelemetrySig = null;
+
+      // 1. Save locally with cryptographic seal & Proof-of-Gameplay telemetry binding
+      this._safeStorageSet(`nexora_highscore_${gameId}`, scoreVal.toString());
+      this._safeStorageSet(`nexora_scorets_${gameId}`, scoreTs.toString());
+      if (pogTelemetry) {
+        this._safeStorageSet(`nexora_scoredur_${gameId}`, String(durationMs));
+        this._safeStorageSet(`nexora_scoreticks_${gameId}`, String(tickCount));
+        this._safeStorageSet(`nexora_scoretrace_${gameId}`, inputDigest);
+        const sealPromise = signScore(gameId, scoreVal, scoreTs, pogTelemetry).then(seal => {
+          if (seal && !this._isDisposed && this.sessionNonce === sealSessionNonce) {
+            this._safeStorageSet(`nexora_scoreseal_${gameId}`, seal);
+          }
+        }).catch(() => {}).finally(() => {
+          if (this._pendingScoreSealPromise === sealPromise) {
+            this._pendingScoreSealPromise = null;
+          }
+        });
+        this._pendingScoreSealPromise = sealPromise;
+        signGameplayTelemetry(pogTelemetry).then(sig => {
+          if (sig && sig !== 'unverified' && !this._isDisposed && this.sessionNonce === sealSessionNonce) {
+            this._latestTelemetrySig = sig;
+          }
+        }).catch(() => {});
+      } else {
+        // Zero-input / unattested runs do not receive a verifiable challenge share seal
+        this._pendingScoreSealPromise = null;
+        this._safeStorageRemove(`nexora_scoredur_${gameId}`);
+        this._safeStorageRemove(`nexora_scoreticks_${gameId}`);
+        this._safeStorageRemove(`nexora_scoretrace_${gameId}`);
+        this._safeStorageRemove(`nexora_scoreseal_${gameId}`);
+      }
 
       window.dispatchEvent(new CustomEvent('nexora_highscore_updated', {
         detail: { gameId, score: scoreVal }
@@ -1947,13 +3274,18 @@ export class GamePlayerView {
       // 2. Commit to Profile scoreboards (safely initialize if profile doesn't exist yet)
       let profileObj = { username: 'Player', highScores: {} };
       try {
-        const rawProfile = localStorage.getItem('nexora_user_profile');
+        const rawProfile = this._safeStorageGet('nexora_user_profile', null);
         if (rawProfile) {
-          profileObj = JSON.parse(rawProfile);
-          if (!profileObj.highScores) profileObj.highScores = {};
+          const parsedProfile = this._safeJsonParse(rawProfile, null);
+          if (parsedProfile && typeof parsedProfile === 'object' && !Array.isArray(parsedProfile)) {
+            profileObj = parsedProfile;
+          }
+          if (!profileObj.highScores || typeof profileObj.highScores !== 'object') {
+            profileObj.highScores = {};
+          }
         }
         profileObj.highScores[gameId] = scoreVal;
-        localStorage.setItem('nexora_user_profile', JSON.stringify(profileObj));
+        this._safeStorageSet('nexora_user_profile', JSON.stringify(profileObj));
       } catch (e) {
         console.error('Scoreboard synchronization failed:', e);
       }
@@ -1961,7 +3293,7 @@ export class GamePlayerView {
       // 3. Update active DOM labels & re-render Leaderboard component
       const recordValNode = document.getElementById('player-record-val');
       if (recordValNode) {
-        recordValNode.textContent = scoreVal;
+        recordValNode.textContent = String(scoreVal);
       }
       if (this.leaderboard && typeof this.leaderboard.render === 'function') {
         try { this.leaderboard.render(); } catch (e) {}
@@ -1973,44 +3305,70 @@ export class GamePlayerView {
         QuestManager.recordPersonalBest();
       }
 
-      // 4. Dispatch new record XP bonus
+      // 4. Award Personal-Best XP synchronously & guard debounced toast against overwrite/unmount leaks
+      if (typeof window.addPlayerXp === 'function') {
+        window.addPlayerXp(XP_AWARDS.NEW_PERSONAL_BEST);
+      }
+      if (this.highScoreToastTimeout) {
+        clearTimeout(this.highScoreToastTimeout);
+        this.highScoreToastTimeout = null;
+      }
       this.highScoreToastTimeout = setTimeout(() => {
-        if (typeof window.addPlayerXp === 'function') {
-          window.addPlayerXp(XP_AWARDS.NEW_PERSONAL_BEST);
-        }
-        showToast(`🏆 NEW HIGH SCORE RECORDED: ${scoreVal}! 🏆`);
+        this.highScoreToastTimeout = null;
+        if (this._isDisposed) return;
+        showToast(`🏆 New High Score: ${scoreVal}!`);
       }, 500);
     }
+    return true;
   }
 
   /**
    * Safe tab visibility changes auto-pause/resume handshakes
    */
   handleVisibilityChange() {
-    if (!this.iframeElement || !this.iframeElement.contentWindow) return;
-
-    if (document.hidden) {
-      this.isGamePaused = true;
-      this.iframeElement.contentWindow.postMessage({ type: PORTAL_TO_GAME.PAUSE_GAME }, '*');
-    } else {
-      this.isGamePaused = false;
-      this.iframeElement.contentWindow.postMessage({ type: PORTAL_TO_GAME.RESUME_GAME }, '*');
-    }
+    if (!this.iframeElement || this._isDisposed) return;
+    this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
+    this._syncPauseState({ allowResume: !this._isTabHidden });
   }
 
   /**
    * MANDATORY CLEANUP Lifecycle Hook
    */
-  unmount() {
+  async unmount() {
+    this._isDisposed = true;
+    this._isTearingDown = true;
+    this.isMounting = false;
+    this.isReloading = false;
+    this._suppressNextLoadXp = false;
+    this._isGraphicsContextLost = false;
+    if (this._invalidatedNonces && this.sessionNonce) {
+      this._invalidatedNonces.add(this.sessionNonce);
+    }
     if (import.meta.env?.DEV) {
       console.log('Teardown active: purging client-side iframe memory...');
     }
     
-    // Clear pending toast timeouts
+    // Clear pending toast timeouts & mount watchdog timer (DEF-11-03, DEF-11-05)
     if (this.highScoreToastTimeout) {
       clearTimeout(this.highScoreToastTimeout);
       this.highScoreToastTimeout = null;
     }
+    if (this.mountWatchdogTimer) {
+      clearTimeout(this.mountWatchdogTimer);
+      this.mountWatchdogTimer = null;
+    }
+    if (this.breakTimeout) {
+      clearTimeout(this.breakTimeout);
+      this.breakTimeout = null;
+    }
+    if (this._saveStateThrottleTimer) {
+      clearTimeout(this._saveStateThrottleTimer);
+      this._saveStateThrottleTimer = null;
+    }
+    this._saveStatePending = null;
+    this._saveStateChain = Promise.resolve();
+    this._pendingScoreSealPromise = null;
+    this._inAdBreak = false;
 
     // Stop diagnostic ticking & speedrun timer
     this.diagActive = false;
@@ -2048,18 +3406,27 @@ export class GamePlayerView {
       this.intersectionObserver = null;
     }
 
+    if (this._onSentinelFocusIn) {
+      document.removeEventListener('focusin', this._onSentinelFocusIn, true);
+      this._onSentinelFocusIn = null;
+    }
+
     if (this.onKeyDown) {
       document.removeEventListener('keydown', this.onKeyDown);
     }
 
     if (this.onFullscreenChanged) {
       document.removeEventListener('fullscreenchange', this.onFullscreenChanged);
+      document.removeEventListener('webkitfullscreenchange', this.onFullscreenChanged);
     }
 
     // Clean up cinema, pseudo-fullscreen, and game page GPU suppression modes
     document.body.classList.remove('cinema-lights-active');
     document.body.classList.remove('has-pseudo-fullscreen');
     document.body.classList.remove('on-game-page');
+    if (typeof window !== 'undefined' && window.synthDrone && typeof window.synthDrone.resumeDrone === 'function') {
+      window.synthDrone.resumeDrone();
+    }
     const container = document.getElementById('player-viewport-frame');
     if (container) {
       container.classList.remove('is-pseudo-fullscreen');
@@ -2087,12 +3454,14 @@ export class GamePlayerView {
 
     if (this.playtimeHeartbeat) {
       clearInterval(this.playtimeHeartbeat);
+      this.playtimeHeartbeat = null;
     }
     
     if (this.gamepadRaf) {
       cancelAnimationFrame(this.gamepadRaf);
       this.gamepadRaf = null;
     }
+    this._exitCouchHudMode(false);
     if (this.onGamepadConnected) {
       window.removeEventListener('gamepadconnected', this.onGamepadConnected);
       this.onGamepadConnected = null;
@@ -2111,30 +3480,51 @@ export class GamePlayerView {
         this.iframeLoadHandler = null;
       }
 
-      // Dispatch DESTROY_GAME and allow child window to flush before blanking & detaching (DEF-GPU-04)
-      try {
-        const cw = frameToClean.contentWindow;
-        if (cw) {
-          try {
-            if (cw.NexoraSDK && typeof cw.NexoraSDK.destroy === 'function') {
-              cw.NexoraSDK.destroy();
-            }
-          } catch (_) {}
-          try {
-            cw.postMessage({ type: PORTAL_TO_GAME.DESTROY_GAME, nonce: this.sessionNonce }, '*');
-          } catch (_) {}
-        }
-      } catch (_) {}
+      // Dispatch bounded teardown and sever context while connected to DOM (DEF-11-01, DEF-11-02)
+      await this._teardownIframeRuntime(frameToClean);
 
-      // Flush microtasks/raf before navigating to about:blank and detaching to allow clean VRAM deallocation
-      setTimeout(() => {
-        try {
-          frameToClean.src = 'about:blank';
-          if (frameToClean.parentNode) {
-            frameToClean.parentNode.removeChild(frameToClean);
-          }
-        } catch (_) {}
-      }, 50);
+      if (frameToClean.parentNode) {
+        frameToClean.parentNode.removeChild(frameToClean);
+      }
     }
+
+    // Safety sweep: eliminate any lingering game iframes in the viewport container (DEF-11-02, DEF-11-03)
+    try {
+      const lingeringFrame = document.getElementById('nexora-game-frame');
+      if (lingeringFrame) {
+        try { lingeringFrame.src = 'about:blank'; } catch (_) {}
+        if (lingeringFrame.parentNode) {
+          lingeringFrame.parentNode.removeChild(lingeringFrame);
+        }
+      }
+    } catch (_) {}
+  }
+
+  async unmountAsync() {
+    if (this.mountWatchdogTimer) {
+      clearTimeout(this.mountWatchdogTimer);
+      this.mountWatchdogTimer = null;
+    }
+    return this.unmount();
+  }
+
+  destroy() {
+    if (this.mountWatchdogTimer) {
+      clearTimeout(this.mountWatchdogTimer);
+      this.mountWatchdogTimer = null;
+    }
+    return this.unmount();
+  }
+
+  onBfcacheFreeze(isPersisted) {
+    this._isTabHidden = true;
+    this._syncPauseState({ allowResume: false });
+  }
+
+  onBfcacheRestore() {
+    this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
+    this._inAdBreak = false;
+    this._syncPauseState({ allowResume: true });
+    this.focusGameFrame();
   }
 }

@@ -1,74 +1,268 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Trick Dungeon</title>
 <style>
-  body, canvas {
-    touch-action: none;
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
   }
-</style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Dungeon Delver: Pixel Abyss</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#0c0f18;font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#e2e8f0;user-select:none;touch-action:none}
-canvas{display:block;position:absolute;top:0;left:0}
-#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30}
-#hud{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;padding:8px 16px;font-size:14px;font-weight:700;color:#cbd5e1;z-index:25;pointer-events:none;background:rgba(12,16,26,0.78);border:1px solid rgba(243,156,18,0.35);backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.4)}
-#hud span{text-shadow:0 0 8px rgba(243,156,18,0.4)}
-
-.screen{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:auto}
-.screen.active{display:flex}
-
-.glass-card{background:rgba(14,18,30,0.88);border:1px solid rgba(243,156,18,0.4);box-shadow:0 20px 60px rgba(0,0,0,0.7),0 0 35px rgba(243,156,18,0.2);backdrop-filter:blur(16px);border-radius:20px;padding:34px 38px;max-width:480px;width:90%;text-align:center}
-.quest-title{font-size:clamp(26px,5vw,38px);font-weight:900;letter-spacing:0.08em;text-transform:uppercase;color:#f39c12;text-shadow:0 0 16px rgba(243,156,18,0.7);margin-bottom:6px}
-.quest-sub{font-size:0.85rem;color:#cbd5e1;margin-bottom:20px;line-height:1.5}
-
-.btn-delve{background:linear-gradient(135deg,#f39c12,#e67e22);border:none;color:#080c14;padding:13px 32px;border-radius:12px;font-weight:800;font-size:1rem;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 20px rgba(243,156,18,0.4);transition:transform .15s,box-shadow .15s;margin-top:10px}
-.btn-delve:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(243,156,18,0.65)}
-
-.stat{font-size:15px;margin:6px 0;color:#94a3b8}
-.stat b{color:#f39c12}
-
-#touchControls{position:absolute;bottom:20px;left:0;width:100%;display:none;justify-content:space-between;padding:0 20px;z-index:40;pointer-events:auto}
-.tBtn{width:64px;height:64px;border:2px solid rgba(243,156,18,0.4);border-radius:16px;background:rgba(12,16,26,0.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;font-size:24px;color:#f39c12;box-shadow:0 4px 18px rgba(0,0,0,0.4),0 0 12px rgba(243,156,18,0.2);-webkit-tap-highlight-color:transparent;transition:transform .1s,background .1s}
-.tBtn:active{background:rgba(243,156,18,0.3);transform:scale(0.92)}
-.tBtnGroup{display:flex;gap:12px}
-#scanlines{position:absolute;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);pointer-events:none;z-index:20;opacity:0;transition:opacity .15s}
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1b1714;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #f1e8d6;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    touch-action: none;
+  }
+  #ui {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  #hud {
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2d9c8;
+    z-index: 25;
+    pointer-events: none;
+    background: rgba(28, 23, 19, 0.9);
+    border: 1.5px solid rgba(245, 158, 11, 0.45);
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(8, 6, 4, 0.45);
+  }
+  .hud-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .hud-badge b {
+    color: #fbbf24;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+  }
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: auto;
+  }
+  .screen.active {
+    display: flex;
+  }
+  .dungeon-card {
+    background: rgba(28, 23, 19, 0.95);
+    border: 2px solid rgba(245, 158, 11, 0.52);
+    box-shadow: 0 22px 54px rgba(8, 6, 4, 0.65);
+    border-radius: 20px;
+    padding: 30px 34px;
+    max-width: 480px;
+    width: 90%;
+    text-align: center;
+  }
+  .dungeon-title {
+    font-size: clamp(26px, 5vw, 36px);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fbbf24;
+    margin-bottom: 4px;
+  }
+  .dungeon-sub {
+    font-size: 0.86rem;
+    color: #d6cbb8;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .btn-action {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    border: 1px solid rgba(254, 243, 199, 0.45);
+    color: #1a1209;
+    padding: 13px 34px;
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.42);
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 10px;
+    min-height: 44px;
+  }
+  .btn-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.58);
+  }
+  .btn-action:active {
+    transform: scale(0.96);
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .stat-chip {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+  .stat-chip b {
+    display: block;
+    color: #fbbf24;
+    font-size: 17px;
+    margin-top: 2px;
+    font-family: 'Courier New', monospace;
+  }
+  #touchControls {
+    position: absolute;
+    bottom: 18px;
+    left: 0;
+    width: 100%;
+    display: none;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 40;
+    pointer-events: auto;
+  }
+  .tBtn {
+    width: 62px;
+    height: 62px;
+    border: 2px solid rgba(245, 158, 11, 0.52);
+    border-radius: 16px;
+    background: rgba(28, 23, 19, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #fbbf24;
+    box-shadow: 0 6px 18px rgba(8, 6, 4, 0.45);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s, background 0.1s;
+  }
+  .tBtn:active {
+    background: rgba(245, 158, 11, 0.38);
+    transform: scale(0.92);
+  }
+  .tBtnGroup {
+    display: flex;
+    gap: 12px;
+  }
+  #scanlines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 4px);
+    pointer-events: none;
+    z-index: 20;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  @media (max-height: 460px), (max-width: 520px) {
+    #hud { top: 6px; left: 8px; right: 8px; padding: 6px 10px; font-size: 11px; gap: 4px 8px; }
+    .hud-badge b { font-size: 12px; }
+    .dungeon-card { padding: 14px 18px; border-radius: 14px; max-height: calc(100vh - 14px); overflow-y: auto; }
+    .dungeon-title { font-size: 1.35rem; margin-bottom: 2px; }
+    .dungeon-edition { font-size: 0.75rem !important; margin-bottom: 4px !important; }
+    .dungeon-sub { font-size: 0.74rem; margin-bottom: 8px; line-height: 1.3; }
+    .controls-footer { font-size: 0.7rem !important; margin-bottom: 8px !important; }
+    .btn-action { padding: 10px 22px; font-size: 0.85rem; margin-top: 4px; }
+  }
+  @media (max-height: 290px) {
+    .dungeon-card { padding: 10px 14px; }
+    .dungeon-edition, .dungeon-sub, .controls-footer { display: none !important; }
+    .dungeon-title { font-size: 1.2rem; margin-bottom: 6px; }
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gc"></canvas>
 <div id="scanlines"></div>
-<div id="hud" style="display:none"><span id="roomDisp">Room 1</span><span id="streakDisp" style="color:#00ff88;">Streak: 0</span><span id="deathDisp">Deaths: 0</span></div>
+<div id="hud" style="display:none">
+  <div class="hud-badge">ROOM: <b id="roomDisp">1/15</b></div>
+  <div class="hud-badge">TIME: <b id="timerDisp">00:00.0</b></div>
+  <div class="hud-badge">DEATHS: <b id="deathDisp">0</b></div>
+  <div class="hud-badge" style="color:#00ff88;">STREAK: <b id="streakDisp" style="color:#00ff88;">0</b></div>
+</div>
+
 <div id="ui">
+  <!-- Title Screen -->
   <div id="titleScreen" class="screen active">
-    <div class="glass-card">
-      <div class="quest-title">DUNGEON DELVER</div>
-      <div style="font-size:0.95rem; font-weight:700; color:#e2e8f0; letter-spacing:0.1em; margin-bottom:10px;">PIXEL ABYSS</div>
-      <div class="quest-sub">Explore the ancient crypt depths. Beware deceptive stone floors, vanishing platforms, and shifting labyrinth doors.</div>
-      <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:16px;">WASD or Arrows to Move · Space to Leap</div>
-      <button class="btn-delve" onclick="startGame()">ENTER THE ABYSS</button>
+    <div class="dungeon-card">
+      <div class="dungeon-title">TRICK DUNGEON</div>
+      <div class="dungeon-edition" style="font-size:0.95rem; font-weight:800; color:#cbd5e1; letter-spacing:0.12em; margin-bottom:8px;">LEVEL DEVIL'S CRYPT</div>
+      <div class="dungeon-sub">15 Handcrafted Troll Rooms. Falling ceilings, sliding doors, gravity inversions, fake exits, and pure deception. Trust nothing.</div>
+      <div class="controls-footer" style="font-size:0.8rem; color:#f39c12; margin-bottom:18px; font-weight:600;">
+        Desktop: [A][D] / Arrows to Move · [Space] / [W] to Leap<br>
+        Mobile: On-Screen Touch Controls
+      </div>
+      <button class="btn-action" onclick="window.gameInstance && window.gameInstance.startGame()">ENTER THE CRYPT</button>
     </div>
   </div>
+
+  <!-- Game Over / Victory Screen -->
   <div id="gameOverScreen" class="screen">
-    <div class="glass-card">
-      <h2 id="goTitle" class="quest-title" style="color:#e74c3c;">EXPEDITION FAILED</h2>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0;">
-        <div class="stat">Rooms cleared: <b id="goRooms">0</b></div>
-        <div class="stat">Deaths: <b id="goDeaths">0</b></div>
-        <div class="stat">Rating: <b id="goRating">-</b></div>
-        <div class="stat">Best Escape: <b id="goBest">-</b></div>
+    <div class="dungeon-card">
+      <h2 id="goTitle" class="dungeon-title" style="color:#00ff88; text-shadow:0 0 20px rgba(0,255,136,0.6);">CRYPT CLEARED!</h2>
+      <div class="dungeon-sub" id="goSubtitle">You outsmarted the Level Devil's ultimate gauntlet of tricks.</div>
+      <div class="stat-grid">
+        <div class="stat-chip">Rooms Cleared<b id="goRooms">15/15</b></div>
+        <div class="stat-chip">Total Deaths<b id="goDeaths">0</b></div>
+        <div class="stat-chip">Escape Time<b id="goTime">00:00.0</b></div>
+        <div class="stat-chip">Delver Rank<b id="goRating">S+</b></div>
       </div>
-      <button class="btn-delve" onclick="startGame()">DELVE AGAIN</button>
+      <div style="font-size:0.85rem; color:#cbd5e1; margin-bottom:12px;">Final Score: <b id="goScore" style="color:#f39c12; font-size:1.15rem;">0</b></div>
+      <button class="btn-action" onclick="window.gameInstance && window.gameInstance.startGame()">DELVE AGAIN</button>
     </div>
   </div>
 </div>
+
 <div id="touchControls">
-  <div class="tBtnGroup"><div class="tBtn" id="tbL">◀</div><div class="tBtn" id="tbR">▶</div></div>
+  <div class="tBtnGroup">
+    <div class="tBtn" id="tbL">◀</div>
+    <div class="tBtn" id="tbR">▶</div>
+  </div>
   <div class="tBtn" id="tbJ">▲</div>
 </div>
 
@@ -76,24 +270,61 @@ canvas{display:block;position:absolute;top:0;left:0}
 (() => {
 'use strict';
 
-const C=document.getElementById('gc'),X=C.getContext('2d');
-const hud=document.getElementById('hud'),roomDisp=document.getElementById('roomDisp'),deathDisp=document.getElementById('deathDisp'),streakDisp=document.getElementById('streakDisp');
-const titleScr=document.getElementById('titleScreen'),goScr=document.getElementById('gameOverScreen');
-const scanEl=document.getElementById('scanlines'),touchEl=document.getElementById('touchControls');
-let W,H,GW=600,GH=400,scale=1,offX=0,offY=0;
-let state='title',isMuted=false,deaths=0,currentRoom=0,totalRooms=10,cleanStreak=0;
-let player=null,platforms=[],spikes=[],door={x:540,y:GH-60,w:22,h:40,glow:0},roomTimer=0,roomFlags={ceilY:0,ceilDrop:false,doorMoveDir:0,doorMoved:0,gravFlipped:false,wallClose:0,wallSpeed:0},glitchTimer=0;
-let deathRespawnTimer = null;
-const keys={};
 
-// ── Safe Persistence (NexoraSDK.storage & try/catch) ────────────────
+    let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
+    }
+  } catch (_) {}
+}
+let masonryCacheCanvas = null;
+function releaseRenderCaches() {
+  if (masonryCacheCanvas) { masonryCacheCanvas.width = 0; masonryCacheCanvas.height = 0; masonryCacheCanvas = null; }
+}
+const C = document.getElementById('gc');
+const X = C.getContext('2d');
+const hud = document.getElementById('hud');
+const roomDisp = document.getElementById('roomDisp');
+const deathDisp = document.getElementById('deathDisp');
+const streakDisp = document.getElementById('streakDisp');
+const timerDisp = document.getElementById('timerDisp');
+const titleScr = document.getElementById('titleScreen');
+const goScr = document.getElementById('gameOverScreen');
+const scanEl = document.getElementById('scanlines');
+const touchEl = document.getElementById('touchControls');
+
+let W = 0, H = 0, GW = 640, GH = 400, scale = 1, offX = 0, offY = 0;
+let state = 'title'; // 'title', 'play', 'gameover', 'destroyed'
+let isMuted = false;
+let deaths = 0;
+let currentRoom = 0;
+const TOTAL_ROOMS = 15;
+let cleanStreak = 0;
+let speedrunTimer = 0;
+let roomTimer = 0;
+let deathRespawnTimer = null;
+let glitchTimer = 0;
+let squishDeathTimer = 0;
+let deathPos = { x: 0, y: 0 };
+let invertedControls = false;
+
+// ── Persistence Engine (NexoraSDK.storage + safe fallback) ─────────
 const Storage = {
   get(key, fallback) {
     if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.get === 'function') {
       try { return window.NexoraSDK.storage.get(key, fallback); } catch(e){}
     }
     try {
-      const val = localStorage.getItem('GD_' + key);
+      const val = localStorage.getItem('TRICK_DUNGEON_' + key);
       return val ? JSON.parse(val) : fallback;
     } catch(e) { return fallback; }
   },
@@ -101,13 +332,51 @@ const Storage = {
     if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.set === 'function') {
       try { window.NexoraSDK.storage.set(key, val); return; } catch(e){}
     }
-    try { localStorage.setItem('GD_' + key, JSON.stringify(val)); } catch(e){}
+    try { localStorage.setItem('TRICK_DUNGEON_' + key, JSON.stringify(val)); } catch(e){}
   }
 };
 
-// ── Procedural WebAudio Synth Architecture ────────────────────────
+// ── Procedural Web Audio API Soundscape ────────────────────────────
 let audioCtx = null;
 let masterGain = null;
+let _gdNoiseBuf = null;
+let _gdNoiseCtx = null;
+let torchCrackleTimer = 1.4;
+
+function getGdNoiseBuf(ctx) {
+  if (_gdNoiseBuf && _gdNoiseCtx === ctx) return _gdNoiseBuf;
+  _gdNoiseCtx = ctx;
+  const len = Math.floor(ctx.sampleRate * 0.35);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  _gdNoiseBuf = buf;
+  return _gdNoiseBuf;
+}
+
+function playFilteredNoise({ dur = 0.06, filterType = 'bandpass', freqStart = 720, freqEnd = null, q = 1.8, vol = 0.14, attack = 0.004 } = {}) {
+  if (isMuted || !audioCtx || !masterGain || audioCtx.state === 'closed') return;
+  try {
+    const now = audioCtx.currentTime;
+    const s = audioCtx.createBufferSource();
+    s.buffer = getGdNoiseBuf(audioCtx);
+    const f = audioCtx.createBiquadFilter();
+    f.type = filterType;
+    f.frequency.setValueAtTime(freqStart, now);
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + dur);
+    if (filterType === 'bandpass') f.Q.value = q;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    s.connect(f);
+    f.connect(g);
+    g.connect(masterGain);
+    s.onended = () => { try { s.disconnect(); f.disconnect(); g.disconnect(); } catch(e){} };
+    s.start(now);
+    s.stop(now + dur);
+  } catch(e){}
+}
 
 function initAudio() {
   if (!audioCtx) {
@@ -115,90 +384,137 @@ function initAudio() {
       const AC = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime);
-      masterGain.connect(audioCtx.destination);
+      masterGain.gain.setValueAtTime(isMuted ? 0 : 0.75, audioCtx.currentTime);
+      if (typeof audioCtx.createDynamicsCompressor === 'function') {
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+        comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+        masterGain.connect(comp);
+        comp.connect(audioCtx.destination);
+      } else {
+        masterGain.connect(audioCtx.destination);
+      }
+      if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+        NexoraSDK.registerAudioContext(audioCtx);
+      }
     } catch(e){}
   }
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isPaused) {
+    audioCtx.resume().catch(() => {});
+  }
 }
 
 function setMute(m) {
-  isMuted = m;
+  isMuted = !!m;
   if (masterGain && audioCtx) {
-    masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime, 0.05);
+    masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.75, audioCtx.currentTime, 0.04);
   }
 }
 
-function playTone(f, d, t='sine', v=0.15, slide=null) {
+function playTone(freq, dur, type = 'sine', vol = 0.15, slide = null, cutoff = 2200) {
   if (isMuted || !audioCtx || !masterGain) return;
   try {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = t;
-    o.frequency.setValueAtTime(f, audioCtx.currentTime);
-    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(10, slide), audioCtx.currentTime + d);
-    g.gain.setValueAtTime(v, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
-    o.connect(g);
+    const o = audioCtx.createOscillator();
+    const f = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    o.type = type;
+    const now = audioCtx.currentTime;
+    o.frequency.setValueAtTime(freq, now);
+    if (slide) {
+      o.frequency.exponentialRampToValueAtTime(Math.max(10, slide), now + dur);
+    }
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(cutoff, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.connect(f);
+    f.connect(g);
     g.connect(masterGain);
-    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch(e){} };
-    o.start();
-    o.stop(audioCtx.currentTime + d);
+    o.start(now);
+    o.stop(now + dur);
+    o.onended = () => { try { o.disconnect(); f.disconnect(); g.disconnect(); } catch(e){} };
   } catch(e){}
 }
 
-function sfxJump() { playTone(540, 0.1, 'square', 0.1, 800); }
+function sfxJump() {
+  playTone(360, 0.12, 'triangle', 0.13, 710, 2200);
+  playFilteredNoise({ dur: 0.09, filterType: 'bandpass', freqStart: 850, freqEnd: 1950, q: 1.5, vol: 0.075 });
+}
+
+function sfxLand() {
+  playTone(155, 0.075, 'triangle', 0.12, 54, 480);
+  playFilteredNoise({ dur: 0.055, filterType: 'bandpass', freqStart: 540, freqEnd: 240, q: 1.8, vol: 0.12 });
+}
+
+function sfxFootstep() {
+  // Damped stone boot-thud noise transient + subtle masonry heel body
+  const baseHz = 620 + cosmeticRand() * 190;
+  playFilteredNoise({ dur: 0.044, filterType: 'bandpass', freqStart: baseHz, freqEnd: baseHz * 0.55, q: 2.2, vol: 0.11, attack: 0.003 });
+  playTone(104 + cosmeticRand() * 18, 0.04, 'triangle', 0.055, 42, 360);
+}
+
 function sfxDeath() {
-  playTone(320, 0.12, 'sawtooth', 0.2, 60);
-  setTimeout(() => playTone(140, 0.25, 'square', 0.22, 40), 90);
-}
-function sfxDoor(streak = 0) {
-  // Upward combo pitch transposition: f0 * 1.05946^streak
-  const baseFreq = 440 * Math.pow(1.05946, Math.min(streak, 16));
-  playTone(baseFreq, 0.1, 'sine', 0.12);
-  setTimeout(() => playTone(baseFreq * 1.25, 0.1, 'sine', 0.12), 80);
-  setTimeout(() => playTone(baseFreq * 1.5, 0.18, 'sine', 0.14), 160);
-}
-function sfxTrap() {
-  if (isMuted || !audioCtx || !masterGain) return;
-  try {
-    const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.09), audioCtx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.25;
-    const s = audioCtx.createBufferSource();
-    s.buffer = buf;
-    s.connect(masterGain);
-    s.start();
-  } catch(e){}
+  playTone(310, 0.15, 'triangle', 0.19, 64, 900);
+  playFilteredNoise({ dur: 0.18, filterType: 'lowpass', freqStart: 620, freqEnd: 130, vol: 0.2, attack: 0.006 });
+  setTimeout(() => playTone(122, 0.22, 'triangle', 0.2, 38, 460), 80);
 }
 
-// ── Juice Suite: Trauma-Squared Shake, Particles & Popups ─────────
+function sfxDoor(streak = 0) {
+  const baseFreq = 440 * Math.pow(1.05946, Math.min(streak, 14));
+  playTone(baseFreq, 0.12, 'triangle', 0.15);
+  setTimeout(() => playTone(baseFreq * 1.25, 0.12, 'triangle', 0.15), 90);
+  setTimeout(() => playTone(baseFreq * 1.5, 0.22, 'sine', 0.18), 180);
+}
+
+function sfxTrap() {
+  playFilteredNoise({ dur: 0.12, filterType: 'lowpass', freqStart: 820, freqEnd: 240, vol: 0.2, attack: 0.004 });
+}
+
+function sfxTorchCrackle() {
+  const crackFreq = 2200 + cosmeticRand() * 1300;
+  playFilteredNoise({ dur: 0.032, filterType: 'bandpass', freqStart: crackFreq, freqEnd: crackFreq * 0.65, q: 3.2, vol: 0.042, attack: 0.002 });
+  playTone(170 + cosmeticRand() * 30, 0.03, 'triangle', 0.022, 85, 420);
+}
+
+function sfxSpring() {
+  playTone(280, 0.25, 'sine', 0.18, 920);
+}
+
+function sfxTrollBuzzer() {
+  playTone(185, 0.28, 'triangle', 0.2, 130, 720);
+  setTimeout(() => playTone(142, 0.32, 'triangle', 0.2, 92, 540), 150);
+}
+
+// ── Juice Suite: Camera Trauma, Particles & Floating Text ──────────
 let screenTrauma = 0;
 function addTrauma(amt) {
   screenTrauma = Math.min(1.0, screenTrauma + amt);
 }
 
-// Particle System
 class Particle {
   constructor() {
     this.active = false;
     this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
     this.size = 3; this.color = '#f39c12'; this.life = 0; this.maxLife = 0.5;
+    this.gravity = 0;
   }
-  init(x, y, color, vx, vy, life, size=3) {
+  init(x, y, color, vx, vy, life, size = 3, gravity = 0) {
     this.active = true;
     this.x = x; this.y = y; this.color = color;
     this.vx = vx; this.vy = vy;
     this.life = life; this.maxLife = life;
-    this.size = size;
+    this.size = size; this.gravity = gravity;
   }
   update(dt) {
     if (!this.active) return;
     this.life -= dt;
     if (this.life <= 0) { this.active = false; return; }
+    this.vy += this.gravity * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
-    this.vx *= Math.pow(0.96, dt * 60);
-    this.vy *= Math.pow(0.96, dt * 60);
+    this.vx *= Math.pow(0.95, dt * 60);
+    this.vy *= Math.pow(0.95, dt * 60);
   }
   draw(ctx) {
     if (!this.active) return;
@@ -206,35 +522,33 @@ class Particle {
     ctx.save();
     ctx.globalAlpha = a;
     ctx.fillStyle = this.color;
-    ctx.shadowBlur = 6; ctx.shadowColor = this.color;
-    ctx.fillRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
+    ctx.fillRect(this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
     ctx.restore();
   }
 }
 
-const particlePool = Array.from({ length: 150 }, () => new Particle());
+const particlePool = Array.from({ length: 220 }, () => new Particle());
 let particleIdx = 0;
-function emitParticles(x, y, color='#f39c12', count=12, speed=120) {
+function emitParticles(x, y, color = '#f39c12', count = 12, speed = 120, gravity = 0) {
   for (let i = 0; i < count; i++) {
     const p = particlePool[particleIdx];
     particleIdx = (particleIdx + 1) % particlePool.length;
-    const angle = Math.random() * Math.PI * 2;
-    const spd = (0.3 + Math.random() * 0.7) * speed;
-    const life = 0.25 + Math.random() * 0.4;
-    const size = 2 + Math.random() * 3;
-    p.init(x, y, color, Math.cos(angle)*spd, Math.sin(angle)*spd, life, size);
+    const angle = cosmeticRand() * Math.PI * 2;
+    const spd = (0.3 + cosmeticRand() * 0.7) * speed;
+    const life = 0.25 + cosmeticRand() * 0.45;
+    const size = 2 + cosmeticRand() * 3.5;
+    p.init(x, y, color, Math.cos(angle) * spd, Math.sin(angle) * spd, life, size, gravity);
   }
 }
 
-// Floating Score / Notice Numbers
 class FloatScore {
   constructor() {
     this.active = false; this.x = 0; this.y = 0; this.text = '';
-    this.color = '#fff'; this.life = 0; this.maxLife = 0.8;
+    this.color = '#fff'; this.life = 0; this.maxLife = 0.9;
   }
-  init(x, y, text, color='#00ff88') {
+  init(x, y, text, color = '#00ff88') {
     this.active = true; this.x = x; this.y = y; this.text = text;
-    this.color = color; this.life = 0.8; this.maxLife = 0.8;
+    this.color = color; this.life = 0.9; this.maxLife = 0.9;
   }
   update(dt) {
     if (!this.active) return;
@@ -247,51 +561,84 @@ class FloatScore {
     const a = Math.max(0, this.life / this.maxLife);
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.font = 'bold 16px "Courier New", monospace';
-    ctx.textAlign = 'center'; ctx.fillStyle = this.color;
-    ctx.shadowBlur = 8; ctx.shadowColor = this.color;
+    ctx.font = '900 15px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(18, 14, 10, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(this.text, this.x, this.y);
+    ctx.fillStyle = this.color;
     ctx.fillText(this.text, this.x, this.y);
     ctx.restore();
   }
 }
 
-const floatingScores = Array.from({ length: 20 }, () => new FloatScore());
+const floatingScores = Array.from({ length: 25 }, () => new FloatScore());
 let scoreIdx = 0;
-function spawnScore(x, y, text, color='#00ff88') {
+function spawnScore(x, y, text, color = '#00ff88') {
   const s = floatingScores[scoreIdx];
   scoreIdx = (scoreIdx + 1) % floatingScores.length;
   s.init(x, y, text, color);
 }
 
-// Squash & Stretch Spring
+// Symplectic Spring for squash & stretch deformation
 const squash = {
   amt: 0, vel: 0,
   trigger(a) { this.amt = a; },
   update(dt) {
     const step = Math.min(dt, 0.05);
-    this.vel += (0 - this.amt) * 320 * step - this.vel * 22 * step;
+    this.vel += (0 - this.amt) * 340 * step - this.vel * 24 * step;
     this.amt += this.vel * step;
     if (Math.abs(this.amt) < 0.001) this.amt = 0;
   }
 };
 
+// ── Screen Resize & Fitting ─────────────────────────────────────────
 function resize() {
-  W = window.innerWidth; H = window.innerHeight;
-  C.width = W; C.height = H;
-  scale = Math.min(W / GW, H / GH) * 0.92;
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(C, { width: window.innerWidth, height: window.innerHeight });
+    W = m.width;
+    H = m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const targetW = Math.max(1, Math.round(W * dpr));
+    const targetH = Math.max(1, Math.round(H * dpr));
+    if (C.width !== targetW || C.height !== targetH) {
+      C.width = targetW;
+      C.height = targetH;
+      C.style.width = W + 'px';
+      C.style.height = H + 'px';
+    }
+    X.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+  }
+  scale = Math.min(W / GW, H / GH) * 0.94;
   offX = (W - GW * scale) / 2;
   offY = (H - GH * scale) / 2;
 }
-window.addEventListener('resize', resize);
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(C, () => resize(), { target: document.body });
+} else {
+  let _gdResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_gdResizeRaf) cancelAnimationFrame(_gdResizeRaf);
+    _gdResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
 resize();
 
-const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+const isTouchDevice = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && (typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: coarse)').matches : true);
 if (isTouchDevice) touchEl.style.display = 'flex';
 
-// Touch controls
-let tL=false, tR=false, tJ=false;
+// ── Dual Controls: Keyboard & Virtual Mobile Buttons ───────────────
+const keys = {};
+let tL = false, tR = false, tJ = false;
+let coyoteTimer = 0;
+let jumpBufferTimer = 0;
+
 function tStart(e, k) {
-  e.preventDefault(); initAudio();
+  e.preventDefault();
+  initAudio();
   if (k === 'l') tL = true;
   if (k === 'r') tR = true;
   if (k === 'j') { tJ = true; jumpBufferTimer = 0.15; }
@@ -313,37 +660,20 @@ function tEnd(e, k) {
   document.getElementById('tbJ').addEventListener(ev, e => tEnd(e, 'j'));
 });
 
-// Input buffering & Coyote time
-let coyoteTimer = 0;
-let jumpBufferTimer = 0;
-
 document.addEventListener('keydown', e => {
+  initAudio();
   keys[e.key] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-  if (['ArrowUp', 'w', ' '].includes(e.key)) {
+  if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) {
     jumpBufferTimer = 0.15;
   }
+  if (e.key === 'r' || e.key === 'R') {
+    if (state === 'play' && player && player.alive) die();
+  }
 });
-document.addEventListener('keyup', e => keys[e.key] = false);
+document.addEventListener('keyup', e => { keys[e.key] = false; });
 
-function startGame() {
-  state = 'play'; deaths = 0; currentRoom = 0; cleanStreak = 0;
-  hud.style.display = 'flex';
-  titleScr.classList.remove('active'); goScr.classList.remove('active');
-  loadRoom(currentRoom);
-}
-
-function clickHandler() {
-  initAudio();
-  if (state === 'title' || state === 'gameover') startGame();
-}
-document.addEventListener('click', clickHandler);
-document.addEventListener('touchstart', e => {
-  if (e.target.classList.contains('tBtn')) return;
-  clickHandler();
-}, { passive: true });
-
-// Nexora SDK integration
+// ── Nexora SDK Handshake & Protocol Messaging ──────────────────────
 window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 window.addEventListener('message', e => {
   if (!e.data) return;
@@ -356,6 +686,9 @@ window.addEventListener('message', e => {
     startGame();
   }
   if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (typeof C !== 'undefined' && C) { C.width = 0; C.height = 0; }
     state = 'destroyed';
     if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
     if (rafId) cancelAnimationFrame(rafId);
@@ -366,148 +699,339 @@ window.addEventListener('message', e => {
   }
 });
 
-// Room definitions
+// ── Game Data Structures ───────────────────────────────────────────
+let player = null;
+let platforms = [];
+let spikes = [];
+let springs = [];
+let buttons = [];
+let torches = [];
+let door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+let fakeDoor = null;
+let roomFlags = {};
+
 function makePlayer(x, y) {
-  return { x, y, w: 18, h: 18, vx: 0, vy: 0, grounded: false, alive: true, flipGrav: false };
+  return {
+    x, y, w: 20, h: 22,
+    vx: 0, vy: 0,
+    grounded: false, alive: true,
+    facing: 1, runCycle: 0, footstepTimer: 0,
+    panicTimer: 0, blinkTimer: 2.0, eyeShut: false
+  };
 }
 
+// ── 15 Handcrafted Troll Rooms ─────────────────────────────────────
 function loadRoom(n) {
   if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
   roomTimer = 0;
-  roomFlags = { ceilY: 0, ceilDrop: false, doorMoveDir: 0, doorMoved: 0, gravFlipped: false, wallClose: 0, wallSpeed: 0 };
-  spikes = []; platforms = []; door = { x: 540, y: GH - 60, w: 22, h: 40, glow: 0 };
-  player = makePlayer(30, GH - 60);
+  spikes = []; platforms = []; springs = []; buttons = []; torches = [];
+  fakeDoor = null;
+  invertedControls = false;
+  squishDeathTimer = 0;
 
+  roomFlags = {
+    ceilY: 0, ceilDrop: false,
+    doorMoved: 0, doorTargetX: 560,
+    doorSpeed: 0,
+    fakeDoorTriggered: false,
+    switchPressed: false,
+    trollLaugh: false,
+    darkness: false,
+    crushCycle: 0
+  };
+
+  door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+  player = makePlayer(36, GH - 64);
+
+  // Standard room boundaries
   const fl = { x: 0, y: GH - 20, w: GW, h: 20, type: 'static' };
-  const wl = { x: 0, y: 0, w: 10, h: GH, type: 'wall' };
-  const wr = { x: GW - 10, y: 0, w: 10, h: GH, type: 'wall' };
-  const ceil = { x: 0, y: 0, w: GW, h: 10, type: 'static' };
+  const wl = { x: 0, y: 0, w: 14, h: GH, type: 'wall' };
+  const wr = { x: GW - 14, y: 0, w: 14, h: GH, type: 'wall' };
+  const ceil = { x: 0, y: 0, w: GW, h: 14, type: 'static' };
 
-  switch(n) {
+  // Room Wall Torches
+  torches.push({ x: 84, y: 128, flameTime: cosmeticRand() * 10 });
+  torches.push({ x: GW - 84, y: 128, flameTime: cosmeticRand() * 10 });
+
+  switch (n) {
+    // Room 1: Intro / Warmup - Fair jump, introduces controls
     case 0:
-      platforms = [fl, wl, wr, ceil]; break;
+      platforms = [fl, wl, wr, ceil];
+      door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 2: "Trust Issues" - Middle floor collapses when you walk on it
     case 1:
       platforms = [
-        { x: 0, y: GH - 20, w: 180, h: 20, type: 'static' },
-        { x: 220, y: GH - 80, w: 120, h: 14, type: 'disappear', timer: 0, gone: false },
-        { x: 400, y: GH - 20, w: 200, h: 20, type: 'static' },
+        { x: 0, y: GH - 20, w: 200, h: 20, type: 'static' },
+        { x: 200, y: GH - 20, w: 200, h: 20, type: 'crumble', timer: 0, dropped: false, vy: 0, oy: GH - 20 },
+        { x: 400, y: GH - 20, w: 240, h: 20, type: 'static' },
         wl, wr, ceil
       ];
-      door = { x: 520, y: GH - 60, w: 22, h: 40, glow: 0 };
+      // Spikes deep in pit
+      for (let i = 0; i < 7; i++) {
+        spikes.push({ x: 205 + i * 27, y: GH - 2, w: 22, h: 18, active: true, type: 'floor' });
+      }
       break;
+
+    // Room 3: "Look Up" - Ceiling spikes drop when you run underneath
     case 2:
       platforms = [fl, wl, wr, ceil];
-      for (let i = 0; i < 5; i++) spikes.push({ x: 180 + i * 40, y: GH - 20, w: 30, h: 18, active: false, delay: 1.2, timer: 0, triggered: false, type: 'floor' });
+      for (let i = 0; i < 4; i++) {
+        spikes.push({
+          x: 220 + i * 65, y: 16, w: 24, h: 22,
+          active: true, type: 'ceilingDrop',
+          triggered: false, shakeTimer: 0, vy: 0
+        });
+      }
       break;
+
+    // Room 4: "Shy Door" - Door runs away when you approach within 110px!
     case 3:
-      platforms = [fl, wl, wr, ceil]; break;
-    case 4:
-      platforms = [fl, wl, wr, ceil]; break;
-    case 5:
-      platforms = [
-        { x: 0, y: GH - 20, w: 220, h: 20, type: 'static' },
-        { x: 360, y: GH - 20, w: 240, h: 20, type: 'static' },
-        wl, wr,
-        { x: 0, y: 0, w: GW, h: 16, type: 'static' },
-        { x: 220, y: GH / 2 - 7, w: 140, h: 14, type: 'static' }
-      ];
-      for (let i = 0; i < 3; i++) spikes.push({ x: 130 + i * 28, y: GH - 20, w: 22, h: 16, active: true, delay: 0, timer: 0, triggered: true, type: 'floor' });
-      break;
-    case 6:
-      platforms = [
-        { x: 0, y: GH - 20, w: 100, h: 20, type: 'static' },
-        { x: 150, y: GH - 70, w: 90, h: 14, type: 'shake', timer: 0, shaking: false, fallen: false, oy: GH - 70, vy: 0 },
-        { x: 280, y: GH - 120, w: 90, h: 14, type: 'shake', timer: 0, shaking: false, fallen: false, oy: GH - 120, vy: 0 },
-        { x: 410, y: GH - 80, w: 90, h: 14, type: 'shake', timer: 0, shaking: false, fallen: false, oy: GH - 80, vy: 0 },
-        { x: 530, y: GH - 20, w: 70, h: 20, type: 'static' },
-        wl, wr, ceil
-      ];
-      break;
-    case 7:
-      platforms = [
-        { x: 0, y: GH - 20, w: 200, h: 20, type: 'static' },
-        { x: 380, y: GH - 20, w: 220, h: 20, type: 'static' },
-        wl, wr, ceil,
-        { x: 180, y: GH - 70, w: 70, h: 14, type: 'disappear', timer: 0, gone: false },
-        { x: 270, y: GH - 110, w: 70, h: 14, type: 'disappear', timer: 0, gone: false }
-      ];
-      for (let i = 0; i < 6; i++) spikes.push({ x: 200 + i * 30, y: GH - 20, w: 24, h: 16, active: true, delay: 0, timer: 0, triggered: true, type: 'floor' });
-      break;
-    case 8:
       platforms = [fl, wl, wr, ceil];
-      roomFlags.wallClose = 0; roomFlags.wallSpeed = 30;
+      door = { x: 420, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      roomFlags.doorTargetX = 420;
       break;
-    case 9:
+
+    // Room 5: "The Fake Lift" - Elevator moving platform drops you right into spikes
+    case 4:
       platforms = [
         { x: 0, y: GH - 20, w: 140, h: 20, type: 'static' },
-        { x: 180, y: GH - 90, w: 80, h: 14, type: 'disappear', timer: 0, gone: false },
-        { x: 300, y: GH - 60, w: 80, h: 14, type: 'shake', timer: 0, shaking: false, fallen: false, oy: GH - 60, vy: 0 },
-        { x: 430, y: GH - 20, w: 170, h: 20, type: 'static' },
+        { x: 180, y: GH - 40, w: 100, h: 14, type: 'elevator', vy: -70, minY: 150, maxY: GH - 40, dropTrap: false },
+        { x: 420, y: 170, w: 220, h: 20, type: 'static' },
         wl, wr, ceil
       ];
-      for (let i = 0; i < 3; i++) spikes.push({ x: 440 + i * 35, y: GH - 20, w: 24, h: 16, active: false, delay: 1, timer: 0, triggered: false, type: 'floor' });
-      roomFlags.ceilY = 0; roomFlags.ceilDrop = false; roomFlags.wallClose = 0; roomFlags.wallSpeed = 20;
-      door = { x: 520, y: GH - 60, w: 22, h: 40, glow: 0 };
+      for (let i = 0; i < 9; i++) {
+        spikes.push({ x: 150 + i * 30, y: GH - 20, w: 24, h: 18, active: true, type: 'floor' });
+      }
+      door = { x: 550, y: 126, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 6: "Inversion Zone" - Stepping past x=250 flips gravity!
+    case 5:
+      platforms = [
+        { x: 0, y: GH - 20, w: 250, h: 20, type: 'static' },
+        { x: 340, y: 30, w: 300, h: 20, type: 'static' },
+        wl, wr,
+        { x: 0, y: 0, w: GW, h: 16, type: 'static' }
+      ];
+      for (let i = 0; i < 5; i++) {
+        spikes.push({ x: 300 + i * 40, y: GH - 20, w: 28, h: 20, active: true, type: 'floor' });
+        spikes.push({ x: 120 + i * 35, y: 16, w: 24, h: 20, active: true, type: 'ceiling' });
+      }
+      door = { x: 550, y: 50, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 7: "The Bamboozle" - Obvious fake door teleports you to start; real door is hidden!
+    case 6:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 420, y: GH - 90, w: 130, h: 14, type: 'static' }
+      ];
+      fakeDoor = { x: 470, y: GH - 134, w: 26, h: 44, glow: 0 };
+      door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 8: "Slick Caverns" - Slippery ice floor with high momentum
+    case 7:
+      platforms = [
+        { x: 0, y: GH - 20, w: 100, h: 20, type: 'static' },
+        { x: 100, y: GH - 20, w: 440, h: 20, type: 'ice' },
+        { x: 540, y: GH - 20, w: 100, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      spikes.push({ x: 260, y: GH - 20, w: 36, h: 22, active: true, type: 'floor' });
+      spikes.push({ x: 390, y: GH - 20, w: 36, h: 22, active: true, type: 'floor' });
+      door = { x: 570, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 9: "Vanishing Steps" - Stepping stones crumble 0.3s after being stepped on
+    case 8:
+      platforms = [
+        { x: 0, y: GH - 20, w: 100, h: 20, type: 'static' },
+        { x: 150, y: GH - 60, w: 70, h: 14, type: 'disappear', timer: 0, gone: false },
+        { x: 270, y: GH - 100, w: 70, h: 14, type: 'disappear', timer: 0, gone: false },
+        { x: 390, y: GH - 140, w: 70, h: 14, type: 'disappear', timer: 0, gone: false },
+        { x: 500, y: GH - 170, w: 140, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      for (let i = 0; i < 11; i++) {
+        spikes.push({ x: 100 + i * 40, y: GH - 20, w: 30, h: 18, active: true, type: 'floor' });
+      }
+      door = { x: 560, y: GH - 214, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 10: "The Herding" - FIXED ESCAPE PUZZLE! Door runs into reachable alcove, solved by herding or switch
+    case 9:
+      platforms = [
+        { x: 0, y: GH - 20, w: 220, h: 20, type: 'static' },
+        { x: 340, y: GH - 20, w: 300, h: 20, type: 'static' },
+        { x: 420, y: GH - 100, w: 140, h: 16, type: 'static' },
+        wl, wr, ceil
+      ];
+      // Switch traps the door so it can't run away!
+      buttons.push({ x: 140, y: GH - 26, w: 24, h: 6, pressed: false, id: 'gate' });
+      door = { x: 360, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      roomFlags.doorTargetX = 360;
+      break;
+
+    // Room 11: "Confusion Rune" - Inverted controls rune in the center!
+    case 10:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 260, y: GH - 80, w: 120, h: 16, type: 'rune' }
+      ];
+      spikes.push({ x: 180, y: GH - 20, w: 28, h: 18, active: true, type: 'floor' });
+      spikes.push({ x: 420, y: GH - 20, w: 28, h: 18, active: true, type: 'floor' });
+      door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 12: "Lights Out" - Dungeon goes pitch black except for player's torch spotlight!
+    case 11:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 180, y: GH - 65, w: 80, h: 14, type: 'static' },
+        { x: 320, y: GH - 105, w: 80, h: 14, type: 'static' }
+      ];
+      roomFlags.darkness = true;
+      spikes.push({ x: 120, y: GH - 20, w: 26, h: 18, active: true, type: 'floor' });
+      spikes.push({ x: 270, y: GH - 20, w: 36, h: 18, active: true, type: 'floor' });
+      spikes.push({ x: 420, y: GH - 20, w: 36, h: 18, active: true, type: 'floor' });
+      door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 13: "Bouncy Springs" - Golden spring pads boost you, but steer away from ceiling hazard!
+    case 12:
+      platforms = [
+        { x: 0, y: GH - 20, w: 140, h: 20, type: 'static' },
+        { x: 480, y: GH - 130, w: 160, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      springs.push({ x: 200, y: GH - 26, w: 34, h: 10, power: -560 });
+      springs.push({ x: 340, y: GH - 26, w: 34, h: 10, power: -640 });
+      // Ceiling spike trap right above second spring! Must steer mid-air
+      spikes.push({ x: 325, y: 16, w: 46, h: 26, active: true, type: 'ceiling' });
+      door = { x: 550, y: GH - 174, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 14: "Crushing Ceiling" - Descending spike ceiling with safety pockets
+    case 13:
+      platforms = [
+        // Two safety alcove niches carved in floor
+        { x: 0, y: GH - 20, w: 140, h: 20, type: 'static' },
+        { x: 190, y: GH - 20, w: 140, h: 20, type: 'static' },
+        { x: 380, y: GH - 20, w: 260, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      // Ceil spikes attach to moving ceiling
+      roomFlags.crushCycle = 0;
+      door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 15: "Grand Finale Troll" - The ultimate Level Devil gauntlet!
+    case 14:
+      platforms = [
+        { x: 0, y: GH - 20, w: 160, h: 20, type: 'static' },
+        { x: 220, y: GH - 70, w: 70, h: 14, type: 'crumble', timer: 0, dropped: false, vy: 0, oy: GH - 70 },
+        { x: 360, y: GH - 110, w: 80, h: 14, type: 'disappear', timer: 0, gone: false },
+        { x: 480, y: GH - 150, w: 160, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      // Falling stalactite
+      spikes.push({ x: 130, y: 16, w: 24, h: 22, active: true, type: 'ceilingDrop', triggered: false, shakeTimer: 0, vy: 0 });
+      // Floor spike pit
+      for (let i = 0; i < 9; i++) {
+        spikes.push({ x: 165 + i * 34, y: GH - 20, w: 26, h: 18, active: true, type: 'floor' });
+      }
+      buttons.push({ x: 520, y: GH - 156, w: 22, h: 6, pressed: false, id: 'lockDoor' });
+      door = { x: 580, y: GH - 194, w: 26, h: 44, glow: 0, locked: false };
       break;
   }
-  roomDisp.textContent = 'Room ' + (n + 1);
-  deathDisp.textContent = 'Deaths: ' + deaths;
-  streakDisp.textContent = 'Streak: ' + cleanStreak;
+
+  roomDisp.textContent = `${n + 1}/${TOTAL_ROOMS}`;
+  deathDisp.textContent = deaths;
+  streakDisp.textContent = cleanStreak;
 }
 
+// ── Comedic Squish Death & Quick Respawn ────────────────────────────
 function die() {
   if (!player.alive) return;
   player.alive = false;
   if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
   deaths++;
   cleanStreak = 0;
-  streakDisp.textContent = 'Streak: 0';
+  streakDisp.textContent = '0';
+  deathDisp.textContent = deaths;
+
   sfxDeath();
-  addTrauma(0.8);
-  glitchTimer = 0.35;
-  emitParticles(player.x + player.w/2, player.y + player.h/2, '#f39c12', 24, 180);
-  emitParticles(player.x + player.w/2, player.y + player.h/2, '#ff00ff', 24, 160);
-  spawnScore(player.x, player.y - 10, 'GLITCHED!', '#ff0055');
-  deathDisp.textContent = 'Deaths: ' + deaths;
-  deathRespawnTimer = setTimeout(() => loadRoom(currentRoom), 550);
+  addTrauma(0.75);
+  glitchTimer = 0.25;
+  squishDeathTimer = 0.18;
+  deathPos = { x: player.x + player.w / 2, y: player.y + player.h / 2 };
+
+  emitParticles(deathPos.x, deathPos.y, '#e74c3c', 20, 160, 200);
+  emitParticles(deathPos.x, deathPos.y, '#f39c12', 16, 140, 150);
+  spawnScore(player.x, player.y - 14, 'SPLAT!', '#ff3b30');
+
+  // Sub-0.2s instant respawn loop to keep player immersed
+  deathRespawnTimer = setTimeout(() => {
+    loadRoom(currentRoom);
+  }, 190);
 }
 
+// ── Room Completion & Victory Flow ─────────────────────────────────
 function completeRoom() {
   cleanStreak++;
   sfxDoor(cleanStreak);
-  addTrauma(0.3);
-  emitParticles(door.x + door.w/2, door.y + door.h/2, '#00ff88', 35, 220);
+  addTrauma(0.35);
+  emitParticles(door.x + door.w / 2, door.y + door.h / 2, '#00ff88', 32, 220);
   spawnScore(door.x, door.y - 20, `ROOM ${currentRoom + 1} CLEARED!`, '#00ff88');
+
   currentRoom++;
 
-  if (currentRoom >= totalRooms) {
+  if (currentRoom >= TOTAL_ROOMS) {
     state = 'gameover';
     hud.style.display = 'none';
     goScr.classList.add('active');
-    document.getElementById('goTitle').textContent = 'YOU ESCAPED!';
-    document.getElementById('goRooms').textContent = totalRooms;
+
+    const totalSeconds = Math.max(1, Math.floor(speedrunTimer));
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    const timeFormatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+    document.getElementById('goTitle').textContent = 'CRYPT CLEARED!';
+    document.getElementById('goRooms').textContent = `${TOTAL_ROOMS}/${TOTAL_ROOMS}`;
     document.getElementById('goDeaths').textContent = deaths;
-    const r = deaths === 0 ? 'S+' : deaths < 5 ? 'S' : deaths < 10 ? 'A' : deaths < 20 ? 'B' : deaths < 35 ? 'C' : 'D';
-    document.getElementById('goRating').textContent = r;
+    document.getElementById('goTime').textContent = timeFormatted;
 
-    const prevBest = Storage.get('bestDeaths', 999);
-    if (deaths < prevBest) Storage.set('bestDeaths', deaths);
-    document.getElementById('goBest').textContent = `${Math.min(deaths, prevBest)} deaths`;
+    let rank = 'S+';
+    if (deaths > 20) rank = 'D';
+    else if (deaths > 12) rank = 'C';
+    else if (deaths > 6) rank = 'B';
+    else if (deaths > 2) rank = 'A';
+    else if (deaths > 0) rank = 'S';
+    document.getElementById('goRating').textContent = rank;
 
-    const finalScore = Math.max(100, totalRooms * 100 - deaths * 15);
+    const finalScore = Math.max(100, Math.floor(15000 - deaths * 130 - totalSeconds * 18));
+    document.getElementById('goScore').textContent = finalScore;
+
+    const bestScore = Storage.get('bestScore', 0);
+    if (finalScore > bestScore) Storage.set('bestScore', finalScore);
+
     const GAME_ID = 'glitch-dungeon';
     try {
       if (window.NexoraSDK) {
         if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(finalScore);
-        if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score: finalScore, xp: 50, gameId: GAME_ID });
+        if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score: finalScore, xp: 80, gameId: GAME_ID });
       }
       window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: finalScore, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(20, Math.floor(finalScore / 10))), gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score: finalScore } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(25, Math.floor(finalScore / 120))), gameId: GAME_ID } }, '*');
       window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
     } catch(e) {}
   } else {
     if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
-      window.NexoraSDK.levelComplete({ level: currentRoom, score: currentRoom * 100 });
+      window.NexoraSDK.levelComplete({ level: currentRoom, score: currentRoom * 150 });
     }
     loadRoom(currentRoom);
   }
@@ -517,326 +1041,792 @@ function rectOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+// ── Physics Simulation Step ────────────────────────────────────────
 function update(dt) {
   if (state !== 'play' || !player.alive) return;
+
   roomTimer += dt;
-  door.glow = (Math.sin(roomTimer * 4) + 1) / 2;
+  speedrunTimer += dt;
+  door.glow = (Math.sin(roomTimer * 4.5) + 1) / 2;
   squash.update(dt);
 
-  const spd = 160, jumpV = -320, grav = 900;
-  const ml = keys['ArrowLeft'] || keys['a'] || tL;
-  const mr = keys['ArrowRight'] || keys['d'] || tR;
+  // Subtle warm dungeon torch crackle cadence & rising ember motes
+  if (torches.length > 0 && !roomFlags.darkness) {
+    torchCrackleTimer -= dt;
+    if (torchCrackleTimer <= 0) {
+      torchCrackleTimer = 1.6 + cosmeticRand() * 2.1;
+      sfxTorchCrackle();
+      const tSrc = torches[Math.floor(cosmeticRand() * torches.length)];
+      if (tSrc) emitParticles(tSrc.x + (cosmeticRand() - 0.5) * 6, tSrc.y - 8, '#fbbf24', 2, 24);
+    }
+  }
+
+  // Speedrun clock display update
+  const m = Math.floor(speedrunTimer / 60);
+  const s = Math.floor(speedrunTimer % 60);
+  const ds = Math.floor((speedrunTimer * 10) % 10);
+  timerDisp.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${ds}`;
+
+  // Panic timer & blinking eyes
+  player.blinkTimer -= dt;
+  if (player.blinkTimer <= 0) {
+    player.eyeShut = true;
+    if (player.blinkTimer <= -0.12) {
+      player.eyeShut = false;
+      player.blinkTimer = 2.0 + cosmeticRand() * 2.5;
+    }
+  }
+
+  // Input polling
+  let ml = keys['ArrowLeft'] || keys['a'] || keys['A'] || tL;
+  let mr = keys['ArrowRight'] || keys['d'] || keys['D'] || tR;
+  if (invertedControls) {
+    const tmp = ml; ml = mr; mr = tmp;
+  }
+
+  const runSpd = 175;
+  const jumpForce = -330;
+  const grav = 920;
 
   player.vx = 0;
-  if (ml) player.vx = -spd;
-  if (mr) player.vx = spd;
+  if (ml) { player.vx = -runSpd; player.facing = -1; }
+  if (mr) { player.vx = runSpd; player.facing = 1; }
 
-  const gDir = roomFlags.gravFlipped ? -1 : 1;
-  player.vy += grav * gDir * dt;
+  // Footstep sound & particles
+  if (player.grounded && player.vx !== 0) {
+    player.runCycle += dt * 16;
+    player.footstepTimer += dt;
+    if (player.footstepTimer >= 0.22) {
+      player.footstepTimer = 0;
+      sfxFootstep();
+      emitParticles(player.x + player.w / 2, player.y + player.h, 'rgba(243,156,18,0.4)', 2, 30);
+    }
+  } else {
+    player.runCycle = 0;
+  }
 
-  // Coyote time & Input buffer
+  // Gravity
+  const gravSign = roomFlags.gravFlipped ? -1 : 1;
+  player.vy += grav * gravSign * dt;
+
+  // Coyote time & Jump buffering
   if (player.grounded) {
-    coyoteTimer = 0.1;
+    coyoteTimer = 0.11; // 110ms coyote time
   } else {
     coyoteTimer -= dt;
   }
   jumpBufferTimer -= dt;
 
   if (jumpBufferTimer > 0 && (player.grounded || coyoteTimer > 0)) {
-    player.vy = jumpV * gDir;
+    player.vy = jumpForce * gravSign;
     player.grounded = false;
     coyoteTimer = 0;
     jumpBufferTimer = 0;
-    squash.trigger(0.35);
+    squash.trigger(0.36);
     sfxJump();
-    emitParticles(player.x + player.w/2, player.y + (gDir > 0 ? player.h : 0), '#f39c12', 6, 60);
-
-    if (currentRoom === 5) {
-      roomFlags.gravFlipped = !roomFlags.gravFlipped;
-      sfxTrap();
-      addTrauma(0.3);
-      glitchTimer = 0.15;
-    }
+    emitParticles(player.x + player.w / 2, player.y + (gravSign > 0 ? player.h : 0), '#f39c12', 6, 70);
   }
 
   const prevX = player.x;
   const prevY = player.y;
   player.x += player.vx * dt;
   player.y += player.vy * dt;
+
   const wasGrounded = player.grounded;
   player.grounded = false;
 
-  // Platform collision - Resolved with Prior Position Separation
+  // ── Platform Collisions ──────────────────────────────────────────
   for (const p of platforms) {
     if (p.type === 'disappear' && p.gone) continue;
-    if (p.type === 'shake' && p.fallen) continue;
+    if (p.type === 'crumble' && p.dropped && p.y > GH + 40) continue;
     if (!rectOverlap(player, p)) continue;
 
-    // If player was vertically clear in the previous frame, resolve vertically
-    if (gDir > 0 && prevY + player.h <= p.y + 4 && player.vy >= 0) {
+    // Normal downward gravity landing
+    if (gravSign > 0 && prevY + player.h <= p.y + 6 && player.vy >= 0) {
       player.y = p.y - player.h;
       if (!wasGrounded) {
-        squash.trigger(-0.25);
-        emitParticles(player.x + player.w/2, player.y + player.h, '#f39c12', 4, 40);
+        squash.trigger(-0.24);
+        sfxLand();
+        emitParticles(player.x + player.w / 2, player.y + player.h, '#f39c12', 4, 45);
       }
       player.grounded = true;
       player.vy = 0;
 
+      // Platform special triggers
       if (p.type === 'disappear' && !p.gone) {
         p.timer += dt;
-        if (p.timer > 0.25) {
-          p.gone = true; sfxTrap(); addTrauma(0.2); glitchTimer = 0.12;
-          emitParticles(p.x + p.w/2, p.y + p.h/2, '#ff00ff', 12, 100);
+        if (p.timer > 0.3) {
+          p.gone = true;
+          sfxTrap();
+          addTrauma(0.2);
+          glitchTimer = 0.12;
+          emitParticles(p.x + p.w / 2, p.y + p.h / 2, '#ff00ff', 16, 110);
         }
       }
-      if (p.type === 'shake' && !p.shaking) {
-        p.shaking = true; p.timer = 0;
+      if (p.type === 'crumble' && !p.dropped) {
+        p.timer += dt;
+        if (p.timer > 0.15) {
+          p.dropped = true;
+          p.vy = 60;
+          sfxTrap();
+          addTrauma(0.25);
+          emitParticles(p.x + p.w / 2, p.y + p.h / 2, '#e74c3c', 14, 120);
+        }
       }
-    } else if (gDir < 0 && prevY >= p.y + p.h - 4 && player.vy <= 0) {
+      if (p.type === 'rune' && !invertedControls) {
+        invertedControls = true;
+        sfxSpring();
+        addTrauma(0.3);
+        spawnScore(p.x + p.w / 2, p.y - 16, 'CONTROLS INVERTED!', '#ff00ff');
+      }
+    }
+    // Inverted upward gravity landing
+    else if (gravSign < 0 && prevY >= p.y + p.h - 6 && player.vy <= 0) {
       player.y = p.y + p.h;
       if (!wasGrounded) {
-        squash.trigger(-0.25);
-        emitParticles(player.x + player.w/2, player.y, '#f39c12', 4, 40);
+        squash.trigger(-0.24);
+        sfxLand();
+        emitParticles(player.x + player.w / 2, player.y, '#f39c12', 4, 45);
       }
       player.grounded = true;
       player.vy = 0;
-
-      if (p.type === 'disappear' && !p.gone) {
-        p.timer += dt;
-        if (p.timer > 0.25) {
-          p.gone = true; sfxTrap(); addTrauma(0.2); glitchTimer = 0.12;
-          emitParticles(p.x + p.w/2, p.y + p.h/2, '#ff00ff', 12, 100);
-        }
-      }
-      if (p.type === 'shake' && !p.shaking) {
-        p.shaking = true; p.timer = 0;
-      }
-    } else if (gDir > 0 && prevY >= p.y + p.h - 4 && player.vy < 0) {
-      // Ceiling head bonk
+    }
+    // Head bonk
+    else if (gravSign > 0 && prevY >= p.y + p.h - 6 && player.vy < 0) {
       player.y = p.y + p.h;
       player.vy = 0;
-    } else if (gDir < 0 && prevY + player.h <= p.y + 4 && player.vy > 0) {
-      // Inverted ceiling head bonk
+    } else if (gravSign < 0 && prevY + player.h <= p.y + 6 && player.vy > 0) {
       player.y = p.y - player.h;
       player.vy = 0;
-    } else {
-      // True lateral wall collision
+    }
+    // Lateral wall collision
+    else {
       if (player.vx > 0) player.x = p.x - player.w;
       else if (player.vx < 0) player.x = p.x + p.w;
       player.vx = 0;
     }
   }
 
-  // Shaking platforms
+  // Elevator platform motion & crumble platform fall
   for (const p of platforms) {
-    if (p.type !== 'shake') continue;
-    if (p.shaking && !p.fallen) {
-      p.timer += dt;
-      p.x = p.x + Math.sin(p.timer * 60) * 1.5;
-      if (p.timer > 0.7) {
-        p.fallen = true; p.vy = 0; sfxTrap(); addTrauma(0.25); glitchTimer = 0.12;
-        emitParticles(p.x + p.w/2, p.y + p.h/2, '#ff00ff', 14, 120);
-      }
+    if (p.type === 'elevator') {
+      p.y += p.vy * dt;
+      if (p.y <= p.minY || p.y >= p.maxY) p.vy = -p.vy;
     }
-    if (p.fallen) {
-      p.vy += 400 * dt;
+    if (p.type === 'crumble' && p.dropped) {
+      p.vy += 650 * dt;
       p.y += p.vy * dt;
     }
   }
 
-  // Floor spikes
-  if (currentRoom === 2 || currentRoom === 5 || currentRoom === 7 || currentRoom === 9) {
-    for (const s of spikes) {
-      if (s.type === 'floor' && !s.triggered && player.x + player.w > s.x && player.x < s.x + s.w && player.y + player.h >= s.y - 10) {
-        s.triggered = true;
+  // ── Spring Pads ──────────────────────────────────────────────────
+  for (const sp of springs) {
+    if (rectOverlap(player, sp) && player.vy >= 0) {
+      player.vy = sp.power;
+      player.grounded = false;
+      squash.trigger(0.5);
+      sfxSpring();
+      addTrauma(0.2);
+      emitParticles(sp.x + sp.w / 2, sp.y, '#f1c40f', 12, 120);
+      spawnScore(sp.x + sp.w / 2, sp.y - 12, 'BOING!', '#f1c40f');
+    }
+  }
+
+  // ── Buttons & Switches ───────────────────────────────────────────
+  for (const btn of buttons) {
+    if (!btn.pressed && rectOverlap(player, btn)) {
+      btn.pressed = true;
+      sfxSpring();
+      addTrauma(0.25);
+      spawnScore(btn.x + btn.w / 2, btn.y - 14, 'SWITCH ACTIVATED!', '#00ff88');
+
+      if (btn.id === 'gate') {
+        roomFlags.switchPressed = true;
+        // Lock door into reachable position
+        door.locked = true;
+        door.x = 480;
       }
-      if (s.triggered && !s.active) {
-        s.timer += dt;
-        if (s.timer >= s.delay) {
-          s.active = true; sfxTrap(); addTrauma(0.35); glitchTimer = 0.12;
-          spawnScore(s.x + s.w/2, s.y - 15, 'SPIKES!', '#ff0055');
+      if (btn.id === 'lockDoor') {
+        roomFlags.switchPressed = true;
+        door.locked = true;
+      }
+    }
+  }
+
+  // ── Spike Hazards ────────────────────────────────────────────────
+  for (const s of spikes) {
+    if (s.type === 'ceilingDrop') {
+      // Trigger drop when player passes within 35px horizontally
+      if (!s.triggered && Math.abs((player.x + player.w / 2) - (s.x + s.w / 2)) < 40) {
+        s.triggered = true;
+        s.shakeTimer = 0.16;
+        sfxTrap();
+      }
+      if (s.triggered) {
+        if (s.shakeTimer > 0) {
+          s.shakeTimer -= dt;
+        } else {
+          s.vy += 850 * dt;
+          s.y += s.vy * dt;
         }
       }
+      if (rectOverlap(player, { x: s.x, y: s.y, w: s.w, h: s.h })) die();
+    } else if (s.type === 'ceiling') {
+      if (rectOverlap(player, { x: s.x, y: s.y, w: s.w, h: s.h })) die();
+    } else {
+      // Floor spikes
       if (s.active && rectOverlap(player, { x: s.x, y: s.y - s.h, w: s.w, h: s.h })) die();
     }
   }
 
-  // Ceiling drop
-  if (currentRoom === 3 || (currentRoom === 9 && roomTimer > 1)) {
-    if (!roomFlags.ceilDrop && (player.vx !== 0 || !player.grounded)) {
-      roomFlags.ceilDrop = true; sfxTrap(); addTrauma(0.4); glitchTimer = 0.15;
-      spawnScore(GW / 2, 60, 'CEILING CRUSH!', '#ff00ff');
+  // ── Room 4 & 10 Shy / Moving Door Mechanics ──────────────────────
+  if (currentRoom === 3) {
+    const dist = Math.hypot((player.x + player.w / 2) - (door.x + door.w / 2), (player.y + player.h / 2) - (door.y + door.h / 2));
+    if (dist < 115 && roomFlags.doorMoved < 3) {
+      roomFlags.doorMoved++;
+      sfxTrap();
+      addTrauma(0.2);
+      glitchTimer = 0.1;
+      const step = (door.x > GW / 2) ? -110 : 130;
+      door.x = Math.max(70, Math.min(GW - 80, door.x + step));
+      spawnScore(door.x, door.y - 18, 'TOO SLOW!', '#ff00ff');
     }
-    if (roomFlags.ceilDrop && roomFlags.ceilY < GH - 80) {
-      roomFlags.ceilY += 80 * dt;
-      if (player.y < roomFlags.ceilY + 10) {
-        player.y = roomFlags.ceilY + 10;
-        if (player.y + player.h >= GH - 20) die();
+  }
+  if (currentRoom === 9 && !door.locked) {
+    // Room 10: Door runs toward right alcove if player approaches
+    const dist = Math.hypot((player.x + player.w / 2) - (door.x + door.w / 2), (player.y + player.h / 2) - (door.y + door.h / 2));
+    if (dist < 100 && roomFlags.doorMoved < 2) {
+      roomFlags.doorMoved++;
+      door.x = 480;
+      door.y = GH - 144; // safely resting on alcove ledge
+      sfxTrap();
+      addTrauma(0.2);
+      spawnScore(door.x, door.y - 18, 'ALCOVE RETREAT!', '#f39c12');
+    }
+  }
+
+  // ── Room 14: Crushing Ceiling Cycle ──────────────────────────────
+  if (currentRoom === 13) {
+    roomFlags.crushCycle = (roomFlags.crushCycle || 0) + dt;
+    const period = 3.6;
+    const progress = (roomFlags.crushCycle % period) / period;
+    let ceilDown = 0;
+    if (progress < 0.4) {
+      // Descend
+      ceilDown = (progress / 0.4) * (GH - 75);
+    } else if (progress < 0.6) {
+      // Hold at bottom
+      ceilDown = GH - 75;
+    } else {
+      // Ascend
+      ceilDown = (1 - (progress - 0.6) / 0.4) * (GH - 75);
+    }
+    roomFlags.ceilY = ceilDown;
+
+    // Check if player is crushed against floor outside safety alcoves
+    if (player.y < roomFlags.ceilY + 20) {
+      const inAlcove1 = (player.x > 140 && player.x + player.w < 190);
+      const inAlcove2 = (player.x > 330 && player.x + player.w < 380);
+      if (!inAlcove1 && !inAlcove2 && roomFlags.ceilY > GH - 100) {
+        die();
       }
     }
   }
 
-  // Door moves
-  if (currentRoom === 4 || currentRoom === 8 || currentRoom === 9) {
-    const dx = player.x - door.x, dy = player.y - door.y, dist = Math.sqrt(dx * dx + dy * dy);
-    const minSafeX = 24 + roomFlags.wallClose;
-    const maxSafeX = GW - 46 - roomFlags.wallClose;
-    const minSafeY = Math.max(40, roomFlags.ceilY + 24);
-    if (dist < 95 && roomFlags.doorMoved < (currentRoom === 9 ? 1 : 2)) {
-      const newX = door.x + (door.x > GW / 2 ? -90 : 90);
-      door.x = Math.max(minSafeX, Math.min(maxSafeX, newX));
-      door.y = Math.max(minSafeY, GH - 60);
-      roomFlags.doorMoved++; sfxTrap(); addTrauma(0.25); glitchTimer = 0.1;
-      spawnScore(door.x, door.y - 20, 'DOOR SHIFT', '#00ff88');
-    }
-    door.x = Math.max(minSafeX, Math.min(maxSafeX, door.x));
-    door.y = Math.max(minSafeY, door.y);
+  // ── Fake Door Troll Check ────────────────────────────────────────
+  if (fakeDoor && rectOverlap(player, fakeDoor)) {
+    sfxTrollBuzzer();
+    addTrauma(0.45);
+    glitchTimer = 0.2;
+    spawnScore(GW / 2, GH / 2, 'NOPE! NICE TRY!', '#ff0055');
+    player.x = 36;
+    player.y = GH - 64;
+    player.vx = 0;
+    player.vy = 0;
   }
 
-  // Walls close
-  if (currentRoom === 8 || currentRoom === 9) {
-    roomFlags.wallClose += roomFlags.wallSpeed * dt;
-    const wl2 = platforms.find(p => p.type === 'wall' && p.x === 0);
-    const wr2 = platforms.find(p => p.type === 'wall' && p.x > 10);
-    if (wl2) wl2.w = 10 + roomFlags.wallClose;
-    if (wr2) { wr2.x = GW - 10 - roomFlags.wallClose; wr2.w = 10 + roomFlags.wallClose; }
-    if (wl2 && wr2 && wl2.w + wr2.w >= GW - player.w) die();
-  }
-
-  // Bounds
+  // ── Boundaries Check ─────────────────────────────────────────────
   if (player.x < 0) player.x = 0;
   if (player.x + player.w > GW) player.x = GW - player.w;
-  if (player.y > GH + 50 || player.y < -50) die();
+  if (player.y > GH + 40 || player.y < -40) die();
 
-  // Door reach
-  if (rectOverlap(player, door)) completeRoom();
+  // ── Real Door Reach ──────────────────────────────────────────────
+  if (rectOverlap(player, door)) {
+    completeRoom();
+  }
 
   if (glitchTimer > 0) glitchTimer -= dt;
 }
 
+function getMasonryCache() {
+  if (masonryCacheCanvas) return masonryCacheCanvas;
+  const off = document.createElement('canvas');
+  off.width = GW;
+  off.height = GH;
+  const oc = off.getContext('2d');
+
+  // Warm torchlit limestone & slate dungeon masonry background
+  const bg = oc.createRadialGradient(GW * 0.5, GH * 0.48, 40, GW * 0.5, GH * 0.5, GW * 0.7);
+  bg.addColorStop(0, '#3a3028');
+  bg.addColorStop(0.65, '#2b241e');
+  bg.addColorStop(1, '#1e1915');
+  oc.fillStyle = bg;
+  oc.fillRect(0, 0, GW, GH);
+
+  // Staggered stone masonry blocks with subtle value variance
+  const brickH = 24, brickW = 48;
+  const shades = ['#382f27', '#322a23', '#3f352c', '#2d261f'];
+  for (let r = 0; r < GH; r += brickH) {
+    const rowIdx = Math.floor(r / brickH);
+    const rowOffset = (rowIdx % 2) * (brickW / 2);
+    for (let c = -brickW; c < GW + brickW; c += brickW) {
+      const colIdx = Math.floor((c + brickW) / brickW);
+      const h = Math.abs(rowIdx * 37 + colIdx * 19) % shades.length;
+      oc.fillStyle = shades[h];
+      oc.fillRect(c + rowOffset + 1, r + 1, brickW - 2, brickH - 2);
+      oc.fillStyle = 'rgba(255, 240, 210, 0.05)';
+      oc.fillRect(c + rowOffset + 1, r + 1, brickW - 2, 2);
+    }
+  }
+
+  // Vaulted crypt stone arch alcoves + hanging iron chains
+  const archXs = [GW * 0.25, GW * 0.5, GW * 0.75];
+  archXs.forEach((ax) => {
+    oc.fillStyle = 'rgba(18, 14, 10, 0.35)';
+    oc.beginPath();
+    oc.arc(ax, 185, 58, Math.PI, 0);
+    oc.lineTo(ax + 58, GH - 20);
+    oc.lineTo(ax - 58, GH - 20);
+    oc.closePath();
+    oc.fill();
+    oc.strokeStyle = 'rgba(245, 180, 90, 0.14)';
+    oc.lineWidth = 2;
+    oc.stroke();
+  });
+
+  // Hanging iron chains from ceiling beams
+  [145, 495].forEach((cx) => {
+    oc.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    oc.lineWidth = 2;
+    for (let cy = 14; cy < 96; cy += 10) {
+      oc.strokeRect(cx - 2, cy, 4, 7);
+    }
+  });
+
+  masonryCacheCanvas = off;
+  return off;
+}
+
+// ── Bespoke Dungeon Renderer ───────────────────────────────────────
 function draw() {
   X.clearRect(0, 0, W, H);
   X.save();
 
-  // Trauma-squared camera shake calculation
+  // Trauma-squared camera shake
   let shakeX = 0, shakeY = 0;
   if (screenTrauma > 0) {
-    const shakeMagnitude = screenTrauma * screenTrauma * 24;
-    shakeX = (Math.random() - 0.5) * shakeMagnitude;
-    shakeY = (Math.random() - 0.5) * shakeMagnitude;
+    const shakeMag = screenTrauma * screenTrauma * 26;
+    shakeX = (cosmeticRand() - 0.5) * shakeMag;
+    shakeY = (cosmeticRand() - 0.5) * shakeMag;
     screenTrauma = Math.max(0, screenTrauma - 0.05 * 2.2);
   }
   X.translate(offX + shakeX, offY + shakeY);
   X.scale(scale, scale);
 
-  // Background - Stone Catacombs
-  X.fillStyle = '#0f141d'; X.fillRect(0, 0, GW, GH);
+  // 1. Cached Torchlit Stone Masonry Crypt
+  X.drawImage(getMasonryCache(), 0, 0);
 
-  // Cobblestone Masonry Grid
-  X.strokeStyle = 'rgba(243, 156, 18, 0.05)'; X.lineWidth = 0.5;
-  for (let i = 0; i < GW; i += 40) { X.beginPath(); X.moveTo(i, 0); X.lineTo(i, GH); X.stroke(); }
-  for (let i = 0; i < GH; i += 40) { X.beginPath(); X.moveTo(0, i); X.lineTo(GW, i); X.stroke(); }
+  // 2. Wall Torches with warm radial ambient wash & animated teardrop flames
+  for (const t of torches) {
+    t.flameTime += 0.05;
+    const flicker = Math.sin(t.flameTime * 14) * 3.5 + Math.cos(t.flameTime * 23) * 2.5;
 
-  // Ceiling overlay
-  if ((currentRoom === 3 || currentRoom === 9) && roomFlags.ceilY > 0) {
-    X.fillStyle = '#111722'; X.fillRect(0, 0, GW, roomFlags.ceilY + 10);
-    X.fillStyle = '#e74c3c'; X.fillRect(0, roomFlags.ceilY + 8, GW, 3);
+    const grad = X.createRadialGradient(t.x, t.y, 8, t.x, t.y, 125 + flicker);
+    grad.addColorStop(0, 'rgba(251, 191, 36, 0.34)');
+    grad.addColorStop(0.5, 'rgba(234, 88, 12, 0.14)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    X.fillStyle = grad;
+    X.beginPath();
+    X.arc(t.x, t.y, 125 + flicker, 0, Math.PI * 2);
+    X.fill();
+
+    // Wrought-iron sconce bracket
+    X.fillStyle = '#334155';
+    X.fillRect(t.x - 3, t.y + 4, 6, 16);
+    X.fillStyle = '#475569';
+    X.fillRect(t.x - 7, t.y + 2, 14, 4);
+
+    // Teardrop outer flame & bright gold core
+    const fh = 13 + flicker * 0.45;
+    X.fillStyle = '#ea580c';
+    X.beginPath();
+    X.moveTo(t.x, t.y - fh);
+    X.quadraticCurveTo(t.x + 8, t.y - 2, t.x, t.y + 4);
+    X.quadraticCurveTo(t.x - 8, t.y - 2, t.x, t.y - fh);
+    X.fill();
+
+    X.fillStyle = '#fde047';
+    X.beginPath();
+    X.moveTo(t.x, t.y - fh * 0.62);
+    X.quadraticCurveTo(t.x + 4, t.y - 1, t.x, t.y + 3);
+    X.quadraticCurveTo(t.x - 4, t.y - 1, t.x, t.y - fh * 0.62);
+    X.fill();
   }
 
-  // Platforms
+  // 3. Crushing Ceiling Slab (Room 14)
+  if (currentRoom === 13 && roomFlags.ceilY > 0) {
+    X.fillStyle = '#3b332c';
+    X.fillRect(0, 0, GW, roomFlags.ceilY);
+    X.strokeStyle = '#dc2626';
+    X.lineWidth = 2;
+    X.strokeRect(0, 0, GW, roomFlags.ceilY);
+
+    for (let x = 8; x < GW - 8; x += 22) {
+      X.fillStyle = '#e74c3c';
+      X.beginPath();
+      X.moveTo(x, roomFlags.ceilY);
+      X.lineTo(x + 11, roomFlags.ceilY + 16);
+      X.lineTo(x + 22, roomFlags.ceilY);
+      X.closePath();
+      X.fill();
+    }
+  }
+
+  // 4. Platforms & Beveled Masonry Slabs
   for (const p of platforms) {
     if (p.type === 'disappear' && p.gone) continue;
-    if (p.type === 'shake' && p.fallen && p.y > GH) continue;
-    X.fillStyle = p.type === 'wall' ? '#11141c' : '#19202e';
-    X.fillRect(p.x, p.y, p.w, p.h);
-    X.strokeStyle = 'rgba(243, 156, 18, 0.15)'; X.lineWidth = 1; X.strokeRect(p.x, p.y, p.w, p.h);
-    if (p.type === 'disappear' && p.timer > 0 && !p.gone) { X.fillStyle = 'rgba(231,76,60,0.3)'; X.fillRect(p.x, p.y, p.w, p.h); }
-    if (p.type === 'shake' && p.shaking && !p.fallen) { X.fillStyle = 'rgba(243,156,18,0.25)'; X.fillRect(p.x, p.y, p.w, p.h); }
+    if (p.type === 'crumble' && p.dropped && p.y > GH) continue;
+
+    if (p.type === 'ice') {
+      X.fillStyle = '#38bdf8';
+      X.fillRect(p.x, p.y, p.w, p.h);
+      X.fillStyle = '#e0f2fe';
+      X.fillRect(p.x, p.y, p.w, 4);
+      X.strokeStyle = '#0284c7';
+      X.lineWidth = 1.5;
+      X.strokeRect(p.x, p.y, p.w, p.h);
+    } else if (p.type === 'rune') {
+      X.fillStyle = '#6d28d9';
+      X.fillRect(p.x, p.y, p.w, p.h);
+      X.strokeStyle = '#c084fc';
+      X.lineWidth = 2;
+      X.strokeRect(p.x, p.y, p.w, p.h);
+      // Crisp vector rune bolt (zero emoji)
+      const rx = p.x + p.w * 0.5 - 24, ry = p.y + 8;
+      X.fillStyle = '#fef08a';
+      X.beginPath();
+      X.moveTo(rx + 2, ry - 5); X.lineTo(rx - 3, ry + 1); X.lineTo(rx + 1, ry + 1);
+      X.lineTo(rx - 1, ry + 6); X.lineTo(rx + 4, ry); X.lineTo(rx, ry);
+      X.closePath();
+      X.fill();
+      X.fillStyle = '#ffffff';
+      X.font = 'bold 10px monospace';
+      X.textAlign = 'center';
+      X.fillText('RUNE', p.x + p.w / 2 + 6, p.y + 11);
+    } else {
+      X.fillStyle = p.type === 'wall' ? '#2c2620' : '#4a3f35';
+      X.fillRect(p.x, p.y, p.w, p.h);
+      // Sunlit/torchlit stone capstone edge
+      X.fillStyle = p.type === 'wall' ? '#3d342b' : '#6b5c4d';
+      X.fillRect(p.x, p.y, p.w, 4);
+      X.strokeStyle = 'rgba(245, 180, 90, 0.32)';
+      X.lineWidth = 1.4;
+      X.strokeRect(p.x, p.y, p.w, p.h);
+
+      // Subtle hairline stone seams on trick blocks
+      if (p.type === 'crumble' || p.type === 'disappear') {
+        X.strokeStyle = 'rgba(20, 14, 10, 0.55)';
+        X.lineWidth = 1.2;
+        X.beginPath();
+        X.moveTo(p.x + p.w * 0.35, p.y + 2);
+        X.lineTo(p.x + p.w * 0.42, p.y + p.h * 0.65);
+        X.moveTo(p.x + p.w * 0.68, p.y + p.h - 2);
+        X.lineTo(p.x + p.w * 0.62, p.y + p.h * 0.4);
+        X.stroke();
+      }
+      if (p.type === 'disappear' && p.timer > 0) {
+        X.fillStyle = 'rgba(239, 68, 68, 0.38)';
+        X.fillRect(p.x, p.y, p.w, p.h);
+      }
+    }
   }
 
-  // Spikes
+  // 5. Spring Pads (coiled gold/bronze plate)
+  for (const sp of springs) {
+    X.fillStyle = '#b45309';
+    X.fillRect(sp.x, sp.y + 2, sp.w, sp.h - 2);
+    X.fillStyle = '#fbbf24';
+    X.fillRect(sp.x + 2, sp.y - 2, sp.w - 4, 4);
+  }
+
+  // 6. Switches / Buttons
+  for (const btn of buttons) {
+    X.fillStyle = btn.pressed ? '#10b981' : '#ef4444';
+    X.fillRect(btn.x, btn.y, btn.w, btn.h);
+    X.strokeStyle = '#fde68a';
+    X.lineWidth = 1.2;
+    X.strokeRect(btn.x, btn.y, btn.w, btn.h);
+  }
+
+  // 7. Spikes (metallic shaded steel thorns)
   for (const s of spikes) {
-    if (!s.active) continue;
-    X.fillStyle = '#e74c3c'; X.shadowColor = '#e74c3c'; X.shadowBlur = 6;
-    X.beginPath(); X.moveTo(s.x, s.y); X.lineTo(s.x + s.w/2, s.y - s.h); X.lineTo(s.x + s.w, s.y); X.closePath(); X.fill();
-    X.shadowBlur = 0;
+    if (s.type === 'ceilingDrop') {
+      let drawX = s.x;
+      if (s.shakeTimer > 0) {
+        drawX += (cosmeticRand() - 0.5) * 4;
+      }
+      X.fillStyle = '#dc2626';
+      X.beginPath();
+      X.moveTo(drawX, s.y);
+      X.lineTo(drawX + s.w / 2, s.y + s.h);
+      X.lineTo(drawX + s.w, s.y);
+      X.closePath();
+      X.fill();
+      X.fillStyle = '#fca5a5';
+      X.beginPath();
+      X.moveTo(drawX + s.w * 0.2, s.y);
+      X.lineTo(drawX + s.w / 2, s.y + s.h * 0.8);
+      X.lineTo(drawX + s.w / 2, s.y);
+      X.closePath();
+      X.fill();
+    } else if (s.type === 'ceiling') {
+      X.fillStyle = '#dc2626';
+      X.beginPath();
+      X.moveTo(s.x, s.y);
+      X.lineTo(s.x + s.w / 2, s.y + s.h);
+      X.lineTo(s.x + s.w, s.y);
+      X.closePath();
+      X.fill();
+    } else {
+      X.fillStyle = '#dc2626';
+      X.beginPath();
+      X.moveTo(s.x, s.y);
+      X.lineTo(s.x + s.w / 2, s.y - s.h);
+      X.lineTo(s.x + s.w, s.y);
+      X.closePath();
+      X.fill();
+      X.fillStyle = '#fca5a5';
+      X.beginPath();
+      X.moveTo(s.x + s.w * 0.22, s.y);
+      X.lineTo(s.x + s.w / 2, s.y - s.h * 0.85);
+      X.lineTo(s.x + s.w / 2, s.y);
+      X.closePath();
+      X.fill();
+    }
   }
 
-  // Stone Archway & Glowing Portal
-  X.fillStyle = '#101726';
-  X.fillRect(door.x - 4, door.y - 6, door.w + 8, door.h + 6);
-  X.strokeStyle = '#f39c12';
+  // 8. Fake Door (Room 7 Bamboozle)
+  if (fakeDoor) {
+    X.fillStyle = '#29221c';
+    X.fillRect(fakeDoor.x - 4, fakeDoor.y - 4, fakeDoor.w + 8, fakeDoor.h + 4);
+    X.strokeStyle = '#ef4444';
+    X.lineWidth = 2;
+    X.strokeRect(fakeDoor.x - 4, fakeDoor.y - 4, fakeDoor.w + 8, fakeDoor.h + 4);
+
+    X.fillStyle = '#10b981';
+    X.fillRect(fakeDoor.x, fakeDoor.y, fakeDoor.w, fakeDoor.h);
+    X.fillStyle = '#fef3c7';
+    X.font = 'bold 9px monospace';
+    X.textAlign = 'center';
+    X.fillText('EXIT?', fakeDoor.x + fakeDoor.w / 2, fakeDoor.y - 8);
+  }
+
+  // 9. Carved Stone Arch Exit Portal Door (Zero shadowBlur!)
+  X.fillStyle = '#29221c';
+  X.fillRect(door.x - 5, door.y - 6, door.w + 10, door.h + 6);
+  X.strokeStyle = '#fbbf24';
   X.lineWidth = 2;
-  X.strokeRect(door.x - 4, door.y - 6, door.w + 8, door.h + 6);
+  X.strokeRect(door.x - 5, door.y - 6, door.w + 10, door.h + 6);
 
-  // Portal Glow Mist
-  X.fillStyle = '#00ff88'; X.shadowColor = '#00ff88'; X.shadowBlur = 12 + door.glow * 10;
-  X.fillRect(door.x, door.y, door.w, door.h); X.shadowBlur = 0;
-  X.fillStyle = 'rgba(255,255,255,0.4)';
-  X.fillRect(door.x + 4, door.y + 4, door.w - 8, door.h - 8);
+  X.fillStyle = '#059669';
+  X.fillRect(door.x, door.y, door.w, door.h);
+  X.fillStyle = `rgba(52, 211, 153, ${0.45 + door.glow * 0.35})`;
+  X.fillRect(door.x + 2, door.y + 2, door.w - 4, door.h - 4);
+  X.fillStyle = '#d1fae5';
+  X.fillRect(door.x + 6, door.y + 6, door.w - 12, door.h - 12);
 
-  // Delver Adventurer with Squash and Stretch
+  // 10. Expressive Hooded Delver Rogue Sprite
   if (player && player.alive) {
     X.save();
-    X.translate(player.x + player.w/2, player.y + player.h/2);
-    X.scale(Math.max(0.2, 1 + squash.amt), Math.max(0.2, 1 - squash.amt));
+    X.translate(player.x + player.w / 2, player.y + player.h / 2);
+    X.scale(
+      Math.max(0.2, (1 + squash.amt) * player.facing),
+      Math.max(0.2, 1 - squash.amt)
+    );
 
-    // Adventurer Cloak
-    X.fillStyle = '#f39c12'; X.shadowColor = '#f39c12'; X.shadowBlur = 12;
-    X.fillRect(-player.w/2, -player.h/2, player.w, player.h);
-    X.shadowBlur = 0;
+    // Trailing crimson scarf fluttering behind runner
+    const scarfWave = Math.sin(roomTimer * 12) * 2.5;
+    X.fillStyle = '#dc2626';
+    X.beginPath();
+    X.moveTo(-6, -3);
+    X.lineTo(-17, -1 + scarfWave);
+    X.lineTo(-14, 5 + scarfWave * 0.6);
+    X.lineTo(-5, 3);
+    X.closePath();
+    X.fill();
 
-    // Belt / Tunic trim
-    X.fillStyle = '#10141e';
-    X.fillRect(-player.w/2, 2, player.w, 4);
+    // Adventurer Tunic
+    X.fillStyle = '#f59e0b';
+    X.fillRect(-player.w / 2, -player.h / 2, player.w, player.h);
 
-    // Adventurer Visor / Eyes
-    X.fillStyle = '#ffffff';
-    X.fillRect(-player.w/2 + 4, -player.h/2 + 4, player.w - 8, 4);
+    // Hood / Helmet Visor & Horns
+    X.fillStyle = '#b45309';
+    X.fillRect(-player.w / 2, -player.h / 2, player.w, 6);
+    X.fillRect(-player.w / 2 - 2, -player.h / 2 - 4, 3, 5);
+    X.fillRect(player.w / 2 - 1, -player.h / 2 - 4, 3, 5);
+
+    // Leather Belt
+    X.fillStyle = '#1e293b';
+    X.fillRect(-player.w / 2, 3, player.w, 4);
+
+    // Running legs animation
+    const legSwing = Math.sin(player.runCycle) * 4;
+    X.fillStyle = '#b45309';
+    X.fillRect(-6 + legSwing, player.h / 2 - 3, 4, 4);
+    X.fillRect(2 - legSwing, player.h / 2 - 3, 4, 4);
+
+    // Big Expressive Eyes
+    if (!player.eyeShut) {
+      X.fillStyle = '#ffffff';
+      X.fillRect(0, -player.h / 2 + 5, 5, 5);
+      X.fillRect(-6, -player.h / 2 + 5, 5, 5);
+
+      X.fillStyle = '#0f172a';
+      X.fillRect(2, -player.h / 2 + 6, 2.5, 3);
+      X.fillRect(-4, -player.h / 2 + 6, 2.5, 3);
+    } else {
+      X.fillStyle = '#2c3e50';
+      X.fillRect(0, -player.h / 2 + 7, 5, 1.5);
+      X.fillRect(-6, -player.h / 2 + 7, 5, 1.5);
+    }
     X.restore();
   }
 
-  // Draw Particles & Floating Scores
+  // 11. Room 12 Darkness Spotlight Mask
+  if (roomFlags.darkness && player) {
+    X.save();
+    const pX = player.x + player.w / 2;
+    const pY = player.y + player.h / 2;
+    const radius = 85;
+
+    const darkGrad = X.createRadialGradient(pX, pY, 15, pX, pY, radius);
+    darkGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    darkGrad.addColorStop(0.7, 'rgba(0, 0, 0, 0.4)');
+    darkGrad.addColorStop(1, 'rgba(5, 7, 12, 0.96)');
+
+    X.fillStyle = darkGrad;
+    X.fillRect(0, 0, GW, GH);
+    X.restore();
+  }
+
+  // 12. Particles & Floating Scores
   for (let i = 0; i < particlePool.length; i++) particlePool[i].draw(X);
   for (let i = 0; i < floatingScores.length; i++) floatingScores[i].draw(X);
 
-  // Room watermark
-  X.fillStyle = 'rgba(0,243,255,.04)'; X.font = 'bold 120px Courier New'; X.textAlign = 'center';
+  // Room Watermark
+  X.fillStyle = 'rgba(251, 191, 36, 0.06)';
+  X.font = '900 110px "Courier New"';
+  X.textAlign = 'center';
   X.fillText('' + (currentRoom + 1), GW / 2, GH / 2 + 40);
 
   X.restore();
 
-  // Glitch effect
+  // CRT Glitch Flash
   scanEl.style.opacity = glitchTimer > 0 ? '1' : '0';
   if (glitchTimer > 0) {
     X.save();
-    const sliceH = 6;
+    const sliceH = 8;
     for (let i = 0; i < 4; i++) {
-      const sy2 = Math.random() * H;
-      const sw = (Math.random() - 0.5) * 20 * scale;
-      X.drawImage(C, 0, sy2, W, sliceH, sw, sy2, W, sliceH);
+      const sy = cosmeticRand() * H;
+      const sx = (cosmeticRand() - 0.5) * 24 * scale;
+      X.drawImage(C, 0, sy, W, sliceH, sx, sy, W, sliceH);
     }
     X.restore();
   }
 }
 
-let lastTime = 0, rafId = null;
+// ── Game Loop with Clamped Delta Time ──────────────────────────────
+let lastTime = performance.now();
+let rafId = null;
+function _rebaseLoopClock() {
+  lastTime = performance.now();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) _rebaseLoopClock();
+});
+window.addEventListener('nexora:resume', _rebaseLoopClock);
+
 function loop(t) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
   if (state === 'destroyed') return;
   rafId = requestAnimationFrame(loop);
-  // Clamped delta time prevents physics spikes
-  const dt = Math.min((t - lastTime) / 1000, 0.1);
+
+  // Clamped dt between 0.001 and 0.05 to eliminate 120Hz/144Hz physics bugs
+  const rawDt = (t - lastTime) / 1000;
+  const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
   lastTime = t;
 
   if (state === 'play') update(dt);
+
   for (let i = 0; i < particlePool.length; i++) particlePool[i].update(dt);
   for (let i = 0; i < floatingScores.length; i++) floatingScores[i].update(dt);
 
   draw();
 }
 
+function startGame() {
+  resetChallengeSeedIfPresent();
+  state = 'play';
+  deaths = 0;
+  currentRoom = 0;
+  cleanStreak = 0;
+  speedrunTimer = 0;
+  hud.style.display = 'flex';
+  titleScr.classList.remove('active');
+  goScr.classList.remove('active');
+  loadRoom(currentRoom);
+}
+
+window.gameInstance = {
+  startGame,
+  loadRoom
+};
+
 loadRoom(0);
-rafId = requestAnimationFrame(t => { lastTime = t; loop(t); });
+rafId = requestAnimationFrame(t => {
+  lastTime = t;
+  loop(t);
+});
+
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof C !== 'undefined' && C && !C.__nexoraGameContextWired) {
+        C.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(C, { contextType: '2d' });
+        }
+        C.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        C.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = performance.now();
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
 })();
 </script>
 </body>

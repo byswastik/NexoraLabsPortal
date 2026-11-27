@@ -1,801 +1,1255 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Laser Slicer</title>
 <style>
-  body, canvas {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body, html {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #040814; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #e2e8f0;
+  }
+  #gameCanvas, canvas {
+    display: block; width: 100vw; height: 100vh;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #ui {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px; box-sizing: border-box; z-index: 10;
+  }
+  .hud-dock { display: flex; justify-content: space-between; width: 100%; pointer-events: none; gap: 8px; flex-wrap: wrap; }
+  .hud-pill {
+    background: rgba(6, 14, 28, 0.85);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(0, 243, 255, 0.35); border-radius: 20px;
+    padding: 8px 18px; font-size: 13px; font-weight: 800; color: #f1f5f9;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 12px rgba(0, 243, 255, 0.15);
+    display: flex; gap: 8px; align-items: center;
+  }
+  .hud-pill span.cyan { color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.6); }
+  .hud-pill span.pink { color: #ff007f; text-shadow: 0 0 10px rgba(255, 0, 127, 0.6); }
+  .hud-pill span.gold { color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.6); }
+
+  /* Virtual Controls on Mobile (strict coarse-pointer gating — zero desktop leak) */
+  #mobile-controls {
+    position: absolute; bottom: 20px; left: 0; right: 0; display: none;
+    justify-content: space-between; padding: 0 24px; pointer-events: none; z-index: 20;
+  }
+  @media (pointer: coarse) {
+    #mobile-controls { display: flex; }
+  }
+  .control-group { display: flex; gap: 12px; pointer-events: auto; }
+  .action-btn {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: rgba(0, 243, 255, 0.18); border: 2px solid rgba(0, 243, 255, 0.5);
+    backdrop-filter: blur(8px); color: #fff; font-size: 13px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: pan-y !important;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4), 0 0 15px rgba(0, 243, 255, 0.25);
+    transition: transform 0.1s, background 0.1s;
+  }
+  .action-btn:active, .action-btn.active {
+    transform: scale(0.92); background: rgba(0, 243, 255, 0.5);
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.8);
+  }
+
+  /* Screens & Modals */
+  .screen {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    background: radial-gradient(circle at center, rgba(6, 18, 38, 0.85) 0%, rgba(2, 6, 16, 0.95) 100%);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    z-index: 30; padding: 24px; box-sizing: border-box;
+  }
+  .hidden { display: none !important; }
+  .glass-card {
+    background: linear-gradient(145deg, rgba(8, 22, 44, 0.95), rgba(4, 12, 26, 0.98));
+    border: 1px solid rgba(0, 243, 255, 0.35); border-radius: 24px;
+    padding: 36px 44px; text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(0, 243, 255, 0.25);
+    max-width: 480px; width: 92%; max-height: 90vh; overflow-y: auto;
+    touch-action: pan-y !important;
+  }
+  .badge {
+    display: inline-block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: #00f3ff; border: 1px solid rgba(0, 243, 255, 0.4); padding: 4px 12px;
+    border-radius: 14px; margin-bottom: 14px; background: rgba(0, 243, 255, 0.1); font-weight: 700;
+  }
+  .title {
+    font-size: 32px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.5px;
+    background: linear-gradient(135deg, #00f3ff 0%, #0088ff 50%, #ff007f 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(0, 243, 255, 0.5)); margin-bottom: 8px;
+  }
+  .btn {
+    pointer-events: auto; padding: 14px 40px;
+    background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
+    color: #040814; border: none; border-radius: 14px;
+    font-size: 16px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 8px 26px rgba(0, 243, 255, 0.45);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    transition: transform 0.15s, box-shadow 0.15s; margin-top: 16px;
+    touch-action: pan-y !important;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(0, 243, 255, 0.7); }
+  .btn:active { transform: translateY(0); }
+
+  @media (max-height: 560px), (max-width: 520px) {
+    #ui { padding: 8px; }
+    .hud-dock { gap: 4px; }
+    .hud-pill { padding: 5px 10px; font-size: 11px; }
+    #mobile-controls { bottom: 10px; padding: 0 8px; }
+    .control-group { gap: 6px; }
+    .action-btn { width: 48px; height: 48px; font-size: 11px; }
+    .screen { padding: 8px; }
+    .glass-card { padding: 14px 18px; border-radius: 16px; max-height: calc(100vh - 16px); }
+    .badge { font-size: 9px; padding: 3px 10px; margin-bottom: 6px; }
+    .title { font-size: 20px; margin-bottom: 4px; }
+    .desc-text { font-size: 11px !important; line-height: 1.35 !important; margin-bottom: 8px !important; }
+    .controls-box { font-size: 10px !important; padding: 6px 10px !important; margin-bottom: 8px !important; }
+    .btn { padding: 10px 24px; min-height: 44px; font-size: 13px; margin-top: 6px; border-radius: 10px; }
+  }
+  @media (max-height: 290px) {
+    .glass-card { padding: 10px 14px; }
+    .badge, .desc-text, .controls-box { display: none !important; }
+    .title { font-size: 18px; margin-bottom: 6px; }
+    .btn { padding: 10px 22px; min-height: 44px; font-size: 12px; margin-top: 4px; }
   }
 </style>
-<meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Domain Conquest</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
-    body { background: #070c18; overflow: hidden; width: 100vw; height: 100vh; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #fff; }
-    #canvas { display: block; width: 100%; height: 100%; }
-    
-    #hud {
-      position: absolute; top: 16px; left: 16px; right: 16px;
-      display: flex; justify-content: space-between; align-items: center;
-      pointer-events: none; z-index: 10;
-    }
-    .hud-pill {
-      background: rgba(8, 14, 26, 0.82);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 243, 255, 0.25);
-      border-radius: 30px;
-      padding: 8px 18px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #e2e8f0;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-      display: flex; gap: 8px; align-items: center;
-    }
-    .hud-pill span.cyan { color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.5); }
-    .hud-pill span.gold { color: #ffd700; }
-    
-    .modal {
-      position: absolute; inset: 0;
-      background: rgba(4, 8, 16, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      opacity: 0; pointer-events: none; transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 100; padding: 20px;
-    }
-    .modal.show { opacity: 1; pointer-events: auto; }
-    .modal-box {
-      border: 1px solid rgba(0, 243, 255, 0.35);
-      background: rgba(8, 14, 28, 0.92);
-      padding: 38px 46px;
-      border-radius: 24px;
-      text-align: center;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 243, 255, 0.15);
-      max-width: 420px; width: 88%;
-    }
-    .domain-badge {
-      display: inline-block;
-      font-size: 11px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: #00f3ff;
-      border: 1px solid rgba(0, 243, 255, 0.35);
-      padding: 4px 12px;
-      border-radius: 14px;
-      margin-bottom: 16px;
-      background: rgba(0, 243, 255, 0.08);
-    }
-    .cyber-btn {
-      background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
-      border: none; color: #040810;
-      padding: 14px 36px; cursor: pointer;
-      border-radius: 14px; font-weight: 800; font-size: 15px;
-      letter-spacing: 1px; text-transform: uppercase;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      margin-top: 18px; box-shadow: 0 4px 20px rgba(0, 243, 255, 0.35);
-    }
-    .cyber-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 28px rgba(0, 243, 255, 0.55);
-    }
-    .cyber-btn:active { transform: translateY(0); }
-    
-    #controls {
-      position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-      text-align: center; font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
-      color: rgba(0, 243, 255, 0.7); pointer-events: none; z-index: 10;
-    }
-    #dpad {
-      position: absolute; bottom: 24px; right: 24px;
-      display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px);
-      gap: 8px; z-index: 25; touch-action: none;
-    }
-    .touch-btn {
-      width: 48px; height: 48px; border-radius: 14px;
-      background: rgba(8, 20, 38, 0.85);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(0, 243, 255, 0.3);
-      color: #00f3ff; font-size: 18px; font-weight: bold; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-      touch-action: none; user-select: none;
-      transition: all 0.15s ease;
-    }
-    .touch-btn:active {
-      transform: scale(0.92);
-      background: #00f3ff; color: #040810;
-      box-shadow: 0 0 16px rgba(0, 243, 255, 0.6);
-    }
-  </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
-  <canvas id="canvas"></canvas>
-  <div id="hud">
-    <div class="hud-pill">TERRITORY: <span id="score-val" class="cyan">0</span>%</div>
-    <div class="hud-pill">BEST: <span id="high-val" class="gold">0</span>%</div>
-    <div class="hud-pill">TIME: <span id="time-val" class="cyan">02:00</span></div>
-  </div>
-  <div id="controls">[W/A/S/D] or [Swipe/D-Pad] to Claim Territory Sectors</div>
-  
-  <div id="dpad">
-    <div></div><button class="touch-btn" id="dpad-up">▲</button><div></div>
-    <button class="touch-btn" id="dpad-left">◀</button><div></div><button class="touch-btn" id="dpad-right">▶</button>
-    <div></div><button class="touch-btn" id="dpad-down">▼</button><div></div>
-  </div>
+<canvas id="gameCanvas"></canvas>
 
-  <div id="gameover" class="modal">
-    <div class="modal-box">
-      <div class="domain-badge">TERRITORY SUMMARY</div>
-      <h2 id="go-title" style="color:#00f3ff; font-size:26px; font-weight:800; margin-bottom:12px; letter-spacing:1px; text-transform:uppercase;">ROUND COMPLETE</h2>
-      <div style="font-size:16px; color:#cbd5e1; margin-bottom:6px;">DOMAIN CONTROLLED: <span id="final-score" style="color:#00f3ff; font-size:24px; font-weight:800;">0</span>%</div>
-      <button class="cyber-btn" id="retry-btn">CLAIM DOMAIN</button>
+<div id="ui">
+  <div class="hud-dock">
+    <div class="hud-pill">CORDONED: <span id="claimedEl" class="cyan">0.0%</span> / 75%</div>
+    <div class="hud-pill">LEVEL: <span id="levelEl" class="cyan">1</span></div>
+    <div class="hud-pill">LIVES: <span id="livesEl" class="pink">♥♥♥</span></div>
+    <div class="hud-pill">SCORE: <span id="scoreEl" class="gold">0</span></div>
+  </div>
+</div>
+
+<div id="mobile-controls">
+  <div class="control-group">
+    <div class="action-btn" id="m-left">◀</div>
+    <div class="action-btn" id="m-right">▶</div>
+  </div>
+  <div class="control-group">
+    <div class="action-btn" id="m-up">▲</div>
+    <div class="action-btn" id="m-down">▼</div>
+  </div>
+  <div class="control-group">
+    <div class="action-btn" id="m-slice" style="background:rgba(255,0,127,0.3); border-color:#ff007f;">CUT</div>
+  </div>
+</div>
+
+<div id="startScreen" class="screen">
+  <div class="glass-card">
+    <div class="badge">STAINED-GLASS TERRITORY SLICER</div>
+    <h1 class="title">LASER SLICER</h1>
+    <p class="desc-text" style="color:#cbd5e1; font-size:13px; line-height:1.6; margin-bottom:14px;">
+      Glide along the gilt perimeter frame and carve luminous beams across the pane to seal stained-glass chambers away from bouncing prism sentinels. Seal <strong>75%</strong> to complete the mosaic!
+    </p>
+
+    <div class="controls-box" style="background:rgba(255,255,255,0.05); border:1px solid rgba(0,243,255,0.25); border-radius:12px; padding:12px 16px; font-size:12px; color:#ffd700; margin-bottom:14px;">
+      <b>DESKTOP</b>: [WASD / Arrows] Move along perimeter &bull; [SPACE or Click] Carve Beam<br>
+      <b>MOBILE</b>: Tap across the pane, or use on-screen D-Pad + CUT!
     </div>
+
+    <button class="btn" id="startBtn">START SLICING</button>
   </div>
+</div>
 
-  <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    let W, H;
-    
-    function resize() {
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = W; canvas.height = H;
-    }
-    window.addEventListener('resize', resize); resize();
+<div id="gameOverScreen" class="screen hidden">
+  <div class="glass-card">
+    <div class="badge" id="overBadge">MOSAIC COMPLETE</div>
+    <h2 class="title" id="overTitle">GAME OVER</h2>
+    <div style="font-size:1.6rem; font-weight:800; color:#00f3ff; margin:10px 0;" id="finalScore">0 PTS</div>
+    <p style="color:#ffd700; font-weight:700;" id="finalClaimed">MAX SEALED: 0%</p>
+    <button class="btn" id="restartBtn">PLAY AGAIN</button>
+  </div>
+</div>
 
-    let audioCtx = null;
-    let muted = false;
-    let highScore = 0;
+<script>
 
-    try {
-      if (window.NexoraSDK && NexoraSDK.storage) {
-        highScore = NexoraSDK.storage.get('grid_claim_highscore', 0) || 0;
-        const hEl = document.getElementById('high-val');
-        if (hEl) hEl.textContent = (highScore / 100).toFixed(1);
-      }
-    } catch(e) {}
-
-    function initAudio() {
-      if(!audioCtx) {
-        try { 
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
-          if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
-            NexoraSDK.registerAudioContext(audioCtx);
-          }
-        } catch(e){}
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    }
-
-    function playSound(freq, type='sine', dur=0.1) {
-      let _m = false;
-      if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-      if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-      if (typeof muted !== 'undefined' && muted) _m = true;
-      if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-      if (_m) return;
-
-      if(muted || !audioCtx) return;
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+// ── Safe Storage Persistence ──────────────────────────────────────────
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch (e) {
+    hasLS = false;
+  }
+  return {
+    get: (k, fb = null) => {
       try {
-        if(audioCtx.state === 'suspended') audioCtx.resume();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = type;
-        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.05, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + dur);
-      } catch(e){}
+        if (window.NexoraSDK && NexoraSDK.storage) {
+          const v = NexoraSDK.storage.get(k);
+          if (v !== undefined && v !== null) return v;
+        }
+      } catch (e) {}
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      try {
+        if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set(k, v);
+      } catch (e) {}
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+      }
+    }
+  };
+})();
+
+// ── Web Audio Synthesis Engine ────────────────────────────────────────
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let masterGain = null;
+let isMuted = false;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new AudioContextClass();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);
+    if (typeof audioCtx.createDynamicsCompressor === 'function') {
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+      comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+      masterGain.connect(comp);
+      comp.connect(audioCtx.destination);
+    } else {
+      masterGain.connect(audioCtx.destination);
+    }
+    if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+      NexoraSDK.registerAudioContext(audioCtx);
+    }
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+    audioCtx.resume().catch(()=>{});
+  }
+}
+
+function setMute(muted) {
+  isMuted = !!muted;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.04);
+  }
+  if (isMuted && audioCtx && audioCtx.state === 'running') {
+    setTimeout(() => { if (isMuted && audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(()=>{}); }, 60);
+  } else if (!isMuted && audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(()=>{});
+  }
+}
+
+function playSound(freq, type='sine', dur=0.15, vol=0.18, slide=0, cutoff=1800) {
+  if (isMuted || !audioCtx) return;
+  try {
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slide !== 0) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), now + dur);
+    }
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, now);
+    const attackEnd = Math.min(dur * 0.25, 0.004);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + attackEnd);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(e){} };
+    osc.start(now);
+    osc.stop(now + dur);
+  } catch(e) {}
+}
+
+function playLaserHum() {
+  playSound(520 + cosmeticRand() * 45, 'triangle', 0.09, 0.09, 140, 2200);
+}
+
+function playSealChime(streak = 0, isMega = false) {
+  const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+  const root = scale[streak % scale.length];
+  playSound(root, 'triangle', 0.25, 0.18, 0, 2600);
+  setTimeout(() => playSound(root * 1.25, 'triangle', 0.25, 0.18, 0, 2800), 75);
+  setTimeout(() => playSound(root * 1.5, 'sine', 0.35, 0.22, 0, 3200), 150);
+  if (isMega) {
+    setTimeout(() => playSound(root * 2.0, 'sine', 0.42, 0.24, 0, 3800), 225);
+  }
+}
+
+function playShatterBuzz() {
+  playSound(190, 'sawtooth', 0.28, 0.22, -110, 680);
+  playSound(95, 'triangle', 0.34, 0.24, -45, 420);
+}
+
+// ── Nexora SDK Protocol Handshake ─────────────────────────────────────
+window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'grid-claim' }, '*');
+window.addEventListener("message", (e) => {
+  if (!e.data) return;
+  const type = e.data.type || e.data;
+  const payload = e.data.payload || {};
+
+  if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
+    setMute(payload.isMuted ?? e.data.isMuted ?? e.data.muted ?? !isMuted);
+  } else if (type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    gameState = 'DESTROYED';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { Promise.resolve(audioCtx.close()).catch(() => {}); } catch(err){}
+      audioCtx = null;
+    }
+    const cvs = document.getElementById('gameCanvas');
+    if (cvs) { cvs.width = 0; cvs.height = 0; }
+  } else if (type === 'NEXORA_RESTART_GAME') {
+    initGame();
+  }
+});
+
+// ── Canvas Setup ──────────────────────────────────────────────────────
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+let lastShakeX = 0, lastShakeY = 0;
+
+function resize() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    width = m.width;
+    height = m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const targetW = Math.max(1, Math.round(width * dpr));
+    const targetH = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+    }
+    ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
+  }
+  updateArenaLayout();
+  releaseRenderCaches();
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _gclResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_gclResizeRaf) cancelAnimationFrame(_gclResizeRaf);
+    _gclResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
+
+// ── Containment Arena Layout ──────────────────────────────────────────
+let arena = { x: 0, y: 0, w: 0, h: 0 };
+function updateArenaLayout() {
+  const pad = Math.min(width, height) * 0.12;
+  const maxW = Math.min(width - 40, 720);
+  const maxH = Math.min(height - 130, 560);
+  arena.w = maxW;
+  arena.h = maxH;
+  arena.x = (width - maxW) / 2;
+  arena.y = 80 + (height - 90 - maxH) / 2;
+}
+updateArenaLayout();
+
+// ── Game State & Entities ─────────────────────────────────────────────
+let gameState = 'START';
+let rafId = null;
+let lastTime = performance.now();
+
+let level = 1;
+let lives = 3;
+let score = 0;
+let claimedPercent = 0;
+
+// Subdivided claimed polygons / chambers
+let activeChambers = [];
+let sparks = [];
+
+// Slicer drone on perimeter
+let player = {
+  x: 0, y: 0,
+  vx: 0, vy: 0,
+  speed: 360,
+  size: 8
+};
+
+// Active laser cutting beam
+let activeSlice = null;
+
+// Screen Shake & Juice
+let screenTrauma = 0;
+function triggerTrauma(amt) { screenTrauma = Math.min(1.0, screenTrauma + amt); }
+
+const particles = [];
+let bgCacheCanvas = null;
+let mosaicCacheCanvas = null;
+let cacheW = 0, cacheH = 0;
+function releaseRenderCaches() {
+  if (bgCacheCanvas) { bgCacheCanvas.width = 0; bgCacheCanvas.height = 0; bgCacheCanvas = null; }
+  if (mosaicCacheCanvas) { mosaicCacheCanvas.width = 0; mosaicCacheCanvas.height = 0; mosaicCacheCanvas = null; }
+  cacheW = 0; cacheH = 0;
+}
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof NexoraSDK.cosmeticRandom === 'function')
+    ? NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+function ensureGlassCaches() {
+  const tw = Math.max(1, Math.round(width || window.innerWidth));
+  const th = Math.max(1, Math.round(height || window.innerHeight));
+  if (bgCacheCanvas && mosaicCacheCanvas && cacheW === tw && cacheH === th) return;
+  cacheW = tw; cacheH = th;
+  bgCacheCanvas = document.createElement('canvas');
+  bgCacheCanvas.width = tw; bgCacheCanvas.height = th;
+  const bctx = bgCacheCanvas.getContext('2d');
+  const bg = bctx.createRadialGradient(tw * 0.5, th * 0.45, 20, tw * 0.5, th * 0.5, Math.max(tw, th) * 0.78);
+  bg.addColorStop(0, '#1e2536');
+  bg.addColorStop(0.55, '#111622');
+  bg.addColorStop(1, '#080b12');
+  bctx.fillStyle = bg;
+  bctx.fillRect(0, 0, tw, th);
+
+  // Subtle brass drafting frame lines around studio canvas
+  bctx.strokeStyle = 'rgba(226, 185, 111, 0.14)';
+  bctx.lineWidth = 2;
+  bctx.strokeRect(Math.max(6, arena.x - 10), Math.max(6, arena.y - 10), arena.w + 20, arena.h + 20);
+
+  // Build stained-glass jeweled mosaic pattern cache
+  mosaicCacheCanvas = document.createElement('canvas');
+  mosaicCacheCanvas.width = tw; mosaicCacheCanvas.height = th;
+  const mctx = mosaicCacheCanvas.getContext('2d');
+  mctx.fillStyle = '#0f172a';
+  mctx.fillRect(0, 0, tw, th);
+  const jewelPalette = [
+    ['#0ea5e9', '#0369a1'],
+    ['#10b981', '#047857'],
+    ['#f59e0b', '#b45309'],
+    ['#ec4899', '#9d174d'],
+    ['#8b5cf6', '#5b21b6'],
+    ['#06b6d4', '#0e7490']
+  ];
+  const cell = 44;
+  const cols = Math.ceil(tw / cell) + 2;
+  const rows = Math.ceil(th / cell) + 2;
+  // Deterministic stained-glass shard layout
+  const pts = [];
+  for (let r = 0; r <= rows; r++) {
+    pts[r] = [];
+    for (let c = 0; c <= cols; c++) {
+      const hash = Math.sin(r * 12.9898 + c * 78.233) * 43758.5453;
+      const fx = hash - Math.floor(hash);
+      const hash2 = Math.sin(r * 41.13 + c * 19.77) * 23421.631;
+      const fy = hash2 - Math.floor(hash2);
+      pts[r][c] = {
+        x: c * cell + (fx - 0.5) * cell * 0.48,
+        y: r * cell + (fy - 0.5) * cell * 0.48
+      };
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const p00 = pts[r][c], p10 = pts[r][c + 1], p01 = pts[r + 1][c], p11 = pts[r + 1][c + 1];
+      const tris = [
+        [p00, p10, p11, (r * 7 + c * 3) % jewelPalette.length],
+        [p00, p11, p01, (r * 5 + c * 11 + 2) % jewelPalette.length]
+      ];
+      for (const [a, b, d, ci] of tris) {
+        const [cLight, cDark] = jewelPalette[ci];
+        const g = mctx.createLinearGradient(a.x, a.y, d.x, d.y);
+        g.addColorStop(0, cLight);
+        g.addColorStop(1, cDark);
+        mctx.fillStyle = g;
+        mctx.beginPath();
+        mctx.moveTo(a.x, a.y);
+        mctx.lineTo(b.x, b.y);
+        mctx.lineTo(d.x, d.y);
+        mctx.closePath();
+        mctx.fill();
+        mctx.strokeStyle = 'rgba(15, 20, 30, 0.78)';
+        mctx.lineWidth = 2;
+        mctx.stroke();
+      }
+    }
+  }
+}
+
+function spawnParticle(x, y, color, speed=3, size=3, life=0.5) {
+  if (particles.length > 250) particles.shift();
+  const ang = cosmeticRand() * Math.PI * 2;
+  const spd = (cosmeticRand() * 0.7 + 0.3) * speed * 40;
+  particles.push({
+    x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+    color, size, life, maxLife: life
+  });
+}
+function spawnBurst(x, y, color, count=16, speed=4) {
+  for (let i = 0; i < count; i++) spawnParticle(x, y, color, speed);
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.burst(x, y, color, count);
+  }
+}
+
+const floatingScores = [];
+function spawnScore(text, color='#00f3ff', x=width/2, y=height/2) {
+  floatingScores.push({ text, color, x, y, life: 1.0, vy: -50 });
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.spawnScore(x, y, text, color);
+  }
+}
+
+// ── Level & Chamber Management ────────────────────────────────────────
+function startLevel(lvl) {
+  level = lvl;
+  claimedPercent = 0;
+  updateArenaLayout();
+
+  // Root active chamber
+  activeChambers = [{
+    x: arena.x,
+    y: arena.y,
+    w: arena.w,
+    h: arena.h,
+    claimed: false
+  }];
+
+  // Spawn Prism, Magnet Pulse & Wall-Nibbler Sentinels based on level
+  sparks = [];
+  const sparkCount = 1 + level;
+  for (let i = 0; i < sparkCount; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 200 + level * 25;
+    const isPulse = i === 1 || (level >= 3 && i % 3 === 1);
+    sparks.push({
+      kind: isPulse ? 'pulse' : 'prism',
+      x: arena.x + arena.w * (0.25 + Math.random() * 0.5),
+      y: arena.y + arena.h * (0.25 + Math.random() * 0.5),
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      radius: isPulse ? 10 : 9,
+      pulse: Math.random() * Math.PI * 2,
+      pulseTimer: i * 1.1
+    });
+  }
+  // Wall-Nibbler Spark patrolling the outer perimeter frame clockwise from bottom edge
+  sparks.push({
+    kind: 'nibbler',
+    x: arena.x + arena.w * 0.78,
+    y: arena.y + arena.h,
+    vx: 0, vy: 0,
+    perimSpeed: 88 + level * 14,
+    edge: 2, // 0=top,1=right,2=bottom,3=left
+    radius: 7.5,
+    pulse: 0
+  });
+
+  // Position player on top perimeter wall with safe grace window
+  player.x = arena.x + arena.w / 2;
+  player.y = arena.y;
+  player.vx = 0;
+  player.vy = 0;
+  player.invuln = 1.6;
+  activeSlice = null;
+
+  document.getElementById('levelEl').innerText = level;
+  document.getElementById('claimedEl').innerText = '0.0%';
+  document.getElementById('livesEl').innerText = '♥'.repeat(lives);
+}
+
+function initGame() {
+  initAudio();
+  gameState = 'PLAYING';
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('gameOverScreen').classList.add('hidden');
+
+  lives = 3;
+  score = 0;
+  document.getElementById('scoreEl').innerText = '0';
+
+  startLevel(1);
+  lastTime = performance.now();
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+}
+
+document.getElementById('startBtn').addEventListener('click', initGame);
+document.getElementById('restartBtn').addEventListener('click', initGame);
+
+// ── Laser Slicer Cutting Mechanics ────────────────────────────────────
+function startSlice(dirX, dirY) {
+  if (activeSlice || gameState !== 'PLAYING') return;
+
+  // Find chamber player is currently perimeter of
+  let curChamber = null;
+  for (const c of activeChambers) {
+    if (c.claimed) continue;
+    const onLeft = Math.abs(player.x - c.x) < 3 && player.y >= c.y && player.y <= c.y + c.h;
+    const onRight = Math.abs(player.x - (c.x + c.w)) < 3 && player.y >= c.y && player.y <= c.y + c.h;
+    const onTop = Math.abs(player.y - c.y) < 3 && player.x >= c.x && player.x <= c.x + c.w;
+    const onBottom = Math.abs(player.y - (c.y + c.h)) < 3 && player.x >= c.x && player.x <= c.x + c.w;
+    if (onLeft || onRight || onTop || onBottom) {
+      curChamber = c;
+      break;
+    }
+  }
+  if (!curChamber) return;
+
+  activeSlice = {
+    startX: player.x,
+    startY: player.y,
+    curX: player.x,
+    curY: player.y,
+    dirX,
+    dirY,
+    speed: 680,
+    chamber: curChamber
+  };
+
+  playLaserHum();
+  spawnBurst(player.x, player.y, '#00f3ff', 8, 3);
+}
+
+// ── Input Handling (Desktop + Mobile) ─────────────────────────────────
+const keys = {};
+window.addEventListener('keydown', (e) => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.code === 'Space') {
+    // Launch slice based on which wall player is on
+    if (Math.abs(player.y - arena.y) < 4) startSlice(0, 1);
+    else if (Math.abs(player.y - (arena.y + arena.h)) < 4) startSlice(0, -1);
+    else if (Math.abs(player.x - arena.x) < 4) startSlice(1, 0);
+    else if (Math.abs(player.x - (arena.x + arena.w)) < 4) startSlice(-1, 0);
+  }
+});
+window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+// Mobile Virtual Buttons
+function bindAction(id, fn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); el.classList.add('active'); });
+  el.addEventListener('pointerup', () => { el.classList.remove('active'); });
+  el.addEventListener('pointercancel', () => { el.classList.remove('active'); });
+}
+bindAction('m-left', () => { player.vx = -1; player.vy = 0; });
+bindAction('m-right', () => { player.vx = 1; player.vy = 0; });
+bindAction('m-up', () => { player.vy = -1; player.vx = 0; });
+bindAction('m-down', () => { player.vy = 1; player.vx = 0; });
+bindAction('m-slice', () => {
+  if (Math.abs(player.y - arena.y) < 4) startSlice(0, 1);
+  else if (Math.abs(player.y - (arena.y + arena.h)) < 4) startSlice(0, -1);
+  else if (Math.abs(player.x - arena.x) < 4) startSlice(1, 0);
+  else if (Math.abs(player.x - (arena.x + arena.w)) < 4) startSlice(-1, 0);
+});
+
+// Canvas Tap-to-Slice
+canvas.addEventListener('pointerdown', (e) => {
+  if (gameState !== 'PLAYING' || e.target.closest('#mobile-controls') || e.target.closest('.screen')) return;
+  const rect = canvas.getBoundingClientRect();
+  const rawX = (e.clientX - rect.left) * (width / (rect.width || width || 1));
+  const rawY = (e.clientY - rect.top) * (height / (rect.height || height || 1));
+  const unp = (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function')
+    ? NexoraSDK.unprojectPoint(rawX, rawY)
+    : { x: rawX - lastShakeX, y: rawY - lastShakeY };
+  const tx = unp.x;
+  const ty = unp.y;
+
+  // If clicked inside arena, slice toward target from nearest perimeter
+  const dx = tx - player.x;
+  const dy = ty - player.y;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    startSlice(dx > 0 ? 1 : -1, 0);
+  } else {
+    startSlice(0, dy > 0 ? 1 : -1);
+  }
+});
+
+// ── Main Simulation Loop ──────────────────────────────────────────────
+function _rebaseLoopClock() {
+  lastTime = performance.now();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) _rebaseLoopClock();
+});
+window.addEventListener('nexora:resume', _rebaseLoopClock);
+function loop(time) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (gameState !== 'PLAYING' && gameState !== 'START') return;
+  rafId = requestAnimationFrame(loop);
+
+  const dt = Math.min(Math.max((time - lastTime) / 1000, 0), 0.05);
+  lastTime = time;
+
+  if (gameState === 'START') {
+    for (const spark of sparks) {
+      spark.x += spark.vx * dt * 0.65;
+      spark.y += spark.vy * dt * 0.65;
+      spark.pulse += dt * 6;
+      if (spark.x - spark.radius <= arena.x) { spark.x = arena.x + spark.radius; spark.vx = Math.abs(spark.vx); }
+      if (spark.x + spark.radius >= arena.x + arena.w) { spark.x = arena.x + arena.w - spark.radius; spark.vx = -Math.abs(spark.vx); }
+      if (spark.y - spark.radius <= arena.y) { spark.y = arena.y + spark.radius; spark.vy = Math.abs(spark.vy); }
+      if (spark.y + spark.radius >= arena.y + arena.h) { spark.y = arena.y + arena.h - spark.radius; spark.vy = -Math.abs(spark.vy); }
+    }
+    render();
+    return;
+  }
+
+  // Move Slicer Drone along perimeter
+  let mvX = 0, mvY = 0;
+  if (keys['arrowleft'] || keys['a']) mvX = -1;
+  if (keys['arrowright'] || keys['d']) mvX = 1;
+  if (keys['arrowup'] || keys['w']) mvY = -1;
+  if (keys['arrowdown'] || keys['s']) mvY = 1;
+  if (player.vx !== 0) mvX = player.vx;
+  if (player.vy !== 0) mvY = player.vy;
+
+  player.x += mvX * player.speed * dt;
+  player.y += mvY * player.speed * dt;
+
+  // Clamp player to perimeter of active arena box
+  player.x = Math.max(arena.x, Math.min(arena.x + arena.w, player.x));
+  player.y = Math.max(arena.y, Math.min(arena.y + arena.h, player.y));
+
+  // Snap to edges if near
+  if (Math.abs(player.x - arena.x) < 14) player.x = arena.x;
+  if (Math.abs(player.x - (arena.x + arena.w)) < 14) player.x = arena.x + arena.w;
+  if (Math.abs(player.y - arena.y) < 14) player.y = arena.y;
+  if (Math.abs(player.y - (arena.y + arena.h)) < 14) player.y = arena.y + arena.h;
+
+  // Advance Laser Cutting Beam
+  if (activeSlice) {
+    activeSlice.curX += activeSlice.dirX * activeSlice.speed * dt;
+    activeSlice.curY += activeSlice.dirY * activeSlice.speed * dt;
+    const c = activeSlice.chamber;
+
+    // Check if beam reached opposing wall
+    let hitOpposingWall = false;
+    if (activeSlice.dirX > 0 && activeSlice.curX >= c.x + c.w) { activeSlice.curX = c.x + c.w; hitOpposingWall = true; }
+    else if (activeSlice.dirX < 0 && activeSlice.curX <= c.x) { activeSlice.curX = c.x; hitOpposingWall = true; }
+    else if (activeSlice.dirY > 0 && activeSlice.curY >= c.y + c.h) { activeSlice.curY = c.y + c.h; hitOpposingWall = true; }
+    else if (activeSlice.dirY < 0 && activeSlice.curY <= c.y) { activeSlice.curY = c.y; hitOpposingWall = true; }
+
+    // Check collision between Bouncing Sparks and Cutting Beam
+    for (const spark of sparks) {
+      const minX = Math.min(activeSlice.startX, activeSlice.curX) - spark.radius;
+      const maxX = Math.max(activeSlice.startX, activeSlice.curX) + spark.radius;
+      const minY = Math.min(activeSlice.startY, activeSlice.curY) - spark.radius;
+      const maxY = Math.max(activeSlice.startY, activeSlice.curY) + spark.radius;
+
+      if (spark.x >= minX && spark.x <= maxX && spark.y >= minY && spark.y <= maxY) {
+        // Laser Shattered!
+        triggerTrauma(0.7);
+        playShatterBuzz();
+        spawnBurst(activeSlice.curX, activeSlice.curY, '#ff007f', 30, 6);
+        spawnScore('LASER SHATTERED!', '#ff007f', activeSlice.curX, activeSlice.curY);
+        activeSlice = null;
+
+        lives--;
+        document.getElementById('livesEl').innerText = '♥'.repeat(Math.max(0, lives));
+        if (lives <= 0) {
+          triggerGameOver();
+          return;
+        }
+        break;
+      }
     }
 
-    let isGameOver = false;
-    let rafId = null;
+    // Seal Chamber if beam anchored successfully
+    if (hitOpposingWall && activeSlice) {
+      resolveSlice(activeSlice);
+      activeSlice = null;
+    }
+  }
+
+  if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+  // Update Patrol Sentinels (Prism, Magnet Pulse & Perimeter Wall-Nibbler)
+  for (const spark of sparks) {
+    spark.pulse += dt * 8;
+    if (spark.kind === 'nibbler') {
+      const step = (spark.perimSpeed || 95) * dt;
+      if (spark.edge === 0) {
+        spark.x += step;
+        if (spark.x >= arena.x + arena.w) { spark.x = arena.x + arena.w; spark.edge = 1; }
+      } else if (spark.edge === 1) {
+        spark.y += step;
+        if (spark.y >= arena.y + arena.h) { spark.y = arena.y + arena.h; spark.edge = 2; }
+      } else if (spark.edge === 2) {
+        spark.x -= step;
+        if (spark.x <= arena.x) { spark.x = arena.x; spark.edge = 3; }
+      } else {
+        spark.y -= step;
+        if (spark.y <= arena.y) { spark.y = arena.y; spark.edge = 0; }
+      }
+      if (player.invuln <= 0 && Math.hypot(spark.x - player.x, spark.y - player.y) < spark.radius + player.size) {
+        player.invuln = 1.8;
+        triggerTrauma(0.65);
+        playShatterBuzz();
+        spawnBurst(player.x, player.y, '#fbbf24', 24, 5);
+        spawnScore('WALL NIBBLED!', '#fbbf24', player.x, player.y);
+        lives--;
+        document.getElementById('livesEl').innerText = '♥'.repeat(Math.max(0, lives));
+        if (lives <= 0) {
+          triggerGameOver();
+          return;
+        }
+      }
+      continue;
+    }
+
+    let speedMul = 1.0;
+    if (spark.kind === 'pulse') {
+      spark.pulseTimer = (spark.pulseTimer || 0) + dt;
+      if ((spark.pulseTimer % 3.2) < 0.75) speedMul = 1.38;
+    }
+    spark.x += spark.vx * speedMul * dt;
+    spark.y += spark.vy * speedMul * dt;
+
+    // Bounce off active unclaimed chamber walls
+    for (const c of activeChambers) {
+      if (c.claimed) continue;
+      if (spark.x >= c.x && spark.x <= c.x + c.w && spark.y >= c.y && spark.y <= c.y + c.h) {
+        if (spark.x - spark.radius <= c.x) { spark.x = c.x + spark.radius; spark.vx = Math.abs(spark.vx); }
+        if (spark.x + spark.radius >= c.x + c.w) { spark.x = c.x + c.w - spark.radius; spark.vx = -Math.abs(spark.vx); }
+        if (spark.y - spark.radius <= c.y) { spark.y = c.y + spark.radius; spark.vy = Math.abs(spark.vy); }
+        if (spark.y + spark.radius >= c.y + c.h) { spark.y = c.y + c.h - spark.radius; spark.vy = -Math.abs(spark.vy); }
+      }
+    }
+  }
+
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Floating Scores
+  for (let i = floatingScores.length - 1; i >= 0; i--) {
+    const fs = floatingScores[i];
+    fs.life -= dt;
+    fs.y += fs.vy * dt;
+    if (fs.life <= 0) floatingScores.splice(i, 1);
+  }
+
+  render();
+}
+
+// ── Subdivide Chamber & Calculate Cordoned Percentage ─────────────────
+function resolveSlice(slice) {
+  const c = slice.chamber;
+  const idx = activeChambers.indexOf(c);
+  if (idx === -1) return;
+
+  let sub1 = null, sub2 = null;
+  if (slice.dirX !== 0) {
+    // Horizontal cut
+    const cutY = slice.startY;
+    sub1 = { x: c.x, y: c.y, w: c.w, h: cutY - c.y, claimed: false };
+    sub2 = { x: c.x, y: cutY, w: c.w, h: (c.y + c.h) - cutY, claimed: false };
+  } else {
+    // Vertical cut
+    const cutX = slice.startX;
+    sub1 = { x: c.x, y: c.y, w: cutX - c.x, h: c.h, claimed: false };
+    sub2 = { x: cutX, y: c.y, w: (c.x + c.w) - cutX, h: c.h, claimed: false };
+  }
+
+  // Count interior sparks in each sub-chamber (exclude outer perimeter nibbler)
+  const sparksInSub1 = sparks.filter(s => s.kind !== 'nibbler' && s.x >= sub1.x && s.x <= sub1.x + sub1.w && s.y >= sub1.y && s.y <= sub1.y + sub1.h).length;
+  const sparksInSub2 = sparks.filter(s => s.kind !== 'nibbler' && s.x >= sub2.x && s.x <= sub2.x + sub2.w && s.y >= sub2.y && s.y <= sub2.y + sub2.h).length;
+
+  // Claim sub-chambers that contain ZERO sparks
+  if (sparksInSub1 === 0 && sparksInSub2 === 0) {
+    // Empty cut
+    sub1.claimed = true;
+    sub2.claimed = true;
+  } else if (sparksInSub1 === 0) {
+    sub1.claimed = true;
+  } else if (sparksInSub2 === 0) {
+    sub2.claimed = true;
+  }
+
+  activeChambers.splice(idx, 1, sub1, sub2);
+
+  // Calculate Total Cordoned Percentage & Big-Claim Burst Multiplier (>= 10% slice)
+  const prevClaimed = claimedPercent;
+  const totalArenaArea = arena.w * arena.h;
+  let claimedArea = 0;
+  for (const chamber of activeChambers) {
+    if (chamber.claimed) claimedArea += chamber.w * chamber.h;
+  }
+  claimedPercent = Math.min(100, (claimedArea / totalArenaArea) * 100);
+  const deltaClaim = Math.max(0, claimedPercent - prevClaimed);
+  const isMega = deltaClaim >= 10.0;
+  document.getElementById('claimedEl').innerText = claimedPercent.toFixed(1) + '%';
+
+  // Rewards & Escalating Stained-Glass Audio Feedback
+  const streakStep = Math.floor(claimedPercent / 12);
+  playSealChime(streakStep, isMega);
+  triggerTrauma(isMega ? 0.55 : 0.35);
+  const baseEarned = Math.floor(claimedPercent * 15 + level * 50);
+  const earnedScore = isMega ? baseEarned * 2 : baseEarned;
+  score += earnedScore;
+  document.getElementById('scoreEl').innerText = score;
+  spawnBurst(slice.curX, slice.curY, isMega ? '#fbbf24' : '#00f3ff', isMega ? 30 : 20, 5);
+  spawnScore(isMega ? `+${earnedScore} MEGA SLICE x2!` : `+${earnedScore} PTS!`, isMega ? '#fbbf24' : '#00f3ff', slice.curX, slice.curY);
+
+  // Check Level Complete condition (75%+)
+  if (claimedPercent >= 75.0) {
+    playSealChime();
+    triggerTrauma(0.6);
+    const clearBonus = Math.floor(claimedPercent * 50 + lives * 200);
+    score += clearBonus;
+    document.getElementById('scoreEl').innerText = score;
+    spawnScore(`LEVEL ${level} COMPLETE! +${clearBonus}`, '#ffd700', width/2, height/2);
 
     if (window.NexoraSDK) {
-      NexoraSDK.onMute((m) => {
-        muted = m;
-        if (NexoraSDK.audio) NexoraSDK.audio.setMuted(m);
-        if (muted && audioCtx) audioCtx.suspend();
-        else if (!muted && audioCtx) audioCtx.resume();
-      });
-      NexoraSDK.onDestroy(() => {
-        isGameOver = true;
-        if (rafId) cancelAnimationFrame(rafId);
-        if (NexoraSDK.audio) NexoraSDK.audio.destroy();
-        if (audioCtx && audioCtx.state !== 'closed') {
-          try { audioCtx.close(); } catch(err){}
-        }
-        if (canvas) { canvas.width = 0; canvas.height = 0; }
-      });
+      NexoraSDK.levelComplete({ level, score, xp: Math.min(150, 40 + level * 20) });
     }
 
-    window.addEventListener("message", e => {
-      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') {
-        muted = !!(e.data.payload?.isMuted ?? e.data.muted);
-        if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.setMuted(muted);
-        if(muted && audioCtx) audioCtx.suspend();
-        else if(!muted && audioCtx) audioCtx.resume();
-      }
-      if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-        isGameOver = true;
-        if(rafId) cancelAnimationFrame(rafId);
-        if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.destroy();
-        if(audioCtx && audioCtx.state !== 'closed') {
-          try { audioCtx.close(); } catch(err){}
-        }
-        if(canvas) { canvas.width = 0; canvas.height = 0; }
-      }
-    });
-    if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+    setTimeout(() => {
+      startLevel(level + 1);
+    }, 1200);
+  }
+}
 
-    // Game Logic
-    const GRID_SIZE = 100;
-    const CELL = 20; // 100x100 grid of 20px cells = 2000x2000 world
-    let grid = new Uint8Array(GRID_SIZE * GRID_SIZE); // 0=empty, 1=player, 2=ai1, 3=ai2
-    
-    // Pre-allocated static buffers to eradicate GC pauses during flood-fill
-    const staticExterior = new Uint8Array(GRID_SIZE * GRID_SIZE);
-    const staticQueue = new Int32Array(GRID_SIZE * GRID_SIZE);
-    const inputQueue = [];
-    
-    let camera = {x:0, y:0};
-    let timeRemaining = 120;
-    let lastTime = 0;
-    let lastFrameTime = 0;
-    let claimStreak = 0;
+function triggerGameOver() {
+  gameState = 'OVER';
+  document.getElementById('overTitle').innerText = 'FRAME SHATTERED';
+  document.getElementById('finalScore').innerText = `${score} PTS`;
+  document.getElementById('finalClaimed').innerText = `MAX SEALED: ${claimedPercent.toFixed(1)}%`;
+  document.getElementById('gameOverScreen').classList.remove('hidden');
 
-    // Entities
-    class Entity {
-      constructor(id, color, trailColor, x, y) {
-        this.id = id;
-        this.color = color;
-        this.trailColor = trailColor;
-        this.x = x; this.y = y;
-        this.vx = 1; this.vy = 0; // Direction (1,0), (-1,0), (0,1), (0,-1)
-        this.nextVx = 1; this.nextVy = 0;
-        this.trail = [];
-        this.isOutside = false;
-        this.dead = false;
-        
-        // Setup initial 3x3 territory
-        for(let dy=-1; dy<=1; dy++) {
-          for(let dx=-1; dx<=1; dx++) {
-            grid[(this.y+dy)*GRID_SIZE + (this.x+dx)] = this.id;
-          }
-        }
-      }
-      
-      update() {
-        if(this.dead) return;
-        this.vx = this.nextVx;
-        this.vy = this.nextVy;
-        this.x += this.vx;
-        this.y += this.vy;
-        
-        if(this.x<0 || this.x>=GRID_SIZE || this.y<0 || this.y>=GRID_SIZE) {
-          this.die(); return;
-        }
+  const xpEarned = Math.min(100, Math.max(15, Math.floor(score / 15)));
+  if (window.NexoraSDK) {
+    NexoraSDK.reportScore(score);
+    NexoraSDK.gameOver({ score, xp: xpEarned, gameId: 'grid-claim' });
+  }
 
-        let cellOwner = grid[this.y*GRID_SIZE + this.x];
-        
-        // Trail collision
-        for(let ent of [player, ...ais]) {
-          if(!ent.dead && ent.isOutside) {
-            // Did we hit someone's trail?
-            for(let t of ent.trail) {
-              if(t.x === this.x && t.y === this.y) {
-                if(ent.id === this.id) {
-                  this.die(); // Hit own trail
-                } else {
-                  ent.die(); // We cut their trail
-                  if(this.id===1) {
-                    if (window.NexoraSDK && NexoraSDK.juice) {
-                      NexoraSDK.juice.addTrauma(0.45);
-                      NexoraSDK.juice.burst(ent.x * CELL, ent.y * CELL, '#ff0055', 35);
-                      NexoraSDK.juice.spawnScore(ent.x * CELL, ent.y * CELL, '+ENEMY CUT!', '#ffd700');
-                    }
-                    if (window.NexoraSDK && NexoraSDK.audio) {
-                      NexoraSDK.audio.playExplosion(0.8);
-                    } else {
-                      playSound(800, 'square', 0.2);
-                    }
-                  }
-                }
-                break;
-              }
-            }
-          }
-        }
-        if(this.dead) return;
+  const GAME_ID = 'grid-claim';
+  window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+  window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: xpEarned, score, gameId: GAME_ID } }, '*');
+  window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+}
 
-        if(cellOwner !== this.id) {
-          this.isOutside = true;
-          this.trail.push({x:this.x, y:this.y});
-          if(this.id===1 && this.trail.length % 4 === 0) {
-            if (window.NexoraSDK && NexoraSDK.audio) {
-              NexoraSDK.audio.playLaser(300 + this.trail.length * 15);
-            } else {
-              playSound(300 + this.trail.length*10, 'sine', 0.05);
-            }
-            if (window.NexoraSDK && NexoraSDK.juice) {
-              NexoraSDK.juice.burst(this.x * CELL + CELL/2, this.y * CELL + CELL/2, this.color, 3);
-            }
-          }
-        } else if(this.isOutside) {
-          // Returned to base! Claim area
-          this.claimTerritory();
-          this.isOutside = false;
-          this.trail = [];
-          if(this.id===1) {
-            updateScore();
-          }
-        }
-      }
+// ── Rendering Scene ───────────────────────────────────────────────────
+function render() {
+  ensureGlassCaches();
+  const nowT = performance.now() * 0.001;
+  ctx.save();
 
-      claimTerritory() {
-        let beforeCount = 0;
-        if (this.id === 1) {
-          for(let i=0; i<grid.length; i++) if(grid[i]===1) beforeCount++;
-        }
+  // Screen Trauma Shake (tracked for inverse pointer unprojection)
+  if (screenTrauma > 0) {
+    const pwr = screenTrauma * screenTrauma;
+    lastShakeX = (cosmeticRand() - 0.5) * 20 * pwr;
+    lastShakeY = (cosmeticRand() - 0.5) * 20 * pwr;
+    ctx.translate(lastShakeX, lastShakeY);
+    screenTrauma = Math.max(0, screenTrauma - 0.05);
+  } else {
+    lastShakeX = 0;
+    lastShakeY = 0;
+  }
+  if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+    NexoraSDK.juice.setShakeTransform(lastShakeX, lastShakeY);
+  }
 
-        // Add trail to territory
-        for(let t of this.trail) {
-          grid[t.y*GRID_SIZE + t.x] = this.id;
-        }
-        
-        // True exterior BFS flood-fill from perimeter using STATIC buffers
-        staticExterior.fill(0);
-        let head = 0, tail = 0;
+  // 1. Mahogany & Brass Stained-Glass Studio Backdrop
+  ctx.drawImage(bgCacheCanvas, 0, 0, width, height);
 
-        for(let x=0; x<GRID_SIZE; x++) {
-          let topIdx = x;
-          if(grid[topIdx] !== this.id && !staticExterior[topIdx]) { staticExterior[topIdx] = 1; staticQueue[tail++] = topIdx; }
-          let botIdx = (GRID_SIZE - 1) * GRID_SIZE + x;
-          if(grid[botIdx] !== this.id && !staticExterior[botIdx]) { staticExterior[botIdx] = 1; staticQueue[tail++] = botIdx; }
-        }
-        for(let y=0; y<GRID_SIZE; y++) {
-          let leftIdx = y * GRID_SIZE;
-          if(grid[leftIdx] !== this.id && !staticExterior[leftIdx]) { staticExterior[leftIdx] = 1; staticQueue[tail++] = leftIdx; }
-          let rightIdx = y * GRID_SIZE + (GRID_SIZE - 1);
-          if(grid[rightIdx] !== this.id && !staticExterior[rightIdx]) { staticExterior[rightIdx] = 1; staticQueue[tail++] = rightIdx; }
-        }
-
-        while(head < tail) {
-          const idx = staticQueue[head++];
-          const cx = idx % GRID_SIZE;
-          const cy = (idx / GRID_SIZE) | 0;
-          if(cx > 0) {
-            const n = idx - 1;
-            if(!staticExterior[n] && grid[n] !== this.id) { staticExterior[n] = 1; staticQueue[tail++] = n; }
-          }
-          if(cx < GRID_SIZE - 1) {
-            const n = idx + 1;
-            if(!staticExterior[n] && grid[n] !== this.id) { staticExterior[n] = 1; staticQueue[tail++] = n; }
-          }
-          if(cy > 0) {
-            const n = idx - GRID_SIZE;
-            if(!staticExterior[n] && grid[n] !== this.id) { staticExterior[n] = 1; staticQueue[tail++] = n; }
-          }
-          if(cy < GRID_SIZE - 1) {
-            const n = idx + GRID_SIZE;
-            if(!staticExterior[n] && grid[n] !== this.id) { staticExterior[n] = 1; staticQueue[tail++] = n; }
-          }
-        }
-
-        for(let i=0; i<GRID_SIZE*GRID_SIZE; i++) {
-          if(!staticExterior[i] && grid[i] !== this.id) {
-            grid[i] = this.id;
-          }
-        }
-
-        if (this.id === 1) {
-          let afterCount = 0;
-          for(let i=0; i<grid.length; i++) if(grid[i]===1) afterCount++;
-          let gained = afterCount - beforeCount;
-          claimStreak++;
-          let pctGained = (gained / (GRID_SIZE * GRID_SIZE) * 100).toFixed(1);
-
-          if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.addTrauma(0.32);
-            NexoraSDK.juice.burst(this.x * CELL + CELL/2, this.y * CELL + CELL/2, this.color, Math.min(50, 20 + gained * 2));
-            NexoraSDK.juice.spawnScore(this.x * CELL, this.y * CELL, `+${pctGained}%`, '#00f3ff');
-          }
-          if (window.NexoraSDK && NexoraSDK.audio) {
-            NexoraSDK.audio.playCombo(claimStreak);
-          } else {
-            playSound(600, 'sine', 0.1);
-            playSound(800, 'sine', 0.15);
-          }
-        }
-      }
-
-      die() {
-        this.dead = true;
-        this.trail = [];
-        // Clear territory
-        for(let i=0; i<GRID_SIZE*GRID_SIZE; i++) {
-          if(grid[i] === this.id) grid[i] = 0;
-        }
-        if(this.id === 1) {
-          claimStreak = 0;
-          if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.addTrauma(0.6);
-            NexoraSDK.juice.burst(this.x * CELL + CELL/2, this.y * CELL + CELL/2, '#ff3b30', 45);
-          }
-          if (window.NexoraSDK && NexoraSDK.audio) {
-            NexoraSDK.audio.playDeath();
-          } else {
-            playSound(150, 'sawtooth', 0.5);
-          }
-          triggerGameOver("SIGNAL LOST");
-        } else {
-          if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(this.x * CELL + CELL/2, this.y * CELL + CELL/2, this.color, 25);
-          }
-        }
-      }
-    }
-
-    let player, ais = [];
-
-    function reset() {
-      grid.fill(0);
-      claimStreak = 0;
-      inputQueue.length = 0;
-      player = new Entity(1, '#00f3ff', 'rgba(0,243,255,0.6)', 20, 20);
-      ais = [
-        new Entity(2, '#ff3b30', 'rgba(255,59,48,0.6)', 80, 20),
-        new Entity(3, '#34c759', 'rgba(52,199,89,0.6)', 20, 80),
-        new Entity(4, '#ffcc00', 'rgba(255,204,0,0.6)', 80, 80)
-      ];
-      isGameOver = false;
-      timeRemaining = 120;
-      document.getElementById('gameover').classList.remove('show');
-      updateScore();
-      lastTime = performance.now();
-      lastStepTime = performance.now();
-      lastFrameTime = performance.now();
-      if(rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(loop);
-    }
-
-    function updateScore() {
-      let count = 0;
-      for(let i=0; i<grid.length; i++) if(grid[i]===1) count++;
-      let pct = (count / (GRID_SIZE*GRID_SIZE) * 100).toFixed(1);
-      document.getElementById('score-val').textContent = pct;
-    }
-
-    function triggerGameOver(msg) {
-      isGameOver = true;
-      document.getElementById('go-title').textContent = msg;
-      const scoreStr = document.getElementById('score-val').textContent;
-      document.getElementById('final-score').textContent = scoreStr;
-      document.getElementById('gameover').classList.add('show');
-      
-      const score = Math.floor(parseFloat(scoreStr) * 100);
-      if (score > highScore) {
-        highScore = score;
-        const hEl = document.getElementById('high-val');
-        if (hEl) hEl.textContent = (highScore / 100).toFixed(1);
-        try {
-          if (window.NexoraSDK && NexoraSDK.storage) {
-            NexoraSDK.storage.set('grid_claim_highscore', highScore);
-          }
-        } catch(e) {}
-      }
-
-      if (window.NexoraSDK) {
-        NexoraSDK.reportScore(score);
-        NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 10))) });
-      }
-
-      if(window.parent) {
-        const GAME_ID = 'grid-claim';
-        window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score, gameId: GAME_ID}}, '*');
-        window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(score/10))), score, gameId: GAME_ID}}, '*');
-        window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score}}, '*');
-        window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score, gameId: GAME_ID}}, '*');
-      }
-    }
-
-    // Input Handling
-    function setDirection(dx, dy) {
-      initAudio();
-      if (inputQueue.length >= 2) return;
-      const lastDir = inputQueue.length > 0 ? inputQueue[inputQueue.length - 1] : { dx: player.vx, dy: player.vy };
-      if (dx !== 0 && lastDir.dx === -dx) return;
-      if (dy !== 0 && lastDir.dy === -dy) return;
-      if (dx === lastDir.dx && dy === lastDir.dy) return;
-      inputQueue.push({ dx, dy });
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.bufferInput(`${dx},${dy}`);
-      }
-    }
-
-    window.addEventListener('keydown', e => {
-      let k = e.key.toLowerCase();
-      if(k==='w' || k==='arrowup') setDirection(0, -1);
-      if(k==='s' || k==='arrowdown') setDirection(0, 1);
-      if(k==='a' || k==='arrowleft') setDirection(-1, 0);
-      if(k==='d' || k==='arrowright') setDirection(1, 0);
-    });
-
-    let touchStart = null;
-    window.addEventListener('touchstart', e => { initAudio(); touchStart = e.touches[0]; }, { passive: true });
-    window.addEventListener('touchmove', e => {
-      if(!touchStart) return;
-      let dx = e.touches[0].clientX - touchStart.clientX;
-      let dy = e.touches[0].clientY - touchStart.clientY;
-      if(Math.abs(dx) > Math.abs(dy)) {
-        if(dx > 25) { setDirection(1, 0); touchStart = null; }
-        else if(dx < -25) { setDirection(-1, 0); touchStart = null; }
-      } else {
-        if(dy > 25) { setDirection(0, 1); touchStart = null; }
-        else if(dy < -25) { setDirection(0, -1); touchStart = null; }
-      }
-    }, { passive: true });
-
-    // Touch D-Pad bindings
-    const bindBtn = (id, dx, dy) => {
-      const b = document.getElementById(id);
-      if (!b) return;
-      let lastTap = 0;
-      const handler = (e) => {
-        if (e.cancelable) e.preventDefault();
-        const now = performance.now();
-        if (now - lastTap < 80) return;
-        lastTap = now;
-        setDirection(dx, dy);
-      };
-      b.addEventListener('pointerdown', handler);
-    };
-    bindBtn('dpad-up', 0, -1);
-    bindBtn('dpad-down', 0, 1);
-    bindBtn('dpad-left', -1, 0);
-    bindBtn('dpad-right', 1, 0);
-
-    document.getElementById('retry-btn').addEventListener('click', reset);
-
-    let lastStepTime = 0;
-    const STEP_DELAY = 100; // ms per grid move
-
-    function updateAI(ai) {
-      if(ai.dead) return;
-      // Simple random walk that prefers staying in bounds
-      if(Math.random() < 0.12) {
-        let dirs = [{x:1,y:0}, {x:-1,y:0}, {x:0,y:1}, {x:0,y:-1}];
-        let valid = dirs.filter(d => {
-          if(d.x === -ai.vx && d.y === -ai.vy) return false;
-          let nx = ai.x + d.x, ny = ai.y + d.y;
-          return nx>0 && nx<GRID_SIZE-1 && ny>0 && ny<GRID_SIZE-1;
-        });
-        if(valid.length > 0) {
-          let chosen = valid[Math.floor(Math.random()*valid.length)];
-          ai.nextVx = chosen.x; ai.nextVy = chosen.y;
-        }
-      }
-    }
-
-    function loop(t) {
-      if(isGameOver) return;
-      rafId = requestAnimationFrame(loop);
-
-      // 60fps Clamped Delta Time
-      const dt = Math.min((t - lastFrameTime) / 1000, 0.1);
-      lastFrameTime = t;
-
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.update(dt);
-      }
-
-      // Timer
-      if(!lastTime) lastTime = t;
-      if(t - lastTime > 1000) {
-        timeRemaining--;
-        lastTime = t;
-        let m = Math.floor(timeRemaining/60).toString().padStart(2,'0');
-        let s = (timeRemaining%60).toString().padStart(2,'0');
-        document.getElementById('time-val').textContent = `${m}:${s}`;
-        if(timeRemaining <= 0) triggerGameOver("TIME EXPIRED");
-      }
-
-      // Step Logic
-      if(t - lastStepTime > STEP_DELAY) {
-        lastStepTime = t;
-        if (inputQueue.length > 0) {
-          const next = inputQueue.shift();
-          player.nextVx = next.dx;
-          player.nextVy = next.dy;
-        }
-        player.update();
-        ais.forEach(ai => { updateAI(ai); ai.update(); });
-      }
-
-      // Render
+  // 2. Render Chambers (Jeweled Stained Glass on Claimed vs Smoked Obsidian Pane on Active)
+  for (const c of activeChambers) {
+    if (c.claimed) {
       ctx.save();
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.applyCamera(ctx, W/2, H/2);
-      }
+      ctx.beginPath();
+      ctx.rect(c.x, c.y, c.w, c.h);
+      ctx.clip();
+      ctx.drawImage(mosaicCacheCanvas, 0, 0, width, height);
+      const gloss = ctx.createLinearGradient(c.x, c.y, c.x + c.w, c.y + c.h);
+      gloss.addColorStop(0, 'rgba(255, 255, 255, 0.2)');
+      gloss.addColorStop(0.5, 'rgba(255, 255, 255, 0.04)');
+      gloss.addColorStop(1, 'rgba(15, 23, 42, 0.25)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.restore();
 
-      ctx.fillStyle = '#060a14'; ctx.fillRect(0,0,W,H);
-      
-      // Camera follows player
-      camera.x += ((player.x * CELL + CELL/2) - W/2 - camera.x) * 0.1;
-      camera.y += ((player.y * CELL + CELL/2) - H/2 - camera.y) * 0.1;
+      ctx.strokeStyle = '#e2b96f';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(c.x, c.y, c.w, c.h);
+    } else {
+      // Frosted indigo-slate workbench pane with subtle stained-glass underglow
+      const paneGrad = ctx.createLinearGradient(c.x, c.y, c.x + c.w, c.y + c.h);
+      paneGrad.addColorStop(0, '#192946');
+      paneGrad.addColorStop(0.5, '#15223b');
+      paneGrad.addColorStop(1, '#111b30');
+      ctx.fillStyle = paneGrad;
+      ctx.fillRect(c.x, c.y, c.w, c.h);
 
-      ctx.save();
-      ctx.translate(Math.floor(-camera.x), Math.floor(-camera.y));
-
-      // Arena boundary backdrop
-      const worldW = GRID_SIZE * CELL;
-      const worldH = GRID_SIZE * CELL;
-      ctx.fillStyle = '#080e1c';
-      ctx.fillRect(0, 0, worldW, worldH);
-
-      // Draw Grid Base & Painted Territory Sectors
-      let startX = Math.max(0, Math.floor(camera.x/CELL));
-      let endX = Math.min(GRID_SIZE, Math.floor((camera.x+W)/CELL)+1);
-      let startY = Math.max(0, Math.floor(camera.y/CELL));
-      let endY = Math.min(GRID_SIZE, Math.floor((camera.y+H)/CELL)+1);
-
-      // Territory color definitions
-      const sectorFills = [
-        null,
-        'rgba(0, 243, 255, 0.42)',   // 1 Player: Vibrant Cyan
-        'rgba(255, 59, 48, 0.42)',    // 2 AI 1: Vibrant Scarlet
-        'rgba(16, 185, 129, 0.42)',   // 3 AI 2: Vibrant Emerald
-        'rgba(255, 204, 0, 0.42)'     // 4 AI 3: Vibrant Amber
-      ];
-      const sectorBorders = [
-        null,
-        '#00f3ff',
-        '#ff3b30',
-        '#10b981',
-        '#ffcc00'
-      ];
-
-      // Draw subtle cell grid
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      // Subtle beveled drafting grid inside unclaimed pane
+      ctx.strokeStyle = 'rgba(148, 197, 255, 0.14)';
       ctx.lineWidth = 1;
-      for(let y=startY; y<endY; y++) {
-        for(let x=startX; x<endX; x++) {
-          ctx.strokeRect(x*CELL, y*CELL, CELL, CELL);
-        }
+      for (let gx = c.x + 36; gx < c.x + c.w; gx += 36) {
+        ctx.beginPath(); ctx.moveTo(gx, c.y); ctx.lineTo(gx, c.y + c.h); ctx.stroke();
+      }
+      for (let gy = c.y + 36; gy < c.y + c.h; gy += 36) {
+        ctx.beginPath(); ctx.moveTo(c.x, gy); ctx.lineTo(c.x + c.w, gy); ctx.stroke();
       }
 
-      // 1. Draw Painted Territory Fills
-      for(let y=startY; y<endY; y++) {
-        for(let x=startX; x<endX; x++) {
-          let owner = grid[y*GRID_SIZE + x];
-          if(owner > 0) {
-            const px = x * CELL;
-            const py = y * CELL;
-            ctx.fillStyle = sectorFills[owner];
-            ctx.fillRect(px, py, CELL, CELL);
-
-            // Subtle painted sector sheen
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-            ctx.fillRect(px + 2, py + 2, CELL - 4, (CELL - 4) * 0.4);
-          }
-        }
-      }
-
-      // 2. Draw Vibrant Painted Territory Perimeter Outlines
-      for(let y=startY; y<endY; y++) {
-        for(let x=startX; x<endX; x++) {
-          let owner = grid[y*GRID_SIZE + x];
-          if(owner > 0) {
-            const px = x * CELL;
-            const py = y * CELL;
-            const color = sectorBorders[owner];
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 2.5;
-
-            // Top boundary
-            if(y === 0 || grid[(y-1)*GRID_SIZE + x] !== owner) {
-              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + CELL, py); ctx.stroke();
-            }
-            // Bottom boundary
-            if(y === GRID_SIZE - 1 || grid[(y+1)*GRID_SIZE + x] !== owner) {
-              ctx.beginPath(); ctx.moveTo(px, py + CELL); ctx.lineTo(px + CELL, py + CELL); ctx.stroke();
-            }
-            // Left boundary
-            if(x === 0 || grid[y*GRID_SIZE + (x-1)] !== owner) {
-              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + CELL); ctx.stroke();
-            }
-            // Right boundary
-            if(x === GRID_SIZE - 1 || grid[y*GRID_SIZE + (x+1)] !== owner) {
-              ctx.beginPath(); ctx.moveTo(px + CELL, py); ctx.lineTo(px + CELL, py + CELL); ctx.stroke();
-            }
-          }
-        }
-      }
-
-      // 3. Draw Active Paint Trails (Glossy Paint Ribbon)
-      for(let ent of [player, ...ais]) {
-        if(!ent.dead && ent.isOutside && ent.trail.length > 0) {
-          ctx.save();
-          ctx.strokeStyle = ent.color;
-          ctx.shadowColor = ent.color;
-          ctx.shadowBlur = 10;
-          ctx.lineWidth = CELL - 4;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-
-          ctx.beginPath();
-          ent.trail.forEach((tr, idx) => {
-            const tx = tr.x * CELL + CELL / 2;
-            const ty = tr.y * CELL + CELL / 2;
-            if(idx === 0) ctx.moveTo(tx, ty);
-            else ctx.lineTo(tx, ty);
-          });
-          ctx.stroke();
-
-          // Wet paint gloss highlight along trail center
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ent.trail.forEach((tr, idx) => {
-            const tx = tr.x * CELL + CELL / 2;
-            const ty = tr.y * CELL + CELL / 2;
-            if(idx === 0) ctx.moveTo(tx, ty);
-            else ctx.lineTo(tx, ty);
-          });
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // 4. Draw Domain Entities (Illuminated Crests)
-      for(let ent of [player, ...ais]) {
-        if(!ent.dead) {
-          let frac = Math.min(1.0, (t - lastStepTime) / STEP_DELAY);
-          let drawX = (ent.x - ent.vx + ent.vx*frac) * CELL;
-          let drawY = (ent.y - ent.vy + ent.vy*frac) * CELL;
-
-          ctx.save();
-          ctx.shadowBlur = 16;
-          ctx.shadowColor = ent.color;
-          ctx.fillStyle = ent.color;
-          ctx.beginPath();
-          ctx.roundRect(drawX + 1, drawY + 1, CELL - 2, CELL - 2, 6);
-          ctx.fill();
-
-          // Inner bright domain core
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.roundRect(drawX + 4, drawY + 4, CELL - 8, CELL - 8, 3);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-
-      // Arena Perimeter Boundary Warning Tape
-      ctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(0, 0, worldW, worldH);
-      
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.draw(ctx);
-      }
-
-      ctx.restore();
-
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.restoreCamera(ctx);
-      }
-      ctx.restore();
+      ctx.strokeStyle = 'rgba(226, 185, 111, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(c.x, c.y, c.w, c.h);
     }
-    
-    reset();
-    rafId = requestAnimationFrame(loop);
+  }
+
+  // Outer Gilt Brass Frame & Corner Rivets
+  ctx.strokeStyle = '#e2b96f';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(arena.x, arena.y, arena.w, arena.h);
+  ctx.fillStyle = '#fde68a';
+  [
+    [arena.x, arena.y], [arena.x + arena.w, arena.y],
+    [arena.x, arena.y + arena.h], [arena.x + arena.w, arena.y + arena.h]
+  ].forEach(([rx, ry]) => {
+    ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // 3. Render Active Crystal Cutting Beam (zero shadowBlur)
+  if (activeSlice) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 64, 150, 0.35)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(activeSlice.startX, activeSlice.startY);
+    ctx.lineTo(activeSlice.curX, activeSlice.curY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ff3896';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(activeSlice.startX, activeSlice.startY);
+    ctx.lineTo(activeSlice.curX, activeSlice.curY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fff5f9';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(activeSlice.startX, activeSlice.startY);
+    ctx.lineTo(activeSlice.curX, activeSlice.curY);
+    ctx.stroke();
+
+    // Diamond cutting head spark
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(activeSlice.curX, activeSlice.curY, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 4. Render Crystalline Prism, Magnet Pulse & Wall-Nibbler Sentinels (zero shadowBlur)
+  for (const s of sparks) {
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    const r = s.radius + Math.sin(s.pulse) * 1.4;
+
+    if (s.kind === 'nibbler') {
+      // Amber Gear-Saw Perimeter Wall-Nibbler
+      const nAura = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.2);
+      nAura.addColorStop(0, 'rgba(251, 191, 36, 0.45)');
+      nAura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = nAura;
+      ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2); ctx.fill();
+
+      ctx.rotate(nowT * 4.5);
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let t = 0; t < 10; t++) {
+        const a = (t / 10) * Math.PI * 2;
+        const rad = t % 2 === 0 ? r * 1.2 : r * 0.68;
+        if (t === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+
+    if (s.kind === 'pulse') {
+      const wavePhase = ((s.pulseTimer || 0) % 3.2) / 3.2;
+      if (wavePhase < 0.35) {
+        const waveR = r * (1.2 + (wavePhase / 0.35) * 3.4);
+        ctx.strokeStyle = `rgba(168, 85, 247, ${0.55 * (1 - wavePhase / 0.35)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, waveR, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    // Velocity trail ribbon
+    ctx.strokeStyle = s.kind === 'pulse' ? 'rgba(168, 85, 247, 0.28)' : 'rgba(255, 64, 150, 0.25)';
+    ctx.lineWidth = r * 0.7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-s.vx * 0.055, -s.vy * 0.055);
+    ctx.stroke();
+
+    // Soft radial aura
+    const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.2);
+    aura.addColorStop(0, s.kind === 'pulse' ? 'rgba(168, 85, 247, 0.48)' : 'rgba(255, 56, 150, 0.45)');
+    aura.addColorStop(1, 'rgba(255, 56, 150, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating faceted crystal diamond / octagon
+    ctx.rotate(nowT * 2.5 + s.pulse * 0.2);
+    ctx.fillStyle = s.kind === 'pulse' ? '#9333ea' : '#ff2a85';
+    ctx.strokeStyle = s.kind === 'pulse' ? '#e9d5ff' : '#ffd1e8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.15);
+    ctx.lineTo(r * 0.95, 0);
+    ctx.lineTo(0, r * 1.15);
+    ctx.lineTo(-r * 0.95, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff5f9';
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.5);
+    ctx.lineTo(r * 0.42, 0);
+    ctx.lineTo(0, r * 0.5);
+    ctx.lineTo(-r * 0.42, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // 5. Render Jewel-Cutter Carriage on Perimeter (zero shadowBlur)
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  const pAura = ctx.createRadialGradient(0, 0, 2, 0, 0, player.size * 2.3);
+  pAura.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+  pAura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = pAura;
+  ctx.beginPath();
+  ctx.arc(0, 0, player.size * 2.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#e2b96f';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, player.size * 1.15, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(0, 0, player.size * 0.72, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, player.size * 0.32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 6. Render Particles
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 7. Render Floating Scores (crisp dark outline, zero shadowBlur)
+  for (const fs of floatingScores) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fs.life);
+    ctx.font = 'bold 16px "Inter", monospace';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(8, 11, 18, 0.9)';
+    ctx.lineWidth = 4;
+    ctx.strokeText(fs.text, fs.x, fs.y);
+    ctx.fillStyle = fs.color;
+    ctx.fillText(fs.text, fs.x, fs.y);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// Render initial live stained-glass scene behind Start card
+resize();
+startLevel(1);
+lastTime = performance.now();
+rafId = requestAnimationFrame(loop);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = performance.now();
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

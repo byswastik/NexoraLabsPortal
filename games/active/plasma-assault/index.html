@@ -1,280 +1,1328 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Plasma Assault</title>
-<style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', monospace; user-select: none; }
-  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; }
-  .hud { color: #ff003c; font-size: 24px; text-shadow: 0 0 10px #ff003c; pointer-events: auto; }
-  #screens { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.8); z-index: 10; }
-  .title { color: #ff003c; font-size: 48px; font-weight: bold; text-shadow: 0 0 20px #ff003c; margin-bottom: 20px; text-align: center; }
-  .btn { padding: 15px 30px; background: transparent; border: 2px solid #ff003c; color: #ff003c; font-size: 20px; cursor: pointer; text-shadow: 0 0 10px #ff003c; box-shadow: 0 0 15px inset #ff003c; text-transform: uppercase; margin-top: 10px; pointer-events: auto; }
-  .btn:hover { background: #ff003c; color: #040508; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nova Inertia 360</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body, html {
+      width: 100%; height: 100%; background-color: #03040a;
+      overflow: hidden; touch-action: none; user-select: none;
+      font-family: 'Courier New', Courier, monospace; color: #ff0055;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+    
+    /* Top HUD */
+    #ui {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; display: flex; flex-direction: column;
+      justify-content: space-between; padding: 18px 22px; box-sizing: border-box;
+      z-index: 10;
+    }
+    .hud-bar {
+      display: flex; justify-content: space-between; align-items: center; width: 100%;
+    }
+    .hud-box {
+      background: rgba(8, 12, 24, 0.78); border: 1px solid rgba(255, 0, 85, 0.4);
+      border-radius: 10px; padding: 8px 18px; backdrop-filter: blur(10px);
+      box-shadow: 0 0 16px rgba(255, 0, 85, 0.2); font-size: 1.15rem; font-weight: bold;
+    }
+    .hud-label { color: #ff0055; text-shadow: 0 0 10px #ff0055; }
+    .hud-val { color: #ffffff; text-shadow: 0 0 8px #ffffff; }
+
+    /* Modals */
+    #screens {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; background: rgba(3, 4, 10, 0.88);
+      backdrop-filter: blur(14px); z-index: 50; text-align: center;
+    }
+    .title {
+      color: #ff0055; font-size: 44px; font-weight: 900;
+      text-shadow: 0 0 24px #ff0055, 0 0 48px rgba(255, 0, 85, 0.4);
+      margin-bottom: 8px; letter-spacing: 4px; text-transform: uppercase;
+    }
+    .subtitle {
+      color: #00f3ff; font-size: 16px; margin-bottom: 18px; letter-spacing: 2px;
+      text-shadow: 0 0 10px #00f3ff;
+    }
+    .controls-panel {
+      background: rgba(14, 20, 36, 0.7); border: 1px solid rgba(0, 243, 255, 0.3);
+      border-radius: 12px; padding: 14px 22px; margin-bottom: 22px;
+      max-width: 520px; font-size: 13px; color: #cbd5e1; line-height: 1.6;
+    }
+    .chip {
+      display: inline-block; padding: 2px 8px; border-radius: 4px;
+      background: rgba(255, 0, 85, 0.2); border: 1px solid #ff0055;
+      color: #ff0055; font-size: 0.8em; margin: 2px 4px;
+    }
+    .btn {
+      padding: 14px 34px; background: linear-gradient(135deg, rgba(255,0,85,0.2), rgba(0,243,255,0.2));
+      border: 2px solid #ff0055; color: #ffffff; font-size: 18px; font-weight: bold;
+      cursor: pointer; text-shadow: 0 0 10px #ff0055; box-shadow: 0 0 20px rgba(255, 0, 85, 0.4);
+      text-transform: uppercase; letter-spacing: 2px; border-radius: 8px;
+      pointer-events: auto; transition: all 0.2s;
+    }
+    .btn:hover {
+      background: #ff0055; color: #040508; box-shadow: 0 0 35px #ff0055;
+      transform: translateY(-2px);
+    }
+
+    /* Mobile Controls Overlay (touch devices only) */
+    #mobile-controls {
+      display: none; position: absolute; inset: 0; pointer-events: none; z-index: 30;
+    }
+    @media (pointer: coarse) {
+      #mobile-controls { display: block; }
+      #hud-bottom-keys { display: none !important; }
+    }
+    .touch-btn {
+      position: absolute; width: 68px; height: 68px; border-radius: 50%;
+      background: rgba(12, 18, 32, 0.78); border: 2px solid rgba(255, 0, 85, 0.55);
+      color: #fff; font-weight: bold; font-size: 13px; display: flex;
+      align-items: center; justify-content: center; pointer-events: auto;
+      touch-action: none; backdrop-filter: blur(6px); box-shadow: 0 0 15px rgba(255, 0, 85, 0.25);
+    }
+    .touch-btn:active {
+      background: #ff0055; color: #000; box-shadow: 0 0 25px #ff0055;
+    }
+    #btn-thrust { bottom: 30px; right: 30px; width: 80px; height: 80px; font-size: 15px; border-color: #00f3ff; box-shadow: 0 0 16px rgba(0,243,255,0.4); }
+    #btn-brake { bottom: 120px; right: 30px; width: 62px; height: 62px; font-size: 12px; }
+    #btn-fire { bottom: 30px; right: 125px; width: 75px; height: 75px; font-size: 15px; }
+    #btn-hyper { bottom: 120px; right: 110px; width: 56px; height: 56px; font-size: 11px; border-color: #ffd700; color: #ffd700; }
+    #btn-rot-left { bottom: 30px; left: 30px; width: 75px; height: 75px; font-size: 20px; }
+    #btn-rot-right { bottom: 30px; left: 120px; width: 75px; height: 75px; font-size: 20px; }
+    #btn-tractor { bottom: 120px; left: 45px; width: 60px; height: 60px; font-size: 11px; border-color: #00ffaa; color: #00ffaa; }
+    #btn-ram { bottom: 120px; left: 118px; width: 60px; height: 60px; font-size: 11px; border-color: #38bdf8; color: #38bdf8; }
+
+    @media (max-height: 450px), (max-width: 520px) {
+      #ui { padding: 8px 10px; }
+      .hud-bar { gap: 6px; flex-wrap: wrap; }
+      .hud-box { padding: 4px 9px; font-size: 0.72rem; }
+      #hud-bottom-keys { display: none !important; }
+      #screens { padding: 12px 14px; overflow-y: auto; max-height: calc(100vh - 20px); touch-action: pan-y; }
+      .title { font-size: 1.35rem; letter-spacing: 2px; margin-bottom: 4px; }
+      .subtitle { font-size: 0.72rem; margin-bottom: 8px; letter-spacing: 1px; }
+      .controls-panel { padding: 8px 12px; margin-bottom: 10px; font-size: 0.7rem; line-height: 1.4; }
+      .btn { padding: 10px 22px; font-size: 0.85rem; min-height: 44px; }
+      .touch-btn { width: 46px; height: 46px; font-size: 10px; }
+      #btn-thrust { bottom: 14px; right: 12px; width: 52px; height: 52px; font-size: 10px; }
+      #btn-brake { bottom: 74px; right: 14px; width: 44px; height: 44px; font-size: 9px; }
+      #btn-fire { bottom: 14px; right: 72px; width: 50px; height: 50px; font-size: 10px; }
+      #btn-hyper { bottom: 74px; right: 66px; width: 44px; height: 44px; font-size: 9px; }
+      #btn-rot-left { bottom: 14px; left: 12px; width: 50px; height: 50px; font-size: 16px; }
+      #btn-rot-right { bottom: 14px; left: 70px; width: 50px; height: 50px; font-size: 16px; }
+      #btn-tractor { bottom: 74px; left: 14px; width: 44px; height: 44px; font-size: 9px; }
+      #btn-ram { bottom: 74px; left: 66px; width: 44px; height: 44px; font-size: 9px; }
+    }
+    @media (max-height: 290px) {
+      .controls-panel { display: none; }
+      .title { font-size: 1.2rem; margin-bottom: 2px; }
+      .subtitle { font-size: 0.68rem; margin-bottom: 8px; }
+      .btn { min-height: 36px; padding: 7px 18px; font-size: 0.78rem; }
+      #finalScore { margin-bottom: 8px !important; font-size: 0.85rem !important; }
+    }
+  </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
-<canvas id="gameCanvas"></canvas>
-<div id="ui">
-  <div class="hud">SCORE: <span id="scoreEl">0</span> | BEST: <span id="bestEl">0</span></div>
-  <div class="hud" style="text-align:right;">LVL: <span id="lvlEl">1</span></div>
-</div>
-<div id="screens">
-  <div class="title" id="screenTitle">PLASMA ASSAULT</div>
-  <div class="hud" id="finalScore" style="display:none; margin-bottom: 20px;"></div>
-  <button class="btn" id="startBtn">START MISSION</button>
-</div>
+  <canvas id="gameCanvas"></canvas>
 
-<script>
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-let isMuted = false;
-let comboStreak = 0;
-let comboTimer = 0;
-let screenTrauma = 0;
-const floatingScores = [];
-let playerSquash = { sx: 1, sy: 1 };
+  <div id="ui">
+    <div class="hud-bar">
+      <div class="hud-box">
+        <span class="hud-label">SCORE:</span> <span id="scoreEl" class="hud-val">0</span> |
+        <span class="hud-label">BEST:</span> <span id="bestEl" class="hud-val">0</span>
+      </div>
+      <div class="hud-box">
+        <span class="hud-label">SECTOR:</span> <span id="lvlEl" class="hud-val">1</span> |
+        <span class="hud-label">CORE:</span> <span id="coreEl" class="hud-val" style="color:#fbbf24;">100%</span> |
+        <span class="hud-label">SHIELD:</span> <span id="shieldEl" class="hud-val" style="color:#00f3ff;">100%</span>
+      </div>
+    </div>
+    <div id="hud-bottom-keys" class="hud-bar" style="margin-top:auto; font-size:0.9rem;">
+      <div class="hud-box" style="font-size:0.9rem;">
+        <span style="color:#38bdf8;">SHIELD-RAM:</span> <span id="ramStatusEl" style="color:#fff;">50% [Q]</span> |
+        <span style="color:#ffd700;">HYPERSPACE:</span> <span id="warpStatusEl" style="color:#fff;">READY [SHIFT]</span> |
+        <span style="color:#00ffaa;">TRACTOR:</span> <span id="tractorStatusEl" style="color:#fff;">ONLINE [E]</span>
+      </div>
+    </div>
+  </div>
 
-function triggerScreenShake(amt) {
-  screenTrauma = Math.min(1.0, screenTrauma + amt);
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(amt);
-}
+  <!-- Mobile Touch Virtual Cockpit Controls -->
+  <div id="mobile-controls">
+    <div id="btn-rot-left" class="touch-btn">↺</div>
+    <div id="btn-rot-right" class="touch-btn">↻</div>
+    <div id="btn-tractor" class="touch-btn">PULL</div>
+    <div id="btn-ram" class="touch-btn">RAM</div>
+    <div id="btn-thrust" class="touch-btn">THRUST</div>
+    <div id="btn-brake" class="touch-btn">BRAKE</div>
+    <div id="btn-fire" class="touch-btn">FIRE</div>
+    <div id="btn-hyper" class="touch-btn">WARP</div>
+  </div>
 
-function addFloatText(x, y, text, color = '#ff003c') {
-  floatingScores.push({ x, y, text, color, life: 0.8, maxLife: 0.8, vy: -50, scale: 1 });
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.spawnScore(x, y, text, color);
-}
+  <div id="screens">
+    <div class="title" id="screenTitle">NOVA INERTIA 360</div>
+    <div class="subtitle">DEFEND THE ORBITAL REACTOR CORE</div>
+    <div class="controls-panel">
+      <strong>FLIGHT INSTRUMENTS</strong><br>
+      <span class="chip">A / D</span> Rotate &bull; <span class="chip">W / UP</span> Thrusters &bull; <span class="chip">S / DOWN</span> Brake<br>
+      <span class="chip">SPACE</span> Plasma Cannons &bull; <span class="chip">Q / RAM</span> Overcharge Shield-Ram<br>
+      <span class="chip">SHIFT / WARP</span> Hyperspace &bull; <span class="chip">E / PULL</span> Tractor Ore to Charge
+    </div>
+    <div class="hud-box" id="finalScore" style="display:none; margin-bottom: 20px; font-size:1.3rem;"></div>
+    <button class="btn" id="startBtn">LAUNCH FIGHTER</button>
+  </div>
 
-function playSound(type) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  const now = audioCtx.currentTime;
-  const pitchMult = Math.pow(1.05946, Math.min(12, comboStreak));
-  
-  if (type === 'shoot') {
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(800, now);
-    osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
-    gain.gain.setValueAtTime(0.1, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-    osc.start(now);
-    osc.stop(now + 0.1);
-  } else if (type === 'hit') {
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(150 * pitchMult, now);
-    osc.frequency.linearRampToValueAtTime(50 * pitchMult, now + 0.1);
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
-    osc.start(now);
-    osc.stop(now + 0.1);
-  } else if (type === 'over') {
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(200, now);
-    osc.frequency.exponentialRampToValueAtTime(20, now + 1);
-    gain.gain.setValueAtTime(0.5, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 1);
-    osc.start(now);
-    osc.stop(now + 1);
-  }
-}
-
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
-window.addEventListener("message", (e) => {
-  if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
-    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
-  } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
-    gameState = 'over';
-    if (rafId) cancelAnimationFrame(rafId);
-    if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
-      try { audioCtx.close(); } catch(err){}
-    }
-    if (canvas) { canvas.width = 0; canvas.height = 0; }
-  }
-});
-
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const scoreEl = document.getElementById('scoreEl');
-const lvlEl = document.getElementById('lvlEl');
-const screens = document.getElementById('screens');
-const startBtn = document.getElementById('startBtn');
-const screenTitle = document.getElementById('screenTitle');
-const finalScore = document.getElementById('finalScore');
-
-let width, height;
-function resize() {
-  width = canvas.width = window.innerWidth;
-  height = canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resize);
-resize();
-
-let gameState = 'title', rafId, lastTime = 0;
-let player, bullets, enemies, particles, score, level, screenShake;
-
-const MAX_BULLETS = 200;
-const bulletPool = [];
-for (let i = 0; i < MAX_BULLETS; i++) {
-  bulletPool.push({ active: false, x: 0, y: 0, vx: 0, vy: 0 });
-}
-function spawnBullet(x, y, vx, vy) {
-  for (let i = 0; i < MAX_BULLETS; i++) {
-    const b = bulletPool[i];
-    if (!b.active) {
-      b.active = true; b.x = x; b.y = y; b.vx = vx; b.vy = vy;
-      return b;
-    }
-  }
-  return null;
-}
-
-const keys = {};
-window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
-window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-
-const GAME_ID = 'plasma-assault';
-let highScore = 0;
-try {
-  if (window.NexoraSDK && NexoraSDK.storage) {
-    highScore = parseInt(NexoraSDK.storage.get('plasma_assault_highscore', 0), 10) || 0;
-  }
-} catch(e){}
-const initBestEl = document.getElementById('bestEl');
-if (initBestEl) initBestEl.innerText = highScore;
-
-let touchX = null, touchY = null;
-window.addEventListener('touchstart', e => {
-  const t = e.touches[0];
-  touchX = t.clientX;
-  touchY = t.clientY;
-  if (gameState === 'play') {
-    player.x = Math.max(player.radius, Math.min(width - player.radius, t.clientX));
-    player.y = Math.max(player.radius, Math.min(height - player.radius, t.clientY - 60));
-  }
-}, {passive:false});
-window.addEventListener('touchmove', e => {
-  e.preventDefault();
-  if(gameState === 'play') {
-    const t = e.touches[0];
-    player.x = Math.max(player.radius, Math.min(width - player.radius, t.clientX));
-    player.y = Math.max(player.radius, Math.min(height - player.radius, t.clientY - 60));
-  }
-}, {passive:false});
-
-function initGame() {
-  player = { x: width/2, y: height - 100, radius: 15, cooldown: 0, spread: 1 };
-  for (let i = 0; i < MAX_BULLETS; i++) bulletPool[i].active = false;
-  enemies = []; particles = [];
-  floatingScores.length = 0;
-  score = 0; level = 1; screenShake = 0; screenTrauma = 0;
-  comboStreak = 0; comboTimer = 0;
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.reset();
-  scoreEl.innerText = score; lvlEl.innerText = level;
-  const bestEl = document.getElementById('bestEl');
-  if (bestEl) bestEl.innerText = highScore;
-  gameState = 'play';
-  screens.style.display = 'none';
-  audioCtx.resume();
-  lastTime = performance.now();
-  rafId = requestAnimationFrame(loop);
-}
-
-startBtn.addEventListener('click', initGame);
-
-function spawnEnemy() {
-  let r = Math.random() * 20 + 10;
-  let hp = Math.ceil(level / 2);
-  enemies.push({ x: Math.random() * width, y: -r, radius: r, hp: hp, maxHp: hp, speed: Math.random() * 2 + 1 + level*0.2 });
-}
-
-function createParticles(x, y, color, count) {
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.burst(x, y, color, count);
-  for(let i=0; i<count; i++) {
-    let angle = Math.random() * Math.PI * 2;
-    let speed = Math.random() * 200 + 80;
-    particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life: 1, color });
-  }
-}
-
-function loop(time) {
-  if (gameState !== 'play') return;
-  rafId = requestAnimationFrame(loop);
-  const rawDt = Math.min((time - lastTime) / 1000 || 0.016, 0.1);
-  lastTime = time;
-  const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(rawDt) : Math.min(rawDt, 0.1);
-  
-  if (comboTimer > 0) {
-    comboTimer -= dt;
-    if (comboTimer <= 0) comboStreak = 0;
-  }
-  
-  // Input
-  let speed = 400 * dt;
-  if(keys['arrowleft'] || keys['a']) player.x -= speed;
-  if(keys['arrowright'] || keys['d']) player.x += speed;
-  if(keys['arrowup'] || keys['w']) player.y -= speed;
-  if(keys['arrowdown'] || keys['s']) player.y += speed;
-  
-  player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
-  player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
-  
-  // Shooting
-  player.cooldown -= dt;
-  if(player.cooldown <= 0) {
-    player.cooldown = Math.max(0.05, 0.2 - level*0.01);
-    playSound('shoot');
-    playerSquash.sy = 1.3;
-    playerSquash.sx = 0.8;
-    for(let i=0; i<player.spread; i++) {
-      let offset = (i - (player.spread-1)/2) * 10;
-      spawnBullet(player.x + offset, player.y - player.radius, offset*10, -600);
-    }
-  }
-  
-  // Level up
-  if(score > level * level * 100) {
-    level++;
-    lvlEl.innerText = level;
-    if(level % 3 === 0 && player.spread < 5) player.spread++;
-  }
-  
-  if(Math.random() < 0.02 * level) spawnEnemy();
-  
-  // Update Physics - Bullets
-  for(let i=0; i<MAX_BULLETS; i++) {
-    let b = bulletPool[i];
-    if(!b.active) continue;
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
-    if(b.y < -10 || b.y > height + 10 || b.x < -10 || b.x > width + 10) b.active = false;
-  }
-  
-  for(let i=enemies.length-1; i>=0; i--) {
-    let e = enemies[i];
-    e.y += e.speed * 60 * dt;
+  <script>
     
-    // Collision with player
-    let dx = e.x - player.x, dy = e.y - player.y;
-    if(Math.sqrt(dx*dx + dy*dy) < e.radius + player.radius) {
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+    function cosmeticRand() {
+      return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+        ? window.NexoraSDK.cosmeticRandom()
+        : Math.random();
+    }
+    function resetChallengeSeedIfPresent() {
+      try {
+        const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+        if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+          window.NexoraSDK.resetSeed();
+        }
+      } catch (_) {}
+    }
+// ── Procedural Web Audio API Engine ─────────────────────────────────────
+    let audioCtx = null;
+    let isMuted = false;
+    let _audioBus = null, _audioBusCtx = null;
+    function getAudioBus(ctx) {
+      if (!ctx) return null;
+      if (_audioBus && _audioBusCtx === ctx) return _audioBus;
+      _audioBusCtx = ctx;
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-12, ctx.currentTime);
+        comp.ratio.setValueAtTime(4, ctx.currentTime);
+        comp.connect(ctx.destination);
+        _audioBus = comp;
+      } else {
+        _audioBus = ctx.destination;
+      }
+      return _audioBus;
+    }
+
+    function initAudio() {
+      if (window.NexoraSDK && NexoraSDK.audio && typeof NexoraSDK.audio.ensureContext === 'function') {
+        audioCtx = NexoraSDK.audio.ensureContext();
+        return;
+      }
+      if (!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+            NexoraSDK.registerAudioContext(audioCtx);
+          }
+        } catch(e) {}
+      }
+      if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    let _paNoiseBuf = null, _paNoiseCtx = null;
+    function getPaNoiseBuf(ctx) {
+      if (!ctx) return null;
+      if (_paNoiseBuf && _paNoiseCtx === ctx) return _paNoiseBuf;
+      _paNoiseCtx = ctx;
+      const len = Math.floor(ctx.sampleRate * 0.45);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (cosmeticRand() * 2 - 1) * Math.exp(-i / (len * 0.3));
+      }
+      _paNoiseBuf = buf;
+      return buf;
+    }
+
+    function playSound(type, param) {
+      let _m = false;
+      if (typeof isMuted !== 'undefined' && isMuted) _m = true;
+      if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
+      if (typeof muted !== 'undefined' && muted) _m = true;
+      if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
+      if (_m) return;
+
+      if (!audioCtx || audioCtx.state === 'closed') initAudio();
+      if (!audioCtx || audioCtx.state === 'closed') return;
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const bus = getAudioBus(audioCtx);
+
+      if (type === 'shoot') {
+        const osc = audioCtx.createOscillator();
+        const flt = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(760, now);
+        osc.frequency.exponentialRampToValueAtTime(170, now + 0.09);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(2200, now);
+        flt.frequency.exponentialRampToValueAtTime(480, now + 0.09);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.1, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+        osc.connect(flt); flt.connect(gain); gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(now); osc.stop(now + 0.1);
+      } else if (type === 'hit') {
+        const osc = audioCtx.createOscillator();
+        const flt = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(900, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+        osc.connect(flt); flt.connect(gain); gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (type === 'explode') {
+        const buf = getPaNoiseBuf(audioCtx);
+        if (buf) {
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const flt = audioCtx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(640, now);
+          flt.frequency.exponentialRampToValueAtTime(65, now + 0.36);
+          const gn = audioCtx.createGain();
+          gn.gain.setValueAtTime(0.0001, now);
+          gn.gain.linearRampToValueAtTime(0.22 * (param || 1), now + 0.005);
+          gn.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+          src.connect(flt); flt.connect(gn); gn.connect(bus);
+          src.onended = () => { try { src.disconnect(); flt.disconnect(); gn.disconnect(); } catch(_){} };
+          src.start(now); src.stop(now + 0.4);
+        }
+        const sub = audioCtx.createOscillator();
+        const sg = audioCtx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(115, now);
+        sub.frequency.exponentialRampToValueAtTime(34, now + 0.25);
+        sg.gain.setValueAtTime(0.0001, now);
+        sg.gain.linearRampToValueAtTime(0.18, now + 0.004);
+        sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        sub.connect(sg); sg.connect(bus);
+        sub.onended = () => { try { sub.disconnect(); sg.disconnect(); } catch(_){} };
+        sub.start(now); sub.stop(now + 0.27);
+      } else if (type === 'warp') {
+        const osc = audioCtx.createOscillator();
+        const flt = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.exponentialRampToValueAtTime(1240, now + 0.26);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(1800, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        osc.connect(flt); flt.connect(gain); gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(now); osc.stop(now + 0.29);
+      } else if (type === 'crystal') {
+        [659.25, 987.77].forEach((freq, i) => {
+          const t = now + i * 0.035;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.1, t + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+          osc.connect(gain); gain.connect(bus);
+          osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+          osc.start(t); osc.stop(t + 0.17);
+        });
+      } else if (type === 'thrust') {
+        const osc = audioCtx.createOscillator();
+        const flt = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(88, now);
+        osc.frequency.exponentialRampToValueAtTime(58, now + 0.07);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(220, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        osc.connect(flt); flt.connect(gain); gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(now); osc.stop(now + 0.08);
+      } else if (type === 'ram') {
+        const osc = audioCtx.createOscillator();
+        const flt = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.36);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(1400, now);
+        flt.frequency.exponentialRampToValueAtTime(180, now + 0.36);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+        osc.connect(flt); flt.connect(gain); gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(now); osc.stop(now + 0.4);
+      } else if (type === 'boss_telegraph') {
+        [196, 261.63, 196].forEach((freq, i) => {
+          const t = now + i * 0.16;
+          const osc = audioCtx.createOscillator();
+          const flt = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(780, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+          osc.connect(flt); flt.connect(gain); gain.connect(bus);
+          osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(_){} };
+          osc.start(t); osc.stop(t + 0.16);
+        });
+      }
+    }
+
+    // ── Nexora SDK Lifecycle & Storage ──────────────────────────────────────
+    window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+    let isRunning = true;
+
+    window.addEventListener("message", (e) => {
+      if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
+        isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+      } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+        isRunning = false;
+        gameState = 'over';
+        if (rafId) cancelAnimationFrame(rafId);
+        if (audioCtx && audioCtx.state !== 'closed') {
+          try { audioCtx.close(); } catch(err){}
+        }
+        if (canvas) { canvas.width = 0; canvas.height = 0; }
+        if (typeof releasePaCaches === 'function') releasePaCaches();
+      }
+    });
+
+    // ── Screen Shake & Juice Suites ─────────────────────────────────────────
+    let screenTrauma = 0;
+    function triggerScreenShake(amt) {
+      screenTrauma = Math.min(1.0, screenTrauma + amt);
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(amt);
+    }
+
+    const floatingScores = [];
+    function addFloatText(x, y, text, color = '#ff0055') {
+      floatingScores.push({ x, y, text, color, life: 1.0, vy: -60, scale: 1 });
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.spawnScore(x, y, text, color);
+    }
+
+    let comboStreak = 0;
+    let comboTimer = 0;
+    let playerSquash = { sx: 1, sy: 1 };
+
+    // ── Persistence Engine ──────────────────────────────────────────────────
+    const GAME_ID = 'plasma-assault';
+    let highScore = 0;
+    try {
+      if (window.NexoraSDK && NexoraSDK.storage) {
+        highScore = parseInt(NexoraSDK.storage.get('plasma_assault_highscore', 0), 10) || 0;
+      }
+    } catch(e) {}
+    const initBestEl = document.getElementById('bestEl');
+    if (initBestEl) initBestEl.innerText = highScore;
+
+    // ── Canvas Setup ────────────────────────────────────────────────────────
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const scoreEl = document.getElementById('scoreEl');
+    const lvlEl = document.getElementById('lvlEl');
+    const coreEl = document.getElementById('coreEl');
+    const shieldEl = document.getElementById('shieldEl');
+    const warpStatusEl = document.getElementById('warpStatusEl');
+    const ramStatusEl = document.getElementById('ramStatusEl');
+    const screens = document.getElementById('screens');
+    const startBtn = document.getElementById('startBtn');
+    const screenTitle = document.getElementById('screenTitle');
+    const finalScore = document.getElementById('finalScore');
+
+    let width, height;
+    function resize() {
+      const prevW = width, prevH = height;
+      if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+        const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+        width = m.width;
+        height = m.height;
+      } else {
+        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+        width = window.innerWidth;
+        height = window.innerHeight;
+        const targetW = Math.max(1, Math.round(width * dpr));
+        const targetH = Math.max(1, Math.round(height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+          canvas.style.width = width + 'px';
+          canvas.style.height = height + 'px';
+        }
+        ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
+      }
+      if (width !== prevW || height !== prevH) initStarfield();
+      if (typeof reactorCore !== 'undefined' && reactorCore) {
+        reactorCore.x = (width || window.innerWidth) * 0.5;
+        reactorCore.y = (height || window.innerHeight) * 0.48;
+      }
+    }
+    if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+      NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+    } else {
+      let _paResizeRaf = 0;
+      window.addEventListener('resize', () => {
+        if (_paResizeRaf) cancelAnimationFrame(_paResizeRaf);
+        _paResizeRaf = requestAnimationFrame(resize);
+      }, { passive: true });
+    }
+
+    // ── Newtonian Physics Engine: 360 Inertia & Drift ───────────────────────
+    // Player ship properties
+    let player = {
+      x: 0, y: 0,
+      vx: 0, vy: 0,
+      angle: -Math.PI / 2, // Facing upward
+      rotSpeed: 4.8,       // radians per sec
+      thrustAcc: 520,      // forward acceleration
+      brakeDrag: 0.982,    // retro braking drag
+      driftDrag: 0.994,    // smooth Newtonian space drift
+      radius: 16,
+      hp: 100, maxHp: 100,
+      cooldown: 0,
+      fireRate: 0.14,
+      warpCooldown: 0,
+      overcharge: 50,
+      ramTimer: 0,
+      tractorActive: false
+    };
+
+    let gameState = 'title', rafId = null, lastTime = 0;
+    let score = 0, level = 1;
+    let asteroids = [];
+    let crystals = [];
+    let particles = [];
+    let stars = [];
+    let reactorCore = { x: 0, y: 0, hp: 100, maxHp: 100, radius: 24, angle: 0, pulse: 0 };
+    let ramWaves = [];
+    let raiders = [];
+    let raiderSpawnTimer = 6.0;
+    let boss = null;
+    let bossBullets = [];
+    let bossTelegraphTimer = 0;
+    let pendingBossSector = 0;
+
+    // Continuous Pool of Bullets
+    const MAX_BULLETS = 250;
+    const bulletPool = [];
+    for (let i = 0; i < MAX_BULLETS; i++) {
+      bulletPool.push({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 1.4 });
+    }
+    function spawnBullet(x, y, vx, vy) {
+      for (let i = 0; i < MAX_BULLETS; i++) {
+        const b = bulletPool[i];
+        if (!b.active) {
+          b.active = true; b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.life = 1.4;
+          return b;
+        }
+      }
+      return null;
+    }
+
+    // Input States
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (e.key === 'Shift') triggerHyperspaceWarp();
+      if (k === 'q' || k === 'f') triggerShieldRam();
+    });
+    window.addEventListener('keyup', e => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    // Mobile Virtual Touch Button Bindings
+    function bindTouchBtn(id, onDown, onUp) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('touchstart', e => {
+        initAudio(); e.preventDefault(); onDown();
+      }, { passive: false });
+      const up = e => { e.preventDefault(); if (onUp) onUp(); };
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('touchcancel', up, { passive: false });
+    }
+
+    bindTouchBtn('btn-rot-left', () => { keys['arrowleft'] = true; }, () => { keys['arrowleft'] = false; });
+    bindTouchBtn('btn-rot-right', () => { keys['arrowright'] = true; }, () => { keys['arrowright'] = false; });
+    bindTouchBtn('btn-thrust', () => { keys['arrowup'] = true; }, () => { keys['arrowup'] = false; });
+    bindTouchBtn('btn-brake', () => { keys['arrowdown'] = true; }, () => { keys['arrowdown'] = false; });
+    bindTouchBtn('btn-fire', () => { keys[' '] = true; }, () => { keys[' '] = false; });
+    bindTouchBtn('btn-hyper', () => { triggerHyperspaceWarp(); });
+    bindTouchBtn('btn-tractor', () => { keys['e'] = !keys['e']; });
+    bindTouchBtn('btn-ram', () => { triggerShieldRam(); });
+
+    function initStarfield() {
+      stars = [];
+      for (let i = 0; i < 140; i++) {
+        stars.push({
+          x: cosmeticRand() * (width || window.innerWidth),
+          y: cosmeticRand() * (height || window.innerHeight),
+          size: cosmeticRand() * 2 + 0.5,
+          brightness: cosmeticRand() * 0.7 + 0.3
+        });
+      }
+    }
+    resize();
+
+    // ── Procedural Neon Asteroid Generator ──────────────────────────────────
+    // Generates irregular polygonal neon asteroids with crater vertices
+    function createAsteroid(x, y, tier = 3) {
+      // Tier 3 = Large (splits into 2 Tier 2), Tier 2 = Medium (splits into 2 Tier 1), Tier 1 = Small
+      const radius = tier === 3 ? 48 : (tier === 2 ? 26 : 14);
+      const points = [];
+      const numVertices = 8 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < numVertices; i++) {
+        const ang = (i * Math.PI * 2) / numVertices;
+        const radVar = radius * (0.75 + Math.random() * 0.45);
+        points.push({ x: Math.cos(ang) * radVar, y: Math.sin(ang) * radVar });
+      }
+
+      const spd = (Math.random() * 70 + 40) * (4 - tier) * 0.6;
+      const moveAng = Math.random() * Math.PI * 2;
+
+      return {
+        x, y,
+        vx: Math.cos(moveAng) * spd,
+        vy: Math.sin(moveAng) * spd,
+        radius, tier, points,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 1.8,
+        hp: tier === 3 ? 4 : (tier === 2 ? 2 : 1),
+        maxHp: tier === 3 ? 4 : (tier === 2 ? 2 : 1),
+        color: tier === 3 ? '#ff0055' : (tier === 2 ? '#ff5500' : '#ffd700')
+      };
+    }
+
+    function spawnCrystalOre(x, y) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = Math.random() * 60 + 20;
+      crystals.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        radius: 6,
+        life: 14.0,
+        rot: 0
+      });
+    }
+
+    // ── Overcharge Shield-Ram Shockwave & Reactor Objective ─────────────────
+    function addOvercharge(amt) {
+      player.overcharge = Math.min(100, (player.overcharge || 0) + amt);
+      if (ramStatusEl) {
+        ramStatusEl.innerText = player.overcharge >= 100 ? 'READY [Q]!' : `${Math.round(player.overcharge)}% [Q]`;
+        ramStatusEl.style.color = player.overcharge >= 100 ? '#38bdf8' : '#fff';
+      }
+    }
+
+    function triggerShieldRam() {
+      if (gameState !== 'play' || (player.overcharge || 0) < 100) return;
+      player.overcharge = 0;
+      player.ramTimer = 0.9;
+      addOvercharge(0);
+      playSound('ram');
+      triggerScreenShake(0.55);
+
+      player.vx += Math.cos(player.angle) * 440;
+      player.vy += Math.sin(player.angle) * 440;
+
+      ramWaves.push({
+        x: player.x, y: player.y,
+        radius: 18, maxRadius: 210,
+        life: 0.45, maxLife: 0.45
+      });
+
+      createParticles(player.x, player.y, '#38bdf8', 28);
+      addFloatText(player.x, player.y - 28, 'OVERCHARGE SHIELD-RAM!', '#38bdf8');
+      reactorCore.hp = Math.min(reactorCore.maxHp, reactorCore.hp + 8);
+      if (coreEl) coreEl.innerText = `${Math.round(reactorCore.hp)}%`;
+    }
+
+    function spawnRaiderDrone() {
+      const edge = Math.floor(Math.random() * 4);
+      let rx = 0, ry = 0;
+      if (edge === 0) { rx = Math.random() * width; ry = -24; }
+      else if (edge === 1) { rx = width + 24; ry = Math.random() * height; }
+      else if (edge === 2) { rx = Math.random() * width; ry = height + 24; }
+      else { rx = -24; ry = Math.random() * height; }
+      raiders.push({
+        x: rx, y: ry,
+        vx: 0, vy: 0,
+        radius: 13,
+        hp: 2 + Math.floor(level / 3),
+        speed: 78 + level * 8,
+        angle: 0
+      });
+    }
+
+    function spawnSectorBoss(sec) {
+      const side = Math.random() < 0.5 ? -50 : width + 50;
+      const maxHp = 28 + sec * 10;
+      boss = {
+        x: side,
+        y: height * 0.2,
+        vx: side < 0 ? 75 : -75,
+        vy: 18,
+        radius: 36,
+        hp: maxHp,
+        maxHp: maxHp,
+        fireTimer: 1.6,
+        phase: 0
+      };
+      addFloatText(width * 0.5, height * 0.25, `SECTOR ${sec} DREADNOUGHT ENGAGED!`, '#ff0055');
+    }
+
+    // ── Hyperspace Warp Jump ────────────────────────────────────────────────
+    function triggerHyperspaceWarp() {
+      if (player.warpCooldown > 0 || gameState !== 'play') return;
+      player.warpCooldown = 5.0; // 5 sec cooldown
+      playSound('warp');
+      triggerScreenShake(0.65);
+      createParticles(player.x, player.y, '#00f3ff', 24);
+
+      // Random reposition with safe margin
+      player.x = Math.random() * (width - 160) + 80;
+      player.y = Math.random() * (height - 160) + 80;
+      player.vx = 0; player.vy = 0; // Emergency inertia kill
+
+      createParticles(player.x, player.y, '#ffd700', 24);
+      addFloatText(player.x, player.y - 30, 'HYPERSPACE JUMP', '#ffd700');
+    }
+
+    // ── Start & Reset Game ──────────────────────────────────────────────────
+    function initGame() {
+      initAudio();
+      resetChallengeSeedIfPresent();
+      reactorCore = {
+        x: width * 0.5,
+        y: height * 0.48,
+        hp: 100,
+        maxHp: 100,
+        radius: 24,
+        angle: 0,
+        pulse: 0
+      };
+      player = {
+        x: width * 0.5, y: Math.min(height - 70, height * 0.68),
+        vx: 0, vy: 0,
+        angle: -Math.PI / 2,
+        rotSpeed: 4.8,
+        thrustAcc: 520,
+        brakeDrag: 0.982,
+        driftDrag: 0.994,
+        radius: 16,
+        hp: 100, maxHp: 100,
+        cooldown: 0,
+        fireRate: 0.14,
+        warpCooldown: 0,
+        overcharge: 50,
+        ramTimer: 0,
+        tractorActive: false
+      };
+
+      for (let i = 0; i < MAX_BULLETS; i++) bulletPool[i].active = false;
+      asteroids = [];
+      crystals = [];
+      particles = [];
+      ramWaves = [];
+      raiders = [];
+      raiderSpawnTimer = 5.0;
+      boss = null;
+      bossBullets = [];
+      bossTelegraphTimer = 0;
+      pendingBossSector = 0;
+      floatingScores.length = 0;
+
+      score = 0; level = 1; screenTrauma = 0;
+      comboStreak = 0; comboTimer = 0;
+
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.reset();
+
+      scoreEl.innerText = score;
+      lvlEl.innerText = level;
+      if (coreEl) coreEl.innerText = '100%';
+      shieldEl.innerText = '100%';
+      warpStatusEl.innerText = 'READY [SHIFT]';
+      addOvercharge(0);
+      const bestEl = document.getElementById('bestEl');
+      if (bestEl) bestEl.innerText = highScore;
+
+      // Spawn initial level asteroid field
+      spawnAsteroidField(5);
+
+      gameState = 'play';
+      screens.style.display = 'none';
+
+      if (rafId) cancelAnimationFrame(rafId);
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+    startBtn.addEventListener('click', initGame);
+
+    function spawnAsteroidField(count) {
+      for (let i = 0; i < count; i++) {
+        let x, y;
+        let tries = 0;
+        do {
+          x = Math.random() * width;
+          y = Math.random() * height;
+          tries++;
+        } while (
+          tries < 30 &&
+          (Math.hypot(x - player.x, y - player.y) < 175 ||
+           Math.hypot(x - reactorCore.x, y - reactorCore.y) < 175)
+        );
+        asteroids.push(createAsteroid(x, y, 3));
+      }
+    }
+
+    function createParticles(x, y, color, count) {
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.burst(x, y, color, count);
+      for (let i = 0; i < count; i++) {
+        const ang = cosmeticRand() * Math.PI * 2;
+        const spd = cosmeticRand() * 200 + 40;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1.0,
+          color
+        });
+      }
+    }
+
+    // ── Main Update Cycle: 360 Drift Kinematics ─────────────────────────────
+    function update(dt) {
+      if (gameState !== 'play') return;
+
+      if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) comboStreak = 0;
+      }
+
+      reactorCore.angle += dt * 0.9;
+      reactorCore.pulse += dt * 3.2;
+
+      if (player.ramTimer > 0) {
+        player.ramTimer = Math.max(0, player.ramTimer - dt);
+        createParticles(player.x, player.y, '#38bdf8', 2);
+      }
+
+      // Reactor Core proximity recharge aura
+      const coreDist = Math.hypot(player.x - reactorCore.x, player.y - reactorCore.y);
+      if (coreDist < 96) {
+        addOvercharge(dt * 8);
+        if (player.hp < player.maxHp) {
+          player.hp = Math.min(player.maxHp, player.hp + dt * 3.5);
+          shieldEl.innerText = `${Math.round(player.hp)}%`;
+        }
+      }
+
+      // 1. Rotational Steering
+      if (keys['arrowleft'] || keys['a']) {
+        player.angle -= player.rotSpeed * dt;
+      }
+      if (keys['arrowright'] || keys['d']) {
+        player.angle += player.rotSpeed * dt;
+      }
+
+      // 2. Main Fusion Thruster & Retro-Braking
+      const isThrusting = (keys['arrowup'] || keys['w']);
+      const isBraking = (keys['arrowdown'] || keys['s']);
+
+      if (isThrusting) {
+        player.vx += Math.cos(player.angle) * player.thrustAcc * dt;
+        player.vy += Math.sin(player.angle) * player.thrustAcc * dt;
+        if (cosmeticRand() < 0.3) playSound('thrust');
+
+        // Thruster exhaust particles
+        const exhX = player.x - Math.cos(player.angle) * player.radius;
+        const exhY = player.y - Math.sin(player.angle) * player.radius;
+        createParticles(exhX, exhY, '#00f3ff', 2);
+      }
+
+      if (isBraking) {
+        player.vx *= Math.pow(player.brakeDrag, dt * 60);
+        player.vy *= Math.pow(player.brakeDrag, dt * 60);
+        // Retro burst sparks
+        createParticles(player.x, player.y, '#ffd700', 1);
+      } else {
+        // Natural Newtonian space drift (almost zero friction)
+        player.vx *= Math.pow(player.driftDrag, dt * 60);
+        player.vy *= Math.pow(player.driftDrag, dt * 60);
+      }
+
+      // Apply Velocity
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      // Toroidal Screen Wrapping (Classic Asteroids Infinite Topology)
+      if (player.x < 0) player.x += width;
+      else if (player.x > width) player.x -= width;
+      if (player.y < 0) player.y += height;
+      else if (player.y > height) player.y -= height;
+
+      // Warp Cooldown
+      if (player.warpCooldown > 0) {
+        player.warpCooldown -= dt;
+        warpStatusEl.innerText = `WARPING IN ${Math.ceil(player.warpCooldown)}s`;
+      } else {
+        warpStatusEl.innerText = 'READY [SHIFT]';
+      }
+
+      // 3. Plasma Pulse Cannons Fire
+      player.cooldown -= dt;
+      if ((keys[' '] || keys['enter']) && player.cooldown <= 0) {
+        player.cooldown = player.fireRate;
+        playSound('shoot');
+        playerSquash.sy = 1.35; playerSquash.sx = 0.8;
+
+        const muzzleX = player.x + Math.cos(player.angle) * (player.radius + 6);
+        const muzzleY = player.y + Math.sin(player.angle) * (player.radius + 6);
+        const bSpeed = 750;
+        spawnBullet(muzzleX, muzzleY,
+          player.vx + Math.cos(player.angle) * bSpeed,
+          player.vy + Math.sin(player.angle) * bSpeed
+        );
+      }
+
+      // 4. Graviton Tractor Beam
+      const tractorOn = keys['e'];
+      if (tractorOn) {
+        // Pull all floating crystals towards player ship
+        crystals.forEach(c => {
+          const dx = player.x - c.x, dy = player.y - c.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 320 && dist > 10) {
+            c.vx += (dx / dist) * 360 * dt;
+            c.vy += (dy / dist) * 360 * dt;
+          }
+        });
+      }
+
+      // 5. Update Bullets
+      for (let i = 0; i < MAX_BULLETS; i++) {
+        const b = bulletPool[i];
+        if (!b.active) continue;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.life -= dt;
+
+        // Screen wrapping for plasma shots
+        if (b.x < 0) b.x += width; else if (b.x > width) b.x -= width;
+        if (b.y < 0) b.y += height; else if (b.y > height) b.y -= height;
+
+        if (b.life <= 0) b.active = false;
+      }
+
+      // 6. Update Asteroids & Shatter Collisions
+      for (let i = asteroids.length - 1; i >= 0; i--) {
+        const a = asteroids[i];
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.rot += a.rotSpeed * dt;
+
+        if (a.x < -a.radius) a.x += width + a.radius * 2;
+        else if (a.x > width + a.radius) a.x -= width + a.radius * 2;
+        if (a.y < -a.radius) a.y += height + a.radius * 2;
+        else if (a.y > height + a.radius) a.y -= height + a.radius * 2;
+
+        // Bullet vs Asteroid Collision
+        for (let j = 0; j < MAX_BULLETS; j++) {
+          const b = bulletPool[j];
+          if (!b.active) continue;
+
+          if (Math.hypot(b.x - a.x, b.y - a.y) < a.radius + 4) {
+            b.active = false;
+            a.hp--;
+            createParticles(b.x, b.y, '#00f3ff', 4);
+            playSound('hit');
+
+            if (a.hp <= 0) {
+              // SHATTER NEON ASTEROID
+              playSound('explode', a.tier === 3 ? 1.4 : 0.8);
+              triggerScreenShake(a.tier === 3 ? 0.35 : 0.18);
+              createParticles(a.x, a.y, a.color, a.tier * 8);
+
+              comboStreak++;
+              comboTimer = 2.2;
+              const pts = (4 - a.tier) * 30 * Math.min(8, comboStreak);
+              score += pts;
+              scoreEl.innerText = score;
+              addFloatText(a.x, a.y, `+${pts}`, a.color);
+              addOvercharge(8);
+
+              // Spawn valuable plasma ore crystals
+              spawnCrystalOre(a.x, a.y);
+              if (a.tier === 3) spawnCrystalOre(a.x + 10, a.y - 10);
+
+              // Split into smaller sub-asteroids
+              if (a.tier > 1) {
+                asteroids.push(createAsteroid(a.x, a.y, a.tier - 1));
+                asteroids.push(createAsteroid(a.x, a.y, a.tier - 1));
+              }
+
+              asteroids.splice(i, 1);
+              break;
+            }
+          }
+        }
+
+        // Asteroid vs Reactor Core Collision
+        if (a && a.hp > 0) {
+          const cdx = a.x - reactorCore.x, cdy = a.y - reactorCore.y;
+          const cdist = Math.hypot(cdx, cdy);
+          if (cdist < reactorCore.radius + a.radius) {
+            const nx = cdx / (cdist || 1), ny = cdy / (cdist || 1);
+            a.x = reactorCore.x + nx * (reactorCore.radius + a.radius + 4);
+            a.y = reactorCore.y + ny * (reactorCore.radius + a.radius + 4);
+            a.vx = nx * Math.max(70, Math.hypot(a.vx, a.vy));
+            a.vy = ny * Math.max(70, Math.hypot(a.vx, a.vy));
+            reactorCore.hp = Math.max(0, reactorCore.hp - (4 + a.tier * 3));
+            if (coreEl) coreEl.innerText = `${Math.round(reactorCore.hp)}%`;
+            playSound('hit');
+            createParticles(reactorCore.x + nx * reactorCore.radius, reactorCore.y + ny * reactorCore.radius, '#fbbf24', 10);
+            addFloatText(reactorCore.x, reactorCore.y - 34, 'CORE HIT!', '#fbbf24');
+            if (reactorCore.hp <= 0) {
+              triggerGameOver('REACTOR CORE LOST');
+              return;
+            }
+          }
+        }
+
+        // Asteroid vs Player Collision
+        if (a && a.hp > 0) {
+          if (Math.hypot(player.x - a.x, player.y - a.y) < player.radius + a.radius) {
+            if (player.ramTimer > 0) {
+              // Overcharge Shield-Ram smashes asteroid cleanly!
+              playSound('explode', 1.1);
+              triggerScreenShake(0.28);
+              createParticles(a.x, a.y, '#38bdf8', 16);
+              score += 120;
+              scoreEl.innerText = score;
+              addFloatText(a.x, a.y, '+120 RAM!', '#38bdf8');
+              spawnCrystalOre(a.x, a.y);
+              asteroids.splice(i, 1);
+              continue;
+            }
+            player.hp -= a.tier * 16;
+            shieldEl.innerText = `${Math.max(0, Math.round(player.hp))}%`;
+            triggerScreenShake(0.6);
+            playSound('explode', 1.2);
+            createParticles(player.x, player.y, '#ff0055', 20);
+
+            // Rebound bounce
+            const rdx = player.x - a.x, rdy = player.y - a.y;
+            const rlen = Math.hypot(rdx, rdy) || 1;
+            player.vx += (rdx / rlen) * 280;
+            player.vy += (rdy / rlen) * 280;
+
+            if (player.hp <= 0) {
+              triggerGameOver();
+              return;
+            }
+          }
+        }
+      }
+
+      // 6b. Update Overcharge Shield-Ram Shockwaves
+      for (let i = ramWaves.length - 1; i >= 0; i--) {
+        const w = ramWaves[i];
+        w.life -= dt;
+        w.radius = 18 + (1 - Math.max(0, w.life) / w.maxLife) * (w.maxRadius - 18);
+        for (let aIdx = asteroids.length - 1; aIdx >= 0; aIdx--) {
+          const a = asteroids[aIdx];
+          if (Math.hypot(a.x - w.x, a.y - w.y) < w.radius + a.radius) {
+            playSound('explode', 0.9);
+            createParticles(a.x, a.y, '#38bdf8', 10);
+            score += 90;
+            scoreEl.innerText = score;
+            spawnCrystalOre(a.x, a.y);
+            asteroids.splice(aIdx, 1);
+          }
+        }
+        for (let rIdx = raiders.length - 1; rIdx >= 0; rIdx--) {
+          const r = raiders[rIdx];
+          if (Math.hypot(r.x - w.x, r.y - w.y) < w.radius + r.radius) {
+            createParticles(r.x, r.y, '#38bdf8', 14);
+            score += 180;
+            scoreEl.innerText = score;
+            addFloatText(r.x, r.y, '+180 VAPORIZED', '#38bdf8');
+            raiders.splice(rIdx, 1);
+          }
+        }
+        for (let bIdx = bossBullets.length - 1; bIdx >= 0; bIdx--) {
+          const bb = bossBullets[bIdx];
+          if (Math.hypot(bb.x - w.x, bb.y - w.y) < w.radius + 8) {
+            bossBullets.splice(bIdx, 1);
+          }
+        }
+        if (boss && !w.hitBoss && Math.hypot(boss.x - w.x, boss.y - w.y) < w.radius + boss.radius) {
+          w.hitBoss = true;
+          boss.hp -= 12;
+          createParticles(boss.x, boss.y, '#38bdf8', 18);
+          addFloatText(boss.x, boss.y - 30, 'SHIELD-RAM -12!', '#38bdf8');
+        }
+        if (w.life <= 0) ramWaves.splice(i, 1);
+      }
+
+      // 6c. Core-Hunter Raider Drones (Hunt Friendly Reactor Core)
+      raiderSpawnTimer -= dt;
+      if (raiderSpawnTimer <= 0 && raiders.length < Math.min(4, 1 + Math.floor(level / 2))) {
+        spawnRaiderDrone();
+        raiderSpawnTimer = Math.max(4.5, 9.5 - level * 0.7);
+      }
+      for (let i = raiders.length - 1; i >= 0; i--) {
+        const r = raiders[i];
+        const dx = reactorCore.x - r.x, dy = reactorCore.y - r.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        r.angle = Math.atan2(dy, dx);
+        r.vx = (dx / dist) * r.speed;
+        r.vy = (dy / dist) * r.speed;
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+
+        // Player Ram or Bullet vs Raider
+        if (player.ramTimer > 0 && Math.hypot(player.x - r.x, player.y - r.y) < player.radius + r.radius + 8) {
+          playSound('explode', 0.9);
+          createParticles(r.x, r.y, '#38bdf8', 16);
+          score += 180;
+          scoreEl.innerText = score;
+          addFloatText(r.x, r.y, '+180 INTERCEPT', '#38bdf8');
+          spawnCrystalOre(r.x, r.y);
+          raiders.splice(i, 1);
+          continue;
+        }
+        let raiderKilled = false;
+        for (let j = 0; j < MAX_BULLETS; j++) {
+          const b = bulletPool[j];
+          if (!b.active) continue;
+          if (Math.hypot(b.x - r.x, b.y - r.y) < r.radius + 6) {
+            b.active = false;
+            r.hp--;
+            playSound('hit');
+            createParticles(b.x, b.y, '#fb7185', 5);
+            if (r.hp <= 0) {
+              playSound('explode', 0.9);
+              score += 150;
+              scoreEl.innerText = score;
+              addOvercharge(16);
+              addFloatText(r.x, r.y, '+150 RAIDER', '#fb7185');
+              spawnCrystalOre(r.x, r.y);
+              raiders.splice(i, 1);
+              raiderKilled = true;
+              break;
+            }
+          }
+        }
+        if (raiderKilled) continue;
+
+        if (dist < reactorCore.radius + r.radius) {
+          reactorCore.hp = Math.max(0, reactorCore.hp - 12);
+          if (coreEl) coreEl.innerText = `${Math.round(reactorCore.hp)}%`;
+          playSound('explode', 1.0);
+          triggerScreenShake(0.35);
+          createParticles(r.x, r.y, '#fbbf24', 18);
+          addFloatText(reactorCore.x, reactorCore.y - 36, '-12 CORE BREACH!', '#f43f5e');
+          raiders.splice(i, 1);
+          if (reactorCore.hp <= 0) {
+            triggerGameOver('REACTOR CORE LOST');
+            return;
+          }
+        }
+      }
+
+      // 6d. Boss Wave Telegraph & Dreadnought Boss
+      if (bossTelegraphTimer > 0) {
+        bossTelegraphTimer -= dt;
+        if (bossTelegraphTimer <= 0 && !boss) {
+          spawnSectorBoss(pendingBossSector || level);
+        }
+      }
+      if (boss) {
+        boss.phase += dt * 1.4;
+        const targetX = width * 0.5 + Math.cos(boss.phase * 0.8) * (width * 0.28);
+        const targetY = height * 0.2 + Math.sin(boss.phase * 1.3) * 45;
+        boss.x += (targetX - boss.x) * Math.min(1, dt * 1.6);
+        boss.y += (targetY - boss.y) * Math.min(1, dt * 1.6);
+
+        boss.fireTimer -= dt;
+        if (boss.fireTimer <= 0) {
+          boss.fireTimer = Math.max(0.85, 1.8 - level * 0.1);
+          const aimTarget = (Math.random() < 0.45) ? reactorCore : player;
+          const ang = Math.atan2(aimTarget.y - boss.y, aimTarget.x - boss.x);
+          for (let k = -1; k <= 1; k++) {
+            const a = ang + k * 0.22;
+            bossBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 4.5 });
+          }
+          playSound('shoot');
+        }
+
+        for (let j = 0; j < MAX_BULLETS; j++) {
+          const b = bulletPool[j];
+          if (!b.active) continue;
+          if (Math.hypot(b.x - boss.x, b.y - boss.y) < boss.radius + 6) {
+            b.active = false;
+            boss.hp--;
+            playSound('hit');
+            createParticles(b.x, b.y, '#fb7185', 4);
+            if (boss.hp <= 0) break;
+          }
+        }
+        if (boss.hp > 0 && player.ramTimer > 0 && Math.hypot(player.x - boss.x, player.y - boss.y) < player.radius + boss.radius) {
+          boss.hp -= 10;
+          player.ramTimer = 0;
+          player.vx *= -0.5; player.vy *= -0.5;
+          playSound('explode', 1.4);
+          triggerScreenShake(0.6);
+          addFloatText(boss.x, boss.y - 34, 'RAM IMPACT -10!', '#38bdf8');
+        }
+        if (boss.hp <= 0) {
+          playSound('explode', 1.8);
+          triggerScreenShake(0.8);
+          createParticles(boss.x, boss.y, '#ff0055', 40);
+          createParticles(boss.x, boss.y, '#ffd700', 24);
+          const bPts = 1200 + level * 300;
+          score += bPts;
+          scoreEl.innerText = score;
+          addOvercharge(45);
+          addFloatText(boss.x, boss.y, `DREADNOUGHT DOWN +${bPts}!`, '#ffd700');
+          spawnCrystalOre(boss.x - 16, boss.y);
+          spawnCrystalOre(boss.x + 16, boss.y);
+          boss = null;
+        }
+      }
+
+      for (let i = bossBullets.length - 1; i >= 0; i--) {
+        const bb = bossBullets[i];
+        bb.x += bb.vx * dt;
+        bb.y += bb.vy * dt;
+        bb.life -= dt;
+        if (bb.life <= 0) { bossBullets.splice(i, 1); continue; }
+        if (Math.hypot(bb.x - reactorCore.x, bb.y - reactorCore.y) < reactorCore.radius + 6) {
+          reactorCore.hp = Math.max(0, reactorCore.hp - 7);
+          if (coreEl) coreEl.innerText = `${Math.round(reactorCore.hp)}%`;
+          createParticles(bb.x, bb.y, '#fbbf24', 8);
+          bossBullets.splice(i, 1);
+          if (reactorCore.hp <= 0) { triggerGameOver('REACTOR CORE LOST'); return; }
+          continue;
+        }
+        if (Math.hypot(bb.x - player.x, bb.y - player.y) < player.radius + 5) {
+          if (player.ramTimer <= 0) {
+            player.hp -= 12;
+            shieldEl.innerText = `${Math.max(0, Math.round(player.hp))}%`;
+            triggerScreenShake(0.35);
+            playSound('hit');
+            if (player.hp <= 0) { triggerGameOver(); return; }
+          }
+          bossBullets.splice(i, 1);
+        }
+      }
+
+      // Level Clear: Spawn next denser asteroid wave (plus Boss Wave Telegraph every 2nd sector!)
+      if (asteroids.length === 0 && !boss && bossTelegraphTimer <= 0) {
+        level++;
+        lvlEl.innerText = level;
+        addFloatText(width / 2, height / 2, `SECTOR ${level} ENGAGED`, '#00f3ff');
+        triggerScreenShake(0.4);
+        if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playVictory();
+        if (window.NexoraSDK) window.NexoraSDK.levelComplete({ level, score });
+        spawnAsteroidField(4 + level * 2);
+        player.hp = Math.min(player.maxHp, player.hp + 25);
+        shieldEl.innerText = `${Math.round(player.hp)}%`;
+        reactorCore.hp = Math.min(reactorCore.maxHp, reactorCore.hp + 15);
+        if (coreEl) coreEl.innerText = `${Math.round(reactorCore.hp)}%`;
+        if (level % 2 === 0) {
+          bossTelegraphTimer = 2.6;
+          pendingBossSector = level;
+          playSound('boss_telegraph');
+        }
+      }
+
+      // 7. Update Crystals
+      for (let i = crystals.length - 1; i >= 0; i--) {
+        const c = crystals[i];
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vx *= 0.96; c.vy *= 0.96;
+        c.rot += dt * 3;
+        c.life -= dt;
+
+        if (Math.hypot(player.x - c.x, player.y - c.y) < player.radius + c.radius) {
+          playSound('crystal');
+          score += 100;
+          scoreEl.innerText = score;
+          addOvercharge(28);
+          addFloatText(c.x, c.y, '+100 ORE / +28% RAM', '#00ffaa');
+          createParticles(c.x, c.y, '#00ffaa', 8);
+          crystals.splice(i, 1);
+        } else if (c.life <= 0) {
+          crystals.splice(i, 1);
+        }
+      }
+
+      // 8. Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.2;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // 9. Update Floating Scores
+      for (let i = floatingScores.length - 1; i >= 0; i--) {
+        const fs = floatingScores[i];
+        fs.y += fs.vy * dt;
+        fs.life -= dt;
+        if (fs.life <= 0) floatingScores.splice(i, 1);
+      }
+
+      if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 1.8);
+      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
+      playerSquash.sx += (1 - playerSquash.sx) * Math.min(1, dt * 10);
+      playerSquash.sy += (1 - playerSquash.sy) * Math.min(1, dt * 10);
+    }
+
+    // ── Game Over Routine ───────────────────────────────────────────────────
+    function triggerGameOver(reason = 'SHIP HULL BREACHED') {
       gameState = 'over';
-      playSound('over');
-      triggerScreenShake(0.85);
-      if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.freeze(120);
       screens.style.display = 'flex';
-      screenTitle.innerText = 'ASSAULT FAILED';
+      screenTitle.innerText = reason;
       finalScore.style.display = 'block';
+
       if (score > highScore) {
         highScore = score;
         try {
@@ -283,203 +1331,604 @@ function loop(time) {
           }
         } catch(err){}
       }
-      finalScore.innerText = `SCORE: ${score} | BEST: ${highScore}`;
+      finalScore.innerText = `FINAL SCORE: ${score} | BEST: ${highScore}`;
       const bEl = document.getElementById('bestEl');
       if (bEl) bEl.innerText = highScore;
       startBtn.innerText = 'PLAY AGAIN';
+
       if (window.NexoraSDK) {
         if (NexoraSDK.reportScore) NexoraSDK.reportScore(score);
-        NexoraSDK.gameOver({ score, gameId: GAME_ID });
+        NexoraSDK.gameOver({ score, level, gameId: GAME_ID });
       }
       window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 15))), score, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 25))), score, gameId: GAME_ID } }, '*');
       window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
       window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
-      return;
     }
-    
-    if(e.y > height + e.radius) enemies.splice(i, 1);
-  }
-  
-  // Bullet hit enemies
-  for(let i=0; i<MAX_BULLETS; i++) {
-    let b = bulletPool[i];
-    if(!b.active) continue;
-    for(let j=enemies.length-1; j>=0; j--) {
-      let e = enemies[j];
-      let dx = b.x - e.x, dy = b.y - e.y;
-      if(Math.sqrt(dx*dx + dy*dy) < e.radius + 5) {
-        b.active = false;
-        e.hp--;
-        if(e.hp <= 0) {
-          enemies.splice(j, 1);
-          comboStreak++;
-          comboTimer = 1.8;
-          const pts = 10 * Math.min(4, comboStreak);
-          score += pts;
-          scoreEl.innerText = score;
-          playSound('hit');
-          createParticles(e.x, e.y, '#ff003c', 12);
-          triggerScreenShake(0.3);
-          if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.freeze(30);
-          addFloatText(e.x, e.y, `+${pts}` + (comboStreak > 1 ? ` x${comboStreak}` : ''), '#ff003c');
-        } else {
-          createParticles(b.x, b.y, '#00f3ff', 4);
-          triggerScreenShake(0.08);
-        }
-        break;
+
+    // ── Cached Offscreen Asteroid-Belt Horizon & Dwarf Planet Backdrop ──────
+    let _paBgCache = null, _paBgW = 0, _paBgH = 0, _paBgDpr = 0;
+
+    function getBeltBgCanvas() {
+      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+      if (_paBgCache && _paBgW === width && _paBgH === height && _paBgDpr === dpr) return _paBgCache;
+      if (!_paBgCache) _paBgCache = document.createElement('canvas');
+      _paBgCache.width = Math.max(1, Math.round(width * dpr));
+      _paBgCache.height = Math.max(1, Math.round(height * dpr));
+      _paBgW = width; _paBgH = height; _paBgDpr = dpr;
+      const bctx = _paBgCache.getContext('2d');
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Deep indigo to volcanic copper belt horizon wash
+      const sky = bctx.createLinearGradient(0, 0, width * 0.6, height);
+      sky.addColorStop(0, '#0a1026');
+      sky.addColorStop(0.5, '#131833');
+      sky.addColorStop(1, '#2a1618');
+      bctx.fillStyle = sky;
+      bctx.fillRect(0, 0, width, height);
+
+      // Solar rim glow & copper dust nebula
+      const sunGlow = bctx.createRadialGradient(width * 0.84, height * 0.22, 14, width * 0.84, height * 0.22, Math.max(width, height) * 0.52);
+      sunGlow.addColorStop(0, 'rgba(251, 146, 60, 0.34)');
+      sunGlow.addColorStop(0.42, 'rgba(220, 38, 38, 0.14)');
+      sunGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      bctx.fillStyle = sunGlow;
+      bctx.fillRect(0, 0, width, height);
+
+      // Distant volcanic moon / dwarf planet silhouette
+      const pr = Math.min(width, height) * 0.14;
+      const px = width * 0.82, py = height * 0.24;
+      const planetGrad = bctx.createLinearGradient(px - pr, py - pr, px + pr, py + pr);
+      planetGrad.addColorStop(0, '#7c2d12');
+      planetGrad.addColorStop(0.55, '#271a26');
+      planetGrad.addColorStop(1, '#0c0d18');
+      bctx.fillStyle = planetGrad;
+      bctx.beginPath();
+      bctx.arc(px, py, pr, 0, Math.PI * 2);
+      bctx.fill();
+      // Lit crescent rim
+      bctx.strokeStyle = 'rgba(253, 186, 116, 0.45)';
+      bctx.lineWidth = 2;
+      bctx.beginPath();
+      bctx.arc(px, py, pr - 1, Math.PI * 0.85, Math.PI * 1.65);
+      bctx.stroke();
+
+      return _paBgCache;
+    }
+
+    function releasePaCaches() {
+      if (_paBgCache) { _paBgCache.width = 0; _paBgCache.height = 0; _paBgCache = null; }
+      _paBgW = 0; _paBgH = 0; _paBgDpr = 0;
+    }
+
+    // ── Main Render Pass ────────────────────────────────────────────────────
+    function draw() {
+      const bg = getBeltBgCanvas();
+      ctx.drawImage(bg, 0, 0, width, height);
+
+      ctx.save();
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+      } else if (screenTrauma > 0) {
+        const s = screenTrauma * screenTrauma * 20;
+        ctx.translate((cosmeticRand() - 0.5) * s, (cosmeticRand() - 0.5) * s);
       }
+
+      // Parallax Stars
+      stars.forEach(st => {
+        ctx.fillStyle = `rgba(226, 232, 240, ${st.brightness})`;
+        ctx.fillRect(st.x, st.y, st.size, st.size);
+      });
+
+      // Friendly Orbital Reactor Core Objective
+      if (reactorCore && reactorCore.x > 0) {
+        const cx = reactorCore.x, cy = reactorCore.y, cr = reactorCore.radius;
+        ctx.save();
+        // Recharge proximity ring
+        const pulseA = 0.14 + Math.sin(reactorCore.pulse) * 0.05;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${pulseA})`;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 96, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Rotating solar stabilizer ring
+        ctx.translate(cx, cy);
+        ctx.save();
+        ctx.rotate(reactorCore.angle);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, cr + 7, a + 0.18, a + Math.PI / 2 - 0.18);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Core octagonal chassis + plasma heart
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = reactorCore.hp > 35 ? '#fbbf24' : '#f43f5e';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3;
+          if (k === 0) ctx.moveTo(Math.cos(a) * cr, Math.sin(a) * cr);
+          else ctx.lineTo(Math.cos(a) * cr, Math.sin(a) * cr);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = reactorCore.hp > 35 ? '#38bdf8' : '#fb7185';
+        ctx.beginPath();
+        ctx.arc(0, 0, cr * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Core HP arc
+        ctx.strokeStyle = reactorCore.hp > 35 ? '#34d399' : '#f43f5e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, cr + 13, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2) * Math.max(0, reactorCore.hp / reactorCore.maxHp));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Overcharge Shield-Ram Shockwaves
+      ramWaves.forEach(w => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, w.life / w.maxLife);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.radius * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Core-Hunter Raider Drones
+      raiders.forEach(r => {
+        ctx.save();
+        ctx.translate(r.x, r.y);
+        ctx.rotate(r.angle);
+        ctx.fillStyle = '#881337';
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(r.radius + 4, 0);
+        ctx.lineTo(-r.radius, -r.radius * 0.8);
+        ctx.lineTo(-r.radius * 0.4, 0);
+        ctx.lineTo(-r.radius, r.radius * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Sector Dreadnought Boss & Projectiles
+      if (boss) {
+        ctx.save();
+        ctx.translate(boss.x, boss.y);
+        ctx.fillStyle = '#3b0764';
+        ctx.strokeStyle = '#ff0055';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -boss.radius * 0.8);
+        ctx.lineTo(boss.radius * 1.15, -boss.radius * 0.2);
+        ctx.lineTo(boss.radius * 0.85, boss.radius * 0.75);
+        ctx.lineTo(-boss.radius * 0.85, boss.radius * 0.75);
+        ctx.lineTo(-boss.radius * 1.15, -boss.radius * 0.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        // Boss HP bar
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(-42, -boss.radius - 14, 84, 6);
+        ctx.fillStyle = '#ff0055';
+        ctx.fillRect(-42, -boss.radius - 14, 84 * Math.max(0, boss.hp / boss.maxHp), 6);
+        ctx.restore();
+      }
+      if (bossBullets.length > 0) {
+        ctx.fillStyle = '#fb7185';
+        bossBullets.forEach(bb => {
+          ctx.beginPath();
+          ctx.arc(bb.x, bb.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Boss Wave Telegraph Banner
+      if (bossTelegraphTimer > 0 && gameState === 'play') {
+        ctx.save();
+        const flash = 0.55 + Math.sin(bossTelegraphTimer * 14) * 0.35;
+        ctx.fillStyle = `rgba(127, 29, 29, ${flash * 0.65})`;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        const bw = Math.min(width - 40, 440), bh = 44;
+        ctx.fillRect(width * 0.5 - bw * 0.5, 76, bw, bh);
+        ctx.strokeRect(width * 0.5 - bw * 0.5, 76, bw, bh);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 15px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`⚠ DREADNOUGHT SIGNATURE DETECTED (${bossTelegraphTimer.toFixed(1)}s)`, width * 0.5, 76 + bh * 0.5);
+        ctx.restore();
+      }
+
+      // Graviton Tractor Field visualization
+      if (keys['e'] && gameState === 'play') {
+        ctx.strokeStyle = 'rgba(0, 255, 170, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, 320, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw Collectible Crystal Ore (Faceted Prism)
+      crystals.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = '#10b981';
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -c.radius);
+        ctx.lineTo(c.radius * 0.8, 0);
+        ctx.lineTo(0, c.radius);
+        ctx.lineTo(-c.radius * 0.8, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Highlight half facet
+        ctx.fillStyle = '#6ee7b7';
+        ctx.beginPath();
+        ctx.moveTo(0, -c.radius);
+        ctx.lineTo(c.radius * 0.8, 0);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Draw Shaded Multi-Faceted Mineral Asteroids
+      asteroids.forEach(a => {
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(a.rot);
+
+        // Basalt rock body fill + outer rocky edge
+        ctx.fillStyle = a.tier === 3 ? '#2c1e26' : (a.tier === 2 ? '#31231e' : '#352b1d');
+        ctx.strokeStyle = a.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < a.points.length; i++) {
+          const pt = a.points[i];
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Sunlit upper-left rock facet wedge for 3D mineral volume (soft fill, no pink inner stroke)
+        if (a.points.length >= 4) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(a.points[0].x, a.points[0].y);
+          ctx.lineTo(a.points[1].x, a.points[1].y);
+          ctx.lineTo(a.points[2].x, a.points[2].y);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Crater shadow depression + mineral ore veins
+        ctx.fillStyle = 'rgba(10, 10, 18, 0.55)';
+        ctx.beginPath();
+        ctx.arc(-a.radius * 0.24, a.radius * 0.16, a.radius * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = a.tier === 1 ? '#fde047' : '#38bdf8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-a.points[0].x * 0.2, -a.points[0].y * 0.2);
+        ctx.lineTo(a.points[0].x * 0.55, a.points[0].y * 0.55);
+        if (a.points.length > 3) {
+          ctx.moveTo(0, 0);
+          ctx.lineTo(a.points[3].x * 0.45, a.points[3].y * 0.45);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      // Draw Bullets (Batched with crisp cores)
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      for (let i = 0; i < MAX_BULLETS; i++) {
+        const b = bulletPool[i];
+        if (!b.active) continue;
+        ctx.moveTo(b.x + 4, b.y);
+        ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      for (let i = 0; i < MAX_BULLETS; i++) {
+        const b = bulletPool[i];
+        if (!b.active) continue;
+        ctx.moveTo(b.x + 1.8, b.y);
+        ctx.arc(b.x, b.y, 1.8, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      // Draw 360 Vector Fighter Jet (Twin Wing Pods + Shaded Hull)
+      if (gameState === 'play') {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.angle + Math.PI / 2); // Angle offset for delta ship
+        ctx.scale(playerSquash.sx, playerSquash.sy);
+
+        // Fusion Thruster Flame
+        if (keys['arrowup'] || keys['w']) {
+          const flameH = 14 + cosmeticRand() * 10;
+          ctx.fillStyle = '#00f3ff';
+          ctx.beginPath();
+          ctx.moveTo(-5, player.radius * 0.8);
+          ctx.lineTo(0, player.radius * 0.8 + flameH);
+          ctx.lineTo(5, player.radius * 0.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(-2.5, player.radius * 0.8);
+          ctx.lineTo(0, player.radius * 0.8 + flameH * 0.55);
+          ctx.lineTo(2.5, player.radius * 0.8);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Retro-Thruster Flame
+        if (keys['arrowdown'] || keys['s']) {
+          ctx.fillStyle = '#ffd700';
+          ctx.beginPath();
+          ctx.moveTo(-player.radius * 0.7, -player.radius * 0.5);
+          ctx.lineTo(-player.radius * 0.7 - 6, -player.radius * 0.5 - 6);
+          ctx.lineTo(-player.radius * 0.5, -player.radius * 0.7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(player.radius * 0.7, -player.radius * 0.5);
+          ctx.lineTo(player.radius * 0.7 + 6, -player.radius * 0.5 - 6);
+          ctx.lineTo(player.radius * 0.5, -player.radius * 0.7);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Twin Wing Weapon Pods
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(-player.radius * 0.92, 2, 4, 12);
+        ctx.strokeRect(-player.radius * 0.92, 2, 4, 12);
+        ctx.fillRect(player.radius * 0.92 - 4, 2, 4, 12);
+        ctx.strokeRect(player.radius * 0.92 - 4, 2, 4, 12);
+
+        // Ship Chassis (Delta Wings)
+        ctx.fillStyle = '#0f1b30';
+        ctx.strokeStyle = '#ff0055';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -player.radius * 1.45);
+        ctx.lineTo(-player.radius * 1.12, player.radius * 0.9);
+        ctx.lineTo(-player.radius * 0.35, player.radius * 0.55);
+        ctx.lineTo(0, player.radius * 0.75);
+        ctx.lineTo(player.radius * 0.35, player.radius * 0.55);
+        ctx.lineTo(player.radius * 1.12, player.radius * 0.9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Armored Cockpit Canopy + Glint
+        ctx.fillStyle = '#00f3ff';
+        ctx.beginPath();
+        ctx.ellipse(0, -player.radius * 0.28, 3.6, 6.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.ellipse(-1, -player.radius * 0.38, 1.3, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shield Field (plus Overcharge Ram prow aura)
+        if (player.ramTimer > 0) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, player.radius + 11, -Math.PI * 0.9, -Math.PI * 0.1);
+          ctx.stroke();
+        } else if (player.hp > 0) {
+          ctx.strokeStyle = `rgba(0, 243, 255, ${player.hp / 145})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, player.radius + 8, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // Draw Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillRect(p.x, p.y, 2.5, 2.5);
+      }
+      ctx.globalAlpha = 1;
+
+      // Draw Floating Scores
+      for (let i = floatingScores.length - 1; i >= 0; i--) {
+        const fs = floatingScores[i];
+        ctx.save();
+        ctx.font = 'bold 16px "Courier New", monospace';
+        ctx.fillStyle = fs.color;
+        ctx.globalAlpha = Math.max(0, fs.life);
+        ctx.textAlign = 'center';
+        ctx.fillText(fs.text, fs.x, fs.y);
+        ctx.restore();
+      }
+
+      // ── Tactical Sector Radar (Bottom Right on Desktop, Top Right on Mobile) ──
+      if (gameState === 'play') {
+        const isTouchOrNarrow = width < 700 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const radarSize = isTouchOrNarrow ? 68 : 90;
+        const radarX = width - radarSize - (isTouchOrNarrow ? 12 : 20);
+        const radarY = isTouchOrNarrow ? 60 : (height - radarSize - 20);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(6, 10, 20, 0.7)';
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(radarX + radarSize / 2, radarY + radarSize / 2, radarSize / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crosshairs
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.2)';
+        ctx.beginPath();
+        ctx.moveTo(radarX, radarY + radarSize / 2);
+        ctx.lineTo(radarX + radarSize, radarY + radarSize / 2);
+        ctx.moveTo(radarX + radarSize / 2, radarY);
+        ctx.lineTo(radarX + radarSize / 2, radarY + radarSize);
+        ctx.stroke();
+
+        // Player Blip
+        const pRadarX = radarX + (player.x / width) * radarSize;
+        const pRadarY = radarY + (player.y / height) * radarSize;
+        ctx.fillStyle = '#00f3ff';
+        ctx.beginPath();
+        ctx.arc(pRadarX, pRadarY, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Asteroids Blips
+        asteroids.forEach(a => {
+          const arX = radarX + (a.x / width) * radarSize;
+          const arY = radarY + (a.y / height) * radarSize;
+          ctx.fillStyle = a.color;
+          ctx.beginPath();
+          ctx.arc(arX, arY, a.tier === 3 ? 2 : 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Reactor Core & Boss/Raider Blips
+        if (reactorCore && reactorCore.x > 0) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(radarX + (reactorCore.x / width) * radarSize - 2, radarY + (reactorCore.y / height) * radarSize - 2, 4, 4);
+        }
+        raiders.forEach(r => {
+          ctx.fillStyle = '#fb7185';
+          ctx.fillRect(radarX + (r.x / width) * radarSize - 1.5, radarY + (r.y / height) * radarSize - 1.5, 3, 3);
+        });
+        if (boss) {
+          ctx.fillStyle = '#ff0055';
+          ctx.beginPath();
+          ctx.arc(radarX + (boss.x / width) * radarSize, radarY + (boss.y / height) * radarSize, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Crystals Blips
+        crystals.forEach(c => {
+          const crX = radarX + (c.x / width) * radarSize;
+          const crY = radarY + (c.y / height) * radarSize;
+          ctx.fillStyle = '#00ffaa';
+          ctx.fillRect(crX - 1, crY - 1, 2, 2);
+        });
+
+        ctx.restore();
+      }
+
+      if (window.NexoraSDK && NexoraSDK.juice) {
+        NexoraSDK.juice.draw(ctx);
+        NexoraSDK.juice.restoreCamera(ctx);
+      }
+      ctx.restore();
     }
-  }
-  
-  // Particles
-  for(let i=particles.length-1; i>=0; i--) {
-    let p = particles[i];
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.life -= dt * 2;
-    if(p.life <= 0) particles.splice(i, 1);
-  }
-  
-  // Floating scores
-  for (let i = floatingScores.length - 1; i >= 0; i--) {
-    const fs = floatingScores[i];
-    fs.y += fs.vy * dt;
-    fs.life -= dt;
-    fs.scale = Math.min(1.4, fs.scale + dt * 2);
-    if (fs.life <= 0) floatingScores.splice(i, 1);
-  }
-  if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 2.0);
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
-  playerSquash.sx += (1 - playerSquash.sx) * Math.min(1, dt * 10);
-  playerSquash.sy += (1 - playerSquash.sy) * Math.min(1, dt * 10);
-  
-  // Render
-  ctx.fillStyle = '#040508';
-  ctx.fillRect(0, 0, width, height);
-  
-  ctx.save();
-  if (window.NexoraSDK && NexoraSDK.juice) {
-    NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
-  } else if (screenTrauma > 0) {
-    const s = screenTrauma * screenTrauma * 18;
-    ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
-  }
-  
-  // Draw player with squash - Sleek Plasma Starfighter
-  ctx.save();
-  ctx.translate(player.x, player.y);
-  ctx.scale(playerSquash.sx, playerSquash.sy);
-  
-  // Thruster flame
-  const flameH = 8 + Math.random() * 6;
-  ctx.fillStyle = '#ff9900';
-  ctx.shadowColor = '#ff9900';
-  ctx.shadowBlur = 8;
-  ctx.beginPath();
-  ctx.moveTo(-6, player.radius * 0.8);
-  ctx.lineTo(0, player.radius * 0.8 + flameH);
-  ctx.lineTo(6, player.radius * 0.8);
-  ctx.closePath();
-  ctx.fill();
 
-  // Ship Chassis (Delta Wings)
-  ctx.fillStyle = '#0f172a';
-  ctx.strokeStyle = '#00f3ff';
-  ctx.lineWidth = 2;
-  ctx.shadowColor = '#00f3ff';
-  ctx.shadowBlur = 10;
-  ctx.beginPath();
-  ctx.moveTo(0, -player.radius * 1.3); // Nose
-  ctx.lineTo(-player.radius, player.radius * 0.8); // Left Wing
-  ctx.lineTo(0, player.radius * 0.4); // Center Recess
-  ctx.lineTo(player.radius, player.radius * 0.8); // Right Wing
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Cockpit Core
-  ctx.fillStyle = '#00f3ff';
-  ctx.beginPath();
-  ctx.arc(0, -2, 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  
-  // Draw bullets (Batched from Pool)
-  ctx.fillStyle = '#70a1ff';
-  ctx.shadowColor = '#00f3ff';
-  ctx.shadowBlur = 6;
-  ctx.beginPath();
-  for(let i = 0; i < MAX_BULLETS; i++) {
-    let b = bulletPool[i];
-    if(!b.active) continue;
-    ctx.moveTo(b.x + 3.5, b.y);
-    ctx.arc(b.x, b.y, 3.5, 0, Math.PI*2);
-  }
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  
-  // Draw enemies - Cyber Hex Core
-  for(let e of enemies) {
-    ctx.save();
-    ctx.shadowColor = '#ff003c';
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = '#1e1018';
-    ctx.strokeStyle = '#ff003c';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    // hex shape
-    for(let i=0; i<6; i++) {
-      let a = i * Math.PI / 3;
-      if(i===0) ctx.moveTo(e.x + Math.cos(a)*e.radius, e.y + Math.sin(a)*e.radius);
-      else ctx.lineTo(e.x + Math.cos(a)*e.radius, e.y + Math.sin(a)*e.radius);
+    // ── Main Frame Loop ─────────────────────────────────────────────────────
+    window.addEventListener('nexora:resume', () => { lastTime = null; });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+    if (window.NexoraSDK) {
+      window.NexoraSDK.onResume?.(() => { lastTime = null; });
+      window.NexoraSDK.onChallenge?.(() => { if (gameState === 'play') initGame(); });
     }
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    
-    // Core pulsing light
-    ctx.fillStyle = '#ff003c';
-    ctx.beginPath();
-    ctx.arc(e.x, e.y, Math.max(3, e.radius * 0.35), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    
-    // hp bar
-    if(e.hp < e.maxHp) {
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(e.x - e.radius, e.y - e.radius - 10, e.radius*2, 4);
-      ctx.fillStyle = '#ff003c';
-      ctx.fillRect(e.x - e.radius, e.y - e.radius - 10, e.radius*2 * (e.hp/e.maxHp), 4);
+
+    function loop(time) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+      if (!isRunning) return;
+      if (gameState !== 'play') return;
+
+      rafId = requestAnimationFrame(loop);
+      if (lastTime === null) lastTime = time;
+      const rawDt = Math.max(0, Math.min(Number.isFinite(time - lastTime) ? (time - lastTime) / 1000 : 0, 0.05));
+      lastTime = time;
+      const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(rawDt) : rawDt;
+
+      update(dt);
+      draw();
     }
-  }
+
+    if (reactorCore && reactorCore.x === 0) {
+      reactorCore.x = (width || window.innerWidth) * 0.5;
+      reactorCore.y = (height || window.innerHeight) * 0.48;
+    }
+    if (typeof spawnAsteroidField === 'function' && asteroids.length === 0) {
+      spawnAsteroidField(5);
+    }
+    draw();
   
-  // Draw particles
-  ctx.shadowBlur = 5;
-  for(let p of particles) {
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.life;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI*2); ctx.fill();
-  }
-
-  // Floating Scores
-  ctx.save();
-  for (const fs of floatingScores) {
-    ctx.globalAlpha = Math.max(0, fs.life / fs.maxLife);
-    ctx.fillStyle = fs.color;
-    ctx.shadowColor = fs.color;
-    ctx.shadowBlur = 8;
-    ctx.font = `bold ${Math.floor(18 * fs.scale)}px 'Courier New', monospace`;
-    ctx.textAlign = 'center';
-    ctx.fillText(fs.text, fs.x, fs.y);
-  }
-  ctx.restore();
-
-  if (window.NexoraSDK && NexoraSDK.juice) {
-    NexoraSDK.juice.draw(ctx);
-    NexoraSDK.juice.restoreCamera(ctx);
-  }
-  ctx.restore();
-}
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (typeof releasePaCaches === 'function') releasePaCaches();
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof releasePaCaches === 'function') releasePaCaches();
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

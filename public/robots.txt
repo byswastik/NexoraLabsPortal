@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
-Disallow: /games/
+Allow: /games/active/
+Allow: /games/shared/
+Allow: /assets/
+Allow: /portal/
 Disallow: /search
 Disallow: /search?*
 Disallow: /favorites

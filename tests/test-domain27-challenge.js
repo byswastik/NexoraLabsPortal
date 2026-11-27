@@ -1,7 +1,7 @@
 import fs from 'fs';
 import assert from 'assert';
 import vm from 'vm';
-import { signChallenge, verifyChallenge, signScore, verifyScore } from '../portal/utils/cryptoVerify.js';
+import { signChallenge, verifyChallenge, verifyChallengeStatus, signScore, verifyScore } from '../portal/utils/cryptoVerify.js';
 import { ShareCardModal } from '../portal/components/ShareCardModal.js';
 
 console.log('Testing Domain 27: Viral Seeded Challenge Protocol & Anti-Cheat Suite...\n');
@@ -130,7 +130,7 @@ const testCases = [
 ];
 
 for (const tc of testCases) {
-  const url = await ShareCardModal.createChallengeUrl(tc.gameId, tc.score, tc.name, tc.seed);
+  const url = await ShareCardModal.createChallengeUrl(tc.gameId, tc.score, tc.name, tc.seed, Date.now(), 10000);
   assert(url.includes('?challenge='), 'URL must contain ?challenge= query parameter');
 
   // Mock window.location with challenge URL
@@ -158,28 +158,35 @@ console.log('✔ Unicode, emojis, surrogate pairs, and special characters roundt
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n--- TEST 4: HMAC-SHA256 Signing, Tampering Detection & Cross-Game Rejection ---');
 
-// 4.1 Valid signature check
+// 4.1 Valid signature check (explicit durationMs >= 16ms)
 const ts = Date.now();
-const validSig = await signChallenge('cyber-runner', 5000, 'Alice 🚀', 'seed-123', ts);
+const validSig = await signChallenge('cyber-runner', 5000, 'Alice 🚀', 'seed-123', ts, 10000);
 assert(validSig && validSig !== 'unverified', 'signChallenge must return valid HMAC signature');
 
-const isValid = await verifyChallenge('cyber-runner', 5000, 'Alice 🚀', 'seed-123', validSig, ts);
+const isValid = await verifyChallenge('cyber-runner', 5000, 'Alice 🚀', 'seed-123', validSig, ts, 10000);
 assert.strictEqual(isValid, true, 'verifyChallenge must verify valid HMAC signature');
 
+// Negative check: omitting durationMs for score > 0 must be rejected (MISSING_DURATION)
+const missingDurSig = await signChallenge('cyber-runner', 5000, 'Alice 🚀', 'seed-123', ts);
+assert.strictEqual(await verifyChallenge('cyber-runner', 5000, 'Alice 🚀', 'seed-123', missingDurSig, ts), false, 'verifyChallenge must reject omitted durationMs for non-zero score');
+const missingDurRes = await verifyChallengeStatus('cyber-runner', 5000, 'Alice 🚀', 'seed-123', missingDurSig, ts);
+assert.strictEqual(missingDurRes.status, 'TAMPERED');
+assert.strictEqual(missingDurRes.reason, 'MISSING_DURATION');
+
 // 4.2 Score tampering detection
-const isTamperedScore = await verifyChallenge('cyber-runner', 999999, 'Alice 🚀', 'seed-123', validSig, ts);
+const isTamperedScore = await verifyChallenge('cyber-runner', 999999, 'Alice 🚀', 'seed-123', validSig, ts, 10000);
 assert.strictEqual(isTamperedScore, false, 'Score inflation must fail HMAC verification');
 
 // 4.3 Game ID transposition detection
-const isTransposedGame = await verifyChallenge('retro-blocks', 5000, 'Alice 🚀', 'seed-123', validSig, ts);
+const isTransposedGame = await verifyChallenge('retro-blocks', 5000, 'Alice 🚀', 'seed-123', validSig, ts, 10000);
 assert.strictEqual(isTransposedGame, false, 'Transposed game ID must fail HMAC verification');
 
 // 4.4 Challenger name tampering detection
-const isTamperedChallenger = await verifyChallenge('cyber-runner', 5000, 'Eve Hacker', 'seed-123', validSig, ts);
+const isTamperedChallenger = await verifyChallenge('cyber-runner', 5000, 'Eve Hacker', 'seed-123', validSig, ts, 10000);
 assert.strictEqual(isTamperedChallenger, false, 'Tampered challenger name must fail HMAC verification');
 
 // 4.5 Seed tampering detection
-const isTamperedSeed = await verifyChallenge('cyber-runner', 5000, 'Alice 🚀', 'seed-hacked', validSig, ts);
+const isTamperedSeed = await verifyChallenge('cyber-runner', 5000, 'Alice 🚀', 'seed-hacked', validSig, ts, 10000);
 assert.strictEqual(isTamperedSeed, false, 'Tampered seed must fail HMAC verification');
 
 // 4.6 Falsy gameId check bypass prevention (DEF-27-04)
@@ -201,7 +208,7 @@ const rejectedEmptyGameId = ShareCardModal.parseChallengeFromUrl('cyber-runner')
 assert.strictEqual(rejectedEmptyGameId, null, 'Tokens with falsy/empty gameId must be rejected immediately');
 
 // 4.7 Mismatching gameId rejection
-const validRunnerUrl = await ShareCardModal.createChallengeUrl('cyber-runner', 1000, 'Bob', 'seed-runner');
+const validRunnerUrl = await ShareCardModal.createChallengeUrl('cyber-runner', 1000, 'Bob', 'seed-runner', Date.now(), 10000);
 global.window.location.search = validRunnerUrl.slice(validRunnerUrl.indexOf('?challenge='));
 const rejectedMismatch = ShareCardModal.parseChallengeFromUrl('retro-blocks');
 assert.strictEqual(rejectedMismatch, null, 'Token for cyber-runner must be rejected when loaded on retro-blocks');

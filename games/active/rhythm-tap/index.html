@@ -1,544 +1,1714 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Beat Pulse - Concert Rhythm Runway</title>
 <style>
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
   body, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
+  body {
+    background: radial-gradient(circle at 50% 18%, #2a144a 0%, #140d28 55%, #090614 100%);
+    overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #f8fafc;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  #game-wrapper {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #ui-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+    z-index: 20;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 650px;
+    margin: 0 auto;
+    pointer-events: auto;
+  }
+  .hud-badge {
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 9999px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f1f5f9;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hud-badge span {
+    color: #00f3ff;
+    font-weight: 900;
+    font-family: 'Courier New', monospace;
+  }
+  .hp-bar-container {
+    width: 160px;
+    height: 12px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .hp-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ef4444, #eab308, #22c55e);
+    transition: width 0.1s linear;
+  }
+  .modal-screen {
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 9, 32, 0.72);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease-out;
+    z-index: 50;
+    padding: 24px;
+    text-align: center;
+  }
+  .modal-screen.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .stage-card {
+    background: linear-gradient(155deg, rgba(34, 21, 66, 0.96), rgba(16, 11, 34, 0.98));
+    border: 2px solid #f472b6;
+    border-radius: 22px;
+    padding: 34px 38px;
+    max-width: 450px;
+    width: 92%;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  }
+  .stage-title {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, #38bdf8, #f472b6, #fde047);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .stage-btn {
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 900;
+    padding: 13px 36px;
+    min-height: 46px;
+    cursor: pointer;
+    border-radius: 9999px;
+    box-shadow: 0 6px 24px rgba(236, 72, 153, 0.45);
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.06em;
+    margin-top: 18px;
+    font-family: inherit;
+    display: inline-block;
+  }
+  .stage-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 8px 28px rgba(236, 72, 153, 0.65);
+  }
+  .stage-btn:active {
+    transform: translateY(1px);
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 18px 0;
+    text-align: left;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #cbd5e1;
+    text-transform: uppercase;
+  }
+  .stat-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Strictly hidden on desktop mouse/keyboard so receptor row stays clean */
+  .mobile-touch-bar {
+    display: none;
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 94%;
+    max-width: 500px;
+    gap: 8px;
+    z-index: 30;
+    pointer-events: auto;
+  }
+  .mobile-lane-btn {
+    flex: 1;
+    height: 60px;
+    background: rgba(24, 15, 48, 0.88);
+    border: 2px solid;
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.45);
+    transition: transform 0.08s, filter 0.08s;
+  }
+  .mobile-lane-btn:active {
+    transform: translateY(3px) scale(0.96);
+    filter: brightness(1.4);
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .mobile-touch-bar { display: flex; }
+  }
+  .track-picker {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+    width: 100%;
+  }
+  .track-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(236, 72, 153, 0.32);
+    border-radius: 10px;
+    padding: 8px 6px;
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 44px;
+    transition: transform 0.12s, border-color 0.12s, background 0.12s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .track-btn small { font-size: 9px; font-weight: 700; color: #f9a8d4; }
+  .track-btn:hover { border-color: #ec4899; background: rgba(236, 72, 153, 0.14); }
+  .track-btn.selected {
+    border-color: #00f3ff;
+    background: rgba(0, 243, 255, 0.18);
+    box-shadow: 0 0 14px rgba(0, 243, 255, 0.28);
+    color: #ffffff;
+  }
+  @media (max-width: 520px), (max-height: 450px) {
+    #ui-overlay { padding: 8px; }
+    .hud-top { flex-wrap: wrap; gap: 4px; }
+    .hud-badge { padding: 4px 10px; font-size: 11px; gap: 4px; }
+    .hp-bar-container { width: 80px; height: 8px; }
+    .modal-screen { padding: 8px; }
+    .stage-card { padding: 12px 16px; border-radius: 14px; max-height: calc(100vh - 12px); overflow-y: auto; }
+    .stage-title { font-size: 20px; margin-bottom: 4px; }
+    .track-picker { gap: 5px; margin-bottom: 8px; }
+    .track-btn { padding: 5px 4px; font-size: 10px; min-height: 36px; }
+    .stage-btn { padding: 10px 22px; min-height: 44px; font-size: 13px; margin-top: 8px; }
+    .stats-grid { gap: 6px; margin: 8px 0; padding: 8px 10px; }
+    .mobile-lane-btn { height: 48px; font-size: 15px; }
+  }
+  @media (max-height: 290px) {
+    .start-desc, .start-keys, .track-picker { display: none; }
+    .stage-sub { margin-bottom: 6px !important; font-size: 10px !important; }
+    .stage-btn { padding: 8px 18px; min-height: 40px; font-size: 12px; margin-top: 4px; }
+  }
 </style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Rhythm Tap</title>
-<style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #040508; overflow: hidden; touch-action: none; font-family: 'Courier New', Courier, monospace; user-select: none; }
-  canvas { display: block; width: 100%; height: 100%; }
-</style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
-<canvas id="gameCanvas"></canvas>
+<div id="game-wrapper">
+  <canvas id="canvas"></canvas>
+
+  <div id="ui-overlay">
+    <div class="hud-top">
+      <div class="hud-badge">
+        SCORE <span id="hud-score">0</span> &bull; BEST <span id="hud-best" style="color:#facc15;">0</span>
+      </div>
+      <div class="hud-badge">
+        COMBO <span id="hud-combo" style="color:#a855f7;">0</span>
+      </div>
+      <div class="hud-badge">
+        <span style="font-size:11px;color:#94a3b8;margin-right:4px;">HP</span>
+        <div class="hp-bar-container">
+          <div class="hp-bar-fill" id="hp-fill"></div>
+        </div>
+      </div>
+    </div>
+    <div></div>
+  </div>
+
+  <!-- Mobile 4-Zone Responsive Touch Bar -->
+  <div class="mobile-touch-bar" id="mobile-touch-bar">
+    <button class="mobile-lane-btn" id="m-lane-0" style="color:#00f3ff; border-color:#00f3ff;">D</button>
+    <button class="mobile-lane-btn" id="m-lane-1" style="color:#ec4899; border-color:#ec4899;">F</button>
+    <button class="mobile-lane-btn" id="m-lane-2" style="color:#facc15; border-color:#facc15;">J</button>
+    <button class="mobile-lane-btn" id="m-lane-3" style="color:#22c55e; border-color:#22c55e;">K</button>
+  </div>
+
+  <!-- Title / Menu Screen -->
+  <div id="modal-start" class="modal-screen active">
+    <div class="stage-card">
+      <h1 class="stage-title">BEAT PULSE</h1>
+      <p class="stage-sub" id="stageSubLabel" style="font-size:12px; letter-spacing:0.12em; color:#f9a8d4; text-transform:uppercase; margin-bottom:12px; font-weight:800;">
+        Rooftop Groove &bull; 128 BPM Stage
+      </p>
+      <p class="start-desc" style="font-size:13px; color:#e2e8f0; line-height:1.5; margin-bottom:12px;">
+        Choose your track tempo and hit falling gems cleanly on the beat to ignite Encore Fever!
+      </p>
+      <div class="track-picker" id="trackPicker">
+        <button type="button" class="track-btn" data-track="morning">Morning Breeze<small>108 BPM Chill</small></button>
+        <button type="button" class="track-btn selected" data-track="rooftop">Rooftop Groove<small>128 BPM Synth</small></button>
+        <button type="button" class="track-btn" data-track="encore">Encore Rush<small>148 BPM Fast</small></button>
+      </div>
+      <div class="start-keys" style="font-size:12px; color:#cbd5e1; margin-bottom:16px; line-height:1.6;">
+        [D] [F] [J] [K] &bull; Click On Lanes &bull; Touch 4-Zone Stage Pads
+      </div>
+      <button class="stage-btn" id="btn-play">START TRACK</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="modal-over" class="modal-screen">
+    <div class="stage-card">
+      <h2 class="stage-title" style="background:none; -webkit-text-fill-color:#fb7185; color:#fb7185;">TRACK FAILED</h2>
+      <p style="font-size:12px; color:#cbd5e1; text-transform:uppercase; margin-bottom:12px;">Missed Too Many Beats</p>
+      <div class="stats-grid">
+        <div><div class="stat-label">Final Score</div><div class="stat-val" id="go-score">0</div></div>
+        <div><div class="stat-label">High Score</div><div class="stat-val" id="go-best" style="color:#facc15;">0</div></div>
+        <div><div class="stat-label">Max Combo</div><div class="stat-val" id="go-combo">0</div></div>
+        <div><div class="stat-label">Marvelous Hits</div><div class="stat-val" id="go-marvelous">0</div></div>
+        <div><div class="stat-label">Perfect Hits</div><div class="stat-val" id="go-perfect">0</div></div>
+        <div><div class="stat-label">Accuracy</div><div class="stat-val" id="go-accuracy">0%</div></div>
+      </div>
+      <button class="stage-btn" id="btn-retry">RETRY TRACK</button>
+    </div>
+  </div>
+</div>
+
 <script>
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
-  
-  let cw = canvas.width = window.innerWidth;
-  let ch = canvas.height = window.innerHeight;
 
-  window.addEventListener('resize', () => {
-    cw = canvas.width = window.innerWidth;
-    ch = canvas.height = window.innerHeight;
-    TARGET_Y = ch - 150;
-  });
-
-  // Nexora SDK Integration
-  let isMuted = false;
-  let animationFrameId = null;
-  let highScore = 0;
-  let masterGain;
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+function resetChallengeSeedIfPresent() {
   try {
-    if (window.NexoraSDK?.storage) {
-      highScore = parseInt(NexoraSDK.storage.get('rhythm_tap_highscore') || '0', 10);
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
     }
-  } catch(e) {}
+  } catch (_) {}
+}
+/**
+ * Beat Storm - Rhythm Mania
+ * 4-Lane 3D Perspective Highway Engine, Procedural 128 BPM Multi-Track Audio Sequencer,
+ * Single Tap Notes, Long Hold Beams, Star Power Multipliers,
+ * Strict ±25ms Judgment Windows, Hit Juice, and Full Mobile/Desktop Input.
+ */
 
-  window.addEventListener("message", (e) => {
-    if (e.data && e.data.type) {
-      if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
-        isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
-        if (masterGain && audioCtx) {
-          masterGain.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
+// ── 1. Storage & Persistence ──────────────────────────────────────────
+const store = {
+  get(key, fallback) {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+      try { return NexoraSDK.storage.get(key, fallback); } catch (_) {}
+    }
+    try {
+      const item = localStorage.getItem('beat_storm_' + key);
+      return item !== null ? JSON.parse(item) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  },
+  set(key, val) {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+      try { NexoraSDK.storage.set(key, val); } catch (_) {}
+    }
+    try {
+      localStorage.setItem('beat_storm_' + key, JSON.stringify(val));
+    } catch (_) {}
+  }
+};
+
+let highScore = store.get('highscore', 0);
+const hudBest = document.getElementById('hud-best');
+if (hudBest) hudBest.innerText = highScore;
+
+// ── 2. Canvas & Sizing ────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let width = window.innerWidth;
+let height = window.innerHeight;
+let lastShakeX = 0, lastShakeY = 0;
+
+function resize() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    width = m.width;
+    height = m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const targetW = Math.max(1, Math.round(width * dpr));
+    const targetH = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+    }
+    ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
+  }
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _rtResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_rtResizeRaf) cancelAnimationFrame(_rtResizeRaf);
+    _rtResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
+resize();
+
+// ── 3. Procedural Multi-Track Audio Engine & 3 Selectable Tracks ───────
+let audioCtx = null;
+let masterGain = null;
+let isMuted = false;
+let audioStartTime = 0;
+
+const STAGE_TRACKS = {
+  morning: {
+    id: 'morning', sub: 'Morning Breeze • 108 BPM Chill',
+    bpm: 108, travelTime: 1.38, fastRatio: 0.24, doubleChance: 0.14,
+    scale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25],
+    bass: [65.41, 73.42, 82.41, 98.00, 110.00],
+    bassProg: [0, 4, 2, 3],
+    arp: [0, 2, 4, 5, 4, 2, 1, 3]
+  },
+  rooftop: {
+    id: 'rooftop', sub: 'Rooftop Groove • 128 BPM Stage',
+    bpm: 128, travelTime: 1.25, fastRatio: 0.40, doubleChance: 0.25,
+    scale: [293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33],
+    bass: [73.42, 82.41, 87.31, 98.00, 110.00],
+    bassProg: [0, 2, 4, 3],
+    arp: [0, 2, 4, 7, 4, 2, 0, 4]
+  },
+  encore: {
+    id: 'encore', sub: 'Encore Rush • 148 BPM High Energy',
+    bpm: 148, travelTime: 1.10, fastRatio: 0.62, doubleChance: 0.36,
+    scale: [329.63, 369.99, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25],
+    bass: [82.41, 98.00, 110.00, 123.47, 73.42],
+    bassProg: [0, 1, 2, 3],
+    arp: [0, 4, 3, 7, 5, 4, 2, 6]
+  }
+};
+let activeStageTrack = STAGE_TRACKS.rooftop;
+let BPM = activeStageTrack.bpm;
+let SECONDS_PER_BEAT = 60 / BPM;
+let SIXTEENTH_TIME = SECONDS_PER_BEAT / 4;
+let TRAVEL_TIME = activeStageTrack.travelTime;
+
+function selectStageTrack(id) {
+  if (!STAGE_TRACKS[id]) return;
+  activeStageTrack = STAGE_TRACKS[id];
+  BPM = activeStageTrack.bpm;
+  SECONDS_PER_BEAT = 60 / BPM;
+  SIXTEENTH_TIME = SECONDS_PER_BEAT / 4;
+  TRAVEL_TIME = activeStageTrack.travelTime;
+  const subEl = document.getElementById('stageSubLabel');
+  if (subEl) subEl.innerText = activeStageTrack.sub;
+  document.querySelectorAll('.track-btn').forEach((btn) => {
+    btn.classList.toggle('selected', btn.dataset.track === id);
+  });
+}
+document.querySelectorAll('.track-btn').forEach((btn) => {
+  btn.addEventListener('click', () => selectStageTrack(btn.dataset.track));
+});
+
+function initAudio() {
+  if (!audioCtx) {
+    try {
+      const AudioClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioClass) {
+        audioCtx = new AudioClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);
+        if (typeof audioCtx.createDynamicsCompressor === 'function') {
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+          comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+        } else {
+          masterGain.connect(audioCtx.destination);
         }
-        if (window.NexoraSDK?.audio) NexoraSDK.audio.setMuted(isMuted);
-      } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-        state = 'DESTROYED';
-        if (animationFrameId) cancelAnimationFrame(animationFrameId);
-        if (window.NexoraSDK?.audio) NexoraSDK.audio.destroy();
-        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
-          try { audioCtx.close(); } catch(err){}
-        }
-        if (canvas) { canvas.width = 0; canvas.height = 0; }
-      } else if (e.data.type === 'NEXORA_LOAD_STATE') {
-        if (e.data.state && e.data.state.highScore) {
-          highScore = e.data.state.highScore;
+
+        if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+          NexoraSDK.registerAudioContext(audioCtx);
         }
       }
-    }
-  });
-  window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
-
-  // Audio Setup
-  let audioCtx;
-  let audioLatencyOffset = 0.040; // Default hardware latency compensation
-  function initAudio() {
-    if (window.NexoraSDK?.audio) NexoraSDK.audio.ensureContext();
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
-      masterGain.connect(audioCtx.destination);
-    }
-    if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume();
-    if (audioCtx) {
-      const outLat = audioCtx.outputLatency || 0;
-      const baseLat = audioCtx.baseLatency || 0;
-      audioLatencyOffset = outLat + baseLat + 0.025; // 25ms visual compositor lead
-    }
+    } catch (_) {}
   }
-
-  function getAudibleTime() {
-    if (!audioCtx) return 0;
-    return Math.max(0, audioCtx.currentTime - audioLatencyOffset);
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+    audioCtx.resume().catch(() => {});
   }
+}
 
-  function playKick(time) {
-    if (isMuted || !audioCtx) return;
+function setMute(muted) {
+  isMuted = !!muted;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.04);
+  }
+  if (window.NexoraSDK && NexoraSDK.audio && NexoraSDK.audio.setMuted) {
+    NexoraSDK.audio.setMuted(isMuted);
+  }
+}
+
+// Procedural Instruments: Kick, Snare, Hi-Hat, Synth Bass, Arp Lead
+function playProceduralKick(time) {
+  if (isMuted || !audioCtx) return;
+  try {
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain);
-    gain.connect(masterGain || audioCtx.destination);
-    
-    osc.frequency.setValueAtTime(150, time);
-    osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
-    
-    gain.gain.setValueAtTime(1, time);
-    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
-    
-    osc.start(time);
-    osc.stop(time + 0.5);
-  }
+    gain.connect(masterGain);
 
-  function playHit(time) {
-    if (isMuted || !audioCtx) return;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'square';
-    osc.connect(gain);
-    gain.connect(masterGain || audioCtx.destination);
-    
-    osc.frequency.setValueAtTime(800, time);
-    osc.frequency.exponentialRampToValueAtTime(400, time + 0.1);
-    
-    gain.gain.setValueAtTime(0.3, time);
-    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
-    
-    osc.start(time);
-    osc.stop(time + 0.1);
-  }
+    osc.frequency.setValueAtTime(160, time);
+    osc.frequency.exponentialRampToValueAtTime(32, time + 0.12);
 
-  function playMiss(time) {
-    if (isMuted || !audioCtx) return;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sawtooth';
-    osc.connect(gain);
-    gain.connect(masterGain || audioCtx.destination);
-    
-    osc.frequency.setValueAtTime(100, time);
-    osc.frequency.linearRampToValueAtTime(50, time + 0.2);
-    
-    gain.gain.setValueAtTime(0.3, time);
-    gain.gain.linearRampToValueAtTime(0.01, time + 0.2);
-    
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(1.0, time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+
+    osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
     osc.start(time);
     osc.stop(time + 0.2);
+  } catch (_) {}
+}
+
+function playProceduralSnare(time) {
+  if (isMuted || !audioCtx) return;
+  try {
+    // Tone component
+    const osc = audioCtx.createOscillator();
+    const oscGain = audioCtx.createGain();
+    osc.connect(oscGain);
+    oscGain.connect(masterGain);
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240, time);
+    osc.frequency.exponentialRampToValueAtTime(120, time + 0.08);
+
+    oscGain.gain.setValueAtTime(0.0001, time);
+    oscGain.gain.linearRampToValueAtTime(0.35, time + 0.004);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
+    osc.onended = () => { try { osc.disconnect(); oscGain.disconnect(); } catch(_){} };
+    osc.start(time);
+    osc.stop(time + 0.12);
+
+    // Filtered noise snap
+    const bufferSize = audioCtx.sampleRate * 0.15;
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      output[i] = cosmeticRand() * 2 - 1;
+    }
+
+    const whiteNoise = audioCtx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(900, time);
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(0.0001, time);
+    noiseGain.gain.linearRampToValueAtTime(0.4, time + 0.004);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+
+    whiteNoise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(masterGain);
+
+    whiteNoise.onended = () => { try { whiteNoise.disconnect(); filter.disconnect(); noiseGain.disconnect(); } catch(_){} };
+    whiteNoise.start(time);
+    whiteNoise.stop(time + 0.15);
+  } catch (_) {}
+}
+
+function playProceduralHat(time, isOpen = false) {
+  if (isMuted || !audioCtx) return;
+  try {
+    const dur = isOpen ? 0.2 : 0.05;
+    const bufferSize = audioCtx.sampleRate * dur;
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      output[i] = cosmeticRand() * 2 - 1;
+    }
+
+    const whiteNoise = audioCtx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(6500, time);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(isOpen ? 0.18 : 0.12, time + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+    whiteNoise.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+
+    whiteNoise.onended = () => { try { whiteNoise.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+    whiteNoise.start(time);
+    whiteNoise.stop(time + dur);
+  } catch (_) {}
+}
+
+function playProceduralBass(time, freq, dur = 0.2) {
+  if (isMuted || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(800, time);
+    filter.frequency.exponentialRampToValueAtTime(200, time + dur);
+
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(0.28, time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+
+    osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+    osc.start(time);
+    osc.stop(time + dur);
+  } catch (_) {}
+}
+
+function playProceduralLead(time, freq, dur = 0.18) {
+  if (isMuted || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2100, time);
+    filter.frequency.exponentialRampToValueAtTime(620, time + dur);
+
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(0.18, time + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+
+    osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+    osc.start(time);
+    osc.stop(time + dur);
+  } catch (_) {}
+}
+
+// SFX: Hit chime with combo pitch-scaling
+function playHitSfx(comboCount) {
+  if (isMuted || !audioCtx) return;
+  try {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+
+    const baseFreq = 523.25; // C5
+    // Logarithmic pitch scaling (f0 * 1.05946^streak)
+    const freq = baseFreq * (1.05946 ** Math.min(24, comboCount));
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 0.08);
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.25, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch(_){} };
+    osc.start(t);
+    osc.stop(t + 0.1);
+  } catch (_) {}
+}
+
+function playMissSfx() {
+  if (isMuted || !audioCtx) return;
+  try {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, t);
+    osc.frequency.linearRampToValueAtTime(50, t + 0.22);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(580, t);
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.24, t + 0.005);
+    g.gain.linearRampToValueAtTime(0.001, t + 0.22);
+
+    osc.connect(filter);
+    filter.connect(g);
+    g.connect(masterGain);
+    osc.onended = () => { try { osc.disconnect(); filter.disconnect(); g.disconnect(); } catch(_){} };
+    osc.start(t);
+    osc.stop(t + 0.22);
+  } catch (_) {}
+}
+
+// ── 4. Sequencer & Multi-Track Song Composition ────────────────────────
+let nextAudioScheduleTime = 0;
+let currentMeasureStep = 0; // 0 to 63 (4 bars of 16th notes)
+let nextNoteSpawnTime = 0;
+
+function scheduleMusic() {
+  if (!audioCtx || gameState !== 'PLAYING') return;
+
+  const lookahead = 0.25;
+  while (nextAudioScheduleTime < audioCtx.currentTime + lookahead) {
+    const step = currentMeasureStep % 16;
+    const bar = Math.floor(currentMeasureStep / 16) % 4;
+    const t = nextAudioScheduleTime;
+
+    // 1. Kick on beats 1, 2, 3, 4 (every 4th sixteenth)
+    if (step % 4 === 0) {
+      playProceduralKick(t);
+    }
+
+    // 2. Snare on beats 2 and 4 (steps 4 and 12)
+    if (step === 4 || step === 12) {
+      playProceduralSnare(t);
+    }
+
+    // 3. Hi-hat on every eighth note + offbeat open hats
+    if (step % 2 === 0) {
+      const isOpen = step % 4 === 2;
+      playProceduralHat(t, isOpen);
+    }
+
+    // 4. Bassline progression per selected track
+    const bassIdx = activeStageTrack.bassProg[bar];
+    if (step % 4 === 0 || step === 6 || step === 14) {
+      playProceduralBass(t, activeStageTrack.bass[bassIdx % activeStageTrack.bass.length], SIXTEENTH_TIME * 1.8);
+    }
+
+    // 5. Synth arpeggio hooks
+    const noteFreq = activeStageTrack.scale[activeStageTrack.arp[step % 8]];
+    playProceduralLead(t, noteFreq, SIXTEENTH_TIME * 1.2);
+
+    // Advance sequencer clock
+    nextAudioScheduleTime += SIXTEENTH_TIME;
+    currentMeasureStep = (currentMeasureStep + 1) % 64;
+  }
+}
+
+// ── 5. Game State & 4-Lane Perspective Highway ────────────────────────
+const LANE_COLORS = [
+  '#00f3ff', // Lane 0: Cyan
+  '#ec4899', // Lane 1: Magenta Pink
+  '#facc15', // Lane 2: Amber Yellow
+  '#22c55e'  // Lane 3: Mint Green
+];
+const LANE_KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+
+let gameState = 'START'; // 'START' | 'PLAYING' | 'GAMEOVER'
+let score = 0;
+let combo = 0;
+let maxCombo = 0;
+let hp = 100;
+let starPower = 0; // 0 to 100%
+let starPowerActive = false;
+let starPowerTimer = 0;
+
+let marvelousHits = 0;
+let perfectHits = 0;
+let goodHits = 0;
+let missHits = 0;
+
+let notes = [];
+let particles = [];
+let popups = [];
+let laneFlares = [0, 0, 0, 0];
+let receptorRings = [0, 0, 0, 0];
+let receptorPress = [false, false, false, false];
+
+// Camera Trauma
+let cameraTrauma = 0;
+
+function addTrauma(amount) {
+  cameraTrauma = Math.min(1.0, cameraTrauma + amount);
+}
+
+function spawnParticles(x, y, color, count = 16, speed = 180) {
+  for (let i = 0; i < count; i++) {
+    const angle = cosmeticRand() * Math.PI * 2;
+    const spd = (0.3 + cosmeticRand() * 0.7) * speed;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      color,
+      size: 2.5 + cosmeticRand() * 3,
+      life: 1.0,
+      decay: 2.0 + cosmeticRand() * 1.5
+    });
+  }
+}
+
+function addPopup(text, x, y, color) {
+  popups.push({
+    text,
+    x, y,
+    color,
+    vy: -60,
+    life: 1.1
+  });
+}
+
+function updateHud() {
+  const s = document.getElementById('hud-score');
+  const b = document.getElementById('hud-best');
+  const c = document.getElementById('hud-combo');
+  const hpFill = document.getElementById('hp-fill');
+
+  if (s) s.innerText = score;
+  if (b) b.innerText = highScore;
+  if (c) c.innerText = combo;
+  if (hpFill) hpFill.style.width = Math.max(0, Math.min(100, hp)) + '%';
+}
+
+// ── 6. Perspective Projection Math ────────────────────────────────────
+function getHighwayGeometry() {
+  const horizonY = height * 0.12;
+  const judgmentY = height * 0.84;
+  const topW = Math.min(180, width * 0.28);
+  const bottomW = Math.min(560, width * 0.92);
+  const cx = width / 2;
+
+  return {
+    horizonY,
+    judgmentY,
+    topW,
+    bottomW,
+    cx,
+    // Projective mapping from progression v (0 at horizon, 1 at judgment)
+    getY: (v) => horizonY + (judgmentY - horizonY) * (v ** 1.3),
+    getWidth: (v) => topW + (bottomW - topW) * (v ** 1.2),
+    getLaneX: (lane, v) => {
+      const w = topW + (bottomW - topW) * (v ** 1.2);
+      const laneW = w / 4;
+      return cx - w / 2 + (lane + 0.5) * laneW;
+    }
+  };
+}
+
+// Note Spawner (Synchronized to 128 BPM Beat Grid)
+function scheduleNotes() {
+  if (!audioCtx || gameState !== 'PLAYING') return;
+
+  const currentAudible = audioCtx.currentTime;
+  const spawnHorizon = currentAudible + TRAVEL_TIME + 0.4;
+
+  while (nextNoteSpawnTime < spawnHorizon) {
+    const targetHitTime = nextNoteSpawnTime;
+
+    // Pattern generator: 1 or 2 notes on quarter beats & eighth notes
+    const isQuarter = Math.abs((targetHitTime * (BPM / 60)) % 1) < 0.05;
+    const numNotes = isQuarter && Math.random() < activeStageTrack.doubleChance ? 2 : 1;
+
+    const availableLanes = [0, 1, 2, 3];
+    for (let n = 0; n < numNotes; n++) {
+      const lIdx = Math.floor(Math.random() * availableLanes.length);
+      const lane = availableLanes.splice(lIdx, 1)[0];
+
+      // Note types: Tap (75%), Hold (18%), Star Power (7%)
+      const randType = Math.random();
+      let type = 'tap';
+      let holdDuration = 0;
+
+      if (randType > 0.93) {
+        type = 'star';
+      } else if (randType > 0.78) {
+        type = 'hold';
+        holdDuration = SECONDS_PER_BEAT * (Math.random() < 0.5 ? 1 : 2);
+      }
+
+      notes.push({
+        lane,
+        targetTime: targetHitTime,
+        type,
+        holdDuration,
+        holdProgress: 0,
+        isHolding: false,
+        hit: false,
+        missed: false
+      });
+    }
+
+    // Step by eighth note or quarter note
+    const stepBeats = Math.random() < activeStageTrack.fastRatio ? 0.5 : 1.0;
+    nextNoteSpawnTime += stepBeats * SECONDS_PER_BEAT;
+  }
+}
+
+// ── 7. Input Judgment System ──────────────────────────────────────────
+function judgeInput(lane, isRelease = false) {
+  if (gameState !== 'PLAYING' || !audioCtx) return;
+
+  const now = audioCtx.currentTime;
+  const geom = getHighwayGeometry();
+  const laneX = geom.getLaneX(lane, 1.0);
+  const judgmentY = geom.judgmentY;
+
+  // Handle Hold release
+  if (isRelease) {
+    for (const note of notes) {
+      if (note.lane === lane && note.type === 'hold' && note.isHolding) {
+        note.isHolding = false;
+        // Check if held long enough
+        if (now >= note.targetTime + note.holdDuration - 0.1) {
+          score += 150;
+          addPopup('HOLD COMPLETE!', laneX, judgmentY - 45, '#34d399');
+          playHitSfx(combo);
+        } else {
+          addPopup('EARLY RELEASE', laneX, judgmentY - 45, '#ef4444');
+          combo = 0;
+        }
+        note.hit = true;
+      }
+    }
+    return;
   }
 
-  // Game State
-  const STATE_MENU = 0;
-  const STATE_PLAYING = 1;
-  const STATE_GAMEOVER = 2;
-  let state = STATE_MENU;
-  let score = 0;
-  let combo = 0;
-  let hp = 100;
-  // animationFrameId and highScore declared above
+  // Find closest unhit note in lane
+  let closestNote = null;
+  let minDiff = Infinity;
 
-  let notes = [];
-  let particles = [];
-  let popups = [];
-
-  const LANE_COLORS = ['#0ff', '#f0f', '#ff0', '#0f0'];
-  const KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
-  let TARGET_Y = ch - 150;
-  const NOTE_SPEED = 400; // pixels per second
-  const TRAVEL_TIME = TARGET_Y / NOTE_SPEED;
-
-  let bpm = 120;
-  let beatInterval = 60 / bpm;
-  let nextBeatTime = 0;
-
-  function startGame() {
-    initAudio();
-    state = STATE_PLAYING;
-    score = 0;
-    combo = 0;
-    hp = 100;
-    notes = [];
-    particles = [];
-    popups = [];
-    const leadTime = Math.max(1.5, TARGET_Y / NOTE_SPEED);
-    nextBeatTime = audioCtx.currentTime + leadTime + 0.5;
+  for (const note of notes) {
+    if (!note.hit && !note.missed && note.lane === lane) {
+      const diff = Math.abs(now - note.targetTime);
+      if (diff < 0.16 && diff < minDiff) {
+        minDiff = diff;
+        closestNote = note;
+      }
+    }
   }
 
-  function gameOver() {
-    state = STATE_GAMEOVER;
-    if (window.NexoraSDK?.juice) NexoraSDK.juice.addTrauma(0.6);
+  laneFlares[lane] = 1.0;
+  receptorRings[lane] = 1.0;
+
+  if (closestNote) {
+    const diffMs = minDiff * 1000;
+    let judgment = '';
+    let pts = 0;
+    let color = '#fff';
+
+    // Judgment Windows: Marvelous (±25ms), Perfect (±50ms), Good (±90ms)
+    if (diffMs <= 28) {
+      judgment = 'MARVELOUS!!';
+      pts = 350;
+      color = '#00f3ff';
+      marvelousHits++;
+      hp = Math.min(100, hp + 4);
+      addTrauma(0.12);
+    } else if (diffMs <= 55) {
+      judgment = 'PERFECT!';
+      pts = 220;
+      color = '#34d399';
+      perfectHits++;
+      hp = Math.min(100, hp + 3);
+      addTrauma(0.08);
+    } else if (diffMs <= 95) {
+      judgment = 'GOOD';
+      pts = 100;
+      color = '#facc15';
+      goodHits++;
+      hp = Math.min(100, hp + 1);
+    } else {
+      judgment = 'BAD';
+      pts = 40;
+      color = '#fb923c';
+    }
+
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+
+    // Multiplier calculation (1x, 2x, 3x, 4x, or 8x with star power)
+    let mult = combo >= 50 ? 4 : (combo >= 30 ? 3 : (combo >= 15 ? 2 : 1));
+    if (starPowerActive) mult *= 2;
+
+    pts *= mult;
+    score += pts;
+
+    if (closestNote.type === 'star') {
+      starPower = Math.min(100, starPower + 25);
+      if (starPower >= 100 && !starPowerActive) {
+        triggerStarPower();
+      }
+    }
+
+    if (closestNote.type === 'hold') {
+      closestNote.isHolding = true;
+    } else {
+      closestNote.hit = true;
+    }
+
+    playHitSfx(combo);
+    spawnParticles(laneX, judgmentY, LANE_COLORS[lane], 20, 220);
+    addPopup(`${judgment} +${pts}`, laneX, judgmentY - 45, color);
+
     if (score > highScore) {
       highScore = score;
-      try {
-        if (window.NexoraSDK?.storage) {
-          NexoraSDK.storage.set('rhythm_tap_highscore', highScore);
-        }
-      } catch(e) {}
-      window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', state: { highScore } }, '*');
+      store.set('highscore', highScore);
     }
-    const GAME_ID = 'rhythm-tap';
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 50))), score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+  } else {
+    // Fair warm-up / empty-highway guard: don't drain HP if tapping before any note nears the bar
+    const hasNearbyNote = notes.some(n => !n.hit && !n.missed && Math.abs(now - n.targetTime) < 0.42);
+    if (!hasNearbyNote) {
+      updateHud();
+      return;
+    }
+    // Miss penalty on genuine mistimed press
+    combo = 0;
+    hp = Math.max(0, hp - 8);
+    missHits++;
+    playMissSfx();
+    addTrauma(0.24);
+    addPopup('MISS', laneX, judgmentY - 45, '#ef4444');
+    spawnParticles(laneX, judgmentY, '#ef4444', 10, 140);
+
+    if (hp <= 0) {
+      triggerGameOver();
+    }
   }
 
-  class Particle {
-    constructor(x, y, color) {
-      this.x = x;
-      this.y = y;
-      this.vx = (Math.random() - 0.5) * 200;
-      this.vy = (Math.random() - 0.5) * 200;
-      this.life = 0.5;
-      this.color = color;
-      this.size = Math.random() * 3 + 2;
+  updateHud();
+}
+
+function triggerStarPower() {
+  starPowerActive = true;
+  starPowerTimer = 10.0; // 10s frenzy
+  addTrauma(0.45);
+  addPopup('STAR POWER 2x MULTIPLIER!', width / 2, height / 2 - 60, '#facc15');
+  spawnParticles(width / 2, height / 2, '#facc15', 40, 260);
+}
+
+function triggerGameOver() {
+  gameState = 'GAMEOVER';
+  addTrauma(0.6);
+  playMissSfx();
+
+  document.getElementById('go-score').innerText = score;
+  document.getElementById('go-best').innerText = highScore;
+  document.getElementById('go-combo').innerText = maxCombo;
+  document.getElementById('go-marvelous').innerText = marvelousHits;
+  document.getElementById('go-perfect').innerText = perfectHits;
+
+  const totalHits = marvelousHits + perfectHits + goodHits + missHits;
+  const accuracy = totalHits > 0 ? Math.round(((marvelousHits + perfectHits * 0.8 + goodHits * 0.5) / totalHits) * 100) : 0;
+  document.getElementById('go-accuracy').innerText = `${accuracy}%`;
+
+  document.getElementById('modal-over').classList.add('active');
+
+  if (window.NexoraSDK) {
+    if (NexoraSDK.reportScore) NexoraSDK.reportScore(score);
+    if (NexoraSDK.submitScore) NexoraSDK.submitScore(score);
+    if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
+    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score });
+  }
+
+  window.parent.postMessage({
+    type: 'NEXORA_HIGHSCORE',
+    payload: { score, gameId: 'rhythm-tap' }
+  }, '*');
+  window.parent.postMessage({
+    type: 'NEXORA_SUBMIT_SCORE',
+    score
+  }, '*');
+  window.parent.postMessage({
+    type: 'NEXORA_GAME_OVER',
+    payload: { score, gameId: 'rhythm-tap' }
+  }, '*');
+}
+
+function startGame() {
+  initAudio();
+  resetChallengeSeedIfPresent();
+  gameState = 'PLAYING';
+  score = 0;
+  combo = 0;
+  maxCombo = 0;
+  hp = 100;
+  starPower = 0;
+  starPowerActive = false;
+  marvelousHits = 0;
+  perfectHits = 0;
+  goodHits = 0;
+  missHits = 0;
+
+  notes = [];
+  particles = [];
+  popups = [];
+  laneFlares = [0, 0, 0, 0];
+  receptorPress = [false, false, false, false];
+  receptorRings = [0, 0, 0, 0];
+
+  document.getElementById('modal-start').classList.remove('active');
+  document.getElementById('modal-over').classList.remove('active');
+
+  updateHud();
+
+  audioStartTime = audioCtx.currentTime;
+  nextAudioScheduleTime = audioCtx.currentTime + 0.06;
+  currentMeasureStep = 0;
+  // Snappy 2-beat groove lead-in (~0.94s total from click to first beat hit)
+  nextNoteSpawnTime = audioCtx.currentTime + Math.max(0.85, SECONDS_PER_BEAT * 2);
+
+  if (window.NexoraSDK && NexoraSDK.gameplayStart) {
+    NexoraSDK.gameplayStart();
+  }
+}
+
+// ── 8. Controls (Keyboard, Mouse, Mobile Touch) ────────────────────────
+window.addEventListener('keydown', e => {
+  initAudio();
+  if (gameState === 'START' || gameState === 'GAMEOVER') {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      startGame();
+      e.preventDefault();
+      return;
     }
-    update(dt) {
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
-      this.life -= dt;
+  }
+
+  const lane = LANE_KEYS.indexOf(e.code);
+  if (lane !== -1 && !receptorPress[lane]) {
+    receptorPress[lane] = true;
+    judgeInput(lane, false);
+    e.preventDefault();
+  }
+});
+
+window.addEventListener('keyup', e => {
+  const lane = LANE_KEYS.indexOf(e.code);
+  if (lane !== -1) {
+    receptorPress[lane] = false;
+    judgeInput(lane, true);
+    e.preventDefault();
+  }
+});
+
+// Canvas click / tap mapped directly to lane coordinates at judgment line (shake-compensated)
+function getLaneFromX(clientX, clientY = 0) {
+  const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width, height };
+  const rawX = (clientX - (rect.left || 0)) * (width / (rect.width || width || 1));
+  const rawY = (clientY - (rect.top || 0)) * (height / (rect.height || height || 1));
+  const pt = (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function')
+    ? NexoraSDK.unprojectPoint(rawX, rawY)
+    : { x: rawX - lastShakeX, y: rawY - lastShakeY };
+  const geom = getHighwayGeometry();
+  const leftX = geom.cx - geom.bottomW / 2;
+  const laneW = geom.bottomW / 4;
+  const lane = Math.floor((pt.x - leftX) / laneW);
+  return (lane >= 0 && lane < 4) ? lane : -1;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  initAudio();
+  if (gameState === 'START') {
+    startGame();
+    return;
+  }
+  if (gameState === 'GAMEOVER') {
+    startGame();
+    return;
+  }
+  const lane = getLaneFromX(e.clientX, e.clientY);
+  if (lane !== -1) {
+    receptorPress[lane] = true;
+    judgeInput(lane, false);
+  }
+});
+
+canvas.addEventListener('pointerup', e => {
+  const lane = getLaneFromX(e.clientX, e.clientY);
+  if (lane !== -1) {
+    receptorPress[lane] = false;
+    judgeInput(lane, true);
+  }
+});
+
+// Mobile Dedicated Buttons
+[0, 1, 2, 3].forEach(lane => {
+  const btn = document.getElementById(`m-lane-${lane}`);
+  if (!btn) return;
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    initAudio();
+    receptorPress[lane] = true;
+    judgeInput(lane, false);
+  });
+  btn.addEventListener('pointerup', e => {
+    e.preventDefault();
+    receptorPress[lane] = false;
+    judgeInput(lane, true);
+  });
+  btn.addEventListener('pointerleave', () => {
+    receptorPress[lane] = false;
+    judgeInput(lane, true);
+  });
+});
+
+document.getElementById('btn-play').addEventListener('click', startGame);
+document.getElementById('btn-retry').addEventListener('click', startGame);
+
+// ── 9. Rendering Engine (3D Perspective Highway) ──────────────────────
+function render() {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  ctx.clearRect(0, 0, width, height);
+
+  ctx.save();
+  // Camera Shake (tracked for inverse pointer unprojection)
+  if (cameraTrauma > 0) {
+    const shakeMag = cameraTrauma * cameraTrauma * 18;
+    lastShakeX = (cosmeticRand() * 2 - 1) * shakeMag;
+    lastShakeY = (cosmeticRand() * 2 - 1) * shakeMag;
+    ctx.translate(lastShakeX, lastShakeY);
+  } else {
+    lastShakeX = 0;
+    lastShakeY = 0;
+  }
+  if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+    NexoraSDK.juice.setShakeTransform(lastShakeX, lastShakeY);
+  }
+
+  const geom = getHighwayGeometry();
+  const { horizonY, judgmentY, topW, bottomW, cx } = geom;
+
+  // 0. Live Concert-Stage Equalizer Backdrop & Sweeping Spotlights
+  const stageTime = audioCtx && gameState === 'PLAYING' ? audioCtx.currentTime : performance.now() * 0.001;
+  const beatPulse = Math.pow(1 - ((stageTime / SECONDS_PER_BEAT) % 1), 2);
+  ctx.save();
+  // Stage Spotlights fanning down from upper truss
+  ctx.globalCompositeOperation = 'lighter';
+  const beamColors = ['rgba(56, 189, 248, 0.11)', 'rgba(236, 72, 153, 0.11)', 'rgba(250, 204, 21, 0.08)'];
+  for (let b = 0; b < 3; b++) {
+    const sway = Math.sin(stageTime * (0.9 + b * 0.3) + b * 2.1) * width * 0.12;
+    const srcX = width * (0.2 + b * 0.3);
+    ctx.fillStyle = beamColors[b];
+    ctx.beginPath();
+    ctx.moveTo(srcX - 18, 0);
+    ctx.lineTo(srcX + 18, 0);
+    ctx.lineTo(cx + sway + 140, height);
+    ctx.lineTo(cx + sway - 140, height);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  // Flanking Concert Equalizer Spectrum Towers (Left & Right of Runway)
+  const barCols = 9;
+  const eqColors = ['#38bdf8', '#a855f7', '#ec4899', '#f59e0b'];
+  for (let side of [-1, 1]) {
+    for (let i = 0; i < barCols; i++) {
+      const distNorm = i / barCols;
+      const barW = Math.max(8, (width - bottomW) * 0.042);
+      const bx = side < 0 ? (cx - bottomW * 0.52 - (i + 1) * (barW + 5)) : (cx + bottomW * 0.52 + i * (barW + 5));
+      if (bx < 12 || bx + barW > width - 12) continue;
+      const wave = 0.35 + 0.45 * Math.abs(Math.sin(stageTime * 3.8 + i * 0.8 + side)) + beatPulse * 0.35 * (1 - distNorm * 0.5);
+      const barH = Math.min(height * 0.52, height * 0.12 + wave * height * 0.34);
+      const by = judgmentY + 26 - barH;
+      ctx.fillStyle = eqColors[i % eqColors.length];
+      ctx.globalAlpha = 0.28 + beatPulse * 0.18;
+      ctx.fillRect(bx, by, barW, barH);
+      ctx.globalAlpha = 0.72;
+      ctx.fillRect(bx, by, barW, 4);
     }
-    draw(ctx) {
-      ctx.fillStyle = this.color;
-      ctx.globalAlpha = Math.max(0, this.life * 2);
+  }
+  ctx.restore();
+
+  // 1. Perspective Stage Runway Surface Plate
+  const grad = ctx.createLinearGradient(0, horizonY, 0, judgmentY);
+  grad.addColorStop(0, '#130c29');
+  grad.addColorStop(1, starPowerActive ? '#31105e' : '#1b1238');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(cx - topW / 2, horizonY);
+  ctx.lineTo(cx + topW / 2, horizonY);
+  ctx.lineTo(cx + bottomW / 2, judgmentY + 30);
+  ctx.lineTo(cx - bottomW / 2, judgmentY + 30);
+  ctx.closePath();
+  ctx.fill();
+
+  // Stage Chrome Runway Rails (translucent outer halo replaces shadowBlur)
+  const railCol = starPowerActive ? '#fde047' : '#f472b6';
+  ctx.strokeStyle = railCol;
+  ctx.beginPath();
+  ctx.moveTo(cx - topW / 2, horizonY);
+  ctx.lineTo(cx - bottomW / 2, judgmentY + 30);
+  ctx.moveTo(cx + topW / 2, horizonY);
+  ctx.lineTo(cx + bottomW / 2, judgmentY + 30);
+  ctx.globalAlpha = 0.25;
+  ctx.lineWidth = 9;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // 2. Highway Lane Dividers
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.lineWidth = 1.5;
+  for (let l = 1; l < 4; l++) {
+    const topLX = cx - topW / 2 + l * (topW / 4);
+    const botLX = cx - bottomW / 2 + l * (bottomW / 4);
+    ctx.beginPath();
+    ctx.moveTo(topLX, horizonY);
+    ctx.lineTo(botLX, judgmentY + 30);
+    ctx.stroke();
+  }
+
+  // 3. Beat Cross-Lines Scrolling Down Highway
+  if (audioCtx && gameState === 'PLAYING') {
+    const curTime = audioCtx.currentTime;
+    const beatFraction = (curTime / SECONDS_PER_BEAT) % 1;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 6; i++) {
+      const v = ((i + beatFraction) / 6);
+      if (v > 0 && v < 1) {
+        const y = geom.getY(v);
+        const w = geom.getWidth(v);
+        ctx.beginPath();
+        ctx.moveTo(cx - w / 2, y);
+        ctx.lineTo(cx + w / 2, y);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 4. Lane Flares (When Hit)
+  for (let l = 0; l < 4; l++) {
+    if (laneFlares[l] > 0) {
+      const topLX = cx - topW / 2 + l * (topW / 4);
+      const botLX = cx - bottomW / 2 + l * (bottomW / 4);
+      const topLW = topW / 4;
+      const botLW = bottomW / 4;
+
+      ctx.fillStyle = LANE_COLORS[l];
+      ctx.globalAlpha = laneFlares[l] * 0.45;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.moveTo(topLX, horizonY);
+      ctx.lineTo(topLX + topLW, horizonY);
+      ctx.lineTo(botLX + botLW, judgmentY + 30);
+      ctx.lineTo(botLX, judgmentY + 30);
+      ctx.closePath();
       ctx.fill();
       ctx.globalAlpha = 1.0;
     }
   }
 
-  class Popup {
-    constructor(text, x, y, color) {
-      this.text = text;
-      this.x = x;
-      this.y = y;
-      this.color = color;
-      this.life = 1.0;
+  // 5. Judgment Line, Key Badges & Timing-Ring Receptor Feedback
+  ctx.strokeStyle = 'rgba(244, 114, 182, 0.35)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(cx - bottomW / 2, judgmentY);
+  ctx.lineTo(cx + bottomW / 2, judgmentY);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  const keyLabels = ['D', 'F', 'J', 'K'];
+  for (let l = 0; l < 4; l++) {
+    const rx = geom.getLaneX(l, 1.0);
+    const laneW = bottomW / 4;
+    const isPressed = receptorPress[l];
+    const padW = laneW * 0.76;
+    const padH = 26;
+
+    ctx.save();
+    // Expanding Timing-Ring Feedback on Key/Click
+    if (receptorRings[l] > 0.02) {
+      const ringScale = 1 + (1 - receptorRings[l]) * 0.55;
+      ctx.strokeStyle = LANE_COLORS[l];
+      ctx.globalAlpha = receptorRings[l] * 0.8;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(rx - (padW * ringScale) / 2, judgmentY - (padH * ringScale) / 2, padW * ringScale, padH * ringScale, 8);
+      else ctx.rect(rx - (padW * ringScale) / 2, judgmentY - (padH * ringScale) / 2, padW * ringScale, padH * ringScale);
+      ctx.stroke();
     }
-    update(dt) {
-      this.y -= 50 * dt;
-      this.life -= dt;
-    }
-    draw(ctx) {
-      ctx.fillStyle = this.color;
-      ctx.globalAlpha = Math.max(0, this.life);
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 24px "Courier New"';
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = this.color;
-      ctx.fillText(this.text, this.x, this.y);
-      ctx.shadowBlur = 0;
-      ctx.globalAlpha = 1.0;
-    }
+
+    ctx.strokeStyle = LANE_COLORS[l];
+    ctx.globalAlpha = isPressed ? 0.5 : 0.2;
+    ctx.lineWidth = isPressed ? 10 : 6;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(rx - padW / 2, judgmentY - padH / 2, padW, padH, 7);
+    else ctx.rect(rx - padW / 2, judgmentY - padH / 2, padW, padH);
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = isPressed ? LANE_COLORS[l] : 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2.5;
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isPressed ? '#090614' : '#ffffff';
+    ctx.font = '900 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(keyLabels[l], rx, judgmentY + 0.5);
+    ctx.restore();
   }
 
-  function scheduleBeats() {
-    if (!audioCtx) return;
-    let lookahead = Math.max(1.8, (TARGET_Y / NOTE_SPEED) + 0.4);
-    while (nextBeatTime < audioCtx.currentTime + lookahead) {
-      playKick(nextBeatTime);
-      
-      // Spawn notes for this beat
-      let numNotes = Math.random() < 0.2 ? 2 : 1;
-      for (let i = 0; i < numNotes; i++) {
-        let lane = Math.floor(Math.random() * 4);
-        notes.push({
-          lane: lane,
-          targetTime: nextBeatTime, // time it should hit target
-          hit: false
-        });
-      }
-      
-      nextBeatTime += beatInterval;
-      
-      // Increase difficulty slightly over time
-      if (Math.random() < 0.05 && bpm < 240) {
-        bpm += 2;
-        beatInterval = 60 / bpm;
-      }
-    }
-  }
+  // 6. Draw Incoming Notes & Hold Beams
+  if (audioCtx && gameState === 'PLAYING') {
+    const now = audioCtx.currentTime;
 
-  function handleHit(lane) {
-    if (state !== STATE_PLAYING || !audioCtx) return;
+    for (const note of notes) {
+      if (note.hit && !note.isHolding) continue;
 
-    let time = getAudibleTime();
-    // Find the oldest note in this lane that hasn't been hit
-    let targetNote = null;
-    let minDiff = Infinity;
-    for (let n of notes) {
-      if (!n.hit && n.lane === lane) {
-        let diff = Math.abs(n.targetTime - time);
-        if (diff < 0.2 && diff < minDiff) {
-          minDiff = diff;
-          targetNote = n;
+      // Note position fraction v (0 at horizon, 1 at judgment line)
+      const timeRemaining = note.targetTime - now;
+      const v = 1.0 - (timeRemaining / TRAVEL_TIME);
+
+      if (v > -0.1 && v < 1.12) {
+        const passAlpha = v > 1.02 ? Math.max(0, 1 - (v - 1.02) / 0.1) : 1;
+        const nx = geom.getLaneX(note.lane, v);
+        const ny = geom.getY(v);
+        const w = geom.getWidth(v);
+        const noteW = (w / 4) * 0.72;
+        const noteH = 18 * (v ** 0.8 + 0.3);
+
+        // A. Hold Sustain Beam
+        if (note.type === 'hold') {
+          const holdEndRemaining = (note.targetTime + note.holdDuration) - now;
+          const vEnd = 1.0 - (holdEndRemaining / TRAVEL_TIME);
+          const endNy = geom.getY(Math.max(0, vEnd));
+          const endNx = geom.getLaneX(note.lane, Math.max(0, vEnd));
+
+          ctx.save();
+          ctx.strokeStyle = LANE_COLORS[note.lane];
+          ctx.lineWidth = noteW * 0.6;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = 0.55 * passAlpha;
+
+          ctx.beginPath();
+          ctx.moveTo(nx, ny);
+          ctx.lineTo(endNx, endNy);
+          ctx.stroke();
+
+          // White center beam
+          ctx.globalAlpha = 0.9 * passAlpha;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
         }
-      }
-    }
 
-    let trackWidth = Math.min(cw * 0.94, 400);
-    let trackLeft = (cw - trackWidth) / 2;
-    let laneWidth = trackWidth / 4;
-    let laneX = trackLeft + lane * laneWidth + laneWidth / 2;
-    if (targetNote) {
-      targetNote.hit = true;
-      playHit(time);
-      if (window.NexoraSDK?.audio) NexoraSDK.audio.playCombo(combo);
-      
-      let text, color;
-      if (minDiff < 0.05) { text = 'PERFECT'; color = '#0f0'; score += 100; }
-      else if (minDiff < 0.1) { text = 'GREAT'; color = '#0ff'; score += 50; }
-      else { text = 'GOOD'; color = '#ff0'; score += 20; }
-      
-      combo++;
-      score += combo * 10;
-      hp = Math.min(100, hp + 2);
-
-      if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.addTrauma(0.12);
-        NexoraSDK.juice.burst(laneX, TARGET_Y, LANE_COLORS[lane], 16);
-        NexoraSDK.juice.spawnScore(laneX, TARGET_Y - 50, text, color);
-      }
-      
-      popups.push(new Popup(text, laneX, TARGET_Y - 50, color));
-      for (let i = 0; i < 15; i++) particles.push(new Particle(laneX, TARGET_Y, LANE_COLORS[lane]));
-    } else {
-      // Missed
-      playMiss(time);
-      combo = 0;
-      hp -= 10;
-      if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.addTrauma(0.28);
-        NexoraSDK.juice.spawnScore(laneX, TARGET_Y - 50, 'MISS', '#f00');
-      }
-      popups.push(new Popup('MISS', laneX, TARGET_Y - 50, '#f00'));
-      if (hp <= 0) gameOver();
-    }
-  }
-
-  window.addEventListener('keydown', e => {
-    initAudio();
-    if (state === STATE_MENU && (e.code === 'Enter' || e.code === 'Space')) startGame();
-    else if (state === STATE_GAMEOVER && (e.code === 'Enter' || e.code === 'Space')) state = STATE_MENU;
-    else if (state === STATE_PLAYING) {
-      let lane = KEYS.indexOf(e.code);
-      if (lane !== -1) handleHit(lane);
-    }
-  });
-
-  function getLaneFromX(clientX) {
-    const rect = canvas.getBoundingClientRect();
-    const x = (clientX - rect.left) * (cw / (rect.width || cw));
-    const trackWidth = Math.min(cw * 0.94, 400);
-    const trackLeft = (cw - trackWidth) / 2;
-    const laneWidth = trackWidth / 4;
-    const lane = Math.floor((x - trackLeft) / laneWidth);
-    return (lane >= 0 && lane < 4) ? lane : -1;
-  }
-
-  function handleInputAt(clientX) {
-    initAudio();
-    if (state === STATE_MENU) {
-      startGame();
-      return;
-    }
-    if (state === STATE_GAMEOVER) {
-      state = STATE_MENU;
-      return;
-    }
-    if (state === STATE_PLAYING) {
-      const lane = getLaneFromX(clientX);
-      if (lane !== -1) handleHit(lane);
-    }
-  }
-
-  // Exclusive Pointer Handler: Eliminates double-firing phantom misses
-  let lastTapTime = 0;
-  canvas.addEventListener('pointerdown', e => {
-    const now = performance.now();
-    if (now - lastTapTime < 80) return;
-    lastTapTime = now;
-    handleInputAt(e.clientX);
-  });
-
-  let lastDtTime = 0;
-  function update(dt) {
-    if (state === STATE_PLAYING) {
-      scheduleBeats();
-      
-      let time = getAudibleTime();
-      let trackWidth = Math.min(cw * 0.94, 400);
-      let trackLeft = (cw - trackWidth) / 2;
-      let laneWidth = trackWidth / 4;
-      for (let i = notes.length - 1; i >= 0; i--) {
-        let n = notes[i];
-        if (n.hit) {
-          notes.splice(i, 1);
-          continue;
-        }
-        if (time - n.targetTime > 0.2) {
-          // Note missed at bottom
-          notes.splice(i, 1);
-          combo = 0;
-          hp -= 10;
-          let laneX = trackLeft + n.lane * laneWidth + laneWidth / 2;
-          if (window.NexoraSDK?.juice) {
-            NexoraSDK.juice.addTrauma(0.25);
-            NexoraSDK.juice.spawnScore(laneX, TARGET_Y + 50, 'MISS', '#f00');
-          }
-          popups.push(new Popup('MISS', laneX, TARGET_Y + 50, '#f00'));
-          playMiss(time);
-          if (hp <= 0) gameOver();
-        }
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        particles[i].update(dt);
-        if (particles[i].life <= 0) particles.splice(i, 1);
-      }
-      for (let i = popups.length - 1; i >= 0; i--) {
-        popups[i].update(dt);
-        if (popups[i].life <= 0) popups.splice(i, 1);
-      }
-    }
-  }
-
-  function draw() {
-    ctx.fillStyle = '#040508';
-    ctx.fillRect(0, 0, cw, ch);
-
-    if (window.NexoraSDK?.juice) NexoraSDK.juice.applyCamera(ctx, cw / 2, ch / 2);
-
-    if (state === STATE_MENU) {
-      ctx.fillStyle = '#0ff';
-      ctx.textAlign = 'center';
-      ctx.font = '40px "Courier New"';
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = '#0ff';
-      ctx.fillText('RHYTHM TAP', cw / 2, ch / 2 - 40);
-      ctx.font = '20px "Courier New"';
-      ctx.fillStyle = '#fff';
-      ctx.shadowBlur = 0;
-      ctx.fillText('Tap or press Enter to Start', cw / 2, ch / 2 + 20);
-      ctx.fillText('D F J K or Tap screen columns', cw / 2, ch / 2 + 60);
-    } else if (state === STATE_PLAYING || state === STATE_GAMEOVER) {
-      const trackWidth = Math.min(cw * 0.94, 400);
-      const trackLeft = (cw - trackWidth) / 2;
-      const laneWidth = trackWidth / 4;
-      
-      // Draw lanes
-      for (let i = 0; i < 4; i++) {
-        let laneX = trackLeft + i * laneWidth + laneWidth / 2;
-        // Line
-        ctx.strokeStyle = '#112233';
-        ctx.lineWidth = 2;
+        // B. Note Head Gem (translucent outer halo replaces per-note shadowBlur)
+        const noteCol = note.type === 'star' ? '#facc15' : LANE_COLORS[note.lane];
+        ctx.save();
+        ctx.fillStyle = noteCol;
+        ctx.globalAlpha = 0.25 * passAlpha;
         ctx.beginPath();
-        ctx.moveTo(laneX, 0);
-        ctx.lineTo(laneX, ch);
+        if (ctx.roundRect) ctx.roundRect(nx - noteW / 2 - 4, ny - noteH / 2 - 4, noteW + 8, noteH + 8, 8);
+        else ctx.rect(nx - noteW / 2 - 4, ny - noteH / 2 - 4, noteW + 8, noteH + 8);
+        ctx.fill();
+
+        ctx.globalAlpha = passAlpha;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(nx - noteW / 2, ny - noteH / 2, noteW, noteH, 5);
+        else ctx.rect(nx - noteW / 2, ny - noteH / 2, noteW, noteH);
+        ctx.fill();
         ctx.stroke();
 
-        // Target box
-        ctx.strokeStyle = LANE_COLORS[i];
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = LANE_COLORS[i];
-        const boxW = Math.min(60, laneWidth * 0.7);
-        ctx.strokeRect(laneX - boxW / 2, TARGET_Y - 20, boxW, 40);
-        ctx.shadowBlur = 0;
+        // Gem specular pip
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.fillRect(nx - noteW / 4, ny - noteH / 4, noteW / 2, noteH / 3);
+        ctx.restore();
       }
+    }
+  }
 
-      // Draw notes
-      if (state === STATE_PLAYING && audioCtx) {
-        let time = getAudibleTime();
-        for (let n of notes) {
-          if (n.hit) continue;
-          let laneX = trackLeft + n.lane * laneWidth + laneWidth / 2;
-          let y = TARGET_Y - (n.targetTime - time) * NOTE_SPEED;
-          
-          if (y > -50 && y < ch + 50) {
-            const noteW = Math.min(50, laneWidth * 0.6);
-            ctx.fillStyle = LANE_COLORS[n.lane];
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = LANE_COLORS[n.lane];
-            ctx.fillRect(laneX - noteW / 2, y - 10, noteW, 20);
-            ctx.shadowBlur = 0;
+  // 7. Particles
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 8. Floating Rating Popups
+  for (const pop of popups) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pop.life);
+    ctx.fillStyle = pop.color;
+    ctx.font = '900 22px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(pop.text, pop.x, pop.y);
+    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// ── 10. Main Loop & Delta Time ────────────────────────────────────────
+let lastTime = null;
+let rafId = null;
+
+window.addEventListener('nexora:resume', () => { lastTime = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+if (window.NexoraSDK) {
+  window.NexoraSDK.onResume?.(() => { lastTime = null; });
+  window.NexoraSDK.onChallenge?.(() => { if (gameState === 'PLAYING') startGame(); });
+}
+
+function mainLoop(timestamp) {
+  rafId = requestAnimationFrame(mainLoop);
+  if (lastTime === null) lastTime = timestamp;
+  const rawDt = (timestamp - lastTime) / 1000;
+  const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05)); // Clamped dt
+  lastTime = timestamp;
+
+  // Trauma decay
+  if (cameraTrauma > 0) {
+    cameraTrauma = Math.max(0, cameraTrauma - dt * 2.5);
+  }
+
+  // Lane flare & receptor ring decay
+  for (let l = 0; l < 4; l++) {
+    if (laneFlares[l] > 0) {
+      laneFlares[l] = Math.max(0, laneFlares[l] - dt * 4.0);
+    }
+    if (receptorRings[l] > 0) {
+      receptorRings[l] = Math.max(0, receptorRings[l] - dt * 3.8);
+    }
+  }
+
+  // Star power timer decay
+  if (starPowerActive) {
+    starPowerTimer -= dt;
+    if (starPowerTimer <= 0) {
+      starPowerActive = false;
+      starPower = 0;
+    }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt * p.decay;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Update popups
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const pop = popups[i];
+    pop.y += pop.vy * dt;
+    pop.life -= dt * 1.5;
+    if (pop.life <= 0) popups.splice(i, 1);
+  }
+
+  // Gameplay Update
+  if (gameState === 'PLAYING' && audioCtx) {
+    scheduleMusic();
+    scheduleNotes();
+
+    const now = audioCtx.currentTime;
+    const geom = getHighwayGeometry();
+
+    // Check for missed notes
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const note = notes[i];
+      if (!note.hit && !note.missed) {
+        if (now > note.targetTime + (note.type === 'hold' ? note.holdDuration + 0.1 : 0.14)) {
+          note.missed = true;
+          combo = 0;
+          hp = Math.max(0, hp - 8);
+          missHits++;
+          playMissSfx();
+          addTrauma(0.2);
+
+          const lx = geom.getLaneX(note.lane, 1.0);
+          addPopup('MISS', lx, geom.judgmentY - 45, '#ef4444');
+          updateHud();
+
+          if (hp <= 0) {
+            triggerGameOver();
           }
         }
       }
 
-      for (let p of particles) p.draw(ctx);
-      for (let p of popups) p.draw(ctx);
-
-      // HUD
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'left';
-      ctx.font = '20px "Courier New"';
-      ctx.fillText(`SCORE: ${score}`, 20, 30);
-      ctx.fillText(`COMBO: ${combo}`, 20, 60);
-      ctx.fillText(`BPM: ${bpm}`, 20, 90);
-      
-      // HP Bar
-      ctx.fillStyle = '#f00';
-      ctx.fillRect(20, 110, 200, 10);
-      ctx.fillStyle = '#0f0';
-      ctx.fillRect(20, 110, hp * 2, 10);
-
-      if (state === STATE_GAMEOVER) {
-        ctx.fillStyle = '#f0f';
-        ctx.textAlign = 'center';
-        ctx.font = '40px "Courier New"';
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = '#f0f';
-        ctx.fillText('TRACK ENDED', cw / 2, ch / 2 - 40);
-        ctx.font = '20px "Courier New"';
-        ctx.fillStyle = '#fff';
-        ctx.shadowBlur = 0;
-        ctx.fillText(`Final Score: ${score}`, cw / 2, ch / 2 + 10);
-        ctx.fillText(`High Score: ${highScore}`, cw / 2, ch / 2 + 40);
-        ctx.fillText('Tap to Restart', cw / 2, ch / 2 + 80);
+      // Cleanup past notes
+      if (now > note.targetTime + (note.type === 'hold' ? note.holdDuration + 1.0 : 1.0)) {
+        notes.splice(i, 1);
       }
     }
+  }
 
-    if (window.NexoraSDK?.juice) {
-      NexoraSDK.juice.draw(ctx);
-      NexoraSDK.juice.restoreCamera(ctx);
+  render();
+}
+
+// ── 11. Nexora SDK Integration & Teardown ──────────────────────────────
+if (window.NexoraSDK) {
+  NexoraSDK.onMute(m => { setMute(m); });
+  NexoraSDK.onDestroy(() => {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    gameState = 'GAMEOVER';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch (_) {}
     }
-  }
-
-  function loop(time) {
-    if (state === 'DESTROYED') return;
-    animationFrameId = requestAnimationFrame(loop);
-    const dt = Math.min((time - lastDtTime) / 1000, 0.1);
-    lastDtTime = time;
-
-    if (window.NexoraSDK?.juice) NexoraSDK.juice.update(dt);
-    update(dt);
-    draw();
-  }
-
-  window.parent.postMessage({ type: 'NEXORA_LOAD_STATE' }, '*');
-  animationFrameId = requestAnimationFrame((time) => {
-    lastDtTime = time;
-    loop(time);
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
   });
+}
+
+window.addEventListener('message', e => {
+  if (!e.data) return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    const muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    setMute(muted);
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    gameState = 'GAMEOVER';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch (_) {}
+    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  }
+});
+
+// Start loop
+rafId = requestAnimationFrame(mainLoop);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(mainLoop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

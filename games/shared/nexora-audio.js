@@ -13,6 +13,12 @@
 
   const _nativeRandom = (typeof Math !== 'undefined' && Math.random) ? Math.random.bind(Math) : () => 0.5;
   function cosmeticRandom() {
+    if (typeof global !== 'undefined' && global.NexoraSDK && typeof global.NexoraSDK.cosmeticRandom === 'function') {
+      return global.NexoraSDK.cosmeticRandom();
+    }
+    if (typeof window !== 'undefined' && window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function') {
+      return window.NexoraSDK.cosmeticRandom();
+    }
     return _nativeRandom();
   }
 
@@ -60,6 +66,7 @@
         ], { type: 'application/javascript' });
         const workerUrl = URL.createObjectURL(workerBlob);
         this.worker = new Worker(workerUrl);
+        try { URL.revokeObjectURL(workerUrl); } catch (_) {}
         this.worker.onmessage = () => {
           if (this.isPlayingBgm && !this.isDestroyed) {
             this._runSchedulerCycle();
@@ -76,31 +83,50 @@
       const unlock = () => {
         const ctx = this.ensureContext();
         if (ctx) {
-          // Play a 1-sample silent buffer to prime the hardware CoreAudio session
+          // Play a 1-sample silent buffer to prime the hardware CoreAudio session (DEF-20-02)
           try {
             if (typeof ctx.createBuffer === 'function') {
-              const silentBuf = ctx.createBuffer(1, 1, 22050);
+              const sampleRate = ctx.sampleRate || 22050;
+              const silentBuf = ctx.createBuffer(1, 1, sampleRate);
               const source = ctx.createBufferSource();
               source.buffer = silentBuf;
               source.connect(ctx.destination);
               source.start(0);
+              source.stop(ctx.currentTime + 0.001);
             }
           } catch (_) {}
 
-          if (ctx.state === 'suspended') {
+          if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
             ctx.resume().catch(() => {});
           }
         }
         // Remove listeners once context is running
         if (this.ctx && this.ctx.state === 'running') {
           unlockEvents.forEach(evt => {
-            try { window.removeEventListener(evt, unlock); } catch (_) {}
+            try {
+              window.removeEventListener(evt, unlock, { capture: true });
+              if (typeof document !== 'undefined') {
+                document.removeEventListener(evt, unlock, { capture: true });
+              }
+            } catch (_) {}
           });
         }
       };
       unlockEvents.forEach(evt => {
         window.addEventListener(evt, unlock, { passive: true, capture: true });
+        if (typeof document !== 'undefined') {
+          document.addEventListener(evt, unlock, { passive: true, capture: true });
+        }
       });
+
+      // iOS interruption recovery listener
+      if (this.ctx && typeof this.ctx.addEventListener === 'function') {
+        this.ctx.addEventListener('statechange', () => {
+          if ((this.ctx.state === 'interrupted' || this.ctx.state === 'suspended') && !this.isMuted && !this.isPaused) {
+            this.ctx.resume().catch(() => {});
+          }
+        });
+      }
     }
 
     _bindVisibility() {
@@ -125,16 +151,37 @@
         const type = typeof raw === 'string' ? raw : (raw.type || '');
         const payload = raw.payload || {};
 
-        if (type === 'NEXORA_MUTE_AUDIO' || type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
+        if (
+          type === 'NEXORA_MUTE_AUDIO' ||
+          type === 'NEXORA_SDK_MUTE_TOGGLE' ||
+          type === 'NEXORA_SET_MUTE' ||
+          type === 'PORTAL_TO_GAME_MUTE_TOGGLE' ||
+          (typeof PORTAL_TO_GAME !== 'undefined' && (type === PORTAL_TO_GAME.MUTE_TOGGLE || type === PORTAL_TO_GAME.SET_MUTE || type === PORTAL_TO_GAME.MUTE_AUDIO))
+        ) {
           const muted = payload.isMuted !== undefined
             ? !!payload.isMuted
-            : (raw.muted !== undefined ? !!raw.muted : !this.isMuted);
+            : (raw.isMuted !== undefined
+                ? !!raw.isMuted
+                : (raw.muted !== undefined ? !!raw.muted : !this.isMuted));
           this.setMute(muted);
-        } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {
+        } else if (
+          type === 'NEXORA_PAUSE_GAME' ||
+          type === 'NEXORA_SDK_PAUSE' ||
+          type === 'PORTAL_TO_GAME_PAUSE' ||
+          (typeof PORTAL_TO_GAME !== 'undefined' && type === PORTAL_TO_GAME.PAUSE_GAME)
+        ) {
           this.setPause(true);
-        } else if (type === 'NEXORA_RESUME_GAME' || type === 'NEXORA_SDK_RESUME') {
+        } else if (
+          type === 'NEXORA_RESUME_GAME' ||
+          type === 'NEXORA_SDK_RESUME' ||
+          type === 'PORTAL_TO_GAME_RESUME' ||
+          (typeof PORTAL_TO_GAME !== 'undefined' && type === PORTAL_TO_GAME.RESUME_GAME)
+        ) {
           this.setPause(false);
-        } else if (type === 'NEXORA_DESTROY_GAME') {
+        } else if (
+          type === 'NEXORA_DESTROY_GAME' ||
+          (typeof PORTAL_TO_GAME !== 'undefined' && type === PORTAL_TO_GAME.DESTROY_GAME)
+        ) {
           this.destroy();
         }
       };
@@ -249,11 +296,10 @@
         }
 
         if (this.isMuted) {
-          if (this.masterGain.gain.exponentialRampToValueAtTime) {
-            this.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
-          }
           if (this.masterGain.gain.linearRampToValueAtTime) {
-            this.masterGain.gain.linearRampToValueAtTime(0, now + 0.04);
+            this.masterGain.gain.linearRampToValueAtTime(0, now + 0.02);
+          } else if (this.masterGain.gain.exponentialRampToValueAtTime) {
+            this.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
           }
           if (this.ctx.constructor && this.ctx.constructor.name === 'MockAudioContext') {
             this.ctx.suspend().catch(() => {});
@@ -263,11 +309,13 @@
               if (this.isMuted && this.ctx && this.ctx.state === 'running') {
                 this.ctx.suspend().catch(() => {});
               }
-            }, 50);
+            }, 30);
           }
         } else {
-          if (this.masterGain.gain.exponentialRampToValueAtTime) {
-            this.masterGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, this.masterVolume), now + 0.04);
+          if (this.masterGain.gain.linearRampToValueAtTime) {
+            this.masterGain.gain.linearRampToValueAtTime(Math.max(0.0001, this.masterVolume), now + 0.02);
+          } else if (this.masterGain.gain.exponentialRampToValueAtTime) {
+            this.masterGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, this.masterVolume), now + 0.02);
           }
           if (this.ctx && this.ctx.state === 'suspended') {
             this.ctx.resume().catch(() => {});
@@ -327,17 +375,9 @@
     }
 
     // ── Helper: Safe Self-Cleaning Voice Binder with Polyphony Clamping ──
-    _bindVoiceCleanup(nodes, stopTime) {
-      // Voice stealing: if at max capacity, steal oldest voice smoothly
-      if (this._activeVoices && this._activeVoices.length >= this.MAX_CONCURRENT_VOICES) {
-        const oldest = this._activeVoices.shift();
-        if (oldest && typeof oldest.cleanup === 'function') {
-          oldest.cleanup();
-        }
-      }
-
+    _bindVoiceCleanup(nodes, stopTime, isBgm = false) {
       let cleaned = false;
-      const voiceEntry = { nodes, stopTime, cleanup: null };
+      const voiceEntry = { nodes, stopTime, isBgm, cleanup: null };
 
       const cleanup = () => {
         if (cleaned) return;
@@ -353,6 +393,18 @@
         });
       };
       voiceEntry.cleanup = cleanup;
+
+      // Polyphony Voice Stealing: only steal SFX voices, NEVER steal BGM lookahead notes (DEF-AUD-05)
+      if (!isBgm && this._activeVoices) {
+        const sfxVoices = this._activeVoices.filter(v => !v.isBgm);
+        if (sfxVoices.length >= this.MAX_CONCURRENT_VOICES) {
+          const oldestSfx = sfxVoices[0];
+          if (oldestSfx && typeof oldestSfx.cleanup === 'function') {
+            oldestSfx.cleanup();
+          }
+        }
+      }
+
       if (this._activeVoices) {
         this._activeVoices.push(voiceEntry);
       }
@@ -368,7 +420,29 @@
       setTimeout(cleanup, delayMs);
     }
 
-    // ── Procedural Dynamic SFX ─────────────────────────────────────────
+    // ── Procedural Dynamic SFX (Shaped Envelopes + BiquadFilter) ───────
+
+    _connectShaped(ctx, src, gain, filterType, startHz, endHz, qVal, startTime, dur, dest) {
+      const nodes = [src, gain];
+      if (typeof ctx.createBiquadFilter === 'function') {
+        const filter = ctx.createBiquadFilter();
+        filter.type = filterType || 'lowpass';
+        filter.frequency.setValueAtTime(Math.max(40, startHz), startTime);
+        if (endHz && endHz !== startHz && typeof filter.frequency.exponentialRampToValueAtTime === 'function') {
+          filter.frequency.exponentialRampToValueAtTime(Math.max(40, endHz), startTime + dur);
+        }
+        if (filter.Q && typeof filter.Q.setValueAtTime === 'function') {
+          filter.Q.setValueAtTime(qVal || 1.0, startTime);
+        }
+        src.connect(filter);
+        filter.connect(gain);
+        nodes.push(filter);
+      } else {
+        src.connect(gain);
+      }
+      gain.connect(dest);
+      return nodes;
+    }
 
     playLaser(pitchModOrFreq = 880) {
       const ctx = this.ensureContext();
@@ -388,16 +462,19 @@
 
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(30, baseFreq * 0.125), now + dur);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, baseFreq * 0.15), now + dur);
 
-      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.006);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
       gain.gain.linearRampToValueAtTime(0, now + dur); // Clickless zero guarantee
 
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
+      const nodes = this._connectShaped(
+        ctx, osc, gain, 'lowpass',
+        Math.min(4800, baseFreq * 3.0), 420, 1.8, now, dur, this.sfxGain
+      );
 
-      this._bindVoiceCleanup([osc, gain], now + dur);
+      this._bindVoiceCleanup(nodes, now + dur);
       osc.start(now);
       osc.stop(now + dur);
     }
@@ -445,6 +522,19 @@
       sub.connect(subGain);
       subGain.connect(this.sfxGain);
 
+      // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
+      const cleanupExplosion = () => {
+        try {
+          if (noise) noise.disconnect();
+          if (filter) filter.disconnect();
+          if (noiseGain) noiseGain.disconnect();
+          if (sub) sub.disconnect();
+          if (subGain) subGain.disconnect();
+        } catch (_) {}
+      };
+      if (noise) noise.onended = cleanupExplosion;
+      if (sub) sub.onended = cleanupExplosion;
+
       this._bindVoiceCleanup([noise, filter, noiseGain, sub, subGain], now + dur);
       noise.start(now);
       noise.stop(now + dur);
@@ -472,6 +562,14 @@
       osc.connect(gain);
       gain.connect(this.sfxGain);
 
+      // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch (_) {}
+      };
+
       this._bindVoiceCleanup([osc, gain], now + dur);
       osc.start(now);
       osc.stop(now + dur);
@@ -498,6 +596,14 @@
 
       osc.connect(gain);
       gain.connect(this.sfxGain);
+
+      // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch (_) {}
+      };
 
       this._bindVoiceCleanup([osc, gain], now + dur);
       osc.start(now);
@@ -534,6 +640,17 @@
       osc2.connect(gain);
       gain.connect(this.sfxGain);
 
+      // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
+      const cleanupCombo = () => {
+        try {
+          osc1.disconnect();
+          osc2.disconnect();
+          gain.disconnect();
+        } catch (_) {}
+      };
+      osc1.onended = cleanupCombo;
+      osc2.onended = cleanupCombo;
+
       this._bindVoiceCleanup([osc1, osc2, gain], now + dur);
       osc1.start(now);
       osc2.start(now);
@@ -550,20 +667,39 @@
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(150, now);
-      osc.frequency.exponentialRampToValueAtTime(600, now + dur);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(540, now + dur);
 
-      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.007);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
       gain.gain.linearRampToValueAtTime(0, now + dur);
 
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-
-      this._bindVoiceCleanup([osc, gain], now + dur);
+      const nodes = this._connectShaped(
+        ctx, osc, gain, 'lowpass', 2200, 1200, 1.3, now, dur, this.sfxGain
+      );
+      this._bindVoiceCleanup(nodes, now + dur);
       osc.start(now);
       osc.stop(now + dur);
+
+      // Subtle filtered air whoosh transient
+      const buf = this._ensureNoiseBuffer();
+      if (buf && typeof ctx.createBufferSource === 'function') {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const wGain = ctx.createGain();
+        wGain.gain.setValueAtTime(0.0001, now);
+        wGain.gain.linearRampToValueAtTime(0.055, now + 0.01);
+        wGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        wGain.gain.linearRampToValueAtTime(0, now + 0.1);
+        const wNodes = this._connectShaped(
+          ctx, src, wGain, 'bandpass', 750, 1850, 1.6, now, 0.1, this.sfxGain
+        );
+        this._bindVoiceCleanup(wNodes, now + 0.1);
+        src.start(now);
+        src.stop(now + 0.1);
+      }
     }
 
     playPowerup() {
@@ -595,6 +731,14 @@
         osc.connect(gain);
         gain.connect(this.sfxGain || this.masterGain || ctx.destination);
 
+        // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch (_) {}
+        };
+
         this._bindVoiceCleanup([osc, gain], now + dur);
         osc.start(now);
         osc.stop(now + dur);
@@ -620,17 +764,123 @@
         osc.frequency.setValueAtTime(freq, startTime);
         osc.frequency.exponentialRampToValueAtTime(freq * 0.85, startTime + dur);
 
-        gain.gain.setValueAtTime(0.25, startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(0.2, startTime + 0.008);
         gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur - 0.01);
         gain.gain.linearRampToValueAtTime(0, startTime + dur);
 
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-
-        this._bindVoiceCleanup([osc, gain], startTime + dur);
+        const nodes = this._connectShaped(
+          ctx, osc, gain, 'lowpass', 1450 - idx * 140, 280, 1.2, startTime, dur, this.sfxGain
+        );
+        this._bindVoiceCleanup(nodes, startTime + dur);
         osc.start(startTime);
         osc.stop(startTime + dur);
       });
+    }
+
+    // ── Acoustic Foley Primitives ─────────────────────────────────────
+
+    playWoodClack(weight = 1.0) {
+      const ctx = this.ensureContext();
+      if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const w = Math.max(0.5, Math.min(2.2, Number(weight) || 1.0));
+      const scale = 1 / Math.sqrt(w);
+
+      // 1. Lacquer crack noise transient (~18ms)
+      const buf = this._ensureNoiseBuffer();
+      if (buf && typeof ctx.createBufferSource === 'function') {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.0001, now);
+        nGain.gain.linearRampToValueAtTime(0.18, now + 0.002);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+        nGain.gain.linearRampToValueAtTime(0, now + 0.022);
+        const nodes = this._connectShaped(ctx, src, nGain, 'bandpass', 1550 * scale, 1100 * scale, 3.2, now, 0.022, this.sfxGain);
+        this._bindVoiceCleanup(nodes, now + 0.022);
+        src.start(now);
+        src.stop(now + 0.022);
+      }
+
+      // 2. Dual damped wood modal body resonances
+      [[190 * scale, 0.065, 0.24], [415 * scale, 0.045, 0.14]].forEach(([f, dur, peak]) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(60, f * 0.72), now + dur);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(peak, now + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.004);
+        g.gain.linearRampToValueAtTime(0, now + dur);
+        const nodes = this._connectShaped(ctx, osc, g, 'lowpass', 1400, 650, 1.0, now, dur, this.sfxGain);
+        this._bindVoiceCleanup(nodes, now + dur);
+        osc.start(now);
+        osc.stop(now + dur);
+      });
+    }
+
+    playGlassClink(pitch = 1.0) {
+      const ctx = this.ensureContext();
+      if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const p = Math.max(0.5, Math.min(2.0, Number(pitch) || 1.0));
+      const base = 1480 * p;
+      const partials = [
+        [base, 0.14, 0.14],
+        [base * 2.32, 0.11, 0.075],
+        [base * 3.85, 0.08, 0.035]
+      ];
+      const maxFreq = (ctx.sampleRate || 44100) * 0.42;
+      partials.forEach(([freq, peak, dur]) => {
+        if (freq > maxFreq) return;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(peak, now + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.004);
+        g.gain.linearRampToValueAtTime(0, now + dur);
+        const nodes = this._connectShaped(ctx, osc, g, 'highpass', 900, 900, 1.2, now, dur, this.sfxGain);
+        this._bindVoiceCleanup(nodes, now + dur);
+        osc.start(now);
+        osc.stop(now + dur);
+      });
+    }
+
+    playSolenoidClack() {
+      const ctx = this.ensureContext();
+      if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const buf = this._ensureNoiseBuffer();
+      if (buf && typeof ctx.createBufferSource === 'function') {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.22, now + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+        g.gain.linearRampToValueAtTime(0, now + 0.03);
+        const nodes = this._connectShaped(ctx, src, g, 'bandpass', 1900, 1200, 2.2, now, 0.03, this.sfxGain);
+        this._bindVoiceCleanup(nodes, now + 0.03);
+        src.start(now);
+        src.stop(now + 0.03);
+      }
+      const osc = ctx.createOscillator();
+      const kGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
+      kGain.gain.setValueAtTime(0.0001, now);
+      kGain.gain.linearRampToValueAtTime(0.26, now + 0.003);
+      kGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+      kGain.gain.linearRampToValueAtTime(0, now + 0.048);
+      const kNodes = this._connectShaped(ctx, osc, kGain, 'lowpass', 2200, 900, 1.0, now, 0.048, this.sfxGain);
+      this._bindVoiceCleanup(kNodes, now + 0.048);
+      osc.start(now);
+      osc.stop(now + 0.048);
     }
 
     playVictory() {
@@ -656,6 +906,14 @@
 
         osc.connect(gain);
         gain.connect(this.sfxGain);
+
+        // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch (_) {}
+        };
 
         this._bindVoiceCleanup([osc, gain], startTime + dur);
         osc.start(startTime);
@@ -707,14 +965,14 @@
         if (this.nextStepTime < this.ctx.currentTime) {
           const missedSeconds = this.ctx.currentTime - this.nextStepTime;
           const missedSteps = Math.floor(missedSeconds / secondsPerStep);
-          this.currentStep = (this.currentStep + missedSteps) % 16;
+          this.currentStep = (this.currentStep + missedSteps) % 32;
           this.nextStepTime = this.ctx.currentTime + 0.02;
         }
 
         while (this.nextStepTime < this.ctx.currentTime + this.scheduleAheadSec) {
           this._scheduleStep(this.currentStep, this.nextStepTime);
           this.nextStepTime += secondsPerStep;
-          this.currentStep = (this.currentStep + 1) % 16;
+          this.currentStep = (this.currentStep + 1) % 32;
         }
       }
     }
@@ -730,77 +988,117 @@
       if (this.isMuted || this.isPaused || !this.ctx) return;
       const ctx = this.ctx;
 
+      // 32-step (2-bar) multi-chord progressions
       const patterns = {
         'cyber-pulse': {
-          bass: [65.41, 0, 65.41, 0, 77.78, 0, 65.41, 0, 87.31, 0, 87.31, 0, 98.0, 0, 77.78, 0],
-          lead: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63, 196.0, 329.63, 392.0, 523.25, 659.25, 523.25, 392.0, 329.63, 261.63],
-          hihat: [1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1]
+          bass: [
+            65.41, 0, 65.41, 0, 77.78, 0, 65.41, 0, 87.31, 0, 87.31, 0, 98.0, 0, 77.78, 0,
+            58.27, 0, 58.27, 0, 73.42, 0, 58.27, 0, 77.78, 0, 87.31, 0, 98.0, 0, 110.0, 0
+          ],
+          lead: [
+            261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63, 196.0, 329.63, 392.0, 523.25, 659.25, 523.25, 392.0, 329.63, 261.63,
+            233.08, 293.66, 349.23, 466.16, 349.23, 293.66, 233.08, 174.61, 311.13, 392.0, 466.16, 587.33, 523.25, 440.0, 392.0, 329.63
+          ],
+          hihat: [
+            1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1,
+            1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1
+          ]
         },
         'outrun': {
-          bass: [55.0, 55.0, 0, 55.0, 65.41, 65.41, 0, 65.41, 73.42, 73.42, 0, 73.42, 82.41, 82.41, 0, 82.41],
-          lead: [220.0, 0, 261.63, 0, 329.63, 0, 440.0, 0, 293.66, 0, 349.23, 0, 440.0, 0, 523.25, 0],
-          hihat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+          bass: [
+            55.0, 55.0, 0, 55.0, 65.41, 65.41, 0, 65.41, 73.42, 73.42, 0, 73.42, 82.41, 82.41, 0, 82.41,
+            49.0, 49.0, 0, 49.0, 55.0, 55.0, 0, 55.0, 65.41, 65.41, 0, 65.41, 73.42, 73.42, 82.41, 73.42
+          ],
+          lead: [
+            220.0, 0, 261.63, 0, 329.63, 0, 440.0, 0, 293.66, 0, 349.23, 0, 440.0, 0, 523.25, 0,
+            196.0, 0, 246.94, 0, 293.66, 0, 392.0, 0, 261.63, 0, 329.63, 0, 392.0, 0, 493.88, 0
+          ],
+          hihat: [
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+          ]
         },
         'chiptune': {
-          bass: [110, 0, 110, 110, 0, 130.81, 0, 146.83, 110, 0, 110, 110, 164.81, 0, 146.83, 0],
-          lead: [440, 0, 554.37, 659.25, 0, 880, 0, 659.25, 554.37, 0, 440, 0, 659.25, 0, 880, 0],
-          hihat: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1]
+          bass: [
+            110, 0, 110, 110, 0, 130.81, 0, 146.83, 110, 0, 110, 110, 164.81, 0, 146.83, 0,
+            98.0, 0, 98.0, 98.0, 0, 110, 0, 130.81, 87.31, 0, 98.0, 0, 130.81, 0, 146.83, 0
+          ],
+          lead: [
+            440, 0, 554.37, 659.25, 0, 880, 0, 659.25, 554.37, 0, 440, 0, 659.25, 0, 880, 0,
+            392.0, 0, 493.88, 587.33, 0, 783.99, 0, 587.33, 523.25, 0, 659.25, 0, 783.99, 0, 880, 0
+          ],
+          hihat: [
+            1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1,
+            1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0
+          ]
         },
         'lofi': {
-          bass: [65.41, 0, 0, 0, 77.78, 0, 0, 0, 87.31, 0, 0, 0, 58.27, 0, 0, 0],
-          lead: [261.63, 0, 329.63, 0, 392.0, 0, 0, 0, 329.63, 0, 392.0, 0, 440.0, 0, 0, 0],
-          hihat: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+          bass: [
+            65.41, 0, 0, 0, 77.78, 0, 0, 0, 87.31, 0, 0, 0, 58.27, 0, 0, 0,
+            55.0, 0, 0, 0, 65.41, 0, 0, 0, 73.42, 0, 0, 0, 61.74, 0, 0, 0
+          ],
+          lead: [
+            261.63, 0, 329.63, 0, 392.0, 0, 0, 0, 329.63, 0, 392.0, 0, 440.0, 0, 0, 0,
+            220.0, 0, 293.66, 0, 349.23, 0, 0, 0, 293.66, 0, 392.0, 0, 493.88, 0, 0, 0
+          ],
+          hihat: [
+            1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+            1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0
+          ]
         }
       };
 
       const pat = patterns[this.bgmStyle] || patterns['cyber-pulse'];
+      const idx = step % 32;
 
-      // Bass synth note
-      const bassFreq = pat.bass[step];
+      // Bass synth note (warm lowpass-shaped)
+      const bassFreq = pat.bass[idx];
       if (bassFreq > 0) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        const dur = 0.12;
+        const dur = 0.13;
 
-        osc.type = this.bgmStyle === 'chiptune' ? 'square' : 'sawtooth';
+        osc.type = this.bgmStyle === 'lofi' ? 'triangle' : 'sawtooth';
         osc.frequency.setValueAtTime(bassFreq, time);
 
-        gain.gain.setValueAtTime(0.2, time);
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(0.16, time + 0.008);
         gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.005);
         gain.gain.linearRampToValueAtTime(0, time + dur);
 
-        osc.connect(gain);
-        gain.connect(this.bgmGain);
-
-        this._bindVoiceCleanup([osc, gain], time + dur);
+        const nodes = this._connectShaped(
+          ctx, osc, gain, 'lowpass', 720, 360, 1.4, time, dur, this.bgmGain
+        );
+        this._bindVoiceCleanup(nodes, time + dur, true);
         osc.start(time);
         osc.stop(time + dur);
       }
 
-      // Lead melody note
-      const leadFreq = pat.lead[step];
+      // Lead melody note (shaped through warm lowpass filter)
+      const leadFreq = pat.lead[idx];
       if (leadFreq > 0) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         const dur = 0.18;
 
-        osc.type = this.bgmStyle === 'lofi' ? 'sine' : (this.bgmStyle === 'chiptune' ? 'square' : 'triangle');
+        osc.type = this.bgmStyle === 'lofi' ? 'sine' : 'triangle';
         osc.frequency.setValueAtTime(leadFreq, time);
 
-        gain.gain.setValueAtTime(0.12, time);
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(0.11, time + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.005);
         gain.gain.linearRampToValueAtTime(0, time + dur);
 
-        osc.connect(gain);
-        gain.connect(this.bgmGain);
-
-        this._bindVoiceCleanup([osc, gain], time + dur);
+        const nodes = this._connectShaped(
+          ctx, osc, gain, 'lowpass', 2400, 1400, 0.9, time, dur, this.bgmGain
+        );
+        this._bindVoiceCleanup(nodes, time + dur, true);
         osc.start(time);
         osc.stop(time + dur);
       }
 
-      // Percussion hi-hat tick (Reusing static noise buffer, zero heap allocation)
-      if (pat.hihat[step]) {
+      // Crisp 6.5kHz highpass-filtered hi-hat tick (zero low-mid static mud)
+      if (pat.hihat[idx]) {
         const src = ctx.createBufferSource();
         const buf = this._ensureNoiseBuffer();
         if (buf) {
@@ -809,14 +1107,15 @@
         const gain = ctx.createGain();
         const dur = 0.025;
 
-        gain.gain.setValueAtTime(0.08, time);
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(0.075, time + 0.002);
         gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.003);
         gain.gain.linearRampToValueAtTime(0, time + dur);
 
-        src.connect(gain);
-        gain.connect(this.bgmGain);
-
-        this._bindVoiceCleanup([src, gain], time + dur);
+        const nodes = this._connectShaped(
+          ctx, src, gain, 'highpass', 6500, 6500, 1.2, time, dur, this.bgmGain
+        );
+        this._bindVoiceCleanup(nodes, time + dur, true);
         src.start(time);
         src.stop(time + dur);
       }

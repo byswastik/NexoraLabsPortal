@@ -23,8 +23,17 @@ const PRECACHE_SHELL = [
   '/manifest.webmanifest',
   '/manifest.json',
   '/favicon.svg',
+  '/assets/logo.png',
   '/assets/logos/icon-192.png',
-  '/assets/logos/icon-512.png'
+  '/assets/logos/icon-maskable-192.png',
+  '/assets/logos/icon-512.png',
+  '/assets/logos/icon-maskable-512.png',
+  '/assets/logos/apple-touch-icon.png',
+  '/assets/logos/og-image.png',
+  '/portal/main.js',
+  '/portal/pages/Home.js',
+  '/portal/pages/GamePlayer.js',
+  '/portal/styles/main.css'
 ];
 
 const PRECACHE_SHARED = [
@@ -33,6 +42,7 @@ const PRECACHE_SHARED = [
   '/games/shared/nexora-audio.js',
   '/games/shared/nexora-juice.js',
   '/games/shared/nexora-touch.js',
+  '/games/shared/nexora-engine.js',
   '/games/shared/vendor/matter.min.js'
 ];
 
@@ -75,6 +85,8 @@ async function safeCachePut(cacheName, request, response) {
       console.warn(`[SW] Quota exceeded on ${cacheName}. Pruning thumbnail cache...`);
       try {
         await caches.delete(THUMBS_CACHE);
+        const cache = await caches.open(cacheName);
+        await cache.put(request, response);
       } catch (_) {}
     }
   }
@@ -103,16 +115,33 @@ self.addEventListener('message', (event) => {
         const urls = data.urls;
         const total = urls.length;
         let completed = 0;
+        let succeededCount = 0;
+        let failedCount = 0;
         const concurrency = 4;
         
         // Channel to stream download progress back to UI
-        const reportProgress = (slug) => {
+        const reportProgress = (slug, success = true) => {
           completed++;
+          if (success) succeededCount++; else failedCount++;
+          const payload = { completed, total, currentSlug: slug, success, succeededCount, failedCount };
           if (event.source && typeof event.source.postMessage === 'function') {
-            event.source.postMessage({
-              type: 'VAULT_SYNC_PROGRESS',
-              payload: { completed, total, currentSlug: slug }
-            });
+            try {
+              event.source.postMessage({
+                type: 'VAULT_SYNC_PROGRESS',
+                payload
+              });
+            } catch (_) {}
+          }
+          if (self.clients && typeof self.clients.matchAll === 'function') {
+            self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+              clients.forEach((c) => {
+                if (c !== event.source && typeof c.postMessage === 'function') {
+                  try {
+                    c.postMessage({ type: 'VAULT_SYNC_PROGRESS', payload });
+                  } catch (_) {}
+                }
+              });
+            }).catch(() => {});
           }
         };
 
@@ -120,17 +149,27 @@ self.addEventListener('message', (event) => {
         async function worker(urlQueue) {
           while (urlQueue.length > 0) {
             const url = urlQueue.shift();
+            let success = false;
             try {
               const res = await fetch(url, { credentials: 'same-origin' });
               if (res && res.status === 200) {
                 const targetCache = url.includes('/games/shared/') ? SHARED_CACHE : GAMES_CACHE;
                 await safeCachePut(targetCache, url, res.clone());
+                success = true;
+              } else {
+                console.warn(`[SW] Non-200 response (${res ? res.status : 'null'}) for vault url: ${url}`);
               }
-            } catch (_) {
-              // Silently continue on individual error
+            } catch (fetchErr) {
+              console.warn(`[SW] Failed to fetch vault url: ${url}`, fetchErr);
             }
+            const isShared = url.includes('/games/shared/');
             const slug = url.split('/').slice(-2, -1)[0] || url;
-            reportProgress(slug);
+            if (!isShared) {
+              reportProgress(slug, success);
+            } else {
+              completed++;
+              if (success) succeededCount++; else failedCount++;
+            }
           }
         }
 
@@ -140,11 +179,11 @@ self.addEventListener('message', (event) => {
 
         const completeMsg = {
           type: 'VAULT_SYNC_COMPLETE',
-          payload: { total, completed }
+          payload: { total, completed, succeededCount, failedCount }
         };
         const readyMsg = {
           type: 'NEXORA_OFFLINE_VAULT_READY',
-          payload: { cachedCount: completed, total }
+          payload: { cachedCount: succeededCount, total, failedCount }
         };
 
         if (event.source && typeof event.source.postMessage === 'function') {
@@ -174,11 +213,6 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
-
-  if (url.pathname === '/api/telemetry') {
-    event.respondWith(new Response(null, { status: 204, statusText: 'No Content' }));
-    return;
-  }
 
   if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
@@ -256,24 +290,36 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate' || req.headers.get('Accept')?.includes('text/html')) {
     event.respondWith(
       (async () => {
-        // 1. Check local cache first for sub-5ms instant response
-        const cachedShell = await caches.match(req) || await caches.match('/');
+        // 1. Check exact cached route (never mask uncached routes/locales with English '/')
+        let cachedShell = await caches.match(req);
+        if (!cachedShell && (url.pathname === '/' || url.pathname === '/index.html')) {
+          cachedShell = await caches.match('/');
+        }
 
         // 2. Background revalidation promise using Navigation Preload if available with Lie-Fi protection
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 2500);
+        let timeoutId;
+        const timeoutPromise = new Promise((resolve) => {
+          timeoutId = setTimeout(() => {
+            controller.abort();
+            resolve(null);
+          }, 2500);
+        });
 
         const fetchPromise = (async () => {
           try {
-            const preloadRes = await (event.preloadResponse ? event.preloadResponse : Promise.resolve(null));
-            const networkRes = preloadRes || await fetch(req, { signal: controller.signal });
-            clearTimeout(timeout);
+            const networkFetch = (async () => {
+              const preloadRes = await (event.preloadResponse ? event.preloadResponse : Promise.resolve(null));
+              return preloadRes || await fetch(req, { signal: controller.signal });
+            })();
+            const networkRes = await Promise.race([networkFetch, timeoutPromise]);
+            clearTimeout(timeoutId);
             if (networkRes && networkRes.status === 200) {
               await safeCachePut(SHELL_CACHE, req, networkRes.clone());
             }
             return networkRes;
           } catch (_) {
-            clearTimeout(timeout);
+            clearTimeout(timeoutId);
             return null;
           }
         })();
@@ -319,7 +365,15 @@ self.addEventListener('fetch', (event) => {
           }
           return networkRes;
         } catch (_) {
-          return cached;
+          if (cached) return cached;
+          const transparentPng = new Uint8Array([
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82,
+            0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196,
+            137, 0, 0, 0, 10, 73, 68, 65, 84, 120, 156, 99, 0, 1, 0,
+            0, 5, 0, 1, 13, 10, 45, 180, 0, 0, 0, 0, 73, 69, 78,
+            68, 174, 66, 96, 130
+          ]);
+          return new Response(transparentPng, { status: 200, headers: { 'Content-Type': 'image/png' } });
         }
       })()
     );
@@ -335,7 +389,23 @@ self.addEventListener('fetch', (event) => {
           await safeCachePut(SHELL_CACHE, req, networkRes.clone());
         }
         return networkRes;
-      }).catch(() => caches.match('/offline.html'));
+      }).catch(async () => {
+        // Safe non-corrupting MIME fallbacks (never serve text/html to JS module loaders)
+        if (url.pathname.endsWith('.js') || req.destination === 'script') {
+          return new Response('/* Offline: module unavailable */', {
+            status: 503,
+            headers: { 'Content-Type': 'application/javascript' }
+          });
+        }
+        if (url.pathname.endsWith('.css') || req.destination === 'style') {
+          return new Response('/* Offline: stylesheet unavailable */', {
+            status: 503,
+            headers: { 'Content-Type': 'text/css' }
+          });
+        }
+        const offlinePage = await caches.match('/offline.html');
+        return offlinePage || new Response('Offline', { status: 503 });
+      });
     })
   );
 });

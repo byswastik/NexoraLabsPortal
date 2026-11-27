@@ -1,86 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<style>
-  body, canvas {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Apex Drift</title>
+<title>Wave Glider</title>
 <style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #060912; overflow: hidden; touch-action: none; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
-  canvas { display: block; width: 100%; height: 100%; }
-  #ui { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fff; z-index: 50; }
-  .screen {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    background: rgba(12, 17, 28, 0.82);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    padding: 38px 46px;
-    border: 1px solid rgba(0, 243, 255, 0.35);
-    border-radius: 24px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    pointer-events: auto;
-    max-width: 480px;
-    width: 90%;
+  * {
+    margin: 0;
+    padding: 0;
     box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  .screen.active { display: flex; }
-  h1 {
-    font-size: clamp(2.4rem, 6vw, 3.8rem);
-    margin: 0 0 8px 0;
-    font-weight: 900;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    background: linear-gradient(135deg, #00f3ff 0%, #ff007f 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 25px rgba(0, 243, 255, 0.5));
+  body, html {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0ea5e9 0%, #fb923c 100%);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #f8fafc;
+    touch-action: none;
   }
-  .tagline { font-size: 0.95rem; color: #94a3b8; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; font-weight: 600; }
-  .controls-guide {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 14px;
-    padding: 12px 20px;
-    font-size: 0.9rem;
-    color: #00f3ff;
-    margin: 14px 0 20px 0;
-    line-height: 1.6;
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
   }
-  button {
-    background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
-    border: none;
-    color: #040814;
-    font-size: 1.25rem;
-    font-weight: 800;
-    padding: 15px 44px;
-    border-radius: 14px;
-    cursor: pointer;
-    box-shadow: 0 10px 28px rgba(0, 243, 255, 0.45);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    font-family: inherit;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-  }
-  button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 36px rgba(0, 243, 255, 0.65);
-    filter: brightness(1.1);
-  }
-  button:active { transform: scale(0.96); }
   #hud {
     position: absolute;
-    top: 18px;
-    left: 20px;
-    right: 20px;
+    top: 14px;
+    left: 18px;
+    right: 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -88,742 +41,1366 @@
     z-index: 40;
   }
   .hud-chip {
-    background: rgba(10, 16, 28, 0.72);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 243, 255, 0.25);
-    border-radius: 16px;
-    padding: 8px 18px;
-    font-size: 1.15rem;
+    background: rgba(15, 28, 46, 0.86);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    border-radius: 14px;
+    padding: 8px 16px;
+    font-size: 1rem;
     font-weight: 800;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.32);
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
   }
+  .speed-bar-container {
+    width: 90px;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .speed-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #fb923c);
+    transition: width 0.08s ease-out;
+  }
+
+  /* Modals and Screens */
+  #ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 50;
+    padding: 12px;
+  }
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: linear-gradient(170deg, rgba(16, 32, 54, 0.92) 0%, rgba(12, 23, 40, 0.95) 100%);
+    padding: 34px 40px;
+    border: 1px solid rgba(251, 146, 60, 0.45);
+    border-radius: 22px;
+    box-shadow: 0 22px 52px rgba(8, 18, 34, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    pointer-events: auto;
+    max-width: 480px;
+    width: 94%;
+    box-sizing: border-box;
+  }
+  .screen.active {
+    display: flex;
+  }
+  .kicker {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #fdba74;
+    background: rgba(251, 146, 60, 0.16);
+    border: 1px solid rgba(253, 186, 116, 0.38);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+    font-size: clamp(2.1rem, 5.5vw, 3.2rem);
+    margin: 0 0 6px 0;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #fff7ed;
+    line-height: 1.05;
+  }
+  .tagline {
+    font-size: 0.88rem;
+    color: #bae6fd;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    font-weight: 700;
+  }
+  .controls-guide {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(186, 230, 253, 0.18);
+    border-radius: 14px;
+    padding: 12px 18px;
+    font-size: 0.86rem;
+    color: #e0f2fe;
+    margin: 12px 0 18px 0;
+    line-height: 1.55;
+    text-align: left;
+  }
+  .controls-guide strong {
+    color: #fdba74;
+  }
+  button {
+    background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
+    border: 1px solid #fed7aa;
+    color: #1e1005;
+    font-size: 1.06rem;
+    font-weight: 900;
+    padding: 13px 36px;
+    min-height: 46px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(249, 115, 22, 0.35);
+    transition: transform 0.14s ease, filter 0.14s ease;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+
+  /* On-screen Dive Button strictly for coarse touch pointers */
   #controls {
     position: absolute;
-    bottom: 24px;
+    bottom: 22px;
     width: 100%;
-    display: flex;
-    justify-content: space-between;
+    display: none;
+    justify-content: center;
     padding: 0 24px;
     box-sizing: border-box;
     pointer-events: none;
     z-index: 40;
   }
+  @media (hover: none) and (pointer: coarse) {
+    #controls { display: flex; }
+  }
   .ctrl-btn {
-    width: 76px;
-    height: 76px;
-    border: 1px solid rgba(0, 243, 255, 0.4);
-    border-radius: 20px;
+    width: 144px;
+    height: 54px;
+    border: 2px solid rgba(253, 186, 116, 0.65);
+    border-radius: 18px;
     display: flex;
     justify-content: center;
     align-items: center;
-    color: #00f3ff;
-    font-weight: 800;
-    font-size: 1.05rem;
-    background: rgba(10, 18, 30, 0.65);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    color: #fff7ed;
+    font-weight: 900;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    background: rgba(15, 28, 46, 0.86);
     user-select: none;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
     pointer-events: auto;
     transition: transform 0.1s, background 0.1s;
+    cursor: pointer;
   }
-  .ctrl-btn:active { transform: scale(0.94); background: rgba(0, 243, 255, 0.3); }
-  @media (min-width: 768px) { #controls { display: none; } }
+  .ctrl-btn:active, .ctrl-btn.diving {
+    transform: scale(0.95);
+    background: rgba(249, 115, 22, 0.45);
+    border-color: #fed7aa;
+  }
+  @media (max-height: 580px), (max-width: 520px) {
+    #hud { top: 8px; left: 8px; right: 8px; gap: 6px; flex-wrap: wrap; }
+    .hud-chip { padding: 5px 10px; font-size: 0.8rem; gap: 6px; border-radius: 10px; max-width: 100%; }
+    .speed-bar-container { width: 52px; }
+    .screen { padding: 14px 18px; border-radius: 16px; max-height: calc(100vh - 14px); overflow-y: auto; }
+    .kicker { font-size: 0.62rem; padding: 2px 8px; margin-bottom: 6px; }
+    h1 { font-size: 1.5rem; margin-bottom: 2px; }
+    .tagline { font-size: 0.72rem; margin-bottom: 8px; }
+    .desc-text { font-size: 0.78rem !important; margin: 2px 0 8px 0 !important; line-height: 1.35; }
+    .controls-guide { font-size: 0.72rem; padding: 8px 12px; margin: 6px 0 10px 0; line-height: 1.35; }
+    .best-line { font-size: 0.85rem; margin-bottom: 8px !important; }
+    button { padding: 10px 24px; min-height: 44px; font-size: 0.9rem; border-radius: 10px; }
+  }
+  @media (max-height: 300px) {
+    .screen { padding: 10px 14px; }
+    .kicker, .tagline, .desc-text, .controls-guide, .best-line { display: none !important; }
+    h1 { font-size: 1.25rem; margin-bottom: 8px; }
+    button { padding: 8px 20px; min-height: 44px; font-size: 0.82rem; }
+  }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
+
 <div id="hud">
-  <div class="hud-chip" style="color: #00f3ff;">
-    <span>SCORE: <span id="scoreDisplay">0</span></span>
-    <span style="font-size:0.8em; color:#ffd700; margin-left:8px;">BEST: <span id="bestDisplay">0</span></span>
+  <div class="hud-chip" style="color: #e0f2fe;">
+    <span>SCORE: <span id="scoreDisplay" style="color:#fdba74;">0</span></span>
+    <span style="font-size:0.82em; color:#fde047; margin-left:6px;">BEST: <span id="bestDisplay">0</span></span>
   </div>
-  <div class="hud-chip" style="color: #ff007f;">
-    <span>TIME: <span id="timeDisplay">30.0</span>s</span>
+
+  <div class="hud-chip" style="color: #fed7aa;">
+    <div style="font-size:0.72rem; letter-spacing:1px; color:#bae6fd; text-transform:uppercase;">Speed</div>
+    <div class="speed-bar-container">
+      <div class="speed-bar-fill" id="speedBar"></div>
+    </div>
+    <span style="font-size:0.85em; color:#7dd3fc;"><span id="timeDisplay">45.0</span>s</span>
   </div>
 </div>
+
 <div id="ui">
   <div id="startScreen" class="screen active">
-    <h1>Apex Drift</h1>
-    <div class="tagline">Closed-Circuit Asphalt Championship</div>
-    <p style="color: #cbd5e1; margin: 4px 0 16px 0;">Clip the apex curbs and drift through tight chicanes. Collect chrono orbs to extend your run!</p>
+    <div class="kicker">Coral-Dawn Ocean Runner</div>
+    <h1>WAVE GLIDER</h1>
+    <div class="tagline">Coastal Swells &amp; High-Altitude Arcs</div>
+    <p class="desc-text" style="color: #e2e8f0; margin: 4px 0 12px 0; font-size:0.93rem;">
+      Dive into downward ocean swells to gather momentum, then release at the trough to soar across the dawn sky!
+    </p>
     <div class="controls-guide">
-      <b>▲ W / UP</b> : JUMP APEX &bull; <b>▼ S / DOWN</b> : DIVE DRIFT
+      &bull; <strong>HOLD [SPACE] / [DOWN] / PRESS</strong>: Dive Along the Swell<br>
+      &bull; <strong>RELEASE AT TROUGH</strong>: Launch Into Upper Thermal Currents<br>
+      &bull; <strong>SMOOTH TOUCHDOWN</strong>: Match wave angle for speed &amp; +1.5s!
     </div>
-    <p style="color:#ffd700; font-weight:700; margin-bottom:14px;">RECORD SCORE: <span id="startBest">0</span></p>
-    <button id="startBtn">Hit the Track</button>
+    <p class="best-line" style="color:#fde047; font-weight:800; margin-bottom:14px;">CHAMPION RECORD: <span id="startBest">0</span></p>
+    <button id="startBtn">SURF THE WAVES</button>
   </div>
+
   <div id="gameOverScreen" class="screen">
-    <h1 style="background: linear-gradient(135deg, #ff0055, #ffaa00); -webkit-background-clip: text;">SPUN OUT</h1>
-    <div class="tagline">Session Concluded</div>
-    <p style="font-size:1.4rem; font-weight:800; color:#00f3ff; margin: 10px 0;">FINAL SCORE: <span id="finalScore">0</span></p>
-    <p style="color:#ffd700; font-weight:700; margin-bottom:20px;">ALL-TIME BEST: <span id="finalBest">0</span></p>
-    <button id="restartBtn">Drift Again</button>
+    <div class="kicker">Dawn Voyage Complete</div>
+    <h1 style="color:#fdba74;">SUNSET</h1>
+    <div class="tagline">The Coastal Tide Settled</div>
+    <p style="font-size:1.35rem; font-weight:900; color:#e0f2fe; margin: 8px 0;">SCORE: <span id="finalScore" style="color:#fdba74;">0</span></p>
+    <p style="color:#fde047; font-weight:700; margin-bottom:18px;">ALL-TIME BEST: <span id="finalBest">0</span></p>
+    <button id="restartBtn">SURF AGAIN</button>
   </div>
 </div>
+
 <div id="controls">
-  <div class="ctrl-btn" id="btnDown" style="color: #ff007f; border-color: rgba(255, 0, 127, 0.4);">▼ DIVE</div>
-  <div class="ctrl-btn" id="btnUp" style="color: #00f3ff; border-color: rgba(0, 243, 255, 0.4);">▲ JUMP</div>
+  <div class="ctrl-btn" id="btnDown">DIVE</div>
 </div>
 
 <script>
-// --- Nexora SDK Lifecycle & Storage ---
+
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+    let isDestroyed = false;
+    let rafId = null;
+/**
+ * WAVE GLIDER: DUNE SURFER EXTREME
+ * Ultra-Satisfying Tiny Wings / Dune Wave-Diving Momentum Engine
+ * - Smooth procedural rolling hills with harmonic tangents
+ * - Heavy Dive gravity vs Aerodynamic Glide
+ * - Orbital Moon Jumps above cloud ceiling
+ * - Dynamic Day/Night & Twilight race cycle
+ * - Procedural wind rush and sonic boom Web Audio synthesizer
+ * - Clamped dt, safe storage, and zero external assets
+ */
+
+// --- Audio Synthesizer & Procedural Wind Rush ---
+let audioCtx = null;
+let audioDest = null;
+let windNoiseNode = null;
+let windFilterNode = null;
+let windGainNode = null;
+
+function getAudioContext() {
+  if (!audioCtx) {
+    const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtxClass) {
+      audioCtx = new AudioCtxClass();
+      audioDest = audioCtx.createDynamicsCompressor();
+      audioDest.threshold.setValueAtTime(-12, audioCtx.currentTime);
+      audioDest.knee.setValueAtTime(8, audioCtx.currentTime);
+      audioDest.ratio.setValueAtTime(4, audioCtx.currentTime);
+      audioDest.attack.setValueAtTime(0.005, audioCtx.currentTime);
+      audioDest.release.setValueAtTime(0.05, audioCtx.currentTime);
+      audioDest.connect(audioCtx.destination);
+      if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+        NexoraSDK.registerAudioContext(audioCtx);
+      }
+    }
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !sdkMuted && !(window.NexoraSDK && NexoraSDK.isMuted)) {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+let isMuted = false;
 let sdkMuted = false;
-let highscore = 0;
-try {
-  highscore = parseInt(NexoraSDK.storage.get('cyber_drift_hi', 0), 10) || 0;
-} catch (e) {
-  highscore = 0;
-}
-document.getElementById('bestDisplay').innerText = highscore;
-document.getElementById('startBest').innerText = highscore;
 
-window.addEventListener("message", (e) => {
-    if (e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
-        sdkMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
-        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
-            NexoraSDK.audio.setMuted(sdkMuted);
-        }
-    } else if (e.data?.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
-        if (typeof startGame === 'function') startGame();
-    } else if (e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-        gameState = 'DESTROYED';
-        if (typeof animId !== 'undefined' && animId) cancelAnimationFrame(animId);
-        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
-            try { audioCtx.close(); } catch(err){}
-        }
-        if (typeof NexoraSDK !== 'undefined') {
-            try { NexoraSDK.audio?.destroy(); } catch(err){}
-        }
-        const cvs = document.getElementById('gameCanvas');
-        if (cvs) { cvs.width = 0; cvs.height = 0; }
+window.addEventListener('message', (e) => {
+  if (e.data && (e.data.type === 'NEXORA_SET_MUTE' || e.data.type === 'NEXORA_SDK_MUTE_TOGGLE')) {
+    isMuted = !!(e.data.isMuted ?? e.data.payload?.isMuted ?? e.data.muted);
+    sdkMuted = isMuted;
+    if (windGainNode && audioCtx && audioCtx.state !== 'closed') {
+      windGainNode.gain.setTargetAtTime(isMuted ? 0.0001 : 0.05, audioCtx.currentTime, 0.02);
     }
+  }
 });
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 
-// Audio Context & Fallback Synthesizer
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-let audioCtx;
-function initAudio() {
-    if (!audioCtx) audioCtx = new AudioContext();
-    if (audioCtx.state === 'suspended' && !sdkMuted) audioCtx.resume();
-    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
-        NexoraSDK.audio.ensureContext();
+function initWindSynth() {
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state === 'closed' || windNoiseNode) return;
+  const dest = audioDest || ctx.destination;
+
+  try {
+    const bufferSize = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
     }
+
+    windNoiseNode = ctx.createBufferSource();
+    windNoiseNode.buffer = buffer;
+    windNoiseNode.loop = true;
+
+    windFilterNode = ctx.createBiquadFilter();
+    windFilterNode.type = 'bandpass';
+    windFilterNode.frequency.setValueAtTime(400, ctx.currentTime);
+    windFilterNode.Q.setValueAtTime(2.5, ctx.currentTime);
+
+    windGainNode = ctx.createGain();
+    windGainNode.gain.setValueAtTime(isMuted ? 0.0001 : 0.02, ctx.currentTime);
+
+    windNoiseNode.connect(windFilterNode);
+    windFilterNode.connect(windGainNode);
+    windGainNode.connect(dest);
+    windNoiseNode.start(0);
+  } catch(e) {}
 }
-function playSound(type, streak = 1) {
-    if (sdkMuted) return;
-    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
-        if (type === 'jump') { NexoraSDK.audio.playJump(); return; }
-        if (type === 'orb') { NexoraSDK.audio.playCombo(streak); return; }
-        if (type === 'over') { NexoraSDK.audio.playDeath(); return; }
-        if (type === 'start') { NexoraSDK.audio.playLaser(440); return; }
-    }
-    if (!audioCtx) initAudio();
-    if (!audioCtx || audioCtx.state !== 'running') return;
 
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    const now = audioCtx.currentTime;
-    
-    if (type === 'start') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-        osc.start(now); osc.stop(now + 0.3);
-    } else if (type === 'jump') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-        osc.start(now); osc.stop(now + 0.1);
-    } else if (type === 'orb') {
-        const baseF = 523.25 * Math.pow(1.05946, Math.min(20, streak));
+function updateWindSynth(speedRatio) {
+  if (!windFilterNode || !windGainNode || !audioCtx || audioCtx.state === 'closed' || isMuted) return;
+  const now = audioCtx.currentTime;
+  const targetFreq = 250 + speedRatio * 1600;
+  const targetGain = Math.max(0.0001, Math.min(0.35, speedRatio * 0.28));
+  windFilterNode.frequency.setTargetAtTime(targetFreq, now, 0.05);
+  windGainNode.gain.setTargetAtTime(targetGain, now, 0.05);
+}
+
+let isPausedBySDK = false;
+if (window.NexoraSDK) {
+  if (typeof NexoraSDK.onMute === 'function') {
+    NexoraSDK.onMute((m) => {
+      isMuted = !!m;
+      sdkMuted = isMuted;
+      if (windGainNode && audioCtx && audioCtx.state !== 'closed') {
+        windGainNode.gain.setTargetAtTime(isMuted ? 0.0001 : 0.03, audioCtx.currentTime, 0.02);
+      }
+    });
+  }
+  if (typeof NexoraSDK.onPause === 'function') {
+    NexoraSDK.onPause(() => {
+      isPausedBySDK = true;
+      if (windGainNode && audioCtx && audioCtx.state !== 'closed') {
+        windGainNode.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.02);
+      }
+    });
+  }
+  if (typeof NexoraSDK.onResume === 'function') {
+    NexoraSDK.onResume(() => {
+      isPausedBySDK = false;
+      lastTime = performance.now();
+    });
+  }
+}
+
+function playSynthSound(type, param = 0) {
+  if (isMuted || sdkMuted || (window.NexoraSDK && NexoraSDK.isMuted)) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state === 'closed') return;
+  const dest = audioDest || ctx.destination;
+  const now = ctx.currentTime;
+  const bindDone = (node, gain) => {
+    node.onended = () => {
+      try { node.disconnect(); } catch (_) {}
+      try { gain.disconnect(); } catch (_) {}
+    };
+  };
+
+  try {
+    if (type === 'perfect_landing') {
+      // Breezy coral-dawn Lydian/pentatonic chord shimmer
+      const freqs = [523.25, 659.25, 783.99, 987.77];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const flt = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        const t0 = now + idx * 0.038;
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(baseF, now);
-        osc.frequency.setValueAtTime(baseF * 1.5, now + 0.05);
-        gain.gain.setValueAtTime(0.25, now);
-        gain.gain.linearRampToValueAtTime(0.005, now + 0.2);
-        osc.start(now); osc.stop(now + 0.2);
-    } else if (type === 'over') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(200, now);
-        osc.frequency.exponentialRampToValueAtTime(50, now + 1);
-        gain.gain.setValueAtTime(0.4, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 1);
-        osc.start(now); osc.stop(now + 1);
+        osc.frequency.setValueAtTime(f, t0);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(2800, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.14, t0 + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+        osc.connect(flt);
+        flt.connect(gain);
+        gain.connect(dest);
+        bindDone(osc, gain);
+        osc.start(t0);
+        osc.stop(t0 + 0.3);
+      });
+    } else if (type === 'moon_jump') {
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(740, now + 0.32);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(2200, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      osc.connect(flt);
+      flt.connect(gain);
+      gain.connect(dest);
+      bindDone(osc, gain);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === 'gem') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const f = 587.33 * Math.pow(1.05946, Math.min(18, param));
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.setValueAtTime(f * 1.5, now + 0.055);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+      osc.connect(gain);
+      gain.connect(dest);
+      bindDone(osc, gain);
+      osc.start(now);
+      osc.stop(now + 0.205);
+    } else if (type === 'crash') {
+      // Soft bandpass water splash + muffled thud (no raw sawtooth)
+      const len = Math.max(1, Math.floor(ctx.sampleRate * 0.16));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = ((i * 19 % 11) / 5.5 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(620, now);
+      flt.Q.setValueAtTime(1.4, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(dest);
+      bindDone(src, g);
+      src.start(now);
+
+      const osc = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+      g2.gain.setValueAtTime(0.18, now);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc.connect(g2);
+      g2.connect(dest);
+      bindDone(osc, g2);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (type === 'spray') {
+      // Filtered sea-spray ocean surf burst + bright crest boost shimmer
+      const len = Math.max(1, Math.floor(ctx.sampleRate * 0.24));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = (_cosmeticWaveRand() * 2 - 1) * Math.exp(-i / (len * 0.45));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1450, now);
+      bp.frequency.exponentialRampToValueAtTime(2600, now + 0.22);
+      bp.Q.setValueAtTime(1.6, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.24, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+      src.connect(bp); bp.connect(g); g.connect(dest);
+      bindDone(src, g);
+      src.start(now);
+      src.stop(now + 0.24);
     }
+  } catch (e) {}
 }
 
-// Canvas & 16:9 Containment
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d', { alpha: false });
-let width, height;
-function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-}
-window.addEventListener('resize', resize);
-resize();
-
-// Input Buffering & Keys
-const keys = { up: false, down: false };
-window.addEventListener('keydown', e => {
-    initAudio();
-    if (e.key === 'w' || e.key === 'ArrowUp') {
-        keys.up = true;
-        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.bufferInput('jump');
-    }
-    if (e.key === 's' || e.key === 'ArrowDown') {
-        keys.down = true;
-        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.bufferInput('dive');
-    }
-});
-window.addEventListener('keyup', e => {
-    if (e.key === 'w' || e.key === 'ArrowUp') keys.up = false;
-    if (e.key === 's' || e.key === 'ArrowDown') keys.down = false;
-});
-const bindTouch = (id, key) => {
-    const el = document.getElementById(id);
-    el.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        initAudio();
-        keys[key] = true;
-        if (key === 'up' && typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.bufferInput('jump');
-        if (key === 'down' && typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.bufferInput('dive');
-    }, { passive: false });
-    el.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; }, { passive: false });
+// --- Persistence ---
+let safeStorage = {
+  get: (k, fb) => {
+    if (window.NexoraSDK && NexoraSDK.storage) return NexoraSDK.storage.get(k, fb);
+    try { return localStorage.getItem(k) !== null ? localStorage.getItem(k) : fb; } catch (e) { return fb; }
+  },
+  set: (k, v) => {
+    if (window.NexoraSDK && NexoraSDK.storage) return NexoraSDK.storage.set(k, v);
+    try { localStorage.setItem(k, v); } catch (e) {}
+  }
 };
-bindTouch('btnUp', 'up');
-bindTouch('btnDown', 'down');
 
-// Game State & Juice Entities
-let gameState = 'START';
-let lastTime = 0, animId;
-let score = 0, timeLeft = 30;
-let comboStreak = 0;
-let wasInAir = false;
+let highScore = parseInt(safeStorage.get('cyber_drift_hi', 0), 10) || 0;
+document.getElementById('bestDisplay').innerText = highScore;
+document.getElementById('startBest').innerText = highScore;
+function _hydrateHighScore() {
+  const b = parseInt(safeStorage.get('cyber_drift_hi', 0), 10) || 0;
+  if (b > highScore) {
+    highScore = b;
+    const bd = document.getElementById('bestDisplay');
+    const sb = document.getElementById('startBest');
+    if (bd) bd.innerText = highScore;
+    if (sb) sb.innerText = highScore;
+  }
+}
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  NexoraSDK.storage.onStateLoaded(_hydrateHighScore);
+}
+window.addEventListener('nexora:state:hydrated', _hydrateHighScore);
+window.addEventListener('nexora:state_hydrated', _hydrateHighScore);
 
-const player = { x: 200, y: 0, vy: 0, radius: 15, onGround: false, speed: 420 };
-const squash = (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice)
-    ? NexoraSDK.juice.createSquash(320, 22)
-    : { update: ()=>{}, apply: ()=>{}, restore: ()=>{}, trigger: ()=>{} };
+// --- Canvas & Rendering Setup ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = 800;
+let H = 600;
 
-let track = [];
-let orbs = [];
-let trackXOffset = 0;
-
-function noise(x) {
-    return Math.sin(x * 0.01) * 90 + Math.sin(x * 0.003) * 180 + Math.sin(x * 0.05) * 25;
+function resize() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth || 800, height: window.innerHeight || 600 });
+    W = m.logicalWidth || m.width;
+    H = m.logicalHeight || m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    W = window.innerWidth || 800;
+    H = window.innerHeight || 600;
+    const targetW = Math.max(1, Math.round(W * dpr));
+    const targetH = Math.max(1, Math.round(H * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+    }
+    ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+  }
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _cdResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_cdResizeRaf) cancelAnimationFrame(_cdResizeRaf);
+    _cdResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
 }
 
-function resetGame() {
-    player.y = height / 2;
-    player.vy = 0;
-    player.speed = 420;
-    track = [];
-    orbs = [];
-    trackXOffset = 0;
-    score = 0;
-    timeLeft = 30;
-    comboStreak = 0;
-    wasInAir = false;
-    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) NexoraSDK.juice.reset();
-    
-    for (let x = 0; x < width + 1000; x += 20) {
-        let ty = height/2 + noise(x);
-        track.push({ x: x, y: ty });
-        if (x > 360 && x % 240 === 0) {
-            orbs.push({ x: x, y: ty - 35 - Math.random() * 65, radius: 13, collected: false });
-        }
-    }
+// --- Procedural Terrain Mathematics ---
+// Composite harmonic rolling hills
+function getTerrainHeight(worldX) {
+  const baseGround = H * 0.72;
+  const wave1 = Math.sin(worldX * 0.0018) * (H * 0.18);
+  const wave2 = Math.cos(worldX * 0.0036 + 1.2) * (H * 0.08);
+  const wave3 = Math.sin(worldX * 0.0072 + 2.4) * (H * 0.03);
+  return baseGround + wave1 + wave2 + wave3;
+}
+
+function getTerrainSlope(worldX) {
+  const delta = 2.0;
+  const h1 = getTerrainHeight(worldX - delta);
+  const h2 = getTerrainHeight(worldX + delta);
+  return (h2 - h1) / (2 * delta);
+}
+
+// --- Game State & Glider Entity ---
+let isPlaying = false;
+let sessionTime = 45.0;
+let score = 0;
+let screenTrauma = 0;
+let isDiving = false;
+let streak = 0;
+let maxAltitude = 0;
+
+const glider = {
+  x: 200,
+  y: 300,
+  vx: 380,
+  vy: 0,
+  r: 16,
+  angle: 0,
+  targetAngle: 0,
+  onGround: false,
+  scaleX: 1,
+  scaleY: 1,
+  trail: [],
+  glowColor: '#00f3ff'
+};
+
+const camera = {
+  x: 0,
+  y: 0,
+  targetX: 0,
+  targetY: 0
+};
+
+let collectibles = [];
+let particles = [];
+let floatingTexts = [];
+
+// Sun / Day-Night Twilight cycle
+let dayProgress = 0; // 0 = sunset cyan, 1 = deep night
+
+// --- Input Bindings ---
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') {
+    isDiving = true;
+    updateDiveBtnState(true);
+    e.preventDefault();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') {
+    isDiving = false;
+    updateDiveBtnState(false);
+  }
+});
+
+// Pointer / Touch Hold
+window.addEventListener('pointerdown', (e) => {
+  if (!isPlaying) return;
+  getAudioContext();
+  isDiving = true;
+  updateDiveBtnState(true);
+});
+
+window.addEventListener('pointerup', () => {
+  isDiving = false;
+  updateDiveBtnState(false);
+});
+
+const btnDown = document.getElementById('btnDown');
+btnDown.addEventListener('touchstart', (e) => {
+  isDiving = true;
+  updateDiveBtnState(true);
+  e.preventDefault();
+}, { passive: false });
+
+btnDown.addEventListener('touchend', (e) => {
+  isDiving = false;
+  updateDiveBtnState(false);
+  e.preventDefault();
+}, { passive: false });
+
+function updateDiveBtnState(active) {
+  if (btnDown) {
+    if (active) btnDown.classList.add('diving');
+    else btnDown.classList.remove('diving');
+  }
+}
+
+let boostRamps = [];
+
+// --- Collectibles & Wave-Crest Boost Ramps Generator ---
+function generateCollectiblesAhead(playerX) {
+  const spawnAhead = playerX + 1600;
+  if (collectibles.length > 0 && collectibles[collectibles.length - 1].x > spawnAhead) return;
+
+  const lastX = collectibles.length > 0 ? collectibles[collectibles.length - 1].x : playerX + 300;
+  const newX = lastX + 180 + Math.random() * 260;
+  const terrainY = getTerrainHeight(newX);
+
+  // Position high above hill crests
+  const isHigh = Math.random() < 0.35;
+  const gemY = isHigh ? terrainY - 140 - Math.random() * 100 : terrainY - 35;
+
+  collectibles.push({
+    x: newX,
+    y: gemY,
+    r: 12,
+    isSuper: isHigh,
+    collected: false
+  });
+
+  // Periodically place a surfable Wave-Crest Boost Ramp on ascending wave slopes
+  if (boostRamps.length === 0 || (newX - boostRamps[boostRamps.length - 1].x > 780 && getTerrainSlope(newX) < -0.04)) {
+    boostRamps.push({ x: newX + 60, w: 92, used: false });
+    if (boostRamps.length > 16) boostRamps.shift();
+  }
+
+  // Prune past items
+  if (collectibles.length > 40) collectibles.shift();
+}
+
+// --- Visual Juice Systems ---
+function spawnTrauma(amount) {
+  screenTrauma = Math.min(1.0, screenTrauma + amount);
+  if (window.NexoraSDK && NexoraSDK.juice && NexoraSDK.juice.addTrauma) {
+    NexoraSDK.juice.addTrauma(amount);
+  }
+}
+
+function spawnParticles(x, y, color, count = 10, speed = 180) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const spd = (Math.random() * 0.7 + 0.3) * speed;
+    particles.push({
+      x: x,
+      y: y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      color: color,
+      r: Math.random() * 3 + 1.5,
+      life: 1.0,
+      decay: Math.random() * 1.5 + 1.1
+    });
+  }
+}
+
+function spawnScorePopup(x, y, text, color = '#00f3ff') {
+  floatingTexts.push({
+    x: x,
+    y: y,
+    text: text,
+    color: color,
+    vy: -75,
+    life: 1.0,
+    decay: 1.0
+  });
+  if (window.NexoraSDK && NexoraSDK.juice && NexoraSDK.juice.spawnScore) {
+    NexoraSDK.juice.spawnScore(x, y, text, color);
+  }
+}
+
+// --- Main Simulation Update ---
+let lastTime = performance.now();
+
+let _wakeSplashCooldown = 0;
+let _shakeSeed = 1;
+function _cosmeticWaveRand() {
+  _shakeSeed = (_shakeSeed * 1664525 + 1013904223) >>> 0;
+  return _shakeSeed / 4294967296;
 }
 
 function update(dt) {
-    if (gameState !== 'PLAYING') return;
-    
-    // Update juice engine & squash
-    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
-        NexoraSDK.juice.update(dt);
-    }
-    squash.update(dt);
+  dt = Math.min(dt, 0.05);
+  if (isPausedBySDK) return;
 
-    timeLeft -= dt;
-    if (timeLeft <= 0) {
-        timeLeft = 0;
-        gameOver();
-        return;
-    }
-    
-    player.speed += dt * 12; // gradual acceleration
-    
-    let moveX = player.speed * dt;
-    trackXOffset += moveX;
-    score += Math.floor(moveX / 8);
-    
-    document.getElementById('scoreDisplay').innerText = score;
-    document.getElementById('timeDisplay').innerText = timeLeft.toFixed(1);
-    
-    // Track generation
-    let lastTrackPoint = track[track.length - 1];
-    while (lastTrackPoint.x - trackXOffset < width + 120) {
-        let nx = lastTrackPoint.x + 20;
-        let ny = height/2 + noise(nx);
-        track.push({ x: nx, y: ny });
-        
-        // Spawn reachable orbs
-        if (Math.random() < 0.09) {
-            orbs.push({ x: nx, y: ny - 32 - Math.random() * 75, radius: 13, collected: false });
-        }
-        lastTrackPoint = track[track.length - 1];
-    }
-    
-    // Remove old track points (batch splice to avoid V8 array re-indexing thrash)
-    let pruneCount = 0;
-    while (pruneCount < track.length && track[pruneCount].x - trackXOffset < -120) {
-        pruneCount++;
-    }
-    if (pruneCount > 0) {
-        track.splice(0, pruneCount);
-    }
-    
-    // Track surface interpolation
-    let trackY = height / 2;
-    for (let i = 0; i < track.length - 1; i++) {
-        if (track[i].x - trackXOffset <= player.x && track[i+1].x - trackXOffset > player.x) {
-            let t = (player.x - (track[i].x - trackXOffset)) / (track[i+1].x - track[i].x);
-            trackY = track[i].y * (1 - t) + track[i+1].y * t;
-            break;
-        }
-    }
-    
-    let gravity = keys.down ? 3200 : 1100;
-    player.vy += gravity * dt;
-    player.y += player.vy * dt;
-    
-    player.onGround = false;
-    if (player.y + player.radius > trackY) {
-        player.y = trackY - player.radius;
-        player.vy = 0;
-        player.onGround = true;
+  if (!isPlaying) {
+    // Gentle sunlit ocean breeze preview behind the Start / GameOver screen
+    camera.x += 110 * dt;
+    camera.y = 0;
+    glider.x = camera.x + W * 0.28;
+    glider.y = getTerrainHeight(glider.x) - glider.r;
+    glider.angle = Math.atan(getTerrainSlope(glider.x));
+    glider.trail.unshift({ x: glider.x, y: glider.y, speedRatio: 0.35 });
+    if (glider.trail.length > 16) glider.trail.pop();
+    return;
+  }
 
-        // Hard landing impact feedback
-        if (wasInAir) {
-            if (squash.triggerImpactSquash) squash.triggerImpactSquash(0.35);
-            else squash.trigger(0.35);
-            if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
-                NexoraSDK.juice.addTrauma(0.3);
-                NexoraSDK.juice.burst(player.x, player.y + player.radius, '#00f3ff', 12, { speed: 130 });
-                NexoraSDK.juice.sparks(player.x - 10, player.y + player.radius, 8, '#ffff00', Math.PI * 0.9, 0.4);
-            }
-        }
-    }
-    wasInAir = !player.onGround;
-    
-    // Jump with input buffer consumption
-    const wantsJump = keys.up || (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice && NexoraSDK.juice.consumeInput('jump', 150));
-    if (wantsJump && player.onGround) {
-        player.vy = -640;
-        player.onGround = false;
-        if (squash.triggerLaunchStretch) squash.triggerLaunchStretch(0.35);
-        else squash.trigger(-0.35);
-        playSound('jump');
-        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(player.x, player.y + player.radius, '#ff00ff', 10, { speed: 110 });
-        }
+  // Session Time
+  sessionTime -= dt;
+  document.getElementById('timeDisplay').innerText = Math.max(0, sessionTime).toFixed(1);
+  if (sessionTime <= 0) {
+    triggerGameOver();
+    return;
+  }
+
+  if (screenTrauma > 0) {
+    screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
+  }
+
+  // 1. Gravity & Dive Dynamics
+  const normalGravity = 850;
+  const diveGravity = 3200;
+  const gravity = isDiving ? diveGravity : normalGravity;
+
+  glider.vy += gravity * dt;
+
+  // 2. Ocean Swell Interaction
+  const groundY = getTerrainHeight(glider.x);
+  const slope = getTerrainSlope(glider.x);
+  const groundAngle = Math.atan(slope);
+
+  if (glider.y + glider.r >= groundY) {
+    glider.y = groundY - glider.r;
+
+    const len = Math.hypot(1, slope);
+    const tx = 1 / len;
+    const ty = slope / len;
+    const dotTangent = glider.vx * tx + glider.vy * ty;
+
+    if (!glider.onGround) {
+      const impactAngleDiff = Math.abs(glider.angle - groundAngle);
+      if (slope > 0.1 && dotTangent > 300) {
+        streak++;
+        playSynthSound('perfect_landing');
+        spawnTrauma(0.11);
+        spawnScorePopup(glider.x, glider.y - 30, `CLEAN CARVE! +${streak * 200}`, '#fef08a');
+        score += streak * 200;
+        glider.vx += 165;
+        sessionTime = Math.min(60, sessionTime + 1.5);
+        spawnParticles(glider.x, glider.y + glider.r, '#f0f9ff', 14, 210);
+      } else if (impactAngleDiff > 0.9 && glider.vy > 400) {
+        playSynthSound('crash');
+        spawnTrauma(0.22);
+        glider.vx = Math.max(220, glider.vx * 0.65);
+        streak = 0;
+        spawnParticles(glider.x, glider.y + glider.r, '#bae6fd', 12, 160);
+      }
+      glider.onGround = true;
     }
 
-    // Ground drift trail & diving sparks
-    if (player.onGround) {
-        if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
-            if (Math.random() < 0.6) {
-                NexoraSDK.juice.burst(player.x - 12, player.y + player.radius, '#00f3ff', 2, { speed: 45, size: 2 });
-            }
-            if (keys.down) {
-                NexoraSDK.juice.sparks(player.x - 15, player.y + player.radius, 2, '#ff00ff', Math.PI * 0.95, 0.3);
-            }
-        }
+    if (slope > 0) {
+      glider.vx += slope * 1400 * dt;
+    } else {
+      glider.vx = Math.max(180, glider.vx + slope * 650 * dt);
     }
-    
-    // Orb collection & combo cascade
-    for (let i = orbs.length - 1; i >= 0; i--) {
-        let orb = orbs[i];
-        if (orb.collected) continue;
-        orb.x -= moveX;
-        
-        let dx = orb.x - player.x;
-        let dy = orb.y - player.y;
-        if (dx*dx + dy*dy < (orb.radius + player.radius) * (orb.radius + player.radius)) {
-            orb.collected = true;
-            timeLeft += 2.0;
-            comboStreak++;
-            playSound('orb', comboStreak);
-            
-            if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
-                NexoraSDK.juice.addTrauma(0.22);
-                NexoraSDK.juice.burst(orb.x, orb.y, '#ffff00', 16, { speed: 180 });
-                NexoraSDK.juice.spawnScore(orb.x, orb.y - 12, '+2s TIME!', '#ffea00');
-                const bonus = 100 * comboStreak;
-                score += bonus;
-                NexoraSDK.juice.spawnScore(player.x, player.y - 28, `+${bonus} COMBO x${comboStreak}`, '#00f3ff');
-            }
-            orbs.splice(i, 1);
-        } else if (orb.x < -60) {
-            orbs.splice(i, 1);
-        }
+
+    glider.vx = Math.min(1800, Math.max(180, glider.vx));
+    glider.vy = glider.vx * slope;
+    glider.targetAngle = groundAngle;
+
+    // Continuous surf spray droplets along the wave crest
+    _wakeSplashCooldown -= dt;
+    if (_wakeSplashCooldown <= 0 && glider.vx > 320) {
+      _wakeSplashCooldown = 0.035;
+      particles.push({
+        x: glider.x - Math.cos(glider.angle) * 14,
+        y: glider.y + glider.r * 0.7,
+        vx: -glider.vx * 0.25 - _cosmeticWaveRand() * 60,
+        vy: -55 - _cosmeticWaveRand() * 85,
+        color: _cosmeticWaveRand() > 0.4 ? '#f0f9ff' : '#bae6fd',
+        r: 1.8 + _cosmeticWaveRand() * 2.2,
+        life: 0.75,
+        decay: 1.8
+      });
     }
+  } else {
+    if (glider.onGround) {
+      glider.onGround = false;
+      if (glider.vy < -350) {
+        playSynthSound('moon_jump');
+        spawnTrauma(0.08);
+      }
+    }
+
+    glider.targetAngle = Math.atan2(glider.vy, glider.vx);
+
+    const altitude = groundY - glider.y;
+    if (altitude > H * 0.8) {
+      score += Math.floor(altitude * 0.1);
+      if (altitude > maxAltitude) {
+        maxAltitude = altitude;
+        spawnScorePopup(glider.x, glider.y - 20, 'SKY SOAR!', '#fde047');
+        playSynthSound('moon_jump');
+        spawnTrauma(0.14);
+      }
+    }
+  }
+
+  glider.x += glider.vx * dt;
+  glider.y += glider.vy * dt;
+
+  glider.angle += (glider.targetAngle - glider.angle) * Math.min(1.0, 14.0 * dt);
+  glider.scaleX += (1 - glider.scaleX) * 12.0 * dt;
+  glider.scaleY += (1 - glider.scaleY) * 12.0 * dt;
+
+  score += Math.floor(glider.vx * dt * 0.25);
+  document.getElementById('scoreDisplay').innerText = score;
+  if (score > highScore) {
+    highScore = score;
+    document.getElementById('bestDisplay').innerText = highScore;
+    safeStorage.set('cyber_drift_hi', highScore);
+  }
+
+  const speedRatio = Math.min(1.0, Math.max(0, (glider.vx - 200) / 1200));
+  document.getElementById('speedBar').style.width = `${Math.floor(speedRatio * 100)}%`;
+  updateWindSynth(speedRatio);
+
+  glider.trail.unshift({ x: glider.x, y: glider.y, speedRatio });
+  if (glider.trail.length > 22) glider.trail.pop();
+
+  camera.targetX = glider.x - W * 0.28;
+  camera.targetY = glider.y - H * 0.55;
+  camera.x += (camera.targetX - camera.x) * Math.min(1.0, 8.0 * dt);
+  camera.y += (camera.targetY - camera.y) * Math.min(1.0, 8.0 * dt);
+
+  generateCollectiblesAhead(glider.x);
+  for (let i = 0; i < boostRamps.length; i++) {
+    const rmp = boostRamps[i];
+    if (!rmp.used && glider.onGround && Math.abs(glider.x - rmp.x) < rmp.w * 0.55) {
+      rmp.used = true;
+      glider.vx = Math.min(1800, glider.vx + 240);
+      glider.vy = -360;
+      glider.onGround = false;
+      streak++;
+      score += 250;
+      playSynthSound('spray');
+      playSynthSound('perfect_landing');
+      spawnTrauma(0.16);
+      spawnParticles(glider.x, glider.y, '#fef08a', 20, 240);
+      spawnScorePopup(glider.x, glider.y - 34, 'CREST BOOST! +250', '#fde047');
+    }
+  }
+  for (let i = 0; i < collectibles.length; i++) {
+    const c = collectibles[i];
+    if (c.collected) continue;
+    const dist = Math.hypot(c.x - glider.x, c.y - glider.y);
+    if (dist < c.r + glider.r) {
+      c.collected = true;
+      const pts = c.isSuper ? 500 : 150;
+      score += pts;
+      sessionTime = Math.min(60, sessionTime + (c.isSuper ? 3.0 : 1.0));
+      playSynthSound('gem', streak);
+      spawnParticles(c.x, c.y, c.isSuper ? '#fde047' : '#f0f9ff', 12, 160);
+      spawnScorePopup(c.x, c.y, `+${pts}`, c.isSuper ? '#fde047' : '#ffffff');
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 180 * dt;
+    p.life -= p.decay * dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.life -= ft.decay * dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  dayProgress = (dayProgress + dt * 0.012) % 1.0;
+}
+
+// --- Render Engine (Zero shadowBlur, Sunlit Coral-Dawn Ocean & Alpine Swell) ---
+function drawCloudCluster(cx, cy, scale) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, 24 * scale, 0, Math.PI * 2);
+  ctx.arc(cx + 22 * scale, cy - 6 * scale, 20 * scale, 0, Math.PI * 2);
+  ctx.arc(cx + 44 * scale, cy + 2 * scale, 16 * scale, 0, Math.PI * 2);
+  ctx.arc(cx - 20 * scale, cy + 4 * scale, 15 * scale, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function draw() {
-    // Night Circuit Sky
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.7);
-    skyGrad.addColorStop(0, '#040711');
-    skyGrad.addColorStop(0.5, '#0a1020');
-    skyGrad.addColorStop(1, '#111a30');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, height);
+  ctx.save();
 
-    if (gameState === 'START') return;
+  if (screenTrauma > 0) {
+    const mag = screenTrauma * screenTrauma * 18;
+    const t = performance.now() * 0.05;
+    ctx.translate(Math.sin(t * 1.7) * mag, Math.cos(t * 2.3) * mag);
+  }
 
-    // Apply trauma-squared camera shake
-    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
-        NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+  // 1. Sunlit Coral-Dawn -> Warm Golden-Dusk Sky Gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  const duskMix = 0.5 - 0.5 * Math.cos(dayProgress * Math.PI * 2);
+  if (duskMix < 0.5) {
+    skyGrad.addColorStop(0, '#0284c7');
+    skyGrad.addColorStop(0.45, '#38bdf8');
+    skyGrad.addColorStop(0.78, '#fdba74');
+    skyGrad.addColorStop(1, '#fecdd3');
+  } else {
+    skyGrad.addColorStop(0, '#1e3a8a');
+    skyGrad.addColorStop(0.42, '#6d28d9');
+    skyGrad.addColorStop(0.78, '#fb7185');
+    skyGrad.addColorStop(1, '#fde047');
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Radiant Horizon Sun + Soft Halo Rings
+  const sunX = W * 0.72;
+  const sunY = H * (0.34 + duskMix * 0.08);
+  const sunR = Math.min(W, H) * 0.11;
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.18)';
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR * 1.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(254, 243, 199, 0.34)';
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR * 1.35, 0, Math.PI * 2);
+  ctx.fill();
+  const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+  sunGrad.addColorStop(0, '#fef9c3');
+  sunGrad.addColorStop(1, '#fb923c');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Drifting Sunlit Clouds (clean subpath fills)
+  ctx.fillStyle = 'rgba(255, 250, 240, 0.52)';
+  for (let i = 0; i < 4; i++) {
+    const span = W + 240;
+    const cx = (((i * 310 - camera.x * 0.05) % span) + span) % span - 120;
+    const cy = H * (0.14 + (i % 2) * 0.11);
+    drawCloudCluster(cx, cy, 0.85 + (i % 3) * 0.18);
+  }
+
+  // 4. Far Parallax Alpine Coastal Ridges (Lavender-Slate Mist)
+  ctx.fillStyle = duskMix > 0.5 ? 'rgba(67, 56, 120, 0.55)' : 'rgba(56, 114, 158, 0.52)';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 24; x += 24) {
+    const worldX = x + camera.x * 0.14;
+    const my = H * 0.55 + Math.sin(worldX * 0.0014) * 58 + Math.cos(worldX * 0.0029) * 28;
+    ctx.lineTo(x, my);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // 5. Midground Coastal Cliffs with Warm Rim Highlights
+  ctx.fillStyle = duskMix > 0.5 ? '#2e294e' : '#1e496b';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 20; x += 20) {
+    const worldX = x + camera.x * 0.3;
+    const my = H * 0.64 + Math.sin(worldX * 0.0022 + 0.8) * 44 + Math.cos(worldX * 0.0045) * 20;
+    ctx.lineTo(x, my);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // World Space Ocean Swells
+  ctx.save();
+  ctx.translate(-camera.x, -camera.y);
+
+  const startX = Math.floor(camera.x - 40);
+  const endX = Math.ceil(camera.x + W + 40);
+  const step = 10;
+
+  // Main Turquoise-Cobalt Ocean Swell Fill
+  ctx.beginPath();
+  ctx.moveTo(startX, H * 2.2);
+  for (let wx = startX; wx <= endX; wx += step) {
+    ctx.lineTo(wx, getTerrainHeight(wx));
+  }
+  ctx.lineTo(endX, H * 2.2);
+  ctx.closePath();
+
+  const seaGrad = ctx.createLinearGradient(0, camera.y + H * 0.35, 0, camera.y + H * 1.25);
+  seaGrad.addColorStop(0, '#06b6d4');
+  seaGrad.addColorStop(0.28, '#0284c7');
+  seaGrad.addColorStop(0.68, '#0369a1');
+  seaGrad.addColorStop(1, '#0c4a6e');
+  ctx.fillStyle = seaGrad;
+  ctx.fill();
+
+  // Internal Wave Current Ribbons (gives rolling ocean swells tactile depth)
+  [26, 58, 96].forEach((offsetY, idx) => {
+    ctx.beginPath();
+    for (let wx = startX; wx <= endX; wx += step) {
+      const y = getTerrainHeight(wx) + offsetY + Math.sin(wx * 0.012 + idx) * 4;
+      if (wx === startX) ctx.moveTo(wx, y);
+      else ctx.lineTo(wx, y);
     }
-    
-    // Distant Grandstands & Pit Buildings
-    ctx.fillStyle = '#0a1120';
-    for (let gx = -((trackXOffset * 0.2) % 180); gx < width + 180; gx += 160) {
-        ctx.fillRect(gx, height * 0.26, 140, height * 0.3);
-        ctx.fillStyle = 'rgba(0, 243, 255, 0.15)';
-        for (let r = 0; r < 3; r++) {
-            ctx.fillRect(gx + 12, height * 0.28 + r * 14, 116, 6);
-        }
-        ctx.fillStyle = '#0a1120';
-    }
-
-    // Circuit Stadium Floodlights & Cones
-    const floodlightSpacing = 500;
-    const floodOffset = (trackXOffset * 0.35) % floodlightSpacing;
-    for (let fx = -floodOffset; fx < width + floodlightSpacing; fx += floodlightSpacing) {
-        const poleY = height * 0.22;
-        // Pylon Tower
-        ctx.strokeStyle = 'rgba(100, 140, 180, 0.4)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(fx, poleY);
-        ctx.lineTo(fx, height * 0.55);
-        ctx.stroke();
-
-        // Floodlight Head & Glow
-        ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = '#00f3ff';
-        ctx.shadowBlur = 20;
-        ctx.fillRect(fx - 18, poleY - 6, 36, 10);
-        ctx.shadowBlur = 0;
-
-        // Downward Light Cone
-        const coneGrad = ctx.createLinearGradient(fx, poleY, fx, height * 0.7);
-        coneGrad.addColorStop(0, 'rgba(0, 243, 255, 0.15)');
-        coneGrad.addColorStop(0.7, 'rgba(0, 243, 255, 0.04)');
-        coneGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
-        ctx.fillStyle = coneGrad;
-        ctx.beginPath();
-        ctx.moveTo(fx, poleY);
-        ctx.lineTo(fx - 140, height * 0.7);
-        ctx.lineTo(fx + 140, height * 0.7);
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    // Closed-Circuit Asphalt Track Bed
-    if (track.length > 1) {
-        // Solid Asphalt Fill
-        ctx.beginPath();
-        ctx.moveTo(track[0].x - trackXOffset, track[0].y);
-        for (let i = 1; i < track.length; i++) {
-            ctx.lineTo(track[i].x - trackXOffset, track[i].y);
-        }
-        ctx.lineTo(width + 50, height + 50);
-        ctx.lineTo(-50, height + 50);
-        ctx.closePath();
-        
-        const asphaltGrad = ctx.createLinearGradient(0, height * 0.35, 0, height);
-        asphaltGrad.addColorStop(0, '#1c2436');
-        asphaltGrad.addColorStop(0.2, '#141b27');
-        asphaltGrad.addColorStop(1, '#090d16');
-        ctx.fillStyle = asphaltGrad;
-        ctx.fill();
-
-        // Asphalt Aggregate / Sub-Surface Grain
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let i = 0; i < track.length - 1; i += 2) {
-            let px = track[i].x - trackXOffset;
-            let py = track[i].y;
-            if (px >= -20 && px <= width + 20) {
-                ctx.moveTo(px, py + 14);
-                ctx.lineTo(px + 30, py + 14);
-            }
-        }
-        ctx.stroke();
-
-        // Apex Curbs (Alternating Racing Red & White Kerbing)
-        for (let i = 0; i < track.length - 1; i++) {
-            let p1 = track[i], p2 = track[i+1];
-            let x1 = p1.x - trackXOffset, y1 = p1.y;
-            let x2 = p2.x - trackXOffset, y2 = p2.y;
-            if (x2 < -40 || x1 > width + 40) continue;
-
-            let curbBlock = Math.floor(p1.x / 42);
-            let isRed = curbBlock % 2 === 0;
-            ctx.strokeStyle = isRed ? '#ff1744' : '#ffffff';
-            ctx.lineWidth = 9;
-            ctx.beginPath();
-            ctx.moveTo(x1, y1 + 4);
-            ctx.lineTo(x2, y2 + 4);
-            ctx.stroke();
-        }
-
-        // White Racing Boundary Track Limit Line
-        ctx.beginPath();
-        ctx.moveTo(track[0].x - trackXOffset, track[0].y);
-        for (let i = 1; i < track.length; i++) {
-            ctx.lineTo(track[i].x - trackXOffset, track[i].y);
-        }
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        // Apex Neon Edge Glow
-        ctx.strokeStyle = '#00f3ff';
-        ctx.lineWidth = 2;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = '#00f3ff';
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-
-        // Circuit Distance Markers along the Track
-        for (let i = 0; i < track.length - 1; i++) {
-            let p = track[i];
-            let px = p.x - trackXOffset;
-            if (px > -60 && px < width + 60 && Math.floor(p.x) % 600 < 20) {
-                ctx.fillStyle = '#00f3ff';
-                ctx.font = 'bold 11px monospace';
-                ctx.fillRect(px - 10, p.y + 12, 4, 18);
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText('APEX', px - 8, p.y + 38);
-            }
-        }
-    }
-    
-    // Chrono Orbs with Radiant Pulsing Rings
-    const nowTime = Date.now() * 0.005;
-    orbs.forEach(orb => {
-        if (orb.collected) return;
-        // Rotating Orbit Ring
-        ctx.strokeStyle = 'rgba(0, 243, 255, 0.6)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(orb.x, orb.y, orb.radius + 6 + Math.sin(nowTime * 2) * 2, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Core Glowing Orb
-        ctx.beginPath();
-        ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffd700';
-        ctx.shadowBlur = 20;
-        ctx.shadowColor = '#ffd700';
-        ctx.fill();
-        
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(orb.x - 3, orb.y - 3, orb.radius * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-    });
-    
-    // Closed-Circuit GT Drift Racer
-    ctx.save();
-    squash.apply(ctx, player.x, player.y);
-    
-    // Ground Shadow & Underglow
-    ctx.fillStyle = 'rgba(0, 243, 255, 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(player.x, player.y + player.radius + 2, player.radius * 1.5, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Car Body / Chassis (Aerodynamic GT Coupe)
-    ctx.fillStyle = '#ff0055';
-    ctx.shadowBlur = 18;
-    ctx.shadowColor = '#ff0055';
-    ctx.beginPath();
-    ctx.moveTo(player.x - 22, player.y + 4);
-    ctx.lineTo(player.x + 22, player.y + 4);
-    ctx.lineTo(player.x + 18, player.y - 8);
-    ctx.lineTo(player.x - 14, player.y - 8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
-    // Cockpit Visor / Canopy
-    ctx.fillStyle = '#061324';
-    ctx.beginPath();
-    ctx.moveTo(player.x - 8, player.y - 8);
-    ctx.lineTo(player.x + 12, player.y - 8);
-    ctx.lineTo(player.x + 6, player.y - 18);
-    ctx.lineTo(player.x - 6, player.y - 18);
-    ctx.closePath();
-    ctx.fill();
-
-    // Windshield Reflection
-    ctx.fillStyle = '#00f3ff';
-    ctx.beginPath();
-    ctx.moveTo(player.x - 4, player.y - 9);
-    ctx.lineTo(player.x + 8, player.y - 9);
-    ctx.lineTo(player.x + 4, player.y - 16);
-    ctx.lineTo(player.x - 4, player.y - 16);
-    ctx.closePath();
-    ctx.fill();
-
-    // Rear GT Spoiler Wing
-    ctx.fillStyle = '#101828';
-    ctx.fillRect(player.x - 26, player.y - 16, 8, 2);
-    ctx.fillRect(player.x - 24, player.y - 14, 4, 12);
-
-    // Front Headlight Beam projecting forward
-    ctx.fillStyle = '#00f3ff';
-    ctx.shadowBlur = 12;
-    ctx.shadowColor = '#00f3ff';
-    ctx.fillRect(player.x + 16, player.y - 4, 6, 4);
-    const beamGrad = ctx.createLinearGradient(player.x + 20, player.y, player.x + 120, player.y);
-    beamGrad.addColorStop(0, 'rgba(0, 243, 255, 0.3)');
-    beamGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
-    ctx.fillStyle = beamGrad;
-    ctx.beginPath();
-    ctx.moveTo(player.x + 20, player.y - 2);
-    ctx.lineTo(player.x + 120, player.y - 12);
-    ctx.lineTo(player.x + 120, player.y + 16);
-    ctx.lineTo(player.x + 20, player.y + 6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Rear Taillight Glow
-    ctx.fillStyle = '#ff1744';
-    ctx.shadowColor = '#ff1744';
-    ctx.shadowBlur = 10;
-    ctx.fillRect(player.x - 22, player.y - 4, 4, 4);
-    ctx.shadowBlur = 0;
-
-    // Racing Wheels
-    ctx.fillStyle = '#151b28';
-    ctx.beginPath();
-    ctx.arc(player.x - 14, player.y + 6, 6, 0, Math.PI * 2);
-    ctx.arc(player.x + 14, player.y + 6, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#00f3ff';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(player.x - 14, player.y + 6, 6, 0, Math.PI * 2);
-    ctx.arc(player.x + 14, player.y + 6, 6, 0, Math.PI * 2);
+    ctx.strokeStyle = idx === 0 ? 'rgba(224, 242, 254, 0.38)' : 'rgba(125, 211, 252, 0.22)';
+    ctx.lineWidth = idx === 0 ? 3 : 2;
     ctx.stroke();
+  });
 
-    squash.restore(ctx);
+  // Crisp Frothy Sea-Foam Wave Crest (dual highlight, zero shadowBlur)
+  ctx.beginPath();
+  for (let wx = startX; wx <= endX; wx += step) {
+    if (wx === startX) ctx.moveTo(wx, getTerrainHeight(wx));
+    else ctx.lineTo(wx, getTerrainHeight(wx));
+  }
+  ctx.strokeStyle = '#7dd3fc';
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.strokeStyle = '#f0f9ff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Surfable Golden-Turquoise Wave-Crest Boost Ramps
+  boostRamps.forEach(rmp => {
+    if (rmp.x + rmp.w < camera.x - 40 || rmp.x - rmp.w > camera.x + W + 40) return;
+    ctx.save();
+    ctx.beginPath();
+    const x0 = rmp.x - rmp.w * 0.5, x1 = rmp.x + rmp.w * 0.5;
+    for (let rx = x0; rx <= x1; rx += 12) {
+      const ry = getTerrainHeight(rx) - 3;
+      if (rx === x0) ctx.moveTo(rx, ry);
+      else ctx.lineTo(rx, ry);
+    }
+    ctx.strokeStyle = rmp.used ? 'rgba(148, 163, 184, 0.5)' : '#f59e0b';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.strokeStyle = rmp.used ? 'rgba(226, 232, 240, 0.5)' : '#fef08a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
     ctx.restore();
-    
-    // Ground Light Trail / Tire Skid
-    if (player.onGround) {
-        ctx.beginPath();
-        ctx.moveTo(player.x - 36, player.y + player.radius);
-        ctx.lineTo(player.x - 6, player.y + player.radius);
-        ctx.strokeStyle = '#00f3ff';
-        ctx.lineWidth = 3;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = '#00f3ff';
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-    }
+  });
 
-    // Render Juiced Particles & Floating Scores
-    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
-        NexoraSDK.juice.draw(ctx);
-        NexoraSDK.juice.restoreCamera(ctx);
+  // Render Faceted Pearl & Sun-Shell Collectibles
+  collectibles.forEach(c => {
+    if (c.collected) return;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+
+    // Outer halo ring
+    ctx.fillStyle = c.isSuper ? 'rgba(253, 224, 71, 0.25)' : 'rgba(240, 249, 255, 0.24)';
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Faceted gem silhouette
+    ctx.fillStyle = c.isSuper ? '#f59e0b' : '#0ea5e9';
+    ctx.beginPath();
+    ctx.moveTo(0, -c.r);
+    ctx.lineTo(c.r, 0);
+    ctx.lineTo(0, c.r);
+    ctx.lineTo(-c.r, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = c.isSuper ? '#fef08a' : '#e0f2fe';
+    ctx.beginPath();
+    ctx.moveTo(0, -c.r * 0.72);
+    ctx.lineTo(c.r * 0.5, 0);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(-c.r * 0.5, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -c.r);
+    ctx.lineTo(c.r, 0);
+    ctx.lineTo(0, c.r);
+    ctx.lineTo(-c.r, 0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Render Hydro-Glider Frothy Water Wake Ribbon
+  if (glider.trail.length > 1) {
+    for (let i = 0; i < glider.trail.length; i++) {
+      const t = glider.trail[i];
+      const alpha = (1 - i / glider.trail.length) * 0.45;
+      ctx.fillStyle = isDiving ? `rgba(251, 146, 60, ${alpha})` : `rgba(240, 249, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, glider.r * 0.65 * (1 - (i / glider.trail.length) * 0.65), 0, Math.PI * 2);
+      ctx.fill();
     }
+  }
+
+  // Render Sleek Hydro-Glider Craft
+  ctx.save();
+  ctx.translate(glider.x, glider.y);
+  ctx.rotate(glider.angle);
+  ctx.scale(glider.scaleX, glider.scaleY);
+
+  // Dive wake plume
+  if (isDiving) {
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath();
+    ctx.moveTo(-glider.r * 0.4, -5);
+    ctx.lineTo(-glider.r * 1.75, 0);
+    ctx.lineTo(-glider.r * 0.4, 5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Sculpted coral-white & teal wing hull
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.moveTo(glider.r * 1.55, 0);
+  ctx.lineTo(-glider.r * 0.95, -glider.r * 0.82);
+  ctx.lineTo(-glider.r * 0.38, 0);
+  ctx.lineTo(-glider.r * 0.95, glider.r * 0.82);
+  ctx.closePath();
+  ctx.fill();
+
+  // Coral accent wing stripe
+  ctx.fillStyle = isDiving ? '#f97316' : '#0284c7';
+  ctx.beginPath();
+  ctx.moveTo(glider.r * 0.9, 0);
+  ctx.lineTo(-glider.r * 0.72, -glider.r * 0.56);
+  ctx.lineTo(-glider.r * 0.25, 0);
+  ctx.lineTo(-glider.r * 0.72, glider.r * 0.56);
+  ctx.closePath();
+  ctx.fill();
+
+  // Tinted canopy glass
+  ctx.fillStyle = '#bae6fd';
+  ctx.beginPath();
+  ctx.ellipse(glider.r * 0.28, 0, 5.5, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Render Spray Particles
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Render Floating Score Popups (with subtle dark halo outline, zero shadowBlur)
+  floatingTexts.forEach(ft => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.font = '900 16px Inter, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.8)';
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+  });
+
+  ctx.restore(); // World space
+  ctx.restore(); // Trauma
 }
 
-function loop(timestamp) {
-    if (gameState === 'DESTROYED') return;
-    const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
-    lastTime = timestamp;
-    
-    update(dt);
-    draw();
-    animId = requestAnimationFrame(loop);
+// --- Main Engine Loop ---
+function _rebaseLoopClock() {
+  lastTime = performance.now();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) _rebaseLoopClock();
+});
+window.addEventListener('nexora:resume', _rebaseLoopClock);
+function gameLoop(now) {
+  if (isGraphicsLost || __nexoraDestroyed) return;
+  const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05);
+  lastTime = now;
+
+  update(dt);
+  draw();
+
+  rafId = requestAnimationFrame(gameLoop);
 }
 
+// --- Game Lifecycle Operations ---
 function startGame() {
-    initAudio();
-    playSound('start');
-    document.getElementById('startScreen').classList.remove('active');
-    document.getElementById('gameOverScreen').classList.remove('active');
-    gameState = 'PLAYING';
-    resetGame();
-    lastTime = performance.now();
+  getAudioContext();
+  initWindSynth();
+
+  document.getElementById('startScreen').classList.remove('active');
+  document.getElementById('gameOverScreen').classList.remove('active');
+
+  score = 0;
+  sessionTime = 45.0;
+  streak = 0;
+  maxAltitude = 0;
+  isPlaying = true;
+  isPausedBySDK = false;
+  isDiving = false;
+
+  glider.x = 200;
+  glider.y = getTerrainHeight(200) - 100;
+  glider.vx = 420;
+  glider.vy = 0;
+  glider.angle = 0;
+  glider.onGround = false;
+  glider.trail = [];
+
+  collectibles = [];
+  particles = [];
+  floatingTexts = [];
+
+  document.getElementById('scoreDisplay').innerText = '0';
+  document.getElementById('timeDisplay').innerText = '45.0';
+  if (window.NexoraSDK && NexoraSDK.gameplayStart) NexoraSDK.gameplayStart();
+  playSynthSound('gem', 4);
 }
 
-function gameOver() {
-    gameState = 'GAMEOVER';
-    playSound('over');
-    if (typeof NexoraSDK !== 'undefined' && NexoraSDK.juice) {
-        NexoraSDK.juice.addTrauma(0.7);
-        NexoraSDK.juice.explosion(player.x, player.y, 40);
-    }
-    
-    document.getElementById('gameOverScreen').classList.add('active');
-    document.getElementById('finalScore').innerText = score;
-    
-    if (score > highscore) {
-        highscore = score;
-        try {
-            NexoraSDK.storage.set('cyber_drift_hi', highscore);
-        } catch(e){}
-    }
-    document.getElementById('bestDisplay').innerText = highscore;
-    document.getElementById('finalBest').innerText = highscore;
+function triggerGameOver() {
+  isPlaying = false;
+  if (windGainNode && audioCtx && audioCtx.state !== 'closed') {
+    windGainNode.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.02);
+  }
 
-    try {
-        const GAME_ID = 'cyber-drift';
-        if (typeof NexoraSDK !== 'undefined') {
-            NexoraSDK.reportScore(score, GAME_ID);
-            NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID });
-        }
-        window.parent.postMessage({
-            type: 'NEXORA_HIGHSCORE',
-            payload: { score: score, gameId: GAME_ID }
-        }, '*');
-        window.parent.postMessage({
-            type: 'NEXORA_GAME_XP',
-            payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-        }, '*');
-    } catch(e) {}
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+  document.getElementById('gameOverScreen').classList.add('active');
+  document.getElementById('finalScore').innerText = score;
+  document.getElementById('finalBest').innerText = highScore;
+
+  if (window.NexoraSDK) {
+    if (NexoraSDK.reportScore) NexoraSDK.reportScore(score);
+    else if (NexoraSDK.submitScore) NexoraSDK.submitScore(score);
+    if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
+    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: score, altitude: Math.floor(maxAltitude) });
+  }
+  window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', score: score }, '*');
+  window.parent.postMessage({ type: 'NEXORA_GAME_OVER', score: score }, '*');
 }
 
 document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('restartBtn').addEventListener('click', startGame);
 
-requestAnimationFrame((t) => { lastTime = t; loop(t); });
+// Clean Unmount Handler
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true; isDestroyed = true; if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { Promise.resolve(audioCtx.close()).catch(() => {}); } catch(_) {}
+      audioCtx = null;
+    }
+  }
+});
+if (window.NexoraSDK && NexoraSDK.onDestroy) {
+  NexoraSDK.onDestroy(() => {
+      __nexoraDestroyed = true; isDestroyed = true; if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { Promise.resolve(audioCtx.close()).catch(() => {}); } catch(_) {}
+      audioCtx = null;
+    }
+  });
+}
+
+// Initial Setup
+resize();
+lastTime = performance.now();
+rafId = requestAnimationFrame(gameLoop);
+
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = performance.now();
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(gameLoop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

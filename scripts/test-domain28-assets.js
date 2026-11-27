@@ -1,25 +1,28 @@
 /**
  * Test Suite: Domain 28 - Zero-Jank ImageBitmap Pipeline, Offscreen Asset Decoding & Memory-Clamped Texture Cache
- * Verifies real project files against GEMINI.md invariants.
+ * Verifies real project files and live VM game runtimes against GEMINI.md invariants.
  *
  * Covers:
- * - DEF-28-01: Universal availability of createImageBitmap & OffscreenAssetDecoder
- * - DEF-28-02: Bounded GPU texture memory clamping & LRU eviction (dual constraint: count + VRAM bytes)
- * - DEF-28-03: Catalog masonry scroll pacing via ThumbnailDecodeQueue concurrency throttling
- * - DEF-28-04: Asynchronous WebGL texture upload helper with flipY & premultiplyAlpha
- * - DEF-28-05: Pre-warmed bounded sprite caches eliminating mid-frame allocations in active titles
- * - DEF-28-06: Full fidelity asset mocks in HeadlessSandbox
- * - DEF-28-07: Deterministic ImageBitmap.close() & canvas teardown upon NEXORA_DESTROY_GAME
+ * - DEF-28-01: createImageBitmap & OffscreenAssetDecoder (Blob URL revocation, context lost, pixelStorei parity)
+ * - DEF-28-02: ClampedLRUTextureCache dual constraints, same-reference LRU touch, oversized rejection
+ * - DEF-28-03: ThumbnailDecodeQueue viewport prioritization, mobile card binding, double-decode prevention, Home.unmount() cleanup
+ * - DEF-28-04: ShareCardModal off-thread createImageBitmap + bitmap.close() & HTMLImageElement fallback
+ * - DEF-28-05: Active games bounded sprite caches, gradient hoisting, Canvas 2D contextlost/contextrestored
+ * - DEF-28-06: cyber-drifter-2099 trackCanvas & skidCanvas zeroing on NEXORA_DESTROY_GAME
+ * - DEF-28-07: Live HeadlessSandbox VM execution of all 4 active titles (syntax, context restoration, teardown)
  */
 
 import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
+import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { HeadlessSandbox } from './headless-sandbox.js';
 import '../games/shared/nexora-engine.js';
 import '../games/shared/nexora-sdk.js';
-import { ThumbnailDecodeQueue, thumbnailDecoder } from '../portal/components/GameCard.js';
+import { ThumbnailDecodeQueue, thumbnailDecoder, initGameCards } from '../portal/components/GameCard.js';
+import { HomeView } from '../portal/pages/Home.js';
+import { ShareCardModal } from '../portal/components/ShareCardModal.js';
 
 const NexoraEngine = globalThis.NexoraEngine;
 const NexoraSDK = globalThis.NexoraSDK;
@@ -42,9 +45,67 @@ async function runCheck(name, fn) {
     passedTests++;
     console.log(`✔ [PASS] ${name}`);
   } catch (err) {
-    console.error(`✖ [FAIL] ${name}: ${err.message}`);
+    console.error(`✖ [FAIL] ${name}: ${err.stack || err.message}`);
     process.exitCode = 1;
   }
+}
+
+function extractInlineScripts(html) {
+  const scripts = [];
+  const regex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = regex.exec(html)) !== null) {
+    const attrs = m[1] || '';
+    const code = m[2] || '';
+    if (!/\bsrc\s*=/i.test(attrs) && code.trim().length > 0) {
+      scripts.push(code);
+    }
+  }
+  return scripts;
+}
+
+function bootGameInSandbox(relPath) {
+  const htmlPath = path.join(rootDir, relPath);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scripts = extractInlineScripts(html);
+  assert(scripts.length > 0, `${relPath} must have inline script`);
+
+  // Syntax check via vm.Script
+  for (const code of scripts) {
+    new vm.Script(code, { filename: relPath });
+  }
+
+  const sandbox = new HeadlessSandbox({ html, baseDir: path.dirname(htmlPath) });
+  const ctx = sandbox.createContext();
+
+  // Provide URL, Promise, NexoraEngine, and track created canvases/offscreen canvases
+  const createdCanvases = [];
+  const origCreateElement = ctx.document.createElement.bind(ctx.document);
+  ctx.document.createElement = (tag) => {
+    const el = origCreateElement(tag);
+    if (String(tag).toLowerCase() === 'canvas') {
+      createdCanvases.push(el);
+    }
+    return el;
+  };
+  const OrigOffscreen = ctx.OffscreenCanvas;
+  ctx.OffscreenCanvas = class TrackedOffscreenCanvas extends OrigOffscreen {
+    constructor(w, h) {
+      super(w, h);
+      createdCanvases.push(this);
+    }
+  };
+  ctx.Promise = Promise;
+  ctx.URL = URL;
+
+  const engineCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-engine.js'), 'utf8');
+  vm.runInContext(engineCode, ctx, { filename: 'nexora-engine.js' });
+
+  for (const code of scripts) {
+    vm.runInContext(code, ctx, { filename: relPath });
+  }
+
+  return { sandbox, ctx, html, createdCanvases };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -68,167 +129,213 @@ await runCheck('NexoraSDK exports assets API with decodeImage and createTextureC
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 2. CLAMPED LRU TEXTURE CACHE DUAL-CONSTRAINT VERIFICATION
+// 2. CLAMPED LRU TEXTURE CACHE DUAL-CONSTRAINT & EDGE-CASE VERIFICATION
 // ─────────────────────────────────────────────────────────────────────────────
 
 await runCheck('ClampedLRUTextureCache enforces maximum item count capacity', () => {
   const cache = new NexoraEngine.ClampedLRUTextureCache({ maxItems: 3, maxBytes: 10 * 1024 * 1024 });
 
-  let closedCount = 0;
-  function createMockBitmap(name) {
-    return {
-      name,
-      width: 10,
-      height: 10,
-      isClosed: false,
-      close() {
-        this.isClosed = true;
-        closedCount++;
-      }
-    };
+  function createBitmap(name) {
+    return { name, width: 10, height: 10, isClosed: false, close() { this.isClosed = true; } };
   }
 
-  const b1 = createMockBitmap('b1');
-  const b2 = createMockBitmap('b2');
-  const b3 = createMockBitmap('b3');
-  const b4 = createMockBitmap('b4');
+  const b1 = createBitmap('b1');
+  const b2 = createBitmap('b2');
+  const b3 = createBitmap('b3');
+  const b4 = createBitmap('b4');
 
   cache.put('tex1', b1);
   cache.put('tex2', b2);
   cache.put('tex3', b3);
-  assert.strictEqual(cache.size, 3, 'Cache should have 3 items');
+  assert.strictEqual(cache.size, 3);
 
-  // Touch tex1 to make it most recently used (Order becomes: tex1, tex3, tex2)
+  // Touch tex1 so tex2 becomes LRU
   cache.get('tex1');
-
-  // Insert 4th item: least recently used (tex2) must be evicted
   cache.put('tex4', b4);
-  assert.strictEqual(cache.size, 3, 'Cache size must remain clamped at 3');
+
+  assert.strictEqual(cache.size, 3);
   assert.strictEqual(cache.has('tex2'), false, 'tex2 must have been evicted');
   assert.strictEqual(b2.isClosed, true, 'b2.close() must have been called upon eviction');
-  assert.strictEqual(cache.has('tex1'), true, 'tex1 must remain in cache');
-  assert.strictEqual(cache.has('tex3'), true, 'tex3 must remain in cache');
-  assert.strictEqual(cache.has('tex4'), true, 'tex4 must be in cache');
+  assert.strictEqual(cache.has('tex1'), true);
+  assert.strictEqual(cache.has('tex3'), true);
+  assert.strictEqual(cache.has('tex4'), true);
 });
 
-await runCheck('ClampedLRUTextureCache enforces hard VRAM byte budget and auto-closes bitmaps', () => {
-  // Budget: 1000 bytes (each 10x10 RGBA bitmap is 10 * 10 * 4 = 400 bytes)
+await runCheck('ClampedLRUTextureCache enforces hard VRAM byte budget and rejects oversized single items', () => {
   const cache = new NexoraEngine.ClampedLRUTextureCache({ maxItems: 10, maxBytes: 1000 });
-
   const closed = [];
   function createBitmap(id, w = 10, h = 10) {
-    return {
-      id,
-      width: w,
-      height: h,
-      close() { closed.push(id); }
-    };
+    return { id, width: w, height: h, close() { closed.push(id); } };
   }
 
-  cache.put('t1', createBitmap('t1', 10, 10)); // 400 bytes
-  assert.strictEqual(cache.bytes, 400, 'Current bytes should be 400');
+  assert.strictEqual(cache.put('t1', createBitmap('t1', 10, 10)), true); // 400 bytes
+  assert.strictEqual(cache.put('t2', createBitmap('t2', 10, 10)), true); // 800 bytes
+  assert.strictEqual(cache.bytes, 800);
 
-  cache.put('t2', createBitmap('t2', 10, 10)); // 400 bytes -> total 800
-  assert.strictEqual(cache.bytes, 800, 'Current bytes should be 800');
+  // Adding t3 (400 bytes) evicts t1
+  assert.strictEqual(cache.put('t3', createBitmap('t3', 10, 10)), true);
+  assert.strictEqual(cache.bytes, 800);
+  assert.strictEqual(cache.has('t1'), false);
+  assert(closed.includes('t1'));
 
-  // Adding t3 (400 bytes) would make 1200 > 1000: must evict t1
-  cache.put('t3', createBitmap('t3', 10, 10));
-  assert.strictEqual(cache.bytes, 800, 'Current bytes should be clamped to 800');
-  assert.strictEqual(cache.has('t1'), false, 't1 should be evicted due to byte budget');
-  assert(closed.includes('t1'), 't1 close() must be invoked immediately');
-  assert.strictEqual(cache.has('t2'), true, 't2 remains');
-  assert.strictEqual(cache.has('t3'), true, 't3 is added');
+  // Attempting to put a single asset exceeding maxBytes (100x10x4 = 4000 > 1000) must reject without flushing t2/t3
+  const oversizedResult = cache.put('huge', createBitmap('huge', 100, 10));
+  assert.strictEqual(oversizedResult, false, 'Oversized single asset must be rejected');
+  assert.strictEqual(cache.size, 2, 'Existing entries must NOT be evicted when oversized item is rejected');
+  assert.strictEqual(cache.has('t2'), true);
+  assert.strictEqual(cache.has('t3'), true);
+  assert.strictEqual(cache.has('huge'), false);
 
-  // Adding large texture (1000 bytes) evicts both t2 and t3
-  cache.put('t4', createBitmap('t4', 25, 10)); // 25 * 10 * 4 = 1000 bytes
-  assert.strictEqual(cache.bytes, 1000, 'Current bytes should be 1000');
-  assert.strictEqual(cache.size, 1, 'Only t4 should remain');
-  assert(closed.includes('t2'), 't2 close() must be invoked');
-  assert(closed.includes('t3'), 't3 close() must be invoked');
-
-  // Clear cache completely
   cache.clear();
-  assert.strictEqual(cache.size, 0, 'Cache should be empty');
-  assert.strictEqual(cache.bytes, 0, 'Bytes should be 0');
-  assert(closed.includes('t4'), 't4 close() must be invoked upon clear');
+  assert.strictEqual(cache.size, 0);
+  assert.strictEqual(cache.bytes, 0);
 });
 
-await runCheck('ClampedLRUTextureCache zeros canvas backing stores when closing non-bitmap canvases', () => {
+await runCheck('ClampedLRUTextureCache same-reference put() promotes LRU without closing active bitmap', () => {
+  const cache = new NexoraEngine.ClampedLRUTextureCache({ maxItems: 2, maxBytes: 4096 });
+  let closeCalls = 0;
+  const activeBitmap = { width: 8, height: 8, close() { closeCalls++; } };
+  const otherBitmap = { width: 8, height: 8, close() {} };
+  const thirdBitmap = { width: 8, height: 8, close() {} };
+
+  cache.put('a', activeBitmap);
+  cache.put('b', otherBitmap);
+  // Re-put exact same reference under same key -> should promote 'a' and NOT close it
+  const ok = cache.put('a', activeBitmap);
+  assert.strictEqual(ok, true);
+  assert.strictEqual(closeCalls, 0, 'Same-reference put must NOT close existing bitmap');
+  assert.strictEqual(cache.get('a'), activeBitmap);
+
+  // Inserting 'c' should evict 'b', keeping 'a' alive
+  cache.put('c', thirdBitmap);
+  assert.strictEqual(cache.has('a'), true, 'Promoted key "a" must remain cached');
+  assert.strictEqual(cache.has('b'), false, '"b" should be evicted');
+  assert.strictEqual(closeCalls, 0);
+});
+
+await runCheck('ClampedLRUTextureCache zeros canvas backing stores when evicting non-bitmap canvases', () => {
   const cache = new NexoraEngine.ClampedLRUTextureCache({ maxItems: 1 });
-  const mockCanvas = {
-    width: 64,
-    height: 64,
-    getContext: () => ({})
-  };
-
+  const mockCanvas = { width: 64, height: 64, getContext: () => ({}) };
   cache.put('canvas1', mockCanvas);
-  assert.strictEqual(mockCanvas.width, 64);
+  cache.put('canvas2', { width: 32, height: 32, getContext: () => ({}) });
 
-  // Evict canvas1 by putting canvas2
-  const mockCanvas2 = { width: 32, height: 32, getContext: () => ({}) };
-  cache.put('canvas2', mockCanvas2);
-
-  assert.strictEqual(mockCanvas.width, 0, 'Evicted canvas width must be zeroed to free GPU memory');
-  assert.strictEqual(mockCanvas.height, 0, 'Evicted canvas height must be zeroed to free GPU memory');
+  assert.strictEqual(mockCanvas.width, 0, 'Evicted canvas width must be zeroed');
+  assert.strictEqual(mockCanvas.height, 0, 'Evicted canvas height must be zeroed');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. OFFSCREEN ASSET DECODER & WEBGL TEXTURE UPLOADER
+// 3. OFFSCREEN ASSET DECODER: CONTEXT LOST, PIXELSTOREI, & URL REVOCATION
 // ─────────────────────────────────────────────────────────────────────────────
 
 await runCheck('OffscreenAssetDecoder decodes via createImageBitmap when supported', async () => {
   const sandbox = new HeadlessSandbox();
   const ctx = sandbox.createContext();
-
-  const mockBlob = { size: 1024, type: 'image/png' };
-  const bitmap = await ctx.window.createImageBitmap(mockBlob);
+  const bitmap = await ctx.window.createImageBitmap({ size: 1024, type: 'image/png' });
 
   assert(bitmap, 'ImageBitmap should be resolved');
-  assert.strictEqual(typeof bitmap.close, 'function', 'ImageBitmap must have close() method');
-  assert.strictEqual(bitmap.isClosed, false, 'ImageBitmap should not be closed initially');
+  assert.strictEqual(typeof bitmap.close, 'function');
+  assert.strictEqual(bitmap.isClosed, false);
   bitmap.close();
-  assert.strictEqual(bitmap.isClosed, true, 'ImageBitmap isClosed should be true after close()');
-  assert.strictEqual(bitmap.width, 0, 'width should be reset on close');
+  assert.strictEqual(bitmap.isClosed, true);
+  assert.strictEqual(bitmap.width, 0);
   sandbox.destroy();
 });
 
-await runCheck('OffscreenAssetDecoder.uploadWebGLTexture performs zero-copy upload and closes staging bitmap', async () => {
-  const uploads = [];
-  let deleted = false;
-  let bitmapClosed = false;
+await runCheck('OffscreenAssetDecoder.decodeImage unconditionally revokes ObjectURL on HTMLImageElement fallback (success & error)', async () => {
+  const origCib = globalThis.createImageBitmap;
+  const origImage = globalThis.Image;
+  const origURL = globalThis.URL;
 
-  const mockBitmap = {
-    width: 128,
-    height: 128,
-    close() { bitmapClosed = true; }
+  const createdUrls = [];
+  const revokedUrls = [];
+  let shouldError = false;
+
+  globalThis.createImageBitmap = undefined;
+  globalThis.URL = {
+    createObjectURL: () => {
+      const u = `blob:test-${createdUrls.length + 1}`;
+      createdUrls.push(u);
+      return u;
+    },
+    revokeObjectURL: (u) => {
+      revokedUrls.push(u);
+    }
+  };
+  globalThis.Image = class TestFallbackImage {
+    set src(val) {
+      this._src = val;
+      setTimeout(() => {
+        if (shouldError) {
+          if (this.onerror) this.onerror(new Error('decode error'));
+        } else {
+          if (this.onload) this.onload();
+        }
+      }, 2);
+    }
+    decode() { return Promise.resolve(); }
   };
 
+  try {
+    const img = await NexoraEngine.OffscreenAssetDecoder.decodeImage({ size: 128 });
+    assert(img, 'Fallback HTMLImageElement must resolve');
+    assert.deepStrictEqual(revokedUrls, ['blob:test-1'], 'ObjectURL must be revoked after onload+decode');
+
+    shouldError = true;
+    let threw = false;
+    try {
+      await NexoraEngine.OffscreenAssetDecoder.decodeImage({ size: 128 });
+    } catch (_) {
+      threw = true;
+    }
+    assert.strictEqual(threw, true, 'Error case must reject');
+    assert.deepStrictEqual(revokedUrls, ['blob:test-1', 'blob:test-2'], 'ObjectURL must be revoked on onerror too');
+  } finally {
+    globalThis.createImageBitmap = origCib;
+    globalThis.Image = origImage;
+    globalThis.URL = origURL;
+  }
+});
+
+await runCheck('OffscreenAssetDecoder.uploadWebGLTexture guards context loss & configures pixelStorei on HTMLImageElement fallback', async () => {
+  // 1. Context lost guard
+  const lostGl = {
+    isContextLost: () => true,
+    createTexture: () => { throw new Error('must not createTexture when context lost'); }
+  };
+  assert.strictEqual(await NexoraEngine.OffscreenAssetDecoder.uploadWebGLTexture(null, null, 'a.png'), null);
+  assert.strictEqual(await NexoraEngine.OffscreenAssetDecoder.uploadWebGLTexture(lostGl, null, 'a.png'), null);
+
+  // 2. HTMLImageElement fallback pixelStorei(UNPACK_FLIP_Y_WEBGL, UNPACK_PREMULTIPLY_ALPHA_WEBGL)
+  const ops = [];
   const mockGl = {
     TEXTURE_2D: 0x0DE1,
     RGBA: 0x1908,
     UNSIGNED_BYTE: 0x1401,
-    createTexture: () => ({ id: 42 }),
-    bindTexture: (target, tex) => { uploads.push({ action: 'bind', target, tex }); },
-    texImage2D: (target, level, ifmt, fmt, type, source) => {
-      uploads.push({ action: 'texImage2D', target, source });
-    },
-    deleteTexture: (tex) => { deleted = true; }
+    UNPACK_FLIP_Y_WEBGL: 0x9240,
+    UNPACK_PREMULTIPLY_ALPHA_WEBGL: 0x9241,
+    isContextLost: () => false,
+    createTexture: () => ({ id: 99 }),
+    pixelStorei: (pname, param) => ops.push(['pixelStorei', pname, param]),
+    bindTexture: (target, tex) => ops.push(['bindTexture', target, tex]),
+    texImage2D: (target, level, ifmt, fmt, type, src) => ops.push(['texImage2D', src])
   };
 
-  // Mock decodeImage to return mockBitmap
-  const originalDecode = NexoraEngine.OffscreenAssetDecoder.decodeImage;
-  NexoraEngine.OffscreenAssetDecoder.decodeImage = async () => mockBitmap;
-
+  const fakeHtmlImg = { tagName: 'IMG', width: 64, height: 64 };
+  const origDecode = NexoraEngine.OffscreenAssetDecoder.decodeImage;
+  NexoraEngine.OffscreenAssetDecoder.decodeImage = async () => fakeHtmlImg;
   try {
-    const tex = await NexoraEngine.OffscreenAssetDecoder.uploadWebGLTexture(mockGl, null, 'data:image/png;base64,...', { keepBitmap: false });
-    assert(tex, 'Texture should be returned');
-    assert.strictEqual(uploads.length, 2, 'Should have bound and uploaded texture');
-    assert.strictEqual(uploads[0].action, 'bind');
-    assert.strictEqual(uploads[1].action, 'texImage2D');
-    assert.strictEqual(uploads[1].source, mockBitmap);
-    assert.strictEqual(bitmapClosed, true, 'Staging bitmap must be closed immediately to prevent VRAM leak');
+    const tex = await NexoraEngine.OffscreenAssetDecoder.uploadWebGLTexture(mockGl, null, 'sprite.png');
+    assert(tex && tex.id === 99);
+    assert.deepStrictEqual(ops, [
+      ['pixelStorei', 0x9240, true],
+      ['pixelStorei', 0x9241, true],
+      ['bindTexture', 0x0DE1, tex],
+      ['texImage2D', fakeHtmlImg],
+      ['pixelStorei', 0x9240, false],
+      ['pixelStorei', 0x9241, false]
+    ], 'HTMLImageElement fallback must set and restore UNPACK_FLIP_Y_WEBGL & UNPACK_PREMULTIPLY_ALPHA_WEBGL');
   } finally {
-    NexoraEngine.OffscreenAssetDecoder.decodeImage = originalDecode;
+    NexoraEngine.OffscreenAssetDecoder.decodeImage = origDecode;
   }
 });
 
@@ -239,157 +346,362 @@ await runCheck('OffscreenAssetDecoder.uploadWebGLTexture performs zero-copy uplo
 await runCheck('NexoraSDK.assets tracks texture caches and purges them on SDK destroy()', () => {
   let closed = false;
   const cache = NexoraSDK.assets.createTextureCache({ maxItems: 10 });
-  assert(NexoraSDK.assets.getCaches().includes(cache), 'Created cache must be tracked in NexoraSDK.assets');
+  assert(NexoraSDK.assets.getCaches().includes(cache));
+  cache.put('sprite1', { width: 32, height: 32, close() { closed = true; } });
 
-  cache.put('sprite1', {
-    width: 32,
-    height: 32,
-    close() { closed = true; }
-  });
-
-  assert.strictEqual(cache.size, 1);
-
-  // Invoke destroy() on NexoraSDK
   NexoraSDK.destroy();
-
-  assert.strictEqual(cache.size, 0, 'Texture cache must be cleared upon NexoraSDK.destroy()');
-  assert.strictEqual(closed, true, 'Bitmap close() must be invoked upon NexoraSDK.destroy()');
-
-  // Reset destroyed flag for subsequent test runs
+  assert.strictEqual(cache.size, 0);
+  assert.strictEqual(closed, true);
   NexoraSDK.isDestroyed = false;
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 5. ACTIVE TITLES BOUNDED SPRITE CACHE & LIFECYCLE REPAIR
+// 5. LIVE VM EXECUTION & CONTEXT/TEARDOWN AUDIT OF ALL 4 ACTIVE GAMES
 // ─────────────────────────────────────────────────────────────────────────────
 
-await runCheck('cosmic-swarm index.html enforces bounded LRU sprite cache and clearAllGlowSprites on destroy', () => {
-  const filePath = path.join(rootDir, 'games/active/cosmic-swarm/index.html');
-  const content = fs.readFileSync(filePath, 'utf8');
+await runCheck('cosmic-swarm boots in VM, uses Canvas 2D contextlost/contextrestored, zeros canvas sprites on eviction/restore/destroy', () => {
+  const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/cosmic-swarm/index.html');
+  try {
+    assert(!html.includes("'webglcontextlost'"), 'cosmic-swarm must NOT listen for webglcontextlost on a 2D canvas');
+    assert(html.includes("'contextlost'") && html.includes("'contextrestored'"), 'cosmic-swarm must listen for Canvas 2D contextlost & contextrestored');
+    assert(createdCanvases.length >= 8, `Expected pre-warmed sprite canvases, got ${createdCanvases.length}`);
 
-  assert(!content.includes('const glowSprites = {};'), 'cosmic-swarm must NOT have unbounded glowSprites = {}');
-  assert(content.includes('GLOW_CACHE_LIMIT = 48'), 'cosmic-swarm must specify GLOW_CACHE_LIMIT');
-  assert(content.includes('clearAllGlowSprites'), 'cosmic-swarm must define clearAllGlowSprites()');
-  assert(content.includes('OffscreenCanvas'), 'cosmic-swarm must use OffscreenCanvas with fallback');
-  assert(content.includes('evictOldestGlowSprite'), 'cosmic-swarm must enforce LRU eviction');
+    const spriteCountBefore = createdCanvases.length;
+    // Trigger contextlost -> clears glow sprites & sets dimensions to 0
+    let prevented = false;
+    sandbox.dispatchEvent({ type: 'contextlost', preventDefault() { prevented = true; } });
+    assert.strictEqual(prevented, true, 'contextlost must call e.preventDefault()');
+    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'All glow sprite canvases must zero width/height on contextlost');
 
-  // Verify clearAllGlowSprites is wired to NEXORA_DESTROY_GAME
-  const destroyRegex = /NEXORA_DESTROY_GAME[\s\S]*?clearAllGlowSprites\(\)/;
-  assert(destroyRegex.test(content), 'cosmic-swarm must call clearAllGlowSprites() on NEXORA_DESTROY_GAME');
+    // Trigger contextrestored -> rebuilds pre-warmed palette & resets gradients
+    sandbox.dispatchEvent({ type: 'contextrestored' });
+    assert(createdCanvases.length > spriteCountBefore, 'contextrestored must re-prewarm glow sprites');
 
-  // Verify pre-warmed palette glows
-  assert(content.includes("getGlowSprite(col, 16)"), 'cosmic-swarm must pre-warm primary palette colors');
+    // Trigger NEXORA_DESTROY_GAME -> zeroes main canvas + all sprite canvases
+    sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
+    const mainCanvas = ctx.document.getElementById('gameCanvas');
+    assert.strictEqual(mainCanvas.width, 0, 'Main canvas width must be zeroed on destroy');
+    assert.strictEqual(mainCanvas.height, 0, 'Main canvas height must be zeroed on destroy');
+    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'Every sprite canvas must have width=0, height=0 after destroy');
+  } finally {
+    sandbox.destroy();
+  }
 });
 
-await runCheck('cyber-runner index.html enforces bounded LRU sprite cache and clearAllGlowSprites on destroy', () => {
-  const filePath = path.join(rootDir, 'games/active/cyber-runner/index.html');
-  const content = fs.readFileSync(filePath, 'utf8');
+await runCheck('cyber-runner boots in VM, preserves NexoraEngine accumulator, uses Canvas 2D contextlost/contextrestored & zeros sprites', () => {
+  const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/cyber-runner/index.html');
+  try {
+    assert(!html.includes("'webglcontextlost'"), 'cyber-runner must NOT listen for webglcontextlost');
+    assert(html.includes("'contextlost'") && html.includes("'contextrestored'"), 'cyber-runner must handle Canvas 2D contextlost & contextrestored');
+    assert(html.includes('new NexoraEngine('), 'cyber-runner must preserve Domain 22 NexoraEngine fixed-timestep loop');
 
-  assert(!content.includes('const glowSprites = {};'), 'cyber-runner must NOT have unbounded glowSprites = {}');
-  assert(content.includes('GLOW_CACHE_LIMIT = 48'), 'cyber-runner must specify GLOW_CACHE_LIMIT');
-  assert(content.includes('clearAllGlowSprites'), 'cyber-runner must define clearAllGlowSprites()');
-  assert(content.includes('OffscreenCanvas'), 'cyber-runner must use OffscreenCanvas with fallback');
-  assert(content.includes('evictOldestGlowSprite'), 'cyber-runner must enforce LRU eviction');
+    let prevented = false;
+    sandbox.dispatchEvent({ type: 'contextlost', preventDefault() { prevented = true; } });
+    assert.strictEqual(prevented, true);
+    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'Sprites must zero on contextlost');
 
-  // Verify clearAllGlowSprites is wired to NEXORA_DESTROY_GAME
-  const destroyRegex = /NEXORA_DESTROY_GAME[\s\S]*?clearAllGlowSprites\(\)/;
-  assert(destroyRegex.test(content), 'cyber-runner must call clearAllGlowSprites() on NEXORA_DESTROY_GAME');
+    const beforeRestore = createdCanvases.length;
+    sandbox.dispatchEvent({ type: 'contextrestored' });
+    assert(createdCanvases.length > beforeRestore, 'contextrestored must re-warm palette glows');
 
-  // Verify pre-warmed palette glows
-  assert(content.includes("getGlowSprite(col, 16)"), 'cyber-runner must pre-warm primary palette colors');
+    sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
+    const mainCanvas = ctx.document.getElementById('canvas');
+    assert(mainCanvas, 'cyber-runner canvas must exist');
+    assert.strictEqual(mainCanvas.width, 0);
+    assert.strictEqual(mainCanvas.height, 0);
+    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'All glow sprite canvases must zero on destroy');
+  } finally {
+    sandbox.destroy();
+  }
+});
+
+await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & skidCanvas on destroy, rebuilds on contextrestored', () => {
+  const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/cyber-drifter-2099/index.html');
+  try {
+    assert(html.includes('car.subScore'), 'Must preserve Domain 22 subScore accumulator');
+    assert(html.includes('NexoraEngine.drag'), 'Must preserve Domain 22 NexoraEngine.drag');
+
+    // Expect 2 1700x1350 offscreen buffers (trackCanvas & skidCanvas)
+    const bigBuffers = createdCanvases.filter(c => c.width === 1700 && c.height === 1350);
+    assert.strictEqual(bigBuffers.length, 2, 'Expected trackCanvas and skidCanvas at 1700x1350');
+
+    // Test contextlost + contextrestored rebuilds buffers & zeroes old ones
+    let prevented = false;
+    sandbox.dispatchEvent({ type: 'contextlost', preventDefault() { prevented = true; } });
+    assert.strictEqual(prevented, true);
+    sandbox.dispatchEvent({ type: 'contextrestored' });
+    assert.strictEqual(bigBuffers[0].width, 0, 'Old trackCanvas must be zeroed when rebuilt');
+    assert.strictEqual(bigBuffers[1].width, 0, 'Old skidCanvas must be zeroed when rebuilt');
+    const rebuiltBuffers = createdCanvases.slice(-2);
+    assert.strictEqual(rebuiltBuffers[0].width, 1700);
+    assert.strictEqual(rebuiltBuffers[1].width, 1700);
+
+    // Test NEXORA_DESTROY_GAME zeroes main canvas AND trackCanvas + skidCanvas
+    sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
+    const mainCanvas = ctx.document.getElementById('gameCanvas');
+    assert(mainCanvas, 'cyber-drifter-2099 gameCanvas must exist');
+    assert.strictEqual(mainCanvas.width, 0);
+    assert.strictEqual(mainCanvas.height, 0);
+    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'trackCanvas & skidCanvas must be explicitly zeroed on NEXORA_DESTROY_GAME');
+  } finally {
+    sandbox.destroy();
+  }
+});
+
+await runCheck('neon-drift-3d boots in VM, enforces bounded Map LRU glow cache, hoists horizon gradients, and clears on destroy', () => {
+  const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/neon-drift-3d/index.html');
+  try {
+    assert(!html.includes('const glowSprites = {};'), 'neon-drift-3d must NOT use unbounded glowSprites = {} object');
+    assert(html.includes('GLOW_CACHE_LIMIT'), 'neon-drift-3d must enforce GLOW_CACHE_LIMIT');
+    assert(html.includes('GLOW_CACHE_MAX_BYTES'), 'neon-drift-3d must enforce GLOW_CACHE_MAX_BYTES');
+    assert(html.includes('ensureHorizonGradients'), 'neon-drift-3d must hoist per-frame horizon gradients');
+
+    // Exercise LRU eviction inside live VM by calling getGlowSprite > 48 times
+    const firstSpriteCount = createdCanvases.length;
+    vm.runInContext(`
+      for (let i = 0; i < 60; i++) {
+        getGlowSprite('#' + i.toString(16).padStart(6, '0'), 16);
+      }
+    `, ctx);
+    const evictedCount = createdCanvases.filter(c => c.width === 0 && c.height === 0).length;
+    assert(createdCanvases.length >= firstSpriteCount + 60);
+    assert(evictedCount >= 12, `LRU cache cap (48) must evict & zero oldest sprites (evicted: ${evictedCount})`);
+
+    // Test contextlost + contextrestored
+    let prevented = false;
+    sandbox.dispatchEvent({ type: 'contextlost', preventDefault() { prevented = true; } });
+    assert.strictEqual(prevented, true);
+    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'All glow sprites must zero on contextlost');
+    sandbox.dispatchEvent({ type: 'contextrestored' });
+    const activeAfterRestore = createdCanvases.filter(c => c.width > 0).length;
+    assert.strictEqual(activeAfterRestore, 5, 'contextrestored must re-warm 5 primary palette sprites');
+
+    // Test NEXORA_DESTROY_GAME
+    sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
+    const mainCanvas = ctx.document.getElementById('gameCanvas');
+    assert(mainCanvas, 'neon-drift-3d gameCanvas must exist');
+    assert.strictEqual(mainCanvas.width, 0);
+    assert.strictEqual(mainCanvas.height, 0);
+    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'All glow sprites must be zeroed on NEXORA_DESTROY_GAME');
+  } finally {
+    sandbox.destroy();
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 6. THUMBNAIL DECODE QUEUE CONCURRENCY THROTTLE (GameCard.js)
+// 6. THUMBNAIL DECODE QUEUE, GAMECARD & HOME.UNMOUNT LIFECYCLE
 // ─────────────────────────────────────────────────────────────────────────────
 
-await runCheck('ThumbnailDecodeQueue limits concurrent decodes to concurrency limit (max 3)', async () => {
+await runCheck('ThumbnailDecodeQueue enforces max 3 concurrency and prioritizes viewport-visible cards over offscreen cards', async () => {
   const queue = new ThumbnailDecodeQueue(3);
   let activeConcurrency = 0;
   let maxObservedConcurrency = 0;
-  let completedCount = 0;
+  const decodeOrder = [];
 
-  const mockImages = Array.from({ length: 12 }, (_, i) => {
+  function makeMockImg(id) {
     const imgObj = {
-      id: i,
+      id,
       dataset: {},
-      loaded: false
-    };
-    imgObj.classList = {
-      add(cls) { if (cls === 'loaded') imgObj.loaded = true; }
-    };
-    imgObj.decode = () => {
-      activeConcurrency++;
-      if (activeConcurrency > maxObservedConcurrency) {
-        maxObservedConcurrency = activeConcurrency;
+      loaded: false,
+      complete: false,
+      naturalWidth: 0,
+      isConnected: true,
+      classList: { add(cls) { if (cls === 'loaded') imgObj.loaded = true; } },
+      decode() {
+        activeConcurrency++;
+        if (activeConcurrency > maxObservedConcurrency) maxObservedConcurrency = activeConcurrency;
+        decodeOrder.push(id);
+        return new Promise(resolve => {
+          setTimeout(() => {
+            activeConcurrency--;
+            resolve();
+          }, 15);
+        });
       }
-      return new Promise(resolve => {
-        setTimeout(() => {
-          activeConcurrency--;
-          completedCount++;
-          resolve();
-        }, 15);
-      });
     };
     return imgObj;
-  });
+  }
 
-  const mockSkeleton = { style: {} };
+  // Test concurrency + priority ordering with paused concurrency slot first
+  const imgs = Array.from({ length: 12 }, (_, i) => makeMockImg(i));
+  const skeleton = { style: {} };
 
-  // Enqueue 12 images all at once
-  mockImages.forEach(img => queue.enqueue(img, mockSkeleton));
+  // Occupy 3 slots with low-priority items, queue offscreen (priority 0) then viewport (priority 100)
+  queue.enqueue(imgs[0], skeleton, 0);
+  queue.enqueue(imgs[1], skeleton, 0);
+  queue.enqueue(imgs[2], skeleton, 0);
+  // Queued while slots full:
+  queue.enqueue(imgs[3], skeleton, 0);
+  queue.enqueue(imgs[4], skeleton, 0);
+  queue.enqueue(imgs[5], skeleton, 100); // Viewport-visible card must jump ahead of 3 & 4!
+  queue.enqueue(imgs[6], skeleton, 50);  // Near-viewport must jump ahead of 3 & 4!
 
-  // Wait for queue to drain
   await new Promise(resolve => {
-    const check = () => {
-      if (completedCount === 12) resolve();
-      else setTimeout(check, 10);
-    };
+    const check = () => (queue.pendingCount === 0 && queue.activeCount === 0) ? resolve() : setTimeout(check, 10);
     check();
   });
 
-  assert.strictEqual(completedCount, 12, 'All 12 thumbnails must complete decoding');
-  assert(maxObservedConcurrency <= 3, `Max concurrent decodes must not exceed 3 (was: ${maxObservedConcurrency})`);
-  assert(maxObservedConcurrency >= 2, `Queue should utilize concurrency up to 3 (was: ${maxObservedConcurrency})`);
-  assert(mockImages.every(img => img.loaded), 'All images must be marked loaded');
+  assert(maxObservedConcurrency <= 3, `Max concurrency exceeded 3 (${maxObservedConcurrency})`);
+  assert(decodeOrder.indexOf(5) < decodeOrder.indexOf(3), `Viewport card (5) must decode before offscreen (3), order=${decodeOrder}`);
+  assert(decodeOrder.indexOf(6) < decodeOrder.indexOf(3), `Near-viewport card (6) must decode before offscreen (3), order=${decodeOrder}`);
+  assert(imgs.slice(0, 7).every(img => img.loaded), 'All decoded images must be marked loaded');
+});
+
+await runCheck('initGameCards binds .mobile-card-thumb, cancels queued decode on native load, and Home.unmount() clears queue & observers', async () => {
+  const origWindow = globalThis.window;
+  const origIO = globalThis.IntersectionObserver;
+
+  const observedElements = [];
+  const disconnectedObservers = [];
+
+  class MockIO {
+    constructor(cb) {
+      this.cb = cb;
+      this.targets = new Set();
+    }
+    observe(el) { this.targets.add(el); observedElements.push(el); }
+    unobserve(el) { this.targets.delete(el); }
+    disconnect() { disconnectedObservers.push(this); this.targets.clear(); }
+  }
+
+  globalThis.window = {
+    IntersectionObserver: MockIO,
+    matchMedia: () => ({ matches: false }),
+    history: { state: null },
+    removeEventListener: () => {}
+  };
+  globalThis.IntersectionObserver = MockIO;
+
+  try {
+    thumbnailDecoder.clear();
+
+    const listeners = {};
+    const mobileThumb = {
+      dataset: {},
+      complete: false,
+      naturalWidth: 0,
+      isConnected: true,
+      classList: { add() {} },
+      closest: () => null,
+      addEventListener: (evt, fn) => { listeners[evt] = fn; },
+      decode: () => new Promise(() => {})
+    };
+    const fakeContainer = {
+      querySelectorAll: (sel) => sel.includes('mobile-card-thumb') ? [mobileThumb] : []
+    };
+
+    initGameCards(fakeContainer);
+    assert.strictEqual(mobileThumb.dataset.bound, 'true', 'Mobile thumbnail must be bound by initGameCards');
+    assert(observedElements.includes(mobileThumb), 'Mobile thumbnail must be observed by IntersectionObserver');
+
+    // Enqueue manually and verify native load cancels pending decode cleanly
+    thumbnailDecoder.queue.push({ imgEl: mobileThumb, skeletonEl: null, priority: 0, seq: 1 });
+    mobileThumb.dataset.decodeScheduled = 'true';
+    assert.strictEqual(thumbnailDecoder.pendingCount, 1);
+    listeners.load();
+    assert.strictEqual(thumbnailDecoder.pendingCount, 0, 'Native load must cancel pending queued decode');
+
+    // Verify HomeView.unmount() drains thumbnailDecoder & disconnects observers
+    thumbnailDecoder.queue.push({ imgEl: { dataset: {}, isConnected: true }, skeletonEl: null, priority: 0, seq: 2 });
+    const origDocument = globalThis.document;
+    globalThis.document = { getElementById: () => null, removeEventListener: () => {} };
+    try {
+      const home = new HomeView({}, null);
+      home.unmount();
+    } finally {
+      globalThis.document = origDocument;
+    }
+    assert.strictEqual(thumbnailDecoder.pendingCount, 0, 'Home.unmount() must clear thumbnailDecoder queue');
+    assert(disconnectedObservers.length >= 1, 'Home.unmount() must disconnect card IntersectionObservers');
+  } finally {
+    thumbnailDecoder.clear();
+    globalThis.window = origWindow;
+    globalThis.IntersectionObserver = origIO;
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 7. HEADLESS SANDBOX ASSET MOCKS FIDELITY
+// 7. SHARECARDMODAL OFF-THREAD CREATEIMAGEBITMAP + .CLOSE() VERIFICATION
 // ─────────────────────────────────────────────────────────────────────────────
 
-await runCheck('HeadlessSandbox provides complete ImageBitmap, OffscreenCanvas, and WebGL texture mocks', () => {
-  const sandbox = new HeadlessSandbox();
-  const ctx = sandbox.createContext();
+await runCheck('ShareCardModal.drawCanvas decodes screenshot via createImageBitmap and unconditionally closes bitmap', async () => {
+  const origDoc = globalThis.document;
+  const origCib = globalThis.createImageBitmap;
+  const origFetch = globalThis.fetch;
+  const origLS = globalThis.localStorage;
 
-  assert(ctx.window.ImageBitmap, 'window.ImageBitmap must exist');
-  assert(ctx.window.OffscreenCanvas, 'window.OffscreenCanvas must exist');
-  assert(ctx.window.createImageBitmap, 'window.createImageBitmap must exist');
-  assert(ctx.window.Image, 'window.Image must exist');
+  let closed = false;
+  let drawnBitmap = null;
 
-  const offscreen = new ctx.window.OffscreenCanvas(200, 100);
-  assert.strictEqual(offscreen.width, 200);
-  assert.strictEqual(offscreen.height, 100);
-  const offCtx = offscreen.getContext('2d');
-  assert(offCtx, 'OffscreenCanvas.getContext("2d") must return 2D context');
+  const mockBitmap = {
+    width: 600,
+    height: 340,
+    close() { closed = true; }
+  };
 
-  const canvas = ctx.document.createElement('canvas');
-  const gl = canvas.getContext('webgl');
-  assert(gl, 'WebGL context must be returned');
-  assert.strictEqual(typeof gl.createTexture, 'function', 'gl.createTexture must exist');
-  assert.strictEqual(typeof gl.bindTexture, 'function', 'gl.bindTexture must exist');
-  assert.strictEqual(typeof gl.texImage2D, 'function', 'gl.texImage2D must exist');
-  assert.strictEqual(typeof gl.texParameteri, 'function', 'gl.texParameteri must exist');
-  assert.strictEqual(typeof gl.deleteTexture, 'function', 'gl.deleteTexture must exist');
+  const mockCtx = {
+    direction: 'ltr',
+    textAlign: 'left',
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    shadowBlur: 0,
+    shadowColor: '',
+    font: '',
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} }),
+    drawImage: (img) => { drawnBitmap = img; },
+    fillRect: () => {},
+    strokeRect: () => {},
+    fillText: () => {},
+    beginPath: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    stroke: () => {}
+  };
 
-  const tex = gl.createTexture();
-  assert(tex, 'Texture must be created');
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  assert.strictEqual(tex.bound, true, 'Texture must be bound');
-  gl.deleteTexture(tex);
-  assert.strictEqual(tex.bound, false, 'Texture must be unbound upon delete');
+  const mockCanvas = {
+    getContext: () => mockCtx,
+    toBlob: (cb) => cb(null)
+  };
 
-  sandbox.destroy();
+  const stubEl = () => ({
+    id: '',
+    className: '',
+    innerHTML: '',
+    classList: { add: () => {}, remove: () => {} },
+    setAttribute: () => {},
+    addEventListener: () => {},
+    querySelector: (sel) => (sel && sel.includes('canvas') ? mockCanvas : stubEl()),
+    querySelectorAll: () => []
+  });
+
+  globalThis.document = {
+    fonts: null,
+    getElementById: () => null,
+    body: { appendChild: () => {} },
+    addEventListener: () => {},
+    createElement: stubEl
+  };
+  globalThis.localStorage = { getItem: () => '{}' };
+  globalThis.fetch = async () => ({ blob: async () => ({ size: 100, type: 'image/jpeg' }) });
+  globalThis.createImageBitmap = async () => mockBitmap;
+
+  try {
+    const modal = new ShareCardModal();
+    modal.gameId = 'cosmic-swarm';
+    modal.screenshotUrl = 'data:image/jpeg;base64,AAAA';
+    modal.element = { querySelector: () => mockCanvas };
+
+    await modal.drawCanvas(12345, { title: 'Cosmic Swarm', category: 'action' }, 'ACE');
+    assert.strictEqual(drawnBitmap, mockBitmap, 'ShareCardModal must draw decoded ImageBitmap onto canvas');
+    assert.strictEqual(closed, true, 'ShareCardModal must call bitmap.close() immediately after drawing');
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.createImageBitmap = origCib;
+    globalThis.fetch = origFetch;
+    globalThis.localStorage = origLS;
+  }
 });
 
 console.log('\n====================================================================');

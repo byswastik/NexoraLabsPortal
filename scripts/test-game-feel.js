@@ -30,17 +30,17 @@ import '../games/shared/nexora-audio.js';
 import '../games/shared/nexora-juice.js';
 import '../games/shared/nexora-sdk.js';
 import '../games/shared/nexora-engine.js';
-import { HeadlessSandbox, extractScripts } from './headless-sandbox.js';
+import {
+  HeadlessSandbox,
+  extractScriptsWithSources,
+  stripJsComments,
+  stripHtmlComments
+} from './headless-sandbox.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const gamesActiveDir = path.join(rootDir, 'games', 'active');
-const sdkCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
-const enginePath = path.join(rootDir, 'games/shared/nexora-engine.js');
-const engineCode = fs.existsSync(enginePath) ? fs.readFileSync(enginePath, 'utf-8') : '';
-const matterPath = path.join(rootDir, 'games/shared/vendor/matter.min.js');
-const matterCode = fs.existsSync(matterPath) ? fs.readFileSync(matterPath, 'utf-8') : '';
 
 // ── ANSI Formatting ───────────────────────────────────────────────────────────
 const colors = {
@@ -188,80 +188,102 @@ class GameFeelTestRunner {
 }
 
 // ── Empirical Headless VM Sandbox Execution ──────────────────────────────────
-function verifyGameRuntimeExecution(slug, htmlContent) {
-  const sb = new HeadlessSandbox();
+function verifyGameRuntimeExecution(slug, htmlContent, gameDir) {
+  const sb = new HeadlessSandbox({ width: 1280, height: 720, html: htmlContent, baseDir: gameDir });
   const ctx = sb.createContext();
+  if (typeof ctx.window.focus !== 'function') ctx.window.focus = () => {};
+  if (typeof ctx.focus !== 'function') ctx.focus = () => {};
 
   try {
-    vm.runInContext(sdkCode, ctx, { filename: 'nexora-sdk.js' });
-    if (engineCode) {
-      try { vm.runInContext(engineCode, ctx, { filename: 'nexora-engine.js' }); } catch (_) {}
-    }
-    if (htmlContent.includes('matter.min.js') && matterCode) {
-      try { vm.runInContext(matterCode, ctx, { filename: 'matter.min.js' }); } catch (_) {}
-    }
-    const scripts = extractScripts(htmlContent);
+    const scripts = extractScriptsWithSources(htmlContent, gameDir);
     for (let i = 0; i < scripts.length; i++) {
-      const code = scripts[i];
-      if (!code || code.includes('nexora-sdk.js') || code.includes('matter.min.js') || code.includes('nexora-engine.js')) continue;
-      vm.runInContext(code, ctx, { filename: `${slug}_${i}.js`, timeout: 500 });
+      const s = scripts[i];
+      if (!s.code) continue;
+      if (s.src === null) {
+        new vm.Script(s.code, { filename: `${slug}#inline_${i}` });
+      }
+      vm.runInContext(s.code, ctx, { filename: `${slug}/${s.filename}`, timeout: 1000 });
+    }
+
+    if (typeof ctx.startGame === 'function') {
+      ctx.startGame();
     }
 
     // Multi-rate frame pacing validation: 60Hz, 120Hz ProMotion, 144Hz eSports, and jitter
-    sb.stepFrames(3, 16.66); // 60Hz
-    sb.stepFrames(3, 8.33);  // 120Hz ProMotion
-    sb.stepFrames(3, 6.94);  // 144Hz
-    sb.stepFrames(3, 16.66, [8.33, 33.33, 16.66]); // Jitter / lag spikes
+    sb.stepFrames(4, 16.6667); // 60Hz
+    sb.stepFrames(4, 8.3333);  // 120Hz ProMotion
+    sb.stepFrames(4, 6.9444);  // 144Hz
+    sb.stepFrames(4, 16.66, [8.33, 33.33, 16.66]); // Jitter / lag spikes
 
-    const isClean = sb.errors.length === 0;
-    const errors = sb.errors;
+    const sessionNonce = ctx.NexoraSDK?._sessionNonce || null;
+    sb.dispatchEvent({
+      type: 'message',
+      data: { type: 'NEXORA_SDK_MUTE_TOGGLE', muted: true, ...(sessionNonce ? { sessionNonce } : {}) }
+    });
+    sb.dispatchEvent({
+      type: 'message',
+      data: { type: 'NEXORA_DESTROY_GAME', ...(sessionNonce ? { sessionNonce } : {}) }
+    });
+    sb.stepFrames(2, 16.6667);
+
+    const unclosedAudio = sb.activeAudioContexts.filter(ac => ac.state !== 'closed').length;
+    const isClean = sb.errors.length === 0 && unclosedAudio === 0;
+    const errors = [...sb.errors];
+    if (unclosedAudio > 0) errors.push(`${unclosedAudio} unclosed AudioContext(s) after NEXORA_DESTROY_GAME`);
     sb.destroy();
-    return { success: isClean, errors };
+    return { success: isClean, errors, unclosedAudio };
   } catch (err) {
     sb.destroy();
-    return { success: false, errors: [err.message] };
+    return { success: false, errors: [err.message], unclosedAudio: 0 };
   }
 }
 
 // ── Game Analysis Engine ─────────────────────────────────────────────────────
-function analyzeGame(slug, htmlContent) {
-  // 0. Empirical Runtime Execution Check
-  const runtimeCheck = verifyGameRuntimeExecution(slug, htmlContent);
+function analyzeGame(slug, htmlContent, gameDir) {
+  // 0. Empirical Runtime Execution Check (strict DOM + no silent catch)
+  const runtimeCheck = verifyGameRuntimeExecution(slug, htmlContent, gameDir);
 
-  // 1. Procedural Web Audio API
-  const hasAudioContext = /(?:AudioContext|webkitAudioContext|NexoraSDK\.audio|NexoraAudio)/i.test(htmlContent);
-  const externalAudioMatch = htmlContent.match(/\.(?:mp3|wav|ogg|m4a|aac|flac)(?:['"?#\s)]|$)/i);
-  const hasNewAudio = /new\s+Audio\s*\(/i.test(htmlContent);
+  const strippedHtml = stripHtmlComments(htmlContent);
+  const scripts = extractScriptsWithSources(strippedHtml, gameDir);
+  const inlineCleanCode = scripts
+    .filter(s => s.src === null)
+    .map(s => stripJsComments(s.code))
+    .join('\n');
+
+  // 1. Procedural Web Audio API (comment-stripped JS + HTML audio asset check)
+  const hasAudioContext = /\b(?:AudioContext|webkitAudioContext)\b|\bNexoraSDK\.audio\b|\bNexoraAudio(?:Engine)?\b/.test(inlineCleanCode);
+  const externalAudioMatch = strippedHtml.match(/\.(?:mp3|wav|ogg|m4a|aac|flac)(?:['"?#\s)]|$)/i);
+  const hasNewAudio = /\bnew\s+Audio\s*\(/.test(inlineCleanCode);
   const hasZeroExternalAudio = !externalAudioMatch && !hasNewAudio;
-  const hasMuteSync = /(?:NEXORA_SDK_MUTE_TOGGLE|NEXORA_SET_MUTE|isMuted|setMute|sdkMuted|NexoraSDK\.audio\.setMuted|onMute|muted\s*=)/i.test(htmlContent);
+  const hasMuteSync = /\b(?:NEXORA_SDK_MUTE_TOGGLE|NEXORA_SET_MUTE|isMuted|setMute|sdkMuted|NexoraSDK\.audio\.setMuted|onMute)\b|\bmuted\s*=/.test(inlineCleanCode);
   const webAudioPass = hasAudioContext && hasZeroExternalAudio && hasMuteSync && runtimeCheck.success;
 
-  // 2. Active Particle Bursts
-  const hasParticleCollection = /(?:particlePool|particles\s*=\s*\[|new\s+Particle|NexoraJuice\.burst|NexoraJuice\.spawn|NexoraSDK\.juice\.burst|particles\.push|emitParticles|spawnParticles|createParticles|addParticle|triggerParticles|emit\(|burst\()/i.test(htmlContent);
-  const hasParticleLifecycle = /(?:particles|particlePool|NexoraJuice|NexoraSDK\.juice)/i.test(htmlContent);
+  // 2. Active Particle Bursts (comment-stripped JS only)
+  const hasParticleCollection = /(?:particlePool|particles\s*=\s*\[|new\s+Particle|NexoraJuice\.burst|NexoraJuice\.spawn|NexoraSDK\.juice\.burst|particles\.push|emitParticles|spawnParticles|createParticles|addParticle|triggerParticles|\bemit\s*\(|\bburst\s*\()/.test(inlineCleanCode);
+  const hasParticleLifecycle = /\b(?:particles|particlePool|NexoraJuice|NexoraSDK\.juice)\b/.test(inlineCleanCode);
   const particlesPass = hasParticleCollection && hasParticleLifecycle;
 
-  // 3. Directional Screen Impact Feedback
-  const hasScreenShake = /(?:screenTrauma|trauma|shakeMagnitude|shakeX|shakeY|cameraShake|shakeTimer|shakeT|currentShake|shakeDecay|NexoraJuice\.addTrauma|NexoraJuice\.applyCamera|NexoraSDK\.juice\.addTrauma|ctx\.translate\([^)]*shake)/i.test(htmlContent);
+  // 3. Directional Screen Impact Feedback (comment-stripped JS only)
+  const hasScreenShake = /\b(?:screenTrauma|cameraTrauma|trauma|shakeMag|shakeMagnitude|shakeX|shakeY|cameraShake|shakeTimer|shakeT|currentShake|shakeDecay)\b|NexoraJuice\.(?:addTrauma|applyCamera)|NexoraSDK\.juice\.addTrauma|ctx\.translate\([^)]*shake/i.test(inlineCleanCode);
   const screenShakePass = hasScreenShake;
 
-  // 4. Bouncy Floating Score Popups
-  const hasFloatingScore = /(?:floatingTexts|scorePops|floatingScores|popups|floatingNumbers|floatText|addFloatText|spawnScore|NexoraJuice\.spawnScore|NexoraSDK\.juice\.spawnScore|fillText\([^)]*(?:score|\+\$|\+[0-9]|popup))/i.test(htmlContent);
+  // 4. Bouncy Floating Score Popups (comment-stripped JS only)
+  const hasFloatingScore = /\b(?:floatingTexts|scorePops|floatingScores|popups|floatingNumbers|floatText|addFloatText|spawnScore)\b|NexoraJuice\.spawnScore|NexoraSDK\.juice\.spawnScore|fillText\([^)]*(?:score|\+\$|\+[0-9]|popup)/i.test(inlineCleanCode);
   const floatingScorePass = hasFloatingScore;
 
-  // 5. 60fps / 120Hz Clamped Delta Time & Fixed Timestep Accumulator Contract
-  const hasClampedDt = /(?:Math\.min\([^)]*(?:dt|delta|1000|time|currentTime)[^)]*(?:0\.0[1-9]|0\.1|0\.2|1\/30|1\/60)|dt\s*=\s*Math\.min|rawDt\s*=\s*Math\.min|Math\.min\([^,]+,\s*(?:0\.0[1-9]|0\.1|0\.2|1\/30|1\/60)\)|NexoraJuice\.getDt|NexoraEngine|physicsAccumulator|FIXED_STEP|dropCounter\s*-=\s*dropInterval)/i.test(htmlContent);
+  // 5. 60fps / 120Hz Clamped Delta Time & Fixed Timestep Accumulator Contract (comment-stripped JS only)
+  const hasClampedDt = /(?:Math\.min\([^)]*(?:dt|delta|1000|time|currentTime)[^)]*(?:0\.0[1-9]|0\.1|0\.2|1\/30|1\/60)|(?:rawD|d)t\s*=\s*Math\.min|Math\.min\([^,]+,\s*(?:0\.0[1-9]|0\.1|0\.2|1\/30|1\/60)\)|NexoraJuice\.getDt|new\s+NexoraEngine\b|physicsAccumulator|FIXED_STEP|dropCounter\s*-=\s*dropInterval)/.test(inlineCleanCode);
   const clampedDtPass = hasClampedDt;
 
-  // 6. Safe Persistence & Storage Isolation
-  const hasSafeWrapper = /(?:NexoraSDK\.storage|store\s*=\s*|safeStorage|try\s*\{\s*(?:window\.)?localStorage)/i.test(htmlContent);
-  const hasDirectLocalStorage = /(?:window\.)?localStorage\.(?:setItem|getItem|removeItem)/.test(htmlContent);
-  const hasTryCatch = /try\s*\{[^}]*localStorage[^}]*\}\s*catch/s.test(htmlContent) || !hasDirectLocalStorage;
+  // 6. Safe Persistence & Storage Isolation (comment-stripped JS only)
+  const hasSafeWrapper = /\bNexoraSDK\.storage\b|\bsafeStorage\b|try\s*\{\s*(?:window\.)?localStorage/.test(inlineCleanCode);
+  const hasDirectLocalStorage = /(?:window\.)?localStorage\.(?:setItem|getItem|removeItem)/.test(inlineCleanCode);
+  const hasTryCatch = /try\s*\{[^}]*localStorage[^}]*\}\s*catch/s.test(inlineCleanCode) || !hasDirectLocalStorage;
   const safeStorePass = (hasSafeWrapper || !hasDirectLocalStorage) && hasTryCatch;
 
-  // 7. Universal Mobile Touch & Input
-  const hasTouchListeners = /(?:addEventListener\(['"](?:touchstart|touchmove|touchend|pointerdown|pointermove|pointerup|click)['"]|ontouchstart|onpointerdown|onclick|NexoraTouch|touchThumbstick|touch-thumbstick|touchControls|\.onclick)/i.test(htmlContent);
-  const hasTouchMetaOrAction = /(?:viewport|touch-action|passive:\s*false|touchControls|virtualStick|touchBtn)/i.test(htmlContent);
+  // 7. Universal Mobile Touch & Input (JS handlers + HTML/CSS touch containment)
+  const hasTouchListeners = /(?:addEventListener\s*\(\s*['"](?:touchstart|touchmove|touchend|pointerdown|pointermove|pointerup|click)['"]|ontouchstart|onpointerdown|onclick|NexoraTouch|touchThumbstick|touchControls|\.onclick)/.test(inlineCleanCode);
+  const hasTouchMetaOrAction = /(?:viewport|touch-action|touchControls|virtualStick|touchBtn)/i.test(strippedHtml) || /\btouchAction\b|passive:\s*false/.test(inlineCleanCode);
   const mobileTouchPass = hasTouchListeners && hasTouchMetaOrAction;
 
   const score = [
@@ -279,6 +301,9 @@ function analyzeGame(slug, htmlContent) {
     milestone: MILESTONE_MAP[slug] || 'Unknown',
     isFlagship: FLAGSHIPS.has(slug),
     lineCount: htmlContent.split('\n').length,
+    runtimeCheck,
+    strippedHtml,
+    inlineCleanCode,
     webAudio: webAudioPass,
     particles: particlesPass,
     screenShake: screenShakePass,
@@ -373,10 +398,11 @@ async function run() {
 
   const gamesData = [];
   slugs.forEach(slug => {
-    const indexPath = path.join(gamesActiveDir, slug, 'index.html');
+    const gameDir = path.join(gamesActiveDir, slug);
+    const indexPath = path.join(gameDir, 'index.html');
     if (!fs.existsSync(indexPath)) return;
     const html = fs.readFileSync(indexPath, 'utf-8');
-    const data = analyzeGame(slug, html);
+    const data = analyzeGame(slug, html, gameDir);
     gamesData.push(data);
     runner.recordGameAudit(data);
   });
@@ -419,10 +445,9 @@ async function run() {
   // ════════════════════════════════════════════════════════════════════════════
   runner.setTier('Tier 2: Boundary & Corner Cases');
 
-  // T2.01: 100% Zero external audio files
+  // T2.01: 100% Zero external audio files (comment-stripped)
   const externalAudioViolations = gamesData.filter(g => {
-    const html = fs.readFileSync(path.join(gamesActiveDir, g.slug, 'index.html'), 'utf-8');
-    return /\.(?:mp3|wav|ogg|m4a|aac|flac)(?:['"?#\s)]|$)/i.test(html) || /new\s+Audio\s*\(/i.test(html);
+    return /\.(?:mp3|wav|ogg|m4a|aac|flac)(?:['"?#\s)]|$)/i.test(g.strippedHtml) || /\bnew\s+Audio\s*\(/.test(g.inlineCleanCode);
   });
   runner.assert(externalAudioViolations.length === 0, 'T2.01: Zero external audio files (.mp3/.wav/.ogg) across all 50 games', `Found ${externalAudioViolations.length} violations`);
 
@@ -445,12 +470,12 @@ async function run() {
   // T2.06: Universal AudioContext presence across catalog
   runner.assert(passCounts.webAudio === 50, 'T2.06: 100% of catalog games utilize native procedural WebAudio synthesizers', `Found ${passCounts.webAudio}/50`);
 
-  // T2.07: Destruction postMessage listener presence for memory purge
+  // T2.07: Destruction & live purge verification across all 50 games
   const purgeCompliant = gamesData.filter(g => {
-    const html = fs.readFileSync(path.join(gamesActiveDir, g.slug, 'index.html'), 'utf-8');
-    return /NEXORA_DESTROY_GAME|NexoraSDK/i.test(html);
+    const hasHandler = /\bNEXORA_DESTROY_GAME\b|\bNexoraSDK\b/.test(g.inlineCleanCode) || /nexora-sdk\.js/.test(g.strippedHtml);
+    return hasHandler && g.runtimeCheck.success && g.runtimeCheck.unclosedAudio === 0;
   });
-  runner.assert(purgeCompliant.length === 50, 'T2.07: 100% of catalog games register NEXORA_DESTROY_GAME purge lifecycle handlers', `Found ${purgeCompliant.length}/50`);
+  runner.assert(purgeCompliant.length === 50, 'T2.07: 100% of catalog games execute cleanly and close AudioContexts on NEXORA_DESTROY_GAME', `Found ${purgeCompliant.length}/50`);
 
   // T2.08: Touch listeners configure passive: false where preventDefault is required
   runner.assert(passCounts.mobileTouch === 50, 'T2.08: Dual-input bindings cover both desktop keyboard and mobile touch surfaces', `${50 - passCounts.mobileTouch} games missing touch`);
@@ -525,14 +550,25 @@ async function run() {
       const expectedDamp = 100 * Math.exp(-0.603 / 60.0);
       const dampValid = Math.abs(dampVal - expectedDamp) < 1e-4;
 
-      // 6. Test Spiral-of-death clamp on 500ms lag spike
+      // 6. Test Spiral-of-death clamp on 500ms lag spike (maxSubSteps=12) AND independent maxAccumulator clamp (maxSubSteps=100)
       const ticksBeforeLag = fixedTicks;
       engine.step(t0 + 16.6666 + 8.3333 + 500.0);
       const lagTicks = fixedTicks - ticksBeforeLag; // Capped at maxSubSteps = 12
 
-      const pacingValid = (ticksAt60Hz === 2) && (ticksAt120Hz === 1) && (lagTicks === 12) && symplecticValid && dampValid;
+      let unclampedStepCount = 0;
+      const accumClampEngine = new EngineClass({
+        targetFps: 120,
+        maxAccumulator: 0.1,
+        maxSubSteps: 100,
+        fixedUpdate() { unclampedStepCount++; }
+      });
+      accumClampEngine.lastTimestamp = 1000.0;
+      accumClampEngine.step(2000.0); // 1000ms spike would be 120 steps without maxAccumulator clamp
+      const accumClampedValid = (unclampedStepCount <= 12) && (accumClampEngine.simTime <= 0.105);
+
+      const pacingValid = (ticksAt60Hz === 2) && (ticksAt120Hz === 1) && (lagTicks === 12) && accumClampedValid && symplecticValid && dampValid;
       engineTestPassed = pacingValid && (passCounts.clampedDt === 50);
-      engineTestDetails = `120Hz accumulator verified (60Hz: ${ticksAt60Hz} steps, 120Hz: ${ticksAt120Hz} step, 500ms lag: capped at ${lagTicks} steps, Symplectic: ${symplecticValid})`;
+      engineTestDetails = `120Hz accumulator verified (60Hz: ${ticksAt60Hz}, 120Hz: ${ticksAt120Hz}, 500ms cap: ${lagTicks}, 1000ms maxAccum clamp: ${unclampedStepCount} steps / ${accumClampEngine.simTime.toFixed(3)}s, Symplectic: ${symplecticValid})`;
     }
   } catch (err) {
     engineTestPassed = false;
@@ -620,29 +656,36 @@ async function run() {
   }
   runner.assert(audioEnginePassed, 'T3.07: [AudioSynthesizer + ComboMultiplier] Procedural pitch scaling ascends exponentially on combo streaks (f0*2^(streak/12))', audioDetails);
 
-  // T3.08: [InputBuffering + JumpReaction] 150ms input buffer preserves jump actions across coyote time window
+  // T3.08: [InputBuffering + JumpReaction] NexoraJuiceEngine buffer/coyote API + production platformer coyote/buffer audit
   let bufferPassed = false;
   let bufferDetails = 'Buffer unverified';
   try {
-    const testJuice = globalThis.NexoraJuice || new globalThis.NexoraJuiceEngine();
+    const testJuice = new globalThis.NexoraJuiceEngine();
     testJuice.clearInputs();
     testJuice.bufferInput('jump');
     const hasBuffered = testJuice.hasInput('jump', 150);
     const consumedFirst = testJuice.consumeInput('jump', 150);
     const consumedSecond = testJuice.consumeInput('jump', 150);
-    
+
     testJuice.startCoyote('jump', 100);
     const canCoyote1 = testJuice.canCoyote('jump', 100);
     const consumedCoyote = testJuice.consumeCoyote('jump', 100);
     const canCoyote2 = testJuice.canCoyote('jump', 100);
-    
-    bufferPassed = hasBuffered && consumedFirst && !consumedSecond && canCoyote1 && consumedCoyote && !canCoyote2;
-    bufferDetails = `Input buffer & coyote window verified (buffered: ${hasBuffered}, consumed: ${consumedFirst}, coyoteConsumed: ${consumedCoyote})`;
+
+    // Verify genuine production usage of coyote/jumpBuffer timers in action/platformer titles
+    const coyoteGames = gamesData.filter(g =>
+      /\bcoyoteTimer\b|\bcoyoteTime\b/.test(g.inlineCleanCode) &&
+      /\bjumpBuffer(?:Timer)?\b/.test(g.inlineCleanCode)
+    );
+    const sdkProvidesBufferApi = typeof testJuice.consumeInput === 'function' && typeof testJuice.consumeCoyote === 'function';
+
+    bufferPassed = sdkProvidesBufferApi && hasBuffered && consumedFirst && !consumedSecond && canCoyote1 && consumedCoyote && !canCoyote2 && coyoteGames.length >= 3;
+    bufferDetails = `NexoraJuiceEngine buffer/coyote verified + ${coyoteGames.length} production platformers (${coyoteGames.map(g => g.slug).join(', ')}) implement coyote/jumpBuffer`;
   } catch (err) {
     bufferPassed = false;
     bufferDetails = err.message;
   }
-  runner.assert(bufferPassed, 'T3.08: [InputBuffering + JumpReaction] 150ms input buffer preserves jump actions across coyote time window', bufferDetails);
+  runner.assert(bufferPassed, 'T3.08: [InputBuffering + JumpReaction] 150ms input buffer & coyote window verified against NexoraJuiceEngine and production games', bufferDetails);
 
   // T3.09: [HitStop + CameraShake] Frame freeze holds entity movement while trauma camera decay continues
   let hitStopPassed = false;
@@ -652,14 +695,14 @@ async function run() {
     testJuice.reset();
     testJuice.addTrauma(0.8);
     testJuice.hitStop(0.1);
-    
+
     const frozenDt = testJuice.getDt(0.016);
     const initialShakePower = testJuice.getShake(800, 600).power;
-    
+
     testJuice.update(0.15);
     const resumedDt = testJuice.getDt(0.016);
     const decayedShakePower = testJuice.getShake(800, 600).power;
-    
+
     hitStopPassed = (frozenDt === 0) && (initialShakePower > 0.6) && (resumedDt === 0.016) && (decayedShakePower < initialShakePower);
     hitStopDetails = `HitStop verified (frozenDt: ${frozenDt}, initialPower: ${initialShakePower.toFixed(2)}, resumedDt: ${resumedDt}, decayedPower: ${decayedShakePower.toFixed(2)})`;
   } catch (err) {
@@ -668,47 +711,47 @@ async function run() {
   }
   runner.assert(hitStopPassed, 'T3.09: [HitStop + CameraShake] Frame freeze holds entity movement while trauma camera decay continues', hitStopDetails);
 
-  // T3.10: [16:9Canvas + ResponsiveHUD] Aspect containment preserves UI button coordinates across screen resize
+  // T3.10: [16:9Canvas + ResponsiveHUD] Real main.css aspect containment, GamePlayer binding & NexoraSDK.setupCanvas scaling
   let containmentPassed = false;
   let containmentDetails = 'Containment unverified';
   try {
-    function compute16to9Containment(viewportW, viewportH) {
-      const targetAspect = 16 / 9;
-      const viewportAspect = viewportW / viewportH;
-      let renderW, renderH, offsetX, offsetY;
-      if (viewportAspect > targetAspect) {
-        renderH = viewportH;
-        renderW = viewportH * targetAspect;
-        offsetX = (viewportW - renderW) / 2;
-        offsetY = 0;
-      } else {
-        renderW = viewportW;
-        renderH = viewportW / targetAspect;
-        offsetX = 0;
-        offsetY = (viewportH - renderH) / 2;
-      }
-      return { renderW, renderH, offsetX, offsetY, aspect: renderW / renderH };
-    }
+    const mainCss = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf-8');
+    const gamePlayerSrc = fs.readFileSync(path.join(rootDir, 'portal/pages/GamePlayer.js'), 'utf-8');
+    const sdkRaw = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
 
-    const ultrawide = compute16to9Containment(2560, 1080);
-    const mobileTall = compute16to9Containment(390, 844);
-    const standard = compute16to9Containment(1920, 1080);
+    const hasDesktopAspectCss = /\.iframe-container\s*\{[^}]*aspect-ratio:\s*var\(--game-aspect,\s*16\/9\)/s.test(mainCss);
+    const hasPortraitAspectCss = /\.iframe-container\.portrait-mode\s*\{[^}]*--game-aspect:\s*9\/16/s.test(mainCss);
+    const hasMobileContainmentCss = /@media\s*\(max-width:\s*768px\)[\s\S]*?\.iframe-container:not\(\.pip-mode\)[^{]*\{[^}]*aspect-ratio:\s*var\(--game-aspect,\s*16\s*\/\s*9\)[^}]*max-height:\s*70dvh/s.test(mainCss);
+    const playerSetsAspectVar = gamePlayerSrc.includes("setProperty('--game-aspect', gameAspect)");
 
-    const aspectClose = (c) => Math.abs(c.aspect - (16 / 9)) < 0.001;
-    const ultrawideValid = aspectClose(ultrawide) && ultrawide.offsetX > 0 && ultrawide.renderH === 1080;
-    const mobileValid = aspectClose(mobileTall) && mobileTall.offsetY > 0 && mobileTall.renderW === 390;
-    const standardValid = aspectClose(standard) && standard.offsetX === 0 && standard.offsetY === 0;
+    // Execute real NexoraSDK.setupCanvas inside HeadlessSandbox across desktop/ultrawide/mobile viewports
+    const testViewport = (vw, vh, dpr, isMobile) => {
+      const sb = new HeadlessSandbox({ width: vw, height: vh, html: '<canvas id="c"></canvas>' });
+      const ctx = sb.createContext();
+      ctx.window.devicePixelRatio = dpr;
+      if (isMobile) ctx.navigator.userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)';
+      vm.runInContext(sdkRaw, ctx, { filename: 'nexora-sdk.js' });
+      const canvas = ctx.document.getElementById('c');
+      const m = ctx.NexoraSDK.setupCanvas(canvas, { width: vw, height: vh, logicalWidth: 1280, logicalHeight: 720 });
+      sb.destroy();
+      return { m, canvas };
+    };
 
-    const sdkSource = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
-    const hasTouchActionCss = sdkSource.includes('touch-action') || sdkSource.includes('touch');
+    const desktop = testViewport(1920, 1080, 1.5, false);
+    const ultrawide = testViewport(2560, 1080, 1.0, false);
+    const mobileTall = testViewport(390, 844, 3.0, true); // mobile clamps DPR to 2.5
 
-    containmentPassed = ultrawideValid && mobileValid && standardValid && hasTouchActionCss;
-    containmentDetails = `Aspect projection verified (ultrawide: ${ultrawide.renderW.toFixed(0)}x${ultrawide.renderH.toFixed(0)}, mobile: ${mobileTall.renderW.toFixed(0)}x${mobileTall.renderH.toFixed(0)})`;
+    const desktopOk = desktop.m.physicalWidth === 2880 && desktop.m.physicalHeight === 1620 && desktop.canvas.style.touchAction === 'none';
+    const ultrawideOk = ultrawide.m.physicalWidth === 2560 && ultrawide.m.physicalHeight === 1080;
+    const mobileOk = mobileTall.m.dpr === 2.5 && mobileTall.m.physicalWidth === Math.round(390 * 2.5) && mobileTall.canvas.style.userSelect === 'none';
+
+    containmentPassed = hasDesktopAspectCss && hasPortraitAspectCss && hasMobileContainmentCss && playerSetsAspectVar && desktopOk && ultrawideOk && mobileOk;
+    containmentDetails = `main.css + GamePlayer --game-aspect + NexoraSDK.setupCanvas verified (desktop=${desktop.m.physicalWidth}x${desktop.m.physicalHeight}, mobile=${mobileTall.m.physicalWidth}x${mobileTall.m.physicalHeight}@${mobileTall.m.dpr}x)`;
   } catch (err) {
     containmentPassed = false;
     containmentDetails = err.message;
   }
-  runner.assert(containmentPassed, 'T3.10: [16:9Canvas + ResponsiveHUD] Aspect containment preserves UI button coordinates across screen resize', containmentDetails);
+  runner.assert(containmentPassed, 'T3.10: [16:9Canvas + ResponsiveHUD] Real main.css aspect containment, GamePlayer binding & NexoraSDK.setupCanvas DPR scaling', containmentDetails);
 
   // ════════════════════════════════════════════════════════════════════════════
   // TIER 4: REAL-WORLD SCENARIOS (5 end-to-end user journeys & catalog audit)

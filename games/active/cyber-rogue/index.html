@@ -1,109 +1,220 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<style>
-  body, canvas {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Rift Hunter: Dungeon Raider</title>
+<title>Tactical Hoplite</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
   body, html {
-    width: 100vw; height: 100vh; overflow: hidden;
-    background: #11141c; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: #f39c12; touch-action: none; display: flex;
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1f1914; font-family: 'Cinzel', 'Trajan Pro', 'Georgia', serif;
+    color: #f5ecd8; touch-action: none; display: flex;
     align-items: center; justify-content: center;
   }
   #game-wrapper {
-    position: relative; width: 100vw; height: 100vh;
+    position: relative; width: 100%; height: 100%; overflow: hidden;
     display: flex; align-items: center; justify-content: center;
-    background: #020306;
+    background: radial-gradient(circle at 50% 35%, #3d3124 0%, #1d1610 100%);
   }
   canvas {
-    display: block; aspect-ratio: 16/9; max-width: 100vw; max-height: 100vh;
+    display: block; aspect-ratio: 16/9; max-width: 100%; max-height: 100%;
     width: 100%; height: auto; object-fit: contain;
-    box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+    box-shadow: 0 12px 42px rgba(10, 6, 3, 0.55);
+    touch-action: none;
   }
-  /* Top HUD */
+
+  /* Top Tactical HUD */
   #hud {
-    position: absolute; top: 14px; left: 16px; right: 16px;
-    display: flex; justify-content: space-between; align-items: center;
-    pointer-events: none; z-index: 10;
+    position: absolute; top: 10px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    pointer-events: none; z-index: 10; flex-wrap: wrap;
+  }
+  .hud-group {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   }
   .hud-chip {
-    background: rgba(12, 16, 26, 0.78); border: 1px solid rgba(243, 156, 18, 0.35);
-    backdrop-filter: blur(12px); padding: 8px 16px; border-radius: 12px;
-    display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 12px rgba(243, 156, 18, 0.15);
+    background: rgba(28, 22, 17, 0.9); border: 1.5px solid rgba(217, 169, 68, 0.48);
+    padding: 6px 12px; border-radius: 10px;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 14px rgba(10, 6, 3, 0.42);
   }
-  .hud-title { font-size: 0.65rem; color: #f39c12; text-transform: uppercase; letter-spacing: 0.1em; font-weight: bold; }
-  .hud-val { font-size: 1.15rem; font-weight: 800; color: #fff; text-shadow: 0 0 8px #f39c12; }
-  .hp-bar-track { width: 110px; height: 10px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; border: 1px solid rgba(243,156,18,0.3); }
-  .hp-bar-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #e74c3c, #f39c12); box-shadow: 0 0 8px #f39c12; transition: width 0.15s; }
+  .hud-title {
+    font-size: 0.62rem; color: #eab308; text-transform: uppercase;
+    letter-spacing: 0.1em; font-weight: bold; font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  .hud-val {
+    font-size: 1.05rem; font-weight: 800; color: #fff;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  .hp-bar-track {
+    width: 96px; height: 9px; background: rgba(255, 255, 255, 0.12);
+    border-radius: 5px; overflow: hidden; border: 1px solid rgba(217, 169, 68, 0.4);
+  }
+  .hp-bar-fill {
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, #dc2626, #ea580c, #16a34a);
+    transition: width 0.2s ease-out;
+  }
+  .energy-pips {
+    display: flex; gap: 4px;
+  }
+  .pip {
+    width: 8px; height: 11px; background: #332b22; border: 1px solid #695742;
+    border-radius: 2px; transition: all 0.2s;
+  }
+  .pip.active {
+    background: #38bdf8; border-color: #bae6fd;
+  }
 
-  /* Virtual Touch Overlay */
-  #touchControls {
-    position: absolute; inset: 0; pointer-events: none; z-index: 20;
+  /* Bottom Ability Action Bar — Positioned cleanly below Row 7 */
+  #action-bar {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; z-index: 20; pointer-events: auto;
   }
-  #touchThumbstick {
-    position: absolute; bottom: 30px; left: 30px; width: 110px; height: 110px;
-    border-radius: 50%; background: rgba(243, 156, 18, 0.08);
-    border: 2px dashed rgba(243, 156, 18, 0.35); pointer-events: auto;
-    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px);
+  .ability-btn {
+    width: 74px; height: 56px; border-radius: 12px;
+    background: linear-gradient(155deg, rgba(44, 34, 25, 0.96), rgba(24, 18, 13, 0.96));
+    border: 1.5px solid rgba(217, 169, 68, 0.5); color: #f5ecd8;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s ease;
+    box-shadow: 0 4px 14px rgba(10, 6, 3, 0.48);
   }
-  #stickKnob {
-    width: 44px; height: 44px; border-radius: 50%;
-    background: radial-gradient(circle, #f39c12, #b86208);
-    box-shadow: 0 0 15px #f39c12; pointer-events: none;
-    transform: translate(0px, 0px); transition: transform 0.05s linear;
+  .ability-btn:hover {
+    transform: translateY(-2px); border-color: #fbbf24;
   }
-  #dashBtn {
-    position: absolute; bottom: 35px; right: 35px; width: 75px; height: 75px;
-    border-radius: 50%; background: radial-gradient(circle, rgba(243,156,18,0.35), rgba(12,16,26,0.85));
-    border: 2px solid #f39c12; color: #fff; font-weight: 900; font-size: 0.85rem;
-    display: flex; align-items: center; justify-content: center;
-    pointer-events: auto; box-shadow: 0 0 20px rgba(243,156,18,0.4); backdrop-filter: blur(8px);
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  .ability-btn.active {
+    background: linear-gradient(145deg, #d97706, #92400e);
+    border-color: #fef3c7; color: #fff;
+    transform: scale(1.04) translateY(-2px);
   }
-  #dashBtn:active { transform: scale(0.92); background: rgba(243,156,18,0.6); }
+  .ability-btn.on-cooldown {
+    opacity: 0.45; filter: grayscale(0.8); cursor: not-allowed;
+    border-color: #555; transform: none !important;
+  }
+  .ability-icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
+  .ability-label { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; white-space: nowrap; }
+  .ability-key { font-size: 0.52rem; color: #fbbf24; font-family: monospace; font-weight: bold; }
+
+  /* Directional Pad for Mobile (strictly coarse pointer) */
+  #mobile-dpad {
+    position: absolute; bottom: 12px; left: 10px; width: 132px; height: 132px;
+    display: none; z-index: 20; pointer-events: auto;
+  }
+  @media (pointer: coarse) {
+    #mobile-dpad { display: block; }
+  }
+  .dpad-btn {
+    position: absolute; width: 44px; height: 44px; border-radius: 10px;
+    background: rgba(28, 22, 17, 0.92); border: 1.5px solid rgba(217, 169, 68, 0.52);
+    color: #fbbf24; font-size: 1rem; display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .dpad-btn:active { background: #d97706; color: #111; }
+  .dpad-up { top: 0; left: 44px; }
+  .dpad-down { bottom: 0; left: 44px; }
+  .dpad-left { top: 44px; left: 0; }
+  .dpad-right { top: 44px; right: 0; }
+  .dpad-wait { top: 44px; left: 44px; font-size: 0.62rem; font-weight: 800; }
 
   /* Modals */
   .modal-overlay {
-    position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(14, 18, 30, 0.5) 0%, rgba(4, 6, 12, 0.85) 100%);
-    backdrop-filter: blur(12px); display: flex; flex-direction: column;
+    position: absolute; inset: 0;
+    background: rgba(24, 18, 13, 0.58);
+    backdrop-filter: blur(5px); display: flex; flex-direction: column;
     align-items: center; justify-content: center; z-index: 50;
-    transition: opacity 0.2s; pointer-events: auto;
+    transition: opacity 0.25s ease; pointer-events: auto; padding: 12px;
   }
   .modal-overlay.hidden { display: none; }
-  .cyber-card {
-    background: rgba(14, 18, 30, 0.86);
-    border: 1px solid rgba(243, 156, 18, 0.4); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(243, 156, 18, 0.2);
-    backdrop-filter: blur(16px);
-    border-radius: 20px; padding: 32px 38px; max-width: 480px; width: 92%; text-align: center;
+  .modal-card {
+    background: rgba(26, 20, 15, 0.96);
+    border: 2px solid rgba(217, 169, 68, 0.55);
+    box-shadow: 0 24px 60px rgba(8, 5, 2, 0.65);
+    border-radius: 20px;
+    padding: 28px 34px; max-width: 500px; width: 92%; text-align: center;
   }
-  .cyber-title { font-size: 2rem; font-weight: 900; letter-spacing: 0.08em; color: #f39c12; text-shadow: 0 0 16px rgba(243, 156, 18, 0.7); margin-bottom: 6px; }
-  .cyber-sub { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 22px; line-height: 1.5; }
-  .btn-cyber {
-    background: linear-gradient(135deg, #f39c12, #e67e22); border: none; color: #080c14;
-    padding: 13px 32px; border-radius: 12px; font-weight: 800; font-size: 1rem;
-    letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
-    box-shadow: 0 4px 20px rgba(243, 156, 18, 0.4); transition: transform 0.15s, box-shadow 0.15s;
-    margin-top: 10px;
+  .modal-title {
+    font-size: 2rem; font-weight: 900; letter-spacing: 0.05em;
+    color: #fbbf24;
+    margin-bottom: 6px; text-transform: uppercase;
   }
-  .btn-cyber:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(243, 156, 18, 0.65); }
+  .modal-sub {
+    font-size: 0.88rem; color: #e2d9c2; margin-bottom: 18px;
+    line-height: 1.5; font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #fbbf24, #b45309);
+    border: 1px solid rgba(254, 243, 199, 0.45); color: #1c1309; padding: 13px 34px; border-radius: 12px;
+    font-weight: 900; font-size: 1rem; letter-spacing: 0.06em;
+    text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(180, 83, 9, 0.45);
+    transition: transform 0.15s, box-shadow 0.15s; font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 44px;
+  }
+  .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(251, 191, 36, 0.55); }
+  .btn-gold:active { transform: translateY(1px); }
 
-  /* Non-verbal Control Hints */
-  .control-hints {
-    display: flex; justify-content: center; gap: 20px; margin: 16px 0;
-    font-size: 0.75rem; color: #a0b2c6;
+  /* Altar Choice Cards */
+  .altar-grid {
+    display: flex; gap: 12px; justify-content: center; margin: 16px 0; flex-wrap: wrap;
   }
-  .hint-badge {
-    background: rgba(0,243,255,0.1); border: 1px solid rgba(0,243,255,0.3);
-    padding: 6px 12px; border-radius: 6px; display: flex; align-items: center; gap: 6px;
+  .blessing-card {
+    flex: 1 1 120px; background: rgba(42, 33, 24, 0.9); border: 1.5px solid rgba(217, 169, 68, 0.42);
+    border-radius: 14px; padding: 14px 10px; cursor: pointer;
+    transition: all 0.2s ease; display: flex; flex-direction: column; align-items: center;
+  }
+  .blessing-card:hover {
+    background: rgba(217, 169, 68, 0.22); border-color: #fbbf24;
+    transform: translateY(-3px);
+  }
+  .blessing-icon { width: 32px; height: 32px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center; }
+  .blessing-name { font-size: 0.82rem; font-weight: 800; color: #fbbf24; margin-bottom: 4px; text-transform: uppercase; }
+  .blessing-desc { font-size: 0.7rem; color: #e2d9c2; line-height: 1.35; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+  /* Guide badges */
+  .guide-badges {
+    display: flex; justify-content: center; gap: 8px; margin: 14px 0;
+    flex-wrap: wrap; font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  .guide-chip {
+    background: rgba(217, 169, 68, 0.12); border: 1px solid rgba(217, 169, 68, 0.35);
+    padding: 5px 10px; border-radius: 8px; font-size: 0.74rem; color: #f5ecd8;
+  }
+  @media (max-width: 560px) {
+    #hud { top: 6px; left: 8px; right: 8px; gap: 5px; }
+    .hud-group { gap: 5px; }
+    .hud-chip { padding: 4px 8px; gap: 6px; border-radius: 8px; }
+    .hud-title { font-size: 0.52rem; }
+    .hud-val { font-size: 0.82rem; }
+    .hp-bar-track { width: 54px; height: 7px; }
+    #action-bar {
+      bottom: 12px; left: auto; right: 8px; transform: none;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .ability-btn { width: 76px; height: 50px; border-radius: 10px; }
+    .ability-icon { width: 16px; height: 16px; }
+    .ability-label { font-size: 0.5rem; }
+    .ability-key { display: none; }
+  }
+  @media (max-height: 560px), (max-width: 520px) {
+    .modal-card { padding: 14px 16px; border-radius: 14px; max-height: calc(100vh - 14px); overflow-y: auto; }
+    .modal-title { font-size: 1.3rem; margin-bottom: 4px; }
+    .modal-edition { font-size: 0.7rem !important; margin-bottom: 6px !important; }
+    .modal-sub { font-size: 0.74rem; margin-bottom: 8px; line-height: 1.35; }
+    .guide-badges { gap: 4px; margin: 6px 0; }
+    .guide-chip { padding: 3px 8px; font-size: 0.68rem; }
+    .controls-footer { font-size: 0.68rem !important; margin: 6px 0 !important; }
+    .btn-gold { padding: 10px 24px; font-size: 0.85rem; }
+  }
+  @media (max-height: 300px) {
+    .modal-card { padding: 10px 14px; }
+    .modal-edition, .modal-sub, .guide-badges, .controls-footer { display: none !important; }
+    .modal-title { font-size: 1.2rem; margin-bottom: 8px; }
+    .btn-gold { padding: 8px 22px; font-size: 0.8rem; }
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -112,53 +223,126 @@
 <div id="game-wrapper">
   <canvas id="gameCanvas" width="960" height="540"></canvas>
 
+  <!-- Top Tactical HUD -->
   <div id="hud">
-    <div class="hud-chip">
-      <div>
-        <div class="hud-title">Dungeon Score</div>
-        <div class="hud-val" id="score-disp">0</div>
+    <div class="hud-group">
+      <div class="hud-chip">
+        <div>
+          <div class="hud-title">Health</div>
+          <div class="hp-bar-track"><div class="hp-bar-fill" id="hp-bar"></div></div>
+        </div>
+        <div id="hp-text" class="hud-val" style="font-size:0.9rem; margin-left:4px;">5/5</div>
+      </div>
+      <div class="hud-chip">
+        <div>
+          <div class="hud-title">Energy</div>
+          <div class="energy-pips" id="energy-pips">
+            <div class="pip active"></div><div class="pip active"></div><div class="pip active"></div>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="hud-chip">
-      <div>
-        <div class="hud-title">Combo Streak</div>
-        <div class="hud-val" id="combo-disp" style="color:#ff007f; text-shadow:0 0 8px #ff007f;">1x</div>
+
+    <div class="hud-group">
+      <div class="hud-chip">
+        <div>
+          <div class="hud-title">Floor</div>
+          <div class="hud-val" id="floor-disp" style="color:#fbbf24;">Floor 1</div>
+        </div>
       </div>
-    </div>
-    <div class="hud-chip">
-      <div>
-        <div class="hud-title">Health</div>
-        <div class="hp-bar-track"><div class="hp-bar-fill" id="hp-fill"></div></div>
+      <div class="hud-chip">
+        <div>
+          <div class="hud-title">Valor</div>
+          <div class="hud-val" id="score-disp">0</div>
+        </div>
       </div>
     </div>
   </div>
 
-  <div id="touchControls">
-    <div id="touchThumbstick"><div id="stickKnob"></div></div>
-    <div id="dashBtn">DASH</div>
+  <!-- Bottom Tactical Ability Action Bar -->
+  <div id="action-bar">
+    <div class="ability-btn" id="btn-bash" onclick="activateAbility('bash')">
+      <div class="ability-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M12 3l8 3.5V12c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6.5L12 3z" fill="rgba(251,191,36,0.22)"/></svg></div>
+      <div class="ability-label">Shield Bash</div>
+      <div class="ability-key">[1] / Q</div>
+    </div>
+    <div class="ability-btn" id="btn-leap" onclick="activateAbility('leap')">
+      <div class="ability-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M5 17c3-7 11-7 14 0M19 17l-2-4M19 17l-4-1" stroke-linecap="round"/></svg></div>
+      <div class="ability-label">Leap Slam</div>
+      <div class="ability-key">[2] / E</div>
+    </div>
+    <div class="ability-btn" id="btn-throw" onclick="activateAbility('throw')">
+      <div class="ability-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#f8fafc" stroke-width="2"><line x1="4" y1="20" x2="18" y2="6"/><polygon points="20,4 14,5 19,10" fill="#fbbf24" stroke="none"/></svg></div>
+      <div class="ability-label">Spear Throw</div>
+      <div class="ability-key">[3] / R</div>
+    </div>
+    <div class="ability-btn" id="btn-wait" onclick="playerWaitTurn()">
+      <div class="ability-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#cbd5e1" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2" stroke-linecap="round"/></svg></div>
+      <div class="ability-label">Wait Turn</div>
+      <div class="ability-key">[Space]</div>
+    </div>
   </div>
 
+  <!-- Mobile D-Pad -->
+  <div id="mobile-dpad">
+    <div class="dpad-btn dpad-up" onclick="mobileDirection(0, -1)">▲</div>
+    <div class="dpad-btn dpad-left" onclick="mobileDirection(-1, 0)">◀</div>
+    <div class="dpad-btn dpad-wait" onclick="playerWaitTurn()">WAIT</div>
+    <div class="dpad-btn dpad-right" onclick="mobileDirection(1, 0)">▶</div>
+    <div class="dpad-btn dpad-down" onclick="mobileDirection(0, 1)">▼</div>
+  </div>
+
+  <!-- Title / Menu Modal -->
   <div id="menuModal" class="modal-overlay">
-    <div class="cyber-card">
-      <div class="cyber-title">RIFT HUNTER: DUNGEON RAIDER</div>
-      <div class="cyber-sub">Descend into the ancient catacombs. Survive relentless waves of rift beasts and harvest glowing mana crystals. Auto-cast arcane bolts ready.</div>
-      <div class="control-hints">
-        <div class="hint-badge"><span>🕹️</span> WASD / Stick to Move</div>
-        <div class="hint-badge"><span>⚡</span> Space / Button to Dash</div>
+    <div class="modal-card">
+      <h1 class="modal-title">Tactical Hoplite</h1>
+      <div class="modal-edition" style="font-size:0.9rem; font-weight:800; color:#fbbf24; letter-spacing:0.1em; margin-bottom:10px;">TURN-BASED ARENA ROGUELIKE</div>
+      <div class="modal-sub">
+        Command a Spartan Hoplite across sunlit marble colosseum flagstones. Outmaneuver rival legions, bash foes into lava fissures, leap across chasms, and strike with bronze &amp; spear.
       </div>
-      <button class="btn-cyber" onclick="startGame()">Enter Dungeon</button>
+      <div class="guide-badges">
+        <div class="guide-chip"><b>Shield Bash [1]:</b> Knock into Lava</div>
+        <div class="guide-chip"><b>Leap Slam [2]:</b> Vault &amp; Stun</div>
+        <div class="guide-chip"><b>Spear Throw [3]:</b> Ranged Pierce</div>
+        <div class="guide-chip"><b>Altars:</b> Divine Blessings</div>
+      </div>
+      <div class="controls-footer" style="font-size:0.78rem; color:#cbd5e1; margin:10px 0;">Controls: WASD / Arrows / Click Tile to Move • 1/2/3 Abilities • Space Wait</div>
+      <button class="btn-gold" onclick="startGame()">Descend to Floor 1</button>
     </div>
   </div>
 
+  <!-- Altar Blessing Modal -->
+  <div id="altarModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-title" style="color:#00e5ff; text-shadow:0 0 20px rgba(0,229,255,0.7);">DIVINE ALTAR</div>
+      <div class="modal-sub">The Gods of Olympus offer their benediction. Choose one sacred blessing for this delve:</div>
+      <div class="altar-grid" id="altar-choices"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
   <div id="gameoverModal" class="modal-overlay hidden">
-    <div class="cyber-card">
-      <div class="cyber-title" style="color:#e74c3c; text-shadow:0 0 16px rgba(231,76,60,0.7);">EXPEDITION FAILED</div>
-      <div class="cyber-sub" id="go-summary">You were overwhelmed by the creatures of the rift.</div>
-      <div style="display:flex; justify-content:space-around; margin:16px 0;">
-        <div class="hud-chip" style="min-width:130px; justify-content:center;"><div><div class="hud-title">Final Score</div><div style="font-size:1.4rem; font-weight:800; color:#fff;" id="final-score">0</div></div></div>
-        <div class="hud-chip" style="min-width:130px; justify-content:center;"><div><div class="hud-title">Best Record</div><div style="font-size:1.4rem; font-weight:800; color:#f39c12;" id="best-score">0</div></div></div>
+    <div class="modal-card">
+      <div class="modal-title" style="color:#e74c3c; text-shadow:0 0 20px rgba(231,76,60,0.8);">FALLEN IN BATTLE</div>
+      <div class="modal-sub" id="go-reason">Your spear broke and your shield shattered against the underworld legion.</div>
+      <div style="display:flex; justify-content:space-around; margin:18px 0;">
+        <div class="hud-chip" style="min-width:130px; justify-content:center;">
+          <div><div class="hud-title">Final Score</div><div id="final-score" style="font-size:1.4rem; font-weight:800; color:#fff;">0</div></div>
+        </div>
+        <div class="hud-chip" style="min-width:130px; justify-content:center;">
+          <div><div class="hud-title">Floor Reached</div><div id="final-floor" style="font-size:1.4rem; font-weight:800; color:#ffd700;">Floor 1</div></div>
+        </div>
       </div>
-      <button class="btn-cyber" onclick="startGame()">RAID AGAIN</button>
+      <button class="btn-gold" id="btn-restart" onclick="startGame()">DESCENT AGAIN [Space/Enter]</button>
+    </div>
+  </div>
+
+  <!-- Floor Cleared Modal -->
+  <div id="victoryModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-title" style="color:#2ecc71; text-shadow:0 0 20px rgba(46,204,113,0.8);">FLOOR PURGED!</div>
+      <div class="modal-sub" id="victory-sub">The underworld rift trembles as the staircase to the abyss opens.</div>
+      <button class="btn-gold" onclick="proceedNextFloor()">Descend to Next Depth</button>
     </div>
   </div>
 </div>
@@ -167,50 +351,97 @@
 (() => {
   'use strict';
 
+  
+    let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+  function cosmeticRand() {
+    return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+      ? window.NexoraSDK.cosmeticRandom()
+      : Math.random();
+  }
+  function resetChallengeSeedIfPresent() {
+    try {
+      const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+      if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+        window.NexoraSDK.resetSeed();
+      }
+    } catch (_) {}
+  }
+  let arenaCacheCanvas = null;
+  function releaseRenderCaches() {
+    if (arenaCacheCanvas) { arenaCacheCanvas.width = 0; arenaCacheCanvas.height = 0; arenaCacheCanvas = null; }
+  }
+// ── Canvas & Resolution ─────────────────────────────────────────────
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
   const GW = 960, GH = 540;
+  let lastShakeX = 0, lastShakeY = 0;
 
-  // ── Safe Persistence (NexoraSDK.storage with try/catch fallback) ──
+  function resize() {
+    const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
+    const cssW = rect && rect.width > 0 ? rect.width : GW;
+    const cssH = rect && rect.height > 0 ? rect.height : GH;
+    if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+      NexoraSDK.setupCanvas(canvas, {
+        width: cssW,
+        height: cssH,
+        logicalWidth: GW,
+        logicalHeight: GH,
+        preserveCssSize: true
+      });
+    } else {
+      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+      const targetW = Math.max(1, Math.round(cssW * dpr));
+      const targetH = Math.max(1, Math.round(cssH * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(targetW / GW, 0, 0, targetH / GH, 0, 0);
+    }
+  }
+  if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+    NexoraSDK.observeResize(canvas, () => resize(), { target: canvas, preserveCssSize: true, logicalWidth: GW, logicalHeight: GH });
+  } else {
+    let _crResizeRaf = 0;
+    window.addEventListener('resize', () => {
+      if (_crResizeRaf) cancelAnimationFrame(_crResizeRaf);
+      _crResizeRaf = requestAnimationFrame(resize);
+    }, { passive: true });
+  }
+  resize();
+
+  // ── Safe Persistence ────────────────────────────────────────────────
   const Storage = {
     get(key, fallback) {
       if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.get === 'function') {
         try { return window.NexoraSDK.storage.get(key, fallback); } catch(e){}
       }
       try {
-        const val = localStorage.getItem('CR_' + key);
+        const val = localStorage.getItem('DH_' + key);
         return val ? JSON.parse(val) : fallback;
-      } catch(e) {
-        return fallback;
-      }
+      } catch(e) { return fallback; }
     },
     set(key, val) {
       if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.set === 'function') {
         try { window.NexoraSDK.storage.set(key, val); return; } catch(e){}
       }
-      try {
-        localStorage.setItem('CR_' + key, JSON.stringify(val));
-      } catch(e){}
+      try { localStorage.setItem('DH_' + key, JSON.stringify(val)); } catch(e){}
     }
   };
 
   let highScore = Storage.get('highScore', 0);
-  document.getElementById('best-score').innerText = highScore;
+  function _hydrateHighScore() {
+    const b = Number(Storage.get('highScore', 0)) || 0;
+    if (b > highScore) highScore = b;
+  }
+  if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+    NexoraSDK.storage.onStateLoaded(_hydrateHighScore);
+  }
+  window.addEventListener('nexora:state:hydrated', _hydrateHighScore);
+  window.addEventListener('nexora:state_hydrated', _hydrateHighScore);
 
-  // ── Global State Variables ─────────────────────────────────────────
-  let gameState = 'START';
-  let isPaused = false;
-  let score = 0;
-  let comboStreak = 0;
-  let comboTimer = 0;
-  let wave = 1;
-  let spawnTimer = 0.5;
-  let player = null;
-  let enemies = [];
-  let projectiles = [];
-  let orbs = [];
-
-  // ── Procedural WebAudio Synth Architecture ────────────────────────
+  // ── Procedural Web Audio Engine ────────────────────────────────────
   let audioCtx = null;
   let isMuted = false;
   let masterGain = null;
@@ -222,91 +453,168 @@
         audioCtx = new AC();
         masterGain = audioCtx.createGain();
         masterGain.gain.setValueAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime);
-        masterGain.connect(audioCtx.destination);
+        if (typeof audioCtx.createDynamicsCompressor === 'function') {
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+          comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+        } else {
+          masterGain.connect(audioCtx.destination);
+        }
+        if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+          NexoraSDK.registerAudioContext(audioCtx);
+        }
       } catch(e){}
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isPaused) audioCtx.resume().catch(()=>{});
   }
 
-  function setMute(muted) {
-    isMuted = muted;
+  function setMute(m) {
+    isMuted = !!m;
     if (masterGain && audioCtx) {
       masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime, 0.05);
     }
   }
 
-  function playTone(freq, type='sine', duration=0.1, vol=0.08, slideTo=null) {
+  function playTone(freq, type='sine', duration=0.1, vol=0.08, slideTo=null, cutoff=1800) {
     if (isMuted || !audioCtx || !masterGain) return;
     try {
       const osc = audioCtx.createOscillator();
+      const flt = audioCtx.createBiquadFilter();
       const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime;
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(freq, now);
       if (slideTo) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(10, slideTo), audioCtx.currentTime + duration);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(10, slideTo), now + duration);
       }
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-      osc.connect(gain);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(cutoff, now);
+      const attackEnd = Math.min(duration * 0.25, 0.004);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + attackEnd);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(flt);
+      flt.connect(gain);
       gain.connect(masterGain);
-      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e){} };
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch(e){} };
+      osc.start(now);
+      osc.stop(now + duration);
     } catch(e){}
   }
 
-  const AudioSys = {
-    laser() {
-      playTone(900, 'sawtooth', 0.09, 0.04, 200);
+  let _foleyNoiseBuf = null;
+  function getFoleyNoise(ctx) {
+    if (_foleyNoiseBuf) return _foleyNoiseBuf;
+    const len = Math.max(1, Math.floor(ctx.sampleRate * 0.25));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    _foleyNoiseBuf = buf;
+    return buf;
+  }
+
+  function playFilteredNoise(duration, filterType, freqStart, freqEnd, q, vol) {
+    if (isMuted || !audioCtx || !masterGain) return;
+    try {
+      const now = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource();
+      src.buffer = getFoleyNoise(audioCtx);
+      const flt = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+      flt.type = filterType;
+      flt.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd && freqEnd !== freqStart) {
+        flt.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+      }
+      flt.Q.setValueAtTime(q, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + Math.min(0.004, duration * 0.2));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      src.connect(flt);
+      flt.connect(gain);
+      gain.connect(masterGain);
+      src.onended = () => { try { src.disconnect(); flt.disconnect(); gain.disconnect(); } catch(e){} };
+      src.start(now);
+      src.stop(now + duration + 0.01);
+    } catch(e){}
+  }
+
+  const SoundSys = {
+    step() {
+      playFilteredNoise(0.04, 'bandpass', 1100, 650, 1.8, 0.045);
+      playTone(135, 'triangle', 0.05, 0.04, 70, 600);
     },
-    hit() {
-      playTone(240, 'sawtooth', 0.12, 0.06, 50);
+    spearThrust(streak = 0) {
+      const pitch = 440 * Math.pow(1.05946, Math.min(streak, 14));
+      playFilteredNoise(0.085, 'bandpass', 2400, 900, 2.0, 0.075);
+      playTone(pitch, 'triangle', 0.12, 0.09, pitch * 0.42, 2200);
+      playTone(pitch * 1.5, 'sine', 0.09, 0.055, null, 2800);
     },
-    explosion() {
-      playTone(160, 'sawtooth', 0.35, 0.12, 30);
-      playTone(80, 'square', 0.4, 0.15, 20);
+    shieldBash() {
+      // Tactile bronze/stone shield-bash crunch + damped metallic bell ring
+      playFilteredNoise(0.11, 'bandpass', 960, 420, 2.2, 0.14);
+      playTone(170, 'triangle', 0.18, 0.14, 48, 820);
+      playTone(95, 'triangle', 0.24, 0.14, 38, 420);
+      playTone(540, 'sine', 0.14, 0.05, 490, 1800);
     },
-    dash() {
-      playTone(600, 'sine', 0.15, 0.07, 1200);
+    leap() {
+      playFilteredNoise(0.12, 'bandpass', 620, 1350, 1.4, 0.055);
+      playTone(300, 'sine', 0.2, 0.08, 800);
+      setTimeout(() => {
+        playFilteredNoise(0.06, 'bandpass', 850, 320, 1.6, 0.09);
+        playTone(125, 'triangle', 0.22, 0.12, 40, 520);
+      }, 180);
     },
-    coin(streak = 0) {
-      // Combo pitch transposition: f0 * 1.05946^streak
-      const pitch = 587.33 * Math.pow(1.05946, Math.min(streak, 16));
-      playTone(pitch, 'triangle', 0.15, 0.06, pitch * 1.25);
+    spearThrow() {
+      playFilteredNoise(0.1, 'bandpass', 2200, 1150, 2.4, 0.07);
+      playTone(660, 'triangle', 0.14, 0.08, 220, 1900);
     },
-    powerup() {
-      playTone(440, 'sine', 0.08, 0.06);
-      setTimeout(() => playTone(659.25, 'sine', 0.08, 0.06), 60);
-      setTimeout(() => playTone(880, 'sine', 0.16, 0.08), 120);
+    lavaSplash() {
+      playFilteredNoise(0.22, 'lowpass', 720, 220, 1.2, 0.11);
+      playTone(260, 'triangle', 0.28, 0.13, 68, 760);
+      playTone(145, 'triangle', 0.34, 0.1, 44, 450);
+    },
+    hurt() {
+      playTone(210, 'triangle', 0.2, 0.12, 78, 680);
+    },
+    heal() {
+      playTone(440, 'sine', 0.1, 0.06);
+      setTimeout(() => playTone(659.25, 'sine', 0.12, 0.06), 70);
+      setTimeout(() => playTone(880, 'sine', 0.2, 0.08), 140);
+    },
+    altar() {
+      playTone(523.25, 'triangle', 0.35, 0.08);
+      setTimeout(() => playTone(659.25, 'triangle', 0.4, 0.08), 120);
+      setTimeout(() => playTone(783.99, 'triangle', 0.5, 0.1), 240);
+    },
+    chest() {
+      playTone(587.33, 'sine', 0.12, 0.08, 880);
+      setTimeout(() => playTone(880, 'triangle', 0.2, 0.09, 1174.66), 90);
+    },
+    portal() {
+      playTone(220, 'sine', 0.4, 0.1, 880);
+    },
+    archeryWarning() {
+      playTone(880, 'sine', 0.08, 0.04);
     },
     gameOver() {
-      playTone(300, 'sawtooth', 0.4, 0.15, 60);
-      setTimeout(() => playTone(120, 'square', 0.6, 0.2, 30), 200);
+      playTone(290, 'triangle', 0.48, 0.15, 58, 640);
+      setTimeout(() => playTone(150, 'triangle', 0.65, 0.16, 36, 360), 240);
     }
   };
 
-  // 130BPM Cyber Dark-Synth Background Pulse
-  let bgmStep = 0, bgmTimer = null;
-  const BGM_NOTES = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83, 98, 98, 130.81, 146.83, 110, 164.81, 220, 196];
-  function startBGM() {
-    if (bgmTimer) clearInterval(bgmTimer);
-    bgmTimer = setInterval(() => {
-      if (gameState === 'PLAY' && !isMuted && audioCtx) {
-        const f = BGM_NOTES[bgmStep % BGM_NOTES.length];
-        playTone(f * 0.5, 'sawtooth', 0.10, 0.02, f * 0.4);
-        if (bgmStep % 4 === 0) playTone(55, 'sine', 0.16, 0.05, 25);
-        if (bgmStep % 4 === 2) playTone(280, 'triangle', 0.05, 0.02, 90);
-        bgmStep++;
-      }
-    }, 135);
-  }
+  // ── Nexora SDK Protocol Contracts ──────────────────────────────────
+  try { window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*'); } catch(e){}
 
-  // ── Nexora SDK Lifecycle & Teardown ──────────────────────────────
-  window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
   window.addEventListener('message', (e) => {
     if (!e.data) return;
-    const type = e.data.type;
+    const type = e.data.type || e.data;
     const payload = e.data.payload || {};
+
     if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
       setMute(!!payload.isMuted);
     } else if (type === 'NEXORA_PAUSE_GAME') {
@@ -316,9 +624,11 @@
     } else if (type === 'NEXORA_RESTART_GAME') {
       startGame();
     } else if (type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
       gameState = 'DESTROYED';
       if (rafId) cancelAnimationFrame(rafId);
-      if (bgmTimer) clearInterval(bgmTimer);
       if (audioCtx && audioCtx.state !== 'closed') {
         try { audioCtx.close(); } catch(err){}
       }
@@ -326,35 +636,40 @@
     }
   });
 
-  // ── Juice Suite: Trauma-Squared Shake, Particles & Popups ─────────
+  // ── Screen Shake & Spring Physics (Trauma-Squared) ─────────────────
   let screenTrauma = 0;
-  function addTrauma(amount) {
-    screenTrauma = Math.min(1.0, screenTrauma + amount);
+  function addTrauma(amt) {
+    screenTrauma = Math.min(1.0, screenTrauma + amt);
   }
 
-  // Object-Pooled Particles (250 limit)
+  class Spring {
+    constructor(k = 180, d = 12) {
+      this.x = 1; this.v = 0; this.target = 1; this.k = k; this.d = d;
+    }
+    trigger(impulse) { this.v += impulse; }
+    update(dt) {
+      const f = -this.k * (this.x - this.target) - this.d * this.v;
+      this.v += f * dt;
+      this.x += this.v * dt;
+    }
+  }
+
+  // ── Particle System & Floating Score Popups ───────────────────────
   class Particle {
     constructor() {
-      this.active = false;
-      this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
-      this.size = 2; this.color = '#f39c12'; this.life = 0; this.maxLife = 1;
-      this.shape = 'circle';
+      this.active = false; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
+      this.color = '#ffd700'; this.life = 0; this.maxLife = 1; this.size = 3;
     }
-    init(x, y, color, vx, vy, life, size=3, shape='circle') {
-      this.active = true;
-      this.x = x; this.y = y; this.color = color;
-      this.vx = vx; this.vy = vy;
-      this.life = life; this.maxLife = life;
-      this.size = size; this.shape = shape;
+    init(x, y, color, vx, vy, life, size=3) {
+      this.active = true; this.x = x; this.y = y; this.color = color;
+      this.vx = vx; this.vy = vy; this.life = life; this.maxLife = life; this.size = size;
     }
     update(dt) {
       if (!this.active) return;
       this.life -= dt;
       if (this.life <= 0) { this.active = false; return; }
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
-      this.vx *= Math.pow(0.96, dt * 60);
-      this.vy *= Math.pow(0.96, dt * 60);
+      this.x += this.vx * dt; this.y += this.vy * dt;
+      this.vx *= Math.pow(0.94, dt * 60); this.vy *= Math.pow(0.94, dt * 60);
     }
     draw(ctx) {
       if (!this.active) return;
@@ -362,393 +677,703 @@
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = this.color;
-      ctx.shadowBlur = 6; ctx.shadowColor = this.color;
-      if (this.shape === 'circle') {
-        ctx.beginPath(); ctx.arc(this.x, this.y, this.size * alpha, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.fillRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
-      }
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.size * alpha, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
   }
 
   const particlePool = Array.from({ length: 250 }, () => new Particle());
-  let particleIdx = 0;
-  function emitParticles(x, y, color='#f39c12', count=12, speed=160, shape='circle') {
+  let pIdx = 0;
+  function emitParticles(x, y, color='#ffd700', count=12, speed=140) {
     for (let i = 0; i < count; i++) {
-      const p = particlePool[particleIdx];
-      particleIdx = (particleIdx + 1) % particlePool.length;
-      const angle = Math.random() * Math.PI * 2;
-      const spd = (0.3 + Math.random() * 0.7) * speed;
-      const life = 0.3 + Math.random() * 0.45;
-      const size = 2 + Math.random() * 3.5;
-      p.init(x, y, color, Math.cos(angle)*spd, Math.sin(angle)*spd, life, size, shape);
+      const p = particlePool[pIdx];
+      pIdx = (pIdx + 1) % particlePool.length;
+      const angle = cosmeticRand() * Math.PI * 2;
+      const spd = (0.3 + cosmeticRand() * 0.7) * speed;
+      const life = 0.25 + cosmeticRand() * 0.45;
+      const size = 2 + cosmeticRand() * 3.5;
+      p.init(x, y, color, Math.cos(angle)*spd, Math.sin(angle)*spd, life, size);
     }
   }
 
   class FloatScore {
     constructor() {
       this.active = false; this.x = 0; this.y = 0; this.text = '';
-      this.color = '#fff'; this.life = 0; this.maxLife = 0.8; this.scale = 1.4;
+      this.color = '#fff'; this.life = 0; this.scale = 1.3;
     }
     init(x, y, text, color='#ffd700') {
       this.active = true; this.x = x; this.y = y; this.text = text;
-      this.color = color; this.life = 0.8; this.maxLife = 0.8; this.scale = 1.4;
+      this.color = color; this.life = 0.8; this.scale = 1.3;
     }
     update(dt) {
       if (!this.active) return;
       this.life -= dt;
       if (this.life <= 0) { this.active = false; return; }
-      this.y -= 55 * dt;
+      this.y -= 45 * dt;
       this.scale += (1.0 - this.scale) * Math.min(1.0, dt * 10);
     }
     draw(ctx) {
       if (!this.active) return;
-      const alpha = Math.max(0, this.life / this.maxLife);
       ctx.save();
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = Math.max(0, this.life / 0.8);
+      ctx.font = `bold ${Math.round(18 * this.scale)}px 'Cinzel', serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(20, 14, 8, 0.9)'; ctx.lineWidth = 3.5;
+      ctx.strokeText(this.text, this.x, this.y);
       ctx.fillStyle = this.color;
-      ctx.font = `bold ${Math.round(18 * this.scale)}px 'Inter', system-ui, sans-serif`;
-      ctx.shadowBlur = 8; ctx.shadowColor = this.color;
       ctx.fillText(this.text, this.x, this.y);
       ctx.restore();
     }
   }
-  const floatingScores = Array.from({ length: 30 }, () => new FloatScore());
-  let scoreIdx = 0;
+
+  const floatPool = Array.from({ length: 30 }, () => new FloatScore());
+  let fIdx = 0;
   function spawnScore(x, y, text, color='#ffd700') {
-    const s = floatingScores[scoreIdx];
-    scoreIdx = (scoreIdx + 1) % floatingScores.length;
-    s.init(x, y, text, color);
+    const f = floatPool[fIdx];
+    fIdx = (fIdx + 1) % floatPool.length;
+    f.init(x, y, text, color);
   }
 
-  class SquashStretch {
-    constructor() { this.amt = 0; this.vel = 0; }
-    trigger(a) { this.amt = a; }
-    update(dt) {
-      const step = Math.min(dt, 0.05);
-      this.vel += (0 - this.amt) * 300 * step - this.vel * 20 * step;
-      this.amt += this.vel * step;
-      if (Math.abs(this.amt) < 0.001) this.amt = 0;
-    }
-    apply(ctx, x, y) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(Math.max(0.2, 1 + this.amt), Math.max(0.2, 1 - this.amt));
-      ctx.translate(-x, -y);
-    }
-    restore(ctx) { ctx.restore(); }
-  }
+  // ── Grid & Colosseum Geometry (clears bottom #action-bar cleanly!) ─
+  const COLS = 11, ROWS = 7;
+  const TILE_W = 66, TILE_H = 52;
+  const GRID_X = (GW - (COLS * TILE_W)) / 2;
+  const GRID_Y = 72;
 
-  const keys = {};
-  window.addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (e.code === 'Space') {
-      e.preventDefault();
-      triggerDash();
-    }
-  });
-  window.addEventListener('keyup', e => { keys[e.code] = false; });
-  const stick = { active: false, x: 0, y: 0, ox: 0, oy: 0, dx: 0, dy: 0 };
-
-  const thumbstick = document.getElementById('touchThumbstick');
-  const stickKnob = document.getElementById('stickKnob');
-  const dashBtn = document.getElementById('dashBtn');
-
-  if (dashBtn) {
-    dashBtn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      triggerDash();
-    });
-  }
-
-  if (thumbstick && stickKnob) {
-    let stickPointerId = null;
-    thumbstick.addEventListener('pointerdown', (e) => {
-      if (stickPointerId !== null) return;
-      if (e.cancelable) e.preventDefault();
-      stickPointerId = e.pointerId;
-      try { thumbstick.setPointerCapture(e.pointerId); } catch (_) {}
-      const rect = thumbstick.getBoundingClientRect();
-      stick.ox = rect.left + rect.width / 2;
-      stick.oy = rect.top + rect.height / 2;
-      stick.active = true;
-      updateStick(e.clientX, e.clientY);
-    });
-    thumbstick.addEventListener('pointermove', (e) => {
-      if (!stick.active || e.pointerId !== stickPointerId) return;
-      if (e.cancelable) e.preventDefault();
-      updateStick(e.clientX, e.clientY);
-    });
-    const stopStick = (e) => {
-      if (e && e.pointerId !== undefined && e.pointerId !== stickPointerId) return;
-      try { if (stickPointerId !== null) thumbstick.releasePointerCapture(stickPointerId); } catch (_) {}
-      stickPointerId = null;
-      stick.active = false;
-      stick.dx = 0;
-      stick.dy = 0;
-      stickKnob.style.transform = 'translate(0px, 0px)';
+  function tileToPx(c, r) {
+    return {
+      x: GRID_X + c * TILE_W + TILE_W / 2,
+      y: GRID_Y + r * TILE_H + TILE_H / 2
     };
-    thumbstick.addEventListener('pointerup', stopStick);
-    thumbstick.addEventListener('pointercancel', stopStick);
-
-    function updateStick(cx, cy) {
-      const rx = cx - stick.ox;
-      const ry = cy - stick.oy;
-      const dist = Math.hypot(rx, ry);
-      const maxDist = 40;
-      const angle = Math.atan2(ry, rx);
-      const clampedDist = Math.min(dist, maxDist);
-      const kx = Math.cos(angle) * clampedDist;
-      const ky = Math.sin(angle) * clampedDist;
-      stickKnob.style.transform = `translate(${kx}px, ${ky}px)`;
-      stick.dx = kx / maxDist;
-      stick.dy = ky / maxDist;
-    }
   }
 
-  class Player {
-    constructor() {
-      this.x = GW / 2; this.y = GH / 2;
-      this.radius = 16; this.speed = 220;
-      this.hp = 100; this.maxHp = 100;
-      this.shootCooldown = 0;
-      this.dashCooldown = 0; this.isDashing = false; this.dashTimer = 0;
-      this.dashVx = 0; this.dashVy = 0;
-      this.squash = new SquashStretch();
-      this.facingAngle = 0;
-    }
-    update(dt) {
-      this.squash.update(dt);
-      this.shootCooldown -= dt;
-      this.dashCooldown -= dt;
-      if (this.isDashing) {
-        this.dashTimer -= dt;
-        this.x += this.dashVx * dt;
-        this.y += this.dashVy * dt;
-        if (this.dashTimer <= 0) this.isDashing = false;
-      } else {
-        let mx = 0, my = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
-        if (keys['KeyS'] || keys['ArrowDown']) my += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
-        if (stick.active) { mx = stick.dx; my = stick.dy; }
-        else if (mx !== 0 || my !== 0) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
-        this.x += mx * this.speed * dt;
-        this.y += my * this.speed * dt;
-        if (mx !== 0 || my !== 0) this.facingAngle = Math.atan2(my, mx);
-      }
-      this.x = Math.max(this.radius + 16, Math.min(GW - this.radius - 16, this.x));
-      this.y = Math.max(this.radius + 16, Math.min(GH - this.radius - 16, this.y));
-
-      if (this.shootCooldown <= 0 && enemies.length > 0) {
-        let nearest = null, minDist = 420;
-        for (const e of enemies) {
-          const d = Math.hypot(e.x - this.x, e.y - this.y);
-          if (d < minDist) { minDist = d; nearest = e; }
-        }
-        if (nearest) {
-          const angle = Math.atan2(nearest.y - this.y, nearest.x - this.x);
-          projectiles.push(new Projectile(this.x, this.y, Math.cos(angle), Math.sin(angle)));
-          AudioSys.laser();
-          this.squash.trigger(-0.18);
-          this.shootCooldown = 0.18;
-        }
-      }
-    }
-    draw(ctx) {
-      this.squash.apply(ctx, this.x, this.y);
-      ctx.save();
-      ctx.translate(this.x, this.y);
-      ctx.shadowBlur = 16; ctx.shadowColor = '#f39c12';
-      ctx.strokeStyle = 'rgba(243, 156, 18, 0.4)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#1e2536';
-      ctx.beginPath(); ctx.arc(0, 0, this.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f39c12';
-      ctx.beginPath(); ctx.arc(0, 0, this.radius * 0.65, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 8; ctx.shadowColor = '#fff';
-      ctx.beginPath(); ctx.arc(0, 0, this.radius * 0.3, 0, Math.PI * 2); ctx.fill();
-      ctx.rotate(this.facingAngle);
-      ctx.fillStyle = '#ffd700'; ctx.fillRect(8, -2.5, 12, 5);
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(20, 0, 3.5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      this.squash.restore(ctx);
-    }
+  function pxToTile(px, py) {
+    const c = Math.floor((px - GRID_X) / TILE_W);
+    const r = Math.floor((py - GRID_Y) / TILE_H);
+    if (c >= 0 && c < COLS && r >= 0 && r < ROWS) return { c, r };
+    return null;
   }
 
-  function triggerDash() {
-    if (!player || player.dashCooldown > 0 || player.isDashing) return;
-    player.isDashing = true;
-    player.dashTimer = 0.18;
-    player.dashCooldown = 0.9;
-    let dx = stick.active ? stick.dx : (keys['KeyD'] || keys['ArrowRight'] ? 1 : keys['KeyA'] || keys['ArrowLeft'] ? -1 : 0);
-    let dy = stick.active ? stick.dy : (keys['KeyS'] || keys['ArrowDown'] ? 1 : keys['KeyW'] || keys['ArrowUp'] ? -1 : 0);
-    if (dx === 0 && dy === 0) {
-      dx = Math.cos(player.facingAngle);
-      dy = Math.sin(player.facingAngle);
-    }
-    const len = Math.hypot(dx, dy) || 1;
-    player.dashVx = (dx / len) * 750;
-    player.dashVy = (dy / len) * 750;
-    player.squash.trigger(0.35);
-    addTrauma(0.2);
-    AudioSys.dash();
-    emitParticles(player.x, player.y, '#f39c12', 16, 220);
-  }
+  // Tile Types: 0: Floor, 1: Wall/Pillar, 2: Lava Fissure, 3: Altar, 4: Chest, 5: Portal
+  let grid = [];
+  let floorNumber = 1;
+  let score = 0;
+  let comboStreak = 0;
+  let gameState = 'START';
+  let isPaused = false;
+  let selectedAbility = null; // 'bash', 'leap', 'throw'
 
-  class Projectile {
-    constructor(x, y, dx, dy) {
-      this.x = x; this.y = y; this.vx = dx * 650; this.vy = dy * 650;
-      this.radius = 4; this.life = 1.2;
-    }
-    update(dt) {
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
-      this.life -= dt;
-    }
-    draw(ctx) {
-      ctx.save();
-      ctx.fillStyle = '#ffff00';
-      ctx.shadowBlur = 10; ctx.shadowColor = '#ffff00';
-      ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  class Enemy {
-    constructor(type='stalker') {
-      this.type = type;
-      if (Math.random() < 0.5) {
-        this.x = Math.random() < 0.5 ? -20 : GW + 20;
-        this.y = Math.random() * GH;
-      } else {
-        this.x = Math.random() * GW;
-        this.y = Math.random() < 0.5 ? -20 : GH + 20;
-      }
-
-      if (type === 'goliath') {
-        this.radius = 24; this.hp = 8; this.maxHp = 8;
-        this.speed = 70; this.color = '#ff9900'; this.pts = 60;
-      } else if (type === 'drone') {
-        this.radius = 12; this.hp = 2; this.maxHp = 2;
-        this.speed = 180; this.color = '#00ffcc'; this.pts = 25;
-      } else {
-        this.radius = 15; this.hp = 3; this.maxHp = 3;
-        this.speed = 120; this.color = '#ff007f'; this.pts = 15;
-      }
-      this.squash = new SquashStretch();
-    }
-    update(dt) {
-      this.squash.update(dt);
-      const dx = player.x - this.x;
-      const dy = player.y - this.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 0) {
-        this.x += (dx / dist) * this.speed * dt;
-        this.y += (dy / dist) * this.speed * dt;
-      }
-
-      // Player collision
-      if (dist < this.radius + player.radius) {
-        if (player.isDashing) {
-          this.hp -= 4;
-          AudioSys.hit();
-          addTrauma(0.3);
-          this.squash.trigger(0.3);
-          emitParticles(this.x, this.y, this.color, 10, 160);
-        } else {
-          player.hp -= 20;
-          addTrauma(0.5);
-          AudioSys.hit();
-          document.getElementById('hp-fill').style.width = Math.max(0, player.hp) + '%';
-          if (player.hp <= 0) triggerGameOver();
-          this.hp = 0; // Destroy self on impact
-        }
-      }
-    }
-    draw(ctx) {
-      this.squash.apply(ctx, this.x, this.y);
-      ctx.save();
-      ctx.fillStyle = this.color;
-      ctx.shadowBlur = 12; ctx.shadowColor = this.color;
-      ctx.beginPath();
-      if (this.type === 'drone') {
-        ctx.moveTo(this.x, this.y - this.radius);
-        ctx.lineTo(this.x + this.radius, this.y + this.radius);
-        ctx.lineTo(this.x - this.radius, this.y + this.radius);
-      } else {
-        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      // HP bar for goliath
-      if (this.type === 'goliath' && this.hp < this.maxHp) {
-        ctx.fillStyle = 'rgba(0,0,0,0.6)';
-        ctx.fillRect(this.x - 20, this.y - 32, 40, 5);
-        ctx.fillStyle = '#ff9900';
-        ctx.fillRect(this.x - 20, this.y - 32, 40 * (this.hp / this.maxHp), 5);
-      }
-      ctx.restore();
-      this.squash.restore(ctx);
-    }
-  }
-
-  class DataOrb {
-    constructor(x, y, val=1) {
-      this.x = x; this.y = y; this.val = val;
-      this.radius = 6; this.life = 12;
-    }
-    update(dt) {
-      this.life -= dt;
-      const d = Math.hypot(player.x - this.x, player.y - this.y);
-      if (d < 100) {
-        const speed = (100 - d) * 4;
-        this.x += ((player.x - this.x) / d) * speed * dt;
-        this.y += ((player.y - this.y) / d) * speed * dt;
-      }
-      if (d < player.radius + this.radius) {
-        comboStreak++;
-        comboTimer = 2.5;
-        score += 10 * this.val;
-        AudioSys.coin(comboStreak);
-        spawnScore(this.x, this.y, `+${10 * this.val}`, '#f39c12');
-        document.getElementById('score-disp').innerText = score;
-        document.getElementById('combo-disp').innerText = `${comboStreak}x`;
-        return true;
-      }
-      return this.life <= 0;
-    }
-    draw(ctx) {
-      ctx.save();
-      ctx.fillStyle = '#f39c12';
-      ctx.shadowBlur = 10; ctx.shadowColor = '#f39c12';
-      ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  window.startGame = function() {
-    initAudio();
-    gameState = 'PLAY';
-    score = 0; comboStreak = 0; comboTimer = 0;
-    screenTrauma = 0; wave = 1; spawnTimer = 0.5;
-    player = new Player();
-    enemies = []; projectiles = []; orbs = [];
-    document.getElementById('score-disp').innerText = '0';
-    document.getElementById('combo-disp').innerText = '1x';
-    document.getElementById('hp-fill').style.width = '100%';
-    document.getElementById('menuModal').classList.add('hidden');
-    document.getElementById('gameoverModal').classList.add('hidden');
-    startBGM();
+  // Player Entity Definition
+  const player = {
+    c: 1, r: 3,
+    hp: 5, maxHp: 5,
+    energy: 3, maxEnergy: 3,
+    spearEquipped: true,
+    thrownSpear: null, // { c, r }
+    blessings: new Set(),
+    spring: new Spring(),
+    facingX: 1,
+    shieldBashCooldown: 0,
+    leapCooldown: 0,
+    spearCooldown: 0,
+    invulnerableTurns: 0
   };
 
-  function triggerGameOver() {
+  // Enemies List
+  let enemies = [];
+  let telegraphs = []; // Visual hazard telegraphs for player turns
+
+  // Blessing Definitions (Crisp Vector Badges — Zero OS Emojis)
+  const ALL_BLESSINGS = [
+    {
+      id: 'cleave', name: 'Sweeping Cleave',
+      svg: '<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M5 23L22 6M19 5l4 4M7 15l6 6"/></svg>',
+      desc: 'Spear thrust damages adjacent enemies in a 3-tile arc.'
+    },
+    {
+      id: 'burning_shield', name: 'Burning Aegis',
+      svg: '<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="#f97316" stroke-width="2"><path d="M14 4c4 4 6 8 4 13-1 3-4 5-4 7-3-2-6-5-5-10 1-3 3-6 5-10z" fill="rgba(249,115,22,0.3)"/></svg>',
+      desc: 'Shield bash ignites target and leaves a flaming tile.'
+    },
+    {
+      id: 'vampiric', name: 'Vampiric Thrust',
+      svg: '<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="#fb7185" stroke-width="2"><path d="M14 4c4 6 7 10 7 14a7 7 0 01-14 0c0-4 3-8 7-14z" fill="rgba(251,113,133,0.28)"/></svg>',
+      desc: 'Slaying an enemy with Spear restores 1 HP.'
+    },
+    {
+      id: 'armor', name: 'Phalanx Plate',
+      svg: '<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="#eab308" stroke-width="2"><path d="M14 3l9 4v7c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V7l9-4z" fill="rgba(234,179,8,0.22)"/></svg>',
+      desc: 'Increases Max HP by +2 and immediately heals you.'
+    },
+    {
+      id: 'quake_leap', name: 'Titan Leap',
+      svg: '<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="#38bdf8" stroke-width="2"><polygon points="15,3 6,15 13,15 12,25 22,12 15,12" fill="rgba(56,189,248,0.28)"/></svg>',
+      desc: 'Leap deals 2 damage to all enemies adjacent to landing tile.'
+    },
+    {
+      id: 'swift_return', name: 'Loyal Spear',
+      svg: '<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="#e2e8f0" stroke-width="2"><path d="M4 24L22 6M15 6h7v7" stroke-linecap="round"/></svg>',
+      desc: 'Thrown spear teleports back to your grasp after 1 turn.'
+    }
+  ];
+
+  // ── Procedural Dungeon Floor Generator ───────────────────────────────
+  function generateFloor(level) {
+    grid = [];
+    for (let r = 0; r < ROWS; r++) {
+      grid[r] = [];
+      for (let c = 0; c < COLS; c++) {
+        grid[r][c] = { type: 0, lavaTimer: 0 };
+      }
+    }
+
+    // Place Player on left side
+    player.c = 1;
+    player.r = Math.floor(ROWS / 2);
+    player.facingX = 1;
+    player.spearEquipped = true;
+    player.thrownSpear = null;
+
+    // Place Pillars (Stone blocks)
+    const pillarCount = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < pillarCount; i++) {
+      const pc = 3 + Math.floor(Math.random() * (COLS - 5));
+      const pr = Math.floor(Math.random() * ROWS);
+      if (grid[pr][pc].type === 0 && (pc !== player.c || pr !== player.r)) {
+        grid[pr][pc].type = 1;
+      }
+    }
+
+    // Place Lava Fissures (Environmental Hazards)
+    const lavaCount = 3 + Math.min(6, level);
+    for (let i = 0; i < lavaCount; i++) {
+      const lc = 2 + Math.floor(Math.random() * (COLS - 3));
+      const lr = Math.floor(Math.random() * ROWS);
+      if (grid[lr][lc].type === 0 && (lc !== player.c || lr !== player.r)) {
+        grid[lr][lc].type = 2;
+      }
+    }
+
+    // Place Altar (Divine shrine) on floor (every 2 levels or level 1)
+    if (level % 2 === 1) {
+      let placedAltar = false;
+      for (let attempts = 0; attempts < 30 && !placedAltar; attempts++) {
+        const ac = 3 + Math.floor(Math.random() * 4);
+        const ar = Math.floor(Math.random() * ROWS);
+        if (grid[ar][ac].type === 0) {
+          grid[ar][ac].type = 3;
+          placedAltar = true;
+        }
+      }
+    }
+
+    // Place Treasure Chest
+    if (Math.random() < 0.75) {
+      for (let attempts = 0; attempts < 30; attempts++) {
+        const cc = 4 + Math.floor(Math.random() * (COLS - 5));
+        const cr = Math.floor(Math.random() * ROWS);
+        if (grid[cr][cc].type === 0) {
+          grid[cr][cc].type = 4;
+          break;
+        }
+      }
+    }
+
+    // Place Exit Portal on the far right
+    grid[Math.floor(ROWS / 2)][COLS - 2].type = 5;
+
+    // Spawn Enemies based on Floor
+    enemies = [];
+    telegraphs = [];
+    const enemyCount = 3 + Math.min(7, Math.floor(level * 1.2));
+
+    for (let i = 0; i < enemyCount; i++) {
+      let ec, er;
+      do {
+        ec = 4 + Math.floor(Math.random() * (COLS - 4));
+        er = Math.floor(Math.random() * ROWS);
+      } while (grid[er][ec].type !== 0 || enemies.some(e => e.c === ec && e.r === er));
+
+      // Choose enemy archetype
+      let type = 'footman';
+      const roll = Math.random();
+      if (level >= 2 && roll < 0.35) type = 'archer';
+      else if (level >= 3 && roll < 0.65) type = 'mage';
+      else if (level >= 4 && roll < 0.85) type = 'brute';
+
+      enemies.push(createEnemy(type, ec, er, level));
+    }
+
+    // Floor 10 Boss: Obsidian Overlord
+    if (level === 10) {
+      enemies = [createEnemy('boss', COLS - 3, Math.floor(ROWS / 2), level)];
+    }
+
+    updateTelegraphs();
+  }
+
+  function createEnemy(type, c, r, level) {
+    let hp = 2, maxHp = 2, name = 'Footman', color = '#e74c3c';
+    if (type === 'archer') { hp = 2; maxHp = 2; name = 'Gorgon Archer'; color = '#2ecc71'; }
+    if (type === 'mage') { hp = 3; maxHp = 3; name = 'Cultist Pyromancer'; color = '#9b59b6'; }
+    if (type === 'brute') { hp = 5; maxHp = 5; name = 'Minotaur Brute'; color = '#d35400'; }
+    if (type === 'boss') { hp = 14; maxHp = 14; name = 'Obsidian Overlord'; color = '#ff0055'; }
+
+    return {
+      type, c, r, hp, maxHp, name, color,
+      spring: new Spring(),
+      actionIntent: null, // { type: 'shoot'|'spell'|'strike', targetC, targetR }
+      stunned: false
+    };
+  }
+
+  // ── Tactical Enemy Intent Telegraphs ───────────────────────────────
+  function updateTelegraphs() {
+    telegraphs = [];
+    for (const e of enemies) {
+      if (e.hp <= 0 || e.stunned) continue;
+
+      if (e.type === 'archer') {
+        // Line-of-sight check to player along row or col
+        if (e.r === player.r) {
+          const step = Math.sign(player.c - e.c);
+          let clear = true;
+          for (let c = e.c + step; c !== player.c; c += step) {
+            if (grid[e.r][c].type === 1) { clear = false; break; }
+          }
+          if (clear) {
+            telegraphs.push({ type: 'laser', startC: e.c, startR: e.r, targetC: player.c, targetR: player.r });
+            e.actionIntent = { type: 'shoot', targetC: player.c, targetR: player.r };
+          }
+        } else if (e.c === player.c) {
+          const step = Math.sign(player.r - e.r);
+          let clear = true;
+          for (let r = e.r + step; r !== player.r; r += step) {
+            if (grid[r][e.c].type === 1) { clear = false; break; }
+          }
+          if (clear) {
+            telegraphs.push({ type: 'laser', startC: e.c, startR: e.r, targetC: player.c, targetR: player.r });
+            e.actionIntent = { type: 'shoot', targetC: player.c, targetR: player.r };
+          }
+        }
+      } else if (e.type === 'mage') {
+        // Targets player's current tile with a 1-turn fire pillar telegraph
+        telegraphs.push({ type: 'fire_circle', targetC: player.c, targetR: player.r });
+        e.actionIntent = { type: 'spell', targetC: player.c, targetR: player.r };
+      } else if (e.type === 'footman' || e.type === 'brute') {
+        // If adjacent to player, telegraphs strike
+        if (Math.abs(e.c - player.c) + Math.abs(e.r - player.r) === 1) {
+          telegraphs.push({ type: 'melee_threat', targetC: player.c, targetR: player.r });
+          e.actionIntent = { type: 'strike', targetC: player.c, targetR: player.r };
+        }
+      }
+    }
+  }
+
+  // ── Tactical Actions: Turn Resolution Engine ────────────────────────
+  function executeTurn() {
+    // 1. Process Enemy Attacks from previous telegraphs
+    for (const e of enemies) {
+      if (e.hp <= 0 || e.stunned) {
+        e.stunned = false;
+        continue;
+      }
+
+      if (e.actionIntent) {
+        if (e.actionIntent.type === 'shoot') {
+          // If player is still in the line of fire
+          if ((e.actionIntent.targetC === player.c && e.actionIntent.targetR === player.r) ||
+              (e.r === player.r && Math.sign(player.c - e.c) === Math.sign(e.actionIntent.targetC - e.c)) ||
+              (e.c === player.c && Math.sign(player.r - e.r) === Math.sign(e.actionIntent.targetR - e.r))) {
+            damagePlayer(1, `${e.name}'s piercing arrow`);
+            const ppx = tileToPx(player.c, player.r);
+            emitParticles(ppx.x, ppx.y, '#2ecc71', 14, 160);
+          }
+        } else if (e.actionIntent.type === 'spell') {
+          if (e.actionIntent.targetC === player.c && e.actionIntent.targetR === player.r) {
+            damagePlayer(2, `${e.name}'s molten flame pillar`);
+            const ppx = tileToPx(player.c, player.r);
+            emitParticles(ppx.x, ppx.y, '#9b59b6', 24, 200);
+          }
+          // Turn targeted tile into temporary burning lava
+          if (grid[e.actionIntent.targetR][e.actionIntent.targetC].type === 0) {
+            grid[e.actionIntent.targetR][e.actionIntent.targetC].type = 2;
+            grid[e.actionIntent.targetR][e.actionIntent.targetC].lavaTimer = 2; // reverts in 2 turns
+          }
+        } else if (e.actionIntent.type === 'strike') {
+          if (Math.abs(e.c - player.c) + Math.abs(e.r - player.r) === 1) {
+            const dmg = (e.type === 'brute' || e.type === 'boss') ? 2 : 1;
+            damagePlayer(dmg, `${e.name}'s brutal melee strike`);
+            const ppx = tileToPx(player.c, player.r);
+            emitParticles(ppx.x, ppx.y, '#e74c3c', 16, 170);
+          }
+        }
+      }
+      e.actionIntent = null;
+    }
+
+    // 2. Enemy Movement & Positioning AI
+    for (const e of enemies) {
+      if (e.hp <= 0 || e.stunned) continue;
+
+      const dist = Math.abs(player.c - e.c) + Math.abs(player.r - e.r);
+
+      // Footman / Brute: Advances toward player
+      if (e.type === 'footman' || e.type === 'brute' || e.type === 'boss') {
+        if (dist > 1) {
+          const dc = Math.sign(player.c - e.c);
+          const dr = Math.sign(player.r - e.r);
+          let targetC = e.c, targetR = e.r;
+
+          // Try moving horizontally or vertically toward player
+          if (Math.abs(player.c - e.c) >= Math.abs(player.r - e.r) && dc !== 0) {
+            if (isPassableForEnemy(e.c + dc, e.r)) targetC = e.c + dc;
+            else if (dr !== 0 && isPassableForEnemy(e.c, e.r + dr)) targetR = e.r + dr;
+          } else if (dr !== 0) {
+            if (isPassableForEnemy(e.c, e.r + dr)) targetR = e.r + dr;
+            else if (dc !== 0 && isPassableForEnemy(e.c + dc, e.r)) targetC = e.c + dc;
+          }
+
+          if (targetC !== e.c || targetR !== e.r) {
+            e.c = targetC; e.r = targetR;
+            e.spring.trigger(0.3);
+          }
+        }
+      } else if (e.type === 'archer') {
+        // Archer tries to keep 3 tiles distance and align on row or col
+        if (dist < 2) {
+          // Back up away from player
+          const dc = Math.sign(e.c - player.c);
+          const dr = Math.sign(e.r - player.r);
+          if (dc !== 0 && isPassableForEnemy(e.c + dc, e.r)) e.c += dc;
+          else if (dr !== 0 && isPassableForEnemy(e.c, e.r + dr)) e.r += dr;
+          e.spring.trigger(0.2);
+        }
+      }
+    }
+
+    // 3. Environmental Hazard Check for Player (Lava)
+    if (grid[player.r][player.c].type === 2) {
+      damagePlayer(1, 'Molten lava fissure');
+      SoundSys.lavaSplash();
+      const ppx = tileToPx(player.c, player.r);
+      emitParticles(ppx.x, ppx.y, '#e67e22', 20, 180);
+    }
+
+    // Revert temporary lava fissures
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r][c].lavaTimer > 0) {
+          grid[r][c].lavaTimer--;
+          if (grid[r][c].lavaTimer === 0) grid[r][c].type = 0;
+        }
+      }
+    }
+
+    // Decrement player cooldowns
+    if (player.shieldBashCooldown > 0) player.shieldBashCooldown--;
+    if (player.leapCooldown > 0) player.leapCooldown--;
+    if (player.spearCooldown > 0) player.spearCooldown--;
+
+    // Loyal spear return
+    if (!player.spearEquipped && player.blessings.has('swift_return')) {
+      player.spearEquipped = true;
+      player.thrownSpear = null;
+      SoundSys.chest();
+      spawnScore(tileToPx(player.c, player.r).x, tileToPx(player.c, player.r).y, 'SPEAR RETURNED!', '#00e5ff');
+    }
+
+    // Update Action Button Cooldown Styles
+    updateActionBarUI();
+
+    // Check Floor Completion (Portal reachable and all enemies defeated or reached exit)
+    if (grid[player.r][player.c].type === 5) {
+      completeFloor();
+      return;
+    }
+
+    // Refresh enemy action telegraphs for the next turn
+    updateTelegraphs();
+  }
+
+  function isPassableForEnemy(c, r) {
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+    if (grid[r][c].type === 1 || grid[r][c].type === 3) return false; // Wall or Altar
+    if (c === player.c && r === player.r) return false; // Player occupied
+    if (enemies.some(e => e.hp > 0 && e.c === c && e.r === r)) return false; // Another enemy
+    return true;
+  }
+
+  // ── Player Actions ─────────────────────────────────────────────────
+  function tryMoveOrThrust(dc, dr) {
+    if (gameState !== 'PLAY') return;
+
+    const targetC = player.c + dc;
+    const targetR = player.r + dr;
+
+    if (targetC < 0 || targetC >= COLS || targetR < 0 || targetR >= ROWS) return;
+
+    player.facingX = dc !== 0 ? dc : player.facingX;
+
+    // Check if target tile has an enemy -> SPEAR THRUST!
+    const targetEnemy = enemies.find(e => e.hp > 0 && e.c === targetC && e.r === targetR);
+    if (targetEnemy) {
+      spearThrust(targetEnemy, dc, dr);
+      executeTurn();
+      return;
+    }
+
+    // Check Wall
+    if (grid[targetR][targetC].type === 1) {
+      SoundSys.step();
+      player.spring.trigger(-0.15);
+      return;
+    }
+
+    // Check Altar Interaction
+    if (grid[targetR][targetC].type === 3) {
+      openAltar();
+      grid[targetR][targetC].type = 0; // consumed
+      return;
+    }
+
+    // Check Treasure Chest
+    if (grid[targetR][targetC].type === 4) {
+      grid[targetR][targetC].type = 0;
+      score += 150;
+      SoundSys.chest();
+      const pos = tileToPx(targetC, targetR);
+      emitParticles(pos.x, pos.y, '#ffd700', 30, 220);
+      spawnScore(pos.x, pos.y, '+150 VALOR', '#ffd700');
+      // If injured, heal 1 HP
+      if (player.hp < player.maxHp) {
+        player.hp++;
+        SoundSys.heal();
+        updateHUD();
+      }
+    }
+
+    // Retrieve Thrown Spear if walking onto its tile
+    if (!player.spearEquipped && player.thrownSpear && player.thrownSpear.c === targetC && player.thrownSpear.r === targetR) {
+      player.spearEquipped = true;
+      player.thrownSpear = null;
+      SoundSys.chest();
+      spawnScore(tileToPx(targetC, targetR).x, tileToPx(targetC, targetR).y, 'SPEAR RECLAIMED!', '#ffd700');
+    }
+
+    // Step into tile
+    player.c = targetC;
+    player.r = targetR;
+    player.spring.trigger(0.25);
+    SoundSys.step();
+
+    executeTurn();
+  }
+
+  function spearThrust(primaryEnemy, dc, dr) {
+    if (!player.spearEquipped) {
+      // Unarmed punch (1 damage)
+      primaryEnemy.hp -= 1;
+      primaryEnemy.spring.trigger(0.35);
+      SoundSys.shieldBash();
+      addTrauma(0.2);
+    } else {
+      comboStreak++;
+      SoundSys.spearThrust(comboStreak);
+      addTrauma(0.3);
+      const dmg = 2;
+      primaryEnemy.hp -= dmg;
+      primaryEnemy.spring.trigger(0.5);
+
+      const pPos = tileToPx(primaryEnemy.c, primaryEnemy.r);
+      emitParticles(pPos.x, pPos.y, primaryEnemy.color, 16, 180);
+      spawnScore(pPos.x, pPos.y, `-${dmg} THRUST`, '#ffd700');
+
+      // Sweeping Cleave Blessing: hits adjacent enemies too
+      if (player.blessings.has('cleave')) {
+        for (const e of enemies) {
+          if (e !== primaryEnemy && e.hp > 0 && Math.abs(e.c - player.c) <= 1 && Math.abs(e.r - player.r) <= 1) {
+            e.hp -= 1;
+            e.spring.trigger(0.3);
+            const ePos = tileToPx(e.c, e.r);
+            emitParticles(ePos.x, ePos.y, '#ffd700', 10, 140);
+            spawnScore(ePos.x, ePos.y, '-1 CLEAVE', '#ffd700');
+          }
+        }
+      }
+
+      // Check Enemy Death
+      if (primaryEnemy.hp <= 0) {
+        killEnemy(primaryEnemy);
+        if (player.blessings.has('vampiric') && player.hp < player.maxHp) {
+          player.hp++;
+          SoundSys.heal();
+          updateHUD();
+          spawnScore(tileToPx(player.c, player.r).x, tileToPx(player.c, player.r).y, '+1 HP VAMP', '#2ecc71');
+        }
+      }
+    }
+    updateHUD();
+  }
+
+  // ── Tactical Ability: Shield Bash ──────────────────────────────────
+  function activateAbility(name) {
+    if (gameState !== 'PLAY') return;
+
+    if (name === 'bash') {
+      if (player.shieldBashCooldown > 0) return;
+      selectedAbility = (selectedAbility === 'bash') ? null : 'bash';
+    } else if (name === 'leap') {
+      if (player.leapCooldown > 0) return;
+      selectedAbility = (selectedAbility === 'leap') ? null : 'leap';
+    } else if (name === 'throw') {
+      if (!player.spearEquipped || player.spearCooldown > 0) return;
+      selectedAbility = (selectedAbility === 'throw') ? null : 'throw';
+    }
+
+    updateActionBarUI();
+  }
+
+  function executeShieldBash(targetEnemy) {
+    player.shieldBashCooldown = 3;
+    selectedAbility = null;
+    SoundSys.shieldBash();
+    addTrauma(0.45);
+
+    const dc = targetEnemy.c - player.c;
+    const dr = targetEnemy.r - player.r;
+    const destC = targetEnemy.c + dc;
+    const destR = targetEnemy.r + dr;
+
+    // Check Destination
+    if (destC < 0 || destC >= COLS || destR < 0 || destR >= ROWS || grid[destR][destC].type === 1) {
+      // Wall Slam! Wall deals bonus 2 crush damage and stuns
+      targetEnemy.hp -= 2;
+      targetEnemy.stunned = true;
+      const pos = tileToPx(targetEnemy.c, targetEnemy.r);
+      emitParticles(pos.x, pos.y, '#f1c40f', 25, 200);
+      spawnScore(pos.x, pos.y, 'WALL CRUSH -2', '#f39c12');
+    } else if (grid[destR][destC].type === 2) {
+      // Pushed into Lava! Instant kill!
+      targetEnemy.c = destC; targetEnemy.r = destR;
+      targetEnemy.hp = 0;
+      SoundSys.lavaSplash();
+      const pos = tileToPx(destC, destR);
+      emitParticles(pos.x, pos.y, '#e67e22', 35, 240);
+      spawnScore(pos.x, pos.y, 'LAVA PURGE! +100', '#e74c3c');
+      score += 100;
+    } else {
+      // Pushed 1 tile back
+      targetEnemy.c = destC; targetEnemy.r = destR;
+      targetEnemy.hp -= 1;
+      targetEnemy.stunned = true;
+      const pos = tileToPx(destC, destR);
+      emitParticles(pos.x, pos.y, '#bdc3c7', 15, 150);
+      spawnScore(pos.x, pos.y, 'BASHED -1', '#bdc3c7');
+    }
+
+    // Burning Aegis Blessing
+    if (player.blessings.has('burning_shield')) {
+      targetEnemy.hp -= 1;
+      grid[targetEnemy.r][targetEnemy.c].type = 2; // leaves fire
+      grid[targetEnemy.r][targetEnemy.c].lavaTimer = 2;
+      spawnScore(tileToPx(targetEnemy.c, targetEnemy.r).x, tileToPx(targetEnemy.c, targetEnemy.r).y, 'BURNING -1', '#e67e22');
+    }
+
+    if (targetEnemy.hp <= 0) killEnemy(targetEnemy);
+
+    executeTurn();
+  }
+
+  // ── Tactical Ability: Leap Slam ────────────────────────────────────
+  function executeLeap(destC, destR) {
+    player.leapCooldown = 4;
+    selectedAbility = null;
+    SoundSys.leap();
+    addTrauma(0.4);
+
+    player.c = destC; player.r = destR;
+    player.spring.trigger(0.7);
+
+    const pos = tileToPx(destC, destR);
+    emitParticles(pos.x, pos.y, '#ffd700', 30, 240);
+
+    // Titan Leap Blessing deals 2 damage to all adjacent enemies
+    const leapDmg = player.blessings.has('quake_leap') ? 2 : 1;
+    for (const e of enemies) {
+      if (e.hp > 0 && Math.abs(e.c - destC) <= 1 && Math.abs(e.r - destR) <= 1) {
+        e.hp -= leapDmg;
+        e.stunned = true;
+        e.spring.trigger(0.4);
+        const ep = tileToPx(e.c, e.r);
+        emitParticles(ep.x, ep.y, '#f1c40f', 14, 160);
+        spawnScore(ep.x, ep.y, `SHOCKWAVE -${leapDmg}`, '#f1c40f');
+        if (e.hp <= 0) killEnemy(e);
+      }
+    }
+
+    executeTurn();
+  }
+
+  // ── Tactical Ability: Spear Throw ──────────────────────────────────
+  function executeSpearThrow(targetC, targetR) {
+    player.spearEquipped = false;
+    player.spearCooldown = 2;
+    player.thrownSpear = { c: targetC, r: targetR };
+    selectedAbility = null;
+    SoundSys.spearThrow();
+    addTrauma(0.3);
+
+    const targetEnemy = enemies.find(e => e.hp > 0 && e.c === targetC && e.r === targetR);
+    if (targetEnemy) {
+      targetEnemy.hp -= 3;
+      targetEnemy.spring.trigger(0.6);
+      const pos = tileToPx(targetC, targetR);
+      emitParticles(pos.x, pos.y, '#ffd700', 25, 220);
+      spawnScore(pos.x, pos.y, 'PIERCED -3!', '#ffd700');
+      if (targetEnemy.hp <= 0) killEnemy(targetEnemy);
+    } else {
+      const pos = tileToPx(targetC, targetR);
+      emitParticles(pos.x, pos.y, '#7f8c8d', 10, 100);
+    }
+
+    executeTurn();
+  }
+
+  function playerWaitTurn() {
+    if (gameState !== 'PLAY') return;
+    selectedAbility = null;
+    SoundSys.step();
+    spawnScore(tileToPx(player.c, player.r).x, tileToPx(player.c, player.r).y, 'STEADY GUARD', '#95a5a6');
+    executeTurn();
+  }
+
+  function killEnemy(e) {
+    e.hp = 0;
+    const pts = e.type === 'boss' ? 500 : (e.type === 'brute' ? 120 : 60);
+    score += pts;
+    const pos = tileToPx(e.c, e.r);
+    emitParticles(pos.x, pos.y, e.color, 35, 250);
+    spawnScore(pos.x, pos.y, `+${pts} PURGED`, e.color);
+    updateHUD();
+  }
+
+  function damagePlayer(dmg, reason='Enemy attack') {
+    player.hp = Math.max(0, player.hp - dmg);
+    addTrauma(0.5);
+    SoundSys.hurt();
+    player.spring.trigger(-0.4);
+    updateHUD();
+
+    if (player.hp <= 0) {
+      triggerGameOver(reason);
+    }
+  }
+
+  function triggerGameOver(reason) {
     gameState = 'GAMEOVER';
-    addTrauma(0.8);
-    AudioSys.gameOver();
-    emitParticles(player.x, player.y, '#ff0055', 40, 260);
+    SoundSys.gameOver();
+    addTrauma(0.85);
 
     if (score > highScore) {
       highScore = score;
@@ -756,230 +1381,663 @@
     }
 
     document.getElementById('final-score').innerText = score;
-    document.getElementById('best-score').innerText = highScore;
+    document.getElementById('final-floor').innerText = `Floor ${floorNumber}`;
+    document.getElementById('go-reason').innerText = `You fell on Floor ${floorNumber}: ${reason}`;
     document.getElementById('gameoverModal').classList.remove('hidden');
 
-    // Report Telemetry
-    const GAME_ID = 'cyber-rogue';
-    const xp = Math.min(200, Math.max(15, Math.floor(score / 8)));
+    // Telemetry
+    const xp = Math.min(250, Math.max(20, Math.floor(score / 5)));
     try {
       if (window.NexoraSDK) {
         if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score);
-        if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, xp, gameId: GAME_ID });
+        if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, xp, gameId: 'cyber-rogue' });
       }
-      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp, score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, xp, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: 'cyber-rogue' } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp, score, gameId: 'cyber-rogue' } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, xp, gameId: 'cyber-rogue' } }, '*');
       window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');
     } catch(e){}
   }
 
-  // ── Main Fixed Delta-Time Loop (60fps Clamped) ───────────────────
-  let lastTime = performance.now();
-  let rafId = null;
+  function completeFloor() {
+    gameState = 'VICTORY';
+    SoundSys.portal();
+    addTrauma(0.4);
 
-  function loop(currentTime) {
-    if (gameState === 'DESTROYED') return;
-    rafId = requestAnimationFrame(loop);
-
-    // Clamped frame delta time prevents physics spikes
-    const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
-    lastTime = currentTime;
-
-    if (gameState === 'PLAY' && !isPaused) {
-      player.update(dt);
-
-      // Combo Decay
-      if (comboTimer > 0) {
-        comboTimer -= dt;
-        if (comboTimer <= 0) {
-          comboStreak = 0;
-          document.getElementById('combo-disp').innerText = '1x';
-        }
+    try {
+      if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
+        window.NexoraSDK.levelComplete({ level: floorNumber, score });
       }
+    } catch(e){}
 
-      // Wave Spawning
-      spawnTimer -= dt;
-      if (spawnTimer <= 0) {
-        const types = ['stalker', 'stalker', 'drone'];
-        if (score > 150) types.push('goliath');
-        const pick = types[Math.floor(Math.random() * types.length)];
-        enemies.push(new Enemy(pick));
-        spawnTimer = Math.max(0.3, 1.2 - (score * 0.0015));
+    document.getElementById('victory-sub').innerText = `You conquered Floor ${floorNumber}! Deeper horrors await in the catacombs.`;
+    document.getElementById('victoryModal').classList.remove('hidden');
+  }
+
+  window.proceedNextFloor = function() {
+    document.getElementById('victoryModal').classList.add('hidden');
+    floorNumber++;
+    score += 200;
+    // Restore 1 HP upon floor descent
+    if (player.hp < player.maxHp) player.hp++;
+    generateFloor(floorNumber);
+    gameState = 'PLAY';
+    updateHUD();
+  };
+
+  // ── Altar Blessing System ──────────────────────────────────────────
+  function openAltar() {
+    SoundSys.altar();
+    gameState = 'ALTAR';
+    const container = document.getElementById('altar-choices');
+    container.innerHTML = '';
+
+    // Pick 3 random blessings not yet owned
+    const available = ALL_BLESSINGS.filter(b => !player.blessings.has(b.id));
+    const choices = available.sort(() => 0.5 - Math.random()).slice(0, 3);
+
+    choices.forEach(b => {
+      const card = document.createElement('div');
+      card.className = 'blessing-card';
+      card.innerHTML = `
+        <div class="blessing-icon">${b.svg || ''}</div>
+        <div class="blessing-name">${b.name}</div>
+        <div class="blessing-desc">${b.desc}</div>
+      `;
+      card.onclick = () => chooseBlessing(b.id);
+      container.appendChild(card);
+    });
+
+    document.getElementById('altarModal').classList.remove('hidden');
+  }
+
+  function chooseBlessing(id) {
+    player.blessings.add(id);
+    if (id === 'armor') {
+      player.maxHp += 2;
+      player.hp = player.maxHp;
+    }
+    SoundSys.heal();
+    document.getElementById('altarModal').classList.add('hidden');
+    gameState = 'PLAY';
+    updateHUD();
+  }
+
+  // ── HUD and Action Bar Updates ─────────────────────────────────────
+  function updateHUD() {
+    document.getElementById('score-disp').innerText = score;
+    document.getElementById('floor-disp').innerText = `Floor ${floorNumber}`;
+    document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+    document.getElementById('hp-text').innerText = `${player.hp}/${player.maxHp}`;
+    updateActionBarUI();
+  }
+
+  function updateActionBarUI() {
+    const bashBtn = document.getElementById('btn-bash');
+    const leapBtn = document.getElementById('btn-leap');
+    const throwBtn = document.getElementById('btn-throw');
+
+    bashBtn.className = 'ability-btn' + (selectedAbility === 'bash' ? ' active' : '') + (player.shieldBashCooldown > 0 ? ' on-cooldown' : '');
+    leapBtn.className = 'ability-btn' + (selectedAbility === 'leap' ? ' active' : '') + (player.leapCooldown > 0 ? ' on-cooldown' : '');
+    throwBtn.className = 'ability-btn' + (selectedAbility === 'throw' ? ' active' : '') + (!player.spearEquipped || player.spearCooldown > 0 ? ' on-cooldown' : '');
+  }
+
+  // ── Input Handling (Desktop Keyboard & Mouse + Mobile Touch) ────────
+  window.addEventListener('keydown', (e) => {
+    // Instant Restart on Game Over / Victory
+    if (gameState === 'GAMEOVER') {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        startGame();
+        return;
       }
+    }
+    if (gameState === 'VICTORY') {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        proceedNextFloor();
+        return;
+      }
+    }
 
-      // Update Projectiles & Collisions
-      for (let i = projectiles.length - 1; i >= 0; i--) {
-        const p = projectiles[i];
-        p.update(dt);
-        if (p.life <= 0 || p.x < 0 || p.x > GW || p.y < 0 || p.y > GH) {
-          projectiles.splice(i, 1);
-          continue;
+    if (gameState !== 'PLAY') return;
+
+    if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Numpad8') tryMoveOrThrust(0, -1);
+    else if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'Numpad2') tryMoveOrThrust(0, 1);
+    else if (e.code === 'KeyA' || e.code === 'ArrowLeft' || e.code === 'Numpad4') tryMoveOrThrust(-1, 0);
+    else if (e.code === 'KeyD' || e.code === 'ArrowRight' || e.code === 'Numpad6') tryMoveOrThrust(1, 0);
+    else if (e.code === 'Digit1' || e.code === 'KeyQ') activateAbility('bash');
+    else if (e.code === 'Digit2' || e.code === 'KeyE') activateAbility('leap');
+    else if (e.code === 'Digit3' || e.code === 'KeyR') activateAbility('throw');
+    else if (e.code === 'Space' || e.code === 'Period' || e.code === 'Numpad5') playerWaitTurn();
+    else if (e.code === 'Escape') { selectedAbility = null; updateActionBarUI(); }
+  });
+
+  window.mobileDirection = function(dc, dr) {
+    tryMoveOrThrust(dc, dr);
+  };
+
+  // Mouse & Touch Tile Selection
+  canvas.addEventListener('pointerdown', (e) => {
+    initAudio();
+    if (gameState !== 'PLAY') return;
+
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = GW / (rect.width || GW);
+    const scaleY = GH / (rect.height || GH);
+    const rawX = (e.clientX - rect.left) * scaleX;
+    const rawY = (e.clientY - rect.top) * scaleY;
+    const unp = (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function')
+      ? NexoraSDK.unprojectPoint(rawX, rawY)
+      : { x: rawX - lastShakeX, y: rawY - lastShakeY };
+    const mouseX = unp.x;
+    const mouseY = unp.y;
+
+    const tile = pxToTile(mouseX, mouseY);
+    if (!tile) return;
+
+    // Handle Selected Abilities on clicked tile
+    if (selectedAbility === 'bash') {
+      const enemy = enemies.find(en => en.hp > 0 && en.c === tile.c && en.r === tile.r);
+      if (enemy && Math.abs(enemy.c - player.c) + Math.abs(enemy.r - player.r) === 1) {
+        executeShieldBash(enemy);
+        return;
+      }
+    } else if (selectedAbility === 'leap') {
+      // Leap within 2-3 tiles range, tile must be empty or lava
+      const dist = Math.abs(tile.c - player.c) + Math.abs(tile.r - player.r);
+      if (dist >= 2 && dist <= 3 && grid[tile.r][tile.c].type !== 1 && !enemies.some(en => en.hp > 0 && en.c === tile.c && en.r === tile.r)) {
+        executeLeap(tile.c, tile.r);
+        return;
+      }
+    } else if (selectedAbility === 'throw') {
+      // Straight line up to 4 tiles
+      if ((tile.c === player.c || tile.r === player.r) && (Math.abs(tile.c - player.c) + Math.abs(tile.r - player.r) <= 4)) {
+        executeSpearThrow(tile.c, tile.r);
+        return;
+      }
+    }
+
+    // Direct movement / melee thrust on adjacent tile click
+    const dc = tile.c - player.c;
+    const dr = tile.r - player.r;
+    if (Math.abs(dc) + Math.abs(dr) === 1) {
+      tryMoveOrThrust(dc, dr);
+    }
+  });
+
+  window.startGame = function() {
+    initAudio();
+    resetChallengeSeedIfPresent();
+    document.getElementById('menuModal').classList.add('hidden');
+    document.getElementById('gameoverModal').classList.add('hidden');
+    document.getElementById('victoryModal').classList.add('hidden');
+    document.getElementById('altarModal').classList.add('hidden');
+
+    score = 0; comboStreak = 0; floorNumber = 1;
+    player.hp = 5; player.maxHp = 5;
+    player.blessings.clear();
+    player.shieldBashCooldown = 0; player.leapCooldown = 0; player.spearCooldown = 0;
+
+    generateFloor(floorNumber);
+    gameState = 'PLAY';
+    updateHUD();
+  };
+
+  function getArenaCache() {
+    if (arenaCacheCanvas) return arenaCacheCanvas;
+    const off = document.createElement('canvas');
+    off.width = GW;
+    off.height = GH;
+    const oc = off.getContext('2d');
+
+    // Sunlit warm sandstone & travertine colosseum courtyard
+    const bgGrad = oc.createRadialGradient(GW * 0.5, GH * 0.44, 60, GW * 0.5, GH * 0.5, GW * 0.72);
+    bgGrad.addColorStop(0, '#4f402e');
+    bgGrad.addColorStop(0.55, '#3b2e21');
+    bgGrad.addColorStop(1, '#261d15');
+    oc.fillStyle = bgGrad;
+    oc.fillRect(0, 0, GW, GH);
+
+    // Subtle colonnade perimeter arches around arena walls
+    oc.fillStyle = 'rgba(214, 189, 146, 0.08)';
+    for (let x = 24; x < GW - 24; x += 64) {
+      oc.fillRect(x, 6, 36, 42);
+      oc.fillRect(x, GH - 48, 36, 42);
+    }
+
+    // Sandstone colosseum arena border & bevel curb
+    const bw = COLS * TILE_W, bh = ROWS * TILE_H;
+    oc.fillStyle = 'rgba(15, 10, 5, 0.38)';
+    oc.fillRect(GRID_X - 14, GRID_Y - 10, bw + 34, bh + 30);
+
+    oc.fillStyle = '#786248';
+    oc.fillRect(GRID_X - 16, GRID_Y - 16, bw + 32, bh + 32);
+    oc.strokeStyle = '#d4a017';
+    oc.lineWidth = 2.5;
+    oc.strokeRect(GRID_X - 16, GRID_Y - 16, bw + 32, bh + 32);
+
+    // Sunlit travertine & sandstone checkerboard slabs with chiseled bevels & mineral veins
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const x = GRID_X + c * TILE_W;
+        const y = GRID_Y + r * TILE_H;
+        const isOdd = (c + r) % 2 === 1;
+        oc.fillStyle = isOdd ? '#d9cbb3' : '#e6dac4';
+        oc.fillRect(x + 1, y + 1, TILE_W - 2, TILE_H - 2);
+        // Subtle travertine mineral vein accent (cached once)
+        if ((r * 5 + c * 3) % 4 === 0) {
+          oc.strokeStyle = isOdd ? 'rgba(130, 108, 80, 0.16)' : 'rgba(155, 132, 102, 0.14)';
+          oc.lineWidth = 1;
+          oc.beginPath();
+          oc.moveTo(x + 8, y + TILE_H - 12);
+          oc.lineTo(x + TILE_W * 0.55, y + TILE_H * 0.48);
+          oc.lineTo(x + TILE_W - 10, y + 12);
+          oc.stroke();
         }
+        // Chiseled sunlit top-left bevel & bottom-right stone edge + corner notch
+        oc.fillStyle = 'rgba(255, 250, 240, 0.48)';
+        oc.fillRect(x + 1, y + 1, TILE_W - 2, 2);
+        oc.fillRect(x + 1, y + 1, 2, TILE_H - 2);
+        oc.fillStyle = 'rgba(92, 74, 52, 0.38)';
+        oc.fillRect(x + 1, y + TILE_H - 3, TILE_W - 2, 2);
+        oc.fillRect(x + TILE_W - 3, y + 1, 2, TILE_H - 2);
+        oc.fillStyle = 'rgba(54, 40, 26, 0.22)';
+        oc.fillRect(x + 2, y + 2, 3, 3);
+      }
+    }
 
-        for (let j = enemies.length - 1; j >= 0; j--) {
-          const e = enemies[j];
-          if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius) {
-            e.hp--;
-            e.squash.trigger(0.2);
-            emitParticles(p.x, p.y, '#ffff00', 4, 100);
-            AudioSys.hit();
-            projectiles.splice(i, 1);
+    // Bronze Greco-Roman corner medallions
+    const corners = [
+      [GRID_X - 16, GRID_Y - 16],
+      [GRID_X + bw + 16, GRID_Y - 16],
+      [GRID_X - 16, GRID_Y + bh + 16],
+      [GRID_X + bw + 16, GRID_Y + bh + 16]
+    ];
+    corners.forEach(([cx, cy]) => {
+      oc.fillStyle = '#b45309';
+      oc.beginPath(); oc.arc(cx, cy, 7, 0, Math.PI * 2); oc.fill();
+      oc.fillStyle = '#fbbf24';
+      oc.beginPath(); oc.arc(cx, cy, 4.5, 0, Math.PI * 2); oc.fill();
+    });
 
-            if (e.hp <= 0) {
-              addTrauma(e.type === 'goliath' ? 0.45 : 0.2);
-              AudioSys.explosion();
-              emitParticles(e.x, e.y, e.color, e.type === 'goliath' ? 30 : 16, 200);
-              orbs.push(new DataOrb(e.x, e.y, e.type === 'goliath' ? 3 : 1));
-              spawnScore(e.x, e.y, `+${e.pts}`, e.color);
-              score += e.pts;
-              document.getElementById('score-disp').innerText = score;
-              enemies.splice(j, 1);
-            }
-            break;
+    arenaCacheCanvas = off;
+    return off;
+  }
+
+  // ── Render Graphics & Visual Identity ──────────────────────────────
+  function draw() {
+    ctx.clearRect(0, 0, GW, GH);
+
+    ctx.save();
+    // Trauma-Squared Camera Shake Matrix (tracked for inverse pointer unprojection)
+    if (screenTrauma > 0) {
+      const shakeMag = screenTrauma * screenTrauma * 22;
+      lastShakeX = (cosmeticRand() - 0.5) * shakeMag;
+      lastShakeY = (cosmeticRand() - 0.5) * shakeMag;
+      ctx.translate(lastShakeX, lastShakeY);
+    } else {
+      lastShakeX = 0;
+      lastShakeY = 0;
+    }
+    if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+      NexoraSDK.juice.setShakeTransform(lastShakeX, lastShakeY);
+    }
+
+    // 1. Cached Sunlit Marble & Sandstone Colosseum Backdrop
+    ctx.drawImage(getArenaCache(), 0, 0);
+
+    const nowTime = performance.now() * 0.003;
+
+    // 2. Render Dynamic Tile Hazards & Interactive Architecture
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const x = GRID_X + c * TILE_W;
+        const y = GRID_Y + r * TILE_H;
+        const cx = x + TILE_W * 0.5;
+        const cy = y + TILE_H * 0.5;
+        const cell = grid[r][c];
+
+        if (cell.type === 1) {
+          // Carved Fluted Granite Doric Pillar
+          ctx.fillStyle = 'rgba(42, 32, 20, 0.38)';
+          ctx.fillRect(x + 9, y + 10, TILE_W - 14, TILE_H - 12);
+          ctx.fillStyle = '#8b8070';
+          ctx.fillRect(x + 8, y + 6, TILE_W - 16, TILE_H - 12);
+          ctx.fillStyle = '#b9ad99';
+          ctx.fillRect(x + 11, y + 8, TILE_W - 22, TILE_H - 18);
+          ctx.strokeStyle = '#5c5244';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 8, y + 6, TILE_W - 16, TILE_H - 12);
+          ctx.fillStyle = '#d4a017';
+          ctx.fillRect(cx - 10, cy - 3, 20, 5);
+        } else if (cell.type === 2) {
+          // Bubbling Molten Magma Fissure with glowing ember rim shimmer
+          const lavaPulse = Math.sin(nowTime * 4 + c * 2 + r * 3) * 0.2 + 0.8;
+          ctx.fillStyle = `rgba(249, 115, 22, ${0.22 * lavaPulse})`;
+          ctx.fillRect(x - 1, y - 1, TILE_W + 2, TILE_H + 2);
+          ctx.fillStyle = '#450a0a';
+          ctx.fillRect(x + 2, y + 2, TILE_W - 4, TILE_H - 4);
+          ctx.strokeStyle = `rgba(251, 146, 60, ${0.65 * lavaPulse})`;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 3, y + 3, TILE_W - 6, TILE_H - 6);
+          ctx.fillStyle = `rgba(234, 88, 12, ${lavaPulse})`;
+          ctx.fillRect(x + 7, y + 6, TILE_W - 14, TILE_H - 12);
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(cx + Math.sin(nowTime * 5 + c) * 6, cy, 7 * lavaPulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
+          ctx.beginPath();
+          ctx.arc(cx - 7 + Math.cos(nowTime * 4 + r) * 3, cy - 6, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell.type === 3) {
+          // Bespoke Vector Marble Doric Altar & Sapphire Brazier
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.18)';
+          ctx.fillRect(x + 3, y + 3, TILE_W - 6, TILE_H - 6);
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(cx - 16, cy + 4, 32, 8);
+          ctx.strokeRect(cx - 16, cy + 4, 32, 8);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(cx - 11, cy - 6, 22, 10);
+          ctx.strokeRect(cx - 11, cy - 6, 22, 10);
+          const fPulse = Math.sin(nowTime * 5) * 2;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 11, 6 + fPulse * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 12, 3, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell.type === 4) {
+          // Banded Oak & Gold War Chest (Vector)
+          ctx.fillStyle = 'rgba(42, 32, 20, 0.3)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 12, 16, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#78350f';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(cx - 14, cy - 8, 28, 18);
+          ctx.strokeRect(cx - 14, cy - 8, 28, 18);
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(cx - 15, cy - 11, 30, 6);
+          ctx.strokeRect(cx - 15, cy - 11, 30, 6);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(cx - 3, cy - 4, 6, 6);
+        } else if (cell.type === 5) {
+          // Carved Emerald Spiral Descent Stairwell (Vector)
+          const portalPulse = Math.sin(nowTime * 6) * 0.25 + 0.75;
+          ctx.fillStyle = '#064e3b';
+          ctx.fillRect(x + 4, y + 4, TILE_W - 8, TILE_H - 8);
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(x + 6, y + 6, TILE_W - 12, TILE_H - 12);
+          for (let ring = 0; ring < 3; ring++) {
+            ctx.strokeStyle = ring === 0 ? '#a7f3d0' : '#10b981';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, (14 - ring * 4) * (0.9 + portalPulse * 0.1), nowTime * (ring % 2 ? -1 : 1), nowTime * (ring % 2 ? -1 : 1) + Math.PI * 1.4);
+            ctx.stroke();
           }
         }
       }
-
-      // Update Enemies
-      for (let i = enemies.length - 1; i >= 0; i--) {
-        enemies[i].update(dt);
-      }
-
-      // Update Orbs
-      for (let i = orbs.length - 1; i >= 0; i--) {
-        if (orbs[i].update(dt)) orbs.splice(i, 1);
-      }
     }
 
-    // Update Particles & Floating Scores
-    for (let i = 0; i < particlePool.length; i++) particlePool[i].update(dt);
-    for (let i = 0; i < floatingScores.length; i++) floatingScores[i].update(dt);
-
-    // ── Render Frame ────────────────────────────────────────────────
-    ctx.save();
-
-    // Trauma-squared Camera Shake Matrix
-    let shakeX = 0, shakeY = 0;
-    if (screenTrauma > 0) {
-      const shakeMagnitude = screenTrauma * screenTrauma * 22;
-      shakeX = (Math.random() - 0.5) * shakeMagnitude;
-      shakeY = (Math.random() - 0.5) * shakeMagnitude;
-      screenTrauma = Math.max(0, screenTrauma - dt * 1.8);
-    }
-    ctx.translate(shakeX, shakeY);
-
-    // 1. Atmospheric Stone Flagstones Floor
-    ctx.fillStyle = '#0f121d';
-    ctx.fillRect(0, 0, GW, GH);
-
-    const tileW = 80, tileH = 45;
-    for (let y = 0; y < GH; y += tileH) {
-      const rowIdx = Math.floor(y / tileH);
-      const rowOffset = (rowIdx % 2 === 1) ? (tileW / 2) : 0;
-      for (let x = -tileW; x < GW + tileW; x += tileW) {
-        const tx = x + rowOffset;
-        const hash = Math.sin(rowIdx * 19.3 + (x / tileW) * 7.7);
-        // Varying slate stone tones
-        ctx.fillStyle = (hash > 0.4) ? '#181e2e' : (hash > -0.2 ? '#141824' : '#111520');
-        ctx.fillRect(tx + 1, y + 1, tileW - 2, tileH - 2);
-
-        // Stone cracks & rune carvings
-        if (hash > 0.65) {
-          ctx.strokeStyle = 'rgba(243, 156, 18, 0.15)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(tx + tileW * 0.5, y + tileH * 0.5, 8, 0, Math.PI * 2);
-          ctx.moveTo(tx + tileW * 0.5 - 6, y + tileH * 0.5);
-          ctx.lineTo(tx + tileW * 0.5 + 6, y + tileH * 0.5);
-          ctx.stroke();
-        } else if (hash < -0.6) {
-          ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(tx + 10, y + 8);
-          ctx.lineTo(tx + 24, y + 22);
-          ctx.lineTo(tx + 38, y + 20);
-          ctx.stroke();
+    // 3. Render Ability Targeting Guides
+    if (selectedAbility === 'bash') {
+      // Highlight adjacent enemies
+      enemies.forEach(e => {
+        if (e.hp > 0 && Math.abs(e.c - player.c) + Math.abs(e.r - player.r) === 1) {
+          const pos = tileToPx(e.c, e.r);
+          ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 3;
+          ctx.strokeRect(pos.x - TILE_W/2 + 3, pos.y - TILE_H/2 + 3, TILE_W - 6, TILE_H - 6);
+        }
+      });
+    } else if (selectedAbility === 'leap') {
+      // Highlight valid landing tiles 2-3 range
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const dist = Math.abs(c - player.c) + Math.abs(r - player.r);
+          if (dist >= 2 && dist <= 3 && grid[r][c].type !== 1 && !enemies.some(en => en.hp > 0 && en.c === c && en.r === r)) {
+            const pos = tileToPx(c, r);
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.25)';
+            ctx.fillRect(pos.x - TILE_W/2 + 2, pos.y - TILE_H/2 + 2, TILE_W - 4, TILE_H - 4);
+          }
         }
       }
     }
 
-    // Flagstone dark mortar grid seams
-    ctx.strokeStyle = '#090b12';
-    ctx.lineWidth = 2;
-    for (let y = 0; y <= GH; y += tileH) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(GW, y); ctx.stroke();
-    }
-
-    // 2. Perimeter Stone Masonry Walls
-    ctx.fillStyle = '#090c14';
-    ctx.fillRect(0, 0, GW, 16);
-    ctx.fillRect(0, GH - 16, GW, 16);
-    ctx.fillRect(0, 0, 16, GH);
-    ctx.fillRect(GW - 16, 0, 16, GH);
-    ctx.strokeStyle = '#1e2638';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(16, 16, GW - 32, GH - 32);
-
-    // 3. Wall Sconce Torches with warm flickering ambient light
-    const torches = [
-      { x: 90, y: 16 }, { x: GW - 90, y: 16 },
-      { x: 90, y: GH - 16 }, { x: GW - 90, y: GH - 16 },
-      { x: 16, y: GH / 2 }, { x: GW - 16, y: GH / 2 }
-    ];
-
-    const torchTime = performance.now() * 0.003;
-    torches.forEach((t, idx) => {
-      // Warm radial lighting gradient
-      const flicker = Math.sin(torchTime * 4 + idx * 2.1) * 6;
-      const torchGlow = ctx.createRadialGradient(t.x, t.y, 10, t.x, t.y, 150 + flicker);
-      torchGlow.addColorStop(0, 'rgba(255, 175, 45, 0.35)');
-      torchGlow.addColorStop(0.45, 'rgba(230, 110, 20, 0.12)');
-      torchGlow.addColorStop(1, 'rgba(230, 110, 20, 0)');
-      ctx.fillStyle = torchGlow;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, 150 + flicker, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Iron bracket
-      ctx.fillStyle = '#2c3e50';
-      ctx.fillRect(t.x - 3, t.y - 3, 6, 8);
-
-      // Flickering flame
-      ctx.fillStyle = '#f39c12';
-      ctx.shadowColor = '#f39c12';
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.arc(t.x + (Math.sin(torchTime * 12 + idx) * 1.5), t.y, 6 + (flicker * 0.2), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff4cc';
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
+    // 4. Render Enemy Telegraphs (Archer laser beams & Mage circles)
+    telegraphs.forEach(t => {
+      if (t.type === 'laser') {
+        const p1 = tileToPx(t.startC, t.startR);
+        const p2 = tileToPx(t.targetC, t.targetR);
+        ctx.strokeStyle = 'rgba(231, 76, 60, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (t.type === 'fire_circle') {
+        const p = tileToPx(t.targetC, t.targetR);
+        ctx.strokeStyle = '#e74c3c';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(231, 76, 60, 0.25)';
+        ctx.fill();
+      } else if (t.type === 'melee_threat') {
+        const p = tileToPx(t.targetC, t.targetR);
+        ctx.strokeStyle = '#e74c3c';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x - TILE_W/2 + 6, p.y - TILE_H/2 + 6, TILE_W - 12, TILE_H - 12);
+      }
     });
 
-    // Draw Orbs
-    for (const o of orbs) o.draw(ctx);
+    // 5. Render Thrown Spear resting in tile
+    if (!player.spearEquipped && player.thrownSpear) {
+      const spPos = tileToPx(player.thrownSpear.c, player.thrownSpear.r);
+      ctx.save();
+      ctx.translate(spPos.x, spPos.y);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = '#d4a017'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(10, -4); ctx.lineTo(10, 4); ctx.fill();
+      ctx.restore();
+    }
 
-    // Draw Enemies
-    for (const e of enemies) e.draw(ctx);
+    // 6. Render Sculpted Enemies (Zero shadowBlur)
+    enemies.forEach(e => {
+      if (e.hp <= 0) return;
+      const p = tileToPx(e.c, e.r);
 
-    // Draw Projectiles
-    for (const p of projectiles) p.draw(ctx);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(e.spring.x, 2.0 - e.spring.x);
 
-    // Draw Player
-    if (player && gameState !== 'GAMEOVER') player.draw(ctx);
+      const rad = e.type === 'boss' ? 20 : (e.type === 'brute' ? 16 : 13);
 
-    // Draw Particles & Scores
+      // Stone contact shadow
+      ctx.fillStyle = 'rgba(28, 20, 12, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, rad * 0.72, rad * 0.88, rad * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (e.type === 'archer') {
+        // Hooded Gorgon Archer + bronze curved bow
+        ctx.fillStyle = '#047857';
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(-2, 0, 10, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+      } else if (e.type === 'mage') {
+        // Pyromancer Cultist + floating ember orb
+        ctx.fillStyle = '#6d28d9';
+        ctx.strokeStyle = '#ddd6fe';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, -rad * 1.1); ctx.lineTo(rad, rad * 0.85); ctx.lineTo(-rad, rad * 0.85); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath(); ctx.arc(0, -rad * 0.5, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (e.type === 'brute' || e.type === 'boss') {
+        // Horned Minotaur / Obsidian Overlord
+        ctx.fillStyle = e.color;
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-rad * 0.65, -rad * 0.5); ctx.lineTo(-rad * 1.15, -rad * 1.1);
+        ctx.moveTo(rad * 0.65, -rad * 0.5); ctx.lineTo(rad * 1.15, -rad * 1.1);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-5, -3, 3.5, 3.5); ctx.fillRect(1.5, -3, 3.5, 3.5);
+      } else {
+        // Bronze/Crimson Underworld Footman with helm crest
+        ctx.fillStyle = '#b91c1c';
+        ctx.strokeStyle = '#fecaca';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-rad * 0.65, -rad * 0.9, rad * 1.3, 5);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-4.5, -2, 3, 3); ctx.fillRect(1.5, -2, 3, 3);
+      }
+
+      // Health bar above enemy
+      ctx.fillStyle = 'rgba(20, 14, 8, 0.78)';
+      ctx.fillRect(-15, -rad - 9, 30, 4.5);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-15, -rad - 9, (e.hp / e.maxHp) * 30, 4.5);
+
+      ctx.restore();
+    });
+
+    // 7. Render Player (Spartan Hoplite)
+    if (gameState !== 'GAMEOVER') {
+      const pp = tileToPx(player.c, player.r);
+      ctx.save();
+      ctx.translate(pp.x, pp.y);
+      ctx.scale(player.spring.x * player.facingX, 2.0 - player.spring.x);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(28, 20, 12, 0.36)';
+      ctx.beginPath(); ctx.ellipse(0, 12, 14, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Crimson Spartan Cloak (trailing behind)
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(-5, -9);
+      ctx.lineTo(-17, 13);
+      ctx.lineTo(-2, 11);
+      ctx.closePath();
+      ctx.fill();
+
+      // Golden Corinthian Helmet & Cuirass
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, -2, 13.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Crimson Horsehair Plume Crest
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-9, -17, 18, 5.5);
+
+      // Hoplon Bronze Shield with Lambda
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(-4, 4, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Λ', -4, 4);
+
+      // Iron Spear pointing forward
+      if (player.spearEquipped) {
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(2, 5); ctx.lineTo(23, 5); ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.moveTo(27, 5); ctx.lineTo(21, 1); ctx.lineTo(21, 9); ctx.closePath(); ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // 8. Render Particles & Floating Damage Scores
     for (let i = 0; i < particlePool.length; i++) particlePool[i].draw(ctx);
-    for (let i = 0; i < floatingScores.length; i++) floatingScores[i].draw(ctx);
+    for (let i = 0; i < floatPool.length; i++) floatPool[i].draw(ctx);
 
     ctx.restore();
   }
 
+  // ── Fixed Delta-Time Loop (60fps Clamped) ───────────────────────────
+  let lastTime = performance.now();
+  let rafId = null;
+  function _rebaseLoopClock() {
+    lastTime = performance.now();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) _rebaseLoopClock();
+  });
+  window.addEventListener('nexora:resume', _rebaseLoopClock);
+
+  function loop(currentTime) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+    if (gameState === 'DESTROYED') return;
+    rafId = requestAnimationFrame(loop);
+
+    // Clamped frame delta time prevents physics spikes
+    const dt = Math.min(Math.max((currentTime - lastTime) / 1000, 0), 0.05);
+    lastTime = currentTime;
+
+    // Decay Screen Trauma
+    if (screenTrauma > 0) {
+      screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
+    }
+
+    // Update Springs
+    player.spring.update(dt);
+    enemies.forEach(e => e.spring.update(dt));
+
+    // Update Particles
+    for (let i = 0; i < particlePool.length; i++) particlePool[i].update(dt);
+    for (let i = 0; i < floatPool.length; i++) floatPool[i].update(dt);
+
+    draw();
+  }
+
+  generateFloor(1);
   rafId = requestAnimationFrame(t => { lastTime = t; loop(t); });
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = performance.now();
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
 })();
 </script>
 </body>

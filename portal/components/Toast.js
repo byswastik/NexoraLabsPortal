@@ -5,33 +5,30 @@
  */
 
 import { announcer } from '../utils/a11y.js';
+import { getPortalHostAudioContext, isUiSoundActive } from '../utils/audioSynth.js';
 
-let sharedAudioCtx = null;
-function getAudioContext() {
-  if (!sharedAudioCtx) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) sharedAudioCtx = new Ctx();
-  }
-  return sharedAudioCtx;
-}
+const MAX_TOASTS = 2;
 
-const MAX_TOASTS = 3;
-
-export function showToast(message) {
-  // 1. Ensure Toast Container exists in DOM
+export function showToast(message, { announce = true } = {}) {
+  // 1. Ensure Toast Container exists in DOM (decorative only; screen reader speech routes through announcer singleton)
   let container = document.getElementById('nexora-toast-container');
   if (!container) {
     container = document.createElement('div');
     container.id = 'nexora-toast-container';
     container.className = 'toast-container';
-    container.setAttribute('role', 'status');
-    container.setAttribute('aria-live', 'polite');
+    container.setAttribute('aria-hidden', 'true');
     document.body.appendChild(container);
   }
 
-  // Announce to screen reader
-  if (message) {
-    announcer.announce(message, 'polite');
+  // Announce to screen reader cleanly without decorative pictographs
+  if (message && announce !== false) {
+    let spoken = String(message).trim();
+    try {
+      spoken = spoken.replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
+    } catch (_) {}
+    if (spoken) {
+      announcer.announce(spoken, 'polite');
+    }
   }
 
   // 2. Enforce max toast limit — remove oldest if exceeding threshold
@@ -56,6 +53,25 @@ export function showToast(message) {
   // 4. Create the Toast Node
   const toast = document.createElement('div');
   toast.className = `toast ${themeClass}`;
+  toast.setAttribute('title', 'Click to dismiss');
+
+  let dismissed = false;
+  let autoDismissTimer = null;
+  const dismissToast = () => {
+    if (dismissed) return;
+    dismissed = true;
+    if (autoDismissTimer) {
+      clearTimeout(autoDismissTimer);
+      autoDismissTimer = null;
+    }
+    toast.classList.remove('show');
+    setTimeout(() => {
+      if (toast.parentNode) {
+        toast.parentNode.removeChild(toast);
+      }
+    }, 260);
+  };
+  toast.addEventListener('click', dismissToast);
   
   // Cyberpunk SVG info icon
   const iconSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -86,30 +102,25 @@ export function showToast(message) {
     toast.classList.add('show');
   }, 10);
 
-  // 7. Dismiss Lifecycle loop
-  setTimeout(() => {
-    toast.classList.remove('show');
-    // Wait for transition to complete before removing element
-    setTimeout(() => {
-      if (toast.parentNode) {
-        toast.parentNode.removeChild(toast);
-      }
-    }, 300);
-  }, 3200);
+  // 7. Dismiss Lifecycle loop (auto-dismiss at 2400ms or click-to-dismiss)
+  autoDismissTimer = setTimeout(dismissToast, 2400);
 }
 
 /**
  * Triggers a short synthesized cyber-beep sound node.
- * Bypasses trigger if nexora_game_muted is true or nexora_ui_sound is not enabled.
- * Reuses a shared AudioContext to avoid creating new ones per toast.
+ * Multiplexed strictly through the shared singleton getPortalHostAudioContext() (DEF-20-03, DEF-04-03).
+ * Decoupled from nexora_game_muted per GEMINI.md Rule 6.
+ * Self-cleaning AudioNode lifecycle eliminates memory leaks (DEF-04-02).
  */
 function triggerToastBeep() {
-  if (localStorage.getItem('nexora_ui_sound') !== 'true') return;
-  if (localStorage.getItem('nexora_game_muted') === 'true') return;
+  if (!isUiSoundActive()) return;
 
   try {
-    const ctx = getAudioContext();
+    const ctx = getPortalHostAudioContext();
     if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
 
     // Quick double synthesized beep
     const playBeep = (freq, time, duration) => {
@@ -120,10 +131,18 @@ function triggerToastBeep() {
       osc.frequency.setValueAtTime(freq, time);
       
       gain.gain.setValueAtTime(0.04, time);
-      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration - 0.005);
+      gain.gain.linearRampToValueAtTime(0, time + duration);
       
       osc.connect(gain);
       gain.connect(ctx.destination);
+      
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch (_) {}
+      };
       
       osc.start(time);
       osc.stop(time + duration);

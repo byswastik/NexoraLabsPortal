@@ -100,14 +100,22 @@ function ensureCanvas() {
   canvas.style.pointerEvents = 'none';
   canvas.style.zIndex = '999999';
 
+  if (typeof canvas.getContext !== 'function') {
+    return null;
+  }
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
   document.body.appendChild(canvas);
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(window.innerWidth * dpr);
   canvas.height = Math.round(window.innerHeight * dpr);
 
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
+  if (typeof ctx.scale === 'function') {
+    ctx.scale(dpr, dpr);
+  }
 
   activeCanvas = canvas;
   activeCtx = ctx;
@@ -120,7 +128,9 @@ function handleResize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   activeCanvas.width = Math.round(window.innerWidth * dpr);
   activeCanvas.height = Math.round(window.innerHeight * dpr);
-  activeCtx.scale(dpr, dpr);
+  if (typeof activeCtx.scale === 'function') {
+    activeCtx.scale(dpr, dpr);
+  }
 }
 
 function loop() {
@@ -173,7 +183,8 @@ export function fireConfetti(options = {}) {
     spread = 80
   } = options;
 
-  ensureCanvas();
+  const res = ensureCanvas();
+  if (!res) return;
   window.addEventListener('resize', handleResize);
 
   const startX = origin.x * window.innerWidth;
@@ -220,7 +231,8 @@ export function triggerStarBurst(x, y, options = {}) {
     colors = ['#ffe600', '#00f0ff', '#ff0055', '#ffffff']
   } = options;
 
-  ensureCanvas();
+  const res = ensureCanvas();
+  if (!res) return;
   window.addEventListener('resize', handleResize);
 
   for (let i = 0; i < count; i++) {

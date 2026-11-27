@@ -10,6 +10,7 @@ import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
+import { announcer } from '../utils/a11y.js';
 
 export class SearchView {
   constructor(params = {}, router) {
@@ -18,38 +19,51 @@ export class SearchView {
     this.query = this.params.query ? this.params.query.trim().slice(0, 64) : '';
   }
 
-  async render() {
-    const results = this.query ? fuzzySearch(this.query, GAMES_DATABASE) : [];
-    const matchedGames = this.query ? results.map(r => r.game) : GAMES_DATABASE;
+  _renderResultCards(results) {
+    return results.map((res, i) => {
+      const cardHtml = renderGameCard(res.game, { staggerIndex: i });
+      if (this.query && res.highlightedTitle) {
+        return cardHtml.replace(
+          /(<div class="card-info-title"[^>]*>)[\s\S]*?(<\/div>)/,
+          (_, open, close) => `${open}${res.highlightedTitle}${close}`
+        );
+      }
+      return cardHtml;
+    }).join('');
+  }
 
-    let cardsMarkup = '';
-    if (matchedGames.length > 0) {
-      cardsMarkup = matchedGames.map((game, i) => 
-        renderGameCard(game, { highlight: this.query, staggerIndex: i })
-      ).join('');
-    } else {
-      cardsMarkup = `
-        <div style="grid-column: 1 / -1; padding: 60px 20px; text-align: center; border-radius: var(--radius-md);" class="glass-panel">
-          <svg viewBox="0 0 24 24" width="48" height="48" fill="var(--text-dim)" style="margin-bottom: 16px; display: inline-block;">
-            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/>
-          </svg>
-          <h2 style="color: var(--accent-cyan); text-transform: uppercase; font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">No Games Found</h2>
-          <p style="color: var(--text-medium); font-size: 0.9rem;">No games found matching "${escapeHtml(this.query)}". Try searching by genre, title, or tags!</p>
-        </div>
-      `;
-    }
+  _renderEmptyState() {
+    return `
+      <div style="grid-column: 1 / -1; padding: 52px 20px; text-align: center; border-radius: var(--radius-md); width: 100%;" class="glass-panel">
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="var(--text-dim)" aria-hidden="true" style="margin-bottom: 14px; display: inline-block;">
+          <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+        </svg>
+        <h2 style="color: var(--text-high); font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; margin: 0 0 8px;">No Games Found</h2>
+        <p style="color: var(--text-medium); font-size: 0.9rem; margin: 0 auto; max-width: 440px;">No games matched "${escapeHtml(this.query)}". Try searching by genre, title, or browse the full catalog.</p>
+        <a href="/" data-link class="btn-cyber" style="display: inline-flex; margin-top: 18px;">Browse All Games</a>
+      </div>
+    `;
+  }
+
+  async render() {
+    const results = fuzzySearch(this.query, GAMES_DATABASE);
+    const matchedGames = results.map(r => r.game);
+
+    const cardsMarkup = matchedGames.length > 0
+      ? this._renderResultCards(results)
+      : this._renderEmptyState();
 
     const titleText = this.query ? `Search Results: "${escapeHtml(this.query)}"` : 'All Games';
 
     return `
       <div class="page-container">
         <!-- Title bar -->
-        <div class="section-title">
+        <h1 class="section-title" style="margin-top: 0;">
           <span>${titleText}</span>
-          <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none;">
+          <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none; font-family: var(--font-body);">
             ${matchedGames.length} games matching
           </span>
-        </div>
+        </h1>
 
         <div class="game-grid">
           ${cardsMarkup}
@@ -109,8 +123,8 @@ export class SearchView {
     const titleSpan = document.querySelector('.section-title span:first-child');
     const matchesSpan = document.querySelector('.section-title span:last-child');
 
-    const results = this.query ? fuzzySearch(this.query, GAMES_DATABASE) : [];
-    const matchedGames = this.query ? results.map(r => r.game) : GAMES_DATABASE;
+    const results = fuzzySearch(this.query, GAMES_DATABASE);
+    const matchedGames = results.map(r => r.game);
 
     if (titleSpan) {
       titleSpan.textContent = this.query ? `Search Results: "${this.query}"` : 'All Games';
@@ -124,23 +138,20 @@ export class SearchView {
 
     if (grid) {
       if (matchedGames.length > 0) {
-        grid.innerHTML = matchedGames.map((game, i) => 
-          renderGameCard(game, { highlight: this.query, staggerIndex: i })
-        ).join('');
+        grid.innerHTML = this._renderResultCards(results);
       } else {
-        grid.innerHTML = `
-          <div style="grid-column: 1 / -1; padding: 60px 20px; text-align: center; border-radius: var(--radius-md); width: 100%;" class="glass-panel">
-            <svg viewBox="0 0 24 24" width="48" height="48" fill="var(--text-dim)" style="margin-bottom: 16px; display: inline-block;">
-              <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 14z"/>
-            </svg>
-            <h2 style="color: var(--accent-cyan); text-transform: uppercase; font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">No Games Found</h2>
-            <p style="color: var(--text-medium); font-size: 0.9rem;">No games found matching "${escapeHtml(this.query)}". Try searching by genre, title, or tags!</p>
-          </div>
-        `;
+        grid.innerHTML = this._renderEmptyState();
       }
 
       // Re-attach stagger + tilt animations for newly rendered cards
       initGameCards(grid);
     }
+
+    announcer.announce(
+      this.query
+        ? `${matchedGames.length} game${matchedGames.length === 1 ? '' : 's'} found for "${this.query}".`
+        : `Showing all ${matchedGames.length} games.`,
+      'polite'
+    );
   }
 }

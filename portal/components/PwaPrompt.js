@@ -14,19 +14,21 @@ let isPromptActive = false;
 
 export function isIosSafari() {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
-  const ua = window.navigator.userAgent;
-  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const ua = window.navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
   const isWebkit = /WebKit/i.test(ua);
-  const isStandalone = ('standalone' in window.navigator) && window.navigator.standalone;
+  const isStandalone = ('standalone' in window.navigator) && Boolean(window.navigator.standalone);
   return isIos && isWebkit && !isStandalone && !/CriOS|FxiOS|OPiOS/i.test(ua);
 }
 
 export function isStandaloneMode() {
   if (typeof window === 'undefined') return false;
-  return window.matchMedia('(display-mode: standalone)').matches || 
-         window.matchMedia('(display-mode: minimal-ui)').matches ||
-         window.matchMedia('(display-mode: fullscreen)').matches ||
-         (window.navigator.standalone === true);
+  const matchMode = (mode) => typeof window.matchMedia === 'function' && window.matchMedia(`(display-mode: ${mode})`).matches;
+  return matchMode('window-controls-overlay') ||
+         matchMode('standalone') ||
+         matchMode('minimal-ui') ||
+         matchMode('fullscreen') ||
+         (typeof navigator !== 'undefined' && (navigator.standalone === true || Boolean(navigator.windowControlsOverlay?.visible)));
 }
 
 export function canInstallPwa() {
@@ -77,7 +79,7 @@ export function initPwaPrompt() {
   // Handle successful installation
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
-    localStorage.setItem('nexora_pwa_installed', 'true');
+    try { localStorage.setItem('nexora_pwa_installed', 'true'); } catch (_) {}
     const modal = document.getElementById('pwa-install-modal');
     if (modal) modal.remove();
     const sheet = document.getElementById('ios-pwa-sheet');
@@ -110,10 +112,21 @@ export function evaluatePromptTrigger() {
   if (isStandaloneMode() || isPromptActive) return;
   if (document.getElementById('pwa-install-modal')) return;
   if (document.getElementById('ios-pwa-sheet')) return;
-  if (localStorage.getItem('nexora_pwa_installed') === 'true') return;
+
+  let isInstalled = false;
+  let snoozeUntil = 0;
+  let sessionCount = 1;
+  let iosSheetShown = false;
+  try {
+    isInstalled = localStorage.getItem('nexora_pwa_installed') === 'true';
+    snoozeUntil = parseInt(localStorage.getItem('nexora_pwa_snooze_until') || '0', 10);
+    sessionCount = parseInt(localStorage.getItem('nexora_session_count') || '1', 10);
+    iosSheetShown = Boolean(localStorage.getItem('nexora_ios_sheet_shown'));
+  } catch (_) {}
+
+  if (isInstalled) return;
 
   // Check 7-day snooze
-  const snoozeUntil = parseInt(localStorage.getItem('nexora_pwa_snooze_until') || '0', 10);
   if (Date.now() < snoozeUntil) return;
 
   // Do not interrupt active gameplay
@@ -121,11 +134,9 @@ export function evaluatePromptTrigger() {
                      (typeof window !== 'undefined' && window.location.pathname.startsWith('/game/'));
   if (isGameplay) return;
 
-  const sessionCount = parseInt(localStorage.getItem('nexora_session_count') || '0', 10);
-
-  if (deferredPrompt && sessionCount >= 3) {
+  if (deferredPrompt && sessionCount >= 1) {
     showCustomPwaPrompt();
-  } else if (isIosSafari() && sessionCount >= 2 && !localStorage.getItem('nexora_ios_sheet_shown')) {
+  } else if (isIosSafari() && sessionCount >= 1 && !iosSheetShown) {
     showIosSafariSheet();
   }
 }
@@ -244,7 +255,7 @@ export function showCustomPwaPrompt(force = false) {
         console.log(`User response to the install prompt: ${outcome}`);
       }
       if (outcome === 'accepted') {
-        localStorage.setItem('nexora_pwa_installed', 'true');
+        try { localStorage.setItem('nexora_pwa_installed', 'true'); } catch (_) {}
       }
       deferredPrompt = null;
       window.dispatchEvent(new CustomEvent('nexora_pwa_installable'));

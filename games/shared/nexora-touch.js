@@ -46,6 +46,13 @@
       };
 
       this._listeners = [];
+      this._cachedCanvasRect = null;
+      this._canvasRectDirty = true;
+      this._touchStartedOnHtml = false;
+
+      if (this.canvas) {
+        this.attachCanvas(this.canvas);
+      }
 
       if (typeof window !== 'undefined') {
         this._bindEvents();
@@ -56,11 +63,34 @@
       const isInteractiveHtml = (el) => {
         if (!el || !el.tagName) return false;
         const tag = el.tagName.toUpperCase();
-        return tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el.closest?.('button, a, input, textarea, select');
+        if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'LABEL') return true;
+        if (typeof el.closest === 'function') {
+          return !!el.closest('button, a, input, textarea, select, label, [role="dialog"], .modal, .cyber-card, [data-scrollable], .scrollable');
+        }
+        return false;
       };
+
+      const invalidateRect = () => {
+        this._canvasRectDirty = true;
+      };
+      window.addEventListener('resize', invalidateRect);
+      window.addEventListener('orientationchange', invalidateRect);
 
       const onTouchStart = (e) => {
         if (!this.enabled) return;
+        if (isInteractiveHtml(e.target)) {
+          this._touchStartedOnHtml = true;
+          return;
+        }
+        this._touchStartedOnHtml = false;
+        this._canvasRectDirty = true;
+
+        const targetCanvas = this.canvas || (e.target && e.target.tagName === 'CANVAS' ? e.target : null);
+        if (targetCanvas && targetCanvas.style) {
+          targetCanvas.style.touchAction = 'none';
+          targetCanvas.style.userSelect = 'none';
+          targetCanvas.style.webkitUserSelect = 'none';
+        }
 
         const claimedIds = new Set();
         // Check virtual buttons first
@@ -71,7 +101,8 @@
               b.active = true;
               b.touchId = t.identifier;
               claimedIds.add(t.identifier);
-              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
+              // Prevent default touch gestures (pinch, bounce) when cancelable on canvas
+              if (e.cancelable) e.preventDefault();
               if (typeof b.callback === 'function') b.callback();
               break;
             }
@@ -91,7 +122,8 @@
               this.startX = touch.clientX;
               this.startY = touch.clientY;
               this.startTime = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
+              // Prevent default touch gestures (pinch, bounce) when cancelable on canvas
+              if (e.cancelable) e.preventDefault();
               this._updateVector();
               break;
             }
@@ -100,13 +132,14 @@
       };
 
       const onTouchMove = (e) => {
-        if (!this.enabled) return;
+        if (!this.enabled || this._touchStartedOnHtml) return;
 
         if (this.active) {
           for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             if (t.identifier === this.touchId) {
-              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
+              // Prevent default touch gestures (pinch, bounce) when cancelable on canvas
+              if (e.cancelable) e.preventDefault();
               this.currentX = t.clientX;
               this.currentY = t.clientY;
               this._updateVector();
@@ -118,6 +151,12 @@
 
       const onTouchEnd = (e) => {
         if (!this.enabled) return;
+        if (this._touchStartedOnHtml) {
+          if (!e.touches || e.touches.length === 0) {
+            this._touchStartedOnHtml = false;
+          }
+          return;
+        }
 
         // Release buttons
         for (let j = 0; j < e.changedTouches.length; j++) {
@@ -126,7 +165,8 @@
             if (b.touchId === t.identifier) {
               b.active = false;
               b.touchId = null;
-              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
+              // Prevent default touch gestures (pinch, bounce) when cancelable on canvas
+              if (e.cancelable) e.preventDefault();
             }
           }
         }
@@ -135,7 +175,8 @@
           for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             if (t.identifier === this.touchId) {
-              if (e.cancelable && !isInteractiveHtml(e.target)) e.preventDefault();
+              // Prevent default touch gestures (pinch, bounce) when cancelable on canvas
+              if (e.cancelable) e.preventDefault();
               // Check for gestures
               const deltaX = t.clientX - this.startX;
               const deltaY = t.clientY - this.startY;
@@ -177,11 +218,26 @@
       window.addEventListener('touchcancel', onTouchEnd, { passive: false });
 
       this._listeners.push(
+        { type: 'resize', fn: invalidateRect },
+        { type: 'orientationchange', fn: invalidateRect },
         { type: 'touchstart', fn: onTouchStart },
         { type: 'touchmove', fn: onTouchMove },
         { type: 'touchend', fn: onTouchEnd },
         { type: 'touchcancel', fn: onTouchEnd }
       );
+    }
+
+    _getCanvasRect(canvas) {
+      if (!canvas) return null;
+      if (canvas === this.canvas && this._cachedCanvasRect && !this._canvasRectDirty) {
+        return this._cachedCanvasRect;
+      }
+      const rect = canvas.getBoundingClientRect();
+      if (canvas === this.canvas) {
+        this._cachedCanvasRect = rect;
+        this._canvasRectDirty = false;
+      }
+      return rect;
     }
 
     _updateVector() {
@@ -195,9 +251,9 @@
         const excess = dist - this.maxRadius;
         const newX = this.originX + Math.cos(this.angle) * excess;
         const newY = this.originY + Math.sin(this.angle) * excess;
-        const canvas = typeof document !== 'undefined' ? document.querySelector('canvas') : null;
+        const canvas = this.canvas || (typeof document !== 'undefined' ? document.querySelector('canvas') : null);
         if (canvas) {
-          const rect = canvas.getBoundingClientRect();
+          const rect = this._getCanvasRect(canvas);
           this.originX = Math.max(rect.left + 20, Math.min(rect.right - 20, newX));
           this.originY = Math.max(rect.top + 20, Math.min(rect.bottom - 20, newY));
         } else {
@@ -241,8 +297,8 @@
 
     getCanvasCoords(clientX, clientY, canvas) {
       if (!canvas) return { x: clientX, y: clientY };
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return { x: clientX, y: clientY };
+      const rect = this._getCanvasRect(canvas);
+      if (!rect || !rect.width || !rect.height) return { x: clientX, y: clientY };
       const scaleX = canvas.width / rect.width;
       const scaleY = canvas.height / rect.height;
       return {
@@ -253,6 +309,12 @@
 
     attachCanvas(canvas) {
       this.canvas = canvas;
+      this._canvasRectDirty = true;
+      if (canvas && canvas.style) {
+        canvas.style.touchAction = 'none';
+        canvas.style.userSelect = 'none';
+        canvas.style.webkitUserSelect = 'none';
+      }
       return this;
     }
 

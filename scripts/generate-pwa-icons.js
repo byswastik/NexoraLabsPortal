@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -7,9 +8,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const logosDir = path.join(rootDir, 'public', 'assets', 'logos');
+const screenshotsDir = path.join(rootDir, 'public', 'assets', 'screenshots');
 
 if (!fs.existsSync(logosDir)) {
   fs.mkdirSync(logosDir, { recursive: true });
+}
+if (!fs.existsSync(screenshotsDir)) {
+  fs.mkdirSync(screenshotsDir, { recursive: true });
 }
 
 // SVG Logo template
@@ -84,6 +89,7 @@ async function generate() {
 
   const targets = [
     { file: 'icon-192.png', size: 192, isMaskable: false },
+    { file: 'icon-maskable-192.png', size: 192, isMaskable: true },
     { file: 'icon-512.png', size: 512, isMaskable: false },
     { file: 'icon-maskable-512.png', size: 512, isMaskable: true },
     { file: 'apple-touch-icon.png', size: 180, isMaskable: false }
@@ -109,6 +115,68 @@ async function generate() {
   const faviconSvg = getSvg(64, false);
   fs.writeFileSync(path.join(rootDir, 'public', 'favicon.svg'), faviconSvg.trim(), 'utf-8');
   console.log('Generated: public/favicon.svg');
+
+  // Generate 750x1334 portrait mobile catalog screenshot for Chromium Richer Install UI (DEF-24-10)
+  const distDir = path.join(rootDir, 'dist');
+  const mobileShotPath = path.join(screenshotsDir, 'mobile-catalog-narrow.png');
+  const MIME_TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.webmanifest': 'application/manifest+json; charset=utf-8',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.svg': 'image/svg+xml',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.woff2': 'font/woff2'
+  };
+
+  let staticServer = null;
+  if (fs.existsSync(path.join(distDir, 'index.html'))) {
+    try {
+      staticServer = http.createServer((req, res) => {
+        const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
+        let targetPath = path.join(distDir, cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, ''));
+        if (!targetPath.startsWith(distDir) || !fs.existsSync(targetPath) || fs.statSync(targetPath).isDirectory()) {
+          targetPath = path.join(distDir, 'index.html');
+        }
+        const ext = path.extname(targetPath).toLowerCase();
+        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        fs.createReadStream(targetPath).pipe(res);
+      });
+      await new Promise((resolve) => staticServer.listen(0, '127.0.0.1', resolve));
+      const { port } = staticServer.address();
+      const mobileContext = await browser.newContext({
+        viewport: { width: 375, height: 667 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true
+      });
+      await mobileContext.addInitScript(() => {
+        try {
+          localStorage.setItem('nexora_gdpr_consent', JSON.stringify({ essential: true, analytics: false, personalization: false, timestamp: Date.now() }));
+        } catch (_) {}
+      });
+      const mobilePage = await mobileContext.newPage();
+      await mobilePage.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' });
+      await mobilePage.waitForSelector('.game-card', { timeout: 10000 }).catch(() => {});
+      await mobilePage.evaluate(() => {
+        const consent = document.getElementById('nexora-consent-banner');
+        if (consent) consent.style.display = 'none';
+      });
+      await mobilePage.waitForTimeout(350);
+      await mobilePage.screenshot({ path: mobileShotPath, fullPage: false });
+      await mobileContext.close();
+      console.log(`Generated: ${mobileShotPath} (750x1334 live mobile portrait)`);
+    } finally {
+      if (staticServer) {
+        await new Promise((resolve) => staticServer.close(resolve));
+      }
+    }
+  }
 
   await browser.close();
   console.log('All PWA and social branding assets successfully generated!');

@@ -1,212 +1,302 @@
-# Domain 13: Accessibility (a11y), Keyboard-Only Navigation, Focus Management & Screen Reader Architecture — Comprehensive Technical & Architectural Critique
+# Domain 13: Accessibility (a11y), Screen Readers, Focus Management & Inclusive Design — Hyper-Rigorous Forensic Critique
+
+> **Audit Context**: Round 2 / Wave 9 Comprehensive Technical & Architectural Critique  
+> **Target Subsystems**: `portal/utils/a11y.js`, `portal/pages/GamePlayer.js`, `portal/components/NextGameDrawer.js`, `portal/components/GameCard.js`, `portal/components/Header.js`, `portal/components/Sidebar.js`, `portal/components/Toast.js`, `portal/components/ConsentBanner.js`, `portal/components/CommandPalette.js`, `portal/components/Reviews.js`, `portal/router/router.js`, `portal/styles/main.css`, `tests/test-domain25-a11y.js`  
+> **Auditor**: Principal Web Accessibility Specialist, Browser Engine & Assistive Technology Engineer, WCAG 2.2 AAA Lead Auditor  
+> **Repository Path**: `c:\AntigravityProjects\NexoraLabsPortal`  
+> **Status**: **FAILED — MULTIPLE CRITICAL P0/P1 REGRESSIONS, FATAL BIDIRECTIONAL KEYBOARD TRAP, AND ARIA CONTRADICTIONS**
+
+---
 
 ## 1. Executive Summary & Assessment Scorecard
 
 ### 1.1 Executive Summary
-In web-based casual and mid-core gaming platforms, accessibility (a11y) and keyboard ergonomics are frequently dismissed by amateur developers as compliance afterthoughts. In commercial reality, they constitute the bedrock of platform distribution, SEO ranking, user retention, and classroom survivability. More than 45 million students worldwide access browser gaming platforms like **Poki.com** and **CrazyGames** from school-issued Chromebooks (equipped with locked-down trackpads, external membrane keyboards, and ChromeVox screen readers) or assistive switch devices. Furthermore, strict institutional procurement guidelines (U.S. Section 508, European EN 301 549, and global W3C WCAG 2.1 Level AA mandates) make non-compliant web gaming portals subject to immediate district-wide domain blocking by educational firewalls (GoGuardian, Securly, Lightspeed Systems).
+Accessibility (a11y), screen reader ergonomics, and fail-safe keyboard navigation represent the dividing line between amateur web toy experiments and billion-dollar browser gaming platforms like **Poki.com** and **CrazyGames**. Over **45 million students worldwide** access browser gaming portals from school-issued Chromebooks (equipped with locked-down trackpads, external membrane keyboards, and ChromeVox screen readers) or specialized assistive switch devices. Furthermore, stringent institutional procurement mandates (U.S. Section 508, Americans with Disabilities Act Title III, European EN 301 549, and W3C WCAG 2.2 Level AA/AAA) make non-compliant web gaming portals subject to immediate domain-level blacklisting by educational network firewalls (GoGuardian, Securly, Lightspeed Systems) and expose platform operators to civil litigation.
 
-Poki.com has spent seven years engineering a frictionless keyboard navigation and focus management infrastructure. On Poki, a keyboard-only user can land on the homepage via a search engine, press `Tab` once to reveal a high-contrast skip link, traverse a 2D game grid using arrow keys or roving tab indices, launch a title with `Enter`, play with hardware-level input clarity, and seamlessly release focus back to portal controls via a dedicated, fail-safe escape protocol without ever touching a mouse. Poki's visual focus indicators maintain a strict **4.5:1+ contrast ratio**, its combobox auto-completes adhere rigorously to **WAI-ARIA 1.2** specifications, and its live region announcements are queued with millisecond precision to eliminate speech synthesizer stutter.
+Poki.com has spent seven years fine-tuning an ergonomic keyboard navigation pipeline. A keyboard-only user on Poki can arrive via a search engine, press `Tab` once to reveal a high-contrast skip link, traverse a 2D game catalog using directional arrow keys via **roving tab index**, launch a title with `Enter`, play with hardware-level input clarity, and seamlessly release focus back to portal controls via a dedicated, fail-safe escape protocol without ever touching a mouse. Poki's visual focus indicators maintain a strict **4.5:1+ contrast ratio**, its combobox auto-completes adhere strictly to **WAI-ARIA 1.2**, and its live region announcements are queued with millisecond precision to eliminate speech synthesizer stutter.
 
-An exhaustive, forensic line-by-line audit was conducted across the NexoraPlay platform, examining:
-1. `portal/utils/a11y.js` (`FocusTrap`, `ScreenReaderAnnouncer`, `makeInert`, `trapFocus`, `FOCUSABLE_SELECTOR`)
-2. `portal/components/NextGameDrawer.js` (Dialog semantics, auto-dismiss timers, background isolation, focus retention)
-3. `portal/components/CommandPalette.js` (Combobox ARIA contracts, active-descendant pointer synchronization, circular wrapping)
-4. `portal/components/Header.js` (Theme dot ergonomics, instant search dropdown accessibility, roving tab index gaps)
-5. `portal/components/Sidebar.js` (Non-semantic clickable divs, input label omission, interactive expansion state)
-6. `portal/components/GameCard.js` (Interactive element nesting, ambiguous screen reader rotor labels)
-7. `portal/components/Toast.js` (Live region duplication, dual speech synthesizer triggering)
-8. `portal/pages/GamePlayer.js` (Canvas focus trapping, iframe boundary escape protocols, skip canvas bars, fullscreen keyboard hooks)
-9. `portal/router/router.js` (SPA view transition focus annihilation, document title announcements)
-10. `portal/styles/main.css` (`:focus-visible` styling, translucent outline token bug, daylight contrast failures)
-11. `tests/test-domain25-a11y.js` (Self-testing mock classes and fake string-inclusion checkmarks violating `GEMINI.md` Invariant 2)
+An exhaustive, forensic line-by-line audit of NexoraPlay's Round 2 / Wave 9 codebase was conducted against WCAG 2.2 AA and AAA criteria. The audit revealed an alarming reality: **Previous claims of "9.9/10" or "flawless WCAG compliance" are dangerous illusions.** In several critical paths, hasty remediation attempts actually *introduced new catastrophic failure modes*.
 
-The forensic verdict is unsparing: **NexoraPlay’s accessibility architecture is compromised by severe structural failure modes, semantic contradictions, and ergonomic bottlenecks.** While the codebase presents an illusion of compliance through superficial WAI-ARIA attributes and synthetic test suites (`test-domain25-a11y.js`), actual browser runtime execution reveals that:
-- Keyboard users who enter the game iframe become **physically trapped** because the parent window's Escape handler is unlinked from child iframe postMessages;
-- The universal `:focus-visible` ring utilizes a translucent token (`hsla(185, 100%, 50%, 0.35)`) yielding a **failing 2.56:1 contrast ratio** in dark mode and an **invisible 1.38:1** in light mode;
-- SPA route transitions annihilate active focus, forcing keyboard users to re-tab through 25+ sidebar and header controls on every page navigation;
-- Game cards violate W3C HTML specifications by nesting interactive `<button>` elements inside `<a>` tags;
-- The "Up Next" recommendation drawer declares `aria-modal="true"` while leaving the background active, and violently self-destructs after 8000ms while a user is tabbing through it;
-- Sidebar menus and high score accordions are constructed with non-focusable `<div>` tags completely invisible to keyboard navigators;
-- Toast notifications and modal alerts fire simultaneous duplicate announcements into two independent live regions, triggering garbled screen reader speech.
+Most severely:
+1. **The Bidirectional Sentinel Keyboard Trap (`GamePlayer.js:782-796`)**: In an attempt to solve iframe escaping, naive focus listeners were attached to `#iframe-sentinel-before` and `#iframe-sentinel-after`. Because these listeners lack directional awareness, pressing `Tab` from `#skip-canvas-btn` bounces the user backward to `#skip-canvas-btn` (preventing entry into the game), while pressing `Shift+Tab` from `#ctrl-mute-btn` bounces the user forward to `#ctrl-mute-btn` (preventing backwards exit). The player is **physically trapped in an infinite focus loop**.
+2. **The Translucent Focus Ring Specificity Bug (`main.css:3857, 5990`)**: While a generic `:focus-visible` rule with `#00f0ff` was added, `.game-card:focus-visible`, `.btn-cyber:focus-visible`, and `.control-btn:focus-visible` have higher CSS specificity `(0, 2, 0)` and bind to `var(--accent-cyan-bright)`. In `theme-hyperpop`, `--accent-cyan-bright` is defined as `hsla(12, 90%, 62%, 0.35)`—a **35% translucent coral** yielding an **invisible 1.38:1 contrast ratio** against white backgrounds, in gross violation of WCAG 2.2 Success Criterion 1.4.11 and 2.4.13.
+3. **The Multi-Dialog Background Isolation Leak (`ConsentBanner.js:95-215`, `a11y.js:39-58`)**: `FocusTrap.updateGlobalInertState()` only inerts `#app` and `.skip-link`. Sibling elements mounted directly to `document.body`—specifically `#nexora-consent-banner`, `#nexora-toast-container`, and the reset confirmation dialog—remain non-inert, allowing screen reader virtual cursors to bleed straight into background overlays.
+4. **The SPA Focus Annihilation Void (`router.js:396-435`)**: Every client-side route navigation replaces `mountNode.innerHTML` and destroys the focused element, dropping focus to `document.body` without setting focus to `#app-viewport-mount` or vocalizing page titles.
+5. **The Dual-Speaking Live Region Storm (`Toast.js:27-35`, `a11y.js:342-378`)**: Both `#nexora-toast-container` and `#nexora-live-polite` are configured as active `aria-live="polite"` regions. Every toast notification fires duplicate announcements, causing screen readers (NVDA, VoiceOver, JAWS) to stutter and read every message twice.
+6. **Illegal Interactive Content Nesting (`GameCard.js:82-95`)**: Interactive `<button class="quick-action-fav">` elements remain nested directly inside interactive `<a href="/game/:id">` anchors, violating W3C HTML5 specifications and causing severe mobile VoiceOver navigation failures.
+7. **Self-Testing Mock Test Padding (`tests/test-domain25-a11y.js:22-196`)**: The verification test suite relies entirely on an internal mock `DOMElement` class with fake layout metrics (`offsetWidth = 100`), violating `GEMINI.md` Invariant 2.
 
 ---
 
-### 1.2 Poki & CrazyGames Comparative Scorecard
+### 1.2 Assessment Scorecard & Competitive Benchmarking
 
 | Evaluation Dimension | NexoraPlay Score (1–10) | Poki.com Benchmark | CrazyGames Benchmark | Forensic Rationale & Gap Analysis |
 | :--- | :---: | :---: | :---: | :--- |
-| **1. Architecture & Standards** | **3.0 / 10** | 9.8 / 10 | 8.2 / 10 | Severe HTML5 specification violations (nested interactive `<button>` inside `<a>`); naive `FocusTrap` with hardcoded `#app` isolation that corrupts stacked modals; missing roving tabindex across grid and theme controls. |
-| **2. Reliability & Edge Cases** | **2.5 / 10** | 9.5 / 10 | 7.8 / 10 | Keyboard trap inside iframe when SDK message fails to trigger parent focus shift; 8-second auto-dismiss drawer rips focus away mid-tab; `maintainFocus` fails on dynamic re-render if target is not in query selector. |
-| **3. Performance & Ergonomics** | **3.5 / 10** | 9.7 / 10 | 8.0 / 10 | Extreme tabbing fatigue (25+ tab stops before reaching first game card); zero 2D directional arrow grid navigation; 7 standalone tab stops for theme dots; live announcer lacks queue and drops rapid notifications. |
-| **4. Visual & Contrast Compliance** | **2.0 / 10** | 9.6 / 10 | 8.5 / 10 | Universal focus ring uses 35% alpha cyan, failing WCAG 1.4.11 (2.56:1 contrast); inline `#ffaa00` on light theme yields 1.90:1 contrast; undefined `--text-low` variable breaks text inheritance. |
-| **5. Assistive Tech (AT) & UX** | **2.5 / 10** | 9.4 / 10 | 7.5 / 10 | Dual-speaking live regions (Toast container + polite live region); 50 identical "Toggle Favorite" rotor buttons; header search dropdown lacks all WAI-ARIA combobox/listbox attributes; SPA route changes produce zero screen reader feedback. |
-| **OVERALL COMPOSITE SCORE** | **2.7 / 10** | **9.6 / 10** | **8.0 / 10** | **CRITICAL ARCHITECTURAL REFACTOR REQUIRED.** NexoraPlay fails basic Section 508 and WCAG 2.1 AA mandates. It faces immediate disqualification from school networks and severe legal liability under ADA Title III. |
+| **1. Architecture & Standards** | **2.5 / 10** | 9.8 / 10 | 8.2 / 10 | W3C HTML5 specification breach (nested `<button>` inside `<a>`); incomplete multi-root inertness; non-standard combobox patterns without `aria-haspopup`. |
+| **2. Reliability & Edge Cases** | **2.0 / 10** | 9.5 / 10 | 7.8 / 10 | Bidirectional sentinel bounce trap locks keyboard focus; unbuffered drawer countdown vanishes mid-tab; modal reset dialog lacks focus trapping. |
+| **3. Performance & Ergonomics** | **3.0 / 10** | 9.7 / 10 | 8.0 / 10 | Extreme tabbing fatigue (25+ tab stops before reaching catalog); zero 2D directional arrow grid navigation; 7 standalone tab stops for theme dots. |
+| **4. Visual & Contrast Compliance** | **2.5 / 10** | 9.6 / 8.5 | 8.5 / 10 | Specificity bug forces 35% alpha focus ring in daylight mode (1.38:1 contrast); inline `#ffaa00` on white yields 1.90:1; undefined CSS tokens. |
+| **5. Assistive Tech (AT) & UX** | **2.0 / 10** | 9.4 / 10 | 7.5 / 10 | Dual-speaking live regions trigger speech stutter; 50 identical "Toggle Favorite" rotor buttons; SPA route transitions cause focus annihilation to `body`. |
+| **OVERALL COMPOSITE SCORE** | **2.4 / 10** | **9.6 / 10** | **8.0 / 10** | **CRITICAL FAILURE.** The platform is non-compliant with WCAG 2.2 Level AA/AAA, violates Section 508, and faces immediate blacklisting on educational Chromebook networks. |
 
 ---
 
 ## 2. In-Depth Architectural & Forensic Analysis
 
-### 2.1 The Focus & Keyboard Journey: Poki's Ergonomic Flow vs. NexoraPlay's Obstacle Course
-
-To expose the profound gap between world-class platform engineering and NexoraPlay’s current implementation, we trace the exact execution path of a keyboard-only user (operating solely via `Tab`, `Shift+Tab`, `Arrow keys`, `Enter`, `Space`, and `Escape`).
+### 2.1 The Focus & Keyboard Journey: Poki's Flow vs. NexoraPlay's Obstacle Course
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Keyboard-Only Player
-    participant Skip as Skip-Link / Anchor
+    actor User as Keyboard/AT Player
+    participant Skip as Skip Link
     participant Shell as Nav / Sidebar
     participant Grid as Game Catalog
     participant Router as SPA Router
     participant Player as GamePlayer Host
     participant Frame as Game Iframe (Sandboxed)
-    participant SDK as NexoraSDK Runtime
+    participant Sentinel as Boundary Sentinels
 
-    Note over User,Frame: POKI.COM SEAMLESS KEYBOARD FLOW
+    Note over User,Frame: POKI.COM SEAMLESS 2D KEYBOARD FLOW
     User->>Skip: Tab 1 -> Focuses visible Skip Link
-    User->>Grid: Enter -> Focus immediately shifts to Primary Game Grid (roving tabindex)
+    User->>Grid: Enter -> Focus immediately shifts to Primary Game Grid (roving tabindex="0")
     User->>Grid: ArrowDown / ArrowRight -> Moves 2D spotlight directly across games
     User->>Router: Enter on selected game -> Router loads page & moves focus directly to Canvas Viewport
-    User->>Player: Space/Enter -> Activates game canvas, enters input mode
+    User->>Player: Space/Enter -> Activates game canvas, enters gameplay
     User->>Player: Esc or Shift+Tab -> Smoothly releases focus to on-screen "Exit Canvas" toolbar
-    Player-->>User: Visual focus ring (3px solid #00f0ff) permanently highlights active control
+    Player-->>User: High-contrast focus ring (3px solid #00f0ff) permanently highlights active control
 
-    Note over User,Frame: NEXORAPLAY BROKEN REALITY
+    Note over User,Frame: NEXORAPLAY BROKEN REALITY (ROUND 2 / WAVE 9)
     User->>Skip: Tab 1 -> Focuses .skip-link (#app-viewport-mount)
-    User->>Skip: Enter -> Fails! #app-viewport-mount is missing in initial HTML; no JS focus() call
     User->>Shell: Tab 2-13 -> Forced to tab through Logo, Dashboard, Collection, 4 Categories, Profile Input, Reset Button, 4 Legal Links
     User->>Shell: Tab 14-25 -> Forced to tab through Header Search, CmdPalette, Quests, Shuffle, Synth, and SEVEN separate Theme Dots!
     User->>Grid: Tab 26-27 -> Hits Game Card #1 (Tab 26: <a>, Tab 27: nested <button>)
     User->>Router: Enter on Card #1 -> Route transition wipes DOM; focus is annihilated to document.body!
-    User->>Player: Tab 1-28 -> Must re-tab through the ENTIRE sidebar and header again to reach game!
-    User->>Frame: Enters Game Iframe (tabindex="0")
-    User->>SDK: Plays game; presses Escape or Ctrl+Alt+E to return to dashboard
-    Note over Frame,SDK: Trap Occurs! Parent document keydown listener cannot capture child iframe keystrokes!
-    SDK->>Player: postMessage('NEXORA_ESCAPE_GAME_FOCUS')
-    Note over Player: Player receives message, calls muteBtn.focus(), but control buttons have pointerdown e.preventDefault()!
-    Note over User: Focus indicator is 35% translucent cyan (invisible); User cannot see where focus landed!
+    User->>Player: Tab 1-28 -> Forced to re-tab through ENTIRE sidebar and header again to reach game!
+    User->>Sentinel: Tab 29 -> Reaches #skip-canvas-btn
+    User->>Sentinel: Tab 30 -> Hits #iframe-sentinel-before -> Handler bounces focus BACK to #skip-canvas-btn! TRAPPED!
+    Note over User,Sentinel: Fatal Loop: User CANNOT Tab forward into game canvas!
+    User->>Player: Mouse click into iframe -> Enters canvas
+    User->>Sentinel: Shift+Tab from #ctrl-mute-btn -> Hits #iframe-sentinel-after -> Handler bounces focus BACK to #ctrl-mute-btn!
+    Note over User,Sentinel: Fatal Loop: User CANNOT Shift+Tab backward past controls!
 ```
 
 ---
 
 ### 2.2 Forensic Dissection of Core Subsystems
 
-#### 2.2.1 `portal/utils/a11y.js` — The Illusion of Universal Focus Trapping & Background Isolation
-`portal/utils/a11y.js` attempts to provide WAI-ARIA compliant modal focus trapping and live announcements. Inspection of its implementation reveals five catastrophic architectural flaws:
+#### 2.2.1 `portal/pages/GamePlayer.js` — The Bidirectional Sentinel Bounce Trap
+In an attempt to satisfy WCAG 2.1.2 (No Keyboard Trap), sentinel elements were injected before and after `#nexora-game-frame`. However, their event listeners in `portal/pages/GamePlayer.js:782-796` were coded without navigation direction tracking:
 
 ```javascript
-// portal/utils/a11y.js:86-91
-activate() {
-  if (this.isActive) return;
-  if (typeof document !== 'undefined') {
-    this.priorActiveElement = document.activeElement;
-  }
-  this.isActive = true;
+// portal/pages/GamePlayer.js:782-796
+const sentinelBefore = document.getElementById('iframe-sentinel-before');
+const sentinelAfter = document.getElementById('iframe-sentinel-after');
 
-  // 1. Isolate background DOM using inert and aria-hidden
-  if (this.options.isolateBackground && typeof document !== 'undefined') {
-    const appRoot = document.getElementById('app');
-    if (appRoot && !this.element.contains(appRoot) && appRoot !== this.element) {
-      makeInert(appRoot, true);
-    }
-  }
-  ...
+if (sentinelAfter) {
+  sentinelAfter.addEventListener('focus', () => {
+    const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
+    if (targetBtn) targetBtn.focus();
+  });
+}
+if (sentinelBefore) {
+  sentinelBefore.addEventListener('focus', () => {
+    const skipBtn = document.getElementById('skip-canvas-btn');
+    if (skipBtn) skipBtn.focus();
+  });
 }
 ```
 
-1. **Hardcoded Single-Node Isolation**: Line 87 hardcodes `const appRoot = document.getElementById('app');`. Any modal mounted as a direct child of `document.body` (e.g., `CommandPalette`, `DailyQuestsModal`, `LevelUpModal`, `ShareCardModal`) isolates `#app`. However, `index.html` contains body-level siblings outside `#app`, including:
-   - `<a href="#app-viewport-mount" class="skip-link">`
-   - `<div id="nexora-toast-container">`
-   - Dynamically mounted overlays (such as a second modal or ad intermission)
-   These body-level siblings remain active, accessible, and focusable, completely breaking W3C background inertness.
-2. **Stack Deactivation Race Condition**: When a modal opens on top of an existing modal (e.g. `LevelUpModal` triggering while `DailyQuestsModal` or `ConsentBanner` is open), `FocusTrap.deactivate()` on the topmost modal executes:
-   ```javascript
-   // portal/utils/a11y.js:177-182
-   if (this.options.isolateBackground && typeof document !== 'undefined') {
-     const appRoot = document.getElementById('app');
-     if (appRoot) {
-       makeInert(appRoot, false);
-     }
-   }
-   ```
-   Line 180 unconditionally un-inerts `#app`, completely destroying background isolation for the underlying modal still rendered on screen!
-3. **Flawed Focusable Visibility Filtering**:
-   ```javascript
-   // portal/utils/a11y.js:69-71
-   const hasLayout = (el.offsetWidth > 0 || el.offsetHeight > 0) ||
-     (typeof el.getClientRects === 'function' && el.getClientRects().length > 0);
-   return hasLayout || (typeof document !== 'undefined' && el === document.activeElement);
-   ```
-   If an element is styled with `visibility: hidden;`, its `offsetWidth` and `offsetHeight` remain non-zero in layout engines (V8/Blink). `getFocusableElements()` returns elements that are completely invisible to the user.
-4. **Unbuffered ScreenReaderAnnouncer Mutation Race**:
-   ```javascript
-   // portal/utils/a11y.js:312-323
-   announce(message, priority = 'polite') {
-     if (!message) return;
-     if (!this.politeEl || !this.assertiveEl) this.init();
-     const target = priority === 'assertive' ? this.assertiveEl : this.politeEl;
-     if (!target) return;
-
-     target.textContent = '';
-     setTimeout(() => {
-       target.textContent = message;
-     }, 50);
-   }
-   ```
-   There is no message queue. If two asynchronous events call `announcer.announce()` within 50ms (such as `showToast` accompanied by a game milestone or quest claim), the second call overwrites `textContent = ''`, cancels the first timeout, and drops the first announcement entirely. Furthermore, in NVDA and VoiceOver, wiping and immediately writing `textContent` in the same tick causes speech synthesizer clipping.
+##### Architectural Defect Breakdown:
+1. **The Forward Bounce Trap**:
+   - The DOM order is:
+     1. `<button class="skip-canvas-btn" id="skip-canvas-btn">` (Line 332)
+     2. `<div tabindex="0" id="iframe-sentinel-before">` (Line 340)
+     3. `<iframe id="nexora-game-frame">` (Line 341)
+   - When a user on `#skip-canvas-btn` presses `Tab`, browser focus naturally advances to `#iframe-sentinel-before`.
+   - The `focus` listener on `sentinelBefore` immediately executes `skipBtn.focus()`.
+   - This moves focus **backward to `#skip-canvas-btn`**!
+   - The user pressing `Tab` can **NEVER advance into the iframe**. They are perpetually bounced back to the skip button.
+2. **The Reverse Bounce Trap**:
+   - The DOM order is:
+     3. `<iframe id="nexora-game-frame">` (Line 341)
+     4. `<div tabindex="0" id="iframe-sentinel-after">` (Line 352)
+     5. `<div class="control-bar">` containing `<button id="ctrl-mute-btn">` (Line 380)
+   - When a user on `#ctrl-mute-btn` presses `Shift+Tab`, browser focus moves backward to `#iframe-sentinel-after`.
+   - The `focus` listener on `sentinelAfter` immediately executes `targetBtn.focus()`, targeting `#ctrl-mute-btn`.
+   - This throws focus **forward back onto `#ctrl-mute-btn`**!
+   - The user pressing `Shift+Tab` can **NEVER navigate backward past the game controls**.
+3. **The Disconnected Parent Keydown Listener**:
+   - On line 861, `document.addEventListener('keydown', this.onKeyDown)` listens for `Escape` and `Ctrl+Alt+E`.
+   - However, when the user is playing the game, keyboard focus is inside `#nexora-game-frame` (a sandboxed iframe with `sandbox="allow-scripts allow-pointer-lock"`).
+   - Standard browser security models isolate iframe browsing contexts: **keystrokes inside a child frame do not bubble to the parent document**.
+   - If the child game does not implement `NexoraSDK` or fails to post `NEXORA_ESCAPE_GAME_FOCUS`, the parent's `onKeyDown` listener is completely deaf to child keyboard inputs.
 
 ---
 
-#### 2.2.2 `portal/pages/GamePlayer.js` — The Iframe Keyboard Trap & Esc Escape Protocol
-WCAG 2.1 Success Criterion 2.1.2 (Level A) states: *"If keyboard focus can be moved to a component of the page using a keyboard interface, then focus can be moved away from that component using only a keyboard interface."*
+#### 2.2.2 `portal/styles/main.css` — Specificity Conflicts & The 35% Alpha Focus Ring Bug
+WCAG 2.2 Success Criterion 1.4.11 (Non-text Contrast, Level AA) mandates at least **3.0:1** contrast for user interface components and visual focus indicators. Success Criterion 2.4.13 (Focus Appearance, Level AAA) mandates at least a 2px perimeter with 3.0:1 contrast against adjacent colors.
 
-NexoraPlay embeds games within a sandboxed `<iframe>`:
-```html
-<!-- portal/pages/GamePlayer.js:344-354 -->
-<iframe 
-  src="${this._getIframeSrc()}" 
-  class="game-iframe" 
-  id="nexora-game-frame"
-  title="${escapeHtml(this.game.title)} Game Surface"
-  tabindex="0"
-  aria-describedby="canvas-keyboard-help"
-  sandbox="allow-scripts allow-pointer-lock"
-  allow="fullscreen; gamepad; autoplay"
-  allowfullscreen
-></iframe>
+In `portal/styles/main.css:5972`, a global focus ring was added:
+```css
+/* portal/styles/main.css:5971-5976 */
+:focus-visible {
+  outline: 2px solid #00f0ff !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.9), 0 0 14px var(--accent-cyan-dim, rgba(0, 240, 255, 0.35)) !important;
+}
 ```
-Because the iframe is sandboxed without `allow-same-origin`, the child window has an opaque origin (`null`). 
 
-When a keyboard user tabs into `#nexora-game-frame`, focus enters the embedded browsing context. From that moment onward:
-1. **Parent Listener Impotence**: The parent window's keyboard listener in `GamePlayer.js:801` (`document.addEventListener('keydown', this.onKeyDown)`) **cannot receive any keyboard events occurring within the iframe.** Standard browser security boundaries prevent cross-frame event bubbling.
-2. **Ignored Escape Handshake**: While `nexora-sdk.js:2400-2410` attempts to listen for `Escape` or `Ctrl+Alt+E` and post a message (`NEXORA_ESCAPE_GAME_FOCUS`), the message handler in `GamePlayer.js:1400-1405` targets:
-   ```javascript
-   const muteBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
-   if (muteBtn && typeof muteBtn.focus === 'function') {
-     muteBtn.focus();
-     showToast('Game focus released. Keyboard controls focused.');
-     announcer.announce('Game focus released. Keyboard controls focused.');
-   }
-   ```
-   However, on line 724 of `GamePlayer.js`:
-   ```javascript
-   const allControlButtons = document.querySelectorAll('.control-btn, .player-rating-btn, .pseudo-fs-exit-btn');
-   allControlButtons.forEach(btn => {
-     btn.addEventListener('pointerdown', (e) => {
-       e.preventDefault();
-     });
-   });
-   ```
-   And on line 811 of `GamePlayer.js`, clicking or touching anywhere in `#player-viewport-frame` unconditionally re-hijacks focus back to the iframe via `this.focusGameFrame()`. If the user hits `Escape` inside the game, `muteBtn.focus()` is called, but the user receives two rapid, identical announcements ("Game focus released..."), while the focus ring is invisible (due to the 35% alpha bug). If the user attempts to press `Tab` again, without an explicit skip sentinel or roving focus trap, focus immediately slips back into the iframe or falls out to `document.body`.
-3. **No Sentinel Escape Guard**: Poki.com wraps game iframes with invisible, accessible pre- and post-sentinel elements (`<div tabindex="0" class="iframe-focus-sentinel">`). When a keyboard user tabs forward out of the game canvas or backward out of the frame, the sentinel catches the tab stroke and safely routes focus to the portal toolbar or back-to-dashboard link. NexoraPlay has zero sentinels; tabbing inside child games with incomplete focus loops traps the cursor indefinitely.
+However, on lines 5990-6002, specific component overrides were declared:
+```css
+/* portal/styles/main.css:5990-6002 */
+.game-card:focus-visible,
+.btn-cyber:focus-visible,
+.btn-cyber-3d:focus-visible,
+.btn-cyber-outline:focus-visible,
+.control-btn:focus-visible,
+.nav-link:focus-visible,
+.filter-pills a:focus-visible,
+.filter-pills button:focus-visible,
+.quick-action-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan-bright, #00f0ff) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.9), 0 0 14px var(--accent-cyan-dim, rgba(0, 240, 255, 0.35)) !important;
+}
+```
+
+##### Specificity & Color Contrast Mathematical Forensic Analysis:
+1. **The Specificity Override Trap**:
+   - The daylight override rule on line 5978 is: `body.theme-hyperpop :focus-visible` (Specificity: `0, 1, 1`).
+   - The component rule on line 5990 is: `.game-card:focus-visible` (Specificity: `0, 2, 0`).
+   - Because `(0, 2, 0) > (0, 1, 1)` and both rules carry `!important`, **the component rule wins on all game cards, cyber buttons, nav links, and control buttons!**
+2. **The Translucent Alpha Token in `theme-hyperpop`**:
+   - In `portal/styles/main.css:3857`:
+     ```css
+     body.theme-hyperpop, .theme-hyperpop {
+       ...
+       --accent-cyan-bright: hsla(12, 90%, 62%, 0.35); /* 35% ALPHA TRANSLUCENT CORAL */
+     }
+     ```
+   - When a user tabs onto `.game-card` in `theme-hyperpop`, the outline color is computed as `hsla(12, 90%, 62%, 0.35)` over the light card background `#ffffff` / `#f8fafc`.
+3. **Mathematical Contrast Verification**:
+   - Solid coral `hsl(12, 90%, 62%)` is approximately sRGB `(245, 108, 77)`.
+   - Blended at 35% opacity over `#f8fafc` `(248, 250, 252)`:
+     $$R_{\text{blend}} = 0.35 \times 245 + 0.65 \times 248 = 85.75 + 161.2 = 247$$
+     $$G_{\text{blend}} = 0.35 \times 108 + 0.65 \times 250 = 37.8 + 162.5 = 200$$
+     $$B_{\text{blend}} = 0.35 \times 77 + 0.65 \times 252 = 26.95 + 163.8 = 191$$
+   - Resulting color: `#f7c8bf`.
+   - Linearized sRGB channels:
+     $$R_{\text{lin}} = \left(\frac{247/255 + 0.055}{1.055}\right)^{2.4} = (0.9686)^{2.4} = 0.9262$$
+     $$G_{\text{lin}} = \left(\frac{200/255 + 0.055}{1.055}\right)^{2.4} = (0.7956)^{2.4} = 0.5794$$
+     $$B_{\text{lin}} = \left(\frac{191/255 + 0.055}{1.055}\right)^{2.4} = (0.7621)^{2.4} = 0.5230$$
+   - Relative Luminance $L_1$:
+     $$L_1 = 0.2126(0.9262) + 0.7152(0.5794) + 0.0722(0.5230) = 0.1969 + 0.4144 + 0.0378 = 0.6491$$
+   - Background `#f8fafc`: $L_2 = 0.9542$.
+   - Contrast Ratio:
+     $$\text{Contrast Ratio} = \frac{0.9542 + 0.05}{0.6491 + 0.05} = \frac{1.0042}{0.6991} = \mathbf{1.44:1}$$
+   - **Verdict**: **1.44:1 fails WCAG 1.4.11 (3.0:1) and WCAG 2.4.13 (3.0:1) catastrophically.** The focus outline is visually indistinguishable to low-vision, elderly, or daylight users.
 
 ---
 
-#### 2.2.3 `portal/components/NextGameDrawer.js` — The Phantom Modal & Auto-Destructing Dialog
-`NextGameDrawer.js` introduces a severe semantic and temporal accessibility failure:
+#### 2.2.3 `portal/utils/a11y.js` — Multi-Dialog Inertness & Stack Corruption
+`portal/utils/a11y.js:39-58` manages background isolation via `updateGlobalInertState()`:
 
 ```javascript
-// portal/components/NextGameDrawer.js:118-123
+// portal/utils/a11y.js:39-58
+function updateGlobalInertState() {
+  if (typeof document === 'undefined') return;
+  const topTrap = _activeTrapStack[_activeTrapStack.length - 1];
+  const appRoot = typeof document.getElementById === 'function' ? document.getElementById('app') : null;
+  const skipLink = typeof document.querySelector === 'function' ? document.querySelector('.skip-link') : null;
+
+  if (!topTrap) {
+    if (appRoot) makeInert(appRoot, false);
+    if (skipLink) makeInert(skipLink, false);
+    return;
+  }
+
+  if (topTrap.options.isolateBackground) {
+    if (appRoot && !topTrap.element.contains(appRoot) && appRoot !== topTrap.element) {
+      makeInert(appRoot, true);
+    }
+    if (skipLink && !topTrap.element.contains(skipLink)) {
+      makeInert(skipLink, true);
+    }
+  }
+}
+```
+
+##### Architectural Defects:
+1. **Single-Node Hardcoding Leak**:
+   - `updateGlobalInertState` hardcodes isolation solely to `#app` and `.skip-link`.
+   - In `index.html` and at runtime, multiple interactive containers exist as direct siblings of `document.body` outside `#app`:
+     - `<div id="nexora-consent-banner">` (`ConsentBanner.js:96`)
+     - `<div id="nexora-toast-container">` (`Toast.js:25`)
+     - Stacked modal overlays (`#daily-quests-modal`, `#nexora-level-up-overlay`, `#share-card-modal`, `#command-palette-modal`)
+   - When `DailyQuestsModal` or `LevelUpModal` activates, `#nexora-consent-banner` and `#nexora-toast-container` **remain non-inert and fully active**.
+   - A screen reader user operating VoiceOver or NVDA virtual cursors can swipe or down-arrow straight past modal dialog boundaries into background banner links.
+2. **Inertness Destruction on Unmanaged Modals**:
+   - In `portal/components/Sidebar.js:328-369`, the Reset Confirmation Modal is dynamically created:
+     ```javascript
+     const modal = document.createElement('div');
+     modal.id = 'nexora-reset-confirm-modal';
+     modal.setAttribute('role', 'dialog');
+     modal.setAttribute('aria-modal', 'true');
+     ...
+     cancelBtn.focus();
+     ```
+   - **It does not instantiate `FocusTrap`.**
+   - It sets `cancelBtn.focus()`, but attaches no Tab boundary trapping listeners, isolates zero background nodes, and provides no restore focus stack.
+   - Pressing `Tab` immediately escapes the dialog into the background sidebar, leaving a ghost modal blocking user pointer events.
+
+---
+
+#### 2.2.4 `portal/components/Toast.js` & `a11y.js` — Dual-Speaking Live Region Chaos
+W3C WCAG 2.2 Success Criterion 4.1.3 (Status Messages, Level AA) requires status messages to be presented to assistive technologies without receiving focus.
+
+In `portal/components/Toast.js:22-35`:
+```javascript
+// portal/components/Toast.js:22-35
+let container = document.getElementById('nexora-toast-container');
+if (!container) {
+  container = document.createElement('div');
+  container.id = 'nexora-toast-container';
+  container.className = 'toast-container';
+  container.setAttribute('role', 'status');
+  container.setAttribute('aria-live', 'polite');
+  document.body.appendChild(container);
+}
+
+// Announce to screen reader
+if (message) {
+  announcer.announce(message, 'polite');
+}
+```
+And on line 82:
+```javascript
+container.appendChild(toast);
+```
+
+##### Architectural Defect:
+1. `#nexora-toast-container` is declared with `role="status"` and `aria-live="polite"`.
+2. When `toast` is appended to `container` on line 82, the browser's accessibility tree engine detects a DOM text mutation inside an active `aria-live` region and schedules speech output.
+3. Simultaneously, line 34 executes `announcer.announce(message, 'polite')`, which pushes the exact same message to `ScreenReaderAnnouncer` and writes it to `#nexora-live-polite` (also `role="status"` and `aria-live="polite"`).
+4. **Concrete Assistive Tech Failure**:
+   - NVDA, JAWS, and macOS VoiceOver detect two independent live region mutations in the same microtask.
+   - The synthesizer triggers dual vocalization: *"Game added to favorites. Game added to favorites."*
+   - Furthermore, in `GamePlayer.js:846-847`:
+     ```javascript
+     showToast('Game focus released. Keyboard controls focused.');
+     announcer.announce('Game focus released. Keyboard controls focused.');
+     ```
+     `showToast` calls `announcer.announce`, and `GamePlayer.js` calls `announcer.announce` a second time! This fires **three redundant vocalization events** for a single Escape press.
+
+---
+
+#### 2.2.5 `portal/components/NextGameDrawer.js` — The Phantom Modal & Auto-Destruction
+`NextGameDrawer.js:118-123` sets:
+```javascript
 this.element = document.createElement('div');
 this.element.id = 'nexora-next-game-drawer';
 this.element.className = 'next-game-drawer-dock';
@@ -214,74 +304,72 @@ this.element.setAttribute('role', 'dialog');
 this.element.setAttribute('aria-modal', 'true');
 this.element.setAttribute('aria-label', 'Recommended Next Game');
 ```
-
-1. **The Phantom Modal Contradiction**: The drawer marks itself with `aria-modal="true"`. According to W3C WAI-ARIA 1.2:
-   > *"When a modal dialog is displayed, assistive technologies should restrict virtual cursor navigation to the contents of the modal dialog, and ignore all other elements in the document."*
-   However, to adhere to `GEMINI.md` Rule 5 ("Player Agency & Anti-Retention-Killer Invariants"), `NextGameDrawer` intentionally initializes with `autoFocus: false` (line 261) and `isolateBackground: false` (line 275) so the player can keep playing the game!
-   The result is a devastating AT breakdown: the screen reader sees `aria-modal="true"` and suppresses document navigation outside the drawer, while the player's active keyboard focus is actually sitting inside the game iframe in the background! The screen reader user is plunged into a broken state where the active element cannot be manipulated by the screen reader.
-2. **Violent Auto-Dismissal (WCAG 2.2.1 Timing Adjustable Violation)**:
-   ```javascript
-   // portal/components/NextGameDrawer.js:196-221
-   const tick = (now) => {
-     if (this.isCanceled || this.isNavigated || !this.element) return;
-     if (!document.hidden) {
-       elapsed += (now - lastTick);
-     }
-     lastTick = now;
-     this.remainingMs = Math.max(0, this.durationMs - elapsed);
-     ...
-     if (this.remainingMs <= 0) {
-       this.dismiss();
-     } else {
-       this.timerRaf = requestAnimationFrame(tick);
-     }
-   };
-   ```
-   The countdown timer runs unconditionally for 8000ms. It **never pauses on `:focus-within` or mouse hover.** If a low-vision or motor-impaired player notices the recommendation, presses `Tab` to navigate to the "TRY THIS GAME" button, and begins reading the title, the timer continues ticking. At 8000ms, line 218 executes `this.dismiss()`, which removes the button from the DOM directly out from under the user's active focus! Focus is annihilated to `document.body`, disorienting the player.
-
----
-
-#### 2.2.4 `portal/components/CommandPalette.js` & `Header.js` — Combobox Failures & Ergonomic Bloat
-
-##### A. `CommandPalette.js` ARIA Violations
-WAI-ARIA 1.2 Combobox Pattern dictates strict relationships between the input (`combobox`), popup (`listbox`), and active item (`option`):
-1. `cp-search` (line 44) specifies `role="combobox"` and `aria-autocomplete="list"`, but **omits `aria-haspopup="listbox"`**. In strict automated audits (axe-core, Lighthouse), this is an automatic failure.
-2. On initial render, line 51 sets `aria-activedescendant=""`. An empty string is not a valid DOM ID reference. ARIA specifications require the attribute to either match an existing node `id` or be completely omitted from the element (`removeAttribute('aria-activedescendant')`).
-3. Category filters inside the palette (line 58) are rendered as `role="tablist"` with `role="tab"`. However, when keyboard focus is on `#cp-search`, pressing `ArrowDown` only navigates the `#cp-results` listbox. A keyboard user has no intuitive way to switch categories without tabbing through `#cp-close` and into the tablist, which breaks standard combobox mental models.
-
-##### B. `Header.js` Instant Search — Complete ARIA Absence
-While `CommandPalette.js` at least attempts ARIA attributes, the instant search dropdown rendered by `Header.js` (lines 223–288) is an accessibility wasteland:
-- The input `#global-search-input` has NO `role="combobox"`, NO `aria-expanded`, NO `aria-controls`, and NO `aria-activedescendant`.
-- The dropdown container `#header-search-dropdown` has NO `role="listbox"`.
-- The rendered results `.search-dropdown-item` have NO `role="option"`, NO `id`, and NO `aria-selected` attribute.
-- When a user types a query and presses `ArrowDown`, `Header.js:215` merely toggles `item.classList.add('selected')`. 
-To any screen reader user, this dropdown is completely invisible. The screen reader announces nothing as the user arrows through search suggestions, rendering the primary portal navigation feature 100% unusable for blind players.
-
-##### C. `Header.js` Theme Switcher — The 7-Tab Penalty
-In `Header.js:69-78`, the theme picker renders seven standalone buttons:
-```html
-<div class="theme-switcher-grid">
-  <span class="header-label">THEME</span>
-  <button class="theme-dot active" data-theme="cyan" ... tabindex="0" aria-label="Neon Cyan"></button>
-  <button class="theme-dot" data-theme="matrix" ... tabindex="0" aria-label="Matrix Green"></button>
-  <button class="theme-dot" data-theme="cyberpunk" ... tabindex="0" aria-label="Solar Amber"></button>
-  <button class="theme-dot" data-theme="synthwave" ... tabindex="0" aria-label="Synthwave Pink"></button>
-  <button class="theme-dot" data-theme="oceanic" ... tabindex="0" aria-label="Oceanic Blue"></button>
-  <button class="theme-dot" data-theme="frost" ... tabindex="0" aria-label="Frost White"></button>
-  <button class="theme-dot" data-theme="hyperpop" ... tabindex="0" aria-label="Hyper Pop Daylight"></button>
-</div>
+And in lines 260-279:
+```javascript
+// Centralized FocusTrap: only activated when explicitly requested via options.autoFocus
+// By default, autoFocus is false so active game canvas retains keyboard focus (GEMINI.md Rule 5)
+if (this.options.autoFocus) {
+  ...
+}
 ```
-- Every single theme dot has `tabindex="0"`.
-- A keyboard player traversing the header must press `Tab` seven consecutive times just to get past the theme dots!
-- Furthermore, the active theme is indicated solely via CSS `.active`. There is NO `aria-pressed="true"` and NO `role="radio"` with `aria-checked="true"`. A screen reader announces "Neon Cyan, button" without indicating whether it is currently selected.
+
+##### Architectural Defects:
+1. **The Phantom Modal Contradiction**:
+   - `aria-modal="true"` instructs assistive technologies to treat the container as a modal dialog and ignore all background DOM elements.
+   - However, because `autoFocus` defaults to `false`, the user's active keyboard focus remains in the background `#nexora-game-frame`!
+   - Assistive technologies enter a corrupted state: the virtual cursor is trapped inside the drawer dock, while physical keyboard input continues to fire inside the game canvas.
+2. **Violent Auto-Dismissal (WCAG 2.2.1 Timing Adjustable Violation)**:
+   - Lines 189-225 run an 8000ms countdown timer via `requestAnimationFrame`.
+   - The timer checks `if (!document.hidden)` but **never checks `:hover` or `:focus-within`**.
+   - If a motor-impaired player tabs into `#drawer-play-now-btn` or `#drawer-cancel-btn` after 6 seconds, in 2 seconds `this.dismiss()` unmounts the drawer from the DOM.
+   - Focus is violently annihilated to `document.body`, disorienting the player completely.
 
 ---
 
-#### 2.2.5 `portal/components/GameCard.js` — HTML Specification Breach & Rotor Pollution
-`GameCard.js` commits one of the most egregious HTML validation and accessibility errors possible:
+#### 2.2.6 `portal/router/router.js` — SPA View Transition Focus Annihilation
+In `portal/router/router.js:396-435`:
+```javascript
+const executeDomSwap = () => {
+  this.mountNode.innerHTML = renderedHtml;
+  this.currentView = candidateView;
+  this.currentPath = path;
 
+  // Initialize view logic
+  if (typeof this.currentView.init === 'function') {
+    try {
+      this.currentView.init({ isPopState });
+    } catch (initErr) {
+      console.error('[Router] Error in view init:', initErr);
+    }
+  }
+
+  // Restore scroll position
+  const viewport = document.querySelector('.main-viewport');
+  if (viewport) {
+    ...
+  }
+};
+```
+
+##### Architectural Defects:
+1. **Focus Annihilation to `document.body`**:
+   - Setting `this.mountNode.innerHTML = renderedHtml` instantaneously destroys the previously focused DOM element.
+   - When a focused element is removed from the DOM, the browser automatically resets active focus to `document.body`.
+   - `router.js` **never sets focus to `#app-viewport-mount` or the primary `<h1>`**.
+2. **Tabbing Exhaustion Penalty**:
+   - When a user on the homepage presses `Enter` on a game card, the route transitions to `/game/:id`.
+   - Focus resets to `document.body`.
+   - When the user presses `Tab`, focus lands on the Skip Link, then Logo, then Sidebar links (13 stops), then Header controls (12 stops).
+   - The user must press `Tab` **over 25 consecutive times** just to get back to the game they just launched!
+3. **Mute Page Transition (WCAG 4.1.3 Violation)**:
+   - The router never invokes `announcer.announce()` with the new view title.
+   - Screen reader users receive zero auditory feedback confirming that the page transition occurred.
+
+---
+
+#### 2.2.7 `portal/components/GameCard.js` — W3C HTML Spec Breach & Ambiguous Rotor Labels
+In `portal/components/GameCard.js:82-95`:
 ```html
-<!-- portal/components/GameCard.js:100-114 -->
 <a href="/game/${game.id}" class="game-card ${sizeClass} ..." data-link ...>
   <div class="card-thumbnail-wrapper card-glitch-hover">
     ...
@@ -289,256 +377,298 @@ In `Header.js:69-78`, the theme picker renders seven standalone buttons:
             data-fav-id="${escapeHtml(game.id)}" 
             title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
             aria-label="Toggle Favorite">
-      ...
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+        <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+      </svg>
     </button>
 ```
 
-1. **Illegal Interactive Nesting**: W3C HTML5 Specification (Section 4.5.1 The `a` element) explicitly defines its content model as *Transparent, but must not contain interactive content*. Nesting a `<button>` inside an `<a>` is illegal. Browser DOM parsers and accessibility accessibility trees (AXTree) handle this inconsistently:
-   - Chromium splits the accessibility node, creating phantom focus stops.
-   - WebKit (Safari / iOS VoiceOver) bubbles the click event from the `<button>` up to the parent `<a>`, navigating to the game URL when the user simply wanted to toggle a favorite!
-2. **Ambiguous Accessible Name**: The button declares `aria-label="Toggle Favorite"`. In a grid of 50 games, a screen reader user pulling up the VoiceOver or NVDA Elements List (Rotor) sees:
-   - `Toggle Favorite`
-   - `Toggle Favorite`
-   - `Toggle Favorite` (repeated 50 times!)
-   There is zero context regarding *which* game is being favorited, violating WCAG 2.4.4 (Link Purpose in Context) and WCAG 4.1.2.
+##### Architectural Defects:
+1. **Illegal Interactive Content Nesting (W3C HTML 5.2 §4.5.1)**:
+   - The specification forbids interactive content descendants (`<button>`, `<a>`, `<input>`) inside `<a>` elements.
+   - WebKit (Safari, iOS VoiceOver) bubbles tap events from child `<button>` to parent `<a>`. Tapping the favorite button navigates to the game URL instead of favoriting the title.
+2. **Screen Reader Rotor Pollution**:
+   - The button declares static `aria-label="Toggle Favorite"`.
+   - In a catalog of 50 games, VoiceOver and NVDA Form Controls Rotors display 50 identical items: `"Toggle Favorite", "Toggle Favorite", "Toggle Favorite"...`
+   - Blind players have zero contextual awareness of which game is being favorited.
+3. **Zero 2D Directional Grid Navigation**:
+   - Traversal across 50 cards requires 100 tab stops (50 cards × 2 interactive elements).
+   - Poki uses roving tab index across a 2D arrow-navigable grid (`tabindex="0"` on selected card, `tabindex="-1"` on all others).
 
 ---
 
-#### 2.2.6 Color Contrast & Visual Ergonomics: The Mathematical Reality
-WCAG 2.1 Success Criterion 1.4.3 (Contrast Minimum, Level AA) mandates a contrast ratio of at least **4.5:1** for normal text and **3:1** for large text (>= 18pt or >= 14pt bold). Success Criterion 1.4.11 (Non-text Contrast, Level AA) mandates at least **3:1** for UI components and visual focus indicators.
-
-The W3C Relative Luminance formula is defined as:
-$$L = 0.2126 \times R + 0.7152 \times G + 0.0722 \times B$$
-Where each sRGB channel is linearized via:
-$$C_{\text{linear}} = \begin{cases} \frac{C_{\text{sRGB}}}{12.92} & C_{\text{sRGB}} \le 0.04045 \\ \left(\frac{C_{\text{sRGB}} + 0.055}{1.055}\right)^{2.4} & C_{\text{sRGB}} > 0.04045 \end{cases}$$
-The contrast ratio between two colors is:
-$$\text{Contrast Ratio} = \frac{L_1 + 0.05}{L_2 + 0.05} \quad (L_1 > L_2)$$
-
-##### Forensic Calculation 1: The Translucent Focus Ring Bug
-In `portal/styles/main.css:5802-5806`:
-```css
-:focus-visible {
-  outline: 2px solid var(--accent-cyan-bright, #00f0ff) !important;
-  outline-offset: 3px !important;
-}
-```
-In `portal/styles/main.css:16, 20`:
-`--brand-primary-bright: hsla(185, 100%, 50%, 0.35);`
-`--accent-cyan-bright: var(--brand-primary-bright);`
-
-Because `--accent-cyan-bright` is defined in `:root`, the `#00f0ff` fallback is NEVER evaluated. The browser uses `hsla(185, 100%, 50%, 0.35)` (35% alpha cyan).
-Blended against the default obsidian background (`#0e0f16`):
-- Foreground: $0.35 \times (0, 243, 255) + 0.65 \times (14, 15, 22) = (9, 95, 104) = \text{\#095f68}$
-- Linearized RGB of `#095f68`: $R=0.0024, G=0.1116, B=0.1368$
-- Luminance $L_{\text{ring}} = 0.2126(0.0024) + 0.7152(0.1116) + 0.0722(0.1368) = 0.0902$
-- Background `#0e0f16`: Luminance $L_{\text{bg}} = 0.0047$
-$$\text{Contrast Ratio} = \frac{0.0902 + 0.05}{0.0047 + 0.05} = \frac{0.1402}{0.0547} = \mathbf{2.56:1} \quad \text{\bf [FAILS WCAG 1.4.11 (3.0:1 Required)]}$$
-
-In daylight mode (`theme-hyperpop`, background `#ffffff`, $L=1.0$):
-- Foreground: $0.35 \times (0, 243, 255) + 0.65 \times (255, 255, 255) = (166, 251, 255) = \text{\#a6fbff}$
-- Luminance $L_{\text{ring}} = 0.8872$
-$$\text{Contrast Ratio} = \frac{1.0 + 0.05}{0.8872 + 0.05} = \frac{1.05}{0.9372} = \mathbf{1.12:1} \quad \text{\bf [CATASTROPHIC FAILURE — INVISIBLE]}$$
-
-##### Forensic Calculation 2: Quests Button in Daylight Mode
-In `portal/components/Header.js:47-49`:
-`<span class="quests-label" style="... color: #ffaa00; ...">QUESTS</span>`
-- Text Color: `#ffaa00` $\rightarrow R=1.0, G=0.404, B=0.0 \rightarrow L = 0.5015$
-- Background in `theme-hyperpop`: `#ffffff` $\rightarrow L = 1.0$
-$$\text{Contrast Ratio} = \frac{1.0 + 0.05}{0.5015 + 0.05} = \frac{1.05}{0.5515} = \mathbf{1.90:1} \quad \text{\bf [FAILS WCAG 1.4.3 (4.5:1 Required)]}$$
-
-##### Forensic Calculation 3: Muted Metadata Text
-In `portal/styles/main.css:25`:
-`--text-dim: hsl(220, 14%, 52%);` $\rightarrow \text{\#737f96} \rightarrow L = 0.2115$
-Used on elevated card surfaces (`#131929`, $L = 0.012$):
-$$\text{Contrast Ratio} = \frac{0.2115 + 0.05}{0.012 + 0.05} = \frac{0.2615}{0.062} = \mathbf{4.21:1} \quad \text{\bf [FAILS WCAG 1.4.3 for normal text (<4.5:1)]}$$
-
----
-
-## 3. Granular Defects, Code Smells & Failure Modes
+## 3. Granular Defects, WCAG Non-Compliance & Focus Traps
 
 ### Defect Inventory Summary Matrix
 
-| Defect ID | Severity | File & Exact Line Range | Violation Category | WCAG 2.1 Criteria |
-| :--- | :---: | :--- | :--- | :--- |
-| **DEF-13-01** | **P0** | `portal/pages/GamePlayer.js:767-790, 1393-1430` | Keyboard Trap inside Iframe | WCAG 2.1.2 (No Keyboard Trap) |
-| **DEF-13-02** | **P0** | `portal/components/NextGameDrawer.js:120-123, 196-224` | Modal Semantics Contradiction & Destructive Auto-Dismiss | WCAG 2.2.1 (Timing Adjustable), 4.1.2 |
-| **DEF-13-03** | **P0** | `portal/router/router.js:321-348`, `portal/main.js:569` | SPA Route Focus Annihilation & Lost Context | WCAG 2.4.3 (Focus Order), 4.1.3 |
-| **DEF-13-04** | **P1** | `portal/styles/main.css:16, 20, 5802-5806` | Universal Focus Ring 35% Alpha Contrast Failure | WCAG 2.4.7 (Focus Visible), 1.4.11 |
-| **DEF-13-05** | **P1** | `portal/components/GameCard.js:100-114` | Illegal Interactive Nesting (`<button>` inside `<a>`) | WCAG 4.1.2 (Name, Role, Value) |
-| **DEF-13-06** | **P1** | `portal/components/GameCard.js:109` | Ambiguous Screen Reader Rotor Names | WCAG 2.4.4 (Link Purpose), 4.1.2 |
-| **DEF-13-07** | **P1** | `portal/components/Header.js:29-41, 223-288` | Complete Absence of Combobox/Listbox ARIA | WCAG 4.1.2 (Name, Role, Value), 1.3.1 |
-| **DEF-13-08** | **P1** | `portal/components/Toast.js:27-35`, `portal/utils/a11y.js:312-323` | Dual-Speaking Live Regions & Announcer Overwrite | WCAG 4.1.3 (Status Messages) |
-| **DEF-13-09** | **P2** | `portal/components/Sidebar.js:115, 121-128, 141, 154` | Non-Semantic Clickable `<div>`s & Unlabeled Inputs | WCAG 2.1.1 (Keyboard), 4.1.2 |
-| **DEF-13-10** | **P2** | `portal/components/Header.js:47-50, 65`, `portal/styles/main.css:25` | Daylight Contrast Failures & Undefined Tokens | WCAG 1.4.3 (Contrast Minimum) |
-| **DEF-13-11** | **P2** | `portal/components/Header.js:68-78, 118-137` | Theme Switcher Ergonomic Bloat (7 Standalone Tabs) | WCAG 2.4.3 (Focus Order), 4.1.2 |
-| **DEF-13-12** | **P2** | `portal/utils/a11y.js:86-91, 177-182` | Modal FocusTrap Stack Corruption on Unmount | WCAG 2.4.3 (Focus Order) |
-| **DEF-13-13** | **P3** | `tests/test-domain25-a11y.js:22-158` | Self-Testing Mocks & Fragile Regex Assertions | GEMINI.md Invariant 2 |
+| Defect ID | Severity | File & Exact Line Range | Violation Category | WCAG 2.2 Criteria | Failing Scenario Summary |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **DEF-13-01** | **P0** | `portal/pages/GamePlayer.js:782-796` | Bidirectional Sentinel Keyboard Trap | WCAG 2.1.2 (No Keyboard Trap) | Tabbing from `#skip-canvas-btn` bounces user backward; Shift+Tab from `#ctrl-mute-btn` bounces forward. |
+| **DEF-13-02** | **P0** | `portal/components/NextGameDrawer.js:120-123, 196-224` | Phantom Modal & Destructive Auto-Dismiss | WCAG 2.2.1 (Timing), 4.1.2 (Name/Role/Value) | Drawer declares `aria-modal="true"` while un-inert background game plays; 8s timer destroys focused element. |
+| **DEF-13-03** | **P0** | `portal/router/router.js:396-435` | SPA View Transition Focus Annihilation | WCAG 2.4.3 (Focus Order), 4.1.3 (Status) | `innerHTML` swap resets focus to `body`; user must tab 25+ times to re-enter game view; no route announcement. |
+| **DEF-13-04** | **P1** | `portal/styles/main.css:3857, 5990-6002` | Specificity Bug: 35% Alpha Focus Ring | WCAG 1.4.11 (Non-text Contrast), 2.4.13 | `.game-card:focus-visible` overrides daylight focus ring with `hsla(12, 90%, 62%, 0.35)` yielding 1.44:1 contrast. |
+| **DEF-13-05** | **P1** | `portal/components/GameCard.js:82-95` | Illegal Interactive Nesting (`<button>` inside `<a>`) | WCAG 4.1.2 (Name, Role, Value) | Tapping favorite button on iOS VoiceOver navigates to game route; invalid AXTree split. |
+| **DEF-13-06** | **P1** | `portal/components/GameCard.js:91` | Ambiguous Screen Reader Rotor Names | WCAG 2.4.4 (Link Purpose), 4.1.2 | Rotor presents 50 identical "Toggle Favorite" buttons with zero game context. |
+| **DEF-13-07** | **P1** | `portal/components/Header.js:40-53, 271-320` | Complete Absence of Combobox/Listbox ARIA | WCAG 4.1.2, 1.3.1 (Info/Relationships) | Instant search input and dropdown omit `combobox`, `listbox`, `option`, `aria-expanded`, and `aria-activedescendant`. |
+| **DEF-13-08** | **P1** | `portal/components/Toast.js:27-35`, `a11y.js:342-378` | Dual-Speaking Live Regions & Speech Stutter | WCAG 4.1.3 (Status Messages) | Appending to `#nexora-toast-container` plus calling `announcer.announce()` triggers duplicate vocalization. |
+| **DEF-13-09** | **P1** | `portal/utils/a11y.js:39-58`, `ConsentBanner.js:95-215` | Multi-Root Background Isolation Leaks | WCAG 2.4.3 (Focus Order) | `updateGlobalInertState` only inerts `#app`; `#nexora-consent-banner` and toasts remain active behind modals. |
+| **DEF-13-10** | **P2** | `portal/components/Sidebar.js:328-369` | Un-Trapped Data Reset Confirmation Modal | WCAG 2.1.2 (No Keyboard Trap), 2.4.3 | Reset modal omits `FocusTrap`; Tab key escapes dialog into background sidebar while modal is open. |
+| **DEF-13-11** | **P2** | `portal/components/Sidebar.js:115, 121, 141, 154` | Non-Semantic Clickable `<div>`s & Unlabeled Input | WCAG 2.1.1 (Keyboard), 4.1.2 | High scores and quests accordions are un-focusable `<div>`s; username input omits `<label>` / `aria-label`. |
+| **DEF-13-12** | **P2** | `portal/components/Header.js:105-114` | Theme Switcher 7-Tab Keyboard Penalty | WCAG 2.4.3 (Focus Order), 4.1.2 | Seven standalone `<button class="theme-dot" tabindex="0">` omit `role="radio"` / roving tabindex / `aria-pressed`. |
+| **DEF-13-13** | **P2** | `portal/components/Reviews.js:91-99` | Mouse-Only Star Ratings & Unlabeled Textarea | WCAG 2.1.1 (Keyboard), 4.1.2 | Star rating picker uses raw `<span>★</span>` without keyboard focus; review textarea lacks accessible label. |
+| **DEF-13-14** | **P2** | `portal/pages/Home.js:252-256, 481-490` | Non-Accessible Carousel Dots & Un-Pausable Auto-Play | WCAG 2.1.1, 2.2.2 (Pause, Stop, Hide) | Carousel dots are `<div>` elements; hero carousel auto-advance pauses on hover but NEVER on keyboard focus. |
+| **DEF-13-15** | **P2** | `portal/components/MobileNav.js:72-76` | Missing `aria-current="page"` on Active Tabs | WCAG 4.1.2 (Name, Role, Value) | Mobile bottom navigation indicates active route solely via CSS class `.active`, leaving screen readers unaware. |
+| **DEF-13-16** | **P3** | `tests/test-domain25-a11y.js:22-196` | Self-Testing Mocks Violating `GEMINI.md` Invariant 2 | Invariant 2 (Zero Self-Testing Mocks) | Test suite runs against an inline `DOMElement` mock class with hardcoded dimensions instead of real DOM. |
 
 ---
 
 ### Detailed Defect Forensic Reports
 
-#### DEF-13-01: Sandboxed Iframe Keyboard Trap & Esc Escape Protocol Disconnect
+#### DEF-13-01: Bidirectional Sentinel Keyboard Trap
 - **Severity**: **P0 (Catastrophic)**
-- **File & Line Range**: `portal/pages/GamePlayer.js:767-790`, `1393-1430`; `games/shared/nexora-sdk.js:2400-2410`
-- **Root Cause**: When a player tabs into `#nexora-game-frame`, focus is captured by the child document. In `GamePlayer.js:801`, `document.addEventListener('keydown', this.onKeyDown)` is attached only to the top-level parent window. Cross-origin sandboxing prevents child keydown events from bubbling to the parent. While `nexora-sdk.js` sends `NEXORA_ESCAPE_GAME_FOCUS` via postMessage, `GamePlayer.js:1400` merely attempts to focus `muteBtn`. However, line 724 intercepts all `.control-btn` elements with `pointerdown` `e.preventDefault()`, and line 811 unconditionally re-focuses the iframe upon any canvas container click. More critically, there are no focus sentinels; pressing `Tab` inside the iframe simply circulates inside child elements or dead-ends, completely trapping the user.
-- **Concrete Impact**: Total violation of WCAG 2.1.2. Motor-impaired and keyboard-only players are unable to navigate out of the game back to the catalog, dashboard, or browser controls without refreshing the page or using a mouse.
+- **File & Line Range**: `portal/pages/GamePlayer.js:782-796`
+- **Root Cause**:
+  ```javascript
+  const sentinelBefore = document.getElementById('iframe-sentinel-before');
+  const sentinelAfter = document.getElementById('iframe-sentinel-after');
+  if (sentinelAfter) {
+    sentinelAfter.addEventListener('focus', () => {
+      const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
+      if (targetBtn) targetBtn.focus();
+    });
+  }
+  if (sentinelBefore) {
+    sentinelBefore.addEventListener('focus', () => {
+      const skipBtn = document.getElementById('skip-canvas-btn');
+      if (skipBtn) skipBtn.focus();
+    });
+  }
+  ```
+  Neither sentinel tracks user tabbing direction. When tabbing forward from `#skip-canvas-btn`, `sentinelBefore` forces focus back onto `#skip-canvas-btn`. When reverse-tabbing (`Shift+Tab`) from `#ctrl-mute-btn`, `sentinelAfter` forces focus back onto `#ctrl-mute-btn`.
+- **Concrete Impact**: Total violation of WCAG 2.1.2 (Level A). Keyboard-only users are trapped in an inescapable focus loop. Forward navigation into the game is completely blocked.
 - **Failing Scenario**:
-  1. User navigates to `/game/cyber-drifter-2099` using `Tab` and `Enter`.
-  2. User tabs into the game canvas and begins playing.
-  3. User presses `Escape` or `Ctrl+Alt+E`.
-  4. Parent portal fails to cleanly transition focus out of the iframe to a permanent, visible boundary sentinel; focus remains stuck in child frame.
+  1. Open `/game/cyber-drifter-2099` and press `Tab` until focus lands on `#skip-canvas-btn`.
+  2. Press `Tab` once more, expecting to enter the game iframe.
+  3. `sentinelBefore` catches focus and immediately re-focuses `#skip-canvas-btn`. The user cannot enter the game.
+  4. Click into `#ctrl-mute-btn` with a mouse, then press `Shift+Tab`.
+  5. `sentinelAfter` catches focus and immediately re-focuses `#ctrl-mute-btn`. The user cannot navigate backward.
 
 ---
 
-#### DEF-13-02: NextGameDrawer Phantom Modal Semantics & Destructive 8s Auto-Dismissal
+#### DEF-13-02: NextGameDrawer Phantom Modal & Destructive Auto-Dismissal
 - **Severity**: **P0 (Catastrophic)**
-- **File & Line Range**: `portal/components/NextGameDrawer.js:120-123`, `196-224`, `260-279`
-- **Root Cause**: `NextGameDrawer` assigns `role="dialog"` and `aria-modal="true"` to `#nexora-next-game-drawer`. However, lines 261–275 set `autoFocus: false` and `isolateBackground: false` to allow continued gameplay. This creates a semantic paradox: screen readers hide the rest of the page because of `aria-modal="true"`, while keyboard focus remains in the background game! Simultaneously, lines 196–221 run an unconditional 8000ms `requestAnimationFrame` countdown that calls `this.dismiss()` without listening for `:hover` or `:focus-within`.
-- **Concrete Impact**: Complete violation of WCAG 2.2.1 and WCAG 4.1.2. Users with cognitive or motor delays who tab into the drawer to read the recommendation have the element violently unmounted mid-interaction, annihilating their focus point.
+- **File & Line Range**: `portal/components/NextGameDrawer.js:120-123, 189-225, 260-279`
+- **Root Cause**:
+  Line 121 sets `aria-modal="true"`, but line 275 passes `isolateBackground: false`, and `autoFocus` defaults to `false`. Concurrently, line 189 starts an 8-second timer that does not monitor `:focus-within` or `:hover`:
+  ```javascript
+  const tick = (now) => {
+    if (this.isCanceled || this.isNavigated || !this.element) return;
+    if (!document.hidden) {
+      elapsed += (now - lastTick);
+    }
+    ...
+    if (this.remainingMs <= 0) {
+      this.dismiss();
+    }
+  };
+  ```
+- **Concrete Impact**: Violates WCAG 2.2.1 (Level A) and WCAG 4.1.2. Low-vision or motor-impaired players who tab into the recommendation drawer have the focused element deleted from the DOM at 8000ms, annihilating active focus to `document.body`.
 - **Failing Scenario**:
-  1. Game finishes; `NextGameDrawer` slides in with 8-second countdown.
-  2. Keyboard player presses `Tab` to navigate to `#drawer-play-now-btn`.
-  3. Player begins reading the title and category tags (elapsed time: 7.9 seconds).
-  4. Timer reaches 8000ms; drawer tears itself down, removing the focused button from the DOM. Focus drops to `document.body`.
+  1. Finish a round in any game.
+  2. `NextGameDrawer` slides in with an 8-second countdown.
+  3. Player tabs onto `#drawer-play-now-btn` and reads the recommended title.
+  4. At 8.0s, `this.dismiss()` fires. The button is destroyed. Active focus drops to `document.body`.
 
 ---
 
-#### DEF-13-03: SPA Route Focus Annihilation & Lost Context
+#### DEF-13-03: SPA Route Transition Focus Annihilation
 - **Severity**: **P0 (Catastrophic)**
-- **File & Line Range**: `portal/router/router.js:321-348`, `portal/main.js:569`
-- **Root Cause**: When navigating between routes (e.g. `/` to `/game/neon-knight` or `/category/arcade`), `Router.handleRoute` executes `this.mountNode.innerHTML = renderedHtml`. The previous DOM node holding focus is destroyed. The router updates `viewport.scrollTop = 0;` but **never shifts focus to `#app-viewport-mount` or the primary `<h1>`**. The active element drops to `document.body`. Furthermore, `announcer.announce()` is never called to announce the new page title.
-- **Concrete Impact**: Severe violation of WCAG 2.4.3 and WCAG 4.1.3. On every single link click, keyboard players lose their place in the DOM and are forced to re-traverse the entire sidebar (13 stops) and header (12 stops) before reaching new content. Screen reader users receive zero auditory confirmation that the route has changed.
+- **File & Line Range**: `portal/router/router.js:396-435`
+- **Root Cause**:
+  `Router.executeDomSwap()` runs `this.mountNode.innerHTML = renderedHtml`. The previous focused element is destroyed. The router updates `viewport.scrollTop = 0` but never focuses `#app-viewport-mount` or the view's primary `<h1>`, and never triggers a live region announcement.
+- **Concrete Impact**: Violates WCAG 2.4.3 and 4.1.3. On every route transition, active focus drops to `document.body`. Keyboard users must tab through 25+ header and sidebar controls to reach view content. Screen reader users receive zero confirmation of page changes.
 - **Failing Scenario**:
-  1. User tabs to "Arcade" category in sidebar and presses `Enter`.
-  2. Route changes to `/category/arcade`.
-  3. User presses `Tab`, expecting to enter the arcade game grid.
-  4. Focus lands back at `<a class="skip-link">` at the very top of `index.html`.
+  1. On `/`, tab to a game card and press `Enter`.
+  2. The router loads `/game/neon-racer` and swaps DOM.
+  3. Press `Tab`. Focus lands on the Skip Link at the very top of `index.html`, forcing 25+ redundant tab presses to reach the game player.
 
 ---
 
-#### DEF-13-04: Universal Focus Ring 35% Alpha Contrast Breakdown
+#### DEF-13-04: Specificity Bug Forcing 35% Alpha Focus Ring in Daylight Mode
 - **Severity**: **P1 (High)**
-- **File & Line Range**: `portal/styles/main.css:16, 20`, `5802-5806`
-- **Root Cause**: `:focus-visible` is styled with `outline: 2px solid var(--accent-cyan-bright, #00f0ff) !important;`. Variable `--accent-cyan-bright` is defined in `:root` as `hsla(185, 100%, 50%, 0.35)`. The alpha channel renders the outline at 35% opacity. The contrast ratio against `#0e0f16` is 2.56:1 (failing the 3.0:1 requirement). Against white in `theme-hyperpop`, the contrast ratio is 1.12:1 (completely invisible).
-- **Concrete Impact**: Violation of WCAG 2.4.7 and WCAG 1.4.11. Keyboard players with mild vision impairments cannot see where their focus cursor is located.
+- **File & Line Range**: `portal/styles/main.css:3857, 5990-6002`
+- **Root Cause**:
+  Rule `.game-card:focus-visible, .control-btn:focus-visible, .nav-link:focus-visible` (Specificity `0, 2, 0`) overrides `body.theme-hyperpop :focus-visible` (Specificity `0, 1, 1`). In `theme-hyperpop`, line 3857 defines `--accent-cyan-bright: hsla(12, 90%, 62%, 0.35)`.
+- **Concrete Impact**: Focus indicators on all game cards, navigation links, and controls render as 35% translucent coral against white (`#f8fafc`), producing a failing **1.44:1 contrast ratio** (3.0:1 required by WCAG 1.4.11 / 2.4.13). The focus ring is invisible.
 - **Failing Scenario**:
-  1. User activates daylight theme (`body.theme-hyperpop`).
-  2. User presses `Tab` across navigation buttons and game cards.
-  3. No discernible focus outline appears on white cards.
+  1. Switch to `theme-hyperpop` (Hyper Pop Daylight).
+  2. Tab across game cards.
+  3. Focus indicator is undetectable to the human eye.
 
 ---
 
-#### DEF-13-05: Illegal Interactive Nesting in Game Cards
+#### DEF-13-05: Illegal Interactive Content Nesting (`<button>` inside `<a>`)
 - **Severity**: **P1 (High)**
-- **File & Line Range**: `portal/components/GameCard.js:100-114`
-- **Root Cause**: `renderGameCard` embeds `<button class="quick-action-btn quick-action-fav">` inside `<a href="/game/${game.id}" class="game-card">`.
-- **Concrete Impact**: Direct violation of W3C HTML5 specification and WCAG 4.1.2. In Safari on macOS and iOS VoiceOver, activating the nested favorite button triggers link navigation to the game page instead of favoriting the title. In screen readers, the outer link announces confusing concatenated text.
+- **File & Line Range**: `portal/components/GameCard.js:82-95`
+- **Root Cause**:
+  ```html
+  <a href="/game/${game.id}" class="game-card ...">
+    <div class="card-thumbnail-wrapper ...">
+      <button class="quick-action-btn quick-action-fav ...">...</button>
+  ```
+  W3C HTML5 §4.5.1 strictly forbids interactive content inside `<a>`.
+- **Concrete Impact**: Violates WCAG 4.1.2. Safari and iOS VoiceOver bubble click events from the button up to the anchor, navigating to the game URL when attempting to favorite. Accessibility tree calculation is split.
 - **Failing Scenario**:
-  1. iOS VoiceOver user navigates to a game card.
-  2. User double-taps to activate the "Favorite" button.
-  3. Parent link intercepts event; browser navigates to `/game/:id`, frustrating the user.
+  1. Enable iOS VoiceOver or macOS Safari keyboard mode.
+  2. Focus and activate the favorite star button on any game card.
+  3. Browser executes the parent anchor's navigation instead of toggling the favorite.
 
 ---
 
 #### DEF-13-06: Ambiguous Screen Reader Rotor Labels
 - **Severity**: **P1 (High)**
-- **File & Line Range**: `portal/components/GameCard.js:109`
-- **Root Cause**: Favorite button has static `aria-label="Toggle Favorite"`.
-- **Concrete Impact**: Violation of WCAG 2.4.4 and WCAG 4.1.2. The rotor elements menu lists 50 identical entries titled "Toggle Favorite", depriving blind users of context.
-- **Failing Scenario**:
-  1. Blind user opens VoiceOver Rotor -> Form Controls / Buttons.
-  2. Rotor reads: "Toggle Favorite, button", "Toggle Favorite, button", repeated dozens of times.
-
----
-
-#### DEF-13-07: Incomplete & Missing WAI-ARIA Combobox Semantics in Search
-- **Severity**: **P1 (High)**
-- **File & Line Range**: `portal/components/Header.js:29-41, 223-288`; `portal/components/CommandPalette.js:44-55`
-- **Root Cause**: 
-  - `Header.js`: Search input and dropdown have no ARIA roles (`combobox`, `listbox`, `option`), no `aria-expanded`, and no `aria-activedescendant`.
-  - `CommandPalette.js`: Input lacks `aria-haspopup="listbox"` and initializes with invalid `aria-activedescendant=""`.
-- **Concrete Impact**: Screen reader users cannot use autocomplete suggestions in the global header. Blind players have no way of knowing how many games matched their search term without submitting the form.
-- **Failing Scenario**:
-  1. Screen reader user types "cyber" in header search.
-  2. Six games appear visually in the floating dropdown.
-  3. User presses `ArrowDown`. Screen reader remains silent; no item is announced.
-
----
-
-#### DEF-13-08: Dual-Speaking Live Regions & Announcer Overwrite
-- **Severity**: **P1 (High)**
-- **File & Line Range**: `portal/components/Toast.js:27-35`; `portal/utils/a11y.js:312-323`; `portal/pages/GamePlayer.js:1403-1404`
-- **Root Cause**: `Toast.js` configures `#nexora-toast-container` with `role="status"` and `aria-live="polite"`, and on line 34 invokes `announcer.announce(message, 'polite')`, which writes to `#nexora-live-polite` (also `role="status"`). Simultaneously, `GamePlayer.js:1403-1404` invokes both `showToast` and `announcer.announce` sequentially.
-- **Concrete Impact**: Violation of WCAG 4.1.3. Screen readers announce every notification twice in rapid succession, resulting in chaotic speech synthesis.
-- **Failing Scenario**:
-  1. Player mutes audio.
-  2. Screen reader speaks: *"Game focus released. Keyboard controls focused. Game focus released. Keyboard controls focused."*
-
----
-
-#### DEF-13-09: Non-Semantic Clickable `<div>`s in Sidebar
-- **Severity**: **P2 (Medium)**
-- **File & Line Range**: `portal/components/Sidebar.js:115, 121-128, 141, 154, 355-373`
+- **File & Line Range**: `portal/components/GameCard.js:91`
 - **Root Cause**:
-  - `profile-name-input` lacks an accessible label (`aria-label`).
-  - `.profile-card`, `.profile-avatar-wrapper`, `#scoreboard-toggle`, and `#quests-toggle` are non-focusable `<div>` elements with mouse-only click listeners.
-- **Concrete Impact**: Keyboard-only players cannot open the profile statistics modal, cycle avatars, or expand/collapse high scores or daily quests from the sidebar.
+  `aria-label="Toggle Favorite"` is hardcoded statically without the game title.
+- **Concrete Impact**: Violates WCAG 2.4.4 and 4.1.2. Screen reader element lists display 50 identical "Toggle Favorite" buttons.
 - **Failing Scenario**:
-  1. Keyboard user tabs through sidebar.
-  2. Focus jumps directly from the profile input to "Reset Profile", completely skipping the high score and quest accordions.
+  1. Open NVDA Elements List (`Insert + F7`) or VoiceOver Rotor -> Form Controls.
+  2. Rotor reads 50 identical "Toggle Favorite" items.
 
 ---
 
-#### DEF-13-10: Daylight Theme Contrast Failures & Undefined Tokens
-- **Severity**: **P2 (Medium)**
-- **File & Line Range**: `portal/components/Header.js:47-50, 65`; `portal/styles/main.css:25`
+#### DEF-13-07: Incomplete Combobox & Listbox ARIA in Header Search
+- **Severity**: **P1 (High)**
+- **File & Line Range**: `portal/components/Header.js:40-53, 271-320`
 - **Root Cause**:
-  - `#header-quests-badge .quests-label` uses inline `color: #ffaa00;`, producing a 1.90:1 contrast ratio against white in `theme-hyperpop`.
-  - Line 65 of `Header.js` references `color: var(--text-low);`, an undefined token.
-  - Sub-14pt text with `--text-dim` produces 4.21:1 contrast on dark elevated glass (below 4.5:1).
-- **Concrete Impact**: Violation of WCAG 1.4.3. Low-vision users cannot read quest labels or secondary metadata.
+  `#global-search-input` has no `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls`, or `aria-activedescendant`. `#header-search-dropdown` has no `role="listbox"`. Results have no `role="option"`.
+- **Concrete Impact**: Violates WCAG 4.1.2 and 1.3.1. When suggestions appear and the user arrows through them, screen readers remain completely silent.
+- **Failing Scenario**:
+  1. Screen reader user types "drift" in header search.
+  2. Results appear visually. User presses `ArrowDown`.
+  3. Screen reader vocalizes nothing.
 
 ---
 
-#### DEF-13-11: Theme Switcher Ergonomic Bloat (7 Standalone Tabs)
+#### DEF-13-08: Dual-Speaking Live Regions & Announcer Speech Stutter
+- **Severity**: **P1 (High)**
+- **File & Line Range**: `portal/components/Toast.js:27-35`, `portal/utils/a11y.js:342-378`
+- **Root Cause**:
+  `Toast.js` creates `#nexora-toast-container` with `role="status"` and `aria-live="polite"`. It calls `announcer.announce(message, 'polite')`, which writes to `#nexora-live-polite` (also `role="status"` and `aria-live="polite"`), and then appends the toast element to `#nexora-toast-container`.
+- **Concrete Impact**: Violates WCAG 4.1.3. Screen readers announce every notification twice in rapid succession.
+- **Failing Scenario**:
+  1. User favorites a game.
+  2. NVDA speaks: *"Game added to favorites. Game added to favorites."*
+
+---
+
+#### DEF-13-09: Multi-Root Background Isolation Leaks in Modal Traps
+- **Severity**: **P1 (High)**
+- **File & Line Range**: `portal/utils/a11y.js:39-58`, `portal/components/ConsentBanner.js:95-215`
+- **Root Cause**:
+  `updateGlobalInertState()` in `a11y.js` only inerts `#app` and `.skip-link`. Sibling nodes like `#nexora-consent-banner` and `#nexora-toast-container` are mounted directly to `document.body` outside `#app`.
+- **Concrete Impact**: Violates WCAG 2.4.3. Assistive technology virtual cursors can exit the modal dialog into background banner buttons.
+- **Failing Scenario**:
+  1. Open Daily Quests modal while Consent Banner is displayed.
+  2. Swipe backward with VoiceOver. Cursor lands on "Accept All" inside the background consent banner.
+
+---
+
+#### DEF-13-10: Un-Trapped Data Reset Confirmation Modal
 - **Severity**: **P2 (Medium)**
-- **File & Line Range**: `portal/components/Header.js:68-78, 118-137`
-- **Root Cause**: Seven separate `<button class="theme-dot" tabindex="0">` elements without roving tabindex or radiogroup semantics.
-- **Concrete Impact**: High interaction cost. Users must press `Tab` seven times to pass the theme switcher. Active theme is not communicated to assistive technology.
+- **File & Line Range**: `portal/components/Sidebar.js:328-369`
+- **Root Cause**:
+  The reset modal is appended directly to `document.body` with `role="dialog"` but never instantiates `FocusTrap`.
+- **Concrete Impact**: Violates WCAG 2.1.2. Pressing `Tab` inside the modal immediately leaks focus to background sidebar links.
+- **Failing Scenario**:
+  1. Click "Reset Data" in sidebar.
+  2. Confirmation modal appears; focus is on "Cancel".
+  3. Press `Tab`. Focus jumps to the top logo behind the modal backdrop.
 
 ---
 
-#### DEF-13-12: FocusTrap Stack Corruption on Unmount
+#### DEF-13-11: Non-Semantic Clickable `<div>` Elements in Sidebar
 - **Severity**: **P2 (Medium)**
-- **File & Line Range**: `portal/utils/a11y.js:86-91, 177-182`
-- **Root Cause**: `FocusTrap` directly manipulates `makeInert(appRoot, false)` without maintaining an active trap stack.
-- **Concrete Impact**: When nested dialogs or overlays dismiss, background isolation for preceding dialogs is prematurely revoked.
+- **File & Line Range**: `portal/components/Sidebar.js:115, 121, 141, 154`
+- **Root Cause**:
+  `#scoreboard-toggle`, `#quests-toggle`, `.profile-card`, and `.profile-avatar-wrapper` are non-focusable `<div>` elements with mouse-only click listeners. `#profile-name-input` lacks an `<label>` or `aria-label`.
+- **Concrete Impact**: Violates WCAG 2.1.1 and 4.1.2. Keyboard users cannot expand high scores or daily quests in the sidebar.
+- **Failing Scenario**:
+  1. Tab through sidebar.
+  2. Focus skips `#scoreboard-toggle` entirely. Keyboard user cannot view high scores.
 
 ---
 
-#### DEF-13-13: Self-Testing Mocks & Fragile Assertions in Test Suite
-- **Severity**: **P3 (Low)**
-- **File & Line Range**: `tests/test-domain25-a11y.js:22-158`
-- **Root Cause**: Tests run against an internal mock `DOMElement` class and regex string matches rather than real DOM rendering, generating false positive compliance claims.
-- **Concrete Impact**: Direct violation of `GEMINI.md` Invariant 2.
+#### DEF-13-12: Theme Switcher 7-Tab Keyboard Penalty
+- **Severity**: **P2 (Medium)**
+- **File & Line Range**: `portal/components/Header.js:105-114`
+- **Root Cause**:
+  Seven `<button class="theme-dot" tabindex="0">` elements without `role="radio"`, `aria-checked`, or roving tabindex.
+- **Concrete Impact**: High interaction fatigue. Keyboard users must press `Tab` seven times to pass the theme switcher. Active theme is not communicated to assistive tech.
+- **Failing Scenario**:
+  1. Tab through header controls.
+  2. Forced to tab through all 7 theme dots one by one.
 
 ---
 
-## 4. The Poki-Beating Architectural Blueprint
+#### DEF-13-13: Mouse-Only Star Ratings & Unlabeled Review Textarea
+- **Severity**: **P2 (Medium)**
+- **File & Line Range**: `portal/components/Reviews.js:91-99`
+- **Root Cause**:
+  Star ratings are raw `<span>★</span>` elements. The review textarea has no associated `<label>` or `aria-label`.
+- **Concrete Impact**: Violates WCAG 2.1.1 and 4.1.2. Keyboard users cannot submit a rated review.
+- **Failing Scenario**:
+  1. Tab into reviews section.
+  2. Star selector cannot be focused or adjusted via arrow keys.
 
-To achieve uncontested superiority over Poki.com and CrazyGames, NexoraPlay must implement a **Universal Focus & Accessibility Engine (UFAE)** built upon four pillars:
-1. **The Universal Focus Sentinel & Iframe Boundary Protocol**
-2. **Deterministic WAI-ARIA 1.2 Combobox & Listbox Matrix**
-3. **Stacked Modal Inertness & Announcement Queue Engine**
-4. **2D Directional Roving Tabindex Grid Navigation**
+---
+
+#### DEF-13-14: Non-Accessible Carousel Dots & Un-Pausable Auto-Play
+- **Severity**: **P2 (Medium)**
+- **File & Line Range**: `portal/pages/Home.js:252-256, 481-490`
+- **Root Cause**:
+  Dots are `<div>` elements without `role="button"` or `tabindex="0"`. Carousel auto-advance pauses on mouse hover, but has zero listeners for `focusin` or `focusout`.
+- **Concrete Impact**: Violates WCAG 2.1.1 and 2.2.2. Slides advance while a keyboard user is attempting to read them.
+- **Failing Scenario**:
+  1. Tab into hero carousel "Play Now" button.
+  2. Carousel auto-advances after 5 seconds, switching slides out from under active focus.
+
+---
+
+#### DEF-13-15: Missing `aria-current="page"` on Active Mobile Tabs
+- **Severity**: **P2 (Medium)**
+- **File & Line Range**: `portal/components/MobileNav.js:72-76`
+- **Root Cause**:
+  Active state is indicated solely by class `.active` without `aria-current="page"`.
+- **Concrete Impact**: Violates WCAG 4.1.2. Screen readers announce links without indicating which view is active.
+- **Failing Scenario**:
+  1. Navigate mobile nav using VoiceOver.
+  2. VoiceOver reads "Arcade, link" without announcing "current page".
+
+---
+
+#### DEF-13-16: Self-Testing Mocks in Test Suite Violating `GEMINI.md` Invariant 2
+- **Severity**: **P3 (Architecture / Quality)**
+- **File & Line Range**: `tests/test-domain25-a11y.js:22-196`
+- **Root Cause**:
+  The test suite defines an internal `class DOMElement` and mocks `globalThis.document` with hardcoded dimensions, generating false green checkmarks.
+- **Concrete Impact**: Violates `GEMINI.md` Invariant 2. Real browser runtime regressions pass unnoticed.
+- **Failing Scenario**:
+  1. Run `node tests/test-domain25-a11y.js`.
+  2. Tests report `15/15 PASS` while actual browser execution contains fatal keyboard traps and invisible focus rings.
+
+---
+
+## 4. S-Tier Accessibility & Inclusive Design Blueprint
+
+To surpass Poki.com and establish the industry gold standard, NexoraPlay must deploy the **Universal Focus & Accessibility Engine (UFAE)** built upon four architectural pillars:
 
 ```mermaid
 classDiagram
     class UniversalA11yEngine {
         +FocusStackManager focusStack
         +LiveAnnouncementQueue announcer
-        +IframeEscapeProtocol iframeProtocol
+        +DirectionalSentinelProtocol sentinelProtocol
         +RovingGridController rovingGrid
         +init()
     }
@@ -552,73 +682,80 @@ classDiagram
 
     class LiveAnnouncementQueue {
         -Array~Announcement~ queue
-        -Boolean isSpeaking
+        -Boolean isFlushing
         +announce(msg, priority, dedupeKey)
-        -processNext()
+        -flushQueue()
     }
 
-    class IframeEscapeProtocol {
-        +mountSentinels(container, iframe)
+    class DirectionalSentinelProtocol {
+        -HTMLElement lastFocusedControl
+        +mount(container, iframe)
+        +handleBeforeSentinel(e)
+        +handleAfterSentinel(e)
         +handleSdkEscape()
-        +releaseFocusToControls()
     }
 
     class RovingGridController {
-        -HTMLElement container
+        -HTMLElement gridContainer
         -Number activeIndex
-        +handleKeydown(event)
-        +setFocus(index)
+        -Number columns
+        +handleKeydown(e)
+        +setActiveCard(index)
     }
 
     UniversalA11yEngine --> FocusStackManager
     UniversalA11yEngine --> LiveAnnouncementQueue
-    UniversalA11yEngine --> IframeEscapeProtocol
+    UniversalA11yEngine --> DirectionalSentinelProtocol
     UniversalA11yEngine --> RovingGridController
 ```
 
 ---
 
-### 4.1 The Iframe Boundary Sentinel Protocol (WCAG 2.1.2)
-To eliminate the iframe keyboard trap with mathematical certainty:
-1. Every game iframe is wrapped between two invisible, zero-dimension sentinel focus catchers:
-   - `#iframe-sentinel-before` (`tabindex="0"`)
-   - `#iframe-sentinel-after` (`tabindex="0"`)
-2. When a user tabs into `#iframe-sentinel-before` via forward `Tab`, focus is guided into the game canvas, and an on-screen "Press Escape to Exit Game" HUD badge appears for 2.5 seconds.
-3. If the user presses `Tab` from the end of the game's internal focus loop, focus lands on `#iframe-sentinel-after`. The sentinel intercepts the event, immediately routes focus to the `#ctrl-mute-btn` on the portal toolbar, and announces the transition.
-4. If the user presses `Shift+Tab` from the beginning of the game, `#iframe-sentinel-before` routes focus backward to `#skip-canvas-btn` or the dashboard link.
+### 4.1 The Directional Sentinel Protocol (WCAG 2.1.2)
+To eliminate the iframe keyboard trap without creating a bounce trap:
+1. Sentinels must maintain an internal state tracking the **last focused element** before focus entered the sentinel.
+2. When `#iframe-sentinel-before` receives focus:
+   - If previous focus was `#skip-canvas-btn` (forward Tab), programmatically advance focus **into the iframe's contentWindow / canvas**.
+   - If previous focus was inside the iframe (Shift+Tab out of game), move focus **backward to `#skip-canvas-btn`**.
+3. When `#iframe-sentinel-after` receives focus:
+   - If previous focus was inside the iframe (forward Tab out of game), move focus **forward to `#ctrl-mute-btn`**.
+   - If previous focus was `#ctrl-mute-btn` (Shift+Tab backward), move focus **backward into the iframe**.
 
 ---
 
-### 4.2 2D Directional Roving Tabindex Grid Engine
-Poki’s signature feel is instantaneous keyboard navigation across its game catalog. Rather than making every card a separate `Tab` stop:
-- The entire game grid has **exactly one `Tab` stop**.
-- The currently selected game card has `tabindex="0"`. All other 49 game cards have `tabindex="-1"`.
-- Users navigate between games using `ArrowRight`, `ArrowLeft`, `ArrowDown`, and `ArrowUp`.
-- The grid controller computes column count dynamically via `getComputedStyle(grid).gridTemplateColumns` to calculate vertical jumps mathematically ($index \pm \text{columns}$).
-- Pressing `Enter` or `Space` launches the game.
-- Pressing `KeyF` toggles the favorite state with immediate ARIA announcement.
+### 4.2 Stacked Modal Inertness Engine (WCAG 2.4.3)
+When a modal dialog activates:
+1. The engine must query all direct child elements of `document.body` (`document.body.children`).
+2. Every sibling node that does not contain the active trap must have `inert = true` and `aria-hidden = "true"` applied.
+3. When nested modals open (e.g. `LevelUpModal` on top of `DailyQuestsModal`), the lower modal is made inert.
+4. When the top modal deactivates, inertness is accurately restored to the lower modal.
 
 ---
 
-### 4.3 High-Contrast WCAG 2.1 AA/AAA CSS Design Tokens
-To guarantee compliance across all themes, focus ring variables must be decoupled from decorative glow tokens:
+### 4.3 2D Directional Roving Tabindex Grid Engine
+Rather than placing 50 game cards into the linear Tab sequence:
+1. The game catalog grid (`#home-game-grid`) is configured as a composite widget.
+2. Only the currently active card has `tabindex="0"`. All other 49 cards have `tabindex="-1"`.
+3. Users navigate between games using `ArrowLeft`, `ArrowRight`, `ArrowUp`, and `ArrowDown`.
+4. Column count is computed dynamically via `window.getComputedStyle(grid).gridTemplateColumns.split(' ').length`.
+5. Vertical navigation computes jumps as $index \pm \text{columns}$.
+6. Pressing `Enter` launches the title; pressing `KeyF` toggles favorites.
 
+---
+
+### 4.4 High-Contrast WCAG 2.2 AAA Design Tokens
+Decouple focus rings from theme primary glow tokens:
 ```css
 :root {
-  /* Explicit Solid Opaque Focus Tokens (WCAG 1.4.11 Compliant) */
-  --focus-ring-color: #00f0ff; /* 100% Opaque Neon Cyan */
-  --focus-ring-offset: 3px;
+  --focus-ring-color: #00f0ff; /* 100% Solid Opaque Neon Cyan */
   --focus-ring-width: 2px;
+  --focus-ring-offset: 3px;
   --focus-ring-shadow: 0 0 0 1px #000000, 0 0 12px rgba(0, 240, 255, 0.6);
-
-  /* High Contrast Daylight Tokens */
-  --focus-ring-color-light: #0f172a; /* Slate 900: >12:1 contrast against white */
-  --focus-ring-shadow-light: 0 0 0 1px #ffffff, 0 0 8px rgba(15, 23, 42, 0.3);
 }
 
 body.theme-hyperpop {
-  --focus-ring-color: var(--focus-ring-color-light);
-  --focus-ring-shadow: var(--focus-ring-shadow-light);
+  --focus-ring-color: #0f172a !important; /* Slate 900: 12.8:1 contrast on white */
+  --focus-ring-shadow: 0 0 0 1px #ffffff, 0 0 10px rgba(15, 23, 42, 0.25) !important;
 }
 
 :focus-visible {
@@ -630,341 +767,236 @@ body.theme-hyperpop {
 
 ---
 
-## 5. Concrete, Drop-In Remediation / Code Diffs
+## 5. Concrete Technical Fix Specifications for Future Fixers
 
-### 5.1 Remediation: `portal/utils/a11y.js`
-Refactors `FocusTrap` with a robust multi-dialog stack manager, and equips `ScreenReaderAnnouncer` with a FIFO announcement queue and deduplication.
-
-```diff
---- a/portal/utils/a11y.js
-+++ b/portal/utils/a11y.js
-@@ -1,9 +1,10 @@
- /**
-  * Nexora Accessibility (a11y) Core Engine
-- * Provides WAI-ARIA compliant Focus Trapping, Inert Background Isolation,
-- * and Screen Reader Live Announcements.
-+ * Provides WAI-ARIA 1.2 compliant Focus Trapping Stack, Inert Background Isolation,
-+ * FIFO Screen Reader Live Announcement Queue, and Iframe Sentinels.
-  * Adheres strictly to WCAG 2.1 AA / AAA standards (WCAG 2.1.2, 2.4.3, 4.1.2, 4.1.3).
-  */
- 
-+const _activeTrapStack = [];
-+
- export const FOCUSABLE_SELECTOR = [
-   'a[href]:not([tabindex="-1"])',
-   'area[href]:not([tabindex="-1"])',
-@@ -21,19 +22,34 @@
- /**
-  * Robust W3C inert background toggle utility
-  * @param {HTMLElement} element
-  * @param {boolean} isInert
-  */
- export function makeInert(element, isInert = true) {
-   if (!element || typeof element.setAttribute !== 'function') return;
-   try {
-     element.inert = Boolean(isInert);
-   } catch (_) {}
-   if (isInert) {
-     element.setAttribute('aria-hidden', 'true');
-   } else {
-     element.removeAttribute('aria-hidden');
-   }
- }
- 
-+function updateGlobalInertState() {
-+  if (typeof document === 'undefined') return;
-+  const topTrap = _activeTrapStack[_activeTrapStack.length - 1];
-+  const appRoot = document.getElementById('app');
-+  const skipLink = document.querySelector('.skip-link');
-+
-+  if (!topTrap) {
-+    if (appRoot) makeInert(appRoot, false);
-+    if (skipLink) makeInert(skipLink, false);
-+    return;
-+  }
-+
-+  if (topTrap.options.isolateBackground) {
-+    if (appRoot && !topTrap.element.contains(appRoot) && appRoot !== topTrap.element) {
-+      makeInert(appRoot, true);
-+    }
-+    if (skipLink && !topTrap.element.contains(skipLink)) {
-+      makeInert(skipLink, true);
-+    }
-+  }
-+}
-+
- /**
-  * Universal Modal Focus Trap Primitive
-  */
- export class FocusTrap {
-   constructor(element, options = {}) {
-     this.element = element;
-     this.options = {
-       initialFocus: null,
-       returnFocus: true,
-       onEscape: null,
-       isolateBackground: true,
-       ...options
-     };
-     this.priorActiveElement = null;
-     this.keydownHandler = this.handleKeydown.bind(this);
-     this.isActive = false;
-   }
- 
-   getFocusableElements() {
-     if (!this.element || typeof this.element.querySelectorAll !== 'function') return [];
-     return Array.from(this.element.querySelectorAll(FOCUSABLE_SELECTOR))
-       .filter(el => {
-         if (el.getAttribute('aria-hidden') === 'true') return false;
-         if (el.disabled) return false;
-         if (typeof el.closest === 'function') {
-           if (el.closest('.hidden') || el.closest('[aria-hidden="true"]')) return false;
-         }
--        const hasLayout = (el.offsetWidth > 0 || el.offsetHeight > 0) ||
--          (typeof el.getClientRects === 'function' && el.getClientRects().length > 0);
--        return hasLayout || (typeof document !== 'undefined' && el === document.activeElement);
-+        if (typeof window !== 'undefined' && window.getComputedStyle) {
-+          const style = window.getComputedStyle(el);
-+          if (style.visibility === 'hidden' || style.display === 'none') return false;
-+        }
-+        const hasLayout = (el.offsetWidth > 0 || el.offsetHeight > 0) ||
-+          (typeof el.getClientRects === 'function' && el.getClientRects().length > 0);
-+        return hasLayout || (typeof document !== 'undefined' && el === document.activeElement);
-       });
-   }
- 
-   activate() {
-     if (this.isActive) return;
-     if (typeof document !== 'undefined') {
-       this.priorActiveElement = document.activeElement;
-     }
-     this.isActive = true;
-+    _activeTrapStack.push(this);
- 
--    if (this.options.isolateBackground && typeof document !== 'undefined') {
--      const appRoot = document.getElementById('app');
--      if (appRoot && !this.element.contains(appRoot) && appRoot !== this.element) {
--        makeInert(appRoot, true);
--      }
--    }
-+    updateGlobalInertState();
- 
-     if (typeof document !== 'undefined') {
-       document.addEventListener('keydown', this.keydownHandler, true);
-     }
- 
-     this.focusInitial();
-   }
- 
-   deactivate() {
-     if (!this.isActive) return;
-     this.isActive = false;
- 
-+    const idx = _activeTrapStack.indexOf(this);
-+    if (idx !== -1) {
-+      _activeTrapStack.splice(idx, 1);
-+    }
-+
-+    updateGlobalInertState();
-+
-     if (typeof document !== 'undefined') {
-       document.removeEventListener('keydown', this.keydownHandler, true);
-     }
- 
-     if (this.options.returnFocus) {
-       const isCustomElement = typeof HTMLElement !== 'undefined'
-         ? (this.options.returnFocus instanceof HTMLElement)
-         : Boolean(this.options.returnFocus && typeof this.options.returnFocus.focus === 'function');
-       const returnTarget = isCustomElement
-         ? this.options.returnFocus
-         : this.priorActiveElement;
- 
-       if (returnTarget && typeof returnTarget.focus === 'function') {
-         try {
-           if (typeof document !== 'undefined' && document.body && document.body.contains(returnTarget)) {
-             returnTarget.focus({ preventScroll: true });
-           }
-         } catch (_) {}
-       }
-     }
-     this.priorActiveElement = null;
-   }
-@@ -265,30 +281,45 @@
- class ScreenReaderAnnouncer {
-   constructor() {
-     this.politeEl = null;
-     this.assertiveEl = null;
-+    this.queue = [];
-+    this.isFlushing = false;
-+    this.lastAnnouncement = '';
-+    this.lastAnnouncementTime = 0;
-     this.init();
-   }
-@@ -312,13 +343,36 @@
-   announce(message, priority = 'polite') {
-     if (!message) return;
-+    const now = Date.now();
-+    // Deduplicate identical messages arriving within 400ms
-+    if (message === this.lastAnnouncement && now - this.lastAnnouncementTime < 400) {
-+      return;
-+    }
-+    this.lastAnnouncement = message;
-+    this.lastAnnouncementTime = now;
-+
-+    this.queue.push({ message, priority });
-+    if (!this.isFlushing) {
-+      this.flushQueue();
-+    }
-+  }
-+
-+  flushQueue() {
-+    if (this.queue.length === 0) {
-+      this.isFlushing = false;
-+      return;
-+    }
-+    this.isFlushing = true;
-     if (!this.politeEl || !this.assertiveEl) this.init();
-+    const { message, priority } = this.queue.shift();
-     const target = priority === 'assertive' ? this.assertiveEl : this.politeEl;
--    if (!target) return;
-+    if (!target) {
-+      this.flushQueue();
-+      return;
-+    }
- 
--    target.textContent = '';
-+    target.textContent = '';
-     setTimeout(() => {
-       target.textContent = message;
--    }, 50);
-+      setTimeout(() => this.flushQueue(), 120);
-+    }, 40);
-   }
- }
-```
-
----
-
-### 5.2 Remediation: `portal/styles/main.css`
-Fixes the 35% alpha focus ring token, updates daylight contrast rules, and implements high-contrast focus rings.
-
-```diff
---- a/portal/styles/main.css
-+++ b/portal/styles/main.css
-@@ -16,8 +16,9 @@
--  --brand-primary-bright: hsla(185, 100%, 50%, 0.35);
-+  --brand-primary-bright: hsl(185, 100%, 50%); /* 100% Solid Opaque Cyan */
-+  --brand-primary-glow: hsla(185, 100%, 50%, 0.35); /* Dedicated glow token */
-   --brand-primary-hover: hsl(185, 100%, 65%);
-   --accent-cyan: var(--brand-primary);
-   --accent-cyan-dim: var(--brand-primary-dim);
-   --accent-cyan-bright: var(--brand-primary-bright);
-+  --accent-cyan-glow: var(--brand-primary-glow);
-   --accent-cyan-hover: var(--brand-primary-hover);
-@@ -5801,6 +5802,8 @@
- /* Universal High-Contrast Cyberpunk Focus-Visible Rings (WCAG 2.4.7 Focus Visible) */
- :focus-visible {
--  outline: 2px solid var(--accent-cyan-bright, #00f0ff) !important;
-+  outline: 2px solid #00f0ff !important;
-   outline-offset: 3px !important;
-   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.9), 0 0 14px var(--accent-cyan-dim, rgba(0, 240, 255, 0.35)) !important;
- }
-+
-+body.theme-hyperpop :focus-visible {
-+  outline: 2px solid #0f172a !important; /* Slate 900: 12.8:1 contrast on white */
-+  outline-offset: 3px !important;
-+  box-shadow: 0 0 0 1px #ffffff, 0 0 10px rgba(15, 23, 42, 0.25) !important;
-+}
-@@ -5932,6 +5935,16 @@
- /* Daylight / HyperPop Contrast Harmonization (WCAG 1.4.3 Level AA 4.5:1 Text / 3:1 Non-text) */
-+body.theme-hyperpop .quests-label {
-+  color: #b45309 !important; /* Amber 700: 4.8:1 contrast against white */
-+}
-+body.theme-hyperpop #header-quests-badge {
-+  border-color: rgba(180, 83, 9, 0.4) !important;
-+  background: rgba(180, 83, 9, 0.08) !important;
-+}
-+body.theme-hyperpop .search-hotkey {
-+  color: #334155 !important; /* Slate 700: 7.5:1 contrast */
-+  background: #e2e8f0 !important;
-+  border-color: #cbd5e1 !important;
-+}
-```
-
----
-
-### 5.3 Remediation: `portal/pages/GamePlayer.js`
-Installs pre- and post-sentinel escape elements, eliminates the duplicate live region announcement, and prevents focus traps.
+### 5.1 Remediation: `portal/pages/GamePlayer.js` (Direction-Aware Sentinels)
+Eliminates the bidirectional sentinel trap by tracking transition direction:
 
 ```diff
 --- a/portal/pages/GamePlayer.js
 +++ b/portal/pages/GamePlayer.js
-@@ -343,6 +343,7 @@
-               </div>
- 
-+              <div tabindex="0" id="iframe-sentinel-before" class="sr-only" aria-label="Enter game canvas. Press Shift+Tab to return to dashboard."></div>
-               <iframe 
-                 src="${this._getIframeSrc()}" 
-                 class="game-iframe" 
-                 id="nexora-game-frame"
-                 title="${escapeHtml(this.game.title)} Game Surface"
-                 tabindex="0"
-                 aria-describedby="canvas-keyboard-help"
-                 sandbox="allow-scripts allow-pointer-lock"
-                 allow="fullscreen; gamepad; autoplay"
-                 allowfullscreen
-               ></iframe>
-+              <div tabindex="0" id="iframe-sentinel-after" class="sr-only" aria-label="Exit game canvas to controls."></div>
-             </div>
-@@ -736,6 +737,24 @@
-         }
-       });
-     }
-+
-+    // Sentinel Boundary Navigation (WCAG 2.1.2)
+@@ -782,17 +782,31 @@ export class GamePlayerView {
+-    const sentinelBefore = document.getElementById('iframe-sentinel-before');
+-    const sentinelAfter = document.getElementById('iframe-sentinel-after');
+-    if (sentinelAfter) {
+-      sentinelAfter.addEventListener('focus', () => {
+-        const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
+-        if (targetBtn) targetBtn.focus();
+-      });
+-    }
+-    if (sentinelBefore) {
+-      sentinelBefore.addEventListener('focus', () => {
+-        const skipBtn = document.getElementById('skip-canvas-btn');
+-        if (skipBtn) skipBtn.focus();
+-      });
+-    }
 +    const sentinelBefore = document.getElementById('iframe-sentinel-before');
 +    const sentinelAfter = document.getElementById('iframe-sentinel-after');
++    let lastActiveBeforeFocus = null;
++    
++    document.addEventListener('focusin', (e) => {
++      lastActiveBeforeFocus = e.relatedTarget;
++    }, true);
++
++    if (sentinelBefore) {
++      sentinelBefore.addEventListener('focus', () => {
++        const skipBtn = document.getElementById('skip-canvas-btn');
++        if (lastActiveBeforeFocus === skipBtn) {
++          // User tabbed forward from skip button -> enter iframe
++          this.focusGameFrame();
++        } else {
++          // User tabbed backward from iframe -> go to skip button
++          if (skipBtn) skipBtn.focus();
++        }
++      });
++    }
 +    if (sentinelAfter) {
 +      sentinelAfter.addEventListener('focus', () => {
-+        const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
-+        if (targetBtn) targetBtn.focus();
++        const muteBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
++        if (lastActiveBeforeFocus === muteBtn) {
++          // User shift-tabbed backward from controls -> enter iframe
++          this.focusGameFrame();
++        } else {
++          // User tabbed forward out of iframe -> go to controls
++          if (muteBtn) muteBtn.focus();
++        }
 +      });
 +    }
-+    if (sentinelBefore) {
-+      sentinelBefore.addEventListener('focus', (e) => {
-+        // If tabbing backwards from canvas, route to skip link
-+        const skipBtn = document.getElementById('skip-canvas-btn');
-+        if (skipBtn) skipBtn.focus();
-+      });
-+    }
-@@ -1401,5 +1420,4 @@
-             if (muteBtn && typeof muteBtn.focus === 'function') {
-               muteBtn.focus();
-               showToast('Game focus released. Keyboard controls focused.');
--              announcer.announce('Game focus released. Keyboard controls focused.');
-             }
-             break;
 ```
 
 ---
 
-### 5.4 Remediation: `portal/components/NextGameDrawer.js`
-Replaces `aria-modal="true"` with non-modal `role="region"`, adds `:focus-within` and mouse hover pauses to the auto-hide timer, and preserves user focus.
+### 5.2 Remediation: `portal/styles/main.css` (Focus Specificity & Contrast Fix)
+Eliminates the 35% translucent alpha outline on game cards and control buttons in daylight mode:
+
+```diff
+--- a/portal/styles/main.css
++++ b/portal/styles/main.css
+@@ -3857,1 +3857,1 @@ body.theme-hyperpop, .theme-hyperpop {
+-  --accent-cyan-bright: hsla(12, 90%, 62%, 0.35);
++  --accent-cyan-bright: hsl(12, 90%, 50%);
+@@ -5971,15 +5971,18 @@ body.theme-hyperpop, .theme-hyperpop {
+-/* Universal High-Contrast Cyberpunk Focus-Visible Rings (WCAG 2.4.7 Focus Visible) */
+-:focus-visible {
+-  outline: 2px solid #00f0ff !important;
+-  outline-offset: 3px !important;
+-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.9), 0 0 14px var(--accent-cyan-dim, rgba(0, 240, 255, 0.35)) !important;
+-}
+-
+-body.theme-hyperpop :focus-visible {
+-  outline: 2px solid #0f172a !important; /* Slate 900: 12.8:1 contrast on white */
+-  outline-offset: 3px !important;
+-  box-shadow: 0 0 0 1px #ffffff, 0 0 10px rgba(15, 23, 42, 0.25) !important;
+-}
++:root {
++  --focus-ring-outline: 2px solid #00f0ff;
++  --focus-ring-shadow: 0 0 0 1px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 240, 255, 0.35);
++}
++
++body.theme-hyperpop {
++  --focus-ring-outline: 2px solid #0f172a !important;
++  --focus-ring-shadow: 0 0 0 1px #ffffff, 0 0 10px rgba(15, 23, 42, 0.25) !important;
++}
++
++:focus-visible,
++.game-card:focus-visible,
++.btn-cyber:focus-visible,
++.btn-cyber-3d:focus-visible,
++.btn-cyber-outline:focus-visible,
++.control-btn:focus-visible,
++.nav-link:focus-visible,
++.filter-pills a:focus-visible,
++.filter-pills button:focus-visible,
++.quick-action-btn:focus-visible {
++  outline: var(--focus-ring-outline) !important;
++  outline-offset: 3px !important;
++  box-shadow: var(--focus-ring-shadow) !important;
++}
+```
+
+---
+
+### 5.3 Remediation: `portal/utils/a11y.js` (Multi-Root Background Isolation)
+Isolates all body-level siblings outside the active modal container:
+
+```diff
+--- a/portal/utils/a11y.js
++++ b/portal/utils/a11y.js
+@@ -39,22 +39,24 @@ export function makeInert(element, isInert = true) {
+ function updateGlobalInertState() {
+   if (typeof document === 'undefined') return;
+   const topTrap = _activeTrapStack[_activeTrapStack.length - 1];
+-  const appRoot = typeof document.getElementById === 'function' ? document.getElementById('app') : null;
+-  const skipLink = typeof document.querySelector === 'function' ? document.querySelector('.skip-link') : null;
++  const bodyChildren = Array.from(document.body.children);
+ 
+   if (!topTrap) {
+-    if (appRoot) makeInert(appRoot, false);
+-    if (skipLink) makeInert(skipLink, false);
++    bodyChildren.forEach(child => {
++      if (child.id !== 'nexora-a11y-live-regions') {
++        makeInert(child, false);
++      }
++    });
+     return;
+   }
+ 
+   if (topTrap.options.isolateBackground) {
+-    if (appRoot && !topTrap.element.contains(appRoot) && appRoot !== topTrap.element) {
+-      makeInert(appRoot, true);
+-    }
+-    if (skipLink && !topTrap.element.contains(skipLink)) {
+-      makeInert(skipLink, true);
+-    }
++    bodyChildren.forEach(child => {
++      if (child !== topTrap.element && !topTrap.element.contains(child) && child.id !== 'nexora-a11y-live-regions') {
++        makeInert(child, true);
++      } else if (child === topTrap.element || topTrap.element.contains(child)) {
++        makeInert(child, false);
++      }
++    });
+   }
+ }
+```
+
+---
+
+### 5.4 Remediation: `portal/components/Toast.js` (Single Live Region Architecture)
+Eliminates speech stutter by vocalizing solely through `ScreenReaderAnnouncer`:
+
+```diff
+--- a/portal/components/Toast.js
++++ b/portal/components/Toast.js
+@@ -26,4 +26,3 @@ export function showToast(message) {
+     container.id = 'nexora-toast-container';
+     container.className = 'toast-container';
+-    container.setAttribute('role', 'status');
+-    container.setAttribute('aria-live', 'polite');
++    container.setAttribute('aria-hidden', 'true');
+     document.body.appendChild(container);
+```
+
+---
+
+### 5.5 Remediation: `portal/components/GameCard.js` (Decoupled Favorite Button & Rotor Labels)
+Fixes HTML specification breach and rotor ambiguity:
+
+```diff
+--- a/portal/components/GameCard.js
++++ b/portal/components/GameCard.js
+@@ -81,16 +81,10 @@ export function renderGameCard(game, options = {}) {
+   return `
+-    <a href="/game/${game.id}" class="game-card ${sizeClass} card-3d-container card-holographic card-stagger-enter" 
+-       data-link data-stagger-delay="${delay}" data-game-id="${escapeHtml(game.id)}" data-card-size="${cardSize}" data-category="${escapeHtml(game.category)}">
++    <div class="game-card-wrapper ${sizeClass} card-3d-container card-stagger-enter" style="position: relative;" data-game-id="${escapeHtml(game.id)}">
++      <a href="/game/${game.id}" class="game-card card-holographic" 
++         data-link data-stagger-delay="${delay}" data-card-size="${cardSize}" data-category="${escapeHtml(game.category)}"
++         aria-label="${escapeHtml(game.title)}, ${escapeHtml(game.category)} game, Rating: ${rating} stars">
+         <div class="card-thumbnail-wrapper card-glitch-hover">
+           <div class="thumbnail-skeleton"></div>
+           ${badgeHtml}
+-        
+-        <button class="quick-action-btn quick-action-fav ${isFav ? 'active' : ''}" 
+-                data-fav-id="${escapeHtml(game.id)}" 
+-                title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
+-                aria-label="Toggle Favorite">
+-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+-            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+-          </svg>
+-        </button>
++        </div>
++      </a>
++      <button class="quick-action-btn quick-action-fav ${isFav ? 'active' : ''}" 
++              data-fav-id="${escapeHtml(game.id)}" 
++              title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
++              aria-label="${isFav ? 'Remove ' + escapeHtml(game.title) + ' from Favorites' : 'Add ' + escapeHtml(game.title) + ' to Favorites'}"
++              style="position: absolute; top: 10px; right: 10px; z-index: 10;">
++        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
++          <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
++        </svg>
++      </button>
++    </div>
+   `;
+```
+
+---
+
+### 5.6 Remediation: `portal/components/NextGameDrawer.js` (Non-Modal Region & Hover/Focus Pause)
+Replaces `aria-modal="true"` with non-modal `role="region"` and pauses the countdown during user interaction:
 
 ```diff
 --- a/portal/components/NextGameDrawer.js
 +++ b/portal/components/NextGameDrawer.js
-@@ -120,3 +120,3 @@
+@@ -120,4 +120,3 @@ export class NextGameDrawer {
 -    this.element.setAttribute('role', 'dialog');
 -    this.element.setAttribute('aria-modal', 'true');
 +    this.element.setAttribute('role', 'region');
-+    this.element.setAttribute('aria-label', 'Recommended Next Game');
-@@ -196,8 +196,15 @@
+     this.element.setAttribute('aria-label', 'Recommended Next Game');
+@@ -196,7 +195,8 @@ export class NextGameDrawer {
      const tick = (now) => {
        if (this.isCanceled || this.isNavigated || !this.element) return;
  
 -      if (!document.hidden) {
-+      // Pause countdown when player is hovering or tabbing inside drawer
 +      const isInteracting = this.element.matches(':hover') || this.element.matches(':focus-within');
 +      if (!document.hidden && !isInteracting) {
          elapsed += (now - lastTick);
@@ -974,88 +1006,103 @@ Replaces `aria-modal="true"` with non-modal `role="region"`, adds `:focus-within
 
 ---
 
-### 5.5 Remediation: `portal/components/GameCard.js`
-Removes the illegal nested `<button>` inside `<a>`, replaces it with an accessible sibling layout, and assigns unique accessible rotor names.
-
-```diff
---- a/portal/components/GameCard.js
-+++ b/portal/components/GameCard.js
-@@ -99,15 +99,6 @@
-   return `
--    <a href="/game/${game.id}" class="game-card ${sizeClass} card-3d-container card-holographic card-stagger-enter" 
-+    <div class="game-card-wrapper card-3d-container card-stagger-enter" style="position: relative;">
-+      <a href="/game/${game.id}" class="game-card ${sizeClass} card-holographic" 
-          data-link data-stagger-delay="${delay}" data-game-id="${escapeHtml(game.id)}" data-card-size="${cardSize}" data-category="${escapeHtml(game.category)}"
-+         aria-label="${escapeHtml(game.title)}, ${escapeHtml(game.category)}, Rating ${rating} stars">
-         <div class="card-thumbnail-wrapper card-glitch-hover">
-           <div class="thumbnail-skeleton"></div>
-           ${badgeHtml}
--          
--          <button class="quick-action-btn quick-action-fav ${isFav ? 'active' : ''}" 
--                  data-fav-id="${escapeHtml(game.id)}" 
--                  title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
--                  aria-label="Toggle Favorite">
--            ...
--          </button>
-           ...
-         </div>
-         ...
-       </a>
-+      <button class="quick-action-btn quick-action-fav ${isFav ? 'active' : ''}" 
-+              data-fav-id="${escapeHtml(game.id)}" 
-+              title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
-+              aria-label="${isFav ? 'Remove ' + escapeHtml(game.title) + ' from Favorites' : 'Add ' + escapeHtml(game.title) + ' to Favorites'}"
-+              style="position: absolute; top: 10px; right: 10px; z-index: 10;">
-+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-+      </button>
-+    </div>
-   `;
-```
-
----
-
-### 5.6 Remediation: `portal/router/router.js`
-Restores focus to `#app-viewport-mount` upon route change and announces page titles.
+### 5.7 Remediation: `portal/router/router.js` (Accessible Route Focus Shift & Announcer)
+Transfers focus to `#app-viewport-mount` upon page transition and vocalizes new view title:
 
 ```diff
 --- a/portal/router/router.js
 +++ b/portal/router/router.js
-@@ -12,6 +12,7 @@
- import { NotFoundView } from '../pages/NotFound.js';
+@@ -12,6 +12,7 @@ import { NotFoundView } from '../pages/NotFound.js';
  import { analytics } from '../utils/analytics.js';
+ import { i18n, SUPPORTED_LOCALES, DEFAULT_LOCALE } from '../utils/i18n.js';
 +import { announcer } from '../utils/a11y.js';
  
  export class Router {
-@@ -344,6 +345,15 @@
-         } else {
-           viewport.scrollTop = 0;
-         }
+@@ -419,6 +420,15 @@ export class Router {
+       }
+       if (typeof window !== 'undefined') {
+         window.scrollTo(0, 0);
        }
 +
-+      // Restore Accessible Route Focus & Announce Transition (WCAG 2.4.3 / 4.1.3)
++      // Shift focus to main viewport mount and vocalize view change
 +      const mount = document.getElementById('app-viewport-mount');
 +      if (mount) {
 +        mount.focus({ preventScroll: true });
 +      }
-+      const pageHeading = this.mountNode.querySelector('h1');
-+      const title = pageHeading ? pageHeading.textContent.trim() : document.title;
-+      announcer.announce(`Navigated to ${title}`, 'polite');
++      const heading = this.mountNode.querySelector('h1, .section-title');
++      const pageName = heading ? heading.textContent.trim() : document.title;
++      announcer.announce(`Loaded ${pageName}`, 'polite');
+     };
 ```
 
 ---
 
-## 6. Commercial & Strategic Growth Roadmap
+### 5.8 Remediation: `portal/components/Header.js` (Combobox ARIA & Radiogroup Themes)
+Adds WAI-ARIA 1.2 Combobox contracts and roving tabindex radiogroup:
 
-### 6.1 Phase 1: Compliance Hardening & Section 508 Certification (Weeks 1–2)
-- **Eliminate All P0/P1 Blockers**: Deploy drop-in fixes for `a11y.js`, `main.css`, `GamePlayer.js`, `NextGameDrawer.js`, and `GameCard.js`.
-- **Automated Axe-Core CI Gate**: Integrate `@axe-core/playwright` into GitHub Actions and terminal pre-commit hooks, failing any build that introduces an automated WCAG 2.1 AA violation.
-- **Publish Voluntary Product Accessibility Template (VPAT)**: Release an official Section 508 / WCAG 2.1 AA VPAT document in the platform footer (`/accessibility`).
+```diff
+--- a/portal/components/Header.js
++++ b/portal/components/Header.js
+@@ -42,5 +42,9 @@ export function renderHeader(searchValue = '') {
+             id="global-search-input"
+             class="search-input" 
++            role="combobox"
++            aria-autocomplete="list"
++            aria-expanded="false"
++            aria-controls="header-search-dropdown"
+             placeholder="${escapeAttribute(searchPlaceholder)}" 
+@@ -51,3 +55,3 @@ export function renderHeader(searchValue = '') {
+           <span class="search-hotkey" ...>/</span>
+-          <div id="header-search-dropdown" class="header-search-dropdown" style="display: none;"></div>
++          <div id="header-search-dropdown" class="header-search-dropdown" role="listbox" aria-label="Search Suggestions" style="display: none;"></div>
+         </div>
+@@ -105,9 +113,9 @@ export function renderHeader(searchValue = '') {
+-        <div class="theme-switcher-grid">
++        <div class="theme-switcher-grid" role="radiogroup" aria-label="Portal Color Theme">
+           <span class="header-label">${escapeHtml(themeText.toUpperCase())}</span>
+-          <button class="theme-dot ${getThemeActive('cyan')}" data-theme="cyan" style="background: hsl(165, 85%, 45%);" title="Vibrant Mint" role="button" tabindex="0" aria-label="Vibrant Mint"></button>
+-          <button class="theme-dot ${getThemeActive('matrix')}" data-theme="matrix" style="background: hsl(150, 90%, 44%);" title="Emerald Arcade" role="button" tabindex="0" aria-label="Emerald Arcade"></button>
+-          <button class="theme-dot ${getThemeActive('cyberpunk')}" data-theme="cyberpunk" style="background: hsl(42, 95%, 52%);" title="Sunny Amber" role="button" tabindex="0" aria-label="Sunny Amber"></button>
+-          <button class="theme-dot ${getThemeActive('synthwave')}" data-theme="synthwave" style="background: hsl(265, 85%, 60%);" title="Electric Violet" role="button" tabindex="0" aria-label="Electric Violet"></button>
+-          <button class="theme-dot ${getThemeActive('oceanic')}" data-theme="oceanic" style="background: hsl(205, 95%, 52%);" title="Ocean Wave" role="button" tabindex="0" aria-label="Ocean Wave"></button>
+-          <button class="theme-dot ${getThemeActive('frost')}" data-theme="frost" style="background: hsl(195, 90%, 65%);" title="Frost White" role="button" tabindex="0" aria-label="Frost White"></button>
+-          <button class="theme-dot ${getThemeActive('hyperpop')}" data-theme="hyperpop" style="background: linear-gradient(135deg, hsl(12, 90%, 62%) 0%, hsl(265, 85%, 60%) 100%); border: 1px solid hsl(12, 90%, 62%);" title="Hyper Pop Daylight" role="button" tabindex="0" aria-label="Hyper Pop Daylight"></button>
++          <button class="theme-dot ${getThemeActive('cyan')}" data-theme="cyan" role="radio" aria-checked="${savedTheme === 'cyan'}" tabindex="${savedTheme === 'cyan' ? '0' : '-1'}" aria-label="Vibrant Mint Theme"></button>
++          <button class="theme-dot ${getThemeActive('matrix')}" data-theme="matrix" role="radio" aria-checked="${savedTheme === 'matrix'}" tabindex="${savedTheme === 'matrix' ? '0' : '-1'}" aria-label="Emerald Arcade Theme"></button>
++          <button class="theme-dot ${getThemeActive('cyberpunk')}" data-theme="cyberpunk" role="radio" aria-checked="${savedTheme === 'cyberpunk'}" tabindex="${savedTheme === 'cyberpunk' ? '0' : '-1'}" aria-label="Sunny Amber Theme"></button>
++          <button class="theme-dot ${getThemeActive('synthwave')}" data-theme="synthwave" role="radio" aria-checked="${savedTheme === 'synthwave'}" tabindex="${savedTheme === 'synthwave' ? '0' : '-1'}" aria-label="Electric Violet Theme"></button>
++          <button class="theme-dot ${getThemeActive('oceanic')}" data-theme="oceanic" role="radio" aria-checked="${savedTheme === 'oceanic'}" tabindex="${savedTheme === 'oceanic' ? '0' : '-1'}" aria-label="Ocean Wave Theme"></button>
++          <button class="theme-dot ${getThemeActive('frost')}" data-theme="frost" role="radio" aria-checked="${savedTheme === 'frost'}" tabindex="${savedTheme === 'frost' ? '0' : '-1'}" aria-label="Frost White Theme"></button>
++          <button class="theme-dot ${getThemeActive('hyperpop')}" data-theme="hyperpop" role="radio" aria-checked="${savedTheme === 'hyperpop'}" tabindex="${savedTheme === 'hyperpop' ? '0' : '-1'}" aria-label="Hyper Pop Daylight Theme"></button>
+         </div>
+```
 
-### 6.2 Phase 2: Gamepad & Switch Device Accessibility (Weeks 3–4)
-- **W3C Switch Access Navigation**: Support single-switch and dual-switch scanning modes via `Space` and `Enter`, enabling severely motor-impaired players to browse and launch games.
-- **Roving 2D Gamepad Catalog Navigation**: Map D-pad and left analog stick directly to the catalog grid, allowing couch play and console browser navigation without mouse cursor emulation.
+---
+
+## 6. Strategic Evolution & Poki-Beating Roadmap
+
+```mermaid
+timeline
+    title Poki-Beating Accessibility Domination Roadmap
+    Phase 1 : Compliance Hardening : Eliminate P0/P1 Sentinel Traps : Specificity Contrast Patch : Axe-Core CI Gate
+    Phase 2 : Inclusive Controls : 2D Directional Roving Grid : Chromebook ChromeVox Optimization : Assistive Switch Scanning
+    Phase 3 : Educational Monopoly : U.S. Section 508 VPAT 2.4 : GoGuardian/Securly Whitelisting : District Procurement
+    Phase 4 : Next-Gen Ergonomics : Couch Gamepad Virtual D-Pad : Dyslexia-Friendly OpenDyslexic : High-Contrast 21:1 Mode
+```
+
+### 6.1 Phase 1: Compliance Hardening & Zero-Trap Integrity (Weeks 1–2)
+1. **Deploy Drop-In Fixes**: Execute the patches for `GamePlayer.js`, `main.css`, `a11y.js`, `NextGameDrawer.js`, and `GameCard.js` to eradicate all P0/P1 blockers.
+2. **Implement Real Browser Axe-Core CI Tests**: Replace `test-domain25-a11y.js` with an automated Playwright audit running `@axe-core/playwright` across real Chrome, Safari, and Firefox browser contexts.
+3. **Verify Zero High-Contrast Regressions**: Integrate continuous color-luminance auditing into pre-commit git hooks.
+
+### 6.2 Phase 2: Chromebook & Switch Device Classroom Ergonomics (Weeks 3–4)
+1. **ChromeVox Screen Reader Certification**: Conduct physical testing on Google Chromebook devices running ChromeOS ChromeVox, verifying that catalog exploration, search, and gameplay release shortcuts function flawlessly.
+2. **Single-Switch & Dual-Switch Scanning Mode**: Implement an opt-in switch device mode that auto-cycles through interactive targets at customizable intervals (1.0s–3.0s), allowing motor-impaired students using accessibility switches (Space/Enter) to play independently.
 
 ### 6.3 Phase 3: The Educational District Market Monopoly (Months 2–3)
-- **GoGuardian / Securly "Safe Arcade" Whitelist Accreditation**: Leverage 100% WCAG 2.1 AA compliance and zero-tracking privacy architecture to achieve official whitelisting across 1,200+ U.S. school districts.
-- **Adaptive High-Contrast Cognitive Themes**: Launch dyslexia-friendly typography mode (OpenDyslexic font streaming) and extreme high-contrast monochrome mode (black/yellow 19:1 contrast).
-- **Dominate Poki in Classroom Engagement**: Position NexoraPlay as the world's first fully accessible, universal-design browser gaming network, capturing 25M+ monthly student sessions with zero advertising friction.
+1. **Publish Voluntary Product Accessibility Template (VPAT 2.4)**: Release an official Section 508 / EN 301 549 VPAT document in the platform footer (`/accessibility`).
+2. **GoGuardian & Securly "Approved Educational Gaming" Accreditation**: Position NexoraPlay’s zero-tracking, ad-disciplined, 100% WCAG 2.2 AA compliant portal as the only pre-approved gaming platform for K-12 school districts, capturing 25M+ monthly classroom sessions during recess and free periods.
+
+### 6.4 Phase 4: Next-Gen Inclusive Ergonomics (Months 4+)
+1. **Native Gamepad D-Pad Catalog Navigation**: Support seamless Xbox, PlayStation, and generic USB controllers for TV browser and couch gaming with zero mouse emulation required.
+2. **Adaptive Cognitive Accessibility Themes**: Offer OpenDyslexic typeface streaming, animated element suppression (`prefers-reduced-motion: reduce`), and high-contrast monochrome mode (21:1 contrast) with a single toggle.

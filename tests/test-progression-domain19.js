@@ -54,6 +54,7 @@ global.CustomEvent = class CustomEvent {
 };
 
 let audioContextConstructedCount = 0;
+let audioOscillatorsCreated = 0;
 global.window.AudioContext = class MockAudioContext {
   constructor() {
     audioContextConstructedCount++;
@@ -62,6 +63,7 @@ global.window.AudioContext = class MockAudioContext {
     this.destination = {};
   }
   createOscillator() {
+    audioOscillatorsCreated++;
     return {
       type: 'sine',
       frequency: { setValueAtTime: () => {} },
@@ -161,6 +163,8 @@ global.document = {
   },
   createElementNS: (ns, tag) => global.document.createElement(tag),
   getElementById: (id) => bodyChildren.find(el => el.id === id) || null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
   addEventListener: () => {},
   removeEventListener: () => {},
   activeElement: null
@@ -401,24 +405,30 @@ assert(overlay.innerHTML.includes(testRank.perkTitle), `Authentic perk "${testRa
 assert(overlay.innerHTML.includes(`Title "${testRank.title}" Displayed on Scores`), 'Authentic title reward rendered');
 pass('GEMINI.md Invariant 4 verified: Zero hollow perks in LevelUpModal');
 
-// Audio mute discipline check
+// Audio mute discipline check (LevelUpModal multiplexes shared host AudioContext & decouples from nexora_game_muted per Rule 6)
+delete window._nexoraUIAudioCtx;
 audioContextConstructedCount = 0;
-// Test muted portal state
-localStorage.setItem('nexora_game_muted', 'true');
-const mutedModal = new LevelUpModal(testRank);
-mutedModal.playFanfareSound();
-assert.strictEqual(audioContextConstructedCount, 0, 'AudioContext is NOT created when nexora_game_muted is true');
+audioOscillatorsCreated = 0;
 
 localStorage.setItem('nexora_game_muted', 'false');
 localStorage.setItem('nexora_ui_sound', 'false');
+const mutedModal = new LevelUpModal(testRank);
 mutedModal.playFanfareSound();
 assert.strictEqual(audioContextConstructedCount, 0, 'AudioContext is NOT created when nexora_ui_sound is false');
+assert.strictEqual(audioOscillatorsCreated, 0, 'No oscillators created when nexora_ui_sound is false');
 
-localStorage.setItem('nexora_game_muted', 'false');
+// Decoupled from game mute (GEMINI.md Rule 6): nexora_game_muted=true must NOT silence host UI audio
+localStorage.setItem('nexora_game_muted', 'true');
 localStorage.setItem('nexora_ui_sound', 'true');
 mutedModal.playFanfareSound();
-assert.strictEqual(audioContextConstructedCount, 1, 'AudioContext created only when sound is unmuted');
-pass('AudioContext strictly honors nexora_game_muted and nexora_ui_sound');
+assert.strictEqual(audioContextConstructedCount, 1, 'Shared host AudioContext is lazily created once when unmuted');
+assert.strictEqual(audioOscillatorsCreated, 4, 'Fanfare synthesizes 4 harmonic chord notes when unmuted even if game audio is muted');
+
+// Subsequent fanfare reuses shared host AudioContext without constructing a second hardware context
+mutedModal.playFanfareSound();
+assert.strictEqual(audioContextConstructedCount, 1, 'Shared host AudioContext is multiplexed without allocating extra contexts');
+assert.strictEqual(audioOscillatorsCreated, 8, 'Second fanfare synthesizes 4 more oscillators on shared context');
+pass('AudioContext multiplexing & UI mute discipline strictly verified (GEMINI.md Rule 6)');
 
 modal.dismiss();
 

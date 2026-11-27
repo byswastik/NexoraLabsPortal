@@ -59,18 +59,96 @@
     },
 
     // Monetization Lifecycle
-    commercialBreak: function() {
+    // S-Tier commercialBreak: honors onStart/onComplete callbacks, pauses/resumes loop & audio, and delegates to NexoraSDK
+    commercialBreak: function(onStartOrArgs, onComplete) {
+      let startFn = null;
+      let completeFn = typeof onComplete === 'function' ? onComplete : null;
+      if (typeof onStartOrArgs === 'function') {
+        startFn = onStartOrArgs;
+      } else if (onStartOrArgs && typeof onStartOrArgs === 'object') {
+        if (typeof onStartOrArgs.onStart === 'function') startFn = onStartOrArgs.onStart;
+        if (typeof onStartOrArgs.onComplete === 'function') completeFn = onStartOrArgs.onComplete;
+      }
+
+      // 1. Consistently trigger onStart when break begins
+      if (startFn) {
+        try { startFn(); } catch (e) { console.warn('[PokiShim] onStart error:', e); }
+      }
+
+      // 2. Pause audio and freeze RAF loop
+      if (typeof window !== 'undefined' && window.NexoraSDK) {
+        if (typeof window.NexoraSDK.setPause === 'function') {
+          window.NexoraSDK.setPause(true);
+        }
+        if (window.NexoraSDK.audio && typeof window.NexoraSDK.audio.setPause === 'function') {
+          window.NexoraSDK.audio.setPause(true);
+        }
+      }
+
       if (typeof window !== 'undefined' && window.NexoraSDK && typeof window.NexoraSDK.commercialBreak === 'function') {
-        return window.NexoraSDK.commercialBreak();
+        return window.NexoraSDK.commercialBreak().then(function(success) {
+          if (completeFn) {
+            try { completeFn(success); } catch (e) { console.warn('[PokiShim] onComplete error:', e); }
+          }
+          return success;
+        }).catch(function() {
+          if (completeFn) {
+            try { completeFn(true); } catch (e) { console.warn('[PokiShim] onComplete error:', e); }
+          }
+          return true;
+        });
+      }
+
+      if (completeFn) {
+        try { completeFn(true); } catch (e) { console.warn('[PokiShim] onComplete error:', e); }
       }
       return Promise.resolve(true);
     },
 
-    rewardedBreak: function() {
-      if (typeof window !== 'undefined' && window.NexoraSDK && typeof window.NexoraSDK.rewardedBreak === 'function') {
-        return window.NexoraSDK.rewardedBreak();
+    // S-Tier rewardedBreak: honors onStart/onComplete callbacks, pauses/resumes loop & audio, and returns boolean reward
+    rewardedBreak: function(onStartOrArgs, onComplete) {
+      let startFn = null;
+      let completeFn = typeof onComplete === 'function' ? onComplete : null;
+      if (typeof onStartOrArgs === 'function') {
+        startFn = onStartOrArgs;
+      } else if (onStartOrArgs && typeof onStartOrArgs === 'object') {
+        if (typeof onStartOrArgs.onStart === 'function') startFn = onStartOrArgs.onStart;
+        if (typeof onStartOrArgs.onComplete === 'function') completeFn = onStartOrArgs.onComplete;
       }
-      return Promise.resolve(true);
+
+      // 1. Consistently trigger onStart when break begins
+      if (startFn) {
+        try { startFn(); } catch (e) { console.warn('[PokiShim] onStart error:', e); }
+      }
+
+      // 2. Pause audio and freeze RAF loop
+      if (typeof window !== 'undefined' && window.NexoraSDK) {
+        if (typeof window.NexoraSDK.setPause === 'function') {
+          window.NexoraSDK.setPause(true);
+        }
+        if (window.NexoraSDK.audio && typeof window.NexoraSDK.audio.setPause === 'function') {
+          window.NexoraSDK.audio.setPause(true);
+        }
+      }
+
+      if (typeof window !== 'undefined' && window.NexoraSDK && typeof window.NexoraSDK.rewardedBreak === 'function') {
+        return window.NexoraSDK.rewardedBreak().then(function(rewardGranted) {
+          if (completeFn) {
+            try { completeFn(rewardGranted); } catch (e) { console.warn('[PokiShim] onComplete error:', e); }
+          }
+          return rewardGranted;
+        }).catch(function() {
+          if (completeFn) {
+            try { completeFn(false); } catch (e) { console.warn('[PokiShim] onComplete error:', e); }
+          }
+          return false;
+        });
+      }
+
+      if (completeFn) {
+        try { completeFn(false); } catch (e) { console.warn('[PokiShim] onComplete error:', e); }
+      }
+      return Promise.resolve(false);
     },
 
     displayAd: function(_target, _size) {
@@ -101,7 +179,9 @@
     },
 
     isAdBlocked: function() {
-      return false;
+      return typeof window !== 'undefined' && window.NexoraSDK && typeof window.NexoraSDK.isAdBlocked === 'function'
+        ? window.NexoraSDK.isAdBlocked()
+        : false;
     }
   };
 

@@ -11,6 +11,7 @@
 import { NotFoundView } from '../pages/NotFound.js';
 import { analytics } from '../utils/analytics.js';
 import { i18n, SUPPORTED_LOCALES, DEFAULT_LOCALE } from '../utils/i18n.js';
+import { announceRouteChange } from '../utils/a11y.js';
 
 export class Router {
   /**
@@ -24,7 +25,9 @@ export class Router {
     this.currentPath = null;
     this._navId = 0;
     this._activeAbortController = null;
+    this._activeViewTransition = null;
     this._activeHistoryKey = null;
+    this._hasMountedInitialRoute = false;
 
     // Bounded LRU Scroll Cache (Max 50 entries)
     this.scrollCache = new Map();
@@ -179,13 +182,33 @@ export class Router {
   }
 
   /**
-   * Handles restoration from Back/Forward Cache (bfcache) (DEF-ROUT-01)
+   * Handles restoration from Back/Forward Cache (bfcache) (DEF-ROUT-01, DEF-ROUT-02, DEF-21-01)
    */
   _handlePageShow(e) {
     if (e && e.persisted) {
-      if (typeof window !== 'undefined' && window._nexoraUIAudioCtx && window._nexoraUIAudioCtx.state === 'suspended') {
-        window._nexoraUIAudioCtx.resume().catch(() => {});
+      const rearmAudio = () => {
+        if (typeof window !== 'undefined' && window._nexoraUIAudioCtx && window._nexoraUIAudioCtx.state === 'suspended') {
+          window._nexoraUIAudioCtx.resume().catch(() => {});
+        }
+        if (typeof window !== 'undefined' && window._nexoraUiSfxAudioCtx && window._nexoraUiSfxAudioCtx.state === 'suspended') {
+          window._nexoraUiSfxAudioCtx.resume().catch(() => {});
+        }
+        if (typeof window !== 'undefined') {
+          window.removeEventListener('pointerdown', rearmAudio, { capture: true });
+        }
+      };
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointerdown', rearmAudio, { capture: true, passive: true });
       }
+
+      if (this.currentView && typeof this.currentView.onBfcacheRestore === 'function') {
+        try {
+          this.currentView.onBfcacheRestore();
+        } catch (err) {
+          console.error('[Router] View bfcache restore error:', err);
+        }
+      }
+
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('nexora:bfcache_restore', {
           detail: { path: this.currentPath, persisted: true }
@@ -194,8 +217,13 @@ export class Router {
     }
   }
 
-  _handlePageHide() {
+  _handlePageHide(e) {
     this._saveCurrentScroll();
+    if (this.currentView && typeof this.currentView.onBfcacheFreeze === 'function') {
+      try {
+        this.currentView.onBfcacheFreeze(e?.persisted);
+      } catch (_) {}
+    }
   }
 
   /**
@@ -203,6 +231,18 @@ export class Router {
    */
   navigateTo(urlPath, options = {}) {
     const { replace = false } = options;
+
+    // Prevent duplicate consecutive history push if already on target URL (DEF-21-02)
+    if (typeof window !== 'undefined') {
+      try {
+        const fullTarget = new URL(urlPath, window.location.origin);
+        const currentFull = window.location.pathname + window.location.search + window.location.hash;
+        if (!replace && fullTarget.pathname + fullTarget.search + fullTarget.hash === currentFull) {
+          return Promise.resolve();
+        }
+      } catch (_) {}
+    }
+
     this._saveCurrentScroll();
 
     const historyKey = `nx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -278,6 +318,16 @@ export class Router {
   }
 
   /**
+   * Strips control characters & BiDi overrides and bounds untrusted route/query parameters.
+   */
+  _sanitizeRouteValue(val, maxLen = 512) {
+    if (val === null || val === undefined) return '';
+    const cleaned = String(val)
+      .replace(/[\x00-\x1F\x7F-\x9F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+    return cleaned.length > maxLen ? cleaned.slice(0, maxLen) : cleaned;
+  }
+
+  /**
    * Resolves and renders the current route atomically
    */
   async handleRoute(options = {}) {
@@ -324,7 +374,8 @@ export class Router {
       if (match) {
         matchedRoute = route;
         route.paramKeys.forEach((key, index) => {
-          routeParams[key] = this._safeDecode(match[index + 1]);
+          if (key === '__proto__' || key === 'constructor' || key === 'prototype') return;
+          routeParams[key] = this._sanitizeRouteValue(this._safeDecode(match[index + 1]), 512);
         });
         break;
       }
@@ -335,15 +386,22 @@ export class Router {
       matchedRoute = { path, view: NotFoundView, paramKeys: [] };
     }
 
-    // 3. Inject comprehensive query parameters dictionary (DEF-02-11)
+    // 3. Inject comprehensive sanitized query parameters dictionary (DEF-02-11, DEF-ROUT-05, DEF-23-12)
     const queryMap = {};
-    for (const [key, value] of searchParams.entries()) {
+    const FORBIDDEN_KEYS = new Set([
+      '__proto__', 'constructor', 'prototype',
+      '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__'
+    ]);
+    for (const [rawKey, rawValue] of searchParams.entries()) {
+      const key = this._sanitizeRouteValue(rawKey, 64);
+      if (!key || FORBIDDEN_KEYS.has(key)) continue;
+      const value = this._sanitizeRouteValue(rawValue, 2048);
       queryMap[key] = value;
-      if (!(key in routeParams)) {
+      if (!Object.prototype.hasOwnProperty.call(routeParams, key)) {
         routeParams[key] = value;
       }
     }
-    routeParams.query = searchParams.get('q') || '';
+    routeParams.query = this._sanitizeRouteValue(searchParams.get('q') || '', 256);
     routeParams.queryMap = queryMap;
 
     // 4. Instantiate Candidate View (Do NOT unmount current view yet! DEF-02-02)
@@ -369,6 +427,10 @@ export class Router {
       if (abortController.signal.aborted || currentNavId !== this._navId) return;
 
       console.error('[Router] Route rendering failed:', err);
+      analytics.trackCrash('portal-router', err, {
+        path,
+        route: matchedRoute?.path || 'unknown'
+      });
       this._renderErrorBoundary(err);
       return;
     }
@@ -379,21 +441,61 @@ export class Router {
       return;
     }
 
-    // 6. ATOMIC COMMIT: Safely unmount previous view immediately before DOM swap (DEF-02-02, DEF-02-04)
+    // 6. ATOMIC COMMIT: Safely unmount previous view immediately before DOM swap (DEF-02-02, DEF-02-04, DEF-11-02)
     if (this.currentView) {
       const prev = this.currentView;
       this.currentView = null;
-      if (typeof prev.unmount === 'function') {
+      const runBoundedUnmount = async (fn) => {
+        const res = fn();
+        if (res && typeof res.then === 'function') {
+          let timerId = null;
+          try {
+            await Promise.race([
+              res,
+              new Promise(resolve => {
+                // Slightly exceeds GamePlayer's 150ms ACK timeout so Phase 2 about:blank completes cleanly
+                timerId = setTimeout(resolve, 185);
+              })
+            ]);
+          } finally {
+            if (timerId !== null) clearTimeout(timerId);
+          }
+        }
+      };
+
+      if (typeof prev.unmountAsync === 'function') {
         try {
-          prev.unmount();
+          await runBoundedUnmount(() => prev.unmountAsync());
+        } catch (unmountErr) {
+          console.error('[Router] Error in view unmountAsync:', unmountErr);
+        }
+      } else if (typeof prev.unmount === 'function') {
+        try {
+          await runBoundedUnmount(() => prev.unmount());
         } catch (unmountErr) {
           console.error('[Router] Error in view unmount:', unmountErr);
         }
       }
     }
 
+    // Race condition guard: Check if navigation was superseded during async unmount (DEF-02-03, DEF-11-02)
+    if (abortController.signal.aborted || currentNavId !== this._navId) {
+      return;
+    }
+
     // 7. Execute DOM swap with Modern View Transition API or instant replacement (DEF-02-05)
     const executeDomSwap = () => {
+      // Guard against race condition inside async View Transition callback
+      if (abortController.signal.aborted || currentNavId !== this._navId) return;
+
+      // Blank any remaining attached iframes to flush VRAM/audio before subtree detachment (DEF-11-02)
+      try {
+        const remainingIframes = this.mountNode.querySelectorAll('iframe');
+        remainingIframes.forEach(f => {
+          try { f.src = 'about:blank'; } catch (_) {}
+        });
+      } catch (_) {}
+
       this.mountNode.innerHTML = renderedHtml;
       this.currentView = candidateView;
       this.currentPath = path;
@@ -420,33 +522,146 @@ export class Router {
       if (typeof window !== 'undefined') {
         window.scrollTo(0, 0);
       }
+
+      // 8b. Move focus to destination heading/landmark on SPA route transitions and announce politely (DEF-13-03)
+      // Skip initial cold page load so first landmark reading order is preserved cleanly
+      const isInitialColdLoad = !this._hasMountedInitialRoute;
+      this._hasMountedInitialRoute = true;
+      if (!isInitialColdLoad) {
+        this._restoreRouteFocus(path);
+      }
     };
 
+    const dispatchRouteSignals = () => {
+      if (abortController.signal.aborted || currentNavId !== this._navId) return;
+      // 9. Dispatch Platform Notification Events
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('nexora:route', {
+          detail: {
+            path,
+            rawPath,
+            locale,
+            query: routeParams.query,
+            view: matchedRoute.view?.name || 'View'
+          }
+        }));
+      }
+      analytics.trackPageView(path);
+    };
+
+    const isGameRoute = /^\/game\//i.test(path);
+    const isInitialColdLoad = !this._hasMountedInitialRoute;
     if (
+      !isGameRoute &&
+      !isInitialColdLoad &&
       typeof document !== 'undefined' &&
       typeof document.startViewTransition === 'function' &&
       typeof window !== 'undefined' &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      document.startViewTransition(() => executeDomSwap());
+      if (this._activeViewTransition && typeof this._activeViewTransition.skipTransition === 'function') {
+        try { this._activeViewTransition.skipTransition(); } catch (_) {}
+        this._activeViewTransition = null;
+      }
+      try {
+        const vt = document.startViewTransition(() => {
+          executeDomSwap();
+          dispatchRouteSignals();
+        });
+        this._activeViewTransition = vt;
+        if (vt) {
+          if (vt.updateCallbackDone && typeof vt.updateCallbackDone.catch === 'function') {
+            vt.updateCallbackDone.catch(() => {});
+          }
+          if (vt.ready && typeof vt.ready.catch === 'function') {
+            vt.ready.catch(() => {});
+          }
+          if (vt.finished && typeof vt.finished.catch === 'function') {
+            vt.finished.catch(() => {}).finally(() => {
+              if (this._activeViewTransition === vt) {
+                this._activeViewTransition = null;
+              }
+            });
+          }
+        }
+      } catch (_) {
+        this._activeViewTransition = null;
+        executeDomSwap();
+        dispatchRouteSignals();
+      }
     } else {
       executeDomSwap();
+      dispatchRouteSignals();
     }
+  }
 
-    // 9. Dispatch Platform Notification Events
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('nexora:route', {
-        detail: {
-          path,
-          rawPath,
-          locale,
-          query: routeParams.query,
-          view: matchedRoute.view?.name || 'View'
+  /**
+   * Moves focus to the primary route heading or main container after SPA transitions
+   * and announces the updated route title politely to screen readers (DEF-13-03).
+   * @param {string} path
+   */
+  _restoreRouteFocus(path) {
+    const mount = this.mountNode;
+    if (!mount) return;
+
+    const qs = (node, selector) =>
+      node && typeof node.querySelector === 'function' ? node.querySelector(selector) : null;
+    const qsa = (node, selector) =>
+      node && typeof node.querySelectorAll === 'function' ? Array.from(node.querySelectorAll(selector)) : [];
+
+    // Locate visible primary heading / focus target
+    let focusTarget = qs(mount, '[data-focus-target]') || qs(mount, '.carousel-slide.active h1');
+    if (!focusTarget) {
+      const headings = qsa(mount, 'h1');
+      focusTarget = headings.find(h => {
+        if (typeof h.closest === 'function' && h.closest('.hidden, [hidden], [aria-hidden="true"]')) {
+          return false;
         }
-      }));
+        return true;
+      }) || headings[0] || null;
     }
 
-    analytics.trackPageView(path);
+    if (!focusTarget) {
+      const docAppMount = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+        ? (document.getElementById('app-viewport-mount') || document.getElementById('app'))
+        : null;
+      focusTarget = docAppMount || mount;
+    }
+
+    const rawTitleText = focusTarget && focusTarget !== mount && typeof focusTarget.textContent === 'string'
+      ? focusTarget.textContent.replace(/\s+/g, ' ').trim()
+      : '';
+
+    let routeTitle = rawTitleText;
+    if (!routeTitle) {
+      const fallbackHeading = qs(mount, 'h1, h2, .section-title span:first-child, .section-title');
+      if (fallbackHeading && typeof fallbackHeading.textContent === 'string') {
+        routeTitle = fallbackHeading.textContent.replace(/\s+/g, ' ').trim();
+      }
+    }
+    if (!routeTitle && typeof document !== 'undefined' && typeof document.title === 'string' && document.title.trim()) {
+      routeTitle = document.title.replace(/\s*[-|—]\s*Nexora.*$/i, '').trim() || document.title.trim();
+    }
+    if (!routeTitle) {
+      const cleanedPath = String(path || '/').replace(/^\/+|\/+$/g, '');
+      routeTitle = cleanedPath ? cleanedPath.replace(/[-/]+/g, ' ') : 'Home';
+    }
+
+    if (focusTarget && typeof focusTarget.focus === 'function') {
+      const tag = String(focusTarget.tagName || '').toUpperCase();
+      const nativelyFocusable = ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'IFRAME'].includes(tag);
+      const hasTabIndex = typeof focusTarget.hasAttribute === 'function' && focusTarget.hasAttribute('tabindex');
+      if (!nativelyFocusable && !hasTabIndex && typeof focusTarget.setAttribute === 'function') {
+        focusTarget.setAttribute('tabindex', '-1');
+      }
+      try {
+        focusTarget.focus({ preventScroll: true });
+      } catch (_) {
+        try { focusTarget.focus(); } catch (_) {}
+      }
+    }
+
+    announceRouteChange(routeTitle);
   }
 
   /**
@@ -487,12 +702,15 @@ export class Router {
       window.removeEventListener('pageshow', this._onPageShow);
       window.removeEventListener('pagehide', this._onPageHide);
     }
-    if (this.currentView && typeof this.currentView.unmount === 'function') {
-      try {
-        this.currentView.unmount();
-      } catch (err) {
-        console.error('[Router] Error during router destroy unmount:', err);
+    if (this.currentView) {
+      if (typeof this.currentView.unmountAsync === 'function') {
+        try { this.currentView.unmountAsync(); } catch (_) {}
+      } else if (typeof this.currentView.unmount === 'function') {
+        try { this.currentView.unmount(); } catch (err) {
+          console.error('[Router] Error during router destroy unmount:', err);
+        }
       }
+      this.currentView = null;
     }
     this.scrollCache.clear();
   }

@@ -1,12 +1,27 @@
 /**
- * Nexora Unified Storage Engine (v3.0 Enterprise)
- * High-performance, asynchronous IndexedDB primary store with
- * LRU quota eviction, atomic two-phase progression commits,
- * and seamless fallback handling for restricted environments.
+ * Nexora Unified Storage Engine (v4.0 Enterprise)
+ * High-performance, asynchronous IndexedDB primary store with strict
+ * transaction completion durability (IDBTransaction.oncomplete), persistent storage
+ * negotiation, dual-tier split-brain reconciliation, and quota sentinel.
  */
 
 const DB_NAME = 'nexora_vault_v1';
 const DB_VERSION = 1;
+const MAX_MEM_FALLBACK_ENTRIES = 64;
+
+function _isStorageEnvelope(obj) {
+  return Boolean(
+    obj &&
+    typeof obj === 'object' &&
+    !Array.isArray(obj) &&
+    'state' in obj &&
+    ('updatedAt' in obj || 'version' in obj)
+  );
+}
+
+function _unwrapStorageEnvelope(obj) {
+  return _isStorageEnvelope(obj) ? obj.state : obj;
+}
 
 class NexoraStorageVault {
   constructor() {
@@ -14,6 +29,27 @@ class NexoraStorageVault {
     this._initPromise = null;
     this.memFallback = new Map();
     this.isIdbSupported = typeof window !== 'undefined' && 'indexedDB' in window;
+    this.isPersisted = false;
+  }
+
+  _memSet(fullKey, value) {
+    if (this.memFallback.has(fullKey)) {
+      this.memFallback.delete(fullKey);
+    }
+    while (this.memFallback.size >= MAX_MEM_FALLBACK_ENTRIES) {
+      const oldestKey = this.memFallback.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.memFallback.delete(oldestKey);
+    }
+    this.memFallback.set(fullKey, value);
+  }
+
+  _memGet(fullKey) {
+    if (!this.memFallback.has(fullKey)) return null;
+    const val = this.memFallback.get(fullKey);
+    this.memFallback.delete(fullKey);
+    this.memFallback.set(fullKey, val);
+    return val ?? null;
   }
 
   async init() {
@@ -26,6 +62,11 @@ class NexoraStorageVault {
     this._initPromise = new Promise((resolve) => {
       try {
         const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+
+        // Handle blocked database upgrades (DEF-16-06)
+        req.onblocked = () => {
+          console.warn('NexoraVault: Open request blocked by existing connection.');
+        };
 
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
@@ -45,17 +86,41 @@ class NexoraStorageVault {
 
         req.onsuccess = (e) => {
           this.db = e.target.result;
+
+          // Prevent multi-tab deadlocks and handle unexpected disconnections (DEF-16-06)
+          this.db.onversionchange = () => {
+            console.warn('NexoraVault: Database version changed in another tab. Closing.');
+            try { this.db.close(); } catch (_) {}
+            this.db = null;
+            this._initPromise = null;
+          };
+
+          this.db.onclose = () => {
+            console.warn('NexoraVault: Database connection unexpectedly closed.');
+            this.db = null;
+            this._initPromise = null;
+          };
+
+          this.db.onerror = (err) => {
+            console.error('NexoraVault: Unhandled database error:', err);
+          };
+
+          // Negotiate persistent storage and check quota (DEF-16-04)
+          this.requestPersistence();
           this._checkStorageQuota();
+
           resolve(this.db);
         };
 
         req.onerror = () => {
           console.warn('NexoraVault: IndexedDB open failed, falling back to memory/local.');
           this.db = null;
+          this._initPromise = null;
           resolve(null);
         };
       } catch (err) {
         this.db = null;
+        this._initPromise = null;
         resolve(null);
       }
     });
@@ -63,13 +128,32 @@ class NexoraStorageVault {
     return this._initPromise;
   }
 
+  /**
+   * DEF-16-04 Fix: Request persistent storage to protect against Safari 7-day eviction
+   * and Chromium disk-pressure LRU purge.
+   */
+  async requestPersistence() {
+    if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
+      try {
+        const isPersisted = await navigator.storage.persisted?.();
+        if (!isPersisted) {
+          this.isPersisted = await navigator.storage.persist();
+        } else {
+          this.isPersisted = true;
+        }
+      } catch (_) {
+        this.isPersisted = false;
+      }
+    }
+  }
+
   async _checkStorageQuota() {
     if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate) {
       try {
         const { quota, usage } = await navigator.storage.estimate();
-        if (quota && usage && (usage / quota) > 0.85) {
-          console.warn(`NexoraVault: Storage quota pressure (${Math.round((usage/quota)*100)}%). Triggering LRU eviction.`);
-          await this.pruneOldReviews();
+        if (quota && usage && (usage / quota) > 0.80) {
+          console.warn(`NexoraVault: Storage quota pressure (${Math.round((usage/quota)*100)}%). Triggering eviction.`);
+          await this.pruneNonCriticalData();
         }
       } catch (_) {}
     }
@@ -79,8 +163,9 @@ class NexoraStorageVault {
 
   async get(storeName, key) {
     await this.init();
+    const memKey = `${storeName}:${key}`;
     if (!this.db) {
-      return this.memFallback.get(`${storeName}:${key}`) ?? null;
+      return this._memGet(memKey);
     }
 
     return new Promise((resolve) => {
@@ -89,18 +174,27 @@ class NexoraStorageVault {
         const store = tx.objectStore(storeName);
         const req = store.get(key);
         req.onsuccess = () => resolve(req.result ? req.result.payload : null);
-        req.onerror = () => resolve(null);
+        tx.onerror = () => resolve(this._memGet(memKey));
+        tx.onabort = () => resolve(this._memGet(memKey));
       } catch (_) {
-        resolve(this.memFallback.get(`${storeName}:${key}`) ?? null);
+        resolve(this._memGet(memKey));
       }
     });
   }
 
+  /**
+   * DEF-16-02 / DEF-16-03 Fix: Enforce commit durability by resolving on
+   * IDBTransaction.oncomplete, NOT IDBRequest.onsuccess.
+   * Only retains payloads in bounded memFallback when IndexedDB is unavailable.
+   */
   async set(storeName, key, payload) {
     await this.init();
-    this.memFallback.set(`${storeName}:${key}`, payload);
+    const memKey = `${storeName}:${key}`;
 
-    if (!this.db) return true;
+    if (!this.db) {
+      this._memSet(memKey, payload);
+      return true;
+    }
 
     return new Promise((resolve) => {
       try {
@@ -109,12 +203,28 @@ class NexoraStorageVault {
         const record = {
           [store.keyPath]: key,
           payload,
-          updatedAt: Date.now()
+          updatedAt: (payload && typeof payload === 'object' && payload.updatedAt) ? payload.updatedAt : Date.now()
         };
-        const req = store.put(record);
-        req.onsuccess = () => resolve(true);
-        req.onerror = () => resolve(false);
-      } catch (_) {
+
+        store.put(record);
+
+        // Strict commit guarantee: wait for transaction completion on disk
+        tx.oncomplete = () => {
+          this.memFallback.delete(memKey);
+          resolve(true);
+        };
+
+        tx.onerror = () => {
+          console.warn(`NexoraVault: Transaction error writing ${storeName}:${key}`, tx.error);
+          resolve(false);
+        };
+
+        tx.onabort = () => {
+          console.warn(`NexoraVault: Transaction aborted writing ${storeName}:${key}`, tx.error);
+          resolve(false);
+        };
+      } catch (err) {
+        console.warn(`NexoraVault: Failed to initialize transaction for ${storeName}`, err);
         resolve(false);
       }
     });
@@ -129,43 +239,164 @@ class NexoraStorageVault {
       try {
         const tx = this.db.transaction(storeName, 'readwrite');
         const store = tx.objectStore(storeName);
-        const req = store.delete(key);
-        req.onsuccess = () => resolve(true);
-        req.onerror = () => resolve(false);
+        store.delete(key);
+
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
       } catch (_) {
         resolve(false);
       }
     });
   }
 
-  // ── Specialized Domain Operations ────────────────────────────────────
+  // ── Specialized Domain Operations & Dual-Tier Reconciliation ──────────
 
+  /**
+   * Dual-tier save: commits to IndexedDB Vault, mirrors to localStorage if <= 100 KB,
+   * and removes stale localStorage entry if payload exceeds 100 KB.
+   */
   async saveGameState(gameId, state) {
-    return this.set('game_saves', gameId, state);
+    const envelope = _isStorageEnvelope(state) ? state : {
+      state,
+      updatedAt: Date.now(),
+      version: (typeof state === 'object' && state && state._version) ? state._version : Date.now()
+    };
+
+    const success = await this.set('game_saves', gameId, envelope);
+
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const str = JSON.stringify(envelope);
+        if (str.length <= 102400) {
+          localStorage.setItem(`nexora_savestate_${gameId}`, str);
+        } else {
+          // DEF-16-02 Fix: Remove stale entries if state outgrew 100 KB
+          localStorage.removeItem(`nexora_savestate_${gameId}`);
+        }
+      } catch (_) {}
+    }
+
+    return success;
   }
 
+  /**
+   * DEF-16-02 Fix: Dual-Tier Split-Brain Reconciliation
+   * Checks both IndexedDB and localStorage; uses strict lexicographic ordering
+   * (updatedAt -> version -> payload size tie-breaker) to prevent stale rollback.
+   */
   async loadGameState(gameId) {
-    return this.get('game_saves', gameId);
+    let vaultEnvelope = null;
+    try {
+      vaultEnvelope = await this.get('game_saves', gameId);
+    } catch (_) {}
+
+    let lsEnvelope = null;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(`nexora_savestate_${gameId}`);
+        if (raw) lsEnvelope = JSON.parse(raw);
+      } catch (_) {}
+    }
+
+    if (!vaultEnvelope && !lsEnvelope) return null;
+
+    if (!vaultEnvelope) {
+      // Reconcile IndexedDB from localStorage
+      try {
+        this.set('game_saves', gameId, lsEnvelope).catch(() => {});
+      } catch (_) {}
+      return _unwrapStorageEnvelope(lsEnvelope);
+    }
+
+    if (!lsEnvelope) {
+      // Reconcile and hydrate localStorage from IndexedDB if within 100 KB
+      if (typeof localStorage !== 'undefined' && vaultEnvelope) {
+        try {
+          const str = JSON.stringify(vaultEnvelope);
+          if (str.length <= 102400) {
+            localStorage.setItem(`nexora_savestate_${gameId}`, str);
+          }
+        } catch (_) {}
+      }
+      return _unwrapStorageEnvelope(vaultEnvelope);
+    }
+
+    // Dual-tier reconciliation: strict lexicographic precedence (updatedAt -> version -> size)
+    const vaultTime = Number(vaultEnvelope?.updatedAt) || 0;
+    const lsTime = Number(lsEnvelope?.updatedAt) || 0;
+    const vaultVer = Number(vaultEnvelope?.version) || 0;
+    const lsVer = Number(lsEnvelope?.version) || 0;
+
+    let vaultSize = 0;
+    let lsSize = 0;
+    try { vaultSize = JSON.stringify(vaultEnvelope).length; } catch (_) {}
+    try { lsSize = JSON.stringify(lsEnvelope).length; } catch (_) {}
+
+    const vaultWins =
+      vaultTime !== lsTime ? vaultTime > lsTime :
+      vaultVer !== lsVer ? vaultVer > lsVer :
+      vaultSize >= lsSize;
+
+    if (vaultWins) {
+      // IndexedDB is newer/better: reconcile and hydrate localStorage from IndexedDB
+      if (typeof localStorage !== 'undefined') {
+        try {
+          const str = JSON.stringify(vaultEnvelope);
+          if (str.length <= 102400) {
+            localStorage.setItem(`nexora_savestate_${gameId}`, str);
+          } else {
+            // Remove stale entry if payload outgrew 100 KB
+            localStorage.removeItem(`nexora_savestate_${gameId}`);
+          }
+        } catch (_) {}
+      }
+      return _unwrapStorageEnvelope(vaultEnvelope);
+    } else {
+      // localStorage is newer: reconcile IndexedDB from localStorage
+      try {
+        this.set('game_saves', gameId, lsEnvelope).catch(() => {});
+      } catch (_) {}
+      return _unwrapStorageEnvelope(lsEnvelope);
+    }
+  }
+
+  async pruneNonCriticalData() {
+    if (typeof caches !== 'undefined') {
+      try {
+        await caches.delete('nexora-thumbs-v1');
+      } catch (_) {}
+    }
+    await this.pruneOldReviews();
   }
 
   async pruneOldReviews(maxPerGame = 20) {
-    if (!this.db) return;
-    try {
-      const tx = this.db.transaction('reviews', 'readwrite');
-      const store = tx.objectStore('reviews');
-      const req = store.openCursor();
-      req.onsuccess = (e) => {
-        const cursor = e.target.result;
-        if (cursor) {
-          const data = cursor.value;
-          if (Array.isArray(data.payload) && data.payload.length > maxPerGame) {
-            data.payload = data.payload.slice(0, maxPerGame);
-            cursor.update(data);
+    await this.init();
+    if (!this.db) return true;
+    return new Promise((resolve) => {
+      try {
+        const tx = this.db.transaction('reviews', 'readwrite');
+        const store = tx.objectStore('reviews');
+        const req = store.openCursor();
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            const data = cursor.value;
+            if (Array.isArray(data.payload) && data.payload.length > maxPerGame) {
+              data.payload = data.payload.slice(0, maxPerGame);
+              cursor.update(data);
+            }
+            cursor.continue();
           }
-          cursor.continue();
-        }
-      };
-    } catch (_) {}
+        };
+        req.onerror = () => resolve(false);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch (_) {
+        resolve(false);
+      }
+    });
   }
 }
 

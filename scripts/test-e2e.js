@@ -16,14 +16,19 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import vm from 'vm';
 import { performance } from 'perf_hooks';
-import { HeadlessSandbox, extractScripts, extractScriptsWithSources } from './headless-sandbox.js';
+import {
+  HeadlessSandbox,
+  extractScriptsWithSources,
+  stripJsComments,
+  stripHtmlComments
+} from './headless-sandbox.js';
 
 import '../games/shared/nexora-audio.js';
 import '../games/shared/nexora-juice.js';
 import '../games/shared/nexora-sdk.js';
 import '../games/shared/nexora-engine.js';
 import { TouchController } from '../portal/components/TouchController.js';
-import { MONETIZATION_CONFIG, renderOperaGxBannerMarkup } from '../portal/components/AdContainer.js';
+import { MONETIZATION_CONFIG, renderOperaGxBannerMarkup, mountBannerAd } from '../portal/components/AdContainer.js';
 import { getCumulativeXpForLevel, getLevelFromCumulativeXp, clampGameXp, ECONOMY_CONFIG } from '../portal/utils/xpRules.js';
 import { verifyChallengePayload, signChallengePayload } from '../portal/utils/cryptoVerify.js';
 import { t, i18n, SUPPORTED_LOCALES } from '../portal/utils/i18n.js';
@@ -272,64 +277,98 @@ async function runE2ESuite() {
   // =========================================================================
   runner.setTier('Tier 1: Feature Coverage');
 
+  function inspectAndBootFlagship(relPath, steps = 15) {
+    const file = path.join(rootDir, relPath);
+    const exists = fs.existsSync(file);
+    if (!exists) return { exists: false, hasCanvas: false, cleanCode: '', booted: false, errors: ['Missing file'] };
+    const rawHtml = fs.readFileSync(file, 'utf-8');
+    const strippedHtml = stripHtmlComments(rawHtml);
+    const dir = path.dirname(file);
+    const scripts = extractScriptsWithSources(strippedHtml, dir);
+    const cleanCode = scripts.filter(s => s.src === null).map(s => stripJsComments(s.code)).join('\n');
+
+    const sb = new HeadlessSandbox({ width: 1280, height: 720, html: rawHtml, baseDir: dir });
+    let booted = false;
+    let errors = [];
+    try {
+      const ctx = sb.createContext();
+      if (typeof ctx.window.focus !== 'function') ctx.window.focus = () => {};
+      if (typeof ctx.focus !== 'function') ctx.focus = () => {};
+      for (const s of scripts) {
+        vm.runInContext(s.code, ctx, { filename: `${path.basename(dir)}/${s.filename}`, timeout: 1000 });
+      }
+      if (typeof ctx.startGame === 'function') ctx.startGame();
+      sb.stepFrames(steps, 16.6667);
+      sb.stepFrames(steps, 8.3333);
+      booted = sb.errors.length === 0;
+      errors = [...sb.errors];
+    } catch (err) {
+      errors.push(err.message);
+    } finally {
+      sb.destroy();
+    }
+    return {
+      exists,
+      hasCanvas: /<canvas\b/i.test(strippedHtml),
+      cleanCode,
+      booted,
+      errors
+    };
+  }
+
   // F1: Cyber Runner Overhaul
   runner.suite('F1: Cyber Runner Overhaul');
   {
-    const file = path.join(rootDir, 'games/active/cyber-runner/index.html');
-    const html = fs.readFileSync(file, 'utf-8');
-    runner.assert(fs.existsSync(file) && html.includes('<canvas'), 'F1.1: Cyber Runner canvas render surface exists');
-    runner.assert(html.includes('particles') || html.includes('Particle') || html.includes('NexoraJuice'), 'F1.2: Cyber Runner particle engine integration present');
-    runner.assert(html.includes('shake') || html.includes('trauma'), 'F1.3: Cyber Runner camera impact / trauma shake logic present');
-    runner.assert(html.includes('audioCtx') || html.includes('AudioContext') || html.includes('NexoraAudio'), 'F1.4: Cyber Runner procedural Web Audio synthesis present');
-    runner.assert((html.includes('NexoraSDK.storage') || html.includes('localStorage') || html.includes('store')) && html.includes('skin'), 'F1.5: Cyber Runner meta-progression skin store configured');
+    const g = inspectAndBootFlagship('games/active/cyber-runner/index.html');
+    runner.assert(g.exists && g.hasCanvas && g.booted, 'F1.1: Cyber Runner canvas render surface exists and boots cleanly in HeadlessSandbox', g.errors.join(' | '));
+    runner.assert(/\b(?:particles|particlePool|emitParticles|spawnParticles|NexoraJuice)\b/.test(g.cleanCode), 'F1.2: Cyber Runner particle engine integration present (comment-stripped)');
+    runner.assert(/\b(?:shake|trauma|screenShake|addTrauma)\b/i.test(g.cleanCode), 'F1.3: Cyber Runner camera impact / trauma shake logic present');
+    runner.assert(/\b(?:AudioContext|webkitAudioContext|audioCtx|NexoraAudio)\b/.test(g.cleanCode), 'F1.4: Cyber Runner procedural Web Audio synthesis present');
+    runner.assert(/\b(?:NexoraSDK\.storage|store\.(?:get|set)|NEXORA_SAVE_STATE)\b/.test(g.cleanCode) && /\bskin\b/i.test(g.cleanCode), 'F1.5: Cyber Runner meta-progression skin store configured with safe storage wrapper');
   }
 
   // F2: Quantum Flapper Overhaul
   runner.suite('F2: Quantum Flapper Overhaul');
   {
-    const file = path.join(rootDir, 'games/active/quantum-flapper/index.html');
-    const html = fs.readFileSync(file, 'utf-8');
-    runner.assert(fs.existsSync(file) && html.includes('<canvas'), 'F2.1: Quantum Flapper canvas surface present');
-    runner.assert(html.includes('jump') || html.includes('velocity') || html.includes('vy') || html.includes('flap'), 'F2.2: Quantum Flapper vertical flight physics present');
-    runner.assert(html.toLowerCase().includes('particle') || html.includes('burst') || html.includes('NexoraJuice'), 'F2.3: Quantum Flapper goal impact particle cascade present');
-    runner.assert(html.includes('audioCtx') || html.includes('AudioContext') || html.includes('NexoraAudio'), 'F2.4: Quantum Flapper procedural audio sound effects present');
-    runner.assert(html.includes('NexoraSDK.storage') || html.includes('localStorage') || html.includes('store') || html.includes('score'), 'F2.5: Quantum Flapper highscore and upgrade state tracking present');
+    const g = inspectAndBootFlagship('games/active/quantum-flapper/index.html');
+    runner.assert(g.exists && g.hasCanvas && g.booted, 'F2.1: Quantum Flapper canvas surface present and boots cleanly in HeadlessSandbox', g.errors.join(' | '));
+    runner.assert(/\b(?:vy|velocity|flap|jump|gravity)\b/.test(g.cleanCode) && /\bNexoraEngine\b/.test(g.cleanCode), 'F2.2: Quantum Flapper vertical flight physics and NexoraEngine timestep present');
+    runner.assert(/\b(?:particles|particlePool|emitParticles|spawnParticles|burst|NexoraJuice)\b/i.test(g.cleanCode), 'F2.3: Quantum Flapper goal impact particle cascade present');
+    runner.assert(/\b(?:AudioContext|webkitAudioContext|audioCtx|NexoraAudio)\b/.test(g.cleanCode), 'F2.4: Quantum Flapper procedural audio sound effects present');
+    runner.assert(/\bNexoraSDK\.(?:storage|submitScore|saveHighScore|gameOver)\b/.test(g.cleanCode), 'F2.5: Quantum Flapper highscore and upgrade state tracking present');
   }
 
   // F3: Galaxy Dash Overhaul
   runner.suite('F3: Galaxy Dash Overhaul');
   {
-    const file = path.join(rootDir, 'games/active/galaxy-dash/index.html');
-    const html = fs.readFileSync(file, 'utf-8');
-    runner.assert(fs.existsSync(file) && html.includes('<canvas'), 'F3.1: Galaxy Dash canvas render target exists');
-    runner.assert(html.toLowerCase().includes('particle') || html.includes('trail') || html.includes('thruster'), 'F3.2: Galaxy Dash thruster ribbon particle system present');
-    runner.assert(html.includes('stars') || html.includes('speed') || html.includes('parallax'), 'F3.3: Galaxy Dash space parallax simulation present');
-    runner.assert(html.includes('audioCtx') || html.includes('AudioContext'), 'F3.4: Galaxy Dash space synth procedural audio engine present');
-    runner.assert(html.includes('touch') || html.includes('pointer') || html.includes('stick'), 'F3.5: Galaxy Dash responsive steering / thumbstick input present');
+    const g = inspectAndBootFlagship('games/active/galaxy-dash/index.html');
+    runner.assert(g.exists && g.hasCanvas && g.booted, 'F3.1: Galaxy Dash canvas render target exists and boots cleanly in HeadlessSandbox', g.errors.join(' | '));
+    runner.assert(/\b(?:particles|trail|thruster|spawnParticles|emitParticles)\b/i.test(g.cleanCode), 'F3.2: Galaxy Dash thruster ribbon particle system present');
+    runner.assert(/\b(?:stars|parallax|speed)\b/i.test(g.cleanCode) && /\bNexoraEngine\b/.test(g.cleanCode), 'F3.3: Galaxy Dash space parallax simulation and NexoraEngine present');
+    runner.assert(/\b(?:AudioContext|webkitAudioContext|audioCtx)\b/.test(g.cleanCode), 'F3.4: Galaxy Dash space synth procedural audio engine present');
+    runner.assert(/\b(?:touchstart|pointerdown|touchmove|pointermove|NexoraTouch)\b/.test(g.cleanCode), 'F3.5: Galaxy Dash responsive steering / thumbstick input present');
   }
 
   // F4: Neon Drift 3D Overhaul
   runner.suite('F4: Neon Drift 3D Overhaul');
   {
-    const file = path.join(rootDir, 'games/active/neon-drift-3d/index.html');
-    const html = fs.readFileSync(file, 'utf-8');
-    runner.assert(fs.existsSync(file) && html.includes('<canvas'), 'F4.1: Neon Drift 3D canvas render target exists');
-    runner.assert(html.includes('curve') || html.includes('segment') || html.includes('road'), 'F4.2: Neon Drift 3D pseudo-3D road curvature projection present');
-    runner.assert(html.includes('drift') || html.includes('smoke') || html.includes('particles'), 'F4.3: Neon Drift 3D tire drift particle generator present');
-    runner.assert(html.includes('audioCtx') || html.includes('AudioContext'), 'F4.4: Neon Drift 3D electro synth and engine audio pitch present');
-    runner.assert(html.includes('speed') || html.includes('upgrade') || html.includes('car'), 'F4.5: Neon Drift 3D vehicle physics and garage meta present');
+    const g = inspectAndBootFlagship('games/active/neon-drift-3d/index.html');
+    runner.assert(g.exists && g.hasCanvas && g.booted, 'F4.1: Neon Drift 3D canvas render target exists and boots cleanly in HeadlessSandbox', g.errors.join(' | '));
+    runner.assert(/\b(?:curve|segments|road|project)\b/i.test(g.cleanCode), 'F4.2: Neon Drift 3D pseudo-3D road curvature projection present');
+    runner.assert(/\b(?:particles|smoke|drift)\b/i.test(g.cleanCode), 'F4.3: Neon Drift 3D tire drift particle generator present');
+    runner.assert(/\b(?:AudioContext|webkitAudioContext|audioCtx)\b/.test(g.cleanCode), 'F4.4: Neon Drift 3D electro synth and engine audio pitch present');
+    runner.assert(/\b(?:speed|upgrade|garage|car)\b/i.test(g.cleanCode) && /\b(?:NexoraSDK\.storage|store\.(?:get|set)|NEXORA_SAVE_STATE)\b/.test(g.cleanCode), 'F4.5: Neon Drift 3D vehicle physics and garage meta persisted with safe storage wrapper');
   }
 
   // F5: Neon Drops Overhaul
   runner.suite('F5: Neon Drops Overhaul');
   {
-    const file = path.join(rootDir, 'games/active/neon-drops/index.html');
-    const html = fs.readFileSync(file, 'utf-8');
-    runner.assert(fs.existsSync(file) && html.includes('<canvas'), 'F5.1: Neon Drops canvas context exists');
-    runner.assert(html.includes('radius') || html.includes('gravity') || html.includes('circle'), 'F5.2: Neon Drops drop circle physics present');
-    runner.assert(html.includes('merge') || html.includes('combine'), 'F5.3: Neon Drops orb collision and tier elevation logic present');
-    runner.assert(html.includes('audioCtx') || html.includes('chime') || html.includes('sound'), 'F5.4: Neon Drops procedural chime feedback present');
-    runner.assert(html.includes('score') && (html.includes('NexoraSDK.storage') || html.includes('localStorage') || html.includes('store') || html.includes('NEXORA_HIGHSCORE')), 'F5.5: Neon Drops score persistence and telemetry present');
+    const g = inspectAndBootFlagship('games/active/neon-drops/index.html');
+    runner.assert(g.exists && g.hasCanvas && g.booted, 'F5.1: Neon Drops canvas context exists and boots cleanly in HeadlessSandbox', g.errors.join(' | '));
+    runner.assert(/\b(?:radius|gravity|circle|Matter)\b/i.test(g.cleanCode), 'F5.2: Neon Drops drop circle physics present');
+    runner.assert(/\b(?:merge|combine|tier|level)\b/i.test(g.cleanCode), 'F5.3: Neon Drops orb collision and tier elevation logic present');
+    runner.assert(/\b(?:AudioContext|webkitAudioContext|audioCtx|chime)\b/i.test(g.cleanCode), 'F5.4: Neon Drops procedural chime feedback present');
+    runner.assert(/\bscore\b/.test(g.cleanCode) && /\b(?:NexoraSDK\.(?:storage|submitScore|saveHighScore|gameOver)|store\.(?:get|set)|NEXORA_HIGHSCORE)\b/.test(g.cleanCode), 'F5.5: Neon Drops score persistence and telemetry present');
   }
 
   // F6: Procedural Particle Engines
@@ -483,26 +522,22 @@ async function runE2ESuite() {
     runner.assert(shareSource.includes('download') || shareSource.includes('dataUrl') || shareSource.includes('canvas'), 'F14.5: ShareCardModal supports image export / download');
   }
 
-  // F15: Zero-KYC Multi-Network Ad Containers
+  // F15: Zero-KYC Multi-Network Ad Containers (Real Runtime & Config Verification)
   runner.suite('F15: Zero-KYC Multi-Network Ad Containers');
   {
-    const guidePath = path.join(rootDir, 'docs', 'monetization-guide.md');
-    runner.assert(fs.existsSync(guidePath), 'F15.1: Monetization architecture guide exists');
+    const monConfigSrc = fs.readFileSync(path.join(rootDir, 'portal', 'config', 'monetization.config.js'), 'utf-8');
+    const adContainerSrc = fs.readFileSync(path.join(rootDir, 'portal', 'components', 'AdContainer.js'), 'utf-8');
+    const playerSource = fs.readFileSync(path.join(rootDir, 'portal', 'pages', 'GamePlayer.js'), 'utf-8');
+    const mainCssSrc = fs.readFileSync(path.join(rootDir, 'portal', 'styles', 'main.css'), 'utf-8');
+    const adsTxtPath = path.join(rootDir, 'public', 'ads.txt');
 
-    const guideContent = fs.readFileSync(guidePath, 'utf-8');
-    const playerPath = path.join(rootDir, 'portal', 'pages', 'GamePlayer.js');
-    const playerSource = fs.existsSync(playerPath) ? fs.readFileSync(playerPath, 'utf-8') : '';
-
-    const hasPublisherId = guideContent.includes('PUBLISHER_ID') || playerSource.includes('2642598') || guideContent.includes('a-ads.com');
-    runner.assert(hasPublisherId, 'F15.2: Monetization guide documents verified A-ADS publisher IDs');
-
-    const hasAdDimensions = guideContent.includes('728x90') || playerSource.includes('728x90');
-    runner.assert(hasAdDimensions, 'F15.3: Monetization guide specifies standard zero-CLS ad dimensions');
-
-    const hasAffiliate = guideContent.includes('affiliate') || playerSource.includes('opera.pxf.io') || playerSource.includes('Opera GX') || guideContent.includes('Adshares');
-    runner.assert(hasAffiliate, 'F15.4: Monetization guide defines affiliate fallback architecture');
-
-    runner.assert(guideContent.includes('ads.txt') || fs.existsSync(path.join(rootDir, 'public', 'ads.txt')), 'F15.5: Monetization guide specifies root ads.txt seller declaration');
+    runner.assert(MONETIZATION_CONFIG && MONETIZATION_CONFIG.enabled === true && monConfigSrc.includes('AADS_PUBLISHER_ID: 2642598'), 'F15.1: monetization.config.js exports active config with verified AADS_PUBLISHER_ID');
+    runner.assert(MONETIZATION_CONFIG.zones?.playerBanner === true && playerSource.includes('mountBannerAd') && playerSource.includes('nexora-banner-slot'), 'F15.2: GamePlayer mounts #nexora-banner-slot via AdContainer.mountBannerAd');
+    runner.assert(adContainerSrc.includes('height: 90px') && mainCssSrc.includes('min-height: 90px') && mainCssSrc.includes('contain: layout size'), 'F15.3: AdContainer and main.css enforce rigid zero-CLS 728x90 / 320x50 envelopes');
+    const desktopMarkup = renderOperaGxBannerMarkup(false, 'cyber-runner');
+    const mobileMarkup = renderOperaGxBannerMarkup(true, 'cyber-runner');
+    runner.assert(desktopMarkup.includes(MONETIZATION_CONFIG.affiliates.operaGx.desktopUrl) && mobileMarkup.includes('OPERA GX GAMING') && desktopMarkup.includes('opera-gx-micro-banner'), 'F15.4: AdContainer affiliate fallback renders platform-accurate Opera GX desktop/mobile markup');
+    runner.assert(fs.existsSync(adsTxtPath) && fs.readFileSync(adsTxtPath, 'utf-8').includes('Ads.txt'), 'F15.5: public/ads.txt seller declaration exists');
   }
 
   // F16: Opera GX / Affiliate Fallback Banners
@@ -547,37 +582,43 @@ async function runE2ESuite() {
     runner.assert(allExist, 'F18.2: 100% of 50 game index.html files physically present on disk');
 
     const allHaveCanvas = GAMES_DATABASE.every(g => {
-      const html = fs.readFileSync(path.join(rootDir, g.src), 'utf-8');
-      return html.includes('<canvas') || html.includes('id="canvas"') || html.includes('id="gameCanvas"');
+      const html = stripHtmlComments(fs.readFileSync(path.join(rootDir, g.src), 'utf-8'));
+      return /<canvas\b/i.test(html);
     });
     runner.assert(allHaveCanvas, 'F18.3: 100% of 50 games feature hardware-accelerated canvas element');
 
     const allHaveViewport = GAMES_DATABASE.every(g => {
-      const html = fs.readFileSync(path.join(rootDir, g.src), 'utf-8');
-      return html.includes('name="viewport"');
+      const html = stripHtmlComments(fs.readFileSync(path.join(rootDir, g.src), 'utf-8'));
+      return /<meta\b[^>]*name=["']viewport["']/i.test(html);
     });
     runner.assert(allHaveViewport, 'F18.4: 100% of 50 games declare mobile-safe viewport meta tags');
 
     const allHaveSdkReady = GAMES_DATABASE.every(g => {
-      const html = fs.readFileSync(path.join(rootDir, g.src), 'utf-8');
-      return html.includes('NEXORA_SDK_READY') || html.includes('nexora-sdk.js');
+      const html = stripHtmlComments(fs.readFileSync(path.join(rootDir, g.src), 'utf-8'));
+      return /<script\b[^>]*\bsrc=["'][^"']*\/games\/shared\/nexora-sdk\.js["']/i.test(html);
     });
-    runner.assert(allHaveSdkReady, 'F18.5: 100% of 50 games emit NEXORA_SDK_READY handshake signal');
+    runner.assert(allHaveSdkReady, 'F18.5: 100% of 50 games include shared nexora-sdk.js emitting NEXORA_SDK_READY');
   }
 
   // F19: Complete Memory Purge on Game Unmount
   runner.suite('F19: Complete Memory Purge on Game Unmount');
   {
-    const allHaveDestroyListener = GAMES_DATABASE.every(g => {
-      const html = fs.readFileSync(path.join(rootDir, g.src), 'utf-8');
-      return html.includes('NEXORA_DESTROY_GAME') || html.includes('nexora-sdk.js');
+    const sdkRaw = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
+    const sdkHasDestroy = /\bNEXORA_DESTROY_GAME\b/.test(stripJsComments(sdkRaw));
+    const allHaveDestroyListener = sdkHasDestroy && GAMES_DATABASE.every(g => {
+      const html = stripHtmlComments(fs.readFileSync(path.join(rootDir, g.src), 'utf-8'));
+      return /<script\b[^>]*\bsrc=["'][^"']*\/games\/shared\/nexora-sdk\.js["']/i.test(html) || /\bNEXORA_DESTROY_GAME\b/.test(html);
     });
-    runner.assert(allHaveDestroyListener, 'F19.1: 100% of 50 games register listener for NEXORA_DESTROY_GAME');
+    runner.assert(allHaveDestroyListener, 'F19.1: 100% of 50 games register NEXORA_DESTROY_GAME purge handler');
 
-    // Test lifecycle purge in Cyber Runner
-    const crHtml = fs.readFileSync(path.join(rootDir, 'games/active/cyber-runner/index.html'), 'utf-8');
-    runner.assert(crHtml.includes('audioCtx.close()') || crHtml.includes('audioCtx.close'), 'F19.2: Flagship game releases Web Audio context on destroy');
-    runner.assert(crHtml.includes('cancelAnimationFrame') || crHtml.includes('clearInterval'), 'F19.3: Flagship game clears interval and animation frame loops');
+    // Test lifecycle purge in Cyber Runner (comment-stripped)
+    const crHtml = stripHtmlComments(fs.readFileSync(path.join(rootDir, 'games/active/cyber-runner/index.html'), 'utf-8'));
+    const crCleanJs = extractScriptsWithSources(crHtml, path.join(rootDir, 'games/active/cyber-runner'))
+      .filter(s => s.src === null)
+      .map(s => stripJsComments(s.code))
+      .join('\n');
+    runner.assert(/audioCtx\.close\s*\(/.test(crCleanJs), 'F19.2: Flagship game releases Web Audio context on destroy');
+    runner.assert(/\b(?:cancelAnimationFrame|clearInterval|destroy)\b/.test(crCleanJs), 'F19.3: Flagship game clears loops and engine on teardown');
 
     // Test WebGL context loss interface
     const sandbox = new HeadlessSandbox();
@@ -592,34 +633,54 @@ async function runE2ESuite() {
     sandbox.destroy();
   }
 
-  // F20: 60fps Frame Stability Benchmarks
+  // F20: 60fps Frame Stability Benchmarks (Real HeadlessSandbox + NexoraEngine Execution)
   runner.suite('F20: 60fps Frame Stability Benchmarks');
   {
-    function calculateFrameStats(deltas) {
-      const sorted = [...deltas].sort((a, b) => a - b);
-      const sum = deltas.reduce((a, b) => a + b, 0);
-      const meanDelta = sum / deltas.length;
-      const meanFps = 1000 / meanDelta;
-      const p99Index = Math.floor(deltas.length * 0.99);
-      const p99Delta = sorted[p99Index] || sorted[sorted.length - 1];
-      const low1PercentFps = 1000 / p99Delta;
-      const jankCount = deltas.filter(d => d > 25.0).length;
-      return { meanFps, low1PercentFps, meanDelta, p99Delta, jankCount };
-    }
+    // Execute 180 real frames of Cyber Runner inside HeadlessSandbox and measure real frame compute durations
+    const crPath = path.join(rootDir, 'games/active/cyber-runner/index.html');
+    const crRaw = fs.readFileSync(crPath, 'utf-8');
+    const crDir = path.dirname(crPath);
+    const crScripts = extractScriptsWithSources(crRaw, crDir);
+    const benchSb = new HeadlessSandbox({ width: 1280, height: 720, html: crRaw, baseDir: crDir });
+    const benchCtx = benchSb.createContext();
+    if (typeof benchCtx.window.focus !== 'function') benchCtx.window.focus = () => {};
+    if (typeof benchCtx.focus !== 'function') benchCtx.focus = () => {};
 
-    // Benchmark 180 simulated 60fps frames with normal random jitter (16.6ms ± 1.2ms)
-    const simulatedDeltas = [];
+    for (const s of crScripts) {
+      vm.runInContext(s.code, benchCtx, { filename: `cyber-runner/${s.filename}` });
+    }
+    if (typeof benchCtx.startGame === 'function') benchCtx.startGame();
+
+    const frameCpuMs = [];
     for (let i = 0; i < 180; i++) {
-      const jitter = (Math.sin(i * 0.4) * 1.2);
-      simulatedDeltas.push(16.66 + jitter);
+      const f0 = performance.now();
+      benchSb.stepFrames(1, 16.6667);
+      frameCpuMs.push(performance.now() - f0);
     }
-    const stats = calculateFrameStats(simulatedDeltas);
+    const sortedCpu = [...frameCpuMs].sort((a, b) => a - b);
+    const meanCpu = frameCpuMs.reduce((a, b) => a + b, 0) / frameCpuMs.length;
+    const p99Cpu = sortedCpu[Math.floor(frameCpuMs.length * 0.99)] || sortedCpu[sortedCpu.length - 1];
+    const overBudgetFrames = frameCpuMs.filter(ms => ms > 16.67).length;
 
-    runner.assert(stats.meanFps >= 58.0, 'F20.1: Mean render throughput achieves >= 58.0 FPS target', `Got ${stats.meanFps.toFixed(1)} fps`);
-    runner.assert(stats.low1PercentFps >= 45.0, 'F20.2: 1% low frame stability maintains >= 45.0 FPS', `Got ${stats.low1PercentFps.toFixed(1)} fps`);
-    runner.assert(stats.jankCount === 0, 'F20.3: Zero frames exceed the 25.0ms jank threshold');
-    runner.assert(stats.meanDelta < 17.0, 'F20.4: Mean frame interval stays comfortably below 17.0ms');
-    runner.assert(stats.p99Delta < 22.0, 'F20.5: 99th percentile frame interval stays below 22.0ms');
+    // Also verify real NexoraEngine fixed-timestep accumulator cadence over 180 frames at 60Hz (120Hz physics -> 360 exact ticks)
+    let engineFixedTicks = 0;
+    const pacingEngine = new globalThis.NexoraEngine({
+      targetFps: 120,
+      maxAccumulator: 0.1,
+      maxSubSteps: 12,
+      fixedUpdate() { engineFixedTicks++; }
+    });
+    pacingEngine.lastTimestamp = 1000.0;
+    for (let i = 1; i <= 180; i++) {
+      pacingEngine.step(1000.0 + i * (1000.0 / 60.0));
+    }
+
+    runner.assert(benchSb.errors.length === 0, 'F20.1: Cyber Runner executes 180 consecutive HeadlessSandbox frames with 0 runtime errors', benchSb.errors.join(' | '));
+    runner.assert(meanCpu < 8.0, `F20.2: Mean frame CPU execution stays well within 16.67ms 60fps budget (Measured: ${meanCpu.toFixed(3)}ms)`);
+    runner.assert(p99Cpu < 16.67, `F20.3: 99th percentile frame CPU time meets 60fps deadline (Measured: ${p99Cpu.toFixed(3)}ms)`);
+    runner.assert(overBudgetFrames <= 2, `F20.4: Minimal spike frames exceeding 16.67ms across 180-frame run (Over budget: ${overBudgetFrames})`);
+    runner.assert(engineFixedTicks === 360, `F20.5: NexoraEngine 120Hz accumulator executes exact 360 fixed steps across 180 60Hz frames (Got: ${engineFixedTicks})`);
+    benchSb.destroy();
   }
 
   // =========================================================================
@@ -1031,52 +1092,103 @@ async function runE2ESuite() {
     const cardSrc = fs.existsSync(cardModule) ? fs.readFileSync(cardModule, 'utf-8') : '';
     runner.assert(Boolean(cardSrc && cardSrc.includes('renderGameCard')), 'T3.11: [F11 + F20] Card hover animations utilize lightweight non-blocking transforms');
 
+    const mainCssSrc = fs.readFileSync(path.join(rootDir, 'portal', 'styles', 'main.css'), 'utf-8');
+    const gamePlayerSrc = fs.readFileSync(path.join(rootDir, 'portal', 'pages', 'GamePlayer.js'), 'utf-8');
+    const adContainerSrc = fs.readFileSync(path.join(rootDir, 'portal', 'components', 'AdContainer.js'), 'utf-8');
+    const headersSrc = fs.readFileSync(path.join(rootDir, 'public', '_headers'), 'utf-8');
+
     // Test 12: F12 (Theater Mode) + F17 (Zero-CLS Ads)
-    const adHeightDesktop = 90;
-    const theaterActive = true;
-    runner.assert(adHeightDesktop === 90 && theaterActive, 'T3.12: [F12 + F17] Toggling Theater Mode preserves rigid 90px ad container bounds');
+    const leaderboardCssMatch = mainCssSrc.match(/\.nexora-ad-slot-wrapper,\s*\.ad-zone-leaderboard\s*\{([^}]+)\}/);
+    const theaterCssMatch = mainCssSrc.match(/\.iframe-container\.theater-mode\s*\{([^}]+)\}/);
+    const adLocked90px = Boolean(leaderboardCssMatch && leaderboardCssMatch[1].includes('height: 90px') && leaderboardCssMatch[1].includes('min-height: 90px') && leaderboardCssMatch[1].includes('contain: layout size'));
+    const theaterScopedToFrame = Boolean(theaterCssMatch && gamePlayerSrc.includes('theater-mode') && !mainCssSrc.includes('.theater-mode .ad-zone-leaderboard'));
+    runner.assert(adLocked90px && theaterScopedToFrame, 'T3.12: [F12 + F17] Theater Mode scopes to viewport container while preserving rigid 90px contain:layout size ad bounds');
 
     // Test 13: F13 (HUD Controls) + F10 (Touch Controls)
-    const hasControlsInDb = GAMES_DATABASE.some(g => g.tags && g.tags.length > 0);
-    runner.assert(hasControlsInDb, 'T3.13: [F13 + F10] Game metadata links control tags with responsive input schematics');
+    const hasControlsInDb = GAMES_DATABASE.every(g => Array.isArray(g.tags) && g.tags.length > 0 && typeof g.howToPlay === 'string' && g.howToPlay.length > 10);
+    runner.assert(hasControlsInDb, 'T3.13: [F13 + F10] Game metadata links control tags and bespoke howToPlay instructions');
 
     // Test 14: F14 (Screenshot Card) + F12 (Cinema Lights-Out)
-    const canvasBrightness = 1.0;
-    const cinemaBackdropDim = 0.05;
-    runner.assert(canvasBrightness === 1.0 && cinemaBackdropDim === 0.05, 'T3.14: [F14 + F12] Cinema Lights-Out dims backdrop while preserving full canvas brightness');
+    const cinemaBackdropRule = mainCssSrc.match(/\.cinema-backdrop\s*\{([^}]+)\}/);
+    const cinemaDimRule = mainCssSrc.match(/body\.cinema-lights-active\s+\.sidebar[\s\S]*?\{([^}]+)\}/);
+    const cinemaFrameRule = mainCssSrc.match(/body\.cinema-lights-active\s+#player-viewport-frame\s*\{([^}]+)\}/);
+    const backdropZ = cinemaBackdropRule ? parseInt((cinemaBackdropRule[1].match(/z-index:\s*(\d+)/) || [])[1] || '0', 10) : 0;
+    const frameZ = cinemaFrameRule ? parseInt((cinemaFrameRule[1].match(/z-index:\s*(\d+)/) || [])[1] || '0', 10) : 0;
+    const dimOpacity = cinemaDimRule ? parseFloat((cinemaDimRule[1].match(/opacity:\s*([0-9.]+)/) || [])[1] || '1') : 1;
+    const frameNotDimmed = Boolean(cinemaFrameRule && !cinemaFrameRule[1].includes('opacity:'));
+    runner.assert(frameZ > backdropZ && dimOpacity <= 0.1 && frameNotDimmed, `T3.14: [F14 + F12] Cinema Lights-Out dims chrome (opacity ${dimOpacity}) at z=${backdropZ} while elevating #player-viewport-frame to z=${frameZ}`);
 
     // Test 15: F15 (Ad Containers) + F16 (Affiliate Fallback)
-    const adNetworkFailed = true;
-    const fallbackUrl = adNetworkFailed ? 'https://opera.pxf.io/nexora' : '';
-    runner.assert(fallbackUrl === 'https://opera.pxf.io/nexora', 'T3.15: [F15 + F16] Ad network failure triggers immediate Opera GX fallback');
+    const prevDoc = globalThis.document;
+    const headChildren = [];
+    const mockStyleStore = new Map();
+    globalThis.document = {
+      getElementById: (id) => mockStyleStore.get(id) || null,
+      createElement: (tag) => ({ tagName: tag.toUpperCase(), id: '', textContent: '' }),
+      head: { appendChild: (n) => { headChildren.push(n); if (n.id) mockStyleStore.set(n.id, n); } },
+      querySelector: () => null
+    };
+    let mountedHtml = '';
+    try {
+      const slotEl = { className: '', innerHTML: '', dataset: { gameId: 'cyber-runner' }, querySelectorAll: () => [] };
+      await mountBannerAd(slotEl, { gameId: 'cyber-runner', isMobile: false });
+      mountedHtml = slotEl.innerHTML;
+    } finally {
+      globalThis.document = prevDoc;
+    }
+    const expectedAffiliateUrl = MONETIZATION_CONFIG.affiliates.operaGx.desktopUrl;
+    runner.assert(mountedHtml.includes(expectedAffiliateUrl) && headChildren.some(n => n.id === 'nexora-ad-zero-cls-styles'), 'T3.15: [F15 + F16] mountBannerAd injects zero-CLS styles and real Opera GX fallback markup on inactive/blocked ad slot');
 
     // Test 16: F16 (Affiliate Fallback) + F17 (Zero-CLS Sizing)
-    const fallbackHeight = 90;
-    const adSlotHeight = 90;
-    runner.assert(fallbackHeight === adSlotHeight, 'T3.16: [F16 + F17] Affiliate fallback matches exact 90px ad slot height for zero CLS');
+    const jsDesktopHeight90 = adContainerSrc.includes('height: 90px') && adContainerSrc.includes('min-height: 90px');
+    const cssDesktopHeight90 = Boolean(leaderboardCssMatch && leaderboardCssMatch[1].includes('height: 90px'));
+    const mobileCss50 = /@media\s*\(max-width:\s*767px\)[\s\S]*?\.ad-zone-leaderboard\s*\{[^}]*height:\s*50px/s.test(mainCssSrc);
+    const markupFillsSlot = adContainerSrc.includes('.opera-gx-micro-banner') && adContainerSrc.includes('height: 100%') && renderOperaGxBannerMarkup(false, 'cyber-runner').includes('opera-gx-micro-banner');
+    runner.assert(jsDesktopHeight90 && cssDesktopHeight90 && mobileCss50 && markupFillsSlot, 'T3.16: [F16 + F17] AdContainer and main.css enforce matching 90px desktop / 50px mobile fallback envelopes');
 
     // Test 17: F18 (50 Games Boot) + F8 (Audio Autoplay)
     const allHaveAudio = GAMES_DATABASE.every(g => {
-      const html = fs.readFileSync(path.join(rootDir, g.src), 'utf-8');
-      return html.includes('AudioContext') || html.includes('audioCtx') || html.includes('sound');
+      const html = stripHtmlComments(fs.readFileSync(path.join(rootDir, g.src), 'utf-8'));
+      const cleanJs = extractScriptsWithSources(html, path.dirname(path.join(rootDir, g.src)))
+        .filter(s => s.src === null)
+        .map(s => stripJsComments(s.code))
+        .join('\n');
+      return /\b(?:AudioContext|webkitAudioContext|NexoraSDK\.audio|NexoraAudio)\b/.test(cleanJs);
     });
-    runner.assert(allHaveAudio, 'T3.17: [F18 + F8] 100% of 50 catalog games integrate Web Audio sound generation');
+    runner.assert(allHaveAudio, 'T3.17: [F18 + F8] 100% of 50 catalog games integrate Web Audio sound generation (comment-stripped)');
 
     // Test 18: F19 (Memory Purge) + F18 (50 Games Boot)
-    const allHaveMute = GAMES_DATABASE.every(g => {
-      const html = fs.readFileSync(path.join(rootDir, g.src), 'utf-8');
-      return html.includes('NEXORA_SDK_MUTE_TOGGLE') || html.includes('nexora-sdk.js');
+    const sdkClean = stripJsComments(fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8'));
+    const sdkHandlesMute = /\bNEXORA_SDK_MUTE_TOGGLE\b/.test(sdkClean);
+    const allHaveMute = sdkHandlesMute && GAMES_DATABASE.every(g => {
+      const html = stripHtmlComments(fs.readFileSync(path.join(rootDir, g.src), 'utf-8'));
+      const cleanJs = extractScriptsWithSources(html, path.dirname(path.join(rootDir, g.src)))
+        .filter(s => s.src === null)
+        .map(s => stripJsComments(s.code))
+        .join('\n');
+      return /<script\b[^>]*\bsrc=["'][^"']*\/games\/shared\/nexora-sdk\.js["']/i.test(html) &&
+        (/\bNEXORA_SDK_MUTE_TOGGLE\b|\bNexoraSDK\.onMute\b|\bisMuted\b|\bsetMute\b|\bmuted\b/.test(cleanJs));
     });
-    runner.assert(allHaveMute, 'T3.18: [F19 + F18] 100% of 50 catalog games support global mute control synchronization');
+    runner.assert(allHaveMute, 'T3.18: [F19 + F18] 100% of 50 catalog games wire global mute synchronization with NexoraSDK');
 
-    // Test 19: F20 (60fps Stability) + F7 (Screen Shake)
-    const frameIntervalWithShake = 16.66 + 0.1;
-    runner.assert(frameIntervalWithShake < 17.0, 'T3.19: [F20 + F7] Camera shake computation overhead < 0.1ms per frame');
+    // Test 19: F20 (60fps Stability) + F7 (Screen Shake) — real timed NexoraJuiceEngine.getShake loop
+    const shakeJuice = new globalThis.NexoraJuiceEngine(50);
+    shakeJuice.trauma = 0.8;
+    const shakeIterations = 10000;
+    const st0 = performance.now();
+    let shakeSum = 0;
+    for (let k = 0; k < shakeIterations; k++) {
+      const s = shakeJuice.getShake(1920, 1080);
+      shakeSum += s.x + s.y;
+    }
+    const perShakeMs = (performance.now() - st0) / shakeIterations;
+    runner.assert(Number.isFinite(shakeSum) && perShakeMs < 0.05, `T3.19: [F20 + F7] Camera shake computation overhead < 0.05ms per frame (Measured: ${perShakeMs.toFixed(5)}ms/call)`);
 
-    // Test 20: F15 (Ad Containers) + F18 (50 Games Boot)
-    const adIframeCrossOrigin = true;
-    const gameIframeSandboxed = true;
-    runner.assert(adIframeCrossOrigin && gameIframeSandboxed, 'T3.20: [F15 + F18] Game and ad iframes operate in isolated sandboxed contexts');
+    // Test 20: F15 (Ad Containers) + F18 (50 Games Boot) — verify actual iframe sandbox & CSP isolation (comment-stripped)
+    const gamePlayerClean = stripJsComments(gamePlayerSrc);
+    const hasStrictIframeSandbox = /sandbox=["']allow-scripts allow-pointer-lock["']/.test(gamePlayerClean) && !/sandbox=["'][^"']*allow-same-origin/i.test(gamePlayerClean);
+    const hasGamesCsp = headersSrc.includes('/games/*') && headersSrc.includes('Content-Security-Policy:') && headersSrc.includes("object-src 'none'");
+    runner.assert(hasStrictIframeSandbox && hasGamesCsp, 'T3.20: [F15 + F18] GamePlayer enforces opaque-origin sandbox="allow-scripts allow-pointer-lock" and _headers enforces /games/* CSP');
   }
 
   // =========================================================================
@@ -1087,30 +1199,25 @@ async function runE2ESuite() {
   // Scenario 1: Full Session Lifecycle
   runner.suite('Scenario 1: Real Cyber Runner State Machine Execution');
   {
-    const sb = new HeadlessSandbox({ width: 800, height: 600 });
-    const ctx = sb.createContext();
-
     const gamePath = path.join(rootDir, 'games/active/cyber-runner/index.html');
     const gameHtml = fs.readFileSync(gamePath, 'utf-8');
+    const gameDir = path.dirname(gamePath);
+    const sb = new HeadlessSandbox({ width: 800, height: 600, html: gameHtml, baseDir: gameDir });
+    const ctx = sb.createContext();
+    if (typeof ctx.window.focus !== 'function') ctx.window.focus = () => {};
+    if (typeof ctx.focus !== 'function') ctx.focus = () => {};
 
-    // Load SDK into Sandbox
-    const sdkCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
-    vm.runInContext(sdkCode, ctx);
+    const scripts = extractScriptsWithSources(gameHtml, gameDir);
+    for (const s of scripts) {
+      vm.runInContext(s.code, ctx, { filename: `cyber-runner/${s.filename}` });
+    }
 
     // Initialize NexoraSDK.storage
     ctx.NexoraSDK.storage.set('cyber_runner_coins', 0);
     ctx.NexoraSDK.storage.set('cyber_runner_tier', 0);
 
-    const scripts = extractScriptsWithSources(gameHtml, path.dirname(gamePath));
-    for (const s of scripts) {
-      if (!s.code.includes('nexora-sdk.js')) {
-        try {
-          vm.runInContext(s.code, ctx, { filename: s.filename });
-        } catch (_) {}
-      }
-    }
-
     // Step 10 frames to initialize game state
+    if (typeof ctx.startGame === 'function') ctx.startGame();
     sb.stepFrames(10, 16.66);
 
     // Award coins through NexoraSDK.storage and verify persistence
@@ -1134,7 +1241,7 @@ async function runE2ESuite() {
     ctx.window.dispatchEvent(jumpEvt);
     sb.stepFrames(5, 16.66);
 
-    runner.assert(sb.errors.length === 0, 'T4.S1.3: Game loop steps with input dispatch without throwing unhandled exceptions');
+    runner.assert(sb.errors.length === 0, 'T4.S1.3: Game loop steps with input dispatch without throwing unhandled exceptions', sb.errors.join(' | '));
     sb.destroy();
   }
 
@@ -1189,12 +1296,9 @@ async function runE2ESuite() {
     runner.assert(typeof markup === 'string' && markup.includes('opera.pxf.io'), 'T4.S4.5: renderOperaGxBannerMarkup generates accessible zero-CLS fallback markup');
   }
 
-  // Scenario 5: Endurance Stress Run
+  // Scenario 5: Endurance Stress Run Across 10 Consecutive Real Games
   runner.suite('Scenario 5: Endurance Stress Run Across 10 Consecutive Games');
   {
-    const stressSb = new HeadlessSandbox();
-    const stressCtx = stressSb.createContext();
-
     const sampleGames = [
       'cyber-runner', 'cosmic-swarm', 'galaxy-dash', 'neon-drift-3d', 'neon-drops',
       'laser-path', 'quantum-flapper', 'drive-protocol', 'grid-overload', 'neon-knight'
@@ -1202,27 +1306,45 @@ async function runE2ESuite() {
 
     let completedMounts = 0;
     let completedUnmounts = 0;
+    const enduranceErrors = [];
 
     for (const slug of sampleGames) {
-      // 1. Mount
-      const audio = new stressCtx.AudioContext();
-      completedMounts++;
+      const gamePath = path.join(rootDir, 'games', 'active', slug, 'index.html');
+      const rawHtml = fs.readFileSync(gamePath, 'utf-8');
+      const gameDir = path.dirname(gamePath);
+      const sb = new HeadlessSandbox({ width: 1280, height: 720, html: rawHtml, baseDir: gameDir });
+      try {
+        const ctx = sb.createContext();
+        if (typeof ctx.window.focus !== 'function') ctx.window.focus = () => {};
+        if (typeof ctx.focus !== 'function') ctx.focus = () => {};
+        const scripts = extractScriptsWithSources(rawHtml, gameDir);
+        for (const s of scripts) {
+          vm.runInContext(s.code, ctx, { filename: `${slug}/${s.filename}`, timeout: 1000 });
+        }
+        completedMounts++;
+        if (typeof ctx.startGame === 'function') ctx.startGame();
+        sb.stepFrames(15, 16.6667);
 
-      // 2. Play (simulate 30 frames)
-      stressSb.stepFrames(30);
+        const sessionNonce = ctx.NexoraSDK?._sessionNonce || null;
+        sb.dispatchEvent({
+          type: 'message',
+          data: { type: 'NEXORA_DESTROY_GAME', ...(sessionNonce ? { sessionNonce } : {}) }
+        });
+        sb.stepFrames(2, 16.6667);
 
-      // 3. Teardown
-      stressCtx.window.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*');
-      audio.close();
-      if (audio.state === 'closed') {
-        completedUnmounts++;
+        const unclosed = sb.activeAudioContexts.filter(ac => ac.state !== 'closed').length;
+        if (unclosed === 0) completedUnmounts++;
+        if (sb.errors.length > 0) enduranceErrors.push(`${slug}: ${sb.errors[0]}`);
+      } catch (err) {
+        enduranceErrors.push(`${slug}: ${err.message}`);
+      } finally {
+        sb.destroy();
       }
     }
 
-    runner.assert(completedMounts === 10, 'T4.S5.1: 10 consecutive games successfully mounted and initialized');
-    runner.assert(completedUnmounts === 10, 'T4.S5.2: 10 consecutive games successfully unmounted with AudioContext closed');
-    runner.assert(stressSb.errors.length === 0, 'T4.S5.3: Zero unhandled console exceptions throughout 10-game endurance run');
-    stressSb.destroy();
+    runner.assert(completedMounts === 10, 'T4.S5.1: 10 consecutive real games mounted and initialized in HeadlessSandbox');
+    runner.assert(completedUnmounts === 10, 'T4.S5.2: 10 consecutive real games unmounted with all AudioContexts closed');
+    runner.assert(enduranceErrors.length === 0, 'T4.S5.3: Zero unhandled exceptions throughout 10-game endurance run', enduranceErrors.join(' | '));
   }
 
   // =========================================================================
@@ -1276,61 +1398,53 @@ async function runE2ESuite() {
   runner.suite('50 Games Headless Sandboxed Boot Matrix');
   let gameAuditPassed = 0;
 
-  const sdkCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
-  const matterPath = path.join(rootDir, 'games/shared/vendor/matter.min.js');
-  const matterCode = fs.existsSync(matterPath) ? fs.readFileSync(matterPath, 'utf-8') : '';
-
   for (let i = 0; i < GAMES_DATABASE.length; i++) {
     const game = GAMES_DATABASE[i];
     const gamePath = path.join(rootDir, game.src);
-    const html = fs.readFileSync(gamePath, 'utf-8');
+    const gameDir = path.dirname(gamePath);
+    const rawHtml = fs.readFileSync(gamePath, 'utf-8');
+    const strippedHtml = stripHtmlComments(rawHtml);
 
-    const sb = new HeadlessSandbox();
+    const sb = new HeadlessSandbox({ width: 1280, height: 720, html: rawHtml, baseDir: gameDir });
     const ctx = sb.createContext();
+    if (typeof ctx.window.focus !== 'function') ctx.window.focus = () => {};
+    if (typeof ctx.focus !== 'function') ctx.focus = () => {};
 
-    // 1. Run SDK in sandbox
-    try {
-      vm.runInContext(sdkCode, ctx, { filename: 'nexora-sdk.js' });
-    } catch (_) {}
-
-    // If game uses Matter.js, execute matter first
-    if (html.includes('matter.min.js') && matterCode) {
-      try {
-        vm.runInContext(matterCode, ctx, { filename: 'matter.min.js' });
-      } catch (_) {}
-    }
-
-    // 2. Extract and run game scripts in context
-    const scripts = extractScripts(html);
     let runError = null;
-
-    for (let sIdx = 0; sIdx < scripts.length; sIdx++) {
-      const code = scripts[sIdx];
-      if (!code || code.includes('nexora-sdk.js') || code.includes('matter.min.js')) continue;
-      try {
-        const script = new vm.Script(code, { filename: `${game.id}_${sIdx}.js` });
-        script.runInContext(ctx, { timeout: 500 });
-      } catch (err) {
-        runError = err.message;
-        break;
+    try {
+      const scripts = extractScriptsWithSources(rawHtml, gameDir);
+      for (const s of scripts) {
+        if (s.src === null) {
+          new vm.Script(s.code, { filename: `${game.id}/${s.filename}` });
+        }
+        vm.runInContext(s.code, ctx, { filename: `${game.id}/${s.filename}`, timeout: 1000 });
       }
+      if (typeof ctx.startGame === 'function') ctx.startGame();
+      sb.stepFrames(5, 16.6667);
+      sb.stepFrames(5, 8.3333);
+
+      const sessionNonce = ctx.NexoraSDK?._sessionNonce || null;
+      sb.dispatchEvent({
+        type: 'message',
+        data: { type: 'NEXORA_DESTROY_GAME', ...(sessionNonce ? { sessionNonce } : {}) }
+      });
+      sb.stepFrames(2, 16.6667);
+
+      const unclosedAudio = sb.activeAudioContexts.filter(ac => ac.state !== 'closed').length;
+      if (sb.errors.length > 0) {
+        runError = sb.errors[0];
+      } else if (unclosedAudio > 0) {
+        runError = `${unclosedAudio} unclosed AudioContext(s) after destroy`;
+      }
+    } catch (err) {
+      runError = err.message;
     }
 
-    // 3. Step 5 simulation frames
-    if (!runError) {
-      try {
-        sb.stepFrames(5, 16.66);
-      } catch (err) {
-        runError = `Frame execution failed: ${err.message}`;
-      }
-    }
+    const hasSdkScript = /<script\b[^>]*\bsrc=["'][^"']*\/games\/shared\/nexora-sdk\.js["']/i.test(strippedHtml);
+    const hasCanvas = /<canvas\b/i.test(strippedHtml);
+    const hasViewport = /<meta\b[^>]*name=["']viewport["']/i.test(strippedHtml);
 
-    const hasSdkReady = html.includes('NEXORA_SDK_READY') || html.includes('nexora-sdk.js');
-    const hasDestroy = html.includes('NEXORA_DESTROY_GAME') || html.includes('nexora-sdk.js');
-    const hasCanvas = html.includes('<canvas') || html.includes('id="canvas"') || html.includes('id="gameCanvas"');
-    const hasViewport = html.includes('name="viewport"');
-
-    const isHealthy = !runError && hasSdkReady && hasDestroy && hasCanvas && hasViewport;
+    const isHealthy = !runError && hasSdkScript && hasCanvas && hasViewport;
     if (isHealthy) gameAuditPassed++;
 
     runner.assert(

@@ -21,6 +21,21 @@ export class HeadlessSandbox {
     this.width = options.width || 1920;
     this.height = options.height || 1080;
     this.baseDir = options.baseDir || process.cwd();
+    this.htmlSource = typeof options.html === 'string' ? options.html : null;
+    if (
+      !this.htmlSource &&
+      options.baseDir &&
+      path.resolve(options.baseDir) !== path.resolve(process.cwd()) &&
+      options.autoLoadHtml !== false
+    ) {
+      const candidateHtml = path.join(options.baseDir, 'index.html');
+      if (fs.existsSync(candidateHtml)) {
+        try {
+          this.htmlSource = fs.readFileSync(candidateHtml, 'utf8');
+        } catch (_) {}
+      }
+    }
+    this.explicitElements = options.elements || null;
     this.errors = [];
     this.logs = [];
     this.postMessages = [];
@@ -35,6 +50,7 @@ export class HeadlessSandbox {
     this.mockGamepads = [];
     this.hapticVibrations = [];
     this.elementRegistry = new Map();
+    this.domElements = [];
 
     this.mockCanvasContext2D = this.createCanvasContext2D({ width: this.width, height: this.height });
 
@@ -164,6 +180,7 @@ export class HeadlessSandbox {
       rect: () => {},
       fill: () => {},
       stroke: () => {},
+      clip: () => {},
       fillRect(x, y, w, h) {
         const startX = Math.max(0, Math.floor(x));
         const startY = Math.max(0, Math.floor(y));
@@ -234,7 +251,9 @@ export class HeadlessSandbox {
             value: 440,
             setValueAtTime: () => {},
             exponentialRampToValueAtTime: () => {},
-            linearRampToValueAtTime: () => {}
+            linearRampToValueAtTime: () => {},
+            setTargetAtTime: () => {},
+            cancelScheduledValues: () => {}
           },
           connect: () => {},
           start: () => {},
@@ -248,7 +267,9 @@ export class HeadlessSandbox {
             value: 1.0,
             setValueAtTime: () => {},
             exponentialRampToValueAtTime: () => {},
-            linearRampToValueAtTime: () => {}
+            linearRampToValueAtTime: () => {},
+            setTargetAtTime: () => {},
+            cancelScheduledValues: () => {}
           },
           connect: () => {},
           disconnect: () => {}
@@ -257,8 +278,34 @@ export class HeadlessSandbox {
       createBiquadFilter() {
         return {
           type: 'lowpass',
-          frequency: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
-          Q: { setValueAtTime: () => {} },
+          frequency: {
+            value: 350,
+            setValueAtTime: () => {},
+            exponentialRampToValueAtTime: () => {},
+            linearRampToValueAtTime: () => {},
+            setTargetAtTime: () => {},
+            cancelScheduledValues: () => {}
+          },
+          Q: { value: 1, setValueAtTime: () => {} },
+          gain: { value: 0, setValueAtTime: () => {} },
+          connect: () => {},
+          disconnect: () => {}
+        };
+      }
+      createDynamicsCompressor() {
+        return {
+          threshold: { value: -24, setValueAtTime: () => {} },
+          knee: { value: 30, setValueAtTime: () => {} },
+          ratio: { value: 12, setValueAtTime: () => {} },
+          attack: { value: 0.003, setValueAtTime: () => {} },
+          release: { value: 0.25, setValueAtTime: () => {} },
+          connect: () => {},
+          disconnect: () => {}
+        };
+      }
+      createStereoPanner() {
+        return {
+          pan: { value: 0, setValueAtTime: () => {} },
           connect: () => {},
           disconnect: () => {}
         };
@@ -360,26 +407,194 @@ export class HeadlessSandbox {
       }
     }
 
+    const parseCompoundSelector = (compound) => {
+      let rest = compound.trim();
+      const notClauses = [];
+      rest = rest.replace(/:not\(([^)]+)\)/g, (_, inner) => {
+        notClauses.push(inner.trim());
+        return '';
+      });
+      // Strip remaining pseudo-classes such as :first-child / :nth-child(...)
+      rest = rest.replace(/:[a-zA-Z-]+(?:\([^)]*\))?/g, '');
+
+      const attrs = [];
+      rest = rest.replace(/\[([^\]]+)\]/g, (_, expr) => {
+        const eqIdx = expr.indexOf('=');
+        if (eqIdx === -1) {
+          attrs.push({ name: expr.trim(), op: null, val: null });
+        } else {
+          const opMatch = expr.match(/^([a-zA-Z0-9_:-]+)\s*([*^$|~]?=)\s*(.*)$/);
+          if (opMatch) {
+            let val = opMatch[3].trim();
+            if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+              val = val.slice(1, -1);
+            }
+            attrs.push({ name: opMatch[1], op: opMatch[2], val });
+          }
+        }
+        return '';
+      });
+
+      let idMatch = null;
+      rest = rest.replace(/#([a-zA-Z0-9_-]+)/g, (_, idVal) => {
+        idMatch = idVal;
+        return '';
+      });
+
+      const classes = [];
+      rest = rest.replace(/\.([a-zA-Z0-9_-]+)/g, (_, clsVal) => {
+        classes.push(clsVal);
+        return '';
+      });
+
+      const tag = rest.trim();
+      return { tag: tag && tag !== '*' ? tag.toUpperCase() : null, id: idMatch, classes, attrs, notClauses };
+    };
+
+    const matchesCompound = (el, parsed) => {
+      if (!el || !el.tagName) return false;
+      if (parsed.tag && el.tagName !== parsed.tag) return false;
+      if (parsed.id && el.id !== parsed.id) return false;
+      for (const cls of parsed.classes) {
+        if (!el.classList || !el.classList.contains(cls)) return false;
+      }
+      for (const attr of parsed.attrs) {
+        const has = el.hasAttribute ? el.hasAttribute(attr.name) : (attr.name in (el.attributes || {}));
+        if (!has) return false;
+        if (attr.op !== null) {
+          const actual = String(el.getAttribute ? (el.getAttribute(attr.name) || '') : (el.attributes?.[attr.name] || ''));
+          if (attr.op === '=' && actual !== attr.val) return false;
+          if (attr.op === '*=' && !actual.includes(attr.val)) return false;
+          if (attr.op === '^=' && !actual.startsWith(attr.val)) return false;
+          if (attr.op === '$=' && !actual.endsWith(attr.val)) return false;
+          if (attr.op === '~=' && !actual.split(/\s+/).includes(attr.val)) return false;
+        }
+      }
+      for (const notSel of parsed.notClauses) {
+        if (matchesSelector(el, notSel)) return false;
+      }
+      return true;
+    };
+
+    const matchesSelector = (el, selector) => {
+      if (!el || !selector || typeof selector !== 'string') return false;
+      const groups = selector.split(',').map(s => s.trim()).filter(Boolean);
+      for (const group of groups) {
+        // Tokenize descendant (' ') and direct child ('>') combinators
+        const tokens = group.replace(/\s*>\s*/g, ' > ').trim().split(/\s+/);
+        if (tokens.length === 0) continue;
+        const lastToken = tokens[tokens.length - 1];
+        if (lastToken === '>') continue;
+        if (!matchesCompound(el, parseCompoundSelector(lastToken))) continue;
+
+        let ok = true;
+        let cur = el;
+        let idx = tokens.length - 2;
+        while (idx >= 0) {
+          const tok = tokens[idx];
+          if (tok === '>') {
+            idx--;
+            if (idx < 0) { ok = false; break; }
+            const parentReq = parseCompoundSelector(tokens[idx]);
+            cur = cur._parent || null;
+            if (!cur || !matchesCompound(cur, parentReq)) { ok = false; break; }
+            idx--;
+          } else {
+            const ancReq = parseCompoundSelector(tok);
+            let p = cur._parent || null;
+            let matchedAnc = false;
+            while (p) {
+              if (matchesCompound(p, ancReq)) {
+                matchedAnc = true;
+                cur = p;
+                break;
+              }
+              p = p._parent || null;
+            }
+            if (!matchedAnc) { ok = false; break; }
+            idx--;
+          }
+        }
+        if (ok) return true;
+      }
+      return false;
+    };
+
+    const collectSubtree = (rootEl, out = []) => {
+      if (!rootEl || !Array.isArray(rootEl.children)) return out;
+      for (const child of rootEl.children) {
+        out.push(child);
+        collectSubtree(child, out);
+      }
+      return out;
+    };
+
+    const getSearchPool = (rootEl = null) => {
+      if (rootEl) return collectSubtree(rootEl, []);
+      const seen = new Set();
+      const pool = [];
+      for (const el of self.domElements) {
+        if (!seen.has(el)) {
+          seen.add(el);
+          pool.push(el);
+        }
+      }
+      for (const el of self.elementRegistry.values()) {
+        if (!seen.has(el)) {
+          seen.add(el);
+          pool.push(el);
+        }
+      }
+      return pool;
+    };
+
     const mockDocument = {
       title: 'Nexora Portal Sandbox',
+      hidden: false,
+      visibilityState: 'visible',
       createElement: (tag) => {
         let elId = '';
+        let _text = '';
         const el = {
-          tagName: tag.toUpperCase(),
+          tagName: String(tag || 'div').toUpperCase(),
           style: {},
+          dataset: {},
           attributes: {},
+          value: '',
+          disabled: false,
+          clientWidth: self.width,
+          clientHeight: self.height,
+          offsetWidth: self.width,
+          offsetHeight: self.height,
+          _parent: null,
           setAttribute: (k, v) => {
-            el.attributes[k] = String(v);
+            const strVal = String(v);
+            el.attributes[k] = strVal;
             if (k === 'id') {
-              el.id = String(v);
+              el.id = strVal;
+            } else if (k === 'class') {
+              el.classList.classes = new Set(strVal.split(/\s+/).filter(Boolean));
+            } else if (k.startsWith('data-')) {
+              const camel = k.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+              el.dataset[camel] = strVal;
+            } else if (k === 'value') {
+              el.value = strVal;
+            } else if (k === 'disabled') {
+              el.disabled = true;
+            } else if ((k === 'width' || k === 'height') && el.tagName === 'CANVAS') {
+              const num = parseInt(strVal, 10);
+              if (Number.isFinite(num) && num > 0) el[k] = num;
             }
           },
-          getAttribute: (k) => el.attributes[k] || null,
+          getAttribute: (k) => (k in el.attributes ? el.attributes[k] : null),
           hasAttribute: (k) => k in el.attributes,
-          removeAttribute: (k) => { delete el.attributes[k]; },
+          removeAttribute: (k) => {
+            delete el.attributes[k];
+            if (k === 'disabled') el.disabled = false;
+          },
           classList: {
             classes: new Set(),
-            add: (...cls) => cls.forEach(c => el.classList.classes.add(c)),
+            add: (...cls) => cls.forEach(c => { if (c) el.classList.classes.add(c); }),
             remove: (...cls) => cls.forEach(c => el.classList.classes.delete(c)),
             toggle: (c, force) => {
               if (force === undefined) {
@@ -391,40 +606,89 @@ export class HeadlessSandbox {
             contains: (c) => el.classList.classes.has(c)
           },
           children: [],
-          appendChild: (c) => { el.children.push(c); return c; },
-          removeChild: (c) => {
-            const idx = el.children.indexOf(c);
-            if (idx >= 0) el.children.splice(idx, 1);
+          appendChild: (c) => {
+            if (!c) return c;
+            c._parent = el;
+            el.children.push(c);
+            const isConnected = (el === mockDocument.body || el === mockDocument.head || el === mockDocument.documentElement || self.domElements.includes(el));
+            if (isConnected) {
+              if (!self.domElements.includes(c)) self.domElements.push(c);
+              for (const desc of collectSubtree(c, [])) {
+                if (!self.domElements.includes(desc)) self.domElements.push(desc);
+              }
+            }
             return c;
           },
-          querySelector: (sel) => mockDocument.querySelector(sel),
-          querySelectorAll: (sel) => mockDocument.querySelectorAll(sel),
+          removeChild: (c) => {
+            const idx = el.children.indexOf(c);
+            if (idx >= 0) {
+              el.children.splice(idx, 1);
+              if (c) c._parent = null;
+            }
+            return c;
+          },
+          remove: () => {
+            if (el._parent && typeof el._parent.removeChild === 'function') {
+              el._parent.removeChild(el);
+            }
+            const dIdx = self.domElements.indexOf(el);
+            if (dIdx >= 0) self.domElements.splice(dIdx, 1);
+            if (elId && self.elementRegistry.get(elId) === el) {
+              self.elementRegistry.delete(elId);
+            }
+          },
+          querySelector: (sel) => {
+            for (const candidate of getSearchPool(el)) {
+              if (matchesSelector(candidate, sel)) return candidate;
+            }
+            return null;
+          },
+          querySelectorAll: (sel) => {
+            return getSearchPool(el).filter(candidate => matchesSelector(candidate, sel));
+          },
           getBoundingClientRect: () => ({
-            width: el.width || 100,
-            height: el.height || 100,
+            width: el.width || el.clientWidth || 100,
+            height: el.height || el.clientHeight || 100,
             top: 0,
             left: 0,
-            right: el.width || 100,
-            bottom: el.height || 100
+            right: el.width || el.clientWidth || 100,
+            bottom: el.height || el.clientHeight || 100
           }),
+          focus: () => {},
+          blur: () => {},
+          click: () => self.dispatchEvent({ type: 'click', target: el }),
           addEventListener: (evt, handler) => self.addEventListener(evt, handler),
           removeEventListener: (evt, handler) => self.removeEventListener(evt, handler),
-          dispatchEvent: (evt) => self.dispatchEvent(evt)
+          dispatchEvent: (evt) => self.dispatchEvent(evt),
+          get innerText() { return _text; },
+          set innerText(v) { _text = String(v ?? ''); },
+          get textContent() { return _text; },
+          set textContent(v) { _text = String(v ?? ''); },
+          get innerHTML() { return _text; },
+          set innerHTML(v) { _text = String(v ?? ''); },
+          get parentElement() { return this._parent || null; },
+          set parentElement(p) { this._parent = p; },
+          get parentNode() { return this._parent || null; },
+          set parentNode(p) { this._parent = p; }
         };
 
         Object.defineProperty(el, 'id', {
           get: () => elId,
           set: (val) => {
-            elId = String(val);
-            if (val) {
-              self.elementRegistry.set(String(val), el);
+            if (elId && self.elementRegistry.get(elId) === el) {
+              self.elementRegistry.delete(elId);
+            }
+            elId = String(val || '');
+            if (elId) {
+              el.attributes.id = elId;
+              self.elementRegistry.set(elId, el);
             }
           },
           configurable: true,
           enumerable: true
         });
 
-        if (tag.toLowerCase() === 'canvas') {
+        if (String(tag).toLowerCase() === 'canvas') {
           el.width = self.width;
           el.height = self.height;
           let activeContextType = null;
@@ -476,7 +740,7 @@ export class HeadlessSandbox {
           };
           el.toDataURL = (mime) => `data:${mime || 'image/png'};base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==`;
         }
-        if (tag.toLowerCase() === 'img') {
+        if (String(tag).toLowerCase() === 'img') {
           el.complete = true;
           el.naturalWidth = 160;
           el.naturalHeight = 160;
@@ -484,53 +748,159 @@ export class HeadlessSandbox {
         }
         return el;
       },
+      createTextNode: (txt) => ({ nodeType: 3, textContent: String(txt ?? '') }),
+      createDocumentFragment: () => mockDocument.createElement('fragment'),
       getElementById: (id) => {
         if (!id) return null;
-        if (self.elementRegistry.has(id)) {
-          return self.elementRegistry.get(id);
+        const key = String(id);
+        if (self.elementRegistry.has(key)) {
+          return self.elementRegistry.get(key);
         }
-        const idLower = String(id || '').toLowerCase();
-        let el;
-        if (idLower.includes('canvas') || idLower === 'c' || idLower === 'gc' || idLower === 'board' || idLower === 'game' || idLower === 'gamearea') {
-          el = mockDocument.createElement('canvas');
-        } else {
-          el = mockDocument.createElement('div');
+        for (const el of self.domElements) {
+          if (el.id === key) return el;
         }
-        el.id = id;
-        self.elementRegistry.set(id, el);
-        return el;
+        return null;
       },
       querySelector: (sel) => {
-        if (!sel) return null;
-        if (self.elementRegistry.has(sel)) {
-          return self.elementRegistry.get(sel);
+        if (!sel || typeof sel !== 'string') return null;
+        const trimmed = sel.trim();
+        if (!trimmed) return null;
+        if (trimmed === 'body') return mockDocument.body;
+        if (trimmed === 'head') return mockDocument.head;
+        if (trimmed === 'html' || trimmed === ':root') return mockDocument.documentElement;
+        for (const el of getSearchPool(null)) {
+          if (matchesSelector(el, trimmed)) return el;
         }
-        if (sel.startsWith('#')) {
-          const id = sel.slice(1);
-          return mockDocument.getElementById(id);
-        }
-        const selLower = String(sel || '').toLowerCase();
-        let el;
-        if (selLower.includes('canvas') || selLower === '#c' || selLower === '#gc' || selLower === '#board') {
-          el = mockDocument.getElementById('canvas');
-        } else {
-          el = mockDocument.createElement('div');
-          self.elementRegistry.set(sel, el);
-        }
-        return el;
+        return null;
       },
-      querySelectorAll: (sel) => [mockDocument.querySelector(sel)],
+      querySelectorAll: (sel) => {
+        if (!sel || typeof sel !== 'string') return [];
+        const trimmed = sel.trim();
+        if (!trimmed) return [];
+        if (trimmed === 'body') return [mockDocument.body];
+        if (trimmed === 'head') return [mockDocument.head];
+        if (trimmed === 'html' || trimmed === ':root') return [mockDocument.documentElement];
+        return getSearchPool(null).filter(el => matchesSelector(el, trimmed));
+      },
+      getElementsByClassName: (cls) => {
+        const names = String(cls || '').trim().split(/\s+/).filter(Boolean);
+        if (names.length === 0) return [];
+        return getSearchPool(null).filter(el => names.every(n => el.classList && el.classList.contains(n)));
+      },
+      getElementsByTagName: (tag) => {
+        const upper = String(tag || '').trim().toUpperCase();
+        if (!upper) return [];
+        if (upper === '*') return getSearchPool(null);
+        return getSearchPool(null).filter(el => el.tagName === upper);
+      },
       addEventListener: (evt, handler) => self.addEventListener(evt, handler),
       removeEventListener: (evt, handler) => self.removeEventListener(evt, handler),
       dispatchEvent: (evt) => self.dispatchEvent(evt),
-      head: { appendChild: () => {}, querySelector: () => null },
-      body: {
-        appendChild: () => {},
-        style: {},
-        classList: { add: () => {}, remove: () => {}, toggle: () => {} }
-      },
+      head: null,
+      body: null,
+      documentElement: null,
       scrollingElement: { scrollLeft: 0, scrollTop: 0 }
     };
+
+    mockDocument.documentElement = mockDocument.createElement('html');
+    mockDocument.head = mockDocument.createElement('head');
+    mockDocument.body = mockDocument.createElement('body');
+    mockDocument.head._parent = mockDocument.documentElement;
+    mockDocument.body._parent = mockDocument.documentElement;
+    mockDocument.documentElement.children.push(mockDocument.head, mockDocument.body);
+
+    self._registerElementInternal = (id, tag = 'div', attrs = {}) => {
+      const el = mockDocument.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      if (id) el.id = id;
+      mockDocument.body.appendChild(el);
+      return el;
+    };
+
+    self.loadHtml = (htmlContent) => {
+      self.elementRegistry.clear();
+      self.domElements.length = 0;
+      mockDocument.head.children.length = 0;
+      mockDocument.body.children.length = 0;
+      if (!htmlContent || typeof htmlContent !== 'string') return;
+
+      const cleaned = htmlContent
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+
+      const VOID_TAGS = new Set([
+        'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+        'link', 'meta', 'param', 'source', 'track', 'wbr', '!doctype'
+      ]);
+
+      const tagRegex = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)([^>]*)>|([^<]+)/g;
+      const stack = [mockDocument.body];
+      let match;
+      while ((match = tagRegex.exec(cleaned)) !== null) {
+        if (match[4]) {
+          const textChunk = match[4].replace(/\s+/g, ' ').trim();
+          if (textChunk && stack.length > 0) {
+            const top = stack[stack.length - 1];
+            top.innerText = top.innerText ? `${top.innerText} ${textChunk}` : textChunk;
+          }
+          continue;
+        }
+        const isClosing = match[1] === '/';
+        const tagLower = match[2].toLowerCase();
+        const attrRaw = match[3] || '';
+
+        if (isClosing) {
+          if (tagLower === 'html' || tagLower === 'head' || tagLower === 'body') continue;
+          for (let i = stack.length - 1; i >= 1; i--) {
+            if (stack[i].tagName.toLowerCase() === tagLower) {
+              stack.length = i;
+              break;
+            }
+          }
+          continue;
+        }
+
+        const applyAttrs = (targetEl) => {
+          const attrRe = /([a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+          let am;
+          while ((am = attrRe.exec(attrRaw)) !== null) {
+            const name = am[1];
+            if (!name || name === '/') continue;
+            const val = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ''));
+            targetEl.setAttribute(name, val);
+          }
+        };
+
+        if (tagLower === 'html') { applyAttrs(mockDocument.documentElement); continue; }
+        if (tagLower === 'head') { applyAttrs(mockDocument.head); continue; }
+        if (tagLower === 'body') { applyAttrs(mockDocument.body); continue; }
+
+        const el = mockDocument.createElement(tagLower);
+        applyAttrs(el);
+        const parent = stack[stack.length - 1] || mockDocument.body;
+        parent.appendChild(el);
+        if (!self.domElements.includes(el)) self.domElements.push(el);
+
+        const isSelfClosing = VOID_TAGS.has(tagLower) || /\/\s*$/.test(attrRaw);
+        if (!isSelfClosing) {
+          stack.push(el);
+        }
+      }
+    };
+
+    if (self.htmlSource) {
+      self.loadHtml(self.htmlSource);
+    }
+    if (self.explicitElements && typeof self.explicitElements === 'object') {
+      for (const [id, spec] of Object.entries(self.explicitElements)) {
+        const tag = typeof spec === 'string' ? spec : (spec?.tag || 'div');
+        const attrs = (typeof spec === 'object' && spec?.attrs) ? spec.attrs : {};
+        self._registerElementInternal(id, tag, attrs);
+      }
+    }
 
     const mockWindow = {
       innerWidth: self.width,
@@ -616,6 +986,7 @@ export class HeadlessSandbox {
       Math,
       Date,
       JSON,
+      URLSearchParams,
       parseInt,
       parseFloat,
       isNaN,
@@ -639,7 +1010,13 @@ export class HeadlessSandbox {
         return Promise.resolve(new MockImageBitmap(w, h));
       },
       requestIdleCallback: (cb, opts) => setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
-      cancelIdleCallback: (id) => clearTimeout(id)
+      cancelIdleCallback: (id) => clearTimeout(id),
+      matchMedia: () => ({ matches: false, media: '', addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }),
+      getComputedStyle: (el) => (el && el.style) || {},
+      focus: () => {},
+      blur: () => {},
+      scrollTo: () => {},
+      location: { href: 'http://localhost/', pathname: '/', search: '', hash: '' }
     };
 
     mockWindow.window = mockWindow;
@@ -739,6 +1116,7 @@ export class HeadlessSandbox {
     this.activeTimeouts.clear();
     this.rafCallbacks.clear();
     this.elementRegistry.clear();
+    this.domElements.length = 0;
     if (this._onProcessUnhandledRejection) {
       process.removeListener('unhandledRejection', this._onProcessUnhandledRejection);
     }
@@ -809,4 +1187,152 @@ export function extractScriptsWithSources(htmlContent, baseDir = process.cwd()) 
     }
   }
   return scripts;
+}
+
+export function stripHtmlComments(html) {
+  return String(html || '').replace(/<!--[\s\S]*?-->/g, '');
+}
+
+export function stripJsComments(code) {
+  const src = String(code || '');
+  let out = '';
+  const n = src.length;
+  let i = 0;
+  let lastSignificant = '';
+
+  const isRegexAllowedBefore = (ch, outBuf) => {
+    if (!ch) return true;
+    if ('(=,[!&|?:;{}~^+-*%<>'.includes(ch)) return true;
+    // Check keywords like return, typeof, case, else, throw, yield, await, void, delete, in, of
+    const tail = outBuf.slice(-16);
+    if (/(?:^|[^a-zA-Z0-9_$])(return|typeof|case|else|throw|yield|await|void|delete|in|of|new)\s*$/.test(tail)) {
+      return true;
+    }
+    return false;
+  };
+
+  while (i < n) {
+    const ch = src[i];
+    const next = src[i + 1];
+
+    // Single or double quoted string
+    if (ch === "'" || ch === '"') {
+      const quote = ch;
+      out += ch;
+      i++;
+      while (i < n) {
+        const c = src[i];
+        out += c;
+        if (c === '\\' && i + 1 < n) {
+          out += src[i + 1];
+          i += 2;
+          continue;
+        }
+        i++;
+        if (c === quote) break;
+      }
+      lastSignificant = quote;
+      continue;
+    }
+
+    // Template literal
+    if (ch === '`') {
+      out += ch;
+      i++;
+      let braceDepth = 0;
+      while (i < n) {
+        const c = src[i];
+        if (c === '\\' && i + 1 < n) {
+          out += c + src[i + 1];
+          i += 2;
+          continue;
+        }
+        if (c === '$' && src[i + 1] === '{') {
+          braceDepth++;
+          out += '${';
+          i += 2;
+          continue;
+        }
+        if (braceDepth > 0 && c === '}') {
+          braceDepth--;
+          out += c;
+          i++;
+          continue;
+        }
+        if (braceDepth > 0 && c === '/' && src[i + 1] === '/') {
+          i += 2;
+          while (i < n && src[i] !== '\n') i++;
+          continue;
+        }
+        if (braceDepth > 0 && c === '/' && src[i + 1] === '*') {
+          i += 2;
+          while (i < n && !(src[i] === '*' && src[i + 1] === '/')) {
+            if (src[i] === '\n') out += '\n';
+            i++;
+          }
+          i += 2;
+          continue;
+        }
+        out += c;
+        i++;
+        if (braceDepth === 0 && c === '`') break;
+      }
+      lastSignificant = '`';
+      continue;
+    }
+
+    // Line comment
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < n && src[i] !== '\n') i++;
+      continue;
+    }
+
+    // Block comment (preserve newlines)
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) {
+        if (src[i] === '\n') out += '\n';
+        i++;
+      }
+      i += 2;
+      continue;
+    }
+
+    // Regex literal
+    if (ch === '/' && isRegexAllowedBefore(lastSignificant, out)) {
+      out += ch;
+      i++;
+      let inClass = false;
+      while (i < n) {
+        const c = src[i];
+        out += c;
+        if (c === '\\' && i + 1 < n) {
+          out += src[i + 1];
+          i += 2;
+          continue;
+        }
+        if (c === '[') inClass = true;
+        else if (c === ']') inClass = false;
+        else if (c === '/' && !inClass) {
+          i++;
+          while (i < n && /[a-z]/i.test(src[i])) {
+            out += src[i];
+            i++;
+          }
+          break;
+        } else if (c === '\n') {
+          break;
+        }
+        i++;
+      }
+      lastSignificant = '/';
+      continue;
+    }
+
+    out += ch;
+    if (!/\s/.test(ch)) lastSignificant = ch;
+    i++;
+  }
+  return out;
 }

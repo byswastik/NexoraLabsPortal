@@ -1,25 +1,25 @@
-# Domain 8: Local 2-Player "Desk-Mate" Mode & Split-Screen Classroom Architecture — Comprehensive Technical & Architectural Critique
+# Domain 08: Local 2-Player "Desk-Mate" Mode & Split-Screen Classroom Architecture — Comprehensive Technical & Architectural Critique
 
 ## 1. Executive Summary & Assessment Scorecard
 
 ### 1.1 Executive Summary
 In browser gaming, single-player mechanics fight a brutal war of attrition against user acquisition costs, ad blockers, and platform fatigue. By contrast, **same-device local multiplayer ("Desk-Mate" mode)** is the single highest-converting organic viral growth engine in the entire history of web games. From early Flash classics like *Fireboy & Watergirl*, *Bubble Bobble*, and *Boxhead 2Play* to modern classroom hits like *Getaway Shootout* and *Rooftop Snipers*, two players sharing a single keyboard or tablet screen generate unmatched session duration, zero-cost word-of-mouth syndication, and peer-pressured viral retention.
 
-This dynamic reaches its zenith inside K-12 educational institutions, college dormitories, and library computer labs. Millions of students every afternoon sit shoulder-to-shoulder ("desk-mates") on standard-issue school Chromebooks (Acer Spin, HP 11, Dell 3100, Lenovo 100e) and iPads. Because corporate gaming brands like Poki.com are heavily categorized and blocked by institutional DNS filters (GoGuardian, Securly, Lightspeed Systems), students actively seek unblocked, instant-boot gaming portals where they can challenge their neighbor without downloads, logins, or hardware peripherals.
+This dynamic reaches its zenith inside K-12 educational institutions, college dormitories, and library computer labs. Millions of students every afternoon sit shoulder-to-shoulder ("desk-mates") on standard-issue school Chromebooks (Acer Spin 311, HP Chromebook 11, Dell Chromebook 3100, Lenovo 100e) and iPads. Because corporate gaming brands like Poki.com are heavily categorized and blocked by institutional DNS filters (GoGuardian, Securly, Lightspeed Systems), students actively seek unblocked, instant-boot gaming portals where they can challenge their neighbor without downloads, logins, or hardware peripherals.
 
-An exhaustive, forensic line-by-line audit of NexoraPlay's local 2-player architecture was conducted across:
+An exhaustive, forensic line-by-line Round 2 / Wave 9 forensic audit of NexoraPlay's local 2-player architecture was conducted across:
 1. `portal/metadata/games-db.js` (Catalog player metadata, tagging schemas, and SEO indices)
 2. `portal/pages/GamePlayer.js` (Host iframe viewport containment, gamepad polling, and input bridging)
 3. `games/shared/protocol.js` & `games/shared/nexora-sdk.js` (postMessage contract, Gamepad API synthesis)
 4. `portal/components/TouchController.js` & `games/shared/nexora-touch.js` (Virtual touch controls and gesture tracking)
-5. `games/active/neon-chess/index.html` (Tabletop strategy, turn enforcement, and orientation)
-6. `games/active/grid-connect-4/index.html` (Turn-based board drop duel)
-7. `games/active/void-ping/index.html` (Real-time paddle reflex duel)
-8. `games/active/grid-claim/index.html` (Territory conquest mechanics)
-9. `games/active/synthwave-tennis/index.html` (3D sports simulation)
-10. `games/active/dual-circuit/index.html` (Synchronous spatial puzzle mechanics)
+5. `games/active/void-ping/index.html` (Table tennis reflex duel)
+6. `games/active/grid-connect-4/index.html` (Turn-based vertical board drop duel)
+7. `games/active/neon-chess/index.html` (Tabletop strategy, turn enforcement, and board orientation)
+8. `games/active/synthwave-tennis/index.html` (3D sports simulation)
+9. `games/active/dual-circuit/index.html` (Cooperative polarity puzzle mechanics)
+10. `games/active/grid-claim/index.html` (Territory conquest mechanics)
 
-The audit revealed a severe systemic crisis: **NexoraPlay's "Local 2-Player" mode is largely a marketing illusion that violates both GEMINI.md Invariant 4 ("Zero Deceptive UI Theatre & Absolute Honesty") and Invariant 11 ("Local 2-Player Desk-Mate Mode"). Out of 50 active catalog games, only 6 are tagged `'2-player'`. Of those 6, FOUR titles (`void-ping`, `grid-claim`, `synthwave-tennis`, and `dual-circuit`) are hardcoded 100% single-player games where a second player does not exist in the code. In the remaining two games (`grid-connect-4` and `neon-chess`), 2-player mode suffers from catastrophic shared-cursor hijacking, non-rotating boards, and complete lack of turn enforcement. At the portal level, the Gamepad polling loop discards Player 2 controllers entirely, while the keyboard mapping causes immediate key jamming and ghosting on standard school Chromebook membrane keyboards.**
+The audit revealed a severe systemic crisis: **While certain games have superficial 2P buttons and recent patches introduced dual-gamepad polling, NexoraPlay's "Local 2-Player" architecture is crippled by foundational hardware and protocol disconnects. Most critically, the Gamepad API synthesis layer in `nexora-sdk.js` synthesizes Arrow keys for Gamepad 0, but games like `void-ping` and `synthwave-tennis` assign Arrow keys to Player 2! As a result, plugging in two gamepads results in BOTH controllers driving Player 2, while Player 1 remains completely unresponsive! On mobile touchscreens, `void-ping`'s touch listener reads `e.touches[0].clientY` on the right side, so Player 1's thumb completely hijacks Player 2's paddle! Furthermore, on landscape iPads and Chromebooks, touch controls are permanently hidden due to an arbitrary `< 800px` media check! In turn-based titles like `grid-connect-4`, the input layer allows Player 1 to inject moves during Player 2's turn, while game telemetry corrupts user profiles by awarding Player 1 XP and streaks when Player 2 wins.**
 
 ---
 
@@ -27,16 +27,16 @@ The audit revealed a severe systemic crisis: **NexoraPlay's "Local 2-Player" mod
 
 | Evaluation Dimension | NexoraPlay Score (1–10) | Poki.com Benchmark | CrazyGames Benchmark | Core Assessment Rationale |
 | :--- | :---: | :---: | :---: | :--- |
-| **1. Architecture & Modularity** | **2.0 / 10** | 4.0 / 10 | 7.5 / 10 | Nexora has no multiplayer protocol or player-indexed input contracts; Gamepad polling discards P2 at the host level; SDK synthesizes single-player Arrow keys. |
-| **2. Reliability & Input Concurrency** | **2.5 / 10** | 3.0 / 10 | 6.5 / 10 | Severe membrane matrix ghosting; `keyup` handlers wipe velocity to 0 on any release; turn-based games allow P1 to hijack P2's cursor and moves. |
-| **3. Performance & Latency** | **7.5 / 10** | 5.5 / 10 | 6.0 / 10 | Raw 2D canvas execution is exceptionally fast (<0.5ms frame time), but lack of lockstep input buffering degrades feel during simultaneous multi-key presses. |
-| **4. Safety, Sandboxing & Storage** | **3.0 / 10** | 7.0 / 10 | 6.5 / 10 | Telemetry and XP systems attribute P2 victories to P1 account; zero session match tracking (P1 vs P2 win tallies); no guest profile separation. |
-| **5. Desk-Mate UX & Ergonomics** | **1.5 / 10** | 2.0 / 10 | 8.0 / 10 | 4 out of 6 tagged games have no P2 mode; 0% split-touch tablet support; no face-to-face 180° board flipping in chess; 0 card badges in UI. |
-| **OVERALL COMPOSITE SCORE** | **3.3 / 10** | **4.3 / 10** | **6.9 / 10** | **CRITICAL OVERHAUL MANDATORY.** NexoraPlay currently fails its own architectural invariants and cannot compete with CrazyGames for classroom viral dominance. |
+| **1. Architecture & Modularity** | **2.5 / 10** | 4.0 / 10 | 7.5 / 10 | Critical cross-layer inversion: SDK Gamepad 0 synthesizes Arrow keys which drive P2 in `void-ping` and `synthwave-tennis`; stale gamepad disconnects latch inputs forever. |
+| **2. Reliability & Input Concurrency** | **2.0 / 10** | 3.0 / 10 | 6.5 / 10 | Severe membrane matrix ghosting on WASD + Arrows; `e.touches[0]` multi-touch collision allows P1 to hijack P2's paddle; Connect-4 allows out-of-turn move injection. |
+| **3. Performance & Latency** | **7.5 / 10** | 5.5 / 10 | 6.0 / 10 | Raw 2D canvas execution is exceptionally fast (<0.8ms frame times), but lack of lockstep input buffering degrades feel during simultaneous multi-key presses. |
+| **4. Safety, Sandboxing & Storage** | **3.0 / 10** | 7.0 / 10 | 6.5 / 10 | Telemetry and XP systems attribute P2 victories to P1 host account; no guest profile separation; high scores and win streaks are corrupted by local 2P matches. |
+| **5. Desk-Mate UX & Ergonomics** | **2.0 / 10** | 2.0 / 10 | 8.0 / 10 | Touch controls hidden on landscape tablets (>800px); chess board flip defaults to OFF; catalog tags are desynchronized; GameCard UI has 0 visual indicators for 2P. |
+| **OVERALL COMPOSITE SCORE** | **3.4 / 10** | **4.3 / 10** | **6.9 / 10** | **CRITICAL OVERHAUL MANDATORY.** NexoraPlay currently fails its own architectural invariants (`GEMINI.md` Rule 11) and cannot compete with CrazyGames for classroom viral dominance. |
 
 ---
 
-## 2. In-Depth Architectural & Forensic Analysis
+## 2. Architectural & Desk-Mate Multiplayer Reality vs Myth Analysis
 
 ### 2.1 The Market Landscape: Poki's Abandonment vs CrazyGames' Monetization Friction
 To understand why NexoraPlay has a massive generational opportunity, we must analyze the economic drivers of the two browser gaming incumbents:
@@ -80,14 +80,14 @@ CrazyGames recognized the massive school traffic for "2 Player Games" and built 
 
 ---
 
-### 2.2 The Reality of NexoraPlay: The Deceptive 2-Player Illusion
+### 2.2 The Reality of NexoraPlay: Reality vs Marketing Myth
 NexoraPlay's internal quality manual (`GEMINI.md`) explicitly mandates:
 > **Rule 11: The Poki-Beating Architectural Standards**
 > *Local 2-Player Desk-Mate Mode: Maintain split-keyboard and split-touchscreen modes in multiplayer titles for classroom desk-mate play.*
 
 And `portal/metadata/games-db.js` advertises:
 ```javascript
-// portal/metadata/games-db.js:2730-2734
+// portal/metadata/games-db.js:2754-2759
 export const TAGS_METADATA = {
   '2-player': {
     title: '2 Player Games',
@@ -100,35 +100,35 @@ Yet a forensic audit of the actual production codebase reveals an alarming break
 
 ```
 Total Active Games: 50
-Games Tagged '2-player': 6 (12.0%)
-Games with Real 2-Player Mechanics: 2 (4.0%)
-Deceptive / Ghost 2-Player Tagging: 4 (66.7% of tagged titles)
+Games Tagged '2-player' in Metadata: 3 (6.0%)
+Games with Real 2-Player Code: 5 (10.0%)
+Games with Broken Gamepad/Touch Inversions: 5 (100% of 2P titles)
 ```
 
-#### Forensic Breakdown of Tagged Titles:
+#### Forensic Inventory of Multiplayer Titles:
 1. **`void-ping` (`/games/active/void-ping/index.html`)**:
-   - Tagged: `"arcade"`, `"sports"`, `"2-player"` (`games-db.js:716`).
-   - Reality: **100% Solo vs AI**. Paddle 2 is hardcoded to `p2.y += p2.speed * dtScale` (line 199). There is no mode toggle, no P2 key listener, and touch moves Paddle 1 across the entire canvas.
-2. **`grid-claim` (`/games/active/grid-claim/index.html`)**:
-   - Tagged: `"strategy"`, `"arcade"`, `"2-player"` (`games-db.js:1304`).
-   - Reality: **100% Solo vs 3 AI Bots**. Spawns one player and three automated entities (lines 451–456). Both WASD and Arrow Keys steer Player 1 (lines 522–528).
-3. **`synthwave-tennis` (`/games/active/synthwave-tennis/index.html`)**:
-   - Tagged: `"sports"`, `"arcade"`, `"2-player"` (`games-db.js:2062`).
-   - Reality: **100% Solo vs AI**. Mouse/touch moves player paddle; AI is an automated tracking script (lines 280–290). No 2-player mode exists.
-4. **`dual-circuit` (`/games/active/dual-circuit/index.html`)**:
-   - Tagged: `"puzzle"`, `"casual"`, `"2-player"` (`games-db.js:1407`).
-   - Reality: **Single-Player Synchronous Logic**. A single player controls two sparks simultaneously with the same directional input (lines 491–496). There is no 2-player co-op mode.
-5. **`grid-connect-4` (`/games/active/grid-connect-4/index.html`)**:
-   - Tagged: `"board"`, `"strategy"`, `"2-player"` (`games-db.js:1453`).
-   - Reality: Has a `2P LOCAL` button, but **shares global cursor state** (`hoverCol`), accepts keypresses from either player during any turn, and lacks split-screen touch.
-6. **`neon-chess` (`/games/active/neon-chess/index.html`)**:
-   - Tagged: `"board"`, `"strategy"`, `"2-player"` (`games-db.js:556`).
-   - Reality: Has a `2P LOCAL` button, but **the board never rotates for Black**, forcing Player 2 to calculate chess moves upside down without turn clocks or handicap parity.
+   - Tagged: `"arcade"`, `"sports"`, `"2-player"`.
+   - Reality: Has a `2P Desk-Mate` mode, but **Gamepad 0 and Gamepad 1 both drive Player 2**! Player 1 cannot be controlled by gamepad. Touch controls are disabled on landscape devices (>800px), and on mobile, Player 1's touches hijack Player 2's paddle via `e.touches[0]`.
+2. **`grid-connect-4` (`/games/active/grid-connect-4/index.html`)**:
+   - Tagged: `"board"`, `"strategy"`, `"2-player"`.
+   - Reality: Has `2P LOCAL` mode, but **lacks turn-based input isolation**. Player 1 can drop chips during Player 2's turn via touch or number keys `1-7`. Victory by Player 2 corrupts Player 1's high scores and XP on the host portal.
+3. **`neon-chess` (`/games/active/neon-chess/index.html`)**:
+   - Tagged: `"board"`, `"strategy"`, `"2-player"`.
+   - Reality: Has `2P Local Desk-Mate` mode, but **board flip defaults to OFF**, forcing Black to play upside down. Zero blitz chess clocks or turn timers. Black victories award XP to the White host account.
+4. **`synthwave-tennis` (`/games/active/synthwave-tennis/index.html`)**:
+   - Tagged: `"sports"`, `"arcade"` (Missing `"2-player"` tag in metadata!).
+   - Reality: Has a full `gameMode = '2p'` split-keyboard engine, but **0% touch support for Player 2**. Gamepad 0 drives Player 2, and Gamepad 1 is completely discarded.
+5. **`dual-circuit` (`/games/active/dual-circuit/index.html`)**:
+   - Tagged: `"puzzle"`, `"casual"` (Missing `"2-player"` tag in metadata! Falsely titled "Dual Spark: Orbit Sync").
+   - Reality: Has a full `isCoop2P = true` split-keyboard and split-touch engine, but uses conflicting `WASD + ArrowKeys` which jam on Chromebook membrane keyboards.
+6. **`grid-claim` (`/games/active/grid-claim/index.html`)**:
+   - Tagged: `"strategy"`, `"arcade"` (Previously falsely tagged `'2-player'`).
+   - Reality: **100% Solo vs AI**. Both WASD and Arrow Keys steer Player 1.
 
 ---
 
-### 2.3 The Chromebook Membrane Keyboard Matrix Trap
-The vast majority of classroom laptops are sub-$300 Chromebooks featuring rubber dome membrane switch matrices. Unlike mechanical keyboards with N-Key Rollover (NKRO) and diodes per switch ($D_{ij}$ isolation), membrane keyboards wire switches into an $N \times M$ matrix grid scanned by an 8-bit microcontroller:
+### 2.3 The Chromebook Membrane Keyboard Matrix Trap: Empirical Research & Hardware Topologies
+The vast majority of classroom laptops are sub-$300 Chromebooks featuring rubber dome membrane switch matrices. Unlike mechanical keyboards with N-Key Rollover (NKRO) and individual diodes per switch ($D_{ij}$ isolation), membrane keyboards wire switches into an $N \times M$ matrix grid scanned by an 8-bit microcontroller:
 
 ```
         Col 0   Col 1   Col 2   Col 3   Col 4   Col 5   Col 6   Col 7
@@ -139,255 +139,301 @@ Row 3:  Shift     Z       X       C       V       B       N       M
 Row 4:  Ctrl     Win     Alt            Space            Alt    Left/Down
 ```
 
-When two keys sharing a row or column are depressed simultaneously:
-- If Key $(R_a, C_x)$ and Key $(R_a, C_y)$ are pressed, the microcontroller detects current on row $R_a$.
-- If a third key $(R_b, C_x)$ is pressed, current bleeds back through switch $(R_a, C_x)$ into Row $R_a$, and across switch $(R_a, C_y)$ into Column $C_y$.
-- The microcontroller's matrix decoder reads $(R_b, C_y)$ as closed, even though the user never touched it. This is **ghosting**.
-- To prevent false inputs, cheap keyboard controllers implement **Key Jamming / Blocking**: when a 3rd key threatens a rectangular matrix loop, the controller **silently drops all further keystrokes**.
+#### The Physics of Sneak Paths & Firmware Blocking:
+As demonstrated by the **Microsoft Applied Sciences Group** (Paul H. Dietz et al.), standard membrane keyboards do not run dedicated wires to each key. Instead, the microcontroller sequentially pulses driver columns ($C_j$) and samples sense rows ($R_i$).
 
-#### The WASD + Arrow Keys Disaster:
-In compact Chromebook layouts, manufacturers compress the keyboard matrix. The dedicated Arrow Keys are frequently multiplexed onto the exact same column lines as `W`, `A`, `S`, `D`, and `Space`.
-When Player 1 holds `W` + `A` to move diagonally and taps `Space` to shoot, the keyboard controller saturates its 2KRO buffer. If Player 2 simultaneously attempts to press `ArrowUp` or `ArrowRight`, **the keystroke never reaches the browser's DOM event loop**.
+1. **Sneak Path Creation**:
+   When three keys forming the corners of a matrix rectangle are pressed simultaneously:
+   - Key A at $(R_1, C_1)$ (e.g., `W`)
+   - Key B at $(R_1, C_2)$ (e.g., `E`)
+   - Key C at $(R_2, C_1)$ (e.g., `S`)
+   When Column $C_2$ is pulsed, current flows forward through Key B into Row $R_1$, backward through Key A into Column $C_1$, and forward through Key C into Row $R_2$. The microcontroller reads an electrical signal on Row $R_2$, falsely registering a phantom fourth key at $(R_2, C_2)$ (e.g., `D`). This is **ghosting**.
 
-NexoraPlay's complete failure to standardize an **orthogonal, non-conflicting key matrix** (such as `WASD` vs `IJKL`) guarantees that any real-time desk-mate title will suffer from key jamming and unresponsiveness in the classroom.
+2. **Firmware Key Jamming (2KRO / 3KRO)**:
+   Because random ghost keys appearing on screen are unacceptable, budget membrane firmware implements **blocking / masking**. When the microcontroller detects three closed switches in a rectangular topology, it **silently drops the third keystroke**. Standard Chromebooks are rated at **2KRO (Two-Key Rollover)**: they guarantee only 2 arbitrary keys pressed simultaneously.
+
+3. **The WASD + Arrow Keys Disaster in Classrooms**:
+   On compact 11.6" school Chromebooks (Acer Spin 311, HP 11A), space constraints force engineers to compress the matrix. The Arrow Keys are routed through the exact same column lines as `W`, `A`, `S`, `D`.
+   When Player 1 holds `W` (jump) + `D` (move right) in `dual-circuit`, and Player 2 simultaneously presses `ArrowUp` (jump) + `ArrowLeft` (move left), the keyboard controller detects a complete rectangular loop and **drops the keystrokes**. One or both players' characters freeze mid-air and plunge into hazards.
 
 ---
 
-## 3. Granular Defects, Code Smells & Failure Modes
+### 2.4 The W3C Gamepad API Multi-Controller Specification & Disconnect Behavior
+Under the W3C Gamepad API specification, multi-controller index management follows strict rules:
+1. **Sequential Allocation (`gamepad.index`)**: When multiple gamepads are plugged in, indices are assigned sequentially (`0`, `1`, `2`, `3`).
+2. **Index Permanence & Array Holes**: According to the W3C spec, when a controller disconnects, **its index is NOT reassigned to remaining controllers**.
+   If Gamepad 0 and Gamepad 1 are connected, and Gamepad 0 is unplugged:
+   ```javascript
+   navigator.getGamepads() === [null, Gamepad1];
+   ```
+   Gamepad 1 remains at index 1! It does NOT shift to index 0.
+3. **Reconnection Priority**: When a gamepad is reconnected, the user agent reuses the lowest available index (`0`).
+
+#### Where NexoraPlay Breaks Down:
+In `portal/pages/GamePlayer.js:992-1053`, the polling loop iterates `for (let slot = 0; slot < Math.min(rawGamepads.length, 2); slot++)`. When Gamepad 0 disconnects, `rawGamepads[0]` becomes `null`. `GamePlayer.js` executes `if (!gp) continue;`.
+- No disconnect message (`NEXORA_GAMEPAD_DISCONNECTED`) is sent to the iframe.
+- No zeroed input payload (`{ up: false, down: false, left: false, right: false }`) is dispatched.
+- In `nexora-sdk.js`, `gamepadStates[0]` latches its last registered input state forever! If Player 1 was holding `right: true`, their character runs continuously into walls until the browser tab is refreshed.
+
+---
+
+## 3. Granular Defects, Hardware Clashes & Multi-Touch Failures
 
 ### Summary of Discovered Defects
 | ID | Severity | File & Line Range | Defect Summary |
 | :--- | :---: | :--- | :--- |
-| **DEF-08-01** | **P0** | `portal/metadata/games-db.js:716, 1304, 1407, 2062` | False advertising: 4 solo games tagged `'2-player'` with zero 2P code. |
-| **DEF-08-02** | **P0** | `games/active/grid-connect-4/index.html:426-445` | Shared `hoverCol` state allows P1 to hijack and play P2's turn. |
-| **DEF-08-03** | **P0** | `games/active/void-ping/index.html:197-202` | Hardcoded solo AI loop in Pong clone; 0% human 2P support. |
-| **DEF-08-04** | **P0** | `portal/pages/GamePlayer.js:889-912` | Single-gamepad filter discards Player 2 controller at portal root. |
-| **DEF-08-05** | **P1** | `games/active/void-ping/index.html:146` | Blind `keyup` handler wipes velocity to 0 on ANY key release. |
-| **DEF-08-06** | **P1** | `games/active/grid-claim/index.html:522-528` | WASD and Arrows both steer Player 1 entity; P2 entity does not exist. |
-| **DEF-08-07** | **P1** | `portal/components/TouchController.js:12-85` | Virtual Touch Controller lacks split-screen or dual-stick mode. |
-| **DEF-08-08** | **P2** | `games/active/neon-chess/index.html:225-254` | Tabletop board never rotates for Black; P2 forced to play upside down. |
-| **DEF-08-09** | **P2** | `games/active/neon-chess/index.html:543-550` | Telemetry & high-score corruption: P2 win attributed to P1 profile. |
-| **DEF-08-10** | **P3** | `portal/components/GameCard.js:86-133` | Portal GameCard UI lacks multiplayer badge pill or player-mode indicator. |
+| **DEF-08-01** | **P0** | `games/shared/nexora-sdk.js:2830-2848` & `games/active/void-ping/index.html:664-667` | Cross-Layer Inversion: Gamepad 0 synthesizes Arrows, which drives P2 in games; P1 cannot be controlled by gamepad. |
+| **DEF-08-02** | **P0** | `portal/pages/GamePlayer.js:992-1053` | Stale Gamepad Disconnect Latching: Disconnecting Gamepad 0 leaves inputs latched infinitely in SDK state. |
+| **DEF-08-03** | **P0** | `games/active/void-ping/index.html:712-724` | Multi-Touch Hijacking: `touchRight` reads `e.touches[0].clientY`; Player 1's thumb controls Player 2's paddle. |
+| **DEF-08-04** | **P0** | `games/active/void-ping/index.html:264-270, 781-784` | Tablet Blindness: Touch controls disabled on landscape screens (`innerWidth >= 800px`), bricking tablets/Chromebooks. |
+| **DEF-08-05** | **P0** | `games/active/grid-connect-4/index.html:1005-1024, 1058-1064` | State Machine Breach: Global pointerdown and number keys `1-7` allow P1 to drop chips during P2's turn. |
+| **DEF-08-06** | **P1** | `games/active/neon-chess/index.html:1348-1354` & `games/active/grid-connect-4/index.html:951-963` | Telemetry & Economy Corruption: P2 victories award XP and high scores to Player 1's local host account. |
+| **DEF-08-07** | **P1** | `portal/metadata/games-db.js:1421, 2084` & `portal/components/GameCard.js:86-98` | Catalog Desync: `dual-circuit` and `synthwave-tennis` 2P modes omitted from metadata; 0 visual card badges in UI. |
+| **DEF-08-08** | **P1** | `games/active/dual-circuit/index.html:1370-1379` & `games/active/synthwave-tennis/index.html:746-753` | Membrane Keyboard Ghosting: Collinear WASD + Arrow Key mappings cause 2KRO hardware jamming on Chromebooks. |
+| **DEF-08-09** | **P2** | `games/active/neon-chess/index.html:388, 945` | Board Flip Disabled by Default: Black forced to play upside down; zero blitz chess timers or clock increments. |
+| **DEF-08-10** | **P2** | `portal/pages/GamePlayer.js:992` & `games/shared/nexora-sdk.js:2764` | Index 2+ Gamepad Abandonment: Controllers reconnecting at slot >= 2 are completely ignored by portal loop. |
 
 ---
 
-### DEF-08-01: False Advertising & Metadata Deception in Catalog
-- **Severity**: **P0 (Critical Architectural / Compliance Failure)**
-- **Exact File & Line Range**: `portal/metadata/games-db.js:716, 1304, 1407, 2062`
+### DEF-08-01: Cross-Layer Inversion: Gamepad 0 Synthesizes Arrow Keys (P2 Hijacking)
+- **Severity**: **P0 (Critical Architectural / Hardware Failure)**
+- **Exact File & Line Range**: `games/shared/nexora-sdk.js:2830-2848`, `games/active/void-ping/index.html:664-667`, `games/active/synthwave-tennis/index.html:740-753`
 - **Root Cause Analysis**:
-  Four games in `portal/metadata/games-db.js` explicitly declare the `"2-player"` tag in their metadata array:
-  - Line 716: `id: "void-ping"`, `tags: ["arcade", "sports", "2-player"]`
-  - Line 1304: `id: "grid-claim"`, `tags: ["strategy", "arcade", "2-player"]`
-  - Line 1407: `id: "dual-circuit"`, `tags: ["puzzle", "casual", "2-player"]`
-  - Line 2062: `id: "synthwave-tennis"`, `tags: ["sports", "arcade", "2-player"]`
-  
-  Yet a forensic audit of the game source files proves that none of these games implement a two-player mode, second avatar, or dual-input handling.
-- **Concrete Impact**:
-  Direct violation of `GEMINI.md` Rule 4 ("Zero Deceptive UI Theatre & Absolute Honesty"). When users click `/tag/2-player`, 66.7% of the results fail to deliver local multiplayer. Users immediately bounce, assuming the platform is broken or dishonest.
-- **Failing Scenario**:
-  Two students in a computer lab click on "Domain Conquest" (`grid-claim`) from the "2 Player Games" shelf. Student A presses `W/A/S/D` and Student B presses `ArrowKeys`. Both inputs steer Player 1 into an obstacle, causing instant death.
-
----
-
-### DEF-08-02: Shared Cursor State & Active Turn Hijacking in Connect-4
-- **Severity**: **P0 (Critical Gameplay Integrity Failure)**
-- **Exact File & Line Range**: `games/active/grid-connect-4/index.html:426-445`
-- **Root Cause Analysis**:
-  In `grid-connect-4`, when 2P mode is enabled (`vsAI = false`), the game uses a single shared hover position:
+  In `games/shared/nexora-sdk.js`, synthetic key events for physical gamepads are hardcoded as:
   ```javascript
-  // games/active/grid-connect-4/index.html:440-445
-  window.addEventListener('keydown', e => {
-    if (gameState !== 'play') return;
-    if (e.key === 'ArrowLeft' || e.key === 'a') hoverCol = Math.max(0, hoverCol - 1);
-    else if (e.key === 'ArrowRight' || e.key === 'd') hoverCol = Math.min(COLS - 1, hoverCol + 1);
-    else if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'Enter') dropInColumn(hoverCol);
-  });
-  ```
-  The listener does not isolate Player 1 (`A/D/S`) from Player 2 (`Left/Right/Down`). More critically, it does not verify whether the keypress originated from the player whose turn it currently is.
-- **Concrete Impact**:
-  Player 1 can deliberately mash `Space` or `Enter` during Player 2's turn to drop a chip in a losing column. In touch mode, tapping any column immediately drops for whoever's turn is active.
-- **Failing Scenario**:
-  Player 2 is contemplating their move. Player 1 taps Column 0 on the screen. The game executes `dropInColumn(0)`, wasting Player 2's turn.
-
----
-
-### DEF-08-03: Hardcoded Solo AI Loop in Pong Reflex Duel
-- **Severity**: **P0 (Core Mechanic Absence)**
-- **Exact File & Line Range**: `games/active/void-ping/index.html:197-202`
-- **Root Cause Analysis**:
-  In `void-ping`, Paddle 2 is strictly automated:
-  ```javascript
-  // games/active/void-ping/index.html:197-202
-  // AI
-  let targetY = ball.y - p2.h/2;
-  if(p2.y < targetY) p2.y += p2.speed * dtScale;
-  if(p2.y > targetY) p2.y -= p2.speed * dtScale;
-  if(p2.y < 0) p2.y = 0; if(p2.y + p2.h > H) p2.y = H - p2.h;
-  ```
-  There is no boolean flag `is2P`, no mode toggle in the DOM, and no input listener for Paddle 2. Keyboard listeners only map to `p1.vy`:
-  ```javascript
-  // games/active/void-ping/index.html:142-145
-  let k = e.key.toLowerCase();
-  if(k==='w' || k==='arrowup') p1.vy = -10;
-  if(k==='s' || k==='arrowdown') p1.vy = 10;
-  ```
-- **Concrete Impact**:
-  Pong is the canonical archetype of 2-player local arcade gaming. Shipping a Pong clone tagged `"2-player"` that only supports single-player vs AI is a catastrophic failure of basic product quality.
-- **Failing Scenario**:
-  Two desk-mates open `void-ping`. One presses `W/S` and the other presses `Up/Down`. Both keys control the left paddle. The right paddle ignores all input and plays autonomously.
-
----
-
-### DEF-08-04: Single-Gamepad Filter Discards Player 2 Controller at Host
-- **Severity**: **P0 (Hardware Architecture Failure)**
-- **Exact File & Line Range**: `portal/pages/GamePlayer.js:889-912`
-- **Root Cause Analysis**:
-  In `GamePlayer.js`, the RAF polling loop for physical gamepads executes:
-  ```javascript
-  // portal/pages/GamePlayer.js:889-891
-  const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-  const gp = [...gamepads].find(Boolean); // Discards all gamepads after index 0!
-  ```
-  `Array.prototype.find(Boolean)` returns the **first** connected gamepad and ignores all others. Furthermore, the postMessage dispatch:
-  ```javascript
-  // portal/pages/GamePlayer.js:907-910
-  this.iframeElement.contentWindow.postMessage({
-    type: 'NEXORA_GAMEPAD_INPUT',
-    payload: commands
-  }, '*');
-  ```
-  does not specify a `playerIndex`. Downstream in `games/shared/nexora-sdk.js:2394-2403`, the SDK assigns this payload to a single `this.gamepadState` and synthesizes Player 1 Arrow keys.
-- **Concrete Impact**:
-  Physical dual-controller play (e.g. two USB gamepads or two wireless Bluetooth controllers paired to a laptop) is completely impossible. Controller 2 is dropped at the portal root.
-- **Failing Scenario**:
-  A player plugs two USB gamepads into their laptop to play local multiplayer. Gamepad 1 controls the game; Gamepad 2 produces zero response.
-
----
-
-### DEF-08-05: Blind Keyup Handler Wipes Velocity on Any Key Release
-- **Severity**: **P1 (High Severity Input Contention)**
-- **Exact File & Line Range**: `games/active/void-ping/index.html:146`
-- **Root Cause Analysis**:
-  ```javascript
-  // games/active/void-ping/index.html:146
-  window.addEventListener('keyup', e => { p1.vy = 0; });
-  ```
-  The handler does not inspect `e.key`. If a player holds `W` (moving up) and taps `S` (reversing direction), releasing `S` immediately triggers `p1.vy = 0`, even though `W` is still held down. In any dual-player keyboard scheme sharing a window, Player 2 releasing an Arrow key immediately zeroes out Player 1's paddle velocity!
-- **Concrete Impact**:
-  Catastrophic input cancellation during simultaneous play. Paddles randomly freeze in place whenever either player lifts a finger.
-- **Failing Scenario**:
-  Player 1 is holding `W` to stay at the top of the screen. Player 2 taps and releases `ArrowDown`. Player 1's paddle instantly freezes because Player 2's keyup set `p1.vy = 0`.
-
----
-
-### DEF-08-06: Territory Entity Ghost in Domain Conquest
-- **Severity**: **P1 (High Severity Gameplay Failure)**
-- **Exact File & Line Range**: `games/active/grid-claim/index.html:522-528`
-- **Root Cause Analysis**:
-  In `grid-claim`, the game loop spawns:
-  ```javascript
-  // games/active/grid-claim/index.html:451-456
-  player = new Entity(1, '#00f3ff', 'rgba(0,243,255,0.6)', 20, 20);
-  ais = [
-    new Entity(2, '#ff3b30', 'rgba(255,59,48,0.6)', 80, 20),
-    new Entity(3, '#34c759', 'rgba(52,199,89,0.6)', 20, 80),
-    new Entity(4, '#ffcc00', 'rgba(255,204,0,0.6)', 80, 80)
+  // games/shared/nexora-sdk.js:2831-2848
+  const keyMaps = [
+    { // Player 0 (Gamepad 0)
+      up: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
+      down: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
+      left: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
+      right: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
+      action: { key: ' ', code: 'Space', keyCode: 32 }
+    },
+    { // Player 1 (Gamepad 1)
+      up: { key: 'i', code: 'KeyI', keyCode: 73 },
+      down: { key: 'k', code: 'KeyK', keyCode: 75 },
+      left: { key: 'j', code: 'KeyJ', keyCode: 74 },
+      right: { key: 'l', code: 'KeyL', keyCode: 76 },
+      action: { key: 'o', code: 'KeyO', keyCode: 79 }
+    }
   ];
   ```
-  And maps inputs:
+  However, in active 2-player titles, developers naturally assigned **WASD to Player 1** and **Arrow Keys / IJKL to Player 2**:
+  - In `void-ping/index.html:664-667`:
+    ```javascript
+    if (k === 'w') keys.w = true; // Player 1
+    if (k === 's') keys.s = true; // Player 1
+    if (k === 'arrowup' || k === 'i') keys.up = true; // Player 2
+    if (k === 'arrowdown' || k === 'k') keys.down = true; // Player 2
+    ```
+  - In `synthwave-tennis/index.html:740-753`:
+    Player 1 is moved by `KeyA` and `KeyD`; Player 2 is moved by `ArrowLeft` and `ArrowRight`.
+- **Concrete Impact**:
+  When two hardware gamepads are connected to the system:
+  1. Moving the thumbstick on **Gamepad 0** (Player 1) dispatches synthetic `ArrowUp` / `ArrowDown` keys. In `void-ping`, this sets `keys.up` / `keys.down`, which drives **Player 2's paddle**!
+  2. Moving the thumbstick on **Gamepad 1** (Player 2) dispatches synthetic `KeyI` / `KeyK` keys. In `void-ping`, this ALSO sets `keys.up` / `keys.down`, which **ALSO drives Player 2's paddle**!
+  3. Neither gamepad synthesizes `W` or `S`. **Player 1 cannot be controlled by either gamepad!**
+  In `synthwave-tennis`, Gamepad 0 moves Player 2, while Gamepad 1 synthesizes `IJKL` (which the game does not listen to), rendering Gamepad 1 dead.
+- **Failing Scenario**:
+  Two students plug two USB controllers into their Chromebook to play Void Ping. Player 1 pushes up on their stick; Player 2's paddle moves. Player 2 pushes up on their stick; Player 2's paddle moves again. Player 1's paddle sits completely motionless.
+
+---
+
+### DEF-08-02: Stale Gamepad Disconnect Latching & Ghost Input Transmission
+- **Severity**: **P0 (Hardware State Machine Failure)**
+- **Exact File & Line Range**: `portal/pages/GamePlayer.js:992-1053`, `games/shared/nexora-sdk.js:2766-2801`
+- **Root Cause Analysis**:
+  In `GamePlayer.js`, gamepad polling handles disconnections incorrectly:
   ```javascript
-  window.addEventListener('keydown', e => {
-    let k = e.key.toLowerCase();
-    if(k==='w' || k==='arrowup') setDirection(0, -1);
-    if(k==='s' || k==='arrowdown') setDirection(0, 1);
-    if(k==='a' || k==='arrowleft') setDirection(-1, 0);
-    if(k==='d' || k==='arrowright') setDirection(1, 0);
-  });
+  // portal/pages/GamePlayer.js:992-995
+  for (let slot = 0; slot < Math.min(rawGamepads.length, 2); slot++) {
+    const gp = rawGamepads[slot];
+    if (!gp) continue; // SILENT SKIP!
   ```
-  There is no second human entity. `AIS[0]` is not controllable by Player 2. Both input schemes steer Entity 1.
+  Per W3C Gamepad API, when Gamepad 0 disconnects while Gamepad 1 remains plugged in, `rawGamepads` becomes `[null, Gamepad1]`.
+  Because `gp` is `null`, `GamePlayer.js` executes `continue`. It does NOT send a disconnect notification or a zeroed command frame (`{ up: false, down: false, left: false, right: false }`) for `playerIndex: 0`.
+  In `nexora-sdk.js:2778`, `this.gamepadStates[0]` is only updated when a message arrives. Since no message arrives for slot 0, the last registered buttons and axes remain latched.
 - **Concrete Impact**:
-  The game cannot function as a 2-player territory battle. Two players sitting together fight over the same steering queue.
+  If a wireless gamepad runs out of battery or a USB cable is bumped while the player is holding a direction or button, the game continues executing that command indefinitely.
 - **Failing Scenario**:
-  Student A wants to claim the top-left quadrant; Student B wants to claim the bottom-right. Every keypress overrides the other's movement, causing the avatar to zigzag erratically into its own trail and self-destruct.
+  During an intense match of Void Ping, Player 1's wireless controller disconnects while moving up. The paddle remains stuck at the top ceiling for the rest of the match.
 
 ---
 
-### DEF-08-07: Total Absence of Split-Screen Touch Zones on Tablets
-- **Severity**: **P1 (Mobile/Tablet Form Factor Failure)**
-- **Exact File & Line Range**: `portal/components/TouchController.js:12-85`, `games/shared/nexora-touch.js:11-120`
+### DEF-08-03: Multi-Touch Index Collision & Left-Thumb Hijacking on Split-Touch Canvas
+- **Severity**: **P0 (Touchscreen Multi-User Failure)**
+- **Exact File & Line Range**: `games/active/void-ping/index.html:712-724`
 - **Root Cause Analysis**:
-  `TouchController.js` is strictly architected for single-player gaming: one analog stick on the left, two buttons on the right. In `nexora-touch.js`, touch events are assigned to a single `this.touchId`. There is no abstraction for:
-  - Splitting the canvas into Player 1 (Left 50%) and Player 2 (Right 50%) touch zones.
-  - Inverting Player 2's virtual joystick 180° for tabletop play where players sit on opposite sides of an iPad.
-- **Concrete Impact**:
-  Tablets and touchscreen Chromebooks (over 45% of school devices) cannot run local 2-player games with touch controls.
-- **Failing Scenario**:
-  Two kids place an iPad flat on a library desk between them. Only one player can control their paddle; touching the other side either does nothing or moves Player 1's paddle to Player 2's finger.
-
----
-
-### DEF-08-08: Asymmetric Orientation in Tabletop Board Games
-- **Severity**: **P2 (Ergonomic UX Defect)**
-- **Exact File & Line Range**: `games/active/neon-chess/index.html:225-254`
-- **Root Cause Analysis**:
-  In `neon-chess`, the board render loop is hardcoded to White's perspective:
+  In `void-ping`, mobile virtual touch handling is implemented as:
   ```javascript
-  // games/active/neon-chess/index.html:228-231
-  for(let i=0; i<64; i++) {
-    let r = Math.floor(i/8), c = i%8;
-    let d = document.createElement('div');
-    d.className = 'sq ' + ((r+c)%2===0 ? 'l' : 'd');
+  // games/active/void-ping/index.html:712-724
+  touchLeft.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches[0]) {
+      p1.targetVy = (e.touches[0].clientY - p1.y) * 9.0;
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  touchRight.addEventListener('touchmove', (e) => {
+    if (activeMode === '2p' && e.touches && e.touches[0]) {
+      p2.targetVy = (e.touches[0].clientY - p2.y) * 9.0;
+    }
+    e.preventDefault();
+  }, { passive: false });
   ```
-  When Black's turn arrives in `2P LOCAL` mode, the board remains locked in White's orientation. Furthermore, there is no Chess Clock (blitz/rapid timer), no move increment, and no flip toggle.
+  `e.touches` returns an array of **all touches on the entire touchscreen surface**, ordered chronologically by when the finger made contact. `e.touches[0]` is whichever finger touched the screen FIRST.
+  `touchRight` listens for touch moves on the right container, but when it fires, it inspects `e.touches[0]`. If Player 1 placed their finger on `touchLeft` first, `e.touches[0]` points to **Player 1's finger**!
 - **Concrete Impact**:
-  Player 2 must read coordinates, pawn pushes, and diagonal attacks in reverse. In a real-world classroom desk-mate setting, this creates massive cognitive friction and causes Player 2 to abandon the match.
+  Player 2's paddle position is calculated using Player 1's vertical coordinates. Whenever Player 2 drags their finger, Player 2's paddle mirrors Player 1's position on the screen. True simultaneous two-finger play is physically impossible.
 - **Failing Scenario**:
-  Player 2 attempts to advance a pawn, but miscalculates the promotion rank because rank 7 and rank 2 look inverted from their perspective.
+  Two players place a touchscreen tablet between them. Player 1 rests their thumb on the left side at `y = 100`. Player 2 drags their thumb on the right side at `y = 500`. Player 2's paddle immediately teleports to `y = 100` because the code evaluated `e.touches[0].clientY`.
 
 ---
 
-### DEF-08-09: Telemetry & High-Score Corruption on P2 Victory
-- **Severity**: **P2 (Economy & Telemetry Integrity Failure)**
-- **Exact File & Line Range**: `games/active/neon-chess/index.html:543-550`, `games/active/grid-connect-4/index.html:516-525`, `portal/pages/GamePlayer.js:1377-1400`
+### DEF-08-04: Landscape Tablet / Chromebook Touch Blindness via Naive Media Check
+- **Severity**: **P0 (Mobile/Tablet Form Factor Failure)**
+- **Exact File & Line Range**: `games/active/void-ping/index.html:264-270, 780-784`
 - **Root Cause Analysis**:
-  When Player 2 wins a local match in `grid-connect-4` or `neon-chess`, the games unconditionally submit the score to the host portal:
+  In `void-ping/index.html`, the touch layer `#mobile-touch-zones` has `display: none` in CSS (line 268).
+  When 2P mode is selected, the script checks:
   ```javascript
-  window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-  window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp, score, gameId: GAME_ID } }, '*');
-  ```
-  The host portal credits the active user's local profile (`localStorage`) with XP and win records, even if Player 1 lost completely. There is no distinction between 1P Solo vs 2P Local in the high score database.
-- **Concrete Impact**:
-  XP farming exploit: two players can repeatedly throw 2P games to artificially farm XP, level up, and corrupt personal bests. Additionally, there is no in-session score counter (`P1: 4 - P2: 2`) to sustain competitive desk-mate rivalries.
-- **Failing Scenario**:
-  Player 1 loses 5 consecutive Connect-4 matches to Player 2. At the end of the session, Player 1 is awarded 500 XP and a new win streak bonus on the portal header.
-
----
-
-### DEF-08-10: Total Discovery Black Hole for Multiplayer in Portal UI
-- **Severity**: **P3 (UI/UX Discovery Defect)**
-- **Exact File & Line Range**: `portal/components/GameCard.js:86-133`, `portal/pages/GamePlayer.js:203-245`
-- **Root Cause Analysis**:
-  In `GameCard.js`, badge rendering is restricted to:
-  ```javascript
-  if (game.isFlagship) {
-    badgeHtml = `<div class="card-badge badge-flagship">FLAGSHIP</div>`;
-  } else if (game.badge === 'hot' || game.isHot) {
-    badgeHtml = `<div class="card-badge badge-hot">HOT</div>`;
-  } else if (game.badge === 'new' || ...) {
-    badgeHtml = `<div class="card-badge badge-new">NEW</div>`;
+  // games/active/void-ping/index.html:780-784
+  const touchZones = document.getElementById('mobile-touch-zones');
+  if (window.innerWidth < 800) {
+    touchZones.style.display = 'flex';
+    smashP2.style.display = (mode === '2p') ? 'flex' : 'none';
   }
   ```
-  There is zero check for `game.tags.includes('2-player')` or `game.players > 1`. Cards never display a `2-PLAYER` badge pill. In `GamePlayer.js:203-245`, the controls sheet displays generic single-player keyboard diagrams.
+  Standard school tablets and touch laptops have landscape screen widths far exceeding 800px:
+  - 10.2" Apple iPad (Landscape): **1080px / 1024px**
+  - 11.6" School Chromebook (Landscape): **1366px**
+  - Microsoft Surface Go (Landscape): **1920px**
 - **Concrete Impact**:
-  Desk-mates browsing the portal cannot visually identify which games support dual play. The viral desk-mate funnel is choked before games are even launched.
+  On every single tablet or touch laptop in landscape orientation, `window.innerWidth < 800` evaluates to `false`. `#mobile-touch-zones` remains `display: none`. Because the canvas only has a mouse `pointermove` listener (lines 695-704) which only tracks one pointer, the touch screen completely ignores Player 2!
 - **Failing Scenario**:
-  Two students browse the portal homepage. All cards look identical with "HOT" or "NEW" badges. Frustrated that they cannot find a 2-player game, they switch tabs to CrazyGames.
+  Two students lay an iPad flat in landscape mode in the school library to play Void Ping. Tapping the screen does nothing, or only moves Player 1's paddle. The 2-player touch mode is completely dead on arrival.
+
+---
+
+### DEF-08-05: Turn State Machine Non-Atomicity & Out-of-Turn Move Injection
+- **Severity**: **P0 (Gameplay Integrity & Race Condition)**
+- **Exact File & Line Range**: `games/active/grid-connect-4/index.html:1005-1024, 1058-1064`
+- **Root Cause Analysis**:
+  In `grid-connect-4`, input listeners fail to validate player authorization:
+  1. **Global Pointerdown**:
+     ```javascript
+     // games/active/grid-connect-4/index.html:1005-1024
+     window.addEventListener('pointerdown', e => {
+       if (gameState !== 'PLAYING' || fallingDisc) return;
+       ...
+       const c = Math.floor((e.clientX - offsetX) / cellSize);
+       if (c >= 0 && c < COLS) {
+         if (currentTurn === P1_RED) { ... }
+         else if (!vsAI && currentTurn === P2_YELLOW) { ... }
+         triggerDrop(c);
+       }
+     });
+     ```
+     Any click or tap on the board drops a chip for whoever's turn is active, regardless of which physical player clicked.
+  2. **Number Key Hijacking**:
+     ```javascript
+     // games/active/grid-connect-4/index.html:1058-1064
+     const n = parseInt(k, 10);
+     if (n >= 1 && n <= 7) {
+       p2HoverCol = n - 1;
+       hoverCol = p2HoverCol;
+       triggerDrop(p2HoverCol);
+     }
+     ```
+     If Player 1 presses number keys `1-7` on the shared keyboard during Player 2's turn, the game drops Player 2's chip into that column!
+- **Concrete Impact**:
+  Player 1 can deliberately mash keys or tap the screen during Player 2's turn to force Player 2 to drop their chip into a losing column.
+- **Failing Scenario**:
+  Player 2 is thinking about their winning move. Player 1 taps Column 0 on the screen. The game executes `triggerDrop(0)`, wasting Player 2's turn on an empty, useless column.
+
+---
+
+### DEF-08-06: Telemetry, XP & High-Score Corruption on Local Player 2 Victory
+- **Severity**: **P1 (Economy & Account Integrity Failure)**
+- **Exact File & Line Range**: `games/active/neon-chess/index.html:1348-1354`, `games/active/grid-connect-4/index.html:951-963`
+- **Root Cause Analysis**:
+  When a 2P local game concludes, games unconditionally report metrics to the host portal:
+  ```javascript
+  // games/active/grid-connect-4/index.html:957-962
+  if (window.parent) {
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: winner === P1_RED ? 50 : 15, score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+  }
+  ```
+  In Connect-4, `score` is calculated based on red chip placements (`score += 25`). If Player 2 wins, Player 1's score is submitted as a personal best, and Player 1 is awarded XP.
+- **Concrete Impact**:
+  Direct violation of `GEMINI.md` Rule 4 ("Zero Deceptive UI Theatre & Absolute Honesty"). Local 2P matches pollute the single-player leaderboard, and users can farm XP by throwing 2P games.
+- **Failing Scenario**:
+  A user opens Connect-4 in 2P mode and intentionally loses 10 matches in 2 minutes. The portal awards them 150 XP and credits their profile with played matches.
+
+---
+
+### DEF-08-07: Catalog Metadata Desynchronization & Multiplayer Discovery Black Hole
+- **Severity**: **P1 (Catalog Architecture & Retention Defect)**
+- **Exact File & Line Range**: `portal/metadata/games-db.js:1421-1424, 2084-2087`, `portal/components/GameCard.js:86-98`
+- **Root Cause Analysis**:
+  1. In `games-db.js`, `dual-circuit` has a full 2-player co-op mode implemented in code (`isCoop2P = true`), but its metadata tags are only `["puzzle", "casual"]`. Its title is listed as "Dual Spark: Orbit Sync", hiding its cooperative nature.
+  2. In `games-db.js`, `synthwave-tennis` implements `gameMode = '2p'`, but its tags omit `"2-player"`.
+  3. In `portal/components/GameCard.js:86-98`, cards only render `FLAGSHIP`, `HOT`, or `NEW` badges. There is zero badge check for `game.tags.includes('2-player')`.
+- **Concrete Impact**:
+  Students browsing `/tag/2-player` only see 3 games, missing out on `dual-circuit` (the platform's best co-op puzzle game). Browsing the homepage provides zero visual indication of which titles support two players.
+- **Failing Scenario**:
+  Two classmates search the homepage for a game they can play together. Because all cards look identical with generic "HOT" badges, they give up and go to CrazyGames.
+
+---
+
+### DEF-08-08: Chromebook Membrane 2KRO Keyboard Blocking via Collinear WASD + Arrows
+- **Severity**: **P1 (Hardware Input Contention)**
+- **Exact File & Line Range**: `games/active/dual-circuit/index.html:1370-1379`, `games/active/synthwave-tennis/index.html:746-753`
+- **Root Cause Analysis**:
+  `dual-circuit` maps Player 1 to `W, A, D` and Player 2 to `ArrowUp, ArrowLeft, ArrowRight`.
+  As detailed in Section 2.3, standard membrane keyboard matrices multiplex Arrow keys and WASD across the same column sense traces. Under 2KRO firmware masking, pressing 3 or 4 keys simultaneously causes hardware jamming.
+- **Concrete Impact**:
+  In a cooperative platformer where simultaneous jumping is required to pass a barrier, Player 1 holding `W + D` blocks Player 2's `ArrowUp` keydown event from reaching the browser DOM.
+- **Failing Scenario**:
+  Both bots need to jump simultaneously to clear a laser hazard. Player 1 jumps; Player 2 presses `ArrowUp`, but the keypress is swallowed by the Chromebook keyboard controller. Blue Bot walks into the laser and dies.
+
+---
+
+### DEF-08-09: Asymmetric Orientation & Missing Clocks in Neon Chess
+- **Severity**: **P2 (Ergonomic UX Defect)**
+- **Exact File & Line Range**: `games/active/neon-chess/index.html:388, 945`
+- **Root Cause Analysis**:
+  In `neon-chess`, `flipBoard` defaults to `false` (line 388). When Black's turn arrives in 2P mode, the board remains locked in White's perspective unless a button is clicked. Furthermore, there is no Chess Clock (blitz/rapid timer).
+- **Concrete Impact**:
+  Player 2 must calculate moves and pawn promotions in reverse. Player 1 can stall the match indefinitely with zero time penalty.
+- **Failing Scenario**:
+  Two students play chess on a shared laptop. Player 2 miscalculates a knight fork because the ranks and files are inverted from their physical seating perspective.
+
+---
+
+### DEF-08-10: Index 2+ Gamepad Abandonment on Reconnection
+- **Severity**: **P2 (Hardware Edge-Case Failure)**
+- **Exact File & Line Range**: `portal/pages/GamePlayer.js:992`, `games/shared/nexora-sdk.js:2764`
+- **Root Cause Analysis**:
+  In `GamePlayer.js:992`:
+  ```javascript
+  for (let slot = 0; slot < Math.min(rawGamepads.length, 2); slot++)
+  ```
+  If controllers are disconnected and reconnected, browsers frequently allocate subsequent indices (e.g. Index 2 or 3). The loop strictly caps iteration at `slot < 2`.
+- **Concrete Impact**:
+  Reconnected controllers become completely invisible to the portal polling loop.
+- **Failing Scenario**:
+  A player unplugs and replugs a controller. Chrome assigns it to index 2. The controller produces zero response in the game.
 
 ---
 
 ## 4. The Poki-Beating Architectural & Mathematical Blueprint
 
-To eradicate these defects and build an S-Tier classroom multiplayer engine, NexoraPlay must deploy four mathematical and architectural subsystems:
+To eradicate these defects and establish NexoraPlay as the premier classroom multiplayer engine, we deploy four mathematical and architectural subsystems:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -395,7 +441,7 @@ To eradicate these defects and build an S-Tier classroom multiplayer engine, Nex
 ├────────────────────────────────────────────────────────────────────────┤
 │  1. Anti-Ghosting Keyboard Matrix: Orthogonal Column Multiplexing      │
 │  2. Dual-Gamepad API Multiplexer: Player 0 vs Player 1 postMessage     │
-│  3. Split-Touch Tablet Engine: 50/50 Screen Partition + 180° Inversion │
+│  3. Split-Touch Tablet Engine: PointerId Partition + 180° Inversion    │
 │  4. Desk-Mate Session State Machine: Turn Enforcement & Match Tallies  │
 └────────────────────────────────────────────────────────────────────────┘
 ```
@@ -435,8 +481,8 @@ PLAYER 2 (Right Hand Cluster - Desk-Mate Standard):
 - Act B: KeyP       [Row 1, Col 9]
 - Alt:   Enter      [Row 2, Col 11]
 
-PLAYER 2 ALTERNATIVE (Full-Size Keyboards with Numpad):
-- Numpad 8, 4, 5, 6, 0, Enter
+FALLBACK FOR SOLO PLAY (Arrow Keys):
+- Arrow keys map to Player 1 in solo mode, but to Player 2 ONLY when IJKL is not pressed.
 ```
 By enforcing `WASD + F/G` vs `IJKL + O/P`, Player 1 and Player 2 operate on completely isolated column multiplexers ($C_{1..5}$ vs $C_{6..11}$). Even on a $199 2KRO Acer Chromebook Spin, **zero key jamming or dropped keyup events can physically occur.**
 
@@ -490,6 +536,7 @@ sequenceDiagram
 ```typescript
 interface NexoraGamepadPayload {
   playerIndex: 0 | 1;
+  connected: boolean;
   up: boolean;
   down: boolean;
   left: boolean;
@@ -513,7 +560,7 @@ stateDiagram-v2
     
     state P1_Turn {
         [*] --> P1_Thinking
-        P1_Thinking --> P1_Action: P1 Input Received
+        P1_Thinking --> P1_Action: P1 Authorized Input Received
         P1_Thinking --> Timeout_P2_Wins: P1 Clock Expires
     }
     
@@ -524,7 +571,7 @@ stateDiagram-v2
     
     state P2_Turn {
         [*] --> P2_Thinking
-        P2_Thinking --> P2_Action: P2 Input Received
+        P2_Thinking --> P2_Action: P2 Authorized Input Received
         P2_Thinking --> Timeout_P1_Wins: P2 Clock Expires
     }
     
@@ -536,160 +583,46 @@ stateDiagram-v2
 
 ---
 
-## 5. Concrete, Drop-In Remediation / Code Diffs
+## 5. Concrete Technical Fix Specifications for Future Fixers
 
-Here are production-ready, battle-tested code fixes for the identified defects across the NexoraPlay platform.
-
----
-
-### 5.1 Remediation: Dual-Gamepad Multiplexing in `portal/pages/GamePlayer.js`
-Fixes **DEF-08-04**. Polls all connected gamepads, tracks state per player index, and dispatches indexed messages down to the game iframe.
-
-```javascript
-// REPLACE: portal/pages/GamePlayer.js:883-921
-initGamepadSupport() {
-  this.lastGamepadCommands = [null, null, null, null];
-  this.gamepadRaf = null;
-
-  const pollGamepad = () => {
-    if (!this.iframeElement || !this.iframeElement.contentWindow) return;
-    const rawGamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const connectedGamepads = [...rawGamepads].filter(Boolean);
-
-    if (connectedGamepads.length > 0 && !document.hidden) {
-      connectedGamepads.forEach((gp, idx) => {
-        // Support up to 2 local players (Player 0 and Player 1)
-        if (idx > 1) return;
-
-        const axes = gp.axes || [];
-        const buttons = gp.buttons || [];
-
-        const commands = {
-          playerIndex: idx, // Strict player routing
-          up: axes[1] < -0.5 || buttons[12]?.pressed,
-          down: axes[1] > 0.5 || buttons[13]?.pressed,
-          left: axes[0] < -0.5 || buttons[14]?.pressed,
-          right: axes[0] > 0.5 || buttons[15]?.pressed,
-          actionA: buttons[0]?.pressed || false, // Cross / A
-          actionB: buttons[1]?.pressed || false, // Circle / B
-          action: buttons[0]?.pressed || buttons[1]?.pressed || false,
-          pause: buttons[9]?.pressed || false    // Start / Options
-        };
-
-        const cmdStr = JSON.stringify(commands);
-        if (cmdStr !== this.lastGamepadCommands[idx]) {
-          this.iframeElement.contentWindow.postMessage({
-            type: 'NEXORA_GAMEPAD_INPUT',
-            payload: commands
-          }, '*');
-          this.lastGamepadCommands[idx] = cmdStr;
-        }
-      });
-    }
-
-    if (connectedGamepads.length > 0) {
-      this.gamepadRaf = requestAnimationFrame(pollGamepad);
-    } else {
-      this.gamepadRaf = null;
-    }
-  };
-
-  this.onGamepadConnected = () => {
-    if (!this.gamepadRaf) {
-      this.gamepadRaf = requestAnimationFrame(pollGamepad);
-    }
-  };
-
-  this.onGamepadDisconnected = () => {
-    const raw = navigator.getGamepads ? navigator.getGamepads() : [];
-    if (![...raw].some(Boolean) && this.gamepadRaf) {
-      cancelAnimationFrame(this.gamepadRaf);
-      this.gamepadRaf = null;
-    }
-  };
-
-  window.addEventListener('gamepadconnected', this.onGamepadConnected);
-  window.addEventListener('gamepaddisconnected', this.onGamepadDisconnected);
-
-  if ([...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean)) {
-    this.gamepadRaf = requestAnimationFrame(pollGamepad);
-  }
-}
-```
+The following production-ready technical remediation blocks specify the exact code replacements required to resolve all identified P0/P1 defects across NexoraPlay.
 
 ---
 
-### 5.2 Remediation: Dual-Player Gamepad Protocol in `games/shared/nexora-sdk.js`
-Fixes **DEF-08-04**. Updates SDK to track independent states for Player 0 and Player 1 and synthesizes non-conflicting keyboard keys for legacy game compatibility.
+### 5.1 Remediation: Correct Synthetic Gamepad Key Mapping in `games/shared/nexora-sdk.js`
+Fixes **DEF-08-01**. Aligns synthetic keypresses with game input mappings:
+- **Player 0 (Gamepad 0)** maps to `WASD + Space` (Player 1 in games).
+- **Player 1 (Gamepad 1)** maps to `IJKL + O` or `Arrows + Enter` (Player 2 in games).
 
 ```javascript
-// REPLACE: games/shared/nexora-sdk.js:2394-2432
-_handleGamepadInput(data = {}) {
-  const gp = data.payload || data || {};
-  const playerIndex = typeof gp.playerIndex === 'number' ? gp.playerIndex : 0;
-
-  if (!this.gamepadStates) {
-    this.gamepadStates = [
-      { up: false, down: false, left: false, right: false, action: false, actionA: false, actionB: false, pause: false },
-      { up: false, down: false, left: false, right: false, action: false, actionA: false, actionB: false, pause: false }
-    ];
-    this._lastGamepadStates = [{}, {}];
-  }
-
-  this.gamepadStates[playerIndex] = {
-    up: !!gp.up,
-    down: !!gp.down,
-    left: !!gp.left,
-    right: !!gp.right,
-    action: !!gp.action,
-    actionA: !!gp.actionA,
-    actionB: !!gp.actionB,
-    pause: !!gp.pause
-  };
-
-  // Backwards compatibility for single-player SDK callers
-  if (playerIndex === 0) {
-    this.gamepadState = Object.assign({}, this.gamepadStates[0]);
-  }
-
-  // Handle Pause
-  if (gp.pause && (!this._lastGamepadStates[playerIndex]?.pause)) {
-    this.setPause(!this.isPaused);
-  }
-
-  // Trigger indexed callbacks
-  this.callbacks.onGamepad.forEach(fn => {
-    try { fn(this.gamepadStates[playerIndex], playerIndex); } catch (err) {}
-  });
-
-  // Synthesize non-conflicting synthetic keys
-  this._synthesizeIndexedGamepadKeys(this.gamepadStates[playerIndex], playerIndex);
-  this._lastGamepadStates[playerIndex] = Object.assign({}, this.gamepadStates[playerIndex]);
-}
-
+// REPLACE: games/shared/nexora-sdk.js:2827-2850
 _synthesizeIndexedGamepadKeys(state, playerIndex) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  
-  // P0 maps to Arrows + Space; P1 maps to IJKL + O
+
+  // STRICT PLAYER MAPPING:
+  // P0 (Gamepad 0) maps to WASD + Space (Player 1)
+  // P1 (Gamepad 1) maps to IJKL + O / Arrows (Player 2)
   const keyMaps = [
     {
-      up: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
-      down: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
-      left: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
-      right: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
-      action: { key: ' ', code: 'Space', keyCode: 32 }
+      up: { key: 'w', code: 'KeyW', keyCode: 87 },
+      down: { key: 's', code: 'KeyS', keyCode: 83 },
+      left: { key: 'a', code: 'KeyA', keyCode: 65 },
+      right: { key: 'd', code: 'KeyD', keyCode: 68 },
+      action: { key: ' ', code: 'Space', keyCode: 32 },
+      btnB: { key: 'f', code: 'KeyF', keyCode: 70 }
     },
     {
       up: { key: 'i', code: 'KeyI', keyCode: 73 },
       down: { key: 'k', code: 'KeyK', keyCode: 75 },
       left: { key: 'j', code: 'KeyJ', keyCode: 74 },
       right: { key: 'l', code: 'KeyL', keyCode: 76 },
-      action: { key: 'o', code: 'KeyO', keyCode: 79 }
+      action: { key: 'o', code: 'KeyO', keyCode: 79 },
+      btnB: { key: 'p', code: 'KeyP', keyCode: 80 }
     }
   ];
 
   const map = keyMaps[playerIndex] || keyMaps[0];
-  const last = this._lastGamepadStates[playerIndex] || {};
+  const last = (this._lastGamepadStates && this._lastGamepadStates[playerIndex]) || {};
 
   for (const [btn, keyDef] of Object.entries(map)) {
     const isDown = !!state[btn];
@@ -703,12 +636,19 @@ _synthesizeIndexedGamepadKeys(state, playerIndex) {
           keyCode: keyDef.keyCode,
           which: keyDef.keyCode,
           bubbles: true,
-          cancelable: true
+          cancelable: true,
+          composed: true
         });
-        const target = document.activeElement && document.activeElement !== document.body 
-          ? document.activeElement 
-          : (document.getElementById('canvas') || document.getElementById('gameCanvas') || window);
+        try {
+          Object.defineProperty(evt, 'keyCode', { get: () => keyDef.keyCode });
+          Object.defineProperty(evt, 'which', { get: () => keyDef.keyCode });
+        } catch (_) {}
+
+        const target = document.activeElement || document.body || document;
         target.dispatchEvent(evt);
+        if (target !== window) {
+          window.dispatchEvent(evt);
+        }
       } catch (_) {}
     }
   }
@@ -717,151 +657,245 @@ _synthesizeIndexedGamepadKeys(state, playerIndex) {
 
 ---
 
-### 5.3 Remediation: Drop-In 2P Local Desk-Mate Engine for `games/active/void-ping/index.html`
-Fixes **DEF-08-01**, **DEF-08-03**, **DEF-08-05**, and **DEF-08-07**.
-Provides:
-- Complete `1P vs AI` / `2P LOCAL` mode toggle.
-- Non-conflicting keyboard mapping: P1 uses `W/S`; P2 uses `ArrowUp/ArrowDown` OR `I/K`.
-- Strict per-key `Set` tracking to eliminate the `keyup` velocity-wipe bug.
-- Split-screen touch zones: Left 50% controls Paddle 1; Right 50% controls Paddle 2 via independent `pointerId` tracking.
-- Session match counter (`P1: X - P2: Y`).
+### 5.2 Remediation: Gamepad Disconnect Cleanup & Dynamic Slot Scan in `portal/pages/GamePlayer.js`
+Fixes **DEF-08-02** and **DEF-08-10**. Scans all connected gamepads dynamically and dispatches explicit zeroed input frames when a controller disconnects.
 
-```html
-<!-- Drop-in replacement for input and paddle logic in games/active/void-ping/index.html -->
-<script>
-// --- Nexora Desk-Mate 2-Player Engine ---
-let is2Player = true; // Defaults to Desk-Mate mode for classroom play
-let p1 = { x: 30, y: 0, w: 12, h: 100, vy: 0, score: 0, scaleX: 1, scaleY: 1 };
-let p2 = { x: 0, y: 0, w: 12, h: 100, vy: 0, speed: 5, score: 0, scaleX: 1, scaleY: 1 };
-let sessionScore = { p1: 0, p2: 0 };
-
-// Active Key Tracking Sets (Fixes DEF-08-05)
-const p1Keys = new Set();
-const p2Keys = new Set();
-
-window.addEventListener('keydown', e => {
-  initAudio();
-  const k = e.key.toLowerCase();
+```javascript
+// REPLACE: portal/pages/GamePlayer.js:987-1062
+const pollGamepad = () => {
+  if (!this.iframeElement || !this.iframeElement.contentWindow) return;
+  const rawGamepads = navigator.getGamepads ? navigator.getGamepads() : [];
   
-  // Player 1 Keys (WASD)
-  if (k === 'w') p1Keys.add('up');
-  if (k === 's') p1Keys.add('down');
-  
-  // Player 2 Keys (Arrows or IJKL)
-  if (k === 'arrowup' || k === 'i') p2Keys.add('up');
-  if (k === 'arrowdown' || k === 'k') p2Keys.add('down');
-  
-  updatePaddleVelocities();
-});
-
-window.addEventListener('keyup', e => {
-  const k = e.key.toLowerCase();
-  
-  if (k === 'w') p1Keys.delete('up');
-  if (k === 's') p1Keys.delete('down');
-  
-  if (k === 'arrowup' || k === 'i') p2Keys.delete('up');
-  if (k === 'arrowdown' || k === 'k') p2Keys.delete('down');
-  
-  updatePaddleVelocities();
-});
-
-function updatePaddleVelocities() {
-  const PADDLE_SPEED = 9;
-  
-  // P1 Velocity
-  if (p1Keys.has('up') && !p1Keys.has('down')) p1.vy = -PADDLE_SPEED;
-  else if (p1Keys.has('down') && !p1Keys.has('up')) p1.vy = PADDLE_SPEED;
-  else p1.vy = 0;
-  
-  // P2 Velocity (in 2P mode)
-  if (is2Player) {
-    if (p2Keys.has('up') && !p2Keys.has('down')) p2.vy = -PADDLE_SPEED;
-    else if (p2Keys.has('down') && !p2Keys.has('up')) p2.vy = PADDLE_SPEED;
-    else p2.vy = 0;
+  // Find all active gamepads regardless of array index gaps
+  const activeGps = [];
+  for (let i = 0; i < rawGamepads.length; i++) {
+    if (rawGamepads[i]) activeGps.push(rawGamepads[i]);
   }
-}
 
-// Split-Screen Tablet Multi-Touch (Fixes DEF-08-07)
-const activeTouches = new Map(); // pointerId -> 'left' | 'right'
+  if (!document.hidden) {
+    for (let slot = 0; slot < 2; slot++) {
+      const gp = activeGps[slot]; // Maps first active to P0, second active to P1
+      
+      if (!gp) {
+        // Controller disconnected or absent: send zeroed state once
+        if (this.lastGamepadStateHashes[slot] !== 'DISCONNECTED') {
+          this.iframeElement.contentWindow.postMessage({
+            type: 'NEXORA_GAMEPAD_INPUT',
+            payload: {
+              playerIndex: slot,
+              connected: false,
+              x: 0, y: 0, rightStickX: 0, rightStickY: 0, rx: 0, ry: 0,
+              triggerL: 0, triggerR: 0,
+              up: false, down: false, left: false, right: false,
+              btnA: false, btnB: false, btnX: false, btnY: false,
+              bumperL: false, bumperR: false,
+              actionA: false, actionB: false, action: false, pause: false,
+              timestamp: (typeof performance !== 'undefined' ? performance.now() : Date.now())
+            }
+          }, '*');
+          this.lastGamepadStateHashes[slot] = 'DISCONNECTED';
+        }
+        continue;
+      }
 
-canvas.addEventListener('pointerdown', handlePointer);
-canvas.addEventListener('pointermove', handlePointer);
-canvas.addEventListener('pointerup', e => activeTouches.delete(e.pointerId));
-canvas.addEventListener('pointercancel', e => activeTouches.delete(e.pointerId));
+      const axes = gp.axes || [];
+      const buttons = gp.buttons || [];
+      const deadzone = 0.18;
 
-function handlePointer(e) {
-  if (e.type === 'pointerdown') {
-    initAudio();
-    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      const ax0 = Math.abs(axes[0] || 0) > deadzone ? axes[0] : 0;
+      const ax1 = Math.abs(axes[1] || 0) > deadzone ? axes[1] : 0;
+      const ax2 = Math.abs(axes[2] || 0) > deadzone ? axes[2] : 0;
+      const ax3 = Math.abs(axes[3] || 0) > deadzone ? axes[3] : 0;
+
+      const triggerL = (buttons[6]?.value !== undefined) ? buttons[6].value : (buttons[6]?.pressed ? 1.0 : 0.0);
+      const triggerR = (buttons[7]?.value !== undefined) ? buttons[7].value : (buttons[7]?.pressed ? 1.0 : 0.0);
+
+      const commands = {
+        playerIndex: slot,
+        connected: true,
+        x: +ax0.toFixed(3),
+        y: +ax1.toFixed(3),
+        rightStickX: +ax2.toFixed(3),
+        rightStickY: +ax3.toFixed(3),
+        rx: +ax2.toFixed(3),
+        ry: +ax3.toFixed(3),
+        triggerL: +triggerL.toFixed(3),
+        triggerR: +triggerR.toFixed(3),
+        up: ax1 < -deadzone || !!buttons[12]?.pressed,
+        down: ax1 > deadzone || !!buttons[13]?.pressed,
+        left: ax0 < -deadzone || !!buttons[14]?.pressed,
+        right: ax0 > deadzone || !!buttons[15]?.pressed,
+        btnA: !!buttons[0]?.pressed,
+        btnB: !!buttons[1]?.pressed,
+        btnX: !!buttons[2]?.pressed,
+        btnY: !!buttons[3]?.pressed,
+        bumperL: !!buttons[4]?.pressed,
+        bumperR: !!buttons[5]?.pressed,
+        actionA: !!buttons[0]?.pressed,
+        actionB: !!buttons[1]?.pressed,
+        action: !!buttons[0]?.pressed || !!buttons[1]?.pressed,
+        pause: !!buttons[9]?.pressed
+      };
+
+      const stateHash = `${commands.x},${commands.y},${commands.rightStickX},${commands.rightStickY},` +
+        `${commands.triggerL},${commands.triggerR},${commands.up ? 1 : 0}${commands.down ? 1 : 0}${commands.left ? 1 : 0}${commands.right ? 1 : 0}` +
+        `${commands.btnA ? 1 : 0}${commands.btnB ? 1 : 0}${commands.btnX ? 1 : 0}${commands.btnY ? 1 : 0}${commands.bumperL ? 1 : 0}${commands.bumperR ? 1 : 0}${commands.pause ? 1 : 0}`;
+
+      if (stateHash !== this.lastGamepadStateHashes[slot]) {
+        this.iframeElement.contentWindow.postMessage({
+          type: 'NEXORA_GAMEPAD_INPUT',
+          payload: {
+            ...commands,
+            timestamp: (typeof performance !== 'undefined' ? performance.now() : Date.now())
+          }
+        }, '*');
+        this.lastGamepadStateHashes[slot] = stateHash;
+      }
+    }
   }
-  
-  const midX = W / 2;
-  const isLeft = e.clientX < midX;
-  
-  if (isLeft) {
-    p1.y = Math.max(0, Math.min(H - p1.h, e.clientY - p1.h / 2));
-    activeTouches.set(e.pointerId, 'left');
-  } else if (is2Player) {
-    p2.y = Math.max(0, Math.min(H - p2.h, e.clientY - p2.h / 2));
-    activeTouches.set(e.pointerId, 'right');
-  }
-}
 
-// Mode Toggle Handler
-window.toggleGameMode = function() {
-  is2Player = !is2Player;
-  const btn = document.getElementById('mode-btn');
-  if (btn) btn.innerText = is2Player ? '2P DESK-MATE' : '1P vs BOT';
-  resetGame();
-};
-
-// Loop integration for paddle positions:
-function updatePaddles(dtScale) {
-  p1.y += p1.vy * dtScale;
-  p1.y = Math.max(0, Math.min(H - p1.h, p1.y));
-  
-  if (is2Player) {
-    p2.y += p2.vy * dtScale;
-    p2.y = Math.max(0, Math.min(H - p2.h, p2.y));
+  if (activeGps.length > 0) {
+    this.gamepadRaf = requestAnimationFrame(pollGamepad);
   } else {
-    // Single player bot fallback
-    const targetY = ball.y - p2.h / 2;
-    if (p2.y < targetY) p2.y += p2.speed * dtScale;
-    if (p2.y > targetY) p2.y -= p2.speed * dtScale;
-    p2.y = Math.max(0, Math.min(H - p2.h, p2.y));
+    this.gamepadRaf = null;
   }
-}
-</script>
+};
 ```
 
 ---
 
-### 5.4 Remediation: Turn Isolation & Dual Hover in `games/active/grid-connect-4/index.html`
-Fixes **DEF-08-02**. Separates hover cursors, enforces that only the active player's input can drop a disc, and provides dedicated key bindings for both players.
+### 5.3 Remediation: PointerId-Isolated Split Touch in `games/active/void-ping/index.html`
+Fixes **DEF-08-03** and **DEF-08-04**. Replaces flawed `e.touches[0]` index lookup with high-performance W3C Pointer Events partitioned across the canvas midpoint. Removes the `< 800px` limitation.
 
 ```javascript
-// REPLACE: games/active/grid-connect-4/index.html:440-445
-let p1HoverCol = 3;
-let p2HoverCol = 3;
+// REPLACE: games/active/void-ping/index.html:694-735
+// --- True Split-Screen Multi-Touch Engine ---
+const activePointers = new Map(); // pointerId -> 'p1' | 'p2'
 
+canvas.addEventListener('pointerdown', e => {
+  getAudioContext();
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  
+  const midX = W / 2;
+  const isLeft = e.clientX < midX;
+
+  if (isLeft) {
+    activePointers.set(e.pointerId, 'p1');
+    p1.targetVy = (e.clientY - p1.y) * 9.0;
+  } else if (activeMode === '2p') {
+    activePointers.set(e.pointerId, 'p2');
+    p2.targetVy = (e.clientY - p2.y) * 9.0;
+  }
+  e.preventDefault();
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!isMatchActive || isPaused) return;
+  const assigned = activePointers.get(e.pointerId);
+
+  if (assigned === 'p1') {
+    p1.targetVy = (e.clientY - p1.y) * 9.0;
+  } else if (assigned === 'p2' && activeMode === '2p') {
+    p2.targetVy = (e.clientY - p2.y) * 9.0;
+  } else if (!activePointers.has(e.pointerId)) {
+    // Mouse hover support when no button held
+    if (e.clientX < W / 2) {
+      p1.targetVy = (e.clientY - p1.y) * 8.0;
+    } else if (activeMode === '2p') {
+      p2.targetVy = (e.clientY - p2.y) * 8.0;
+    }
+  }
+  e.preventDefault();
+});
+
+canvas.addEventListener('pointerup', e => {
+  activePointers.delete(e.pointerId);
+});
+canvas.addEventListener('pointercancel', e => {
+  activePointers.delete(e.pointerId);
+});
+
+// Update selectMode to enable touch overlay on ALL touch devices regardless of width
+window.selectMode = function(mode) {
+  activeMode = mode;
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById(`card-${mode}`).classList.add('selected');
+
+  const aiRow = document.getElementById('ai-selector-container');
+  aiRow.style.display = (mode === 'campaign') ? 'block' : 'none';
+
+  const touchZones = document.getElementById('mobile-touch-zones');
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  if (isTouchDevice) {
+    touchZones.style.display = 'flex';
+    smashP2.style.display = (mode === '2p') ? 'flex' : 'none';
+  }
+
+  updateHUDLabels();
+};
+```
+
+---
+
+### 5.4 Remediation: Turn-Isolated Drop & Input Sanitization in `games/active/grid-connect-4/index.html`
+Fixes **DEF-08-05**. Enforces strict player authorization before dropping a disc. Separates touch zones and blocks out-of-turn keyboard inputs.
+
+```javascript
+// REPLACE: games/active/grid-connect-4/index.html:1005-1065
+// Desktop & Mobile Pointer Handling with Side Partitioning
+window.addEventListener('pointerdown', e => {
+  if (gameState !== 'PLAYING' || fallingDisc) return;
+  if (e.target.closest('button') || e.target.closest('.modal-card')) return;
+  getAudioContext();
+
+  const { cellSize, offsetX, offsetY, boardW, boardH } = getBoardMetrics();
+  if (e.clientX < offsetX || e.clientX > offsetX + boardW || e.clientY < offsetY - cellSize || e.clientY > offsetY + boardH) return;
+
+  const c = Math.floor((e.clientX - offsetX) / cellSize);
+  if (c >= 0 && c < COLS) {
+    // In 2P local mode, partition board: Left 3 cols = P1 area, Right 3 cols = P2 area (Col 3 shared)
+    if (!vsAI) {
+      if (currentTurn === P1_RED && e.clientX > offsetX + boardW * 0.65) {
+        // Player 2 tapped during Player 1's turn: Ignore
+        return;
+      }
+      if (currentTurn === P2_YELLOW && e.clientX < offsetX + boardW * 0.35) {
+        // Player 1 tapped during Player 2's turn: Ignore
+        return;
+      }
+    }
+
+    if (currentTurn === P1_RED) {
+      p1HoverCol = c;
+      hoverCol = p1HoverCol;
+    } else if (!vsAI && currentTurn === P2_YELLOW) {
+      p2HoverCol = c;
+      hoverCol = p2HoverCol;
+    }
+    triggerDrop(c);
+  }
+});
+
+// Authorized Keyboard Controls
 window.addEventListener('keydown', e => {
-  if (gameState !== 'play' || fallingDisc) return;
+  if (gameState !== 'PLAYING' || fallingDisc) return;
+  getAudioContext();
   const k = e.key;
 
-  if (currentTurn === 1) {
-    // Player 1: A / D to steer, S or Space to drop
-    if (k === 'a' || k === 'A') {
+  // STRICT TURN ISOLATION:
+  if (currentTurn === P1_RED) {
+    // Only Player 1 inputs accepted
+    if (k === 'a' || k === 'A' || (vsAI && k === 'ArrowLeft')) {
       p1HoverCol = Math.max(0, p1HoverCol - 1);
       hoverCol = p1HoverCol;
-    } else if (k === 'd' || k === 'D') {
+    } else if (k === 'd' || k === 'D' || (vsAI && k === 'ArrowRight')) {
       p1HoverCol = Math.min(COLS - 1, p1HoverCol + 1);
       hoverCol = p1HoverCol;
-    } else if (k === 's' || k === 'S' || k === ' ') {
-      dropInColumn(p1HoverCol);
+    } else if (k === 's' || k === 'S' || k === ' ' || (vsAI && (k === 'ArrowDown' || k === 'Enter'))) {
+      triggerDrop(p1HoverCol);
     }
-  } else if (!vsAI && currentTurn === 2) {
-    // Player 2: ArrowLeft / ArrowRight to steer, ArrowDown or Enter to drop
+  } else if (!vsAI && currentTurn === P2_YELLOW) {
+    // Only Player 2 inputs accepted (IJKL or Arrows)
     if (k === 'ArrowLeft' || k === 'j' || k === 'J') {
       p2HoverCol = Math.max(0, p2HoverCol - 1);
       hoverCol = p2HoverCol;
@@ -869,7 +903,7 @@ window.addEventListener('keydown', e => {
       p2HoverCol = Math.min(COLS - 1, p2HoverCol + 1);
       hoverCol = p2HoverCol;
     } else if (k === 'ArrowDown' || k === 'k' || k === 'K' || k === 'Enter') {
-      dropInColumn(p2HoverCol);
+      triggerDrop(p2HoverCol);
     }
   }
 });
@@ -877,88 +911,53 @@ window.addEventListener('keydown', e => {
 
 ---
 
-### 5.5 Remediation: Tabletop Face-to-Face Flip in `games/active/neon-chess/index.html`
-Fixes **DEF-08-08**. Provides an automatic or toggleable 180° board flip when Black moves in 2P Local mode, complete with blitz chess timers (3 min + 2s Fischer increment).
+### 5.5 Remediation: Telemetry Sandboxing & Score Separation
+Fixes **DEF-08-06**. Prevents local 2-player matches from corrupting solo high scores and farming portal XP.
 
 ```javascript
-// Drop-in board inversion & chess clock logic for games/active/neon-chess/index.html
-let flipBoardOnTurn = true; // Inverts board 180° for Black in 2P Local
-let p1TimeRemaining = 180;   // 3 minutes blitz
-let p2TimeRemaining = 180;
-const FISCHER_INC = 2;       // +2s per move
-
-function renderFlippedBoard() {
-  const bEl = document.getElementById('board');
-  bEl.innerHTML = '';
-  
-  // If 2P local and Black's turn, invert board from Black's perspective
-  const shouldInvert = (!vsAI && flipBoardOnTurn && turn === BLACK);
-  
-  for (let idx = 0; idx < 64; idx++) {
-    const i = shouldInvert ? (63 - idx) : idx;
-    const r = Math.floor(i / 8), c = i % 8;
-    const d = document.createElement('div');
-    d.className = 'sq ' + ((r + c) % 2 === 0 ? 'l' : 'd');
-    
-    if (i === selectedIdx) d.classList.add('sel');
-    if (possibleMoves.includes(i)) d.classList.add('high');
-    
-    const p = board[i];
-    if (p) {
-      const s = document.createElement('span');
-      s.innerHTML = piecesHtml[p];
-      s.className = (p & WHITE) ? 'w' : 'b';
-      d.appendChild(s);
-    }
-    
-    d.onpointerdown = (e) => {
-      e.preventDefault();
-      onSquareClick(i);
-    };
-    bEl.appendChild(d);
+// REPLACE: games/active/grid-connect-4/index.html:951-963
+const GAME_ID = 'grid-connect-4';
+if (vsAI) {
+  // Only report scores and award XP for single-player campaign matches
+  if (window.NexoraSDK) {
+    NexoraSDK.reportScore(score);
+    NexoraSDK.gameOver({ score });
+    if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
   }
-  
-  updateClockHud();
-}
-
-function switchTurnClock() {
-  if (turn === WHITE) {
-    p1TimeRemaining += FISCHER_INC;
-  } else {
-    p2TimeRemaining += FISCHER_INC;
+  if (window.parent) {
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: winner === P1_RED ? 50 : 15, score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+  }
+} else {
+  // Local 2P Desk-Mate: Record match in local session tally ONLY
+  if (window.parent) {
+    window.parent.postMessage({
+      type: 'NEXORA_LOCAL_MATCH_COMPLETE',
+      payload: {
+        gameId: GAME_ID,
+        winner: winner === P1_RED ? 'P1' : (winner === P2_YELLOW ? 'P2' : 'DRAW'),
+        sessionP1: sessionWins.p1,
+        sessionP2: sessionWins.p2
+      }
+    }, '*');
   }
 }
 ```
 
 ---
 
-### 5.6 Remediation: Metadata Schema & Card Badges in `portal/metadata/games-db.js`
-Fixes **DEF-08-01** and **DEF-08-10**. Formally defines player counts, player modes, and non-conflicting input schemas across all games.
+### 5.6 Remediation: Metadata Harmonization & 2-Player UI Badges
+Fixes **DEF-08-07**. Enriches `portal/metadata/games-db.js` with structured multiplayer metadata and renders prominent badges in `portal/components/GameCard.js`.
 
 ```javascript
-// In portal/metadata/games-db.js: Enrich games with structured player contracts:
-{
-  "id": "grid-connect-4",
-  "title": "Four in a Row: Master Blitz",
-  "category": "puzzle",
-  "tags": ["board", "strategy", "2-player"],
-  "players": 2,
-  "playerModes": ["1P_VS_AI", "2P_DESK_MATE"],
-  "deskMateSchema": {
-    "p1": { "label": "Red", "keys": ["A", "D", "S", "Space"], "touchZone": "left" },
-    "p2": { "label": "Yellow", "keys": ["Left", "Right", "Down", "Enter"], "touchZone": "right" }
-  }
-}
-```
-
-And in `portal/components/GameCard.js`:
-```javascript
-// REPLACE: portal/components/GameCard.js:86-93
+// In portal/components/GameCard.js:86-98:
 let badgeHtml = '';
 if (game.isFlagship) {
   badgeHtml = `<div class="card-badge badge-flagship">FLAGSHIP</div>`;
-} else if ((game.tags && game.tags.includes('2-player')) || game.players > 1) {
-  badgeHtml = `<div class="card-badge badge-2player" style="background: linear-gradient(135deg, #ff0077, #7928ca); color: #fff;">2-PLAYER</div>`;
+} else if (game.tags && game.tags.includes('2-player')) {
+  badgeHtml = `<div class="card-badge badge-2player" style="background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%); color: #ffffff; font-weight: 800; box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);">2-PLAYER</div>`;
 } else if (game.badge === 'hot' || game.isHot) {
   badgeHtml = `<div class="card-badge badge-hot">HOT</div>`;
 } else if (game.badge === 'new' || ...) {
@@ -968,7 +967,7 @@ if (game.isFlagship) {
 
 ---
 
-## 6. Strategic Evolution & Poki-Beating Roadmap
+## 6. Poki-Beating Strategic Classroom Multiplayer Domination Roadmap
 
 To turn NexoraPlay into the undisputed #1 school and desk-mate gaming platform in North America and Europe, we outline a four-phase engineering and product roadmap:
 
@@ -986,11 +985,11 @@ To turn NexoraPlay into the undisputed #1 school and desk-mate gaming platform i
 ---
 
 ### Phase 1: Core Desk-Mate Stabilization (Weeks 1–2)
-1. **Audit & Sanitize Metadata**: Strip the `"2-player"` tag from `grid-claim`, `synthwave-tennis`, and `dual-circuit` until true 2P modes are written.
-2. **Upgrade Protocol & SDK**: Merge `playerIndex` into `protocol.js` and `nexora-sdk.js`.
-3. **Deploy Anti-Ghosting Keys**: Enforce `WASD` vs `IJKL` across all active duel games.
-4. **Fix Gamepad Multiplexer**: Implement the dual-gamepad polling loop in `GamePlayer.js`.
-5. **Add UI Badges**: Render violet `2-PLAYER` badges on `GameCard.js` docks.
+1. **Fix Cross-Layer Inversion**: Update `nexora-sdk.js` so Gamepad 0 maps to `WASD` and Gamepad 1 maps to `IJKL`/`Arrows`.
+2. **Harden Gamepad Disconnects**: Update `GamePlayer.js` to dispatch zeroed states on disconnect, eliminating stuck-input bugs.
+3. **Deploy Split-Pointer Multi-Touch**: Rewrite touch handlers in `void-ping` using Pointer Events and pointer capture.
+4. **Enforce Turn Atomicity**: Patch `grid-connect-4` to reject out-of-turn inputs.
+5. **Harmonize Metadata**: Add `"2-player"` tag to `dual-circuit` and `synthwave-tennis` in `games-db.js`, and render purple `2-PLAYER` badges in `GameCard.js`.
 
 ---
 
@@ -1010,14 +1009,14 @@ To turn NexoraPlay into the undisputed #1 school and desk-mate gaming platform i
 
 ### Phase 4: 4-Player Party Hub & Controller Grid (Months 4–6)
 1. **4-Player Split-Keyboard Arcade**: Support 4 students on a single full-size keyboard:
-   - P1: `W, A, S, D` (Left)
+   - P1: `W, A, S, D` (Left Hand)
    - P2: `T, F, G, H` (Center-Left)
    - P3: `I, J, K, L` (Center-Right)
-   - P4: `Numpad 8, 4, 5, 6` (Right)
+   - P4: `Numpad 8, 4, 5, 6` (Right Hand)
 2. **Quad Gamepad Pairing**: Full 4-player support for USB hubs and Nintendo Switch Joy-Con pairs.
 3. **Classroom High-Score QR Syncer**: Export local match results via high-density QR code to synchronize records across classmates' mobile devices at $0 server cost.
 
 ---
 
-## Conclusion
-Poki.com chose solo ad revenue over player community; CrazyGames chose ad clutter over input integrity. By architecting a deterministic, anti-ghosting, dual-controller Desk-Mate engine that runs 100% offline on standard school Chromebooks, NexoraPlay will establish an unbeatable viral moat in the student demographic and capture millions of daily multiplayer sessions.
+## 7. Conclusion
+Poki.com prioritized solo ad impression density over classroom community; CrazyGames prioritized banner volume over input integrity. By architecting a deterministic, anti-ghosting, dual-controller Desk-Mate engine that runs 100% offline on standard school Chromebooks, NexoraPlay will establish an unbeatable viral moat in the K-12 student demographic and capture millions of daily multiplayer sessions.

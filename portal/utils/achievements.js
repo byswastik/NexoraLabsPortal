@@ -30,13 +30,13 @@ export const ACHIEVEMENTS_REGISTRY = [
   {
     id: 'RANK_10',
     title: 'Arcade Knight',
-    desc: 'Attain Player Rank Level 10 and unlock 8-Bit Audio',
+    desc: 'Reach Player Level 10 across any arcade titles',
     icon: 'M12 2L1 21h22L12 2zm0 3.5l7.5 13.5H4.5L12 5.5z'
   },
   {
     id: 'RANK_20',
     title: 'Score Master',
-    desc: 'Attain Player Rank Level 20 and unlock Golden Crown',
+    desc: 'Reach Player Level 20 across any arcade titles',
     icon: 'M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .55-.45 1-1 1H6c-.55 0-1-.45-1-1v-1h14v1z'
   },
   {
@@ -114,6 +114,11 @@ export class AchievementsManager {
       unlocked.push(badgeId);
       try {
         localStorage.setItem('nexora_badges', JSON.stringify(unlocked));
+        // Immediately sync with XPManager to re-sign progression ledger (DEF-SEC-04 / DEF-10-02)
+        if (typeof XPManager !== 'undefined' && typeof XPManager.getLedger === 'function') {
+          const ledger = XPManager.getLedger();
+          XPManager.saveLedger(ledger);
+        }
       } catch (e) {}
 
       const badgeDef = ACHIEVEMENTS_REGISTRY.find(b => b.id === badgeId);

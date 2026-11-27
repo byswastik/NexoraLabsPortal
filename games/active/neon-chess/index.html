@@ -1,717 +1,1982 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Zen Chess Masters</title>
 <style>
-  body, canvas {
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body, html {
+    width: 100%; height: 100%; overflow: hidden;
+    touch-action: none;
+    background: radial-gradient(circle at 50% 28%, #2c1e16 0%, #170e0a 65%, #0a0604 100%);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #f7ede2;
+  }
+  canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    display: block;
+    width: 100%;
+    height: 100%;
   }
-</style>
-<meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Zen Chess Masters</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
-      background: radial-gradient(circle at 50% 25%, #2a221b 0%, #15110d 70%, #0c0907 100%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      height: 100vh; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: #f7ede2; overflow: hidden;
+  #ui-container {
+    position: absolute; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 12px 16px; z-index: 10;
+  }
+  .hud-panel {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(32, 20, 14, 0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 220, 180, 0.18); border-radius: 14px;
+    padding: 8px 16px; box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+    pointer-events: auto; max-width: 620px; width: 100%; margin: 0 auto;
+  }
+  .hud-title-group {
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .hud-status {
+    font-size: 14px; font-weight: 700; color: #fdf0d5; letter-spacing: 0.02em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hud-sub {
+    font-size: 11px; font-weight: 600; color: #d4a373; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .hud-score-badge {
+    font-size: 13px; font-weight: 700; color: #f5c542;
+  }
+  .hud-buttons {
+    display: flex; gap: 8px; align-items: center;
+  }
+  .wood-btn {
+    background: linear-gradient(135deg, #d4a373, #a97142);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff; font-size: 12px; font-weight: 700;
+    padding: 6px 14px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 9999px; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(169, 113, 66, 0.35);
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    font-family: inherit; pointer-events: auto;
+  }
+  .wood-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(169, 113, 66, 0.5);
+    background: linear-gradient(135deg, #dfaf7e, #b87c4a);
+  }
+  .wood-btn:active { transform: translateY(1px); }
+  .wood-btn.secondary {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 230, 200, 0.2);
+    box-shadow: none; color: #f5ede0;
+  }
+  .wood-btn.secondary:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  @media (max-width: 480px) {
+    #ui-container {
+      padding: 8px 8px;
     }
-    #hud {
-      width: 90vw; max-width: 500px; display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 16px; font-weight: 600; font-size: 14px; letter-spacing: 0.04em;
-      background: rgba(30, 24, 20, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      padding: 10px 16px; border-radius: 14px; border: 1px solid rgba(255, 235, 215, 0.12);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    .hud-panel {
+      padding: 6px 10px;
+      border-radius: 12px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
-    #status { color: #f7ede2; font-weight: 700; }
-    #score-stat { font-size: 13px; color: #d4a373; display: flex; align-items: center; }
-    
-    #board {
-      display: grid; grid-template-columns: repeat(8, 1fr);
-      width: 90vw; max-width: 500px; height: 90vw; max-height: 500px;
-      border: 12px solid #3d2719; border-radius: 18px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 2px 6px rgba(255,255,255,0.1), inset 0 -4px 10px rgba(0,0,0,0.5);
-      overflow: hidden; background: #3d2719;
+    .hud-status {
+      font-size: 12px;
+      white-space: nowrap;
     }
-    .sq {
-      display: flex; align-items: center; justify-content: center;
-      font-size: clamp(28px, 7vw, 42px); cursor: pointer; position: relative;
-      transition: background-color 0.15s ease;
+    .hud-sub {
+      font-size: 9px;
+      white-space: nowrap;
     }
-    /* Scandinavian Birch (Light) & Dark Walnut (Dark) */
-    .sq.l { background: #f4ede2; }
-    .sq.d { background: #5c3e29; }
-    .sq.sel {
-      background: #e8c872 !important;
-      box-shadow: inset 0 0 12px rgba(212, 163, 115, 0.8);
+    .hud-score-badge {
+      font-size: 11px;
+      white-space: nowrap;
     }
-    .sq.high {
-      background: rgba(116, 178, 126, 0.7) !important;
-      box-shadow: inset 0 0 10px rgba(52, 140, 70, 0.6);
-    }
-    .sq.high::after {
-      content: ''; position: absolute; width: 14px; height: 14px;
-      background: #285430; border-radius: 50%; opacity: 0.6;
-    }
-    
-    /* Tactile Pieces: Polished Ivory & Smoked Walnut */
-    .w {
-      color: #fffdfa;
-      filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45)) drop-shadow(0 0 1px rgba(0,0,0,0.6));
-      text-shadow: 0 1px 0 #fff;
-    }
-    .b {
-      color: #1a1614;
-      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.85));
-      text-shadow: 0 -1px 0 rgba(255,255,255,0.15), 0 1px 0 #000;
-    }
-    
-    .modal {
-      position: absolute; inset: 0; background: rgba(15, 12, 10, 0.85);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      opacity: 0; pointer-events: none; transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      z-index: 100;
-    }
-    .modal.show { opacity: 1; pointer-events: auto; }
-    .modal-card {
-      background: linear-gradient(145deg, rgba(42, 34, 27, 0.95), rgba(28, 22, 18, 0.98));
-      border: 1px solid rgba(255, 230, 200, 0.2); border-radius: 20px;
-      padding: 32px 40px; text-align: center; max-width: 400px; width: 88%;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
-    }
-    
     .wood-btn {
-      background: linear-gradient(135deg, #d4a373, #a97142);
-      border: 1px solid rgba(255, 255, 255, 0.2); color: #fff;
-      padding: 9px 18px; cursor: pointer; border-radius: 9999px;
-      font-weight: 600; font-size: 13px; letter-spacing: 0.03em;
-      box-shadow: 0 4px 12px rgba(169, 113, 66, 0.35);
-      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+      padding: 6px 9px;
+      min-height: 44px;
+      font-size: 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .wood-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 18px rgba(169, 113, 66, 0.5);
-      background: linear-gradient(135deg, #dfaf7e, #b87c4a);
+    .hud-buttons {
+      gap: 5px;
+      flex-wrap: wrap;
+      max-width: 100%;
     }
-    .wood-btn:active { transform: translateY(1px); }
-  </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+  }
+
+  @media (max-height: 440px) {
+    #ui-container { padding: 4px 6px; }
+    .hud-panel { padding: 3px 8px; border-radius: 10px; gap: 6px; }
+    .hud-title-group { flex-direction: row; align-items: center; gap: 6px; min-width: 0; flex: 1; overflow: hidden; }
+    .hud-status { font-size: 10px; white-space: nowrap; }
+    .hud-sub { display: none; }
+    .hud-score-badge { font-size: 9px; white-space: nowrap; }
+    .hud-buttons { gap: 4px; flex-shrink: 0; }
+    .wood-btn { padding: 4px 7px; min-height: 44px; font-size: 9px; white-space: nowrap; }
+    .bottom-hud { padding: 2px 8px; font-size: 9px; border-radius: 8px; }
+    .modal-overlay { padding: 8px; }
+    .modal-card { padding: 14px 18px; border-radius: 14px; max-height: calc(100vh - 16px); overflow-y: auto; }
+    .modal-title { font-size: 18px; margin-bottom: 4px; }
+    .modal-desc { font-size: 12px; margin-bottom: 12px; }
+    .promo-grid { gap: 6px; margin-bottom: 10px; }
+    .promo-btn { padding: 8px 4px; font-size: 11px; }
+    .promo-glyph { font-size: 22px; }
+  }
+
+  /* History Log Drawer */
+  .bottom-hud {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(26, 16, 11, 0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 220, 180, 0.15); border-radius: 12px;
+    padding: 6px 14px; max-width: 620px; width: 100%; margin: 0 auto;
+    pointer-events: auto; font-size: 12px; color: #d4a373;
+  }
+  .history-text {
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    max-width: 70%; font-family: monospace; font-size: 12px; color: #f5ede0;
+  }
+
+  /* Modals */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(12, 7, 5, 0.82);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0.25s ease;
+    z-index: 100; padding: 20px;
+  }
+  .modal-overlay.active { opacity: 1; visibility: visible; pointer-events: auto; }
+  .modal-card {
+    background: linear-gradient(145deg, rgba(46, 30, 22, 0.96), rgba(28, 18, 13, 0.98));
+    border: 1px solid rgba(255, 230, 200, 0.22); border-radius: 20px;
+    padding: 30px 36px; text-align: center; max-width: 420px; width: 100%;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+  }
+  .modal-title {
+    font-size: 24px; font-weight: 800; color: #fdf0d5; margin-bottom: 8px;
+  }
+  .modal-desc {
+    font-size: 14px; color: #d4a373; margin-bottom: 22px; line-height: 1.4;
+  }
+  .promo-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;
+  }
+  .promo-btn {
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 230, 200, 0.25);
+    border-radius: 14px; padding: 14px 6px; cursor: pointer; color: #fff;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 700; transition: transform 0.15s, background 0.15s;
+    font-family: inherit;
+  }
+  .promo-btn:hover {
+    background: rgba(212, 163, 115, 0.35); transform: translateY(-2px);
+    border-color: #f5c542;
+  }
+  .promo-glyph { font-size: 32px; line-height: 1; }
+</style>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
-<canvas id="bg-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;"></canvas>
-  <div id="hud">
-    <div id="status">White's Turn</div>
-    <div id="score-stat">SCORE: <span id="score-val" style="margin:0 6px;color:#f4ede2;font-weight:700;">0</span> | BEST: <span id="best-val" style="margin-left:6px;color:#f5c542;font-weight:700;">0</span></div>
-    <div style="display:flex;gap:8px;">
-      <button class="wood-btn" id="flip-btn" style="padding:6px 12px; display:none;" onclick="toggleFlip()">FLIP: ON</button>
-      <button class="wood-btn" id="mode-btn" style="padding:6px 12px;" onclick="toggleMode()">1P vs AI</button>
-      <button class="wood-btn" style="padding:6px 12px;" onclick="reset()">PLAY AGAIN</button>
+<canvas id="chessCanvas"></canvas>
+
+<div id="ui-container">
+  <div class="hud-panel">
+    <div class="hud-title-group">
+      <div class="hud-status" id="statusText">
+        <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;" id="turnIndicator"></span>
+        <span id="turnLabel">White to Move</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="hud-sub" id="statusSub">Zen Chess Masters</span>
+        <span class="hud-score-badge" id="scoreLabel">0 PTS</span>
+      </div>
+    </div>
+    <div class="hud-buttons">
+      <button class="wood-btn secondary" id="aiBtn">AI: Master</button>
+      <button class="wood-btn secondary" id="modeBtn">1P vs AI</button>
+      <button class="wood-btn secondary" id="puzzleBtn">2m Tactics</button>
+      <button class="wood-btn" id="restartBtn">New Game</button>
     </div>
   </div>
-  <div id="board"></div>
 
-  <div id="gameover" class="modal">
-    <div class="modal-card">
-      <h2 id="go-title" style="color:#f7ede2; font-size:24px; font-weight:800; margin-bottom:12px; letter-spacing:0.04em;">CHECKMATE</h2>
-      <p style="color:#d4a373; font-size:14px; margin-bottom:20px;">A masterfully played game of chess.</p>
-      <button class="wood-btn" style="padding:12px 28px; font-size:15px;" onclick="reset()">PLAY AGAIN</button>
+  <div class="bottom-hud">
+    <div>MOVES: <span class="history-text" id="historyText">None yet</span></div>
+    <button class="wood-btn secondary" id="flipBtn" style="padding:4px 10px; font-size:11px; display:none;">Flip: OFF</button>
+  </div>
+</div>
+
+<!-- Game Over Modal -->
+<div class="modal-overlay" id="gameOverModal">
+  <div class="modal-card">
+    <div class="modal-title" id="goTitle">CHECKMATE!</div>
+    <div class="modal-desc" id="goSubtitle">A masterfully contested game on polished natural birch wood.</div>
+    <button class="wood-btn" id="goPlayAgainBtn" style="padding: 12px 32px; font-size: 14px;">PLAY AGAIN</button>
+  </div>
+</div>
+
+<!-- Pawn Promotion Modal -->
+<div class="modal-overlay" id="promoModal">
+  <div class="modal-card">
+    <div class="modal-title">PROMOTE PAWN</div>
+    <div class="modal-desc">Select which piece your pawn promotes into:</div>
+    <div class="promo-grid">
+      <button class="promo-btn" data-promo="5"><span class="promo-glyph" id="pGlyphQ">♕</span>Queen</button>
+      <button class="promo-btn" data-promo="4"><span class="promo-glyph" id="pGlyphR">♖</span>Rook</button>
+      <button class="promo-btn" data-promo="3"><span class="promo-glyph" id="pGlyphB">♗</span>Bishop</button>
+      <button class="promo-btn" data-promo="2"><span class="promo-glyph" id="pGlyphN">♘</span>Knight</button>
     </div>
   </div>
+</div>
 
-  <script>
-    const EMPTY = 0, PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
-    const WHITE = 8, BLACK = 16;
-    
-    // Initial board
-    const initialBoard = [
-      BLACK|ROOK, BLACK|KNIGHT, BLACK|BISHOP, BLACK|QUEEN, BLACK|KING, BLACK|BISHOP, BLACK|KNIGHT, BLACK|ROOK,
-      BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN, BLACK|PAWN,
-      0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0,
-      WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN, WHITE|PAWN,
-      WHITE|ROOK, WHITE|KNIGHT, WHITE|BISHOP, WHITE|QUEEN, WHITE|KING, WHITE|BISHOP, WHITE|KNIGHT, WHITE|ROOK
-    ];
+<script>
 
-    const piecesHtml = {
-      [WHITE|KING]: '♔', [WHITE|QUEEN]: '♕', [WHITE|ROOK]: '♖', [WHITE|BISHOP]: '♗', [WHITE|KNIGHT]: '♘', [WHITE|PAWN]: '♙',
-      [BLACK|KING]: '♚', [BLACK|QUEEN]: '♛', [BLACK|ROOK]: '♜', [BLACK|BISHOP]: '♝', [BLACK|KNIGHT]: '♞', [BLACK|PAWN]: '♟'
-    };
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+// --- Procedural Web Audio Engine ---
+let audioCtx = null;
+let isMuted = false;
+let isDestroyed = false;
+let _audioBus = null, _audioBusCtx = null;
 
-    const PIECE_NAMES = { [PAWN]: 'Pawn', [KNIGHT]: 'Knight', [BISHOP]: 'Bishop', [ROOK]: 'Rook', [QUEEN]: 'Queen', [KING]: 'King' };
-    const PIECE_VALS = { [PAWN]: 100, [KNIGHT]: 300, [BISHOP]: 300, [ROOK]: 500, [QUEEN]: 900, [KING]: 2000 };
+function getAudioBus(ctx) {
+  if (!ctx) return null;
+  if (_audioBus && _audioBusCtx === ctx) return _audioBus;
+  _audioBusCtx = ctx;
+  if (typeof ctx.createDynamicsCompressor === 'function') {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-12, ctx.currentTime);
+    comp.ratio.setValueAtTime(4, ctx.currentTime);
+    comp.connect(ctx.destination);
+    _audioBus = comp;
+  } else {
+    _audioBus = ctx.destination;
+  }
+  return _audioBus;
+}
 
-    let board = [...initialBoard];
-    let turn = WHITE;
-    let selectedIdx = -1;
-    let possibleMoves = [];
-    let vsAI = true;
-    let score = 0;
-    let comboCaptures = 0;
-    let kingMoved = { [WHITE]: false, [BLACK]: false };
-    let rookMoved = { 0: false, 7: false, 56: false, 63: false };
-    let highScore = 0;
+function getAudioContext() {
+  if (!audioCtx) {
     try {
-      if (window.NexoraSDK && NexoraSDK.storage) {
-        highScore = NexoraSDK.storage.get('neon_chess_best', 0);
-      }
-    } catch(e) {}
-    const bestValEl = document.getElementById('best-val');
-    if (bestValEl) bestValEl.innerText = highScore;
-
-    function getSquareCenter(sqIdx) {
-      const bEl = document.getElementById('board');
-      if (!bEl) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-      const rect = bEl.getBoundingClientRect();
-      const r = Math.floor(sqIdx / 8), c = sqIdx % 8;
-      const sqSize = rect.width / 8;
-      return {
-        x: rect.left + c * sqSize + sqSize / 2,
-        y: rect.top + r * sqSize + sqSize / 2
-      };
-    }
-
-    let flipBoardOnTurn = true;
-    let sessionScore = { white: 0, black: 0, draws: 0 };
-
-    window.toggleMode = function() {
-      vsAI = !vsAI;
-      document.getElementById('mode-btn').innerText = vsAI ? '1P vs AI' : '2P LOCAL';
-      const flipBtn = document.getElementById('flip-btn');
-      if (flipBtn) flipBtn.style.display = vsAI ? 'none' : 'inline-block';
-      if (!vsAI) {
-        document.getElementById('score-val').innerText = `W: ${sessionScore.white} | B: ${sessionScore.black}`;
-      } else {
-        document.getElementById('score-val').innerText = score;
-      }
-      window.reset();
-    };
-
-    window.toggleFlip = function() {
-      flipBoardOnTurn = !flipBoardOnTurn;
-      const flipBtn = document.getElementById('flip-btn');
-      if (flipBtn) flipBtn.innerText = flipBoardOnTurn ? 'FLIP: ON' : 'FLIP: OFF';
-      render();
-    };
-
-    let audioCtx = null, muted = false;
-    function initAudio() { if(!audioCtx) try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
-    function playSnd(f, d=0.1) {
-      if(muted||!audioCtx) return;
-      try {
-        if(audioCtx.state==='suspended') audioCtx.resume();
-        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-        o.frequency.value=f; g.gain.setValueAtTime(0.05, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+d);
-        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);
-      } catch(e){}
-    }
-
-    let isDestroyed = false, rafId = null;
-    window.addEventListener("message", e => {
-      if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
-        muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
-      }
-      if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-        isDestroyed = true;
-        if(rafId) cancelAnimationFrame(rafId);
-        if(audioCtx && audioCtx.state !== 'closed') {
-          try { audioCtx.close(); } catch(err){}
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        audioCtx = new AC();
+        if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+          NexoraSDK.registerAudioContext(audioCtx);
         }
       }
+    } catch (_) {}
+  }
+  return audioCtx;
+}
+
+function _playWoodTap(ctx, bus, now, pitch = 340, bodyFreq = 135, vol = 0.24, heavy = false) {
+  const dur = heavy ? 0.14 : 0.09;
+  // Multi-layer acoustic Staunton/birch wood transient (1.6kHz lacquer click + 190Hz/410Hz modal body)
+  try {
+    const nLen = Math.max(1, Math.floor(ctx.sampleRate * (heavy ? 0.026 : 0.016)));
+    const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+    const nd = nBuf.getChannelData(0);
+    for (let i = 0; i < nLen; i++) nd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (nLen * 0.24));
+    const nSrc = ctx.createBufferSource();
+    nSrc.buffer = nBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(heavy ? 1280 : 1620, now);
+    bp.Q.setValueAtTime(2.8, now);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, now);
+    ng.gain.linearRampToValueAtTime(vol * 0.9, now + 0.002);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + (heavy ? 0.025 : 0.015));
+    nSrc.connect(bp); bp.connect(ng); ng.connect(bus);
+    nSrc.onended = () => { try { nSrc.disconnect(); bp.disconnect(); ng.disconnect(); } catch(_){} };
+    nSrc.start(now); nSrc.stop(now + (heavy ? 0.026 : 0.016));
+  } catch (_) {}
+
+  // Dual damped hardwood modal resonances (low body 190Hz + upper chamber 410Hz)
+  [
+    { f0: heavy ? 145 : 190, f1: bodyFreq, gScale: 1.0, lpHz: heavy ? 520 : 760 },
+    { f0: heavy ? 310 : 410, f1: Math.max(95, bodyFreq * 1.9), gScale: 0.42, lpHz: 1150 }
+  ].forEach(mode => {
+    const osc = ctx.createOscillator();
+    const lp = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(mode.f0, now);
+    osc.frequency.exponentialRampToValueAtTime(mode.f1, now + dur);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(mode.lpHz, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol * mode.gScale, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(lp); lp.connect(gain); gain.connect(bus);
+    osc.onended = () => { try { osc.disconnect(); lp.disconnect(); gain.disconnect(); } catch(_){} };
+    osc.start(now); osc.stop(now + dur);
+  });
+}
+
+function playChessSound(type) {
+  if (isMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state === 'closed') return;
+  if (ctx.state === 'suspended' && !isMuted) ctx.resume().catch(() => {});
+  const now = ctx.currentTime;
+  const bus = getAudioBus(ctx);
+
+  if (type === 'move') {
+    _playWoodTap(ctx, bus, now, 190, 118, 0.24, false);
+  } else if (type === 'capture') {
+    _playWoodTap(ctx, bus, now, 145, 78, 0.34, true);
+    _playWoodTap(ctx, bus, now + 0.045, 240, 135, 0.18, false);
+  } else if (type === 'check') {
+    const osc = ctx.createOscillator();
+    const lp = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(587.33, now);
+    osc.frequency.setValueAtTime(880, now + 0.09);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2200, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.2, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    osc.connect(lp); lp.connect(gain); gain.connect(bus);
+    osc.onended = () => { try { osc.disconnect(); lp.disconnect(); gain.disconnect(); } catch(_){} };
+    osc.start(now); osc.stop(now + 0.32);
+  } else if (type === 'win') {
+    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+      const t = now + idx * 0.09;
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2600, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.24, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      osc.connect(lp); lp.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); lp.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(t); osc.stop(t + 0.38);
     });
-    if(window.parent) window.parent.postMessage({type:'NEXORA_SDK_READY'}, '*');
+  }
+}
 
-    function isKingInCheck(b, color) {
-      let kingIdx = -1;
-      for(let i=0; i<64; i++) {
-        if(b[i] === (color|KING)) { kingIdx = i; break; }
+// --- SDK Communication & Lifecycle ---
+window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+window.addEventListener('message', e => {
+  if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+  } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    }
+  }
+});
+
+// --- Chess Constants & PST Heuristics ---
+const EMPTY = 0, PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
+const WHITE = 8, BLACK = 16;
+const PIECE_NAMES = { [PAWN]: 'Pawn', [KNIGHT]: 'Knight', [BISHOP]: 'Bishop', [ROOK]: 'Rook', [QUEEN]: 'Queen', [KING]: 'King' };
+const PIECE_VALS = { [PAWN]: 100, [KNIGHT]: 320, [BISHOP]: 330, [ROOK]: 500, [QUEEN]: 900, [KING]: 20000 };
+
+const PST = {
+  [PAWN]: [
+     0,  0,  0,  0,  0,  0,  0,  0,
+    50, 50, 50, 50, 50, 50, 50, 50,
+    10, 10, 20, 30, 30, 20, 10, 10,
+     5,  5, 10, 25, 25, 10,  5,  5,
+     0,  0,  0, 20, 20,  0,  0,  0,
+     5, -5,-10,  0,  0,-10, -5,  5,
+     5, 10, 10,-20,-20, 10, 10,  5,
+     0,  0,  0,  0,  0,  0,  0,  0
+  ],
+  [KNIGHT]: [
+    -50,-40,-30,-30,-30,-30,-40,-50,
+    -40,-20,  0,  0,  0,  0,-20,-40,
+    -30,  0, 10, 15, 15, 10,  0,-30,
+    -30,  5, 15, 20, 20, 15,  5,-30,
+    -30,  0, 15, 20, 20, 15,  0,-30,
+    -30,  5, 10, 15, 15, 10,  5,-30,
+    -40,-20,  0,  5,  5,  0,-20,-40,
+    -50,-40,-30,-30,-30,-30,-40,-50
+  ],
+  [BISHOP]: [
+    -20,-10,-10,-10,-10,-10,-10,-20,
+    -10,  0,  0,  0,  0,  0,  0,-10,
+    -10,  0,  5, 10, 10,  5,  0,-10,
+    -10,  5,  5, 10, 10,  5,  5,-10,
+    -10,  0, 10, 10, 10, 10,  0,-10,
+    -10, 10, 10, 10, 10, 10, 10,-10,
+    -10,  5,  0,  0,  0,  0,  5,-10,
+    -20,-10,-10,-10,-10,-10,-10,-20
+  ],
+  [ROOK]: [
+      0,  0,  0,  0,  0,  0,  0,  0,
+      5, 10, 10, 10, 10, 10, 10,  5,
+     -5,  0,  0,  0,  0,  0,  0, -5,
+     -5,  0,  0,  0,  0,  0,  0, -5,
+     -5,  0,  0,  0,  0,  0,  0, -5,
+     -5,  0,  0,  0,  0,  0,  0, -5,
+     -5,  0,  0,  0,  0,  0,  0, -5,
+      0,  0,  0,  5,  5,  0,  0,  0
+  ],
+  [QUEEN]: [
+    -20,-10,-10, -5, -5,-10,-10,-20,
+    -10,  0,  0,  0,  0,  0,  0,-10,
+    -10,  0,  5,  5,  5,  5,  0,-10,
+     -5,  0,  5,  5,  5,  5,  0, -5,
+      0,  0,  5,  5,  5,  5,  0, -5,
+    -10,  5,  5,  5,  5,  5,  0,-10,
+    -10,  0,  5,  0,  0,  0,  0,-10,
+    -20,-10,-10, -5, -5,-10,-10,-20
+  ],
+  [KING]: [
+    -30,-40,-40,-50,-50,-40,-40,-30,
+    -30,-40,-40,-50,-50,-40,-40,-30,
+    -30,-40,-40,-50,-50,-40,-40,-30,
+    -30,-40,-40,-50,-50,-40,-40,-30,
+    -20,-30,-30,-40,-40,-30,-30,-20,
+    -10,-20,-20,-20,-20,-20,-20,-10,
+     20, 20,  0,  0,  0,  0, 20, 20,
+     20, 30, 10,  0,  0, 10, 30, 20
+  ]
+};
+
+const KNIGHT_JUMPS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+const KING_STEPS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const ORTHO_DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
+const DIAG_DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
+
+function createInitialBoard() {
+  const b = new Array(64).fill(0);
+  const back = [ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK];
+  for (let c = 0; c < 8; c++) {
+    b[c] = BLACK | back[c];
+    b[8 + c] = BLACK | PAWN;
+    b[48 + c] = WHITE | PAWN;
+    b[56 + c] = WHITE | back[c];
+  }
+  return b;
+}
+
+// Game State
+let board = createInitialBoard();
+let currentTurn = WHITE;
+let selectedSquare = -1;
+let legalMoves = [];
+let lastMove = null;
+let moveHistory = [];
+let capturedByWhite = [];
+let capturedByBlack = [];
+let vsAI = true;
+let aiDifficulty = 'Master'; // Novice, Intermediate, Master
+let flipBoard = false;
+let puzzleMode = false;
+let puzzleIndex = 0;
+let puzzleTimer = 120;
+let puzzlesSolved = 0;
+let score = 0;
+let highScore = 0;
+let pendingPromoMove = null;
+let gameState = 'PLAYING';
+
+const CHESS_PUZZLES = [
+  {
+    name: 'Back-Rank Strike',
+    pieces: [[62, WHITE|KING], [59, WHITE|ROOK], [53, WHITE|PAWN], [54, WHITE|PAWN], [55, WHITE|PAWN], [6, BLACK|KING], [13, BLACK|PAWN], [14, BLACK|PAWN], [15, BLACK|PAWN]],
+    from: 59, to: 3
+  },
+  {
+    name: 'Royal Battery',
+    pieces: [[62, WHITE|KING], [31, WHITE|QUEEN], [43, WHITE|BISHOP], [53, WHITE|PAWN], [54, WHITE|PAWN], [6, BLACK|KING], [5, BLACK|ROOK], [13, BLACK|PAWN], [14, BLACK|PAWN], [15, BLACK|PAWN]],
+    from: 31, to: 15
+  },
+  {
+    name: 'Smothered Leap',
+    pieces: [[62, WHITE|KING], [30, WHITE|KNIGHT], [54, WHITE|PAWN], [7, BLACK|KING], [6, BLACK|ROOK], [14, BLACK|PAWN], [15, BLACK|PAWN]],
+    from: 30, to: 13
+  },
+  {
+    name: 'Corner Sweep',
+    pieces: [[62, WHITE|KING], [32, WHITE|QUEEN], [54, WHITE|PAWN], [7, BLACK|KING], [14, BLACK|PAWN], [15, BLACK|PAWN]],
+    from: 32, to: 0
+  },
+  {
+    name: 'Twin Rook Ladder',
+    pieces: [[62, WHITE|KING], [21, WHITE|ROOK], [12, WHITE|ROOK], [7, BLACK|KING]],
+    from: 21, to: 5
+  }
+];
+
+function loadChessPuzzle(idx) {
+  puzzleIndex = ((idx % CHESS_PUZZLES.length) + CHESS_PUZZLES.length) % CHESS_PUZZLES.length;
+  const pz = CHESS_PUZZLES[puzzleIndex];
+  const b = new Array(64).fill(0);
+  pz.pieces.forEach(([sq, piece]) => { b[sq] = piece; });
+  board = b;
+  currentTurn = WHITE;
+  selectedSquare = -1;
+  legalMoves = [];
+  lastMove = null;
+  moveHistory = [];
+  capturedByWhite = [];
+  capturedByBlack = [];
+  castlingRights = { white: { k: false, q: false }, black: { k: false, q: false } };
+  enPassantSquare = null;
+  gameState = 'PLAYING';
+  document.getElementById('gameOverModal').classList.remove('active');
+  updateTurnHud();
+  updateScoreHud();
+  updateHistoryHud();
+}
+
+let castlingRights = {
+  white: { k: true, q: true },
+  black: { k: true, q: true }
+};
+let enPassantSquare = null;
+
+try {
+  if (window.NexoraSDK && NexoraSDK.storage) {
+    highScore = NexoraSDK.storage.get('neon_chess_best', 0);
+  } else {
+    try { highScore = Number(localStorage.getItem('neon_chess_best')) || 0; } catch(_) {}
+  }
+} catch (_) {}
+
+// --- Legal Move Engine ---
+function isSquareAttacked(b, targetSq, byColor) {
+  const opp = byColor;
+  const oppPawnDir = opp === WHITE ? 1 : -1;
+  const r = Math.floor(targetSq / 8), c = targetSq % 8;
+
+  // Pawn attack
+  const pr = r + oppPawnDir;
+  if (pr >= 0 && pr < 8) {
+    if (c > 0 && b[pr * 8 + c - 1] === (opp | PAWN)) return true;
+    if (c < 7 && b[pr * 8 + c + 1] === (opp | PAWN)) return true;
+  }
+  // Knight attack
+  for (const [dr, dc] of KNIGHT_JUMPS) {
+    const nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      if (b[nr * 8 + nc] === (opp | KNIGHT)) return true;
+    }
+  }
+  // King attack
+  for (const [dr, dc] of KING_STEPS) {
+    const nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      if (b[nr * 8 + nc] === (opp | KING)) return true;
+    }
+  }
+  // Orthogonal (Rook / Queen)
+  for (const [dr, dc] of ORTHO_DIRS) {
+    let nr = r + dr, nc = c + dc;
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = b[nr * 8 + nc];
+      if (p !== 0) {
+        if ((p & opp) && ((p & 7) === ROOK || (p & 7) === QUEEN)) return true;
+        break;
       }
-      if(kingIdx === -1) return true;
-      const opp = color === WHITE ? BLACK : WHITE;
-      const oppMoves = getMoves(b, opp, true);
-      return oppMoves.some(m => m.to === kingIdx);
+      nr += dr; nc += dc;
     }
-
-    function getLegalMoves(b, color) {
-      const pseudo = getMoves(b, color, false);
-      return pseudo.filter(m => !isKingInCheck(makeMove(b, m), color));
+  }
+  // Diagonal (Bishop / Queen)
+  for (const [dr, dc] of DIAG_DIRS) {
+    let nr = r + dr, nc = c + dc;
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = b[nr * 8 + nc];
+      if (p !== 0) {
+        if ((p & opp) && ((p & 7) === BISHOP || (p & 7) === QUEEN)) return true;
+        break;
+      }
+      nr += dr; nc += dc;
     }
+  }
+  return false;
+}
 
-    function render() {
-      const bEl = document.getElementById('board');
-      bEl.innerHTML = '';
-      const shouldInvert = (!vsAI && flipBoardOnTurn && turn === BLACK);
-      for(let idx=0; idx<64; idx++) {
-        let i = shouldInvert ? (63 - idx) : idx;
-        let r = Math.floor(i/8), c = i%8;
-        let d = document.createElement('div');
-        d.className = 'sq ' + ((r+c)%2===0 ? 'l' : 'd');
-        if(i === selectedIdx) d.classList.add('sel');
-        if(possibleMoves.includes(i)) d.classList.add('high');
-        
-        let p = board[i];
-        if(p) {
-          let s = document.createElement('span');
-          s.innerHTML = piecesHtml[p];
-          s.className = (p&WHITE) ? 'w' : 'b';
-          d.appendChild(s);
+function findKingSquare(b, color) {
+  const target = color | KING;
+  for (let i = 0; i < 64; i++) {
+    if (b[i] === target) return i;
+  }
+  return -1;
+}
+
+function isKingInCheck(b, color) {
+  const kSq = findKingSquare(b, color);
+  if (kSq === -1) return true;
+  const opp = color === WHITE ? BLACK : WHITE;
+  return isSquareAttacked(b, kSq, opp);
+}
+
+function getLegalMovesForPosition(b, color, cRights, epSq) {
+  const opp = color === WHITE ? BLACK : WHITE;
+  const dir = color === WHITE ? -1 : 1;
+  const startPawnRank = color === WHITE ? 6 : 1;
+  const promoRank = color === WHITE ? 0 : 7;
+  const pseudoMoves = [];
+
+  for (let i = 0; i < 64; i++) {
+    const p = b[i];
+    if ((p & color) === 0) continue;
+    const type = p & 7;
+    const r = Math.floor(i / 8), c = i % 8;
+
+    if (type === PAWN) {
+      const f1 = (r + dir) * 8 + c;
+      if (r + dir >= 0 && r + dir < 8 && b[f1] === 0) {
+        if (r + dir === promoRank) {
+          for (const pr of [QUEEN, ROOK, BISHOP, KNIGHT]) pseudoMoves.push({ from: i, to: f1, promo: pr });
+        } else {
+          pseudoMoves.push({ from: i, to: f1 });
+          if (r === startPawnRank) {
+            const f2 = (r + dir * 2) * 8 + c;
+            if (b[f2] === 0) pseudoMoves.push({ from: i, to: f2, isDoublePawn: true });
+          }
         }
-        d.onpointerdown = (e) => { e.preventDefault(); onSquareClick(i); };
-        bEl.appendChild(d);
       }
-      const inCheck = isKingInCheck(board, turn);
-      if (inCheck && window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.addTrauma(0.12);
+      for (const dc of [-1, 1]) {
+        const nc = c + dc;
+        const nr = r + dir;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const targetSq = nr * 8 + nc;
+          const targetP = b[targetSq];
+          if (targetP !== 0 && (targetP & opp)) {
+            if (nr === promoRank) {
+              for (const pr of [QUEEN, ROOK, BISHOP, KNIGHT]) pseudoMoves.push({ from: i, to: targetSq, promo: pr });
+            } else {
+              pseudoMoves.push({ from: i, to: targetSq });
+            }
+          } else if (epSq === targetSq) {
+            pseudoMoves.push({ from: i, to: targetSq, isEnPassant: true, capturedSq: r * 8 + nc });
+          }
+        }
       }
-      if (turn === WHITE) {
-        document.getElementById('status').innerText = inCheck ? "WHITE IN CHECK!" : "White's Turn";
-      } else {
-        document.getElementById('status').innerText = vsAI ? "AI Thinking..." : (inCheck ? "BLACK IN CHECK!" : "Black's Turn");
+    } else if (type === KNIGHT) {
+      for (const [dr, dc] of KNIGHT_JUMPS) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const targetSq = nr * 8 + nc;
+          if (b[targetSq] === 0 || (b[targetSq] & opp)) pseudoMoves.push({ from: i, to: targetSq });
+        }
       }
-    }
-
-    const KNIGHT_JUMPS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-    const KING_STEPS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-    const ORTHO_DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
-    const DIAG_DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
-
-    function getMoves(b, color, rawOnly = false) {
-      let moves = [];
-      let opp = color === WHITE ? BLACK : WHITE;
-      let dir = color === WHITE ? -1 : 1;
-      
-      for(let i=0; i<64; i++) {
-        if((b[i]&color) === color) {
-          let pType = b[i] & 7;
-          let r = Math.floor(i/8), c = i%8;
-
-          const addIfValid = (nr, nc) => {
-            if(nr>=0 && nr<8 && nc>=0 && nc<8) {
-              let t = nr*8+nc;
-              if(b[t] === 0 || (b[t]&opp)) moves.push({from:i, to:t});
-              if(b[t] !== 0) return false; // blocked
-              return true;
-            }
-            return false;
-          };
-
-          if(pType === PAWN) {
-            if(r+dir >= 0 && r+dir < 8) {
-              const isPromo = (r+dir === 0 || r+dir === 7);
-              if(!rawOnly && b[(r+dir)*8+c] === 0) {
-                if(isPromo) {
-                  moves.push({from:i, to:(r+dir)*8+c, promo: QUEEN});
-                  moves.push({from:i, to:(r+dir)*8+c, promo: KNIGHT});
-                } else {
-                  moves.push({from:i, to:(r+dir)*8+c});
-                }
-                if((color===WHITE && r===6) || (color===BLACK && r===1)) {
-                  if(b[(r+dir*2)*8+c] === 0) moves.push({from:i, to:(r+dir*2)*8+c});
-                }
-              }
-              if(c>0 && (b[(r+dir)*8+c-1]&opp)) {
-                if(isPromo) {
-                  moves.push({from:i, to:(r+dir)*8+c-1, promo: QUEEN});
-                  moves.push({from:i, to:(r+dir)*8+c-1, promo: KNIGHT});
-                } else {
-                  moves.push({from:i, to:(r+dir)*8+c-1});
-                }
-              }
-              if(c<7 && (b[(r+dir)*8+c+1]&opp)) {
-                if(isPromo) {
-                  moves.push({from:i, to:(r+dir)*8+c+1, promo: QUEEN});
-                  moves.push({from:i, to:(r+dir)*8+c+1, promo: KNIGHT});
-                } else {
-                  moves.push({from:i, to:(r+dir)*8+c+1});
-                }
-              }
-            }
-          } else if(pType === KNIGHT) {
-            for(let j=0; j<KNIGHT_JUMPS.length; j++) {
-              addIfValid(r+KNIGHT_JUMPS[j][0], c+KNIGHT_JUMPS[j][1]);
-            }
-          } else if(pType === KING) {
-            for(let s=0; s<KING_STEPS.length; s++) {
-              addIfValid(r+KING_STEPS[s][0], c+KING_STEPS[s][1]);
-            }
-            // Castling FIDE Compliance: King and Rook must not have moved, transit square and king not in check
-            if(!rawOnly && !kingMoved[color] && c === 4 && ((color===WHITE && r===7) || (color===BLACK && r===0))) {
-              const oppMoves = getMoves(b, opp, true);
-              const isSquareAttacked = (sq) => oppMoves.some(m => m.to === sq);
-              if(!isSquareAttacked(i)) {
-                // Kingside (O-O)
-                if(!rookMoved[r*8+7] && b[r*8+7] === (color|ROOK) && b[r*8+5] === 0 && b[r*8+6] === 0 && !isSquareAttacked(r*8+5) && !isSquareAttacked(r*8+6)) {
-                  moves.push({from:i, to:r*8+6, castleRookFrom:r*8+7, castleRookTo:r*8+5});
-                }
-                // Queenside (O-O-O)
-                if(!rookMoved[r*8] && b[r*8] === (color|ROOK) && b[r*8+1] === 0 && b[r*8+2] === 0 && b[r*8+3] === 0 && !isSquareAttacked(r*8+2) && !isSquareAttacked(r*8+3)) {
-                  moves.push({from:i, to:r*8+2, castleRookFrom:r*8, castleRookTo:r*8+3});
-                }
-              }
-            }
+    } else if (type === KING) {
+      for (const [dr, dc] of KING_STEPS) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const targetSq = nr * 8 + nc;
+          if (b[targetSq] === 0 || (b[targetSq] & opp)) pseudoMoves.push({ from: i, to: targetSq });
+        }
+      }
+      const sideRights = color === WHITE ? cRights.white : cRights.black;
+      const baseRank = color === WHITE ? 7 : 0;
+      if (r === baseRank && c === 4 && !isKingInCheck(b, color)) {
+        // Kingside O-O
+        if (sideRights.k && b[baseRank * 8 + 5] === 0 && b[baseRank * 8 + 6] === 0) {
+          if (!isSquareAttacked(b, baseRank * 8 + 5, opp) && !isSquareAttacked(b, baseRank * 8 + 6, opp)) {
+            pseudoMoves.push({ from: i, to: baseRank * 8 + 6, isCastle: 'K', rookFrom: baseRank * 8 + 7, rookTo: baseRank * 8 + 5 });
+          }
+        }
+        // Queenside O-O-O
+        if (sideRights.q && b[baseRank * 8 + 1] === 0 && b[baseRank * 8 + 2] === 0 && b[baseRank * 8 + 3] === 0) {
+          if (!isSquareAttacked(b, baseRank * 8 + 2, opp) && !isSquareAttacked(b, baseRank * 8 + 3, opp)) {
+            pseudoMoves.push({ from: i, to: baseRank * 8 + 2, isCastle: 'Q', rookFrom: baseRank * 8, rookTo: baseRank * 8 + 3 });
+          }
+        }
+      }
+    } else {
+      const dirs = (type === ROOK) ? ORTHO_DIRS : (type === BISHOP ? DIAG_DIRS : ORTHO_DIRS.concat(DIAG_DIRS));
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const targetSq = nr * 8 + nc;
+          const targetP = b[targetSq];
+          if (targetP === 0) {
+            pseudoMoves.push({ from: i, to: targetSq });
           } else {
-            const dirs = (pType===ROOK) ? ORTHO_DIRS : (pType===BISHOP ? DIAG_DIRS : ORTHO_DIRS.concat(DIAG_DIRS));
-            for(let d=0; d<dirs.length; d++) {
-              for(let step=1; step<8; step++) {
-                if(!addIfValid(r+dirs[d][0]*step, c+dirs[d][1]*step)) break;
-              }
-            }
+            if (targetP & opp) pseudoMoves.push({ from: i, to: targetSq });
+            break;
           }
+          nr += dr; nc += dc;
         }
       }
-      return moves;
     }
+  }
 
-    function isKingDead(b, color) {
-      for(let i=0; i<64; i++) if(b[i] === (color|KING)) return false;
-      return true;
+  // Filter legal moves
+  const legal = [];
+  for (const m of pseudoMoves) {
+    const nextB = executeMove(b, m);
+    if (!isKingInCheck(nextB, color)) legal.push(m);
+  }
+  return legal;
+}
+
+function executeMove(b, m) {
+  const nb = [...b];
+  const piece = nb[m.from];
+  nb[m.to] = piece;
+  nb[m.from] = 0;
+  if (m.isCastle) {
+    nb[m.rookTo] = nb[m.rookFrom];
+    nb[m.rookFrom] = 0;
+  } else if (m.isEnPassant) {
+    nb[m.capturedSq] = 0;
+  } else if (m.promo) {
+    const col = piece & (WHITE | BLACK);
+    nb[m.to] = col | m.promo;
+  }
+  return nb;
+}
+
+function updateState(cRights, m, piece) {
+  const nextRights = {
+    white: { ...cRights.white },
+    black: { ...cRights.black }
+  };
+  if ((piece & 7) === KING) {
+    if (piece & WHITE) nextRights.white = { k: false, q: false };
+    else nextRights.black = { k: false, q: false };
+  }
+  if ((piece & 7) === ROOK) {
+    if (m.from === 56) nextRights.white.q = false;
+    if (m.from === 63) nextRights.white.k = false;
+    if (m.from === 0) nextRights.black.q = false;
+    if (m.from === 7) nextRights.black.k = false;
+  }
+  let nextEp = null;
+  if (m.isDoublePawn) {
+    nextEp = Math.floor((m.from + m.to) / 2);
+  }
+  return { castling: nextRights, enPassant: nextEp };
+}
+
+// --- Minimax AI Engine ---
+function evaluateBoard(b) {
+  let sc = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = b[i];
+    if (p === 0) continue;
+    const type = p & 7;
+    const isW = (p & WHITE) !== 0;
+    const table = PST[type];
+    const pstVal = table ? (isW ? table[i] : table[63 - i]) : 0;
+    const val = (PIECE_VALS[type] || 0) + pstVal;
+    sc += isW ? val : -val;
+  }
+  return sc;
+}
+
+function negamaxChess(b, depth, alpha, beta, color, cRights, epSq) {
+  const opp = color === WHITE ? BLACK : WHITE;
+  const moves = getLegalMovesForPosition(b, color, cRights, epSq);
+  if (moves.length === 0) {
+    if (isKingInCheck(b, color)) return -100000 - depth;
+    return 0; // Stalemate
+  }
+  if (depth === 0) {
+    const raw = evaluateBoard(b);
+    return color === WHITE ? raw : -raw;
+  }
+
+  // Captures first for optimal alpha-beta cutoffs
+  moves.sort((a, bM) => (b[bM.to] !== 0 ? 10 : 0) - (b[a.to] !== 0 ? 10 : 0));
+
+  for (const m of moves) {
+    const p = b[m.from];
+    const nextB = executeMove(b, m);
+    const nextS = updateState(cRights, m, p);
+    const sc = -negamaxChess(nextB, depth - 1, -beta, -alpha, opp, nextS.castling, nextS.enPassant);
+    if (sc >= beta) return beta;
+    if (sc > alpha) alpha = sc;
+  }
+  return alpha;
+}
+
+function chooseAIMove() {
+  const moves = getLegalMovesForPosition(board, BLACK, castlingRights, enPassantSquare);
+  if (moves.length === 0) return null;
+
+  if (aiDifficulty === 'Novice') {
+    // 40% random move, 60% capture or high score
+    if (Math.random() < 0.4) {
+      return moves[Math.floor(Math.random() * moves.length)];
     }
+  }
 
-    function makeMove(b, m) {
-      let nb = [...b];
-      nb[m.to] = nb[m.from];
-      nb[m.from] = 0;
-      if(m.castleRookFrom !== undefined) {
-        nb[m.castleRookTo] = nb[m.castleRookFrom];
-        nb[m.castleRookFrom] = 0;
-      } else if((nb[m.to]&7) === KING && Math.abs(m.to - m.from) === 2) {
-        const r = Math.floor(m.to / 8);
-        if(m.to % 8 === 6) { nb[r*8+5] = nb[r*8+7]; nb[r*8+7] = 0; }
-        else if(m.to % 8 === 2) { nb[r*8+3] = nb[r*8]; nb[r*8] = 0; }
-      }
-      // promotion
-      if((nb[m.to]&7) === PAWN) {
-        const promo = m.promo || QUEEN;
-        if(m.to < 8) nb[m.to] = WHITE|promo;
-        if(m.to > 55) nb[m.to] = BLACK|promo;
-      }
-      return nb;
+  const depth = aiDifficulty === 'Novice' ? 1 : (aiDifficulty === 'Intermediate' ? 2 : 3);
+  let bestScore = -Infinity;
+  let bestMoves = [];
+
+  for (const m of moves) {
+    const p = board[m.from];
+    const nextB = executeMove(board, m);
+    const nextS = updateState(castlingRights, m, p);
+    const sc = -negamaxChess(nextB, depth - 1, -Infinity, Infinity, WHITE, nextS.castling, nextS.enPassant);
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestMoves = [m];
+    } else if (sc === bestScore) {
+      bestMoves.push(m);
     }
+  }
 
-    // Minimax AI
-    const val = { [PAWN]:10, [KNIGHT]:30, [BISHOP]:30, [ROOK]:50, [QUEEN]:90, [KING]:900 };
-    function evalBoard(b) {
-      let score = 0;
-      for(let i=0; i<64; i++) {
-        if(b[i]) {
-          let v = val[b[i]&7];
-          let r = Math.floor(i/8), c = i%8;
-          let center = (3.5 - Math.abs(r-3.5)) + (3.5 - Math.abs(c-3.5));
-          v += center * 0.5;
-          score += (b[i]&WHITE) ? -v : v;
-        }
-      }
-      return score;
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+}
+
+// Convert board index to algebraic notation (e.g. 52 -> e2)
+function squareToAlg(sq) {
+  const c = sq % 8;
+  const r = 8 - Math.floor(sq / 8);
+  return String.fromCharCode(97 + c) + r;
+}
+
+function moveToString(b, m) {
+  if (m.isCastle === 'K') return 'O-O';
+  if (m.isCastle === 'Q') return 'O-O-O';
+  const p = b[m.from];
+  const type = p & 7;
+  const pieceChar = type === PAWN ? '' : (type === KNIGHT ? 'N' : PIECE_NAMES[type][0]);
+  const isCap = b[m.to] !== 0 || m.isEnPassant;
+  const capStr = isCap ? (type === PAWN ? squareToAlg(m.from)[0] + 'x' : 'x') : '';
+  const promoStr = m.promo ? '=' + (m.promo === KNIGHT ? 'N' : PIECE_NAMES[m.promo][0]) : '';
+  return pieceChar + capStr + squareToAlg(m.to) + promoStr;
+}
+
+// --- Canvas Graphics & Board Rendering ---
+const canvas = document.getElementById('chessCanvas');
+const ctx = canvas.getContext('2d');
+let width = 0, height = 0;
+let lastShakeX = 0, lastShakeY = 0;
+
+function resize() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    width = m.width;
+    height = m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const targetW = Math.max(1, Math.round(width * dpr));
+    const targetH = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
     }
+    ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
+  }
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _ncResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_ncResizeRaf) cancelAnimationFrame(_ncResizeRaf);
+    _ncResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
+resize();
 
-    function minimax(b, depth, alpha, beta, isMax) {
-      if(isKingDead(b, WHITE)) return 10000;
-      if(isKingDead(b, BLACK)) return -10000;
-      if(depth === 0) return evalBoard(b);
+function getBoardLayout() {
+  const maxDim = Math.min(width * 0.94, height * 0.74, 560);
+  const cellSize = Math.floor(maxDim / 8);
+  const boardSize = cellSize * 8;
+  const offsetX = Math.floor((width - boardSize) / 2);
+  const offsetY = Math.floor((height - boardSize) / 2) + 12;
+  return { cellSize, boardSize, offsetX, offsetY };
+}
 
-      let moves = getLegalMoves(b, isMax ? BLACK : WHITE);
-      if(moves.length === 0) {
-        if(isKingInCheck(b, isMax ? BLACK : WHITE)) return isMax ? -9000 : 9000;
-        return 0;
-      }
+// Cached sunlit hardwood desk + birch/walnut board backdrop
+let _boardBgCache = null;
+let _boardBgKey = '';
+function getBoardBgCanvas(cellSize, boardSize, offsetX, offsetY, shouldFlip) {
+  const key = `${width}x${height}_${cellSize}_${offsetX}_${offsetY}_${shouldFlip ? 1 : 0}`;
+  if (_boardBgCache && _boardBgKey === key) return _boardBgCache;
+  _boardBgKey = key;
+  const off = _boardBgCache || document.createElement('canvas');
+  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+  off.width = Math.max(1, Math.round(width * dpr));
+  off.height = Math.max(1, Math.round(height * dpr));
+  _boardBgCache = off;
+  const c = off.getContext('2d');
+  if (!c) return off;
+  c.setTransform(off.width / Math.max(1, width), 0, 0, off.height / Math.max(1, height), 0, 0);
 
-      if(isMax) {
-        let maxEval = -Infinity;
-        for(let m of moves) {
-          let ev = minimax(makeMove(b, m), depth-1, alpha, beta, false);
-          maxEval = Math.max(maxEval, ev);
-          alpha = Math.max(alpha, ev);
-          if(beta <= alpha) break;
-        }
-        return maxEval;
+  // 1. Warm Sunlit Study Oak Desk Surface
+  const deskGrad = c.createRadialGradient(width * 0.34, height * 0.24, 30, width * 0.5, height * 0.5, Math.max(width, height) * 0.85);
+  deskGrad.addColorStop(0, '#463022');
+  deskGrad.addColorStop(0.45, '#2b1b13');
+  deskGrad.addColorStop(1, '#150c08');
+  c.fillStyle = deskGrad;
+  c.fillRect(0, 0, width, height);
+
+  // Subtle horizontal oak plank seams & woodgrain fibers
+  c.strokeStyle = 'rgba(18, 10, 6, 0.35)';
+  c.lineWidth = 1.5;
+  const plankH = 74;
+  for (let py = 0; py < height; py += plankH) {
+    c.beginPath();
+    c.moveTo(0, py);
+    c.lineTo(width, py);
+    c.stroke();
+  }
+  c.strokeStyle = 'rgba(225, 185, 140, 0.035)';
+  c.lineWidth = 1;
+  for (let i = 0; i < 42; i++) {
+    const gy = (i * 29.7) % height;
+    c.beginPath();
+    c.moveTo(0, gy);
+    c.bezierCurveTo(width * 0.33, gy + ((i % 3) - 1) * 8, width * 0.66, gy - ((i % 2) ? 6 : -6), width, gy + ((i % 4) - 2) * 3);
+    c.stroke();
+  }
+
+  // 2. Soft tabletop shadow under chess board
+  const framePad = 20;
+  c.fillStyle = 'rgba(5, 3, 2, 0.62)';
+  if (c.roundRect) {
+    c.beginPath();
+    c.roundRect(offsetX - framePad + 6, offsetY - framePad + 14, boardSize + framePad * 2, boardSize + framePad * 2, 16);
+    c.fill();
+  } else {
+    c.fillRect(offsetX - framePad + 6, offsetY - framePad + 14, boardSize + framePad * 2, boardSize + framePad * 2);
+  }
+
+  // 3. Outer Beveled Walnut/Mahogany Frame
+  const frameGrad = c.createLinearGradient(offsetX - framePad, offsetY - framePad, offsetX + boardSize + framePad, offsetY + boardSize + framePad);
+  frameGrad.addColorStop(0, '#5a3420');
+  frameGrad.addColorStop(0.5, '#3b2113');
+  frameGrad.addColorStop(1, '#26130a');
+  c.fillStyle = frameGrad;
+  if (c.roundRect) {
+    c.beginPath();
+    c.roundRect(offsetX - framePad, offsetY - framePad, boardSize + framePad * 2, boardSize + framePad * 2, 14);
+    c.fill();
+  } else {
+    c.fillRect(offsetX - framePad, offsetY - framePad, boardSize + framePad * 2, boardSize + framePad * 2);
+  }
+  c.strokeStyle = 'rgba(245, 210, 165, 0.22)';
+  c.lineWidth = 1.5;
+  c.stroke();
+
+  // Brass corner pins & inner gold fillet
+  c.strokeStyle = 'rgba(218, 178, 72, 0.55)';
+  c.lineWidth = 1.5;
+  c.strokeRect(offsetX - 2, offsetY - 2, boardSize + 4, boardSize + 4);
+  const corners = [
+    [offsetX - framePad + 9, offsetY - framePad + 9],
+    [offsetX + boardSize + framePad - 9, offsetY - framePad + 9],
+    [offsetX - framePad + 9, offsetY + boardSize + framePad - 9],
+    [offsetX + boardSize + framePad - 9, offsetY + boardSize + framePad - 9]
+  ];
+  for (const [bx, by] of corners) {
+    c.fillStyle = '#d4af37';
+    c.beginPath();
+    c.arc(bx, by, 2.5, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Coordinate Markers (a-h and 1-8)
+  c.fillStyle = 'rgba(245, 232, 212, 0.72)';
+  c.font = '600 11px system-ui, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  for (let i = 0; i < 8; i++) {
+    const colIdx = shouldFlip ? (7 - i) : i;
+    const fileChar = String.fromCharCode(97 + colIdx);
+    const rowIdx = shouldFlip ? (i + 1) : (8 - i);
+    c.fillText(fileChar, offsetX + i * cellSize + cellSize / 2, offsetY + boardSize + framePad / 2 - 1);
+    c.fillText(fileChar, offsetX + i * cellSize + cellSize / 2, offsetY - framePad / 2 + 1);
+    c.fillText(String(rowIdx), offsetX - framePad / 2 + 1, offsetY + i * cellSize + cellSize / 2);
+    c.fillText(String(rowIdx), offsetX + boardSize + framePad / 2 - 1, offsetY + i * cellSize + cellSize / 2);
+  }
+
+  // 4. Procedural Birch (#f0d9b5) & Walnut (#b58863) Squares with Multi-Strand Wood Grain
+  for (let r = 0; r < 8; r++) {
+    for (let col = 0; col < 8; col++) {
+      const displayR = shouldFlip ? (7 - r) : r;
+      const displayC = shouldFlip ? (7 - col) : col;
+      const sx = offsetX + col * cellSize;
+      const sy = offsetY + r * cellSize;
+      const isLight = (displayR + displayC) % 2 === 0;
+
+      const sqGrad = c.createLinearGradient(sx, sy, sx + cellSize, sy + cellSize);
+      if (isLight) {
+        sqGrad.addColorStop(0, '#f3dfc1');
+        sqGrad.addColorStop(1, '#e7cca4');
       } else {
-        let minEval = Infinity;
-        for(let m of moves) {
-          let ev = minimax(makeMove(b, m), depth-1, alpha, beta, true);
-          minEval = Math.min(minEval, ev);
-          beta = Math.min(beta, ev);
-          if(beta <= alpha) break;
-        }
-        return minEval;
+        sqGrad.addColorStop(0, '#bc8e67');
+        sqGrad.addColorStop(1, '#9f7049');
       }
+      c.fillStyle = sqGrad;
+      c.fillRect(sx, sy, cellSize, cellSize);
+
+      // Fine organic wood-grain fibers
+      c.save();
+      c.beginPath();
+      c.rect(sx, sy, cellSize, cellSize);
+      c.clip();
+      c.strokeStyle = isLight ? 'rgba(175, 130, 85, 0.14)' : 'rgba(65, 34, 15, 0.18)';
+      c.lineWidth = 1;
+      const seed = (displayR * 13 + displayC * 7);
+      for (let g = 0; g < 6; g++) {
+        const y0 = sy + ((g + 0.5) / 6) * cellSize + ((seed + g) % 3 - 1) * 1.5;
+        c.beginPath();
+        c.moveTo(sx, y0);
+        c.quadraticCurveTo(sx + cellSize * 0.5, y0 + (((seed + g) % 2) ? 2.5 : -2.5), sx + cellSize, y0 + 0.5);
+        c.stroke();
+      }
+      // Subtle top/left tile bevel
+      c.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      c.fillRect(sx, sy, cellSize, 1.5);
+      c.restore();
     }
+  }
+  return off;
+}
 
-    function doAIMove() {
-      setTimeout(() => {
-        let moves = getLegalMoves(board, BLACK);
-        if(moves.length === 0) {
-          gameOver(isKingInCheck(board, BLACK) ? "CHECKMATE! WHITE WINS!" : "STALEMATE DRAW!");
-          return;
-        }
-        
-        let bestScore = -Infinity;
-        let bestMoves = [];
-        
-        for(let m of moves) {
-          let nb = makeMove(board, m);
-          let score = minimax(nb, 2, -Infinity, Infinity, false);
-          if(score > bestScore) { bestScore = score; bestMoves = [m]; }
-          else if(score === bestScore) { bestMoves.push(m); }
-        }
-        
-        let chosen = bestMoves[Math.floor(Math.random()*bestMoves.length)];
-        let captured = board[chosen.to];
-        if (captured !== 0) {
-          let pType = captured & 7;
-          const pos = getSquareCenter(chosen.to);
-          if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(pos.x, pos.y, '#d4a373', 12);
-            NexoraSDK.juice.spawnScore(pos.x, pos.y, `LOST ${PIECE_NAMES[pType] || 'Piece'}`, '#e76f51');
-            NexoraSDK.juice.addTrauma(0.25);
-          }
-        }
-        if ((board[chosen.from] & 7) === KING) kingMoved[board[chosen.from] & (WHITE|BLACK)] = true;
-        if (chosen.from in rookMoved) rookMoved[chosen.from] = true;
-        if (chosen.to in rookMoved) rookMoved[chosen.to] = true;
-        board = makeMove(board, chosen);
-        playSnd(300);
-        turn = WHITE;
-        if(getLegalMoves(board, WHITE).length === 0) {
-          render();
-          gameOver(isKingInCheck(board, WHITE) ? "CHECKMATE! BLACK WINS!" : "STALEMATE DRAW!");
-          return;
-        }
-        render();
-      }, 100);
+// Draw vector chess piece procedurally with ground shadow, collar rings, and sculpted sheen (zero shadowBlur)
+function drawVectorPiece(c, type, color, x, y, size) {
+  c.save();
+  c.translate(x, y);
+  const scale = size / 64;
+  c.scale(scale, scale);
+
+  const isW = (color & WHITE) !== 0;
+
+  // Soft cast shadow on wood square (no expensive shadowBlur)
+  c.fillStyle = 'rgba(18, 9, 4, 0.34)';
+  c.beginPath();
+  c.ellipse(32, 57.5, 15, 4.2, 0, 0, Math.PI * 2);
+  c.fill();
+
+  const baseGrad = c.createLinearGradient(16, 12, 48, 56);
+  if (isW) {
+    baseGrad.addColorStop(0, '#fffcf5');
+    baseGrad.addColorStop(0.55, '#f2e3cb');
+    baseGrad.addColorStop(1, '#d3b892');
+  } else {
+    baseGrad.addColorStop(0, '#4a372c');
+    baseGrad.addColorStop(0.55, '#2b1e17');
+    baseGrad.addColorStop(1, '#140c08');
+  }
+  c.fillStyle = baseGrad;
+  c.strokeStyle = isW ? 'rgba(85, 56, 32, 0.6)' : 'rgba(245, 210, 170, 0.28)';
+  c.lineWidth = 1.6;
+
+  c.beginPath();
+  if (type === PAWN) {
+    c.arc(32, 20, 8.5, 0, Math.PI * 2);
+    c.moveTo(25, 30);
+    c.quadraticCurveTo(28, 42, 20, 52);
+    c.lineTo(44, 52);
+    c.quadraticCurveTo(36, 42, 39, 30);
+    c.closePath();
+    c.rect(18, 52, 28, 6);
+  } else if (type === KNIGHT) {
+    c.moveTo(22, 56);
+    c.lineTo(44, 56);
+    c.quadraticCurveTo(42, 46, 38, 38);
+    c.quadraticCurveTo(48, 30, 43, 17);
+    c.lineTo(39, 17);
+    c.lineTo(37, 21);
+    c.quadraticCurveTo(30, 20, 23, 26);
+    c.quadraticCurveTo(19, 30, 21, 35);
+    c.quadraticCurveTo(26, 35, 29, 32);
+    c.quadraticCurveTo(25, 43, 22, 56);
+    c.closePath();
+  } else if (type === BISHOP) {
+    c.arc(32, 13, 3, 0, Math.PI * 2);
+    c.moveTo(32, 17);
+    c.quadraticCurveTo(42, 26, 39, 38);
+    c.lineTo(25, 38);
+    c.quadraticCurveTo(22, 26, 32, 17);
+    c.moveTo(27, 39);
+    c.lineTo(22, 52);
+    c.lineTo(42, 52);
+    c.lineTo(37, 39);
+    c.closePath();
+    c.rect(18, 52, 28, 6);
+  } else if (type === ROOK) {
+    c.moveTo(20, 18);
+    c.lineTo(25, 18); c.lineTo(25, 23); c.lineTo(29, 23); c.lineTo(29, 18);
+    c.lineTo(35, 18); c.lineTo(35, 23); c.lineTo(39, 23); c.lineTo(39, 18);
+    c.lineTo(44, 18); c.lineTo(44, 27);
+    c.lineTo(40, 29);
+    c.lineTo(40, 50);
+    c.lineTo(45, 52);
+    c.lineTo(45, 58);
+    c.lineTo(19, 58);
+    c.lineTo(19, 52);
+    c.lineTo(24, 50);
+    c.lineTo(24, 29);
+    c.lineTo(20, 27);
+    c.closePath();
+  } else if (type === QUEEN) {
+    c.moveTo(19, 26);
+    c.lineTo(20, 36); c.lineTo(44, 36); c.lineTo(45, 26);
+    c.lineTo(39, 31); c.lineTo(32, 23); c.lineTo(25, 31);
+    c.closePath();
+    c.moveTo(27, 37); c.quadraticCurveTo(24, 46, 21, 52);
+    c.lineTo(43, 52); c.quadraticCurveTo(40, 46, 37, 37);
+    c.closePath();
+    c.rect(18, 52, 28, 6);
+  } else if (type === KING) {
+    c.rect(30.5, 11, 3, 9);
+    c.rect(27.5, 14, 9, 3);
+    c.moveTo(23, 22);
+    c.quadraticCurveTo(32, 17, 41, 22);
+    c.lineTo(42, 36); c.lineTo(22, 36);
+    c.closePath();
+    c.moveTo(26, 37); c.quadraticCurveTo(24, 46, 20, 52);
+    c.lineTo(44, 52); c.quadraticCurveTo(40, 46, 38, 37);
+    c.closePath();
+    c.rect(17, 52, 30, 6);
+  }
+
+  c.fill();
+  c.stroke();
+
+  // Tactile base collar sheen & carving details
+  c.fillStyle = isW ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 220, 180, 0.14)';
+  c.fillRect(21, 53, 22, 2);
+  if (type === BISHOP) {
+    c.strokeStyle = isW ? 'rgba(85, 56, 32, 0.55)' : 'rgba(255, 220, 180, 0.55)';
+    c.beginPath();
+    c.moveTo(33, 23); c.lineTo(38, 29);
+    c.stroke();
+  } else if (type === KNIGHT) {
+    c.fillStyle = isW ? 'rgba(85, 56, 32, 0.8)' : 'rgba(255, 220, 180, 0.8)';
+    c.beginPath(); c.arc(29, 28, 1.8, 0, Math.PI * 2); c.fill();
+  }
+
+  c.restore();
+}
+
+// Particle System for Juicy Feedback
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
     }
+  } catch (_) {}
+}
 
-    function onSquareClick(i) {
-      initAudio();
-      if(vsAI && turn !== WHITE) return;
+const particles = [];
+function spawnPieceParticles(x, y, col, count = 16) {
+  for (let i = 0; i < count; i++) {
+    const angle = cosmeticRand() * Math.PI * 2;
+    const speed = 40 + cosmeticRand() * 140;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      color: col,
+      alpha: 1,
+      size: 2 + cosmeticRand() * 3,
+      life: 0.5 + cosmeticRand() * 0.4
+    });
+  }
+}
 
-      if(selectedIdx === -1) {
-        if((board[i]&turn) === turn) {
-          selectedIdx = i;
-          let allMoves = getLegalMoves(board, turn);
-          possibleMoves = allMoves.filter(m => m.from === i).map(m => m.to);
-          playSnd(800, 0.05);
-          const pos = getSquareCenter(i);
-          if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(pos.x, pos.y, '#f5c542', 4);
-          }
-        }
-      } else {
-        if(possibleMoves.includes(i)) {
-          const captured = board[i];
-          if (captured !== 0) {
-            const pType = captured & 7;
-            const pts = PIECE_VALS[pType] || 100;
-            score += pts;
-            comboCaptures++;
-            document.getElementById('score-val').innerText = score;
-            if (score > highScore) {
-              highScore = score;
-              if (bestValEl) bestValEl.innerText = highScore;
-              try {
-                if (window.NexoraSDK && NexoraSDK.storage) {
-                  NexoraSDK.storage.set('neon_chess_best', highScore);
-                }
-              } catch(e) {}
-            }
-            const pos = getSquareCenter(i);
-            if (window.NexoraSDK && NexoraSDK.juice) {
-              NexoraSDK.juice.burst(pos.x, pos.y, '#f5c542', 16);
-              NexoraSDK.juice.spawnScore(pos.x, pos.y, `+${pts} ${PIECE_NAMES[pType]}`, '#f5c542');
-              NexoraSDK.juice.addTrauma(pType === QUEEN ? 0.4 : 0.25);
-            }
-            if (window.NexoraSDK && NexoraSDK.audio) {
-              NexoraSDK.audio.playCombo(comboCaptures);
-            }
-          }
+// Floating Score Popups
+const floatingScores = [];
+function spawnFloatingScore(x, y, text, color = '#f5c542') {
+  floatingScores.push({
+    x, y, text, color,
+    vy: -40,
+    alpha: 1,
+    life: 1.2
+  });
+}
 
-          let allMoves = getLegalMoves(board, turn);
-          let chosenMove = allMoves.find(m => m.from === selectedIdx && m.to === i);
-          if (!chosenMove) chosenMove = {from: selectedIdx, to: i};
+let screenTrauma = 0;
+function addScreenTrauma(amount) {
+  screenTrauma = Math.min(1.0, screenTrauma + amount);
+}
 
-          if ((board[selectedIdx] & 7) === KING) kingMoved[board[selectedIdx] & (WHITE|BLACK)] = true;
-          if (selectedIdx in rookMoved) rookMoved[selectedIdx] = true;
-          if (i in rookMoved) rookMoved[i] = true;
+// --- Main Render Loop ---
+let lastTime = null;
+let rafId = null;
 
-          board = makeMove(board, chosenMove);
-          playSnd(600);
-          selectedIdx = -1; possibleMoves = [];
-          
-          const nextTurn = turn === WHITE ? BLACK : WHITE;
-          turn = nextTurn;
-          render();
-          
-          const nextMoves = getLegalMoves(board, nextTurn);
-          if(nextMoves.length === 0) {
-            const inCheck = isKingInCheck(board, nextTurn);
-            gameOver(inCheck ? (nextTurn === BLACK ? "CHECKMATE! WHITE WINS!" : "CHECKMATE! BLACK WINS!") : "STALEMATE DRAW!");
-            return;
-          }
-          
-          if(vsAI && turn === BLACK) doAIMove();
+window.addEventListener('nexora:resume', () => { lastTime = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+if (window.NexoraSDK) {
+  window.NexoraSDK.onResume?.(() => { lastTime = null; });
+  window.NexoraSDK.onChallenge?.(() => { resetGame(); });
+}
+
+let showCursor = false;
+let moveAnim = null; // { piece, fromSq, toSq, t, dur }
+function triggerMoveAnim(piece, fromSq, toSq) {
+  moveAnim = { piece, fromSq, toSq, t: 0, dur: 0.14 };
+}
+
+function renderFrame(now) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (isDestroyed) return;
+  rafId = requestAnimationFrame(renderFrame);
+
+  if (lastTime === null) lastTime = now;
+  const rawDt = (now - lastTime) / 1000;
+  const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
+  lastTime = now;
+
+  if (moveAnim) {
+    moveAnim.t += dt;
+    if (moveAnim.t >= moveAnim.dur) moveAnim = null;
+  }
+
+  // 2-Minute Tactics Puzzle Clock
+  if (puzzleMode && gameState === 'PLAYING') {
+    const prevSec = Math.ceil(puzzleTimer);
+    puzzleTimer = Math.max(0, puzzleTimer - dt);
+    if (Math.ceil(puzzleTimer) !== prevSec) updateTurnHud();
+    if (puzzleTimer <= 0) {
+      gameState = 'GAMEOVER';
+      endGame(`TACTICS SPRINT: ${puzzlesSolved} SOLVED!`, puzzlesSolved > 0);
+    }
+  }
+
+  // Trauma decay
+  if (screenTrauma > 0) {
+    screenTrauma = Math.max(0, screenTrauma - dt * 2.5);
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+    p.alpha = Math.max(0, p.life);
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Update floating scores
+  for (let i = floatingScores.length - 1; i >= 0; i--) {
+    const fs = floatingScores[i];
+    fs.y += fs.vy * dt;
+    fs.life -= dt;
+    fs.alpha = Math.max(0, fs.life);
+    if (fs.life <= 0) floatingScores.splice(i, 1);
+  }
+
+  // Clear & Trauma shake
+  ctx.save();
+  ctx.fillStyle = '#150c08';
+  ctx.fillRect(0, 0, width, height);
+
+  if (screenTrauma > 0.01) {
+    const shake = screenTrauma * screenTrauma * 12;
+    lastShakeX = (cosmeticRand() - 0.5) * shake;
+    lastShakeY = (cosmeticRand() - 0.5) * shake;
+    ctx.translate(lastShakeX, lastShakeY);
+  } else {
+    lastShakeX = 0;
+    lastShakeY = 0;
+  }
+  if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+    NexoraSDK.juice.setShakeTransform(lastShakeX, lastShakeY);
+  }
+
+  const { cellSize, boardSize, offsetX, offsetY } = getBoardLayout();
+  const shouldFlip = (!vsAI && flipBoard && currentTurn === BLACK);
+
+  // Draw cached sunlit oak desk + mahogany frame + woodgrain birch/walnut squares
+  const bgCanvas = getBoardBgCanvas(cellSize, boardSize, offsetX, offsetY, shouldFlip);
+  ctx.drawImage(bgCanvas, 0, 0, width, height);
+
+  // Check state
+  const kingInCheckNow = isKingInCheck(board, currentTurn);
+  const checkedKingSq = kingInCheckNow ? findKingSquare(board, currentTurn) : -1;
+
+  // Render square highlights, hints & static pieces
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const displayR = shouldFlip ? (7 - r) : r;
+      const displayC = shouldFlip ? (7 - c) : c;
+      const sq = displayR * 8 + displayC;
+
+      const sx = offsetX + c * cellSize;
+      const sy = offsetY + r * cellSize;
+
+      // Last move highlight (warm golden amber)
+      if (lastMove && (sq === lastMove.from || sq === lastMove.to)) {
+        ctx.fillStyle = 'rgba(245, 197, 66, 0.28)';
+        ctx.fillRect(sx, sy, cellSize, cellSize);
+      }
+
+      // Selected square highlight
+      if (sq === selectedSquare) {
+        ctx.fillStyle = 'rgba(235, 185, 52, 0.44)';
+        ctx.fillRect(sx, sy, cellSize, cellSize);
+        ctx.strokeStyle = '#f5c542';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(sx + 1.5, sy + 1.5, cellSize - 3, cellSize - 3);
+      }
+
+      // Keyboard & Gamepad Cursor Highlight (only visible after keyboard/gamepad use, warm amber/copper)
+      const activeCursorSq = (!vsAI && currentTurn === BLACK) ? p2CursorSquare : cursorSquare;
+      if (showCursor && sq === activeCursorSq && gameState === 'PLAYING') {
+        ctx.strokeStyle = currentTurn === BLACK ? '#e76f51' : '#f5c542';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(sx + 3, sy + 3, cellSize - 6, cellSize - 6);
+      }
+
+      // Check pulsing red highlight
+      if (sq === checkedKingSq) {
+        ctx.fillStyle = `rgba(220, 38, 38, ${0.42 + Math.sin(now * 0.008) * 0.14})`;
+        ctx.fillRect(sx, sy, cellSize, cellSize);
+      }
+
+      // Legal move hint indicators
+      const isLegalDest = legalMoves.some(m => m.to === sq);
+      if (isLegalDest) {
+        const destPiece = board[sq];
+        const isCap = destPiece !== 0 || legalMoves.some(m => m.to === sq && m.isEnPassant);
+        if (isCap) {
+          ctx.strokeStyle = 'rgba(217, 48, 37, 0.85)';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(sx + cellSize / 2, sy + cellSize / 2, cellSize * 0.42, 0, Math.PI * 2);
+          ctx.stroke();
         } else {
-          selectedIdx = -1; possibleMoves = [];
-          if((board[i]&turn) === turn) onSquareClick(i);
+          ctx.fillStyle = 'rgba(22, 101, 52, 0.55)';
+          ctx.beginPath();
+          ctx.arc(sx + cellSize / 2, sy + cellSize / 2, cellSize * 0.16, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
-      render();
+
+      // Draw Piece (skip animated piece at its destination until moveAnim finishes)
+      const p = board[sq];
+      if (p !== 0 && !(moveAnim && moveAnim.toSq === sq)) {
+        const pType = p & 7;
+        const pCol = p & (WHITE | BLACK);
+        drawVectorPiece(ctx, pType, pCol, sx, sy, cellSize);
+      }
     }
+  }
 
-    function gameOver(msg) {
-      document.getElementById('go-title').innerText = msg;
-      document.getElementById('gameover').classList.add('show');
-      const bEl = document.getElementById('board');
-      const rect = bEl ? bEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const isWin = msg.includes("WHITE");
+  // Draw smoothly sliding piece in flight
+  if (moveAnim) {
+    const rawT = Math.min(1, moveAnim.t / moveAnim.dur);
+    const ease = 1 - Math.pow(1 - rawT, 3);
+    const fr = Math.floor(moveAnim.fromSq / 8), fc = moveAnim.fromSq % 8;
+    const tr = Math.floor(moveAnim.toSq / 8), tc = moveAnim.toSq % 8;
+    const dr1 = shouldFlip ? (7 - fr) : fr, dc1 = shouldFlip ? (7 - fc) : fc;
+    const dr2 = shouldFlip ? (7 - tr) : tr, dc2 = shouldFlip ? (7 - tc) : tc;
+    const fx = offsetX + dc1 * cellSize, fy = offsetY + dr1 * cellSize;
+    const tx = offsetX + dc2 * cellSize, ty = offsetY + dr2 * cellSize;
+    const lift = Math.sin(rawT * Math.PI) * (cellSize * 0.1);
+    drawVectorPiece(ctx, moveAnim.piece & 7, moveAnim.piece & (WHITE | BLACK), fx + (tx - fx) * ease, fy + (ty - fy) * ease - lift, cellSize);
+  }
 
-      if (!vsAI) {
-        if (msg.includes("WHITE")) sessionScore.white++;
-        else if (msg.includes("BLACK")) sessionScore.black++;
-        else sessionScore.draws++;
-        document.getElementById('score-val').innerText = `W: ${sessionScore.white} | B: ${sessionScore.black}`;
-        if (window.NexoraSDK && NexoraSDK.juice) {
-          NexoraSDK.juice.burst(cx, cy, isWin ? '#ffd700' : '#4a90e2', 35);
-          NexoraSDK.juice.spawnScore(cx, cy - 30, isWin ? 'WHITE WINS!' : 'BLACK WINS!', isWin ? '#ffd700' : '#4a90e2');
-          NexoraSDK.juice.addTrauma(0.4);
-        }
+  // Draw Captured Pieces Trays (beside board on desktop, top/bottom edges on narrow viewports)
+  drawCapturedTrays(ctx, offsetX, offsetY, boardSize, cellSize);
+
+  // Draw Juice Particles
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Draw Floating Score Popups
+  for (const fs of floatingScores) {
+    ctx.save();
+    ctx.globalAlpha = fs.alpha;
+    ctx.fillStyle = fs.color;
+    ctx.font = '700 16px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(fs.text, fs.x, fs.y);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawCapturedTrays(c, bx, by, bSize, cSize) {
+  let whiteAdvantage = 0;
+  for (const p of capturedByWhite) whiteAdvantage += PIECE_VALS[p] || 0;
+  for (const p of capturedByBlack) whiteAdvantage -= PIECE_VALS[p] || 0;
+
+  // On wide desktop viewports, render wooden side trays in the study desk flanks
+  if (bx >= 165) {
+    const trayW = Math.min(180, bx - 44);
+    const trayH = Math.min(280, bSize * 0.56);
+    const leftX = bx - 24 - trayW;
+    const rightX = bx + bSize + 24;
+    const trayY = by + (bSize - trayH) / 2;
+
+    const drawSideTray = (tx, ty, title, list, pieceColor, adv) => {
+      c.save();
+      c.fillStyle = 'rgba(28, 17, 11, 0.78)';
+      c.strokeStyle = 'rgba(218, 178, 72, 0.28)';
+      c.lineWidth = 1.2;
+      if (c.roundRect) {
+        c.beginPath();
+        c.roundRect(tx, ty, trayW, trayH, 12);
+        c.fill();
+        c.stroke();
       } else {
-        if (isWin) {
-          score += 1000;
-          document.getElementById('score-val').innerText = score;
-          if (score > highScore) {
-            highScore = score;
-            if (bestValEl) bestValEl.innerText = highScore;
-            try {
-              if (window.NexoraSDK && NexoraSDK.storage) {
-                NexoraSDK.storage.set('neon_chess_best', highScore);
-              }
-            } catch(e) {}
-          }
-          if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(cx, cy, '#ffd700', 35);
-            NexoraSDK.juice.spawnScore(cx, cy - 30, 'VICTORY! +1000', '#ffd700');
-            NexoraSDK.juice.addTrauma(0.5);
-          }
-        } else {
-          if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(cx, cy, '#e76f51', 25);
-            NexoraSDK.juice.addTrauma(0.4);
-          }
-        }
+        c.fillRect(tx, ty, trayW, trayH);
+        c.strokeRect(tx, ty, trayW, trayH);
       }
+      c.fillStyle = '#d4a373';
+      c.font = '700 11px system-ui, sans-serif';
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(title + (adv > 0 ? ` (+${Math.round(adv / 100)})` : ''), tx + 12, ty + 18);
 
-      if (window.NexoraSDK) {
-        if (vsAI && isWin && typeof NexoraSDK.levelComplete === 'function') {
-          NexoraSDK.levelComplete({ level: 1, score });
+      const miniSz = 26;
+      const cols = Math.max(3, Math.floor((trayW - 20) / 26));
+      list.forEach((pt, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        if (ty + 32 + row * 28 + miniSz <= ty + trayH - 6) {
+          drawVectorPiece(c, pt, pieceColor, tx + 10 + col * 26, ty + 32 + row * 28, miniSz);
         }
-        NexoraSDK.reportScore(score);
-        NexoraSDK.gameOver({ score });
-      }
-      if(window.parent) {
-        let s = isWin ? score : Math.max(score, 100);
-        const GAME_ID = 'neon-chess';
-        if (vsAI) {
-          window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score:s, gameId: GAME_ID}}, '*');
-        }
-        window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: s > 500 ? 50 : 15, score: s, gameId: GAME_ID}}, '*');
-        window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', payload:{score:s}}, '*');
-        window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score:s, gameId: GAME_ID}}, '*');
-      }
-    }
-
-    window.reset = function() {
-      board = [...initialBoard];
-      turn = WHITE; selectedIdx = -1; possibleMoves = []; comboCaptures = 0;
-      kingMoved = { [WHITE]: false, [BLACK]: false };
-      rookMoved = { 0: false, 7: false, 56: false, 63: false };
-      document.getElementById('gameover').classList.remove('show');
-      render();
-    }
-    
-    // --- Canvas Juice & Ambient Scandinavian Studio Background ---
-    const bgCanvas = document.getElementById('bg-canvas');
-    const bgCtx = bgCanvas.getContext('2d');
-    let bgW = 0, bgH = 0;
-    function resizeCanvas() {
-      bgW = bgCanvas.width = window.innerWidth;
-      bgH = bgCanvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    // Ambient floating dust motes for serene studio atmosphere
-    const motes = [];
-    for (let i = 0; i < 28; i++) {
-      motes.push({
-        x: Math.random(),
-        y: Math.random(),
-        r: 1 + Math.random() * 2,
-        vx: (Math.random() - 0.5) * 0.02,
-        vy: -0.015 - Math.random() * 0.025,
-        alpha: 0.15 + Math.random() * 0.35
       });
+      c.restore();
+    };
+
+    drawSideTray(leftX, trayY, 'CAPTURED BLACK', capturedByWhite, BLACK, whiteAdvantage);
+    drawSideTray(rightX, trayY, 'CAPTURED WHITE', capturedByBlack, WHITE, -whiteAdvantage);
+    return;
+  }
+
+  // Compact mobile/narrow viewports: vector mini-pieces along top/bottom frame rim
+  const miniSz = Math.max(18, Math.round(cSize * 0.42));
+  c.save();
+  capturedByWhite.forEach((pt, idx) => {
+    if (idx < 10) drawVectorPiece(c, pt, BLACK, bx + idx * (miniSz * 0.78), by + bSize + 19, miniSz);
+  });
+  capturedByBlack.forEach((pt, idx) => {
+    if (idx < 10) drawVectorPiece(c, pt, WHITE, bx + idx * (miniSz * 0.78), by - 22 - miniSz * 0.9, miniSz);
+  });
+  c.restore();
+}
+
+// --- Player Input, Keyboard & Dual-Gamepad Cursor Navigation (DEF-38-09) ---
+let cursorSquare = 52;   // e2 default for White / P1
+let p2CursorSquare = 12; // e7 default for Black / P2
+canvas.addEventListener('pointerdown', handleBoardPointerDown);
+
+window.addEventListener('keydown', (e) => {
+  const k = typeof e.key === 'string' ? e.key.toLowerCase() : '';
+  if (k === 'm' || e.code === 'KeyM') {
+    document.getElementById('modeBtn')?.click();
+    e.preventDefault();
+    return;
+  }
+  if (gameState !== 'PLAYING') {
+    if (e.code === 'Space' || e.code === 'Enter' || k === ' ' || k === 'enter') {
+      document.getElementById('goPlayAgainBtn')?.click();
+      e.preventDefault();
     }
+    return;
+  }
+  if (vsAI && currentTurn === BLACK) return;
 
-    let lastTime = performance.now();
-    function gameLoop(time) {
-      if (isDestroyed) return;
-      const dt = Math.min((time - lastTime) / 1000, 0.1);
-      lastTime = time;
+  const isP2Turn = (!vsAI && currentTurn === BLACK);
+  const shouldFlip = (!vsAI && flipBoard && currentTurn === BLACK);
+  const stepDir = shouldFlip ? -1 : 1;
 
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.update(dt);
+  if (!isP2Turn) {
+    let r = Math.floor(cursorSquare / 8);
+    let c = cursorSquare % 8;
+    if (k === 'w' || (vsAI && k === 'arrowup')) { r = (r - 1 + 8) % 8; cursorSquare = r * 8 + c; showCursor = true; e.preventDefault(); }
+    else if (k === 's' || (vsAI && k === 'arrowdown')) { r = (r + 1) % 8; cursorSquare = r * 8 + c; showCursor = true; e.preventDefault(); }
+    else if (k === 'a' || (vsAI && k === 'arrowleft')) { c = (c - 1 + 8) % 8; cursorSquare = r * 8 + c; showCursor = true; e.preventDefault(); }
+    else if (k === 'd' || (vsAI && k === 'arrowright')) { c = (c + 1) % 8; cursorSquare = r * 8 + c; showCursor = true; e.preventDefault(); }
+    else if (e.code === 'Space' || k === ' ' || (vsAI && (e.code === 'Enter' || k === 'enter'))) {
+      showCursor = true;
+      onSquareInteracted(cursorSquare);
+      e.preventDefault();
+    }
+  } else {
+    let r = Math.floor(p2CursorSquare / 8);
+    let c = p2CursorSquare % 8;
+    if (k === 'arrowup' || k === 'i') { r = (r - stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; e.preventDefault(); }
+    else if (k === 'arrowdown' || k === 'k') { r = (r + stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; e.preventDefault(); }
+    else if (k === 'arrowleft' || k === 'j') { c = (c - stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; e.preventDefault(); }
+    else if (k === 'arrowright' || k === 'l') { c = (c + stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; e.preventDefault(); }
+    else if (e.code === 'Enter' || k === 'enter') {
+      showCursor = true;
+      onSquareInteracted(p2CursorSquare);
+      e.preventDefault();
+    }
+  }
+});
+
+function handleBoardPointerDown(e) {
+  showCursor = false;
+  if (gameState !== 'PLAYING') return;
+  if (vsAI && currentTurn === BLACK) return; // AI is thinking
+  const rect = canvas.getBoundingClientRect();
+  const rawX = (e.clientX - rect.left) * (width / (rect.width || width || 1));
+  const rawY = (e.clientY - rect.top) * (height / (rect.height || height || 1));
+  const unp = (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function')
+    ? NexoraSDK.unprojectPoint(rawX, rawY)
+    : { x: rawX - lastShakeX, y: rawY - lastShakeY };
+  const clientX = unp.x;
+  const clientY = unp.y;
+
+  const { cellSize, offsetX, offsetY, boardSize } = getBoardLayout();
+  if (clientX < offsetX || clientX > offsetX + boardSize || clientY < offsetY || clientY > offsetY + boardSize) {
+    selectedSquare = -1;
+    legalMoves = [];
+    return;
+  }
+
+  const shouldFlip = (!vsAI && flipBoard && currentTurn === BLACK);
+  const clickC = Math.floor((clientX - offsetX) / cellSize);
+  const clickR = Math.floor((clientY - offsetY) / cellSize);
+  const boardR = shouldFlip ? (7 - clickR) : clickR;
+  const boardC = shouldFlip ? (7 - clickC) : clickC;
+  const sq = boardR * 8 + boardC;
+
+  onSquareInteracted(sq);
+}
+
+function onSquareInteracted(sq) {
+  getAudioContext();
+
+  if (selectedSquare === -1) {
+    // Select friendly piece
+    const p = board[sq];
+    if (p !== 0 && (p & currentTurn) !== 0) {
+      selectedSquare = sq;
+      const allMoves = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare);
+      legalMoves = allMoves.filter(m => m.from === sq);
+      playChessSound('move');
+    }
+  } else {
+    // Attempt move to target square
+    const chosenMove = legalMoves.find(m => m.to === sq);
+    if (chosenMove) {
+      // Check if pawn promotion selection needed
+      const movingPiece = board[selectedSquare];
+      const isPromo = (movingPiece & 7) === PAWN && (chosenMove.to < 8 || chosenMove.to > 55);
+      if (isPromo) {
+        pendingPromoMove = chosenMove;
+        openPromoModal();
+        return;
       }
-
-      bgCtx.clearRect(0, 0, bgW, bgH);
-
-      bgCtx.save();
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.applyCamera(bgCtx, bgW / 2, bgH / 2);
+      executePlayerMove(chosenMove);
+    } else {
+      // Reselect friendly piece or clear
+      const p = board[sq];
+      if (p !== 0 && (p & currentTurn) !== 0) {
+        selectedSquare = sq;
+        const allMoves = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare);
+        legalMoves = allMoves.filter(m => m.from === sq);
+        playChessSound('move');
+      } else {
+        selectedSquare = -1;
+        legalMoves = [];
       }
-      
-      // Serene warm studio light motes
-      for (let m of motes) {
-        m.x += m.vx * dt;
-        m.y += m.vy * dt;
-        if (m.y < 0) { m.y = 1; m.x = Math.random(); }
-        if (m.x < 0) m.x = 1;
-        if (m.x > 1) m.x = 0;
-        
-        bgCtx.fillStyle = `rgba(244, 215, 175, ${m.alpha * 0.6})`;
-        bgCtx.beginPath();
-        bgCtx.arc(m.x * bgW, m.y * bgH, m.r, 0, Math.PI * 2);
-        bgCtx.fill();
-      }
+    }
+  }
+}
 
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.draw(bgCtx);
-        NexoraSDK.juice.restoreCamera(bgCtx);
-      }
-      bgCtx.restore();
+function executePlayerMove(m) {
+  const p = board[m.from];
+  const captured = board[m.to] !== 0 ? board[m.to] : (m.isEnPassant ? board[m.capturedSq] : 0);
+  const moveStr = moveToString(board, m);
+  moveHistory.push(moveStr);
+  updateHistoryHud();
 
-      // Screen shake on DOM board
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        const trauma = NexoraSDK.juice.trauma || 0;
-        const boardEl = document.getElementById('board');
-        if (boardEl) {
-          if (trauma > 0.02) {
-            const shake = trauma * trauma * 10;
-            boardEl.style.transform = `translate(${(Math.random() - 0.5) * shake}px, ${(Math.random() - 0.5) * shake}px)`;
-          } else {
-            boardEl.style.transform = 'none';
-          }
+  if (captured !== 0) {
+    const capType = captured & 7;
+    const pts = PIECE_VALS[capType] || 100;
+    if (currentTurn === WHITE) {
+      capturedByWhite.push(capType);
+      score += pts;
+    } else {
+      capturedByBlack.push(capType);
+    }
+    updateScoreHud();
+
+    const { cellSize, offsetX, offsetY } = getBoardLayout();
+    const shouldFlip = (!vsAI && flipBoard && currentTurn === BLACK);
+    const r = Math.floor(m.to / 8), c = m.to % 8;
+    const dr = shouldFlip ? (7 - r) : r;
+    const dc = shouldFlip ? (7 - c) : c;
+    const px = offsetX + dc * cellSize + cellSize / 2;
+    const py = offsetY + dr * cellSize + cellSize / 2;
+
+    spawnPieceParticles(px, py, currentTurn === WHITE ? '#d4af37' : '#e76f51', 18);
+    spawnFloatingScore(px, py, `+${pts} ${PIECE_NAMES[capType]}`, '#f5c542');
+    addScreenTrauma(capType === QUEEN ? 0.35 : 0.2);
+    playChessSound('capture');
+  } else {
+    playChessSound('move');
+  }
+
+  board = executeMove(board, m);
+  triggerMoveAnim(p, m.from, m.to);
+  const nextS = updateState(castlingRights, m, p);
+  castlingRights = nextS.castling;
+  enPassantSquare = nextS.enPassant;
+  lastMove = m;
+  selectedSquare = -1;
+  legalMoves = [];
+
+  // Switch turns
+  currentTurn = currentTurn === WHITE ? BLACK : WHITE;
+
+  if (puzzleMode) {
+    const nextMoves = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare);
+    const inCheck = isKingInCheck(board, currentTurn);
+    const { cellSize, offsetX, offsetY } = getBoardLayout();
+    const r = Math.floor(m.to / 8), c = m.to % 8;
+    const px = offsetX + c * cellSize + cellSize / 2;
+    const py = offsetY + r * cellSize + cellSize / 2;
+    if (inCheck && nextMoves.length === 0) {
+      puzzlesSolved++;
+      score += 250;
+      if (score > highScore) {
+        highScore = score;
+        try {
+          if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('neon_chess_best', highScore);
+          else localStorage.setItem('neon_chess_best', String(highScore));
+        } catch (_) {}
+      }
+      updateScoreHud();
+      playChessSound('win');
+      spawnPieceParticles(px, py, '#f5c542', 24);
+      spawnFloatingScore(px, py, '+250 TACTIC SOLVED!', '#f5c542');
+      addScreenTrauma(0.28);
+      updateTurnHud();
+      setTimeout(() => { if (puzzleMode && gameState === 'PLAYING') loadChessPuzzle(puzzleIndex + 1); }, 850);
+    } else {
+      playChessSound('check');
+      spawnFloatingScore(px, py, 'FIND MATE IN 1!', '#e76f51');
+      addScreenTrauma(0.18);
+      setTimeout(() => { if (puzzleMode && gameState === 'PLAYING') loadChessPuzzle(puzzleIndex); }, 650);
+    }
+    return;
+  }
+
+  checkGameEndState();
+
+  if (gameState === 'PLAYING' && vsAI && currentTurn === BLACK) {
+    updateTurnHud();
+    setTimeout(triggerAIMove, 260);
+  } else {
+    updateTurnHud();
+  }
+}
+
+function triggerAIMove() {
+  if (gameState !== 'PLAYING') return;
+  const aiMove = chooseAIMove();
+  if (!aiMove) {
+    checkGameEndState();
+    return;
+  }
+
+  const p = board[aiMove.from];
+  const captured = board[aiMove.to] !== 0 ? board[aiMove.to] : (aiMove.isEnPassant ? board[aiMove.capturedSq] : 0);
+  const moveStr = moveToString(board, aiMove);
+  moveHistory.push(moveStr);
+  updateHistoryHud();
+
+  if (captured !== 0) {
+    const capType = captured & 7;
+    capturedByBlack.push(capType);
+
+    const { cellSize, offsetX, offsetY } = getBoardLayout();
+    const r = Math.floor(aiMove.to / 8), c = aiMove.to % 8;
+    const px = offsetX + c * cellSize + cellSize / 2;
+    const py = offsetY + r * cellSize + cellSize / 2;
+    spawnPieceParticles(px, py, '#e76f51', 16);
+    spawnFloatingScore(px, py, `Lost ${PIECE_NAMES[capType]}`, '#e76f51');
+    addScreenTrauma(0.22);
+    playChessSound('capture');
+  } else {
+    playChessSound('move');
+  }
+
+  board = executeMove(board, aiMove);
+  triggerMoveAnim(p, aiMove.from, aiMove.to);
+  const nextS = updateState(castlingRights, aiMove, p);
+  castlingRights = nextS.castling;
+  enPassantSquare = nextS.enPassant;
+  lastMove = aiMove;
+
+  currentTurn = WHITE;
+  checkGameEndState();
+  updateTurnHud();
+}
+
+function checkGameEndState() {
+  const nextMoves = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare);
+  const inCheck = isKingInCheck(board, currentTurn);
+
+  if (inCheck && nextMoves.length > 0) {
+    playChessSound('check');
+    addScreenTrauma(0.15);
+  }
+
+  if (nextMoves.length === 0) {
+    gameState = 'GAMEOVER';
+    if (inCheck) {
+      const winner = currentTurn === WHITE ? 'BLACK' : 'WHITE';
+      endGame(`${winner} WINS BY CHECKMATE!`, winner === 'WHITE');
+    } else {
+      endGame('STALEMATE DRAW!', false, true);
+    }
+  }
+}
+
+function endGame(title, isWhiteWin, isStalemate = false) {
+  playChessSound(isWhiteWin ? 'win' : 'check');
+  const goModal = document.getElementById('gameOverModal');
+  const goTitle = document.getElementById('goTitle');
+  const goSubtitle = document.getElementById('goSubtitle');
+
+  goTitle.innerText = title;
+  goSubtitle.innerText = isStalemate
+    ? 'Neither player has legal moves remaining. The game is an honorable draw.'
+    : (isWhiteWin ? 'A brilliant display of tactical mastery on natural birch wood!' : 'Black launched a decisive tactical strike to claim checkmate.');
+  goModal.classList.add('active');
+
+  if (isWhiteWin) {
+    score += 1000;
+    updateScoreHud();
+    addScreenTrauma(0.45);
+    spawnFloatingScore(width / 2, height / 2, 'VICTORY! +1000', '#f5c542');
+  }
+
+  if (score > highScore) {
+    highScore = score;
+    try {
+      if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('neon_chess_best', highScore);
+      else localStorage.setItem('neon_chess_best', String(highScore));
+    } catch (_) {}
+  }
+
+  const GAME_ID = 'neon-chess';
+  if (window.NexoraSDK) {
+    NexoraSDK.reportScore(score);
+    if (isWhiteWin && typeof NexoraSDK.levelComplete === 'function') {
+      const diffLvl = aiDifficulty === 'Novice' ? 1 : (aiDifficulty === 'Intermediate' ? 2 : 3);
+      NexoraSDK.levelComplete({ level: diffLvl, score });
+    }
+    NexoraSDK.gameOver({ score });
+    if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
+  }
+  if (window.parent) {
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: isWhiteWin ? 60 : 20, score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+  }
+}
+
+// --- HUD Updates ---
+function updateTurnHud() {
+  const turnInd = document.getElementById('turnIndicator');
+  const turnLbl = document.getElementById('turnLabel');
+  const statusSub = document.getElementById('statusSub');
+
+  const inCheck = isKingInCheck(board, currentTurn);
+  if (puzzleMode) {
+    const mins = Math.floor(puzzleTimer / 60);
+    const secs = Math.floor(puzzleTimer % 60);
+    const tStr = `${mins}:${String(secs).padStart(2, '0')}`;
+    const pz = CHESS_PUZZLES[puzzleIndex];
+    turnInd.style.background = '#f5c542';
+    turnLbl.innerText = `Tactic ${puzzleIndex + 1}/${CHESS_PUZZLES.length} · ${tStr}`;
+    turnLbl.style.color = puzzleTimer <= 15 ? '#e76f51' : '#f5c542';
+    statusSub.innerText = `Find Mate in 1: ${pz.name} (Solved: ${puzzlesSolved})`;
+    return;
+  }
+  if (currentTurn === WHITE) {
+    turnInd.style.background = '#ffffff';
+    turnLbl.innerText = inCheck ? 'WHITE IN CHECK!' : "White's Turn";
+    turnLbl.style.color = inCheck ? '#e76f51' : '#fdf0d5';
+  } else {
+    turnInd.style.background = '#4a3b32';
+    turnLbl.innerText = vsAI ? 'AI Thinking...' : (inCheck ? 'BLACK IN CHECK!' : "Black's Turn");
+    turnLbl.style.color = inCheck ? '#e76f51' : '#fdf0d5';
+  }
+  statusSub.innerText = vsAI ? `Zen Chess Masters · 1P vs AI (${aiDifficulty})` : 'Zen Chess Masters · 2P Local';
+}
+
+function updateScoreHud() {
+  document.getElementById('scoreLabel').innerText = `${score} PTS`;
+}
+
+function updateHistoryHud() {
+  const hEl = document.getElementById('historyText');
+  if (moveHistory.length === 0) {
+    hEl.innerText = 'None yet';
+    return;
+  }
+  let str = '';
+  for (let i = 0; i < moveHistory.length; i += 2) {
+    const moveNum = Math.floor(i / 2) + 1;
+    str += `${moveNum}. ${moveHistory[i]} `;
+    if (moveHistory[i + 1]) str += `${moveHistory[i + 1]}  `;
+  }
+  hEl.innerText = str.trim();
+}
+
+// --- Promotion Modal Handlers ---
+function openPromoModal() {
+  const pModal = document.getElementById('promoModal');
+  const isW = currentTurn === WHITE;
+  document.getElementById('pGlyphQ').innerText = isW ? '♕' : '♛';
+  document.getElementById('pGlyphR').innerText = isW ? '♖' : '♜';
+  document.getElementById('pGlyphB').innerText = isW ? '♗' : '♝';
+  document.getElementById('pGlyphN').innerText = isW ? '♘' : '♞';
+  pModal.classList.add('active');
+}
+
+document.querySelectorAll('.promo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const promoType = parseInt(btn.getAttribute('data-promo'), 10);
+    document.getElementById('promoModal').classList.remove('active');
+    if (pendingPromoMove) {
+      pendingPromoMove.promo = promoType;
+      const m = pendingPromoMove;
+      pendingPromoMove = null;
+      executePlayerMove(m);
+    }
+  });
+});
+
+// --- Controls & Buttons ---
+document.getElementById('restartBtn').addEventListener('click', resetGame);
+document.getElementById('goPlayAgainBtn').addEventListener('click', () => {
+  document.getElementById('gameOverModal').classList.remove('active');
+  resetGame();
+});
+
+document.getElementById('modeBtn').addEventListener('click', () => {
+  puzzleMode = false;
+  document.getElementById('puzzleBtn').innerText = '2m Tactics';
+  vsAI = !vsAI;
+  document.getElementById('modeBtn').innerText = vsAI ? '1P vs AI' : '2P LOCAL';
+  document.getElementById('aiBtn').style.display = vsAI ? 'inline-block' : 'none';
+  document.getElementById('flipBtn').style.display = vsAI ? 'none' : 'inline-block';
+  resetGame();
+});
+
+document.getElementById('puzzleBtn').addEventListener('click', () => {
+  puzzleMode = !puzzleMode;
+  document.getElementById('puzzleBtn').innerText = puzzleMode ? 'Exit Tactics' : '2m Tactics';
+  document.getElementById('aiBtn').style.display = (!puzzleMode && vsAI) ? 'inline-block' : 'none';
+  document.getElementById('flipBtn').style.display = (!puzzleMode && !vsAI) ? 'inline-block' : 'none';
+  resetGame();
+});
+
+document.getElementById('aiBtn').addEventListener('click', () => {
+  if (aiDifficulty === 'Master') aiDifficulty = 'Novice';
+  else if (aiDifficulty === 'Novice') aiDifficulty = 'Intermediate';
+  else aiDifficulty = 'Master';
+  document.getElementById('aiBtn').innerText = `AI: ${aiDifficulty}`;
+  updateTurnHud();
+});
+
+document.getElementById('flipBtn').addEventListener('click', () => {
+  flipBoard = !flipBoard;
+  document.getElementById('flipBtn').innerText = flipBoard ? 'Flip: ON' : 'Flip: OFF';
+});
+
+function resetGame() {
+  resetChallengeSeedIfPresent();
+  if (puzzleMode) {
+    puzzleTimer = 120;
+    puzzlesSolved = 0;
+    score = 0;
+    loadChessPuzzle(0);
+    return;
+  }
+  board = createInitialBoard();
+  currentTurn = WHITE;
+  selectedSquare = -1;
+  legalMoves = [];
+  lastMove = null;
+  moveHistory = [];
+  capturedByWhite = [];
+  capturedByBlack = [];
+  castlingRights = { white: { k: true, q: true }, black: { k: true, q: true } };
+  enPassantSquare = null;
+  score = 0;
+  gameState = 'PLAYING';
+  document.getElementById('gameOverModal').classList.remove('active');
+  updateTurnHud();
+  updateScoreHud();
+  updateHistoryHud();
+}
+
+// Start Game
+resetGame();
+rafId = requestAnimationFrame(renderFrame);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
         }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(renderFrame);
+          }
+        }, false);
       }
-
-      rafId = requestAnimationFrame(gameLoop);
-    }
-    rafId = requestAnimationFrame(gameLoop);
-
-    render();
 </script>
 </body>
 </html>

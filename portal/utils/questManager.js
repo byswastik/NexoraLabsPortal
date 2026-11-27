@@ -30,12 +30,34 @@ export class QuestManager {
    */
   static getQuests() {
     const today = getUtcDateString();
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
 
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
+        const now = Date.now();
+
+        // DEF-10-03: Validate stored quest timestamps against monotonic progress
+        if (parsed.lastUpdated && parsed.lastUpdated > now + 60000) {
+          console.warn('[Nexora Anti-Exploit] Future timestamp in stored quests. Handling clock tampering gracefully.');
+          parsed.lastUpdated = now;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          return parsed.quests;
+        }
+
+        // If stored date is in the future compared to today, system clock was rewound
+        if (parsed.date > today) {
+          console.warn(`[Nexora Anti-Exploit] System clock rewind detected: stored date (${parsed.date}) > today (${today}). Preserving claimed quests.`);
+          return parsed.quests;
+        }
+
         if (parsed.date === today && Array.isArray(parsed.quests) && parsed.quests.length > 0) {
+          for (const q of parsed.quests) {
+            if (q.claimedAt && q.claimedAt > now + 60000) {
+              console.warn(`[Nexora Anti-Exploit] Future quest claimedAt timestamp detected (${q.claimedAt} > ${now}). Clamping to current time.`);
+              q.claimedAt = now;
+            }
+          }
           return parsed.quests;
         }
       } catch (e) {}
@@ -66,8 +88,10 @@ export class QuestManager {
    * Persists quests array to localStorage and syncs event
    */
   static saveQuests(quests, date = getUtcDateString()) {
+    if (typeof localStorage === 'undefined') return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ date, quests }));
+      const now = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ date, quests, lastUpdated: now }));
       // Also keep backwards compatible nexora_quests key synchronized
       localStorage.setItem('nexora_quests', JSON.stringify(quests.map(q => ({
         id: q.id,
@@ -75,7 +99,9 @@ export class QuestManager {
         target: q.target,
         progress: q.progress,
         reward: q.reward,
-        done: q.progress >= q.target
+        done: q.progress >= q.target,
+        claimed: !!q.claimed,
+        claimedAt: q.claimedAt || null
       }))));
     } catch (e) {}
 
@@ -215,10 +241,12 @@ export class QuestManager {
     const quest = quests.find(q => q.id === questId);
 
     if (quest && quest.progress >= quest.target && !quest.claimed) {
+      const now = Date.now();
       quest.claimed = true;
+      quest.claimedAt = now;
       this.saveQuests(quests);
-      // Pass isDailyQuestOrStreak = true to bypass daily gameplay XP cap
-      addXP(quest.reward, true);
+      // Pass isDailyQuestOrStreak = true and completion timestamp to bypass daily gameplay XP cap with monotonic validation (DEF-10-03)
+      addXP(quest.reward, true, { questId, timestamp: now });
       showToast(`✨ Claimed +${quest.reward} XP for ${quest.title}! ✨`);
       return true;
     }

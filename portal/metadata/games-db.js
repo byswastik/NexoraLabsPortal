@@ -7,11 +7,11 @@
 export const GAMES_DATABASE = [
   {
     "id": "cyber-drifter-2099",
-    "title": "Sunset Slipstream",
+    "title": "Sunset Micro-Drift",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "Cruise into the retro dusk along a high-speed synthwave coastal highway. Drift through sweeping turns, dodge oncoming traffic, and draft behind speedsters under blazing neon sunsets.",
-    "howToPlay": "Speed through high-octane coastal highway curves. Controls: Steer with Left/Right or A/D, Accelerate with Up/W, Brake with Down/S, Space to drift. Pro Tip: Tap drift right as you enter sharp turns to build nitro without hitting roadside barriers.",
+    "description": "Cruise along golden California coastal highways at twilight. Drift through sweeping turns, catch slipstream speed boosts, and beat your best lap times under blazing sunset skies.",
+    "howToPlay": "Navigate sunset coastal highway turns. Controls: Steer with Left/Right or A/D, Accelerate with Up/W, Brake with Down/S, Space to drift. Pro Tip: Tap drift right as you enter sharp turns to build nitro without clipping roadside barriers.",
     "thumbnail": "/thumbs/cyber-drifter-2099.webp",
     "screenshots": [
       "/thumbs/cyber-drifter-2099.webp"
@@ -65,15 +65,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Virtual Steering Wheel + Drift Button",
       "summary": "Steer with WASD or Arrow Keys. Drift on curves with Space and Boost with Shift."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "neon-knight",
-    "title": "Aegis Blade: Knight's Quest",
+    "title": "Aegis Rampart",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "An action-packed platformer across towering medieval castle ramparts. Slay flying gargoyles, double-jump over spiked hazards, and unleash sword shockwaves with golden particle trails!",
-    "howToPlay": "Battle hostile castle intruders across soaring ramparts. Controls: Move with WASD or Arrow Keys, Attack with Space or Left Click, Dash with Shift. Pro Tip: Dash through enemy projectile barrages to trigger invulnerability frames and strike from behind.",
+    "description": "Defend towering gothic castle ramparts under a moonlit sky. Slay soaring gargoyles, leap across spiked battlements, and unleash crushing sword shockwaves against enemy hordes.",
+    "howToPlay": "Battle castle invaders across high ramparts. Controls: Move with A/D or Arrow Keys, Jump with W, Up Arrow, or Space, Sword Attack with J, Z, or Left Click, Dash with K, X, or Shift, and Parry with L or C. Pro Tip: Dash through enemy projectile barrages to trigger invulnerability frames.",
     "thumbnail": "/thumbs/neon-knight.webp",
     "screenshots": [
       "/thumbs/neon-knight.webp"
@@ -98,8 +99,11 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "WASD",
+        "Arrows",
         "Space",
-        "J"
+        "J",
+        "Shift",
+        "L"
       ],
       "keybindings": [
         {
@@ -118,22 +122,38 @@ export const GAMES_DATABASE = [
         },
         {
           "keys": [
-            "J"
+            "J",
+            "Z"
           ],
           "label": "Sword Attack"
+        },
+        {
+          "keys": [
+            "K",
+            "Shift"
+          ],
+          "label": "Dash Dodge"
+        },
+        {
+          "keys": [
+            "L",
+            "C"
+          ],
+          "label": "Shield Parry"
         }
       ],
       "touch": "Virtual D-Pad + Jump / Attack Buttons",
-      "summary": "Move with A/D or Left/Right. Jump with Space/W, and strike with J or Left Click."
-    }
+      "summary": "Move with A/D or Left/Right. Jump with Space/W, strike with J/Z or Click, dash with K/Shift, and parry with L/C."
+    },
+    "rating": 4.7
   },
   {
     "id": "cosmic-swarm",
-    "title": "Cosmic Swarm: Defender",
+    "title": "Galactic Vanguard",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "A vertical-scrolling tactical space shooter. Navigate your starfighter, dodge bio-mechanical insectoid alien fire, and harvest glowing energy cores to unlock Double Lasers, Plasma Shields, and Exploding Rockets!",
-    "howToPlay": "Defend your starsector against relentless alien swarms. Controls: Move ship with Arrow Keys or Mouse, Space or Click to fire laser cannons. Pro Tip: Target the dive-bombing swarm commanders first to neutralize their split-shot escort formations.",
+    "description": "Classic vector arcade space shooter. Defend your planetary shields from cascading waves of alien swarmers, weaving through bullet patterns with precision thruster dodging.",
+    "howToPlay": "Defend your orbital shield against descending alien fleets. Controls: Maneuver freely with WASD or Arrow Keys (or Touch & Drag); plasma cannons auto-fire continuously. Press Space to launch from menus. Pro Tip: Focus fire on formation leaders and collect wingman drones!",
     "thumbnail": "/thumbs/cosmic-swarm.webp",
     "screenshots": [
       "/thumbs/cosmic-swarm.webp"
@@ -175,26 +195,21 @@ export const GAMES_DATABASE = [
           "keys": [
             "Space"
           ],
-          "label": "Fire Plasma Cannons"
-        },
-        {
-          "keys": [
-            "Shift"
-          ],
-          "label": "Deploy Energy Shield"
+          "label": "Start / Launch Wave"
         }
       ],
       "touch": "Touch & Drag to Steer (Auto-Fire Enabled)",
-      "summary": "Navigate with WASD or Arrow keys. Fire with Space or Left Click."
-    }
+      "summary": "Navigate with WASD or Arrow keys (auto-fire enabled). Press Space or tap to launch."
+    },
+    "rating": 4.8
   },
   {
     "id": "laser-path",
-    "title": "Prism Logic: Light Router",
+    "title": "Prism Logic",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Creative drawing physics puzzle! Draw reflective prism paths to bounce, deflect, and guide high-speed optical energy spheres into the destination portal.",
-    "howToPlay": "Route radiant light beams into the core receivers. Controls: Click and drag with Mouse or Touch to draw reflective prism barriers. Pro Tip: Angled mirrors reflect beams at 90-degree angles for maximum distance.",
+    "description": "Optical glass puzzle lab. Drag and position reflective mirrors and prisms to refract pure laser beams into target energy cores across intricate optical circuits.",
+    "howToPlay": "Route laser beams into destination prisms. Controls: Click and drag mirrors with Mouse or Touch to redirect the beam at 90-degree angles. Pro Tip: Trace the beam path backward from targets to deduce mirror angles.",
     "thumbnail": "/thumbs/laser-path.webp",
     "screenshots": [
       "/thumbs/laser-path.webp"
@@ -219,35 +234,34 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "Mouse",
-        "Click",
-        "Drag",
-        "Space"
+        "Click"
       ],
       "keybindings": [
         {
           "keys": [
             "Mouse"
           ],
-          "label": "Aim & Draw Elastic Bridges"
+          "label": "Drag & Rotate Mirrors"
         },
         {
           "keys": [
-            "Space"
+            "Click"
           ],
-          "label": "Launch Energy Sphere"
+          "label": "Select Prism Slot"
         }
       ],
-      "touch": "Touch & Drag to Draw Elastic Bridges",
-      "summary": "Draw glowing vector bridges with Mouse or Touch to guide the energy sphere."
-    }
+      "touch": "Touch & Drag Mirror Nodes",
+      "summary": "Drag reflective mirrors to bend laser beams into target cores."
+    },
+    "rating": 4.8
   },
   {
     "id": "grid-overload",
-    "title": "Swarm Survivor: Overload",
+    "title": "Swarm Survivor",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Survive intense alien organism swarms! Vacuum up glowing XP spores, unlock orbital plasma shields, and evolve your build to dominate the bioluminescent arena.",
-    "howToPlay": "Survive relentless waves of alien bio-swarms. Controls: Move with WASD or Mouse cursor, weapon fires automatically. Pro Tip: Circle around large clusters to herd enemies and sweep up XP gems.",
+    "description": "Sunlit coral-reef bathysphere survival. Glide across sandy ocean floors past jellyfish, crabs, and manta bosses, vacuum up pearlescent XP orbs, and evolve deep-sea gear to withstand massive swarms.",
+    "howToPlay": "Survive ever-growing deep-sea swarms. Controls: Move with WASD, Arrow keys, or Touch joystick. Firing is automatic. Pro Tip: Circle tightly around dense swarms to concentrate weapon damage.",
     "thumbnail": "/thumbs/grid-overload.webp",
     "screenshots": [
       "/thumbs/grid-overload.webp"
@@ -301,15 +315,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Dual Virtual Thumbsticks (Move & Aim)",
       "summary": "Move with WASD. Aim and shoot with Mouse Cursor. Dash with Spacebar."
-    }
+    },
+    "rating": 4.9
   },
   {
     "id": "galaxy-dash",
     "title": "Galaxy Dash",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Pilot an agile starship through an intense, shifting neon asteroid belt. Dodge laser blockades, grab power cells, and survive in space.",
-    "howToPlay": "Pilot your starcraft through dense asteroid minefields. Controls: A/D or Left/Right to dodge asteroids, W or Up to boost thrusters, Space to pulse shields. Pro Tip: Stay centered on the cosmic highway until hazards appear to maximize reaction window time.",
+    "description": "Pilot an agile starship through an intense asteroid field. Dodge copper meteorites, skim solar flares, and thread narrow gaps in deep space nebulae.",
+    "howToPlay": "Fly through treacherous asteroid belts. Controls: Steer with A/D or Left/Right arrows, Space or Up to boost thrusters. Pro Tip: Graze close to meteorites for high-risk near-miss multiplier bonuses!",
     "thumbnail": "/thumbs/galaxy-dash.webp",
     "screenshots": [
       "/thumbs/galaxy-dash.webp"
@@ -356,15 +371,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Touch & Drag to Navigate Space Debris",
       "summary": "Dodge laser blockades and asteroids with WASD or Arrow keys. Boost with Space."
-    }
+    },
+    "rating": 4.7
   },
   {
     "id": "neon-racer",
-    "title": "Turbo Horizon",
+    "title": "Slot-Car Overdrive",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "Gun the throttle on a midnight expressway. Thread through dense commuter traffic, draft competitors at 200 MPH, and trigger high-octane nitro bursts under illuminated freeway arches.",
-    "howToPlay": "Dodge high-speed freeway traffic. Controls: Steer with Left/Right or A/D, Boost with Up/W, Brake with Down/S. Pro Tip: Near-miss overtakes reward bonus speed and nitro recharge.",
+    "description": "Electrified slot-car stadium racing around emerald turf and red-and-white curbed hairpins. Switch lanes cleanly, slip past rival racers, and hold full throttle down the straightaways.",
+    "howToPlay": "Race slot cars on high-speed track circuits. Controls: Switch lanes with A/D or Left/Right arrows, hold Space, W, or Up Arrow for full throttle, and release before sharp corners to coast and brake. Pro Tip: Switch lanes before hitting slower commuter cars to maintain top speed.",
     "thumbnail": "/thumbs/neon-racer.webp",
     "screenshots": [
       "/thumbs/neon-racer.webp"
@@ -395,36 +411,31 @@ export const GAMES_DATABASE = [
       "keybindings": [
         {
           "keys": [
-            "W",
-            "S"
+            "Space",
+            "W"
           ],
-          "label": "Accelerate / Reverse"
+          "label": "Hold Full Throttle"
         },
         {
           "keys": [
             "A",
             "D"
           ],
-          "label": "Steer Left / Right"
-        },
-        {
-          "keys": [
-            "Space"
-          ],
-          "label": "Handbrake Turn"
+          "label": "Switch Slot Lanes"
         }
       ],
-      "touch": "On-Screen Steer Arrows + Gas / Brake Pedals",
-      "summary": "Drive with WASD or Arrow keys. Drift corners using Spacebar."
-    }
+      "touch": "On-Screen Lane Arrows + Hold GAS Button",
+      "summary": "Hold Space or W/Up for full throttle, release to coast-brake into turns, and switch lanes with A/D or Left/Right."
+    },
+    "rating": 4.8
   },
   {
     "id": "retro-blocks",
-    "title": "Retro Blocks",
+    "title": "Master Blocks",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Solve vibrant block puzzles by clearing horizontal energy rows. Strategically rotate and lock descending geometry in an 8-column arcade grid.",
-    "howToPlay": "Master modern 7-bag SRS tetromino stacking. Controls: Left/Right to slide, Up or X to rotate, Down to soft drop, Space to hard drop, C to hold piece. Pro Tip: Keep your stack flat and save long I-pieces for 4-line Tetris clears to maximize score multipliers!",
+    "description": "Tabletop arcade block puzzle powered by authentic 7-bag SRS rotation. Drop, rotate, and hard-drop tetrominoes to clear multiple lines and chain back-to-back Tetrises.",
+    "howToPlay": "Stack and clear falling geometric blocks. Controls: Move with Left/Right arrows or A/D, Soft Drop with Down/S, Hard Drop with Space, Rotate with Up/W/X (or Z counter-clockwise), and Hold Piece with C or Shift. Pro Tip: Set up a 4-line well on the right side for maximum points!",
     "thumbnail": "/thumbs/retro-blocks.webp",
     "screenshots": [
       "/thumbs/retro-blocks.webp"
@@ -451,7 +462,7 @@ export const GAMES_DATABASE = [
         "Arrows",
         "WASD",
         "Space",
-        "Up"
+        "C"
       ],
       "keybindings": [
         {
@@ -464,7 +475,8 @@ export const GAMES_DATABASE = [
         {
           "keys": [
             "W",
-            "Up"
+            "Up",
+            "Z"
           ],
           "label": "Rotate Piece"
         },
@@ -473,19 +485,27 @@ export const GAMES_DATABASE = [
             "Space"
           ],
           "label": "Hard Drop"
+        },
+        {
+          "keys": [
+            "C",
+            "Shift"
+          ],
+          "label": "Hold Piece"
         }
       ],
       "touch": "Swipe Left/Right to Move, Tap to Rotate, Swipe Down to Drop",
-      "summary": "Move blocks with A/D, rotate with W or Up Arrow, hard drop with Spacebar."
-    }
+      "summary": "Move blocks with A/D, rotate with W/Up/X or Z, hard drop with Spacebar, and hold with C/Shift."
+    },
+    "rating": 4.9
   },
   {
     "id": "cyber-runner",
     "title": "Velocity Sprint",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Sprint across moonlit skyscraper rooftops in a high-octane parkour runner. Vault over air ducts, slide under security lasers, and collect golden energy cells to unleash hyper-speed.",
-    "howToPlay": "Sprint across high-altitude city rooftops. Controls: Jump with Space/Up/W, Slide with Down/S. Pro Tip: Time your double jump at the very edge of drops to clear massive building gaps.",
+    "description": "High-altitude parkour sprint across twilight skyscraper rooftops. Slide under ventilation ducts, wall-run glass facades, and double-jump across vertigo-inducing crane gaps.",
+    "howToPlay": "Sprint across modern city rooftops. Controls: Jump with Space, Up Arrow, or W; Slide with Down Arrow or S. Pro Tip: Time your second jump at the peak of the first for maximum horizontal distance.",
     "thumbnail": "/thumbs/cyber-runner.webp",
     "screenshots": [
       "/thumbs/cyber-runner.webp"
@@ -532,20 +552,21 @@ export const GAMES_DATABASE = [
           "keys": [
             "S"
           ],
-          "label": "Slide Under Laser Grids"
+          "label": "Slide Under Overhead Ducts"
         }
       ],
       "touch": "Swipe Left/Right to Switch Lanes, Swipe Up to Jump, Swipe Down to Slide",
       "summary": "Switch lanes with A/D. Jump with W or Spacebar. Slide under obstacles with S."
-    }
+    },
+    "rating": 4.9
   },
   {
     "id": "neon-chess",
     "title": "Zen Chess Masters",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Play classic chess in a serene, tactile minimalist studio. Enjoy warm Scandinavian birch and walnut wooden boards, gentle ambient lighting, and intelligent multi-tier AI opponents.",
-    "howToPlay": "Command your pieces in strategic tabletop chess. Controls: Click or tap a piece to highlight valid move squares, then tap the target square. Pro Tip: Control the center four squares early to dominate piece mobility.",
+    "description": "Tabletop chess masterclass in a serene Scandinavian studio. Move hand-carved birch and dark walnut pieces on a clean linen board against adaptive multi-tier AI.",
+    "howToPlay": "Play chess against computer opponents. Controls: Click a piece to view valid move highlights, then click the destination square. Pro Tip: Control the center four squares early to unlock your knights and bishops.",
     "thumbnail": "/thumbs/neon-chess.webp",
     "screenshots": [
       "/thumbs/neon-chess.webp"
@@ -561,8 +582,22 @@ export const GAMES_DATABASE = [
       "2P_DESK_MATE"
     ],
     "deskMateSchema": {
-      "p1": { "label": "White (Ivory)", "keys": ["Mouse", "Touch"], "touchZone": "board" },
-      "p2": { "label": "Black (Walnut)", "keys": ["Mouse", "Touch"], "touchZone": "board" }
+      "p1": {
+        "label": "White (Ivory)",
+        "keys": [
+          "Mouse",
+          "Touch"
+        ],
+        "touchZone": "board"
+      },
+      "p2": {
+        "label": "Black (Walnut)",
+        "keys": [
+          "Mouse",
+          "Touch"
+        ],
+        "touchZone": "board"
+      }
     },
     "src": "/games/active/neon-chess/index.html",
     "mobile": true,
@@ -591,15 +626,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Tap Piece to Select, Tap Destination to Move",
       "summary": "Click or tap pieces to view legal moves and select target square."
-    }
+    },
+    "rating": 4.9
   },
   {
     "id": "cyber-drift",
-    "title": "Apex Drift",
-    "category": "racing",
+    "title": "Wave Glider",
+    "category": "action",
     "creator": "NexoraPlay",
-    "description": "Hit the racing line and shred tires on tight asphalt circuits. Counter-steer through hairpin chicanes, clip the apex curbs, and feather the throttle for ultimate drift scores.",
-    "howToPlay": "Master closed-circuit asphalt drifting. Controls: Accelerate with Up/W, Steer with Left/Right or A/D, Handbrake with Space. Pro Tip: Enter hairpins wide and snap the steering opposite to maintain momentum.",
+    "description": "Soar across sunlit coral-dawn ocean swells in a momentum-diving hydro-glider adventure. Dive down rolling turquoise troughs to gather speed, then launch off whitecap crests across the coastal skyline!",
+    "howToPlay": "Surf rolling ocean swells. Controls: Press and hold Space, Down Arrow, or tap screen to dive down wave slopes; release at the trough to launch into the sky. Pro Tip: Smooth touchdowns matching the wave angle preserve your speed multiplier!",
     "thumbnail": "/thumbs/cyber-drift.webp",
     "screenshots": [
       "/thumbs/cyber-drift.webp"
@@ -623,43 +659,30 @@ export const GAMES_DATABASE = [
     "slugAliases": [],
     "controls": {
       "keyboard": [
-        "WASD",
-        "Arrows",
-        "Space"
+        "Space",
+        "Down Arrow"
       ],
       "keybindings": [
         {
           "keys": [
-            "W",
-            "S"
+            "Space",
+            "Down"
           ],
-          "label": "Throttle / Brake"
-        },
-        {
-          "keys": [
-            "A",
-            "D"
-          ],
-          "label": "Counter-Steer"
-        },
-        {
-          "keys": [
-            "Space"
-          ],
-          "label": "Drift Engagement"
+          "label": "Ocean Swell Dive"
         }
       ],
-      "touch": "Virtual Analog Joystick + Drift Button",
-      "summary": "Steer with WASD or Left Stick. Hold Spacebar to initiate drift."
-    }
+      "touch": "Touch & Hold Screen or On-Screen Dive Button",
+      "summary": "Hold Space or Touch to dive down swells; release at wave troughs to launch skyward."
+    },
+    "rating": 4.8
   },
   {
     "id": "grid-shooter",
-    "title": "Vortex Blaster",
+    "title": "Geometry Surge",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Engage in 360-degree twin-stick geometry warfare. Blast spiraling waves of geometric aggressors, trigger screen-clearing smart bombs, and surf radiant shockwaves.",
-    "howToPlay": "Blast geometric swarms in 360 degrees. Controls: Move with WASD, Aim and Shoot with Mouse or Touch. Pro Tip: Save your EMP bomb until cornered by heavy shielded sentinels.",
+    "description": "360-degree twin-stick geometry arena combat. Blast spiraling vectors, unleash screen-clearing EMP smart bombs, and collect multiplier shards in pure arcade chaos.",
+    "howToPlay": "Survive waves of geometric arena enemies. Controls: Move with WASD or Arrow Keys, Aim and Fire with Mouse or right virtual stick. Pro Tip: Keep moving in wide loops to herd enemies into concentrated clusters before firing smart bombs.",
     "thumbnail": "/thumbs/grid-shooter.webp",
     "screenshots": [
       "/thumbs/grid-shooter.webp"
@@ -706,15 +729,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Left Thumb to Move, Right Thumb to Aim & Shoot",
       "summary": "Move with WASD. Aim and shoot 360 degrees using the Mouse cursor."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "void-ping",
     "title": "Void Ping",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "An elegant modern re-imagination of classic arcade table tennis. Play against smart physics engines with bending cyan ball trails.",
-    "howToPlay": "Play high-speed table tennis solo vs AI or head-to-head in 2-Player Desk-Mate mode! Controls: P1 moves with W/S or Left Touch; P2 moves with Arrow Keys or I/K or Right Touch. Pro Tip: Hit the ball near the paddle edge to impart spinning cross-court angles!",
+    "description": "Minimalist Bauhaus table tennis with authentic Magnus curve spin physics. Play solo against clever AI or challenge a friend in 2-Player Desk-Mate split-keyboard mode.",
+    "howToPlay": "Fast-paced arcade table tennis duel. Controls: Player 1 uses W/S; Player 2 uses Up/Down Arrow keys. Pro Tip: Strike the ball while moving your paddle to apply wicked curve spin across the net.",
     "thumbnail": "/thumbs/void-ping.webp",
     "screenshots": [
       "/thumbs/void-ping.webp"
@@ -730,8 +754,24 @@ export const GAMES_DATABASE = [
       "2P_DESK_MATE"
     ],
     "deskMateSchema": {
-      "p1": { "label": "Cyan", "keys": ["W", "S"], "touchZone": "left" },
-      "p2": { "label": "Magenta", "keys": ["ArrowUp", "ArrowDown", "I", "K"], "touchZone": "right" }
+      "p1": {
+        "label": "Cyan",
+        "keys": [
+          "W",
+          "S"
+        ],
+        "touchZone": "left"
+      },
+      "p2": {
+        "label": "Magenta",
+        "keys": [
+          "ArrowUp",
+          "ArrowDown",
+          "I",
+          "K"
+        ],
+        "touchZone": "right"
+      }
     },
     "src": "/games/active/void-ping/index.html",
     "mobile": true,
@@ -768,16 +808,17 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Touch & Drag Paddle Vertically",
-      "summary": "Control neon paddle with W/S or Arrow keys. Return the void orb with spin."
-    }
+      "summary": "Control sculpted paddle with W/S or Arrow keys. Return the orb with curve spin."
+    },
+    "rating": 4.7
   },
   {
     "id": "quantum-flapper",
-    "title": "Quantum Flapper",
+    "title": "Aero Flutter",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Pilot a quantum neon flyer through scrolling laser blockades. Master slipstream gravity and precision pulse thrusters in a futuristic corridor.",
-    "howToPlay": "Navigate delicate gravitational flux gates. Controls: Click, Tap, or press Space to pulse thrusters upward. Avoid neon laser pillars. Pro Tip: Tap in short, rhythmic pulses rather than frantic bursts—anticipate the natural gravitational drop!",
+    "description": "Sunlit golden-hour sky sanctuary flight. Flap nimble biplane wings with rhythmic precision past limestone and burnished-copper sky gates while collecting golden sun shards.",
+    "howToPlay": "Navigate narrow airborne gates. Controls: Tap Screen, Left Click, or press Spacebar to flap wings upward. Pro Tip: Short rhythmic taps maintain level cruising altitude far better than frantic spamming.",
     "thumbnail": "/thumbs/quantum-flapper.webp",
     "screenshots": [
       "/thumbs/quantum-flapper.webp"
@@ -811,20 +852,21 @@ export const GAMES_DATABASE = [
             "Space",
             "Click"
           ],
-          "label": "Pulse Thrusters / Altitude Jump"
+          "label": "Flap Wings / Climb"
         }
       ],
-      "touch": "Tap Anywhere to Flap Thrusters",
-      "summary": "Press Space, Click, or Tap screen to pulse thrusters and navigate obstacles."
-    }
+      "touch": "Tap Anywhere to Flap Wings",
+      "summary": "Press Space, Click, or Tap screen to flap upward through sky gates."
+    },
+    "rating": 4.7
   },
   {
     "id": "neon-pulse",
-    "title": "Beat Pulse: Rhythm Surge",
+    "title": "Beat Aim",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Lock into the musical groove in this hypnotic rhythm reflex challenge. Tap radiating waveform rings precisely on the audio beat to build escalating combo multipliers.",
-    "howToPlay": "Tap in sync with rhythmic beat pulses. Controls: Click, Spacebar, or Tap the screen when expanding rings hit the target perimeter. Pro Tip: Consecutive Perfect ratings multiply your score by up to 8x.",
+    "description": "128 BPM concert stage rhythm aim challenge framed by sweeping spotlights and horizon equalizer bars. Snap your cursor to drum-pad targets and click in millisecond sync.",
+    "howToPlay": "Hit shrinking rhythm rings on beat. Controls: Hover your mouse or finger over target rings and click or tap exactly when the shrinking ring aligns with the outer marker. Pro Tip: Listen closely to the backing audio rhythm to anticipate the beat.",
     "thumbnail": "/thumbs/neon-pulse.webp",
     "screenshots": [
       "/thumbs/neon-pulse.webp"
@@ -857,20 +899,21 @@ export const GAMES_DATABASE = [
             "Space",
             "Click"
           ],
-          "label": "Pulse Wave on Rhythm Beat"
+          "label": "Hit Drum Target on Beat"
         }
       ],
       "touch": "Tap Screen in Sync with Beat",
-      "summary": "Tap Space or Click when the expanding neon pulse aligns with the target ring."
-    }
+      "summary": "Tap Space or Click when the shrinking beat ring aligns with the drum-pad rim."
+    },
+    "rating": 4.7
   },
   {
     "id": "neon-fusion",
-    "title": "Tile Clash 2048",
+    "title": "Orbital Radial Merge",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Slide, collide, and merge numbered tiles in this juicy pastel brain-teaser. Plan every swipe to trigger cascading merge combos and unlock the elusive 2048 tile.",
-    "howToPlay": "Slide numbers to merge matching pairs. Controls: Swipe or Arrow keys to slide all tiles simultaneously. Pro Tip: Keep your highest value tile locked in a corner for predictable chain mergers.",
+    "description": "Twilight brass celestial orrery merge puzzle. Aim numbered spheres into concentric astrolabe rings and trigger cascading gravitational merges.",
+    "howToPlay": "Merge numbers on circular orbital rings. Controls: Move your mouse or drag finger to aim sphere trajectory into the ring lanes, then release to launch. Pro Tip: Build sequential number chains outward so outer merges collapse inward.",
     "thumbnail": "/thumbs/neon-fusion.webp",
     "screenshots": [
       "/thumbs/neon-fusion.webp"
@@ -903,20 +946,21 @@ export const GAMES_DATABASE = [
           "keys": [
             "Mouse"
           ],
-          "label": "Drag & Merge Energy Cores"
+          "label": "Aim & Launch Orbital Spheres"
         }
       ],
-      "touch": "Touch & Drag Cores to Fuse",
-      "summary": "Drag matching neon energy cores together to fuse them into higher tiers."
-    }
+      "touch": "Aim & Release Spheres into Orbit",
+      "summary": "Aim and launch matching numbered spheres onto the orbital ring to fuse them into higher tiers."
+    },
+    "rating": 4.8
   },
   {
     "id": "drive-protocol",
-    "title": "Highway Rush",
+    "title": "Hill Climb Offroad",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "Weave through dense multi-lane highway traffic at breakneck speeds. Thread the needle between eighteen-wheelers, trigger near-miss nitro bonuses, and rack up massive distance multipliers.",
-    "howToPlay": "Weave through multi-lane commuter traffic. Controls: Steer with Left/Right or A/D, Accelerate with Up/W. Pro Tip: Thread between two parallel cars to earn a lane-split combo boost.",
+    "description": "Conquer treacherous rocky mountain trails in a physics-driven 4x4 offroad expedition. Balance vehicle suspension, manage fuel reserves, and climb steep canyon inclines.",
+    "howToPlay": "Navigate rugged mountain terrain. Controls: Accelerate with Right Arrow or D; Reverse/Brake with Left Arrow or A; Tilt vehicle in mid-air with Left/Right. Pro Tip: Collect red fuel canisters before your tank empties!",
     "thumbnail": "/thumbs/drive-protocol.webp",
     "screenshots": [
       "/thumbs/drive-protocol.webp"
@@ -941,42 +985,36 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "WASD",
-        "Arrows",
-        "Space"
+        "Arrows"
       ],
       "keybindings": [
         {
           "keys": [
-            "W",
-            "S"
+            "D",
+            "Right"
           ],
-          "label": "Accelerate / Decelerate"
+          "label": "Accelerate"
         },
         {
           "keys": [
             "A",
-            "D"
+            "Left"
           ],
-          "label": "Steer Racer"
-        },
-        {
-          "keys": [
-            "Space"
-          ],
-          "label": "Overdrive Nitro"
+          "label": "Brake / Reverse"
         }
       ],
-      "touch": "On-Screen Steer Buttons + Nitro Pad",
-      "summary": "Navigate highway traffic with WASD or Arrows. Trigger Overdrive with Spacebar."
-    }
+      "touch": "On-Screen Gas and Brake Pedals",
+      "summary": "Gas with Right/D, Brake with Left/A. Tilt in mid-air to land flat on all four tires."
+    },
+    "rating": 4.8
   },
   {
     "id": "glitch-dungeon",
-    "title": "Dungeon Delver: Pixel Abyss",
+    "title": "Trick Dungeon",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Descend into dark stone catacombs teeming with perilous traps and lurking beasts. Slice through skeleton sentinels, roll-dodge spike pits, and uncover ancient golden relics.",
-    "howToPlay": "Explore treacherous underground catacombs. Controls: Move with WASD or Arrows, Attack with Space or Click, Dodge with Shift. Pro Tip: Lure armored enemies into spike traps to defeat them without taking damage.",
+    "description": "Deceptive retro dungeon trap platformer in the vein of Level Devil. Survive shifting floor spikes, collapsing stone bridges, fake exit doors, and hilarious surprise booby traps.",
+    "howToPlay": "Reach the dungeon exit door alive. Controls: Move with A/D or Left/Right arrows, Jump with Space, W, or Up Arrow. Pro Tip: Never trust an innocent-looking floor tile—expect platforms to crumble, invert, or vanish!",
     "thumbnail": "/thumbs/glitch-dungeon.webp",
     "screenshots": [
       "/thumbs/glitch-dungeon.webp"
@@ -1001,38 +1039,43 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "WASD",
-        "Space",
-        "Click"
+        "Arrows",
+        "Space"
       ],
       "keybindings": [
         {
           "keys": [
-            "W",
             "A",
-            "S",
             "D"
           ],
-          "label": "Explore Dungeon Grid"
+          "label": "Move Left / Right"
         },
         {
           "keys": [
-            "Space",
-            "Click"
+            "W",
+            "Space"
           ],
-          "label": "Attack / Cast Spell"
+          "label": "Jump Over Traps"
+        },
+        {
+          "keys": [
+            "R"
+          ],
+          "label": "Quick Retry Room"
         }
       ],
-      "touch": "Virtual D-Pad + Attack Button",
-      "summary": "Explore with WASD. Strike corrupted glitch entities with Space or Left Click."
-    }
+      "touch": "On-Screen Left / Right / Jump Buttons",
+      "summary": "Move with A/D or Left/Right arrows, jump across deceptive traps with Space, W, or Up Arrow."
+    },
+    "rating": 4.8
   },
   {
     "id": "grapple-node",
-    "title": "Acrobat Swing",
-    "category": "action",
+    "title": "Slingshot Ricochet",
+    "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Swing and grapple across floating acrobatic anchors in a physics momentum playground. Hook onto overhead pins, build pendulum speed, and launch through floating rings.",
-    "howToPlay": "Grapple across aerial anchor points. Controls: Click, Tap, or hold Space to shoot grapple tether to nearest node, release to launch. Pro Tip: Release at the bottom of your pendulum swing for maximum horizontal velocity.",
+    "description": "Calculate precision rebound angles in a kinetic steel workshop. Pull back the slingshot band, target brass bells, and clear all obstacle pins with bouncing steel spheres.",
+    "howToPlay": "Aim and fire kinetic ricochet orbs. Controls: Click and drag (or touch and pull back) on the orb to set trajectory angle and power, then release to fire. Pro Tip: Use walls to bounce behind protective barriers!",
     "thumbnail": "/thumbs/grapple-node.webp",
     "screenshots": [
       "/thumbs/grapple-node.webp"
@@ -1056,7 +1099,6 @@ export const GAMES_DATABASE = [
     "slugAliases": [],
     "controls": {
       "keyboard": [
-        "WASD",
         "Mouse",
         "Click"
       ],
@@ -1065,27 +1107,27 @@ export const GAMES_DATABASE = [
           "keys": [
             "Mouse"
           ],
-          "label": "Aim Grappling Beam"
+          "label": "Pull & Aim Slingshot"
         },
         {
           "keys": [
-            "Click",
-            "Space"
+            "Click"
           ],
-          "label": "Fire / Retract Line"
+          "label": "Release to Fire"
         }
       ],
-      "touch": "Tap Anchor Nodes to Launch Grapple Cable",
-      "summary": "Aim tether with mouse cursor. Click to grapple and swing across neon chasms."
-    }
+      "touch": "Touch & Drag to Aim",
+      "summary": "Click and pull back on the orb, aim trajectory line, and release to ricochet."
+    },
+    "rating": 4.8
   },
   {
     "id": "hex-stack",
-    "title": "Hex Tower 3D",
+    "title": "Hex Drop 7",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Stack rotating hexagonal slabs with precision timing. Trim excess edges on every off-center placement and build the tallest prismatic architectural spire imaginable.",
-    "howToPlay": "Stack rotating hexagonal slabs. Controls: Click, Tap, or Space to drop the current slab onto the stack. Pro Tip: Landing a perfect alignment plays an ascending chime that expands the slab size.",
+    "description": "Architectural 7-column vertical hex disc dropper. Drop numbered bronze slabs into hexagonal columns, merging matching values into towering high-score spires.",
+    "howToPlay": "Drop numbered discs into 7 columns. Controls: Hover over a column and click or press 1-7 (or Space to drop). Identical adjacent numbers merge together. Pro Tip: Keep column heights even to prevent premature overflow.",
     "thumbnail": "/thumbs/hex-stack.webp",
     "screenshots": [
       "/thumbs/hex-stack.webp"
@@ -1110,34 +1152,44 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "Mouse",
-        "Click",
+        "1-7",
+        "Arrows",
         "Space"
       ],
       "keybindings": [
         {
           "keys": [
-            "Click"
+            "Click",
+            "1-7"
           ],
-          "label": "Place Hex Tile"
+          "label": "Drop Disc into Column"
+        },
+        {
+          "keys": [
+            "Left",
+            "Right"
+          ],
+          "label": "Select Column"
         },
         {
           "keys": [
             "Space"
           ],
-          "label": "Rotate Stack"
+          "label": "Drop Selected Disc"
         }
       ],
-      "touch": "Tap Hex Cell to Place Tile",
-      "summary": "Click to stack matching color hexes. Form clusters of 3 or more to clear."
-    }
+      "touch": "Tap Column to Drop Disc",
+      "summary": "Click a column or use 1-7 / Arrow keys + Space to drop numbered discs and trigger chain merges."
+    },
+    "rating": 4.7
   },
   {
     "id": "neon-moto",
     "title": "Moto Stunt Trials",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "Tackle rugged canyon obstacle courses on a high-torque trial bike. Balance over steep rocky incline ramps, land extreme backflips, and beat the clock without wiping out.",
-    "howToPlay": "Overcome rugged stunt obstacles. Controls: Accelerate with Up/W, Brake with Down/S, Lean with Left/Right or A/D. Pro Tip: Lean back right before launching off ramps to achieve clean backflips.",
+    "description": "2D dirt bike physics across red rock canyon cliffs. Balance rider weight, compress shock suspension over boulder piles, and nail smooth backflips off wooden ramps.",
+    "howToPlay": "Tackle extreme 2D motocross obstacle courses. Controls: Accelerate with Up Arrow or W, Brake with Down Arrow or S, Lean forward/back with Left/Right arrows or A/D. Pro Tip: Land on both wheels simultaneously to avoid bailing out.",
     "thumbnail": "/thumbs/neon-moto.webp",
     "screenshots": [
       "/thumbs/neon-moto.webp"
@@ -1196,15 +1248,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Gas, Brake, and Tilt Buttons on Screen",
       "summary": "Accelerate with W/Up, balance with A/D, brake with S, and bunny hop with Space."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "orbit-dash",
     "title": "Orbit Dash",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Dodge incoming obstacles by quickly switching between inner and outer orbital paths.",
-    "howToPlay": "Switch orbital rings around pulsing celestial cores. Controls: Tap, Click, or press Space to jump from your current orbit to the next orbital ring. Pro Tip: Watch for green clearance windows—switching orbits while passing an obstacle will instantly destroy your probe!",
+    "description": "Single-tap planetary gravity ring jumper. Orbit glowing stellar bodies and dash across concentric orbital bands to dodge orbiting space debris and rogue comets.",
+    "howToPlay": "Switch orbital rings to dodge floating space rocks. Controls: Tap Screen, Click, or press Spacebar to dash between inner and outer orbits. Pro Tip: Wait until space rocks have cleared your exit trajectory before leaping.",
     "thumbnail": "/thumbs/orbit-dash.webp",
     "screenshots": [
       "/thumbs/orbit-dash.webp"
@@ -1242,15 +1295,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Tap Anywhere to Switch Orbit Track",
       "summary": "Press Space or Tap to switch between concentric orbital rings and dodge debris."
-    }
+    },
+    "rating": 4.6
   },
   {
     "id": "shadow-tag",
-    "title": "Shadow Tag",
+    "title": "Phantom Heist",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Navigate a procedurally generated maze while avoiding relentless AI shadow pursuers.",
-    "howToPlay": "Survive in the dark while hunting radiant light orbs. Controls: WASD or Touch D-pad to move, collect glowing light orbs while avoiding roaming shadows. Pro Tip: Shadows react to rapid movement—walk slowly along walls to slip past their peripheral vision cones.",
+    "description": "Moonlit grand museum heist. Sneak across alternating marble floors and crimson velvet runners, dodge patrolling guard flashlights, claim the curator keycard, and extract from the rooftop helipad.",
+    "howToPlay": "Infiltrate high-security gallery wings undetected. Controls: Move with WASD or Arrow Keys, crouch with C or Shift, hide in lockers or unlock the vault using E or F, and throw distraction decoys with Space or Click. Pro Tip: Wait in shadowed alcoves until guard flashlights sweep past.",
     "thumbnail": "/thumbs/shadow-tag.webp",
     "screenshots": [
       "/thumbs/shadow-tag.webp"
@@ -1275,7 +1329,9 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "WASD",
-        "Shift",
+        "Arrows",
+        "E",
+        "C",
         "Space"
       ],
       "keybindings": [
@@ -1286,32 +1342,42 @@ export const GAMES_DATABASE = [
             "S",
             "D"
           ],
-          "label": "Stealth Navigation"
+          "label": "Infiltration Movement"
         },
         {
           "keys": [
+            "E",
+            "F"
+          ],
+          "label": "Interact / Unlock Vault"
+        },
+        {
+          "keys": [
+            "C",
             "Shift"
           ],
-          "label": "Shadow Sprint"
+          "label": "Crouch / Stealth"
         },
         {
           "keys": [
-            "Space"
+            "Space",
+            "Click"
           ],
-          "label": "Cloak / Decoy"
+          "label": "Throw Distraction Pebble"
         }
       ],
-      "touch": "Virtual Stick + Cloak Badge",
-      "summary": "Sneak past surveillance drones with WASD. Hold Shift to sprint between shadows."
-    }
+      "touch": "Virtual Joystick + Crouch / Decoy / Action Buttons",
+      "summary": "Move with WASD/Arrows, crouch with C/Shift, interact with E/F, and toss distraction pebbles with Space or Click."
+    },
+    "rating": 4.7
   },
   {
     "id": "grid-claim",
-    "title": "Domain Conquest",
+    "title": "Laser Slicer",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Carve out and expand your colorful territory in a fast-paced spatial conquest battle. Enclose open sectors to paint them in your color while cutting off invading rivals.",
-    "howToPlay": "Enclose territory to claim the board. Controls: Steer your painter with Arrow Keys, WASD, or Touch Drag. Pro Tip: Stay close to your home boundary to defend against enemy line-cutters.",
+    "description": "Stained-glass studio perimeter slicing puzzle. Venture across the jeweled canvas to carve closed gilt-brass polygons and uncover mosaic art while dodging crystal sentinels.",
+    "howToPlay": "Slice and enclose stained-glass polygons. Controls: Use Arrow keys or WASD to travel along borders; cut into open space to claim mosaic artwork. Pro Tip: Never let a crystal sentinel touch your active cutting line before you reach a wall!",
     "thumbnail": "/thumbs/grid-claim.webp",
     "screenshots": [
       "/thumbs/grid-claim.webp"
@@ -1345,20 +1411,21 @@ export const GAMES_DATABASE = [
             "S",
             "D"
           ],
-          "label": "Carve Territory Path"
+          "label": "Border Travel / Cut Path"
         }
       ],
-      "touch": "Swipe in Desired Direction",
-      "summary": "Move out from base with Arrow keys or WASD to draw territory, return to claim."
-    }
+      "touch": "Swipe or Virtual D-Pad",
+      "summary": "Carve closed polygons across the stained-glass studio board while avoiding crystal sentinels."
+    },
+    "rating": 4.8
   },
   {
     "id": "pixel-gridiron",
-    "title": "Touchdown Blitz: Retro Football",
+    "title": "Gridiron Blitz",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Take the field in a high-octane retro football showdown. Read defensive blitzes, lead your receivers with pinpoint bullet passes, and sprint into the endzone for game-winning touchdowns.",
-    "howToPlay": "Score electrifying touchdowns in arcade football. Controls: Drag & release or Space to pass, steer your receiver with Arrow Keys or WASD into the endzone. Pro Tip: Lead your receiver into open turf before the defensive line collapses!",
+    "description": "Retro Bowl inspired 8-bit football action on emerald stadium turf. Read defensive coverage, bullet passes to wide receivers on slant routes, and juke past linebackers for touchdowns.",
+    "howToPlay": "Drive down the field and score touchdowns. Controls: Press Space or Enter to snap, click and drag back from quarterback to aim pass trajectory, and release to throw. Juke defenders left/right with A/D or Left/Right Arrows and trigger spin moves with Space. Press 1-3 pre-snap to pick plays. Pro Tip: Lead your receivers into open space on crossing routes!",
     "thumbnail": "/thumbs/pixel-gridiron.webp",
     "screenshots": [
       "/thumbs/pixel-gridiron.webp"
@@ -1382,45 +1449,54 @@ export const GAMES_DATABASE = [
     "slugAliases": [],
     "controls": {
       "keyboard": [
-        "WASD",
+        "A/D",
         "Arrows",
-        "Space"
+        "Space",
+        "1-3"
       ],
       "keybindings": [
         {
           "keys": [
-            "W",
             "A",
-            "S",
-            "D"
+            "D",
+            "Left",
+            "Right"
           ],
-          "label": "Run / Evade Defenders"
+          "label": "Juke Left / Right"
         },
         {
           "keys": [
             "Space"
           ],
-          "label": "Pass Ball / Stiff Arm"
+          "label": "Snap / Spin / Kick"
+        },
+        {
+          "keys": [
+            "1-3"
+          ],
+          "label": "Select Play Route"
         }
       ],
-      "touch": "Touch to Steer Runner, Tap Receiver to Throw",
-      "summary": "Evade tacklers with WASD or Arrows. Press Space to throw or execute special moves."
-    }
+      "touch": "Drag Back to Aim Pass, Drag Left/Right to Juke",
+      "summary": "Drag back to throw passes, juke defenders with A/D or Left/Right Arrows, and press Space to snap, spin, or kick."
+    },
+    "rating": 4.9
   },
   {
     "id": "dual-circuit",
-    "title": "Dual Spark: Orbit Sync",
+    "title": "Dual Spark Co-op",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Guide two synchronously orbiting energy sparks through a hazardous gauntlet of obstacles. Rotate the orbital axis to squeeze past barriers in perfect harmonious flow.",
-    "howToPlay": "Navigate twin orbiting sparks. Controls: Tap, Click, or Space to reverse orbital rotation direction. Pro Tip: Match the rotation rhythm to the spacing of upcoming split obstacles.",
+    "description": "Clockwork copper-relay workshop co-op puzzle. Guide two wind-up robots through riveted girder chambers, holding pressure plates, riding piston lifts, and unlocking iris gates together.",
+    "howToPlay": "Cooperate to solve clockwork workshop chambers. Controls: Move with A/D or Arrow Keys, jump with W, Up Arrow, or Space, and swap between copper & cobalt bots with Tab, Q, or E. Stand on matching pressure plates to open iris gates. Pro Tip: Plan both bots' paths together so neither gets locked behind a closed gate.",
     "thumbnail": "/thumbs/dual-circuit.webp",
     "screenshots": [
       "/thumbs/dual-circuit.webp"
     ],
     "tags": [
       "puzzle",
-      "casual"
+      "casual",
+      "2-player"
     ],
     "src": "/games/active/dual-circuit/index.html",
     "mobile": true,
@@ -1436,29 +1512,47 @@ export const GAMES_DATABASE = [
     "slugAliases": [],
     "controls": {
       "keyboard": [
-        "Mouse",
-        "Click",
-        "Drag"
+        "WASD",
+        "Arrows",
+        "Space",
+        "Tab"
       ],
       "keybindings": [
         {
           "keys": [
-            "Mouse"
+            "A",
+            "D"
           ],
-          "label": "Trace Circuit Pathway"
+          "label": "Move Active Robot"
+        },
+        {
+          "keys": [
+            "W",
+            "Space"
+          ],
+          "label": "Jump Across Platforms"
+        },
+        {
+          "keys": [
+            "Tab",
+            "Q",
+            "E"
+          ],
+          "label": "Swap Clockwork Bot"
         }
       ],
-      "touch": "Drag Finger Between Matching Circuit Terminals",
-      "summary": "Connect matching pulse terminals without letting circuit traces cross each other."
-    }
+      "touch": "On-Screen D-Pad + Jump & Swap Buttons",
+      "summary": "Move with A/D or Arrows, jump with W/Space, and swap bots with Tab, Q, or E."
+    },
+    "rating": 4.8
   },
   {
     "id": "grid-connect-4",
-    "title": "Four in a Row: Master Blitz",
+    "title": "Four in a Row",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Drop checkers into the classic vertical grid to connect four of your color in a row. Outsmart clever AI opponents across horizontal, vertical, and diagonal strategies.",
-    "howToPlay": "Connect 4 tokens in a row solo vs AI or in 2-Player Local Desk-Mate mode! Controls: P1 steers with A/D and drops with S or Space; P2 steers with Left/Right and drops with Down or Enter. Number keys 1-7 drop into columns. Pro Tip: Build double-threat diagonals to force an unavoidable win!",
+    "description": "Beloved tabletop classic with tactile yellow plastic frame and crimson and navy chips. Challenge intelligent AI or play against a friend in 2-Player local Desk-Mate mode.",
+    "howToPlay": "Drop colored discs into seven vertical columns. Controls: Click a column or tap numbers 1-7 to drop your chip. Connect 4 matching pieces horizontally, vertically, or diagonally. Pro Tip: Create open-ended 3-in-a-row traps that guarantee a win on the next turn.",
     "thumbnail": "/thumbs/grid-connect-4.webp",
     "screenshots": [
       "/thumbs/grid-connect-4.webp"
@@ -1474,8 +1568,31 @@ export const GAMES_DATABASE = [
       "2P_DESK_MATE"
     ],
     "deskMateSchema": {
-      "p1": { "label": "Red", "keys": ["A", "D", "S", "Space", "1-7"], "touchZone": "column" },
-      "p2": { "label": "Yellow", "keys": ["Left", "Right", "Down", "Enter", "J", "L", "K", "1-7"], "touchZone": "column" }
+      "p1": {
+        "label": "Red",
+        "keys": [
+          "A",
+          "D",
+          "S",
+          "Space",
+          "1-7"
+        ],
+        "touchZone": "column"
+      },
+      "p2": {
+        "label": "Yellow",
+        "keys": [
+          "Left",
+          "Right",
+          "Down",
+          "Enter",
+          "J",
+          "L",
+          "K",
+          "1-7"
+        ],
+        "touchZone": "column"
+      }
     },
     "src": "/games/active/grid-connect-4/index.html",
     "mobile": true,
@@ -1511,15 +1628,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Tap Desired Column to Drop Disc",
       "summary": "Click column or press 1-7 to drop token. Align 4 tokens horizontally, vertically, or diagonally."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "plasma-assault",
-    "title": "Plasma Assault",
+    "title": "Nova Inertia 360",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Blast waves of alien threats in this vertical shoot-em-up with auto-fire.",
-    "howToPlay": "Blast through armada formations in a classic shmup. Controls: Mouse or WASD to fly, Auto-fire engaged, Space to unleash charged plasma beam. Pro Tip: Graze enemy bullets closely to charge your hyper-bomb gauge twice as fast!",
+    "description": "Asteroids-style 360-degree rotational drift space shooter. Manage ship thruster inertia, shatter crystalline asteroids into harmless fragments, and repel incoming pirate raiders.",
+    "howToPlay": "Drift in zero gravity while blasting space threats. Controls: Rotate with A/D or Left/Right, engage thrusters with W or Up Arrow, Fire plasma blasters with Space. Pro Tip: Feather your thrusters in short bursts to maintain firing control while drifting.",
     "thumbnail": "/thumbs/plasma-assault.webp",
     "screenshots": [
       "/thumbs/plasma-assault.webp"
@@ -1574,15 +1692,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Touch & Drag Jet with Auto-Fire",
       "summary": "Dodge enemy bullets with WASD. Space fires primary plasma, Shift detonates bombs."
-    }
+    },
+    "rating": 4.7
   },
   {
     "id": "neon-snake",
-    "title": "Viper Arcade",
+    "title": "Slither Surge",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Slither across an organic arcade meadow in this modern evolution of the classic snake. Feast on juicy ruby apples, avoid your growing tail, and hunt golden bonus stars.",
-    "howToPlay": "Guide the hungry viper to eat apples. Controls: Steer with Arrow Keys, WASD, or Swipe gestures. Pro Tip: Circle around your tail in tight concentric loops to maximize board space.",
+    "description": "Charming arcade snake on a sunny orchard lawn. Slither across fresh green grass, gobble crisp ruby apples, and grow your tail while navigating tight turns with squash-and-stretch joy.",
+    "howToPlay": "Guide the hungry serpent to eat fruit and grow. Controls: Curve left or right with A/D or Left/Right Arrow keys (or hold left/right side of touchscreen), and hold Space or Shift to dash boost. Pro Tip: Slither along perimeter walls as your tail gets longer to leave the center arena open for turns.",
     "thumbnail": "/thumbs/neon-snake.webp",
     "screenshots": [
       "/thumbs/neon-snake.webp"
@@ -1608,31 +1727,41 @@ export const GAMES_DATABASE = [
     ],
     "controls": {
       "keyboard": [
-        "WASD",
-        "Arrows"
+        "A/D",
+        "Arrows",
+        "Space",
+        "Shift"
       ],
       "keybindings": [
         {
           "keys": [
-            "W",
             "A",
-            "S",
-            "D"
+            "D",
+            "Left",
+            "Right"
           ],
-          "label": "Turn Snake (Up/Down/Left/Right)"
+          "label": "Turn Left / Right"
+        },
+        {
+          "keys": [
+            "Space",
+            "Shift"
+          ],
+          "label": "Speed Dash Boost"
         }
       ],
-      "touch": "Swipe in Desired Direction to Turn",
-      "summary": "Steer the serpent with WASD or Arrow keys. Collect glowing energy orbs to grow."
-    }
+      "touch": "Hold Left / Right Screen Half to Turn + Dash Button",
+      "summary": "Turn left/right with A/D or Left/Right Arrows, and hold Space or Shift to dash."
+    },
+    "rating": 4.8
   },
   {
     "id": "shatter-crush",
     "title": "Shatter Crush",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Smash through colorful brick walls with precision paddle control and a bouncing energy ball.",
-    "howToPlay": "Smash neon crystal bricks with high-velocity spheres. Controls: Mouse, Touch, or A/D to position paddle. Space to launch ball. Pro Tip: Aim for the upper corners to breach behind the brick wall and let the ball bounce autonomously off the ceiling!",
+    "description": "Stained-glass brick breaker with authentic paddle spin physics. Curve bouncing steel spheres into multi-colored glass panes, trigger explosive multiballs, and catch laser power-ups.",
+    "howToPlay": "Clear all colored glass bricks from the board. Controls: Move paddle with Mouse, Left/Right arrows, or Touch drag. Press Space or Click to launch ball. Pro Tip: Striking the ball on the paddle edge imparts steep angle curves to reach upper brick layers.",
     "thumbnail": "/thumbs/shatter-crush.webp",
     "screenshots": [
       "/thumbs/shatter-crush.webp"
@@ -1680,15 +1809,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Touch & Drag Paddle Horizontally",
       "summary": "Move paddle with A/D, Arrow keys, or Mouse drag to ricochet the sphere and shatter bricks."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "cyber-rogue",
-    "title": "Rift Hunter: Dungeon Raider",
+    "title": "Tactical Hoplite",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Enter deep subterranean rifts filled with ancient monsters and lost treasures. Collect enchanted blades, cast fiery spells, and defeat dungeon guardians to escape alive.",
-    "howToPlay": "Raid mystical underground dungeons. Controls: Move with WASD/Arrows, Attack with Space, Drink Potion with Q. Pro Tip: Keep enemies at distance using ranged spells before closing in for sword strikes.",
+    "description": "Turn-based tactical dungeon crawler inspired by Hoplite. Command a bronze-armored warrior on a hexagonal grid, chaining spear thrusts, shield bashes, and leaping strikes past mythical beasts.",
+    "howToPlay": "Navigate turn-based hex tactical dungeons. Controls: Click adjacent hex tiles to move or strike with your spear. Use number keys or action buttons for special leap and shield abilities. Pro Tip: Line up enemies along straight hex axes to impale multiple foes with a single lunge.",
     "thumbnail": "/thumbs/cyber-rogue.webp",
     "screenshots": [
       "/thumbs/cyber-rogue.webp"
@@ -1735,15 +1865,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Tap Adjacent Tile to Move or Attack",
       "summary": "Move in grid steps with WASD. Walk into rogue drones to strike them."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "neon-drift-3d",
     "title": "Touge Legends 3D",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "Conquer steep mountain passes in this 3D downhill drifting masterpiece. Tune your sports coupe, initiate weight transfers into hairpin turns, and master the downhill touge.",
-    "howToPlay": "Drift downhill mountain passes in 3D. Controls: Steer with A/D or Left/Right, Accelerate with W/Up, Handbrake with Space. Pro Tip: Counter-steer immediately when the rear kicks out to lock in your drift line.",
+    "description": "OutRun-style pseudo-3D mountain downhill pass racer. Power slide through misty hairpin switchbacks, dodge guardrails, and master counter-steering on Japanese touge roads.",
+    "howToPlay": "Race down mountain switchbacks in 3D. Controls: Steer with A/D or Left/Right arrows, Accelerate with W/Up, Brake with S/Down, hold Shift or Z to initiate drift, and press Space for 3-tier Nitro Overdrive. Pro Tip: Initiate your drift before turning into the apex to prevent understeer into the guardrail.",
     "thumbnail": "/thumbs/neon-drift-3d.webp",
     "screenshots": [
       "/thumbs/neon-drift-3d.webp"
@@ -1769,8 +1900,8 @@ export const GAMES_DATABASE = [
       "keyboard": [
         "WASD",
         "Arrows",
-        "Space",
-        "Shift"
+        "Shift",
+        "Space"
       ],
       "keybindings": [
         {
@@ -1789,28 +1920,30 @@ export const GAMES_DATABASE = [
         },
         {
           "keys": [
-            "Space"
+            "Shift",
+            "Z"
           ],
           "label": "Initiate Drift"
         },
         {
           "keys": [
-            "Shift"
+            "Space"
           ],
           "label": "Nitro Overdrive"
         }
       ],
-      "touch": "Analog Steering Wheel + Drift & Boost Buttons",
-      "summary": "Steer with WASD or Left Stick. Tap Space to swing car into high-score drift."
-    }
+      "touch": "Virtual Thumbstick + Drift, Nitro & Brake Buttons",
+      "summary": "Steer with WASD or Arrows, hold Shift/Z to swing into a high-score drift, and fire Nitro with Space."
+    },
+    "rating": 4.9
   },
   {
     "id": "gravity-shift",
-    "title": "Gravity Shift",
-    "category": "puzzle",
+    "title": "Gravity Runner",
+    "category": "action",
     "creator": "NexoraPlay",
-    "description": "A mind-bending puzzle platformer where you flip gravity to traverse rooms.",
-    "howToPlay": "Invert personal gravity to run on ceilings and floors. Controls: Click, Tap, or Space to flip gravity ceiling-to-floor. Avoid spikes and lasers. Pro Tip: Invert gravity mid-air to navigate intricate zigzag spike corridors!",
+    "description": "8-player G-Switch multi-lane gravity runner. Invert personal gravity to sprint on ceilings and floors, dodging static track obstacles and outrunning competitive AI runners.",
+    "howToPlay": "Sprint along multi-tier magnetic tracks. Controls: Tap Screen, Click, or press Spacebar to flip gravity between ceiling and floor. Pro Tip: Flip gravity early when gaps appear to land safely on opposite platforms.",
     "thumbnail": "/thumbs/gravity-shift.webp",
     "screenshots": [
       "/thumbs/gravity-shift.webp"
@@ -1849,15 +1982,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Tap Screen to Flip Gravity",
       "summary": "Press Space or Tap to flip gravity upside down and dodge ceiling/floor hazards."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "hex-defense",
-    "title": "Citadel Hex: Bastion Defense",
+    "title": "Citadel Bastion",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Protect your hexagonal power core from waves of incoming invaders. Build and rotate defensive energy barriers, link power conduits, and blast intruders.",
-    "howToPlay": "Defend your central hex core. Controls: Click hex slots to construct or upgrade defensive towers. Pro Tip: Place slow-beam towers at outer perimeter choke points to bunch up enemy waves.",
+    "description": "Hexagonal fortress defense on a stormy island bastion. Place elemental ballistas, catapults, and frost towers on strategic hex chokepoints to repel waves of siege invaders.",
+    "howToPlay": "Defend your central fortress keep. Controls: Click hex building plots to construct or upgrade defensive towers, and press 1-4 to quick-select turret types. Pro Tip: Place slowing frost towers near sharp path corners so your heavy catapults get multiple shots.",
     "thumbnail": "/thumbs/hex-defense.webp",
     "screenshots": [
       "/thumbs/hex-defense.webp"
@@ -1899,17 +2033,18 @@ export const GAMES_DATABASE = [
           "label": "Quick-Select Turret Type"
         }
       ],
-      "touch": "Tap Turret Icon then Tap Hex Node to Deploy",
+      "touch": "Tap Turret Icon then Tap Hex Tile to Deploy",
       "summary": "Deploy laser and plasma towers along the malware path using Mouse Click."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "rhythm-tap",
-    "title": "Rhythm Tap",
+    "title": "Beat Storm",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "A fast-paced rhythm game synchronizing Web Audio API beats with falling neon notes.",
-    "howToPlay": "Hit falling rhythm notes to synthwave beats. Controls: Tap lanes or hit D, F, J, K keys exactly when notes cross the neon target line. Pro Tip: Keep your eyes locked on the target hit line and use peripheral vision to anticipate oncoming note density.",
+    "description": "4-lane vertical note highway pumping energetic 128 BPM electronic music. Tap falling notes on the target line, sustain long synth holds, and rack up flawless combo streaks.",
+    "howToPlay": "Hit falling musical notes in time with the song. Controls: Press D, F, J, K keys (or tap the 4 on-screen highway lanes) as notes reach the strike line. Pro Tip: Keep your eyes focused slightly above the strike bar to read upcoming note patterns.",
     "thumbnail": "/thumbs/rhythm-tap.webp",
     "screenshots": [
       "/thumbs/rhythm-tap.webp"
@@ -1950,16 +2085,17 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Tap 4 Corresponding Touch Zones at Bottom",
-      "summary": "Hit D, F, J, K keys exactly as incoming rhythm pulses cross the neon strike bar."
-    }
+      "summary": "Hit D, F, J, K keys exactly as incoming notes cross the concert stage strike bar."
+    },
+    "rating": 4.7
   },
   {
     "id": "neon-strike-force",
-    "title": "Sky Striker: Air Assault",
+    "title": "Citadel Interceptor",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Scramble your fighter jet into chaotic top-down dogfights. Evade enemy missile barrages, unleash homing heat-seekers, and take down massive aerial dreadnoughts.",
-    "howToPlay": "Pilot advanced fighter aircraft into aerial combat. Controls: Move with Mouse or Arrows, Fire with Left Click or Space. Pro Tip: Pick up weapon crates to upgrade from twin cannons to plasma lasers.",
+    "description": "Cold-war defense bunker ballistic interceptor game in the style of Missile Command. Track incoming ballistic MIRVs on radar, lead target trajectories, and detonate protective flak blooms.",
+    "howToPlay": "Defend city bunkers from falling ballistic missiles. Controls: Move mouse or tap screen to aim crosshairs, Left Click to launch an interceptor missile that detonates at cursor location. Pro Tip: Aim ahead of incoming missile trails and let clusters fly into expanding flak explosions!",
     "thumbnail": "/thumbs/neon-strike-force.webp",
     "screenshots": [
       "/thumbs/neon-strike-force.webp"
@@ -1983,45 +2119,35 @@ export const GAMES_DATABASE = [
     "slugAliases": [],
     "controls": {
       "keyboard": [
-        "WASD",
         "Mouse",
-        "Click",
-        "Space"
+        "Click"
       ],
       "keybindings": [
         {
           "keys": [
-            "W",
-            "A",
-            "S",
-            "D"
+            "Mouse"
           ],
-          "label": "Infantry Movement"
+          "label": "Aim Radar Crosshair"
         },
         {
           "keys": [
             "Click"
           ],
-          "label": "Fire Tactical Rifle"
-        },
-        {
-          "keys": [
-            "Space"
-          ],
-          "label": "Combat Roll"
+          "label": "Launch Interceptor Missile"
         }
       ],
-      "touch": "Dual Stick (Move Left, Aim/Shoot Right)",
-      "summary": "Control agent with WASD. Aim and shoot with Mouse Cursor. Roll with Space."
-    }
+      "touch": "Tap Screen to Target Interceptor Flak",
+      "summary": "Aim crosshair with Mouse or Touch, Click to launch interceptor missile."
+    },
+    "rating": 4.8
   },
   {
     "id": "cyber-city-builder",
     "title": "Skyline Architect",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Design and manage a thriving modern metropolis. Zone residential brownstones, commercial glass towers, and industrial power plants while balancing energy grids and green city parks.",
-    "howToPlay": "Build and zone an expanding modern city. Controls: Select zone types from the blueprint palette and click grid tiles to build. Pro Tip: Keep dirty industrial plants separated from residential neighborhoods with green parks.",
+    "description": "Isometric city planning and zoning puzzle. Balance residential brownstones, commercial retail towers, parks, and power plants across a grid to maximize urban happiness and tax revenue.",
+    "howToPlay": "Plan and expand a prosperous isometric city. Controls: Click grid tiles to place selected building zones, drag to pan, scroll wheel to zoom, and press R to rotate structures. Pro Tip: Surround commercial towers with parks and residential apartments to maximize property tax yield.",
     "thumbnail": "/thumbs/cyber-city-builder.webp",
     "screenshots": [
       "/thumbs/cyber-city-builder.webp"
@@ -2047,43 +2173,42 @@ export const GAMES_DATABASE = [
       "keyboard": [
         "Mouse",
         "Click",
-        "WASD"
+        "R"
       ],
       "keybindings": [
-        {
-          "keys": [
-            "W",
-            "A",
-            "S",
-            "D"
-          ],
-          "label": "Pan Isometric Camera"
-        },
         {
           "keys": [
             "Click"
           ],
           "label": "Zone Sector / Build Structure"
+        },
+        {
+          "keys": [
+            "R"
+          ],
+          "label": "Rotate Building"
         }
       ],
-      "touch": "Pinch to Zoom, Drag to Pan, Tap to Build",
-      "summary": "Pan city grid with WASD. Select building category and Click to place skyline towers."
-    }
+      "touch": "Drag to Pan, Tap to Build, On-Screen Zoom Buttons",
+      "summary": "Select a zone category, rotate with R, drag to pan, and Click to place skyline towers."
+    },
+    "rating": 4.8
   },
   {
     "id": "synthwave-tennis",
-    "title": "Synthwave Tennis",
+    "title": "Grand Slam Tennis",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Fast-paced future sports. Hit trick shots with curving ball physics across neon-lit retro-future courts.",
-    "howToPlay": "Play curve-shot retro table tennis against adaptive AI. Controls: W/S or Arrow Keys to move paddle. Hit ball while moving to impart curved spin shots. Pro Tip: Slice the ball sharply toward opposing table corners to force the AI opponent into impossible recovery dives!",
+    "description": "Sunlit clay stadium tennis court. Slice volleys, hit parabolic lobs, and time topspin winners in single-player or 2-Player local Desk-Mate matches.",
+    "howToPlay": "Play fast-paced arcade tennis. Controls: Player 1 moves left/right with A/D (or Mouse/Touch drag) and sets Topspin/Slice with W/S; in 2P Desk-Mate mode, Player 2 moves with Left/Right Arrows and spins with Up/Down Arrows. Press Space or Enter to start/rematch. Pro Tip: Apply topspin on deep shots to curve fast winners past your opponent.",
     "thumbnail": "/thumbs/synthwave-tennis.webp",
     "screenshots": [
       "/thumbs/synthwave-tennis.webp"
     ],
     "tags": [
       "sports",
-      "arcade"
+      "arcade",
+      "2-player"
     ],
     "src": "/games/active/synthwave-tennis/index.html",
     "mobile": true,
@@ -2099,38 +2224,46 @@ export const GAMES_DATABASE = [
     "slugAliases": [],
     "controls": {
       "keyboard": [
-        "W",
-        "S",
-        "Up",
-        "Down",
+        "A/D",
+        "W/S",
+        "Arrows",
         "Space"
       ],
       "keybindings": [
         {
           "keys": [
-            "W",
-            "S"
+            "A",
+            "D"
           ],
-          "label": "Position Player Racket"
+          "label": "Move P1 Left / Right"
         },
         {
           "keys": [
-            "Space"
+            "W",
+            "S"
           ],
-          "label": "Smash Shot"
+          "label": "Topspin / Slice Shot"
+        },
+        {
+          "keys": [
+            "Left",
+            "Right"
+          ],
+          "label": "Move P2 Left / Right (2P)"
         }
       ],
-      "touch": "Drag Finger Vertically to Guide Racket",
-      "summary": "Move paddle with W/S or Arrow keys. Angle return shots to outplay the rival bot."
-    }
+      "touch": "Drag Finger Horizontally to Guide Racket",
+      "summary": "Move left/right with A/D (or touch drag), apply spin with W/S, and use Arrow keys for P2."
+    },
+    "rating": 4.7
   },
   {
     "id": "glitch-typing",
-    "title": "Type Surge: Word Blitz",
+    "title": "Type Defense",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Sharpen your keyboard mastery in a fast-paced arcade typing sprint. Type incoming words before they reach your defense barrier and maintain high accuracy for frenzy mode.",
-    "howToPlay": "Type words to destroy incoming threats. Controls: Type letters on your keyboard. Pro Tip: Focus on typing the word closest to the baseline first to prevent breaches.",
+    "description": "Twilight brass sky bastion defense. Type each descending clockwork airship's parchment word banner accurately to fire your twin-barrel brass arc-cannon before enemies breach the wall.",
+    "howToPlay": "Defend your brass sky bastion against descending airships. Controls: Type the letters A-Z of an active word banner to lock on and fire automatically (Backspace cancels lock). Press Space when Arc Charge reaches 100% to clear the sky. Pro Tip: Target the lowest airship first to buy breathing room.",
     "thumbnail": "/thumbs/glitch-typing.webp",
     "screenshots": [
       "/thumbs/glitch-typing.webp"
@@ -2155,7 +2288,7 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "A-Z",
-        "Enter",
+        "Space",
         "Backspace"
       ],
       "keybindings": [
@@ -2167,22 +2300,23 @@ export const GAMES_DATABASE = [
         },
         {
           "keys": [
-            "Enter"
+            "Space"
           ],
-          "label": "Execute Cleanse Command"
+          "label": "Detonate EMP Blast (100%)"
         }
       ],
       "touch": "On-Screen Virtual Keyboard",
-      "summary": "Type incoming viral words accurately to disintegrate them before mainframe impact."
-    }
+      "summary": "Type incoming word letters directly (auto-fires per keystroke) and press Space at 100% charge for EMP."
+    },
+    "rating": 4.7
   },
   {
     "id": "quantum-pinball",
-    "title": "Quantum Pinball",
+    "title": "Grand Pinball",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "A stunning physics-driven pinball simulation with teleporting ramps, multi-ball gravity wells, and massive neon jackpots.",
-    "howToPlay": "Flick high-energy balls into quantum bumpers and ramps. Controls: Left Arrow / A for left flipper, Right Arrow / D for right flipper, Hold Space to pull plunger. Pro Tip: Trap the ball on a raised flipper to calm the pace, then aim precisely for the central multiball jackpot ramp!",
+    "description": "Retro cobalt-enamel and brushed-brass arcade pinball cabinet with flipper impulse reflection, pop bumpers, ruby drop targets, A/B/C rollover lamps, and mechanical chime audio.",
+    "howToPlay": "Keep the pinball in play and rack up bumper scores. Controls: Left Flipper with A or Left Arrow; Right Flipper with D or Right Arrow. Ball launches automatically. Pro Tip: Cradle the ball on your flipper to aim deliberate shots up the multiplier ramps!",
     "thumbnail": "/thumbs/quantum-pinball.webp",
     "screenshots": [
       "/thumbs/quantum-pinball.webp"
@@ -2206,11 +2340,8 @@ export const GAMES_DATABASE = [
     "slugAliases": [],
     "controls": {
       "keyboard": [
-        "A",
-        "D",
-        "Left",
-        "Right",
-        "Space"
+        "WASD",
+        "Arrows"
       ],
       "keybindings": [
         {
@@ -2218,33 +2349,28 @@ export const GAMES_DATABASE = [
             "A",
             "Left"
           ],
-          "label": "Left Quantum Flipper"
+          "label": "Left Flipper"
         },
         {
           "keys": [
             "D",
             "Right"
           ],
-          "label": "Right Quantum Flipper"
-        },
-        {
-          "keys": [
-            "Space"
-          ],
-          "label": "Spring Plunger Launch"
+          "label": "Right Flipper"
         }
       ],
-      "touch": "Tap Left Screen for Left Flipper, Right for Right Flipper",
-      "summary": "Flippers with A and D (or Left/Right Arrows). Hold Spacebar to launch ball."
-    }
+      "touch": "Left / Right Screen Tap Zones",
+      "summary": "Tap left side for left flipper, right side for right flipper."
+    },
+    "rating": 4.8
   },
   {
     "id": "neon-drops",
     "title": "Orb Drop: Bubble Merge",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Drop and merge squishy bouncing orbs in this addictive physics puzzle. Combine matching colored bubbles to evolve them into giant radiant spheres without overflowing the container.",
-    "howToPlay": "Drop and merge matching spheres. Controls: Move mouse or finger to position dropper, click/release to drop. Pro Tip: Group smaller bubbles on one side so larger spheres can settle together.",
+    "description": "Juicy fruit circle-packing physics merge puzzle in the style of Suika. Drop plump strawberries, oranges, and apples into a wooden jar, watching identical fruits squish, bounce, and merge into giant watermelons!",
+    "howToPlay": "Drop and merge bouncy fruit spheres. Controls: Move mouse or finger horizontally to position dropper, click or release to drop fruit. Two identical fruits merge into the next larger fruit. Pro Tip: Keep smaller fruits on top of larger ones to avoid burying merge candidates.",
     "thumbnail": "/thumbs/neon-drops.webp",
     "screenshots": [
       "/thumbs/neon-drops.webp"
@@ -2293,15 +2419,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Drag Finger to Aim Drop, Release to Drop Orb",
       "summary": "Move mouse or finger to position orb dropper. Click or release to drop and merge!"
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "neon-grid-runner",
-    "title": "Phase Runner: Laser Sprint",
+    "title": "Phase Runner",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Test your split-second reflexes in a 3-lane obstacle sprint. Phase between lanes, slide under low barriers, and leap over plasma hurdles at blistering speed.",
-    "howToPlay": "Reflex sprint across 3 lanes. Controls: A/D or Left/Right to change lanes, W/Up to Jump, S/Down to Slide. Pro Tip: Slide immediately after landing a jump to transition smoothly under low hurdles.",
+    "description": "High-speed bullet train rooftop lane runner. Phase between three aerodynamic train car lanes, leaping over electrical catenary wires and sliding under overhead tunnel gantries.",
+    "howToPlay": "Sprint along bullet train rooftops. Controls: Change lanes with A/D or Left/Right arrows, Jump with Space, W, or Up Arrow, Slide with S or Down Arrow. Pro Tip: Shift lanes while airborne to land safely in an open lane.",
     "thumbnail": "/thumbs/neon-grid-runner.webp",
     "screenshots": [
       "/thumbs/neon-grid-runner.webp"
@@ -2353,15 +2480,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Swipe Left/Right to Switch Tracks, Swipe Up to Jump, Swipe Down to Slide",
       "summary": "Navigate 3 high-speed tracks with A/D. Jump with Space/W, slide with S."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "stickman-rope",
     "title": "Grapple Wire",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Deploy your magnetic grapple wire to swing from ceiling nodes. Maintain momentum, release at the perfect angle, and don't fall into the digital abyss.",
-    "howToPlay": "Hook and swing across skyscraper canyons. Controls: Click and hold to cast grapple rope to anchor pins, release to fly through the air! Pro Tip: Release your rope at a 45-degree upward angle to convert swinging momentum into massive forward distance!",
+    "description": "Madbox Stickman Hook style pendulum acrobat physics game in an industrial shipyard. Fire steel cables to yellow gantry cranes, swing past hazard girders, and bounce off trampoline safety nets.",
+    "howToPlay": "Swing across construction crane anchors. Controls: Click, Tap, or hold Spacebar to hook onto nearest gantry anchor, release to launch forward. Pro Tip: Release at the lowest point of your swing arc to convert pendulum momentum into maximum horizontal speed.",
     "thumbnail": "/thumbs/stickman-rope.webp",
     "screenshots": [
       "/thumbs/stickman-rope.webp"
@@ -2399,16 +2527,17 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Touch & Hold to Grapple Anchor, Release to Launch",
-      "summary": "Click and hold to grapple nearest glowing node. Release to launch forward."
-    }
+      "summary": "Click and hold to grapple nearest glowing anchor. Release to launch forward."
+    },
+    "rating": 4.8
   },
   {
     "id": "territory-io",
-    "title": "Territory.io",
+    "title": "Hex Conquest",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Expand your neon territory. Draw lines outside your zone and connect back to capture area. Cut enemy lines to destroy them, but protect your own trail!",
-    "howToPlay": "Conquer the grid by drawing enclosed territory loops. Controls: Move your neon cube outside home base to draw borders. Enclose territory to conquer it. Pro Tip: Cut off rival commanders while they are drawing outside their territory to eliminate them and absorb their land!",
+    "description": "Medieval parchment war table conquest game. Expand your hexagonal realm by drawing ink boundary trails outside your territory and enclosing new hexes, defending your border against rival warlords.",
+    "howToPlay": "Enclose hex sectors to expand your realm. Controls: Steer your leader token with WASD, Arrow Keys, or Mouse. Venture into neutral territory and loop back to your border to claim hexes. Pro Tip: Keep your expeditions short—if a rival touches your active trail, you are defeated!",
     "thumbnail": "/thumbs/territory-io.webp",
     "screenshots": [
       "/thumbs/territory-io.webp"
@@ -2447,17 +2576,18 @@ export const GAMES_DATABASE = [
           "label": "Steer Agent Direction"
         }
       ],
-      "touch": "Swipe or Drag to Guide Agent Trail",
-      "summary": "Move outside your base to draw neon borders. Return inside to conquer area."
-    }
+      "touch": "Swipe or Drag to Guide Vanguard Craft",
+      "summary": "Move outside your territory to draw cartographic borders across the hex archipelago, then return home to conquer."
+    },
+    "rating": 4.8
   },
   {
     "id": "singularity-io",
-    "title": "Singularity.io",
+    "title": "Cosmic Devourer",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Control a wandering black hole in a micro-city. Absorb small items to expand your event horizon. Grow massive and consume entire buildings and rivals before time runs out.",
-    "howToPlay": "Absorb cosmic dust and outgrow competing black holes. Controls: Guide your black hole with Mouse or WASD. Consume smaller stars and debris to expand your gravitational pull. Pro Tip: Hide inside nebulas to ambush larger black holes when they split or lose focus!",
+    "description": "Playful Hole.io style toy city devourer. Control a wandering gravity vortex in a miniature papercraft town, swallowing traffic cones, mailboxes, and houses to grow into a skyscraper-swallowing black hole!",
+    "howToPlay": "Devour city props to grow in size. Controls: Guide your gravity vortex with Mouse or Touch drag. Swallow small objects first, expanding in diameter to swallow entire buildings. Pro Tip: Follow roads early on to quickly swallow rows of light poles and parking meters.",
     "thumbnail": "/thumbs/singularity-io.webp",
     "screenshots": [
       "/thumbs/singularity-io.webp"
@@ -2498,15 +2628,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Touch & Drag to Guide Black Hole",
       "summary": "Steer black hole with WASD or Mouse. Consume small objects to expand size."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "hex-merge",
     "title": "HexaMath 2048",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Slide numbered tiles across a hexagonal grid. Match identical numbers to synthesize them into the next power. Plan your moves to prevent gridlock.",
-    "howToPlay": "Slide and merge 2048 number tiles across a 6-way grid. Controls: Slide in 6 directions with Q, W, E, A, S, D or swipe on mobile. Match identical numbers to double value. Pro Tip: Pick one outer corner hex to house your highest number and never move it away from that anchor position!",
+    "description": "Tactile birch wood pegboard number merge puzzle. Slide hexagonal wooden number blocks in six directions across the honeycomb board, combining matching numbers into 2048 and beyond.",
+    "howToPlay": "Slide numbers across a hexagonal grid. Controls: Click and drag, swipe, or use Q/W/E/A/S/D to slide blocks along all six honeycomb directions. Pro Tip: Keep your largest number locked in one of the outer corner hexes.",
     "thumbnail": "/thumbs/hex-merge.webp",
     "screenshots": [
       "/thumbs/hex-merge.webp"
@@ -2546,15 +2677,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Swipe in Any of 6 Hexagonal Directions",
       "summary": "Slide numbers across hex grid. When two identical numbers collide, they merge!"
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "water-sort",
-    "title": "Liquid Logic",
+    "title": "Color Fluid Lab",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "A relaxing yet challenging sorting puzzle. Pour glowing neon liquid between test tubes until every tube contains only a single unified color.",
-    "howToPlay": "Pour neon liquid test tubes until each is pure color. Controls: Click a test tube to select, then click another tube to pour matching top liquid. Sort each tube to one color. Pro Tip: Never fill an empty tube with a random color unless it unlocks a deeper hidden color layer in another tube!",
+    "description": "Modern apothecary liquid sorting puzzle. Transfer vibrant watercolor inks between glass test tubes until every vial is filled with a single pure color solution.",
+    "howToPlay": "Sort watercolor inks into matching vials. Controls: Click or tap a test tube to pick it up, then click another tube to pour. You can only pour if the receiving tube has room and matching top color. Pro Tip: Keep at least one empty test tube reserved as temporary overflow buffer.",
     "thumbnail": "/thumbs/water-sort.webp",
     "screenshots": [
       "/thumbs/water-sort.webp"
@@ -2590,16 +2722,17 @@ export const GAMES_DATABASE = [
         }
       ],
       "touch": "Tap Source Tube, Then Tap Target Tube to Pour",
-      "summary": "Pour matching neon liquids between test tubes until each tube holds one pure color."
-    }
+      "summary": "Pour matching watercolor inks between glass test tubes until each tube holds one pure color."
+    },
+    "rating": 4.8
   },
   {
     "id": "word-block",
     "title": "Cipher Blocks",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Swipe across adjacent letter blocks to form hidden words. Valid words dissolve the blocks, causing gravity to shift the remaining grid. Clear everything to advance.",
-    "howToPlay": "Spell words by tracing across adjacent glowing letters. Controls: Click and drag across adjacent letter tiles to spell valid English words. Tiles dissolve and fall. Pro Tip: Target bottom tiles first—collapsing the base shifts the entire letter board and unlocks fresh vowel combinations!",
+    "description": "Vintage Scrabble tabletop word puzzle with polished maple letter tiles and brass point values. Trace continuous paths across adjacent letter blocks to spell verified English dictionary words.",
+    "howToPlay": "Spell words by connecting adjacent letter tiles. Controls: Click and drag (or touch and drag) across neighboring letter tiles horizontally, vertically, or diagonally. Release to submit word. Pro Tip: Look for common prefixes like RE-, UN-, and suffixes like -ING or -ED to chain longer words.",
     "thumbnail": "/thumbs/word-block.webp",
     "screenshots": [
       "/thumbs/word-block.webp"
@@ -2637,15 +2770,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Trace Finger Across Connected Letter Cubes",
       "summary": "Trace across letters to form words. Valid words dissolve, shifting the grid."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "draw-to-smash",
-    "title": "Gravity Smasher",
+    "title": "Draw & Smash",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Draw shapes and lines in mid-air. Once released, physics takes over and drops your creation. Smash the rogue data-eggs while avoiding the hazard spikes.",
-    "howToPlay": "Draw custom physics weights to crush evil rogue eggs. Controls: Draw lines, weights, and levers with your mouse or finger. Once released, gravity smashes them! Pro Tip: Draw heavy teardrop-shaped pendulums above targets to swing down with amplified destructive kinetic force!",
+    "description": "Notebook doodle physics puzzle on blue graph paper. Sketch custom stone shapes and weights with graphite pencil; once drawn, gravity drops your sketch to smash evil cartoon eggs nestled in platforms.",
+    "howToPlay": "Sketch physics shapes to crack all eggs on the board. Controls: Click and drag or draw on screen to sketch a stone shape. Release cursor to let physics gravity drop your object. Pro Tip: Draw tall L-shapes or heavy wedges to pivot over obstacles and roll down slopes!",
     "thumbnail": "/thumbs/draw-to-smash.webp",
     "screenshots": [
       "/thumbs/draw-to-smash.webp"
@@ -2683,15 +2817,16 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Draw Freehand Shapes with Finger",
       "summary": "Draw custom physics shapes in mid-air. Once released, gravity drops them to crush targets."
-    }
+    },
+    "rating": 4.8
   },
   {
     "id": "tower-defense-neon",
-    "title": "Aegis Tower Defense",
+    "title": "Citadel TD",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Construct an impregnable defense perimeter against alien incursions. Strategically position plasma cannons, frost slowing towers, and railguns along critical choke points.",
-    "howToPlay": "Deploy tactical defense towers along enemy paths. Controls: Click tower icons in HUD to place on empty tiles. Pro Tip: Upgrade existing towers at intersection corners rather than placing many weak towers.",
+    "description": "Medieval castle perimeter path tower defense. Construct arrow spires, flame catapults, and slow-field obelisks along winding stone pathways to defend your fortress keep against wave after wave of siege creeps.",
+    "howToPlay": "Defend your castle against invading creep waves. Controls: Click tower build plots to construct or upgrade defense spires, and press 1-5 to quick-select tower blueprints. Pro Tip: Group splash-damage catapults near slowing frost obelisks to maximize area-of-effect damage.",
     "thumbnail": "/thumbs/tower-defense-neon.webp",
     "screenshots": [
       "/thumbs/tower-defense-neon.webp"
@@ -2733,16 +2868,17 @@ export const GAMES_DATABASE = [
           "label": "Quick-Select Tower Type"
         }
       ],
-      "touch": "Tap Tower Blueprint, Tap Node on Grid",
-      "summary": "Build laser, plasma, and frost towers along the neon path to stop rogue malware."
-    }
+      "touch": "Tap Tower Blueprint, Tap Grid Tile",
+      "summary": "Build arrow spires, catapults, and frost obelisks along the castle path to halt invading siege waves."
+    },
+    "rating": 4.9
   }
 ];
 
 export function getCategoryDetails(id) {
   const cats = {
     'action': { title: 'Action & Adventure', description: 'High-octane platformers, shooters, and fast-paced survival.' },
-    'racing': { title: 'Racing & Driving', description: 'High-speed drifts, cyber highways, and vehicle combat.' },
+    'racing': { title: 'Racing & Driving', description: 'High-speed drifts, open highways, and vehicle physics challenges.' },
     'puzzle': { title: 'Puzzle & Strategy', description: 'Brain-bending logic, matching, and tactical challenges.' },
     'arcade': { title: 'Classic Arcade', description: 'Score attacks, wave defense, and retro reimaginings.' },
     'offline-ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play 50+ games 100% offline with zero lag, instant caching, and zero data usage.' },
@@ -2790,7 +2926,7 @@ export const TAGS_METADATA = {
   },
   'racing': {
     title: 'Racing & Drifting Games',
-    description: 'Burn rubber and hit top speeds! Master hairpin drifts, boost past rival cars, and set record lap times across neon tracks.'
+    description: 'Burn rubber and hit top speeds! Master hairpin drifts, boost past rival cars, and set record lap times across bespoke tracks.'
   },
   'rhythm': {
     title: 'Rhythm & Music Games',

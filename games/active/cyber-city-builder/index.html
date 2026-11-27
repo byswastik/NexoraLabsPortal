@@ -1,176 +1,399 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Skyline Architect</title>
 <style>
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body, html {
+    width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, #7cc4e8 0%, #a8d8ee 46%, #4e9bc0 100%);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #0f172a; touch-action: none;
+  }
   body, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-</style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Skyline Architect</title>
-<style>
-  body { margin: 0; padding: 0; background-color: #061325; color: #fff; overflow: hidden; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
-  canvas { display: block; width: 100vw; height: 100vh; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
-  .screen {
-    display: none; text-align: center;
-    background: rgba(6, 19, 38, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    padding: 36px 44px;
-    border: 1px solid rgba(0, 243, 255, 0.35);
-    border-radius: 20px;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 30px rgba(0, 243, 255, 0.15);
-    pointer-events: auto;
-    max-width: 440px;
-    width: 88%;
+  canvas {
+    display: block; width: 100%; height: 100%;
+    position: absolute; top: 0; left: 0; z-index: 1;
   }
-  .screen.active { display: block; }
-  h1 {
-    color: #00f3ff;
-    font-size: 34px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    margin: 0 0 12px 0;
-    text-shadow: 0 0 20px rgba(0, 243, 255, 0.5);
+
+  /* Glassmorphic Top HUD */
+  #hud-dock {
+    position: absolute; top: 12px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 14px; align-items: center;
+    background: rgba(15, 29, 48, 0.9);
+    border: 1px solid rgba(125, 211, 252, 0.38);
+    border-radius: 999px;
+    padding: 8px 22px;
+    box-shadow: 0 8px 24px rgba(10, 32, 56, 0.28);
+    z-index: 10; pointer-events: auto;
   }
-  .blueprint-badge {
-    display: inline-block;
-    font-size: 11px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: rgba(0, 243, 255, 0.7);
-    border: 1px solid rgba(0, 243, 255, 0.3);
-    padding: 3px 10px;
-    border-radius: 12px;
-    margin-bottom: 16px;
-    background: rgba(0, 243, 255, 0.06);
+  .hud-stat {
+    display: flex; flex-direction: column; align-items: center; min-width: 62px;
   }
-  p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin: 0 0 24px 0; }
-  .btn-primary {
-    background: linear-gradient(135deg, #00f3ff 0%, #0088ff 100%);
-    color: #030a16;
-    border: none;
-    padding: 14px 34px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0, 243, 255, 0.35);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    outline: none;
+  .hud-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.12em;
+    color: #94a3b8; text-transform: uppercase;
   }
-  .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 28px rgba(0, 243, 255, 0.55);
+  .hud-val {
+    font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
+    color: #f8fafc;
   }
-  .btn-primary:active { transform: translateY(0); }
-  
-  #hud {
-    position: absolute; top: 16px; left: 16px; right: 16px;
-    display: flex; justify-content: space-between; align-items: center;
-    box-sizing: border-box; display: none; pointer-events: none; z-index: 5;
+  .hud-val.cyan { color: #38bdf8; }
+  .hud-val.gold { color: #fbbf24; }
+  .hud-val.green { color: #34d399; }
+  .hud-val.tiles { color: #7dd3fc; }
+  .hud-sep { width: 1px; height: 24px; background: rgba(255, 255, 255, 0.14); }
+
+  /* Current Tile Preview Card (Bottom Center) */
+  #deck-dock {
+    position: absolute; bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 14px; align-items: center;
+    background: rgba(15, 29, 48, 0.92);
+    border: 1.5px solid rgba(125, 211, 252, 0.42);
+    border-radius: 22px;
+    padding: 10px 18px;
+    box-shadow: 0 12px 30px rgba(10, 32, 56, 0.34);
+    z-index: 10; pointer-events: auto;
   }
-  .hud-pill {
-    background: rgba(6, 19, 38, 0.8);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 243, 255, 0.25);
-    border-radius: 30px;
-    padding: 8px 18px;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    color: #e2e8f0;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-    display: flex; gap: 10px; align-items: center;
+  .tile-card {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 82px; height: 82px;
+    background: linear-gradient(145deg, #1e3554, #13233a);
+    border: 1.5px solid rgba(125, 211, 252, 0.52);
+    border-radius: 16px; position: relative;
+    padding-top: 6px;
   }
-  .hud-pill span.cyan { color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.5); }
-  .hud-pill span.gold { color: #ffd700; }
-  
-  #toolbar {
-    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 8px; display: none; pointer-events: auto;
-    background: rgba(6, 19, 38, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    padding: 8px 12px;
-    border-radius: 20px;
-    border: 1px solid rgba(0, 243, 255, 0.3);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 20px rgba(0, 243, 255, 0.12);
-    z-index: 5;
-    max-width: 95vw;
-    overflow-x: auto;
-  }
-  .tool-btn {
-    padding: 9px 18px; font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.04);
-    color: #cbd5e1; cursor: pointer; border-radius: 12px;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  .tile-badge {
+    position: absolute; top: -8px; right: -8px;
+    background: #38bdf8; color: #082038; font-size: 9px; font-weight: 900;
+    letter-spacing: 0.06em;
+    padding: 2px 8px; height: 18px; border-radius: 9999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 2px solid #0f1d30;
     white-space: nowrap;
   }
-  .tool-btn.active {
-    background: rgba(0, 243, 255, 0.16);
-    border-color: #00f3ff;
-    color: #00f3ff;
-    box-shadow: 0 0 14px rgba(0, 243, 255, 0.35);
+  .tile-icon {
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 3px;
   }
-  .tool-btn:hover:not(.active) {
+  .tile-title { font-size: 10px; font-weight: 800; color: #e2e8f0; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; }
+
+  .deck-controls {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .deck-btn {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    border: none; border-radius: 11px; color: #ffffff;
+    font-size: 11px; font-weight: 800; padding: 8px 15px;
+    cursor: pointer; letter-spacing: 0.04em; text-transform: uppercase;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    transition: all 0.15s ease; white-space: nowrap;
+    min-height: 36px;
+  }
+  .deck-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.48);
+  }
+  .deck-btn:active { transform: translateY(1px); }
+  .deck-btn.secondary {
     background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: none;
+  }
+  .deck-btn.secondary:hover {
+    background: rgba(255, 255, 255, 0.2); color: #fff;
+  }
+
+  /* Active Quests Pill (Top Left) */
+  #quest-panel {
+    position: absolute; top: 14px; left: 14px;
+    background: rgba(15, 29, 48, 0.9);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    border-radius: 16px; padding: 11px 15px;
+    max-width: 248px; z-index: 10; pointer-events: none;
+    box-shadow: 0 8px 24px rgba(10, 32, 56, 0.25);
+  }
+  .quest-header {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.12em;
+    color: #38bdf8; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .quest-item {
+    font-size: 11px; color: #e2e8f0; line-height: 1.35;
+    margin-bottom: 5px; display: flex; justify-content: space-between; gap: 8px;
+  }
+  .quest-item:last-child { margin-bottom: 0; }
+  .quest-prog {
+    font-weight: 800; color: #fbbf24; white-space: nowrap;
+  }
+  .cycle-banner {
+    margin-bottom: 8px; padding: 6px 8px; border-radius: 10px;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3);
+    font-size: 10.5px; color: #e0f2fe; display: flex; flex-direction: column; gap: 2px;
+  }
+  .cycle-top {
+    display: flex; justify-content: space-between; font-weight: 800; color: #fde68a;
+  }
+
+  /* Camera Controls (Bottom Right) */
+  #cam-controls {
+    position: absolute; bottom: 18px; right: 18px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 10; pointer-events: auto;
+  }
+  .cam-btn {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: rgba(15, 29, 48, 0.9);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    color: #38bdf8; font-size: 18px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(10, 32, 56, 0.28);
+    transition: all 0.12s ease;
+  }
+  .cam-btn:hover { background: #38bdf8; color: #082038; }
+
+  /* Modals */
+  .modal-overlay {
+    position: absolute; inset: 0; z-index: 50;
+    background: rgba(14, 38, 64, 0.45);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-card {
+    background: rgba(15, 29, 48, 0.95);
+    border: 1.5px solid rgba(125, 211, 252, 0.42);
+    border-radius: 24px; padding: 28px 34px; text-align: center;
+    max-width: 470px; width: 92%;
+    box-shadow: 0 24px 56px rgba(8, 24, 44, 0.55);
+  }
+  .modal-hero-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 56px; height: 56px; border-radius: 16px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    margin-bottom: 10px; color: #38bdf8;
+  }
+  .modal-title {
+    font-size: 28px; font-weight: 900; letter-spacing: -0.02em;
+    color: #f8fafc; margin-bottom: 8px;
+  }
+  .modal-subtitle {
+    font-size: 13px; color: #cbd5e1; line-height: 1.55; margin-bottom: 20px; text-align: left;
+  }
+  .syn-list {
+    margin: 10px 0 0; padding: 10px 12px; border-radius: 12px;
+    background: rgba(8, 20, 36, 0.65); border: 1px solid rgba(125, 211, 252, 0.16);
+    display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+  }
+  .syn-row { display: flex; align-items: center; gap: 8px; }
+  .syn-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .primary-btn {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border: 1px solid rgba(186, 230, 253, 0.45);
+    border-radius: 9999px; color: #ffffff;
+    font-size: 15px; font-weight: 800; padding: 13px 34px;
+    cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase;
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
+    transition: all 0.15s ease; font-family: inherit;
+    min-height: 44px;
+  }
+  .primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 26px rgba(14, 165, 233, 0.55);
+  }
+  .primary-btn:active { transform: translateY(1px); }
+
+  @media (max-height: 540px), (max-width: 560px) {
+    #hud-dock {
+      top: 8px; width: calc(100vw - 16px); max-width: 374px; justify-content: space-between;
+      gap: 6px; padding: 6px 12px; border-radius: 14px;
+    }
+    .hud-stat { min-width: 0; }
+    .hud-label { font-size: 8px; letter-spacing: 0.05em; }
+    .hud-val { font-size: 12px; }
+    .hud-sep { height: 18px; }
+    #quest-panel {
+      top: 56px; left: 8px; right: 8px; max-width: none;
+      padding: 7px 10px; border-radius: 12px;
+    }
+    .quest-header { font-size: 9px; margin-bottom: 4px; }
+    #quest-list {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px;
+    }
+    .quest-item { font-size: 9.5px; margin-bottom: 0; }
+    #deck-dock {
+      bottom: 10px; left: 10px; transform: none;
+      padding: 8px 12px; gap: 10px; border-radius: 16px;
+    }
+    .tile-card { width: 68px; height: 70px; }
+    .tile-icon { width: 28px; height: 28px; }
+    .tile-title { font-size: 9px; }
+    .deck-btn { padding: 8px 10px; font-size: 10px; min-height: 44px; }
+    #cam-controls { bottom: 12px; right: 10px; gap: 6px; }
+    .cam-btn { width: 44px; height: 44px; }
+    .modal-overlay { padding: 10px; }
+    .modal-card { padding: 16px 18px; border-radius: 18px; max-height: calc(100vh - 16px); overflow-y: auto; }
+    .modal-hero-icon { width: 42px; height: 42px; margin-bottom: 6px; }
+    .modal-title { font-size: 21px; margin-bottom: 4px; }
+    .modal-subtitle { font-size: 11px; line-height: 1.38; margin-bottom: 12px; }
+    .syn-list { font-size: 10.5px; padding: 7px 9px; gap: 4px; }
+    .primary-btn { padding: 10px 24px; font-size: 13px; width: 100%; }
+  }
+  @media (max-height: 310px) {
+    .modal-card { padding: 10px 14px; }
+    .modal-hero-icon, .modal-subtitle { display: none !important; }
+    .modal-title { font-size: 18px; margin-bottom: 8px; }
+    .primary-btn { padding: 8px 22px; font-size: 12px; }
+  }
+  @media (max-height: 280px) {
+    #quest-panel, #cam-controls { display: none !important; }
+    #deck-dock { padding: 5px 8px; gap: 6px; bottom: 6px; }
+    .tile-card { width: 52px; height: 52px; }
+    .tile-icon { width: 22px; height: 22px; }
+    .deck-btn { padding: 6px 10px; font-size: 9px; min-height: 32px; }
   }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
-<div id="hud">
-  <div class="hud-pill">
-    <span>SCORE: <span id="scoreVal" class="cyan">0</span></span>
-    <span style="opacity:0.3;">|</span>
-    <span>BEST: <span id="highScoreVal" class="gold">0</span></span>
+
+<!-- Top HUD Dock -->
+<div id="hud-dock">
+  <div class="hud-stat">
+    <div class="hud-label">TILES LEFT</div>
+    <div class="hud-val tiles" id="tilesLeftEl">40</div>
   </div>
-  <div class="hud-pill">
-    <span>TIME: <span id="timeVal" class="cyan">60</span>s</span>
+  <div class="hud-sep"></div>
+  <div class="hud-stat">
+    <div class="hud-label">POPULATION</div>
+    <div class="hud-val cyan" id="popEl">0</div>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-stat">
+    <div class="hud-label">SCORE</div>
+    <div class="hud-val gold" id="scoreEl">0</div>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-stat">
+    <div class="hud-label">BEST</div>
+    <div class="hud-val green" id="bestEl">0</div>
   </div>
 </div>
-<div id="toolbar">
-  <button class="tool-btn active" data-tool="1">🛣️ ROAD</button>
-  <button class="tool-btn" data-tool="2">🏢 SECTOR</button>
-  <button class="tool-btn" data-tool="3">⚡ REACTOR</button>
-  <button class="tool-btn" data-tool="0" style="color:#ff0055; border-color:rgba(255,0,85,0.4);">✖ DEMOLISH</button>
-</div>
-<div id="ui">
-  <div id="startScreen" class="screen active">
-    <div class="blueprint-badge">CAD ARCHITECT // v4.2</div>
-    <h1>Skyline Architect</h1>
-    <p>Lay transport corridors to link Fusion Reactors to Residential Sectors.<br>Energized sectors generate continuous city yield.</p>
-    <button id="startBtn" class="btn-primary">DRAFT BLUEPRINT</button>
+
+<!-- Active Quests & Timed Cycle Milestone Pill (Top Left) -->
+<div id="quest-panel">
+  <div id="cycle-banner" class="cycle-banner">
+    <div class="cycle-top"><span id="cycleLabel">CITY CYCLE 1</span><span id="cycleTimer">45s</span></div>
+    <div id="cycleGoal">Place 2 Parks + 1 Residences (0/3)</div>
   </div>
-  <div id="gameOverScreen" class="screen">
-    <div class="blueprint-badge">PROJECT ARCHIVED</div>
-    <h1 style="color:#00f3ff;">DESIGN COMPLETE</h1>
-    <p style="font-size: 16px; margin-bottom: 8px;">FINAL RATING: <span id="finalScore" style="color:#00f3ff; font-weight:800; font-size:22px;">0</span></p>
-    <p style="font-size: 13px; color: #94a3b8; margin-bottom: 24px;">BEST ARCHIVE: <span id="finalBestScore" style="color:#ffd700; font-weight:700;">0</span></p>
-    <button id="restartBtn" class="btn-primary">START NEW PLAN</button>
+  <div class="quest-header">Active Synergies</div>
+  <div id="quest-list">
+    <!-- Populated procedurally -->
+  </div>
+</div>
+
+<!-- Current Tile Draw Dock -->
+<div id="deck-dock">
+  <div class="tile-card" id="currentTileCard">
+    <div class="tile-badge" id="cardNextBadge">NEXT</div>
+    <div class="tile-icon" id="cardIcon"></div>
+    <div class="tile-title" id="cardTitle">Park</div>
+  </div>
+  <div class="deck-controls">
+    <button class="deck-btn" id="rotateTileBtn">ROTATE (R)</button>
+    <button class="deck-btn secondary" id="resetCamBtn">RE-CENTER</button>
+  </div>
+</div>
+
+<!-- Camera Pan & Zoom Quick Controls -->
+<div id="cam-controls">
+  <button class="cam-btn" id="zoomInBtn" title="Zoom In">+</button>
+  <button class="cam-btn" id="zoomOutBtn" title="Zoom Out">-</button>
+</div>
+
+<!-- Start Modal -->
+<div id="startModal" class="modal-overlay active">
+  <div class="modal-card">
+    <div class="modal-hero-icon" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 27V13l6-4v18M11 27V6l9-3v24M20 27V11l7 3v13M3 27h26"/>
+      </svg>
+    </div>
+    <h1 class="modal-title">Skyline Architect</h1>
+    <div class="modal-subtitle">
+      Shape a sunlit waterfront metropolis. Draw district tiles and connect neighbors to ignite adjacency synergies:
+      <div class="syn-list">
+        <div class="syn-row"><span class="syn-dot" style="background:#38bdf8;"></span><span><b>Residences</b> thrive beside Parks (+15) &amp; Canals (+20), dislike Industry (-30)</span></div>
+        <div class="syn-row"><span class="syn-dot" style="background:#818cf8;"></span><span><b>Plaza Towers</b> boom beside Transit Rail (+25) &amp; Residences (+20)</span></div>
+        <div class="syn-row"><span class="syn-dot" style="background:#34d399;"></span><span><b>Wind Turbines</b> harness clean energy along scenic ridges (+30)</span></div>
+        <div class="syn-row"><span class="syn-dot" style="background:#22d3ee;"></span><span><b>Canals &amp; Rail</b> chain bonus points across continuous corridors</span></div>
+      </div>
+    </div>
+    <button class="primary-btn" id="startBtn">CONSTRUCT METROPOLIS</button>
+  </div>
+</div>
+
+<!-- Game Over Modal -->
+<div id="gameOverModal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-hero-icon" style="color:#fbbf24;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.12);" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">
+        <polygon points="16,3 19.8,11.2 28.8,12.4 22.2,18.7 23.9,27.6 16,23.2 8.1,27.6 9.8,18.7 3.2,12.4 12.2,11.2"/>
+      </svg>
+    </div>
+    <div class="modal-title" style="color:#fbbf24;">METROPOLIS COMPLETE</div>
+    <div class="modal-subtitle" id="goSubtitle" style="text-align:center;">
+      Your deck is complete! The waterfront skyline flourishes with parks, transit lines, and clean energy.
+    </div>
+    <div style="font-size:18px; font-weight:800; color:#38bdf8; margin-bottom:10px;" id="finalScoreEl">
+      FINAL SYNERGY SCORE: 0
+    </div>
+    <div style="font-size:14px; font-weight:700; color:#34d399; margin-bottom:20px;" id="finalPopEl">
+      TOTAL RESIDENTS: 0
+    </div>
+    <button class="primary-btn" id="restartBtn">NEW CITY BLUEPRINT</button>
   </div>
 </div>
 
 <script>
-// --- Nexora SDK & Persistence ---
-let muted = false;
-let isGameRunning = false;
-let gameLoopId = null;
-let highScore = 0;
 
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
+    }
+  } catch (_) {}
+}
+let backdropCache = null;
+let backdropCacheW = 0, backdropCacheH = 0;
+function releaseRenderCaches() {
+  if (backdropCache) { backdropCache.width = 0; backdropCache.height = 0; backdropCache = null; }
+  backdropCacheW = 0; backdropCacheH = 0;
+}
+// --- Safe Storage & High Score ---
+let highScore = 0;
 try {
   highScore = Number(window.NexoraSDK?.storage?.get('cyber_city_builder_highscore', 0)) || 0;
 } catch(e) {
@@ -178,623 +401,1305 @@ try {
     highScore = Number(localStorage.getItem('cyber_city_builder_highscore')) || 0;
   } catch(err) {}
 }
-const highScoreEl = document.getElementById('highScoreVal');
-if (highScoreEl) highScoreEl.innerText = highScore;
-
-window.addEventListener("message", (event) => {
-    if (event.data && (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || event.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
-        muted = !!(event.data?.payload?.isMuted ?? event.data?.muted);
-        if (window.NexoraSDK?.audio) window.NexoraSDK.audio.setMuted(muted);
+document.getElementById('bestEl').innerText = highScore;
+function _hydrateHighScore() {
+  try {
+    const b = Number(window.NexoraSDK?.storage?.get('cyber_city_builder_highscore', 0)) || 0;
+    if (b > highScore) {
+      highScore = b;
+      const el = document.getElementById('bestEl');
+      if (el) el.innerText = highScore;
     }
-    if (event.data && (event.data.type === 'NEXORA_DESTROY_GAME' || event.data === 'NEXORA_DESTROY_GAME')) {
-        isGameRunning = false;
-        if (gameLoopId) cancelAnimationFrame(gameLoopId);
-        if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
-            try { audioCtx.close(); } catch(err){}
+  } catch (e) {}
+}
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  NexoraSDK.storage.onStateLoaded(_hydrateHighScore);
+}
+window.addEventListener('nexora:state:hydrated', _hydrateHighScore);
+window.addEventListener('nexora:state_hydrated', _hydrateHighScore);
+
+// --- Procedural Web Audio API ---
+let audioCtx = null;
+let audioDest = null;
+let isMuted = false;
+
+function getAudioContext() {
+  if (!audioCtx) {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+        audioDest = audioCtx.createDynamicsCompressor();
+        audioDest.threshold.setValueAtTime(-12, audioCtx.currentTime);
+        audioDest.knee.setValueAtTime(8, audioCtx.currentTime);
+        audioDest.ratio.setValueAtTime(4, audioCtx.currentTime);
+        audioDest.attack.setValueAtTime(0.005, audioCtx.currentTime);
+        audioDest.release.setValueAtTime(0.05, audioCtx.currentTime);
+        audioDest.connect(audioCtx.destination);
+        if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+          NexoraSDK.registerAudioContext(audioCtx);
         }
-        if (window.NexoraSDK?.audio) window.NexoraSDK.audio.destroy();
-        const cvs = document.getElementById('gameCanvas');
-        if (cvs) { cvs.width = 0; cvs.height = 0; }
-    }
-});
-window.parent.postMessage({type: 'NEXORA_SDK_READY'}, '*');
+      }
+    } catch(e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !(window.NexoraSDK && NexoraSDK.isMuted)) {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
 
-// --- Audio ---
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSound(type) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m || typeof audioCtx === 'undefined' || !audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (isMuted || (window.NexoraSDK && NexoraSDK.isMuted)) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state === 'closed') return;
+  const dest = audioDest || ctx.destination;
+  const now = ctx.currentTime;
+  const bindDone = (osc, gain) => {
+    osc.onended = () => {
+      try { osc.disconnect(); } catch (_) {}
+      try { gain.disconnect(); } catch (_) {}
+    };
+  };
 
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-
-    if (type === 'place') {
+  try {
+    if (type === 'drop') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(70, now + 0.12);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+      osc.connect(gain);
+      gain.connect(dest);
+      bindDone(osc, gain);
+      osc.start(now);
+      osc.stop(now + 0.125);
+    } else if (type === 'synergy') {
+      [440, 554.37, 659.25].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t0 = now + idx * 0.05;
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
-        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.1);
-    } else if (type === 'powerup') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-        osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 0.2);
-        gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
-        gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.2);
-    } else if (type === 'tick') {
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.1, t0 + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+        osc.connect(gain);
+        gain.connect(dest);
+        bindDone(osc, gain);
+        osc.start(t0);
+        osc.stop(t0 + 0.355);
+      });
+    } else if (type === 'negative') {
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.linearRampToValueAtTime(112, now + 0.2);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      osc.connect(flt);
+      flt.connect(gain);
+      gain.connect(dest);
+      osc.onended = () => {
+        try { osc.disconnect(); } catch (_) {}
+        try { flt.disconnect(); } catch (_) {}
+        try { gain.disconnect(); } catch (_) {}
+      };
+      osc.start(now);
+      osc.stop(now + 0.255);
+    } else if (type === 'quest') {
+      [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t0 = now + idx * 0.06;
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
-        gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.05);
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.14, t0 + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+        osc.connect(gain);
+        gain.connect(dest);
+        bindDone(osc, gain);
+        osc.start(t0);
+        osc.stop(t0 + 0.605);
+      });
+    } else if (type === 'chime') {
+      // Gentle ambient harmonic civic milestone chime
+      [587.33, 739.99, 880.00, 1174.66].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t0 = now + idx * 0.055;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.09, t0 + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+        osc.connect(gain);
+        gain.connect(dest);
+        bindDone(osc, gain);
+        osc.start(t0);
+        osc.stop(t0 + 0.46);
+      });
+    } else if (type === 'rotate') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(580, now);
+      osc.frequency.exponentialRampToValueAtTime(740, now + 0.04);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.08, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      osc.connect(gain);
+      gain.connect(dest);
+      bindDone(osc, gain);
+      osc.start(now);
+      osc.stop(now + 0.045);
     }
+  } catch(e) {}
 }
 
-function playSfx(type, streak = 1) {
-    if (muted) return;
-    if (window.NexoraSDK?.audio) {
-        if (type === 'place') window.NexoraSDK.audio.playHit();
-        else if (type === 'demolish') window.NexoraSDK.audio.playExplosion(0.65);
-        else if (type === 'powerup') window.NexoraSDK.audio.playLaser(650);
-        else if (type === 'tick') window.NexoraSDK.audio.playCoin(920);
-        else if (type === 'combo') window.NexoraSDK.audio.playCombo(streak);
-        else if (type === 'victory') window.NexoraSDK.audio.playVictory();
-        else if (type === 'gameover') window.NexoraSDK.audio.playDeath();
-        return;
-    }
-    playSound(type);
-}
+// --- Nexora SDK Handshake & Clean Lifecycle ---
+let isDestroyed = false;
+let rafId = null;
 
-// --- Game Setup ---
+if (window.NexoraSDK) {
+  NexoraSDK.init?.();
+  NexoraSDK.onMute?.((m) => { isMuted = m; });
+  NexoraSDK.onDestroy?.(() => {
+      __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(e){}
+    }
+  });
+}
+window.addEventListener('message', (e) => {
+  if (!e.data || typeof e.data !== 'object') return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!e.data.isMuted;
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(e){}
+    }
+  }
+});
+window.parent?.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+
+// --- Canvas & Resizing ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-let width, height;
-let tileSize = 40;
-let cols, rows;
-let grid = [];
-let poweredGrid = [];
-let tileSquash = [];
-let currentTool = 1; // 0=Empty, 1=Road, 2=Res, 3=Power
-let score = 0;
-let timeLeft = 60;
-let lastTime = 0;
-let tickTimer = 0;
-let animPulse = 0;
-let hoverTile = { col: -1, row: -1 };
+let cw = 0, ch = 0;
+let lastShakeX = 0, lastShakeY = 0;
 
-function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-    const newCols = Math.ceil(width / tileSize);
-    const newRows = Math.ceil(height / tileSize);
-    if (grid && grid.length > 0) {
-        for (let i = 0; i < newCols; i++) {
-            if (!grid[i]) { grid[i] = []; poweredGrid[i] = []; tileSquash[i] = []; }
-            for (let j = 0; j < newRows; j++) {
-                if (grid[i][j] === undefined) { grid[i][j] = 0; poweredGrid[i][j] = false; tileSquash[i][j] = 0; }
-            }
-        }
+function resizeCanvas() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    cw = m.width;
+    ch = m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    const targetW = Math.max(1, Math.round(cw * dpr));
+    const targetH = Math.max(1, Math.round(ch * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = cw + 'px';
+      canvas.style.height = ch + 'px';
     }
-    cols = newCols;
-    rows = newRows;
+    ctx.setTransform(targetW / cw, 0, 0, targetH / ch, 0, 0);
+  }
 }
-window.addEventListener('resize', resize);
-resize();
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resizeCanvas(), { target: document.body });
+} else {
+  let _ccbResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_ccbResizeRaf) cancelAnimationFrame(_ccbResizeRaf);
+    _ccbResizeRaf = requestAnimationFrame(resizeCanvas);
+  }, { passive: true });
+}
+resizeCanvas();
 
-// --- Game Logic ---
+// --- Game Polish Systems ---
+let screenTrauma = 0;
+let particles = [];
+let floatingTexts = [];
 
-function initGrid() {
-    grid = [];
-    poweredGrid = [];
-    tileSquash = [];
-    for(let i=0; i<cols; i++){
-        grid[i] = [];
-        poweredGrid[i] = [];
-        tileSquash[i] = [];
-        for(let j=0; j<rows; j++){
-            grid[i][j] = 0;
-            poweredGrid[i][j] = false;
-            tileSquash[i][j] = 0;
-        }
-    }
+function triggerTrauma(amount) {
+  screenTrauma = Math.min(1.0, screenTrauma + amount);
 }
 
-function updatePower() {
-    for(let i=0; i<cols; i++) for(let j=0; j<rows; j++) poweredGrid[i][j] = false;
-    
-    let queue = [];
-    let powerPlants = 0;
-    for(let i=0; i<cols; i++) {
-        for(let j=0; j<rows; j++) {
-            if (grid[i][j] === 3) {
-                queue.push({x: i, y: j, dist: 0});
-                poweredGrid[i][j] = true;
-                powerPlants++;
-            }
-        }
+function addFloatText(x, y, text, color = '#00f3ff') {
+  let spawnY = y;
+  for (const ft of floatingTexts) {
+    if (Math.abs(ft.x - x) < 95 && Math.abs(ft.y - spawnY) < 22) {
+      spawnY -= 22;
     }
-
-    const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
-    let poweredResCount = 0;
-    const maxPoweredRes = powerPlants * 12; // Each power plant supplies up to 12 residential zones within 15 road hops
-    let head = 0;
-
-    while(head < queue.length) {
-        let curr = queue[head++];
-        if (curr.dist >= 15) continue;
-        for(let d of dirs) {
-            let nx = curr.x + d[0];
-            let ny = curr.y + d[1];
-            if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !poweredGrid[nx][ny]) {
-                if (grid[nx][ny] === 1) {
-                    poweredGrid[nx][ny] = true;
-                    queue.push({x: nx, y: ny, dist: curr.dist + 1});
-                } else if (grid[nx][ny] === 2 && poweredResCount < maxPoweredRes) {
-                    poweredGrid[nx][ny] = true;
-                    poweredResCount++;
-                }
-            }
-        }
-    }
+  }
+  floatingTexts.push({
+    x, y: spawnY, text, color,
+    life: 1.0,
+    vy: -42,
+    scale: 1.1
+  });
 }
 
-// --- Input ---
-document.querySelectorAll('.tool-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-        e.target.classList.add('active');
-        currentTool = parseInt(e.target.dataset.tool);
+function spawnParticles(x, y, count, color = '#00f3ff', speed = 75) {
+  for (let i = 0; i < count; i++) {
+    const angle = cosmeticRand() * Math.PI * 2;
+    const spd = (cosmeticRand() * 0.7 + 0.3) * speed;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      color,
+      size: cosmeticRand() * 3 + 1.5,
+      life: 1.0,
+      decay: cosmeticRand() * 1.5 + 1.0
     });
+  }
+}
+
+// --- Isometric Grid System ---
+// Axial projection
+const TILE_WIDTH = 86;
+const TILE_HEIGHT = 48;
+let camX = 0, camY = 0;
+let camZoom = 1.35;
+let isDraggingCam = false;
+let lastPointer = { x: 0, y: 0 };
+let hoveredGrid = null;
+
+// Tile Definitions & Deck (Crisp Vector Icons — Zero OS Emojis)
+const TILE_TYPES = {
+  PARK: {
+    id: 'PARK', name: 'Park', color: '#10b981', roofColor: '#4caf6f', sideLeft: '#358852', sideRight: '#276a3f', baseHeight: 10,
+    svg: '<svg viewBox="0 0 28 28" width="28" height="28"><circle cx="14" cy="11" r="7" fill="#34d399"/><circle cx="9.5" cy="14" r="5" fill="#10b981"/><circle cx="18.5" cy="14" r="5" fill="#059669"/><rect x="12.5" y="16" width="3" height="8" rx="1" fill="#854d0e"/></svg>'
+  },
+  RESIDENTIAL: {
+    id: 'RESIDENTIAL', name: 'Residences', color: '#38bdf8', roofColor: '#d9c6a5', sideLeft: '#bfa682', sideRight: '#9e8462', baseHeight: 16,
+    svg: '<svg viewBox="0 0 28 28" width="28" height="28"><polygon points="14,4 25,13 3,13" fill="#e07a5f"/><rect x="6" y="13" width="16" height="11" rx="1" fill="#f1e4cf"/><rect x="9" y="16" width="3.5" height="3.5" fill="#38bdf8"/><rect x="15.5" y="16" width="3.5" height="3.5" fill="#38bdf8"/><rect x="12.5" y="19" width="3" height="5" fill="#7c2d12"/></svg>'
+  },
+  COMMERCIAL: {
+    id: 'COMMERCIAL', name: 'Plaza Tower', color: '#818cf8', roofColor: '#7dd3fc', sideLeft: '#4f46e5', sideRight: '#3730a3', baseHeight: 24,
+    svg: '<svg viewBox="0 0 28 28" width="28" height="28"><rect x="7" y="5" width="14" height="20" rx="1.5" fill="#6366f1"/><rect x="9.5" y="8" width="9" height="2.5" fill="#bae6fd"/><rect x="9.5" y="12.5" width="9" height="2.5" fill="#bae6fd"/><rect x="9.5" y="17" width="9" height="2.5" fill="#bae6fd"/><line x1="14" y1="2" x2="14" y2="5" stroke="#e0f2fe" stroke-width="2"/></svg>'
+  },
+  WATERWAY: {
+    id: 'WATERWAY', name: 'Canal', color: '#06b6d4', roofColor: '#22b8cf', sideLeft: '#0e7490', sideRight: '#155e75', baseHeight: 5,
+    svg: '<svg viewBox="0 0 28 28" width="28" height="28"><rect x="3" y="8" width="22" height="12" rx="4" fill="#0891b2"/><path d="M5 13c3-2 6 2 9 0s6 2 9 0" fill="none" stroke="#bae6fd" stroke-width="2" stroke-linecap="round"/><path d="M6 17c3-1.5 5.5 1.5 8 0s5.5 1.5 8 0" fill="none" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  },
+  RAIL: {
+    id: 'RAIL', name: 'Transit Rail', color: '#e2e8f0', roofColor: '#94a3b8', sideLeft: '#64748b', sideRight: '#475569', baseHeight: 11,
+    svg: '<svg viewBox="0 0 28 28" width="28" height="28"><rect x="5" y="6" width="18" height="13" rx="3" fill="#e2e8f0"/><rect x="7" y="9" width="14" height="5" rx="1" fill="#0284c7"/><circle cx="10" cy="17" r="1.4" fill="#fbbf24"/><circle cx="18" cy="17" r="1.4" fill="#fbbf24"/><line x1="4" y1="23" x2="24" y2="23" stroke="#cbd5e1" stroke-width="2"/></svg>'
+  },
+  TURBINE: {
+    id: 'TURBINE', name: 'Wind Turbine', color: '#34d399', roofColor: '#67b26f', sideLeft: '#4e8d55', sideRight: '#3c7143', baseHeight: 12,
+    svg: '<svg viewBox="0 0 28 28" width="28" height="28"><line x1="14" y1="11" x2="14" y2="25" stroke="#f8fafc" stroke-width="2.5"/><path d="M14 11L14 3M14 11L21 15M14 11L7 15" stroke="#a7f3d0" stroke-width="2.4" stroke-linecap="round"/><circle cx="14" cy="11" r="2.2" fill="#f8fafc"/></svg>'
+  },
+  POWER: {
+    id: 'POWER', name: 'Power Plant', color: '#f59e0b', roofColor: '#b45309', sideLeft: '#78350f', sideRight: '#451a03', baseHeight: 18,
+    svg: '<svg viewBox="0 0 28 28" width="28" height="28"><rect x="5" y="13" width="18" height="11" rx="1" fill="#d97706"/><rect x="8" y="6" width="4" height="7" fill="#94a3b8"/><rect x="16" y="6" width="4" height="7" fill="#94a3b8"/><polygon points="15,15 11.5,20 14,20 13,23 17,18 14.5,18" fill="#fef08a"/></svg>'
+  }
+};
+
+// Grid storage: Map key "q,r" -> Tile object
+const grid = new Map();
+let tilesInDeck = 40;
+let score = 0;
+let population = 0;
+let currentTile = null;
+let currentRotation = 0; // 0, 1, 2, 3
+
+// Quests & Timed City Challenge Cycles
+const CITY_CYCLES = [
+  { id: 1, title: 'Green Belt', types: ['PARK', 'RESIDENTIAL'], target: 3, reward: 250, tileBonus: 3, duration: 45, desc: 'Place 3 Parks/Homes' },
+  { id: 2, title: 'Harbor Boom', types: ['WATERWAY', 'COMMERCIAL'], target: 3, reward: 300, tileBonus: 3, duration: 45, desc: 'Place 3 Canals/Plazas' },
+  { id: 3, title: 'Transit Surge', types: ['RAIL', 'TURBINE'], target: 3, reward: 350, tileBonus: 4, duration: 50, desc: 'Place 3 Transit/Turbines' }
+];
+let currentCycleIdx = 0;
+let cycleProgress = 0;
+let cycleTimeLeft = 45;
+
+let quests = [
+  { id: 'parks', text: 'Build 4 Connected Parks', target: 4, current: 0, reward: 6, check: checkParksQuest },
+  { id: 'water', text: 'Construct a 5-Tile Canal', target: 5, current: 0, reward: 7, check: checkWaterQuest },
+  { id: 'transit', text: 'Connect Rail to Commercial', target: 1, current: 0, reward: 8, check: checkRailQuest },
+  { id: 'power', text: 'Clean Turbine on Elevated Hill', target: 1, current: 0, reward: 6, check: checkTurbineQuest }
+];
+
+function checkParksQuest() {
+  // Count largest park cluster
+  return findLargestCluster('PARK');
+}
+function checkWaterQuest() {
+  return findLargestCluster('WATERWAY');
+}
+function checkRailQuest() {
+  // Check if any commercial has adjacent rail
+  for (const [key, t] of grid.entries()) {
+    if (t.type === 'COMMERCIAL') {
+      const neighbors = getNeighbors(t.q, t.r);
+      if (neighbors.some(n => n.type === 'RAIL')) return 1;
+    }
+  }
+  return 0;
+}
+function checkTurbineQuest() {
+  for (const [key, t] of grid.entries()) {
+    if (t.type === 'TURBINE') {
+      // Wind turbine placed adjacent to at least 2 empty edge tiles (high elevation ridge)
+      const emptyCount = 6 - getNeighbors(t.q, t.r).length;
+      if (emptyCount >= 2) return 1;
+    }
+  }
+  return 0;
+}
+
+function findLargestCluster(type) {
+  let maxCount = 0;
+  const visited = new Set();
+
+  for (const [key, t] of grid.entries()) {
+    if (t.type === type && !visited.has(key)) {
+      let count = 0;
+      const queue = [t];
+      visited.add(key);
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        count++;
+        const neighbors = getNeighbors(cur.q, cur.r);
+        for (const n of neighbors) {
+          const nKey = `${n.q},${n.r}`;
+          if (n.type === type && !visited.has(nKey)) {
+            visited.add(nKey);
+            queue.push(n);
+          }
+        }
+      }
+      if (count > maxCount) maxCount = count;
+    }
+  }
+  return maxCount;
+}
+
+function updateCycleUI() {
+  const c = CITY_CYCLES[currentCycleIdx % CITY_CYCLES.length];
+  const lbl = document.getElementById('cycleLabel');
+  const tmr = document.getElementById('cycleTimer');
+  const goal = document.getElementById('cycleGoal');
+  if (lbl) lbl.innerText = `CYCLE ${currentCycleIdx + 1}: ${c.title.toUpperCase()}`;
+  if (tmr) tmr.innerText = `${Math.max(0, Math.ceil(cycleTimeLeft))}s`;
+  if (goal) goal.innerText = `${c.desc} (${Math.min(cycleProgress, c.target)}/${c.target})`;
+}
+
+function updateQuestsUI() {
+  updateCycleUI();
+  const container = document.getElementById('quest-list');
+  container.innerHTML = '';
+  for (const q of quests) {
+    const item = document.createElement('div');
+    item.className = 'quest-item';
+    item.innerHTML = `<span>${q.text}</span><span class="quest-prog">${q.current} / ${q.target}</span>`;
+    container.appendChild(item);
+  }
+}
+
+// Generate a random tile for the deck
+function drawNextTile() {
+  const types = [
+    TILE_TYPES.PARK, TILE_TYPES.PARK,
+    TILE_TYPES.RESIDENTIAL, TILE_TYPES.RESIDENTIAL, TILE_TYPES.RESIDENTIAL,
+    TILE_TYPES.COMMERCIAL, TILE_TYPES.COMMERCIAL,
+    TILE_TYPES.WATERWAY, TILE_TYPES.WATERWAY,
+    TILE_TYPES.RAIL,
+    TILE_TYPES.TURBINE,
+    TILE_TYPES.POWER
+  ];
+  return types[Math.floor(Math.random() * types.length)];
+}
+
+function setupDeck() {
+  resetChallengeSeedIfPresent();
+  tilesInDeck = 40;
+  score = 0;
+  population = 0;
+  currentCycleIdx = 0;
+  cycleProgress = 0;
+  cycleTimeLeft = CITY_CYCLES[0].duration;
+  grid.clear();
+  quests.forEach(q => { q.current = 0; q.completed = false; });
+
+  // Sunlit starter waterfront district (7 varied tiles; quests remain live!)
+  setTile(0, 0, TILE_TYPES.PARK);
+  setTile(1, 0, TILE_TYPES.RESIDENTIAL);
+  setTile(-1, 0, TILE_TYPES.RESIDENTIAL);
+  setTile(0, 1, TILE_TYPES.WATERWAY);
+  setTile(-1, 1, TILE_TYPES.WATERWAY);
+  setTile(1, -1, TILE_TYPES.PARK);
+  setTile(0, -1, TILE_TYPES.COMMERCIAL);
+
+  currentTile = drawNextTile();
+  currentRotation = 0;
+  updateDeckUI();
+  updateHUD();
+  updateQuestsUI();
+
+  // Frame starter metropolis lushly across both desktop & mobile
+  camX = cw * 0.5;
+  camY = ch * (cw < 560 ? 0.56 : 0.52);
+  camZoom = cw < 560 ? 1.12 : 1.42;
+}
+
+function updateDeckUI() {
+  if (!currentTile) return;
+  document.getElementById('cardIcon').innerHTML = currentTile.svg || '';
+  document.getElementById('cardTitle').innerText = currentTile.name;
+  document.getElementById('tilesLeftEl').innerText = tilesInDeck;
+}
+
+function updateHUD() {
+  document.getElementById('popEl').innerText = population;
+  document.getElementById('scoreEl').innerText = score;
+  document.getElementById('tilesLeftEl').innerText = tilesInDeck;
+  if (score > highScore) {
+    highScore = score;
+    document.getElementById('bestEl').innerText = highScore;
+    NexoraSDK.storage?.set('cyber_city_builder_highscore', highScore);
+    NexoraSDK.submitScore?.(highScore);
+  }
+}
+
+// Coordinate Projections
+function gridToScreen(q, r) {
+  const sx = (q - r) * (TILE_WIDTH * 0.5) * camZoom + camX;
+  const sy = (q + r) * (TILE_HEIGHT * 0.5) * camZoom + camY;
+  return { x: sx, y: sy };
+}
+
+function screenToGrid(sx, sy) {
+  const adjX = (sx - camX) / (camZoom * TILE_WIDTH * 0.5);
+  const adjY = (sy - camY) / (camZoom * TILE_HEIGHT * 0.5);
+  const q = Math.round((adjY + adjX) * 0.5);
+  const r = Math.round((adjY - adjX) * 0.5);
+  return { q, r };
+}
+
+// Adjacency Neighbors (Hexagonal 6-neighbor offsets in axial coordinates)
+const AXIAL_DIRS = [
+  { q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 },
+  { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 }
+];
+
+function getNeighbors(q, r) {
+  const results = [];
+  for (const d of AXIAL_DIRS) {
+    const key = `${q + d.q},${r + d.r}`;
+    if (grid.has(key)) {
+      results.push(grid.get(key));
+    }
+  }
+  return results;
+}
+
+function setTile(q, r, tileDef) {
+  const key = `${q},${r}`;
+  const t = {
+    q, r,
+    type: tileDef.id,
+    def: tileDef,
+    rotation: currentRotation,
+    springY: -40, // elastic bounce-in from above
+    vy: 0
+  };
+  grid.set(key, t);
+}
+
+// Place current drawn tile
+function placeTile(q, r) {
+  const key = `${q},${r}`;
+  if (grid.has(key)) return; // Already occupied
+
+  // Must connect adjacent to at least one existing tile
+  const neighbors = getNeighbors(q, r);
+  if (grid.size > 0 && neighbors.length === 0) return;
+
+  // Place tile
+  setTile(q, r, currentTile);
+  tilesInDeck--;
+  playSound('drop');
+
+  const screenPos = gridToScreen(q, r);
+  spawnParticles(screenPos.x, screenPos.y, 8, currentTile.color, 65);
+
+  // Calculate Adjacency Synergies!
+  let pointsEarned = 10; // Base placement
+  let popEarned = 0;
+
+  if (currentTile.id === 'RESIDENTIAL') {
+    popEarned += 120;
+    neighbors.forEach(n => {
+      if (n.type === 'PARK') {
+        pointsEarned += 15;
+        addFloatText(screenPos.x, screenPos.y - 18, '+2 Park (+15)', '#34d399');
+      } else if (n.type === 'WATERWAY') {
+        pointsEarned += 20;
+        addFloatText(screenPos.x, screenPos.y - 18, '+3 Harbor (+20)', '#22d3ee');
+      } else if (n.type === 'POWER') {
+        pointsEarned -= 30;
+        addFloatText(screenPos.x, screenPos.y - 18, '-3 Pollution (-30)', '#ef4444');
+        playSound('negative');
+      } else if (n.type === 'TURBINE') {
+        pointsEarned += 25;
+        addFloatText(screenPos.x, screenPos.y - 18, '+3 Clean Power (+25)', '#34d399');
+      }
+    });
+  } else if (currentTile.id === 'COMMERCIAL') {
+    neighbors.forEach(n => {
+      if (n.type === 'RAIL') {
+        pointsEarned += 25;
+        addFloatText(screenPos.x, screenPos.y - 18, '+4 Transit (+25)', '#fde68a');
+      } else if (n.type === 'RESIDENTIAL') {
+        pointsEarned += 20;
+        addFloatText(screenPos.x, screenPos.y - 18, '+3 Market (+20)', '#38bdf8');
+      }
+    });
+  } else if (currentTile.id === 'TURBINE') {
+    const emptyCount = 6 - neighbors.length;
+    if (emptyCount >= 2) {
+      pointsEarned += 30;
+      addFloatText(screenPos.x, screenPos.y - 18, '+4 Ridge (+30)', '#34d399');
+    }
+  } else if (currentTile.id === 'WATERWAY') {
+    const waterNeighbors = neighbors.filter(n => n.type === 'WATERWAY').length;
+    if (waterNeighbors > 0) {
+      pointsEarned += waterNeighbors * 15;
+      addFloatText(screenPos.x, screenPos.y - 18, `+3 Harbor Link (+${waterNeighbors * 15})`, '#22d3ee');
+    }
+  } else if (currentTile.id === 'RAIL') {
+    const railNeighbors = neighbors.filter(n => n.type === 'RAIL').length;
+    if (railNeighbors > 0) {
+      pointsEarned += railNeighbors * 15;
+      addFloatText(screenPos.x, screenPos.y - 18, `+4 Transit Link (+${railNeighbors * 15})`, '#fde68a');
+    }
+  } else if (currentTile.id === 'PARK') {
+    const homeNeighbors = neighbors.filter(n => n.type === 'RESIDENTIAL').length;
+    if (homeNeighbors > 0) {
+      pointsEarned += homeNeighbors * 15;
+      addFloatText(screenPos.x, screenPos.y - 18, `+2 Park (+${homeNeighbors * 15})`, '#34d399');
+    }
+  }
+
+  // Evaluate Timed City Challenge Cycle Milestone
+  const activeCycle = CITY_CYCLES[currentCycleIdx % CITY_CYCLES.length];
+  if (activeCycle.types.includes(currentTile.id)) {
+    cycleProgress++;
+    if (cycleProgress >= activeCycle.target) {
+      score += activeCycle.reward;
+      tilesInDeck += activeCycle.tileBonus;
+      playSound('chime');
+      triggerTrauma(0.22);
+      addFloatText(screenPos.x, screenPos.y - 42, `MILESTONE! +${activeCycle.reward} & +${activeCycle.tileBonus} TILES`, '#fde68a');
+      currentCycleIdx++;
+      cycleProgress = 0;
+      cycleTimeLeft = CITY_CYCLES[currentCycleIdx % CITY_CYCLES.length].duration;
+    }
+  }
+
+  score += Math.max(0, pointsEarned);
+  population += popEarned;
+  if (pointsEarned > 15) {
+    playSound('synergy');
+    triggerTrauma(0.15);
+  }
+
+  // Evaluate Quests
+  for (const q of quests) {
+    const prog = q.check();
+    q.current = Math.min(q.target, prog);
+    if (q.current >= q.target && !q.completed) {
+      q.completed = true;
+      playSound('quest');
+      triggerTrauma(0.3);
+      tilesInDeck += q.reward;
+      score += 150;
+      addFloatText(screenPos.x, screenPos.y - 50, `QUEST CLEAR! +${q.reward} TILES`, '#facc15');
+    }
+  }
+
+  updateQuestsUI();
+  updateHUD();
+
+  // Draw next tile or end game if deck empty
+  if (tilesInDeck > 0) {
+    currentTile = drawNextTile();
+    updateDeckUI();
+  } else {
+    // Game Over
+    endGame();
+  }
+}
+
+function endGame() {
+  triggerTrauma(0.4);
+  document.getElementById('finalScoreEl').innerText = `FINAL SYNERGY SCORE: ${score}`;
+  document.getElementById('finalPopEl').innerText = `TOTAL RESIDENTS: ${population}`;
+  document.getElementById('gameOverModal').classList.add('active');
+
+  if (window.NexoraSDK) {
+    if (typeof NexoraSDK.submitScore === 'function') {
+      NexoraSDK.submitScore(score);
+    }
+    if (typeof NexoraSDK.levelComplete === 'function') {
+      NexoraSDK.levelComplete(1, score);
+    }
+  }
+}
+
+// Rotate button & hotkey
+document.getElementById('rotateTileBtn').addEventListener('click', () => {
+  currentRotation = (currentRotation + 1) % 4;
+  playSound('rotate');
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'r' || e.key === 'R') {
+    currentRotation = (currentRotation + 1) % 4;
+    playSound('rotate');
+  }
 });
 
-let isDragging = false;
-
-function getCanvasCoords(e) {
-    const rect = canvas.getBoundingClientRect();
-    const cx = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
-    const cy = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
-    return {
-        x: (cx - rect.left) * (canvas.width / rect.width),
-        y: (cy - rect.top) * (canvas.height / rect.height)
-    };
-}
-
-function handleInteraction(x, y) {
-    if (!isGameRunning) return;
-    if (y > height - 80) return; // Ignore toolbar area
-    
-    let col = Math.floor(x / tileSize);
-    let row = Math.floor(y / tileSize);
-    if (col >= 0 && col < cols && row >= 0 && row < rows) {
-        hoverTile = { col, row };
-        if (grid[col][row] !== currentTool) {
-            const oldTool = grid[col][row];
-            grid[col][row] = currentTool;
-            tileSquash[col][row] = 0.4;
-            const tileCenterX = col * tileSize + tileSize / 2;
-            const tileCenterY = row * tileSize + tileSize / 2;
-
-            if (currentTool === 0) {
-                playSfx('demolish');
-                if (window.NexoraSDK?.juice) {
-                    NexoraSDK.juice.burst(tileCenterX, tileCenterY, '#ff0055', 24);
-                    NexoraSDK.juice.addTrauma(0.3);
-                    NexoraSDK.juice.spawnScore(tileCenterX, tileCenterY, 'CLEAR', '#ff0055');
-                }
-            } else {
-                playSfx('place');
-                const pColor = currentTool === 1 ? '#48cae4' : (currentTool === 2 ? '#00ff88' : '#ff00ff');
-                if (window.NexoraSDK?.juice) {
-                    NexoraSDK.juice.burst(tileCenterX, tileCenterY, pColor, 14);
-                    NexoraSDK.juice.addTrauma(0.08);
-                    NexoraSDK.juice.bufferInput('place');
-                }
-            }
-            updatePower();
-        }
-    }
-}
-
-canvas.addEventListener('mousedown', e => { 
-    isDragging = true; 
-    const p = getCanvasCoords(e);
-    handleInteraction(p.x, p.y); 
+// Re-center Camera Button
+document.getElementById('resetCamBtn').addEventListener('click', () => {
+  camX = cw * 0.5;
+  camY = ch * (cw < 560 ? 0.56 : 0.52);
+  camZoom = cw < 560 ? 1.12 : 1.42;
+  playSound('rotate');
 });
-canvas.addEventListener('mousemove', e => { 
-    const p = getCanvasCoords(e);
-    hoverTile = { col: Math.floor(p.x / tileSize), row: Math.floor(p.y / tileSize) };
-    if (isDragging) handleInteraction(p.x, p.y); 
+
+// Zoom buttons
+document.getElementById('zoomInBtn').addEventListener('click', () => {
+  camZoom = Math.min(2.2, camZoom * 1.18);
 });
-window.addEventListener('mouseup', () => { isDragging = false; });
+document.getElementById('zoomOutBtn').addEventListener('click', () => {
+  camZoom = Math.max(0.55, camZoom / 1.18);
+});
 
-canvas.addEventListener('touchstart', e => { 
-    isDragging = true; 
-    const p = getCanvasCoords(e);
-    handleInteraction(p.x, p.y); 
-}, {passive: false});
-canvas.addEventListener('touchmove', e => { 
-    const p = getCanvasCoords(e);
-    hoverTile = { col: Math.floor(p.x / tileSize), row: Math.floor(p.y / tileSize) };
-    if (isDragging) handleInteraction(p.x, p.y); 
-}, {passive: false});
-window.addEventListener('touchend', () => { isDragging = false; });
+// Start & Restart Buttons
+document.getElementById('startBtn').addEventListener('click', () => {
+  getAudioContext();
+  document.getElementById('startModal').classList.remove('active');
+  setupDeck();
+});
+document.getElementById('restartBtn').addEventListener('click', () => {
+  document.getElementById('gameOverModal').classList.remove('active');
+  setupDeck();
+});
 
-// --- UI Logic ---
-const uiStart = document.getElementById('startScreen');
-const uiOver = document.getElementById('gameOverScreen');
-const hud = document.getElementById('hud');
-const toolbar = document.getElementById('toolbar');
-const startBtn = document.getElementById('startBtn');
-const restartBtn = document.getElementById('restartBtn');
-const scoreVal = document.getElementById('scoreVal');
-const timeVal = document.getElementById('timeVal');
-const finalScore = document.getElementById('finalScore');
-const finalBestScore = document.getElementById('finalBestScore');
+// Pointer Interactions (Pan, Drag, Hover, Click to Place)
+let hasMoved = false;
 
-startBtn.addEventListener('click', startGame);
-restartBtn.addEventListener('click', startGame);
+window.addEventListener('pointerdown', (e) => {
+  if (document.querySelector('.modal-overlay.active')) return;
+  if (e.target.closest('#hud-dock') || e.target.closest('#deck-dock') || e.target.closest('#cam-controls') || e.target.closest('#quest-panel')) {
+    return;
+  }
+  isDraggingCam = true;
+  hasMoved = false;
+  lastPointer.x = e.clientX;
+  lastPointer.y = e.clientY;
+});
 
-function startGame() {
-    uiStart.classList.remove('active');
-    uiOver.classList.remove('active');
-    hud.style.display = 'flex';
-    toolbar.style.display = 'flex';
-    
-    initGrid();
-    score = 0;
-    timeLeft = 60;
-    tickTimer = 1.0;
-    scoreVal.innerText = '0';
-    timeVal.innerText = '60';
-    if (highScoreEl) highScoreEl.innerText = highScore;
-    
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    isGameRunning = true;
-    lastTime = performance.now();
-    if (gameLoopId) cancelAnimationFrame(gameLoopId);
-    gameLoopId = requestAnimationFrame(update);
+function unprojectPointer(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: cw, height: ch };
+  const rawX = (clientX - (rect.left || 0)) * (cw / (rect.width || cw || 1));
+  const rawY = (clientY - (rect.top || 0)) * (ch / (rect.height || ch || 1));
+  if (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function') {
+    return NexoraSDK.unprojectPoint(rawX, rawY);
+  }
+  return { x: rawX - lastShakeX, y: rawY - lastShakeY };
 }
 
-function gameOver() {
-    isGameRunning = false;
-    uiOver.classList.add('active');
-    hud.style.display = 'none';
-    toolbar.style.display = 'none';
-    finalScore.innerText = score;
-    
-    if (score > highScore) {
-        highScore = score;
-        try {
-            window.NexoraSDK?.storage?.set('cyber_city_builder_highscore', highScore);
-        } catch(e) {
-            try { localStorage.setItem('cyber_city_builder_highscore', String(highScore)); } catch(err){}
-        }
-        playSfx('victory');
-    } else {
-        playSfx('gameover');
-    }
-    if (finalBestScore) finalBestScore.innerText = highScore;
-    if (highScoreEl) highScoreEl.innerText = highScore;
+window.addEventListener('pointermove', (e) => {
+  const mx = e.clientX;
+  const my = e.clientY;
 
-    try {
-       const GAME_ID = 'cyber-city-builder';
-       if (window.NexoraSDK) {
-           NexoraSDK.reportScore(score);
-           NexoraSDK.gameOver({ score, xp: Math.min(100, Math.max(10, Math.floor(score / 5))) });
-       }
-       window.parent.postMessage({
-         type: 'NEXORA_HIGHSCORE',
-         payload: { score: score, gameId: GAME_ID }
-       }, '*');
-       window.parent.postMessage({
-         type: 'NEXORA_GAME_XP',
-         payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-       }, '*');
-     } catch(e) {}
-    window.parent.postMessage({type: 'NEXORA_GAME_OVER'}, '*');
+  if (isDraggingCam) {
+    const dx = mx - lastPointer.x;
+    const dy = my - lastPointer.y;
+    if (Math.hypot(dx, dy) > 4) hasMoved = true;
+    camX += dx;
+    camY += dy;
+    lastPointer.x = mx;
+    lastPointer.y = my;
+  }
+
+  // Hover calculation (shake-compensated)
+  const pt = unprojectPointer(mx, my);
+  const gridCoords = screenToGrid(pt.x, pt.y);
+  hoveredGrid = gridCoords;
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (isDraggingCam && !hasMoved) {
+    if (!document.querySelector('.modal-overlay.active') && !e.target.closest('#hud-dock') && !e.target.closest('#deck-dock') && !e.target.closest('#cam-controls') && !e.target.closest('#quest-panel')) {
+      const pt = unprojectPointer(e.clientX, e.clientY);
+      const g = screenToGrid(pt.x, pt.y);
+      placeTile(g.q, g.r);
+    }
+  }
+  isDraggingCam = false;
+});
+
+// Wheel to Zoom
+window.addEventListener('wheel', (e) => {
+  const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+  camZoom = Math.max(0.55, Math.min(2.2, camZoom * zoomFactor));
+}, { passive: true });
+
+function getBackdropCache(w, h) {
+  if (backdropCache && backdropCacheW === w && backdropCacheH === h) return backdropCache;
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, Math.round(w));
+  off.height = Math.max(1, Math.round(h));
+  const oc = off.getContext('2d');
+
+  // Sunlit morning sky transitioning into vibrant coastal bay water
+  const skyGrad = oc.createLinearGradient(0, 0, 0, h);
+  skyGrad.addColorStop(0, '#78c3eb');
+  skyGrad.addColorStop(0.28, '#b5e2f7');
+  skyGrad.addColorStop(0.35, '#2b86b0');
+  skyGrad.addColorStop(0.68, '#1e6c93');
+  skyGrad.addColorStop(1, '#144e6e');
+  oc.fillStyle = skyGrad;
+  oc.fillRect(0, 0, w, h);
+
+  // Distant warm solar glow & skyline silhouette along horizon
+  const sunX = w * 0.78;
+  const sunY = h * 0.16;
+  const sunG = oc.createRadialGradient(sunX, sunY, 8, sunX, sunY, 150);
+  sunG.addColorStop(0, 'rgba(255, 251, 224, 0.92)');
+  sunG.addColorStop(0.35, 'rgba(253, 224, 141, 0.35)');
+  sunG.addColorStop(1, 'rgba(253, 224, 141, 0)');
+  oc.fillStyle = sunG;
+  oc.fillRect(0, 0, w, h * 0.4);
+
+  // Soft distant coastal ridge silhouettes at horizon
+  const horY = h * 0.33;
+  oc.fillStyle = 'rgba(72, 134, 166, 0.42)';
+  oc.beginPath();
+  oc.moveTo(0, horY);
+  oc.lineTo(w * 0.14, horY - 22);
+  oc.lineTo(w * 0.31, horY - 8);
+  oc.lineTo(w * 0.52, horY - 28);
+  oc.lineTo(w * 0.72, horY - 10);
+  oc.lineTo(w * 0.89, horY - 24);
+  oc.lineTo(w, horY - 6);
+  oc.lineTo(w, horY + 4);
+  oc.lineTo(0, horY + 4);
+  oc.closePath();
+  oc.fill();
+
+  // Gentle sunlit ocean shimmer bands
+  oc.fillStyle = 'rgba(186, 230, 253, 0.16)';
+  for (let i = 0; i < 24; i++) {
+    const rx = ((i * 197 + 43) % 100) * 0.01 * w;
+    const ry = h * (0.39 + ((i * 31) % 58) * 0.01);
+    const rw = 36 + (i % 5) * 18;
+    oc.fillRect(rx, ry, rw, 2);
+  }
+
+  backdropCache = off;
+  backdropCacheW = w;
+  backdropCacheH = h;
+  return off;
 }
 
-// --- Main Loop ---
-function update(time) {
-    if (!isGameRunning) return;
-    const dt = Math.min((time - lastTime) / 1000, 0.1);
-    lastTime = time;
+function drawIsoPrism(cx, cy, w, h, topH, topCol, leftCol, rightCol) {
+  ctx.fillStyle = leftCol;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.5, cy);
+  ctx.lineTo(cx, cy + h * 0.5);
+  ctx.lineTo(cx, cy + h * 0.5 - topH);
+  ctx.lineTo(cx - w * 0.5, cy - topH);
+  ctx.closePath();
+  ctx.fill();
 
-    animPulse += dt * 3;
-    if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.update(dt);
-    }
+  ctx.fillStyle = rightCol;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + h * 0.5);
+  ctx.lineTo(cx + w * 0.5, cy);
+  ctx.lineTo(cx + w * 0.5, cy - topH);
+  ctx.lineTo(cx, cy + h * 0.5 - topH);
+  ctx.closePath();
+  ctx.fill();
 
-    // Decay squash animations
-    for (let i = 0; i < cols; i++) {
-        for (let j = 0; j < rows; j++) {
-            if (tileSquash[i] && tileSquash[i][j] > 0) {
-                tileSquash[i][j] = Math.max(0, tileSquash[i][j] - dt * 2.5);
-            }
-        }
-    }
-
-    tickTimer -= dt;
-    if (tickTimer <= 0) {
-        tickTimer = 1.0;
-        timeLeft--;
-        timeVal.innerText = timeLeft;
-        
-        let powerGenerated = 0;
-        for(let i=0; i<cols; i++) {
-            for(let j=0; j<rows; j++) {
-                if (grid[i][j] === 2 && poweredGrid[i][j]) {
-                    powerGenerated++;
-                    const tx = i * tileSize + tileSize / 2;
-                    const ty = j * tileSize + tileSize / 2;
-                    if (window.NexoraSDK?.juice) {
-                        NexoraSDK.juice.spawnScore(tx, ty, '+10', '#00ff88');
-                        NexoraSDK.juice.burst(tx, ty, '#00ff88', 4);
-                    }
-                }
-            }
-        }
-        
-        if (powerGenerated > 0) {
-            score += powerGenerated * 10;
-            playSfx('combo', Math.min(16, powerGenerated));
-        }
-        scoreVal.innerText = score;
-
-        if (timeLeft <= 0) {
-            gameOver();
-            return;
-        }
-    }
-
-    draw();
-    gameLoopId = requestAnimationFrame(update);
+  ctx.fillStyle = topCol;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.5 - topH);
+  ctx.lineTo(cx + w * 0.5, cy - topH);
+  ctx.lineTo(cx, cy + h * 0.5 - topH);
+  ctx.lineTo(cx - w * 0.5, cy - topH);
+  ctx.closePath();
+  ctx.fill();
 }
 
-// --- Drawing ---
-function draw() {
-    if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
+function drawFrontierSlots() {
+  const frontier = new Map();
+  for (const t of grid.values()) {
+    for (const d of AXIAL_DIRS) {
+      const nq = t.q + d.q;
+      const nr = t.r + d.r;
+      const k = `${nq},${nr}`;
+      if (!grid.has(k) && !frontier.has(k)) frontier.set(k, { q: nq, r: nr });
     }
-
-    // Blueprint background drafting paper
-    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, '#051326');
-    bgGrad.addColorStop(1, '#092347');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    // Fine drafting grid
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([]);
-    for (let i = 0; i < cols; i++) {
-        let x = i * tileSize;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-    }
-    for (let j = 0; j < rows; j++) {
-        let y = j * tileSize;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
-    }
-
-    // Major blueprint grid lines every 4 tiles
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.2)';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < cols; i += 4) {
-        let x = i * tileSize;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-    }
-    for (let j = 0; j < rows; j += 4) {
-        let y = j * tileSize;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
-    }
-
-    // Precision Crosshairs at grid intersections
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= cols; i += 2) {
-        for (let j = 0; j <= rows; j += 2) {
-            let cx = i * tileSize;
-            let cy = j * tileSize;
-            ctx.beginPath();
-            ctx.moveTo(cx - 3, cy); ctx.lineTo(cx + 3, cy);
-            ctx.moveTo(cx, cy - 3); ctx.lineTo(cx, cy + 3);
-            ctx.stroke();
-        }
-    }
-
-    // Blueprint Title Stamp Watermark
-    ctx.save();
-    ctx.font = '9px "Courier New", monospace';
-    ctx.fillStyle = 'rgba(0, 243, 255, 0.25)';
-    ctx.textAlign = 'right';
-    ctx.fillText('SKYLINE CAD // GRID 40MM // SCALE 1:100', width - 20, height - 90);
-    ctx.fillText('ARCHITECTURAL SCHEMATIC SPECIFICATION', width - 20, height - 76);
-    ctx.restore();
-
-    // Render Placed Blueprint Structures
-    for (let i = 0; i < cols; i++) {
-        for (let j = 0; j < rows; j++) {
-            let x = i * tileSize;
-            let y = j * tileSize;
-            let val = grid[i][j];
-            let powered = poweredGrid[i][j];
-            let squash = (tileSquash[i] && tileSquash[i][j]) || 0;
-            
-            if (val !== 0) {
-                ctx.save();
-                const cx = x + tileSize / 2;
-                const cy = y + tileSize / 2;
-                ctx.translate(cx, cy);
-                ctx.scale(1 + squash, 1 - squash);
-                ctx.translate(-cx, -cy);
-
-                if (val === 1) { // Road - Transport Corridor
-                    ctx.fillStyle = powered ? 'rgba(0, 229, 255, 0.22)' : 'rgba(0, 77, 85, 0.35)';
-                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
-
-                    // Corridor outline
-                    ctx.strokeStyle = powered ? '#00e5ff' : 'rgba(0, 229, 255, 0.4)';
-                    ctx.lineWidth = 1.5;
-                    ctx.shadowColor = powered ? '#00e5ff' : 'transparent';
-                    ctx.shadowBlur = powered ? 10 : 0;
-                    ctx.strokeRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
-
-                    // Dashed centerline drafting markings
-                    ctx.setLineDash([4, 4]);
-                    ctx.strokeStyle = powered ? '#ffffff' : 'rgba(0, 229, 255, 0.3)';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(x + tileSize / 2, y + 4);
-                    ctx.lineTo(x + tileSize / 2, y + tileSize - 4);
-                    ctx.moveTo(x + 4, y + tileSize / 2);
-                    ctx.lineTo(x + tileSize - 4, y + tileSize / 2);
-                    ctx.stroke();
-                    ctx.setLineDash([]);
-
-                    // Gliding energy packet when powered
-                    if (powered) {
-                        const packetT = ((animPulse * 1.5 + (i * 0.3 + j * 0.7)) % 1);
-                        ctx.fillStyle = '#ffffff';
-                        ctx.beginPath();
-                        ctx.arc(x + 6 + packetT * (tileSize - 12), y + tileSize / 2, 2.5, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                } else if (val === 2) { // Residential - Architectural Sector Blueprint
-                    // Floorplan base
-                    ctx.fillStyle = powered ? 'rgba(0, 255, 136, 0.16)' : 'rgba(255, 51, 102, 0.12)';
-                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
-
-                    ctx.strokeStyle = powered ? '#00ff88' : '#ff3366';
-                    ctx.lineWidth = 1.5;
-                    ctx.shadowColor = powered ? '#00ff88' : '#ff3366';
-                    ctx.shadowBlur = powered ? 12 : 4;
-                    ctx.strokeRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
-                    ctx.shadowBlur = 0;
-
-                    // Architectural interior partitions
-                    ctx.strokeStyle = powered ? 'rgba(0, 255, 136, 0.5)' : 'rgba(255, 51, 102, 0.4)';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(x + 3, y + tileSize * 0.4); ctx.lineTo(x + tileSize * 0.6, y + tileSize * 0.4);
-                    ctx.moveTo(x + tileSize * 0.6, y + 3); ctx.lineTo(x + tileSize * 0.6, y + tileSize - 3);
-                    ctx.stroke();
-
-                    // Blueprint room labels & windows
-                    ctx.fillStyle = powered ? '#ffffff' : 'rgba(255, 255, 255, 0.25)';
-                    ctx.fillRect(x + 6, y + 6, 4, 4);
-                    ctx.fillRect(x + tileSize - 10, y + 6, 4, 4);
-                    ctx.fillRect(x + 6, y + tileSize - 10, 4, 4);
-                    ctx.fillRect(x + tileSize - 10, y + tileSize - 10, 4, 4);
-
-                    // Dimension tick marks
-                    ctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
-                    ctx.beginPath();
-                    ctx.moveTo(x + 1, y); ctx.lineTo(x + 1, y + 3);
-                    ctx.moveTo(x + tileSize - 1, y); ctx.lineTo(x + tileSize - 1, y + 3);
-                    ctx.stroke();
-                } else if (val === 3) { // Power - Fusion Reactor Schematic
-                    ctx.fillStyle = 'rgba(255, 0, 170, 0.18)';
-                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
-
-                    // Compass outer technical ring
-                    ctx.strokeStyle = '#ff00aa';
-                    ctx.lineWidth = 1.5;
-                    ctx.shadowColor = '#ff00aa';
-                    ctx.shadowBlur = 14;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, tileSize / 2 - 4, 0, Math.PI * 2);
-                    ctx.stroke();
-
-                    // Degree tick marks (compass calibration)
-                    for (let a = 0; a < 4; a++) {
-                        const ang = a * Math.PI / 2 + animPulse * 0.8;
-                        ctx.beginPath();
-                        ctx.moveTo(cx + Math.cos(ang) * (tileSize / 2 - 7), cy + Math.sin(ang) * (tileSize / 2 - 7));
-                        ctx.lineTo(cx + Math.cos(ang) * (tileSize / 2 - 2), cy + Math.sin(ang) * (tileSize / 2 - 2));
-                        ctx.stroke();
-                    }
-
-                    // Rotating 4-blade turbine rotor
-                    const rot = animPulse * 2.0;
-                    ctx.lineWidth = 1;
-                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-                    ctx.beginPath();
-                    ctx.moveTo(cx - Math.cos(rot) * 8, cy - Math.sin(rot) * 8);
-                    ctx.lineTo(cx + Math.cos(rot) * 8, cy + Math.sin(rot) * 8);
-                    ctx.moveTo(cx - Math.cos(rot + Math.PI/2) * 8, cy - Math.sin(rot + Math.PI/2) * 8);
-                    ctx.lineTo(cx + Math.cos(rot + Math.PI/2) * 8, cy + Math.sin(rot + Math.PI/2) * 8);
-                    ctx.stroke();
-
-                    // Radiant Plasma Core
-                    ctx.fillStyle = '#ffffff';
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-                }
-                ctx.restore();
-            }
-        }
-    }
-
-    // Technical Drafting Caliper Cursor
-    if (isGameRunning && hoverTile.col >= 0 && hoverTile.col < cols && hoverTile.row >= 0 && hoverTile.row < rows) {
-        const hx = hoverTile.col * tileSize;
-        const hy = hoverTile.row * tileSize;
-        const cColor = currentTool === 0 ? '#ff0055' : (currentTool === 1 ? '#00f3ff' : (currentTool === 2 ? '#00ff88' : '#ff00aa'));
-        
-        ctx.save();
-        ctx.strokeStyle = cColor;
-        ctx.shadowColor = cColor;
-        ctx.shadowBlur = 10;
-        ctx.lineWidth = 1.5;
-
-        // Technical corner brackets
-        const bLen = 6;
-        ctx.beginPath();
-        // Top-left
-        ctx.moveTo(hx + 1, hy + 1 + bLen); ctx.lineTo(hx + 1, hy + 1); ctx.lineTo(hx + 1 + bLen, hy + 1);
-        // Top-right
-        ctx.moveTo(hx + tileSize - 1 - bLen, hy + 1); ctx.lineTo(hx + tileSize - 1, hy + 1); ctx.lineTo(hx + tileSize - 1, hy + 1 + bLen);
-        // Bottom-left
-        ctx.moveTo(hx + 1, hy + tileSize - 1 - bLen); ctx.lineTo(hx + 1, hy + tileSize - 1); ctx.lineTo(hx + 1 + bLen, hy + tileSize - 1);
-        // Bottom-right
-        ctx.moveTo(hx + tileSize - 1 - bLen, hy + tileSize - 1); ctx.lineTo(hx + tileSize - 1, hy + tileSize - 1); ctx.lineTo(hx + tileSize - 1, hy + tileSize - 1 - bLen);
-        ctx.stroke();
-
-        // Dashed bounding box
-        ctx.setLineDash([3, 3]);
-        ctx.strokeRect(hx + 3, hy + 3, tileSize - 6, tileSize - 6);
-
-        // Technical coordinate readout near cursor
-        ctx.font = '8px "Courier New", monospace';
-        ctx.fillStyle = cColor;
-        ctx.fillText(`COL:${hoverTile.col} ROW:${hoverTile.row}`, hx + 4, hy - 4);
-        ctx.restore();
-    }
-
-    ctx.shadowBlur = 0;
-
-    // Juice Engine Particles and Floating Scores
-    if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.draw(ctx);
-        NexoraSDK.juice.restoreCamera(ctx);
-    }
+  }
+  const w = TILE_WIDTH * camZoom;
+  const h = TILE_HEIGHT * camZoom;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.34)';
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.1)';
+  ctx.lineWidth = 1.25;
+  ctx.setLineDash([4, 4]);
+  for (const slot of frontier.values()) {
+    const pos = gridToScreen(slot.q, slot.r);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y - h * 0.5);
+    ctx.lineTo(pos.x + w * 0.5, pos.y);
+    ctx.lineTo(pos.x, pos.y + h * 0.5);
+    ctx.lineTo(pos.x - w * 0.5, pos.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
 }
+
+// --- Isometric Tile Drawing Routines ---
+function drawIsoTile(q, r, tile, dt, now) {
+  const pos = gridToScreen(q, r);
+  const w = TILE_WIDTH * camZoom;
+  const h = TILE_HEIGHT * camZoom;
+
+  // Spring physics for drop-in bounce
+  if (tile.springY < 0 || Math.abs(tile.vy) > 0.1) {
+    const k = 140;
+    const d = 14;
+    const force = -k * tile.springY - d * tile.vy;
+    tile.vy += force * dt;
+    tile.springY += tile.vy * dt;
+    if (Math.abs(tile.springY) < 0.2 && Math.abs(tile.vy) < 0.2) {
+      tile.springY = 0;
+      tile.vy = 0;
+    }
+  }
+
+  const yOffset = tile.springY;
+  const cx = pos.x;
+  const cy = pos.y + yOffset;
+
+  // Soft coastal plinth shadow on water/bay
+  ctx.save();
+  ctx.fillStyle = 'rgba(8, 32, 52, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(cx, pos.y + h * 0.54, w * 0.52, h * 0.28, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Extruded isometric sandstone/concrete foundation skirt
+  const baseDepth = (tile.def.baseHeight || 12) * camZoom;
+  ctx.fillStyle = tile.def.sideLeft || '#3b5169';
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.5, cy);
+  ctx.lineTo(cx, cy + h * 0.5);
+  ctx.lineTo(cx, cy + h * 0.5 + baseDepth);
+  ctx.lineTo(cx - w * 0.5, cy + baseDepth);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = tile.def.sideRight || '#26384d';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + h * 0.5);
+  ctx.lineTo(cx + w * 0.5, cy);
+  ctx.lineTo(cx + w * 0.5, cy + baseDepth);
+  ctx.lineTo(cx, cy + h * 0.5 + baseDepth);
+  ctx.closePath();
+  ctx.fill();
+
+  // Top Platform Surface
+  ctx.fillStyle = tile.def.roofColor;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.5);
+  ctx.lineTo(cx + w * 0.5, cy);
+  ctx.lineTo(cx, cy + h * 0.5);
+  ctx.lineTo(cx - w * 0.5, cy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Bespoke 3D Architectural Superstructures (Zero shadowBlur!)
+  const rot = tile.rotation || 0;
+  if (tile.type === 'PARK') {
+    // Sunlit stone fountain + shaded cypress grove
+    ctx.fillStyle = '#e2d9c5';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 2 * camZoom, 12 * camZoom, 6 * camZoom, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 1.5 * camZoom, 8 * camZoom, 4 * camZoom, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const trees = [[-0.22, -0.06], [0.22, -0.04], [-0.02, -0.22], [0.14, 0.14]];
+    trees.forEach(([ox, oy]) => {
+      const tx = cx + ox * w;
+      const ty = cy + oy * h;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(tx - 1.4 * camZoom, ty - 4 * camZoom, 2.8 * camZoom, 5 * camZoom);
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(tx, ty - 7 * camZoom, 5.5 * camZoom, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(tx - 1.5 * camZoom, ty - 8.5 * camZoom, 3.2 * camZoom, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (tile.type === 'RESIDENTIAL') {
+    // Twin sunlit terracotta-roofed townhouses
+    const homes = [[-0.14, -0.04, 12], [0.14, 0.04, 15]];
+    homes.forEach(([ox, oy, bh]) => {
+      const hx = cx + ox * w;
+      const hy = cy + oy * h;
+      const bw = 24 * camZoom;
+      const bd = 14 * camZoom;
+      drawIsoPrism(hx, hy, bw, bd, bh * camZoom, '#e07a5f', '#f4ebd9', '#d6c3a5');
+      // Gable peak
+      ctx.fillStyle = '#c85a3d';
+      ctx.beginPath();
+      ctx.moveTo(hx - bw * 0.5, hy - bh * camZoom);
+      ctx.lineTo(hx, hy - (bh + 8) * camZoom);
+      ctx.lineTo(hx + bw * 0.5, hy - bh * camZoom);
+      ctx.lineTo(hx, hy + bd * 0.5 - bh * camZoom);
+      ctx.closePath();
+      ctx.fill();
+      // Warm glowing apartment windows
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(hx - 6 * camZoom, hy - (bh * 0.65) * camZoom, 3 * camZoom, 3.5 * camZoom);
+      ctx.fillRect(hx + 3 * camZoom, hy - (bh * 0.65) * camZoom, 3 * camZoom, 3.5 * camZoom);
+    });
+  } else if (tile.type === 'COMMERCIAL') {
+    // Tiered Glass Plaza Skyscraper
+    drawIsoPrism(cx, cy + 2 * camZoom, w * 0.52, h * 0.52, 26 * camZoom, '#93c5fd', '#4f46e5', '#3730a3');
+    drawIsoPrism(cx, cy - 24 * camZoom, w * 0.34, h * 0.34, 14 * camZoom, '#e0f2fe', '#6366f1', '#4338ca');
+    // Reflective cyan window bands
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 1.4 * camZoom;
+    for (let fl = 1; fl <= 3; fl++) {
+      const fy = cy - fl * 6.5 * camZoom;
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.22, fy);
+      ctx.lineTo(cx, fy + h * 0.13);
+      ctx.lineTo(cx + w * 0.22, fy);
+      ctx.stroke();
+    }
+    // Crown spire
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.8 * camZoom;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 38 * camZoom);
+    ctx.lineTo(cx, cy - 50 * camZoom);
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 50 * camZoom, 2.2 * camZoom, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (tile.type === 'WATERWAY') {
+    // Recessed stone canal + shimmering turquoise flow + arched bridge
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - h * 0.36);
+    ctx.lineTo(cx + w * 0.36, cy);
+    ctx.lineTo(cx, cy + h * 0.36);
+    ctx.lineTo(cx - w * 0.36, cy);
+    ctx.closePath();
+    ctx.fill();
+    const sh = Math.sin(now * 0.004 + q + r) * 3 * camZoom;
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 2 * camZoom;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.2 + sh, cy - 2 * camZoom);
+    ctx.lineTo(cx + w * 0.2 + sh, cy - 2 * camZoom);
+    ctx.stroke();
+    // Stone footbridge
+    ctx.fillStyle = '#e7dcc8';
+    ctx.fillRect(cx - 7 * camZoom, cy - 4 * camZoom, 14 * camZoom, 6 * camZoom);
+  } else if (tile.type === 'RAIL') {
+    const flip = (rot % 2 === 1) ? -1 : 1;
+    // Steel tracks + timber sleepers
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2.5 * camZoom;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.38, cy - h * 0.19 * flip);
+    ctx.lineTo(cx + w * 0.38, cy + h * 0.19 * flip);
+    ctx.stroke();
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 1.6 * camZoom;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.36, cy - h * 0.18 * flip - 3 * camZoom);
+    ctx.lineTo(cx + w * 0.36, cy + h * 0.18 * flip - 3 * camZoom);
+    ctx.stroke();
+    // Moving commuter tram shuttle
+    const phase = Math.sin(now * 0.002 + q * 0.7);
+    const tx = cx + phase * w * 0.18;
+    const ty = cy + phase * h * 0.09 * flip - 5 * camZoom;
+    ctx.fillStyle = '#0ea5e9';
+    ctx.fillRect(tx - 6 * camZoom, ty - 4 * camZoom, 12 * camZoom, 7 * camZoom);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(tx - 4 * camZoom, ty - 2 * camZoom, 8 * camZoom, 2.5 * camZoom);
+  } else if (tile.type === 'TURBINE') {
+    // Sleek white wind mast + aerodynamic spinning blades
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 2 * camZoom, 8 * camZoom, 4 * camZoom, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 3 * camZoom;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, cy - 28 * camZoom);
+    ctx.stroke();
+
+    const tTime = now * 0.0032;
+    const hubY = cy - 28 * camZoom;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.4 * camZoom;
+    for (let b = 0; b < 3; b++) {
+      const bladeA = tTime + (b * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, hubY);
+      ctx.lineTo(cx + Math.cos(bladeA) * 12 * camZoom, hubY + Math.sin(bladeA) * 12 * camZoom);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(cx, hubY, 2.6 * camZoom, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (tile.type === 'POWER') {
+    // Copper-trimmed industrial generator hall + twin stacks
+    drawIsoPrism(cx, cy + 2 * camZoom, w * 0.44, h * 0.44, 15 * camZoom, '#fbbf24', '#d97706', '#92400e');
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(cx - 8 * camZoom, cy - 28 * camZoom, 4.5 * camZoom, 15 * camZoom);
+    ctx.fillRect(cx + 3 * camZoom, cy - 26 * camZoom, 4.5 * camZoom, 13 * camZoom);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(cx - 8 * camZoom, cy - 28 * camZoom, 4.5 * camZoom, 2.5 * camZoom);
+    ctx.fillRect(cx + 3 * camZoom, cy - 26 * camZoom, 4.5 * camZoom, 2.5 * camZoom);
+  }
+
+  ctx.restore();
+}
+
+function drawHoverPreview() {
+  if (!hoveredGrid || !currentTile || document.querySelector('.modal-overlay.active')) return;
+  const key = `${hoveredGrid.q},${hoveredGrid.r}`;
+  if (grid.has(key)) return;
+
+  const neighbors = getNeighbors(hoveredGrid.q, hoveredGrid.r);
+  if (grid.size > 0 && neighbors.length === 0) return;
+
+  const pos = gridToScreen(hoveredGrid.q, hoveredGrid.r);
+  const w = TILE_WIDTH * camZoom;
+  const h = TILE_HEIGHT * camZoom;
+
+  ctx.save();
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([5, 4]);
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.24)';
+
+  ctx.beginPath();
+  ctx.moveTo(pos.x, pos.y - h * 0.5);
+  ctx.lineTo(pos.x + w * 0.5, pos.y);
+  ctx.lineTo(pos.x, pos.y + h * 0.5);
+  ctx.lineTo(pos.x - w * 0.5, pos.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawParticles(dt) {
+  ctx.save();
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= p.decay * dt;
+
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFloatingTexts(dt) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 14px "Inter", system-ui, sans-serif';
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.life -= dt * 1.3;
+
+    if (ft.life <= 0) {
+      floatingTexts.splice(i, 1);
+      continue;
+    }
+
+    ctx.globalAlpha = ft.life;
+    ctx.strokeStyle = 'rgba(15, 29, 48, 0.9)';
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.restore();
+}
+
+// --- Main Simulation Loop ---
+let lastTime = performance.now();
+function _rebaseLoopClock() {
+  lastTime = performance.now();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) _rebaseLoopClock();
+});
+window.addEventListener('nexora:resume', _rebaseLoopClock);
+
+function gameLoop(time) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (isDestroyed) return;
+
+  // Clamped dt (clamps background tab lag spike)
+  const rawDt = (time - lastTime) / 1000;
+  const dt = Math.min(Math.max(rawDt, 0), 0.05);
+  lastTime = time;
+
+  // Timed City Challenge Cycle countdown (paused cleanly when modal open or backgrounded)
+  if (!document.querySelector('.modal-overlay.active') && !document.hidden && !(window.NexoraSDK && NexoraSDK.isPaused)) {
+    const prevSec = Math.ceil(cycleTimeLeft);
+    cycleTimeLeft -= dt;
+    if (cycleTimeLeft <= 0) {
+      currentCycleIdx++;
+      cycleProgress = 0;
+      cycleTimeLeft = CITY_CYCLES[currentCycleIdx % CITY_CYCLES.length].duration;
+      updateCycleUI();
+    } else if (Math.ceil(cycleTimeLeft) !== prevSec) {
+      updateCycleUI();
+    }
+  }
+
+  // Screen Trauma Decay
+  if (screenTrauma > 0) {
+    screenTrauma = Math.max(0, screenTrauma - dt * 1.6);
+  }
+
+  const shakeMag = screenTrauma * screenTrauma * 14;
+  const shakeX = shakeMag > 0 ? (cosmeticRand() - 0.5) * 2 * shakeMag : 0;
+  const shakeY = shakeMag > 0 ? (cosmeticRand() - 0.5) * 2 * shakeMag : 0;
+  lastShakeX = shakeX;
+  lastShakeY = shakeY;
+  if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+    NexoraSDK.juice.setShakeTransform(shakeX, shakeY);
+  }
+
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  // Sunlit coastal morning sky & ocean bay backdrop
+  const bg = getBackdropCache(cw, ch);
+  ctx.drawImage(bg, 0, 0);
+
+  // Buildable waterfront plot markers
+  drawFrontierSlots();
+
+  // Depth-sort tiles from back to front: sort by (q + r)
+  const sortedTiles = Array.from(grid.values()).sort((a, b) => (a.q + a.r) - (b.q + b.r));
+
+  for (const t of sortedTiles) {
+    drawIsoTile(t.q, t.r, t, dt, time);
+  }
+
+  drawHoverPreview();
+  drawParticles(dt);
+  drawFloatingTexts(dt);
+
+  ctx.restore();
+
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+// Start game
+rafId = requestAnimationFrame(gameLoop);
+setupDeck();
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resizeCanvas === 'function') { resizeCanvas(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = performance.now();
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(gameLoop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

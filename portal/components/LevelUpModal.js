@@ -13,6 +13,7 @@
 
 import { triggerConfetti } from '../utils/confetti.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
+import { getPortalHostAudioContext, isUiSoundActive } from '../utils/audioSynth.js';
 
 export class LevelUpModal {
   /**
@@ -45,20 +46,20 @@ export class LevelUpModal {
 
   playFanfareSound() {
     try {
-      if (typeof localStorage !== 'undefined') {
-        if (localStorage.getItem('nexora_game_muted') === 'true' || localStorage.getItem('nexora_ui_sound') === 'false') {
-          return;
-        }
-      }
+      if (!isUiSoundActive()) return;
 
       if (typeof window.playConsoleBeep === 'function') {
         window.playConsoleBeep('level-up');
+        return;
       }
 
-      // Procedural Web Audio fanfare chime for instant audio feedback
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      // Procedural Web Audio fanfare chime multiplexed via shared host singleton (DEF-20-03, DEF-04-03)
+      const ctx = getPortalHostAudioContext();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
       const notes = [440, 554.37, 659.25, 880]; // A major cyber chime: A4, C#5, E5, A5
       const now = ctx.currentTime;
 
@@ -68,20 +69,24 @@ export class LevelUpModal {
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now + idx * 0.08);
 
-        gain.gain.setValueAtTime(0, now + idx * 0.08);
-        gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.08 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.5);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+        gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.5);
+        gain.gain.linearRampToValueAtTime(0, now + idx * 0.08 + 0.55);
 
         osc.connect(gain);
         gain.connect(ctx.destination);
 
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch (_) {}
+        };
+
         osc.start(now + idx * 0.08);
         osc.stop(now + idx * 0.08 + 0.55);
       });
-
-      setTimeout(() => {
-        if (ctx.state !== 'closed') ctx.close().catch(() => {});
-      }, 1000);
     } catch {
       // AudioContext unavailable or autoplay restricted - fail silently
     }

@@ -50,3 +50,7 @@ ads/secrets/
 *.zip
 *.tar
 *.rar
+
+# local agent scratch & handoff templates
+docs/scratch/
+HANDOFF.md

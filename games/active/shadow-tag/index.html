@@ -3,629 +3,1879 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Shadow Tag</title>
+<title>Phantom Heist: Shadow Stealth</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#040508;font-family:'Segoe UI',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);touch-action:none}
-#touch-left,#touch-right,#touch-up,#touch-down{position:absolute;width:56px;height:56px;border:2px solid rgba(0,243,255,.25);border-radius:14px;background:rgba(0,243,255,.07);display:none;z-index:10;touch-action:none;user-select:none;-webkit-user-select:none}
-#touch-up{bottom:130px;left:50px}#touch-down{bottom:18px;left:50px}
-#touch-left{bottom:74px;left:0px}#touch-right{bottom:74px;left:100px}
-#touch-left::after,#touch-right::after,#touch-up::after,#touch-down::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:solid rgba(0,243,255,.55);width:0;height:0}
-#touch-up::after{border-width:0 8px 12px 8px;border-color:transparent transparent rgba(0,243,255,.55) transparent}
-#touch-down::after{border-width:12px 8px 0 8px;border-color:rgba(0,243,255,.55) transparent transparent transparent}
-#touch-left::after{border-width:8px 12px 8px 0;border-color:transparent rgba(0,243,255,.55) transparent transparent}
-#touch-right::after{border-width:8px 0 8px 12px;border-color:transparent transparent transparent rgba(0,243,255,.55)}
-@media(pointer:coarse){#touch-left,#touch-right,#touch-up,#touch-down{display:block}}
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body, html {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: #141b2d; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #f1f5f9; touch-action: none; display: flex;
+    align-items: center; justify-content: center;
+  }
+  #game-wrapper {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: #141b2d;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none;
+  }
+
+  /* Moonlit Gallery Top HUD */
+  #hud {
+    position: absolute; top: 12px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; z-index: 20; gap: 10px;
+  }
+  .hud-chip {
+    background: rgba(18, 26, 44, 0.9); border: 1px solid rgba(251, 191, 36, 0.35);
+    padding: 7px 14px; border-radius: 10px; display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  }
+  .hud-title { font-size: 0.62rem; color: #fde68a; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 800; }
+  .hud-val { font-size: 1.05rem; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
+
+  /* Objective Tracker Banner (clears #hud cleanly) */
+  #objective-banner {
+    position: absolute; top: 74px; left: 50%; transform: translateX(-50%);
+    background: rgba(18, 26, 44, 0.92); border: 1px solid rgba(251, 191, 36, 0.42);
+    padding: 6px 18px; border-radius: 999px;
+    font-size: 0.76rem; font-weight: 800; color: #fde047;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); z-index: 20; pointer-events: none;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Stealth Stance Indicator */
+  #stance-indicator {
+    position: absolute; bottom: 16px; left: 16px;
+    background: rgba(18, 26, 44, 0.9); border: 1px solid rgba(148, 163, 184, 0.32);
+    padding: 7px 14px; border-radius: 10px;
+    font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em;
+    z-index: 20; pointer-events: none; display: flex; align-items: center; gap: 8px;
+  }
+  .stance-dot {
+    width: 10px; height: 10px; border-radius: 50%; background: #34d399;
+  }
+  .stance-dot.crouch { background: #38bdf8; }
+  .stance-dot.hidden-spot { background: #fbbf24; }
+
+  /* Mobile Touch Controls — strictly coarse-pointer touchscreens only */
+  #mobile-controls {
+    position: absolute; inset: 0; pointer-events: none; z-index: 25; display: none;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    #mobile-controls { display: block; }
+  }
+  .action-btn-group {
+    position: absolute; bottom: 18px; right: 16px;
+    display: flex; gap: 10px; pointer-events: auto;
+  }
+  .touch-action-btn {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: rgba(18, 26, 44, 0.92);
+    border: 2px solid rgba(251, 191, 36, 0.5); color: #fef3c7;
+    font-size: 0.85rem; font-weight: 800; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .touch-action-btn:active {
+    transform: scale(0.93); background: rgba(251, 191, 36, 0.3);
+    border-color: #fef3c7;
+  }
+  .touch-btn-sub { font-size: 0.54rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 2px; }
+
+  /* Modals and Overlays */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    background: rgba(12, 18, 32, 0.72);
+    z-index: 50; transition: opacity 0.2s ease; pointer-events: auto; padding: 12px;
+  }
+  .modal-overlay.hidden { display: none; }
+  .stealth-card {
+    background: linear-gradient(165deg, rgba(22, 32, 54, 0.96), rgba(14, 21, 36, 0.98));
+    border: 1.5px solid rgba(251, 191, 36, 0.45);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    border-radius: 20px; padding: 30px 36px; max-width: 500px; width: 100%; text-align: center;
+  }
+  .kicker-pill {
+    display: inline-block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em;
+    text-transform: uppercase; color: #fde68a; background: rgba(217, 119, 6, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.4); padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;
+  }
+  h1.modal-title, .modal-title {
+    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+    font-size: clamp(24px, 5vw, 34px); color: #fef3c7;
+    margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 900; line-height: 1.1;
+  }
+  .modal-sub {
+    font-size: 0.88rem; margin-bottom: 18px; color: #cbd5e1; line-height: 1.5;
+  }
+  .btn-stealth {
+    background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+    border: 1px solid #fde68a; color: #1c1005; padding: 13px 36px; min-height: 46px; font-size: 1rem;
+    cursor: pointer; box-shadow: 0 8px 22px rgba(217, 119, 6, 0.35);
+    transition: transform 0.14s, filter 0.14s; font-weight: 900;
+    text-transform: uppercase; border-radius: 12px; letter-spacing: 0.06em; margin-top: 8px;
+  }
+  .btn-stealth:hover { filter: brightness(1.06); transform: translateY(-2px); }
+  .btn-stealth:active { transform: translateY(1px); }
+
+  .guide-pills {
+    display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .g-pill {
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(251, 191, 36, 0.25);
+    padding: 5px 11px; border-radius: 8px; font-size: 0.74rem; color: #e2e8f0;
+  }
+  @media (max-width: 520px), (max-height: 450px) {
+    #hud { top: 8px; left: 8px; right: 8px; gap: 4px; }
+    .hud-chip { padding: 5px 9px; gap: 5px; border-radius: 8px; }
+    .hud-title { font-size: 0.52rem; }
+    .hud-val { font-size: 0.82rem; }
+    #objective-banner { top: 58px; padding: 4px 12px; font-size: 0.62rem; max-width: 94vw; }
+    #stance-indicator { bottom: 8px; left: 8px; padding: 5px 10px; font-size: 0.64rem; }
+    .touch-action-btn { width: 48px; height: 48px; font-size: 0.78rem; }
+    .action-btn-group { bottom: 10px; right: 10px; gap: 6px; }
+    .stealth-card { padding: 14px 16px; border-radius: 14px; max-height: calc(100vh - 14px); overflow-y: auto; }
+    h1.modal-title, .modal-title { font-size: 1.25rem; }
+    .modal-sub { font-size: 0.74rem; margin-bottom: 10px; line-height: 1.35; }
+    .guide-pills { gap: 4px; margin-bottom: 8px; }
+    .g-pill { padding: 3px 8px; font-size: 0.64rem; }
+    .btn-stealth { padding: 10px 22px; min-height: 44px; font-size: 0.84rem; margin-top: 4px; }
+  }
+  @media (max-height: 290px) {
+    .kicker-pill, .guide-pills, .start-keys, .modal-sub { display: none; }
+    .stealth-card { padding: 10px 14px; }
+    h1.modal-title, .modal-title { font-size: 1.15rem; margin-bottom: 8px; }
+    .btn-stealth { padding: 8px 18px; min-height: 44px; font-size: 0.78rem; margin-top: 4px; }
+  }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="touch-up"></div><div id="touch-down"></div><div id="touch-left"></div><div id="touch-right"></div>
+<div id="game-wrapper">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top Infiltration HUD -->
+  <div id="hud">
+    <div class="hud-chip">
+      <div>
+        <div class="hud-title">Heist Score</div>
+        <div class="hud-val" id="score-disp">0</div>
+      </div>
+    </div>
+    <div class="hud-chip">
+      <div>
+        <div class="hud-title">Gallery Wing</div>
+        <div class="hud-val" id="lvl-disp" style="color:#34d399;">Archive 1</div>
+      </div>
+    </div>
+    <div class="hud-chip">
+      <div>
+        <div class="hud-title">Decoys</div>
+        <div class="hud-val" id="pebble-disp" style="color:#fbbf24;">3/3</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Objective Banner -->
+  <div id="objective-banner">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+    <span id="obj-text">STEP 1: RECOVER GALLERY CURATOR KEYCARD</span>
+  </div>
+
+  <!-- Stance Indicator -->
+  <div id="stance-indicator">
+    <div class="stance-dot" id="stance-dot"></div>
+    <span id="stance-text">STAND: NOISY</span>
+  </div>
+
+  <!-- Mobile On-Screen Action Buttons (coarse pointers only) -->
+  <div id="mobile-controls">
+    <div class="action-btn-group">
+      <button type="button" class="touch-action-btn" id="btn-touch-crouch" onclick="toggleCrouch()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.4l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/></svg>
+        <div class="touch-btn-sub">Crouch</div>
+      </button>
+      <button type="button" class="touch-action-btn" id="btn-touch-pebble" onclick="triggerPebbleThrow()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>
+        <div class="touch-btn-sub">Decoy</div>
+      </button>
+      <button type="button" class="touch-action-btn" id="btn-touch-interact" onclick="triggerInteract()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+        <div class="touch-btn-sub">Action</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Start Screen Modal -->
+  <div id="startModal" class="modal-overlay">
+    <div class="stealth-card">
+      <div class="kicker-pill">Moonlit Grand Museum Heist</div>
+      <h1 class="modal-title">SHADOW TAG</h1>
+      <div class="modal-sub">
+        Slip through the moonlit marble museum, outsmart flashlight guards and sweeping cameras, claim the curator keycard &amp; vault artifact, and reach the rooftop helipad.
+      </div>
+      <div class="guide-pills">
+        <div class="g-pill"><strong>[C / Shift]</strong> Crouch &amp; Sneak</div>
+        <div class="g-pill"><strong>[Space / Click]</strong> Toss Decoy</div>
+        <div class="g-pill"><strong>[E]</strong> Hide in Cabinet / Unlock Vault</div>
+      </div>
+      <div class="start-keys" style="font-size:0.78rem; color:#94a3b8; margin-bottom:14px;">
+        WASD / Arrows to Move &bull; Space / Click to Throw Decoy &bull; C / Shift to Crouch &bull; E to Interact
+      </div>
+      <button class="btn-stealth" id="startBtn">PLAY HEIST</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameoverModal" class="modal-overlay hidden">
+    <div class="stealth-card">
+      <div class="kicker-pill" style="color:#fda4af; border-color:rgba(251,113,133,0.4); background:rgba(225,29,72,0.18);">Alarm Triggered</div>
+      <div class="modal-title" style="color:#fb7185;">SPOTTED BY SECURITY</div>
+      <div class="modal-sub" id="go-reason">Museum security locked down the wing around your position.</div>
+      <div style="display:flex; justify-content:space-around; gap:10px; margin:14px 0;">
+        <div class="hud-chip" style="min-width:130px; justify-content:center;">
+          <div><div class="hud-title">Final Score</div><div id="finalScore" style="font-size:1.3rem; font-weight:800; color:#fff;">0</div></div>
+        </div>
+        <div class="hud-chip" style="min-width:130px; justify-content:center;">
+          <div><div class="hud-title">Best Record</div><div id="bestScore" style="font-size:1.3rem; font-weight:800; color:#fbbf24;">0</div></div>
+        </div>
+      </div>
+      <button class="btn-stealth" id="restartBtn">RETRY HEIST</button>
+    </div>
+  </div>
+
+  <!-- Mission Success Victory Screen -->
+  <div id="victoryModal" class="modal-overlay hidden">
+    <div class="stealth-card">
+      <div class="kicker-pill" style="color:#6ee7b7; border-color:rgba(52,211,153,0.4); background:rgba(16,185,129,0.18);">Clean Extraction</div>
+      <div class="modal-title" style="color:#34d399;">HEIST COMPLETE!</div>
+      <div style="font-size:0.95rem; font-weight:800; color:#fde047; letter-spacing:0.08em; margin-bottom:8px;" id="stealth-rank">RANK: PHANTOM THIEF</div>
+      <div class="modal-sub">Vault treasure secured. The rooftop getaway lifted off unseen under moonlight.</div>
+      <div style="display:flex; justify-content:space-around; gap:10px; margin:14px 0;">
+        <div class="hud-chip" style="min-width:120px; justify-content:center;">
+          <div><div class="hud-title">Heist Score</div><div id="win-score" style="font-size:1.3rem; font-weight:800; color:#34d399;">0</div></div>
+        </div>
+        <div class="hud-chip" style="min-width:120px; justify-content:center;">
+          <div><div class="hud-title">Time</div><div id="win-time" style="font-size:1.3rem; font-weight:800; color:#fff;">42s</div></div>
+        </div>
+      </div>
+      <button class="btn-stealth" id="nextMissionBtn" onclick="nextMission()">NEXT GALLERY WING</button>
+    </div>
+  </div>
+</div>
+
 <script>
-'use strict';
-const C=document.getElementById('c'),X=C.getContext('2d');
-const COLS=15,ROWS=15,WALL=4;
-const GAME_ID = 'shadow-tag';
-let highScore = 0;
-try {
-  if (window.NexoraSDK && NexoraSDK.storage) {
-    highScore = parseInt(NexoraSDK.storage.get('shadow_tag_highscore', 0), 10) || 0;
-  }
-} catch(e){}
+(() => {
+  'use strict';
 
-let W,H,cell,muted=false,screen='title',score=0,timeAlive=0,gameOver=false;
-let maze=[],player={},shadows=[],orbs=[],powerUps=[],trail=[];
-let activePower=null,powerTimer=0,powerSpawnT=0;
-let keys={},lastBFS=0,particles=[];
-let titleAlpha=0,titleDir=1,overAlpha=0;
-let screenTrauma=0;
-const floatingScores=[];
-let playerSquash={sx:1,sy:1};
+  
+    let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+// ── Canvas Setup ───────────────────────────────────────────────────
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth, H = window.innerHeight;
+  let lastShakeX = 0, lastShakeY = 0;
 
-function triggerScreenShake(amt){
-  screenTrauma=Math.min(1.0, screenTrauma+amt);
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(amt);
-}
-
-function addFloatText(x,y,text,color='#00f3ff'){
-  floatingScores.push({x,y,text,color,life:0.8,maxLife:0.8,vy:-50,scale:1});
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.spawnScore(x,y,text,color);
-}
-
-// --- Audio ---
-const actx=new(window.AudioContext||window.webkitAudioContext)();
-function playTone(f,d,type='square',vol=.08){
-  if(muted || !actx || actx.state==='closed') return;
-  try{if(actx.state==='suspended') actx.resume();}catch(e){}
-  try{
-    const o=actx.createOscillator(),g=actx.createGain();
-    o.type=type;o.frequency.value=f;g.gain.value=vol;
-    g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
-    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);
-  }catch(e){}
-}
-function sfxCollect(){playTone(880,.12,'sine',.1);setTimeout(()=>playTone(1320,.1,'sine',.07),60);}
-function sfxPower(){playTone(440,.15,'triangle',.1);setTimeout(()=>playTone(660,.15,'triangle',.08),80);setTimeout(()=>playTone(990,.2,'triangle',.06),160);}
-function sfxDeath(){playTone(220,.3,'sawtooth',.12);setTimeout(()=>playTone(110,.5,'sawtooth',.1),150);}
-function sfxTeleport(){playTone(1200,.08,'sine',.08);setTimeout(()=>playTone(600,.15,'sine',.06),50);}
-
-// --- Resize ---
-function resize(){
-  W=window.innerWidth;H=window.innerHeight;
-  const s=Math.min(W,H)*.95;C.width=s;C.height=s;cell=s/COLS;
-}
-window.addEventListener('resize',resize);resize();
-
-// --- Maze gen (recursive backtracker) ---
-function genMaze(){
-  maze=[];
-  for(let r=0;r<ROWS;r++){maze[r]=[];for(let c=0;c<COLS;c++)maze[r][c]={top:true,right:true,bottom:true,left:true,visited:false};}
-  const stack=[];let cur={r:0,c:0};maze[0][0].visited=true;stack.push(cur);
-  while(stack.length){
-    const nb=[];const{r,c}=cur;
-    if(r>0&&!maze[r-1][c].visited)nb.push({r:r-1,c,d:'top'});
-    if(r<ROWS-1&&!maze[r+1][c].visited)nb.push({r:r+1,c,d:'bottom'});
-    if(c>0&&!maze[r][c-1].visited)nb.push({r,c:c-1,d:'left'});
-    if(c<COLS-1&&!maze[r][c+1].visited)nb.push({r,c:c+1,d:'right'});
-    if(nb.length){
-      const n=nb[Math.random()*nb.length|0];stack.push(cur);
-      if(n.d==='top'){maze[r][c].top=false;maze[n.r][n.c].bottom=false;}
-      if(n.d==='bottom'){maze[r][c].bottom=false;maze[n.r][n.c].top=false;}
-      if(n.d==='left'){maze[r][c].left=false;maze[n.r][n.c].right=false;}
-      if(n.d==='right'){maze[r][c].right=false;maze[n.r][n.c].left=false;}
-      maze[n.r][n.c].visited=true;cur=n;
-    }else cur=stack.pop();
-  }
-}
-
-// --- Zero-GC High-Performance BFS Pathfinding ---
-const MAX_BFS_NODES = ROWS * COLS;
-const bfsQueue = new Int16Array(MAX_BFS_NODES);
-const bfsParent = new Int16Array(MAX_BFS_NODES);
-const bfsVisited = new Uint8Array(MAX_BFS_NODES);
-
-function bfs(sr,sc,er,ec){
-  if(sr===er&&sc===ec) return [];
-  bfsVisited.fill(0);
-  bfsParent.fill(-1);
-  let head=0, tail=0;
-  const startIdx=sr*COLS+sc;
-  const targetIdx=er*COLS+ec;
-
-  bfsQueue[tail++]=startIdx;
-  bfsVisited[startIdx]=1;
-
-  let found=false;
-  const dirs=[{dr:-1,dc:0,w:'top'},{dr:1,dc:0,w:'bottom'},{dr:0,dc:-1,w:'left'},{dr:0,dc:1,w:'right'}];
-
-  while(head < tail){
-    const curr = bfsQueue[head++];
-    if(curr === targetIdx){
-      found = true;
-      break;
+  function resizeCanvas() {
+    if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+      const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+      W = m.logicalWidth || m.width;
+      H = m.logicalHeight || m.height;
+    } else {
+      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+      W = window.innerWidth;
+      H = window.innerHeight;
+      const targetW = Math.max(1, Math.round(W * dpr));
+      const targetH = Math.max(1, Math.round(H * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+      }
+      ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
     }
-    const r = (curr / COLS) | 0;
-    const c = curr % COLS;
+  }
+  if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+    NexoraSDK.observeResize(canvas, () => resizeCanvas(), { target: document.body });
+  } else {
+    let _stResizeRaf = 0;
+    window.addEventListener('resize', () => {
+      if (_stResizeRaf) cancelAnimationFrame(_stResizeRaf);
+      _stResizeRaf = requestAnimationFrame(resizeCanvas);
+    }, { passive: true });
+  }
+  resizeCanvas();
 
-    for(let i=0; i<4; i++){
-      const d = dirs[i];
-      const nr = r + d.dr, nc = c + d.dc;
-      if(nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
-      if(maze[r][c][d.w]) continue;
-      const nIdx = nr * COLS + nc;
-      if(!bfsVisited[nIdx]){
-        bfsVisited[nIdx] = 1;
-        bfsParent[nIdx] = curr;
-        bfsQueue[tail++] = nIdx;
+  // ── Safe Persistence (NexoraSDK.storage with try/catch fallback) ───
+  const Storage = {
+    get(key, fallback) {
+      if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.get === 'function') {
+        try { return window.NexoraSDK.storage.get(key, fallback); } catch(e){}
+      }
+      try {
+        const val = localStorage.getItem('ST_' + key);
+        return val ? JSON.parse(val) : fallback;
+      } catch(e) { return fallback; }
+    },
+    set(key, val) {
+      if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.set === 'function') {
+        try { window.NexoraSDK.storage.set(key, val); return; } catch(e){}
+      }
+      try { localStorage.setItem('ST_' + key, JSON.stringify(val)); } catch(e){}
+    }
+  };
+
+  let highScore = Storage.get('highScore', 0);
+
+  // ── Procedural Web Audio Engine (Stealth Soundscape) ───────────────
+  let audioCtx = null;
+  let isMuted = false;
+  let masterGain = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime);
+        if (typeof audioCtx.createDynamicsCompressor === 'function') {
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+          comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+        } else {
+          masterGain.connect(audioCtx.destination);
+        }
+        if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+          NexoraSDK.registerAudioContext(audioCtx);
+        }
+      } catch(e){}
+    }
+    if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isPaused) audioCtx.resume().catch(()=>{});
+  }
+
+  function setMute(m) {
+    isMuted = !!m;
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime, 0.05);
+    }
+  }
+
+  function playTone(freq, type = 'triangle', duration = 0.1, vol = 0.08, slideTo = null, cutoff = 1600) {
+    if (isMuted || !audioCtx || !masterGain) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const flt = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime;
+      osc.type = type === 'square' || type === 'sawtooth' ? 'triangle' : type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+      }
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(cutoff, now);
+      const attackEnd = Math.min(duration * 0.25, 0.005);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + attackEnd);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(flt);
+      flt.connect(gain);
+      gain.connect(masterGain);
+      osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch (e) {} };
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    } catch (e) {}
+  }
+
+  function playNoiseClick(freq = 900, dur = 0.045, vol = 0.07) {
+    if (isMuted || !audioCtx || !masterGain) return;
+    try {
+      const now = audioCtx.currentTime;
+      const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = ((i * 17 % 9) / 4.5 - 1) * (1 - i / len);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(freq, now);
+      flt.Q.setValueAtTime(2.2, now);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(masterGain);
+      src.onended = () => { try { src.disconnect(); flt.disconnect(); g.disconnect(); } catch (_) {} };
+      src.start(now);
+    } catch (e) {}
+  }
+
+  const SoundSys = {
+    footstep(loud = false) {
+      playNoiseClick(loud ? 520 : 320, 0.04, loud ? 0.06 : 0.02);
+      playTone(loud ? 105 : 68, 'triangle', 0.05, loud ? 0.05 : 0.018, 36, 480);
+    },
+    pebbleThrow() {
+      playTone(540, 'sine', 0.09, 0.05, 310, 1400);
+    },
+    pebbleClatter() {
+      playNoiseClick(1650, 0.035, 0.09);
+      playTone(920, 'sine', 0.06, 0.07, 1180, 2200);
+      setTimeout(() => playTone(680, 'sine', 0.06, 0.05, 480, 1800), 48);
+    },
+    suspicious() {
+      playTone(330, 'triangle', 0.16, 0.07, 440, 1100);
+    },
+    alertSting() {
+      playTone(620, 'triangle', 0.18, 0.12, 880, 1600);
+      setTimeout(() => playTone(780, 'triangle', 0.22, 0.1, 440, 1400), 95);
+    },
+    keycard() {
+      playTone(523.25, 'sine', 0.11, 0.08);
+      setTimeout(() => playTone(659.25, 'sine', 0.15, 0.08), 80);
+      setTimeout(() => playTone(1046.5, 'sine', 0.24, 0.1), 160);
+    },
+    hackBeep() {
+      playTone(980, 'sine', 0.05, 0.035, 1320, 2000);
+    },
+    doorOpen() {
+      playNoiseClick(260, 0.12, 0.08);
+      playTone(145, 'triangle', 0.3, 0.09, 64, 520);
+    },
+    hideLocker() {
+      playNoiseClick(420, 0.06, 0.07);
+      playTone(190, 'triangle', 0.1, 0.06, 95, 650);
+    },
+    smokeDecoy() {
+      playNoiseClick(1250, 0.14, 0.1);
+      playTone(392, 'triangle', 0.16, 0.09, 587.33, 1800);
+      setTimeout(() => playTone(784, 'sine', 0.2, 0.07, 440, 2200), 65);
+    },
+    tensionPulse() {
+      playTone(74, 'sine', 0.22, 0.055, 62, 260);
+      playTone(220, 'triangle', 0.12, 0.025, 196, 720);
+    },
+    heistWin() {
+      playTone(440, 'triangle', 0.2, 0.1);
+      setTimeout(() => playTone(554.37, 'triangle', 0.2, 0.1), 110);
+      setTimeout(() => playTone(659.25, 'triangle', 0.2, 0.1), 220);
+      setTimeout(() => playTone(880, 'sine', 0.42, 0.14), 330);
+    },
+    gameOver() {
+      playTone(260, 'triangle', 0.35, 0.14, 72, 680);
+      setTimeout(() => playTone(145, 'triangle', 0.45, 0.16, 48, 420), 170);
+    }
+  };
+
+  // ── Nexora SDK Protocol Contracts ──────────────────────────────────
+  try { window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*'); } catch(e){}
+
+  window.addEventListener('message', (e) => {
+    if (!e.data) return;
+    const type = e.data.type || e.data;
+    const payload = e.data.payload || {};
+
+    if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
+      setMute(!!payload.isMuted);
+    } else if (type === 'NEXORA_PAUSE_GAME') {
+      isPaused = true;
+    } else if (type === 'NEXORA_RESUME_GAME') {
+      isPaused = false;
+    } else if (type === 'NEXORA_RESTART_GAME') {
+      startMission(currentLevel);
+    } else if (type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+      gameState = 'DESTROYED';
+      if (rafId) cancelAnimationFrame(rafId);
+      if (audioCtx && audioCtx.state !== 'closed') {
+        try { audioCtx.close(); } catch(err){}
+      }
+      canvas.width = 0; canvas.height = 0;
+    }
+  });
+
+  // ── Screen Shake & Juice Suites ────────────────────────────────────
+  let screenTrauma = 0;
+  function addTrauma(amt) {
+    screenTrauma = Math.min(1.0, screenTrauma + amt);
+  }
+
+  class Particle {
+    constructor() {
+      this.active = false; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
+      this.color = '#00f3ff'; this.life = 0; this.maxLife = 1; this.size = 3;
+    }
+    init(x, y, color, vx, vy, life, size=3) {
+      this.active = true; this.x = x; this.y = y; this.color = color;
+      this.vx = vx; this.vy = vy; this.life = life; this.maxLife = life; this.size = size;
+    }
+    update(dt) {
+      if (!this.active) return;
+      this.life -= dt;
+      if (this.life <= 0) { this.active = false; return; }
+      this.x += this.vx * dt; this.y += this.vy * dt;
+      this.vx *= Math.pow(0.95, dt * 60); this.vy *= Math.pow(0.95, dt * 60);
+    }
+    draw(ctx) {
+      if (!this.active) return;
+      const alpha = Math.max(0, this.life / this.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.size * alpha, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function cosmeticRand() {
+    return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+      ? window.NexoraSDK.cosmeticRandom()
+      : Math.random();
+  }
+
+  function resetChallengeSeedIfPresent() {
+    try {
+      const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+      if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+        window.NexoraSDK.resetSeed();
+      }
+    } catch (_) {}
+  }
+
+  const particlePool = Array.from({ length: 250 }, () => new Particle());
+  let pIdx = 0;
+  function emitParticles(x, y, color='#00f3ff', count=12, speed=140, size=3) {
+    for (let i = 0; i < count; i++) {
+      const p = particlePool[pIdx];
+      pIdx = (pIdx + 1) % particlePool.length;
+      const angle = cosmeticRand() * Math.PI * 2;
+      const spd = (0.3 + cosmeticRand() * 0.7) * speed;
+      const life = 0.25 + cosmeticRand() * 0.45;
+      p.init(x, y, color, Math.cos(angle)*spd, Math.sin(angle)*spd, life, size);
+    }
+  }
+
+  class FloatScore {
+    constructor() {
+      this.active = false; this.x = 0; this.y = 0; this.text = '';
+      this.color = '#00f3ff'; this.life = 0; this.scale = 1.3;
+    }
+    init(x, y, text, color='#00f3ff') {
+      this.active = true; this.x = x; this.y = y; this.text = text;
+      this.color = color; this.life = 0.8; this.scale = 1.3;
+    }
+    update(dt) {
+      if (!this.active) return;
+      this.life -= dt;
+      if (this.life <= 0) { this.active = false; return; }
+      this.y -= 45 * dt;
+      this.scale += (1.0 - this.scale) * Math.min(1.0, dt * 10);
+    }
+    draw(ctx) {
+      if (!this.active) return;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, this.life / 0.8);
+      ctx.font = `bold ${Math.round(16 * this.scale)}px 'Inter', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(10, 14, 24, 0.85)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(this.text, this.x, this.y);
+      ctx.fillStyle = this.color;
+      ctx.fillText(this.text, this.x, this.y);
+      ctx.restore();
+    }
+  }
+
+  const floatPool = Array.from({ length: 30 }, () => new FloatScore());
+  let fIdx = 0;
+  function spawnScore(x, y, text, color='#00f3ff') {
+    const f = floatPool[fIdx];
+    fIdx = (fIdx + 1) % floatPool.length;
+    f.init(x, y, text, color);
+  }
+
+  // ── Facility Map Architecture & Raycasting Geometry ────────────────
+  const MAP_W = 1600, MAP_H = 1200;
+  const camera = { x: MAP_W / 2, y: MAP_H / 2 };
+
+  // Walls & Solid Obstacles Array [x, y, w, h]
+  let walls = [];
+  let segments = []; // 2D Line segments for Raycasted Fog of War
+  let lockers = [];  // Hiding spots [{x, y, w, h}]
+  let keycard = null;
+  let vaultDoor = null; // {x, y, w, h, open: false}
+  let terminal = null;  // {x, y, hackProgress: 0, hacked: false}
+  let helipad = null;   // {x, y, radius: 45}
+  let cameras = [];     // Rotating Security Cameras [{x, y, angle, sweepSpeed, minAngle, maxAngle}]
+  let tripwires = [];   // Laser tripwires [{x1, y1, x2, y2, active: true}]
+
+  // Sound Waves in Environment (Noise Rings)
+  let soundWaves = []; // [{x, y, radius, maxRadius, life}]
+
+  // Pebble Distractions in Flight
+  let pebbles = []; // [{x, y, targetX, targetY, speed, progress}]
+
+  // Guard Entity Definition
+  // States: 'patrol' (Green), 'suspicious' (Yellow), 'alert' (Red)
+  class Guard {
+    constructor(x, y, waypoints) {
+      this.x = x; this.y = y;
+      this.waypoints = waypoints;
+      this.waypointIdx = 0;
+      this.state = 'patrol'; // 'patrol', 'suspicious', 'alert'
+      this.angle = 0;
+      this.patrolSpeed = 65;
+      this.investigateSpeed = 95;
+      this.chaseSpeed = 160;
+      this.viewDist = 240;
+      this.viewAngle = Math.PI * 0.38; // ~70 degrees vision cone
+      this.investigateTarget = null;
+      this.investigateTimer = 0;
+      this.footstepTimer = 0;
+      this.spotCharge = 0;
+    }
+    update(dt) {
+      // 1. State Actions
+      if (this.state === 'patrol') {
+        const wp = this.waypoints[this.waypointIdx];
+        const dx = wp.x - this.x;
+        const dy = wp.y - this.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 8) {
+          this.waypointIdx = (this.waypointIdx + 1) % this.waypoints.length;
+        } else {
+          const moveAngle = Math.atan2(dy, dx);
+          this.angle = moveAngle;
+          this.x += Math.cos(moveAngle) * this.patrolSpeed * dt;
+          this.y += Math.sin(moveAngle) * this.patrolSpeed * dt;
+        }
+      } else if (this.state === 'suspicious') {
+        if (this.investigateTarget) {
+          const dx = this.investigateTarget.x - this.x;
+          const dy = this.investigateTarget.y - this.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < 12) {
+            this.investigateTarget = null;
+            this.investigateTimer = 2.5;
+          } else {
+            const moveAngle = Math.atan2(dy, dx);
+            this.angle = moveAngle;
+            this.x += Math.cos(moveAngle) * this.investigateSpeed * dt;
+            this.y += Math.sin(moveAngle) * this.investigateSpeed * dt;
+          }
+        } else {
+          this.investigateTimer -= dt;
+          this.angle += dt * 2.0;
+          if (this.investigateTimer <= 0) {
+            this.state = 'patrol';
+          }
+        }
+      } else if (this.state === 'alert') {
+        if (!player.hiddenInLocker) {
+          const dx = player.x - this.x;
+          const dy = player.y - this.y;
+          const dist = Math.hypot(dx, dy);
+          const moveAngle = Math.atan2(dy, dx);
+          this.angle = moveAngle;
+          this.x += Math.cos(moveAngle) * this.chaseSpeed * dt;
+          this.y += Math.sin(moveAngle) * this.chaseSpeed * dt;
+
+          if (dist < 20) {
+            triggerGameOver('Apprehended by Museum Guard');
+          }
+        } else {
+          this.state = 'suspicious';
+          this.investigateTarget = { x: player.x, y: player.y };
+          this.investigateTimer = 3.0;
+        }
+      }
+
+      this.footstepTimer += dt;
+      if (this.footstepTimer >= 0.45) {
+        this.footstepTimer = 0;
+        if (Math.hypot(player.x - this.x, player.y - this.y) < 300) {
+          SoundSys.footstep(false);
+        }
+      }
+
+      this.checkVisionAgainstPlayer(dt);
+    }
+
+    checkVisionAgainstPlayer(dt) {
+      if (player.hiddenInLocker || spawnGraceTimer > 0) {
+        this.spotCharge = Math.max(0, this.spotCharge - dt * 2);
+        return;
+      }
+
+      const dx = player.x - this.x;
+      const dy = player.y - this.y;
+      const dist = Math.hypot(dx, dy);
+      let seesPlayer = false;
+
+      if (dist < this.viewDist) {
+        let angleToPlayer = Math.atan2(dy, dx) - this.angle;
+        while (angleToPlayer > Math.PI) angleToPlayer -= Math.PI * 2;
+        while (angleToPlayer < -Math.PI) angleToPlayer += Math.PI * 2;
+
+        if (Math.abs(angleToPlayer) < this.viewAngle / 2) {
+          if (hasClearLineOfSight(this.x, this.y, player.x, player.y)) {
+            seesPlayer = true;
+          }
+        }
+      }
+
+      if (seesPlayer) {
+        // Brief reaction window (0.35s) before full alarm unless already chasing
+        this.spotCharge = Math.min(1, this.spotCharge + dt * 2.8);
+        if (this.spotCharge >= 0.35 && this.state === 'patrol') {
+          this.state = 'suspicious';
+          this.investigateTarget = { x: player.x, y: player.y };
+          SoundSys.suspicious();
+          spawnScore(this.x, this.y - 24, '?', '#fde047');
+        }
+        if (this.spotCharge >= 1 && this.state !== 'alert') {
+          this.state = 'alert';
+          SoundSys.alertSting();
+          addTrauma(0.36);
+          spawnScore(this.x, this.y - 24, 'ALERT!', '#fb7185');
+          alertNearbyGuards(this.x, this.y);
+        }
+      } else {
+        this.spotCharge = Math.max(0, this.spotCharge - dt * 1.6);
       }
     }
-  }
 
-  if(!found) return [];
+    hearNoise(x, y) {
+      if (this.state === 'alert') return;
+      this.state = 'suspicious';
+      this.investigateTarget = { x, y };
+      SoundSys.suspicious();
+      spawnScore(this.x, this.y - 24, '?', '#fde047');
+    }
 
-  const path = [];
-  let curr = targetIdx;
-  while(curr !== -1 && curr !== startIdx){
-    path.push({ r: (curr / COLS) | 0, c: curr % COLS });
-    curr = bfsParent[curr];
-  }
-  path.reverse();
-  return path;
-}
+    draw(ctx) {
+      ctx.save();
+      ctx.translate(this.x, this.y);
 
-// --- Collision ---
-function canMove(px,py,rad){
-  const margin=rad;
-  // check 4 corners of bounding box
-  for(const ox of[-margin,margin]){
-    for(const oy of[-margin,margin]){
-      const nx=px+ox,ny=py+oy;
-      const gc=Math.floor(nx/cell),gr=Math.floor(ny/cell);
-      if(gc<0||gc>=COLS||gr<0||gr>=ROWS)return false;
+      // Flashlight Spotlight Cone (Warm tungsten/amber/crimson)
+      let coneColor = 'rgba(254, 240, 138, 0.16)';
+      let coneBorder = 'rgba(253, 224, 71, 0.55)';
+      let badgeColor = '#34d399';
+      if (this.state === 'suspicious') { coneColor = 'rgba(251, 191, 36, 0.24)'; coneBorder = '#fbbf24'; badgeColor = '#fbbf24'; }
+      if (this.state === 'alert') { coneColor = 'rgba(251, 113, 133, 0.32)'; coneBorder = '#fb7185'; badgeColor = '#fb7185'; }
+
+      ctx.save();
+      ctx.rotate(this.angle);
+      ctx.fillStyle = coneColor;
+      ctx.strokeStyle = coneBorder;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.arc(0, 0, this.viewDist, -this.viewAngle / 2, this.viewAngle / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Ground shadow under guard
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(2, 4, 13, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Articulated Museum Guard Shoulders & Flashlight Arm
+      ctx.fillStyle = '#1e3a5f';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-8, -13, 16, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Extended arm holding brass flashlight
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(4, 5, 11, 5);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(13, 4.5, 4, 6);
+
+      // Peaked Guard Cap & Brass Badge
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(4, -5, 5, 10);
+      ctx.fillStyle = badgeColor;
+      ctx.beginPath();
+      ctx.arc(-1, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Overhead State Indicator
+      ctx.font = '900 13px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (this.state === 'suspicious') {
+        ctx.fillStyle = '#fde047'; ctx.fillText('?', 0, -21);
+      } else if (this.state === 'alert') {
+        ctx.fillStyle = '#fb7185'; ctx.fillText('!', 0, -21);
+      }
+      ctx.restore();
     }
   }
-  // wall collision
-  const gc=Math.floor(px/cell),gr=Math.floor(py/cell);
-  if(gc<0||gc>=COLS||gr<0||gr>=ROWS)return false;
-  const cl=gc*cell,ct=gr*cell,cr=cl+cell,cb=ct+cell;
-  const m=maze[gr][gc];
-  if(m.top&&py-margin<ct)return false;
-  if(m.bottom&&py+margin>cb)return false;
-  if(m.left&&px-margin<cl)return false;
-  if(m.right&&px+margin>cr)return false;
-  // cross-cell walls
-  const gc2=Math.floor((px+margin)/cell),gc3=Math.floor((px-margin)/cell);
-  const gr2=Math.floor((py+margin)/cell),gr3=Math.floor((py-margin)/cell);
-  if(gc2!==gc&&gc2<COLS&&maze[gr][gc].right)return false;
-  if(gc3!==gc&&gc3>=0&&maze[gr][gc].left)return false;
-  if(gr2!==gr&&gr2<ROWS&&maze[gr][gc].bottom)return false;
-  if(gr3!==gr&&gr3>=0&&maze[gr][gc].top)return false;
-  return true;
-}
 
-// --- Init game ---
-function initGame(){
-  genMaze();score=0;timeAlive=0;gameOver=false;trail=[];particles=[];
-  screenTrauma=0;floatingScores.length=0;if(window.NexoraSDK&&NexoraSDK.juice)NexoraSDK.juice.reset();
-  activePower=null;powerTimer=0;powerSpawnT=15;lastBFS=0;
-  const r=cell*.3;
-  player={x:cell*.5,y:cell*.5,r,spd:cell*2.8,baseSpd:cell*2.8,col:'#00f3ff'};
-  shadows=[];
-  const corners=[[ROWS-1,COLS-1],[ROWS-1,0],[0,COLS-1]];
-  for(let i=0;i<3;i++){
-    const[sr,sc]=corners[i];
-    shadows.push({x:sc*cell+cell*.5,y:sr*cell+cell*.5,r:r*.9,spd:cell*2.1,path:[],col:i===0?'#ff2266':i===1?'#ff44aa':'#cc22ff'});
-  }
-  orbs=[];
-  const used=new Set();used.add('0,0');corners.forEach(c=>used.add(c[0]+','+c[1]));
-  for(let i=0;i<15;i++){
-    let rr,cc;do{rr=Math.random()*ROWS|0;cc=Math.random()*COLS|0;}while(used.has(rr+','+cc));
-    used.add(rr+','+cc);
-    orbs.push({x:cc*cell+cell*.5,y:rr*cell+cell*.5,r:cell*.12,alive:true});
-  }
-  powerUps=[];
-}
-
-function spawnPowerUp(){
-  const types=['speed','freeze','teleport'];
-  const t=types[Math.random()*3|0];
-  let rr,cc;
-  do{rr=Math.random()*ROWS|0;cc=Math.random()*COLS|0;}while(rr===0&&cc===0);
-  const cols={speed:'#ffe040',freeze:'#40b0ff',teleport:'#c040ff'};
-  powerUps.push({x:cc*cell+cell*.5,y:rr*cell+cell*.5,r:cell*.16,type:t,col:cols[t],alive:true,pulse:0});
-}
-
-// --- Input ---
-document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
-document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.code]=false;});
-['touch-up','touch-down','touch-left','touch-right'].forEach(id=>{
-  const el=document.getElementById(id),k=id.split('-')[1];
-  const kmap={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
-  el.addEventListener('touchstart',e=>{e.preventDefault();keys[kmap[k]]=true;},{passive:false});
-  el.addEventListener('touchend',e=>{e.preventDefault();keys[kmap[k]]=false;},{passive:false});
-  el.addEventListener('touchcancel',e=>{keys[kmap[k]]=false;});
-});
-
-function handleScreenAction(){
-  if(screen==='title'){screen='game';initGame();}
-  else if(screen==='over'){screen='title';overAlpha=0;}
-}
-C.addEventListener('pointerdown',handleScreenAction);
-
-// --- Update ---
-function update(dt){
-  if(screen==='title'){titleAlpha+=titleDir*dt*.7;if(titleAlpha>1){titleAlpha=1;titleDir=-1;}if(titleAlpha<.3){titleAlpha=.3;titleDir=1;}
-    if(keys[' ']||keys['enter']){screen='game';initGame();keys[' ']=false;keys['enter']=false;}return;}
-  if(screen==='over'){overAlpha=Math.min(1,overAlpha+dt*2);
-    if(keys[' ']||keys['enter']){screen='title';keys[' ']=false;keys['enter']=false;overAlpha=0;}return;}
-  if(gameOver)return;
-
-  // Power-up timer
-  if(activePower){powerTimer-=dt;if(powerTimer<=0){
-    if(activePower==='speed')player.spd=player.baseSpd;
-    activePower=null;powerTimer=0;
-  }}
-  powerSpawnT-=dt;
-  if(powerSpawnT<=0){spawnPowerUp();powerSpawnT=15;}
-
-  // Player movement
-  let dx=0,dy=0;
-  if(keys['w']||keys['arrowup']||keys['ArrowUp'])dy=-1;
-  if(keys['s']||keys['arrowdown']||keys['ArrowDown'])dy=1;
-  if(keys['a']||keys['arrowleft']||keys['ArrowLeft'])dx=-1;
-  if(keys['d']||keys['arrowright']||keys['ArrowRight'])dx=1;
-  if(dx&&dy){const n=Math.SQRT2;dx/=n;dy/=n;}
-  if(dx!==0){playerSquash.sx=1.15;playerSquash.sy=0.88;}
-  else if(dy!==0){playerSquash.sy=1.15;playerSquash.sx=0.88;}
-  const spd=player.spd*dt;
-  const nx=player.x+dx*spd,ny=player.y+dy*spd;
-  if(dx!==0&&canMove(nx,player.y,player.r*.6))player.x=nx;
-  if(dy!==0&&canMove(player.x,ny,player.r*.6))player.y=ny;
-
-  // Trail
-  trail.push({x:player.x,y:player.y,a:1});
-  if(trail.length>80)trail.shift();
-  trail.forEach(t=>t.a-=dt*.8);
-  trail=trail.filter(t=>t.a>0);
-
-  // Shadows
-  const now=performance.now();
-  if(now-lastBFS>1000){
-    lastBFS=now;
-    const pr=Math.floor(player.y/cell),pc=Math.floor(player.x/cell);
-    shadows.forEach(s=>{
-      if(activePower==='freeze')return;
-      const sr=Math.floor(s.y/cell),sc=Math.floor(s.x/cell);
-      s.path=bfs(sr,sc,pr,pc);
+  function alertNearbyGuards(x, y) {
+    guards.forEach(g => {
+      if (Math.hypot(g.x - x, g.y - y) < 450) {
+        g.state = 'alert';
+      }
     });
   }
-  shadows.forEach(s=>{
-    if(activePower==='freeze')return;
-    if(!s.path.length)return;
-    const tgt=s.path[0];
-    const tx=tgt.c*cell+cell*.5,ty=tgt.r*cell+cell*.5;
-    const ddx=tx-s.x,ddy=ty-s.y,dist=Math.sqrt(ddx*ddx+ddy*ddy);
-    if(dist<2){s.path.shift();return;}
-    const ss=s.spd*dt;
-    s.x+=ddx/dist*ss;s.y+=ddy/dist*ss;
-    // particles
-    if(Math.random()<.3)particles.push({x:s.x+(Math.random()-.5)*cell*.3,y:s.y+(Math.random()-.5)*cell*.3,vx:(Math.random()-.5)*20,vy:(Math.random()-.5)*20,a:1,col:s.col,sz:2+Math.random()*3});
-  });
 
-  // Particles
-  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.a-=dt*1.5;});
-  particles=particles.filter(p=>p.a>0);
+  // ── Player Entity & Stealth Mechanics ──────────────────────────────
+  const player = {
+    x: 100, y: 100,
+    radius: 12,
+    normalSpeed: 170,
+    crouchSpeed: 85,
+    isCrouching: false,
+    hiddenInLocker: false,
+    pebblesRemaining: 3,
+    hasKeycard: false,
+    hackedTerminal: false,
+    interactTarget: null,
+    stepNoiseTimer: 0,
+    facingAngle: 0,
+    stridePhase: 0
+  };
 
-  // Collectibles
-  orbs.forEach(o=>{
-    if(!o.alive)return;
-    const d=Math.hypot(player.x-o.x,player.y-o.y);
-    if(d<player.r+o.r){
-      o.alive=false;score+=10;sfxCollect();
-      triggerScreenShake(0.12);
-      addFloatText(o.x, o.y, '+10', '#00f3ff');
-      if(window.NexoraSDK&&NexoraSDK.juice)NexoraSDK.juice.burst(o.x,o.y,'#00f3ff',8);
-    }
-  });
+  let guards = [];
+  let displayCases = [];
+  let spawnGraceTimer = 0;
+  let score = 0;
+  let currentLevel = 1;
+  let missionStartTime = performance.now();
+  let gameState = 'START';
+  let isPaused = false;
+  let rafId = null;
 
-  // Power-ups
-  powerUps.forEach(p=>{
-    if(!p.alive)return;p.pulse+=dt*3;
-    const d=Math.hypot(player.x-p.x,player.y-p.y);
-    if(d<player.r+p.r){
-      p.alive=false;sfxPower();
-      triggerScreenShake(0.25);
-      addFloatText(p.x, p.y, p.type.toUpperCase(), p.col);
-      if(window.NexoraSDK&&NexoraSDK.juice)NexoraSDK.juice.burst(p.x,p.y,p.col,15);
-      if(p.type==='speed'){activePower='speed';powerTimer=5;player.spd=player.baseSpd*1.5;}
-      if(p.type==='freeze'){activePower='freeze';powerTimer=3;}
-      if(p.type==='teleport'){
-        sfxTeleport();
-        let tries=0,nr,nc;
-        do{nr=Math.random()*ROWS|0;nc=Math.random()*COLS|0;tries++;}
-        while(tries<50&&shadows.some(s=>Math.hypot(s.x-(nc*cell+cell*.5),s.y-(nr*cell+cell*.5))<cell*3));
-        player.x=nc*cell+cell*.5;player.y=nr*cell+cell*.5;
+  // ── Raycasted Visibility Polygon (Smooth Fog of War) ───────────────
+  function hasClearLineOfSight(x1, y1, x2, y2) {
+    for (const seg of segments) {
+      if (lineIntersects(x1, y1, x2, y2, seg.a.x, seg.a.y, seg.b.x, seg.b.y)) {
+        return false;
       }
     }
-  });
-  powerUps=powerUps.filter(p=>p.alive);
+    return true;
+  }
 
-  // Collision with shadows
-  for(const s of shadows){
-    if(Math.hypot(player.x-s.x,player.y-s.y)<player.r+s.r){
-      gameOver=true;sfxDeath();
-      triggerScreenShake(0.8);
-      if(window.NexoraSDK&&NexoraSDK.juice)NexoraSDK.juice.freeze(100);
-      const finalScore=Math.floor(score+timeAlive);
-      if(finalScore > highScore) {
-        highScore = finalScore;
-        try {
-          if (window.NexoraSDK && NexoraSDK.storage) {
-            NexoraSDK.storage.set('shadow_tag_highscore', highScore);
-          }
-        } catch(e){}
+  function lineIntersects(p0_x, p0_y, p1_x, p1_y, p2_x, p2_y, p3_x, p3_y) {
+    const s1_x = p1_x - p0_x, s1_y = p1_y - p0_y;
+    const s2_x = p3_x - p2_x, s2_y = p3_y - p2_y;
+    const s = (-s1_y * (p0_x - p2_x) + s1_x * (p0_y - p2_y)) / (-s2_x * s1_y + s1_x * s2_y);
+    const t = ( s2_x * (p0_y - p2_y) - s2_y * (p0_x - p2_x)) / (-s2_x * s1_y + s1_x * s2_y);
+    return (s >= 0 && s <= 1 && t >= 0 && t <= 1);
+  }
+
+  function buildMapGeometry(level) {
+    walls = [];
+    segments = [];
+    lockers = [];
+    guards = [];
+    cameras = [];
+    tripwires = [];
+
+    // Outer Map Boundaries
+    walls.push({ x: 0, y: 0, w: MAP_W, h: 20 });
+    walls.push({ x: 0, y: MAP_H - 20, w: MAP_W, h: 20 });
+    walls.push({ x: 0, y: 0, w: 20, h: MAP_H });
+    walls.push({ x: MAP_W - 20, y: 0, w: 20, h: MAP_H });
+
+    // Internal Rooms & Corridors
+    // Room 1: Guard Office (contains Keycard Alpha)
+    walls.push({ x: 20, y: 280, w: 380, h: 20 });
+    walls.push({ x: 380, y: 20, w: 20, h: 180 }); // doorway at 200..280
+
+    // Room 2: Laser Corridor & Lockers Hall
+    walls.push({ x: 500, y: 180, w: 20, h: 450 });
+    walls.push({ x: 500, y: 630, w: 420, h: 20 });
+    walls.push({ x: 900, y: 320, w: 20, h: 330 });
+
+    // Room 3: High-Security Vault (contains Terminal)
+    walls.push({ x: 1040, y: 180, w: 540, h: 20 });
+    walls.push({ x: 1040, y: 180, w: 20, h: 500 });
+    walls.push({ x: 1040, y: 680, w: 540, h: 20 });
+
+    // Vault Heavy Security Door
+    vaultDoor = { x: 1040, y: 400, w: 20, h: 80, open: false };
+
+    // Helipad on Rooftop Platform (East wing)
+    helipad = { x: MAP_W - 160, y: MAP_H - 180, radius: 55 };
+
+    // Objectives Setup
+    keycard = { x: 220, y: 150, radius: 14, collected: false };
+    terminal = { x: 1350, y: 420, w: 40, h: 40, hackProgress: 0, hacked: false };
+
+    // Lockers for Hiding
+    lockers.push({ x: 440, y: 220, w: 36, h: 48 });
+    lockers.push({ x: 960, y: 560, w: 36, h: 48 });
+    lockers.push({ x: 800, y: 880, w: 36, h: 48 });
+
+    // Laser Tripwires
+    tripwires.push({ x1: 520, y1: 340, x2: 900, y2: 340, active: true });
+    if (level >= 2) {
+      tripwires.push({ x1: 520, y1: 500, x2: 900, y2: 500, active: true });
+    }
+
+    // Security Cameras (Rotating sweep + 360-degree Rotator Spotlights on Archive 2+)
+    cameras.push({
+      x: 400, y: 320, angle: 0, sweepSpeed: 0.8,
+      minAngle: -0.8, maxAngle: 0.8, dir: 1, range: 240, viewAngle: 0.7, rotator: false
+    });
+    if (level >= 2) {
+      cameras.push({
+        x: 1020, y: 220, angle: Math.PI, sweepSpeed: 0.6,
+        minAngle: Math.PI - 0.7, maxAngle: Math.PI + 0.7, dir: 1, range: 260, viewAngle: 0.7, rotator: false
+      });
+      cameras.push({
+        x: 720, y: 455, angle: 0, sweepSpeed: 1.05,
+        minAngle: -999, maxAngle: 999, dir: 1, range: 235, viewAngle: 0.65, rotator: true
+      });
+    }
+
+    // Guards with Waypoint Patrols (starting clear of foyer spawn)
+    guards.push(new Guard(310, 235, [
+      { x: 310, y: 235 }, { x: 185, y: 235 }, { x: 310, y: 145 }, { x: 310, y: 235 }
+    ]));
+
+    guards.push(new Guard(700, 240, [
+      { x: 560, y: 240 }, { x: 840, y: 240 }, { x: 840, y: 580 }, { x: 560, y: 580 }
+    ]));
+
+    guards.push(new Guard(1200, 300, [
+      { x: 1120, y: 250 }, { x: 1480, y: 250 }, { x: 1480, y: 600 }, { x: 1120, y: 600 }
+    ]));
+
+    if (level >= 2) {
+      guards.push(new Guard(800, 800, [
+        { x: 300, y: 800 }, { x: 1200, y: 800 }
+      ]));
+    }
+
+    // Museum Glass Display Cases (decorative gallery pedestals)
+    displayCases = [
+      { x: 140, y: 390, w: 72, h: 44, artifact: 'crown' },
+      { x: 310, y: 480, w: 72, h: 44, artifact: 'vase' },
+      { x: 675, y: 410, w: 74, h: 48, artifact: 'bust' },
+      { x: 1230, y: 290, w: 66, h: 44, artifact: 'jewel' },
+      { x: 1230, y: 530, w: 66, h: 44, artifact: 'scroll' },
+      { x: 580, y: 840, w: 80, h: 46, artifact: 'crown' }
+    ];
+
+    // Build line segments from walls for raycasting
+    walls.forEach(w => {
+      segments.push({ a: { x: w.x, y: w.y }, b: { x: w.x + w.w, y: w.y } });
+      segments.push({ a: { x: w.x + w.w, y: w.y }, b: { x: w.x + w.w, y: w.y + w.h } });
+      segments.push({ a: { x: w.x + w.w, y: w.y + w.h }, b: { x: w.x, y: w.y + w.h } });
+      segments.push({ a: { x: w.x, y: w.y + w.h }, b: { x: w.x, y: w.y } });
+    });
+
+    // Vault door segments
+    segments.push({ a: { x: vaultDoor.x, y: vaultDoor.y }, b: { x: vaultDoor.x + vaultDoor.w, y: vaultDoor.y + vaultDoor.h } });
+  }
+
+  // ── Mission Lifecycle Orchestration ────────────────────────────────
+  function startMission(level) {
+    initAudio();
+    if (level === 1) resetChallengeSeedIfPresent();
+    currentLevel = level;
+    buildMapGeometry(level);
+
+    player.x = 80;
+    player.y = 80;
+    player.isCrouching = false;
+    player.hiddenInLocker = false;
+    player.pebblesRemaining = 3;
+    player.hasKeycard = false;
+    player.hackedTerminal = false;
+    player.facingAngle = 0;
+    player.stridePhase = 0;
+    terminal.hackProgress = 0;
+    vaultDoor.open = false;
+    soundWaves = [];
+    pebbles = [];
+    decoys = [];
+    player.decoyCooldown = 0;
+    player.smokeCloakTimer = 0;
+    tensionTimer = 0;
+    spawnGraceTimer = 1.6;
+    museumCacheCanvas = null;
+    missionStartTime = performance.now();
+    if (window.NexoraSDK && typeof NexoraSDK.gameplayStart === 'function') NexoraSDK.gameplayStart();
+
+    document.getElementById('startModal').classList.add('hidden');
+    document.getElementById('gameoverModal').classList.add('hidden');
+    document.getElementById('victoryModal').classList.add('hidden');
+
+    document.getElementById('lvl-disp').innerText = `Archive ${currentLevel}`;
+    updateObjectiveBanner();
+    updateHUD();
+
+    gameState = 'PLAY';
+  }
+
+  function updateObjectiveBanner() {
+    const el = document.getElementById('obj-text');
+    if (!player.hasKeycard) {
+      el.innerText = 'STEP 1: RECOVER SECURITY KEYCARD ALPHA';
+    } else if (!vaultDoor.open) {
+      el.innerText = 'STEP 2: UNLOCK CENTRAL VAULT DOOR';
+    } else if (!player.hackedTerminal) {
+      el.innerText = 'STEP 3: HACK CLASSIFIED DATA TERMINAL';
+    } else {
+      el.innerText = 'STEP 4: ALARM ENGAGED! EVACUATE TO ROOFTOP HELIPAD!';
+      el.style.color = '#ff4757';
+    }
+  }
+
+  // ── Input Handling & Stance Mechanics ──────────────────────────────
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (gameState === 'GAMEOVER' && (e.code === 'Space' || e.code === 'Enter')) {
+      startMission(currentLevel);
+      return;
+    }
+    if (gameState === 'VICTORY' && (e.code === 'Space' || e.code === 'Enter')) {
+      nextMission();
+      return;
+    }
+    if (gameState !== 'PLAY') return;
+
+    if (e.code === 'KeyC' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (e.code !== 'KeyC' && player.decoyCooldown <= 0 && e.repeat === false && keys._lastShiftAt && performance.now() - keys._lastShiftAt < 280) {
+        triggerSmokeDecoy();
+      } else {
+        toggleCrouch();
       }
-      setTimeout(()=>{screen='over';
-        try{
-          if (window.NexoraSDK) {
-            if (NexoraSDK.reportScore) NexoraSDK.reportScore(finalScore);
-            NexoraSDK.gameOver({ score: finalScore, gameId: GAME_ID });
+      if (e.code !== 'KeyC') keys._lastShiftAt = performance.now();
+    }
+    else if (e.code === 'KeyQ' || e.code === 'KeyX') triggerSmokeDecoy();
+    else if (e.code === 'KeyE' || e.code === 'KeyF') triggerInteract();
+    else if (e.code === 'Space') {
+      if (player.isCrouching && player.decoyCooldown <= 0) triggerSmokeDecoy();
+      else triggerPebbleThrow();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  // Mouse aim & throw (shake-compensated)
+  canvas.addEventListener('pointerdown', e => {
+    initAudio();
+    if (gameState !== 'PLAY') return;
+    const rect = canvas.getBoundingClientRect();
+    const rawX = (e.clientX - rect.left) * (W / (rect.width || W || 1));
+    const rawY = (e.clientY - rect.top) * (H / (rect.height || H || 1));
+    const pt = (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function')
+      ? NexoraSDK.unprojectPoint(rawX, rawY)
+      : { x: rawX - lastShakeX, y: rawY - lastShakeY };
+    const mouseX = pt.x + camera.x - W / 2;
+    const mouseY = pt.y + camera.y - H / 2;
+    throwPebbleAt(mouseX, mouseY);
+  });
+
+  window.toggleCrouch = function() {
+    if (player.hiddenInLocker) return;
+    player.isCrouching = !player.isCrouching;
+    updateStanceIndicator();
+  };
+
+  function updateStanceIndicator() {
+    const dot = document.getElementById('stance-dot');
+    const txt = document.getElementById('stance-text');
+    if (player.hiddenInLocker) {
+      dot.className = 'stance-dot hidden-spot';
+      txt.innerText = 'HIDDEN: INVISIBLE';
+    } else if (player.isCrouching) {
+      dot.className = 'stance-dot crouch';
+      txt.innerText = 'CROUCH: SILENT';
+    } else {
+      dot.className = 'stance-dot';
+      txt.innerText = 'STAND: NOISY';
+    }
+  }
+
+  window.triggerPebbleThrow = function() {
+    // Throw in direction facing or towards screen center
+    const angle = Math.random() * Math.PI * 2;
+    throwPebbleAt(player.x + Math.cos(angle) * 160, player.y + Math.sin(angle) * 160);
+  };
+
+  let decoys = [];
+  let tensionTimer = 0;
+  window.triggerSmokeDecoy = function() {
+    if (gameState !== 'PLAY' || player.hiddenInLocker) return;
+    if ((player.decoyCooldown || 0) > 0) {
+      spawnScore(player.x, player.y - 24, `DECOY ${Math.ceil(player.decoyCooldown)}s`, '#94a3b8');
+      return;
+    }
+    player.decoyCooldown = 9.0;
+    player.smokeCloakTimer = 1.8;
+    SoundSys.smokeDecoy();
+    emitParticles(player.x, player.y, '#7dd3fc', 24, 160, 4);
+    decoys.push({ x: player.x, y: player.y, life: 4.8, pulse: 0 });
+    soundWaves.push({ x: player.x, y: player.y, radius: 14, maxRadius: 280, life: 0.65 });
+    guards.forEach(g => {
+      if (Math.hypot(g.x - player.x, g.y - player.y) < 360) {
+        g.hearNoise(player.x, player.y);
+      }
+    });
+    spawnScore(player.x, player.y - 26, 'HOLO DECOY DEPLOYED!', '#38bdf8');
+    updateHUD();
+  };
+
+  function throwPebbleAt(tx, ty) {
+    if (player.pebblesRemaining <= 0 || player.hiddenInLocker) return;
+    player.pebblesRemaining--;
+    SoundSys.pebbleThrow();
+    pebbles.push({
+      startX: player.x, startY: player.y,
+      x: player.x, y: player.y,
+      targetX: tx, targetY: ty,
+      progress: 0, speed: 2.2
+    });
+    updateHUD();
+  }
+
+  window.triggerInteract = function() {
+    if (player.hiddenInLocker) {
+      // Exit locker
+      player.hiddenInLocker = false;
+      SoundSys.hideLocker();
+      updateStanceIndicator();
+      spawnScore(player.x, player.y - 20, 'EXITED LOCKER', '#00f3ff');
+      return;
+    }
+
+    // Check adjacent lockers to hide
+    for (const l of lockers) {
+      if (Math.hypot(player.x - (l.x + l.w / 2), player.y - (l.y + l.h / 2)) < 45) {
+        player.hiddenInLocker = true;
+        SoundSys.hideLocker();
+        updateStanceIndicator();
+        spawnScore(player.x, player.y - 20, 'CONCEALED!', '#ffd700');
+        return;
+      }
+    }
+
+    // Check Vault Door unlock
+    if (!vaultDoor.open && player.hasKeycard) {
+      if (Math.hypot(player.x - (vaultDoor.x + vaultDoor.w / 2), player.y - (vaultDoor.y + vaultDoor.h / 2)) < 65) {
+        vaultDoor.open = true;
+        // Remove vault door segments so raycasting opens
+        segments = segments.filter(s => !(s.a.x === vaultDoor.x && s.a.y === vaultDoor.y));
+        SoundSys.doorOpen();
+        addTrauma(0.2);
+        spawnScore(vaultDoor.x, vaultDoor.y - 20, 'VAULT UNLOCKED!', '#00ff88');
+        updateObjectiveBanner();
+        return;
+      }
+    }
+  };
+
+  // ── Main Update Cycle ──────────────────────────────────────────────
+  function update(dt) {
+    if (isPaused) return;
+    if (gameState !== 'PLAY') {
+      if (gameState === 'START') {
+        camera.x = 280 + Math.sin(performance.now() * 0.00035) * 90;
+        camera.y = 260;
+        guards.forEach(g => g.update(dt * 0.5));
+        cameras.forEach(cam => {
+          cam.angle += cam.sweepSpeed * cam.dir * dt;
+          if (cam.angle > cam.maxAngle) { cam.angle = cam.maxAngle; cam.dir = -1; }
+          if (cam.angle < cam.minAngle) { cam.angle = cam.minAngle; cam.dir = 1; }
+        });
+      }
+      return;
+    }
+
+    if (spawnGraceTimer > 0) spawnGraceTimer = Math.max(0, spawnGraceTimer - dt);
+    if ((player.decoyCooldown || 0) > 0) player.decoyCooldown = Math.max(0, player.decoyCooldown - dt);
+    if ((player.smokeCloakTimer || 0) > 0) player.smokeCloakTimer = Math.max(0, player.smokeCloakTimer - dt);
+
+    // Subtle suspenseful bass/chime tension pulse when guards are nearby or alerted
+    tensionTimer -= dt;
+    if (tensionTimer <= 0) {
+      const nearestGuardDist = guards.reduce((m, g) => Math.min(m, Math.hypot(g.x - player.x, g.y - player.y)), 999);
+      const anyAlert = guards.some(g => g.state === 'alert' || g.state === 'suspicious');
+      if (anyAlert || nearestGuardDist < 230) {
+        SoundSys.tensionPulse();
+        tensionTimer = anyAlert ? 0.95 : 1.55;
+      } else {
+        tensionTimer = 0.5;
+      }
+    }
+
+    // 1. Player Movement & Noise Generation
+    if (!player.hiddenInLocker) {
+      let moveX = 0, moveY = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) moveY += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+      if (moveX !== 0 || moveY !== 0) {
+        const len = Math.hypot(moveX, moveY);
+        moveX /= len; moveY /= len;
+        player.facingAngle = Math.atan2(moveY, moveX);
+        player.stridePhase += dt * (player.isCrouching ? 7 : 13);
+
+        const spd = (player.isCrouching ? player.crouchSpeed : player.normalSpeed) * dt;
+        const nextX = player.x + moveX * spd;
+        const nextY = player.y + moveY * spd;
+
+        if (!collidesWithWalls(nextX, player.y, player.radius)) player.x = nextX;
+        if (!collidesWithWalls(player.x, nextY, player.radius)) player.y = nextY;
+
+        // Generate sound waves if walking upright (NOT crouching!)
+        if (!player.isCrouching) {
+          player.stepNoiseTimer += dt;
+          if (player.stepNoiseTimer >= 0.35) {
+            player.stepNoiseTimer = 0;
+            SoundSys.footstep(true);
+            soundWaves.push({ x: player.x, y: player.y, radius: 10, maxRadius: 180, life: 0.5 });
+            // Alert guards in hearing radius
+            guards.forEach(g => {
+              if (Math.hypot(g.x - player.x, g.y - player.y) < 180) {
+                g.hearNoise(player.x, player.y);
+              }
+            });
           }
-          window.parent.postMessage({
-            type: 'NEXORA_HIGHSCORE',
-            payload: { score: finalScore, gameId: GAME_ID }
-          }, '*');
-          window.parent.postMessage({
-            type: 'NEXORA_GAME_XP',
-            payload: { xp: Math.min(100, Math.max(10, Math.floor(finalScore / 5))), gameId: GAME_ID }
-          }, '*');
-          window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score: finalScore } }, '*');
-          window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: finalScore, gameId: GAME_ID } }, '*');
-        }catch(e){}
-      },600);return;
+        }
+      }
+    }
+
+    camera.x = player.x;
+    camera.y = player.y;
+
+    // 2. Collect Keycard Check
+    if (!keycard.collected && Math.hypot(player.x - keycard.x, player.y - keycard.y) < player.radius + keycard.radius) {
+      keycard.collected = true;
+      player.hasKeycard = true;
+      SoundSys.keycard();
+      addTrauma(0.2);
+      emitParticles(keycard.x, keycard.y, '#ffd700', 30, 200);
+      spawnScore(keycard.x, keycard.y, 'KEYCARD ALPHA ACQUIRED!', '#ffd700');
+      score += 300;
+      updateObjectiveBanner();
+      updateHUD();
+    }
+
+    // 3. Terminal Hacking System (Hold near terminal to download data)
+    if (vaultDoor.open && !player.hackedTerminal) {
+      if (Math.hypot(player.x - (terminal.x + terminal.w / 2), player.y - (terminal.y + terminal.h / 2)) < 60) {
+        terminal.hackProgress += dt * 0.55; // Takes ~1.8 seconds
+        if (cosmeticRand() < 0.2) SoundSys.hackBeep();
+        if (terminal.hackProgress >= 1.0) {
+          player.hackedTerminal = true;
+          SoundSys.keycard();
+          addTrauma(0.5);
+          emitParticles(terminal.x + 20, terminal.y + 20, '#00ff88', 40, 240);
+          spawnScore(terminal.x + 20, terminal.y - 20, 'CLASSIFIED VAULT DATA STOLEN!', '#00ff88');
+          score += 800;
+          updateObjectiveBanner();
+
+          // Trigger facility red alert!
+          guards.forEach(g => { g.state = 'alert'; });
+          SoundSys.alertSting();
+        }
+      }
+    }
+
+    // 4. Extraction Helipad Check (Win State!)
+    if (player.hackedTerminal) {
+      if (Math.hypot(player.x - helipad.x, player.y - helipad.y) < helipad.radius) {
+        triggerMissionWin();
+      }
+    }
+
+    // 5. Update Rotating Security Cameras & 360° Rotator Spotlights
+    cameras.forEach(cam => {
+      if (cam.rotator) {
+        cam.angle = (cam.angle + cam.sweepSpeed * dt) % (Math.PI * 2);
+      } else {
+        cam.angle += cam.sweepSpeed * cam.dir * dt;
+        if (cam.angle > cam.maxAngle) { cam.angle = cam.maxAngle; cam.dir = -1; }
+        if (cam.angle < cam.minAngle) { cam.angle = cam.minAngle; cam.dir = 1; }
+      }
+
+      // Check if camera spots player (smoke-cloaked stealth hides player temporarily)
+      if (!player.hiddenInLocker && (player.smokeCloakTimer || 0) <= 0) {
+        const dx = player.x - cam.x;
+        const dy = player.y - cam.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < cam.range) {
+          let a = Math.atan2(dy, dx) - cam.angle;
+          while (a > Math.PI) a -= Math.PI * 2;
+          while (a < -Math.PI) a += Math.PI * 2;
+          if (Math.abs(a) < cam.viewAngle / 2 && hasClearLineOfSight(cam.x, cam.y, player.x, player.y)) {
+            triggerGameOver('Spotted by Rotating Security Camera');
+          }
+        }
+      }
+    });
+
+    // 6. Laser Tripwire Detection (Ignored if Crouching!)
+    tripwires.forEach(tw => {
+      if (tw.active && !player.isCrouching && !player.hiddenInLocker) {
+        // Line collision with player circle
+        if (player.x >= tw.x1 && player.x <= tw.x2 && Math.abs(player.y - tw.y1) < player.radius + 3) {
+          SoundSys.alertSting();
+          addTrauma(0.5);
+          alertNearbyGuards(player.x, player.y);
+          spawnScore(player.x, player.y - 20, 'TRIPWIRE ENGAGED!', '#ff4757');
+        }
+      }
+    });
+
+    // 7. Update Guards
+    guards.forEach(g => g.update(dt));
+
+    // 8. Update Pebbles
+    for (let i = pebbles.length - 1; i >= 0; i--) {
+      const p = pebbles[i];
+      p.progress += dt * p.speed;
+      p.x = p.startX + (p.targetX - p.startX) * Math.min(1.0, p.progress);
+      p.y = p.startY + (p.targetY - p.startY) * Math.min(1.0, p.progress);
+
+      if (p.progress >= 1.0) {
+        SoundSys.pebbleClatter();
+        soundWaves.push({ x: p.targetX, y: p.targetY, radius: 10, maxRadius: 220, life: 0.6 });
+        // Lure nearby guards
+        guards.forEach(g => {
+          if (Math.hypot(g.x - p.targetX, g.y - p.targetY) < 220) {
+            g.hearNoise(p.targetX, p.targetY);
+          }
+        });
+        pebbles.splice(i, 1);
+      }
+    }
+
+    // 9b. Update Active Holo-Decoy Clones
+    for (let i = decoys.length - 1; i >= 0; i--) {
+      const dc = decoys[i];
+      dc.life -= dt;
+      dc.pulse += dt * 6;
+      if (Math.floor((dc.life + dt) * 1.1) !== Math.floor(dc.life * 1.1)) {
+        soundWaves.push({ x: dc.x, y: dc.y, radius: 8, maxRadius: 210, life: 0.45 });
+        guards.forEach(g => {
+          if (Math.hypot(g.x - dc.x, g.y - dc.y) < 260) g.hearNoise(dc.x, dc.y);
+        });
+      }
+      if (dc.life <= 0) decoys.splice(i, 1);
+    }
+
+    // 9. Update Sound Waves
+    for (let i = soundWaves.length - 1; i >= 0; i--) {
+      const sw = soundWaves[i];
+      sw.life -= dt;
+      sw.radius += (sw.maxRadius - sw.radius) * dt * 4;
+      if (sw.life <= 0) soundWaves.splice(i, 1);
+    }
+
+    // Decay Screen Trauma
+    if (screenTrauma > 0) {
+      screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
+    }
+
+    // Update Particles and Scores
+    for (let i = 0; i < particlePool.length; i++) particlePool[i].update(dt);
+    for (let i = 0; i < floatPool.length; i++) floatPool[i].update(dt);
+  }
+
+  function collidesWithWalls(x, y, r) {
+    for (const w of walls) {
+      if (x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h) {
+        return true;
+      }
+    }
+    if (!vaultDoor.open) {
+      if (x + r > vaultDoor.x && x - r < vaultDoor.x + vaultDoor.w &&
+          y + r > vaultDoor.y && y - r < vaultDoor.y + vaultDoor.h) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // ── Mission Win & Telemetry ─────────────────────────────────────────
+  function triggerMissionWin() {
+    gameState = 'VICTORY';
+    SoundSys.heistWin();
+    addTrauma(0.4);
+
+    const elapsedSecs = Math.floor((performance.now() - missionStartTime) / 1000);
+    const speedBonus = Math.max(0, 1000 - elapsedSecs * 15);
+    score += speedBonus;
+
+    if (score > highScore) {
+      highScore = score;
+      Storage.set('highScore', highScore);
+    }
+
+    const rank = elapsedSecs < 45 ? 'RANK: S - PHANTOM GHOST' : 'RANK: A - COVERT OPERATIVE';
+    document.getElementById('stealth-rank').innerText = rank;
+    document.getElementById('win-score').innerText = score;
+    document.getElementById('win-time').innerText = `${elapsedSecs}s`;
+    document.getElementById('victoryModal').classList.remove('hidden');
+
+    try {
+      if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
+        window.NexoraSDK.levelComplete({ level: currentLevel, score });
+      }
+    } catch(e){}
+  }
+
+  window.nextMission = function() {
+    startMission(currentLevel + 1);
+  };
+
+  function triggerGameOver(reason) {
+    if (gameState === 'GAMEOVER') return;
+    gameState = 'GAMEOVER';
+    SoundSys.gameOver();
+    addTrauma(0.85);
+
+    if (score > highScore) {
+      highScore = score;
+      Storage.set('highScore', highScore);
+    }
+
+    document.getElementById('finalScore').innerText = score;
+    document.getElementById('bestScore').innerText = highScore;
+    document.getElementById('go-reason').innerText = reason;
+    document.getElementById('gameoverModal').classList.remove('hidden');
+
+    const GAME_ID = 'shadow-tag';
+    const xp = Math.min(250, Math.max(15, Math.floor(score / 5)));
+    try {
+      if (window.NexoraSDK) {
+        if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score);
+        if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, xp, gameId: GAME_ID });
+      }
+      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp, score, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, xp, gameId: GAME_ID } }, '*');
+      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');
+    } catch(e){}
+  }
+
+  function updateHUD() {
+    document.getElementById('score-disp').innerText = score;
+    document.getElementById('pebble-disp').innerText = `${player.pebblesRemaining}/3`;
+  }
+
+  // ── Cached Moonlit Grand Museum Floor + Architectural Decor ───────
+  let museumCacheCanvas = null;
+  function releaseRenderCaches() {
+    if (museumCacheCanvas) {
+      museumCacheCanvas.width = 0;
+      museumCacheCanvas.height = 0;
+      museumCacheCanvas = null;
     }
   }
-  timeAlive+=dt;score+=dt;
 
-  // Floating scores update
-  for(let i=floatingScores.length-1; i>=0; i--){
-    const fs=floatingScores[i];
-    fs.y += fs.vy * dt;
-    fs.life -= dt;
-    fs.scale = Math.min(1.3, fs.scale + dt * 1.5);
-    if(fs.life <= 0) floatingScores.splice(i, 1);
-  }
-  if(screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 2.0);
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
-  playerSquash.sx += (1 - playerSquash.sx) * Math.min(1, dt * 10);
-  playerSquash.sy += (1 - playerSquash.sy) * Math.min(1, dt * 10);
-}
+  function getMuseumCache() {
+    if (museumCacheCanvas) return museumCacheCanvas;
+    museumCacheCanvas = document.createElement('canvas');
+    museumCacheCanvas.width = MAP_W;
+    museumCacheCanvas.height = MAP_H;
+    const g = museumCacheCanvas.getContext('2d');
 
-// --- Draw ---
-function drawMaze(){
-  X.strokeStyle='#0a2a30';X.lineWidth=WALL;
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    const x=c*cell,y=r*cell,m=maze[r][c];
-    if(m.top){X.beginPath();X.moveTo(x,y);X.lineTo(x+cell,y);X.stroke();}
-    if(m.right){X.beginPath();X.moveTo(x+cell,y);X.lineTo(x+cell,y+cell);X.stroke();}
-    if(m.bottom){X.beginPath();X.moveTo(x,y+cell);X.lineTo(x+cell,y+cell);X.stroke();}
-    if(m.left){X.beginPath();X.moveTo(x,y);X.lineTo(x,y+cell);X.stroke();}
-  }
-}
-
-function drawFog(){
-  const fogR=cell*3.5;
-  X.save();
-  X.globalCompositeOperation='destination-in';
-  const grad=X.createRadialGradient(player.x,player.y,fogR*.15,player.x,player.y,fogR);
-  grad.addColorStop(0,'rgba(255,255,255,1)');
-  grad.addColorStop(.7,'rgba(255,255,255,.7)');
-  grad.addColorStop(1,'rgba(255,255,255,0)');
-  X.fillStyle=grad;X.fillRect(0,0,C.width,C.height);
-  X.restore();
-  // edge glow
-  X.save();X.globalCompositeOperation='lighter';
-  const gRad=fogR*1.1;
-  const glowG=X.createRadialGradient(player.x,player.y,fogR*.8,player.x,player.y,gRad);
-  glowG.addColorStop(0,'rgba(0,0,0,0)');
-  glowG.addColorStop(.7,'rgba(0,60,80,.06)');
-  glowG.addColorStop(1,'rgba(0,100,120,.12)');
-  X.fillStyle=glowG;X.fillRect(0,0,C.width,C.height);
-  X.restore();
-}
-
-function draw(){
-  X.fillStyle='#040508';X.fillRect(0,0,C.width,C.height);
-  if(screen==='title'){drawTitle();return;}
-  if(screen==='over'){drawOver();return;}
-
-  // Save full scene
-  X.save();
-  if (window.NexoraSDK && NexoraSDK.juice) {
-    NexoraSDK.juice.applyCamera(X, C.width / 2, C.height / 2);
-  } else if (screenTrauma > 0) {
-    const shake = screenTrauma * screenTrauma * 16;
-    X.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-  }
-
-  // Maze walls (neon styled)
-  X.strokeStyle='#062a30';X.lineWidth=WALL;X.shadowColor='#00f3ff';X.shadowBlur=3;
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    const lx=c*cell,ly=r*cell,m=maze[r][c];
-    if(m.top){X.beginPath();X.moveTo(lx,ly);X.lineTo(lx+cell,ly);X.stroke();}
-    if(m.right){X.beginPath();X.moveTo(lx+cell,ly);X.lineTo(lx+cell,ly+cell);X.stroke();}
-    if(m.bottom){X.beginPath();X.moveTo(lx,ly+cell);X.lineTo(lx+cell,ly+cell);X.stroke();}
-    if(m.left){X.beginPath();X.moveTo(lx,ly);X.lineTo(lx,ly+cell);X.stroke();}
-  }
-  X.shadowBlur=0;
-
-  // Trail
-  trail.forEach(t=>{
-    X.fillStyle=`rgba(0,243,255,${t.a*.2})`;
-    X.beginPath();X.arc(t.x,t.y,player.r*.4,0,Math.PI*2);X.fill();
-  });
-
-  // Orbs
-  orbs.forEach(o=>{
-    if(!o.alive)return;
-    X.shadowColor='#00f3ff';X.shadowBlur=10;
-    X.fillStyle='#00f3ff';X.beginPath();X.arc(o.x,o.y,o.r,0,Math.PI*2);X.fill();
-    X.shadowBlur=0;
-  });
-
-  // Power-ups
-  powerUps.forEach(p=>{
-    const sc=1+Math.sin(p.pulse)*.15;
-    X.shadowColor=p.col;X.shadowBlur=14;X.fillStyle=p.col;
-    X.beginPath();X.arc(p.x,p.y,p.r*sc,0,Math.PI*2);X.fill();
-    X.shadowBlur=0;
-    // icon
-    X.fillStyle='#040508';X.font=`bold ${cell*.22}px sans-serif`;X.textAlign='center';X.textBaseline='middle';
-    const icons={speed:'⚡',freeze:'❄',teleport:'⟐'};
-    X.fillText(icons[p.type]||'?',p.x,p.y);
-  });
-
-  // Particles
-  particles.forEach(p=>{
-    X.fillStyle=`rgba(${hexRGB(p.col)},${p.a*.6})`;
-    X.fillRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz);
-  });
-
-  // Shadows
-  shadows.forEach(s=>{
-    X.shadowColor=s.col;X.shadowBlur=18;
-    X.fillStyle=s.col;X.beginPath();X.arc(s.x,s.y,s.r,0,Math.PI*2);X.fill();
-    X.shadowBlur=8;
-    X.fillStyle=`${s.col}66`;X.beginPath();X.arc(s.x,s.y,s.r*1.5,0,Math.PI*2);X.fill();
-    X.shadowBlur=0;
-  });
-
-  // Player
-  X.save();
-  X.translate(player.x, player.y);
-  X.scale(playerSquash.sx, playerSquash.sy);
-  X.shadowColor='#00f3ff';X.shadowBlur=16;
-  X.fillStyle=player.col;X.beginPath();X.arc(0,0,player.r,0,Math.PI*2);X.fill();
-  X.shadowBlur=0;
-  X.fillStyle='#ffffff';X.beginPath();X.arc(0,0,player.r*.4,0,Math.PI*2);X.fill();
-  X.restore();
-
-  // Floating Scores
-  X.save();
-  for(const fs of floatingScores){
-    X.globalAlpha = Math.max(0, fs.life / fs.maxLife);
-    X.fillStyle = fs.color;
-    X.shadowColor = fs.color;
-    X.shadowBlur = 8;
-    X.font = `bold ${Math.floor(cell * 0.35 * fs.scale)}px 'Segoe UI', system-ui, sans-serif`;
-    X.textAlign = 'center';
-    X.textBaseline = 'middle';
-    X.fillText(fs.text, fs.x, fs.y);
-  }
-  X.restore();
-
-  // Fog of war
-  drawFog();
-
-  if (window.NexoraSDK && NexoraSDK.juice) {
-    NexoraSDK.juice.draw(X);
-    NexoraSDK.juice.restoreCamera(X);
-  }
-  X.restore();
-
-  // Outer dark overlay
-  X.fillStyle='#040508';
-  X.fillRect(0,0,C.width,0);
-
-  // HUD
-  drawHUD();
-}
-
-function drawHUD(){
-  const fs=Math.max(13,cell*.38);
-  X.font=`bold ${fs}px 'Segoe UI',system-ui,sans-serif`;X.textAlign='left';X.textBaseline='top';
-  X.fillStyle='#00f3ff';X.shadowColor='#00f3ff';X.shadowBlur=6;
-  X.fillText(`SCORE  ${Math.floor(score+timeAlive)} | BEST  ${highScore}`,10,10);
-  X.fillText(`TIME   ${Math.floor(timeAlive)}s`,10,14+fs);
-  X.shadowBlur=0;
-  if(activePower){
-    const names={speed:'⚡ SPEED',freeze:'❄ FREEZE',teleport:'⟐ WARP'};
-    const cols={speed:'#ffe040',freeze:'#40b0ff',teleport:'#c040ff'};
-    X.fillStyle=cols[activePower]||'#fff';X.shadowColor=cols[activePower];X.shadowBlur=8;
-    X.fillText(`${names[activePower]}  ${powerTimer.toFixed(1)}s`,10,18+fs*2);
-    X.shadowBlur=0;
-  }
-}
-
-function drawTitle(){
-  const cx=C.width/2,cy=C.height/2;
-  X.save();
-  X.fillStyle='#040508';X.fillRect(0,0,C.width,C.height);
-  // Decorative grid
-  X.strokeStyle='rgba(0,243,255,.04)';X.lineWidth=1;
-  for(let i=0;i<C.width;i+=C.width/15){X.beginPath();X.moveTo(i,0);X.lineTo(i,C.height);X.stroke();}
-  for(let i=0;i<C.height;i+=C.height/15){X.beginPath();X.moveTo(0,i);X.lineTo(C.width,i);X.stroke();}
-
-  X.shadowColor='#00f3ff';X.shadowBlur=30;
-  X.font=`bold ${C.width*.09}px 'Segoe UI',system-ui,sans-serif`;X.textAlign='center';X.textBaseline='middle';
-  X.fillStyle=`rgba(0,243,255,${titleAlpha})`;
-  X.fillText('SHADOW TAG',cx,cy-C.height*.08);
-  X.shadowBlur=0;
-
-  X.font=`${C.width*.028}px 'Segoe UI',system-ui,sans-serif`;
-  X.fillStyle=`rgba(0,243,255,${titleAlpha*.7})`;
-  X.fillText('Survive the shadows. Collect the light.',cx,cy+C.height*.02);
-
-  X.font=`bold ${C.width*.032}px 'Segoe UI',system-ui,sans-serif`;
-  X.fillStyle=`rgba(0,243,255,${.3+Math.sin(performance.now()/400)*.3})`;
-  X.fillText('[ TAP SCREEN OR PRESS SPACE ]',cx,cy+C.height*.12);
-
-  X.font=`${C.width*.02}px 'Segoe UI',system-ui,sans-serif`;
-  X.fillStyle='rgba(0,243,255,.3)';
-  X.fillText('WASD / Arrows to move',cx,cy+C.height*.22);
-  X.restore();
-}
-
-function drawOver(){
-  const cx=C.width/2,cy=C.height/2;
-  X.save();
-  X.fillStyle=`rgba(4,5,8,${overAlpha*.92})`;X.fillRect(0,0,C.width,C.height);
-
-  X.shadowColor='#ff2266';X.shadowBlur=25;
-  X.font=`bold ${C.width*.08}px 'Segoe UI',system-ui,sans-serif`;X.textAlign='center';X.textBaseline='middle';
-  X.fillStyle=`rgba(255,34,102,${overAlpha})`;
-  X.fillText('CAUGHT',cx,cy-C.height*.1);
-  X.shadowBlur=0;
-
-  X.font=`bold ${C.width*.04}px 'Segoe UI',system-ui,sans-serif`;
-  X.fillStyle=`rgba(0,243,255,${overAlpha})`;
-  X.fillText(`SCORE: ${Math.floor(score+timeAlive)} | BEST: ${highScore}`,cx,cy+C.height*.02);
-
-  X.font=`${C.width*.025}px 'Segoe UI',system-ui,sans-serif`;
-  X.fillStyle=`rgba(0,243,255,${overAlpha*.5})`;
-  X.fillText(`Time survived: ${Math.floor(timeAlive)}s`,cx,cy+C.height*.08);
-
-  X.font=`bold ${C.width*.028}px 'Segoe UI',system-ui,sans-serif`;
-  X.fillStyle=`rgba(0,243,255,${.3+Math.sin(performance.now()/400)*.3})`;
-  X.fillText('[ TAP SCREEN OR PRESS SPACE ]',cx,cy+C.height*.18);
-  X.restore();
-}
-
-function hexRGB(hex){
-  const h=hex.replace('#','');
-  return[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)].join(',');
-}
-
-// --- Game loop ---
-let last=0, rafId=null;
-function loop(ts){
-  if(gameOver && screen==='destroyed') return;
-  rafId = requestAnimationFrame(loop);
-  const rawDt = Math.min((ts - last) / 1000 || 0.016, 0.05);
-  last = ts;
-  const dt = (window.NexoraSDK && NexoraSDK.juice) ? NexoraSDK.juice.getDt(rawDt) : Math.min(rawDt, 0.05);
-  update(dt);draw();
-}
-rafId = requestAnimationFrame(ts=>{last=ts;loop(ts);});
-
-// --- Nexora SDK ---
-try{window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');}catch(e){}
-window.addEventListener("message",e=>{
-  if(!e.data)return;
-  if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
-    muted=!!(e.data?.payload?.isMuted ?? e.data?.muted ?? !muted);
-  }
-  if(e.data.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
-    gameOver=true;screen='destroyed';
-    if(rafId) cancelAnimationFrame(rafId);
-    if(typeof actx!=='undefined' && actx && actx.state!=='closed'){
-      try{actx.close();}catch(err){}
+    // Alternating Moonlit Slate & Travertine Marble Gallery Tiles
+    const tile = 64;
+    for (let y = 0; y < MAP_H; y += tile) {
+      for (let x = 0; x < MAP_W; x += tile) {
+        const alt = ((x / tile) + (y / tile)) % 2 === 0;
+        g.fillStyle = alt ? '#1d273b' : '#243149';
+        g.fillRect(x, y, tile, tile);
+        g.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+        g.lineWidth = 1;
+        g.strokeRect(x + 0.5, y + 0.5, tile - 1, tile - 1);
+      }
     }
-    if(C){C.width=0;C.height=0;}
+
+    // Crimson Velvet Gallery Runners + Gold Trim Borders
+    const drawCarpet = (x, y, w, h) => {
+      g.fillStyle = '#5c1828';
+      g.fillRect(x, y, w, h);
+      g.strokeStyle = '#d97706';
+      g.lineWidth = 2;
+      g.strokeRect(x + 5, y + 5, w - 10, h - 10);
+    };
+    drawCarpet(50, 740, 1180, 96);     // Grand South Hallway
+    drawCarpet(1090, 230, 440, 410);   // Grand Treasure Vault Wing
+    drawCarpet(565, 220, 290, 360);    // Central Sculpture Gallery
+
+    // Soft Moonlit Skylight Shafts across the marble
+    g.save();
+    g.fillStyle = 'rgba(186, 230, 253, 0.05)';
+    for (let sx = 120; sx < MAP_W; sx += 340) {
+      g.beginPath();
+      g.moveTo(sx, 0);
+      g.lineTo(sx + 130, 0);
+      g.lineTo(sx + 290, MAP_H);
+      g.lineTo(sx + 160, MAP_H);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+
+    // Wall Cast Shadows & Beveled Marble Gallery Masonry
+    walls.forEach(w => {
+      g.fillStyle = 'rgba(7, 10, 18, 0.45)';
+      g.fillRect(w.x + 6, w.y + 8, w.w, w.h);
+      g.fillStyle = '#334155';
+      g.fillRect(w.x, w.y, w.w, w.h);
+      g.fillStyle = '#475569';
+      g.fillRect(w.x + 2, w.y + 2, Math.max(0, w.w - 4), Math.min(8, w.h - 2));
+      g.strokeStyle = '#1e293b';
+      g.lineWidth = 1.5;
+      g.strokeRect(w.x, w.y, w.w, w.h);
+    });
+
+    // Ornate Marble Pillars along Grand Hall
+    [220, 460, 700, 940, 1180].forEach(px => {
+      g.fillStyle = 'rgba(7, 10, 18, 0.42)';
+      g.beginPath(); g.arc(px + 4, 710 + 5, 16, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#64748b';
+      g.beginPath(); g.arc(px, 710, 15, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#cbd5e1'; g.lineWidth = 2; g.stroke();
+    });
+
+    return museumCacheCanvas;
   }
-});
+
+  // ── Render Graphics (Moonlit Grand Museum Heist, zero shadowBlur) ──
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#141b2d';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    let shakeX = 0, shakeY = 0;
+    if (screenTrauma > 0) {
+      const mag = screenTrauma * screenTrauma * 18;
+      shakeX = (cosmeticRand() - 0.5) * mag;
+      shakeY = (cosmeticRand() - 0.5) * mag;
+    }
+    lastShakeX = shakeX;
+    lastShakeY = shakeY;
+    if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+      NexoraSDK.juice.setShakeTransform(shakeX, shakeY);
+    }
+    ctx.translate(-camera.x + W / 2 + shakeX, -camera.y + H / 2 + shakeY);
+
+    // 1. Cached Marble Museum Floor, Velvet Carpets & Masonry Walls
+    ctx.drawImage(getMuseumCache(), 0, 0);
+
+    // 2. Rooftop Helipad (Moonlit Stone Landing Circle)
+    if (helipad) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath(); ctx.arc(helipad.x, helipad.y, helipad.radius + 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = player.hackedTerminal ? '#34d399' : '#64748b';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(helipad.x, helipad.y, helipad.radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '900 34px Outfit, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = player.hackedTerminal ? '#34d399' : 'rgba(203, 213, 225, 0.55)';
+      ctx.fillText('H', helipad.x, helipad.y);
+      ctx.restore();
+    }
+
+    // 3. Glass Museum Display Cases (with illuminated artifact inside)
+    displayCases.forEach(dc => {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.fillRect(dc.x + 4, dc.y + 6, dc.w, dc.h);
+      ctx.fillStyle = '#3e2723';
+      ctx.fillRect(dc.x, dc.y, dc.w, dc.h);
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.25)';
+      ctx.fillRect(dc.x + 5, dc.y + 5, dc.w - 10, dc.h - 10);
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(dc.x + 5, dc.y + 5, dc.w - 10, dc.h - 10);
+      // Golden artifact silhouette in glass display
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(dc.x + dc.w / 2, dc.y + dc.h / 2, 7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Vault Heavy Brass-Reinforced Security Door
+    if (vaultDoor) {
+      ctx.fillStyle = vaultDoor.open ? 'rgba(52, 211, 153, 0.25)' : '#be123c';
+      ctx.fillRect(vaultDoor.x, vaultDoor.y, vaultDoor.w, vaultDoor.h);
+      ctx.strokeStyle = vaultDoor.open ? '#34d399' : '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(vaultDoor.x, vaultDoor.y, vaultDoor.w, vaultDoor.h);
+    }
+
+    // 4. Curator Coat Lockers (Hiding Cabinets)
+    lockers.forEach(l => {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillRect(l.x + 3, l.y + 5, l.w, l.h);
+      ctx.fillStyle = '#293548';
+      ctx.fillRect(l.x, l.y, l.w, l.h);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(l.x, l.y, l.w, l.h);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(l.x + 6, l.y + 10, l.w - 12, 4);
+      ctx.fillRect(l.x + 6, l.y + 18, l.w - 12, 4);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(l.x + l.w - 8, l.y + l.h / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 5. Security Cameras (Sweeping spotlight cone)
+    cameras.forEach(cam => {
+      ctx.save();
+      ctx.translate(cam.x, cam.y);
+      ctx.rotate(cam.angle);
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, cam.range, -cam.viewAngle / 2, cam.viewAngle / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-7, -6, 14, 12);
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath(); ctx.arc(5, 0, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // 6. Gallery Laser Tripwires (clean multi-stroke beam, zero shadowBlur)
+    tripwires.forEach(tw => {
+      if (tw.active) {
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(tw.x1, tw.y1); ctx.lineTo(tw.x2, tw.y2); ctx.stroke();
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    });
+
+    // 7. Curator Brass Keycard Pedestal
+    if (!keycard.collected) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+      ctx.beginPath(); ctx.arc(keycard.x, keycard.y, keycard.radius * 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(keycard.x, keycard.y, keycard.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(keycard.x - 7, keycard.y - 4.5, 14, 9);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(keycard.x - 5, keycard.y - 2, 4, 4);
+      ctx.restore();
+    }
+
+    // 8. Vault Display Terminal
+    if (terminal) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.fillRect(terminal.x + 4, terminal.y + 5, terminal.w, terminal.h);
+      ctx.fillStyle = terminal.hacked ? '#10b981' : '#0284c7';
+      ctx.fillRect(terminal.x, terminal.y, terminal.w, terminal.h);
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(terminal.x, terminal.y, terminal.w, terminal.h);
+      if (terminal.hackProgress > 0 && !terminal.hacked) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.fillRect(terminal.x - 10, terminal.y - 14, 60, 7);
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(terminal.x - 10, terminal.y - 14, 60 * terminal.hackProgress, 7);
+      }
+    }
+
+    // 9. Sound Ripples
+    soundWaves.forEach(sw => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.life / 0.5);
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    });
+
+    // 10. Decoy Pebbles & Holo-Clones
+    pebbles.forEach(p => {
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
+    });
+    decoys.forEach(dc => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.25, Math.min(0.75, dc.life * 0.4));
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.25)';
+      ctx.beginPath(); ctx.arc(dc.x, dc.y, 26 + Math.sin(dc.pulse) * 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.arc(dc.x, dc.y, 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath(); ctx.arc(dc.x, dc.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // 11. Guards
+    guards.forEach(g => g.draw(ctx));
+
+    // 12. Articulated Caped Museum Burglar (Zero shadowBlur)
+    if (!player.hiddenInLocker && gameState !== 'GAMEOVER') {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.facingAngle || 0);
+      const scale = player.isCrouching ? 0.84 : 1.0;
+      ctx.scale(scale, scale);
+
+      // Floor contact shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath(); ctx.ellipse(2, 4, 14, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Flowing stealth cloak trailing behind
+      const flutter = Math.sin(player.stridePhase || 0) * 2.5;
+      ctx.fillStyle = player.isCrouching ? '#0f766e' : '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(-2, -10);
+      ctx.lineTo(-19, -7 + flutter);
+      ctx.lineTo(-19, 7 + flutter);
+      ctx.lineTo(-2, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hooded shoulders
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 10, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cowl & night-vision emerald goggles
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(2, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(6.5, -2.5, 2.2, 0, Math.PI * 2);
+      ctx.arc(6.5, 2.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 13. Particles & Floating Scores
+    for (let i = 0; i < particlePool.length; i++) particlePool[i].draw(ctx);
+    for (let i = 0; i < floatPool.length; i++) floatPool[i].draw(ctx);
+
+    ctx.restore();
+  }
+
+  // ── Fixed Delta-Time Loop (0 <= dt <= 0.05s) ───────────────────────────
+  let lastTime = null;
+  let _stPauseStartedAt = 0;
+  function _rebaseShadowTagClock(pausedMs) {
+    lastTime = null;
+    if (pausedMs > 0 && gameState === 'PLAY') {
+      missionStartTime += pausedMs;
+    }
+  }
+  window.addEventListener('nexora:resume', (e) => {
+    _stPauseStartedAt = 0;
+    _rebaseShadowTagClock(Number(e?.detail?.pausedDurationMs) || 0);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      _stPauseStartedAt = performance.now();
+    } else {
+      const pausedMs = _stPauseStartedAt > 0 ? Math.max(0, performance.now() - _stPauseStartedAt) : 0;
+      _stPauseStartedAt = 0;
+      _rebaseShadowTagClock(pausedMs);
+    }
+  });
+  if (window.NexoraSDK) {
+    window.NexoraSDK.onResume?.(() => { lastTime = null; });
+    window.NexoraSDK.onChallenge?.(() => { if (gameState === 'PLAYING') startMission(1); });
+  }
+
+  function loop(currentTime) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+    if (gameState === 'DESTROYED') return;
+    rafId = requestAnimationFrame(loop);
+
+    if (lastTime === null) lastTime = currentTime;
+    const rawDt = (currentTime - lastTime) / 1000;
+    const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
+    lastTime = currentTime;
+
+    update(dt);
+    draw();
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => { startMission(1); });
+  document.getElementById('restartBtn').addEventListener('click', () => { startMission(currentLevel); });
+
+  // Initial Attractor Setup
+  buildMapGeometry(1);
+  rafId = requestAnimationFrame(t => { lastTime = t; loop(t); });
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resizeCanvas === 'function') { resizeCanvas(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
+})();
 </script>
 </body>
 </html>

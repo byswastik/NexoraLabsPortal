@@ -71,7 +71,7 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
               const fps = 1000 / avgDelta;
               const sorted = [...deltas].sort((a, b) => a - b);
               const p99 = sorted[Math.floor(deltas.length * 0.99)];
-              resolve({ fps, avgDelta, p99, maxDelta: Math.max(...deltas) });
+              resolve({ sampleCount: deltas.length, fps, avgDelta, p99, maxDelta: Math.max(...deltas) });
             }
           }
           requestAnimationFrame(sample);
@@ -79,6 +79,8 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
       });
 
       // In headless environments without hardware GPU, verify stable non-blocking loop (>=25fps)
+      expect(stats.sampleCount).toBe(120);
+      expect(Number.isFinite(stats.p99)).toBe(true);
       expect(stats.fps).toBeGreaterThanOrEqual(25);
       expect(stats.avgDelta).toBeLessThanOrEqual(40.0);
     });
@@ -94,10 +96,15 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
     const scrollLeft = await page.evaluate(() => document.scrollingElement.scrollLeft);
     expect(scrollLeft).toBe(0);
 
-    // Dispatch simulated touch events
-    const touchHandled = await page.evaluate(() => {
-      let prevented = false;
-      const target = document.getElementById('touch-thumbstick-zone') || document.body;
+    // Dispatch simulated touch events directly against the real thumbstick target (no body fallback)
+    const touchResult = await page.evaluate(() => {
+      const target = document.getElementById('touch-thumbstick-zone');
+      const canvas = document.querySelector('canvas');
+      if (!target || !canvas) {
+        return { hasTarget: !!target, hasCanvas: !!canvas, prevented: false };
+      }
+      const canvasTouchAction = getComputedStyle(canvas).touchAction;
+      const zoneTouchAction = getComputedStyle(target).touchAction;
       const touchObj = new Touch({
         identifier: Date.now(),
         target,
@@ -114,26 +121,84 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
         changedTouches: [touchObj]
       });
       target.dispatchEvent(evt);
-      return evt.defaultPrevented;
+      return {
+        hasTarget: true,
+        hasCanvas: true,
+        canvasTouchAction,
+        zoneTouchAction,
+        prevented: evt.defaultPrevented
+      };
     });
 
-    expect(touchHandled).toBe(true);
+    expect(touchResult.hasTarget).toBe(true);
+    expect(touchResult.hasCanvas).toBe(true);
+    expect(touchResult.canvasTouchAction).toBe('none');
+    expect(touchResult.zoneTouchAction).toBe('none');
+    expect(touchResult.prevented).toBe(true);
   });
 
-  // 4. Memory Purge Verification on Unmount (audioCtx.close)
+  // 4. Memory Purge Verification on Unmount (Real AudioContext init -> closed + SDK teardown)
   test('[Memory Purge] Cyber Runner unmount closes AudioContext and cancels loops', async ({ page }) => {
     await page.goto('/games/active/cyber-runner/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('canvas', { timeout: 4000 });
 
-    // Send teardown signal
-    const isCleaned = await page.evaluate(async () => {
+    // Trigger real user gesture to start gameplay and allocate Web Audio contexts
+    const startBtn = page.locator('#start-modal .btn-cyber').first();
+    await expect(startBtn).toBeVisible({ timeout: 4000 });
+    await startBtn.click();
+
+    // Initialize SDK audio context if not already allocated and verify live pre-teardown state
+    const result = await page.evaluate(async () => {
+      if (window.NexoraSDK?.audio && typeof window.NexoraSDK.audio.ensureContext === 'function') {
+        try { window.NexoraSDK.audio.ensureContext(); } catch (_) {}
+      }
+
+      const trackedContexts = [];
+      if (window.NexoraSDK?.audioContexts) {
+        window.NexoraSDK.audioContexts.forEach((ctx) => {
+          if (ctx && !trackedContexts.includes(ctx)) trackedContexts.push(ctx);
+        });
+      }
+      if (window.NexoraSDK?.audio?.ctx && !trackedContexts.includes(window.NexoraSDK.audio.ctx)) {
+        trackedContexts.push(window.NexoraSDK.audio.ctx);
+      }
+
+      const preTrackedCount = trackedContexts.length;
+      const preStates = trackedContexts.map((ctx) => ctx.state);
+      const preHasOpenAudio = preStates.some((s) => s === 'running' || s === 'suspended');
+
+      const canvas = document.getElementById('canvas');
+      const preCanvasArea = canvas ? canvas.width * canvas.height : 0;
+
+      // Send lifecycle teardown signal
       window.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*');
-      await new Promise(r => setTimeout(r, 100));
-      const audioClosed = typeof audioCtx === 'undefined' || !audioCtx || audioCtx.state === 'closed';
-      return audioClosed;
+      await new Promise((r) => setTimeout(r, 200));
+
+      const postStates = trackedContexts.map((ctx) => ctx.state);
+      return {
+        preTrackedCount,
+        preHasOpenAudio,
+        preCanvasArea,
+        allClosed: trackedContexts.length > 0 && postStates.every((s) => s === 'closed'),
+        sdkDestroyed: window.NexoraSDK?.isDestroyed === true,
+        sdkAudioDestroyed: window.NexoraSDK?.audio?.isDestroyed === true,
+        sdkAudioBgmStopped: window.NexoraSDK?.audio?.isPlayingBgm === false,
+        sdkAudioCtxCleared: window.NexoraSDK?.audio?.ctx === null,
+        trackedSetCleared: (window.NexoraSDK?.audioContexts?.size ?? -1) === 0,
+        canvasPurged: !!canvas && canvas.width === 0 && canvas.height === 0
+      };
     });
 
-    expect(isCleaned).toBe(true);
+    expect(result.preTrackedCount).toBeGreaterThanOrEqual(1);
+    expect(result.preHasOpenAudio).toBe(true);
+    expect(result.preCanvasArea).toBeGreaterThan(0);
+    expect(result.allClosed).toBe(true);
+    expect(result.sdkDestroyed).toBe(true);
+    expect(result.sdkAudioDestroyed).toBe(true);
+    expect(result.sdkAudioBgmStopped).toBe(true);
+    expect(result.sdkAudioCtxCleared).toBe(true);
+    expect(result.trackedSetCleared).toBe(true);
+    expect(result.canvasPurged).toBe(true);
   });
 
   // 5. Portal Shell Integration: Theater & Cinema Modes (DEF-29-05)
@@ -144,17 +209,19 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
     const playerContainer = page.locator('#game-player, .player-container, .game-viewport-wrapper, #player-viewport-frame');
     await expect(playerContainer.first()).toBeVisible({ timeout: 5000 });
 
-    // Toggle Theater Mode
-    const theaterBtn = page.locator('#btn-theater, #ctrl-theater-btn, [data-action="theater"]');
-    await expect(theaterBtn.first()).toBeVisible({ timeout: 5000 });
-    await theaterBtn.first().click();
+    // Toggle Theater Mode cleanly after button is visible and enabled
+    const theaterBtn = page.locator('#ctrl-theater-btn, #btn-theater, [data-action="theater"]').first();
+    await expect(theaterBtn).toBeVisible({ timeout: 5000 });
+    await expect(theaterBtn).toBeEnabled({ timeout: 5000 });
+    await theaterBtn.click();
 
-    const hasTheaterClass = await page.evaluate(() => {
-      return document.body.classList.contains('is-theater') ||
-             document.querySelector('.player-wrapper')?.classList.contains('theater-mode') ||
-             document.querySelector('#player-viewport-frame')?.classList.contains('theater-mode');
-    });
-    expect(hasTheaterClass).toBe(true);
+    await expect.poll(async () => {
+      return await page.evaluate(() => {
+        return document.body.classList.contains('is-theater') ||
+               Boolean(document.querySelector('.player-wrapper')?.classList.contains('theater-mode')) ||
+               Boolean(document.querySelector('#player-viewport-frame')?.classList.contains('theater-mode'));
+      });
+    }, { timeout: 3000 }).toBe(true);
   });
 
   // 6. Zero-CLS Ad Containers & CSP Validation (DEF-29-05)

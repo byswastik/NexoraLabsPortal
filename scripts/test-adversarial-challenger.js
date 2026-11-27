@@ -454,13 +454,27 @@ function createHostileSandbox(options = {}) {
   };
 }
 
-function extractScriptTags(html) {
-  const regex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+function extractScriptTags(html, gameDir = rootDir) {
+  const regex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   const scripts = [];
   let m;
   while ((m = regex.exec(html)) !== null) {
-    if (m[1].trim()) {
-      scripts.push(m[1]);
+    const attrs = m[1] || '';
+    const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+    if (srcMatch) {
+      const src = srcMatch[1].trim();
+      if (/^https?:\/\//i.test(src) || src.startsWith('//')) continue;
+      const resolved = src.startsWith('/')
+        ? path.join(rootDir, src.slice(1))
+        : path.resolve(gameDir, src);
+      if (fs.existsSync(resolved)) {
+        const code = fs.readFileSync(resolved, 'utf-8');
+        scripts.push({ src, filename: path.basename(resolved), code });
+      }
+      continue;
+    }
+    if (m[2].trim()) {
+      scripts.push({ src: null, filename: 'inline.js', code: m[2] });
     }
   }
   return scripts;
@@ -740,38 +754,42 @@ async function main() {
       // 1. window.localStorage throws SecurityError on property access
       // 2. AudioContext is tracked
       // 3. Canvas 2D is mocked
+      const gameDir = path.dirname(gamePath);
       const sb = createHostileSandbox({
         localStorageThrowsSecurityError: true,
         pathname: `/${game.src}`
       });
 
-      // Execute shared SDK first
-      try {
-        vm.runInContext(sdkCode, sb.context, { filename: 'nexora-sdk.js' });
-      } catch (err) {
-        runner.assert(false, `[${i+1}/50] ${game.id} SDK setup failed: ${err.message}`);
-        sb.destroy();
-        continue;
+      // Extract and execute referenced shared/external and inline game scripts in exact DOM order
+      const scripts = extractScriptTags(html, gameDir);
+      const hasExplicitSdk = scripts.some(s => s.src && s.src.includes('nexora-sdk.js'));
+      if (!hasExplicitSdk) {
+        try {
+          vm.runInContext(sdkCode, sb.context, { filename: 'nexora-sdk.js' });
+        } catch (err) {
+          runner.assert(false, `[${i+1}/50] ${game.id} SDK setup failed: ${err.message}`);
+          sb.destroy();
+          continue;
+        }
       }
 
-      // If game uses matter.js, execute matter first
-      if (html.includes('matter.min.js')) {
+      if (!scripts.some(s => s.src && s.src.includes('matter.min.js')) && html.includes('matter.min.js')) {
         try {
           vm.runInContext(vendorMatterCode, sb.context, { filename: 'matter.min.js' });
         } catch (err) {}
       }
 
-      // Extract and execute game inline scripts
-      const scripts = extractScriptTags(html);
       let scriptError = null;
 
       for (let sIdx = 0; sIdx < scripts.length; sIdx++) {
-        const code = scripts[sIdx];
-        // Skip external script src stubs
-        if (!code || code.includes('nexora-sdk.js')) continue;
+        const entry = scripts[sIdx];
+        if (!entry || !entry.code) continue;
 
         try {
-          vm.runInContext(code, sb.context, { filename: `${game.id}_script_${sIdx}.js`, timeout: 500 });
+          vm.runInContext(entry.code, sb.context, {
+            filename: entry.src ? `${game.id}/${entry.filename}` : `${game.id}_script_${sIdx}.js`,
+            timeout: 500
+          });
         } catch (err) {
           scriptError = err.message;
           break;

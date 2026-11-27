@@ -30,6 +30,7 @@ export function fastLevenshtein(a, b, maxDist = 2) {
   if (la === 0) return lb;
   if (lb === 0) return la;
 
+  let prev2 = new Int32Array(lb + 1);
   let prev = new Int32Array(lb + 1);
   let curr = new Int32Array(lb + 1);
 
@@ -48,12 +49,22 @@ export function fastLevenshtein(a, b, maxDist = 2) {
         prev[j] + 1,           // deletion
         prev[j - 1] + cost     // substitution
       );
+      // Optimal string alignment (adjacent transposition = 1 edit)
+      if (
+        i > 1 &&
+        j > 1 &&
+        charA === b.charCodeAt(j - 2) &&
+        a.charCodeAt(i - 2) === charB
+      ) {
+        val = Math.min(val, prev2[j - 2] + cost);
+      }
       curr[j] = val;
       if (val < minRow) minRow = val;
     }
 
     if (minRow > maxDist) return maxDist + 1; // Early exit cutoff
-    const tmp = prev;
+    const tmp = prev2;
+    prev2 = prev;
     prev = curr;
     curr = tmp;
   }
@@ -62,7 +73,7 @@ export function fastLevenshtein(a, b, maxDist = 2) {
 }
 
 /**
- * Curated concept & synonym map for common player discovery intents.
+ * Curated concept, synonym, intent, and localized genre map for common discovery intents.
  */
 const QUERY_SYNONYMS = {
   'car': ['racing', 'drift', 'drive'],
@@ -71,19 +82,95 @@ const QUERY_SYNONYMS = {
   'racing': ['car', 'speed', 'drive'],
   'drift': ['racing', 'touge'],
   'drifting': ['racing', 'touge'],
-  'chess': ['board', 'strategy'],
-  'tetris': ['blocks', 'retro-blocks'],
-  'tetrs': ['blocks', 'retro-blocks'],
+  'chess': ['board', 'strategy', 'neon-chess'],
+  'tetris': ['blocks', 'retro-blocks', 'word-block'],
+  'tetrs': ['blocks', 'retro-blocks', 'word-block'],
   'space': ['cosmic', 'galaxy'],
   'shooter': ['gun', 'vortex', 'swarm', 'blaster'],
-  'shoot': ['shooter', 'action'],
+  'shoot': ['shooter', 'blaster', 'swarm', 'vortex'],
   'football': ['soccer', 'touchdown'],
   'soccer': ['football'],
-  'flappy': ['quantum-flapper', 'bird'],
-  'snake': ['viper', 'arcade'],
-  'ping': ['pong', 'tennis'],
-  'pong': ['ping', 'tennis']
+  'flappy': ['quantum-flapper', 'flutter', 'bird'],
+  'snake': ['slither', 'viper'],
+  'ping': ['pong', 'tennis', 'void-ping'],
+  'pong': ['ping', 'tennis', 'void-ping'],
+  'multiplayer': ['2-player', 'co-op', 'versus'],
+  '2p': ['2-player', 'multiplayer', 'co-op'],
+  'two player': ['2-player', 'multiplayer'],
+  '2 player': ['2-player', 'multiplayer'],
+  'coop': ['2-player', 'dual-circuit'],
+  'co-op': ['2-player', 'dual-circuit'],
+  // Localized genre & popular query aliases (ar, es, pt-br, de, fr, tr, ja)
+  'أركيد': ['arcade'],
+  'اركيد': ['arcade'],
+  'أكشن': ['action'],
+  'اكشن': ['action'],
+  'ألغاز': ['puzzle'],
+  'الغاز': ['puzzle'],
+  'سباق': ['racing'],
+  'سباقات': ['racing'],
+  'شطرنج': ['neon-chess', 'board'],
+  'ثنائي': ['2-player'],
+  'لاعبين': ['2-player'],
+  'لعبة': ['arcade', 'action', 'puzzle', 'racing'],
+  'ألعاب': ['arcade', 'action', 'puzzle', 'racing'],
+  'carreras': ['racing'],
+  'acción': ['action'],
+  'accion': ['action'],
+  'rompecabezas': ['puzzle'],
+  'puzles': ['puzzle'],
+  'multijugador': ['2-player'],
+  'ajedrez': ['neon-chess', 'board'],
+  'corrida': ['racing'],
+  'ação': ['action'],
+  'acao': ['action'],
+  'quebra-cabeça': ['puzzle'],
+  'jogadores': ['2-player'],
+  'xadrez': ['neon-chess', 'board'],
+  'rennen': ['racing'],
+  'rätsel': ['puzzle'],
+  'mehrspieler': ['2-player'],
+  'schach': ['neon-chess', 'board'],
+  'course': ['racing'],
+  'énigmes': ['puzzle'],
+  'multijoueur': ['2-player'],
+  'échecs': ['neon-chess', 'board'],
+  'yarış': ['racing'],
+  'yaris': ['racing'],
+  'aksiyon': ['action'],
+  'bulmaca': ['puzzle'],
+  'satranç': ['neon-chess', 'board'],
+  'パズル': ['puzzle'],
+  'レース': ['racing'],
+  'アクション': ['action'],
+  'アーケード': ['arcade'],
+  'チェス': ['neon-chess', 'board'],
+  '2人': ['2-player']
 };
+
+const OFFLINE_INTENT_QUERIES = new Set([
+  'offline', 'offline-vault', 'cached', 'بدون نت', 'أوفلاين', 'sin conexion', 'オフライン'
+]);
+
+function resolveSynonymsWithTypo(q) {
+  if (!q) return [];
+  if (QUERY_SYNONYMS[q]) {
+    return QUERY_SYNONYMS[q].map(s => ({ term: s, weight: 1.0 }));
+  }
+  if (q.length < 4) return [];
+  const matches = [];
+  for (const key of Object.keys(QUERY_SYNONYMS)) {
+    if (Math.abs(key.length - q.length) <= 1) {
+      const dist = fastLevenshtein(q, key, 1);
+      if (dist <= 1) {
+        for (const s of QUERY_SYNONYMS[key]) {
+          matches.push({ term: s, weight: 0.85 });
+        }
+      }
+    }
+  }
+  return matches;
+}
 
 /**
  * Evaluates match quality between a normalized query and a target string.
@@ -136,11 +223,11 @@ export function scoreField(query, target, fieldWeight = 1.0, isShortField = true
     };
   }
 
-  // 4. Substring Match Anywhere (restricted in descriptions to length > 3)
-  const subIdx = t.indexOf(q);
-  if (subIdx !== -1) {
-    if (isShortField || q.length > 3) {
-      const score = (isShortField ? 140 : 70) * fieldWeight;
+  // 4. Substring Match Anywhere (short fields only; never mid-word in descriptions)
+  if (isShortField) {
+    const subIdx = t.indexOf(q);
+    if (subIdx !== -1) {
+      const score = 20 * fieldWeight;
       return { matched: true, score, ranges: [[subIdx, subIdx + q.length]] };
     }
   }
@@ -164,9 +251,9 @@ export function scoreField(query, target, fieldWeight = 1.0, isShortField = true
     }
   }
 
-  // 6. Typo Tolerance via Word-Level Levenshtein (Only for short fields, queries >= 3 chars)
+  // 6. Typo Tolerance via Word-Level Damerau-Levenshtein (Short fields only, queries >= 3 chars)
   if (isShortField && q.length >= 3) {
-    const maxAllowedDist = q.length > 4 ? 2 : 1;
+    const maxAllowedDist = q.length >= 7 ? 2 : 1;
     const words = t.split(/[\s\-_/]+/);
 
     for (const w of words) {
@@ -297,16 +384,43 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
   const q = norm(query).slice(0, 64);
 
   if (!q) {
-    return gamesList.map(game => ({
-      game,
-      score: 0,
-      matches: [],
-      highlightedTitle: escapeHtml(game.title)
-    }));
+    return [...gamesList]
+      .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+      .map(game => ({
+        game,
+        score: (game.rating || 0) * 10,
+        matches: [],
+        highlightedTitle: escapeHtml(game.title)
+      }));
+  }
+
+  // Offline Vault discovery query ("offline", "cached", localized offline terms)
+  if (OFFLINE_INTENT_QUERIES.has(q)) {
+    const offlineResults = [];
+    for (const game of gamesList) {
+      let isCached = false;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          isCached = localStorage.getItem(`nexora_cached_${game.id}`) === 'true' ||
+            localStorage.getItem(`nexora_offline_${game.id}`) === 'true';
+        }
+      } catch (_) {}
+      const isVaultPlayable = typeof game.src === 'string' && game.src.includes('/games/active/');
+      if (isCached || isVaultPlayable) {
+        const score = (isCached ? 400 : 140) + (game.mobile ? 20 : 0) + ((game.rating || 0) * 5);
+        offlineResults.push({
+          game,
+          score,
+          matches: [],
+          highlightedTitle: escapeHtml(game.title)
+        });
+      }
+    }
+    return offlineResults.sort((a, b) => b.score - a.score);
   }
 
   const results = [];
-  const synonyms = QUERY_SYNONYMS[q] || [];
+  const synonyms = resolveSynonymsWithTypo(q);
 
   for (const game of gamesList) {
     const titleMatch = scoreField(q, game.title, 3.5, true);
@@ -333,19 +447,21 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
     // Descriptions: STRICTLY evaluated with low weight and word-boundary restrictions
     const descMatch = scoreField(q, game.description || '', 0.7, false);
 
-    // Concept / Synonym scoring
+    // Concept / Synonym scoring (supports typo-bridged & localized synonym terms)
     let synonymScore = 0;
-    for (const syn of synonyms) {
-      const synCat = scoreField(syn, game.category, 1.8, true);
+    for (const { term: syn, weight: synWeight } of synonyms) {
+      const synCat = scoreField(syn, game.category, 1.8 * synWeight, true);
       if (synCat.score > synonymScore) synonymScore = synCat.score;
       if (Array.isArray(game.tags)) {
         for (const tag of game.tags) {
-          const synTag = scoreField(syn, tag, 1.6, true);
+          const synTag = scoreField(syn, tag, 1.6 * synWeight, true);
           if (synTag.score > synonymScore) synonymScore = synTag.score;
         }
       }
-      const synId = scoreField(syn, (game.id || '').replace(/-/g, ' '), 1.5, true);
+      const synId = scoreField(syn, (game.id || '').replace(/-/g, ' '), 1.7 * synWeight, true);
       if (synId.score > synonymScore) synonymScore = synId.score;
+      const synTitle = scoreField(syn, game.title, 1.8 * synWeight, true);
+      if (synTitle.score > synonymScore) synonymScore = synTitle.score;
     }
 
     const totalScore = 
@@ -380,8 +496,23 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
               if (tm.score > wTag) wTag = tm.score;
             }
           }
+          const wSynList = resolveSynonymsWithTypo(w);
+          let wSyn = 0;
+          for (const { term: syn, weight: sw } of wSynList) {
+            const st = scoreField(syn, game.title, 1.8 * sw, true).score;
+            const sc = scoreField(syn, game.category, 1.8 * sw, true).score;
+            const si = scoreField(syn, (game.id || '').replace(/-/g, ' '), 1.6 * sw, true).score;
+            let stag = 0;
+            if (Array.isArray(game.tags)) {
+              for (const t of game.tags) {
+                const sTagScore = scoreField(syn, t, 1.6 * sw, true).score;
+                if (sTagScore > stag) stag = sTagScore;
+              }
+            }
+            wSyn = Math.max(wSyn, st, sc, si, stag);
+          }
           const wDesc = scoreField(w, game.description || '', 0.7, false);
-          const wBest = Math.max(wTitle.score, wId.score, wCat.score, wTag, wDesc.score);
+          const wBest = Math.max(wTitle.score, wId.score, wCat.score, wTag, wSyn, wDesc.score);
           if (wBest < 45) {
             allWordsMatched = false;
             break;

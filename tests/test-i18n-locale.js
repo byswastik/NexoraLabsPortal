@@ -138,6 +138,51 @@ assert(shareCardContent.includes('ctx.direction'), 'ShareCardModal must configur
 assert(shareCardContent.includes('document.fonts.load'), 'ShareCardModal must await document.fonts.load');
 console.log('✓ ShareCardModal typography stack and BiDi direction verified.');
 
+// 11. Verify Real Multi-Locale Pre-rendered Filesystem Presence (DEF-12-01 & DEF-26-01)
+const distDir = path.join(rootDir, 'dist');
+if (fs.existsSync(distDir)) {
+  const verifiedLocales = ['es', 'ar', 'ja', 'de', 'fr', 'pt-br', 'tr'];
+  verifiedLocales.forEach(loc => {
+    const locHome = path.join(distDir, loc, 'index.html');
+    assert(fs.existsSync(locHome), `Localized home route must exist on disk: dist/${loc}/index.html`);
+    const locGame = path.join(distDir, loc, 'game', 'cyber-drifter-2099', 'index.html');
+    assert(fs.existsSync(locGame), `Localized game route must exist on disk: dist/${loc}/game/cyber-drifter-2099/index.html`);
+  });
+  console.log('✓ Physical existence of localized pre-rendered HTML routes validated (no phantom 404s).');
+}
+
+// 12. Verify Media Play Button Invariant in RTL Mode (DEF-26-02 / DEF-26-04)
+assert(
+  !cssContent.match(/\[dir="rtl"\][^{]*\.btn-carousel-play\s+svg[^}]*transform:\s*scaleX\(-1\)/),
+  'Play button (▶) must NEVER be inverted into a rewind icon (◀) in RTL'
+);
+assert(
+  cssContent.includes('.btn-carousel-play svg') && cssContent.includes('transform: none !important'),
+  'Play button must be explicitly protected with transform: none in RTL'
+);
+console.log('✓ Media play button preservation in RTL validated.');
+
+// 13. Verify Visible FAQ Section in Pre-Rendered Game HTML (DEF-12-02)
+const gameHtmlPath = path.join(rootDir, 'dist', 'game', 'cyber-runner', 'index.html');
+if (fs.existsSync(gameHtmlPath)) {
+  const gameHtml = fs.readFileSync(gameHtmlPath, 'utf8');
+  assert(gameHtml.includes('Frequently Asked Questions'), 'Pre-rendered HTML must contain visible Frequently Asked Questions section');
+  assert(gameHtml.includes('How do you play'), 'Pre-rendered HTML must contain visible Question 1 text matching FAQPage schema');
+  assert(gameHtml.includes('free to play without download?'), 'Pre-rendered HTML must contain visible Question 2 text matching FAQPage schema');
+  assert(gameHtml.includes('offline on school Chromebook or mobile?'), 'Pre-rendered HTML must contain visible Question 3 text matching FAQPage schema');
+  assert(gameHtml.includes('width="400" height="300"'), 'Pre-rendered thumbnail must specify natural 400x300 dimensions (DEF-SEO-09)');
+  console.log('✓ Visible FAQ text alignment with FAQPage structured data schema verified.');
+}
+
+// 14. Verify robots.txt Crawler Rendering Directives (DEF-12-01 / DEF-SEO-03)
+const robotsPath = path.join(rootDir, 'public', 'robots.txt');
+assert(fs.existsSync(robotsPath), 'public/robots.txt must exist');
+const robotsContent = fs.readFileSync(robotsPath, 'utf8');
+assert(!robotsContent.includes('Disallow: /games/\n'), 'robots.txt must NOT disallow /games/ block (breaks noindex & WRS rendering)');
+assert(robotsContent.includes('Allow: /games/active/'), 'robots.txt must explicitly allow /games/active/ for Googlebot Chromium WRS');
+assert(robotsContent.includes('Allow: /assets/'), 'robots.txt must explicitly allow /assets/');
+console.log('✓ robots.txt crawler accessibility and WRS rendering directives verified.');
+
 console.log('\n======================================================');
 console.log('ALL DOMAIN 26 i18n & RTL SUITE TESTS PASSED PERFECTLY!');
 console.log('======================================================\n');

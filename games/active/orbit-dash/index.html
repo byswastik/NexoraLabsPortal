@@ -1,545 +1,1419 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Orbit Dash</title>
 <style>
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
   body, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #1b1f3b;
+    overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #fef3c7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  #cosmos-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #hud-layer {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 20px;
+    pointer-events: none;
+    z-index: 20;
+    gap: 8px;
+  }
+  .hud-pill {
+    background: rgba(24, 27, 50, 0.88);
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    border-radius: 9999px;
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fef3c7;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-pill span {
+    color: #fbbf24;
+    font-weight: 900;
+  }
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(19, 22, 42, 0.72);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease-out, visibility 0.22s ease-out;
+    z-index: 50;
+    padding: 16px;
+    text-align: center;
+  }
+  .modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .celestial-card {
+    background: linear-gradient(160deg, rgba(28, 31, 58, 0.96), rgba(19, 22, 42, 0.98));
+    border: 1.5px solid #d97706;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 240, 200, 0.2);
+    border-radius: 22px;
+    padding: 32px 38px;
+    max-width: 440px;
+    width: 92%;
+  }
+  .kicker-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #fde68a;
+    background: rgba(217, 119, 6, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .celestial-title {
+    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #fef3c7;
+    margin-bottom: 6px;
+  }
+  .celestial-sub {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #cbd5e1;
+    margin-bottom: 16px;
+    font-weight: 700;
+  }
+  .celestial-btn {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    border: 1px solid #fde68a;
+    color: #1c1005;
+    font-size: 15px;
+    font-weight: 900;
+    padding: 13px 36px;
+    min-height: 46px;
+    cursor: pointer;
+    border-radius: 9999px;
+    box-shadow: 0 8px 22px rgba(217, 119, 6, 0.35);
+    transition: transform 0.14s, filter 0.14s;
+    letter-spacing: 0.06em;
+    margin-top: 14px;
+    font-family: inherit;
+    display: inline-block;
+  }
+  .celestial-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  .celestial-btn:active {
+    transform: translateY(1px);
+  }
+  .score-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 14px 0;
+    text-align: left;
+    background: rgba(15, 18, 36, 0.6);
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(251, 191, 36, 0.25);
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #cbd5e1;
+    text-transform: uppercase;
+  }
+  .stat-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: #fef3c7;
+    font-variant-numeric: tabular-nums;
+  }
+  #mobile-tap-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: rgba(254, 243, 199, 0.72);
+    background: rgba(24, 27, 50, 0.72);
+    border: 1px solid rgba(251, 191, 36, 0.22);
+    padding: 5px 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+    text-transform: uppercase;
+    pointer-events: none;
+    z-index: 10;
+  }
+  @media (max-width: 560px), (max-height: 440px) {
+    #hud-layer { top: 6px; padding: 0 8px; }
+    .hud-pill { padding: 5px 11px; font-size: 11px; gap: 5px; }
+    .modal-overlay { padding: 8px; }
+    .celestial-card { padding: 14px 18px; border-radius: 16px; max-height: calc(100vh - 14px); overflow-y: auto; touch-action: pan-y; }
+    .kicker-pill { font-size: 9px; padding: 2px 8px; margin-bottom: 6px; }
+    .celestial-title { font-size: 22px; margin-bottom: 4px; }
+    .celestial-sub { font-size: 10px; margin-bottom: 8px; }
+    .celestial-btn { font-size: 13px; padding: 10px 26px; min-height: 44px; margin-top: 8px; }
+    .score-stats { margin: 8px 0; padding: 8px 12px; gap: 8px; }
+    .stat-val { font-size: 14px; }
+    #mobile-tap-hint { font-size: 9.5px; bottom: 8px; padding: 4px 10px; }
+  }
+  @media (max-height: 320px) {
+    .celestial-card { padding: 10px 14px; }
+    .kicker-pill, .celestial-sub, .start-controls-hint { display: none; }
+    .celestial-title { font-size: 20px; margin-bottom: 4px; }
+    .start-desc { font-size: 11px !important; margin-bottom: 8px !important; }
+    .celestial-btn { font-size: 12px; padding: 8px 24px; min-height: 44px; margin-top: 4px; }
+  }
 </style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>Orbit Dash</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#040508;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;touch-action:none;user-select:none}
-canvas{display:block;position:fixed;top:0;left:0;width:100%;height:100%}
-</style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
-<canvas id="c"></canvas>
+<div id="cosmos-wrapper">
+  <canvas id="canvas"></canvas>
+
+  <div id="hud-layer">
+    <div class="hud-pill">
+      SCORE <span id="hud-score">0</span> &bull; BEST <span id="hud-best" style="color:#fde047;">0</span>
+    </div>
+    <div class="hud-pill">
+      <span id="hud-phase" style="color:#fbbf24;">P1</span> &bull; <span id="hud-combo" style="color:#7dd3fc;">1x</span> &bull; SHIELD <span id="hud-shield" style="color:#34d399;">0/3</span>
+    </div>
+  </div>
+
+  <div id="mobile-tap-hint">TAP SCREEN OR PRESS SPACE TO SWITCH ORBITS</div>
+
+  <!-- Start Title Screen Modal -->
+  <div id="modal-start" class="modal-overlay active">
+    <div class="celestial-card">
+      <div class="kicker-pill">Twilight Brass Orrery</div>
+      <h1 class="celestial-title">ORBIT DASH</h1>
+      <p class="celestial-sub">Celestial Rings &amp; Astrolabe Surge</p>
+      <p class="start-desc" style="font-size:13px; color:#e2e8f0; line-height:1.5; margin-bottom:14px;">
+        Vault cleanly between inner and outer brass orbital tracks. Slip past solar flare arcs and clockwork mines while collecting astrolabe gems.
+      </p>
+      <div class="start-controls-hint" style="font-size:12px; color:#cbd5e1; margin-bottom:12px;">
+        [SPACE] &bull; [UP/DOWN] &bull; [W/S] &bull; Tap Screen to Switch Track
+      </div>
+      <button class="celestial-btn" id="btn-start">PLAY</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="modal-over" class="modal-overlay">
+    <div class="celestial-card">
+      <div class="kicker-pill" style="color:#fda4af; border-color:rgba(251,113,133,0.4); background:rgba(225,29,72,0.18);">Orbit Interrupted</div>
+      <h2 class="celestial-title" style="color:#fb7185;">GAME OVER</h2>
+      <p class="celestial-sub">Orbital Collision</p>
+      <div class="score-stats">
+        <div><div class="stat-label">Final Distance</div><div class="stat-val" id="go-score">0</div></div>
+        <div><div class="stat-label">High Score</div><div class="stat-val" id="go-best" style="color:#fde047;">0</div></div>
+        <div><div class="stat-label">Gems Gathered</div><div class="stat-val" id="go-shards">0</div></div>
+        <div><div class="stat-label">Peak Multiplier</div><div class="stat-val" id="go-combo">1x</div></div>
+      </div>
+      <button class="celestial-btn" id="btn-restart">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
 <script>
-'use strict';
-const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
-let W,H,cx,cy,dpr;
-const INNER_R_RATIO=0.18,OUTER_R_RATIO=0.28;
-let innerR,outerR;
 
-/* ── state ── */
-let state='title'; // title | play | over
-let score=0,speedMul=1,muted=false,gameTime=0;
-let highScore=0;
-try { if(window.NexoraSDK && NexoraSDK.storage) highScore = NexoraSDK.storage.get('orbit_dash_hi', 0); }catch(e){}
-let gemStreak=0;
-let player={angle:0,orbit:0,trail:[],scaleX:1,scaleY:1};// orbit: 0=inner,1=outer
-let obstacles=[],gems=[],particles=[];
-let scoreTick=0,lastTime=0,pulsePhase=0;
-let titleDemoAngle=0;
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+/**
+ * Orbit Dash - Gravity Ring
+ * Guaranteed 90-Degree Safe Angular Spawn Clearance (Eliminating Telefrag),
+ * Dual Concentric Rings with Centrifugal Spring Transitions, Rotating Lasers,
+ * Orbiting Mines, Shard Combos, and Procedural Celestial Web Audio.
+ */
 
-/* ── audio ── */
-let audioCtx=null;
-function ensureAudio(){
-  if(!audioCtx) {
+// ── 1. Safe Persistence ───────────────────────────────────────────────
+const store = {
+  get(key, fallback) {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+      try { return NexoraSDK.storage.get(key, fallback); } catch (_) {}
+    }
     try {
-      audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-      if(window.NexoraSDK && NexoraSDK.registerAudioContext) NexoraSDK.registerAudioContext(audioCtx);
-    }catch(e){}
+      const item = localStorage.getItem('orbit_dash_' + key);
+      return item !== null ? JSON.parse(item) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  },
+  set(key, val) {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+      try { NexoraSDK.storage.set(key, val); } catch (_) {}
+    }
+    try {
+      localStorage.setItem('orbit_dash_' + key, JSON.stringify(val));
+    } catch (_) {}
+  }
+};
+
+let highScore = store.get('highscore', 0);
+const hudBest = document.getElementById('hud-best');
+if (hudBest) hudBest.innerText = highScore;
+
+// ── 2. Canvas & Coordinates ───────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let width = window.innerWidth;
+let height = window.innerHeight;
+let cx = width / 2;
+let cy = height / 2;
+
+let innerRadius = 140;
+let outerRadius = 230;
+
+let orreryCacheCanvas = null;
+let orreryCacheKey = '';
+function releaseRenderCaches() {
+  if (orreryCacheCanvas) {
+    orreryCacheCanvas.width = 0;
+    orreryCacheCanvas.height = 0;
+    orreryCacheCanvas = null;
+  }
+  orreryCacheKey = '';
+}
+
+function resize() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    width = m.logicalWidth || m.width;
+    height = m.logicalHeight || m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const targetW = Math.max(1, Math.round(width * dpr));
+    const targetH = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+    }
+    ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
+  }
+  // Keep outer ring comfortably clear of top HUD (54px) and bottom hint (54px)
+  const usableHalfW = Math.max(96, (width - 44) / 2);
+  const usableHalfH = Math.max(96, (height - 116) / 2);
+  const maxRing = Math.min(usableHalfW, usableHalfH);
+  cx = width / 2;
+  cy = height * 0.49;
+  innerRadius = maxRing * 0.54;
+  outerRadius = maxRing * 0.86;
+  orreryCacheKey = '';
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _odResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_odResizeRaf) cancelAnimationFrame(_odResizeRaf);
+    _odResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
+resize();
+
+// ── 3. Procedural Celestial Web Audio ──────────────────────────────────
+let audioCtx = null;
+let masterGain = null;
+let isMuted = false;
+
+function initAudio() {
+  if (!audioCtx) {
+    try {
+      const AudioClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioClass) {
+        audioCtx = new AudioClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);
+        if (typeof audioCtx.createDynamicsCompressor === 'function') {
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+          comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+        } else {
+          masterGain.connect(audioCtx.destination);
+        }
+
+        if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+          NexoraSDK.registerAudioContext(audioCtx);
+        }
+      }
+    } catch (_) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+    audioCtx.resume().catch(() => {});
   }
 }
-function playTone(freq,dur,type='square',vol=0.12){
-  if(muted||!audioCtx||audioCtx.state==='closed')return;
-  try{if(audioCtx.state==='suspended') audioCtx.resume();}catch(e){}
-  try{
-    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    const now = audioCtx.currentTime;
-    o.type=type;o.frequency.setValueAtTime(freq, now);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
-    g.gain.linearRampToValueAtTime(0, now + dur);
-    o.connect(g);g.connect(audioCtx.destination);
-    const cleanup = () => { try { o.disconnect(); g.disconnect(); } catch(e){} };
-    o.onended = cleanup;
-    setTimeout(cleanup, (dur + 0.05) * 1000);
-    o.start(now);o.stop(now+dur);
-  }catch(e){}
+
+function setMute(muted) {
+  isMuted = !!muted;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.04);
+  }
+  if (window.NexoraSDK && NexoraSDK.audio && NexoraSDK.audio.setMuted) {
+    NexoraSDK.audio.setMuted(isMuted);
+  }
 }
 
-/* Volume-preserving symplectic spring squash & stretch (scaleX * scaleY === 1.0) */
-const playerSquash = (window.NexoraSDK?.juice?.createSquash)
-  ? NexoraSDK.juice.createSquash(320, 22)
-  : {
-      amount: 0,
-      velocity: 0,
-      tension: 320,
-      damping: 22,
-      trigger(amt) { this.amount = amt; },
-      triggerImpactSquash(intensity = 0.35) { this.amount = Math.max(-0.7, Math.min(0.7, intensity)); },
-      triggerLaunchStretch(intensity = 0.35) { this.amount = -Math.max(-0.7, Math.min(0.7, intensity)); },
-      update(dt) {
-        const step = Math.min(Math.max(0, dt), 0.05);
-        this.velocity += (-this.amount * this.tension - this.velocity * this.damping) * step;
-        this.amount += this.velocity * step;
-        if (Math.abs(this.amount) < 0.0008 && Math.abs(this.velocity) < 0.0008) {
-          this.amount = 0;
-          this.velocity = 0;
-        }
-      },
-      getScale() {
-        const sx = Math.max(0.2, 1.0 + this.amount);
-        return { scaleX: sx, scaleY: 1.0 / sx };
-      }
+function playSound(type, extra = 0) {
+  if (isMuted || !audioCtx) return;
+  try {
+    const t = audioCtx.currentTime;
+    const fireFiltered = (oscType, f1, f2, dur, vol, cutoff = 1800) => {
+      const osc = audioCtx.createOscillator();
+      const flt = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      osc.type = oscType;
+      osc.frequency.setValueAtTime(f1, t);
+      if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(24, f2), t + dur * 0.9);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(cutoff, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(masterGain);
+      osc.onended = () => { try { osc.disconnect(); flt.disconnect(); g.disconnect(); } catch(_){} };
+      osc.start(t);
+      osc.stop(t + dur + 0.01);
     };
 
-function sfxSwitch(){
-  if(window.NexoraSDK && NexoraSDK.audio) {
-    NexoraSDK.audio.playLaser(1.3);
-  } else {
-    playTone(880,0.08,'sine',0.15);
-  }
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.18);
-  playerSquash.triggerLaunchStretch(0.38);
-  const s = playerSquash.getScale();
-  if(player){ player.scaleX = s.scaleX; player.scaleY = s.scaleY; }
-}
-function sfxGem(){
-  gemStreak++;
-  if(window.NexoraSDK && NexoraSDK.audio) {
-    NexoraSDK.audio.playCombo(gemStreak);
-    NexoraSDK.audio.playCoin();
-  } else {
-    playTone(1200,0.12,'sine',0.18);setTimeout(()=>playTone(1600,0.1,'sine',0.14),60);
-  }
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.22);
-  playerSquash.triggerImpactSquash(0.32);
-}
-function sfxDeath(){
-  gemStreak=0;
-  if(window.NexoraSDK && NexoraSDK.audio) {
-    NexoraSDK.audio.playDeath();
-    NexoraSDK.audio.playExplosion(0.8);
-  } else {
-    playTone(120,0.5,'sawtooth',0.2);playTone(80,0.7,'square',0.15);
-  }
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.5);
+    const fireChord = (freqs, oscType, dur, vol, cutoff = 2400) => {
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const flt = audioCtx.createBiquadFilter();
+        const g = audioCtx.createGain();
+        const st = t + idx * 0.045;
+        osc.type = oscType;
+        osc.frequency.setValueAtTime(f, st);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(cutoff, st);
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(vol, st + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+        osc.connect(flt); flt.connect(g); g.connect(masterGain);
+        osc.onended = () => { try { osc.disconnect(); flt.disconnect(); g.disconnect(); } catch(_){} };
+        osc.start(st);
+        osc.stop(st + dur + 0.01);
+      });
+    };
+
+    if (type === 'switch') {
+      fireFiltered('triangle', 392, 784, 0.09, 0.16, 2000);
+    } else if (type === 'shard') {
+      const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+      const freq = scale[Math.min(scale.length - 1, Math.max(0, extra))];
+      fireFiltered('sine', freq, freq * 1.5, 0.16, 0.2, 3200);
+      fireFiltered('triangle', freq * 2, freq * 2, 0.12, 0.08, 3600);
+    } else if (type === 'near_miss') {
+      fireFiltered('sine', 210, 75, 0.18, 0.2, 650);
+    } else if (type === 'phase') {
+      fireChord([293.66, 440, 587.33], 'triangle', 0.28, 0.13, 2100);
+    } else if (type === 'shield_burst') {
+      fireFiltered('triangle', 146.83, 55, 0.35, 0.24, 900);
+      fireChord([587.33, 739.99, 880, 1174.66], 'sine', 0.24, 0.14, 3400);
+    } else if (type === 'death') {
+      // Resonant brass gong / lowpass thump (zero raw sawtooth)
+      fireFiltered('triangle', 196, 48, 0.48, 0.26, 620);
+      fireFiltered('sine', 110, 38, 0.55, 0.22, 320);
+    }
+  } catch (_) {}
 }
 
-/* ── resize ── */
-function resize(){
-  dpr=Math.min(window.devicePixelRatio||1,2);
-  W=window.innerWidth;H=window.innerHeight;
-  cvs.width=W*dpr;cvs.height=H*dpr;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  cx=W/2;cy=H/2;
-  const base=Math.min(W,H);
-  innerR=base*INNER_R_RATIO;outerR=base*OUTER_R_RATIO;
-}
-window.addEventListener('resize',resize);resize();
+// ── 4. Celestial Game State & Entities ────────────────────────────────
+let gameState = 'START'; // 'START' | 'PLAYING' | 'GAMEOVER'
+let score = 0;
+let shardsCollected = 0;
+let combo = 1;
+let maxCombo = 1;
+let elapsedTime = 0;
+let phaseTier = 1;
+let shieldCharges = 0;
+let shieldReady = false;
 
-/* ── helpers ── */
-const TAU=Math.PI*2;
-const lerp=(a,b,t)=>a+(b-a)*t;
-const rand=(a,b)=>Math.random()*(b-a)+a;
-function orbitRadius(o){return o===0?innerR:outerR}
-function posAt(angle,r){return{x:cx+Math.cos(angle)*r,y:cy+Math.sin(angle)*r}}
-function posOnOrbit(angle,orbit){
-  const r=orbitRadius(orbit);
-  return posAt(angle,r);
+// Vessel with Centrifugal Spring Transition
+const vessel = {
+  angle: 0,            // In radians (0 to 2*PI)
+  orbitIndex: 0,       // 0: Inner, 1: Outer
+  radius: innerRadius, // Current interpolated radius
+  targetRadius: innerRadius,
+  radiusVelocity: 0,
+  speed: 2.1,          // Base angular speed in radians/s
+  trail: [],
+  squashX: 1.0,
+  squashY: 1.0
+};
+
+// Hazard & Item Collections
+let obstacles = [];
+let shards = [];
+let stars = [];
+let nebulaParticles = [];
+let particles = [];
+let popups = [];
+
+// Camera Trauma
+let cameraTrauma = 0;
+
+function addTrauma(amount) {
+  cameraTrauma = Math.min(1.0, cameraTrauma + amount);
 }
 
-/* ── spawn logic ── */
-function spawnObstacle(){
-  const orbit=Math.random()<0.5?0:1;
-  const arcLen=rand(0.3,0.7);
-  // Spawn ahead on the opposite side of the orbit so it never teleports directly onto the player
-  const pAngle=player?((player.angle%TAU)+TAU)%TAU:0;
-  const spawnAngle=(pAngle+rand(1.4,TAU-1.4))%TAU;
-  obstacles.push({orbit,angle:spawnAngle,arcLen,speed:rand(1.2,2.2),age:0,maxAge:rand(12,18)});
-}
-function spawnGem(){
-  const orbit=Math.random()<0.5?0:1;
-  gems.push({orbit,angle:rand(0,TAU),collected:false,flash:0});
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
 }
 
-/* ── particles ── */
-function emitDeath(x,y){
-  if(window.NexoraSDK && NexoraSDK.juice){
-    NexoraSDK.juice.burst(x,y,'#00f3ff',35);
-    NexoraSDK.juice.burst(x,y,'#ff0055',25);
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
+    }
+  } catch (_) {}
+}
+
+function spawnParticles(x, y, color, count = 16, speed = 180) {
+  for (let i = 0; i < count; i++) {
+    const angle = cosmeticRand() * Math.PI * 2;
+    const spd = (0.3 + cosmeticRand() * 0.7) * speed;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      color,
+      size: 2 + cosmeticRand() * 3,
+      life: 1.0,
+      decay: 1.8 + cosmeticRand() * 1.5
+    });
   }
-  for(let i=0;i<60;i++){
-    const a=rand(0,TAU),sp=rand(1,6);
-    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,color:`hsl(${rand(170,200)},100%,${rand(50,80)}%)`});
+}
+
+function addPopup(text, x, y, color = '#00f3ff') {
+  popups.push({
+    text,
+    x, y,
+    color,
+    vy: -55,
+    life: 1.2
+  });
+}
+
+function updateHud() {
+  const s = document.getElementById('hud-score');
+  const b = document.getElementById('hud-best');
+  const c = document.getElementById('hud-combo');
+  const ph = document.getElementById('hud-phase');
+  const sd = document.getElementById('hud-shield');
+
+  if (s) s.innerText = Math.floor(score);
+  if (b) b.innerText = highScore;
+  if (c) c.innerText = `${combo}x`;
+  if (ph) ph.innerText = `P${phaseTier}`;
+  if (sd) {
+    sd.innerText = shieldReady ? 'READY' : `${shieldCharges}/3`;
+    sd.style.color = shieldReady ? '#fde047' : '#34d399';
   }
 }
 
-/* ── game control ── */
-function startGame(){
-  ensureAudio();
-  state='play';score=0;speedMul=1;gameTime=0;scoreTick=0;gemStreak=0;
-  player={angle:0,orbit:0,r:innerR,trail:[],scaleX:1,scaleY:1};
-  obstacles=[];gems=[];particles=[];
-  for(let i=0;i<3;i++)spawnObstacle();
-  spawnGem();
-}
-function die(){
-  const p=posAt(player.angle,player.r||orbitRadius(player.orbit));
-  emitDeath(p.x,p.y);sfxDeath();
-  state='over';
-  const finalScore = Math.floor(score);
-  const GAME_ID = 'orbit-dash';
-  if(finalScore > highScore){
-    highScore = finalScore;
-    try { if(window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('orbit_dash_hi', highScore); }catch(e){}
+// ── 5. Safe Spawning Engine with 90° Angular Buffer ───────────────────
+/**
+ * Guaranteed 90-Degree Safe Angular Spawn Clearance:
+ * New obstacles are strictly spawned between [angle + PI/2, angle + 3*PI/2]
+ * and never overlap existing obstacles on adjacent orbits with zero gap!
+ */
+function spawnObstacle() {
+  // Safe forward spawn angle: minimum 90 degrees (1.57 rad) ahead of player
+  const playerAngle = vessel.angle;
+  const safeForwardMin = playerAngle + Math.PI * 0.5;
+  const safeForwardMax = playerAngle + Math.PI * 1.5;
+  let spawnAngle = safeForwardMin + Math.random() * (safeForwardMax - safeForwardMin);
+
+  // Choose orbit with clearance check across both adjacent and same-orbit hazards
+  let orbit = Math.random() < 0.5 ? 0 : 1;
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const sameOrbitClose = obstacles.some(obs =>
+      obs.orbit === orbit && Math.abs(normalizeAngle(obs.angle - spawnAngle)) < 0.55
+    );
+    const oppositeOrbitClose = obstacles.some(obs =>
+      obs.orbit !== orbit && Math.abs(normalizeAngle(obs.angle - spawnAngle)) < 0.45
+    );
+    if (!sameOrbitClose && !oppositeOrbitClose) break;
+    if (attempt % 2 === 0) orbit = orbit === 0 ? 1 : 0;
+    else spawnAngle = safeForwardMin + Math.random() * (safeForwardMax - safeForwardMin);
   }
-  if(window.NexoraSDK){
-    if(NexoraSDK.reportScore) NexoraSDK.reportScore(finalScore);
-    if(NexoraSDK.gameOver) NexoraSDK.gameOver({ score: finalScore, xp: Math.min(100, Math.max(10, Math.floor(finalScore / 10))) });
+
+  // Hazard types: Barrier Arc, Rotating Laser, Orbiting Mine, or Phase 2+ Orbital Sweeper Drone
+  const randType = Math.random();
+  let type = 'barrier';
+  let arcLen = 0.35 + Math.random() * 0.22;
+
+  if (phaseTier >= 2 && randType > 0.78) {
+    type = 'sweeper';
+    arcLen = 0.2;
+  } else if (randType > 0.65) {
+    type = 'laser';
+    arcLen = 0.2;
+  } else if (randType > 0.42) {
+    type = 'mine';
+    arcLen = 0.22;
   }
-  window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score: finalScore, gameId: GAME_ID}}, '*');
-  window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.max(10, Math.floor(finalScore / 10))), score: finalScore, gameId: GAME_ID}}, '*');
-  window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE',score: finalScore},'*');
-  window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score: finalScore, gameId: GAME_ID}},'*');
-}
-function switchOrbit(){
-  if(state==='title'){startGame();return}
-  if(state==='over'){startGame();return}
-  player.orbit=player.orbit===0?1:0;
-  playerSquash.triggerLaunchStretch(0.38);
-  const s = playerSquash.getScale();
-  player.scaleX = s.scaleX;
-  player.scaleY = s.scaleY;
-  sfxSwitch();
+
+  obstacles.push({
+    orbit,
+    angle: spawnAngle,
+    arcLen,
+    type,
+    sweepPhase: Math.random() * Math.PI * 2,
+    speed: (Math.random() < 0.5 ? 1 : -1) * (0.2 + Math.random() * 0.4 + (phaseTier - 1) * 0.08),
+    pulse: 0,
+    passed: false
+  });
 }
 
-/* ── input with buffering ── */
-function handleSwitchAction(){
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('switch');
-  if(state==='title' || state==='over') {
+function spawnShard() {
+  const playerAngle = vessel.angle;
+  const spawnAngle = (playerAngle + Math.PI * 0.6 + Math.random() * Math.PI) % (Math.PI * 2);
+  const orbit = Math.random() < 0.5 ? 0 : 1;
+
+  shards.push({
+    orbit,
+    angle: spawnAngle,
+    collected: false,
+    pulse: 0
+  });
+}
+
+function normalizeAngle(a) {
+  let ang = a % (Math.PI * 2);
+  if (ang < -Math.PI) ang += Math.PI * 2;
+  if (ang > Math.PI) ang -= Math.PI * 2;
+  return ang;
+}
+
+// ── 6. Controls & Centrifugal Spring Transition ───────────────────────
+function switchOrbit() {
+  if (gameState === 'START' || gameState === 'GAMEOVER') {
     startGame();
     return;
   }
-  if(window.NexoraSDK && NexoraSDK.juice) {
-    if(NexoraSDK.juice.consumeInput('switch')) {
-      switchOrbit();
-    }
-  } else {
+  if (gameState !== 'PLAYING') return;
+
+  vessel.orbitIndex = vessel.orbitIndex === 0 ? 1 : 0;
+  vessel.targetRadius = vessel.orbitIndex === 0 ? innerRadius : outerRadius;
+
+  // Symplectic elastic spring launch kick
+  vessel.radiusVelocity += (vessel.orbitIndex === 1 ? 620 : -620);
+  vessel.squashX = 0.65;
+  vessel.squashY = 1.45;
+
+  playSound('switch');
+  addTrauma(0.12);
+
+  const pos = getVesselPos();
+  spawnParticles(pos.x, pos.y, '#00f3ff', 8, 120);
+}
+
+window.addEventListener('keydown', e => {
+  initAudio();
+  if (['Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
     switchOrbit();
-  }
-}
-window.addEventListener('keydown',e=>{
-  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='KeyW'||e.code==='KeyS'){
     e.preventDefault();
-    handleSwitchAction();
   }
 });
-cvs.addEventListener('pointerdown',e=>{
+
+canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
-  handleSwitchAction();
+  initAudio();
+  switchOrbit();
 });
 
-/* ── Nexora SDK ── */
-window.parent.postMessage({type:'NEXORA_SDK_READY'},'*');
-window.addEventListener("message",e=>{
-  if(!e.data) return;
-  if(e.data.type==='NEXORA_SDK_MUTE_TOGGLE'||e.data==='NEXORA_SDK_MUTE_TOGGLE'){
-    muted=!!(e.data?.payload?.isMuted ?? e.data?.muted ?? !muted);
+document.getElementById('btn-start').addEventListener('click', startGame);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+
+let spawnGraceTimer = 0;
+let isPausedBySDK = false;
+
+function startGame() {
+  initAudio();
+  resetChallengeSeedIfPresent();
+  gameState = 'PLAYING';
+  isPausedBySDK = false;
+  spawnGraceTimer = 1.8;
+  score = 0;
+  shardsCollected = 0;
+  combo = 1;
+  maxCombo = 1;
+  elapsedTime = 0;
+  phaseTier = 1;
+  shieldCharges = 0;
+  shieldReady = false;
+
+  vessel.angle = 0;
+  vessel.orbitIndex = 0;
+  vessel.radius = innerRadius;
+  vessel.targetRadius = innerRadius;
+  vessel.radiusVelocity = 0;
+  vessel.speed = 2.05;
+  vessel.trail = [];
+  vessel.squashX = 1.0;
+  vessel.squashY = 1.0;
+
+  obstacles = [];
+  shards = [];
+  particles = [];
+  popups = [];
+
+  document.getElementById('modal-start').classList.remove('active');
+  document.getElementById('modal-over').classList.remove('active');
+  updateHud();
+
+  // Initial guaranteed safe spawns (220+ deg ahead of vessel so early play has fair reaction room)
+  obstacles.push({
+    orbit: 1,
+    angle: Math.PI * 1.28,
+    arcLen: 0.34,
+    type: 'barrier',
+    speed: 0.22,
+    pulse: 0,
+    passed: false
+  });
+  obstacles.push({
+    orbit: 0,
+    angle: Math.PI * 1.68,
+    arcLen: 0.22,
+    type: 'mine',
+    speed: -0.2,
+    pulse: 1.2,
+    passed: false
+  });
+  spawnShard();
+  spawnShard();
+
+  if (window.NexoraSDK && NexoraSDK.gameplayStart) {
+    NexoraSDK.gameplayStart();
   }
-  if(e.data.type==='NEXORA_DESTROY_GAME'||e.data==='NEXORA_DESTROY_GAME'){
-    state='destroyed';
-    if(rafId) cancelAnimationFrame(rafId);
-    if(typeof audioCtx!=='undefined'&&audioCtx&&audioCtx.state!=='closed'){
-      try{audioCtx.close();}catch(err){}
+}
+
+function triggerDeath() {
+  gameState = 'GAMEOVER';
+  playSound('death');
+  addTrauma(0.65);
+
+  const pos = getVesselPos();
+  spawnParticles(pos.x, pos.y, '#00f3ff', 35, 260);
+  spawnParticles(pos.x, pos.y, '#ef4444', 35, 260);
+  spawnParticles(pos.x, pos.y, '#facc15', 25, 200);
+
+  const finalScore = Math.floor(score);
+  if (finalScore > highScore) {
+    highScore = finalScore;
+    store.set('highscore', highScore);
+  }
+
+  document.getElementById('go-score').innerText = finalScore;
+  document.getElementById('go-best').innerText = highScore;
+  document.getElementById('go-shards').innerText = shardsCollected;
+  document.getElementById('go-combo').innerText = `${maxCombo}x`;
+  document.getElementById('modal-over').classList.add('active');
+
+  if (window.NexoraSDK) {
+    if (NexoraSDK.reportScore) NexoraSDK.reportScore(finalScore);
+    if (NexoraSDK.submitScore) NexoraSDK.submitScore(finalScore);
+    if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
+    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: finalScore });
+  }
+
+  window.parent.postMessage({
+    type: 'NEXORA_HIGHSCORE',
+    payload: { score: finalScore, gameId: 'orbit-dash' }
+  }, '*');
+  window.parent.postMessage({
+    type: 'NEXORA_SUBMIT_SCORE',
+    score: finalScore
+  }, '*');
+  window.parent.postMessage({
+    type: 'NEXORA_GAME_OVER',
+    payload: { score: finalScore, gameId: 'orbit-dash' }
+  }, '*');
+}
+
+function getVesselPos() {
+  return {
+    x: cx + Math.cos(vessel.angle) * vessel.radius,
+    y: cy + Math.sin(vessel.angle) * vessel.radius
+  };
+}
+
+// ── 7. Background Parallax Nebula & Celestial Core ────────────────────
+// Generate static starfield
+for (let i = 0; i < 140; i++) {
+  stars.push({
+    x: cosmeticRand() * 2000,
+    y: cosmeticRand() * 2000,
+    size: 0.8 + cosmeticRand() * 2.2,
+    alpha: 0.2 + cosmeticRand() * 0.7,
+    layer: Math.floor(cosmeticRand() * 3) + 1
+  });
+}
+
+// Nebula dust cloud particles
+for (let i = 0; i < 40; i++) {
+  const dist = 60 + cosmeticRand() * 300;
+  const ang = cosmeticRand() * Math.PI * 2;
+  nebulaParticles.push({
+    dist,
+    angle: ang,
+    speed: (0.1 + cosmeticRand() * 0.2) * (cosmeticRand() < 0.5 ? 1 : -1),
+    size: 20 + cosmeticRand() * 45,
+    hue: cosmeticRand() < 0.5 ? 190 : 280
+  });
+}
+
+// ── 8. Physics & Simulation ───────────────────────────────────────────
+function update(dt) {
+  if (isPausedBySDK) return;
+  if (gameState !== 'PLAYING') {
+    if (gameState === 'START') {
+      vessel.angle = (vessel.angle + 0.65 * dt) % (Math.PI * 2);
+      const pos = getVesselPos();
+      vessel.trail.push({ x: pos.x, y: pos.y, alpha: 1.0 });
+      if (vessel.trail.length > 18) vessel.trail.shift();
     }
-    if(cvs){cvs.width=0;cvs.height=0;}
+    return;
   }
-});
 
-/* ── drawing ── */
-function drawGlowCircle(r,color,alpha=0.35){
-  ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);
-  ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.globalAlpha=alpha;ctx.stroke();
-  ctx.shadowColor=color;ctx.shadowBlur=18;ctx.stroke();
-  ctx.shadowBlur=0;ctx.globalAlpha=1;
-}
-function drawPulsingCenter(t){
-  const pulse=0.6+0.4*Math.sin(pulsePhase);
-  const rad=12*pulse;
-  const grad=ctx.createRadialGradient(cx,cy,0,cx,cy,rad+10);
-  grad.addColorStop(0,`rgba(0,243,255,${0.7*pulse})`);
-  grad.addColorStop(1,'rgba(0,243,255,0)');
-  ctx.beginPath();ctx.arc(cx,cy,rad,0,TAU);ctx.fillStyle=grad;ctx.fill();
-  ctx.beginPath();ctx.arc(cx,cy,4,0,TAU);ctx.fillStyle='#00f3ff';ctx.fill();
-}
-function drawPlayer(dt){
-  const p=posAt(player.angle,player.r||orbitRadius(player.orbit));
-  playerSquash.update(dt || 0.016);
-  const s = playerSquash.getScale();
-  player.scaleX = s.scaleX;
-  player.scaleY = s.scaleY;
-  // trail
-  for(let i=0;i<player.trail.length;i++){
-    const t=player.trail[i];
-    const a=i/player.trail.length;
-    ctx.beginPath();ctx.arc(t.x,t.y,6*a,0,TAU);
-    ctx.fillStyle=`rgba(0,243,255,${a*0.35})`;ctx.fill();
+  if (spawnGraceTimer > 0) spawnGraceTimer = Math.max(0, spawnGraceTimer - dt);
+  elapsedTime += dt;
+
+  // Ring Phase Escalation (20s / 45s / 75s)
+  const nextTier = elapsedTime >= 75 ? 4 : (elapsedTime >= 45 ? 3 : (elapsedTime >= 20 ? 2 : 1));
+  if (nextTier > phaseTier) {
+    phaseTier = nextTier;
+    playSound('phase');
+    addTrauma(0.22);
+    const phaseNames = ['', 'ASTRAL ORBIT', 'SOLAR TIDE', 'ECLIPSE DRIFT', 'SUPERNOVA PHASE'];
+    addPopup(`PHASE ${phaseTier}: ${phaseNames[phaseTier]}!`, cx, cy - outerRadius * 0.45, '#fbbf24');
+    // Spawn an Orbital Sweeper Drone on Phase 2+ escalation
+    const droneAngle = (vessel.angle + Math.PI) % (Math.PI * 2);
+    obstacles.push({
+      orbit: 0,
+      angle: droneAngle,
+      arcLen: 0.2,
+      type: 'sweeper',
+      sweepPhase: 0,
+      speed: 0.36 * (phaseTier % 2 === 0 ? 1 : -1),
+      pulse: 0,
+      passed: false
+    });
   }
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.scale(player.scaleX || 1, player.scaleY || 1);
-  // glow
-  ctx.shadowColor='#00f3ff';ctx.shadowBlur=22;
-  ctx.beginPath();ctx.arc(0,0,7,0,TAU);
-  ctx.fillStyle='#00f3ff';ctx.fill();
-  ctx.shadowBlur=0;
-  // bright core
-  ctx.beginPath();ctx.arc(0,0,3,0,TAU);ctx.fillStyle='#fff';ctx.fill();
-  ctx.restore();
-}
-function drawObstacles(){
-  for(const ob of obstacles){
-    const r=orbitRadius(ob.orbit);
-    ctx.beginPath();ctx.arc(cx,cy,r,ob.angle,ob.angle+ob.arcLen);
-    ctx.strokeStyle=ob.orbit===0?'#ff0055':'#ff6600';
-    ctx.lineWidth=6;ctx.lineCap='round';
-    ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=14;
-    ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=1;
+
+  // 1. Vessel Centrifugal Spring Transition (Symplectic Euler Integration)
+  const springTension = 340;
+  const springDamping = 22;
+  const radiusDiff = vessel.targetRadius - vessel.radius;
+  vessel.radiusVelocity += (radiusDiff * springTension - vessel.radiusVelocity * springDamping) * dt;
+  vessel.radius += vessel.radiusVelocity * dt;
+
+  // Squash & Stretch decay
+  vessel.squashX += (1.0 - vessel.squashX) * dt * 10.0;
+  vessel.squashY = 1.0 / Math.max(0.3, vessel.squashX);
+
+  // 2. Angular Progression & Speed Curve
+  vessel.speed = 2.05 + Math.min(2.2, (score / 400) * 0.35 + (phaseTier - 1) * 0.22);
+  vessel.angle = (vessel.angle + vessel.speed * dt) % (Math.PI * 2);
+  score += vessel.speed * dt * 8.0 * combo;
+  updateHud();
+
+  // Trail
+  const pos = getVesselPos();
+  vessel.trail.push({ x: pos.x, y: pos.y, alpha: 1.0 });
+  if (vessel.trail.length > 22) vessel.trail.shift();
+
+  // 3. Update Obstacles & Orbital Sweeper Drones
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const obs = obstacles[i];
+    obs.angle = (obs.angle + obs.speed * dt) % (Math.PI * 2);
+    obs.pulse += dt * 4.0;
+    if (obs.type === 'sweeper') {
+      obs.sweepPhase = (obs.sweepPhase || 0) + dt * (2.0 + (phaseTier - 1) * 0.35);
+    }
+
+    const currentRadius = obs.type === 'sweeper'
+      ? innerRadius + (outerRadius - innerRadius) * (0.5 + 0.5 * Math.sin(obs.sweepPhase || 0))
+      : (obs.orbit === 0 ? innerRadius : outerRadius);
+    obs.currentRadius = currentRadius;
+    const diffAngle = Math.abs(normalizeAngle(vessel.angle - obs.angle));
+    const radiusDist = Math.abs(vessel.radius - currentRadius);
+
+    // Collision Check (respects opening spawn grace window & Phase Shield Burst)
+    if (spawnGraceTimer <= 0 && radiusDist < 24 && diffAngle < obs.arcLen / 2 + 0.075) {
+      if (shieldReady) {
+        shieldReady = false;
+        shieldCharges = 0;
+        spawnGraceTimer = 1.1;
+        score += 300;
+        playSound('shield_burst');
+        addTrauma(0.38);
+        spawnParticles(pos.x, pos.y, '#fde047', 28, 250);
+        addPopup('PHASE SHIELD BURST! +300', cx, cy - 35, '#fde047');
+        obstacles.splice(i, 1);
+        updateHud();
+        continue;
+      }
+      triggerDeath();
+      return;
+    }
+
+    // Near-Miss Bonus Check
+    if (!obs.passed && diffAngle < obs.arcLen / 2 + 0.24 && radiusDist < 45) {
+      obs.passed = true;
+      score += 50 * combo;
+      playSound('near_miss');
+      addTrauma(0.14);
+      addPopup('+50 NEAR MISS!', pos.x, pos.y - 30, '#fde047');
+    }
   }
-}
-function drawGems(){
-  for(const g of gems){
-    if(g.collected)continue;
-    const p=posOnOrbit(g.angle,g.orbit);
-    const s=5+Math.sin(pulsePhase*3)*1.5;
-    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(pulsePhase*2);
-    ctx.beginPath();
-    for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}
-    ctx.closePath();ctx.fillStyle='#ffe033';ctx.shadowColor='#ffe033';ctx.shadowBlur=16;ctx.fill();
-    ctx.shadowBlur=0;ctx.restore();
-  }
-}
-function drawParticles(){
-  for(const p of particles){
-    ctx.globalAlpha=p.life;
-    ctx.beginPath();ctx.arc(p.x,p.y,3*p.life,0,TAU);ctx.fillStyle=p.color;ctx.fill();
-  }
-  ctx.globalAlpha=1;
-}
-function drawHUD(){
-  ctx.textAlign='center';
-  ctx.font='bold 32px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='#00f3ff';
-  ctx.shadowColor='#00f3ff';ctx.shadowBlur=10;
-  ctx.fillText(Math.floor(score),cx,48);
-  ctx.font='13px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='rgba(0,243,255,0.7)';
-  ctx.fillText(`SPEED x${speedMul.toFixed(1)}  •  BEST ${highScore}`,cx,70);
-  if(gemStreak > 1){
-    ctx.font='bold 14px "Segoe UI",system-ui,sans-serif';
-    ctx.fillStyle='#ffe033';
-    ctx.fillText(`${gemStreak}x STREAK!`,cx,90);
-  }
-  ctx.shadowBlur=0;
-}
 
-/* ── title screen ── */
-function drawTitle(dt){
-  titleDemoAngle+=dt*1.5;
-  pulsePhase+=dt*2.5;
-  drawGlowCircle(innerR,'#00f3ff',0.2);
-  drawGlowCircle(outerR,'#00f3ff',0.15);
-  drawPulsingCenter();
-  // demo ball
-  const dp=posOnOrbit(titleDemoAngle,Math.sin(titleDemoAngle*0.4)>0?1:0);
-  ctx.shadowColor='#00f3ff';ctx.shadowBlur=20;
-  ctx.beginPath();ctx.arc(dp.x,dp.y,7,0,TAU);ctx.fillStyle='#00f3ff';ctx.fill();ctx.shadowBlur=0;
-  ctx.beginPath();ctx.arc(dp.x,dp.y,3,0,TAU);ctx.fillStyle='#fff';ctx.fill();
-  // text
-  ctx.textAlign='center';
-  ctx.font='bold 42px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='#00f3ff';ctx.shadowColor='#00f3ff';ctx.shadowBlur=20;
-  ctx.fillText('ORBIT DASH',cx,cy-outerR-40);ctx.shadowBlur=0;
-  ctx.font='15px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='rgba(255,255,255,0.7)';
-  ctx.fillText('TAP / SPACE / TOUCH TO START',cx,cy+outerR+50);
-  // subtitle
-  ctx.font='12px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='rgba(0,243,255,0.5)';
-  ctx.fillText('⇄ Switch orbits to dodge obstacles & harvest gems',cx,cy+outerR+72);
-}
+  // 4. Update Shards (Gold Star-Shards Charge Phase Shield Burst every 3 gems)
+  for (let i = shards.length - 1; i >= 0; i--) {
+    const sh = shards[i];
+    sh.pulse += dt * 5.0;
+    const shRadius = sh.orbit === 0 ? innerRadius : outerRadius;
+    const diffAngle = Math.abs(normalizeAngle(vessel.angle - sh.angle));
+    const radiusDist = Math.abs(vessel.radius - shRadius);
 
-/* ── game over screen ── */
-function drawGameOver(dt){
-  drawGlowCircle(innerR,'#ff0055',0.12);
-  drawGlowCircle(outerR,'#ff0055',0.08);
-  drawParticles();
-  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=0.97;p.vy*=0.97;p.life-=dt*1.2});
-  particles=particles.filter(p=>p.life>0);
-  pulsePhase+=dt*2;
-  drawPulsingCenter();
-  ctx.textAlign='center';
-  ctx.font='bold 38px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='#ff0055';ctx.shadowColor='#ff0055';ctx.shadowBlur=18;
-  ctx.fillText('GAME OVER',cx,cy-35);ctx.shadowBlur=0;
-  ctx.font='bold 28px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='#00f3ff';
-  ctx.fillText(Math.floor(score),cx,cy+10);
-  ctx.font='14px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='rgba(255,255,255,0.6)';
-  ctx.fillText(`BEST: ${highScore}`,cx,cy+36);
-  ctx.font='13px "Segoe UI",system-ui,sans-serif';
-  ctx.fillStyle='rgba(0,243,255,0.7)';
-  ctx.fillText('TAP / SPACE TO RETRY',cx,cy+64);
-}
-
-/* ── collision (Swept Angular Interval CCD) ── */
-function checkCollisions(dt){
-  const currentR = player.r || orbitRadius(player.orbit);
-  const playerAngularRadius = 10 / currentR;
-  const pAngle = ((player.angle % TAU) + TAU) % TAU;
-
-  for(const ob of obstacles){
-    const obR = orbitRadius(ob.orbit);
-    // Radial proximity check: must be near obstacle orbit
-    if(Math.abs(currentR - obR) > 18 && ob.orbit !== player.orbit) continue;
-
-    // Relative angular advance during step
-    const deltaPlayer = (dt || 0.016) * 2.5 * speedMul;
-    const deltaOb = (dt || 0.016) * ob.speed * speedMul;
-    const sweepRange = deltaPlayer + deltaOb;
-
-    // Relative angle of player relative to obstacle start at end of frame
-    const relEnd = ((player.angle - ob.angle) % TAU + TAU) % TAU;
-    const phiStart = relEnd - sweepRange;
-    const phiEnd = relEnd;
-
-    // Hazard arc relative to obstacle start
-    const arcStart = -playerAngularRadius;
-    const arcEnd = ob.arcLen + playerAngularRadius;
-
-    let hit = false;
-    if(sweepRange >= TAU){
-      hit = true;
-    } else {
-      for(let k = -1; k <= 1; k++){
-        const segStart = arcStart + k * TAU;
-        const segEnd = arcEnd + k * TAU;
-        if(Math.max(phiStart, segStart) <= Math.min(phiEnd, segEnd)){
-          hit = true;
-          break;
+    if (radiusDist < 30 && diffAngle < 0.22) {
+      shardsCollected++;
+      combo = Math.min(8, combo + 1);
+      if (combo > maxCombo) maxCombo = combo;
+      if (!shieldReady) {
+        shieldCharges++;
+        if (shieldCharges >= 3) {
+          shieldReady = true;
+          playSound('phase');
+          addPopup('PHASE SHIELD CHARGED!', pos.x, pos.y - 42, '#fde047');
         }
       }
-    }
-    if(hit){ die(); return; }
-  }
 
-  for(const g of gems){
-    if(g.collected || g.orbit !== player.orbit) continue;
-    let diff = Math.abs(pAngle - ((g.angle % TAU) + TAU) % TAU);
-    if(diff > Math.PI) diff = TAU - diff;
-    if(diff < 0.16){
-      g.collected = true; score += 50; sfxGem();
-      const gp = posOnOrbit(g.angle, g.orbit);
-      if(window.NexoraSDK && NexoraSDK.juice){
-        NexoraSDK.juice.burst(gp.x, gp.y, '#ffe033', 25);
-        NexoraSDK.juice.spawnScore(gp.x, gp.y, '+50', '#ffe033');
-      }
-      for(let i=0; i<15; i++){
-        const a = rand(0, TAU), sp = rand(1, 3);
-        particles.push({x: gp.x, y: gp.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life: 0.7, color: '#ffe033'});
-      }
+      score += 150 * combo;
+      playSound('shard', combo - 1);
+      addTrauma(0.14);
+
+      const shX = cx + Math.cos(sh.angle) * shRadius;
+      const shY = cy + Math.sin(sh.angle) * shRadius;
+      spawnParticles(shX, shY, '#fde047', 18, 200);
+      addPopup(`STAR SHARD +${150 * combo}!`, shX, shY - 28, '#fde047');
+
+      shards.splice(i, 1);
+      spawnShard();
+      updateHud();
     }
   }
+
+  const maxObs = phaseTier >= 3 ? 6 : (phaseTier >= 2 ? 5 : 4);
+  if (obstacles.length < maxObs) {
+    spawnObstacle();
+  }
 }
 
-/* ── update ── */
-function updateGame(dt){
-  if(window.NexoraSDK && NexoraSDK.juice && NexoraSDK.juice.consumeInput('switch')) {
-    switchOrbit();
+// ── 9. Warm Twilight Astronomical Brass Orrery Cache & Renderer ───────
+let corePulse = 0;
+
+function getOrreryCache() {
+  const key = `${width}|${height}|${cx.toFixed(1)}|${cy.toFixed(1)}|${innerRadius.toFixed(1)}|${outerRadius.toFixed(1)}`;
+  if (orreryCacheCanvas && orreryCacheKey === key) return orreryCacheCanvas;
+  if (!orreryCacheCanvas) orreryCacheCanvas = document.createElement('canvas');
+  const c = orreryCacheCanvas;
+  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  c.width = Math.max(1, Math.round(width * dpr));
+  c.height = Math.max(1, Math.round(height * dpr));
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // 1. Warm Twilight Observatory Sky (Indigo-Plum -> Golden Dusk Horizon)
+  const bg = g.createRadialGradient(cx, cy, innerRadius * 0.25, cx, cy, Math.max(width, height) * 0.78);
+  bg.addColorStop(0, '#4a3573');
+  bg.addColorStop(0.42, '#2d2b57');
+  bg.addColorStop(0.78, '#1f2345');
+  bg.addColorStop(1, '#161a33');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, width, height);
+
+  // Soft Warm Sunset/Nebula Glow Rings baked offscreen
+  const warmGlow = g.createRadialGradient(cx, cy, innerRadius * 0.2, cx, cy, outerRadius * 1.22);
+  warmGlow.addColorStop(0, 'rgba(251, 191, 36, 0.38)');
+  warmGlow.addColorStop(0.45, 'rgba(244, 114, 182, 0.18)');
+  warmGlow.addColorStop(1, 'transparent');
+  g.fillStyle = warmGlow;
+  g.beginPath();
+  g.arc(cx, cy, outerRadius * 1.22, 0, Math.PI * 2);
+  g.fill();
+
+  // 2. Engraved Astronomical Brass Orrery Bezel & Degree Ticks
+  const bezelR = outerRadius * 1.1;
+  g.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(cx, cy, bezelR, 0, Math.PI * 2);
+  g.stroke();
+
+  g.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+  for (let deg = 0; deg < 360; deg += 15) {
+    const rad = (deg * Math.PI) / 180;
+    const tickIn = deg % 45 === 0 ? bezelR - 11 : bezelR - 6;
+    g.lineWidth = deg % 45 === 0 ? 2.2 : 1.2;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(rad) * tickIn, cy + Math.sin(rad) * tickIn);
+    g.lineTo(cx + Math.cos(rad) * bezelR, cy + Math.sin(rad) * bezelR);
+    g.stroke();
   }
-  gameTime += dt;
-  pulsePhase += dt * 2.5;
-  speedMul = 1 + gameTime * 0.04;
-  if(speedMul > 4) speedMul = 4;
 
-  // Smooth radial transition (solves DEF-11-10)
-  const targetR = orbitRadius(player.orbit);
-  if(player.r === undefined) player.r = targetR;
-  player.r = lerp(player.r, targetR, Math.min(1, dt * 22));
-
-  // player position & trail
-  player.angle += dt * 2.5 * speedMul;
-  const pp = posAt(player.angle, player.r);
-  player.trail.push({x: pp.x, y: pp.y});
-  if(player.trail.length > 22) player.trail.shift();
-
-  // obstacles update & aging (solves DEF-11-12)
-  for(const ob of obstacles){
-    ob.angle -= dt * ob.speed * speedMul;
-    ob.age = (ob.age || 0) + dt;
+  // Radial astrolabe brass cross-arms connecting center to outer ring
+  g.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+  g.lineWidth = 1.5;
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * (innerRadius * 0.48), cy + Math.sin(a) * (innerRadius * 0.48));
+    g.lineTo(cx + Math.cos(a) * bezelR, cy + Math.sin(a) * bezelR);
+    g.stroke();
   }
-  // spawn obstacles
-  if(Math.random() < dt * 1.3 * speedMul && obstacles.length < 8) spawnObstacle();
-  // cleanup expired obstacles
-  obstacles = obstacles.filter(ob => (ob.age || 0) < (ob.maxAge || 15));
 
-  // gems
-  if(Math.random() < dt * 0.35 && gems.filter(g => !g.collected).length < 3) spawnGem();
-  gems = gems.filter(g => !g.collected || g.flash < 1);
+  // 3. Central Solar/Planetary Brass Core
+  const sunR = Math.max(16, innerRadius * 0.44);
+  const sunGrad = g.createRadialGradient(cx - sunR * 0.3, cy - sunR * 0.3, sunR * 0.15, cx, cy, sunR);
+  sunGrad.addColorStop(0, '#fef9c3');
+  sunGrad.addColorStop(0.45, '#fbbf24');
+  sunGrad.addColorStop(0.85, '#d97706');
+  sunGrad.addColorStop(1, '#78350f');
+  g.fillStyle = sunGrad;
+  g.beginPath();
+  g.arc(cx, cy, sunR, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#fde68a';
+  g.lineWidth = 2;
+  g.stroke();
 
-  // score
-  scoreTick += dt;
-  if(scoreTick >= 0.1){ score += 1; scoreTick -= 0.1; }
+  // Equatorial planetary band
+  g.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.ellipse(cx, cy, sunR * 0.92, sunR * 0.28, -0.25, 0, Math.PI * 2);
+  g.stroke();
 
-  // particles
-  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.life -= dt * 1.5; });
-  particles = particles.filter(p => p.life > 0);
-
-  checkCollisions(dt);
+  orreryCacheKey = key;
+  return c;
 }
 
-/* ── main loop ── */
-let rafId;
-function frame(ts){
-  if(state==='destroyed') return;
-  rafId=requestAnimationFrame(frame);
-  if(!lastTime)lastTime=ts;
-  const dt = Math.min((ts-lastTime)/1000, 0.1);
-  lastTime=ts;
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
+function render(dt) {
+  if (isGraphicsLost || __nexoraDestroyed) return;
+  corePulse += dt;
+  ctx.clearRect(0, 0, width, height);
 
-  ctx.clearRect(0,0,W,H);
-  // subtle bg grid
-  ctx.strokeStyle='rgba(0,243,255,0.03)';ctx.lineWidth=1;
-  for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
-  for(let y=0;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
-
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx);
-
-  if(state==='title'){
-    drawTitle(dt);
-  }else if(state==='play'){
-    updateGame(dt);
-    drawGlowCircle(innerR,'#00f3ff',0.2);
-    drawGlowCircle(outerR,'#00f3ff',0.15);
-    drawPulsingCenter();
-    drawObstacles();
-    drawGems();
-    drawPlayer(dt);
-    drawParticles();
-    if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.draw(ctx);
-  }else{
-    drawGameOver(dt);
-    if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.draw(ctx);
+  ctx.save();
+  if (cameraTrauma > 0) {
+    const shakeMag = cameraTrauma * cameraTrauma * 14;
+    ctx.translate((cosmeticRand() * 2 - 1) * shakeMag, (cosmeticRand() * 2 - 1) * shakeMag);
   }
 
-  if(window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.restoreCamera(ctx);
+  // 1. Cached Twilight Orrery Backdrop, Bezel & Planetary Core (0 hot-loop gradients!)
+  ctx.drawImage(getOrreryCache(), 0, 0, width, height);
 
-  if(state==='play') drawHUD();
+  // 2. Twinkling Celestial Starfield
+  for (const st of stars) {
+    ctx.fillStyle = `rgba(254, 243, 199, ${st.alpha * (0.65 + 0.35 * Math.sin(corePulse * 2.2 + st.x))})`;
+    ctx.beginPath();
+    ctx.arc(st.x % width, st.y % height, st.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 3. Rotating Brass Gimbal Arm around Central Sun
+  const gimbalR = Math.max(24, innerRadius * 0.62);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(corePulse * 0.35);
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, gimbalR, gimbalR * 0.42, 0.2, 0, Math.PI * 2);
+  ctx.stroke();
+  // Small orbiting brass moonlet on gimbal
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.arc(gimbalR, 0, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 4. Dual Concentric Brass & Sky-Blue Orbit Tracks (Zero shadowBlur!)
+  [innerRadius, outerRadius].forEach((r, idx) => {
+    const isActive = idx === vessel.orbitIndex;
+    ctx.strokeStyle = isActive ? 'rgba(251, 191, 36, 0.25)' : 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = isActive ? 7 : 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = isActive ? '#fde047' : 'rgba(253, 230, 138, 0.35)';
+    ctx.lineWidth = isActive ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // 5. Render Orrery Obstacles & Orbital Sweeper Drones (Zero shadowBlur)
+  for (const obs of obstacles) {
+    const r = obs.currentRadius || (obs.orbit === 0 ? innerRadius : outerRadius);
+    const startA = obs.angle - obs.arcLen / 2;
+    const endA = obs.angle + obs.arcLen / 2;
+
+    ctx.save();
+    if (obs.type === 'sweeper') {
+      const sx = cx + Math.cos(obs.angle) * r;
+      const sy = cy + Math.sin(obs.angle) * r;
+      ctx.translate(sx, sy);
+      ctx.rotate(obs.pulse * 1.4);
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.26)';
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fdba74';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-14, 0); ctx.lineTo(14, 0);
+      ctx.moveTo(0, -14); ctx.lineTo(0, 14);
+      ctx.stroke();
+      ctx.fillStyle = '#ea580c';
+      ctx.strokeStyle = '#fef3c7';
+      ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (obs.type === 'laser') {
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startA, endA);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    } else if (obs.type === 'mine') {
+      const mx = cx + Math.cos(obs.angle) * r;
+      const my = cy + Math.sin(obs.angle) * r;
+      const mineSize = 9.5 + 1.5 * Math.sin(obs.pulse);
+
+      // Clockwork spiked brass-crimson orbital mine
+      ctx.strokeStyle = '#fca5a5';
+      ctx.lineWidth = 2;
+      for (let k = 0; k < 6; k++) {
+        const sa = obs.pulse * 0.4 + (k * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(mx + Math.cos(sa) * (mineSize - 2), my + Math.sin(sa) * (mineSize - 2));
+        ctx.lineTo(mx + Math.cos(sa) * (mineSize + 5), my + Math.sin(sa) * (mineSize + 5));
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(mx, my, mineSize, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Heated crimson solar-flare barrier arc
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 8.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startA, endA);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 6. Render Gold & Emerald Star-Shards (Phase Shield Charge)
+  for (const sh of shards) {
+    const r = sh.orbit === 0 ? innerRadius : outerRadius;
+    const sx = cx + Math.cos(sh.angle) * r;
+    const sy = cy + Math.sin(sh.angle) * r;
+    const shSize = 9.5 + 1.8 * Math.sin(sh.pulse);
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(sh.pulse * 0.65);
+
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.28)';
+    ctx.beginPath(); ctx.arc(0, 0, shSize * 1.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -shSize);
+    ctx.lineTo(shSize * 0.85, 0);
+    ctx.lineTo(0, shSize);
+    ctx.lineTo(-shSize * 0.85, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 7. Celestial Comet Trail
+  for (let i = 0; i < vessel.trail.length; i++) {
+    const tr = vessel.trail[i];
+    const alpha = (i / vessel.trail.length) * 0.45;
+    ctx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(tr.x, tr.y, 4.5 * (i / vessel.trail.length), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 8. Ivory & Brass Celestial Vessel (+ Active Phase Shield Ring)
+  const vPos = getVesselPos();
+  if (shieldReady) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(vPos.x, vPos.y, 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(vPos.x, vPos.y, 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(vPos.x, vPos.y);
+  ctx.rotate(vessel.angle + Math.PI / 2);
+  ctx.scale(vessel.squashX, vessel.squashY);
+
+  // Brass solar-fin wings
+  ctx.fillStyle = '#d97706';
+  ctx.beginPath();
+  ctx.moveTo(0, -14);
+  ctx.lineTo(12, 10);
+  ctx.lineTo(0, 5);
+  ctx.lineTo(-12, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Ivory spacecraft core + cockpit jewel
+  ctx.fillStyle = '#fef3c7';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.lineTo(7, 8);
+  ctx.lineTo(0, 4);
+  ctx.lineTo(-7, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(0, -2, 3, 0, Math.PI * 2); ctx.fill();
+
+  // Warm gold thruster plume
+  ctx.fillStyle = '#fb923c';
+  ctx.beginPath();
+  ctx.moveTo(-4, 6);
+  ctx.lineTo(0, 14 + cosmeticRand() * 4);
+  ctx.lineTo(4, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+
+  // 9. Particles
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 10. Floating Popups (with crisp dark stroke halo, zero shadowBlur)
+  for (const pop of popups) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pop.life);
+    ctx.font = '900 18px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(19, 22, 42, 0.85)';
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(pop.text, pop.x, pop.y);
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.restore();
+  }
+
+  ctx.restore();
 }
-rafId=requestAnimationFrame(frame);
+
+// ── 10. Main Animation Loop & Delta Time ──────────────────────────────
+let lastFrameTime = null;
+let rafId = null;
+
+window.addEventListener('nexora:resume', () => { lastFrameTime = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastFrameTime = null; });
+
+function mainLoop(timestamp) {
+  rafId = requestAnimationFrame(mainLoop);
+  if (lastFrameTime === null) lastFrameTime = timestamp;
+  const rawDt = (timestamp - lastFrameTime) / 1000;
+  const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
+  lastFrameTime = timestamp;
+
+  if (cameraTrauma > 0) {
+    cameraTrauma = Math.max(0, cameraTrauma - dt * 2.5);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt * p.decay;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const pop = popups[i];
+    pop.y += pop.vy * dt;
+    pop.life -= dt * 1.5;
+    if (pop.life <= 0) popups.splice(i, 1);
+  }
+
+  update(dt);
+  render(dt);
+}
+
+// ── 11. Nexora SDK Lifecycle Integration ──────────────────────────────
+if (window.NexoraSDK) {
+  NexoraSDK.onMute(m => { setMute(m); });
+  NexoraSDK.onPause?.(() => { isPausedBySDK = true; });
+  NexoraSDK.onResume?.(() => { isPausedBySDK = false; lastFrameTime = null; });
+  NexoraSDK.onChallenge?.(() => { if (gameState === 'PLAYING') startGame(); });
+  NexoraSDK.onDestroy(() => {
+    __nexoraDestroyed = true;
+    releaseRenderCaches();
+    gameState = 'GAMEOVER';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  });
+}
+
+window.addEventListener('message', e => {
+  if (!e.data) return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    const muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    setMute(muted);
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+    __nexoraDestroyed = true;
+    releaseRenderCaches();
+    gameState = 'GAMEOVER';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  }
+});
+
+// Start loop
+rafId = requestAnimationFrame(mainLoop);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastFrameTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(mainLoop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

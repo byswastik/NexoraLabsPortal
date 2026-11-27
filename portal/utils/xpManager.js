@@ -56,12 +56,20 @@ export const XP_RANKS = Array.from({ length: 50 }, (_, i) => {
 
 export class XPManager {
   static _cachedLedger = null;
+  static _cachedRaw = null;
 
   /**
    * Retrieves and verifies client progression ledger
    */
   static getLedger() {
-    if (this._cachedLedger) {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(STORAGE_KEY_LEDGER);
+    } catch (_) {
+      raw = null;
+    }
+
+    if (this._cachedLedger && raw === this._cachedRaw && raw !== null) {
       return { ...this._cachedLedger };
     }
 
@@ -73,57 +81,134 @@ export class XPManager {
       lastLoginDay: today,
       dailyGameplayXp: 0,
       dailyXpDay: today,
+      lastUpdated: Date.now(),
+      lastQuestClaim: 0,
       checksum: ''
     };
 
     let candidate = null;
+    let isTampered = false;
 
     // 1. Attempt Primary Read
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_LEDGER);
-      if (raw) candidate = JSON.parse(raw);
-    } catch (_) {
-      candidate = null;
-    }
-
-    // 2. Attempt Recovery from Backup if primary corrupted
-    if (!candidate) {
+    if (raw) {
       try {
-        const bakRaw = localStorage.getItem(STORAGE_KEY_BAK);
-        if (bakRaw) {
-          candidate = JSON.parse(bakRaw);
-          console.warn('Nexora Progression: Primary ledger corrupt. Successfully restored from .bak archive.');
+        const parsed = JSON.parse(raw);
+        const badges = this.getBadges();
+        const expectedChecksum = computeChecksum(
+          parsed.xp || 0,
+          parsed.streak || 1,
+          badges,
+          parsed.dailyGameplayXp || 0,
+          parsed.dailyXpDay || 0
+        );
+        if (parsed.checksum) {
+          if (parsed.checksum === expectedChecksum) {
+            candidate = parsed;
+          } else {
+            console.warn('Nexora Anti-Exploit: Progression ledger checksum mismatch. Rejecting tampered state.');
+            isTampered = true;
+          }
+        } else {
+          if (parsed.xp && parsed.xp > 0) {
+            console.warn('Nexora Anti-Exploit: Progression ledger missing checksum on progress. Rejecting unauthenticated state.');
+            isTampered = true;
+          } else {
+            candidate = parsed;
+          }
         }
       } catch (_) {
         candidate = null;
       }
     }
 
-    // 3. Fallback to legacy keys if no ledger exists
+    // 2. Attempt Recovery from Backup if primary corrupted or rejected due to tampering
     if (!candidate) {
       try {
-        const legacyXp = parseInt(localStorage.getItem(STORAGE_KEY_XP) || '0', 10);
-        const legacyStreak = parseInt(localStorage.getItem('nexora_login_streak') || '1', 10);
-        const legacyFreezes = parseInt(localStorage.getItem('nexora_streak_freezes') || '1', 10);
-        candidate = {
-          ...defaultLedger,
-          xp: Math.max(0, legacyXp || 0),
-          streak: Math.max(1, legacyStreak || 1),
-          streakFreezes: Math.max(0, legacyFreezes || 0)
-        };
+        const bakRaw = localStorage.getItem(STORAGE_KEY_BAK);
+        if (bakRaw) {
+          const bakParsed = JSON.parse(bakRaw);
+          const badges = this.getBadges();
+          const bakExpectedChecksum = computeChecksum(
+            bakParsed.xp || 0,
+            bakParsed.streak || 1,
+            badges,
+            bakParsed.dailyGameplayXp || 0,
+            bakParsed.dailyXpDay || 0
+          );
+          if (bakParsed.checksum && bakParsed.checksum === bakExpectedChecksum) {
+            candidate = bakParsed;
+            console.warn('Nexora Progression: Primary ledger corrupt or tampered. Successfully restored from verified .bak checkpoint.');
+          } else {
+            console.warn('Nexora Anti-Exploit: Backup ledger checksum mismatch as well. Discarding backup.');
+          }
+        }
       } catch (_) {
-        candidate = defaultLedger;
+        candidate = null;
+      }
+    }
+
+    // 3. Fallback to legacy keys if no ledger exists and no tampering detected
+    if (!candidate) {
+      if (isTampered) {
+        console.warn('Nexora Anti-Exploit: Tampering detected and backup unavailable. Resetting ledger to default safe state.');
+        candidate = { ...defaultLedger };
+      } else {
+        try {
+          const legacyXp = parseInt(localStorage.getItem(STORAGE_KEY_XP) || '0', 10);
+          const legacyStreak = parseInt(localStorage.getItem('nexora_login_streak') || '1', 10);
+          const legacyFreezes = parseInt(localStorage.getItem('nexora_streak_freezes') || '1', 10);
+          candidate = {
+            ...defaultLedger,
+            xp: Math.max(0, Number.isFinite(legacyXp) ? legacyXp : 0),
+            streak: Math.max(1, Number.isFinite(legacyStreak) ? legacyStreak : 1),
+            streakFreezes: Math.max(0, Number.isFinite(legacyFreezes) ? legacyFreezes : 0)
+          };
+        } catch (_) {
+          candidate = { ...defaultLedger };
+        }
+      }
+    }
+
+    // DEF-10-03: Validate timestamps against monotonic progress (Date.now())
+    const now = Date.now();
+    if (candidate) {
+      if (candidate.lastUpdated && candidate.lastUpdated > now + 60000) {
+        console.warn(`[Nexora Anti-Exploit] Stored ledger timestamp is in the future (${candidate.lastUpdated} > ${now}). Handling clock tampering gracefully.`);
+        candidate.lastUpdated = now;
+      }
+      if (candidate.lastQuestClaim && candidate.lastQuestClaim > now + 60000) {
+        console.warn(`[Nexora Anti-Exploit] Stored quest completion timestamp is in the future (${candidate.lastQuestClaim} > ${now}). Handling clock tampering gracefully.`);
+        candidate.lastQuestClaim = now;
       }
     }
 
     const sanitized = {
       ...defaultLedger,
       ...candidate,
-      xp: Number.isFinite(candidate.xp) && candidate.xp >= 0 ? candidate.xp : 0,
-      streak: Number.isFinite(candidate.streak) && candidate.streak >= 1 ? candidate.streak : 1,
-      streakFreezes: Number.isFinite(candidate.streakFreezes) && candidate.streakFreezes >= 0 ? candidate.streakFreezes : 0
+      xp: Number.isFinite(candidate?.xp) && candidate.xp >= 0 ? candidate.xp : 0,
+      streak: Number.isFinite(candidate?.streak) && candidate.streak >= 1 ? candidate.streak : 1,
+      streakFreezes: Number.isFinite(candidate?.streakFreezes) && candidate.streakFreezes >= 0 ? candidate.streakFreezes : 0,
+      lastUpdated: candidate?.lastUpdated || now,
+      lastQuestClaim: candidate?.lastQuestClaim || 0
     };
 
+    // If tampered state was detected and restored/reset, heal storage
+    if (isTampered) {
+      try {
+        const badges = this.getBadges();
+        sanitized.checksum = computeChecksum(
+          sanitized.xp,
+          sanitized.streak,
+          badges,
+          sanitized.dailyGameplayXp,
+          sanitized.dailyXpDay
+        );
+        localStorage.setItem(STORAGE_KEY_LEDGER, JSON.stringify(sanitized));
+        raw = JSON.stringify(sanitized);
+      } catch (_) {}
+    }
+
+    this._cachedRaw = raw;
     this._cachedLedger = sanitized;
     return { ...sanitized };
   }
@@ -132,10 +217,9 @@ export class XPManager {
    * Persists validated ledger and syncs legacy keys with two-phase commit
    */
   static saveLedger(ledger) {
-    this._cachedLedger = { ...ledger };
-
     try {
       const badges = this.getBadges();
+      ledger.lastUpdated = Date.now();
       ledger.checksum = computeChecksum(
         ledger.xp,
         ledger.streak,
@@ -145,6 +229,8 @@ export class XPManager {
       );
 
       const serialized = JSON.stringify(ledger);
+      this._cachedRaw = serialized;
+      this._cachedLedger = { ...ledger };
 
       // Two-phase commit: Archive existing before overwriting
       try {
@@ -220,12 +306,43 @@ export class XPManager {
   }
 
   /**
+   * Validates quest completion timestamps against monotonic progress (Date.now()).
+   * If a stored timestamp is in the future relative to Date.now(), handle clock tampering gracefully.
+   * @param {number} timestamp - The quest completion timestamp to validate
+   * @returns {{ valid: boolean, reason?: string }}
+   */
+  static validateQuestCompletionTimestamp(timestamp) {
+    if (!Number.isFinite(timestamp)) {
+      return { valid: false, reason: 'INVALID_TIMESTAMP' };
+    }
+    const now = Date.now();
+    // Allow up to 60s of forward clock drift/jitter
+    if (timestamp > now + 60000) {
+      console.warn(`[Nexora Anti-Exploit] Clock tampering detected: quest completion timestamp ${timestamp} is in the future relative to Date.now() ${now}`);
+      return { valid: false, reason: 'FUTURE_TIMESTAMP' };
+    }
+    return { valid: true };
+  }
+
+  /**
    * Internal authenticated XP award pathway.
    * Enforces 2,500 daily gameplay ceiling and streak multipliers.
    * Daily quests and streak logins pass isDailyQuestOrStreak = true to bypass gameplay cap.
+   * @param {number} amount
+   * @param {boolean} [isDailyQuestOrStreak=false]
+   * @param {Object} [meta={}]
    */
-  static addXP(amount, isDailyQuestOrStreak = false) {
+  static addXP(amount, isDailyQuestOrStreak = false, meta = {}) {
     if (!amount || isNaN(amount) || amount <= 0) return 0;
+
+    // DEF-10-03: Validate quest completion timestamp if provided
+    if (isDailyQuestOrStreak && meta && meta.timestamp !== undefined) {
+      const validation = this.validateQuestCompletionTimestamp(meta.timestamp);
+      if (!validation.valid) {
+        console.warn(`[Nexora Anti-Exploit] Quest XP award rejected: ${validation.reason}`);
+        return 0;
+      }
+    }
 
     const ledger = this.getLedger();
     const currentDay = getUtcEpochDay();
@@ -246,6 +363,8 @@ export class XPManager {
       }
       awardable = Math.min(awardable, remainingDailyCap);
       ledger.dailyGameplayXp += awardable;
+    } else {
+      ledger.lastQuestClaim = Date.now();
     }
 
     const multiplier = this.getStreakMultiplier();
@@ -376,30 +495,32 @@ export class XPManager {
 let lastConsoleCallTime = 0;
 let consoleCallBurstCount = 0;
 
-window.addPlayerXp = function(amount) {
-  const now = Date.now();
-  if (now - lastConsoleCallTime < 250) {
-    consoleCallBurstCount++;
-    if (consoleCallBurstCount > 3) {
-      console.warn('Nexora Anti-Exploit: Rapid addPlayerXp throttled.');
+if (typeof window !== 'undefined') {
+  window.addPlayerXp = function(amount) {
+    const now = Date.now();
+    if (now - lastConsoleCallTime < 250) {
+      consoleCallBurstCount++;
+      if (consoleCallBurstCount > 3) {
+        console.warn('Nexora Anti-Exploit: Rapid addPlayerXp throttled.');
+        return 0;
+      }
+    } else {
+      consoleCallBurstCount = 0;
+    }
+    lastConsoleCallTime = now;
+
+    // Enforce gameEventRateLimiter token bucket
+    if (!gameEventRateLimiter.tryConsume()) {
+      console.warn('Nexora Anti-Exploit: Token bucket rate limit exceeded.');
       return 0;
     }
-  } else {
-    consoleCallBurstCount = 0;
-  }
-  lastConsoleCallTime = now;
 
-  // Enforce gameEventRateLimiter token bucket
-  if (!gameEventRateLimiter.tryConsume()) {
-    console.warn('Nexora Anti-Exploit: Token bucket rate limit exceeded.');
-    return 0;
-  }
+    const clamped = clampGameXp(amount);
+    if (clamped <= 0) return 0;
 
-  const clamped = clampGameXp(amount);
-  if (clamped <= 0) return 0;
-
-  return XPManager.addXP(clamped, false);
-};
+    return XPManager.addXP(clamped, false);
+  };
+}
 
 // Internal authenticated programmatic export
-export const addXP = (amount, isDaily = false) => XPManager.addXP(amount, isDaily);
+export const addXP = (amount, isDaily = false, meta = {}) => XPManager.addXP(amount, isDaily, meta);

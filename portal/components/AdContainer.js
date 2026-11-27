@@ -93,7 +93,7 @@ export function injectZeroClsStyles() {
       display: block;
     }
 
-    /* Opera GX Micro-Banner */
+    /* Opera GX Partner Micro-Banner (Refined, theme-harmonious card) */
     .opera-gx-micro-banner {
       width: 100%;
       height: 100%;
@@ -102,7 +102,7 @@ export function injectZeroClsStyles() {
       justify-content: space-between;
       text-decoration: none;
       padding: 0 16px;
-      background: linear-gradient(90deg, rgba(255, 0, 85, 0.18) 0%, rgba(13, 20, 36, 0.95) 45%, rgba(0, 243, 255, 0.12) 100%);
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.96) 0%, rgba(22, 31, 48, 0.96) 65%, rgba(30, 41, 59, 0.94) 100%);
       border-radius: 6px;
       box-sizing: border-box;
       transition: background 0.2s ease;
@@ -110,18 +110,18 @@ export function injectZeroClsStyles() {
     }
 
     .opera-gx-micro-banner:hover {
-      background: linear-gradient(90deg, rgba(255, 0, 85, 0.25) 0%, rgba(13, 20, 36, 0.98) 45%, rgba(0, 243, 255, 0.18) 100%);
+      background: linear-gradient(90deg, rgba(20, 29, 50, 0.98) 0%, rgba(28, 39, 58, 0.98) 100%);
     }
 
     .opera-gx-icon-box {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 8px;
-      background: #ff0055;
+      background: rgba(225, 29, 72, 0.16);
+      border: 1px solid rgba(225, 29, 72, 0.38);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 14px rgba(255, 0, 85, 0.7);
       flex-shrink: 0;
     }
 
@@ -136,42 +136,41 @@ export function injectZeroClsStyles() {
 
     .opera-gx-title {
       font-family: 'Outfit', sans-serif;
-      font-weight: 800;
-      font-size: 0.90rem;
-      color: #ffffff;
-      letter-spacing: 0.04em;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #f8fafc;
+      letter-spacing: 0.02em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .opera-gx-subtext {
-      font-size: 0.72rem;
-      color: #00f3ff;
-      letter-spacing: 0.02em;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      letter-spacing: 0.01em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      opacity: 0.9;
     }
 
     .opera-gx-btn {
-      padding: 8px 16px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      background: #ff0055;
+      padding: 7px 14px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(225, 29, 72, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 6px;
       color: #ffffff;
-      box-shadow: 0 0 14px rgba(255, 0, 85, 0.5);
       white-space: nowrap;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
       flex-shrink: 0;
       transition: background 0.15s ease;
     }
 
     .opera-gx-micro-banner:hover .opera-gx-btn {
-      background: #ff1a6b;
+      background: #e11d48;
     }
 
     /* Mobile Compact Layout (320x50) */
@@ -412,17 +411,17 @@ export function renderOperaGxBannerMarkup(isMobile = false, gameId = 'portal', c
   }
 
   return `
-    <a href="${finalUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser for 60FPS">
+    <a href="${finalUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Explore Opera GX Gaming Browser">
       <div style="display:flex; align-items:center; min-width:0;">
         <div class="opera-gx-icon-box">
-          ${getOperaGxIconSvg(22)}
+          ${getOperaGxIconSvg(20)}
         </div>
         <div class="opera-gx-text-col">
-          <span class="opera-gx-title">${affiliate.tagline || 'RECOMMENDED FOR 60FPS: OPERA GX'}</span>
-          <span class="opera-gx-subtext">${affiliate.subtext || 'Built-in RAM & CPU limiters for zero browser gaming lag • Free Download'}</span>
+          <span class="opera-gx-title">Sponsored Partner • Opera GX Browser</span>
+          <span class="opera-gx-subtext">Built-in CPU &amp; RAM resource limiters for browser play • Free Download</span>
         </div>
       </div>
-      <div class="opera-gx-btn">${affiliate.buttonText || 'GET OPERA GX →'}</div>
+      <div class="opera-gx-btn">Explore →</div>
     </a>
   `;
 }

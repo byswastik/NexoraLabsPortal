@@ -88,17 +88,17 @@ export class Reviews {
 
                 <div class="rev-form">
                     <h4 style="color: var(--text-high); font-size: 0.95rem; margin-bottom: 8px;">Leave a Review</h4>
-                    <div class="rev-input-stars" id="rev-input-stars">
-                        ${[1, 2, 3, 4, 5].map(i => `<span data-val="${i}" class="${i <= this.selectedRating ? 'filled' : ''}">★</span>`).join('')}
+                    <div class="rev-input-stars" id="rev-input-stars" role="radiogroup" aria-label="Game Star Rating">
+                        ${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${i === this.selectedRating ? 'true' : 'false'}" aria-label="${i} star${i === 1 ? '' : 's'}" tabindex="${i === this.selectedRating ? '0' : '-1'}" data-val="${i}" class="rev-star-btn ${i <= this.selectedRating ? 'filled' : ''}">★</button>`).join('')}
                     </div>
-                    <textarea id="rev-text" maxlength="500" placeholder="Share your gameplay thoughts, tips, or favorite strategies..."></textarea>
-                    <div class="rev-tags-select">
-                        <span class="rev-tag-opt selected">Smooth 60FPS</span>
-                        <span class="rev-tag-opt">Fun Gameplay</span>
-                        <span class="rev-tag-opt">Great Art</span>
-                        <span class="rev-tag-opt">Challenging</span>
+                    <textarea id="rev-text" aria-label="Write your game review" maxlength="500" placeholder="Share your gameplay thoughts, tips, or favorite strategies..."></textarea>
+                    <div class="rev-tags-select" role="group" aria-label="Review tags">
+                        <button type="button" class="rev-tag-opt selected" aria-pressed="true">Smooth 60FPS</button>
+                        <button type="button" class="rev-tag-opt" aria-pressed="false">Fun Gameplay</button>
+                        <button type="button" class="rev-tag-opt" aria-pressed="false">Great Art</button>
+                        <button type="button" class="rev-tag-opt" aria-pressed="false">Challenging</button>
                     </div>
-                    <button id="submit-review" class="btn-cyber">Submit Review ➜</button>
+                    <button type="button" id="submit-review" class="btn-cyber">Submit Review ➜</button>
                 </div>
 
                 <div class="rev-list">
@@ -133,31 +133,38 @@ export class Reviews {
     }
 
     updateStarsForm() {
-        const stars = this.element.querySelectorAll('#rev-input-stars span');
+        const stars = this.element.querySelectorAll('#rev-input-stars .rev-star-btn, #rev-input-stars span');
         stars.forEach(s => {
-            if (parseInt(s.dataset.val, 10) <= this.selectedRating) s.classList.add('filled');
+            const val = parseInt(s.dataset.val, 10);
+            const isSelected = val === this.selectedRating;
+            if (val <= this.selectedRating) s.classList.add('filled');
             else s.classList.remove('filled');
+            if (s.getAttribute('role') === 'radio') {
+                s.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+                s.setAttribute('tabindex', isSelected ? '0' : '-1');
+            }
         });
     }
 
     bindEvents() {
         this.element.addEventListener('click', (e) => {
-            const starSpan = e.target.closest('#rev-input-stars span');
-            if (starSpan) {
-                this.selectedRating = parseInt(starSpan.dataset.val, 10);
+            const starBtn = e.target.closest('#rev-input-stars .rev-star-btn, #rev-input-stars span');
+            if (starBtn) {
+                this.selectedRating = parseInt(starBtn.dataset.val, 10);
                 this.updateStarsForm();
                 return;
             }
             
             if (e.target.classList.contains('rev-tag-opt')) {
-                e.target.classList.toggle('selected');
+                const isSelected = e.target.classList.toggle('selected');
+                e.target.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
                 return;
             }
             
             if (e.target.id === 'submit-review') {
                 const textInput = this.element.querySelector('#rev-text');
                 const text = textInput ? textInput.value : '';
-                const tags = Array.from(this.element.querySelectorAll('.rev-tag-opt.selected')).map(el => el.innerText.trim());
+                const tags = Array.from(this.element.querySelectorAll('.rev-tag-opt.selected')).map(el => (el.textContent || '').trim());
                 if (!text || text.trim() === '') {
                     showToast('Please type a review message first.');
                     return;
@@ -167,6 +174,39 @@ export class Reviews {
                 if (textInput) textInput.value = '';
             }
         });
+
+        this.element.addEventListener('keydown', (e) => {
+            const starBtn = e.target.closest('#rev-input-stars .rev-star-btn');
+            if (!starBtn) return;
+            const stars = Array.from(this.element.querySelectorAll('#rev-input-stars .rev-star-btn'));
+            if (stars.length === 0) return;
+
+            let nextRating = null;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                nextRating = this.selectedRating >= 5 ? 1 : this.selectedRating + 1;
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                nextRating = this.selectedRating <= 1 ? 5 : this.selectedRating - 1;
+            } else if (e.key === 'Home') {
+                nextRating = 1;
+            } else if (e.key === 'End') {
+                nextRating = 5;
+            }
+
+            if (nextRating !== null) {
+                e.preventDefault();
+                this.selectedRating = nextRating;
+                this.updateStarsForm();
+                stars[nextRating - 1]?.focus();
+            }
+        });
+    }
+
+    destroy() {
+        if (this.element && this.element.parentNode) {
+            this.element.parentNode.removeChild(this.element);
+        }
+        this.element = null;
+        this.reviews = [];
     }
 
     getElement() {

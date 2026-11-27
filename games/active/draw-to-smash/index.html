@@ -1,726 +1,2323 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Draw & Smash</title>
 <style>
-  body, canvas {
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #dfd3ba;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #1e293b;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-</style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Gravity Smasher</title>
-<style>
-    body { margin: 0; padding: 0; background: #040508; overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
-    canvas { display: block; width: 100vw; height: 100vh; }
-    #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-    .screen { display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(4,5,8,0.85); width: 100%; height: 100%; pointer-events: auto; }
-    .active { display: flex; }
-    h1 { font-size: 48px; color: #0ff; text-shadow: 0 0 10px #0ff, 0 0 20px #0ff; margin-bottom: 20px; text-align: center; }
-    button { background: transparent; border: 2px solid #f0f; color: #f0f; font-size: 24px; padding: 15px 40px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 0 10px #f0f inset, 0 0 10px #f0f; transition: all 0.2s; border-radius: 5px; margin-top: 20px;}
-    button:hover { background: #f0f; color: #000; box-shadow: 0 0 20px #f0f; }
-    .score-display { position: absolute; top: 20px; right: 20px; font-size: 24px; color: #0ff; text-shadow: 0 0 5px #0ff; }
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
+  #ui-container {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .hud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    background: linear-gradient(180deg, rgba(253, 249, 239, 0.94) 0%, rgba(253, 249, 239, 0.72) 78%, rgba(253, 249, 239, 0) 100%);
+    pointer-events: auto;
+  }
+  .level-info {
+    display: flex;
+    flex-direction: column;
+  }
+  .level-title {
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #1d4ed8;
+  }
+  .level-name {
+    font-size: 13px;
+    color: #475569;
+    font-weight: 700;
+  }
+  .ink-meter-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 185px;
+  }
+  .ink-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    color: #b45309;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ink-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #e7decb;
+    border: 1.5px solid #b45309;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .ink-bar-fill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #059669 0%, #d97706 60%, #dc2626 100%);
+    transition: width 0.08s ease-out;
+  }
+  .hud-stats {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .hud-badge {
+    background: #fcf8ee;
+    border: 1.5px solid rgba(120, 88, 48, 0.25);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 3px 10px rgba(64, 46, 24, 0.12);
+  }
+  .hud-score { color: #1d4ed8; }
+  .hud-stars { color: #b45309; }
+  .hud-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .hud-btn {
+    background: #fcf8ee;
+    border: 1.5px solid rgba(120, 88, 48, 0.3);
+    color: #1e293b;
+    padding: 8px 14px;
+    min-height: 44px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 3px 8px rgba(64, 46, 24, 0.1);
+  }
+  .hud-btn:hover {
+    background: #ffffff;
+    border-color: #2563eb;
+    color: #1d4ed8;
+    transform: translateY(-1px);
+  }
+  .hud-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* Modal Screen Overlay */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(62, 48, 30, 0.36);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    pointer-events: auto;
+    z-index: 50;
+    opacity: 1;
+    transition: opacity 0.25s ease;
+    padding: 24px;
+  }
+  .modal-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+    display: none;
+  }
+  .modal-card {
+    background: linear-gradient(155deg, #fffdf7 0%, #f5edd9 100%);
+    border: 2px solid #b08d57;
+    box-shadow: 0 22px 48px rgba(45, 32, 16, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    border-radius: 22px;
+    padding: 30px 32px;
+    max-width: 440px;
+    width: 92%;
+    text-align: center;
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.85); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .modal-title {
+    font-size: 30px;
+    font-weight: 900;
+    margin-bottom: 8px;
+    color: #1d4ed8;
+    letter-spacing: 0.6px;
+  }
+  .modal-subtitle {
+    font-size: 14px;
+    color: #475569;
+    margin-bottom: 22px;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+  .modal-stars {
+    font-size: 36px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+  .star-glyph {
+    color: #cbd5e1;
+    transition: color 0.3s, transform 0.3s;
+  }
+  .star-glyph.earned {
+    color: #eab308;
+    transform: scale(1.15);
+  }
+  .modal-stats {
+    background: rgba(180, 145, 95, 0.14);
+    border: 1px solid rgba(180, 145, 95, 0.25);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 22px;
+    display: flex;
+    justify-content: space-around;
+  }
+  .modal-stat-item {
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-stat-label {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .modal-stat-val {
+    font-size: 18px;
+    font-weight: 900;
+    color: #0f172a;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    border: none;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 13px 32px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    transition: all 0.15s ease;
+    width: 100%;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.42);
+  }
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.08);
+    border: 1.5px solid rgba(30, 41, 59, 0.2);
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 11px 24px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    width: 100%;
+  }
+  .btn-secondary:hover {
+    background: rgba(30, 41, 59, 0.14);
+  }
+
+  /* Level Select Grid */
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 6px;
+  }
+  .level-card {
+    background: #fcf8ee;
+    border: 1.5px solid rgba(120, 88, 48, 0.25);
+    border-radius: 10px;
+    padding: 10px 4px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: all 0.15s ease;
+  }
+  .level-card.unlocked:hover {
+    border-color: #2563eb;
+    background: #ffffff;
+    transform: scale(1.05);
+  }
+  .level-card.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .level-card.current {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+  }
+  .lc-num {
+    font-size: 15px;
+    font-weight: 900;
+    color: #1e293b;
+  }
+  .lc-stars {
+    font-size: 9px;
+    color: #d97706;
+    margin-top: 2px;
+  }
+  @media (max-height: 440px), (max-width: 520px) {
+    .hud-header { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+    .level-title { font-size: 13px; }
+    .level-name { font-size: 11px; }
+    .ink-meter-box { width: 106px; }
+    .hud-stats { gap: 5px; flex-wrap: wrap; }
+    .hud-badge { padding: 4px 8px; font-size: 11px; }
+    .hud-actions { gap: 4px; }
+    .hud-btn { padding: 6px 8px; min-height: 44px; font-size: 10.5px; gap: 3px; }
+    .modal-overlay { padding: 10px; }
+    .modal-card { padding: 18px 18px; border-radius: 16px; max-height: calc(100vh - 16px); overflow-y: auto; }
+    .modal-title { font-size: 21px; margin-bottom: 4px; }
+    .modal-subtitle { font-size: 12px; margin-bottom: 12px; line-height: 1.4; }
+    .btn-primary { padding: 10px 20px; min-height: 44px; font-size: 13px; margin-bottom: 6px; border-radius: 10px; }
+    .btn-secondary { padding: 10px 16px; min-height: 44px; font-size: 12px; border-radius: 10px; }
+  }
+  @media (max-height: 260px) {
+    .modal-card { padding: 10px 14px; }
+    .modal-subtitle { display: none; }
+    .modal-title { font-size: 18px; margin-bottom: 8px; }
+    .btn-primary { padding: 8px 18px; min-height: 44px; font-size: 12px; margin-bottom: 4px; }
+    .btn-secondary { padding: 8px 14px; min-height: 44px; font-size: 11px; }
+  }
 </style>
 <script src="../../shared/vendor/matter.min.js"></script>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body>
+
 <canvas id="gameCanvas"></canvas>
-<div id="ui">
-    <div id="startScreen" class="screen active">
-        <h1>DRAW TO SMASH</h1>
-        <p>Draw a shape to drop and smash the targets. Avoid spikes!</p>
-        <button id="startBtn">START PUZZLE</button>
+
+<div id="ui-container">
+  <!-- HUD Header -->
+  <div class="hud-header">
+    <div class="level-info">
+      <div class="level-title">LEVEL <span id="hud-level-num">1</span></div>
+      <div class="level-name" id="hud-level-name">The First Drop</div>
     </div>
-    <div id="gameOverScreen" class="screen">
-        <h1 id="endTitle">PUZZLE FAILED</h1>
-        <p>Score: <span id="finalScore">0</span></p>
-        <button id="restartBtn">TRY AGAIN</button>
+
+    <div class="ink-meter-box">
+      <div class="ink-label">
+        <span>✏️ INK</span>
+        <span id="hud-ink-par" style="color:#047857;font-weight:900;">★★★</span>
+        <span id="hud-ink-pct">100%</span>
+      </div>
+      <div class="ink-bar-bg">
+        <div class="ink-bar-fill" id="hud-ink-fill"></div>
+      </div>
     </div>
+
+    <div class="hud-stats">
+      <div class="hud-badge hud-score">SCORE: <span id="scoreUI">0</span></div>
+      <div class="hud-badge hud-stars">⭐ <span id="hud-total-stars">0</span>/45</div>
+      <div class="hud-actions">
+        <button class="hud-btn" id="btn-undo" title="Undo Last Drawing">↺ UNDO</button>
+        <button class="hud-btn" id="btn-retry" title="Reset Level">↻ RETRY</button>
+        <button class="hud-btn" id="btn-levels" title="Level Map">🗺️ LEVELS</button>
+      </div>
+    </div>
+  </div>
 </div>
-<div class="score-display">SCORE: <span id="scoreUI">0</span></div>
+
+<!-- Modal Start / Welcome Screen -->
+<div id="modal-start" class="modal-overlay">
+  <div class="modal-card">
+    <h1 class="modal-title">DRAW & SMASH</h1>
+    <p class="modal-subtitle">Sunlit Architect's Sketchbook Physics.<br>Sketch heavy ink blocks above mischievous bad eggs, roll boulders, and crack every nest!</p>
+    <button class="btn-primary" id="btn-play-game">START MISSION</button>
+    <button class="btn-secondary" id="btn-open-levelselect">SELECT LEVEL</button>
+  </div>
+</div>
+
+<!-- Modal Victory / Cleared -->
+<div id="modal-victory" class="modal-overlay hidden">
+  <div class="modal-card">
+    <h1 class="modal-title" style="color:#047857;">EGGS CRACKED!</h1>
+    <p class="modal-subtitle" id="vic-level-sub">Level 1 Cleared with Excellence</p>
+    <div class="modal-stars">
+      <span class="star-glyph" id="vic-s1">★</span>
+      <span class="star-glyph" id="vic-s2">★</span>
+      <span class="star-glyph" id="vic-s3">★</span>
+    </div>
+    <div class="modal-stats">
+      <div class="modal-stat-item">
+        <span class="modal-stat-label">Ink Saved</span>
+        <span class="modal-stat-val" id="vic-ink-saved">85%</span>
+      </div>
+      <div class="modal-stat-item">
+        <span class="modal-stat-label">Level Score</span>
+        <span class="modal-stat-val" id="vic-score">+550</span>
+      </div>
+      <div class="modal-stat-item">
+        <span class="modal-stat-label">Total Score</span>
+        <span class="modal-stat-val" id="vic-total-score">550</span>
+      </div>
+    </div>
+    <button class="btn-primary" id="btn-next-level">NEXT LEVEL ➔</button>
+    <button class="btn-secondary" id="btn-replay-level">RETRY FOR 3 STARS</button>
+  </div>
+</div>
+
+<!-- Modal Level Failed -->
+<div id="modal-fail" class="modal-overlay hidden">
+  <div class="modal-card">
+    <h1 class="modal-title" style="color:#b91c1c;">EGGS SURVIVED!</h1>
+    <p class="modal-subtitle" id="fail-reason">The bad eggs are laughing at your shape. Draw a heavier weight or roll a boulder!</p>
+    <button class="btn-primary" id="btn-fail-retry">RETRY PUZZLE ↻</button>
+    <button class="btn-secondary" id="btn-fail-levels">SELECT LEVEL</button>
+  </div>
+</div>
+
+<!-- Modal Level Select -->
+<div id="modal-levels" class="modal-overlay hidden">
+  <div class="modal-card" style="max-width: 500px;">
+    <h1 class="modal-title">MISSION STAGES</h1>
+    <p class="modal-subtitle">Choose a handcrafted physics puzzle level</p>
+    <div class="level-grid" id="level-grid-container"></div>
+    <button class="btn-secondary" id="btn-close-levels">CLOSE</button>
+  </div>
+</div>
 
 <script>
-// Nexora SDK & Teardown Lifecycle
+
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+/**
+ * DRAW & SMASH: BAD EGG PHYSICS
+ * Poki-Grade Architectural Canvas Physics Masterpiece
+ * 
+ * Features:
+ * - 15 Handcrafted Physics Puzzle Levels with dynamic egg nests, rolling boulders,
+ *   swinging rope pendulums, bouncy trampolines, explosive TNT barrels, and paired wormholes.
+ * - Robust Matter.js compound body collision detection resolving child-part/parent softlocks.
+ * - Dynamic ink efficiency budget with 3-star rating progression.
+ * - Bespoke Blueprint Parchment drafting aesthetic with procedural graph grid and drafting compasses.
+ * - Procedural Web Audio: pencil friction sketching, egg cracking splatters, heavy stone clatter,
+ *   TNT radial blast roar, and ascending star fanfares.
+ * - Clamped dt accumulator physics, screen trauma shake, particle bursts, and floating combat scores.
+ */
+
+const cosmeticRand = () => (window.NexoraSDK && typeof NexoraSDK.cosmeticRandom === 'function')
+  ? NexoraSDK.cosmeticRandom()
+  : Math.random();
+
+let paperCacheCanvas = null;
+function releaseRenderCaches() {
+  if (paperCacheCanvas) { paperCacheCanvas.width = 0; paperCacheCanvas.height = 0; paperCacheCanvas = null; }
+}
+
+// --- 1. Nexora SDK Handshake & Persistence ---
 let isMuted = false;
 let isDestroyed = false;
 let rafId = null;
+let framePacer = null;
+let levelGraceTimer = 0;
 
-// Safe Persistence Wrapper
 const store = (() => {
-    let mem = {};
-    let hasLS = false;
-    try {
-        const k = '__t';
-        window.localStorage.setItem(k, k);
-        window.localStorage.removeItem(k);
-        hasLS = true;
-    } catch (e) {
-        hasLS = false;
-    }
-    return {
-        get: (k, fb = null) => {
-            if (hasLS) {
-                try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
-            }
-            return k in mem ? mem[k] : fb;
-        },
-        set: (k, v) => {
-            const s = String(v);
-            mem[k] = s;
-            if (hasLS) {
-                try { window.localStorage.setItem(k, s); } catch (e) {}
-            }
-            try {
-                if (window.parent && window.parent !== window) {
-                    window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
-                }
-            } catch (e) {}
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch (e) {
+    hasLS = false;
+  }
+  return {
+    get: (k, fb = null) => {
+      if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
+        const val = NexoraSDK.storage.get(k, null);
+        if (val !== null) return val;
+      }
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
+        NexoraSDK.storage.set(k, v);
+      }
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+      }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
         }
-    };
+      } catch (e) {}
+    }
+  };
 })();
 
-// Audio Context & Procedural WebAudio Synthesizer (Lazy Sandbox-Compliant)
+window.addEventListener("message", (e) => {
+  if (!e.data) return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!(e.data.payload?.isMuted ?? e.data.muted ?? !isMuted);
+    if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.setMuted(isMuted);
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(()=>{});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+    }
+  }
+  if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (framePacer) framePacer.stop();
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(err){}
+    }
+    const cvs = document.getElementById('gameCanvas');
+    if (cvs) { cvs.width = 0; cvs.height = 0; }
+  }
+});
+window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'draw-to-smash' }, '*');
+
+// --- 2. Procedural Web Audio Engine ---
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
+let audioDest = null;
 function getAudioCtx() {
-    if (!audioCtx && AudioContextClass) {
-        try { audioCtx = new AudioContextClass(); } catch(e){}
-    }
-    return audioCtx;
+  if (!audioCtx && AudioContextClass) {
+    try {
+      audioCtx = new AudioContextClass();
+      audioDest = audioCtx.createDynamicsCompressor();
+      audioDest.threshold.setValueAtTime(-12, audioCtx.currentTime);
+      audioDest.knee.setValueAtTime(8, audioCtx.currentTime);
+      audioDest.ratio.setValueAtTime(4, audioCtx.currentTime);
+      audioDest.attack.setValueAtTime(0.005, audioCtx.currentTime);
+      audioDest.release.setValueAtTime(0.05, audioCtx.currentTime);
+      audioDest.connect(audioCtx.destination);
+      if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+        NexoraSDK.registerAudioContext(audioCtx);
+      }
+    } catch(e){}
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !(window.NexoraSDK && NexoraSDK.isMuted)) {
+    audioCtx.resume().catch(()=>{});
+  }
+  return audioCtx;
 }
-
-window.addEventListener("message", (e) => {
-    if(e.data?.type === 'NEXORA_SDK_MUTE_TOGGLE') isMuted = !!(e.data.payload?.isMuted ?? e.data.muted);
-    if(e.data?.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-        isDestroyed = true;
-        if(rafId) cancelAnimationFrame(rafId);
-        if(audioCtx && audioCtx.state !== 'closed') {
-            try { audioCtx.close(); } catch(err){}
-        }
-        const cvs = document.getElementById('gameCanvas');
-        if(cvs) { cvs.width = 0; cvs.height = 0; }
+function _bindCleanup(src, nodes) {
+  src.onended = () => {
+    for (let i = 0; i < nodes.length; i++) {
+      try { nodes[i].disconnect(); } catch (_) {}
     }
-});
-window.parent.postMessage({type:'NEXORA_SDK_READY', gameId: 'draw-to-smash'}, '*');
+  };
+}
 
 let comboStreak = 0;
-function playSound(type) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    const ctx = getAudioCtx();
-    if (_m || !ctx || ctx.state === 'closed') return;
-    if (ctx.state === 'suspended') ctx.resume();
+function playSound(type, param = 1) {
+  if (isMuted || (window.NexoraSDK && NexoraSDK.isMuted)) return;
+  const ctx = getAudioCtx();
+  if (!ctx || ctx.state === 'closed') return;
+  if (ctx.state === 'suspended') ctx.resume().catch(()=>{});
+  const dest = audioDest || ctx.destination;
+  const now = ctx.currentTime;
 
-    const now = ctx.currentTime;
-    
-    if (type === 'smash') {
-        // Combo pitch transposition: f0 * 1.05946^(comboStreak)
-        comboStreak++;
-        const pitchMultiplier = Math.pow(1.05946, Math.min(16, comboStreak * 2));
-        const f0 = 150 * pitchMultiplier;
+  try {
+    if (type === 'sketch') {
+      // Crisp graphite-on-vellum scratch foley (dual-band filtered textured paper grain)
+      const bufSize = Math.max(1, Math.floor(ctx.sampleRate * 0.045));
+      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (cosmeticRand() * 2 - 1) * Math.exp(-i / (bufSize * 0.65));
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const bp1 = ctx.createBiquadFilter();
+      bp1.type = 'bandpass';
+      bp1.frequency.setValueAtTime(1850 + cosmeticRand() * 750, now);
+      bp1.Q.setValueAtTime(2.6, now);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(950, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.085, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.044);
+      noise.connect(hp);
+      hp.connect(bp1);
+      bp1.connect(gain);
+      gain.connect(dest);
+      _bindCleanup(noise, [noise, hp, bp1, gain]);
+      noise.start(now);
+      noise.stop(now + 0.048);
+    } else if (type === 'crack') {
+      // High-impact egg smash: filtered shell snap + warm splat
+      comboStreak++;
+      const pitchMultiplier = Math.pow(1.05946, Math.min(16, comboStreak * 2));
+      const f0 = 340 * pitchMultiplier;
 
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(f0 * 1.5, now);
-        osc.frequency.exponentialRampToValueAtTime(f0 * 0.35, now + 0.2);
-        gain.gain.setValueAtTime(0.35, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.start(now); osc.stop(now + 0.2);
+      const snap = ctx.createOscillator();
+      const sFilter = ctx.createBiquadFilter();
+      const sGain = ctx.createGain();
+      snap.type = 'sawtooth';
+      snap.frequency.setValueAtTime(f0 * 2.5, now);
+      snap.frequency.exponentialRampToValueAtTime(80, now + 0.08);
+      sFilter.type = 'lowpass';
+      sFilter.frequency.setValueAtTime(1900, now);
+      sGain.gain.setValueAtTime(0.0001, now);
+      sGain.gain.linearRampToValueAtTime(0.32, now + 0.003);
+      sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+      snap.connect(sFilter); sFilter.connect(sGain); sGain.connect(dest);
+      _bindCleanup(snap, [snap, sFilter, sGain]);
+      snap.start(now); snap.stop(now + 0.085);
 
-        // Resonant chime harmonic
-        const chime = ctx.createOscillator();
-        const cGain = ctx.createGain();
-        chime.connect(cGain);
-        cGain.connect(ctx.destination);
-        chime.type = 'sine';
-        chime.frequency.setValueAtTime(f0 * 3, now);
-        chime.frequency.exponentialRampToValueAtTime(f0 * 4.2, now + 0.25);
-        cGain.gain.setValueAtTime(0.2, now);
-        cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        chime.start(now); chime.stop(now + 0.25);
-    } else if (type === 'draw') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(600 + Math.random() * 200, now);
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.05);
-        osc.start(now); osc.stop(now + 0.05);
+      // Yolk Splat
+      const splat = ctx.createOscillator();
+      const splatGain = ctx.createGain();
+      splat.type = 'sine';
+      splat.frequency.setValueAtTime(f0, now);
+      splat.frequency.exponentialRampToValueAtTime(f0 * 0.4, now + 0.22);
+      splatGain.gain.setValueAtTime(0.0001, now);
+      splatGain.gain.linearRampToValueAtTime(0.28, now + 0.003);
+      splatGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      splat.connect(splatGain); splatGain.connect(dest);
+      _bindCleanup(splat, [splat, splatGain]);
+      splat.start(now); splat.stop(now + 0.225);
+    } else if (type === 'clatter') {
+      // Stone collision thud
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(140 + Math.random() * 60, now);
+      osc.frequency.exponentialRampToValueAtTime(45, now + 0.12);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(Math.min(0.3, Math.max(0.001, 0.08 * param)), now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+      osc.connect(gain); gain.connect(dest);
+      _bindCleanup(osc, [osc, gain]);
+      osc.start(now); osc.stop(now + 0.125);
+    } else if (type === 'boom') {
+      // Explosive TNT Barrel detonation
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(120, now);
+      osc.frequency.exponentialRampToValueAtTime(25, now + 0.6);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.6, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+      osc.connect(gain); gain.connect(dest);
+      _bindCleanup(osc, [osc, gain]);
+      osc.start(now); osc.stop(now + 0.605);
+
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(65, now);
+      sub.frequency.exponentialRampToValueAtTime(20, now + 0.8);
+      subGain.gain.setValueAtTime(0.0001, now);
+      subGain.gain.linearRampToValueAtTime(0.5, now + 0.003);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+      sub.connect(subGain); subGain.connect(dest);
+      _bindCleanup(sub, [sub, subGain]);
+      sub.start(now); sub.stop(now + 0.805);
+    } else if (type === 'trampoline') {
+      // Springy rubber boing
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(540, now + 0.18);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.3, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(gain); gain.connect(dest);
+      _bindCleanup(osc, [osc, gain]);
+      osc.start(now); osc.stop(now + 0.185);
+    } else if (type === 'portal') {
+      // Harmonic wormhole sweep
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(960, now + 0.25);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.2, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      osc.connect(gain); gain.connect(dest);
+      _bindCleanup(osc, [osc, gain]);
+      osc.start(now); osc.stop(now + 0.255);
+    } else if (type === 'star') {
+      // Resonant crystal star chime
+      const note = 587.33 * Math.pow(1.2599, param); // D5, F#5, A5
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(note, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.25, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      osc.connect(gain); gain.connect(dest);
+      _bindCleanup(osc, [osc, gain]);
+      osc.start(now); osc.stop(now + 0.455);
     } else if (type === 'fail') {
-        comboStreak = 0;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(120, now);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.4);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4);
-    } else if (type === 'win') {
-        comboStreak = 0;
-        // Ascending victory arpeggio
-        const notes = [440, 554.37, 659.25, 880];
-        notes.forEach((freq, idx) => {
-            const t = now + idx * 0.09;
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, t);
-            gain.gain.setValueAtTime(0.25, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-            osc.start(t); osc.stop(t + 0.35);
-        });
+      comboStreak = 0;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.42);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(750, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      osc.connect(filter); filter.connect(gain); gain.connect(dest);
+      _bindCleanup(osc, [osc, filter, gain]);
+      osc.start(now); osc.stop(now + 0.425);
     }
+  } catch(e) {}
 }
 
-// "Juice It or Lose It" Game Feel Suite: Particles, Screen Trauma, Floating Scores
+// --- 3. Screen Trauma, Particles & Floating Popups ---
 let screenTrauma = 0;
-function triggerTrauma(amount) {
-    screenTrauma = Math.min(1.0, screenTrauma + amount);
+function addTrauma(amount) {
+  screenTrauma = Math.min(1.0, screenTrauma + amount);
 }
 
-let particles = [];
-function emitParticles(x, y, color = '#00f3ff', count = 20) {
-    for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 60 + Math.random() * 260;
-        particles.push({
-            x, y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 50,
-            color,
-            size: 2.5 + Math.random() * 4,
-            life: 1.0,
-            maxLife: 0.35 + Math.random() * 0.45
-        });
+// High performance zero-allocation particle pool
+const MAX_PARTICLES = 250;
+const particlePool = [];
+for (let i = 0; i < MAX_PARTICLES; i++) {
+  particlePool.push({
+    active: false,
+    x: 0, y: 0, vx: 0, vy: 0,
+    size: 2, color: '#f59e0b',
+    life: 0, maxLife: 0.5,
+    shape: 'circle',
+    rot: 0, vRot: 0,
+    gravity: 380
+  });
+}
+
+function spawnParticles(x, y, count = 15, options = {}) {
+  const color = options.color || '#f59e0b';
+  const shape = options.shape || 'circle';
+  const speedScale = options.speedScale || 1.0;
+  const gravity = options.gravity !== undefined ? options.gravity : 380;
+
+  let spawned = 0;
+  for (let i = 0; i < MAX_PARTICLES && spawned < count; i++) {
+    const p = particlePool[i];
+    if (!p.active) {
+      p.active = true;
+      p.x = x;
+      p.y = y;
+      const angle = cosmeticRand() * Math.PI * 2;
+      const spd = (50 + cosmeticRand() * 240) * speedScale;
+      p.vx = Math.cos(angle) * spd;
+      p.vy = Math.sin(angle) * spd - (cosmeticRand() * 80);
+      p.size = options.size || (3 + cosmeticRand() * 4);
+      p.color = color;
+      p.shape = shape;
+      p.life = 1.0;
+      p.maxLife = 0.4 + cosmeticRand() * 0.5;
+      p.rot = cosmeticRand() * Math.PI * 2;
+      p.vRot = (cosmeticRand() - 0.5) * 12;
+      p.gravity = gravity;
+      spawned++;
     }
+  }
 }
 
 function updateParticles(dt) {
-    for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy += 350 * dt; // gravity
-        p.vx *= 0.96;
-        p.life -= dt / p.maxLife;
-        if (p.life <= 0) particles.splice(i, 1);
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    const p = particlePool[i];
+    if (p.active) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += p.gravity * dt;
+      p.vx = NexoraEngine.expDrag(p.vx, 0.96, dt);
+      p.rot += p.vRot * dt;
+      p.life -= dt / p.maxLife;
+      if (p.life <= 0) p.active = false;
     }
+  }
 }
 
 function drawParticles(c) {
-    c.save();
-    for (const p of particles) {
-        c.globalAlpha = Math.max(0, p.life);
-        c.fillStyle = p.color;
-        c.shadowColor = p.color;
-        c.shadowBlur = 10;
+  c.save();
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    const p = particlePool[i];
+    if (p.active) {
+      c.globalAlpha = Math.max(0, p.life);
+      c.fillStyle = p.color;
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(p.rot);
+      if (p.shape === 'shard') {
+        // Sharp eggshell shard
         c.beginPath();
-        c.arc(p.x, p.y, Math.max(0.5, p.size * p.life), 0, Math.PI * 2);
+        c.moveTo(-p.size, -p.size * 0.6);
+        c.lineTo(p.size * 1.2, 0);
+        c.lineTo(-p.size * 0.4, p.size);
+        c.closePath();
         c.fill();
+      } else if (p.shape === 'rect') {
+        c.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+      } else {
+        c.beginPath();
+        c.arc(0, 0, Math.max(0.5, p.size * p.life), 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
     }
-    c.restore();
+  }
+  c.restore();
 }
 
-let floatingTexts = [];
+// Floating Score Popups
+const floatingTexts = [];
 function addFloatText(text, color, x, y) {
-    floatingTexts.push({
-        text, color, x, y,
-        vy: -90,
-        life: 1.0,
-        scale: 1.4
-    });
+  floatingTexts.push({
+    text, color, x, y,
+    vy: -80,
+    life: 1.0,
+    scale: 1.3
+  });
 }
 
 function updateAndDrawFloatTexts(c, dt) {
-    c.save();
-    for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        const ft = floatingTexts[i];
-        ft.y += ft.vy * dt;
-        ft.vy *= 0.94;
-        ft.life -= dt * 1.5;
-        ft.scale += (1.0 - ft.scale) * Math.min(1.0, dt * 10);
-        if (ft.life <= 0) {
-            floatingTexts.splice(i, 1);
-        } else {
-            c.globalAlpha = Math.max(0, ft.life);
-            c.font = `bold ${Math.round(20 * ft.scale)}px 'Courier New', monospace`;
-            c.textAlign = 'center';
-            c.strokeStyle = '#000';
-            c.lineWidth = 4;
-            c.strokeText(ft.text, ft.x, ft.y);
-            c.fillStyle = ft.color;
-            c.shadowColor = ft.color;
-            c.shadowBlur = 12;
-            c.fillText(ft.text, ft.x, ft.y);
-        }
+  c.save();
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.vy = NexoraEngine.expDrag(ft.vy, 0.94, dt);
+    ft.life -= dt * 1.4;
+    ft.scale += (1.0 - ft.scale) * Math.min(1.0, dt * 10);
+    if (ft.life <= 0) {
+      floatingTexts.splice(i, 1);
+    } else {
+      c.globalAlpha = Math.max(0, ft.life);
+      c.font = `800 ${Math.round(19 * ft.scale)}px 'Segoe UI', system-ui, sans-serif`;
+      c.textAlign = 'center';
+      c.strokeStyle = 'rgba(255, 252, 244, 0.94)';
+      c.lineWidth = 4;
+      c.strokeText(ft.text, ft.x, ft.y);
+      c.fillStyle = (ft.color === '#38bdf8' || ft.color === '#2563eb') ? '#1d4ed8' : (ft.color === '#facc15' ? '#b45309' : ft.color);
+      c.fillText(ft.text, ft.x, ft.y);
     }
-    c.restore();
+  }
+  c.restore();
 }
 
-// Matter.js
-const Engine = Matter.Engine,
-      Bodies = Matter.Bodies,
-      Composite = Matter.Composite,
-      Body = Matter.Body,
-      Events = Matter.Events;
+// --- 4. Matter.js Physics Engine & Viewport Setup ---
+const { Engine, Bodies, Composite, Body, Events, Constraint } = Matter;
+const engine = Engine.create({ enableSleeping: false });
+engine.gravity.y = 1.2;
 
-const engine = Engine.create({ enableSleeping: true });
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-let width, height;
+let W = 0, H = 0, dpr = 1;
 
 function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
+  const prevW = W;
+  const dims = (window.NexoraSDK && typeof window.NexoraSDK.setupCanvas === 'function')
+    ? window.NexoraSDK.setupCanvas(canvas, { context: ctx })
+    : null;
+  if (dims) {
+    W = dims.cssWidth;
+    H = dims.cssHeight;
+    dpr = dims.dpr;
+  } else {
+    const isMobile = typeof window !== 'undefined' && (window.innerWidth <= 900 || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0));
+    dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 2.5 : 3);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(canvas.width / Math.max(1, W), 0, 0, canvas.height / Math.max(1, H), 0, 0);
+  }
+  const hasActiveProgress = isPointerDown || (typeof currentPath !== 'undefined' && currentPath.length > 0) || (typeof drawnBodies !== 'undefined' && drawnBodies.length > 0);
+  if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+  if (gameState === 'START' && eggs.length === 0 && W > 0 && H > 0) {
+    createLevel(0, true);
+  } else if (gameState !== 'START' && gameState !== 'LEVEL_SELECT' && !hasActiveProgress && Math.abs(W - prevW) > 2) {
+    // Recreate level only when idle and viewport width changes meaningfully
+    createLevel(currentLevelIdx);
+  }
 }
-window.addEventListener('resize', resize);
-resize();
+if (window.NexoraSDK && typeof window.NexoraSDK.observeResize === 'function') {
+  window.NexoraSDK.observeResize(canvas, resize);
+} else {
+  window.addEventListener('resize', resize);
+}
 
-// Game Data
-let gameState = 'START'; // START, PLAYING (DRAWING), SIMULATING, GAMEOVER
-let score = 0;
-let level = 1;
+// --- 5. Handcrafted 15 Level Designs ---
+let currentLevelIdx = 0;
+let gameState = 'START'; // START, DRAWING, SIMULATING, VICTORY, FAILED, LEVEL_SELECT
+let totalScore = 0;
+let levelStars = new Array(15).fill(0);
+let unlockedLevels = 1;
+
+// Load persisted progression
+function _hydrateProgression() {
+  try {
+    const savedScore = parseInt(store.get('dts_total_score', '0'), 10);
+    if (!isNaN(savedScore) && savedScore > totalScore) totalScore = savedScore;
+    const savedUnlocked = parseInt(store.get('dts_unlocked_level', '1'), 10);
+    if (!isNaN(savedUnlocked)) unlockedLevels = Math.min(15, Math.max(unlockedLevels, savedUnlocked));
+    for (let i = 0; i < 15; i++) {
+      const s = parseInt(store.get(`dts_lvl_stars_${i}`, '0'), 10);
+      if (!isNaN(s) && s > levelStars[i]) levelStars[i] = s;
+    }
+    if (typeof updateStarTotalBadge === 'function') updateStarTotalBadge();
+  } catch(e){}
+}
+_hydrateProgression();
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  NexoraSDK.storage.onStateLoaded(_hydrateProgression);
+}
+window.addEventListener('nexora:state:hydrated', _hydrateProgression);
+window.addEventListener('nexora:state_hydrated', _hydrateProgression);
+
+// Physics entity collections
+let eggs = [];
+let staticObstacles = [];
+let dynamicProps = []; // boulders, barrels, pendulums, trampolines, portals
+let drawnBodies = [];
+let drawnSegments = [];
+let maxInkBudget = 1000;
+let inkRemaining = 1000;
+
+// Level Definitions
+const LEVEL_DEFS = [
+  {
+    name: "The First Drop",
+    budget: 900,
+    setup: (w, h) => {
+      // 1 Egg resting flush atop a central stone plinth (top = h * 0.75 - 12; egg r = 26 -> y = h * 0.75 - 39)
+      const plinth = Bodies.rectangle(w * 0.5, h * 0.75, 160, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      staticObstacles.push(plinth);
+      spawnEgg(w * 0.5, h * 0.75 - 39, { size: 26 });
+    }
+  },
+  {
+    name: "Twin Mischief",
+    budget: 1100,
+    setup: (w, h) => {
+      // 2 Eggs on twin pillars
+      const p1 = Bodies.rectangle(w * 0.35, h * 0.72, 120, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const p2 = Bodies.rectangle(w * 0.65, h * 0.72, 120, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      staticObstacles.push(p1, p2);
+      spawnEgg(w * 0.35, h * 0.72 - 37, { size: 24 });
+      spawnEgg(w * 0.65, h * 0.72 - 37, { size: 24 });
+    }
+  },
+  {
+    name: "Under the Roof",
+    budget: 1200,
+    setup: (w, h) => {
+      // Slanted roof protecting an egg beneath
+      const base = Bodies.rectangle(w * 0.5, h * 0.8, 220, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const roof = Bodies.rectangle(w * 0.5, h * 0.55, 240, 20, { isStatic: true, angle: -0.22, label: 'wood' });
+      staticObstacles.push(base, roof);
+      spawnEgg(w * 0.48, h * 0.8 - 38, { size: 25 });
+    }
+  },
+  {
+    name: "Boulder Bowling",
+    budget: 1000,
+    setup: (w, h) => {
+      // Incline with a rolling boulder ready to be nudged down into the egg pit
+      const ramp = Bodies.rectangle(w * 0.3, h * 0.45, 320, 24, { isStatic: true, angle: 0.32, label: 'stone' });
+      const pitFloor = Bodies.rectangle(w * 0.7, h * 0.8, 260, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const pitWall = Bodies.rectangle(w * 0.85, h * 0.7, 24, 160, { isStatic: true, label: 'stone' });
+      staticObstacles.push(ramp, pitFloor, pitWall);
+
+      // Heavy granite boulder
+      spawnBoulder(w * 0.22, h * 0.32, 34);
+      spawnEgg(w * 0.72, h * 0.8 - 39, { size: 26 });
+    }
+  },
+  {
+    name: "See-Saw Catapult",
+    budget: 1100,
+    setup: (w, h) => {
+      // Fulcrum and rotating plank
+      const fulcrum = Bodies.polygon(w * 0.5, h * 0.75, 3, 35, { isStatic: true, label: 'stone' });
+      const plank = Bodies.rectangle(w * 0.5, h * 0.72, 380, 20, {
+        isStatic: false,
+        density: 0.02,
+        label: 'plank'
+      });
+      const hinge = Constraint.create({
+        pointA: { x: w * 0.5, y: h * 0.72 },
+        bodyB: plank,
+        length: 0,
+        stiffness: 1.0
+      });
+      Composite.add(engine.world, [plank, hinge]);
+      dynamicProps.push(plank);
+      staticObstacles.push(fulcrum);
+
+      spawnEgg(w * 0.65, h * 0.72 - 36, { size: 25 });
+    }
+  },
+  {
+    name: "The Spiked Pendulum",
+    budget: 1200,
+    setup: (w, h) => {
+      // Overhead anchor with rope constraint holding a heavy swinging boulder
+      const anchor = { x: w * 0.5, y: h * 0.2 };
+      const bob = Bodies.circle(w * 0.28, h * 0.25, 32, {
+        density: 0.05,
+        restitution: 0.6,
+        label: 'boulder'
+      });
+      const rope = Constraint.create({
+        pointA: anchor,
+        bodyB: bob,
+        stiffness: 0.95,
+        render: { strokeStyle: '#94a3b8', lineWidth: 4 }
+      });
+      Composite.add(engine.world, [bob, rope]);
+      dynamicProps.push(bob);
+
+      const trenchL = Bodies.rectangle(w * 0.4, h * 0.78, 120, 24, { isStatic: true, label: 'stone' });
+      const trenchR = Bodies.rectangle(w * 0.6, h * 0.78, 120, 24, { isStatic: true, label: 'stone' });
+      staticObstacles.push(trenchL, trenchR);
+
+      spawnEgg(w * 0.5, h * 0.85, { size: 26 });
+    }
+  },
+  {
+    name: "Wooden Cage Slat",
+    budget: 1300,
+    setup: (w, h) => {
+      const floor = Bodies.rectangle(w * 0.5, h * 0.8, 340, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const roof = Bodies.rectangle(w * 0.5, h * 0.56, 340, 24, { isStatic: true, label: 'stone' });
+      staticObstacles.push(floor, roof);
+
+      for (let i = -2; i <= 2; i++) {
+        const slat = Bodies.rectangle(w * 0.5 + i * 50, h * 0.68, 14, 100, {
+          isStatic: false,
+          density: 0.015,
+          label: 'slat'
+        });
+        Composite.add(engine.world, slat);
+        dynamicProps.push(slat);
+      }
+      spawnEgg(w * 0.45, h * 0.8 - 37, { size: 24 });
+      spawnEgg(w * 0.55, h * 0.8 - 37, { size: 24 });
+    }
+  },
+  {
+    name: "Trampoline Launch",
+    budget: 1200,
+    setup: (w, h) => {
+      spawnTrampoline(w * 0.65, h * 0.82, 220, 24);
+      const alcove = Bodies.rectangle(w * 0.25, h * 0.42, 160, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const alcoveWall = Bodies.rectangle(w * 0.16, h * 0.32, 24, 140, { isStatic: true, label: 'stone' });
+      staticObstacles.push(alcove, alcoveWall);
+
+      spawnEgg(w * 0.25, h * 0.42 - 39, { size: 26 });
+    }
+  },
+  {
+    name: "TNT Blast Zone",
+    budget: 1100,
+    setup: (w, h) => {
+      const floor = Bodies.rectangle(w * 0.5, h * 0.82, 420, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const wall = Bodies.rectangle(w * 0.5, h * 0.7, 24, 160, { isStatic: true, label: 'stone' });
+      staticObstacles.push(floor, wall);
+
+      spawnBarrel(w * 0.38, h * 0.82 - 33, 32);
+      spawnEgg(w * 0.62, h * 0.82 - 37, { size: 24 });
+      spawnEgg(w * 0.75, h * 0.82 - 37, { size: 24 });
+    }
+  },
+  {
+    name: "Spike Hazard Cavern",
+    budget: 1300,
+    setup: (w, h) => {
+      const needle = Bodies.rectangle(w * 0.5, h * 0.65, 36, 180, { isStatic: true, label: 'stone', friction: 0.85 });
+      staticObstacles.push(needle);
+
+      for (let x = w * 0.2; x <= w * 0.8; x += 40) {
+        if (Math.abs(x - w * 0.5) > 40) {
+          spawnSpike(x, h * 0.85, 30);
+        }
+      }
+      spawnEgg(w * 0.5, h * 0.65 - 117, { size: 26 });
+    }
+  },
+  {
+    name: "Domino Cascade",
+    budget: 1200,
+    setup: (w, h) => {
+      const floor = Bodies.rectangle(w * 0.5, h * 0.8, 500, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      staticObstacles.push(floor);
+
+      for (let i = 0; i < 4; i++) {
+        const dom = Bodies.rectangle(w * 0.32 + i * 55, h * 0.8 - 58, 16, 90, {
+          isStatic: false,
+          density: 0.02,
+          friction: 0.6,
+          label: 'domino'
+        });
+        Composite.add(engine.world, dom);
+        dynamicProps.push(dom);
+      }
+      spawnEgg(w * 0.62, h * 0.8 - 38, { size: 25 });
+      spawnEgg(w * 0.72, h * 0.8 - 38, { size: 25 });
+    }
+  },
+  {
+    name: "Portal Wormhole",
+    budget: 1100,
+    setup: (w, h) => {
+      spawnPortalPair(w * 0.7, h * 0.35, w * 0.3, h * 0.55);
+
+      const bunker = Bodies.rectangle(w * 0.3, h * 0.8, 180, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const bunkerRoof = Bodies.rectangle(w * 0.3, h * 0.64, 180, 20, { isStatic: true, label: 'stone' });
+      staticObstacles.push(bunker, bunkerRoof);
+
+      spawnEgg(w * 0.3, h * 0.8 - 39, { size: 26 });
+    }
+  },
+  {
+    name: "Double Trouble & TNT",
+    budget: 1400,
+    setup: (w, h) => {
+      const t1 = Bodies.rectangle(w * 0.35, h * 0.55, 200, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const t2 = Bodies.rectangle(w * 0.65, h * 0.78, 260, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      staticObstacles.push(t1, t2);
+
+      spawnBarrel(w * 0.32, h * 0.55 - 31, 28);
+      spawnEgg(w * 0.42, h * 0.55 - 37, { size: 24 });
+
+      spawnBarrel(w * 0.6, h * 0.78 - 31, 28);
+      spawnEgg(w * 0.7, h * 0.78 - 37, { size: 24 });
+      spawnEgg(w * 0.78, h * 0.78 - 37, { size: 24 });
+    }
+  },
+  {
+    name: "Pendulum & Trampoline",
+    budget: 1300,
+    setup: (w, h) => {
+      const bob = Bodies.circle(w * 0.25, h * 0.25, 30, { density: 0.04, label: 'boulder' });
+      const rope = Constraint.create({
+        pointA: { x: w * 0.4, y: h * 0.15 },
+        bodyB: bob,
+        stiffness: 0.95
+      });
+      Composite.add(engine.world, [bob, rope]);
+      dynamicProps.push(bob);
+
+      spawnTrampoline(w * 0.5, h * 0.75, 180, 24);
+      const shelter = Bodies.rectangle(w * 0.75, h * 0.5, 160, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      staticObstacles.push(shelter);
+
+      spawnEgg(w * 0.75, h * 0.5 - 39, { size: 26 });
+    }
+  },
+  {
+    name: "Citadel of the Egg King",
+    budget: 1600,
+    setup: (w, h) => {
+      const mainKeep = Bodies.rectangle(w * 0.5, h * 0.8, 300, 28, { isStatic: true, label: 'stone', friction: 0.85 });
+      const towerL = Bodies.rectangle(w * 0.3, h * 0.65, 32, 200, { isStatic: true, label: 'stone', friction: 0.85 });
+      const towerR = Bodies.rectangle(w * 0.7, h * 0.65, 32, 200, { isStatic: true, label: 'stone', friction: 0.85 });
+      const battlement = Bodies.rectangle(w * 0.5, h * 0.54, 280, 20, { isStatic: true, label: 'stone' });
+      staticObstacles.push(mainKeep, towerL, towerR, battlement);
+
+      spawnBarrel(w * 0.42, h * 0.8 - 35, 32);
+      spawnBarrel(w * 0.58, h * 0.8 - 35, 32);
+
+      // Giant Boss Egg resting flush on mainKeep (top = h*0.8 - 14; r=38 -> y = h*0.8 - 53)
+      spawnEgg(w * 0.5, h * 0.8 - 53, { size: 38, isKing: true, hp: 2 });
+
+      // Guard eggs resting flush on towers (tower top = h*0.65 - 100; r=22 -> y = h*0.65 - 123)
+      spawnEgg(w * 0.3, h * 0.65 - 123, { size: 22 });
+      spawnEgg(w * 0.7, h * 0.65 - 123, { size: 22 });
+    }
+  }
+];
+
+// Entity Spawners
+function spawnEgg(x, y, opts = {}) {
+  const size = opts.size || 25;
+  const egg = Bodies.circle(x, y, size, {
+    density: 0.012,
+    restitution: 0.25,
+    friction: 0.8,
+    label: 'egg'
+  });
+  egg.customSize = size;
+  egg.isKing = !!opts.isKing;
+  egg.hp = opts.hp || 1;
+  egg.cracked = false;
+  egg.shattered = false;
+  egg.blinkTimer = cosmeticRand() * 3 + 1;
+  egg.blinkAlpha = 0;
+  egg.faceAngle = (cosmeticRand() - 0.5) * 0.3;
+  eggs.push(egg);
+  Composite.add(engine.world, egg);
+  return egg;
+}
+
+function spawnBoulder(x, y, radius = 30) {
+  const b = Bodies.circle(x, y, radius, {
+    density: 0.06,
+    restitution: 0.25,
+    friction: 0.4,
+    label: 'boulder'
+  });
+  b.radius = radius;
+  dynamicProps.push(b);
+  Composite.add(engine.world, b);
+  return b;
+}
+
+function spawnBarrel(x, y, size = 30) {
+  const barrel = Bodies.rectangle(x, y, size, size * 1.25, {
+    density: 0.025,
+    restitution: 0.2,
+    label: 'tnt_barrel'
+  });
+  barrel.barrelSize = size;
+  barrel.detonated = false;
+  dynamicProps.push(barrel);
+  Composite.add(engine.world, barrel);
+  return barrel;
+}
+
+function spawnTrampoline(x, y, width, height) {
+  const tramp = Bodies.rectangle(x, y, width, height, {
+    isStatic: true,
+    restitution: 0.98,
+    label: 'trampoline'
+  });
+  staticObstacles.push(tramp);
+  Composite.add(engine.world, tramp);
+  return tramp;
+}
+
+function spawnSpike(x, y, size = 25) {
+  const spike = Bodies.polygon(x, y, 3, size, {
+    isStatic: true,
+    angle: -Math.PI / 2,
+    label: 'spike'
+  });
+  staticObstacles.push(spike);
+  Composite.add(engine.world, spike);
+  return spike;
+}
+
+let portalPairs = [];
+function spawnPortalPair(x1, y1, x2, y2) {
+  portalPairs.push({
+    p1: { x: x1, y: y1, radius: 36, color: '#00f3ff' },
+    p2: { x: x2, y: y2, radius: 36, color: '#ff7700' }
+  });
+}
+
+// Level Initialization
+function createLevel(idx, keepStartState = false) {
+  idx = Math.max(0, Math.min(idx, LEVEL_DEFS.length - 1));
+  currentLevelIdx = idx;
+
+  // Clear Matter.js world
+  Composite.clear(engine.world, false);
+  Engine.clear(engine);
+
+  eggs = [];
+  staticObstacles = [];
+  dynamicProps = [];
+  drawnBodies = [];
+  drawnSegments = [];
+  portalPairs = [];
+  currentPath = [];
+  isPointerDown = false;
+  simulationTimer = 0;
+  levelGraceTimer = 0.45;
+
+  // Arena Boundaries
+  const wallThick = 80;
+  const ground = Bodies.rectangle(W/2, H + wallThick/2 - 10, W * 1.5, wallThick, { isStatic: true, label: 'boundary' });
+  const wallL = Bodies.rectangle(-wallThick/2 + 10, H/2, wallThick, H * 2, { isStatic: true, label: 'boundary' });
+  const wallR = Bodies.rectangle(W + wallThick/2 - 10, H/2, wallThick, H * 2, { isStatic: true, label: 'boundary' });
+  Composite.add(engine.world, [ground, wallL, wallR]);
+
+  // Load level layout
+  const def = LEVEL_DEFS[idx];
+  maxInkBudget = def.budget;
+  inkRemaining = maxInkBudget;
+  def.setup(W, H);
+
+  // Update HUD
+  document.getElementById('hud-level-num').textContent = idx + 1;
+  document.getElementById('hud-level-name').textContent = def.name;
+  updateInkMeter();
+  updateStarTotalBadge();
+
+  gameState = keepStartState ? 'START' : 'PLAYING';
+}
+
+function updateInkMeter() {
+  const ratio = Math.max(0, Math.min(1, inkRemaining / maxInkBudget));
+  const pct = Math.round(ratio * 100);
+  const fill = document.getElementById('hud-ink-fill');
+  const txt = document.getElementById('hud-ink-pct');
+  const par = document.getElementById('hud-ink-par');
+  if (fill) fill.style.width = `${pct}%`;
+  if (txt) txt.textContent = `${pct}%`;
+  if (par) {
+    par.textContent = ratio >= 0.65 ? '★★★' : (ratio >= 0.30 ? '★★☆' : '★☆☆');
+    par.style.color = ratio >= 0.65 ? '#047857' : (ratio >= 0.30 ? '#d97706' : '#b91c1c');
+  }
+}
+
+function updateStarTotalBadge() {
+  const sum = levelStars.reduce((a, b) => a + b, 0);
+  const badge = document.getElementById('hud-total-stars');
+  if (badge) badge.textContent = sum;
+}
+
+// --- 6. Matter.js Collision Engine Overhaul ---
+// Recursive root parent resolution to fix compound body child-part label bugs!
+function getRootBody(body) {
+  let root = body;
+  while (root.parent && root.parent !== root) {
+    root = root.parent;
+  }
+  return root;
+}
+
+Events.on(engine, 'collisionStart', (event) => {
+  if (gameState === 'START' || gameState === 'LEVEL_SELECT' || levelGraceTimer > 0) return;
+  const pairs = event.pairs;
+  for (let i = 0; i < pairs.length; i++) {
+    const pair = pairs[i];
+    const rootA = getRootBody(pair.bodyA);
+    const rootB = getRootBody(pair.bodyB);
+
+    const labelA = rootA.label || pair.bodyA.label;
+    const labelB = rootB.label || pair.bodyB.label;
+
+    // Relative impact velocity calculation
+    const relVx = pair.bodyA.velocity.x - pair.bodyB.velocity.x;
+    const relVy = pair.bodyA.velocity.y - pair.bodyB.velocity.y;
+    const impactSpeed = Math.hypot(relVx, relVy);
+
+    // Audio clatter on heavy stone impacts
+    if (impactSpeed > 2.0 && (labelA === 'stone' || labelB === 'stone' || labelA === 'boulder' || labelB === 'boulder' || labelA === 'drawn' || labelB === 'drawn')) {
+      playSound('clatter', impactSpeed);
+    }
+
+    // Trampoline bounce
+    if (labelA === 'trampoline' || labelB === 'trampoline') {
+      const bouncer = labelA === 'trampoline' ? rootB : rootA;
+      playSound('trampoline');
+      addTrauma(0.2);
+      spawnParticles(bouncer.position.x, bouncer.position.y, 16, { color: '#2563eb' });
+      Body.setVelocity(bouncer, { x: bouncer.velocity.x * 1.2, y: -Math.abs(bouncer.velocity.y) * 1.3 - 8 });
+    }
+
+    // TNT Barrel Detonation
+    if ((labelA === 'tnt_barrel' && impactSpeed > 2.5) || (labelB === 'tnt_barrel' && impactSpeed > 2.5)) {
+      const barrel = labelA === 'tnt_barrel' ? rootA : rootB;
+      detonateBarrel(barrel);
+    }
+
+    // Egg Hit & Shatter Logic (never self-crack from mild stone resting!)
+    if (labelA === 'egg' || labelB === 'egg') {
+      const egg = labelA === 'egg' ? rootA : rootB;
+      const other = labelA === 'egg' ? rootB : rootA;
+      const otherLabel = other.label;
+
+      const activeWeaponHit = (otherLabel === 'drawn' || otherLabel === 'boulder' || otherLabel === 'domino' || otherLabel === 'tnt_barrel') && impactSpeed > 1.35;
+      const isLethalHitter = (otherLabel === 'spike' || activeWeaponHit || impactSpeed > 6.5);
+
+      if (isLethalHitter && !egg.shattered) {
+        if (egg.isKing && egg.hp > 1 && !egg.cracked) {
+          // King takes 1 crack stage first
+          egg.cracked = true;
+          egg.hp--;
+          playSound('crack');
+          addTrauma(0.35);
+          spawnParticles(egg.position.x, egg.position.y, 20, { color: '#fef08a', shape: 'shard' });
+          addFloatText('ARMOR CRACK!', '#facc15', egg.position.x, egg.position.y - 25);
+        } else {
+          // Shatter egg into yolk and shards
+          shatterEgg(egg);
+        }
+      }
+    }
+  }
+});
+
+function detonateBarrel(barrel) {
+  if (barrel.detonated) return;
+  barrel.detonated = true;
+  const bx = barrel.position.x;
+  const by = barrel.position.y;
+
+  playSound('boom');
+  addTrauma(0.65);
+  spawnParticles(bx, by, 45, { color: '#f97316', shape: 'shard', speedScale: 1.8 });
+  spawnParticles(bx, by, 30, { color: '#ef4444', speedScale: 1.5 });
+  addFloatText('BOOM!', '#ef4444', bx, by - 30);
+
+  // Radial blast force impulse on all nearby physics bodies
+  const blastRadius = 260;
+  const bodies = Composite.allBodies(engine.world);
+  bodies.forEach(b => {
+    if (b === barrel) return;
+    const root = getRootBody(b);
+    const dx = root.position.x - bx;
+    const dy = root.position.y - by;
+    const dist = Math.hypot(dx, dy);
+    if (dist < blastRadius && dist > 1) {
+      const forceMag = (1 - dist / blastRadius) * 0.12 * root.mass;
+      const nx = dx / dist;
+      const ny = dy / dist;
+      Body.applyForce(root, root.position, { x: nx * forceMag, y: ny * forceMag - 0.05 * root.mass });
+
+      if (root.label === 'egg') {
+        shatterEgg(root);
+      }
+    }
+  });
+
+  // Remove barrel
+  Composite.remove(engine.world, barrel);
+  const pIdx = dynamicProps.indexOf(barrel);
+  if (pIdx !== -1) dynamicProps.splice(pIdx, 1);
+}
+
+function shatterEgg(egg) {
+  if (egg.shattered) return;
+  egg.shattered = true;
+  playSound('crack');
+  addTrauma(0.4);
+
+  // Burst yolk and shell shards
+  spawnParticles(egg.position.x, egg.position.y, 25, { color: '#fef08a', shape: 'shard', speedScale: 1.2 });
+  spawnParticles(egg.position.x, egg.position.y, 20, { color: '#f59e0b', shape: 'circle', speedScale: 1.0 });
+
+  const scoreGain = egg.isKing ? 500 : 250;
+  totalScore += scoreGain;
+  document.getElementById('scoreUI').textContent = totalScore;
+  addFloatText(`+${scoreGain} CRACKED!`, '#38bdf8', egg.position.x, egg.position.y - 20);
+
+  // Remove egg body from physics simulation
+  Composite.remove(engine.world, egg);
+}
+
+// --- 7. Interactive Drawing System ---
 let currentPath = [];
-let drawnBody = null;
-let targets = [];
-let obstacles = [];
-let spikes = [];
+let isPointerDown = false;
 
-function createLevel() {
-    Matter.Composite.clear(engine.world);
-    Engine.clear(engine);
-    
-    targets = [];
-    obstacles = [];
-    spikes = [];
-    currentPath = [];
-    drawnBody = null;
-    
-    // Bounds
-    const ground = Bodies.rectangle(width/2, height + 50, width, 100, { isStatic: true });
-    const wallL = Bodies.rectangle(-50, height/2, 100, height, { isStatic: true });
-    const wallR = Bodies.rectangle(width + 50, height/2, 100, height, { isStatic: true });
-    Composite.add(engine.world, [ground, wallL, wallR]);
-    
-    // Add targets and obstacles based on level
-    let targetCount = Math.min(1 + Math.floor(level/2), 5);
-    for(let i=0; i<targetCount; i++) {
-        let tx = width * 0.2 + Math.random() * width * 0.6;
-        let ty = height * 0.6 + Math.random() * height * 0.2;
-        let t = Bodies.circle(tx, ty, 20, {
-            isStatic: false,
-            restitution: 0.5,
-            label: 'target',
-            render: { fillStyle: '#0ff' }
-        });
-        targets.push(t);
-        Composite.add(engine.world, t);
+window.addEventListener('pointerdown', (e) => {
+  if (gameState !== 'PLAYING') return;
+  if (e.target.closest('#ui-container') || e.target.closest('.modal-overlay')) return;
+  if (inkRemaining <= 10) return;
+
+  const pt = (window.NexoraSDK && typeof window.NexoraSDK.unprojectPoint === 'function')
+    ? window.NexoraSDK.unprojectPoint(e.clientX, e.clientY)
+    : { x: e.clientX, y: e.clientY };
+  isPointerDown = true;
+  currentPath = [{ x: pt.x, y: pt.y }];
+  playSound('sketch');
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!isPointerDown || gameState !== 'PLAYING') return;
+  const pt = (window.NexoraSDK && typeof window.NexoraSDK.unprojectPoint === 'function')
+    ? window.NexoraSDK.unprojectPoint(e.clientX, e.clientY)
+    : { x: e.clientX, y: e.clientY };
+  const last = currentPath[currentPath.length - 1];
+  const dist = Math.hypot(pt.x - last.x, pt.y - last.y);
+
+  if (dist >= 8) {
+    if (inkRemaining <= 0) {
+      finalizeStroke();
+      return;
     }
-    
-    // Add platforms
-    let obsCount = Math.min(level, 4);
-    for(let i=0; i<obsCount; i++) {
-        let ox = width * 0.2 + Math.random() * width * 0.6;
-        let oy = height * 0.4 + Math.random() * height * 0.3;
-        let o = Bodies.rectangle(ox, oy, 150, 20, {
-            isStatic: true,
-            label: 'obstacle',
-            angle: (Math.random() - 0.5) * Math.PI / 4
-        });
-        obstacles.push(o);
-        Composite.add(engine.world, o);
-    }
-    
-    // Add Spikes
-    let spikeCount = Math.min(level - 1, 3);
-    for(let i=0; i<spikeCount; i++) {
-        let sx = width * 0.2 + Math.random() * width * 0.6;
-        let sy = height * 0.5 + Math.random() * height * 0.3;
-        let s = Bodies.polygon(sx, sy, 3, 25, {
-            isStatic: true,
-            label: 'spike'
-        });
-        spikes.push(s);
-        Composite.add(engine.world, s);
-    }
+    inkRemaining = Math.max(0, inkRemaining - dist);
+    updateInkMeter();
+    currentPath.push({ x: pt.x, y: pt.y });
+
+    if (currentPath.length % 4 === 0) playSound('sketch');
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (isPointerDown) {
+    finalizeStroke();
+  }
+});
+window.addEventListener('pointercancel', () => {
+  if (isPointerDown) {
+    finalizeStroke();
+  }
+});
+
+// Ramer-Douglas-Peucker simplification algorithm
+function rdp(points, epsilon) {
+  if (points.length <= 2) return points;
+  let maxDist = 0, index = 0;
+  const p1 = points[0], p2 = points[points.length - 1];
+  for (let i = 1; i < points.length - 1; i++) {
+    const p = points[i];
+    const num = Math.abs((p2.y - p1.y) * p.x - (p2.x - p1.x) * p.y + p2.x * p1.y - p2.y * p1.x);
+    const den = Math.hypot(p2.y - p1.y, p2.x - p1.x);
+    const d = den === 0 ? Math.hypot(p.x - p1.x, p.y - p1.y) : num / den;
+    if (d > maxDist) { maxDist = d; index = i; }
+  }
+  if (maxDist > epsilon) {
+    const left = rdp(points.slice(0, index + 1), epsilon);
+    const right = rdp(points.slice(index), epsilon);
+    return left.slice(0, left.length - 1).concat(right);
+  }
+  return [p1, p2];
 }
 
-// Drawing Logic
-window.addEventListener('pointerdown', e => {
-    if(gameState !== 'PLAYING') return;
-    gameState = 'DRAWING';
-    currentPath = [{x: e.clientX, y: e.clientY}];
-});
+function finalizeStroke() {
+  isPointerDown = false;
+  if (currentPath.length < 2) {
+    currentPath = [];
+    return;
+  }
 
-window.addEventListener('pointermove', e => {
-    if(gameState !== 'DRAWING') return;
-    let last = currentPath[currentPath.length - 1];
-    let dist = Math.hypot(e.clientX - last.x, e.clientY - last.y);
-    if(dist > 10) {
-        currentPath.push({x: e.clientX, y: e.clientY});
-        if(currentPath.length % 5 === 0) playSound('draw');
+  const simplified = rdp(currentPath, 4.0);
+  if (simplified.length >= 2) {
+    const parts = [];
+    for (let i = 0; i < simplified.length - 1; i++) {
+      const p1 = simplified[i];
+      const p2 = simplified[i + 1];
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+      const cx = (p1.x + p2.x) / 2;
+      const cy = (p1.y + p2.y) / 2;
+
+      parts.push(Bodies.rectangle(cx, cy, dist + 8, 14, {
+        angle,
+        density: 0.04,
+        friction: 0.5,
+        restitution: 0.2
+      }));
     }
-});
 
-window.addEventListener('pointerup', e => {
-    if(gameState !== 'DRAWING') return;
+    const compound = Body.create({
+      parts,
+      friction: 0.5,
+      restitution: 0.2,
+      density: 0.04,
+      label: 'drawn'
+    });
+    compound.rawPoints = simplified;
+    drawnBodies.push(compound);
+    Composite.add(engine.world, compound);
+
     gameState = 'SIMULATING';
-    
-    // Ramer-Douglas-Peucker simplification (DOM13-003)
-    function rdp(points, epsilon) {
-        if (points.length <= 2) return points;
-        let maxDist = 0, index = 0;
-        const p1 = points[0], p2 = points[points.length - 1];
-        for (let i = 1; i < points.length - 1; i++) {
-            const p = points[i];
-            const num = Math.abs((p2.y - p1.y) * p.x - (p2.x - p1.x) * p.y + p2.x * p1.y - p2.y * p1.x);
-            const den = Math.hypot(p2.y - p1.y, p2.x - p1.x);
-            const d = den === 0 ? Math.hypot(p.x - p1.x, p.y - p1.y) : num / den;
-            if (d > maxDist) { maxDist = d; index = i; }
-        }
-        if (maxDist > epsilon) {
-            const left = rdp(points.slice(0, index + 1), epsilon);
-            const right = rdp(points.slice(index), epsilon);
-            return left.slice(0, left.length - 1).concat(right);
-        }
-        return [p1, p2];
-    }
+  }
+  currentPath = [];
+}
 
-    const simplified = rdp(currentPath, 5.0);
-    if(simplified.length > 1) {
-        let parts = [];
-        for(let i=0; i<simplified.length-1; i++) {
-            let p1 = simplified[i];
-            let p2 = simplified[i+1];
-            let dx = p2.x - p1.x;
-            let dy = p2.y - p1.y;
-            let dist = Math.hypot(dx, dy);
-            let angle = Math.atan2(dy, dx);
-            let cx = (p1.x + p2.x) / 2;
-            let cy = (p1.y + p2.y) / 2;
-            parts.push(Bodies.rectangle(cx, cy, dist + 10, 10, { angle: angle }));
-        }
-        
-        drawnBody = Body.create({
-            parts: parts,
-            friction: 0.5,
-            restitution: 0.2,
-            density: 0.05,
-            label: 'drawn'
-        });
-        drawnBody.simulationStartTime = Date.now();
-        
-        Composite.add(engine.world, drawnBody);
-    } else {
-        gameState = 'PLAYING';
-    }
+// Undo Button
+document.getElementById('btn-undo').addEventListener('click', () => {
+  if (drawnBodies.length > 0) {
+    const last = drawnBodies.pop();
+    Composite.remove(engine.world, last);
+    // Refund 60% of ink
+    inkRemaining = Math.min(maxInkBudget, inkRemaining + maxInkBudget * 0.35);
+    updateInkMeter();
+  }
 });
 
-// Collision Logic
-Events.on(engine, 'collisionStart', function(event) {
-    if(gameState !== 'SIMULATING') return;
-    let pairs = event.pairs;
-    for (let i = 0; i < pairs.length; i++) {
-        let bodyA = pairs[i].bodyA;
-        let bodyB = pairs[i].bodyB;
-        let labelA = (bodyA.label === 'drawn' || (bodyA.parent && bodyA.parent.label === 'drawn')) ? 'drawn' : bodyA.label;
-        let labelB = (bodyB.label === 'drawn' || (bodyB.parent && bodyB.parent.label === 'drawn')) ? 'drawn' : bodyB.label;
-        
-        // Target smashed
-        if ((labelA === 'drawn' && labelB === 'target') ||
-            (labelB === 'drawn' && labelA === 'target')) {
-            let target = labelA === 'target' ? bodyA : bodyB;
-            if(!target.isSensor) {
-                target.isSensor = true; // Mark as smashed
-                playSound('smash');
-                triggerTrauma(0.42);
-                emitParticles(target.position.x, target.position.y, '#00f3ff', 24);
-                score += 100;
-                addFloatText(`+100 SMASH!`, '#00f3ff', target.position.x, target.position.y - 20);
-                document.getElementById('scoreUI').innerText = score;
-            }
-        }
-        
-        // Spike hit
-        if ((labelA === 'drawn' && labelB === 'spike') ||
-            (labelB === 'drawn' && labelA === 'spike')) {
-            let spike = labelA === 'spike' ? bodyA : bodyB;
-            triggerTrauma(0.65);
-            emitParticles(spike.position.x, spike.position.y, '#ff003c', 30);
-            addFloatText('CRITICAL FAIL', '#ff003c', spike.position.x, spike.position.y - 20);
-            gameOver(false);
-        }
-    }
+// Retry Button
+document.getElementById('btn-retry').addEventListener('click', () => {
+  createLevel(currentLevelIdx);
 });
 
-// Matter.js Deterministic Fixed Timestep Accumulator
-const MATTER_FIXED_STEP = 16.666; // 16.666ms fixed physics tick
-let physicsAccumulator = 0;
-let lastTime = performance.now();
-function update(now = performance.now()) {
+// --- 8. Simulation Pacing & Completion Checks ---
+let simulationTimer = 0;
+function checkSimulationState(dt) {
+  if (gameState !== 'SIMULATING') return;
+  simulationTimer += dt;
+
+  // Portal Transportation check
+  portalPairs.forEach(pair => {
+    drawnBodies.forEach(b => {
+      const dx = b.position.x - pair.p1.x;
+      const dy = b.position.y - pair.p1.y;
+      if (Math.hypot(dx, dy) < pair.p1.radius) {
+        Body.setPosition(b, { x: pair.p2.x, y: pair.p2.y + 20 });
+        playSound('portal');
+        spawnParticles(pair.p2.x, pair.p2.y, 20, { color: pair.p2.color });
+      }
+    });
+  });
+
+  // Check victory (all eggs shattered)
+  const remainingEggs = eggs.filter(e => !e.shattered);
+  if (remainingEggs.length === 0) {
+    handleVictory();
+    return;
+  }
+
+  // Simulation timeout or settling
+  let allSleepingOrSlow = true;
+  drawnBodies.forEach(b => {
+    const spd = Math.hypot(b.velocity.x, b.velocity.y);
+    if (spd > 0.35) allSleepingOrSlow = false;
+  });
+
+  if (simulationTimer > 6.0 || (simulationTimer > 2.0 && allSleepingOrSlow)) {
+    // Eggs survived!
+    handleFailure();
+  }
+}
+
+function handleVictory() {
+  gameState = 'VICTORY';
+  simulationTimer = 0;
+  addTrauma(0.3);
+
+  // Calculate Star Rating based on ink efficiency
+  const inkRatio = inkRemaining / maxInkBudget;
+  let stars = 1;
+  if (inkRatio >= 0.65) stars = 3;
+  else if (inkRatio >= 0.30) stars = 2;
+
+  levelStars[currentLevelIdx] = Math.max(levelStars[currentLevelIdx], stars);
+  store.set(`dts_lvl_stars_${currentLevelIdx}`, levelStars[currentLevelIdx]);
+
+  if (currentLevelIdx + 1 >= unlockedLevels && unlockedLevels < 15) {
+    unlockedLevels = currentLevelIdx + 2;
+    store.set('dts_unlocked_level', unlockedLevels);
+  }
+
+  // Play Star Chimes
+  for (let s = 1; s <= stars; s++) {
+    setTimeout(() => playSound('star', s), s * 220);
+  }
+
+  // Reporting
+  const bonus = stars * 200 + Math.round(inkRatio * 300);
+  totalScore += bonus;
+  document.getElementById('scoreUI').textContent = totalScore;
+  store.set('dts_total_score', totalScore);
+
+  if (window.NexoraSDK && typeof NexoraSDK.levelComplete === 'function') {
+    NexoraSDK.levelComplete({ level: currentLevelIdx + 1, score: totalScore, stars });
+    if (typeof NexoraSDK.submitScore === 'function') {
+      NexoraSDK.submitScore(totalScore);
+    }
+  }
+
+  // UI Modal Update
+  document.getElementById('vic-level-sub').textContent = `Level ${currentLevelIdx + 1} Cleared (${LEVEL_DEFS[currentLevelIdx].name})`;
+  document.getElementById('vic-ink-saved').textContent = `${Math.round(inkRatio * 100)}%`;
+  document.getElementById('vic-score').textContent = `+${bonus}`;
+  document.getElementById('vic-total-score').textContent = totalScore;
+
+  for (let s = 1; s <= 3; s++) {
+    const el = document.getElementById(`vic-s${s}`);
+    if (el) {
+      if (s <= stars) el.classList.add('earned');
+      else el.classList.remove('earned');
+    }
+  }
+
+  document.getElementById('modal-victory').classList.remove('hidden');
+  updateStarTotalBadge();
+}
+
+function handleFailure() {
+  gameState = 'FAILED';
+  simulationTimer = 0;
+  playSound('fail');
+  addTrauma(0.4);
+
+  document.getElementById('modal-fail').classList.remove('hidden');
+}
+
+// --- 9. Sunlit Architect's Sketchbook Background & Render Loop ---
+function buildPaperCache(w, h) {
+  if (!w || !h || __nexoraDestroyed) return;
+  if (!paperCacheCanvas) paperCacheCanvas = document.createElement('canvas');
+  const cacheDpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  paperCacheCanvas.width = Math.max(1, Math.round(w * cacheDpr));
+  paperCacheCanvas.height = Math.max(1, Math.round(h * cacheDpr));
+  const pctx = paperCacheCanvas.getContext('2d');
+  pctx.setTransform(cacheDpr, 0, 0, cacheDpr, 0, 0);
+
+  // Warm drafting desk surround
+  pctx.fillStyle = '#d7cab0';
+  pctx.fillRect(0, 0, w, h);
+
+  // Sunlit oak desk subtle grain
+  pctx.strokeStyle = 'rgba(130, 96, 52, 0.12)';
+  pctx.lineWidth = 1;
+  for (let y = 6; y < h; y += 14) {
+    pctx.beginPath();
+    pctx.moveTo(0, y);
+    pctx.lineTo(w, y + ((y % 28 === 0) ? 2 : -2));
+    pctx.stroke();
+  }
+
+  // Sketchbook vellum drafting sheet inset
+  const pad = Math.min(18, Math.max(8, Math.round(w * 0.015)));
+  const sx = pad, sy = pad, sw = Math.max(100, w - pad * 2), sh = Math.max(100, h - pad * 2);
+
+  // Soft sheet shadow on oak desk
+  pctx.fillStyle = 'rgba(65, 48, 28, 0.22)';
+  pctx.fillRect(sx + 4, sy + 5, sw, sh);
+
+  // Cream vellum paper wash
+  const grad = pctx.createLinearGradient(sx, sy, sx + sw, sy + sh);
+  grad.addColorStop(0, '#fcf8ed');
+  grad.addColorStop(0.55, '#f6eedb');
+  grad.addColorStop(1, '#ede1c8');
+  pctx.fillStyle = grad;
+  pctx.fillRect(sx, sy, sw, sh);
+
+  // Minor & major architect engineering graph rules
+  const minor = 24;
+  pctx.lineWidth = 1;
+  pctx.strokeStyle = 'rgba(37, 99, 235, 0.08)';
+  pctx.beginPath();
+  for (let x = sx + minor; x < sx + sw; x += minor) {
+    pctx.moveTo(x, sy); pctx.lineTo(x, sy + sh);
+  }
+  for (let y = sy + minor; y < sy + sh; y += minor) {
+    pctx.moveTo(sx, y); pctx.lineTo(sx + sw, y);
+  }
+  pctx.stroke();
+
+  const major = 120;
+  pctx.strokeStyle = 'rgba(37, 99, 235, 0.16)';
+  pctx.beginPath();
+  for (let x = sx + major; x < sx + sw; x += major) {
+    pctx.moveTo(x, sy); pctx.lineTo(x, sy + sh);
+  }
+  for (let y = sy + major; y < sy + sh; y += major) {
+    pctx.moveTo(sx, y); pctx.lineTo(sx + sw, y);
+  }
+  pctx.stroke();
+
+  // Drafting compass arcs & technical corner framing
+  pctx.strokeStyle = 'rgba(180, 120, 48, 0.18)';
+  pctx.lineWidth = 1.4;
+  pctx.setLineDash([7, 7]);
+  pctx.beginPath();
+  pctx.arc(sx + sw * 0.2, sy + sh * 0.34, Math.min(130, sw * 0.16), 0, Math.PI * 2);
+  pctx.arc(sx + sw * 0.8, sy + sh * 0.66, Math.min(160, sw * 0.2), 0, Math.PI * 2);
+  pctx.stroke();
+  pctx.setLineDash([]);
+
+  // Inked drafting sheet border + ruler tick marks
+  pctx.strokeStyle = 'rgba(30, 58, 138, 0.32)';
+  pctx.lineWidth = 2;
+  pctx.strokeRect(sx, sy, sw, sh);
+  pctx.beginPath();
+  for (let x = sx + 24; x < sx + sw - 12; x += 24) {
+    const tickH = ((x - sx) % 120 === 0) ? 8 : 4;
+    pctx.moveTo(x, sy); pctx.lineTo(x, sy + tickH);
+  }
+  pctx.stroke();
+
+  // Warm sunlit corner highlight
+  const sunWash = pctx.createRadialGradient(sx + sw * 0.15, sy + sh * 0.1, 10, sx + sw * 0.15, sy + sh * 0.1, sw * 0.6);
+  sunWash.addColorStop(0, 'rgba(255, 253, 240, 0.45)');
+  sunWash.addColorStop(1, 'rgba(255, 253, 240, 0)');
+  pctx.fillStyle = sunWash;
+  pctx.fillRect(sx, sy, sw, sh);
+}
+
+framePacer = new NexoraEngine({
+  targetFps: 60,
+  maxAccumulator: 0.05,
+  saveState: () => {
+    const bodies = Composite.allBodies(engine.world);
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i];
+      if (!b.isStatic) {
+        if (!b._prevPos) b._prevPos = { x: b.position.x, y: b.position.y };
+        else { b._prevPos.x = b.position.x; b._prevPos.y = b.position.y; }
+        b._prevAngle = b.angle;
+      }
+    }
+  },
+  fixedUpdate: (fixedDt) => {
     if (isDestroyed) return;
-    rafId = requestAnimationFrame(update);
-    const rawDt = Math.min((now - lastTime) / 1000, 0.1);
-    lastTime = now;
-    const dt = rawDt;
-    physicsAccumulator += dt * 1000;
-    if (physicsAccumulator > 100) physicsAccumulator = 100;
-    
-    // Screen Trauma camera shake
+    if (levelGraceTimer > 0) levelGraceTimer = Math.max(0, levelGraceTimer - fixedDt);
+    if (gameState !== 'START' && gameState !== 'LEVEL_SELECT') {
+      Engine.update(engine, fixedDt * 1000);
+      checkSimulationState(fixedDt);
+    }
+  },
+  render: (alpha, dt) => {
+    if (isDestroyed || isGraphicsLost) return;
+    const now = performance.now();
+    updateParticles(dt);
+
+    // Screen Trauma shake
     let shakeX = 0, shakeY = 0;
     if (screenTrauma > 0) {
-        const shakeMag = screenTrauma * screenTrauma * 20;
-        shakeX = (Math.random() - 0.5) * shakeMag;
-        shakeY = (Math.random() - 0.5) * shakeMag;
-        screenTrauma = Math.max(0, screenTrauma - dt * 2.0);
+      const mag = screenTrauma * screenTrauma * 18;
+      shakeX = (cosmeticRand() - 0.5) * mag;
+      shakeY = (cosmeticRand() - 0.5) * mag;
+      screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
     }
-    
+
+    if (window.NexoraSDK && window.NexoraSDK.juice && typeof window.NexoraSDK.juice.setShakeTransform === 'function') {
+      window.NexoraSDK.juice.setShakeTransform(shakeX, shakeY, 0, 1);
+    }
+
     ctx.save();
     ctx.translate(shakeX, shakeY);
 
-    // Dynamic Cyber Arcade Background
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, '#040508');
-    bgGrad.addColorStop(1, '#080c18');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
+    // Render Cached Sunlit Drafting Paper Background
+    drawBlueprintBackground(ctx, W, H);
 
-    // Subtle parallax grid
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
-    ctx.lineWidth = 1;
-    const gridSize = 48;
-    for (let x = 0; x < width; x += gridSize) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    // Render Portals
+    portalPairs.forEach(pair => {
+      drawPortalRing(ctx, pair.p1.x, pair.p1.y, pair.p1.radius, pair.p1.color, now);
+      drawPortalRing(ctx, pair.p2.x, pair.p2.y, pair.p2.radius, pair.p2.color, now + 1000);
+    });
+
+    // Render Static Obstacles (Stone, Wood, Trampolines, Spikes)
+    drawStaticObstacles(ctx);
+
+    // Render Dynamic Props (Boulders, TNT Barrels, Slats) with Alpha Interpolation
+    drawDynamicProps(ctx, alpha);
+
+    // Render Drawn Bodies with Alpha Interpolation
+    drawDrawnBodies(ctx, alpha);
+
+    // Render Mischievous Bad Eggs with Alpha Interpolation
+    drawBadEggs(ctx, now, alpha, dt);
+
+    // Render Active Sketch Ink Trail (Zero shadowBlur)
+    if (isPointerDown && currentPath.length > 1) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(29, 78, 216, 0.28)';
+      ctx.lineWidth = 15;
+      ctx.beginPath();
+      ctx.moveTo(currentPath[0].x, currentPath[0].y);
+      for (let i = 1; i < currentPath.length; i++) {
+        ctx.lineTo(currentPath[i].x, currentPath[i].y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 9;
+      ctx.stroke();
+      ctx.restore();
     }
-    for (let y = 0; y < height; y += gridSize) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
-    }
-    
-    if(gameState !== 'START') {
-        // Step Matter.js in discrete deterministic packets of exactly 16.666ms
-        while (physicsAccumulator >= 16.666) {
-            Engine.update(engine, 16.666);
-            physicsAccumulator -= 16.666;
-        }
-        
-        if(gameState === 'SIMULATING') {
-            let allSmashed = true;
-            for(let t of targets) {
-                if(!t.isSensor) allSmashed = false;
-            }
-            if(allSmashed) {
-                gameOver(true);
-            } else {
-                const now = Date.now();
-                // Simulation timeout fallback (DOM13-010)
-                if (drawnBody && drawnBody.simulationStartTime && now - drawnBody.simulationStartTime > 6000) {
-                    gameOver(false);
-                } else if(drawnBody && (drawnBody.isSleeping || (Math.abs(drawnBody.velocity.x) < 0.25 && Math.abs(drawnBody.velocity.y) < 0.25 && Math.abs(drawnBody.angularVelocity) < 0.05))) {
-                    if(!drawnBody.settleTime) drawnBody.settleTime = now;
-                    if(now - drawnBody.settleTime > 1200 && !allSmashed) {
-                        gameOver(false);
-                    }
-                } else if(drawnBody) {
-                    drawnBody.settleTime = null;
-                }
-            }
-        }
-        
-        // Draw Obstacles with neon glow borders
-        ctx.fillStyle = '#0a0d18';
-        ctx.strokeStyle = '#ff00ff';
-        ctx.lineWidth = 2.5;
-        ctx.shadowColor = '#ff00ff';
-        ctx.shadowBlur = 10;
-        for(let o of obstacles) {
-            ctx.beginPath();
-            let verts = o.vertices;
-            ctx.moveTo(verts[0].x, verts[0].y);
-            for(let j=1; j<verts.length; j++) ctx.lineTo(verts[j].x, verts[j].y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-        }
-        ctx.shadowBlur = 0;
-        
-        // Draw Spikes
-        ctx.fillStyle = '#ff003c';
-        ctx.shadowBlur = 14;
-        ctx.shadowColor = '#ff003c';
-        for(let s of spikes) {
-            ctx.beginPath();
-            let verts = s.vertices;
-            ctx.moveTo(verts[0].x, verts[0].y);
-            for(let j=1; j<verts.length; j++) ctx.lineTo(verts[j].x, verts[j].y);
-            ctx.closePath();
-            ctx.fill();
-        }
-        ctx.shadowBlur = 0;
-        
-        // Draw Targets with radiant pulse
-        for(let t of targets) {
-            if(t.isSensor) continue; 
-            ctx.fillStyle = '#00f3ff';
-            ctx.shadowBlur = 18;
-            ctx.shadowColor = '#00f3ff';
-            ctx.beginPath();
-            ctx.arc(t.position.x, t.position.y, t.circleRadius, 0, Math.PI*2);
-            ctx.fill();
 
-            // Inner core
-            ctx.fillStyle = '#fff';
-            ctx.beginPath();
-            ctx.arc(t.position.x, t.position.y, t.circleRadius * 0.45, 0, Math.PI*2);
-            ctx.fill();
-        }
-        ctx.shadowBlur = 0;
-        
-        // Non-verbal interactive cue when waiting to draw
-        if (gameState === 'PLAYING') {
-            const pulse = (Math.sin(now * 0.005) + 1) * 0.5;
-            ctx.save();
-            ctx.strokeStyle = `rgba(0, 243, 255, ${0.3 + pulse * 0.4})`;
-            ctx.lineWidth = 2;
-            ctx.setLineDash([8, 6]);
-            ctx.beginPath();
-            ctx.arc(width / 2, height * 0.3, 30 + pulse * 8, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.font = '14px "Segoe UI", sans-serif';
-            ctx.fillStyle = `rgba(255, 255, 255, ${0.5 + pulse * 0.4})`;
-            ctx.textAlign = 'center';
-            ctx.fillText('✏️ DRAW LINE HERE TO SMASH', width / 2, height * 0.3 + 50);
-            ctx.restore();
-        }
+    // Render Particles & Combat Floaters
+    drawParticles(ctx);
+    updateAndDrawFloatTexts(ctx, dt);
 
-        // Draw current drawing path
-        if(gameState === 'DRAWING' && currentPath.length > 0) {
-            ctx.strokeStyle = '#00f3ff';
-            ctx.shadowColor = '#00f3ff';
-            ctx.shadowBlur = 12;
-            ctx.lineWidth = 8;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.beginPath();
-            ctx.moveTo(currentPath[0].x, currentPath[0].y);
-            for(let i=1; i<currentPath.length; i++) ctx.lineTo(currentPath[i].x, currentPath[i].y);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-
-            // Spawn slight drawing spark
-            const lastPt = currentPath[currentPath.length - 1];
-            if (Math.random() < 0.3) {
-                emitParticles(lastPt.x, lastPt.y, '#00f3ff', 1);
-            }
-        }
-        
-        // Draw simulated body
-        if(gameState === 'SIMULATING' && drawnBody) {
-            ctx.fillStyle = '#ffffff';
-            ctx.strokeStyle = '#00f3ff';
-            ctx.lineWidth = 2;
-            ctx.shadowColor = '#00f3ff';
-            ctx.shadowBlur = 10;
-            for(let p of drawnBody.parts) {
-                if(p === drawnBody) continue; 
-                ctx.beginPath();
-                let verts = p.vertices;
-                ctx.moveTo(verts[0].x, verts[0].y);
-                for(let j=1; j<verts.length; j++) ctx.lineTo(verts[j].x, verts[j].y);
-                ctx.closePath();
-                ctx.fill();
-                ctx.stroke();
-            }
-            ctx.shadowBlur = 0;
-        }
-
-        // Update & Render Particles
-        updateParticles(dt);
-        drawParticles(ctx);
-
-        // Update & Render Floating Score Popups
-        updateAndDrawFloatTexts(ctx, dt);
-    }
-    
     ctx.restore();
+  }
+});
+
+// Background Drafting Paper Renderer
+function drawBlueprintBackground(c, w, h) {
+  if (!paperCacheCanvas || paperCacheCanvas.width === 0) buildPaperCache(w, h);
+  if (paperCacheCanvas && paperCacheCanvas.width > 0) {
+    c.drawImage(paperCacheCanvas, 0, 0, w, h);
+  } else {
+    c.fillStyle = '#f6eedb';
+    c.fillRect(0, 0, w, h);
+  }
 }
 
-function gameOver(win) {
-    gameState = 'GAMEOVER';
-    if(win) {
-        playSound('win');
-        triggerTrauma(0.3);
-        emitParticles(width / 2, height / 2, '#39ff14', 40);
-        document.getElementById('endTitle').innerText = "LEVEL CLEARED";
-        document.getElementById('restartBtn').innerText = "NEXT LEVEL";
-        score += 500;
-        level++;
-        store.set('draw_smash_high', Math.max(score, parseInt(store.get('draw_smash_high') || '0')));
-        store.set('draw_smash_level', level);
-        if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
-            window.NexoraSDK.levelComplete({ level: level - 1, score });
-        }
+function drawStaticObstacles(c) {
+  c.save();
+  staticObstacles.forEach(o => {
+    const verts = o.vertices;
+    if (!verts || verts.length === 0) return;
+
+    // Soft cast shadow on drafting paper
+    c.beginPath();
+    c.moveTo(verts[0].x + 3, verts[0].y + 5);
+    for (let j = 1; j < verts.length; j++) c.lineTo(verts[j].x + 3, verts[j].y + 5);
+    c.closePath();
+    c.fillStyle = 'rgba(60, 44, 24, 0.16)';
+    c.fill();
+
+    c.beginPath();
+    c.moveTo(verts[0].x, verts[0].y);
+    for (let j = 1; j < verts.length; j++) c.lineTo(verts[j].x, verts[j].y);
+    c.closePath();
+
+    if (o.label === 'trampoline') {
+      c.fillStyle = '#1d4ed8';
+      c.fill();
+      c.strokeStyle = '#1e3a8a';
+      c.lineWidth = 2.5;
+      c.stroke();
+      c.strokeStyle = '#78716c';
+      c.lineWidth = 2;
+      c.beginPath();
+      const minX = verts[0].x, maxX = verts[1].x, y = verts[2].y;
+      for (let sx = minX + 15; sx < maxX - 10; sx += 20) {
+        c.moveTo(sx, y);
+        c.lineTo(sx + 5, y + 8);
+        c.lineTo(sx - 5, y + 16);
+        c.lineTo(sx, y + 22);
+      }
+      c.stroke();
+    } else if (o.label === 'spike') {
+      c.fillStyle = '#dc2626';
+      c.fill();
+      c.strokeStyle = '#7f1d1d';
+      c.lineWidth = 2;
+      c.stroke();
+    } else if (o.label === 'wood') {
+      c.fillStyle = '#b4783c';
+      c.fill();
+      c.strokeStyle = '#78481c';
+      c.lineWidth = 2.2;
+      c.stroke();
+      c.strokeStyle = '#e7c28e';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(verts[0].x, verts[0].y);
+      c.lineTo(verts[1].x, verts[1].y);
+      c.stroke();
     } else {
-        playSound('fail');
-        triggerTrauma(0.5);
-        document.getElementById('endTitle').innerText = "TRY AGAIN";
-        document.getElementById('restartBtn').innerText = "RETRY";
-        store.set('draw_smash_high', Math.max(score, parseInt(store.get('draw_smash_high') || '0')));
-        try {
-            const GAME_ID = 'draw-to-smash';
-            window.parent.postMessage({
-                type: 'NEXORA_HIGHSCORE',
-                payload: { score: score, gameId: GAME_ID }
-            }, '*');
-            window.parent.postMessage({
-                type: 'NEXORA_GAME_XP',
-                payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-            }, '*');
-        } catch(e) {}
-        window.parent.postMessage({type:'NEXORA_GAME_OVER'}, '*');
+      // Warm Architectural Limestone Plinth with Bevel
+      c.fillStyle = '#8b8170';
+      c.fill();
+      c.strokeStyle = '#4a4337';
+      c.lineWidth = 2.2;
+      c.stroke();
+
+      c.strokeStyle = '#d6cebd';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(verts[0].x, verts[0].y);
+      c.lineTo(verts[1].x, verts[1].y);
+      c.stroke();
     }
-    document.getElementById('finalScore').innerText = score;
-    document.getElementById('gameOverScreen').classList.add('active');
+  });
+  c.restore();
 }
 
-document.getElementById('startBtn').addEventListener('click', () => {
-    document.getElementById('startScreen').classList.remove('active');
-    level = 1;
-    score = 0;
-    comboStreak = 0;
-    document.getElementById('scoreUI').innerText = score;
-    createLevel();
-    gameState = 'PLAYING';
-    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-});
+function drawDynamicProps(c, alpha = 1) {
+  c.save();
+  dynamicProps.forEach(p => {
+    const px = NexoraEngine.lerp(p._prevPos ? p._prevPos.x : p.position.x, p.position.x, alpha);
+    const py = NexoraEngine.lerp(p._prevPos ? p._prevPos.y : p.position.y, p.position.y, alpha);
+    const pa = NexoraEngine.lerpAngle(p._prevAngle !== undefined ? p._prevAngle : p.angle, p.angle, alpha);
+    if (p.label === 'boulder') {
+      c.save();
+      c.translate(px, py);
+      c.rotate(pa);
+      const r = p.radius || 30;
 
-document.getElementById('restartBtn').addEventListener('click', () => {
-    document.getElementById('gameOverScreen').classList.remove('active');
-    if(document.getElementById('restartBtn').innerText === "RETRY") {
-        score = 0;
-        level = 1;
-        document.getElementById('scoreUI').innerText = score;
+      const grad = c.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
+      grad.addColorStop(0, '#d6d3cd');
+      grad.addColorStop(0.68, '#78716c');
+      grad.addColorStop(1, '#44403c');
+      c.fillStyle = grad;
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#292524';
+      c.lineWidth = 2;
+      c.stroke();
+
+      c.strokeStyle = '#44403c';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-r * 0.4, -r * 0.2);
+      c.lineTo(0, 0);
+      c.lineTo(r * 0.5, -r * 0.3);
+      c.moveTo(0, 0);
+      c.lineTo(-r * 0.2, r * 0.5);
+      c.stroke();
+      c.restore();
+    } else if (p.label === 'tnt_barrel') {
+      c.save();
+      c.translate(px, py);
+      c.rotate(pa);
+      const sz = p.barrelSize || 30;
+
+      c.fillStyle = '#dc2626';
+      c.fillRect(-sz/2, -sz * 0.6, sz, sz * 1.2);
+      c.strokeStyle = '#7f1d1d';
+      c.lineWidth = 2;
+      c.strokeRect(-sz/2, -sz * 0.6, sz, sz * 1.2);
+
+      c.fillStyle = '#fef08a';
+      c.fillRect(-sz/2, -sz * 0.2, sz, sz * 0.4);
+      c.fillStyle = '#1e293b';
+      c.font = `bold ${Math.round(sz * 0.32)}px sans-serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('TNT', 0, 0);
+      c.restore();
+    } else {
+      const verts = p.vertices;
+      if (!verts || verts.length === 0) return;
+      c.save();
+      c.translate(px, py);
+      c.rotate(pa - p.angle);
+      c.translate(-p.position.x, -p.position.y);
+      c.beginPath();
+      c.moveTo(verts[0].x, verts[0].y);
+      for (let j = 1; j < verts.length; j++) c.lineTo(verts[j].x, verts[j].y);
+      c.closePath();
+      c.fillStyle = '#a4713b';
+      c.fill();
+      c.strokeStyle = '#5c3b1a';
+      c.lineWidth = 2;
+      c.stroke();
+      c.restore();
     }
-    comboStreak = 0;
-    createLevel();
-    gameState = 'PLAYING';
+  });
+  c.restore();
+}
+
+function drawDrawnBodies(c, alpha = 1) {
+  c.save();
+  drawnBodies.forEach(b => {
+    const bx = NexoraEngine.lerp(b._prevPos ? b._prevPos.x : b.position.x, b.position.x, alpha);
+    const by = NexoraEngine.lerp(b._prevPos ? b._prevPos.y : b.position.y, b.position.y, alpha);
+    const ba = NexoraEngine.lerpAngle(b._prevAngle !== undefined ? b._prevAngle : b.angle, b.angle, alpha);
+    c.save();
+    c.translate(bx, by);
+    c.rotate(ba - b.angle);
+    c.translate(-b.position.x, -b.position.y);
+    c.fillStyle = '#334155';
+    c.strokeStyle = '#1e3a8a';
+    c.lineWidth = 2.4;
+    b.parts.forEach(p => {
+      if (p === b) return;
+      c.beginPath();
+      const verts = p.vertices;
+      c.moveTo(verts[0].x, verts[0].y);
+      for (let j = 1; j < verts.length; j++) c.lineTo(verts[j].x, verts[j].y);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    });
+    c.restore();
+  });
+  c.restore();
+}
+
+// Mischievous Smiling Bad Eggs
+function drawBadEggs(c, now, alpha = 1, dt = 1/60) {
+  c.save();
+  eggs.forEach(egg => {
+    if (egg.shattered) return;
+    const ex = NexoraEngine.lerp(egg._prevPos ? egg._prevPos.x : egg.position.x, egg.position.x, alpha);
+    const ey = NexoraEngine.lerp(egg._prevPos ? egg._prevPos.y : egg.position.y, egg.position.y, alpha);
+    const ea = NexoraEngine.lerpAngle(egg._prevAngle !== undefined ? egg._prevAngle : egg.angle, egg.angle, alpha);
+    c.save();
+    c.translate(ex, ey);
+    c.rotate(ea);
+
+    const r = egg.customSize || 25;
+
+    // Ground contact shadow
+    c.fillStyle = 'rgba(65, 48, 28, 0.18)';
+    c.beginPath();
+    c.ellipse(2, r * 0.96, r * 0.85, r * 0.22, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Egg Shape (oval elongated at top)
+    c.beginPath();
+    c.ellipse(0, 0, r * 0.9, r * 1.15, 0, 0, Math.PI * 2);
+
+    // Warm toasted cream shell gradient
+    const grad = c.createRadialGradient(-r * 0.25, -r * 0.35, 2, 0, 0, r * 1.15);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.6, '#fef3c7');
+    grad.addColorStop(1, '#d6b48a');
+    c.fillStyle = grad;
+    c.fill();
+    c.strokeStyle = egg.isKing ? '#b45309' : '#78583a';
+    c.lineWidth = egg.isKing ? 3 : 2.2;
+    c.stroke();
+
+    // Crack lines if cracked
+    if (egg.cracked) {
+      c.strokeStyle = '#57534e';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-r * 0.5, -r * 0.2);
+      c.lineTo(-r * 0.1, 0);
+      c.lineTo(-r * 0.4, r * 0.4);
+      c.stroke();
+    }
+
+    // King Egg Crown
+    if (egg.isKing) {
+      c.fillStyle = '#facc15';
+      c.strokeStyle = '#a16207';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-r * 0.6, -r * 0.9);
+      c.lineTo(-r * 0.7, -r * 1.35);
+      c.lineTo(-r * 0.25, -r * 1.1);
+      c.lineTo(0, -r * 1.45);
+      c.lineTo(r * 0.25, -r * 1.1);
+      c.lineTo(r * 0.7, -r * 1.35);
+      c.lineTo(r * 0.6, -r * 0.9);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+
+    // Cartoon Bad Egg Face: Mischievous smile & blinking eyes
+    egg.blinkTimer -= dt;
+    if (egg.blinkTimer <= 0) {
+      egg.blinkTimer = cosmeticRand() * 3.5 + 2.0;
+      egg.blinkAlpha = 1;
+    }
+    if (egg.blinkAlpha > 0) egg.blinkAlpha -= dt * 3.6;
+
+    // Angled villain eyebrows
+    c.strokeStyle = '#1e293b';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(-r * 0.45, -r * 0.35);
+    c.lineTo(-r * 0.1, -r * 0.18);
+    c.moveTo(r * 0.45, -r * 0.35);
+    c.lineTo(r * 0.1, -r * 0.18);
+    c.stroke();
+
+    // Eyes
+    if (egg.blinkAlpha > 0.3) {
+      c.beginPath();
+      c.moveTo(-r * 0.35, -r * 0.1); c.lineTo(-r * 0.15, -r * 0.1);
+      c.moveTo(r * 0.15, -r * 0.1); c.lineTo(r * 0.35, -r * 0.1);
+      c.stroke();
+    } else {
+      c.fillStyle = '#0f172a';
+      c.beginPath();
+      c.arc(-r * 0.25, -r * 0.1, 3.5, 0, Math.PI * 2);
+      c.arc(r * 0.25, -r * 0.1, 3.5, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(-r * 0.25 - 1, -r * 0.1 - 1, 1.2, 0, Math.PI * 2);
+      c.arc(r * 0.25 - 1, -r * 0.1 - 1, 1.2, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // Smirking grinning mouth
+    c.strokeStyle = '#1e293b';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(0, r * 0.15, r * 0.35, 0.2, Math.PI - 0.2);
+    c.stroke();
+
+    c.restore();
+  });
+  c.restore();
+}
+
+function drawPortalRing(c, x, y, radius, color, time) {
+  c.save();
+  c.translate(x, y);
+  const rot = time * 0.003;
+  c.rotate(rot);
+
+  c.fillStyle = color === '#00f3ff' ? 'rgba(37, 99, 235, 0.14)' : 'rgba(217, 119, 6, 0.14)';
+  c.beginPath();
+  c.arc(0, 0, radius, 0, Math.PI * 2);
+  c.fill();
+
+  c.strokeStyle = color === '#00f3ff' ? '#1d4ed8' : '#d97706';
+  c.lineWidth = 4;
+  c.setLineDash([12, 8]);
+  c.beginPath();
+  c.arc(0, 0, radius, 0, Math.PI * 2);
+  c.stroke();
+
+  c.rotate(-rot * 2);
+  c.setLineDash([8, 6]);
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(0, 0, radius * 0.65, 0, Math.PI * 2);
+  c.stroke();
+  c.restore();
+}
+
+// --- 10. UI & Modal Event Bindings ---
+document.getElementById('btn-play-game').addEventListener('click', () => {
+  document.getElementById('modal-start').classList.add('hidden');
+  getAudioCtx();
+  createLevel(0);
 });
 
-rafId = requestAnimationFrame(update);
+document.getElementById('btn-next-level').addEventListener('click', () => {
+  document.getElementById('modal-victory').classList.add('hidden');
+  createLevel(currentLevelIdx + 1);
+});
+
+document.getElementById('btn-replay-level').addEventListener('click', () => {
+  document.getElementById('modal-victory').classList.add('hidden');
+  createLevel(currentLevelIdx);
+});
+
+document.getElementById('btn-fail-retry').addEventListener('click', () => {
+  document.getElementById('modal-fail').classList.add('hidden');
+  createLevel(currentLevelIdx);
+});
+
+document.getElementById('btn-levels').addEventListener('click', () => {
+  openLevelSelect();
+});
+document.getElementById('btn-open-levelselect').addEventListener('click', () => {
+  openLevelSelect();
+});
+document.getElementById('btn-fail-levels').addEventListener('click', () => {
+  document.getElementById('modal-fail').classList.add('hidden');
+  openLevelSelect();
+});
+document.getElementById('btn-close-levels').addEventListener('click', () => {
+  document.getElementById('modal-levels').classList.add('hidden');
+});
+
+function openLevelSelect() {
+  const container = document.getElementById('level-grid-container');
+  container.innerHTML = '';
+  for (let i = 0; i < LEVEL_DEFS.length; i++) {
+    const isUnlocked = i < unlockedLevels;
+    const card = document.createElement('div');
+    card.className = `level-card ${isUnlocked ? 'unlocked' : 'locked'} ${i === currentLevelIdx ? 'current' : ''}`;
+    
+    let starStr = '☆☆☆';
+    const s = levelStars[i] || 0;
+    if (s === 3) starStr = '★★★';
+    else if (s === 2) starStr = '★★☆';
+    else if (s === 1) starStr = '★☆☆';
+
+    card.innerHTML = `
+      <div class="lc-num">${i + 1}</div>
+      <div class="lc-stars">${isUnlocked ? starStr : '🔒'}</div>
+    `;
+
+    if (isUnlocked) {
+      card.addEventListener('click', () => {
+        document.getElementById('modal-levels').classList.add('hidden');
+        document.getElementById('modal-start').classList.add('hidden');
+        document.getElementById('modal-fail').classList.add('hidden');
+        document.getElementById('modal-victory').classList.add('hidden');
+        getAudioCtx();
+        createLevel(i);
+      });
+    }
+    container.appendChild(card);
+  }
+  document.getElementById('modal-levels').classList.remove('hidden');
+}
+
+// Initial Viewport & Animation Loop Start
+resize();
+framePacer.start();
+function _rebaseEngineClock() {
+  if (framePacer) {
+    framePacer.lastTimestamp = performance.now();
+    framePacer.accumulator = 0;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) _rebaseEngineClock();
+});
+window.addEventListener('nexora:resume', _rebaseEngineClock);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+          if (typeof framePacer !== 'undefined' && framePacer && typeof framePacer.stop === 'function') { framePacer.stop(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed && typeof framePacer !== 'undefined' && framePacer && typeof framePacer.start === 'function') { framePacer.start(); }
+        }, false);
+      }
 </script>
 </body>
 </html>

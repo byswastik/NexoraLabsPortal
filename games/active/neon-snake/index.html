@@ -1,597 +1,1478 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<style>
-  body, canvas {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Viper Arcade</title>
+<title>Slither Surge</title>
 <style>
-  body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #03140c; overflow: hidden; touch-action: none; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; }
-  canvas { display: block; width: 100%; height: 100%; }
-  #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; box-sizing: border-box; z-index: 10; }
-  .hud-dock { display: flex; justify-content: space-between; width: 100%; pointer-events: none; }
-  .hud-pill {
-    background: rgba(4, 24, 14, 0.82);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 255, 128, 0.25);
-    border-radius: 30px;
-    padding: 8px 18px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #e2e8f0;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-    display: flex; gap: 8px; align-items: center;
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body, html {
+    width: 100%; height: 100%; overflow: hidden;
+    background-color: #d6e4d2; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #163024;
   }
-  .hud-pill span.emerald { color: #00ff88; text-shadow: 0 0 10px rgba(0, 255, 136, 0.5); }
-  .hud-pill span.ruby { color: #ff0055; text-shadow: 0 0 10px rgba(255, 0, 85, 0.5); }
-  .hud-pill span.gold { color: #ffd700; }
-  
+  #gameCanvas, canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #ui {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 14px 16px; box-sizing: border-box; z-index: 10;
+  }
+  .hud-dock { display: flex; justify-content: space-between; width: 100%; pointer-events: none; gap: 8px; flex-wrap: wrap; }
+  .hud-pill {
+    background: rgba(252, 250, 244, 0.92);
+    border: 1.5px solid rgba(30, 74, 52, 0.24); border-radius: 20px;
+    padding: 7px 16px; font-size: 13px; font-weight: 800; color: #243e32;
+    box-shadow: 0 4px 14px rgba(18, 42, 28, 0.14);
+    display: flex; gap: 7px; align-items: center;
+  }
+  .hud-pill span.emerald { color: #047857; }
+  .hud-pill span.ruby { color: #be123c; }
+  .hud-pill span.gold { color: #b45309; }
+  .hud-pill span.ghost { color: #7e22ce; }
+
+  /* Power Status Banner */
+  #status-banner {
+    position: absolute; top: 64px; left: 16px; display: flex; flex-direction: column; gap: 6px;
+    pointer-events: none; z-index: 10;
+  }
+  .status-tag {
+    background: rgba(252, 250, 244, 0.94); border-left: 4px solid #047857;
+    padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.8px;
+    box-shadow: 0 4px 12px rgba(18, 42, 28, 0.16); text-transform: uppercase; color: #163024;
+  }
+
+  /* Touch Dash Button (shown only on coarse pointers or active touch) */
+  #dash-btn {
+    position: absolute; bottom: 22px; right: 20px; width: 64px; height: 64px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #34d399, #047857);
+    border: 2.5px solid rgba(255, 255, 255, 0.85); color: #ffffff; font-weight: 900; font-size: 12px;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; pointer-events: auto; touch-action: pan-y !important;
+    box-shadow: 0 8px 22px rgba(4, 120, 87, 0.38), inset 0 2px 6px rgba(255,255,255,0.45);
+    z-index: 25; transition: transform 0.1s, box-shadow 0.1s;
+  }
+  @media (pointer: coarse) {
+    #dash-btn { display: flex; }
+  }
+  #dash-btn.touch-visible { display: flex; }
+  #dash-btn:active, #dash-btn.active { transform: scale(0.92); box-shadow: 0 4px 14px rgba(4, 120, 87, 0.6); }
+
+  /* Overlay Modal */
   #screens {
     position: absolute; inset: 0;
     display: flex; flex-direction: column; justify-content: center; align-items: center;
-    background: rgba(3, 16, 10, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    z-index: 20; padding: 20px;
+    background: rgba(21, 44, 32, 0.42);
+    z-index: 30; padding: 20px;
   }
   .screen-card {
-    background: rgba(6, 28, 18, 0.9);
-    border: 1px solid rgba(0, 255, 136, 0.35);
-    border-radius: 24px;
-    padding: 38px 46px;
-    text-align: center;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 255, 136, 0.15);
-    max-width: 420px; width: 88%;
+    background: linear-gradient(155deg, #fcfaf4 0%, #eef5ec 100%);
+    border: 2px solid rgba(21, 94, 62, 0.35); border-radius: 24px;
+    padding: 32px 38px; text-align: center;
+    box-shadow: 0 20px 52px rgba(15, 36, 25, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    max-width: 440px; width: 92%; max-height: 90vh; overflow-y: auto;
+    touch-action: pan-y !important;
   }
   .meadow-badge {
-    display: inline-block;
-    font-size: 11px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: #00ff88;
-    border: 1px solid rgba(0, 255, 136, 0.35);
-    padding: 4px 12px;
-    border-radius: 14px;
-    margin-bottom: 16px;
-    background: rgba(0, 255, 136, 0.08);
+    display: inline-block; font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase;
+    color: #065f46; border: 1px solid rgba(6, 95, 70, 0.3); padding: 4px 12px;
+    border-radius: 14px; margin-bottom: 12px; background: rgba(16, 185, 129, 0.12); font-weight: 800;
   }
   .title {
-    color: #00ff88; font-size: 34px; font-weight: 800;
-    text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
-    margin-bottom: 12px; letter-spacing: 1.5px;
-    text-transform: uppercase;
+    color: #064e3b; font-size: 30px; font-weight: 900;
+    margin-bottom: 8px; letter-spacing: 0.6px; text-transform: uppercase;
   }
   .btn {
-    padding: 14px 38px;
-    background: linear-gradient(135deg, #00ff88 0%, #059669 100%);
-    border: none; color: #03140c;
-    font-size: 16px; font-weight: 800; cursor: pointer;
-    text-transform: uppercase; letter-spacing: 1.5px;
-    border-radius: 14px; box-shadow: 0 4px 20px rgba(0, 255, 136, 0.4);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    margin-top: 16px; pointer-events: auto;
+    padding: 13px 36px;
+    background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-size: 15px; font-weight: 800; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 1.4px; border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(4, 120, 87, 0.32); transition: all 0.2s;
+    margin-top: 12px; pointer-events: auto; touch-action: pan-y !important;
   }
-  .btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 30px rgba(0, 255, 136, 0.6);
-  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(4, 120, 87, 0.45); }
   .btn:active { transform: translateY(0); }
+
+  .legend-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; text-align: left;
+    font-size: 11px; font-weight: 600; color: #2d4c3e;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(20, 60, 40, 0.06); border: 1px solid rgba(20, 60, 40, 0.12);
+    padding: 7px 9px; border-radius: 8px;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  @media (max-width: 560px), (max-height: 440px) {
+    #ui { padding: 8px 8px; }
+    .hud-dock { gap: 4px; }
+    .hud-pill { padding: 5px 9px; font-size: 11px; gap: 4px; border-radius: 14px; }
+    #status-banner { top: 52px; left: 8px; }
+    #dash-btn { bottom: 32px; right: 14px; width: 54px; height: 54px; font-size: 11px; }
+    #touch-hint { font-size: 9.5px !important; bottom: 8px !important; padding: 0 8px; }
+    #screens { padding: 10px; }
+    .screen-card { padding: 18px 18px; border-radius: 18px; max-height: calc(100vh - 18px); }
+    .meadow-badge { font-size: 10px; padding: 3px 10px; margin-bottom: 8px; }
+    .title { font-size: 22px; margin-bottom: 6px; }
+    .legend-grid { gap: 5px; margin: 10px 0; font-size: 10px; }
+    .btn { padding: 10px 28px; font-size: 13px; margin-top: 8px; }
+  }
+  @media (max-height: 320px) {
+    .screen-card { padding: 10px 14px; }
+    .meadow-badge, .legend-grid { display: none; }
+    .title { font-size: 19px; margin-bottom: 4px; }
+    .btn { padding: 7px 24px; font-size: 12px; margin-top: 4px; }
+  }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
+
 <div id="ui">
   <div class="hud-dock">
     <div class="hud-pill">SCORE: <span id="scoreEl" class="emerald">0</span></div>
+    <div class="hud-pill">LENGTH: <span id="lengthEl" class="emerald">24</span></div>
     <div class="hud-pill">STREAK: <span id="streakEl" class="ruby">0</span></div>
     <div class="hud-pill">BEST: <span id="highEl" class="gold">0</span></div>
   </div>
 </div>
-<div id="touch-hint" style="position:absolute; bottom:16px; left:0; right:0; text-align:center; color:rgba(0,255,136,0.6); font-size:12px; font-weight:600; letter-spacing:1px; pointer-events:none; z-index:10;">
-  ◀ TAP LEFT TO TURN CCW | TAP RIGHT TO TURN CW ▶
+
+<div id="status-banner"></div>
+
+<button id="dash-btn" aria-label="Dash Boost">DASH</button>
+
+<div id="touch-hint" style="position:absolute; bottom:10px; left:0; right:0; text-align:center; color:rgba(22, 48, 36, 0.72); font-size:11px; font-weight:700; letter-spacing:0.6px; pointer-events:none; z-index:10;">
+  A / D OR LEFT / RIGHT ARROWS TO STEER • HOLD SPACE TO SPRINT
 </div>
+<script>
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+    const thInit = document.getElementById('touch-hint');
+    if (thInit) thInit.textContent = 'TAP LEFT / RIGHT TO STEER • HOLD DASH TO SPRINT';
+  }
+</script>
+
 <div id="screens">
   <div class="screen-card">
-    <div class="meadow-badge">EMERALD MEADOW // RUBY APPLES</div>
-    <div class="title" id="screenTitle">VIPER ARCADE</div>
-    <p style="color:#94a3b8; font-size:14px; line-height:1.6; margin:0 0 20px 0;">
-      Guide the emerald viper through the lush meadow.<br>Gather radiant ruby apples to build your combo.
+    <div class="meadow-badge">BOTANICAL GARDEN ARENA</div>
+    <h1 class="title" id="screenTitle">SLITHER SURGE</h1>
+    <p class="start-blurb" style="color:#375748; font-size:13px; line-height:1.5; margin:0 0 12px 0;">
+      Glide across sunlit terrazzo stones and harvest orchard fruit. Hold Dash to surge at 2x speed, slip past yourself with Plum Crystals, and chain streaks.
     </p>
-    <div class="hud" id="finalScore" style="display:none; margin-bottom: 16px; font-size:16px; color:#e2e8f0;"></div>
-    <button class="btn" id="startBtn">START VIPER</button>
+
+    <div class="legend-grid">
+      <div class="legend-item"><span class="dot" style="background:#059669; border:1.5px solid #064e3b;"></span> Jade Lime (+10)</div>
+      <div class="legend-item"><span class="dot" style="background:#f59e0b; border:1.5px solid #92400e;"></span> Golden Persimmon (3x)</div>
+      <div class="legend-item"><span class="dot" style="background:#0284c7; border:1.5px solid #075985;"></span> Azure Dewberry (Speed)</div>
+      <div class="legend-item"><span class="dot" style="background:#9333ea; border:1.5px solid #581c87;"></span> Amethyst Plum (Phase)</div>
+    </div>
+
+    <div class="hud" id="finalScore" style="display:none; margin-bottom: 12px; font-size:14px; color:#1e3a2c; font-weight:800;"></div>
+    <button class="btn" id="startBtn">PLAY</button>
   </div>
 </div>
 
 <script>
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+// ── Procedural Web Audio API Engine ───────────────────────────────────
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let masterGain = null;
+function _ensureSnakeAudio() {
+  if (!audioCtx) {
+    if (window.NexoraSDK && NexoraSDK.audio && typeof NexoraSDK.audio.ensureContext === 'function') {
+      audioCtx = NexoraSDK.audio.ensureContext();
+    } else if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx) {
+      if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+        NexoraSDK.registerAudioContext(audioCtx);
+      }
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+      if (typeof audioCtx.createDynamicsCompressor === 'function') {
+        const comp = audioCtx.createDynamicsCompressor();
+        if (comp.threshold) comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+        if (comp.ratio) comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+        masterGain.connect(comp);
+        comp.connect(audioCtx.destination);
+      } else {
+        masterGain.connect(audioCtx.destination);
+      }
+    }
+  }
+  return audioCtx;
+}
+
 let isMuted = false;
 let highScore = 0;
 let foodStreak = 0;
 
-try {
-  if (window.NexoraSDK && NexoraSDK.storage) {
-    highScore = NexoraSDK.storage.get('neon_snake_highscore', 0) || 0;
-    const hEl = document.getElementById('highEl');
+// Safe persistence
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch (e) {
+    hasLS = false;
+  }
+  return {
+    get: (k, fb = null) => {
+      try {
+        if (window.NexoraSDK && NexoraSDK.storage) {
+          const v = NexoraSDK.storage.get(k);
+          if (v !== undefined && v !== null) return v;
+        }
+      } catch (e) {}
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      try {
+        if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set(k, v);
+      } catch (e) {}
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+      }
+    }
+  };
+})();
+
+highScore = parseInt(store.get('neon_snake_highscore', 0) || '0', 10);
+const hEl = document.getElementById('highEl');
+if (hEl) hEl.innerText = highScore;
+function _hydrateHighScore() {
+  const b = parseInt(store.get('neon_snake_highscore', 0) || '0', 10) || 0;
+  if (b > highScore) {
+    highScore = b;
     if (hEl) hEl.innerText = highScore;
   }
-} catch(e) {}
+}
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  NexoraSDK.storage.onStateLoaded(_hydrateHighScore);
+}
+window.addEventListener('nexora:state:hydrated', _hydrateHighScore);
+window.addEventListener('nexora:state_hydrated', _hydrateHighScore);
 
 if (window.NexoraSDK) {
-  NexoraSDK.registerAudioContext(audioCtx);
   NexoraSDK.onMute((m) => {
-    isMuted = m;
+    isMuted = !!m;
     if (NexoraSDK.audio) NexoraSDK.audio.setMuted(m);
-    if (isMuted && audioCtx) audioCtx.suspend();
-    else if (!isMuted && audioCtx) audioCtx.resume();
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(isMuted ? 0.0001 : 0.85, audioCtx.currentTime, 0.015);
+    }
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(()=>{});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+    }
   });
   NexoraSDK.onDestroy(() => {
+      __nexoraDestroyed = true;
+      if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
     gameState = 'over';
+    if (engine) engine.stop();
     if (rafId) cancelAnimationFrame(rafId);
     if (NexoraSDK.audio) NexoraSDK.audio.destroy();
-    if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
-      try { audioCtx.close(); } catch(err){}
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err){}
     }
     if (canvas) { canvas.width = 0; canvas.height = 0; }
   });
+}
+
+function playTone(freq, type='triangle', duration=0.14, gainVal=0.16, pitchDrop=0, filterHz=2400) {
+  if (isMuted || (window.NexoraSDK && NexoraSDK.isMuted)) return;
+  const ctx = _ensureSnakeAudio();
+  if (!ctx || !masterGain) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume().catch(()=>{});
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (pitchDrop !== 0) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq - pitchDrop), now + duration);
+    }
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterHz, now);
+    filter.Q.setValueAtTime(1.2, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(Math.max(0.0001, gainVal), now + Math.min(0.004, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.006, duration - 0.004));
+    gain.gain.linearRampToValueAtTime(0, now + duration);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch (_) {} };
+    osc.start(now);
+    osc.stop(now + duration);
+  } catch(e) {}
 }
 
 function playSound(type) {
-  let _m = false;
-  if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-  if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-  if (typeof muted !== 'undefined' && muted) _m = true;
-  if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-  if (_m) return;
-
-  if (window.NexoraSDK && NexoraSDK.audio) {
-    if (type === 'eat') {
-      NexoraSDK.audio.playCombo(foodStreak);
-      return;
-    } else if (type === 'over') {
-      NexoraSDK.audio.playDeath();
-      return;
-    }
-  }
-
-  if (typeof audioCtx === 'undefined' || !audioCtx) return;
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  const now = audioCtx.currentTime;
-  
+  if (isMuted || (window.NexoraSDK && NexoraSDK.isMuted)) return;
+  const marimbaScale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
   if (type === 'eat') {
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(600, now);
-    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
-    gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-    osc.start(now); osc.stop(now + 0.1);
+    const note = marimbaScale[Math.min(marimbaScale.length - 1, foodStreak % marimbaScale.length)] * (foodStreak >= 10 ? 1.5 : 1);
+    playTone(note, 'triangle', 0.14, 0.2, -12, 2800);
+    playTone(note * 2, 'sine', 0.08, 0.08, 0, 3600);
+    if (foodStreak >= 5) playTone(note * 1.5, 'sine', 0.11, 0.07, 0, 3400);
+  } else if (type === 'golden') {
+    playTone(587.33, 'triangle', 0.18, 0.22, 0, 3200);
+    playTone(880, 'sine', 0.26, 0.18, 0, 4000);
+    playTone(1174.66, 'sine', 0.32, 0.12, 0, 4200);
+  } else if (type === 'blossom') {
+    [523.25, 659.25, 783.99, 1046.5].forEach((hz, idx) => {
+      setTimeout(() => playTone(hz, 'triangle', 0.16, 0.14, 0, 3600), idx * 42);
+    });
+  } else if (type === 'speed') {
+    playTone(440, 'triangle', 0.16, 0.18, -220, 2600);
+    playTone(660, 'sine', 0.22, 0.12, -220, 3400);
+  } else if (type === 'ghost') {
+    playTone(392, 'sine', 0.34, 0.18, -196, 1800);
+    playTone(587.33, 'triangle', 0.28, 0.10, -140, 2000);
+  } else if (type === 'dash') {
+    playTone(210, 'triangle', 0.07, 0.07, 45, 950);
   } else if (type === 'over') {
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(200, now);
-    osc.frequency.exponentialRampToValueAtTime(50, now + 0.5);
-    gain.gain.setValueAtTime(0.4, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
-    osc.start(now); osc.stop(now + 0.5);
+    playTone(196, 'triangle', 0.38, 0.28, 125, 900);
+    playTone(98, 'sine', 0.52, 0.32, 42, 600);
   }
 }
 
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'neon-snake' }, '*');
 window.addEventListener("message", (e) => {
-  if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
-    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+  if (!e.data) return;
+  const type = e.data.type || e.data;
+  const payload = e.data.payload || {};
+  if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
+    isMuted = !!(payload.isMuted ?? e.data.isMuted ?? e.data.muted ?? !isMuted);
     if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.setMuted(isMuted);
-  } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(isMuted ? 0.0001 : 0.85, audioCtx.currentTime, 0.015);
+    }
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(()=>{});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+    }
+  } else if (type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
     gameState = 'over';
     if (rafId) cancelAnimationFrame(rafId);
     if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.destroy();
-    if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
-      try { audioCtx.close(); } catch(err){}
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err){}
     }
     if (canvas) { canvas.width = 0; canvas.height = 0; }
+  } else if (type === 'NEXORA_RESTART_GAME') {
+    initGame();
   }
 });
 
+// ── Setup Canvas & Rendering Surface ─────────────────────────────────
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('scoreEl');
+const lengthEl = document.getElementById('lengthEl');
 const streakEl = document.getElementById('streakEl');
 const highEl = document.getElementById('highEl');
 const screens = document.getElementById('screens');
 const startBtn = document.getElementById('startBtn');
 const screenTitle = document.getElementById('screenTitle');
 const finalScore = document.getElementById('finalScore');
+const statusBanner = document.getElementById('status-banner');
+const dashBtn = document.getElementById('dash-btn');
+
+const cosmeticRand = () => (window.NexoraSDK && typeof NexoraSDK.cosmeticRandom === 'function')
+  ? NexoraSDK.cosmeticRandom()
+  : Math.random();
+
+let bgCacheCanvas = null;
+let bgCacheDpr = 1;
+function releaseRenderCaches() {
+  if (bgCacheCanvas) { bgCacheCanvas.width = 0; bgCacheCanvas.height = 0; bgCacheCanvas = null; }
+}
+
+function buildGardenCache() {
+  if (!width || !height || __nexoraDestroyed) return;
+  if (!bgCacheCanvas) bgCacheCanvas = document.createElement('canvas');
+  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  bgCacheDpr = dpr;
+  bgCacheCanvas.width = Math.max(1, Math.round(width * dpr));
+  bgCacheCanvas.height = Math.max(1, Math.round(height * dpr));
+  const bctx = bgCacheCanvas.getContext('2d');
+  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Sunlit botanical terrazzo limestone base
+  const baseGrad = bctx.createLinearGradient(0, 0, width, height);
+  baseGrad.addColorStop(0, '#e8efe2');
+  baseGrad.addColorStop(0.5, '#d7e6d1');
+  baseGrad.addColorStop(1, '#c5dac1');
+  bctx.fillStyle = baseGrad;
+  bctx.fillRect(0, 0, width, height);
+
+  // Sunlit flagstone terrazzo tiles
+  const tile = 56;
+  const cols = Math.ceil(width / tile);
+  const rows = Math.ceil(height / tile);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tx = c * tile;
+      const ty = r * tile;
+      const hash = ((c * 73856093) ^ (r * 19349663)) >>> 0;
+      const shade = (hash % 5) - 2;
+      const alt = (r + c) % 2 === 0;
+      bctx.fillStyle = alt
+        ? `rgba(248, 250, 242, ${0.32 + shade * 0.03})`
+        : `rgba(182, 209, 178, ${0.22 + shade * 0.025})`;
+      bctx.fillRect(tx + 1.5, ty + 1.5, tile - 3, tile - 3);
+
+      // Subtle bevel edge highlight & mortar shadow
+      bctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      bctx.lineWidth = 1;
+      bctx.beginPath();
+      bctx.moveTo(tx + 2, ty + tile - 2);
+      bctx.lineTo(tx + 2, ty + 2);
+      bctx.lineTo(tx + tile - 2, ty + 2);
+      bctx.stroke();
+
+      // Terrazzo mineral chips (deterministic hash)
+      const chips = 2 + (hash % 3);
+      for (let k = 0; k < chips; k++) {
+        const ch = (hash >> (k * 5)) & 31;
+        const cx = tx + 8 + ((ch * 13 + k * 19) % (tile - 16));
+        const cy = ty + 8 + ((ch * 29 + k * 11) % (tile - 16));
+        bctx.fillStyle = k === 0 ? 'rgba(180, 145, 95, 0.22)' : 'rgba(56, 108, 76, 0.16)';
+        bctx.beginPath();
+        bctx.arc(cx, cy, 1.4 + (ch % 2) * 0.6, 0, Math.PI * 2);
+        bctx.fill();
+      }
+
+      // Scattered clover / moss tufts along seams
+      if (hash % 7 === 0) {
+        bctx.fillStyle = 'rgba(34, 110, 68, 0.20)';
+        bctx.beginPath();
+        bctx.arc(tx + 12, ty + 14, 4, 0, Math.PI * 2);
+        bctx.arc(tx + 17, ty + 12, 3.5, 0, Math.PI * 2);
+        bctx.arc(tx + 15, ty + 17, 3.2, 0, Math.PI * 2);
+        bctx.fill();
+      }
+    }
+  }
+
+  // Diagonal dappled garden sunlight beam
+  const sunBeam = bctx.createLinearGradient(0, 0, width * 0.75, height * 0.75);
+  sunBeam.addColorStop(0, 'rgba(255, 250, 224, 0.34)');
+  sunBeam.addColorStop(0.55, 'rgba(255, 250, 224, 0.08)');
+  sunBeam.addColorStop(1, 'rgba(255, 250, 224, 0)');
+  bctx.fillStyle = sunBeam;
+  bctx.fillRect(0, 0, width, height);
+
+  // Corner botanical foliage leaves framing the courtyard
+  const corners = [
+    { x: 0, y: 0, sx: 1, sy: 1 },
+    { x: width, y: 0, sx: -1, sy: 1 },
+    { x: 0, y: height, sx: 1, sy: -1 },
+    { x: width, y: height, sx: -1, sy: -1 }
+  ];
+  for (const cn of corners) {
+    bctx.save();
+    bctx.translate(cn.x, cn.y);
+    bctx.scale(cn.sx, cn.sy);
+    for (let i = 0; i < 4; i++) {
+      bctx.save();
+      bctx.rotate(0.18 + i * 0.34);
+      bctx.fillStyle = i % 2 === 0 ? 'rgba(22, 83, 52, 0.24)' : 'rgba(46, 125, 78, 0.20)';
+      bctx.beginPath();
+      bctx.ellipse(36 + i * 6, 12, 34, 11, 0.15, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.restore();
+    }
+    bctx.restore();
+  }
+
+  // Soft recessed courtyard stone rim
+  bctx.strokeStyle = 'rgba(28, 72, 48, 0.38)';
+  bctx.lineWidth = 6;
+  bctx.strokeRect(3, 3, width - 6, height - 6);
+}
 
 let width, height;
 function resize() {
-  width = canvas.width = window.innerWidth;
-  height = canvas.height = window.innerHeight;
+  const w = window.innerWidth || 800;
+  const h = window.innerHeight || 600;
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: w, height: h });
+    width = m.logicalWidth;
+    height = m.logicalHeight;
+  } else {
+    const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, isMobile ? 2.5 : 3.0));
+    width = w;
+    height = h;
+    const tw = Math.round(w * dpr);
+    const th = Math.round(h * dpr);
+    if (canvas.width !== tw || canvas.height !== th) {
+      canvas.width = tw;
+      canvas.height = th;
+    }
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(tw / w, 0, 0, th / h, 0, 0);
+  }
+  buildGardenCache();
+  if (typeof gameState !== 'undefined' && gameState === 'title' && typeof snake !== 'undefined') {
+    if (!snake.length) {
+      for (let i = 0; i < 24; i++) snake.push({ x: width * 0.5, y: height * 0.54 + i * 5.5 });
+      snake.angle = -Math.PI / 2;
+      prevHeadX = snake[0].x;
+      prevHeadY = snake[0].y;
+    }
+    if (typeof foodItems !== 'undefined' && !foodItems.length && typeof spawnFoodItem === 'function') {
+      for (let i = 0; i < 10; i++) spawnFoodItem();
+      spawnFoodItem('golden');
+    }
+    if (typeof render === 'function') render(performance.now(), 1, 0);
+  }
 }
-window.addEventListener('resize', resize);
-resize();
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+}
+let _nsResizeRaf = 0;
+window.addEventListener('resize', () => {
+  if (_nsResizeRaf) cancelAnimationFrame(_nsResizeRaf);
+  _nsResizeRaf = requestAnimationFrame(resize);
+});
 
-let gameState = 'title', rafId, lastTime = 0;
-let snake, food, score, turnDir;
+// ── Game State & Entities ─────────────────────────────────────────────
+let gameState = 'title', rafId, engine = null;
+let prevHeadX = 0, prevHeadY = 0, prevAngle = -Math.PI / 2;
+let snake = [];
+let foodItems = [];
+let score = 0;
+let growPending = 0;
+let distanceAccumulator = 0;
+let dashCooldown = 0;
+let isDashing = false;
 
+// Active Power-ups
+let speedTimer = 0;
+let ghostTimer = 0;
+
+// Trailing screen trauma
+let screenTrauma = 0;
+function triggerTrauma(amt) {
+  screenTrauma = Math.min(1.0, screenTrauma + amt);
+}
+
+// Particle System
+const MAX_PARTICLES = 250;
+const particles = [];
+function spawnParticle(x, y, color, speed=4, size=3, life=0.6) {
+  if (particles.length >= MAX_PARTICLES) particles.shift();
+  const ang = cosmeticRand() * Math.PI * 2;
+  const spd = (cosmeticRand() * 0.7 + 0.3) * speed * 40;
+  particles.push({
+    x, y,
+    vx: Math.cos(ang) * spd,
+    vy: Math.sin(ang) * spd,
+    color,
+    size: cosmeticRand() * size + 1.5,
+    life,
+    maxLife: life
+  });
+}
+
+function spawnParticleBurst(x, y, color, count=16, speed=4) {
+  for (let i = 0; i < count; i++) {
+    spawnParticle(x, y, color, speed);
+  }
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.burst(x, y, color, count);
+  }
+}
+
+// Floating Score Popups
+const floatingTexts = [];
+function spawnScore(x, y, text, color='#00ff88') {
+  floatingTexts.push({ x, y, text, color, life: 1.0, vy: -60 });
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.spawnScore(x, y, text, color);
+  }
+}
+
+// ── Input Handling (Desktop + Mobile Dual Controls) ───────────────────
 const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.key] = true;
+  if (e.code === 'Space' || e.key === 'Shift') {
+    isDashing = true;
+  }
   if (window.NexoraSDK && NexoraSDK.juice) {
     if (e.key === 'ArrowLeft' || e.key === 'a') NexoraSDK.juice.bufferInput('left');
     if (e.key === 'ArrowRight' || e.key === 'd') NexoraSDK.juice.bufferInput('right');
   }
 });
-window.addEventListener('keyup', e => keys[e.key] = false);
-
-let touchTurn = 0;
-window.addEventListener('touchstart', e => {
-  if (e.cancelable) e.preventDefault();
-  touchTurn = e.touches[0].clientX < width / 2 ? -1 : 1;
-  if (window.NexoraSDK && NexoraSDK.juice) {
-    NexoraSDK.juice.bufferInput(touchTurn < 0 ? 'left' : 'right');
-  }
-}, {passive:false});
-window.addEventListener('touchmove', e => {
-  if (e.cancelable) e.preventDefault();
-  touchTurn = e.touches[0].clientX < width / 2 ? -1 : 1;
-}, {passive:false});
-window.addEventListener('touchend', () => { touchTurn = 0; });
-window.addEventListener('touchcancel', () => { touchTurn = 0; });
-window.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'touch') return;
-  touchTurn = e.clientX < width / 2 ? -1 : 1;
-  if (window.NexoraSDK && NexoraSDK.juice) {
-    NexoraSDK.juice.bufferInput(touchTurn < 0 ? 'left' : 'right');
+window.addEventListener('keyup', e => {
+  keys[e.key] = false;
+  if (e.code === 'Space' || e.key === 'Shift') {
+    isDashing = false;
   }
 });
-window.addEventListener('pointerup', () => { touchTurn = 0; });
-window.addEventListener('pointercancel', () => { touchTurn = 0; });
 
-let growPending = 0;
-let distanceAccumulator = 0;
-const SEGMENT_DISTANCE = 5.0; // Fixed physical distance per body node in pixels
+let touchTurn = 0;
+let lastTapTime = 0;
+
+canvas.addEventListener('touchstart', e => {
+  if (e.cancelable) e.preventDefault();
+  if (dashBtn) dashBtn.classList.add('touch-visible');
+  const th = document.getElementById('touch-hint');
+  if (th) th.textContent = 'TAP LEFT / RIGHT TO STEER • TAP DASH TO SPRINT';
+  const t = e.touches[0];
+  if (!t) return;
+  const now = performance.now();
+  if (now - lastTapTime < 280) {
+    // Double tap triggers dash burst
+    isDashing = true;
+    setTimeout(() => { if (!keys[' '] && !keys['Shift']) isDashing = false; }, 600);
+  }
+  lastTapTime = now;
+  touchTurn = t.clientX < width / 2 ? -1 : 1;
+  if (window.NexoraSDK && NexoraSDK.juice) {
+    NexoraSDK.juice.bufferInput(touchTurn < 0 ? 'left' : 'right');
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  if (e.cancelable) e.preventDefault();
+  const t = e.touches[0];
+  if (t) touchTurn = t.clientX < width / 2 ? -1 : 1;
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => { touchTurn = 0; });
+canvas.addEventListener('touchcancel', () => { touchTurn = 0; });
+
+// Virtual Dash Button
+dashBtn.addEventListener('pointerdown', (e) => {
+  if (e.cancelable) e.preventDefault();
+  isDashing = true;
+  dashBtn.classList.add('active');
+});
+dashBtn.addEventListener('pointerup', () => {
+  isDashing = false;
+  dashBtn.classList.remove('active');
+});
+dashBtn.addEventListener('pointercancel', () => {
+  isDashing = false;
+  dashBtn.classList.remove('active');
+});
+
+// ── Game Lifecycle & Spawning ─────────────────────────────────────────
+const SEGMENT_DISTANCE = 5.5; // Physical distance between snake body vertebrae
+
+function spawnFoodItem(specificType = null) {
+  const marginX = 36;
+  const marginTop = 76;
+  const marginBottom = 56;
+  const x = Math.random() * Math.max(40, width - marginX * 2) + marginX;
+  const y = Math.random() * Math.max(40, height - marginTop - marginBottom) + marginTop;
+
+  let type = specificType;
+  if (!type) {
+    const r = Math.random();
+    if (r < 0.64) type = 'energy';
+    else if (r < 0.82) type = 'golden';
+    else if (r < 0.92) type = 'speed';
+    else type = 'ghost';
+  }
+
+  let radius = 8, color = '#10b981', rim = '#065f46', glow = 'rgba(16,185,129,0.22)', points = 10, grow = 4;
+  if (type === 'golden') {
+    radius = 11.5; color = '#f59e0b'; rim = '#92400e'; glow = 'rgba(245,158,11,0.28)'; points = 50; grow = 12;
+  } else if (type === 'speed') {
+    radius = 9.5; color = '#0ea5e9'; rim = '#075985'; glow = 'rgba(14,165,233,0.24)'; points = 25; grow = 5;
+  } else if (type === 'ghost') {
+    radius = 9.5; color = '#9333ea'; rim = '#581c87'; glow = 'rgba(147,51,234,0.24)'; points = 35; grow = 6;
+  }
+
+  foodItems.push({
+    x, y, type, radius, color, rim, glow, points, grow, pulse: cosmeticRand() * Math.PI * 2
+  });
+}
+
+let rivalSnake = null;
+let blossomGate = null;
+let blossomCooldown = 4.5;
+let brambles = [];
+
+function spawnRivalViper() {
+  const rx = width > 320 ? width * 0.22 : 60;
+  const ry = height > 320 ? height * 0.28 : 95;
+  const segs = [];
+  for (let i = 0; i < 16; i++) segs.push({ x: rx - i * SEGMENT_DISTANCE, y: ry });
+  rivalSnake = { segs, angle: 0.3, speed: 152, distAcc: 0, cooldown: 0 };
+}
+
+function spawnBlossomGate() {
+  const mx = 70, mt = 95, mb = 75;
+  const x = Math.random() * Math.max(40, width - mx * 2) + mx;
+  const y = Math.random() * Math.max(40, height - mt - mb) + mt;
+  blossomGate = { x, y, angle: Math.random() * Math.PI, r: 28, timer: 9.0, maxTimer: 9.0 };
+}
+
+function spawnBramblePatch() {
+  if (!snake || !snake.length || brambles.length >= 3) return;
+  const head = snake[0];
+  const mx = 56, mt = 88, mb = 68;
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const x = Math.random() * Math.max(40, width - mx * 2) + mx;
+    const y = Math.random() * Math.max(40, height - mt - mb) + mt;
+    if (Math.hypot(x - head.x, y - head.y) >= 150) {
+      brambles.push({ x, y, r: 14, rot: cosmeticRand() * Math.PI * 2 });
+      return;
+    }
+  }
+}
+
 function initGame() {
+  if (__nexoraDestroyed) return;
+  const ctxAudio = _ensureSnakeAudio();
+  if (ctxAudio && ctxAudio.state === 'suspended' && !isMuted) {
+    ctxAudio.resume().catch(()=>{});
+  }
   snake = [];
-  for(let i=0; i<22; i++) snake.push({ x: width/2, y: height/2 + i * SEGMENT_DISTANCE });
-  snake.angle = -Math.PI/2;
-  snake.speed = 170;
+  const startLen = 24;
+  for (let i = 0; i < startLen; i++) {
+    snake.push({ x: width / 2, y: height / 2 + i * SEGMENT_DISTANCE });
+  }
+  snake.angle = -Math.PI / 2;
+  snake.baseSpeed = 180;
+  snake.speed = 180;
+
   growPending = 0;
   distanceAccumulator = 0;
   foodStreak = 0;
-  
-  spawnFood();
   score = 0;
+  speedTimer = 0;
+  ghostTimer = 0;
+  dashCooldown = 0;
+  isDashing = false;
+  screenTrauma = 0;
+  particles.length = 0;
+  floatingTexts.length = 0;
+
+  foodItems = [];
+  // Populate arena with initial orchard field
+  for (let i = 0; i < 18; i++) spawnFoodItem();
+  spawnFoodItem('golden');
+  spawnFoodItem('ghost');
+  brambles = [];
+  blossomGate = null;
+  blossomCooldown = 4.0;
+  spawnRivalViper();
+
   if (scoreEl) scoreEl.innerText = score;
+  if (lengthEl) lengthEl.innerText = snake.length;
   if (streakEl) streakEl.innerText = foodStreak;
   if (highEl) highEl.innerText = highScore;
 
   gameState = 'play';
   screens.style.display = 'none';
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  lastTime = performance.now();
-  if (rafId) cancelAnimationFrame(rafId);
-  rafId = requestAnimationFrame(loop);
+  prevHeadX = snake[0].x;
+  prevHeadY = snake[0].y;
+  prevAngle = snake.angle;
+  if (engine) engine.stop();
+  engine = new NexoraEngine({
+    targetFps: 120,
+    maxAccumulator: 0.05,
+    saveState: () => {
+      if (snake.length > 0) {
+        prevHeadX = snake[0].x;
+        prevHeadY = snake[0].y;
+      }
+      prevAngle = snake.angle;
+    },
+    fixedUpdate: (fixedDt) => {
+      fixedStepPhysics(fixedDt);
+    },
+    render: (alpha, frameDt) => {
+      render(performance.now(), alpha, frameDt);
+    }
+  });
+  engine.start();
 }
+function _rebaseEngineClock() {
+  if (engine) {
+    engine.lastTimestamp = performance.now();
+    engine.accumulator = 0;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) _rebaseEngineClock();
+});
+window.addEventListener('nexora:resume', _rebaseEngineClock);
 
 startBtn.addEventListener('click', initGame);
 
-function spawnFood() {
-  food = {
-    x: Math.random() * (width - 60) + 30,
-    y: Math.random() * (height - 60) + 30,
-    radius: 9,
-    pulse: 0
-  };
-}
-
-function loop(time) {
+// ── Fixed-Timestep 120Hz Physics Simulation ─────────────────────────────
+function fixedStepPhysics(dt) {
   if (gameState !== 'play') return;
-  rafId = requestAnimationFrame(loop);
-  
-  // 60fps Clamped Delta Time
-  const dt = Math.min((time - lastTime) / 1000, 0.1);
-  lastTime = time;
 
   if (window.NexoraSDK && NexoraSDK.juice) {
     NexoraSDK.juice.update(dt);
   }
-  
-  if(keys['ArrowLeft'] || keys['a'] || touchTurn === -1) snake.angle -= 3.8 * dt;
-  if(keys['ArrowRight'] || keys['d'] || touchTurn === 1) snake.angle += 3.8 * dt;
-  
-  const moveDist = snake.speed * dt;
+
+  // Steering
+  let turnSpeed = 4.0;
+  if (speedTimer > 0) turnSpeed = 4.8;
+  if (keys['ArrowLeft'] || keys['a'] || touchTurn === -1) snake.angle -= turnSpeed * dt;
+  if (keys['ArrowRight'] || keys['d'] || touchTurn === 1) snake.angle += turnSpeed * dt;
+
+  // Power-up Timers
+  if (speedTimer > 0) speedTimer -= dt;
+  if (ghostTimer > 0) ghostTimer -= dt;
+
+  // Dash Boost Mechanics
+  const wantsDash = isDashing && snake.length > 14;
+  let moveDist;
+  if (wantsDash) {
+    snake.speed = speedTimer > 0 ? snake.baseSpeed * 2.3 : snake.baseSpeed * 2.0;
+    dashCooldown += dt;
+    if (dashCooldown >= 0.12) {
+      dashCooldown = 0;
+      // Shed mass while sprinting: emit glowing orb behind tail
+      const tail = snake[snake.length - 1];
+      if (tail) {
+        foodItems.push({
+          x: tail.x + (Math.random() - 0.5) * 8,
+          y: tail.y + (Math.random() - 0.5) * 8,
+          type: 'energy',
+          radius: 5.5,
+          color: '#00ff88',
+          glow: 'rgba(0,255,136,0.6)',
+          points: 5,
+          grow: 1,
+          pulse: 0
+        });
+        snake.pop();
+        if (lengthEl) lengthEl.innerText = snake.length;
+        spawnParticleBurst(tail.x, tail.y, '#00ff88', 4, 2);
+        playSound('dash');
+      }
+    }
+  } else {
+    snake.speed = speedTimer > 0 ? snake.baseSpeed * 1.4 : snake.baseSpeed;
+    dashCooldown = 0;
+  }
+
+  moveDist = snake.speed * dt;
+  const stepPrevX = snake[0].x;
+  const stepPrevY = snake[0].y;
   let head = { ...snake[0] };
   head.x += Math.cos(snake.angle) * moveDist;
   head.y += Math.sin(snake.angle) * moveDist;
-  
-  // Wrap around
-  if(head.x < 0) head.x += width;
-  if(head.x > width) head.x -= width;
-  if(head.y < 0) head.y += height;
-  if(head.y > height) head.y -= height;
-  
-  snake[0] = head; // Update current head position continuously
+
+  // Arena Boundaries: Wrap-around with Portal Cushioning
+  let wrapped = false;
+  if (head.x < 0) { head.x += width; wrapped = true; }
+  else if (head.x > width) { head.x -= width; wrapped = true; }
+  if (head.y < 0) { head.y += height; wrapped = true; }
+  else if (head.y > height) { head.y -= height; wrapped = true; }
+
+  if (wrapped) {
+    triggerTrauma(0.12);
+    spawnParticleBurst(head.x, head.y, '#38bdf8', 12, 3);
+  }
+
+  snake[0] = head;
   distanceAccumulator += moveDist;
   while (distanceAccumulator >= SEGMENT_DISTANCE) {
     distanceAccumulator -= SEGMENT_DISTANCE;
     snake.unshift({ ...head });
     if (growPending > 0) {
       growPending--;
+      if (lengthEl) lengthEl.innerText = snake.length;
     } else {
       snake.pop();
     }
   }
 
   // Micro particle trail behind head
-  if (Math.random() < 0.35 && window.NexoraSDK && NexoraSDK.juice) {
-    NexoraSDK.juice.burst(head.x, head.y, '#00ff66', 2);
+  if (wantsDash && cosmeticRand() < 0.6) {
+    spawnParticle(head.x, head.y, ghostTimer > 0 ? '#9333ea' : '#059669', 2, 2.5);
   }
-  
-  let dx = head.x - food.x, dy = head.y - food.y;
-  if(Math.sqrt(dx*dx + dy*dy) < food.radius + 8) {
-    foodStreak++;
-    const bonus = Math.min(5, Math.max(1, Math.floor(1 + foodStreak * 0.25)));
-    const pts = 10 * bonus;
-    score += pts;
-    
-    if (scoreEl) scoreEl.innerText = score;
-    if (streakEl) streakEl.innerText = foodStreak;
-    snake.speed = Math.min(380, snake.speed + 4);
-    growPending += 8;
-    
-    playSound('eat');
-    if (window.NexoraSDK && NexoraSDK.juice) {
-      NexoraSDK.juice.addTrauma(0.22);
-      NexoraSDK.juice.burst(food.x, food.y, '#ff00ff', 25);
-      NexoraSDK.juice.burst(food.x, food.y, '#00ff66', 15);
-      NexoraSDK.juice.spawnScore(food.x, food.y, `+${pts}${foodStreak > 1 ? ' x' + foodStreak : ''}`, '#00ff66');
+
+  // Swept Food Collision & Consumption
+  for (let i = foodItems.length - 1; i >= 0; i--) {
+    const f = foodItems[i];
+    f.pulse += dt * 5;
+    const eatThreshold = (f.radius + 10) * (f.radius + 10);
+    let distSq;
+    if (!wrapped) {
+      distSq = NexoraEngine.segmentPointDistSq(f.x, f.y, stepPrevX, stepPrevY, head.x, head.y);
+    } else {
+      const dx = head.x - f.x, dy = head.y - f.y;
+      distSq = dx * dx + dy * dy;
     }
-    spawnFood();
-  }
-  
-  // Frame-Rate Independent Self-Collision Check:
-  // Turn radius R = speed / 3.8 = 44.7px. Arc distance for 180° is π * R ≈ 140px.
-  // Minimum segments to skip before self-intersection is physically possible:
-  // SAFE_NECK_SEGMENTS = 22 (~110px arc distance)
-  const SAFE_NECK_SEGMENTS = 22;
-  for(let i = SAFE_NECK_SEGMENTS; i < snake.length; i++) {
-    let dxx = head.x - snake[i].x;
-    let dyy = head.y - snake[i].y;
-    // Account for wrap-around distance
-    let realDistX = Math.min(Math.abs(dxx), width - Math.abs(dxx));
-    let realDistY = Math.min(Math.abs(dyy), height - Math.abs(dyy));
-    
-    if((realDistX * realDistX + realDistY * realDistY) < 36.0) { // 6px collision threshold
-      gameState = 'over';
-      foodStreak = 0;
+
+    if (distSq < eatThreshold) {
+      foodStreak++;
+      const streakMultiplier = Math.min(5, Math.max(1, Math.floor(1 + foodStreak * 0.2)));
+      const earned = f.points * streakMultiplier;
+      score += earned;
+      growPending += f.grow;
+
+      if (scoreEl) scoreEl.innerText = score;
       if (streakEl) streakEl.innerText = foodStreak;
-      playSound('over');
-      
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.addTrauma(0.6);
-        NexoraSDK.juice.burst(head.x, head.y, '#ff0055', 40);
-        NexoraSDK.juice.burst(head.x, head.y, '#00ff66', 30);
-        NexoraSDK.juice.spawnScore(head.x, head.y, 'CRASH!', '#ff0055');
+      if (lengthEl) lengthEl.innerText = snake.length + growPending;
+
+      playSound(f.type);
+      triggerTrauma(f.type === 'golden' ? 0.35 : 0.18);
+      spawnParticleBurst(f.x, f.y, f.color, f.type === 'golden' ? 28 : 16, 5);
+      spawnScore(f.x, f.y, `+${earned}${foodStreak > 1 ? ' (' + foodStreak + 'x)' : ''}`, f.color);
+
+      // Handle Special Food Buffs
+      if (f.type === 'speed') {
+        speedTimer = 4.0;
+        spawnScore(head.x, head.y - 24, 'SPEED SURGE!', '#38bdf8');
+      } else if (f.type === 'ghost') {
+        ghostTimer = 3.5;
+        spawnScore(head.x, head.y - 24, 'GHOST PHASE!', '#c084fc');
       }
 
-      if (score > highScore) {
-        highScore = score;
-        if (highEl) highEl.innerText = highScore;
-        try {
-          if (window.NexoraSDK && NexoraSDK.storage) {
-            NexoraSDK.storage.set('neon_snake_highscore', highScore);
-          }
-        } catch(e) {}
+      foodItems.splice(i, 1);
+      // Maintain minimum food count in arena
+      if (foodItems.length < 15) {
+        spawnFoodItem();
       }
-
-      screens.style.display = 'flex';
-      screenTitle.innerText = 'GAME OVER';
-      finalScore.style.display = 'block';
-      finalScore.innerText = 'FINAL SCORE: ' + score + ' (BEST: ' + highScore + ')';
-      startBtn.innerText = 'SLITHER AGAIN';
-
-      if (window.NexoraSDK) {
-        NexoraSDK.reportScore(score);
-        NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.max(10, Math.floor(score / 10))) });
-      }
-
-      const GAME_ID = 'neon-snake';
-      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 10))), score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
-      return;
+      if (Math.random() < 0.25) spawnFoodItem();
     }
   }
-  
-  food.pulse += dt * 6;
-  
-  // Render
+
+  // Timed Golden Blossom Gate
+  if (!blossomGate) {
+    blossomCooldown -= dt;
+    if (blossomCooldown <= 0) {
+      spawnBlossomGate();
+      blossomCooldown = 11.0;
+    }
+  } else {
+    blossomGate.timer -= dt;
+    if (Math.hypot(head.x - blossomGate.x, head.y - blossomGate.y) < blossomGate.r + 10) {
+      score += 180;
+      foodStreak += 2;
+      if (scoreEl) scoreEl.innerText = score;
+      if (streakEl) streakEl.innerText = foodStreak;
+      playSound('blossom');
+      triggerTrauma(0.28);
+      spawnParticleBurst(blossomGate.x, blossomGate.y, '#fbbf24', 24, 5);
+      spawnScore(blossomGate.x, blossomGate.y, '+180 BLOSSOM GATE!', '#d97706');
+      blossomGate = null;
+    } else if (blossomGate.timer <= 0) {
+      blossomGate = null;
+    }
+  }
+
+  // Bramble Hazards emerge once serpent exceeds +12 growth (length >= 36)
+  if (snake.length >= 36 && brambles.length < Math.min(3, 1 + Math.floor((snake.length - 36) / 14))) {
+    spawnBramblePatch();
+  }
+  const isGhosting = ghostTimer > 0;
+  if (!isGhosting) {
+    for (let bi = 0; bi < brambles.length; bi++) {
+      const br = brambles[bi];
+      if (Math.hypot(head.x - br.x, head.y - br.y) < br.r + 7) {
+        triggerTrauma(0.32);
+        playSound('over');
+        spawnParticleBurst(br.x, br.y, '#be123c', 18, 4);
+        brambles.splice(bi, 1);
+        if (snake.length <= 16) {
+          triggerGameOver();
+          return;
+        }
+        foodStreak = 0;
+        for (let k = 0; k < 4 && snake.length > 12; k++) snake.pop();
+        if (streakEl) streakEl.innerText = 0;
+        if (lengthEl) lengthEl.innerText = snake.length;
+        spawnScore(head.x, head.y - 18, 'BRAMBLE SNAG!', '#be123c');
+        break;
+      }
+    }
+  }
+
+  // Rival Garden Viper AI patrol & fruit contest
+  if (rivalSnake) {
+    if (rivalSnake.cooldown > 0) {
+      rivalSnake.cooldown -= dt;
+    } else if (rivalSnake.segs.length > 0) {
+      const rHead = rivalSnake.segs[0];
+      let target = foodItems[0];
+      let bestD = Infinity;
+      for (let fi = 0; fi < foodItems.length; fi++) {
+        const d = Math.hypot(foodItems[fi].x - rHead.x, foodItems[fi].y - rHead.y);
+        if (d < bestD) { bestD = d; target = foodItems[fi]; }
+      }
+      if (target) {
+        const desired = Math.atan2(target.y - rHead.y, target.x - rHead.x);
+        let diff = desired - rivalSnake.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        rivalSnake.angle += Math.max(-3.2 * dt, Math.min(3.2 * dt, diff));
+      }
+      const rMove = rivalSnake.speed * dt;
+      const nr = {
+        x: (rHead.x + Math.cos(rivalSnake.angle) * rMove + width) % Math.max(1, width),
+        y: (rHead.y + Math.sin(rivalSnake.angle) * rMove + height) % Math.max(1, height)
+      };
+      rivalSnake.segs[0] = nr;
+      rivalSnake.distAcc += rMove;
+      while (rivalSnake.distAcc >= SEGMENT_DISTANCE) {
+        rivalSnake.distAcc -= SEGMENT_DISTANCE;
+        rivalSnake.segs.unshift({ ...nr });
+        rivalSnake.segs.pop();
+      }
+      // Check if rival hits player's body -> outmaneuvered bonus!
+      for (let si = 2; si < snake.length; si += 2) {
+        if (Math.hypot(nr.x - snake[si].x, nr.y - snake[si].y) < 12) {
+          score += 150;
+          if (scoreEl) scoreEl.innerText = score;
+          playSound('golden');
+          spawnParticleBurst(nr.x, nr.y, '#ea580c', 20, 4);
+          spawnScore(nr.x, nr.y, '+150 VIPER CUTOFF!', '#c2410c');
+          spawnRivalViper();
+          rivalSnake.cooldown = 3.5;
+          break;
+        }
+      }
+    }
+  }
+
+  // Swept Segment Self-Collision Check (prevents tunneling on lag spikes / dashes)
+  if (!isGhosting) {
+    const SAFE_NECK_SEGMENTS = 20;
+    for (let i = SAFE_NECK_SEGMENTS; i < snake.length; i++) {
+      const seg = snake[i];
+      if (!wrapped) {
+        let sx = seg.x;
+        let sy = seg.y;
+        if (Math.abs(head.x - sx) > width * 0.5) sx += head.x > sx ? width : -width;
+        if (Math.abs(head.y - sy) > height * 0.5) sy += head.y > sy ? height : -height;
+        if (NexoraEngine.segmentPointDistSq(sx, sy, stepPrevX, stepPrevY, head.x, head.y) < 38.0) {
+          triggerGameOver();
+          return;
+        }
+      } else {
+        let dxx = head.x - seg.x;
+        let dyy = head.y - seg.y;
+        let realDistX = Math.min(Math.abs(dxx), width - Math.abs(dxx));
+        let realDistY = Math.min(Math.abs(dyy), height - Math.abs(dyy));
+        if ((realDistX * realDistX + realDistY * realDistY) < 38.0) {
+          triggerGameOver();
+          return;
+        }
+      }
+    }
+  }
+
+  // Update Status Banner HUD
+  let bannerHTML = '';
+  if (ghostTimer > 0) bannerHTML += `<div class="status-tag" style="border-color:#9333ea; color:#6b21a8;">GHOST PHASE ${ghostTimer.toFixed(1)}s</div>`;
+  if (speedTimer > 0) bannerHTML += `<div class="status-tag" style="border-color:#0284c7; color:#0369a1;">HYPER DRIVE ${speedTimer.toFixed(1)}s</div>`;
+  if (wantsDash) bannerHTML += `<div class="status-tag" style="border-color:#047857; color:#065f46;">DASH SPRINTING</div>`;
+  statusBanner.innerHTML = bannerHTML;
+
+  // Update Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Update Floating Texts
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.life -= dt;
+    ft.y += ft.vy * dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+function triggerGameOver() {
+  gameState = 'over';
+  if (engine) engine.stop();
+  foodStreak = 0;
+  if (streakEl) streakEl.innerText = foodStreak;
+  playSound('over');
+  triggerTrauma(0.8);
+  const head = snake[0] || { x: width / 2, y: height / 2 };
+  spawnParticleBurst(head.x, head.y, '#ff0055', 40, 7);
+  spawnParticleBurst(head.x, head.y, '#00ff88', 30, 5);
+  spawnScore(head.x, head.y, 'CRASH!', '#ff0055');
+
+  if (score > highScore) {
+    highScore = score;
+    if (highEl) highEl.innerText = highScore;
+    try {
+      store.set('neon_snake_highscore', highScore);
+    } catch(e) {}
+  }
+
+  screens.style.display = 'flex';
+  screenTitle.innerText = 'GAME OVER';
+  finalScore.style.display = 'block';
+  finalScore.innerText = `FINAL SCORE: ${score} (LENGTH: ${snake.length}) | BEST: ${highScore}`;
+  startBtn.innerText = 'SLITHER AGAIN';
+
+  const xpEarned = Math.min(100, Math.max(10, Math.floor(score / 10)));
+  if (window.NexoraSDK) {
+    if (typeof NexoraSDK.reportScore === 'function') NexoraSDK.reportScore(score);
+    if (typeof NexoraSDK.gameOver === 'function') NexoraSDK.gameOver({ score, xp: xpEarned, gameId: 'neon-snake' });
+  }
+
+  const GAME_ID = 'neon-snake';
+  window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+  window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: xpEarned, score, gameId: GAME_ID } }, '*');
+  window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
+  window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+}
+
+// ── Bespoke Scene & Serpent Renderer ─────────────────────────────────
+function render(time, alpha = 1, frameDt = 1/60) {
+  if (isGraphicsLost || __nexoraDestroyed) return;
   ctx.save();
+
+  // Screen Trauma Shake
+  if (screenTrauma > 0) {
+    const shakePower = screenTrauma * screenTrauma;
+    const shakeX = (cosmeticRand() - 0.5) * 22 * shakePower;
+    const shakeY = (cosmeticRand() - 0.5) * 22 * shakePower;
+    ctx.translate(shakeX, shakeY);
+    screenTrauma = Math.max(0, screenTrauma - frameDt * 3.0);
+  }
+
   if (window.NexoraSDK && NexoraSDK.juice) {
     NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
   }
 
-  // 1. Lush Emerald Meadow Backdrop
-  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-  bgGrad.addColorStop(0, '#03140c');
-  bgGrad.addColorStop(1, '#082819');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, width, height);
+  // 1. Cached Sunlit Botanical Terrazzo Backdrop
+  if (!bgCacheCanvas || bgCacheCanvas.width === 0) buildGardenCache();
+  if (bgCacheCanvas && bgCacheCanvas.width > 0) {
+    ctx.drawImage(bgCacheCanvas, 0, 0, width, height);
+  } else {
+    ctx.fillStyle = '#d7e6d1';
+    ctx.fillRect(0, 0, width, height);
+  }
 
-  // Checkerboard meadow grass tiles
-  const gStep = 40;
-  for (let x = 0; x < width; x += gStep) {
-    for (let y = 0; y < height; y += gStep) {
-      const tileParity = ((x / gStep) + (y / gStep)) % 2 === 0;
-      ctx.fillStyle = tileParity ? 'rgba(5, 27, 17, 0.45)' : 'rgba(8, 38, 24, 0.25)';
-      ctx.fillRect(x, y, gStep, gStep);
+  // Active status perimeter tint
+  if (ghostTimer > 0 || speedTimer > 0) {
+    ctx.strokeStyle = ghostTimer > 0 ? 'rgba(147, 51, 234, 0.45)' : 'rgba(2, 132, 199, 0.45)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(2.5, 2.5, width - 5, height - 5);
+  }
 
-      // Faint organic grass tufts
-      if ((x * 7 + y * 13) % 9 === 0) {
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.18)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x + 12, y + 28); ctx.lineTo(x + 16, y + 16);
-        ctx.moveTo(x + 16, y + 28); ctx.lineTo(x + 22, y + 14);
-        ctx.stroke();
+  // 2. Render Sunlit Orchard Fruits & Crystals (Zero hot-loop shadowBlur)
+  for (const f of foodItems) {
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    const pulseScale = Math.sin(f.pulse) * 1.1;
+    const r = f.radius + pulseScale;
+
+    // Soft cast shadow on terrazzo stone
+    ctx.fillStyle = 'rgba(18, 44, 30, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(2, 4.5, r * 0.95, r * 0.65, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle botanical halo
+    ctx.fillStyle = f.glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fruit / Crystal body
+    ctx.fillStyle = f.color;
+    ctx.strokeStyle = f.rim || '#064e3b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if (f.type === 'speed' || f.type === 'ghost') {
+      // Faceted botanical crystal drop
+      ctx.moveTo(0, -r * 1.15);
+      ctx.lineTo(r * 0.92, -r * 0.1);
+      ctx.lineTo(r * 0.62, r * 0.98);
+      ctx.lineTo(-r * 0.62, r * 0.98);
+      ctx.lineTo(-r * 0.92, -r * 0.1);
+      ctx.closePath();
+    } else {
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp leaf & stem on fruits
+    if (f.type === 'energy' || f.type === 'golden') {
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.78);
+      ctx.quadraticCurveTo(1.5, -r * 1.25, 3.5, -r * 1.32);
+      ctx.stroke();
+
+      ctx.fillStyle = f.type === 'golden' ? '#15803d' : '#047857';
+      ctx.beginPath();
+      ctx.ellipse(4.5, -r * 1.05, 4.2, 2.1, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Specular highlight glint
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.beginPath();
+    ctx.arc(-r * 0.3, -r * 0.3, r * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // 2b. Render Timed Golden Blossom Gate & Bramble Hazards
+  if (blossomGate) {
+    ctx.save();
+    ctx.translate(blossomGate.x, blossomGate.y);
+    const pct = Math.max(0, blossomGate.timer / blossomGate.maxTimer);
+    ctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, 0, blossomGate.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, blossomGate.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct); ctx.stroke();
+    for (let p = 0; p < 5; p++) {
+      const a = blossomGate.angle + (p / 5) * Math.PI * 2;
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * (blossomGate.r * 0.45), Math.sin(a) * (blossomGate.r * 0.45), 6, 3.2, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  for (const br of brambles) {
+    ctx.save();
+    ctx.translate(br.x, br.y);
+    ctx.rotate(br.rot);
+    ctx.fillStyle = 'rgba(15, 38, 26, 0.18)';
+    ctx.beginPath(); ctx.ellipse(2, 4, br.r * 1.1, br.r * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#881337';
+    ctx.strokeStyle = '#4c0519';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const rad = k % 2 === 0 ? br.r * 1.15 : br.r * 0.58;
+      if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fda4af';
+    ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // 2c. Render Copper-Amber Rival Garden Viper
+  if (rivalSnake && rivalSnake.cooldown <= 0 && rivalSnake.segs.length > 1) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = rivalSnake.segs.length - 2; i >= 0; i--) {
+      const s1 = rivalSnake.segs[i], s2 = rivalSnake.segs[i + 1];
+      if (Math.abs(s2.x - s1.x) < width / 2 && Math.abs(s2.y - s1.y) < height / 2) {
+        const taper = Math.max(0.4, 1 - (i / rivalSnake.segs.length) * 0.5);
+        ctx.strokeStyle = i % 2 === 0 ? '#ea580c' : '#c2410c';
+        ctx.lineWidth = 11 * taper;
+        ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
       }
+    }
+    const rh = rivalSnake.segs[0];
+    ctx.translate(rh.x, rh.y);
+    ctx.rotate(rivalSnake.angle);
+    ctx.fillStyle = '#9a3412';
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(3, -2.5, 1.8, 0, Math.PI * 2); ctx.arc(3, 2.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // 3. Render Articulated Glossy Scaled Serpent
+  const isGhost = ghostTimer > 0;
+  ctx.save();
+  if (isGhost) {
+    ctx.globalAlpha = 0.62;
+  }
+
+  // Ground drop shadow pass (clean silhouette lift off stone)
+  ctx.strokeStyle = 'rgba(15, 38, 26, 0.20)';
+  ctx.lineCap = 'round';
+  for (let i = snake.length - 2; i >= 0; i--) {
+    const s1 = snake[i], s2 = snake[i + 1];
+    if (Math.abs(s2.x - s1.x) < width / 2 && Math.abs(s2.y - s1.y) < height / 2) {
+      const taper = Math.max(0.38, 1 - (i / snake.length) * 0.55);
+      ctx.lineWidth = 14.5 * taper;
+      ctx.beginPath();
+      ctx.moveTo(s1.x + 2.5, s1.y + 4);
+      ctx.lineTo(s2.x + 2.5, s2.y + 4);
+      ctx.stroke();
     }
   }
 
-  // Subtle ambient spore particles (fireflies in the meadow)
-  const nowSec = performance.now() * 0.001;
-  for (let f = 0; f < 8; f++) {
-    const fx = (Math.sin(nowSec * 0.4 + f * 1.5) * 0.5 + 0.5) * width;
-    const fy = (Math.cos(nowSec * 0.3 + f * 2.1) * 0.5 + 0.5) * height;
-    ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
-    ctx.beginPath();
-    ctx.arc(fx, fy, 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  
-  // 2. Ruby Apple (Jeweled Apple with Golden Core & Emerald Leaf)
-  const pulseScale = Math.sin(food.pulse) * 1.5;
-  const appleR = food.radius + pulseScale;
-
-  // Expanding ruby radiance ripple
-  const auraR = appleR + 8 + Math.sin(food.pulse * 1.2) * 3;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 0, 85, 0.3)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(food.x, food.y, auraR, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Ruby jewel apple body
-  ctx.shadowBlur = 22;
-  ctx.shadowColor = '#ff0055';
-  const rubyGrad = ctx.createRadialGradient(food.x - 3, food.y - 3, 2, food.x, food.y, appleR + 2);
-  rubyGrad.addColorStop(0, '#ff3377');
-  rubyGrad.addColorStop(0.6, '#e11d48');
-  rubyGrad.addColorStop(1, '#9f1239');
-  ctx.fillStyle = rubyGrad;
-  
-  // Apple lobed silhouette
-  ctx.beginPath();
-  ctx.arc(food.x - appleR * 0.35, food.y, appleR * 0.75, 0, Math.PI * 2);
-  ctx.arc(food.x + appleR * 0.35, food.y, appleR * 0.75, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Golden seed sparkle at center
-  ctx.fillStyle = '#fef08a';
-  ctx.shadowColor = '#ffd700';
-  ctx.shadowBlur = 8;
-  ctx.beginPath();
-  ctx.arc(food.x, food.y, 2.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Wooden stem & emerald leaf
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = '#a16207';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(food.x, food.y - appleR * 0.6);
-  ctx.quadraticCurveTo(food.x + 3, food.y - appleR - 4, food.x + 5, food.y - appleR - 6);
-  ctx.stroke();
-
-  // Vibrant Emerald Leaf
-  ctx.fillStyle = '#10b981';
-  ctx.beginPath();
-  ctx.ellipse(food.x + 6, food.y - appleR - 4, 4.5, 2.5, Math.PI / 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  
-  // 3. Emerald Viper (Dragon/Serpent Scales & Head)
-  // Draw glowing viper scale segments
+  // Dark botanical contour rim + vibrant patterned body + cream dorsal diamonds
   for (let i = snake.length - 2; i >= 0; i--) {
-    let s1 = snake[i], s2 = snake[i + 1];
+    const s1 = snake[i], s2 = snake[i + 1];
     let dxx = s2.x - s1.x, dyy = s2.y - s1.y;
     if (Math.abs(dxx) < width / 2 && Math.abs(dyy) < height / 2) {
-      const taper = Math.max(0.4, 1 - (i / snake.length) * 0.5);
-      
-      ctx.save();
-      ctx.strokeStyle = i % 2 === 0 ? '#10b981' : '#059669';
-      ctx.shadowColor = '#00ff88';
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 11 * taper;
+      const taper = Math.max(0.38, 1 - (i / snake.length) * 0.55);
+      const segWidth = 14 * taper;
+
+      // Crisp dark outline
+      ctx.strokeStyle = isGhost ? '#581c87' : (speedTimer > 0 ? '#0c4a6e' : '#064e3b');
+      ctx.lineWidth = segWidth + 2.6;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(s1.x, s1.y);
       ctx.lineTo(s2.x, s2.y);
       ctx.stroke();
 
-      // Diamond spine scale nodes
+      // Scale color band
+      ctx.strokeStyle = isGhost
+        ? (i % 2 === 0 ? '#a855f7' : '#9333ea')
+        : (speedTimer > 0
+          ? (i % 2 === 0 ? '#0ea5e9' : '#0284c7')
+          : (i % 2 === 0 ? '#10b981' : '#047857'));
+      ctx.lineWidth = segWidth;
+      ctx.beginPath();
+      ctx.moveTo(s1.x, s1.y);
+      ctx.lineTo(s2.x, s2.y);
+      ctx.stroke();
+
+      // Sunlit dorsal ridge & diamond scale nodes
       if (i % 3 === 0) {
-        ctx.fillStyle = '#6ee7b7';
+        ctx.fillStyle = isGhost ? '#f3e8ff' : (speedTimer > 0 ? '#e0f2fe' : '#fef3c7');
         ctx.beginPath();
-        ctx.arc(s1.x, s1.y, 2.5 * taper, 0, Math.PI * 2);
+        ctx.arc(s1.x, s1.y, 2.7 * taper, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
     }
   }
 
-  // Draw Sculpted Emerald Viper Head
+  // 4. Render Sculpted Serpent Head with Tracking Eyes & Flickering Tongue
   if (snake.length > 0) {
     const head = snake[0];
+    const headWrapped = Math.abs(head.x - prevHeadX) > width * 0.5 || Math.abs(head.y - prevHeadY) > height * 0.5;
+    const hx = headWrapped ? head.x : NexoraEngine.lerp(prevHeadX, head.x, alpha);
+    const hy = headWrapped ? head.y : NexoraEngine.lerp(prevHeadY, head.y, alpha);
+    const hAngle = NexoraEngine.lerpAngle(prevAngle, snake.angle, alpha);
     ctx.save();
-    ctx.translate(head.x, head.y);
-    ctx.rotate(snake.angle);
+    ctx.translate(hx, hy);
+    ctx.rotate(hAngle);
 
-    // Viper snout
-    ctx.fillStyle = '#059669';
-    ctx.strokeStyle = '#34d399';
-    ctx.lineWidth = 1.5;
-    ctx.shadowColor = '#00ff88';
-    ctx.shadowBlur = 16;
+    // Head ground shadow
+    ctx.fillStyle = 'rgba(15, 38, 26, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(2.5, 4, 12, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Viper Head Shield
+    ctx.fillStyle = isGhost ? '#7e22ce' : (speedTimer > 0 ? '#0369a1' : '#047857');
+    ctx.strokeStyle = isGhost ? '#f3e8ff' : '#064e3b';
+    ctx.lineWidth = 2;
 
     ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-4, -6);
-    ctx.lineTo(-8, 0);
-    ctx.lineTo(-4, 6);
+    ctx.moveTo(13, 0);
+    ctx.quadraticCurveTo(6, -8.5, -5, -7.5);
+    ctx.lineTo(-10, 0);
+    ctx.lineTo(-5, 7.5);
+    ctx.quadraticCurveTo(6, 8.5, 13, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Glowing Ruby Eyes
-    ctx.shadowBlur = 8;
-    ctx.shadowColor = '#ff0055';
-    ctx.fillStyle = '#ff0055';
+    // Brow highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
     ctx.beginPath();
-    ctx.arc(1, -3.5, 2, 0, Math.PI * 2);
-    ctx.arc(1, 3.5, 2, 0, Math.PI * 2);
+    ctx.ellipse(2, -1.5, 5.5, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Animated flickering red fork tongue
-    const tongueFlick = Math.sin(nowSec * 16) > 0.4;
-    if (tongueFlick) {
-      ctx.strokeStyle = '#ff0055';
-      ctx.lineWidth = 1.2;
+    // Warm Amber / Pearl Eyes
+    ctx.fillStyle = isGhost ? '#ffffff' : '#fef08a';
+    ctx.beginPath();
+    ctx.arc(3, -4.2, 2.5, 0, Math.PI * 2);
+    ctx.arc(3, 4.2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pupils
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(3.7, -4.2, 1.25, 0, Math.PI * 2);
+    ctx.arc(3.7, 4.2, 1.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flickering Forked Coral Tongue
+    const nowSec = performance.now() * 0.001;
+    if (Math.sin(nowSec * 16) > 0.35) {
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(10, 0);
-      ctx.lineTo(16, 0);
-      ctx.lineTo(19, -2);
-      ctx.moveTo(16, 0);
-      ctx.lineTo(19, 2);
+      ctx.moveTo(13, 0);
+      ctx.lineTo(19, 0);
+      ctx.lineTo(22.5, -2.5);
+      ctx.moveTo(19, 0);
+      ctx.lineTo(22.5, 2.5);
       ctx.stroke();
     }
     ctx.restore();
   }
+  ctx.restore();
 
-  ctx.shadowBlur = 0;
+  // 5. Render Particles
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 6. Render Crisp Outlined Floating Score Popups (zero shadowBlur)
+  for (const ft of floatingTexts) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.font = '800 14px "Inter", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillStyle = ft.color === '#00ff88' ? '#047857' : (ft.color === '#ffd700' ? '#b45309' : ft.color);
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+  }
 
   if (window.NexoraSDK && NexoraSDK.juice) {
     NexoraSDK.juice.draw(ctx);
@@ -599,6 +1480,33 @@ function loop(time) {
   }
   ctx.restore();
 }
+
+resize();
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+          if (typeof engine !== 'undefined' && engine && typeof engine.stop === 'function') { engine.stop(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed && typeof engine !== 'undefined' && engine && typeof engine.start === 'function') { engine.start(); }
+        }, false);
+      }
 </script>
 </body>
 </html>

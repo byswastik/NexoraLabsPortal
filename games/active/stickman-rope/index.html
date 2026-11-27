@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background-color: #04050a;
+    background-color: #2b182e;
     color: #fff;
     overflow: hidden;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -19,171 +19,351 @@
     display: block;
     width: 100vw;
     height: 100vh;
+    touch-action: none;
   }
   #ui-layer {
     position: absolute;
     inset: 0;
     pointer-events: none;
+    z-index: 20;
   }
   .hud-top {
     position: absolute;
     top: 14px;
-    left: 14px;
-    right: 14px;
+    left: 16px;
+    right: 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-weight: 700;
-    font-size: 15px;
+    font-weight: 800;
+    font-size: 14px;
+    gap: 8px;
   }
   .hud-stat {
-    background: rgba(10, 16, 28, 0.75);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(0, 243, 255, 0.25);
-    padding: 6px 14px;
-    border-radius: 20px;
-    box-shadow: 0 0 12px rgba(0, 243, 255, 0.15);
+    background: rgba(32, 18, 30, 0.88);
+    border: 1.5px solid rgba(251, 191, 36, 0.45);
+    padding: 7px 16px;
+    border-radius: 18px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 7px;
   }
-  .hud-score { color: #00f3ff; text-shadow: 0 0 8px rgba(0, 243, 255, 0.6); }
-  .hud-level { color: #ff007f; text-shadow: 0 0 8px rgba(255, 0, 127, 0.6); }
+  .hud-score { color: #fde68a; }
+  .hud-level { color: #fb923c; border-color: rgba(251, 146, 60, 0.5); }
+  .hud-skin { color: #facc15; border-color: rgba(250, 204, 21, 0.45); }
+
   .overlay-modal {
     position: absolute;
     inset: 0;
-    background: rgba(4, 5, 10, 0.88);
-    backdrop-filter: blur(12px);
+    background: rgba(26, 15, 24, 0.54);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     pointer-events: auto;
-    padding: 20px;
+    padding: 24px;
     text-align: center;
     z-index: 50;
+    transition: opacity 0.25s ease;
   }
   .overlay-modal.hidden { display: none; }
+  .modal-card {
+    background: linear-gradient(155deg, rgba(44, 24, 34, 0.96), rgba(26, 15, 26, 0.98));
+    border: 2px solid rgba(251, 191, 36, 0.55);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 240, 200, 0.14);
+    border-radius: 22px;
+    padding: 32px 38px;
+    max-width: 540px;
+    width: 92%;
+    max-height: 90vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    touch-action: pan-y !important;
+  }
   .title-h1 {
-    font-size: clamp(34px, 7vw, 64px);
+    font-size: clamp(30px, 6vw, 50px);
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 3px;
-    background: linear-gradient(135deg, #00f3ff 0%, #ff007f 70%, #ffea00 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.5));
+    letter-spacing: 2px;
+    color: #fde68a;
     margin-bottom: 6px;
   }
   .subtitle {
-    font-size: 14px;
-    color: #94a3b8;
-    letter-spacing: 2px;
+    font-size: 13px;
+    color: #fdba74;
+    letter-spacing: 1.4px;
     text-transform: uppercase;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
+    font-weight: 700;
   }
   .btn-primary {
-    background: linear-gradient(135deg, #00f3ff, #ff007f);
-    color: #030408;
-    font-size: 18px;
-    font-weight: 800;
-    border: none;
-    padding: 14px 40px;
-    border-radius: 30px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #1c1018;
+    font-size: 16px;
+    font-weight: 900;
+    border: 1.5px solid rgba(255, 248, 220, 0.5);
+    padding: 13px 38px;
+    border-radius: 9999px;
     cursor: pointer;
     text-transform: uppercase;
-    letter-spacing: 1.5px;
-    box-shadow: 0 0 25px rgba(0, 243, 255, 0.5);
+    letter-spacing: 1.2px;
+    box-shadow: 0 8px 22px rgba(217, 119, 6, 0.42);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
+    margin: 6px;
+    touch-action: manipulation;
   }
-  .btn-primary:active { transform: scale(0.95); }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(245, 158, 11, 0.58);
+  }
+  .btn-primary:active { transform: scale(0.96); }
+
+  .btn-skins {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(2, 132, 199, 0.4);
+  }
+  .btn-skins:hover { box-shadow: 0 10px 28px rgba(56, 189, 248, 0.55); }
+
+  /* Skins Wardrobe Grid */
+  .skins-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    width: 100%;
+    margin: 16px 0;
+    text-align: left;
+  }
+  .skin-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(251, 191, 36, 0.25);
+    border-radius: 14px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    touch-action: manipulation;
+  }
+  .skin-card.selected {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.14);
+  }
+  .skin-card-name { font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 2px; }
+  .skin-card-desc { font-size: 0.72rem; color: #e2e8f0; line-height: 1.35; margin-bottom: 6px; }
+  .skin-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+  .skin-badge.unlocked { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+  .skin-badge.locked { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
   .controls-guide {
-    margin-top: 24px;
-    font-size: 13px;
-    color: #cbd5e1;
-    line-height: 1.7;
-    background: rgba(15, 23, 42, 0.6);
-    padding: 12px 24px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-top: 18px;
+    font-size: 12px;
+    color: #f1f5f9;
+    line-height: 1.65;
+    background: rgba(18, 10, 18, 0.55);
+    padding: 12px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(251, 191, 36, 0.22);
+    width: 100%;
   }
   .stunt-banner {
     position: absolute;
-    top: 28%;
+    top: 26%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-size: clamp(22px, 5vw, 36px);
+    font-size: clamp(22px, 5vw, 34px);
     font-weight: 900;
-    color: #ffea00;
-    text-shadow: 0 0 20px rgba(255, 234, 0, 0.8);
+    color: #fef08a;
+    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
     opacity: 0;
     transition: opacity 0.25s ease, transform 0.25s ease;
     pointer-events: none;
+    z-index: 30;
+  }
+  @media (max-width: 520px), (max-height: 450px) {
+    .hud-top { top: 8px; left: 8px; right: 8px; flex-wrap: wrap; gap: 4px; font-size: 11px; }
+    .hud-stat { padding: 4px 10px; gap: 4px; }
+    .overlay-modal { padding: 10px; }
+    .modal-card { padding: 18px 18px; border-radius: 16px; max-height: calc(100vh - 16px); }
+    .title-h1 { font-size: 24px; margin-bottom: 4px; letter-spacing: 1px; }
+    .subtitle { font-size: 10.5px; margin-bottom: 10px; letter-spacing: 1px; }
+    .btn-primary { min-height: 44px; padding: 10px 22px; font-size: 13px; margin: 4px; }
+    .controls-guide { margin-top: 10px; padding: 8px 10px; font-size: 10.5px; line-height: 1.4; }
+  }
+  @media (max-height: 290px) {
+    .controls-guide, .subtitle { display: none; }
+    .title-h1 { font-size: 20px; margin-bottom: 6px; }
   }
 </style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 
 <div id="ui-layer">
   <div class="hud-top">
-    <div class="hud-stat hud-score">⚡ <span id="ui-score">0</span>m</div>
+    <div class="hud-stat hud-score">DIST <span id="ui-score">0</span>m</div>
     <div class="hud-stat hud-level">STAGE <span id="ui-stage">1</span></div>
+    <div class="hud-stat hud-skin">CLOAK: <span id="ui-skin">Classic</span></div>
   </div>
 
   <div id="stunt-banner" class="stunt-banner">360° ACROBAT!</div>
 
+  <!-- Start Modal -->
   <div id="modal-start" class="overlay-modal">
-    <h1 class="title-h1">GRAPPLE WIRE</h1>
-    <p class="subtitle">Physics Pendulum Acrobat</p>
-    <button id="btn-play" class="btn-primary">LAUNCH HOOK</button>
-    <div class="controls-guide">
-      <b>[HOLD CLICK / SPACE / TOUCH]</b> : Attach Energy Grapple & Swing<br>
-      <b>[RELEASE]</b> : Fly into Ballistic Acrobat Mode<br>
-      <i>Bounce on Neon Trampolines to gain super momentum!</i>
+    <div class="modal-card">
+      <h1 class="title-h1">GRAPPLE WIRE</h1>
+      <p class="subtitle">Golden Canyon Pendulum Acrobat</p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <button id="btn-play" class="btn-primary">LAUNCH HOOK</button>
+        <button id="btn-wardrobe" class="btn-primary btn-skins" onclick="openWardrobe()">Skin Wardrobe</button>
+      </div>
+      <div class="controls-guide">
+        <b>[HOLD CLICK / SPACE / TOUCH]</b> : Latch Grapple Wire &amp; Swing Across Canyon Arches<br>
+        <b>[RELEASE]</b> : Vault Into Ballistic Stunt Flight &bull; Land Flips &amp; Hit Wind Rings!
+      </div>
     </div>
   </div>
 
+  <!-- Skin Wardrobe Modal -->
+  <div id="modal-wardrobe" class="overlay-modal hidden">
+    <div class="modal-card">
+      <h2 class="title-h1" style="font-size: 28px; color: #fbbf24;">HERO WARDROBE</h2>
+      <p class="subtitle">Unlock 10 Acrobat Cloaks via Stunts &amp; Distance</p>
+
+      <div class="skins-grid" id="skins-container"></div>
+
+      <button class="btn-primary" onclick="closeWardrobe()">Equip &amp; Return</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
   <div id="modal-gameover" class="overlay-modal hidden">
-    <h1 class="title-h1" style="background: linear-gradient(135deg, #ff0055, #ff7700); -webkit-background-clip: text;">FALLEN</h1>
-    <p class="subtitle" id="go-stat-summary">Distance: 0m | Flips: 0</p>
-    <button id="btn-restart" class="btn-primary">RETRY STAGE</button>
+    <div class="modal-card">
+      <h2 class="title-h1" style="font-size: 30px; color: #fb7185;">FALLEN</h2>
+      <p class="subtitle" id="go-stat-summary">Distance: 0m | Flips: 0</p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <button id="btn-restart" class="btn-primary">RETRY RUN</button>
+        <button id="btn-wardrobe-over" class="btn-primary btn-skins" onclick="openWardrobe()">Skin Wardrobe</button>
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
-/**
- * GRAPPLE WIRE: ACROBAT SWING - Master Edition
- * Features:
- * - Real Hooke's Law pendulum physics with radial momentum conversion and elastic tether.
- * - Articulated stickman character: morphs from swinging acrobat to aerodynamic curling ball on release.
- * - Reactive trampolines (spring pads) providing super launching boosts.
- * - Checkpoints with celebratory confetti showers at finish lines.
- * - Multi-channel procedural Web Audio (laser hook latch, air rush, trampoline boing, victory chime).
- * - Complete Nexora SDK compliance: mute toggle, destroy purge, highscore/XP sync.
- */
+(()=>{
+'use strict';
 
-// --- Nexora SDK Handshake & Cleanup ---
-let isMuted = false;
-let isGameActive = true;
-window.addEventListener("message", (e) => {
-  if (!e.data) return;
-  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
-    isMuted = !!e.data.muted;
-    if (audioCtx) {
-      if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
-      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
+    let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+
+let skyCacheCanvas = null;
+function releaseRenderCaches() {
+  if (skyCacheCanvas) { skyCacheCanvas.width = 0; skyCacheCanvas.height = 0; skyCacheCanvas = null; }
+}
+
+function buildSkyCache() {
+  if (!W || !H || __nexoraDestroyed) return;
+  if (!skyCacheCanvas) skyCacheCanvas = document.createElement('canvas');
+  const cacheDpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  skyCacheCanvas.width = Math.max(1, Math.round(W * cacheDpr));
+  skyCacheCanvas.height = Math.max(1, Math.round(H * cacheDpr));
+  const sctx = skyCacheCanvas.getContext('2d');
+  sctx.setTransform(cacheDpr, 0, 0, cacheDpr, 0, 0);
+
+  // Golden-hour canyon twilight-to-amber sky gradient
+  const skyGrad = sctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0, '#1e1638');
+  skyGrad.addColorStop(0.32, '#5c264a');
+  skyGrad.addColorStop(0.62, '#c2593f');
+  skyGrad.addColorStop(0.86, '#f59e0b');
+  skyGrad.addColorStop(1, '#fde68a');
+  sctx.fillStyle = skyGrad;
+  sctx.fillRect(0, 0, W, H);
+
+  // Low golden-hour canyon sun + warm atmospheric halo
+  const sunX = W * 0.78, sunY = H * 0.28;
+  const halo = sctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, Math.max(W, H) * 0.34);
+  halo.addColorStop(0, 'rgba(254, 249, 195, 0.85)');
+  halo.addColorStop(0.22, 'rgba(251, 191, 36, 0.42)');
+  halo.addColorStop(0.65, 'rgba(249, 115, 22, 0.14)');
+  halo.addColorStop(1, 'rgba(249, 115, 22, 0)');
+  sctx.fillStyle = halo;
+  sctx.fillRect(0, 0, W, H);
+
+  sctx.fillStyle = '#fef9c3';
+  sctx.beginPath();
+  sctx.arc(sunX, sunY, Math.min(54, H * 0.085), 0, Math.PI * 2);
+  sctx.fill();
+}
+
+function resize() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    W = m.width;
+    H = m.height;
+    dpr = m.dpr;
+  } else {
+    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const targetW = Math.max(1, Math.round(W * dpr));
+    const targetH = Math.max(1, Math.round(H * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
     }
-  } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
-    isGameActive = false;
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx) { try { audioCtx.close(); } catch(err) {} }
+    ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
   }
-});
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+  buildSkyCache();
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _srResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_srResizeRaf) cancelAnimationFrame(_srResizeRaf);
+    _srResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
+resize();
 
-// --- Procedural Audio Engine ---
+// --- 1. Procedural WebAudio Synth Architecture ---
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
-let flipStreak = 0;
+let isMuted = false;
+let isGameActive = true;
+let rafId = null;
+
+let _audioBus = null, _audioBusCtx = null;
+function getAudioBus(ctx) {
+  if (!ctx) return null;
+  if (_audioBus && _audioBusCtx === ctx) return _audioBus;
+  _audioBusCtx = ctx;
+  if (typeof ctx.createDynamicsCompressor === 'function') {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-12, ctx.currentTime);
+    comp.ratio.setValueAtTime(4, ctx.currentTime);
+    comp.connect(ctx.destination);
+    _audioBus = comp;
+  } else {
+    _audioBus = ctx.destination;
+  }
+  return _audioBus;
+}
+
 function initAudio() {
   if (!audioCtx) {
     audioCtx = new AudioContextClass();
@@ -191,159 +371,412 @@ function initAudio() {
       NexoraSDK.registerAudioContext(audioCtx);
     }
   }
-  if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume();
+  if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume().catch(()=>{});
 }
 
-function playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.1, slideFreq = null) {
+function playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.1, slideFreq = null, filterHz = 3200) {
   if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
   try {
+    const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
     const g = audioCtx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    if (slideFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), audioCtx.currentTime + duration);
-    g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-    osc.connect(g);
-    g.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), now + duration);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterHz, now);
+    filter.Q.setValueAtTime(1.2, now);
+    const attackEnd = Math.min(duration * 0.25, 0.004);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gainVal, now + attackEnd);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(filter);
+    filter.connect(g);
+    g.connect(getAudioBus(audioCtx));
+    osc.onended = () => { try { osc.disconnect(); filter.disconnect(); g.disconnect(); } catch(e){} };
+    osc.start(now);
+    osc.stop(now + duration);
+  } catch(e) {}
+}
+
+let _srNoiseBuf = null, _srNoiseCtx = null;
+function getSrNoise(ctx) {
+  if (_srNoiseBuf && _srNoiseCtx === ctx) return _srNoiseBuf;
+  _srNoiseCtx = ctx;
+  const len = Math.floor(ctx.sampleRate * 0.32);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (cosmeticRand() * 2 - 1);
+  _srNoiseBuf = buf;
+  return buf;
+}
+
+function playWindWhoosh(duration = 0.16, gainVal = 0.09, startHz = 480, endHz = 1350) {
+  if (isMuted || !audioCtx || audioCtx.state !== 'running') return;
+  try {
+    const now = audioCtx.currentTime;
+    const src = audioCtx.createBufferSource();
+    src.buffer = getSrNoise(audioCtx);
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(startHz, now);
+    filter.frequency.exponentialRampToValueAtTime(endHz, now + duration);
+    filter.Q.setValueAtTime(1.6, now);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gainVal, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    src.connect(filter); filter.connect(g); g.connect(getAudioBus(audioCtx));
+    src.onended = () => { try { src.disconnect(); filter.disconnect(); g.disconnect(); } catch(e){} };
+    src.start(now);
+    src.stop(now + duration + 0.01);
   } catch(e) {}
 }
 
 const sfx = {
   hook: () => {
-    playTone(650, 'triangle', 0.08, 0.15, 950);
-    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.12);
+    // Acoustic bowstring twang + steel latch
+    playWindWhoosh(0.08, 0.06, 1100, 2200);
+    playTone(392, 'triangle', 0.11, 0.14, 784, 2800);
+    playTone(1568, 'sine', 0.07, 0.08, 1240, 3600);
   },
-  release: () => { playTone(450, 'sine', 0.08, 0.08, 220); },
-  bounce: () => {
-    playTone(180, 'sine', 0.15, 0.2, 520);
-    playTone(90, 'triangle', 0.15, 0.18, 300);
-    flipStreak++;
-    if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playCombo(flipStreak);
-    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.35);
+  release: () => {
+    playWindWhoosh(0.18, 0.11, 460, 1480);
+    playTone(420, 'triangle', 0.1, 0.09, 640, 2400);
+  },
+  crumble: () => {
+    playWindWhoosh(0.14, 0.13, 900, 260);
+    playTone(210, 'triangle', 0.12, 0.15, 78, 1100);
+  },
+  updraft: () => {
+    playWindWhoosh(0.24, 0.09, 360, 1200);
+    playTone(523.25, 'sine', 0.2, 0.07, 783.99, 2400);
   },
   flip: () => {
-    playTone(880, 'sine', 0.08, 0.08);
-    flipStreak++;
-    if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.playCombo(flipStreak);
-    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.18);
+    playTone(587.33, 'triangle', 0.11, 0.12, null, 3400);
+    setTimeout(() => playTone(880, 'sine', 0.15, 0.13, null, 4000), 65);
+  },
+  bounce: () => { playTone(160, 'sine', 0.22, 0.22, 540, 2000); },
+  ring: () => {
+    playTone(784, 'triangle', 0.15, 0.17, 1175, 3600);
+    setTimeout(() => playTone(1568, 'sine', 0.24, 0.14, null, 4200), 80);
   },
   checkpoint: () => {
-    flipStreak = 0;
     [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-      setTimeout(() => playTone(f, 'sine', 0.14, 0.12), idx * 70);
+      setTimeout(() => playTone(f, 'triangle', 0.16, 0.12, null, 3600), idx * 60);
     });
-    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.4);
   },
   crash: () => {
-    flipStreak = 0;
-    playTone(130, 'sawtooth', 0.4, 0.3, 30);
-    playTone(65, 'square', 0.5, 0.3, 20);
-    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.6);
+    playWindWhoosh(0.26, 0.18, 720, 140);
+    playTone(135, 'triangle', 0.42, 0.22, 34, 720);
+    playTone(75, 'sine', 0.55, 0.24, 26, 420);
   }
 };
 
-// --- Viewport & Canvas ---
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-let W = 0, H = 0, dpr = 1;
+// --- 2. Safe Persistence & 10 Unlockable Skins ---
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch (e) {
+    hasLS = false;
+  }
+  return {
+    get: (k, fb = null) => {
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+      }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
+        }
+      } catch (e) {}
+    }
+  };
+})();
 
-function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth;
-  H = window.innerHeight;
-  canvas.width = Math.round(W * dpr);
-  canvas.height = Math.round(H * dpr);
-  ctx.resetTransform?.();
-  ctx.scale(dpr, dpr);
+let highScore = parseInt(store.get('stickman_rope_hi', '0'), 10) || 0;
+let totalLifetimeFlips = parseInt(store.get('stickman_rope_flips', '0'), 10) || 0;
+let highestStage = parseInt(store.get('stickman_rope_max_stage', '1'), 10) || 1;
+
+// 10 Distinct Quirky Acrobat Skins
+const SKINS_DEF = [
+  { id: 'classic', name: 'Canyon Scout', desc: 'Crisp teal tunic & billowing amber scarf.', color: '#0ea5e9', cloak: '#f59e0b', reqText: 'Default Cloak', checkUnlock: () => true },
+  { id: 'ninja', name: 'Shadow Acrobat', desc: 'Crimson headband & twin back blades.', color: '#e11d48', cloak: '#fda4af', reqText: 'Perform 10 Flips', checkUnlock: () => totalLifetimeFlips >= 10 },
+  { id: 'hero', name: 'Sunburst Hero', desc: 'Flowing crimson cape of golden dusk.', color: '#f59e0b', cloak: '#dc2626', reqText: 'Reach Stage 2', checkUnlock: () => highestStage >= 2 },
+  { id: 'astronaut', name: 'High-Altitude Pilot', desc: 'Gold visor helmet & jetpack harness.', color: '#e2e8f0', cloak: '#38bdf8', reqText: 'Reach 500m', checkUnlock: () => highScore >= 500 },
+  { id: 'wizard', name: 'Arcane Traveler', desc: 'Conical traveler hat with floating sparks.', color: '#a855f7', cloak: '#d8b4fe', reqText: 'Perform 25 Flips', checkUnlock: () => totalLifetimeFlips >= 25 },
+  { id: 'golden', name: 'Golden Champion', desc: 'Lustrous solid gold sheen with sparkles.', color: '#fbbf24', cloak: '#fef08a', reqText: 'Reach 1,500m', checkUnlock: () => highScore >= 1500 },
+  { id: 'pirate', name: 'Sky Corsair', desc: 'Tricorn hat & brass trim coat.', color: '#d97706', cloak: '#78350f', reqText: 'Reach Stage 3', checkUnlock: () => highestStage >= 3 },
+  { id: 'skeleton', name: 'Phantom Bones', desc: 'Emerald-lit desert spirit mantle.', color: '#10b981', cloak: '#064e3b', reqText: 'Perform 50 Flips', checkUnlock: () => totalLifetimeFlips >= 50 },
+  { id: 'robot', name: 'Clockwork Automaton', desc: 'Brushed brass plating & cobalt optic.', color: '#38bdf8', cloak: '#94a3b8', reqText: 'Reach 2,500m', checkUnlock: () => highScore >= 2500 },
+  { id: 'demon', name: 'Ember Nomad', desc: 'Blazing horned hood & cinder trail.', color: '#ef4444', cloak: '#fb923c', reqText: 'Reach Stage 5', checkUnlock: () => highestStage >= 5 }
+];
+
+let selectedSkinId = store.get('stickman_rope_selected_skin') || 'classic';
+if (!SKINS_DEF.find(s => s.id === selectedSkinId)) selectedSkinId = 'classic';
+
+function getActiveSkin() {
+  return SKINS_DEF.find(s => s.id === selectedSkinId) || SKINS_DEF[0];
 }
-window.addEventListener('resize', resize);
-resize();
 
-// --- Game State & Physics Variables ---
-let gameState = 'START';
-let stage = 1;
-let score = 0;
-let totalFlips = 0;
-let isPressing = false;
-
-let player = {
-  x: 100,
-  y: 300,
-  vx: 380,
-  vy: -80,
-  radius: 14,
-  angle: 0,
-  angVel: 0,
-  rotationAccum: 0,
-  scaleX: 1,
-  scaleY: 1
+window.openWardrobe = function() {
+  renderSkins();
+  document.getElementById('modal-wardrobe').classList.remove('hidden');
 };
 
-let highScore = 0;
-if (window.NexoraSDK && NexoraSDK.storage) {
-  highScore = NexoraSDK.storage.get('stickman_rope_hi', 0);
+window.closeWardrobe = function() {
+  document.getElementById('modal-wardrobe').classList.add('hidden');
+};
+
+function selectSkin(id) {
+  const skin = SKINS_DEF.find(s => s.id === id);
+  if (!skin || !skin.checkUnlock()) return;
+  selectedSkinId = id;
+  store.set('stickman_rope_selected_skin', id);
+  document.getElementById('ui-skin').innerText = skin.name;
+  initAudio();
+  playTone(520, 'triangle', 0.12, 0.1);
+  renderSkins();
 }
+
+function renderSkins() {
+  const container = document.getElementById('skins-container');
+  container.innerHTML = '';
+  SKINS_DEF.forEach(skin => {
+    const isUnlocked = skin.checkUnlock();
+    const isSelected = selectedSkinId === skin.id;
+
+    const card = document.createElement('div');
+    card.className = `skin-card ${isSelected ? 'selected' : ''}`;
+    card.onclick = () => selectSkin(skin.id);
+
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <div class="skin-card-name" style="color:${skin.color};">${skin.name}</div>
+        <div style="width:14px; height:14px; border-radius:50%; background:${skin.color}; box-shadow:0 0 8px ${skin.color};"></div>
+      </div>
+      <div class="skin-card-desc">${skin.desc}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="skin-badge ${isUnlocked ? 'unlocked' : 'locked'}">
+          ${isUnlocked ? (isSelected ? 'EQUIPPED' : 'READY') : `LOCKED: ${skin.reqText}`}
+        </span>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// --- 3. Nexora SDK Handshake & Cleanup ---
+window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'stickman-rope' }, '*');
+window.addEventListener("message", (e) => {
+  if (!e.data) return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+  } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+    initAudio();
+    resetGame();
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isGameActive = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { Promise.resolve(audioCtx.close()).catch(() => {}); } catch(err){}
+    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  }
+});
+
+// --- 4. Game State & Smooth Infinite World Streaming ---
+let gameState = 'START';
+let score = 0;
+let stage = 1;
+let totalFlips = 0;
+let isPressing = false;
+let screenTrauma = 0;
+let screenShake = 0;
+
+let player = {
+  x: 100, y: 300,
+  vx: 420, vy: -100,
+  angle: 0, angVel: 0,
+  radius: 14,
+  rotationAccum: 0,
+  scaleX: 1, scaleY: 1
+};
 
 let rope = {
   attached: false,
   node: null,
-  length: 0,
+  length: 180,
   waveOffset: 0
 };
 
 let nodes = [];
 let trampolines = [];
+let boostRings = [];
+let saws = [];
+let updrafts = [];
+let launchPerch = null;
+let autoTetherAvailable = true;
 let particles = [];
 let confetti = [];
+let streamExtX = 0;
+
 let camX = 0, camY = 0;
-let stageEndX = 2500;
-let screenShake = 0;
 
-function generateStage(stageNum, startX = 100) {
-  nodes = [];
-  trampolines = [];
-  confetti = [];
-  stageEndX = startX + 2100 + stageNum * 600;
+function streamWorldAhead(targetX) {
+  while (streamExtX < targetX) {
+    const spacing = 190 + Math.random() * 90;
+    streamExtX += spacing;
 
-  // Generate Grapple Pins ahead of startX
-  let currX = startX + 120;
-  while (currX < stageEndX - 160) {
-    const spacing = 180 + Math.random() * 120;
-    currX += spacing;
+    // Anchor Grapple Node (Stage 2+: moving oscillating rings & crumbling amber anchors)
     const ny = H * 0.22 + Math.random() * (H * 0.25);
+    const rollType = Math.random();
+    const isMoving = stage >= 2 && rollType < 0.34;
+    const isCrumble = stage >= 2 && !isMoving && rollType < 0.62;
     nodes.push({
-      x: currX,
+      x: streamExtX,
       y: ny,
+      baseY: ny,
       radius: 12,
-      pulse: Math.random() * Math.PI * 2
+      pulse: Math.random() * Math.PI * 2,
+      moving: isMoving,
+      ampY: isMoving ? (28 + Math.min(24, stage * 5)) : 0,
+      freq: isMoving ? (1.5 + Math.random() * 0.7) : 0,
+      phase: Math.random() * Math.PI * 2,
+      crumble: isCrumble,
+      crumbleTimer: 0,
+      crumbleMax: 0.75,
+      broken: false
     });
+
+    // Bouncy Trampoline on lower floor
+    if (Math.random() < (stage === 1 ? 0.58 : 0.34)) {
+      trampolines.push({
+        x: streamExtX + 60,
+        y: H * 0.82,
+        w: stage === 1 ? 120 : 95, h: 18,
+        compression: 0
+      });
+    }
+
+    // Rising Canyon Thermal Updrafts (boosts glide across wide gorges)
+    if (Math.random() < (stage >= 2 ? 0.32 : 0.18)) {
+      updrafts.push({
+        x: streamExtX + 95,
+        w: 88,
+        yTop: H * 0.14,
+        yBot: H * 0.92,
+        strength: 1320,
+        cool: 0
+      });
+    }
+
+    // Speed Acceleration Boost Rings
+    if (Math.random() < 0.28) {
+      boostRings.push({
+        x: streamExtX + 110,
+        y: ny + 70 + Math.random() * 60,
+        radius: 26,
+        collected: false
+      });
+    }
+
+    // Spinning Saw Hazards (Stages 2+)
+    if (stage >= 2 && Math.random() < 0.24) {
+      saws.push({
+        x: streamExtX + 90,
+        y: ny + 125,
+        radius: 24,
+        rot: 0
+      });
+    }
   }
 
-  // Generate Trampolines ahead of startX
-  for (let tx = startX + 300; tx < stageEndX - 240; tx += 460 + Math.random() * 180) {
-    trampolines.push({
-      x: tx,
-      y: H * 0.82,
-      w: 90,
-      h: 18,
-      compression: 0
-    });
-  }
+  // Safe Pruning: Only prune nodes far behind the camera
+  while (nodes.length > 80 && nodes[0].x < player.x - 2200) nodes.shift();
+  while (trampolines.length > 40 && trampolines[0].x < player.x - 2200) trampolines.shift();
+  while (boostRings.length > 30 && boostRings[0].x < player.x - 2200) boostRings.shift();
+  while (saws.length > 25 && saws[0].x < player.x - 2200) saws.shift();
+  while (updrafts.length > 25 && updrafts[0].x < player.x - 2200) updrafts.shift();
 }
 
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
+    }
+  } catch (_) {}
+}
+
+function seedOpeningWorld() {
+  nodes = [];
+  trampolines = [];
+  boostRings = [];
+  saws = [];
+  updrafts = [];
+  streamExtX = 480;
+
+  // Safe starting canyon launch perch + forgiving opening grapple arches
+  launchPerch = { x: 40, w: 185, y: H * 0.58, h: 22 };
+  nodes.push({ x: 300, y: H * 0.23, baseY: H * 0.23, radius: 13, pulse: 0, moving: false, crumble: false, broken: false });
+  nodes.push({ x: 520, y: H * 0.22, baseY: H * 0.22, radius: 13, pulse: 1.4, moving: false, crumble: false, broken: false });
+  trampolines.push({ x: 350, y: H * 0.80, w: 260, h: 20, compression: 0 });
+  trampolines.push({ x: 690, y: H * 0.82, w: 210, h: 20, compression: 0 });
+  updrafts.push({ x: 560, w: 92, yTop: H * 0.16, yBot: H * 0.90, strength: 1300, cool: 0 });
+  boostRings.push({ x: 420, y: H * 0.44, radius: 26, collected: false });
+
+  streamWorldAhead(3600);
+}
+
+let openingGraceTimer = 0;
+
 function resetGame() {
+  resetChallengeSeedIfPresent();
   score = 0;
+  stage = 1;
   totalFlips = 0;
   screenShake = 0;
   isPressing = false;
+  openingGraceTimer = 1.6;
+  autoTetherAvailable = true;
 
-  player.x = 100;
-  player.y = H * 0.45;
-  player.vx = 420;
-  player.vy = -120;
+  particles = [];
+  confetti = [];
+
+  seedOpeningWorld();
+
+  player.x = 95;
+  player.y = (launchPerch ? launchPerch.y : H * 0.58) - player.radius;
+  player.vx = 360;
+  player.vy = -40;
   player.angle = 0;
   player.angVel = 0;
   player.rotationAccum = 0;
@@ -351,32 +784,29 @@ function resetGame() {
   rope.attached = false;
   rope.node = null;
 
-  generateStage(stage, 100);
-
-  camX = player.x - W * 0.3;
+  camX = player.x - W * 0.28;
   camY = player.y - H * 0.5;
 
   gameState = 'PLAY';
+  document.getElementById('ui-stage').textContent = stage;
+  document.getElementById('ui-skin').innerText = getActiveSkin().name;
   document.getElementById('modal-start').classList.add('hidden');
   document.getElementById('modal-gameover').classList.add('hidden');
 }
 
-// --- Grapple Attachment & Stunt Detection ---
-function attachGrapple() {
-  if (gameState !== 'PLAY' || rope.attached) return;
-
-  // Find optimal grapple node ahead of player
+// --- 5. Grapple Attachment & Acrobat Physics ---
+function findBestNode() {
   let bestNode = null;
   let bestScore = -Infinity;
 
   for (const n of nodes) {
+    if (n.broken) continue;
     const dx = n.x - player.x;
     const dy = n.y - player.y;
     const dist = Math.hypot(dx, dy);
 
     // Node must be reasonably close and ahead
-    if (dx > -20 && dist < 520) {
-      // Prioritize nodes higher and in front
+    if (dx > -30 && dist < 560) {
       const scoreWeight = -dist + (n.y < player.y ? 140 : -60) + (dx > 30 ? 60 : 0);
       if (scoreWeight > bestScore) {
         bestScore = scoreWeight;
@@ -384,7 +814,13 @@ function attachGrapple() {
       }
     }
   }
+  return bestNode;
+}
 
+function attachGrapple() {
+  if (gameState !== 'PLAY' || rope.attached) return;
+
+  const bestNode = findBestNode();
   if (bestNode) {
     rope.attached = true;
     rope.node = bestNode;
@@ -394,10 +830,7 @@ function attachGrapple() {
     player.scaleY = 1.25;
     sfx.hook();
     screenShake = 4;
-    spawnSparks(bestNode.x, bestNode.y, '#00f3ff');
-    if (window.NexoraSDK && NexoraSDK.juice) {
-      NexoraSDK.juice.burst(bestNode.x, bestNode.y, '#00f3ff', 12);
-    }
+    spawnSparks(bestNode.x, bestNode.y, '#fbbf24');
   }
 }
 
@@ -411,12 +844,10 @@ function detachGrapple() {
   player.angVel = (player.vx / 80);
 }
 
-// --- Input Bindings ---
+// Input Handlers
 function handlePressStart() {
   initAudio();
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('hook');
   if (gameState !== 'PLAY') return;
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.consumeInput('hook');
   isPressing = true;
   attachGrapple();
 }
@@ -429,6 +860,7 @@ function handlePressEnd() {
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    e.preventDefault();
     if (gameState !== 'PLAY') resetGame();
     else handlePressStart();
   }
@@ -439,8 +871,8 @@ window.addEventListener('keyup', (e) => {
   }
 });
 
-window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('#modal-start') || e.target.closest('#modal-gameover')) return;
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
   handlePressStart();
 });
 window.addEventListener('pointerup', handlePressEnd);
@@ -449,87 +881,119 @@ window.addEventListener('pointercancel', handlePressEnd);
 document.getElementById('btn-play').addEventListener('click', () => { initAudio(); resetGame(); });
 document.getElementById('btn-restart').addEventListener('click', () => { initAudio(); resetGame(); });
 
-// --- Stunt Banner Notification ---
+// Stunt Banner
 let stuntTimeout = null;
 function showStunt(text) {
   const el = document.getElementById('stunt-banner');
   el.textContent = text;
   el.style.opacity = '1';
-  el.style.transform = 'translate(-50%, -50%) scale(1.15)';
+  el.style.transform = 'translate(-50%, -50%) scale(1.18)';
   clearTimeout(stuntTimeout);
   stuntTimeout = setTimeout(() => {
     el.style.opacity = '0';
     el.style.transform = 'translate(-50%, -50%) scale(1)';
-  }, 900);
+  }, 950);
 }
 
-// --- Particle Systems ---
-function spawnSparks(x, y, color, count = 12) {
+function spawnSparks(x, y, color, count = 12, spd = 180) {
   for (let i = 0; i < count; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const spd = Math.random() * 180 + 40;
+    const angle = cosmeticRand() * Math.PI * 2;
+    const v = cosmeticRand() * spd + 40;
     particles.push({
       x, y,
-      vx: Math.cos(angle) * spd,
-      vy: Math.sin(angle) * spd,
+      vx: Math.cos(angle) * v,
+      vy: Math.sin(angle) * v,
       color,
-      size: Math.random() * 3 + 2,
+      size: cosmeticRand() * 3.5 + 2,
       life: 0.5
     });
   }
 }
 
 function spawnConfetti(x, y) {
-  const colors = ['#00f3ff', '#ff007f', '#ffea00', '#00ff88', '#ffffff'];
-  for (let i = 0; i < 40; i++) {
+  const colors = ['#00f3ff', '#ff007f', '#ffd700', '#00ff88', '#fff'];
+  for (let i = 0; i < 45; i++) {
     confetti.push({
       x, y,
-      vx: (Math.random() - 0.5) * 450,
-      vy: -(Math.random() * 350 + 150),
-      color: colors[Math.floor(Math.random() * colors.length)],
-      size: Math.random() * 6 + 4,
-      rotation: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 12,
+      vx: (cosmeticRand() - 0.5) * 450,
+      vy: -(cosmeticRand() * 350 + 150),
+      color: colors[Math.floor(cosmeticRand() * colors.length)],
+      size: cosmeticRand() * 6 + 4,
+      rotation: cosmeticRand() * Math.PI * 2,
+      rotSpeed: (cosmeticRand() - 0.5) * 12,
       life: 1.8
     });
   }
 }
 
-// --- Physics Simulation Update ---
+// --- 6. Physics Simulation Update ---
 function updateGame(dt) {
   if (gameState !== 'PLAY') return;
+  if (openingGraceTimer > 0) openingGraceTimer = Math.max(0, openingGraceTimer - dt);
 
   const gravity = 860;
   const damping = 0.994;
 
+  // Animate moving rings & crumbling amber anchors
+  nodes.forEach(n => {
+    n.pulse += dt * 3;
+    if (n.moving && !n.broken) {
+      n.y = n.baseY + Math.sin(n.phase + n.pulse * n.freq * 0.42) * n.ampY;
+    }
+  });
+
+  // Safe Launch Canyon Perch support + opening auto-tether assist after leap
+  if (launchPerch && player.x >= launchPerch.x && player.x <= launchPerch.x + launchPerch.w) {
+    if (player.y + player.radius >= launchPerch.y && player.y - player.radius <= launchPerch.y + launchPerch.h && player.vy >= 0) {
+      player.y = launchPerch.y - player.radius;
+      player.vy = 0;
+      player.angle = 0;
+    }
+  } else if (autoTetherAvailable && !rope.attached && player.x > 225 && player.vy > 40) {
+    autoTetherAvailable = false;
+    attachGrapple();
+    if (rope.attached) {
+      showStunt('AUTO-TETHER ASSIST!');
+    }
+  }
+
   // 1. Grapple Spring / Pendulum Physics
+  if (rope.attached && rope.node) {
+    if (rope.node.crumble && !rope.node.broken) {
+      rope.node.crumbleTimer += dt;
+      if (rope.node.crumbleTimer >= (rope.node.crumbleMax || 0.75)) {
+        const deadNode = rope.node;
+        deadNode.broken = true;
+        detachGrapple();
+        sfx.crumble();
+        spawnSparks(deadNode.x, deadNode.y, '#f59e0b', 18, 220);
+        showStunt('ANCHOR CRUMBLED!');
+      }
+    }
+  }
   if (rope.attached && rope.node) {
     const dx = player.x - rope.node.x;
     const dy = player.y - rope.node.y;
     const currentDist = Math.hypot(dx, dy);
 
-    // Radial unit vector
     const nx = dx / (currentDist || 1);
     const ny = dy / (currentDist || 1);
 
-    // Apply gravity
     player.vy += gravity * dt;
 
     // Rigid Distance Constraint (Jakobsen Formulation)
     if (currentDist > rope.length) {
-      // 1. Geometric position correction (zero stretch)
       const correction = currentDist - rope.length;
       player.x -= nx * correction;
       player.y -= ny * correction;
 
-      // 2. Velocity projection: eliminate 100% of outward radial velocity
       const vRadial = player.vx * nx + player.vy * ny;
       if (vRadial > 0) {
         player.vx -= nx * vRadial;
         player.vy -= ny * vRadial;
       }
 
-      // 3. Tangential pendulum velocity boost to reward smooth swinging
+      // Tangential velocity preservation & smooth reeling
       const tx = -ny;
       const ty = nx;
       const vTangent = player.vx * tx + player.vy * ty;
@@ -537,11 +1001,9 @@ function updateGame(dt) {
       player.vy = ty * vTangent * 0.998;
     }
 
-    // Auto-shorten rope gently for satisfying reeling
-    rope.length = Math.max(85, rope.length - dt * 30);
+    rope.length = Math.max(90, rope.length - dt * 32);
     if (rope.waveOffset > 0) rope.waveOffset -= dt * 5;
 
-    // Orient stickman towards grapple node
     player.angle = Math.atan2(dy, dx) - Math.PI / 2;
   } else {
     // 2. Free Ballistic Flight Physics
@@ -555,49 +1017,66 @@ function updateGame(dt) {
     if (player.rotationAccum >= Math.PI * 2) {
       player.rotationAccum -= Math.PI * 2;
       totalFlips++;
+      totalLifetimeFlips++;
+      store.set('stickman_rope_flips', totalLifetimeFlips);
       sfx.flip();
       showStunt(`${totalFlips * 360}° STUNT!`);
-      spawnSparks(player.x, player.y, '#ffea00', 8);
+      spawnSparks(player.x, player.y, '#ffd700', 10);
       if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.spawnScore(player.x, player.y - 25, `+${totalFlips * 360}°`, '#ffea00');
-        NexoraSDK.juice.burst(player.x, player.y, '#ffea00', 10);
+        NexoraSDK.juice.spawnScore(player.x, player.y - 25, `+${totalFlips * 360}°`, '#ffd700');
+        NexoraSDK.juice.burst(player.x, player.y, '#ffd700', 10);
       }
     }
   }
 
-  // Squash and stretch decay
   player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 10);
   player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 10);
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
 
   // Position Step
   player.x += player.vx * dt;
   player.y += player.vy * dt;
   score = Math.max(score, Math.floor(player.x / 10));
 
-  // 3. Trampoline Collision
+  // Stream world ahead seamlessly
+  streamWorldAhead(player.x + 3500);
+
+  // 3. Stage Milestones Check
+  const stageTargetX = stage * 2500;
+  if (player.x >= stageTargetX) {
+    stage++;
+    player.scaleX = 1.28;
+    player.scaleY = 0.76;
+    if (window.NexoraSDK && NexoraSDK.juice) {
+      NexoraSDK.juice.addTrauma(0.25);
+      NexoraSDK.juice.spawnScore(player.x, player.y - 40, `STAGE ${stage}!`, '#00f3ff');
+    }
+    if (stage > highestStage) {
+      highestStage = stage;
+      store.set('stickman_rope_max_stage', highestStage);
+    }
+    document.getElementById('ui-stage').textContent = stage;
+    sfx.checkpoint();
+    spawnConfetti(player.x, player.y);
+    showStunt(`STAGE ${stage}!`);
+    if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
+      window.NexoraSDK.levelComplete({ level: stage - 1, score });
+    }
+  }
+
+  // 4. Trampoline Collisions
   trampolines.forEach(t => {
     if (player.x >= t.x - t.w / 2 && player.x <= t.x + t.w / 2) {
       if (player.y + player.radius >= t.y && player.y - player.radius <= t.y + t.h) {
         if (player.vy > 0) {
           player.y = t.y - player.radius;
-          // Safe Trampoline Bounce with Strict Velocity Ceiling
-          const MAX_SUPER_LAUNCH_VY = 980;
-          const MAX_SUPER_LAUNCH_VX = 750;
-          player.vy = -Math.min(MAX_SUPER_LAUNCH_VY, Math.max(680, Math.abs(player.vy) * 1.25));
-          player.vx = Math.min(MAX_SUPER_LAUNCH_VX, Math.max(520, player.vx * 1.10));
-          player.scaleX = 1.4;
-          player.scaleY = 0.6;
-          setTimeout(() => { player.scaleX = 0.65; player.scaleY = 1.45; }, 40);
+          player.vy = -Math.min(980, Math.max(700, Math.abs(player.vy) * 1.3));
+          player.vx = Math.min(800, Math.max(540, player.vx * 1.15));
+          player.scaleX = 1.4; player.scaleY = 0.6;
           detachGrapple();
           t.compression = 12;
           sfx.bounce();
           screenShake = 10;
           spawnSparks(t.x, t.y, '#00ff88', 20);
-          if (window.NexoraSDK && NexoraSDK.juice) {
-            NexoraSDK.juice.burst(t.x, t.y, '#00ff88', 20);
-            NexoraSDK.juice.spawnScore(t.x, t.y - 30, '+SUPER BOUNCE', '#00ff88');
-          }
           showStunt('SUPER BOUNCE!');
         }
       }
@@ -605,36 +1084,61 @@ function updateGame(dt) {
     if (t.compression > 0) t.compression -= dt * 35;
   });
 
-  // 4. Stage Finish Line
-  if (player.x >= stageEndX) {
-    sfx.checkpoint();
-    detachGrapple();
-    spawnConfetti(player.x, player.y);
-    if (window.NexoraSDK && NexoraSDK.juice) {
-      NexoraSDK.juice.spawnScore(player.x, player.y - 40, `STAGE ${stage}!`, '#00f3ff');
-      NexoraSDK.juice.burst(player.x, player.y, '#00f3ff', 30);
+  // 5. Speed Acceleration Boost Rings
+  boostRings.forEach(br => {
+    if (!br.collected && Math.hypot(player.x - br.x, player.y - br.y) < br.radius + player.radius) {
+      br.collected = true;
+      sfx.ring();
+      player.vx = Math.min(1050, player.vx + 260);
+      screenShake = 8;
+      spawnSparks(br.x, br.y, '#ffd700', 25, 260);
+      showStunt('WARP SPEED!');
     }
-    stage++;
-    document.getElementById('ui-stage').textContent = stage;
-    generateStage(stage, player.x);
-    if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
-      window.NexoraSDK.levelComplete({ level: stage - 1, score });
-    }
-  }
+  });
 
-  // 5. Fall into Void (Game Over)
-  if (player.y > H + 250) {
+  // 6. Spinning Saws Collision
+  saws.forEach(sw => {
+    sw.rot += dt * 8;
+    if (Math.hypot(player.x - sw.x, player.y - sw.y) < sw.radius + player.radius) {
+      handleGameOver();
+    }
+  });
+
+  // 6b. Rising Canyon Thermal Updrafts
+  updrafts.forEach(ud => {
+    if (ud.cool > 0) ud.cool = Math.max(0, ud.cool - dt);
+    if (!rope.attached && Math.abs(player.x - ud.x) < ud.w * 0.52 && player.y > ud.yTop && player.y < ud.yBot) {
+      player.vy = Math.max(-540, player.vy - ud.strength * dt);
+      player.vx = Math.min(760, player.vx + 85 * dt);
+      if (ud.cool <= 0) {
+        ud.cool = 0.65;
+        sfx.updraft();
+        spawnSparks(player.x, player.y + 10, '#bae6fd', 8, 120);
+        showStunt('THERMAL UPDRAFT!');
+      }
+    }
+  });
+
+  // 7. Fall into Canyon Gorge (forgiving opening grace cushion)
+  if (player.y > H * 0.92 && openingGraceTimer > 0) {
+    player.y = H * 0.92;
+    player.vy = -660;
+    openingGraceTimer = 0;
+    sfx.bounce();
+    spawnSparks(player.x, player.y, '#fbbf24', 12);
+  } else if (player.y > H + 420) {
     handleGameOver();
     return;
   }
 
-  // 6. Camera Tracking
+  // 8. Smooth Dynamic Zoom Camera Tracking
+  const curSpeed = Math.hypot(player.vx, player.vy);
   const targetCamX = player.x - W * 0.35 + player.vx * 0.15;
-  const targetCamY = player.y - H * 0.5;
+  const targetCamY = Math.max(-H * 0.35, Math.min(H * 0.35, player.y - H * 0.5));
   camX += (targetCamX - camX) * Math.min(1, dt * 8);
   camY += (targetCamY - camY) * Math.min(1, dt * 6);
 
-  // 7. Particles & Confetti Update
+  // Particles & Confetti
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.life -= dt;
@@ -648,13 +1152,10 @@ function updateGame(dt) {
     c.life -= dt;
     c.x += c.vx * dt;
     c.y += c.vy * dt;
-    c.vy += 320 * dt; // gravity
+    c.vy += 320 * dt;
     c.rotation += c.rotSpeed * dt;
     if (c.life <= 0) confetti.splice(i, 1);
   }
-
-  // Pulse nodes
-  nodes.forEach(n => { n.pulse += dt * 3; });
 
   if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 25);
 
@@ -667,142 +1168,351 @@ function handleGameOver() {
 
   if (score > highScore) {
     highScore = score;
-    if (window.NexoraSDK && NexoraSDK.storage) {
-      NexoraSDK.storage.set('stickman_rope_hi', highScore);
-    }
-  }
-  if (window.NexoraSDK) {
-    NexoraSDK.reportScore(score);
-    NexoraSDK.gameOver(score);
+    store.set('stickman_rope_hi', highScore);
   }
 
-  // SDK Handshakes
+  const GAME_ID = 'stickman-rope';
   try {
-    const GAME_ID = 'stickman-rope';
-    window.parent.postMessage({
-      type: 'NEXORA_HIGHSCORE',
-      payload: { score, gameId: GAME_ID }
-    }, '*');
-    window.parent.postMessage({
-      type: 'NEXORA_GAME_XP',
-      payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID }
-    }, '*');
+    if (window.NexoraSDK) {
+      NexoraSDK.reportScore(score, GAME_ID);
+      NexoraSDK.gameOver({ score, stage, flips: totalFlips, gameId: GAME_ID });
+    }
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
   } catch(e) {}
-  window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
 
-  document.getElementById('go-stat-summary').textContent = `Distance: ${score}m | Stunt Flips: ${totalFlips}`;
+  document.getElementById('go-stat-summary').textContent = `Distance: ${score}m | Stunt Flips: ${totalFlips} | Stage: ${stage}`;
   document.getElementById('modal-gameover').classList.remove('hidden');
 }
 
-// --- Renderer ---
-function drawGame() {
+// --- 7. Renderer ---
+// --- 7. Golden-Hour Canyon Renderer (Zero shadowBlur) ---
+function drawStickman(skin, x, y, angle, isSwinging) {
   ctx.save();
-  if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx);
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(player.scaleX, player.scaleY);
 
-  // Screen shake
-  if (screenShake > 0) {
-    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
-  }
+  const headR = 8;
+  const torsoLen = 19;
+  const bodyColor = skin.color;
+  const cloakColor = skin.cloak || '#f59e0b';
+  const nowSec = performance.now() * 0.008;
+  const flutter = Math.sin(nowSec) * 4.5;
 
-  // Ambient Cyber Sky
-  ctx.fillStyle = '#05070e';
-  ctx.fillRect(0, 0, W, H);
-
-  // Parallax Background Grid
-  ctx.strokeStyle = 'rgba(0, 243, 255, 0.04)';
-  ctx.lineWidth = 1;
-  const gridSize = 80;
-  const offsetX = -(camX * 0.2) % gridSize;
-  const offsetY = -(camY * 0.2) % gridSize;
-
-  for (let x = offsetX; x < W; x += gridSize) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
-  }
-  for (let y = offsetY; y < H; y += gridSize) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
-
-  // World Camera Offset
-  ctx.translate(-camX, -camY);
-
-  // 1. Draw Grapple Nodes
-  nodes.forEach(n => {
-    const isTarget = rope.attached && rope.node === n;
-    const pulseScale = 1 + Math.sin(n.pulse) * 0.15;
-    const color = isTarget ? '#00f3ff' : '#ff007f';
-
-    ctx.save();
-    ctx.shadowColor = color;
-    ctx.shadowBlur = isTarget ? 20 : 10;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(n.x, n.y, n.radius * pulseScale, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Outer ring
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(n.x, n.y, (n.radius + 6) * pulseScale, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  });
-
-  // 2. Draw Trampolines
-  trampolines.forEach(t => {
-    ctx.save();
-    ctx.fillStyle = '#0a1628';
-    ctx.strokeStyle = '#00ff88';
-    ctx.shadowColor = '#00ff88';
-    ctx.shadowBlur = 14;
-    ctx.lineWidth = 3;
-
-    // Pad with elastic dip
-    ctx.beginPath();
-    ctx.moveTo(t.x - t.w / 2, t.y);
-    ctx.quadraticCurveTo(t.x, t.y + t.compression, t.x + t.w / 2, t.y);
-    ctx.lineTo(t.x + t.w / 2, t.y + t.h);
-    ctx.lineTo(t.x - t.w / 2, t.y + t.h);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  });
-
-  // 3. Draw Finish Line Archway
-  ctx.save();
-  ctx.strokeStyle = '#ffea00';
-  ctx.shadowColor = '#ffea00';
-  ctx.shadowBlur = 18;
-  ctx.lineWidth = 4;
+  // Billowing Acrobat Scarf / Cloak Ribbon
+  ctx.fillStyle = cloakColor;
   ctx.beginPath();
-  ctx.moveTo(stageEndX, H * 0.15);
-  ctx.lineTo(stageEndX, H * 0.85);
+  ctx.moveTo(-2, -torsoLen + 2);
+  ctx.quadraticCurveTo(-18, -torsoLen + 4 + flutter, -34, -torsoLen + 10 - flutter * 0.8);
+  ctx.lineTo(-30, -torsoLen + 18 - flutter * 0.5);
+  ctx.quadraticCurveTo(-14, -torsoLen + 12 + flutter * 0.6, -2, -torsoLen + 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Articulated Legs
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 4.8;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (isSwinging) {
+    ctx.beginPath();
+    ctx.moveTo(-2, -1); ctx.lineTo(-9, 10); ctx.lineTo(-14, 18);
+    ctx.moveTo(2, -1); ctx.lineTo(7, 11); ctx.lineTo(4, 20);
+    ctx.stroke();
+  } else {
+    // Dynamic tucked stunt legs
+    ctx.beginPath();
+    ctx.moveTo(-2, -1); ctx.lineTo(10, 4); ctx.lineTo(3, 12);
+    ctx.moveTo(2, -1); ctx.lineTo(12, 2); ctx.lineTo(6, 10);
+    ctx.stroke();
+  }
+
+  // Sculpted Acrobat Tunic Torso
+  ctx.fillStyle = bodyColor;
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-6.5, -torsoLen, 13, torsoLen, 4.5);
+  ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#ffea00';
-  ctx.font = 'bold 22px sans-serif';
-  ctx.fillText('FINISH ★', stageEndX + 10, H * 0.3);
-  ctx.restore();
+  // Belt Sash
+  ctx.fillStyle = cloakColor;
+  ctx.fillRect(-6, -6, 12, 3);
 
-  // 4. Draw Elastic Neon Grapple Rope
+  // Hooded Head & Visor / Eyes
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(0, -torsoLen - headR + 1, headR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = bodyColor;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Expressive Visor / Scarf Eye Band
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(1, -torsoLen - headR - 1, 5.5, 3);
+
+  // Distinctive Skin Accessories
+  if (skin.id === 'ninja') {
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-headR, -torsoLen - headR);
+    ctx.lineTo(-headR - 13, -torsoLen - headR + flutter);
+    ctx.stroke();
+  } else if (skin.id === 'wizard') {
+    ctx.fillStyle = '#a855f7';
+    ctx.beginPath();
+    ctx.moveTo(-headR - 3, -torsoLen - headR * 1.4);
+    ctx.lineTo(headR + 3, -torsoLen - headR * 1.4);
+    ctx.lineTo(0, -torsoLen - headR * 3.1);
+    ctx.closePath();
+    ctx.fill();
+  } else if (skin.id === 'astronaut') {
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(2.5, -torsoLen - headR + 1, headR * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (skin.id === 'pirate') {
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.moveTo(-headR - 5, -torsoLen - headR * 1.4);
+    ctx.lineTo(headR + 5, -torsoLen - headR * 1.4);
+    ctx.lineTo(0, -torsoLen - headR * 2.4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Reaching Arms
+  ctx.strokeStyle = bodyColor;
+  ctx.lineWidth = 4;
+  if (isSwinging) {
+    ctx.beginPath();
+    ctx.moveTo(-2, -torsoLen + 4); ctx.lineTo(8, -torsoLen - 8);
+    ctx.moveTo(2, -torsoLen + 4); ctx.lineTo(4, -torsoLen - 10);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(0, -torsoLen + 4); ctx.lineTo(9, -torsoLen + 11);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawCanyonParallaxLayer(scrollScale, baseY, mesaAmp, fillCol, rimCol) {
+  const step = 110;
+  const startIdx = Math.floor((camX * scrollScale) / step) - 2;
+  const endIdx = startIdx + Math.ceil(W / step) + 5;
+
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let i = startIdx; i <= endIdx; i++) {
+    const wx = i * step - camX * scrollScale;
+    const hash = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+    // Flat-topped canyon mesa stepped heights
+    const h = ((i % 3 === 0) ? 0.35 : 0.85) * mesaAmp * (0.55 + hash * 0.45);
+    const wy = baseY - h;
+    ctx.lineTo(wx, wy);
+    ctx.lineTo(wx + step * 0.72, wy);
+  }
+  ctx.lineTo(W + step, H);
+  ctx.closePath();
+  ctx.fillStyle = fillCol;
+  ctx.fill();
+
+  // Warm golden sunset rim along mesa plateaus
+  ctx.strokeStyle = rimCol;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = startIdx; i <= endIdx; i++) {
+    const wx = i * step - camX * scrollScale;
+    const hash = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const h = ((i % 3 === 0) ? 0.35 : 0.85) * mesaAmp * (0.55 + hash * 0.45);
+    const wy = baseY - h;
+    if (i === startIdx) ctx.moveTo(wx, wy);
+    else ctx.lineTo(wx, wy);
+    ctx.lineTo(wx + step * 0.72, wy);
+  }
+  ctx.stroke();
+}
+
+function drawGame() {
+  if (isGraphicsLost || __nexoraDestroyed) return;
+  ctx.save();
+
+  if (screenShake > 0) {
+    ctx.translate((cosmeticRand() - 0.5) * screenShake, (cosmeticRand() - 0.5) * screenShake);
+  }
+
+  // 1. Cached Golden-Hour Sky Gradient & Canyon Sun
+  if (!skyCacheCanvas || skyCacheCanvas.width === 0) buildSkyCache();
+  if (skyCacheCanvas && skyCacheCanvas.width > 0) {
+    ctx.drawImage(skyCacheCanvas, 0, 0, W, H);
+  } else {
+    ctx.fillStyle = '#5c264a';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Soft Drifting Sunlit Clouds
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.16)';
+  for (let i = 0; i < 6; i++) {
+    const cx = (((i * 290 - camX * 0.06) % (W + 240)) + (W + 240)) % (W + 240) - 120;
+    const cy = H * (0.14 + (i % 3) * 0.08);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 78 + (i % 2) * 26, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 2. Layered Golden-Hour Canyon Mesas & Silhouettes
+  drawCanyonParallaxLayer(0.12, H * 0.86, H * 0.34, '#4e2444', 'rgba(251, 191, 36, 0.25)');
+  drawCanyonParallaxLayer(0.26, H * 0.96, H * 0.24, '#6d2d2c', 'rgba(253, 224, 71, 0.32)');
+
+  // Warm canyon mist along gorge floor
+  const mistGrad = ctx.createLinearGradient(0, H * 0.72, 0, H);
+  mistGrad.addColorStop(0, 'rgba(251, 146, 60, 0)');
+  mistGrad.addColorStop(1, 'rgba(253, 186, 116, 0.32)');
+  ctx.fillStyle = mistGrad;
+  ctx.fillRect(0, H * 0.72, W, H * 0.28);
+
+  // Camera Transformation
+  const shakeX = (cosmeticRand() - 0.5) * screenShake * 16;
+  const shakeY = (cosmeticRand() - 0.5) * screenShake * 16;
+  ctx.translate(-camX + shakeX, -camY + shakeY);
+
+  const previewNode = (!rope.attached && gameState === 'PLAY') ? findBestNode() : null;
+
+  // 3. Draw Suspended Stone Grapple Pillars, Moving Cyan Rings & Crumbling Amber Anchors
+  nodes.forEach(n => {
+    if (n.broken) return;
+    const isTarget = rope.attached && rope.node === n;
+    const isPreview = !isTarget && previewNode === n;
+    const pulseScale = 1 + Math.sin(n.pulse) * 0.12;
+
+    if (n.moving) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(n.x, n.baseY - n.ampY);
+      ctx.lineTo(n.x, n.baseY + n.ampY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      // Stone suspension pillar rising from canyon ceiling arch
+      const colTop = camY - 120;
+      if (n.y > colTop) {
+        ctx.fillStyle = '#442b29';
+        ctx.fillRect(n.x - 9, colTop, 18, n.y - colTop);
+        ctx.fillStyle = '#7c4d3e';
+        ctx.fillRect(n.x - 9, colTop, 5, n.y - colTop);
+        ctx.strokeStyle = '#291716';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(n.x - 9, colTop, 18, n.y - colTop);
+      }
+    }
+
+    ctx.save();
+    ctx.translate(n.x, n.y);
+
+    if (isPreview) {
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, n.radius * 2.1, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    const crumbleWarn = n.crumble && n.crumbleTimer > 0 && Math.floor(n.crumbleTimer * 16) % 2 === 0;
+    const haloCol = crumbleWarn ? 'rgba(239, 68, 68, 0.4)' : (n.moving ? 'rgba(56, 189, 248, 0.32)' : 'rgba(251, 191, 36, 0.24)');
+    ctx.fillStyle = isTarget ? 'rgba(56, 189, 248, 0.28)' : haloCol;
+    ctx.beginPath();
+    ctx.arc(0, 0, n.radius * 1.9 * pulseScale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brass / Moving Cyan / Crumbling Amber Anchor Hub
+    ctx.fillStyle = crumbleWarn ? '#ef4444' : (n.moving ? '#0ea5e9' : (n.crumble ? '#ea580c' : (isTarget ? '#38bdf8' : '#f59e0b')));
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, n.radius * pulseScale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0, 0, n.radius * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Safe Launch Canyon Perch Timber & Cliff Pillar
+  if (launchPerch) {
+    ctx.save();
+    ctx.fillStyle = '#431a10';
+    ctx.fillRect(launchPerch.x, launchPerch.y, launchPerch.w, H * 1.2);
+    ctx.fillStyle = '#9a4424';
+    ctx.fillRect(launchPerch.x, launchPerch.y, launchPerch.w, launchPerch.h);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(launchPerch.x, launchPerch.y, launchPerch.w, 5);
+    ctx.restore();
+  }
+
+  // Rising Canyon Thermal Updraft Columns
+  const nowT = performance.now() * 0.004;
+  updrafts.forEach(ud => {
+    ctx.save();
+    const uGrad = ctx.createLinearGradient(0, ud.yBot, 0, ud.yTop);
+    uGrad.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+    uGrad.addColorStop(1, 'rgba(186, 230, 253, 0.02)');
+    ctx.fillStyle = uGrad;
+    ctx.fillRect(ud.x - ud.w / 2, ud.yTop, ud.w, ud.yBot - ud.yTop);
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+    ctx.lineWidth = 2;
+    for (let k = -1; k <= 1; k++) {
+      const sy = ud.yBot - ((nowT * 140 + (k + 1) * 90) % (ud.yBot - ud.yTop));
+      ctx.beginPath();
+      ctx.moveTo(ud.x + k * 22, sy);
+      ctx.lineTo(ud.x + k * 22, sy - 38);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  // Subtle target lock sightline when ready to grapple
+  if (previewNode) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.32)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y);
+    ctx.lineTo(previewNode.x, previewNode.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4. Draw Braided Tension Grapple Wire (Zero shadowBlur)
   if (rope.attached && rope.node) {
     ctx.save();
-    ctx.strokeStyle = '#00f3ff';
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = 16;
-    ctx.lineWidth = 3;
+    const midX = (player.x + rope.node.x) / 2;
+    const midY = (player.y + rope.node.y) / 2 + Math.sin(rope.waveOffset * Math.PI) * 20;
 
-    // Wavy laser rope on latch
-    const midX = (rope.node.x + player.x) / 2 + Math.sin(Date.now() * 0.02) * (rope.waveOffset * 15);
-    const midY = (rope.node.y + player.y) / 2;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(rope.node.x, rope.node.y);
+    ctx.quadraticCurveTo(midX, midY, player.x, player.y);
+    ctx.stroke();
 
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.moveTo(rope.node.x, rope.node.y);
     ctx.quadraticCurveTo(midX, midY, player.x, player.y);
@@ -810,100 +1520,146 @@ function drawGame() {
     ctx.restore();
   }
 
-  // 5. Draw Stickman Character
-  ctx.save();
-  ctx.translate(player.x, player.y);
-  ctx.rotate(player.angle);
-  ctx.scale(player.scaleX, player.scaleY);
-
-  ctx.shadowColor = '#00f3ff';
-  ctx.shadowBlur = 12;
-
-  if (rope.attached) {
-    // Acrobat Swinging Pose (Articulated Stick Figure)
-    ctx.strokeStyle = '#ffffff';
-    ctx.fillStyle = '#ffffff';
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-
-    // Head
+  // 5. Draw Coiled Canyon Trampolines
+  trampolines.forEach(t => {
+    ctx.save();
+    const ty = t.y + t.compression;
+    // Wooden/iron support base & spring coils
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(0, -16, 7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Glowing Cyber Mask
-    ctx.fillStyle = '#00f3ff';
-    ctx.fillRect(-3, -18, 6, 3);
-
-    // Spine
-    ctx.beginPath();
-    ctx.moveTo(0, -9);
-    ctx.lineTo(0, 12);
-    // Arms reaching up to grapple
-    ctx.moveTo(0, -5);
-    ctx.lineTo(-10, -18);
-    ctx.moveTo(0, -5);
-    ctx.lineTo(10, -18);
-    // Legs swinging
-    ctx.moveTo(0, 12);
-    ctx.lineTo(-8, 26);
-    ctx.moveTo(0, 12);
-    ctx.lineTo(8, 24);
+    for (let sx = t.x - t.w * 0.35; sx <= t.x + t.w * 0.35; sx += 22) {
+      ctx.moveTo(sx, ty + t.h);
+      ctx.lineTo(sx + 6, ty + t.h + 12);
+      ctx.lineTo(sx - 6, ty + t.h + 22);
+    }
     ctx.stroke();
-  } else {
-    // Ballistic Aerodynamic Curling Ball Pose
-    ctx.fillStyle = '#ff007f';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3;
+
+    ctx.fillStyle = '#10b981';
+    ctx.strokeStyle = '#ecfdf5';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+    ctx.roundRect(t.x - t.w / 2, ty, t.w, t.h, 6);
     ctx.fill();
     ctx.stroke();
 
-    // Spun Motion Ring
-    ctx.strokeStyle = '#00f3ff';
+    // Upward chevron motif
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(t.x - 10, ty + t.h * 0.65);
+    ctx.lineTo(t.x, ty + t.h * 0.3);
+    ctx.lineTo(t.x + 10, ty + t.h * 0.65);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 6. Draw Golden Wind-Draft Boost Rings
+  boostRings.forEach(br => {
+    if (!br.collected) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(br.x, br.y, br.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(br.x, br.y, br.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.16)';
+      ctx.fill();
+      ctx.restore();
+    }
+  });
+
+  // 7. Draw Serrated Steel Canyon Saws
+  saws.forEach(sw => {
+    ctx.save();
+    ctx.translate(sw.x, sw.y);
+    ctx.rotate(sw.rot);
+
+    // Saw teeth rim
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, player.radius + 4, 0, Math.PI * 1.2);
+    const teeth = 10;
+    for (let i = 0; i < teeth * 2; i++) {
+      const a = (i * Math.PI) / teeth;
+      const r = (i % 2 === 0) ? sw.radius + 5 : sw.radius - 4;
+      const sx = Math.cos(a) * r;
+      const sy = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
-  }
-  ctx.restore();
 
-  // 6. Draw Particles & Confetti
+    // Inner hub
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.arc(0, 0, sw.radius * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // 8. Draw Hooded Cloaked Acrobat
+  const activeSkin = getActiveSkin();
+  drawStickman(activeSkin, player.x, player.y, player.angle, rope.attached);
+
+  // 9. Draw Particles & Confetti
   particles.forEach(p => {
     ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.life * 2;
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2));
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
     ctx.fill();
   });
+  ctx.globalAlpha = 1;
 
   confetti.forEach(c => {
     ctx.save();
     ctx.translate(c.x, c.y);
     ctx.rotate(c.rotation);
     ctx.fillStyle = c.color;
-    ctx.globalAlpha = c.life;
-    ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 1.5);
+    ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
     ctx.restore();
   });
-  ctx.globalAlpha = 1;
-
-  if (window.NexoraSDK && NexoraSDK.juice) {
-    NexoraSDK.juice.draw(ctx);
-    NexoraSDK.juice.restoreCamera(ctx);
-  }
 
   ctx.restore();
 }
 
-// --- Main Engine RAF Loop ---
-let lastTime = performance.now();
-let rafId = null;
+// Seed Frame 0 golden-hour canyon preview behind start modal
+player.x = 110;
+player.y = H * 0.48;
+seedOpeningWorld();
+camX = player.x - W * 0.28;
+camY = player.y - H * 0.5;
+document.getElementById('ui-skin').innerText = getActiveSkin().name;
+
+// --- 8. Main RAF Loop ---
+let lastTime = null;
+window.addEventListener('nexora:resume', () => { lastTime = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+if (window.NexoraSDK) {
+  window.NexoraSDK.onResume?.(() => { lastTime = null; });
+  window.NexoraSDK.onChallenge?.(() => { resetGame(); });
+}
 
 function loop(time) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
   if (!isGameActive) return;
-  const dt = Math.min((time - lastTime) / 1000, 0.05);
+  if (lastTime === null) lastTime = time;
+  const rawDt = (time - lastTime) / 1000;
+  const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
   lastTime = time;
 
   updateGame(dt);
@@ -912,6 +1668,36 @@ function loop(time) {
   rafId = requestAnimationFrame(loop);
 }
 rafId = requestAnimationFrame(loop);
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
+})();
 </script>
 </body>
 </html>

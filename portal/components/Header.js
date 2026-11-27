@@ -5,9 +5,15 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n, SUPPORTED_LOCALES } from '../utils/i18n.js';
+import { announcer } from '../utils/a11y.js';
 
 export function renderHeader(searchValue = '') {
-  const savedTheme = localStorage.getItem('nexora_theme') || 'cyan';
+  let savedTheme = 'cyan';
+  try {
+    if (typeof localStorage !== 'undefined') {
+      savedTheme = localStorage.getItem('nexora_theme') || 'cyan';
+    }
+  } catch (_) {}
   const getThemeActive = (themeName) => savedTheme === themeName ? 'active' : '';
   const hasUnclaimedQuests = typeof QuestManager !== 'undefined' && QuestManager.getQuests().some(q => q.progress >= q.target && !q.claimed);
   const isSynthPlaying = typeof window !== 'undefined' && window.synthDrone ? window.synthDrone.isPlaying : false;
@@ -25,75 +31,81 @@ export function renderHeader(searchValue = '') {
   return `
     <header class="top-header">
       <!-- Mobile Sidebar Toggle -->
-      <button class="mobile-toggle" id="mobile-toggle-btn" aria-label="Toggle Navigation">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+      <button type="button" class="mobile-toggle" id="mobile-toggle-btn" aria-label="Toggle Navigation" aria-expanded="false" aria-controls="sidebar-node">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
           <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
         </svg>
       </button>
 
       <!-- Global Search Container -->
       <form class="search-container" id="global-search-form" autocomplete="off">
-        <svg class="search-icon" viewBox="0 0 24 24">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
         </svg>
-        <div style="position: relative; flex-grow: 1; max-width: 400px; display: flex; align-items: center;">
+        <div class="search-input-wrap" style="position: relative; flex-grow: 1; display: flex; align-items: center;">
           <input 
             type="text" 
             id="global-search-input"
             class="search-input" 
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="header-search-dropdown"
+            aria-activedescendant=""
             placeholder="${escapeAttribute(searchPlaceholder)}" 
             value="${escapeAttribute(searchValue)}"
             aria-label="Search Games"
             maxlength="64"
-            style="width: 100%; padding-inline-end: 48px;"
+            style="width: 100%; padding-inline-end: 42px;"
           />
-          <span class="search-hotkey" style="position: absolute; inset-inline-end: 12px; font-size: 0.7rem; color: var(--text-dim); background: rgba(255,255,255,0.05); padding: 2px 7px; border-radius: 4px; pointer-events: none; border: 1px solid rgba(255,255,255,0.1); font-family: monospace;">/</span>
-          <div id="header-search-dropdown" class="header-search-dropdown" style="display: none;"></div>
+          <span class="search-hotkey" aria-hidden="true" style="position: absolute; inset-inline-end: 10px; font-size: 0.7rem; color: var(--text-dim); background: rgba(255,255,255,0.05); padding: 2px 7px; border-radius: 4px; pointer-events: none; border: 1px solid rgba(255,255,255,0.1); font-family: var(--font-display); font-weight: 700;">/</span>
+          <div id="header-search-dropdown" class="header-search-dropdown" role="listbox" aria-label="Search Suggestions" style="display: none;"></div>
         </div>
       </form>
-      <button id="header-cmd-palette-btn" class="control-btn" style="margin-inline-start: 10px;" aria-label="Command Palette" title="Command Palette (Ctrl+K)">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 19V7H4v12h16m0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16m-7 14v-2h5v2h-5m-3.42-4L5.57 9H7.8l3.3 3.3-3.3 3.3H5.57l4.01-4z"/></svg>
+      <button type="button" id="header-cmd-palette-btn" class="control-btn header-action-btn header-cmd-btn" aria-label="Quick Search (Ctrl+K)" aria-haspopup="dialog" aria-expanded="false" aria-controls="command-palette-modal" title="Quick Search (Ctrl+K)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <kbd class="cmd-kbd-hint">Ctrl K</kbd>
       </button>
 
       <!-- Daily Quests Trigger -->
-      <button id="header-quests-badge" class="control-btn" style="margin-inline-start: 8px; padding: 6px 12px; border-radius: 20px; border-color: rgba(255, 170, 0, 0.35); background: rgba(255, 170, 0, 0.08); display: flex; align-items: center; gap: 6px; position: relative;" title="Daily Quests & Challenges">
-        <span style="font-size: 0.9rem;">🎯</span>
-        <span class="quests-label" style="font-family: var(--font-display); font-size: 0.72rem; font-weight: 700; color: #ffaa00; letter-spacing: 0.5px;">${escapeHtml(questsText.toUpperCase())}</span>
-        <span id="quests-unclaimed-dot" style="position: absolute; top: -3px; inset-inline-end: -3px; width: 8px; height: 8px; background: var(--accent-magenta); border-radius: 50%; box-shadow: 0 0 6px var(--accent-magenta); ${hasUnclaimedQuests ? '' : 'display: none;'}"></span>
+      <button type="button" id="header-quests-badge" class="control-btn header-action-btn header-pill-btn header-quests-btn" aria-label="Daily Quests &amp; Challenges" aria-haspopup="dialog" aria-expanded="false" aria-controls="daily-quests-modal" title="Daily Quests &amp; Challenges">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+        <span class="quests-label">${escapeHtml(questsText)}</span>
+        <span id="quests-unclaimed-dot" aria-hidden="true" style="position: absolute; top: -2px; inset-inline-end: -2px; width: 8px; height: 8px; background: var(--accent-coral, #f43f5e); border-radius: 50%; ${hasUnclaimedQuests ? '' : 'display: none;'}"></span>
       </button>
 
       <!-- Mystery Shuffle Roulette Button -->
-      <button id="header-mystery-shuffle-btn" class="control-btn mystery-shuffle-btn" style="margin-inline-start: 8px; padding: 6px 12px; border-radius: 20px; border-color: rgba(181, 55, 242, 0.4); background: linear-gradient(135deg, rgba(181, 55, 242, 0.15), rgba(0, 243, 255, 0.1)); display: flex; align-items: center; gap: 6px;" title="Play a Random Top-Rated Game!">
-        <span style="font-size: 0.9rem;">🎲</span>
-        <span class="shuffle-label" style="font-family: var(--font-display); font-size: 0.72rem; font-weight: 700; color: var(--text-high); letter-spacing: 0.5px;">${escapeHtml(shuffleText.toUpperCase())}</span>
+      <button type="button" id="header-mystery-shuffle-btn" class="control-btn mystery-shuffle-btn header-action-btn header-pill-btn header-shuffle-btn" title="Play a Random Top-Rated Game!">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+        <span class="shuffle-label">${escapeHtml(shuffleText)}</span>
       </button>
 
       <!-- Ambient PWA Install Pill (Shown when browser supports installation) -->
-      <button id="header-install-btn" class="control-btn pwa-install-pill" style="display: none; margin-inline-start: 8px; padding: 6px 12px; border-radius: 20px; border-color: rgba(0, 243, 255, 0.4); background: rgba(0, 243, 255, 0.1); color: var(--accent-cyan); align-items: center; gap: 6px;" title="Install NexoraPlay App" aria-label="Install App">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
-        <span class="install-label" style="font-family: var(--font-display); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;">${escapeHtml(installText.toUpperCase())}</span>
+      <button type="button" id="header-install-btn" class="control-btn pwa-install-pill header-action-btn header-pill-btn" style="display: none;" title="Install NexoraPlay App" aria-label="Install App">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+        <span class="install-label">${escapeHtml(installText)}</span>
       </button>
 
-      <!-- Theme Switcher, Language Selector & Status Indicators -->
-      <div class="header-right-section" style="display: flex; align-items: center; gap: 10px;">
-        <!-- Clean Single Pill Ambient Synth Toggle (Default OFF on boot per GEMINI.md Rule 6, DEF-BOOT-05) -->
-        <button id="header-synth-btn" class="control-btn synth-btn-inner ${isSynthPlaying ? 'active' : ''}" aria-label="Toggle Ambient Synth" title="Toggle Background Synth Audio" style="padding: 6px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px;">
-          <span class="synth-label" style="font-family: var(--font-display); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px;">SYNTH</span>
-          <canvas id="synth-canvas" width="30" height="16" style="margin: 0 2px;"></canvas>
-          <span class="synth-status-text" id="header-synth-text" style="font-size: 0.68rem; font-family: var(--font-display); color: var(--text-low);">${isSynthPlaying ? 'ON' : 'OFF'}</span>
+      <!-- Theme Switcher, Language Selector & Audio Toggle -->
+      <div class="header-right-section" style="display: flex; align-items: center; gap: 8px;">
+        <!-- Clean Single Pill Ambient Audio Toggle (Default OFF on boot per GEMINI.md Rule 6, DEF-BOOT-05) -->
+        <button type="button" id="header-synth-btn" class="control-btn synth-btn-inner ${isSynthPlaying ? 'active' : ''}" aria-label="Toggle Ambient Music" aria-pressed="${isSynthPlaying ? 'true' : 'false'}" title="Toggle Background Music">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+          <span class="synth-label">Audio</span>
+          <span class="synth-status-text" id="header-synth-text">${isSynthPlaying ? 'ON' : 'OFF'}</span>
         </button>
 
-        <!-- Sleek Cyber-Glass Language Selector (DEF-I18N-06) -->
+        <!-- Language Selector Dropdown (DEF-I18N-06) -->
         <div class="header-lang-container" style="position: relative;">
-          <button id="header-lang-btn" class="control-btn lang-pill" aria-label="${escapeAttribute(selectLangTitle)}" title="${escapeAttribute(selectLangTitle)}" style="padding: 6px 10px; border-radius: 20px; display: flex; align-items: center; gap: 5px;">
-            <span style="font-size: 0.95rem;">${currentLocale.flag}</span>
-            <span class="lang-code-text" style="font-size: 0.72rem; font-weight: 700; font-family: var(--font-display); letter-spacing: 0.5px;">${currentLocale.label || currentLocale.code.toUpperCase()}</span>
-            <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" style="opacity: 0.7;"><path d="M7 10l5 5 5-5z"/></svg>
+          <button type="button" id="header-lang-btn" class="control-btn lang-pill" aria-label="${escapeAttribute(selectLangTitle)}" aria-haspopup="menu" aria-expanded="false" aria-controls="header-lang-dropdown" title="${escapeAttribute(selectLangTitle)}">
+            <span aria-hidden="true" style="font-size: 0.92rem;">${currentLocale.flag}</span>
+            <span class="lang-code-text">${currentLocale.label || currentLocale.code.toUpperCase()}</span>
+            <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true" style="opacity: 0.7;"><path d="M7 10l5 5 5-5z"/></svg>
           </button>
-          <div id="header-lang-dropdown" class="header-lang-dropdown" style="display: none;">
+          <div id="header-lang-dropdown" class="header-lang-dropdown" role="menu" aria-label="${escapeAttribute(selectLangTitle)}" style="display: none;">
             ${Object.values(SUPPORTED_LOCALES).map(loc => `
-              <button type="button" class="lang-dropdown-item ${loc.code === currentLocaleKey ? 'active' : ''}" data-locale="${loc.code}">
-                <span class="lang-flag">${loc.flag}</span>
+              <button type="button" class="lang-dropdown-item ${loc.code === currentLocaleKey ? 'active' : ''}" role="menuitemradio" aria-checked="${loc.code === currentLocaleKey ? 'true' : 'false'}" data-locale="${loc.code}">
+                <span class="lang-flag" aria-hidden="true">${loc.flag}</span>
                 <span class="lang-name">${loc.name}</span>
                 <span class="lang-code">${loc.code.toUpperCase()}</span>
               </button>
@@ -101,21 +113,26 @@ export function renderHeader(searchValue = '') {
           </div>
         </div>
 
-        <!-- Glowing theme dot selector grid -->
-        <div class="theme-switcher-grid">
-          <span class="header-label">${escapeHtml(themeText.toUpperCase())}</span>
-          <button class="theme-dot ${getThemeActive('cyan')}" data-theme="cyan" style="background: hsl(185, 100%, 50%);" title="Neon Cyan" role="button" tabindex="0" aria-label="Neon Cyan"></button>
-          <button class="theme-dot ${getThemeActive('matrix')}" data-theme="matrix" style="background: hsl(120, 100%, 45%);" title="Matrix Green" role="button" tabindex="0" aria-label="Matrix Green"></button>
-          <button class="theme-dot ${getThemeActive('cyberpunk')}" data-theme="cyberpunk" style="background: hsl(50, 100%, 50%);" title="Solar Amber" role="button" tabindex="0" aria-label="Solar Amber"></button>
-          <button class="theme-dot ${getThemeActive('synthwave')}" data-theme="synthwave" style="background: hsl(325, 100%, 50%);" title="Synthwave Pink" role="button" tabindex="0" aria-label="Synthwave Pink"></button>
-          <button class="theme-dot ${getThemeActive('oceanic')}" data-theme="oceanic" style="background: hsl(210, 100%, 50%);" title="Oceanic Blue" role="button" tabindex="0" aria-label="Oceanic Blue"></button>
-          <button class="theme-dot ${getThemeActive('frost')}" data-theme="frost" style="background: hsl(195, 100%, 80%);" title="Frost White" role="button" tabindex="0" aria-label="Frost White"></button>
-          <button class="theme-dot ${getThemeActive('hyperpop')}" data-theme="hyperpop" style="background: linear-gradient(135deg, #ff0077 0%, #00f3ff 100%); border: 1px solid #ff0077;" title="Hyper Pop Daylight" role="button" tabindex="0" aria-label="Hyper Pop Daylight"></button>
+        <!-- Mobile-Only Theme Popover Trigger (keeps <= 600px header a crisp single 56px row) -->
+        <button type="button" id="header-theme-toggle-btn" class="control-btn header-theme-toggle-btn" aria-label="Color Theme" aria-expanded="false" aria-controls="header-theme-grid" title="Color Theme">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        </button>
+
+        <!-- Slim Swatch Pill (visible on desktop >= 601px; popover on <= 600px mobile) -->
+        <div class="theme-switcher-grid" id="header-theme-grid" role="radiogroup" aria-label="Color Theme">
+          <span class="header-label">${escapeHtml(themeText)}</span>
+          <button type="button" class="theme-dot ${getThemeActive('cyan')}" data-theme="cyan" style="background: hsl(165, 85%, 45%);" title="Slate Mint" role="radio" aria-checked="${savedTheme === 'cyan' ? 'true' : 'false'}" tabindex="${savedTheme === 'cyan' ? '0' : '-1'}" aria-label="Slate Mint"></button>
+          <button type="button" class="theme-dot ${getThemeActive('matrix')}" data-theme="matrix" style="background: hsl(150, 82%, 44%);" title="Forest Canopy" role="radio" aria-checked="${savedTheme === 'matrix' ? 'true' : 'false'}" tabindex="${savedTheme === 'matrix' ? '0' : '-1'}" aria-label="Forest Canopy"></button>
+          <button type="button" class="theme-dot ${getThemeActive('cyberpunk')}" data-theme="cyberpunk" style="background: hsl(42, 95%, 52%);" title="Warm Espresso" role="radio" aria-checked="${savedTheme === 'cyberpunk' ? 'true' : 'false'}" tabindex="${savedTheme === 'cyberpunk' ? '0' : '-1'}" aria-label="Warm Espresso"></button>
+          <button type="button" class="theme-dot ${getThemeActive('synthwave')}" data-theme="synthwave" style="background: hsl(265, 85%, 60%);" title="Twilight Plum" role="radio" aria-checked="${savedTheme === 'synthwave' ? 'true' : 'false'}" tabindex="${savedTheme === 'synthwave' ? '0' : '-1'}" aria-label="Twilight Plum"></button>
+          <button type="button" class="theme-dot ${getThemeActive('oceanic')}" data-theme="oceanic" style="background: hsl(205, 95%, 52%);" title="Abyssal Ocean" role="radio" aria-checked="${savedTheme === 'oceanic' ? 'true' : 'false'}" tabindex="${savedTheme === 'oceanic' ? '0' : '-1'}" aria-label="Abyssal Ocean"></button>
+          <button type="button" class="theme-dot ${getThemeActive('frost')}" data-theme="frost" style="background: hsl(195, 90%, 65%);" title="Nordic Frost" role="radio" aria-checked="${savedTheme === 'frost' ? 'true' : 'false'}" tabindex="${savedTheme === 'frost' ? '0' : '-1'}" aria-label="Nordic Frost"></button>
+          <button type="button" class="theme-dot ${getThemeActive('hyperpop')}" data-theme="hyperpop" style="background: linear-gradient(135deg, #f43f5e 0%, #6366f1 100%); border: 1px solid #f43f5e;" title="Daylight Paper" role="radio" aria-checked="${savedTheme === 'hyperpop' ? 'true' : 'false'}" tabindex="${savedTheme === 'hyperpop' ? '0' : '-1'}" aria-label="Daylight Paper"></button>
         </div>
 
         <div class="portal-status-badge" id="header-status-badge">
           <span class="status-dot" id="header-status-dot"></span>
-          <span id="header-status-text">${escapeHtml(onlineText.toUpperCase())}</span>
+          <span id="header-status-text">${escapeHtml(onlineText)}</span>
         </div>
       </div>
     </header>
@@ -123,6 +140,7 @@ export function renderHeader(searchValue = '') {
 }
 
 export function initHeader(routerInstance) {
+  initWindowControlsOverlay();
   const searchForm = document.getElementById('global-search-form');
   const searchInput = document.getElementById('global-search-input');
   const mobileToggle = document.getElementById('mobile-toggle-btn');
@@ -134,15 +152,17 @@ export function initHeader(routerInstance) {
   if (synthBtn && synthText) {
     synthBtn.addEventListener('click', () => {
       if (typeof window.synthDrone === 'object') {
-        const isAmbientOn = localStorage.getItem('nexora_ambient_on') === 'true';
+        const isAmbientOn = Boolean(window.synthDrone.isPlaying);
         if (!isAmbientOn) {
           window.synthDrone.start();
           synthBtn.classList.add('active');
+          synthBtn.setAttribute('aria-pressed', 'true');
           synthText.textContent = 'ON';
           showToast('Ambient synth drone activated');
         } else {
           window.synthDrone.stop();
           synthBtn.classList.remove('active');
+          synthBtn.setAttribute('aria-pressed', 'false');
           synthText.textContent = 'OFF';
           showToast('Ambient synth drone silenced');
         }
@@ -150,25 +170,103 @@ export function initHeader(routerInstance) {
     });
   }
 
-  // Dynamic Theme click selector bindings
-  const themeDots = document.querySelectorAll('.theme-dot');
-  themeDots.forEach(dot => {
-    dot.addEventListener('click', () => {
-      const selectedTheme = dot.getAttribute('data-theme');
-      
-      localStorage.setItem('nexora_theme', selectedTheme);
-      
-      document.body.classList.forEach(cls => { if (cls.startsWith('theme-')) document.body.classList.remove(cls); });
-      if (selectedTheme !== 'cyan') {
-        document.body.classList.add(`theme-${selectedTheme}`);
-      }
-      
-      document.querySelectorAll('.theme-dot').forEach(d => {
-         if(d.getAttribute('data-theme') === selectedTheme) d.classList.add('active');
-         else d.classList.remove('active');
-      });
+  // Dynamic Theme click & WAI-ARIA radiogroup keyboard bindings
+  const themeDots = Array.from(document.querySelectorAll('.theme-dot'));
+  const syncThemeAttributes = (themeName) => {
+    const normalized = themeName || 'cyan';
+    document.body.classList.forEach(cls => { if (cls.startsWith('theme-')) document.body.classList.remove(cls); });
+    if (normalized !== 'cyan') {
+      document.body.classList.add(`theme-${normalized}`);
+    }
+    document.documentElement.setAttribute('data-theme', normalized);
+    document.body.setAttribute('data-theme', normalized);
+  };
 
-      showToast(`Theme calibrated: NEON ${selectedTheme.toUpperCase()}`);
+  // Sync initial data-theme attribute with body class / saved theme
+  let initialTheme = 'cyan';
+  try {
+    initialTheme = localStorage.getItem('nexora_theme') || '';
+  } catch (_) {}
+  if (!initialTheme) {
+    const bodyThemeClass = Array.from(document.body.classList).find(c => c.startsWith('theme-'));
+    initialTheme = bodyThemeClass ? bodyThemeClass.replace('theme-', '') : 'cyan';
+  }
+  syncThemeAttributes(initialTheme);
+  themeDots.forEach(d => {
+    const isSelected = d.getAttribute('data-theme') === initialTheme;
+    d.classList.toggle('active', isSelected);
+    d.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+    d.setAttribute('tabindex', isSelected ? '0' : '-1');
+  });
+
+  const applyThemeSelection = (dot, moveFocus = false) => {
+    const selectedTheme = dot.getAttribute('data-theme');
+    try {
+      localStorage.setItem('nexora_theme', selectedTheme);
+    } catch (_) {}
+
+    syncThemeAttributes(selectedTheme);
+
+    themeDots.forEach(d => {
+      const isSelected = d.getAttribute('data-theme') === selectedTheme;
+      d.classList.toggle('active', isSelected);
+      d.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+      d.setAttribute('tabindex', isSelected ? '0' : '-1');
+    });
+
+    if (moveFocus) {
+      dot.focus();
+    }
+
+    const themeLabel = dot.getAttribute('title') || selectedTheme.toUpperCase();
+    showToast(`Theme: ${themeLabel}`);
+
+    const themeGrid = document.getElementById('header-theme-grid');
+    const themeToggleBtn = document.getElementById('header-theme-toggle-btn');
+    if (themeGrid && themeGrid.classList.contains('mobile-open')) {
+      themeGrid.classList.remove('mobile-open');
+      if (themeToggleBtn) themeToggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    try {
+      QuestManager.recordThemeSwitch();
+    } catch (_) {}
+  };
+
+  const themeToggleBtn = document.getElementById('header-theme-toggle-btn');
+  const themeGrid = document.getElementById('header-theme-grid');
+  if (themeToggleBtn && themeGrid) {
+    themeToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = themeGrid.classList.toggle('mobile-open');
+      themeToggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    if (window._nexoraThemeOutsideClickHandler) {
+      document.removeEventListener('click', window._nexoraThemeOutsideClickHandler);
+    }
+    window._nexoraThemeOutsideClickHandler = (e) => {
+      if (themeGrid.classList.contains('mobile-open') && !themeGrid.contains(e.target) && !themeToggleBtn.contains(e.target)) {
+        themeGrid.classList.remove('mobile-open');
+        themeToggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    };
+    document.addEventListener('click', window._nexoraThemeOutsideClickHandler);
+  }
+
+  themeDots.forEach((dot, idx) => {
+    dot.addEventListener('click', () => applyThemeSelection(dot, false));
+    dot.addEventListener('keydown', (e) => {
+      if (!themeDots.length) return;
+      let nextIdx = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (idx + 1) % themeDots.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (idx - 1 + themeDots.length) % themeDots.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = themeDots.length - 1;
+
+      if (nextIdx !== null) {
+        e.preventDefault();
+        applyThemeSelection(themeDots[nextIdx], true);
+      }
     });
   });
 
@@ -207,25 +305,22 @@ export function initHeader(routerInstance) {
   window._nexoraQuestUpdateHandler = updateQuestNotificationDot;
   window.addEventListener('nexora_quests_updated', window._nexoraQuestUpdateHandler);
 
-  // Mystery Shuffle Roulette Interaction (R4)
+  // Instant Shuffle Navigation (zero fake 600ms delay or premature badge)
   const shuffleBtn = document.getElementById('header-mystery-shuffle-btn');
   if (shuffleBtn) {
     shuffleBtn.addEventListener('click', () => {
-      shuffleBtn.classList.add('spinning');
       const randomIndex = Math.floor(Math.random() * GAMES_DATABASE.length);
       const chosen = GAMES_DATABASE[randomIndex];
+      showToast(`Random pick: ${chosen.title}`);
 
-      XPManager.unlockBadge('MYSTERY_GAMBLER', 'Mystery Gambler');
-      showToast(`🎲 MYSTERY SHUFFLE: Rolling the dice... Selected: ${chosen.title}! 🎲`);
-
-      setTimeout(() => {
-        shuffleBtn.classList.remove('spinning');
-        if (routerInstance && typeof routerInstance.navigateTo === 'function') {
-          routerInstance.navigateTo('/game/' + chosen.id);
-        } else {
-          window.location.href = '/game/' + chosen.id;
-        }
-      }, 600);
+      if (routerInstance && typeof routerInstance.navigateTo === 'function') {
+        const localized = typeof routerInstance.localizePath === 'function'
+          ? routerInstance.localizePath('/game/' + chosen.id)
+          : '/game/' + chosen.id;
+        routerInstance.navigateTo(localized);
+      } else {
+        window.location.href = '/game/' + chosen.id;
+      }
     });
   }
 
@@ -241,19 +336,28 @@ export function initHeader(routerInstance) {
       selectedIndex = -1;
       currentMatches = [];
     }
+    if (searchInput) {
+      searchInput.setAttribute('aria-expanded', 'false');
+      searchInput.setAttribute('aria-activedescendant', '');
+    }
   };
 
   const updateDropdownSelection = () => {
     if (!searchDropdown) return;
     const items = searchDropdown.querySelectorAll('.search-dropdown-item');
+    let activeOptId = '';
     items.forEach((item, idx) => {
-      if (idx === selectedIndex) {
-        item.classList.add('selected');
+      const isSelected = idx === selectedIndex;
+      item.classList.toggle('selected', isSelected);
+      item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      if (isSelected) {
+        activeOptId = item.id || '';
         item.scrollIntoView({ block: 'nearest' });
-      } else {
-        item.classList.remove('selected');
       }
     });
+    if (searchInput) {
+      searchInput.setAttribute('aria-activedescendant', activeOptId);
+    }
   };
 
   const renderDropdown = (query) => {
@@ -266,6 +370,10 @@ export function initHeader(routerInstance) {
 
     currentMatches = fuzzySearch(trimmed, GAMES_DATABASE).slice(0, 6);
     selectedIndex = -1;
+    if (searchInput) {
+      searchInput.setAttribute('aria-expanded', 'true');
+      searchInput.setAttribute('aria-activedescendant', '');
+    }
 
     if (currentMatches.length === 0) {
       searchDropdown.innerHTML = `
@@ -273,27 +381,29 @@ export function initHeader(routerInstance) {
           No games found matching "${escapeHtml(trimmed.slice(0, 20))}"
         </div>
       `;
+      announcer.announce(`No games found matching "${trimmed.slice(0, 20)}".`, 'polite');
     } else {
+      announcer.announce(`${currentMatches.length} game suggestion${currentMatches.length === 1 ? '' : 's'} shown for "${trimmed.slice(0, 20)}".`, 'polite');
       searchDropdown.innerHTML = `
         <div class="header-search-results">
           ${currentMatches.map((m, idx) => `
-            <div class="search-dropdown-item" data-game-id="${escapeAttribute(m.game.id)}" data-idx="${idx}">
-              <img src="${escapeAttribute(m.game.thumbnail || '/assets/logos/og-image.png')}" alt="${escapeAttribute(m.game.title)}" class="search-item-thumb">
+            <div class="search-dropdown-item" id="header-search-opt-${idx}" role="option" aria-selected="false" data-game-id="${escapeAttribute(m.game.id)}" data-idx="${idx}">
+              <img src="${escapeAttribute(m.game.thumbnail || '/assets/logos/og-image.png')}" alt="" width="40" height="40" class="search-item-thumb">
               <div class="search-item-info">
                 <div class="search-item-title">${m.highlightedTitle}</div>
                 <div class="search-item-meta">
-                  <span class="card-badge" style="position: static; padding: 2px 6px; font-size: 0.6rem;">${escapeHtml(m.game.category)}</span>
-                  <span>by ${escapeHtml(m.game.creator)}</span>
+                  <span class="search-item-cat">${escapeHtml(m.game.category)}</span>
+                  <span class="search-item-creator">by ${escapeHtml(m.game.creator)}</span>
                 </div>
               </div>
-              <div class="search-item-action">
+              <div class="search-item-action" aria-hidden="true">
                 <span>PLAY</span>
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
               </div>
             </div>
           `).join('')}
         </div>
-        <div class="search-dropdown-footer">
+        <div class="search-dropdown-footer" aria-hidden="true">
           <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
           <span><kbd>Enter</kbd> launch</span>
           <span><kbd>Esc</kbd> dismiss</span>
@@ -364,7 +474,8 @@ export function initHeader(routerInstance) {
         if (currentPath === '/search') {
           // User is on Search Results Page: update page grid directly & suppress floating dropdown
           hideDropdown();
-          window.history.replaceState(null, null, query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+          const currentState = (typeof window !== 'undefined' ? window.history.state : null) || {};
+          window.history.replaceState(currentState, '', query ? `/search?q=${encodeURIComponent(query)}` : '/search');
           if (routerInstance.currentView && typeof routerInstance.currentView.updateSearch === 'function') {
             routerInstance.currentView.updateSearch(query);
           }
@@ -409,19 +520,65 @@ export function initHeader(routerInstance) {
     document.addEventListener('click', window._nexoraSearchDropdownClickHandler);
   }
 
-  // Responsive Sidebar Toggle
+  // Responsive Sidebar Toggle (with backdrop, close button, focus transfer & Escape dismissal for <= 991px drawer)
   if (mobileToggle && sidebar) {
+    let backdrop = document.getElementById('sidebar-backdrop');
+    if (!backdrop && sidebar.parentNode) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'sidebar-backdrop';
+      backdrop.className = 'sidebar-backdrop';
+      backdrop.setAttribute('aria-hidden', 'true');
+      sidebar.parentNode.insertBefore(backdrop, sidebar);
+    }
+    const drawerCloseBtn = document.getElementById('sidebar-drawer-close');
+
+    const closeSidebarDrawer = (restoreFocus = false) => {
+      if (!sidebar.classList.contains('open')) return;
+      sidebar.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('active');
+      mobileToggle.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && typeof mobileToggle.focus === 'function') {
+        try { mobileToggle.focus({ preventScroll: true }); } catch (_) {}
+      }
+    };
+
     mobileToggle.addEventListener('click', (e) => {
       e.stopPropagation();
-      sidebar.classList.toggle('open');
+      const isOpen = sidebar.classList.toggle('open');
+      if (backdrop) backdrop.classList.toggle('active', isOpen);
+      mobileToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (isOpen) {
+        const firstFocusable = sidebar.querySelector('a[href], button:not([disabled]), input:not([disabled])');
+        if (firstFocusable && typeof firstFocusable.focus === 'function') {
+          try { firstFocusable.focus({ preventScroll: true }); } catch (_) {}
+        }
+      }
     });
+
+    if (drawerCloseBtn) {
+      drawerCloseBtn.addEventListener('click', () => closeSidebarDrawer(true));
+    }
+    if (backdrop) {
+      backdrop.addEventListener('click', () => closeSidebarDrawer(true));
+    }
+
+    if (window._nexoraSidebarEscHandler) {
+      document.removeEventListener('keydown', window._nexoraSidebarEscHandler);
+    }
+    window._nexoraSidebarEscHandler = (e) => {
+      if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+        e.preventDefault();
+        closeSidebarDrawer(true);
+      }
+    };
+    document.addEventListener('keydown', window._nexoraSidebarEscHandler);
 
     if (window._nexoraSidebarOutsideClickHandler) {
       document.removeEventListener('click', window._nexoraSidebarOutsideClickHandler);
     }
     window._nexoraSidebarOutsideClickHandler = (e) => {
-      if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target !== mobileToggle) {
-        sidebar.classList.remove('open');
+      if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target !== mobileToggle && !mobileToggle.contains(e.target)) {
+        closeSidebarDrawer(false);
       }
     };
     document.addEventListener('click', window._nexoraSidebarOutsideClickHandler);
@@ -494,14 +651,32 @@ export function initHeader(routerInstance) {
   const langBtn = document.getElementById('header-lang-btn');
   const langDropdown = document.getElementById('header-lang-dropdown');
   if (langBtn && langDropdown) {
+    const langItems = Array.from(langDropdown.querySelectorAll('.lang-dropdown-item'));
+    const setLangMenuOpen = (open, focusActive = false) => {
+      langDropdown.style.display = open ? 'block' : 'none';
+      langBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && focusActive) {
+        const activeItem = langDropdown.querySelector('.lang-dropdown-item.active') || langItems[0];
+        activeItem?.focus();
+      }
+    };
+
     langBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const isVisible = langDropdown.style.display === 'block';
-      langDropdown.style.display = isVisible ? 'none' : 'block';
+      setLangMenuOpen(!isVisible, false);
     });
 
-    const langItems = langDropdown.querySelectorAll('.lang-dropdown-item');
-    langItems.forEach(item => {
+    langBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        if (langDropdown.style.display !== 'block') {
+          e.preventDefault();
+          setLangMenuOpen(true, true);
+        }
+      }
+    });
+
+    langItems.forEach((item, idx) => {
       item.addEventListener('click', (e) => {
         e.stopPropagation();
         const targetLocale = item.getAttribute('data-locale');
@@ -522,16 +697,42 @@ export function initHeader(routerInstance) {
             }
           }
         }
-        langDropdown.style.display = 'none';
+        setLangMenuOpen(false, false);
+        langBtn.focus();
+      });
+
+      item.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setLangMenuOpen(false, false);
+          langBtn.focus();
+        } else if (e.key === 'Tab') {
+          setLangMenuOpen(false, false);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          langItems[(idx + 1) % langItems.length]?.focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          langItems[(idx - 1 + langItems.length) % langItems.length]?.focus();
+        }
       });
     });
+
+    const langContainer = langBtn.closest('.header-lang-container');
+    if (langContainer) {
+      langContainer.addEventListener('focusout', (e) => {
+        if (!langContainer.contains(e.relatedTarget)) {
+          setLangMenuOpen(false, false);
+        }
+      });
+    }
 
     if (window._nexoraLangDropdownClickHandler) {
       document.removeEventListener('click', window._nexoraLangDropdownClickHandler);
     }
     window._nexoraLangDropdownClickHandler = (e) => {
       if (!langBtn.contains(e.target) && !langDropdown.contains(e.target)) {
-        langDropdown.style.display = 'none';
+        setLangMenuOpen(false, false);
       }
     };
     document.addEventListener('click', window._nexoraLangDropdownClickHandler);
@@ -551,11 +752,9 @@ export function initHeader(routerInstance) {
 
     if (langDropdown) {
       langDropdown.querySelectorAll('.lang-dropdown-item').forEach(it => {
-        if (it.getAttribute('data-locale') === detail.locale) {
-          it.classList.add('active');
-        } else {
-          it.classList.remove('active');
-        }
+        const isCurrent = it.getAttribute('data-locale') === detail.locale;
+        it.classList.toggle('active', isCurrent);
+        it.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
       });
     }
 
@@ -586,4 +785,104 @@ export function initHeader(routerInstance) {
   }
   window._nexoraLocaleChangeHandler = handleLocaleChange;
   window.addEventListener('nexora:locale_change', window._nexoraLocaleChangeHandler);
+}
+
+/**
+ * Observes OS Window Controls Overlay (WCO) titlebar geometry changes and updates
+ * physical CSS clearance variables without macOS traffic-light or Windows caption collisions.
+ */
+export function initWindowControlsOverlay() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+
+  const rootStyle = document.documentElement.style;
+  const clearProps = () => {
+    document.body.classList.remove('wco-active');
+    rootStyle.removeProperty('--wco-h');
+    rootStyle.removeProperty('--wco-x');
+    rootStyle.removeProperty('--wco-width');
+    rootStyle.removeProperty('--wco-pad-left');
+    rootStyle.removeProperty('--wco-pad-right');
+    rootStyle.removeProperty('--wco-header-pad-left');
+    rootStyle.removeProperty('--wco-header-pad-right');
+    rootStyle.removeProperty('--wco-sidebar-pad-top');
+  };
+
+  if (typeof navigator === 'undefined' || !('windowControlsOverlay' in navigator)) {
+    document.body.classList.remove('wco-hidden');
+    clearProps();
+    return;
+  }
+
+  const wco = navigator.windowControlsOverlay;
+  const updateGeometry = () => {
+    const isVisible = Boolean(wco && wco.visible);
+    document.body.classList.toggle('wco-active', isVisible);
+    document.body.classList.toggle('wco-hidden', !isVisible);
+
+    if (!isVisible) {
+      clearProps();
+      return;
+    }
+
+    const rect = wco.getTitlebarAreaRect();
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const rx = Math.max(0, Math.round(rect.x || 0));
+    const rw = Math.max(0, Math.round(rect.width || vw));
+    const rh = Math.max(40, Math.round(rect.height || 40));
+    const safeRightEdge = rx + rw;
+    const rawPadLeft = Math.max(16, rx + 8);
+    const rawPadRight = Math.max(16, Math.round(vw - safeRightEdge) + 12);
+
+    rootStyle.setProperty('--wco-h', `${rh}px`);
+    rootStyle.setProperty('--wco-x', `${rx}px`);
+    rootStyle.setProperty('--wco-width', `${rw}px`);
+    rootStyle.setProperty('--wco-pad-left', `${rawPadLeft}px`);
+    rootStyle.setProperty('--wco-pad-right', `${rawPadRight}px`);
+
+    const topHeader = document.querySelector('.top-header');
+    let headerPadLeft = rawPadLeft;
+    let headerPadRight = rawPadRight;
+    if (topHeader) {
+      const hdrRect = topHeader.getBoundingClientRect();
+      if (hdrRect.width > 0) {
+        const leftOverlap = Math.max(0, rx - hdrRect.left);
+        const rightOverlap = Math.max(0, hdrRect.right - safeRightEdge);
+        headerPadLeft = Math.max(16, Math.round(leftOverlap > 0 ? leftOverlap + 8 : 16));
+        headerPadRight = Math.max(16, Math.round(rightOverlap > 0 ? rightOverlap + 12 : 16));
+      }
+    }
+    rootStyle.setProperty('--wco-header-pad-left', `${headerPadLeft}px`);
+    rootStyle.setProperty('--wco-header-pad-right', `${headerPadRight}px`);
+
+    const sidebarEl = document.getElementById('sidebar-node');
+    let sidebarPadTop = 24;
+    if (sidebarEl) {
+      const sbStyle = window.getComputedStyle(sidebarEl);
+      if (sbStyle.display !== 'none' && sbStyle.position !== 'fixed') {
+        const sbRect = sidebarEl.getBoundingClientRect();
+        const overlapsLeftControls = rx > 0 && sbRect.left < rx;
+        const overlapsRightControls = safeRightEdge < vw && sbRect.right > safeRightEdge;
+        if (overlapsLeftControls || overlapsRightControls) {
+          sidebarPadTop = Math.max(24, rh + 16);
+        } else {
+          sidebarPadTop = Math.max(24, rh + 12);
+        }
+      }
+    }
+    rootStyle.setProperty('--wco-sidebar-pad-top', `${sidebarPadTop}px`);
+  };
+
+  if (window._nexoraWcoGeometryHandler) {
+    try { wco.removeEventListener('geometrychange', window._nexoraWcoGeometryHandler); } catch (_) {}
+  }
+  if (window._nexoraWcoResizeHandler) {
+    window.removeEventListener('resize', window._nexoraWcoResizeHandler);
+  }
+  window._nexoraWcoGeometryHandler = updateGeometry;
+  window._nexoraWcoResizeHandler = updateGeometry;
+  wco.addEventListener('geometrychange', window._nexoraWcoGeometryHandler);
+  window.addEventListener('resize', window._nexoraWcoResizeHandler, { passive: true });
+  updateGeometry();
 }

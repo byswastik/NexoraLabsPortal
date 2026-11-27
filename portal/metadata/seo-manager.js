@@ -65,8 +65,12 @@ export function updatePageSEO(title, description, image = null, schemaData = nul
     resolvedImage = null;
   }
 
-  // 1. Update Document Title
+  // 1. Update Document Title & Locale Attributes (DEF-26-09B)
   document.title = title;
+  if (typeof window !== 'undefined' && window.i18n && window.i18n.currentLocale) {
+    document.documentElement.lang = window.i18n.currentLocale;
+    document.documentElement.dir = typeof window.i18n.getDirection === 'function' ? window.i18n.getDirection() : (window.i18n.currentLocale === 'ar' ? 'rtl' : 'ltr');
+  }
 
   // 2. Update Description Meta Tag
   let metaDesc = document.querySelector('meta[name="description"]');
@@ -147,8 +151,10 @@ export function generateGameSchema(game) {
   const ratingData = getGameRatingData(game.id);
   const isMultiplayer = Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === '2-player');
 
+  const controlsText = (game.controls && (game.controls.summary || game.controls.touch)) || (typeof game.controls === 'string' ? game.controls : 'Touchscreen taps or keyboard arrows/WASD');
+
   const gameNode = {
-    "@type": ["SoftwareApplication", "VideoGame"],
+    "@type": ["SoftwareApplication", "WebApplication", "VideoGame"],
     "@id": `${SITE_CONFIG.url}/game/${game.id}#game`,
     "name": game.title,
     "applicationCategory": "GameApplication",
@@ -175,8 +181,8 @@ export function generateGameSchema(game) {
         "@type": "EntryPoint",
         "urlTemplate": `${SITE_CONFIG.url}/game/${game.id}`,
         "actionPlatform": [
-          "http://schema.org/DesktopWebPlatform",
-          "http://schema.org/MobileWebPlatform"
+          "https://schema.org/DesktopWebPlatform",
+          "https://schema.org/MobileWebPlatform"
         ]
       }
     },
@@ -210,7 +216,7 @@ export function generateGameSchema(game) {
         "name": `How do you play ${game.title} online?`,
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": `${game.title} is an instant-play ${game.category} game playable for free in any modern web browser. Controls: ${(game.controls && (game.controls.summary || game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD'}.`
+          "text": `${game.title} is an instant-play ${game.category} game playable for free in any modern web browser. Controls: ${controlsText}.`
         }
       },
       {

@@ -1,487 +1,1737 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cosmic Devourer</title>
 <style>
-  body, canvas {
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #04060c;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #f8fafc;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
+  #ui-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .hud-top-left {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .hud-badge {
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+  .hud-timer { color: #facc15; font-size: 15px; border-color: rgba(250, 204, 21, 0.4); }
+  .hud-timer.urgent { color: #ef4444; animation: pulse 0.6s infinite alternate; }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.08); box-shadow: 0 0 16px rgba(239, 68, 68, 0.6); }
+  }
+  .hud-mass { color: #38bdf8; }
+  .hud-score { color: #a855f7; }
+  .hud-combo { color: #f97316; }
+
+  /* Leaderboard in Top Right */
+  .hud-top-right {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    pointer-events: auto;
+  }
+  .leaderboard-card {
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 14px;
+    padding: 10px 14px;
+    min-width: 190px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    font-size: 11px;
+  }
+  .lb-header {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .lb-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 3px 0;
+    font-weight: 700;
+  }
+  .lb-entry.is-me {
+    color: #38bdf8;
+    font-weight: 800;
+    text-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  }
+
+  /* Boost Button in Bottom Right for Mobile ONLY (zero desktop bleed) */
+  #btn-boost {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(249, 115, 22, 0.5);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 0.1s ease;
+  }
+  @media (pointer: coarse) {
+    #btn-boost { display: flex; }
+  }
+  #btn-boost:active { transform: scale(0.92); }
+  #btn-boost .boost-icon { font-size: 20px; }
+
+  /* Overlay Modals */
+  .overlay-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 6, 12, 0.9);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    pointer-events: auto;
+    padding: 24px;
+    text-align: center;
+    z-index: 50;
+  }
+  .overlay-modal.hidden { display: none; }
+  .modal-box {
+    background: #1e293b;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 460px;
+    width: 90%;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.7), 0 0 30px rgba(56, 189, 248, 0.2);
+  }
+  .title-h1 {
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #38bdf8 0%, #a855f7 50%, #f43f5e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+    border: none;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 14px 32px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+    transition: all 0.15s ease;
+    width: 100%;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 25px rgba(37, 99, 235, 0.5);
+  }
+  .btn-primary:active { transform: translateY(1px); }
+  .controls-hint {
+    margin-top: 18px;
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.6;
+    background: rgba(15, 23, 42, 0.6);
+    padding: 10px 16px;
+    border-radius: 10px;
+  }
+  @media (max-width: 520px), (max-height: 450px) {
+    .hud-top-left { top: 6px; left: 8px; gap: 4px; }
+    .hud-badge { padding: 4px 10px; font-size: 11px; gap: 4px; }
+    .hud-timer { font-size: 12px; }
+    .hud-top-right { top: 6px; right: 8px; }
+    .leaderboard-card { min-width: 126px; padding: 5px 8px; font-size: 9px; }
+    .lb-header { gap: 8px; letter-spacing: 0.8px; }
+    #btn-boost { width: 52px; height: 52px; bottom: 12px; right: 12px; font-size: 10px; }
+    #btn-boost .boost-icon { font-size: 14px; }
+    .overlay-modal { padding: 8px; }
+    .modal-box { padding: 12px 14px; border-radius: 14px; max-height: calc(100vh - 12px); overflow-y: auto; }
+    .title-h1 { font-size: 20px; margin-bottom: 4px; }
+    .subtitle { font-size: 11px; margin-bottom: 10px; line-height: 1.3; }
+    .btn-primary { padding: 10px 18px; min-height: 44px; font-size: 13px; margin-bottom: 4px; }
+    .controls-hint { margin-top: 8px; padding: 6px 10px; font-size: 10px; }
+  }
+  @media (max-height: 290px) {
+    .subtitle, .controls-hint { display: none; }
+    .title-h1 { margin-bottom: 8px; }
+  }
 </style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Singularity.io</title>
-<style>
-    body {
-        margin: 0; padding: 0; background-color: #040508;
-        overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif;
-        touch-action: none; user-select: none;
-    }
-    canvas { display: block; width: 100vw; height: 100vh; }
-</style>
-  <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
+
 <canvas id="gameCanvas"></canvas>
+
+<div id="ui-layer">
+  <!-- Top Left Stats -->
+  <div class="hud-top-left">
+    <div class="hud-badge hud-timer" id="ui-timer-box">
+      <span>⏱️ TIME:</span>
+      <b id="ui-time">2:00</b>
+    </div>
+    <div class="hud-badge hud-mass">
+      <span>🌀 RADIUS:</span>
+      <b id="ui-radius">22m</b>
+    </div>
+    <div class="hud-badge hud-score">
+      <span>⭐ SCORE:</span>
+      <b id="ui-score">0</b>
+    </div>
+    <div class="hud-badge hud-combo" id="ui-combo-badge" style="display: none;">
+      <span>🔥 COMBO:</span>
+      <b id="ui-combo">2x</b>
+    </div>
+  </div>
+
+  <!-- Top Right Leaderboard -->
+  <div class="hud-top-right">
+    <div class="leaderboard-card">
+      <div class="lb-header">
+        <span>DEVOURER</span>
+        <span>MASS</span>
+      </div>
+      <div id="lb-entries"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Turbo Boost Button -->
+  <div id="btn-boost">
+    <span class="boost-icon">⚡</span>
+    <span>BOOST</span>
+  </div>
+
+  <!-- Start Screen Modal -->
+  <div id="modal-start" class="overlay-modal">
+    <div class="modal-box">
+      <h1 class="title-h1">COSMIC DEVOURER</h1>
+      <p class="subtitle">Swallow a bustling sunlit miniature city! Pull hydrants, park trees, taxis, buses, and skyscrapers into your growing sinkhole—and outsize rival holes before time runs out.</p>
+      <button id="btn-play" class="btn-primary">PLAY MATCH</button>
+      <div class="controls-hint">
+        <b>Desktop:</b> [WASD / Arrows] Steer &bull; [SPACE] Turbo Dash<br>
+        <b>Mobile / Touch:</b> Drag to steer, Tap [BOOST] button
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen Modal -->
+  <div id="modal-gameover" class="overlay-modal hidden">
+    <div class="modal-box">
+      <h2 class="title-h1" id="go-title">MATCH COMPLETE</h2>
+      <p class="subtitle" id="go-subtitle">2-Minute City Match Complete.<br>Final Mass: 145m | Total Score: 18,240</p>
+      <button id="btn-restart" class="btn-primary">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
 <script>
-    // --- Nexora SDK & Storage ---
-    let isMuted = false;
-    let gameRunning = true;
-    let rafId = null;
-    let highScore = 0;
-    try { if (window.NexoraSDK && NexoraSDK.storage) highScore = NexoraSDK.storage.get('singularity_io_hi', 0); } catch(e){}
-    let eatStreak = 0;
 
-    window.addEventListener("message", (event) => {
-        if (event.data && (event.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || event.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
-            isMuted = event.data?.payload?.isMuted ?? event.data?.muted ?? !isMuted;
-        } else if (event.data && (event.data.type === 'NEXORA_DESTROY_GAME' || event.data === 'NEXORA_DESTROY_GAME')) {
-            gameRunning = false;
-            if (rafId) cancelAnimationFrame(rafId);
-            if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state !== 'closed') {
-                try { audioCtx.close(); } catch(err){}
-            }
-            if (canvas) { canvas.width = 0; canvas.height = 0; }
-        }
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
+}
+function resetChallengeSeedIfPresent() {
+  try {
+    const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+    if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+      window.NexoraSDK.resetSeed();
+    }
+  } catch (_) {}
+}
+/**
+ * COSMIC DEVOURER - Arcade Edition
+ * 
+ * Features:
+ * - Proper physical momentum speed scaling (gentle inertia drop, larger holes retain fast catch capability).
+ * - Realistic Gravitational Pull-In Physics:
+ *   Objects entering the event horizon spiral inwards along gravitational geodesics with
+ *   scale reduction, rotation acceleration, and cosmic crunch particles!
+ * - Living 3D Procedural Metropolis ($2600 x $2600 world):
+ *   - Asphalt roads, painted pedestrian crossings, sidewalk curbs.
+ *   - Fire hydrants, trash bins, glowing streetlights, park benches, green oak trees.
+ *   - Parked sedans, sports coupés, police cars, city transit buses, food trucks.
+ *   - Fountains, bronze monuments, 2-story brick houses, office buildings, and glass skyscrapers!
+ * - 8 AI Black Holes of varying sizes with state machines (GRAVITATIONAL_HUNT, FLEE, WANDER).
+ * - 2-Minute arcade match timer with heartbeat audio in final 10 seconds.
+ * - Combo Multipliers ($2x ... 10x$) with pitch-scaled chimes and shockwave pulses on rival consumption!
+ * - Procedural Web Audio, screen trauma camera shake, particle pooling, floating combat scores.
+ */
+
+// --- 1. Nexora SDK Handshake & Persistence ---
+let isMuted = false;
+let isDestroyed = false;
+let rafId = null;
+
+const store = (() => {
+  let mem = {};
+  let hasLS = false;
+  try {
+    const k = '__t';
+    window.localStorage.setItem(k, k);
+    window.localStorage.removeItem(k);
+    hasLS = true;
+  } catch(e) { hasLS = false; }
+  return {
+    get: (k, fb = null) => {
+      if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
+        const val = NexoraSDK.storage.get(k, null);
+        if (val !== null) return val;
+      }
+      if (hasLS) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch(e){}
+      }
+      return k in mem ? mem[k] : fb;
+    },
+    set: (k, v) => {
+      const s = String(v);
+      mem[k] = s;
+      if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
+        NexoraSDK.storage.set(k, v);
+      }
+      if (hasLS) {
+        try { window.localStorage.setItem(k, s); } catch(e){}
+      }
+    }
+  };
+})();
+
+window.addEventListener("message", (e) => {
+  if (!e.data) return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!(e.data.payload?.isMuted ?? e.data.muted ?? !isMuted);
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(()=>{});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+    }
+  }
+  if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(err){}
+    }
+    const cvs = document.getElementById('gameCanvas');
+    if (cvs) { cvs.width = 0; cvs.height = 0; }
+  }
+});
+window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'singularity-io' }, '*');
+
+// --- 2. Procedural Web Audio Synthesizer ---
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let _audioBus = null, _audioBusCtx = null;
+function getAudioBus(ctx) {
+  if (!ctx) return null;
+  if (_audioBus && _audioBusCtx === ctx) return _audioBus;
+  _audioBusCtx = ctx;
+  if (typeof ctx.createDynamicsCompressor === 'function') {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-12, ctx.currentTime);
+    comp.ratio.setValueAtTime(4, ctx.currentTime);
+    comp.connect(ctx.destination);
+    _audioBus = comp;
+  } else {
+    _audioBus = ctx.destination;
+  }
+  return _audioBus;
+}
+function getAudioCtx() {
+  if (!audioCtx && AudioContextClass) {
+    try {
+      audioCtx = new AudioContextClass();
+      if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
+        NexoraSDK.registerAudioContext(audioCtx);
+      }
+    } catch(e){}
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+    audioCtx.resume().catch(()=>{});
+  }
+  return audioCtx;
+}
+
+function playSound(type, param = 1) {
+  if (isMuted) return;
+  const ctx = getAudioCtx();
+  if (!ctx || ctx.state === 'closed') return;
+  if (ctx.state === 'suspended' && !isMuted) ctx.resume().catch(()=>{});
+  const now = ctx.currentTime;
+  const bus = getAudioBus(ctx);
+
+  try {
+    if (type === 'eat') {
+      // Ascending combo pitch crunch
+      const baseFreq = Math.min(1200, 320 * Math.pow(1.05946, Math.min(24, param * 2)));
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.1);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.12, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'devour_hole') {
+      // Filtered deep gravity bass drop
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.55);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(680, now);
+      filter.frequency.exponentialRampToValueAtTime(160, now + 0.55);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.36, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      osc.connect(filter); filter.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now); osc.stop(now + 0.55);
+    } else if (type === 'boost') {
+      // Space-time warp woosh
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.25);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now); osc.stop(now + 0.25);
+    } else if (type === 'heartbeat') {
+      // Low ominous heartbeat pulse
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(75, now);
+      osc.frequency.exponentialRampToValueAtTime(35, now + 0.15);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.3, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'relic') {
+      // Deep warm sub gravity hum + crystal vault relic chord
+      const sub = ctx.createOscillator();
+      const subFilt = ctx.createBiquadFilter();
+      const subGain = ctx.createGain();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(110, now);
+      sub.frequency.exponentialRampToValueAtTime(52, now + 0.36);
+      subFilt.type = 'lowpass';
+      subFilt.frequency.setValueAtTime(240, now);
+      subGain.gain.setValueAtTime(0.0001, now);
+      subGain.gain.linearRampToValueAtTime(0.24, now + 0.008);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      sub.connect(subFilt); subFilt.connect(subGain); subGain.connect(bus);
+      sub.onended = () => { try { sub.disconnect(); subFilt.disconnect(); subGain.disconnect(); } catch(_){} };
+      sub.start(now); sub.stop(now + 0.36);
+      [523.25, 659.25, 987.77].forEach((f, idx) => {
+        const t = now + idx * 0.045;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.13, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        o.connect(g); g.connect(bus);
+        o.onended = () => { try { o.disconnect(); g.disconnect(); } catch(_){} };
+        o.start(t); o.stop(t + 0.28);
+      });
+    } else if (type === 'gameover') {
+      // Filtered match end brass cadence
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.65);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(740, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.28, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+      osc.connect(filter); filter.connect(gain); gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now); osc.stop(now + 0.65);
+    }
+  } catch(e) {}
+}
+
+// --- 3. Screen Trauma, Particles & Floating Popups ---
+let screenTrauma = 0;
+function addTrauma(amount) {
+  screenTrauma = Math.min(1.0, screenTrauma + amount);
+}
+
+const MAX_PARTICLES = 250;
+const particlePool = [];
+for (let i = 0; i < MAX_PARTICLES; i++) {
+  particlePool.push({
+    active: false,
+    x: 0, y: 0, vx: 0, vy: 0,
+    size: 2, color: '#38bdf8',
+    life: 0, maxLife: 0.5
+  });
+}
+
+function spawnParticles(x, y, count = 12, options = {}) {
+  const color = options.color || '#38bdf8';
+  const speedScale = options.speedScale || 1.0;
+
+  let spawned = 0;
+  for (let i = 0; i < MAX_PARTICLES && spawned < count; i++) {
+    const p = particlePool[i];
+    if (!p.active) {
+      p.active = true;
+      p.x = x;
+      p.y = y;
+      const angle = cosmeticRand() * Math.PI * 2;
+      const spd = (50 + cosmeticRand() * 220) * speedScale;
+      p.vx = Math.cos(angle) * spd;
+      p.vy = Math.sin(angle) * spd;
+      p.size = options.size || (2.5 + cosmeticRand() * 3.5);
+      p.color = color;
+      p.life = 1.0;
+      p.maxLife = options.maxLife || (0.35 + cosmeticRand() * 0.4);
+      spawned++;
+    }
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    const p = particlePool[i];
+    if (p.active) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.95;
+      p.vy *= 0.95;
+      p.life -= dt / p.maxLife;
+      if (p.life <= 0) p.active = false;
+    }
+  }
+}
+
+function drawParticles(c) {
+  c.save();
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    const p = particlePool[i];
+    if (p.active) {
+      c.globalAlpha = Math.max(0, p.life);
+      c.fillStyle = p.color;
+      c.beginPath();
+      c.arc(p.x, p.y, Math.max(0.5, p.size * p.life), 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+
+// Floating Damage / Score Popups
+const floatingTexts = [];
+function addFloatText(text, color, x, y) {
+  floatingTexts.push({
+    text, color, x, y,
+    vy: -75,
+    life: 1.0,
+    scale: 1.3
+  });
+}
+
+function updateAndDrawFloatTexts(c, dt) {
+  c.save();
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.vy *= 0.94;
+    ft.life -= dt * 1.5;
+    ft.scale += (1.0 - ft.scale) * Math.min(1.0, dt * 10);
+    if (ft.life <= 0) {
+      floatingTexts.splice(i, 1);
+    } else {
+      c.globalAlpha = Math.max(0, ft.life);
+      c.font = `bold ${Math.round(15 * ft.scale)}px 'Segoe UI', system-ui, sans-serif`;
+      c.textAlign = 'center';
+      c.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+      c.lineWidth = 3.5;
+      c.strokeText(ft.text, ft.x, ft.y);
+      c.fillStyle = ft.color;
+      c.fillText(ft.text, ft.x, ft.y);
+    }
+  }
+  c.restore();
+}
+
+// --- 4. Living 3D Procedural Metropolis World ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+
+function resize() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    W = m.width;
+    H = m.height;
+    dpr = m.dpr;
+  } else {
+    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const targetW = Math.max(1, Math.round(W * dpr));
+    const targetH = Math.max(1, Math.round(H * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+    }
+    ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+  }
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _sioResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_sioResizeRaf) cancelAnimationFrame(_sioResizeRaf);
+    _sioResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true });
+}
+
+const WORLD_SIZE = 2600;
+
+// Prop Archetype Catalog
+const PROP_TYPES = [
+  // Tier 1: Micro Props (Req Radius: 18)
+  { type: 'HYDRANT', reqR: 18, pts: 10, radius: 10, color: '#ef4444', height: 14, shape: 'hydrant' },
+  { type: 'TRASH_BIN', reqR: 20, pts: 15, radius: 12, color: '#10b981', height: 16, shape: 'trash' },
+
+  // Tier 2: Small Props (Req Radius: 28)
+  { type: 'STREETLIGHT', reqR: 28, pts: 25, radius: 14, color: '#facc15', height: 35, shape: 'lamp' },
+  { type: 'BENCH', reqR: 30, pts: 30, radius: 16, color: '#b45309', height: 12, shape: 'bench' },
+  { type: 'TREE', reqR: 35, pts: 45, radius: 20, color: '#15803d', height: 38, shape: 'tree' },
+
+  // Tier 3: Medium Vehicles (Req Radius: 48)
+  { type: 'SEDAN', reqR: 48, pts: 80, radius: 25, color: '#3b82f6', height: 20, shape: 'car' },
+  { type: 'TAXI', reqR: 50, pts: 90, radius: 25, color: '#eab308', height: 20, shape: 'car' },
+  { type: 'VAN', reqR: 58, pts: 120, radius: 30, color: '#64748b', height: 24, shape: 'van' },
+
+  // Tier 4: Large Props (Req Radius: 78)
+  { type: 'BUS', reqR: 78, pts: 220, radius: 42, color: '#06b6d4', height: 28, shape: 'bus' },
+  { type: 'FOUNTAIN', reqR: 85, pts: 280, radius: 46, color: '#0284c7', height: 22, shape: 'fountain' },
+  { type: 'HOUSE', reqR: 98, pts: 420, radius: 55, color: '#b91c1c', height: 50, shape: 'building' },
+
+  // Tier 5: Skyscrapers & Mega Buildings (Req Radius: 130)
+  { type: 'OFFICE', reqR: 130, pts: 850, radius: 75, color: '#334155', height: 85, shape: 'building' },
+  { type: 'SKYSCRAPER', reqR: 175, pts: 1600, radius: 105, color: '#0f172a', height: 140, shape: 'skyscraper' }
+];
+const VAULT_RELIC_ARCHETYPE = { type: 'VAULT_RELIC', reqR: 20, pts: 360, radius: 18, color: '#fbbf24', height: 24, shape: 'relic', isRelic: true };
+
+let cityProps = [];
+let blackHoles = [];
+let shockwaveRings = [];
+
+// Match Session State
+let gameState = 'START'; // START, PLAY, GAMEOVER
+let matchTimeLeft = 120; // 2 minutes
+let totalScore = 0;
+let comboStreak = 0;
+let comboTimer = 0;
+let vaultWave1Spawned = false;
+let vaultWave2Spawned = false;
+
+function spawnVaultRelicCluster() {
+  const cx = 360 + Math.random() * (WORLD_SIZE - 720);
+  const cy = 360 + Math.random() * (WORLD_SIZE - 720);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const d = i === 0 ? 0 : 62;
+    cityProps.push({
+      ...VAULT_RELIC_ARCHETYPE,
+      x: cx + Math.cos(a) * d,
+      y: cy + Math.sin(a) * d,
+      rot: a,
+      vx: 0, vy: 0, swallowScale: 1.0, inVortex: false, vortexHole: null
     });
-    window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+  }
+  shockwaveRings.push({ x: cx, y: cy, color: '#fbbf24', radius: 18, maxRadius: 210, life: 0.9, maxLife: 0.9 });
+  const p = blackHoles[0];
+  if (p) addFloatText('GOLDEN VAULT RELICS!', '#fbbf24', p.x, p.y - p.radius - 28);
+  playSound('relic');
+}
 
-    // --- Production-Grade Lazy Audio Initializer ---
-    let audioCtx = null;
-    function getAudioContext() {
-        if (!audioCtx) {
-            const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtxClass) {
-                audioCtx = new AudioCtxClass();
-                if (window.NexoraSDK && NexoraSDK.registerAudioContext) {
-                    NexoraSDK.registerAudioContext(audioCtx);
-                }
-            }
+function resetGame() {
+  resetChallengeSeedIfPresent();
+  matchTimeLeft = 120;
+  totalScore = 0;
+  comboStreak = 0;
+  comboTimer = 0;
+  vaultWave1Spawned = false;
+  vaultWave2Spawned = false;
+  shockwaveRings = [];
+
+  // Generate City Props across the 2600x2600 grid
+  cityProps = [];
+  spawnCityProps();
+
+  // Initialize Black Holes (1 Human Player + 8 AI Rivals)
+  blackHoles = [];
+
+  // Human Player in center
+  const playerHole = {
+    id: 1,
+    name: "Player (You)",
+    isHuman: true,
+    x: WORLD_SIZE / 2,
+    y: WORLD_SIZE / 2,
+    vx: 0,
+    vy: 0,
+    radius: 22,
+    score: 0,
+    color: '#00f3ff',
+    glow: 'rgba(0, 243, 255, 0.4)',
+    boostTime: 0,
+    boostCooldown: 0,
+    dead: false
+  };
+  blackHoles.push(playerHole);
+
+  // 8 AI Black Holes
+  const AI_NAMES = [
+    { name: "Void-9", color: '#ff0055', r: 24, persona: 'hunter' },
+    { name: "Nebula-X", color: '#a855f7', r: 22, persona: 'devourer' },
+    { name: "Quasar", color: '#facc15', r: 20, persona: 'opportunist' },
+    { name: "Abyss", color: '#3b82f6', r: 26, persona: 'titan' },
+    { name: "Titan", color: '#f97316', r: 28, persona: 'titan_vortex', isTitanVortex: true },
+    { name: "Vortex", color: '#10b981', r: 21, persona: 'ambusher' },
+    { name: "Eclipse", color: '#ec4899', r: 23, persona: 'flanker' },
+    { name: "Horizon", color: '#6366f1', r: 19, persona: 'wanderer' }
+  ];
+
+  AI_NAMES.forEach((cfg, idx) => {
+    const angle = (idx / AI_NAMES.length) * Math.PI * 2;
+    const dist = 500 + Math.random() * 500;
+    blackHoles.push({
+      id: idx + 2,
+      name: cfg.name,
+      isHuman: false,
+      persona: cfg.persona,
+      isTitanVortex: !!cfg.isTitanVortex,
+      x: WORLD_SIZE / 2 + Math.cos(angle) * dist,
+      y: WORLD_SIZE / 2 + Math.sin(angle) * dist,
+      vx: 0,
+      vy: 0,
+      radius: cfg.r,
+      score: 0,
+      color: cfg.color,
+      glow: cfg.color + '66',
+      boostTime: 0,
+      boostCooldown: Math.random() * 3,
+      dead: false,
+      decisionTimer: Math.random() * 0.4
+    });
+  });
+
+  document.getElementById('modal-start').classList.add('hidden');
+  document.getElementById('modal-gameover').classList.add('hidden');
+  gameState = 'PLAY';
+}
+
+function spawnCityProps() {
+  const CELL = 320;      // roadWidth (60) + blockSize (260)
+  const ROAD = 60;
+  const placedBuildings = [];
+
+  const inRoadBand = (coord) => (coord % CELL) < ROAD;
+  const tryPlaceOnBlock = (archetype, minPad = 14) => {
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const col = Math.floor(Math.random() * Math.floor(WORLD_SIZE / CELL));
+      const row = Math.floor(Math.random() * Math.floor(WORLD_SIZE / CELL));
+      const bx0 = col * CELL + ROAD + archetype.radius + 10;
+      const by0 = row * CELL + ROAD + archetype.radius + 10;
+      const span = CELL - ROAD - (archetype.radius + 10) * 2;
+      if (span <= 4) continue;
+      const x = bx0 + Math.random() * span;
+      const y = by0 + Math.random() * span;
+      if (x < 70 || x > WORLD_SIZE - 70 || y < 70 || y > WORLD_SIZE - 70) continue;
+
+      let overlaps = false;
+      for (const b of placedBuildings) {
+        if (Math.hypot(x - b.x, y - b.y) < archetype.radius + b.radius + minPad) {
+          overlaps = true;
+          break;
         }
-        if (audioCtx && audioCtx.state === 'suspended') {
-            audioCtx.resume().catch(() => {});
-        }
-        return audioCtx;
-    }
-
-    function playTone(freq, type, duration, vol=0.1) {
-        if (isMuted) return;
-        const ctx = getAudioContext();
-        if (!ctx || ctx.state === 'closed') return;
-        try {
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-            const osc = ctx.createOscillator();
-            const gainNode = ctx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, ctx.currentTime);
-            gainNode.gain.setValueAtTime(vol, ctx.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-            osc.connect(gainNode); gainNode.connect(ctx.destination);
-            osc.start(); osc.stop(ctx.currentTime + duration);
-        } catch(e){}
-    }
-    function playEatSound(size) {
-        eatStreak++;
-        if (window.NexoraSDK && NexoraSDK.audio) {
-            NexoraSDK.audio.playCombo(eatStreak);
-        } else {
-            let f = Math.max(100, 800 - size * 10);
-            playTone(f, 'sine', 0.1, 0.1);
-        }
-    }
-    function playTimeUp() {
-        eatStreak = 0;
-        if (window.NexoraSDK && NexoraSDK.audio) {
-            NexoraSDK.audio.playDeath();
-        } else {
-            playTone(200, 'sawtooth', 1, 0.3);
-        }
-    }
-
-    // --- Game Logic ---
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    let width, height;
-    function resize() {
-        width = window.innerWidth; height = window.innerHeight;
-        canvas.width = width; canvas.height = height;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    const WORLD_SIZE = 2000;
-    let state = 'TITLE';
-    let timeLeft = 60;
-    
-    let holes = [];
-    let myHole = null;
-    let objects = [];
-
-    const OBJ_COLORS = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00', '#ff8800', '#ffffff'];
-
-    function createObj(size) {
-        return {
-            x: Math.random() * WORLD_SIZE,
-            y: Math.random() * WORLD_SIZE,
-            vx: 0,
-            vy: 0,
-            size: size,
-            color: OBJ_COLORS[Math.floor(Math.random()*OBJ_COLORS.length)]
+      }
+      if (!overlaps) {
+        const isBuilding = archetype.shape === 'building' || archetype.shape === 'skyscraper' || archetype.shape === 'fountain';
+        const rot = isBuilding ? 0 : Math.random() * Math.PI * 2;
+        const prop = {
+          ...archetype,
+          x, y, rot,
+          vx: 0, vy: 0, swallowScale: 1.0, inVortex: false, vortexHole: null
         };
+        cityProps.push(prop);
+        if (isBuilding || archetype.shape === 'tree') placedBuildings.push(prop);
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const tryPlaceOnRoad = (archetype) => {
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const horiz = Math.random() < 0.5;
+      const laneIdx = Math.floor(Math.random() * Math.floor(WORLD_SIZE / CELL));
+      const laneOffset = Math.random() < 0.5 ? 16 : 44;
+      const along = 80 + Math.random() * (WORLD_SIZE - 160);
+      if (inRoadBand(along)) continue; // avoid intersection pileups
+      const x = horiz ? along : (laneIdx * CELL + laneOffset);
+      const y = horiz ? (laneIdx * CELL + laneOffset) : along;
+      const rot = horiz ? (laneOffset < 30 ? Math.PI * 0.5 : -Math.PI * 0.5) : (laneOffset < 30 ? Math.PI : 0);
+      cityProps.push({
+        ...archetype,
+        x, y, rot,
+        vx: 0, vy: 0, swallowScale: 1.0, inVortex: false, vortexHole: null
+      });
+      return true;
+    }
+    return false;
+  };
+
+  // Tier 5: Skyscrapers (non-overlapping block anchors)
+  for (let i = 0; i < 28; i++) tryPlaceOnBlock(PROP_TYPES[11 + Math.floor(Math.random() * 2)], 18);
+  // Tier 4: Houses & Fountains inside blocks
+  for (let i = 0; i < 64; i++) tryPlaceOnBlock(PROP_TYPES[9 + Math.floor(Math.random() * 2)], 14);
+  // Tier 4: Transit Buses on roads
+  for (let i = 0; i < 28; i++) tryPlaceOnRoad(PROP_TYPES[8]);
+  // Tier 3: Cars & Vans on roads
+  for (let i = 0; i < 150; i++) tryPlaceOnRoad(PROP_TYPES[5 + Math.floor(Math.random() * 3)]);
+  // Tier 2: Trees & Park Benches on blocks
+  for (let i = 0; i < 220; i++) tryPlaceOnBlock(PROP_TYPES[2 + Math.floor(Math.random() * 3)], 6);
+  // Tier 1: Hydrants & Bins along block edges
+  for (let i = 0; i < 260; i++) tryPlaceOnBlock(PROP_TYPES[Math.floor(Math.random() * 2)], 4);
+}
+
+function addRandomProp(archetype) {
+  const CELL = 320;
+  const ROAD = 60;
+  const isVehicle = archetype.shape === 'car' || archetype.shape === 'van' || archetype.shape === 'bus';
+  const isBuilding = archetype.shape === 'building' || archetype.shape === 'skyscraper' || archetype.shape === 'fountain';
+  for (let attempt = 0; attempt < 16; attempt++) {
+    if (isVehicle) {
+      const horiz = Math.random() < 0.5;
+      const laneIdx = Math.floor(Math.random() * Math.floor(WORLD_SIZE / CELL));
+      const laneOffset = Math.random() < 0.5 ? 16 : 44;
+      const along = 80 + Math.random() * (WORLD_SIZE - 160);
+      if ((along % CELL) < ROAD) continue;
+      cityProps.push({
+        ...archetype,
+        x: horiz ? along : (laneIdx * CELL + laneOffset),
+        y: horiz ? (laneIdx * CELL + laneOffset) : along,
+        rot: horiz ? (laneOffset < 30 ? Math.PI * 0.5 : -Math.PI * 0.5) : (laneOffset < 30 ? Math.PI : 0),
+        vx: 0, vy: 0, swallowScale: 1.0, inVortex: false, vortexHole: null
+      });
+      return;
+    }
+    const col = Math.floor(Math.random() * Math.floor(WORLD_SIZE / CELL));
+    const row = Math.floor(Math.random() * Math.floor(WORLD_SIZE / CELL));
+    const bx0 = col * CELL + ROAD + archetype.radius + 10;
+    const by0 = row * CELL + ROAD + archetype.radius + 10;
+    const span = CELL - ROAD - (archetype.radius + 10) * 2;
+    if (span <= 4) continue;
+    const x = bx0 + Math.random() * span;
+    const y = by0 + Math.random() * span;
+    if (x < 70 || x > WORLD_SIZE - 70 || y < 70 || y > WORLD_SIZE - 70) continue;
+    let overlaps = false;
+    if (isBuilding || archetype.shape === 'tree') {
+      for (let i = 0; i < cityProps.length; i++) {
+        const o = cityProps[i];
+        if ((o.shape === 'building' || o.shape === 'skyscraper' || o.shape === 'fountain') &&
+            Math.hypot(x - o.x, y - o.y) < archetype.radius + o.radius + 12) {
+          overlaps = true;
+          break;
+        }
+      }
+    }
+    if (!overlaps) {
+      cityProps.push({
+        ...archetype,
+        x, y,
+        rot: isBuilding ? 0 : Math.random() * Math.PI * 2,
+        vx: 0, vy: 0, swallowScale: 1.0, inVortex: false, vortexHole: null
+      });
+      return;
+    }
+  }
+}
+
+// --- 5. Physical Speed Scaling, Boost & Gravitational Vortex ---
+// Proper physical speed scaling:
+// Instead of 20 / radius (which halved speed for large holes),
+// speed decreases very gently so larger holes retain chase capabilities!
+function getHoleSpeed(radius, isBoosting) {
+  const base = 240 / (1.0 + 0.0022 * radius);
+  return isBoosting ? base * 1.65 : base;
+}
+
+// Update simulation
+function updateGame(rawDt) {
+  if (gameState !== 'PLAY') return;
+
+  const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
+
+  // Match Timer Countdown
+  matchTimeLeft -= dt;
+  if (matchTimeLeft <= 0) {
+    matchTimeLeft = 0;
+    handleMatchOver();
+    return;
+  }
+
+  // Update Timer UI
+  const mins = Math.floor(matchTimeLeft / 60);
+  const secs = Math.floor(matchTimeLeft % 60);
+  const timeStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  const timeEl = document.getElementById('ui-time');
+  const timeBox = document.getElementById('ui-timer-box');
+  timeEl.textContent = timeStr;
+
+  if (matchTimeLeft <= 60 && !vaultWave1Spawned) {
+    vaultWave1Spawned = true;
+    spawnVaultRelicCluster();
+  }
+  if (matchTimeLeft <= 30 && !vaultWave2Spawned) {
+    vaultWave2Spawned = true;
+    spawnVaultRelicCluster();
+  }
+
+  if (matchTimeLeft <= 10) {
+    timeBox.classList.add('urgent');
+    if (Math.floor(matchTimeLeft) !== Math.floor(matchTimeLeft + dt)) {
+      playSound('heartbeat');
+    }
+  } else {
+    timeBox.classList.remove('urgent');
+  }
+
+  // Combo Streak Timer Decay
+  if (comboStreak > 0) {
+    comboTimer -= dt;
+    if (comboTimer <= 0) {
+      comboStreak = 0;
+      document.getElementById('ui-combo-badge').style.display = 'none';
+    }
+  }
+
+  // Update Player & AI Black Holes
+  blackHoles.forEach(h => {
+    if (h.dead) return;
+
+    // Boost timers
+    if (h.boostTime > 0) {
+      h.boostTime -= dt;
+      if (h.boostTime <= 0) h.boostCooldown = 4.0;
+    } else if (h.boostCooldown > 0) {
+      h.boostCooldown -= dt;
     }
 
-    function resetGame() {
-        holes = [];
-        objects = [];
-        
-        myHole = { id: 0, x: Math.random()*WORLD_SIZE, y: Math.random()*WORLD_SIZE, radius: 20, vx: 0, vy: 0, isPlayer: true, score: 0, dead: false };
-        holes.push(myHole);
+    const curSpeed = getHoleSpeed(h.radius, h.boostTime > 0);
 
-        for (let i=1; i<=7; i++) {
-            holes.push({
-                id: i, x: Math.random()*WORLD_SIZE, y: Math.random()*WORLD_SIZE, 
-                radius: 20, vx: 0, vy: 0, isPlayer: false, score: 0, dead: false, target: null
-            });
+    if (h.isHuman) {
+      // Desktop Keyboard & Touch input steering
+      let targetVx = 0, targetVy = 0;
+      if (isTouchActive) {
+        const dx = touchCurrentX - W / 2;
+        const dy = touchCurrentY - H / 2;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 15) {
+          targetVx = (dx / dist) * curSpeed;
+          targetVy = (dy / dist) * curSpeed;
         }
+      } else {
+        const kx = (keysDown['d'] || keysDown['arrowright'] ? 1 : 0) - (keysDown['a'] || keysDown['arrowleft'] ? 1 : 0);
+        const ky = (keysDown['s'] || keysDown['arrowdown'] ? 1 : 0) - (keysDown['w'] || keysDown['arrowup'] ? 1 : 0);
+        const dist = Math.hypot(kx, ky);
+        if (dist > 0) {
+          targetVx = (kx / dist) * curSpeed;
+          targetVy = (ky / dist) * curSpeed;
+        }
+      }
 
-        for(let i=0; i<400; i++) objects.push(createObj(10));
-        for(let i=0; i<200; i++) objects.push(createObj(20));
-        for(let i=0; i<80; i++) objects.push(createObj(40));
-        for(let i=0; i<40; i++) objects.push(createObj(80));
-        for(let i=0; i<20; i++) objects.push(createObj(150));
-
-        timeLeft = 60;
-        state = 'PLAY';
+      // Smooth momentum inertia interpolation
+      h.vx += (targetVx - h.vx) * 8.0 * dt;
+      h.vy += (targetVy - h.vy) * 8.0 * dt;
+    } else {
+      // AI Steering Behavior
+      updateAIHole(h, dt, curSpeed);
     }
 
-    let inputX = 0, inputY = 0;
-    window.addEventListener('keydown', e => {
-        if (state !== 'PLAY') {
-            if (e.key === 'Enter' || e.key === ' ') {
-                const actx = getAudioContext();
-                if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
-                resetGame();
-            }
-            return;
+    // Step position
+    h.x += h.vx * dt;
+    h.y += h.vy * dt;
+
+    // Clamp to arena bounds
+    h.x = Math.max(h.radius, Math.min(WORLD_SIZE - h.radius, h.x));
+    h.y = Math.max(h.radius, Math.min(WORLD_SIZE - h.radius, h.y));
+
+    // Gravitational Event Horizon Consumption Check against props (Titan Vortex pulls wider)
+    const pullRadius = h.radius * (h.isTitanVortex ? 4.4 : 3.2);
+    const pullRadiusSq = pullRadius * pullRadius;
+
+    cityProps.forEach(prop => {
+      if (prop.inVortex && prop.vortexHole !== h) return;
+
+      const dx = h.x - prop.x;
+      const dy = h.y - prop.y;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq < pullRadiusSq && h.radius >= prop.reqR) {
+        const dist = Math.sqrt(distSq);
+        // Gravitational Attraction & Coriolis swirl
+        const force = (1200 * h.radius) / (distSq + 800);
+        const nx = dx / (dist || 1);
+        const ny = dy / (dist || 1);
+        // Tangential swirl
+        const tx = -ny, ty = nx;
+        const swirl = 60 * (h.radius / (dist + 30));
+
+        prop.vx = prop.vx * 0.90 + (nx * force + tx * swirl) * dt;
+        prop.vy = prop.vy * 0.90 + (ny * force + ty * swirl) * dt;
+        prop.x += prop.vx * dt;
+        prop.y += prop.vy * dt;
+
+        // Inside Event Horizon: trigger spiral vortex swallow!
+        if (dist < h.radius * 0.85) {
+          prop.inVortex = true;
+          prop.vortexHole = h;
         }
-        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
-        if (e.key === 'w' || e.key === 'ArrowUp') inputY = -1;
-        if (e.key === 's' || e.key === 'ArrowDown') inputY = 1;
-        if (e.key === 'a' || e.key === 'ArrowLeft') inputX = -1;
-        if (e.key === 'd' || e.key === 'ArrowRight') inputX = 1;
-    });
-    window.addEventListener('keyup', e => {
-        if (e.key === 'w' || e.key === 'ArrowUp') inputY = 0;
-        if (e.key === 's' || e.key === 'ArrowDown') inputY = 0;
-        if (e.key === 'a' || e.key === 'ArrowLeft') inputX = 0;
-        if (e.key === 'd' || e.key === 'ArrowRight') inputX = 0;
+      }
     });
 
-    let isTouching = false;
-    let touchPos = {x: 0, y: 0};
-    canvas.addEventListener('pointerdown', e => {
-        const actx = getAudioContext();
-        if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
-        if (state === 'TITLE' || state === 'GAMEOVER') { resetGame(); return; }
-        isTouching = true; touchPos.x = e.clientX; touchPos.y = e.clientY;
-        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
-    });
-    canvas.addEventListener('pointermove', e => {
-        if(isTouching) {
-            touchPos.x = e.clientX; touchPos.y = e.clientY;
-            if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('move');
-        }
-    });
-    canvas.addEventListener('pointerup', e => { isTouching = false; });
-    canvas.addEventListener('pointercancel', e => { isTouching = false; });
+    // Devour Rival Black Holes (require 18% size advantage)
+    blackHoles.forEach(other => {
+      if (other === h || other.dead) return;
+      const dx = other.x - h.x;
+      const dy = other.y - h.y;
+      const dist = Math.hypot(dx, dy);
 
-    function triggerGameOver(reason) {
-        state = 'GAMEOVER';
-        playTimeUp();
-        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.5);
-        const finalScore = myHole ? myHole.score : 0;
-        if (finalScore > highScore) {
-            highScore = finalScore;
-            try { if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('singularity_io_hi', highScore); } catch(e){}
+      if (dist < h.radius * 0.85 && h.radius > other.radius * 1.18) {
+        // Devoured rival hole!
+        other.dead = true;
+        const addedArea = Math.PI * other.radius * other.radius * 0.65;
+        const currentArea = Math.PI * h.radius * h.radius;
+        h.radius = Math.sqrt((currentArea + addedArea) / Math.PI);
+        const pts = 500 + Math.round(other.radius * 15);
+        h.score += pts;
+
+        playSound('devour_hole');
+        addTrauma(0.55);
+        spawnParticles(other.x, other.y, 45, { color: other.color, speedScale: 1.6 });
+
+        shockwaveRings.push({
+          x: other.x, y: other.y,
+          color: other.color,
+          radius: other.radius,
+          maxRadius: other.radius * 6,
+          life: 0.5, maxLife: 0.5
+        });
+
+        if (h.isHuman) {
+          totalScore += pts;
+          addFloatText(`+${pts} DEVOUR ${other.name.toUpperCase()}!`, '#00f3ff', other.x, other.y - 30);
+        } else if (other.isHuman) {
+          addFloatText("SWALLOWED BY RIVAL!", '#ef4444', other.x, other.y - 30);
+          handleMatchOver(true);
         }
-        if (window.NexoraSDK) {
-            if (NexoraSDK.reportScore) NexoraSDK.reportScore(finalScore);
-            if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: finalScore, xp: Math.min(100, Math.max(10, Math.floor(finalScore / 5))) });
+      }
+    });
+  });
+
+  // Update In-Vortex Swallowing Animation for Props
+  for (let i = cityProps.length - 1; i >= 0; i--) {
+    const prop = cityProps[i];
+    if (prop.inVortex) {
+      const h = prop.vortexHole;
+      if (!h || h.dead) {
+        prop.inVortex = false;
+        continue;
+      }
+
+      // Spiral inward towards singularity core
+      prop.swallowScale -= dt * 4.2;
+      prop.rot += 22 * dt;
+      prop.x += (h.x - prop.x) * dt * 9;
+      prop.y += (h.y - prop.y) * dt * 9;
+
+      if (prop.swallowScale <= 0) {
+        // Fully consumed!
+        const areaScale = prop.isRelic ? 2.4 : 0.45;
+        const addedArea = Math.PI * prop.radius * prop.radius * areaScale;
+        const curArea = Math.PI * h.radius * h.radius;
+        h.radius = Math.sqrt((curArea + addedArea) / Math.PI);
+        h.score += prop.pts;
+
+        if (h.isHuman) {
+          comboStreak++;
+          comboTimer = 1.25;
+          const comboMult = Math.min(10, 1 + Math.floor(comboStreak / 4));
+          const earned = prop.pts * comboMult;
+          totalScore += earned;
+
+          playSound(prop.isRelic ? 'relic' : 'eat', comboStreak);
+          if (comboMult > 1) {
+            const badge = document.getElementById('ui-combo-badge');
+            badge.style.display = 'flex';
+            document.getElementById('ui-combo').textContent = `${comboMult}x`;
+          }
+
+          if (prop.isRelic) {
+            addFloatText(`+${earned} VAULT MASS!`, '#fbbf24', prop.x, prop.y - 22);
+            addTrauma(0.18);
+          } else if (prop.reqR >= 48) {
+            addFloatText(`+${earned}`, prop.color, prop.x, prop.y - 18);
+            addTrauma(0.12);
+          }
+          spawnParticles(prop.x, prop.y, prop.isRelic ? 14 : 6, { color: prop.color });
         }
-        const GAME_ID = 'singularity-io';
-        window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: finalScore, gameId: GAME_ID } }, '*');
-        window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(finalScore / 5))), gameId: GAME_ID } }, '*');
-        window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score: finalScore, gameId: GAME_ID } }, '*');
-        window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: finalScore, gameId: GAME_ID } }, '*');
+
+        // Respawn replacement prop in random city area (non-relics only)
+        cityProps.splice(i, 1);
+        if (!prop.isRelic) addRandomProp(prop);
+      }
+    }
+  }
+
+  // Update Shockwaves
+  for (let i = shockwaveRings.length - 1; i >= 0; i--) {
+    const sw = shockwaveRings[i];
+    sw.life -= dt;
+    sw.radius += (sw.maxRadius - sw.radius) * dt * 8;
+    if (sw.life <= 0) shockwaveRings.splice(i, 1);
+  }
+
+  // Update UI Stats
+  const player = blackHoles[0];
+  if (player && !player.dead) {
+    document.getElementById('ui-radius').textContent = `${Math.round(player.radius)}m`;
+    document.getElementById('ui-score').textContent = totalScore;
+  }
+
+  // Update Live Leaderboard
+  updateLeaderboardUI();
+  updateParticles(dt);
+}
+
+// AI Black Hole State Machine
+function updateAIHole(ai, dt, curSpeed) {
+  ai.decisionTimer -= dt;
+  if (ai.decisionTimer > 0) return;
+  ai.decisionTimer = 0.2 + Math.random() * 0.18;
+
+  // 1. Check for immediate threat (larger holes nearby) -> FLEE
+  let threat = null;
+  let threatDist = 420;
+  blackHoles.forEach(other => {
+    if (other !== ai && !other.dead && other.radius > ai.radius * 1.15) {
+      const d = Math.hypot(other.x - ai.x, other.y - ai.y);
+      if (d < threatDist) { threatDist = d; threat = other; }
+    }
+  });
+
+  if (threat) {
+    // Steer directly away from threat
+    const angle = Math.atan2(ai.y - threat.y, ai.x - threat.x);
+    ai.vx = Math.cos(angle) * curSpeed;
+    ai.vy = Math.sin(angle) * curSpeed;
+    // Activate boost to escape
+    if (ai.boostCooldown <= 0 && Math.random() < 0.7) {
+      ai.boostTime = 2.0;
+    }
+    return;
+  }
+
+  // 2. Check for smaller rival holes to hunt -> GRAVITATIONAL_HUNT
+  let preyHole = null;
+  let preyDist = ai.isTitanVortex ? 580 : 380;
+  blackHoles.forEach(other => {
+    if (other !== ai && !other.dead && ai.radius > other.radius * 1.18) {
+      const d = Math.hypot(other.x - ai.x, other.y - ai.y);
+      if (d < preyDist) { preyDist = d; preyHole = other; }
+    }
+  });
+
+  if (preyHole) {
+    const angle = Math.atan2(preyHole.y - ai.y, preyHole.x - ai.x);
+    ai.vx = Math.cos(angle) * curSpeed;
+    ai.vy = Math.sin(angle) * curSpeed;
+    if (ai.boostCooldown <= 0 && preyDist < 250) {
+      ai.boostTime = 2.2;
+    }
+    return;
+  }
+
+  // 3. Scan for dense cluster of edible city props -> DEVOUR_PROPS
+  let nearestProp = null;
+  let minDist = 340;
+  cityProps.forEach(p => {
+    if (!p.inVortex && ai.radius >= p.reqR) {
+      const d = Math.hypot(p.x - ai.x, p.y - ai.y);
+      if (d < minDist) { minDist = d; nearestProp = p; }
+    }
+  });
+
+  if (nearestProp) {
+    const angle = Math.atan2(nearestProp.y - ai.y, nearestProp.x - ai.x);
+    ai.vx = Math.cos(angle) * curSpeed;
+    ai.vy = Math.sin(angle) * curSpeed;
+  } else {
+    // Wander towards arena center
+    const angle = Math.atan2(WORLD_SIZE / 2 - ai.y, WORLD_SIZE / 2 - ai.x) + (Math.random() - 0.5) * 1.2;
+    ai.vx = Math.cos(angle) * curSpeed;
+    ai.vy = Math.sin(angle) * curSpeed;
+  }
+}
+
+function updateLeaderboardUI() {
+  const container = document.getElementById('lb-entries');
+  const sorted = [...blackHoles].filter(h => !h.dead).sort((a, b) => b.radius - a.radius);
+
+  let html = '';
+  sorted.forEach((h, idx) => {
+    html += `
+      <div class="lb-entry ${h.isHuman ? 'is-me' : ''}" style="color: ${h.color};">
+        <span>#${idx + 1} ${h.name}</span>
+        <span>${Math.round(h.radius)}m</span>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function handleMatchOver(wasEaten = false) {
+  gameState = 'GAMEOVER';
+  playSound('gameover');
+  addTrauma(0.5);
+
+  const modal = document.getElementById('modal-gameover');
+  const title = document.getElementById('go-title');
+  const sub = document.getElementById('go-subtitle');
+  const player = blackHoles[0];
+
+  if (wasEaten) {
+    title.textContent = "CONSUMED BY TITAN!";
+    sub.innerHTML = `Your singularity was devoured by a larger rival black hole.<br>Final Mass: <b>${Math.round(player.radius)}m</b> | Total Score: <b>${totalScore}</b>`;
+  } else {
+    title.textContent = "MATCH COMPLETED!";
+    sub.innerHTML = `2-Minute Arcade Match Complete.<br>Final Mass: <b>${Math.round(player.radius)}m</b> | Total Score: <b>${totalScore}</b>`;
+  }
+
+  store.set('singularity_io_high', Math.max(totalScore, parseInt(store.get('singularity_io_high', '0'), 10)));
+  if (window.NexoraSDK) {
+    if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(totalScore);
+    if (typeof NexoraSDK.reportScore === 'function') NexoraSDK.reportScore(totalScore);
+    if (typeof NexoraSDK.gameOver === 'function') NexoraSDK.gameOver({ score: totalScore, mass: Math.round(player.radius) });
+  }
+  window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: totalScore, gameId: 'singularity-io' } }, '*');
+
+  modal.classList.remove('hidden');
+}
+
+// --- 6. Input Bindings (Keyboard + Touch + Turbo Boost) ---
+const keysDown = {};
+window.addEventListener('keydown', (e) => {
+  keysDown[e.key.toLowerCase()] = true;
+  if (e.key === ' ' || e.code === 'Space') {
+    activatePlayerBoost();
+  }
+});
+window.addEventListener('keyup', (e) => {
+  keysDown[e.key.toLowerCase()] = false;
+});
+
+let isTouchActive = false;
+let touchCurrentX = 0, touchCurrentY = 0;
+
+window.addEventListener('pointerdown', (e) => {
+  if (gameState !== 'PLAY') return;
+  if (e.target.closest('#ui-layer') || e.target.closest('#btn-boost')) return;
+  isTouchActive = true;
+  touchCurrentX = e.clientX;
+  touchCurrentY = e.clientY;
+});
+window.addEventListener('pointermove', (e) => {
+  if (isTouchActive) {
+    touchCurrentX = e.clientX;
+    touchCurrentY = e.clientY;
+  }
+});
+window.addEventListener('pointerup', () => { isTouchActive = false; });
+window.addEventListener('pointercancel', () => { isTouchActive = false; });
+
+document.getElementById('btn-boost').addEventListener('click', () => {
+  activatePlayerBoost();
+});
+
+function activatePlayerBoost() {
+  const p = blackHoles[0];
+  if (!p || p.dead) return;
+  if (p.boostTime <= 0 && p.boostCooldown <= 0) {
+    p.boostTime = 2.5;
+    playSound('boost');
+    addTrauma(0.2);
+    spawnParticles(p.x, p.y, 25, { color: '#00f3ff', speedScale: 1.8 });
+  }
+}
+
+// --- 7. Canvas Rendering Pipeline ---
+let lastTime = null;
+window.addEventListener('nexora:resume', () => { lastTime = null; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+if (window.NexoraSDK) {
+  window.NexoraSDK.onResume?.(() => { lastTime = null; });
+  window.NexoraSDK.onChallenge?.(() => { resetGame(); });
+}
+
+function render(now = performance.now()) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (isDestroyed) return;
+  rafId = requestAnimationFrame(render);
+
+  if (lastTime === null) lastTime = now;
+  const rawDt = Math.max(0, Math.min(Number.isFinite(now - lastTime) ? (now - lastTime) / 1000 : 0, 0.05));
+  lastTime = now;
+
+  updateGame(rawDt);
+
+  const player = blackHoles[0];
+  const camX = player ? player.x : WORLD_SIZE / 2;
+  const camY = player ? player.y : WORLD_SIZE / 2;
+
+  // Screen Trauma Decay
+  let shakeX = 0, shakeY = 0;
+  if (screenTrauma > 0) {
+    const mag = screenTrauma * screenTrauma * 20;
+    shakeX = (cosmeticRand() - 0.5) * mag;
+    shakeY = (cosmeticRand() - 0.5) * mag;
+    screenTrauma = Math.max(0, screenTrauma - rawDt * 2.5);
+  }
+
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  // Sunlit Sky / Horizon Backing
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, W, H);
+
+  // Camera Transformation
+  ctx.save();
+  ctx.translate(W / 2 - camX, H / 2 - camY);
+
+  // 1. Draw Sunlit Diorama Streets, Sidewalks & Park Blocks
+  drawCityGrid(ctx);
+
+  // 2. Draw Z-Sorted 3D Diorama Props & Shadows
+  drawCityProps(ctx, now, camX, camY);
+
+  // 3. Draw Cosmic Gravitational Shockwaves
+  drawShockwaves(ctx);
+
+  // 4. Draw Black Holes (Accretion Disks & Event Horizon Singularity)
+  drawBlackHoles(ctx, now);
+
+  // 5. Draw Particles & Combat Floaters
+  drawParticles(ctx);
+  updateAndDrawFloatTexts(ctx, rawDt);
+
+  ctx.restore();
+  ctx.restore();
+}
+
+let cityTileCanvas = null;
+let cityPattern = null;
+function releaseRenderCaches() {
+  if (cityTileCanvas) { cityTileCanvas.width = 0; cityTileCanvas.height = 0; cityTileCanvas = null; }
+  cityPattern = null;
+}
+function ensureCityPattern() {
+  if (cityPattern) return cityPattern;
+  const CELL = 320;
+  const ROAD = 60;
+  cityTileCanvas = document.createElement('canvas');
+  cityTileCanvas.width = CELL;
+  cityTileCanvas.height = CELL;
+  const t = cityTileCanvas.getContext('2d');
+
+  // Sunlit Paved Asphalt Avenues
+  t.fillStyle = '#334155';
+  t.fillRect(0, 0, CELL, CELL);
+
+  // Concrete Sidewalk Apron & Lush Park/Plaza City Block
+  t.fillStyle = '#cbd5e1';
+  t.beginPath();
+  t.roundRect(ROAD, ROAD, CELL - ROAD, CELL - ROAD, 10);
+  t.fill();
+  t.fillStyle = '#4d7c3f';
+  t.beginPath();
+  t.roundRect(ROAD + 12, ROAD + 12, CELL - ROAD - 24, CELL - ROAD - 24, 6);
+  t.fill();
+  // Subtle sunlit lawn stripes
+  t.fillStyle = 'rgba(132, 204, 22, 0.14)';
+  for (let sy = ROAD + 18; sy < CELL - 18; sy += 24) {
+    t.fillRect(ROAD + 16, sy, CELL - ROAD - 32, 10);
+  }
+
+  // Painted Crosswalks & Yellow Avenue Centerlines
+  t.fillStyle = 'rgba(248, 250, 252, 0.72)';
+  for (let s = 8; s < ROAD - 8; s += 11) {
+    t.fillRect(s, ROAD + 4, 6, 12);
+    t.fillRect(ROAD + 4, s, 12, 6);
+  }
+  t.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+  t.lineWidth = 2.5;
+  t.setLineDash([16, 14]);
+  t.beginPath();
+  t.moveTo(ROAD / 2, ROAD); t.lineTo(ROAD / 2, CELL);
+  t.moveTo(ROAD, ROAD / 2); t.lineTo(CELL, ROAD / 2);
+  t.stroke();
+  t.setLineDash([]);
+
+  cityPattern = ctx.createPattern(cityTileCanvas, 'repeat');
+  return cityPattern;
+}
+
+function drawCityGrid(c) {
+  const pat = ensureCityPattern();
+  if (pat) {
+    c.fillStyle = pat;
+    c.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+  } else {
+    c.fillStyle = '#334155';
+    c.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+  }
+
+  // Outer Perimeter Guardrail
+  c.strokeStyle = '#ef4444';
+  c.lineWidth = 6;
+  c.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+}
+
+function drawCityProps(c, now, camX = WORLD_SIZE / 2, camY = WORLD_SIZE / 2) {
+  const halfW = W * 0.62 + 160;
+  const halfH = H * 0.62 + 160;
+  const visible = [];
+  for (let i = 0; i < cityProps.length; i++) {
+    const p = cityProps[i];
+    if (Math.abs(p.x - camX) <= halfW && Math.abs(p.y - camY) <= halfH) {
+      visible.push(p);
+    }
+  }
+  // Z-sort by height then Y so skyscrapers never overlap props chaotically
+  visible.sort((a, b) => (a.height - b.height) || (a.y - b.y));
+
+  visible.forEach(p => {
+    c.save();
+    c.translate(p.x, p.y);
+    if (p.swallowScale < 1.0) c.scale(p.swallowScale, p.swallowScale);
+
+    // Sunlit Northeast Cast Drop Shadow
+    c.fillStyle = 'rgba(15, 23, 42, 0.28)';
+    c.beginPath();
+    c.ellipse(p.height * 0.22, p.height * 0.14, p.radius * 1.05, p.radius * 0.72, 0.35, 0, Math.PI * 2);
+    c.fill();
+
+    c.rotate(p.rot);
+
+    // Render Crisp Sunlit Diorama Prop Art
+    if (p.shape === 'tree') {
+      c.fillStyle = '#78350f';
+      c.beginPath(); c.arc(0, 0, p.radius * 0.34, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#166534';
+      c.beginPath(); c.arc(0, 0, p.radius, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#22c55e';
+      c.beginPath(); c.arc(-p.radius * 0.22, -p.radius * 0.22, p.radius * 0.68, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#86efac';
+      c.beginPath(); c.arc(-p.radius * 0.32, -p.radius * 0.32, p.radius * 0.3, 0, Math.PI * 2); c.fill();
+    } else if (p.shape === 'car' || p.shape === 'van') {
+      c.fillStyle = p.color;
+      c.beginPath();
+      c.roundRect(-p.radius * 0.56, -p.radius * 0.95, p.radius * 1.12, p.radius * 1.9, 5);
+      c.fill();
+      c.fillStyle = '#1e293b';
+      c.fillRect(-p.radius * 0.42, -p.radius * 0.45, p.radius * 0.84, p.radius * 0.85);
+      c.fillStyle = '#fef08a';
+      c.fillRect(-p.radius * 0.44, -p.radius * 0.95, p.radius * 0.26, 3);
+      c.fillRect(p.radius * 0.18, -p.radius * 0.95, p.radius * 0.26, 3);
+    } else if (p.shape === 'bus') {
+      c.fillStyle = p.color;
+      c.beginPath();
+      c.roundRect(-p.radius * 0.46, -p.radius * 1.32, p.radius * 0.92, p.radius * 2.64, 6);
+      c.fill();
+      c.fillStyle = '#e0f2fe';
+      c.fillRect(-p.radius * 0.36, -p.radius * 1.05, p.radius * 0.72, p.radius * 0.45);
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-p.radius * 0.28, -p.radius * 0.3, p.radius * 0.56, p.radius * 1.1);
+    } else if (p.shape === 'fountain') {
+      c.fillStyle = '#cbd5e1';
+      c.beginPath(); c.arc(0, 0, p.radius, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#0ea5e9';
+      c.beginPath(); c.arc(0, 0, p.radius * 0.78, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e0f2fe';
+      c.beginPath(); c.arc(0, 0, p.radius * 0.28, 0, Math.PI * 2); c.fill();
+    } else if (p.shape === 'building' || p.shape === 'skyscraper') {
+      const isSky = p.shape === 'skyscraper';
+      // 3D Extruded Sunlit Diorama Roof & Facade
+      c.fillStyle = isSky ? '#334155' : (p.type === 'HOUSE' ? '#b45309' : '#475569');
+      c.beginPath();
+      c.roundRect(-p.radius, -p.radius, p.radius * 2, p.radius * 2, 6);
+      c.fill();
+      c.strokeStyle = isSky ? '#94a3b8' : '#e2e8f0';
+      c.lineWidth = 2.5;
+      c.stroke();
+
+      // Sunlit Inner Roof Terrace / Glass Atrium
+      c.fillStyle = isSky ? '#1e293b' : (p.type === 'HOUSE' ? '#dc2626' : '#64748b');
+      c.fillRect(-p.radius * 0.78, -p.radius * 0.78, p.radius * 1.56, p.radius * 1.56);
+
+      if (isSky) {
+        // Glass Skylight Grid + Helipad
+        c.fillStyle = '#38bdf8';
+        c.fillRect(-p.radius * 0.52, -p.radius * 0.52, p.radius * 1.04, p.radius * 1.04);
+        c.strokeStyle = '#facc15';
+        c.lineWidth = 2.5;
+        c.beginPath(); c.arc(0, 0, p.radius * 0.3, 0, Math.PI * 2); c.stroke();
+      } else {
+        // Rooftop AC units & skylight
+        c.fillStyle = '#cbd5e1';
+        c.fillRect(-p.radius * 0.45, -p.radius * 0.38, p.radius * 0.35, p.radius * 0.28);
+        c.fillStyle = '#bae6fd';
+        c.fillRect(p.radius * 0.1, -p.radius * 0.2, p.radius * 0.36, p.radius * 0.44);
+      }
+    } else if (p.shape === 'relic') {
+      // Gleaming Golden Vault Relic Crystal
+      c.fillStyle = '#fbbf24';
+      c.strokeStyle = '#fef08a';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2;
+        const rr = k % 2 === 0 ? p.radius * 1.15 : p.radius * 0.72;
+        if (k === 0) c.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        else c.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+      }
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(-p.radius * 0.25, -p.radius * 0.25, p.radius * 0.24, 0, Math.PI * 2); c.fill();
+    } else {
+      c.fillStyle = p.color;
+      c.beginPath(); c.arc(0, 0, p.radius, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.4)';
+      c.beginPath(); c.arc(-p.radius * 0.25, -p.radius * 0.25, p.radius * 0.35, 0, Math.PI * 2); c.fill();
     }
 
-    let lastTime = 0;
-    function loop(time) {
-        if (!gameRunning) return;
-        rafId = requestAnimationFrame(loop);
-        const dt = Math.min((time - lastTime) / 1000, 0.1);
-        lastTime = time;
+    c.restore();
+  });
+}
 
-        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dt);
+function drawBlackHoles(c, now) {
+  blackHoles.forEach(h => {
+    if (h.dead) return;
+    c.save();
+    c.translate(h.x, h.y);
 
-        if (state === 'PLAY') {
-            timeLeft -= dt;
-            if (timeLeft <= 0) {
-                timeLeft = 0;
-                triggerGameOver('TIMEOUT');
-            }
+    // Accretion Disk Vortex
+    const vortexRot = now * 0.004;
+    c.save();
+    c.rotate(vortexRot);
 
-            if (!myHole.dead) {
-                if (isTouching) {
-                    let dx = touchPos.x - width/2, dy = touchPos.y - height/2;
-                    let dist = Math.sqrt(dx*dx+dy*dy);
-                    if (dist > 10) { myHole.vx = (dx/dist)*250; myHole.vy = (dy/dist)*250; }
-                    else { myHole.vx = 0; myHole.vy = 0; }
-                } else {
-                    let dist = Math.sqrt(inputX*inputX + inputY*inputY);
-                    if(dist>0) { myHole.vx = (inputX/dist)*250; myHole.vy = (inputY/dist)*250; }
-                    else { myHole.vx = 0; myHole.vy = 0; }
-                }
-            } else {
-                myHole.vx = 0; myHole.vy = 0;
-            }
+    const grad = c.createRadialGradient(0, 0, h.radius * 0.7, 0, 0, h.radius * 2.2);
+    grad.addColorStop(0, h.color);
+    grad.addColorStop(0.5, h.glow);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = grad;
+    c.beginPath();
+    c.arc(0, 0, h.radius * 2.2, 0, Math.PI * 2);
+    c.fill();
 
-            for (let h of holes) {
-                if (h.dead) continue;
+    // Spiral accretion arms
+    c.strokeStyle = h.isTitanVortex ? '#fbbf24' : h.color;
+    c.lineWidth = h.isTitanVortex ? 4 : 3;
+    c.setLineDash([14, 10]);
+    c.beginPath();
+    c.arc(0, 0, h.radius * (h.isTitanVortex ? 1.85 : 1.5), 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
 
-                if (!h.isPlayer) {
-                    if (Math.random() < 0.05 || !h.target) {
-                        let best = null; let bestDist = Infinity;
-                        for(let o of objects) {
-                            if (h.radius > o.size * 0.7) {
-                                let dx = o.x - h.x, dy = o.y - h.y;
-                                let d = dx*dx + dy*dy;
-                                if (d < bestDist && d < 400000) { bestDist = d; best = o; }
-                            }
-                        }
-                        if (best) h.target = {x: best.x, y: best.y};
-                        else h.target = {x: Math.random()*WORLD_SIZE, y: Math.random()*WORLD_SIZE};
-                    }
-                    if (h.target) {
-                        let dx = h.target.x - h.x, dy = h.target.y - h.y;
-                        let dist = Math.sqrt(dx*dx + dy*dy);
-                        if(dist > 10) { h.vx = (dx/dist)*200; h.vy = (dy/dist)*200; }
-                    }
-                }
+    // Event Horizon Singularity (Pure deep void)
+    c.fillStyle = '#000000';
+    c.beginPath();
+    c.arc(0, 0, h.radius, 0, Math.PI * 2);
+    c.fill();
 
-                // Speed decreases slightly as radius increases
-                let speedMult = Math.max(0.5, 20 / h.radius);
-                h.x += h.vx * speedMult * dt;
-                h.y += h.vy * speedMult * dt;
+    // Photon Sphere Ring (concentric layered halo, zero shadowBlur)
+    c.strokeStyle = h.glow;
+    c.lineWidth = 7;
+    c.beginPath();
+    c.arc(0, 0, h.radius + 1.5, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(0, 0, h.radius, 0, Math.PI * 2);
+    c.stroke();
 
-                // Clamp to world
-                if (h.x < 0) h.x = 0; if (h.x > WORLD_SIZE) h.x = WORLD_SIZE;
-                if (h.y < 0) h.y = 0; if (h.y > WORLD_SIZE) h.y = WORLD_SIZE;
+    // Name & Mass Label
+    c.font = `bold ${Math.max(11, Math.round(h.radius * 0.3))}px sans-serif`;
+    c.textAlign = 'center';
+    c.fillStyle = '#ffffff';
+    c.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+    c.lineWidth = 3;
+    c.strokeText(`${h.name} (${Math.round(h.radius)}m)`, 0, -h.radius - 10);
+    c.fillText(`${h.name} (${Math.round(h.radius)}m)`, 0, -h.radius - 10);
 
-                // Gravitational Accretion Field (Plummer Softening) & Consumption (solves DEF-11-09)
-                const gravRadius = h.radius * 3.2;
-                const gravRadiusSq = gravRadius * gravRadius;
-                const G = 1400; // Gravitational constant
-                const EPSILON_SQ = 35 * 35; // Plummer softening radius squared
-                const holeMass = h.radius * h.radius;
+    c.restore();
+  });
+}
 
-                for (let i = objects.length - 1; i >= 0; i--) {
-                    let o = objects[i];
-                    let dx = h.x - o.x;
-                    let dy = h.y - o.y;
-                    let distSq = dx * dx + dy * dy;
+function drawShockwaves(c) {
+  shockwaveRings.forEach(sw => {
+    c.save();
+    c.strokeStyle = sw.color;
+    c.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+    c.lineWidth = 6;
+    c.beginPath();
+    c.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  });
+}
 
-                    // Gravitational attraction & accretion vortex
-                    if (distSq < gravRadiusSq && h.radius > o.size * 0.7) {
-                        const dist = Math.sqrt(distSq);
-                        const factor = (G * holeMass) / Math.pow(distSq + EPSILON_SQ, 1.5);
-                        let ax = dx * factor;
-                        let ay = dy * factor;
+// UI Buttons
+document.getElementById('btn-play').addEventListener('click', () => {
+  getAudioCtx();
+  resetGame();
+});
 
-                        // Accretion disk tangential swirl (vortex)
-                        const swirlSpeed = 75 * (h.radius / (dist + 35));
-                        const tx = -dy / (dist || 1);
-                        const ty = dx / (dist || 1);
+document.getElementById('btn-restart').addEventListener('click', () => {
+  getAudioCtx();
+  resetGame();
+});
 
-                        o.vx = (o.vx || 0) * 0.90 + (ax + tx * swirlSpeed) * dt;
-                        o.vy = (o.vy || 0) * 0.90 + (ay + ty * swirlSpeed) * dt;
+// Initialization (pre-populate sunlit miniature city diorama behind Start modal)
+spawnCityProps();
+resize();
+rafId = requestAnimationFrame(render);
 
-                        o.x += o.vx * dt;
-                        o.y += o.vy * dt;
-                    }
-
-                    // Event Horizon Consumption Check
-                    let curDist = Math.hypot(o.x - h.x, o.y - h.y);
-                    if (curDist < h.radius * 0.8 && h.radius > o.size * 0.7) {
-                        objects.splice(i, 1);
-                        let addedArea = o.size * 10;
-                        let currentArea = Math.PI * h.radius * h.radius;
-                        h.radius = Math.sqrt((currentArea + addedArea) / Math.PI);
-                        let pts = Math.floor(o.size);
-                        h.score += pts;
-                        if (h.isPlayer) {
-                            playEatSound(o.size);
-                            if (window.NexoraSDK && NexoraSDK.juice) {
-                                NexoraSDK.juice.burst(o.x, o.y, o.color, Math.min(16, Math.max(4, Math.floor(o.size / 3))));
-                                NexoraSDK.juice.addTrauma(Math.min(0.2, o.size / 200));
-                                if (o.size >= 40) {
-                                    NexoraSDK.juice.spawnScore(o.x, o.y - 12, '+' + pts, o.color);
-                                }
-                            }
-                        }
-                        
-                        // Respawn object
-                        objects.push(createObj(o.size));
-                    }
-                }
-
-                // Eat other holes
-                for (let other of holes) {
-                    if (other === h || other.dead) continue;
-                    let dx = other.x - h.x, dy = other.y - h.y;
-                    let dist = Math.sqrt(dx*dx + dy*dy);
-                    // 20% larger required to eat
-                    if (dist < h.radius * 0.8 && h.radius > other.radius * 1.2) {
-                        other.dead = true;
-                        let addedArea = Math.PI * other.radius * other.radius * 0.5;
-                        let currentArea = Math.PI * h.radius * h.radius;
-                        h.radius = Math.sqrt((currentArea + addedArea) / Math.PI);
-                        let pts = other.score + 100;
-                        h.score += pts;
-                        if (h.isPlayer) {
-                            playEatSound(other.radius);
-                            if (window.NexoraSDK && NexoraSDK.juice) {
-                                NexoraSDK.juice.burst(other.x, other.y, '#00ffff', 36);
-                                NexoraSDK.juice.burst(other.x, other.y, '#ff00ff', 24);
-                                NexoraSDK.juice.spawnScore(other.x, other.y - 15, '+' + pts, '#00ffff');
-                                NexoraSDK.juice.addTrauma(0.35);
-                            }
-                        }
-                        if (other.isPlayer) {
-                            triggerGameOver('EATEN');
-                        } else {
-                            setTimeout(() => {
-                                if (state === 'PLAY') {
-                                    other.x = Math.random() * WORLD_SIZE;
-                                    other.y = Math.random() * WORLD_SIZE;
-                                    other.radius = 20;
-                                    other.score = 0;
-                                    other.dead = false;
-                                    other.target = null;
-                                }
-                            }, 3000);
-                        }
-                    }
-                }
-            }
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
         }
-
-        ctx.fillStyle = '#040508';
-        ctx.fillRect(0, 0, width, height);
-
-        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx);
-
-        let camX = myHole && !myHole.dead ? myHole.x : WORLD_SIZE/2;
-        let camY = myHole && !myHole.dead ? myHole.y : WORLD_SIZE/2;
-
-        ctx.save();
-        ctx.translate(width/2 - camX, height/2 - camY);
-
-        // Draw grid
-        ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for(let i=0; i<=WORLD_SIZE; i+=100) {
-            ctx.moveTo(i, 0); ctx.lineTo(i, WORLD_SIZE);
-            ctx.moveTo(0, i); ctx.lineTo(WORLD_SIZE, i);
-        }
-        ctx.stroke();
-
-        ctx.strokeStyle = '#ff00ff';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
-
-        // Draw objects
-        for (let o of objects) {
-            // view culling
-            if (o.x < camX - width/2 - o.size || o.x > camX + width/2 + o.size) continue;
-            if (o.y < camY - height/2 - o.size || o.y > camY + height/2 + o.size) continue;
-
-            ctx.fillStyle = o.color;
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = o.color;
-            ctx.fillRect(o.x - o.size/2, o.y - o.size/2, o.size, o.size);
-        }
-        ctx.shadowBlur = 0;
-
-        // Sort holes by radius so larger ones drawn on top, except maybe dead ones
-        let sortedHoles = [...holes].sort((a,b) => a.radius - b.radius);
-
-        for (let h of sortedHoles) {
-            if (h.dead) continue;
-            ctx.beginPath();
-            ctx.arc(h.x, h.y, h.radius, 0, Math.PI*2);
-            ctx.fillStyle = '#000';
-            ctx.fill();
-            
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = h.isPlayer ? '#00ffff' : '#ff00ff';
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = ctx.strokeStyle;
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-            
-            ctx.fillStyle = '#fff';
-            ctx.font = '12px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(h.score, h.x, h.y + 4);
-        }
-
-        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.draw(ctx);
-
-        ctx.restore();
-
-        if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.restoreCamera(ctx);
-
-        // HUD
-        if (state === 'PLAY') {
-            ctx.fillStyle = '#fff';
-            ctx.font = '24px monospace';
-            ctx.textAlign = 'left';
-            ctx.fillText('Score: ' + (myHole ? myHole.score : 0), 20, 40);
-            ctx.fillText('Time: ' + Math.ceil(timeLeft) + 's', 20, 80);
-            
-            // Leaderboard
-            let topHoles = [...holes].sort((a,b) => b.score - a.score).slice(0, 5);
-            ctx.textAlign = 'right';
-            ctx.fillText('LEADERBOARD', width - 20, 40);
-            ctx.font = '16px monospace';
-            topHoles.forEach((h, i) => {
-                ctx.fillStyle = h.isPlayer ? '#00ffff' : '#ff00ff';
-                ctx.fillText(`${i+1}. ${h.isPlayer?'You':'Bot'} : ${h.score}`, width - 20, 70 + i*25);
-            });
-            ctx.textAlign = 'left';
-        }
-
-        if (state === 'TITLE') {
-            ctx.fillStyle = 'rgba(4,5,8,0.8)'; ctx.fillRect(0,0,width,height);
-            ctx.fillStyle = '#ff00ff'; ctx.textAlign = 'center';
-            ctx.font = 'bold 50px monospace'; ctx.fillText('NEON HOLE', width/2, height/2 - 40);
-            ctx.fillStyle = '#00ffff'; ctx.font = '20px monospace';
-            ctx.fillText('Eat everything smaller than you', width/2, height/2 + 20);
-            ctx.fillText('Tap to Start', width/2, height/2 + 70);
-            ctx.textAlign = 'left';
-        } else if (state === 'GAMEOVER') {
-            ctx.fillStyle = 'rgba(4,5,8,0.8)'; ctx.fillRect(0,0,width,height);
-            ctx.fillStyle = '#ff0055'; ctx.textAlign = 'center';
-            ctx.font = 'bold 50px monospace'; ctx.fillText('TIME UP!', width/2, height/2 - 40);
-            if (myHole && myHole.dead) ctx.fillText('EATEN!', width/2, height/2 - 90);
-            ctx.fillStyle = '#00ffff'; ctx.font = '30px monospace'; ctx.fillText('Final Score: ' + (myHole?myHole.score:0), width/2, height/2 + 20);
-            ctx.fillStyle = '#ff00ff'; ctx.font = '20px monospace'; ctx.fillText('Tap to Restart', width/2, height/2 + 80);
-            ctx.textAlign = 'left';
-        }
-    }
-    rafId = requestAnimationFrame(loop);
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          releaseRenderCaches();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(render);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

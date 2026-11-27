@@ -12,7 +12,15 @@ export class FavoritesView {
   constructor(params, router) {
     this.params = params;
     this.router = router;
-    this.visibleCount = 24;
+    const savedStateCount = typeof window !== 'undefined' ? window.history.state?.visibleCount : 0;
+    let sessionCount = 0;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionCount = parseInt(sessionStorage.getItem('nexora_visible_favorites') || '0', 10) || 0;
+      }
+    } catch (_) {}
+    const restored = Math.max(savedStateCount || 0, sessionCount || 0);
+    this.visibleCount = restored >= 24 ? restored : 24;
   }
 
   getFavoriteIds() {
@@ -24,43 +32,47 @@ export class FavoritesView {
     }
   }
 
+  _renderEmptyState() {
+    return `
+      <div class="glass-panel" style="grid-column: 1 / -1; padding: 44px 20px; text-align: center; color: var(--text-dim);">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="#fbbf24" aria-hidden="true" style="margin-bottom: 12px; display: inline-block;">
+          <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+        </svg>
+        <h2 style="color: var(--text-high); font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 8px;">No Favorites Yet</h2>
+        <p style="color: var(--text-medium); font-size: 0.9rem; margin: 0 auto; max-width: 420px;">Tap the star icon on any game card to save it here for instant access.</p>
+        <a href="/" data-link class="btn-cyber" style="display: inline-flex; margin-top: 18px;">Browse Games</a>
+      </div>
+    `;
+  }
+
   async render() {
     const favIds = this.getFavoriteIds();
     const favGames = GAMES_DATABASE.filter(game => favIds.includes(game.id));
     const filteredGames = favGames;
     const visibleGames = filteredGames.slice(0, this.visibleCount);
 
-    let cardsMarkup = '';
-    if (filteredGames.length > 0) {
-      cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
-    } else {
-      cardsMarkup = `
-        <div class="glass-panel" style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-dim);">
-          <div style="font-size: 2rem; margin-bottom: 16px;">⭐</div>
-          <h2 style="color: var(--text-high); font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin-bottom: 8px;">No Favorites Yet</h2>
-          <p>Tap the star icon on any game card to bookmark it in your personal vault.</p>
-        </div>
-      `;
-    }
+    const cardsMarkup = filteredGames.length > 0
+      ? visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')
+      : this._renderEmptyState();
 
     const showLoadMore = filteredGames.length > this.visibleCount;
 
     return `
       <div class="page-container">
-        <!-- Premium Section Hero Block -->
-        <div class="glass-panel" style="padding: 32px; border-left: 3px solid var(--accent-pink); margin-bottom: 40px;">
-          <h1 style="font-family: 'Outfit', sans-serif; font-size: 1.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-high); margin-bottom: 8px;">
-            My Collection
+        <!-- Section Hero Block -->
+        <div class="glass-panel" style="padding: clamp(20px, 3vw, 28px); border-left: 3px solid var(--accent-pink); margin-bottom: 24px;">
+          <h1 style="font-family: var(--font-display); font-size: clamp(1.4rem, 2.5vw, 1.8rem); font-weight: 800; color: var(--text-high); margin: 0 0 8px;">
+            Saved Collection
           </h1>
-          <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; max-width: 700px;">
-            Your personal vault of bookmarked arcade games. Ready to play anytime!
+          <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; max-width: 700px; margin: 0;">
+            Your bookmarked browser games, ready to launch anytime.
           </p>
         </div>
 
         <!-- Filtered Grid Feed -->
         <div class="section-title">
           <span>Saved Games</span>
-          <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none;">
+          <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none; font-family: var(--font-body);">
             ${filteredGames.length} saved
           </span>
         </div>
@@ -70,8 +82,8 @@ export class FavoritesView {
         </div>
 
         ${showLoadMore ? `
-          <div style="text-align: center; margin-top: 32px;" class="load-more-wrapper">
-            <button id="load-more-btn" class="btn-cyber" style="cursor: pointer;">LOAD MORE GAMES</button>
+          <div class="load-more-wrapper">
+            <button id="load-more-btn" class="btn-cyber-3d" style="cursor: pointer;">Load More Games</button>
           </div>
         ` : ''}
       </div>
@@ -100,13 +112,7 @@ export class FavoritesView {
       if (countEl) countEl.textContent = `${favGames.length} saved`;
       
       if (favGames.length === 0) {
-        grid.innerHTML = `
-          <div class="glass-panel" style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-dim);">
-            <div style="font-size: 2rem; margin-bottom: 16px;">⭐</div>
-            <h2 style="color: var(--text-high); font-family: 'Outfit', sans-serif; font-size: 1.2rem; margin-bottom: 8px;">No Favorites Yet</h2>
-            <p>Tap the star icon on any game card to bookmark it in your personal vault.</p>
-          </div>
-        `;
+        grid.innerHTML = this._renderEmptyState();
         const loadMore = document.querySelector('.load-more-wrapper');
         if (loadMore) loadMore.remove();
       } else if (e.detail && !e.detail.isFavorite) {
@@ -143,6 +149,16 @@ export class FavoritesView {
     
     const prevCount = this.visibleCount;
     this.visibleCount = Math.min(this.visibleCount + 24, filteredGames.length);
+
+    try {
+      const state = (typeof window !== 'undefined' ? window.history.state : null) || {};
+      window.history.replaceState({ ...state, visibleCount: this.visibleCount }, '', window.location.href);
+    } catch (_) {}
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('nexora_visible_favorites', String(this.visibleCount));
+      }
+    } catch (_) {}
 
     const newGames = filteredGames.slice(prevCount, this.visibleCount);
     const grid = document.querySelector('.game-grid');

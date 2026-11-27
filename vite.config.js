@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 
 function copyStaticGamesAndSwPlugin() {
   return {
     name: 'copy-static-games-and-sw',
+    apply: 'build',
     closeBundle() {
       const rootDir = process.cwd();
       const distDir = path.resolve(rootDir, 'dist');
@@ -31,23 +33,36 @@ function copyStaticGamesAndSwPlugin() {
         let swContent = fs.readFileSync(swSrc, 'utf8');
         const assetsDir = path.resolve(distDir, 'assets');
         if (fs.existsSync(assetsDir)) {
-          // Strictly precache ONLY the core main entrypoint and main CSS!
-          // Lazy route chunks (view-player, comp-palette, etc.) are fetched on-demand by SW fetch handler.
-          const coreAssetFiles = fs.readdirSync(assetsDir)
-            .filter(file => (file.startsWith('main.') && (file.endsWith('.js') || file.endsWith('.css'))) || file.startsWith('metadata.'))
-            .map(file => `  '/assets/${file}',`);
+          // Precache all critical route chunks (main, metadata, view-player, view-home, etc.) so offline play never fails
+          const assetNames = fs.readdirSync(assetsDir)
+            .filter(file => (file.endsWith('.js') || file.endsWith('.css')) && !file.includes('.map'))
+            .sort();
+          const coreAssetFiles = assetNames.map(file => `  '/assets/${file}',`);
+          // Strip unbundled dev paths from production sw.js
+          swContent = swContent.replace(/\s*'\/(?:portal\/[^\r\n']+|styles\/[^\r\n']+)',?/g, '');
           if (coreAssetFiles.length > 0) {
             swContent = swContent.replace(
               /(const PRECACHE_SHELL = \[\r?\n)/,
               `$1${coreAssetFiles.join('\n')}\n`
             );
           }
+          const buildHash = crypto
+            .createHash('sha256')
+            .update(assetNames.join('|') + '|' + swContent)
+            .digest('hex')
+            .slice(0, 8);
+          swContent = swContent.replace(
+            /const SHELL_VERSION = '[^']+';/,
+            `const SHELL_VERSION = 'v2.2.0-${buildHash}';`
+          );
         }
         fs.writeFileSync(swDest, swContent, 'utf8');
       }
     }
   };
 }
+
+// Note: Production CSS uses standard <link rel="stylesheet"> (CSP-compliant; zero inline onload= handlers under script-src 'self')
 
 function mockApiEndpointsPlugin() {
   const handleTelemetry = (req, res, next) => {
@@ -104,6 +119,13 @@ export default defineConfig({
         manualChunks: (id) => {
           if (id.includes('node_modules')) return 'vendor';
           if (id.includes('/metadata/')) return 'metadata';
+          if (
+            (id.includes('/portal/utils/') && !id.includes('/utils/cryptoVerify') && !id.includes('/utils/challengeManager')) ||
+            id.includes('/portal/config/') ||
+            id.includes('/games/shared/protocol') ||
+            id.includes('/components/Toast') ||
+            id.includes('/components/GameCard')
+          ) return 'shared-core';
           if (id.includes('/pages/GamePlayer')) return 'view-player';
           if (id.includes('/pages/Home')) return 'view-home';
           if (id.includes('/pages/Legal')) return 'view-legal';

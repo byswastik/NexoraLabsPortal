@@ -1,102 +1,293 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HexaMath 2048</title>
 <style>
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body, html {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #342920 0%, #211913 65%, #120d0a 100%);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #f5efe6; touch-action: none;
+  }
   body, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-</style>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>HexaMath 2048</title>
-<style>
-    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
-        margin: 0; padding: 0;
-        background: radial-gradient(circle at 50% 30%, #1e243a 0%, #111526 70%, #090c17 100%);
-        overflow: hidden; touch-action: none;
-        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        color: #f8fafc;
-    }
-    canvas { display: block; width: 100vw; height: 100vh; }
-    #ui {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-        pointer-events: none; display: flex; flex-direction: column;
-        justify-content: center; align-items: center; z-index: 50;
-    }
-    .screen {
-        display: none; flex-direction: column; justify-content: center; align-items: center;
-        background: rgba(17, 22, 38, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-        width: 100%; height: 100%; pointer-events: auto; padding: 24px; text-align: center;
-    }
-    .active { display: flex; }
-    .screen-card {
-        background: linear-gradient(145deg, rgba(28, 36, 60, 0.95), rgba(16, 20, 36, 0.98));
-        border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 24px;
-        padding: 36px 42px; max-width: 420px; width: 90%;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-    }
-    h1 {
-        font-size: 2.3rem; font-weight: 800; color: #fff;
-        margin-bottom: 12px; letter-spacing: -0.02em;
-    }
-    p { font-size: 0.95rem; color: #94a3b8; margin-bottom: 8px; line-height: 1.45; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    position: absolute; top: 0; left: 0; z-index: 1;
+  }
 
-    .hex-btn {
-        background: linear-gradient(135deg, #38bdf8, #2563eb);
-        border: 1px solid rgba(255, 255, 255, 0.25); color: #fff;
-        font-size: 15px; font-weight: 700; padding: 12px 36px;
-        cursor: pointer; border-radius: 9999px;
-        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
-        transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
-        margin-top: 20px; font-family: inherit;
-    }
-    .hex-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 26px rgba(37, 99, 235, 0.6);
-        background: linear-gradient(135deg, #60a5fa, #3b82f6);
-    }
-    .hex-btn:active { transform: translateY(1px); }
+  /* Tactile Stone & Brass Top HUD */
+  #hud-dock {
+    position: absolute; top: 14px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 12px; align-items: center;
+    max-width: calc(100vw - 12px);
+    background: rgba(34, 26, 20, 0.94);
+    border: 1px solid rgba(217, 170, 99, 0.36);
+    border-radius: 999px;
+    padding: 8px 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 215, 0.12);
+    z-index: 10; pointer-events: auto;
+  }
+  .hud-stat {
+    display: flex; flex-direction: column; align-items: center; min-width: 52px;
+  }
+  .hud-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.12em;
+    color: rgba(235, 222, 204, 0.65); text-transform: uppercase; white-space: nowrap;
+  }
+  .hud-val {
+    font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
+    color: #fdf8f0; white-space: nowrap;
+  }
+  .hud-val.cyan { color: #fbbf24; }
+  .hud-val.gold { color: #fde68a; }
+  .hud-val.max { color: #fb7185; }
+  .hud-sep { width: 1px; height: 24px; background: rgba(255, 235, 205, 0.14); flex-shrink: 0; }
+  .fever-track {
+    width: 58px; height: 7px; border-radius: 999px;
+    background: rgba(255, 245, 230, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    overflow: hidden; margin-top: 3px;
+  }
+  .fever-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #f472b6, #fbbf24);
+    transition: width 0.18s ease;
+  }
 
-    .score-display {
-        position: absolute; top: 16px; right: 16px;
-        font-size: 14px; font-weight: 600; color: #f8fafc;
-        background: rgba(17, 22, 38, 0.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-        padding: 9px 18px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); pointer-events: none; z-index: 20;
-    }
-    .score-display span { font-weight: 800; color: #38bdf8; }
+  .hud-btn {
+    background: rgba(255, 245, 230, 0.08);
+    border: 1px solid rgba(255, 235, 205, 0.22);
+    border-radius: 999px;
+    color: #ede4d6; font-size: 11px; font-weight: 700;
+    padding: 6px 12px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; letter-spacing: 0.04em;
+    transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
+  }
+  .hud-btn:hover { background: rgba(255, 245, 230, 0.18); color: #fff; }
+
+  /* Controls Banner (Bottom) */
+  #controls-banner {
+    position: absolute; bottom: 14px; left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 16px);
+    background: rgba(34, 26, 20, 0.9);
+    border: 1px solid rgba(217, 170, 99, 0.22);
+    border-radius: 999px; padding: 6px 16px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    color: #cbbfb0; pointer-events: none; z-index: 10;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase;
+  }
+  #controls-banner span { color: #fbbf24; font-weight: 800; }
+
+  /* 6-Way Hex D-Pad Dial strictly for coarse touch devices */
+  #hex-dial {
+    position: absolute; bottom: 16px; right: 16px;
+    width: 130px; height: 130px;
+    display: none; align-items: center; justify-content: center;
+    pointer-events: auto; z-index: 25;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    #hex-dial { display: flex; }
+  }
+  .dial-btn {
+    position: absolute;
+    width: 34px; height: 34px;
+    background: rgba(34, 26, 20, 0.92);
+    border: 1px solid rgba(251, 191, 36, 0.48);
+    border-radius: 50%;
+    color: #fde68a; font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s ease, background 0.1s ease;
+  }
+  .dial-btn:active {
+    transform: scale(0.9);
+    background: #fbbf24; color: #1f160f;
+  }
+  .dial-btn.q { top: 10px; left: 14px; }
+  .dial-btn.w { top: 0px; left: 48px; }
+  .dial-btn.e { top: 10px; right: 14px; }
+  .dial-btn.a { bottom: 10px; left: 14px; }
+  .dial-btn.s { bottom: 0px; left: 48px; }
+  .dial-btn.d { bottom: 10px; right: 14px; }
+
+  /* Modals */
+  .modal-overlay {
+    position: absolute; inset: 0; z-index: 50;
+    background: rgba(18, 13, 10, 0.84);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+    overflow-y: auto;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-card {
+    background: linear-gradient(155deg, rgba(46, 36, 28, 0.98), rgba(26, 20, 15, 0.99));
+    border: 1px solid rgba(217, 170, 99, 0.45);
+    border-radius: 24px; padding: 28px 34px; text-align: center;
+    max-width: 440px; width: 94%; max-height: calc(100vh - 14px); overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 215, 0.14);
+  }
+  .modal-icon { font-size: 34px; margin-bottom: 6px; line-height: 1.1; }
+  .modal-title {
+    font-size: 26px; font-weight: 900; letter-spacing: -0.02em;
+    color: #fde68a; margin-bottom: 8px;
+  }
+  .modal-subtitle {
+    font-size: 13px; color: #d6ccc0; line-height: 1.5; margin-bottom: 18px;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: 1px solid rgba(255, 245, 220, 0.35); border-radius: 9999px; color: #1c1308;
+    font-size: 15px; font-weight: 800; padding: 12px 34px; min-height: 46px;
+    cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase;
+    box-shadow: 0 6px 22px rgba(217, 119, 6, 0.45);
+    transition: all 0.15s ease; font-family: inherit;
+  }
+  .primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.55);
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  }
+  .primary-btn:active { transform: translateY(1px); }
+
+  @media (max-width: 560px) {
+    #hud-dock { top: 8px; gap: 5px; padding: 5px 8px; }
+    .hud-stat { min-width: 0; }
+    .hud-label { font-size: 7px; letter-spacing: 0.05em; }
+    .hud-val { font-size: 12px; }
+    .hud-sep { height: 16px; }
+    .hud-btn { font-size: 9px; padding: 6px 7px; min-height: 44px; }
+    #controls-banner { display: none; }
+    #hex-dial { bottom: 8px; right: 8px; width: 146px; height: 140px; }
+    .dial-btn { width: 44px; height: 44px; font-size: 12px; }
+    .dial-btn.q { top: 18px; left: 2px; }
+    .dial-btn.w { top: 0px; left: 51px; }
+    .dial-btn.e { top: 18px; right: 2px; }
+    .dial-btn.a { bottom: 18px; left: 2px; }
+    .dial-btn.s { bottom: 0px; left: 51px; }
+    .dial-btn.d { bottom: 18px; right: 2px; }
+  }
+  @media (max-height: 440px) {
+    .modal-overlay { padding: 6px; }
+    .modal-card { padding: 12px 16px; border-radius: 14px; }
+    .modal-icon { font-size: 20px; margin-bottom: 2px; }
+    .modal-title { font-size: 18px; margin-bottom: 4px; }
+    .modal-subtitle { font-size: 11px; line-height: 1.3; margin-bottom: 10px; }
+    .modal-details-extra { display: none; }
+    .primary-btn { font-size: 12px; padding: 8px 22px; min-height: 44px; }
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
-<div id="ui">
-    <div id="startScreen" class="screen active">
-        <div class="screen-card">
-            <h1>HexaMath 2048</h1>
-            <p>Slide and merge matching number tiles across a 6-way hexagonal grid!</p>
-            <p style="font-size:0.85rem;color:#64748b;margin-top:6px;">Swipe or use Q, W, E, A, S, D to slide</p>
-            <button class="hex-btn" id="startBtn">Start Game</button>
-        </div>
-    </div>
-    <div id="gameOverScreen" class="screen">
-        <div class="screen-card">
-            <h1 style="color:#fb7185;">NO MORE MOVES</h1>
-            <p>Score: <span id="finalScore" style="color:#fff;font-weight:700;font-size:1.2rem;">0</span></p>
-            <button class="hex-btn" id="restartBtn">Play Again</button>
-        </div>
-    </div>
+
+<!-- Top HUD Dock -->
+<div id="hud-dock">
+  <div class="hud-stat">
+    <div class="hud-label">SCORE</div>
+    <div class="hud-val cyan" id="scoreEl">0</div>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-stat">
+    <div class="hud-label">BEST</div>
+    <div class="hud-val gold" id="bestEl">0</div>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-stat">
+    <div class="hud-label">HIGHEST</div>
+    <div class="hud-val max" id="maxTileEl">2</div>
+  </div>
+  <div class="hud-sep"></div>
+  <div class="hud-stat">
+    <div class="hud-label" id="feverLabelEl">FEVER</div>
+    <div class="fever-track"><div class="fever-fill" id="feverFillEl"></div></div>
+  </div>
+  <div class="hud-sep"></div>
+  <button class="hud-btn" id="undoBtn">↶ UNDO</button>
+  <button class="hud-btn" id="awardsBtn">🏆 AWARDS</button>
+  <button class="hud-btn" id="restartLvlBtn">↺ RESET</button>
 </div>
-<div class="score-display">SCORE: <span id="scoreUI">0</span> | BEST: <span id="bestScoreUI" style="color:#facc15;">0</span></div>
+
+<!-- 6-Way Hex D-Pad Dial for Touch / Mobile -->
+<div id="hex-dial">
+  <button class="dial-btn q" data-dir="Q" title="Top-Left (Q)">Q</button>
+  <button class="dial-btn w" data-dir="W" title="Up (W)">W</button>
+  <button class="dial-btn e" data-dir="E" title="Top-Right (E)">E</button>
+  <button class="dial-btn a" data-dir="A" title="Bottom-Left (A)">A</button>
+  <button class="dial-btn s" data-dir="S" title="Down (S)">S</button>
+  <button class="dial-btn d" data-dir="D" title="Bottom-Right (D)">D</button>
+</div>
+
+<!-- Controls Guide Banner -->
+<div id="controls-banner">
+  Slide: <span>Q, W, E, A, S, D</span> or <span>Drag / Swipe in 6 Hex Directions</span>
+</div>
+
+<!-- Achievements Modal -->
+<div id="achieveModal" class="modal-overlay">
+  <div class="modal-card">
+    <div style="font-size:38px; margin-bottom:8px;">🏆✨</div>
+    <h2 class="modal-title">MILESTONE ARCHIVE</h2>
+    <div class="modal-subtitle">Track your highest reached hexagonal gemstone milestones:</div>
+    <div id="achieveList" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:24px;">
+      <!-- Populated dynamically -->
+    </div>
+    <button class="primary-btn" id="closeAchieveBtn">RETURN TO BOARD</button>
+  </div>
+</div>
+
+<!-- Start Modal -->
+<div id="startModal" class="modal-overlay active">
+  <div class="modal-card">
+    <div class="modal-icon">🔷🪨✨</div>
+    <h1 class="modal-title">HexaMath 2048</h1>
+    <div class="modal-subtitle">
+      Slide and merge matching ceramic medallions across a 6-axis hexagonal tray!
+      <span class="modal-details-extra"><br><br>
+      • Slide in 6 directions: <b>Q, W, E, A, S, D</b>, or swipe with mouse and touch.<br>
+      • Matching numbers combine into higher powers: <b>2 &rarr; 4 &rarr; 8 ... 2048</b>!<br>
+      • Plan moves carefully to prevent tray lockup.</span>
+    </div>
+    <button class="primary-btn" id="startBtn">PLAY</button>
+  </div>
+</div>
+
+<!-- Game Over Modal -->
+<div id="gameOverModal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-icon">🛑🔒</div>
+    <h2 class="modal-title" style="color:#fb7185;">GAME OVER</h2>
+    <div class="modal-subtitle">
+      No more valid 6-way slide moves remain on the hexagonal tray!
+    </div>
+    <div style="font-size:18px; font-weight:800; color:#fbbf24; margin-bottom:4px;" id="finalScoreEl">
+      FINAL SCORE: 0
+    </div>
+    <div style="font-size:14px; font-weight:700; color:#fde68a; margin-bottom:14px;" id="finalMaxTileEl">
+      HIGHEST TILE: 2048
+    </div>
+    <button class="primary-btn" id="restartBtn">TRY AGAIN</button>
+  </div>
+</div>
 
 <script>
-// Nexora SDK & Safe Storage
-let isMuted = false;
-let highScore = 0;
 
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+// --- Safe Storage & High Score ---
+let highScore = 0;
 try {
   highScore = Number(window.NexoraSDK?.storage?.get('hex_merge_highscore', 0)) || 0;
 } catch(e) {
@@ -104,496 +295,1084 @@ try {
     highScore = Number(localStorage.getItem('hex_merge_highscore')) || 0;
   } catch(err) {}
 }
-const bestScoreEl = document.getElementById('bestScoreUI');
-if (bestScoreEl) bestScoreEl.innerText = highScore;
-
-// Audio Context (Lazy & Gesture-Shielded for iOS Safari)
-let audioCtx = null;
-function getAudioContext() {
-    if (!audioCtx) {
-        try {
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            if (AudioContextClass) {
-                audioCtx = new AudioContextClass();
-                if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
-                    NexoraSDK.registerAudioContext(audioCtx);
-                }
-            }
-        } catch (_) {}
+document.getElementById('bestEl').innerText = highScore;
+function _hydrateHighScore() {
+  try {
+    const b = Number(window.NexoraSDK?.storage?.get('hex_merge_highscore', 0)) || 0;
+    if (b > highScore) {
+      highScore = b;
+      const el = document.getElementById('bestEl');
+      if (el) el.innerText = highScore;
     }
-    return audioCtx;
+  } catch (e) {}
 }
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  NexoraSDK.storage.onStateLoaded(_hydrateHighScore);
+}
+window.addEventListener('nexora:state:hydrated', _hydrateHighScore);
+window.addEventListener('nexora:state_hydrated', _hydrateHighScore);
+
+// --- Procedural Web Audio API ---
+let audioCtx = null;
+let isMuted = false;
+let _audioBus = null, _audioBusCtx = null;
+
+function getAudioBus(ctx) {
+  if (!ctx) return null;
+  if (_audioBus && _audioBusCtx === ctx) return _audioBus;
+  _audioBusCtx = ctx;
+  if (typeof ctx.createDynamicsCompressor === 'function') {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-12, ctx.currentTime);
+    comp.ratio.setValueAtTime(4, ctx.currentTime);
+    comp.connect(ctx.destination);
+    _audioBus = comp;
+  } else {
+    _audioBus = ctx.destination;
+  }
+  return _audioBus;
+}
+
+function getAudioContext() {
+  if (!audioCtx) {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+        if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+          NexoraSDK.registerAudioContext(audioCtx);
+        }
+      }
+    } catch(e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playSound(type, val = 2, comboIdx = 0) {
+  if (isMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state === 'closed') return;
+  const now = ctx.currentTime;
+  const bus = getAudioBus(ctx);
+
+  try {
+    if (type === 'slide') {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(175, now + 0.055);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(620, now);
+      filter.Q.setValueAtTime(1.4, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.09, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } else if (type === 'merge') {
+      // Ascending warm wooden marimba pentatonic chime scaling with tile value & turn combo
+      const MARIMBA_SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+      const power = Math.max(0, Math.round(Math.log2(Number(val) || 2)) - 1);
+      const scaleIdx = Math.min(MARIMBA_SCALE.length - 1, power + Math.min(4, comboIdx));
+      const baseFreq = MARIMBA_SCALE[scaleIdx];
+
+      [baseFreq, baseFreq * 1.5].forEach((freq, idx) => {
+        const t = now + idx * 0.018;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(idx === 0 ? 1800 : 2400, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.14 : 0.08, t + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(t);
+        osc.stop(t + 0.27);
+      });
+    } else if (type === 'prism') {
+      [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, idx) => {
+        const t = now + idx * 0.036;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.11, t + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        osc.connect(gain);
+        gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(t);
+        osc.stop(t + 0.35);
+      });
+    } else if (type === 'milestone') {
+      [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+        const t = now + idx * 0.06;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.15, t + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+        osc.connect(gain);
+        gain.connect(bus);
+        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
+        osc.start(t);
+        osc.stop(t + 0.6);
+      });
+    } else if (type === 'over') {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.linearRampToValueAtTime(75, now + 0.36);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.004);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.38);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(bus);
+      osc.onended = () => { try { osc.disconnect(); filter.disconnect(); gain.disconnect(); } catch(_){} };
+      osc.start(now);
+      osc.stop(now + 0.38);
+    }
+  } catch(e) {}
+}
+
+// --- Nexora SDK Handshake & Clean Lifecycle ---
+let isDestroyed = false;
+let rafId = null;
 
 if (window.NexoraSDK) {
-    NexoraSDK.onMute((m) => { 
-        isMuted = m; 
-        if (NexoraSDK.audio) NexoraSDK.audio.setMuted(m);
-    });
-    NexoraSDK.onPause(() => { if (gameState === 'PLAYING') gameState = 'PAUSED'; });
-    NexoraSDK.onResume(() => { if (gameState === 'PAUSED') gameState = 'PLAYING'; });
-    NexoraSDK.onDestroy(() => {
-        if (typeof rafId !== 'undefined') cancelAnimationFrame(rafId);
-        if (audioCtx && audioCtx.state !== 'closed') {
-            try { audioCtx.close().catch(() => {}); } catch(e){}
-        }
-        if (NexoraSDK.audio) NexoraSDK.audio.destroy();
-    });
-}
-
-function playSound(type) {
-    let _m = false;
-    if (typeof isMuted !== 'undefined' && isMuted) _m = true;
-    if (typeof sdkMuted !== 'undefined' && sdkMuted) _m = true;
-    if (typeof muted !== 'undefined' && muted) _m = true;
-    if (typeof window.isMuted !== 'undefined' && window.isMuted) _m = true;
-    if (_m) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
+  NexoraSDK.init?.();
+  NexoraSDK.onMute?.((m) => { isMuted = m; });
+  NexoraSDK.onDestroy?.(() => {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch(e){}
     }
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    
-    if (type === 'merge') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.3, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-        osc.start(); osc.stop(ctx.currentTime + 0.1);
-    } else if (type === 'move') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(200, ctx.currentTime);
-        gain.gain.setValueAtTime(0.1, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.05);
-        osc.start(); osc.stop(ctx.currentTime + 0.05);
-    } else if (type === 'over') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(150, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.5);
-        gain.gain.setValueAtTime(0.3, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
-        osc.start(); osc.stop(ctx.currentTime + 0.5);
-    }
+  });
 }
-
-function playSfx(type, streak = 1) {
-    if (isMuted) return;
-    if (window.NexoraSDK?.audio) {
-        if (type === 'move') window.NexoraSDK.audio.playHit();
-        else if (type === 'merge') window.NexoraSDK.audio.playCombo(streak);
-        else if (type === 'high_tier') window.NexoraSDK.audio.playVictory();
-        else if (type === 'over') window.NexoraSDK.audio.playDeath();
-        return;
+window.addEventListener('message', (e) => {
+  if (!e.data || typeof e.data !== 'object') return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!e.data.isMuted;
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch(e){}
     }
-    playSound(type);
-}
+  }
+});
+window.parent?.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 
-// Game Canvas
+// --- Canvas & Resize ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-let width, height;
-function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resize);
-resize();
+let cw = 0, ch = 0;
 
-// Hex Grid Logic (Axial Coordinates: q, r)
-let HEX_SIZE = 40;
-const GRID_RADIUS = 3; 
-const grid = new Map();
-const squashMap = new Map();
+function resizeCanvas() {
+  if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    cw = m.width;
+    ch = m.height;
+  } else {
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    const targetW = Math.max(1, Math.round(cw * dpr));
+    const targetH = Math.max(1, Math.round(ch * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.style.width = cw + 'px';
+      canvas.style.height = ch + 'px';
+    }
+    ctx.setTransform(targetW / cw, 0, 0, targetH / ch, 0, 0);
+  }
+}
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resizeCanvas(), { target: document.body });
+} else {
+  let _hmResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_hmResizeRaf) cancelAnimationFrame(_hmResizeRaf);
+    _hmResizeRaf = requestAnimationFrame(resizeCanvas);
+  }, { passive: true });
+}
+resizeCanvas();
+
+// --- Game Polish Systems ---
+let screenTrauma = 0;
+let particles = [];
+let floatingTexts = [];
+
+function triggerTrauma(amount) {
+  screenTrauma = Math.min(1.0, screenTrauma + amount);
+}
+
+function addFloatText(x, y, text, color = '#00f3ff') {
+  floatingTexts.push({
+    x, y, text, color,
+    life: 1.0,
+    vy: -45,
+    scale: 1.2
+  });
+}
+
+function spawnParticles(x, y, count, color = '#00f3ff', speed = 85) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const spd = (Math.random() * 0.7 + 0.3) * speed;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      color,
+      size: Math.random() * 3.5 + 1.5,
+      life: 1.0,
+      decay: Math.random() * 1.5 + 1.1
+    });
+  }
+}
+
+// --- Hex Grid Geometry (Radius = 2, 19 cells) ---
+const HEX_RADIUS = 2; // -2 to +2
+let hexCellRadius = 42;
+let boardCenterX = 0;
+let boardCenterY = 0;
+
+// Axial directions: 6 possible slides
+const DIRECTIONS = {
+  // Q: Top-Left
+  Q: { dq: 0, dr: -1, name: 'TOP-LEFT' },
+  // W: Up / Top
+  W: { dq: 1, dr: -1, name: 'UP' },
+  // E: Top-Right
+  E: { dq: 1, dr: 0, name: 'TOP-RIGHT' },
+  // A: Bottom-Left
+  A: { dq: -1, dr: 0, name: 'BOTTOM-LEFT' },
+  // S: Down / Bottom
+  S: { dq: -1, dr: 1, name: 'DOWN' },
+  // D: Bottom-Right
+  D: { dq: 0, dr: 1, name: 'BOTTOM-RIGHT' }
+};
+
+// Aliases for DEWAZX scheme so all inputs work intuitively
+const DIRECTION_KEY_MAP = {
+  // QWEASD scheme
+  'q': 'Q', 'Q': 'Q',
+  'w': 'W', 'W': 'W',
+  'e': 'E', 'E': 'E',
+  'a': 'A', 'A': 'A',
+  's': 'S', 'S': 'S',
+  'd': 'D', 'D': 'D',
+  // DEWAZX scheme mapping
+  'x': 'S', 'X': 'S',
+  'z': 'A', 'Z': 'A',
+  // Arrow keys mapping
+  'ArrowUp': 'W',
+  'ArrowDown': 'S',
+  'ArrowLeft': 'A',
+  'ArrowRight': 'D'
+};
+
+// Warm Ceramic & Gemstone Spectrum up to 8192
+const TILE_THEMES = {
+  2: { bg: '#ede4d3', facet: '#fbf7ef', text: '#3d3024', glow: 'rgba(237, 228, 211, 0.35)' },
+  4: { bg: '#dfc69f', facet: '#f4e4ca', text: '#38291a', glow: 'rgba(223, 198, 159, 0.4)' },
+  8: { bg: '#e8985e', facet: '#f6b98b', text: '#ffffff', glow: 'rgba(232, 152, 94, 0.45)' },
+  16: { bg: '#dc6b4a', facet: '#f08e72', text: '#ffffff', glow: 'rgba(220, 107, 74, 0.5)' },
+  32: { bg: '#c84b4b', facet: '#e07272', text: '#ffffff', glow: 'rgba(200, 75, 75, 0.55)' },
+  64: { bg: '#d97706', facet: '#f59e0b', text: '#ffffff', glow: 'rgba(217, 119, 6, 0.6)' },
+  128: { bg: '#2d9d78', facet: '#52c49e', text: '#ffffff', glow: 'rgba(45, 157, 120, 0.6)' },
+  256: { bg: '#0d9488', facet: '#2dd4bf', text: '#ffffff', glow: 'rgba(13, 148, 136, 0.65)' },
+  512: { bg: '#2563eb', facet: '#60a5fa', text: '#ffffff', glow: 'rgba(37, 99, 235, 0.7)' },
+  1024: { bg: '#7c3aed', facet: '#a78bfa', text: '#ffffff', glow: 'rgba(124, 58, 237, 0.75)' },
+  2048: { bg: '#eab308', facet: '#fef08a', text: '#2e1d04', glow: 'rgba(234, 179, 8, 0.85)' },
+  4096: { bg: '#be185d', facet: '#f472b6', text: '#ffffff', glow: 'rgba(190, 24, 93, 0.9)' },
+  8192: { bg: '#e11d48', facet: '#fda4af', text: '#ffffff', glow: 'rgba(225, 29, 72, 0.95)' }
+};
+
+// All valid cells in radius 2 (19 total)
+const ALL_CELLS = [];
+for (let q = -HEX_RADIUS; q <= HEX_RADIUS; q++) {
+  for (let r = -HEX_RADIUS; r <= HEX_RADIUS; r++) {
+    if (Math.abs(q + r) <= HEX_RADIUS) {
+      ALL_CELLS.push({ q, r });
+    }
+  }
+}
+
+// Convert axial (q, r) to screen coordinates (Flat-topped hex orientation)
+function axialToScreen(q, r) {
+  const x = boardCenterX + hexCellRadius * (3 / 2 * q);
+  const y = boardCenterY + hexCellRadius * (Math.sqrt(3) / 2 * q + Math.sqrt(3) * r);
+  return { x, y };
+}
+
+// Tile state
+let tiles = new Map(); // key "q,r" -> Tile object
+let ghostSlides = []; // Sliding source tiles merging smoothly into target cells
+let queuedMoveDir = null;
+let moveTimeoutId = null;
+let shakeDirX = 0;
+let shakeDirY = 0;
 let score = 0;
-let gameState = 'START'; 
-let rafId;
-let lastTime = performance.now();
-let animPulse = 0;
-let currentStreak = 0;
+let highestTile = 2;
+let isMoving = false;
+let feverCharge = 0;
+let feverTurns = 0;
+let totalMerges = 0;
+let pendingWildcard = false;
 
-const DIRS = [
-    {q: 1, r: 0}, {q: 0, r: 1}, {q: -1, r: 1},
-    {q: -1, r: 0}, {q: 0, r: -1}, {q: 1, r: -1}
-];
-
-function getKey(q, r) { return `${q},${r}`; }
-
-function initGrid() {
-    grid.clear();
-    squashMap.clear();
-    for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
-        for (let r = Math.max(-GRID_RADIUS, -q - GRID_RADIUS); r <= Math.min(GRID_RADIUS, -q + GRID_RADIUS); r++) {
-            grid.set(getKey(q, r), null);
-            squashMap.set(getKey(q, r), 0);
-        }
-    }
-}
-
-function getEmptyCells() {
-    const empty = [];
-    grid.forEach((val, key) => {
-        if (val === null) empty.push(key);
-    });
-    return empty;
-}
-
-function spawnTile() {
-    const empty = getEmptyCells();
-    if (empty.length > 0) {
-        const key = empty[Math.floor(Math.random() * empty.length)];
-        const val = Math.random() < 0.9 ? 1 : 2; 
-        grid.set(key, { val: val, merged: false });
-        squashMap.set(key, 0.35);
-    }
-}
-
-// Input Handling
-let touchStartX = 0, touchStartY = 0;
-window.addEventListener('touchstart', e => {
-    const actx = getAudioContext();
-    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-}, {passive: false});
-
-window.addEventListener('touchend', e => {
-    if(gameState !== 'PLAYING') return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dx) > 25 || Math.abs(dy) > 25) {
-        let angle = Math.atan2(dy, dx);
-        handleSwipe(angle);
-    }
-});
-
-window.addEventListener('keydown', e => {
-    if(gameState !== 'PLAYING') return;
-    const keyDirs = {
-        'd': 0, 'arrowright': 0,
-        'x': 1, 's': 1, 'arrowdown': 1,
-        'z': 2,
-        'a': 3, 'arrowleft': 3,
-        'q': 4, 'w': 4, 'arrowup': 4,
-        'e': 5
-    };
-    const k = e.key.toLowerCase();
-    if(k in keyDirs) {
-        moveGrid(keyDirs[k]);
-    }
-});
-
-function handleSwipe(angle) {
-    let deg = angle * 180 / Math.PI;
-    if (deg < 0) deg += 360;
-    let dir = Math.round(deg / 60) % 6;
-    moveGrid(dir);
-}
-
-function moveGrid(dirIdx) {
-    const dir = DIRS[dirIdx];
-    let moved = false;
-    let mergesThisMove = 0;
-    
-    if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.bufferInput('swipe_' + dirIdx);
-    }
-
-    grid.forEach((val) => { if(val) val.merged = false; });
-    
-    const cells = Array.from(grid.keys()).map(k => {
-        const [q, r] = k.split(',').map(Number);
-        return {q, r, key: k};
-    });
-    
-    const dx = Math.sqrt(3) * (dir.q + dir.r / 2);
-    const dy = 1.5 * dir.r;
-    const getProj = (c) => (Math.sqrt(3) * (c.q + c.r / 2)) * dx + (1.5 * c.r) * dy;
-    cells.sort((a, b) => getProj(b) - getProj(a));
-    
-    const centerX = width / 2;
-    const centerY = height / 2;
-
-    for (const cell of cells) {
-        const val = grid.get(cell.key);
-        if (!val) continue;
-        
-        let currQ = cell.q;
-        let currR = cell.r;
-        let nextQ = currQ + dir.q;
-        let nextR = currR + dir.r;
-        let nextKey = getKey(nextQ, nextR);
-        
-        while (grid.has(nextKey)) {
-            const nextVal = grid.get(nextKey);
-            if (nextVal === null) {
-                grid.set(nextKey, grid.get(getKey(currQ, currR)));
-                grid.set(getKey(currQ, currR), null);
-                currQ = nextQ; currR = nextR;
-                nextKey = getKey(currQ + dir.q, currR + dir.r);
-                moved = true;
-            } else if (nextVal.val === val.val && !nextVal.merged) {
-                nextVal.val += 1;
-                nextVal.merged = true;
-                const gain = Math.pow(2, nextVal.val);
-                score += gain;
-                grid.set(getKey(currQ, currR), null);
-                moved = true;
-                mergesThisMove++;
-                currentStreak++;
-
-                squashMap.set(nextKey, 0.45);
-
-                const mx = centerX + HEX_SIZE * Math.sqrt(3) * (nextQ + nextR / 2);
-                const my = centerY + HEX_SIZE * 3 / 2 * nextR;
-                const pColor = HEX_PALETTE[nextVal.val % HEX_PALETTE.length].bg;
-
-                if (window.NexoraSDK?.juice) {
-                    NexoraSDK.juice.burst(mx, my, pColor, 18);
-                    const trauma = Math.min(0.5, 0.16 + nextVal.val * 0.035);
-                    NexoraSDK.juice.addTrauma(trauma);
-                    NexoraSDK.juice.spawnScore(mx, my, `+${gain}`, pColor);
-                }
-
-                if (nextVal.val >= 8) {
-                    playSfx('high_tier');
-                } else {
-                    playSfx('merge', currentStreak);
-                }
-                break;
-            } else {
-                break;
-            }
-        }
-    }
-    
-    if (moved) {
-        if (mergesThisMove === 0) {
-            currentStreak = 0;
-            playSfx('move');
-        }
-        spawnTile();
-        document.getElementById('scoreUI').innerText = score;
-        if (getEmptyCells().length === 0 && !canMove()) {
-            gameOver();
-        }
-    }
-}
-
-function canMove() {
-    for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
-        for (let r = Math.max(-GRID_RADIUS, -q - GRID_RADIUS); r <= Math.min(GRID_RADIUS, -q + GRID_RADIUS); r++) {
-            const val = grid.get(getKey(q, r));
-            if (!val) return true;
-            for (let d of DIRS) {
-                const nKey = getKey(q + d.q, r + d.r);
-                if (grid.has(nKey) && grid.get(nKey).val === val.val) return true;
-            }
-        }
-    }
-    return false;
-}
-
-function gameOver() {
-    gameState = 'GAMEOVER';
-    playSfx('over');
-    if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.addTrauma(0.4);
-    }
-    if (score > highScore) {
-        highScore = score;
-        try {
-            window.NexoraSDK?.storage?.set('hex_merge_highscore', highScore);
-        } catch(e) {
-            try { localStorage.setItem('hex_merge_highscore', String(highScore)); } catch(err){}
-        }
-        if (bestScoreEl) bestScoreEl.innerText = highScore;
-    }
-    document.getElementById('finalScore').innerText = score;
-    document.getElementById('gameOverScreen').classList.add('active');
-    if (window.NexoraSDK) {
-        NexoraSDK.reportScore(score);
-        if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
-        NexoraSDK.gameOver({ score: score });
-    }
-    if (window.parent) {
-        window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: 'hex-merge' } }, '*');
-    }
-}
-
-// Tactile 3D Hex Tile Palette (2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048)
-const HEX_PALETTE = [
-    { bg: '#334155', light: '#475569', text: '#cbd5e1' }, // 0 dummy
-    { bg: '#fbcfe8', light: '#fdf2f8', text: '#831843' }, // 2 (val=1)
-    { bg: '#fed7aa', light: '#fff7ed', text: '#7c2d12' }, // 4 (val=2)
-    { bg: '#fef08a', light: '#fefce8', text: '#713f12' }, // 8 (val=3)
-    { bg: '#bbf7d0', light: '#f0fdf4', text: '#064e3b' }, // 16 (val=4)
-    { bg: '#bae6fd', light: '#f0f9ff', text: '#0e7490' }, // 32 (val=5)
-    { bg: '#ddd6fe', light: '#f5f3ff', text: '#581c87' }, // 64 (val=6)
-    { bg: '#f472b6', light: '#fdf2f8', text: '#ffffff' }, // 128 (val=7)
-    { bg: '#facc15', light: '#fefce8', text: '#713f12' }, // 256 (val=8)
-    { bg: '#fb7185', light: '#fff1f2', text: '#ffffff' }, // 512 (val=9)
-    { bg: '#a855f7', light: '#faf5ff', text: '#ffffff' }, // 1024 (val=10)
-    { bg: '#38bdf8', light: '#f0f9ff', text: '#ffffff' }  // 2048 (val=11)
-];
-
-function drawHex(x, y, size, cellData, squash = 0) {
-    ctx.save();
-    if (squash > 0) {
-        ctx.translate(x, y);
-        ctx.scale(1 + squash, 1 - squash);
-        ctx.translate(-x, -y);
-    }
-
-    const corners = [];
-    for (let i = 0; i < 6; i++) {
-        const angle = Math.PI / 3 * i + Math.PI / 6; // pointy topped
-        corners.push({
-            x: x + size * Math.cos(angle),
-            y: y + size * Math.sin(angle)
-        });
-    }
-    
-    if (cellData === null) {
-        // Inset socket cradle
-        ctx.beginPath();
-        corners.forEach((pt, i) => {
-            if (i === 0) ctx.moveTo(pt.x, pt.y);
-            else ctx.lineTo(pt.x, pt.y);
-        });
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+class Tile {
+  constructor(q, r, val) {
+    this.q = q;
+    this.r = r;
+    if (val === 'wild' || (typeof val === 'object' && val !== null && val.val === 'wild')) {
+      this.val = 'wild';
     } else {
-        const val = cellData.val;
-        const displayVal = Math.pow(2, val);
-        const palette = HEX_PALETTE[val % HEX_PALETTE.length] || HEX_PALETTE[1];
-
-        // Soft drop shadow
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 4;
-
-        // Base Hex Fill
-        ctx.beginPath();
-        corners.forEach((pt, i) => {
-            if (i === 0) ctx.moveTo(pt.x, pt.y);
-            else ctx.lineTo(pt.x, pt.y);
-        });
-        ctx.closePath();
-        ctx.fillStyle = palette.bg;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetY = 0;
-
-        // Top Bevel Edge Highlight (Upper facets)
-        ctx.beginPath();
-        ctx.moveTo(corners[4].x, corners[4].y);
-        ctx.lineTo(corners[5].x, corners[5].y);
-        ctx.lineTo(corners[0].x, corners[0].y);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        // Bottom Bevel Edge Shadow (Lower facets)
-        ctx.beginPath();
-        ctx.moveTo(corners[1].x, corners[1].y);
-        ctx.lineTo(corners[2].x, corners[2].y);
-        ctx.lineTo(corners[3].x, corners[3].y);
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        // Embossed Number Typography
-        const fontSize = size > 38 ? 20 : (displayVal >= 1000 ? 13 : 16);
-        ctx.font = `800 ${fontSize}px 'Inter', sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
-        ctx.fillText(displayVal, x, y + 1.5);
-        ctx.fillStyle = palette.text;
-        ctx.fillText(displayVal, x, y);
+      const numericVal = typeof val === 'object' && val !== null ? (Number(val.val ?? val.value) || 2) : (Number(val) || 2);
+      this.val = numericVal;
     }
-    ctx.restore();
+    this.key = `${q},${r}`;
+
+    const pos = axialToScreen(q, r);
+    this.x = pos.x;
+    this.y = pos.y;
+    this.targetX = pos.x;
+    this.targetY = pos.y;
+
+    this.scale = 0.0; // pop-in scale
+    this.squash = 1.0;
+    this.isMerging = false;
+  }
+
+  update(dt) {
+    // Spring sliding to target position
+    const lerp = Math.min(1, dt * 24);
+    this.x += (this.targetX - this.x) * lerp;
+    this.y += (this.targetY - this.y) * lerp;
+
+    // Pop-in scale
+    if (this.scale < 1.0) {
+      this.scale = Math.min(1.0, this.scale + dt * 7.5);
+    }
+
+    // Squash & stretch restoration
+    this.squash += (1.0 - this.squash) * Math.min(1, dt * 14);
+  }
 }
-
-function update(time) {
-    const dt = Math.min((time - lastTime) / 1000, 0.1);
-    lastTime = time;
-    animPulse += dt * 3;
-
-    if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.update(dt);
-        NexoraSDK.juice.applyCamera(ctx, width / 2, height / 2);
-    }
-
-    ctx.fillStyle = '#0a0d18';
-    ctx.fillRect(0, 0, width, height);
-    
-    HEX_SIZE = Math.min(width, height) / 12;
-    
-    // Decay squashes
-    squashMap.forEach((sq, k) => {
-        if (sq > 0) squashMap.set(k, Math.max(0, sq - dt * 3.5));
-    });
-
-    if (gameState === 'PLAYING') {
-        const centerX = width / 2;
-        const centerY = height / 2;
-        
-        grid.forEach((val, key) => {
-            const [q, r] = key.split(',').map(Number);
-            const x = centerX + HEX_SIZE * Math.sqrt(3) * (q + r/2);
-            const y = centerY + HEX_SIZE * 3/2 * r;
-            const sq = squashMap.get(key) || 0;
-            drawHex(x, y, HEX_SIZE * 0.95, val, sq);
-        });
-    }
-    
-    if (window.NexoraSDK?.juice) {
-        NexoraSDK.juice.draw(ctx);
-        NexoraSDK.juice.restoreCamera(ctx);
-    }
-
-    rafId = requestAnimationFrame(update);
-}
-
-document.getElementById('startBtn').addEventListener('click', () => {
-    document.getElementById('startScreen').classList.remove('active');
-    initGame();
-});
-
-document.getElementById('restartBtn').addEventListener('click', () => {
-    document.getElementById('gameOverScreen').classList.remove('active');
-    initGame();
-});
 
 function initGame() {
-    initGrid();
-    score = 0;
-    currentStreak = 0;
-    document.getElementById('scoreUI').innerText = score;
-    if (bestScoreEl) bestScoreEl.innerText = highScore;
-    spawnTile();
-    spawnTile();
-    spawnTile();
-    gameState = 'PLAYING';
-    if (window.NexoraSDK) NexoraSDK.gameplayStart();
-    const actx = getAudioContext();
-    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  if (moveTimeoutId) { clearTimeout(moveTimeoutId); moveTimeoutId = null; }
+  tiles.clear();
+  ghostSlides = [];
+  queuedMoveDir = null;
+  score = 0;
+  highestTile = 2;
+  isMoving = false;
+  feverCharge = 0;
+  feverTurns = 0;
+  totalMerges = 0;
+  pendingWildcard = false;
+
+  computeLayout();
+
+  // Spawn initial 2 tiles
+  spawnRandomTile();
+  spawnRandomTile();
+
+  updateHUD();
 }
 
-requestAnimationFrame(update);
+function computeLayout() {
+  const isPortrait = ch > cw;
+  const topPad = isPortrait ? 62 : 76;
+  const botPad = isPortrait ? 120 : 56;
+  const availH = Math.max(200, ch - topPad - botPad);
+  boardCenterX = cw * 0.5;
+  boardCenterY = topPad + availH * 0.5;
+  const minDim = Math.min(cw - 24, availH);
+  hexCellRadius = Math.floor(minDim * 0.102);
+}
+
+function spawnRandomTile() {
+  const emptyCells = ALL_CELLS.filter(c => !tiles.has(`${c.q},${c.r}`));
+  if (emptyCells.length === 0) return null;
+
+  const chosen = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+  const hasWildOnBoard = Array.from(tiles.values()).some(t => t.val === 'wild');
+  let val = Math.random() < 0.85 ? 2 : 4;
+  if (pendingWildcard && !hasWildOnBoard) {
+    val = 'wild';
+    pendingWildcard = false;
+    playSound('prism');
+    addFloatText(boardCenterX, boardCenterY - hexCellRadius * 2.8, '✦ PRISM HEX READY!', '#38bdf8');
+  }
+  const t = new Tile(chosen.q, chosen.r, val);
+  tiles.set(t.key, t);
+
+  spawnParticles(t.x, t.y, val === 'wild' ? 14 : 6, val === 'wild' ? '#38bdf8' : TILE_THEMES[val].bg, val === 'wild' ? 75 : 40);
+  return t;
+}
+
+function updateHUD() {
+  document.getElementById('scoreEl').innerText = score;
+  document.getElementById('maxTileEl').innerText = highestTile;
+  const feverFill = document.getElementById('feverFillEl');
+  const feverLbl = document.getElementById('feverLabelEl');
+  if (feverFill) feverFill.style.width = `${feverTurns > 0 ? 100 : Math.min(100, feverCharge)}%`;
+  if (feverLbl) feverLbl.innerText = feverTurns > 0 ? `2X FEVER (${feverTurns})` : 'FEVER';
+  if (score > highScore) {
+    highScore = score;
+    document.getElementById('bestEl').innerText = highScore;
+    NexoraSDK.storage?.set('hex_merge_highscore', highScore);
+    NexoraSDK.submitScore?.(highScore);
+  }
+}
+
+// Undo History Stack (up to 8 moves)
+const undoStack = [];
+
+function saveUndoState() {
+  const snapshot = {
+    score,
+    highestTile,
+    tiles: Array.from(tiles.values()).map(t => ({ q: t.q, r: t.r, val: t.val }))
+  };
+  undoStack.push(snapshot);
+  if (undoStack.length > 8) undoStack.shift();
+}
+
+function undoMove() {
+  if (undoStack.length === 0 || isMoving) {
+    addFloatText(cw * 0.5, ch * 0.45, 'NO UNDO AVAILABLE', '#94a3b8');
+    return;
+  }
+  const state = undoStack.pop();
+  score = state.score;
+  highestTile = state.highestTile;
+  tiles.clear();
+  for (const item of state.tiles) {
+    const t = new Tile(item.q, item.r, item.val);
+    t.scale = 1.0;
+    tiles.set(t.key, t);
+  }
+  updateHUD();
+  playSound('slide');
+  addFloatText(cw * 0.5, ch * 0.4, '↶ UNDO RESTORED', '#facc15');
+}
+
+// 6-Axis Slide Physics & Merge Algorithm
+function makeMove(dirCode) {
+  const dir = DIRECTIONS[dirCode];
+  if (!dir) return;
+  if (isMoving) {
+    queuedMoveDir = dirCode;
+    return;
+  }
+
+  saveUndoState();
+
+  const dq = dir.dq;
+  const dr = dir.dr;
+  const screenDir = axialToScreen(dq, dr);
+  const dxVec = screenDir.x - boardCenterX;
+  const dyVec = screenDir.y - boardCenterY;
+  const dirLen = Math.hypot(dxVec, dyVec) || 1;
+  shakeDirX = dxVec / dirLen;
+  shakeDirY = dyVec / dirLen;
+
+  // Sort cells in direction of slide so we process leading cells first
+  const sortedCells = [...ALL_CELLS].sort((a, b) => {
+    const dotA = a.q * dq + a.r * dr;
+    const dotB = b.q * dq + b.r * dr;
+    return dotB - dotA; // highest dot product moves first
+  });
+
+  let movedAny = false;
+  let mergesThisTurn = 0;
+  const mergedKeysThisMove = new Set();
+  const nextTiles = new Map();
+
+  for (const cell of sortedCells) {
+    const key = `${cell.q},${cell.r}`;
+    if (!tiles.has(key)) continue;
+
+    const tile = tiles.get(key);
+    let curQ = tile.q;
+    let curR = tile.r;
+    let mergedIntoOther = false;
+
+    // Advance as far as possible in direction (dq, dr)
+    while (true) {
+      const nextQ = curQ + dq;
+      const nextR = curR + dr;
+
+      // Check boundary
+      if (Math.abs(nextQ) > HEX_RADIUS || Math.abs(nextR) > HEX_RADIUS || Math.abs(nextQ + nextR) > HEX_RADIUS) {
+        break;
+      }
+
+      const nextKey = `${nextQ},${nextR}`;
+      if (nextTiles.has(nextKey)) {
+        // Destination has tile already: check matching or Wildcard Prism merge!
+        const other = nextTiles.get(nextKey);
+        const isWildMerge = (other.val === 'wild' || tile.val === 'wild');
+        if ((other.val === tile.val || isWildMerge) && !mergedKeysThisMove.has(nextKey)) {
+          // Merge!
+          curQ = nextQ;
+          curR = nextR;
+          mergedIntoOther = true;
+          const prevVal = tile.val;
+          const resolvedBase = other.val === 'wild'
+            ? (tile.val === 'wild' ? 4 : Number(tile.val) || 2)
+            : (Number(other.val) || 2);
+          other.val = resolvedBase * 2;
+          other.squash = 1.32; // squash & stretch on merge
+          other.isMerging = true;
+          mergedKeysThisMove.add(nextKey);
+
+          mergesThisTurn++;
+          totalMerges++;
+          const mult = feverTurns > 0 ? 2 : 1;
+          const gained = other.val * mult;
+          score += gained;
+          if (other.val > highestTile) {
+            highestTile = other.val;
+            if (highestTile === 2048 || highestTile === 4096 || highestTile === 8192) {
+              playSound('milestone');
+              triggerTrauma(0.35);
+              addFloatText(other.targetX, other.targetY - 30, `🌟 REACHED ${highestTile}!`, '#fde68a');
+              if (window.NexoraSDK && typeof NexoraSDK.levelComplete === 'function') {
+                NexoraSDK.levelComplete(Math.log2(highestTile), score);
+              }
+            }
+          }
+
+          playSound(isWildMerge ? 'prism' : 'merge', other.val, mergesThisTurn - 1);
+          triggerTrauma(isWildMerge ? 0.22 : 0.14);
+          const pos = axialToScreen(other.q, other.r);
+          ghostSlides.push({
+            x: tile.x,
+            y: tile.y,
+            targetX: pos.x,
+            targetY: pos.y,
+            val: prevVal,
+            progress: 0
+          });
+          spawnParticles(pos.x, pos.y, isWildMerge ? 16 : 10, isWildMerge ? '#38bdf8' : (TILE_THEMES[other.val]?.bg || '#fde68a'), 85);
+          addFloatText(pos.x, pos.y - 20 - (mergesThisTurn - 1) * 18, isWildMerge ? `✦ +${gained}` : `+${gained}${mult > 1 ? ' (2X)' : ''}`, isWildMerge ? '#38bdf8' : (TILE_THEMES[other.val]?.facet || '#fde68a'));
+
+          movedAny = true;
+        }
+        break;
+      } else {
+        // Destination is empty: slide into it
+        curQ = nextQ;
+        curR = nextR;
+        movedAny = true;
+      }
+    }
+
+    tile.q = curQ;
+    tile.r = curR;
+    const destPos = axialToScreen(curQ, curR);
+    tile.targetX = destPos.x;
+    tile.targetY = destPos.y;
+
+    if (!mergedIntoOther) {
+      nextTiles.set(`${curQ},${curR}`, tile);
+    }
+  }
+
+  if (movedAny) {
+    if (mergesThisTurn > 0) {
+      if (feverTurns > 0) {
+        feverTurns--;
+      } else {
+        feverCharge = Math.min(100, feverCharge + mergesThisTurn * 18 + (mergesThisTurn > 1 ? 10 : 0));
+        if (feverCharge >= 100) {
+          feverCharge = 0;
+          feverTurns = 6;
+          pendingWildcard = true;
+          addFloatText(boardCenterX, boardCenterY - hexCellRadius * 2.2, '🔥 2X FEVER SURGE!', '#fbbf24');
+        }
+      }
+      if (totalMerges > 0 && totalMerges % 12 === 0) {
+        pendingWildcard = true;
+      }
+    } else if (feverTurns > 0) {
+      feverTurns--;
+    } else {
+      feverCharge = Math.max(0, feverCharge - 4);
+    }
+    playSound('slide');
+    tiles = nextTiles;
+    isMoving = true;
+
+    // After short 110ms slide settles, spawn new tile and drain 1-move input buffer
+    moveTimeoutId = setTimeout(() => {
+      moveTimeoutId = null;
+      spawnRandomTile();
+      updateHUD();
+      isMoving = false;
+
+      if (checkGameOver()) {
+        queuedMoveDir = null;
+        triggerGameOver();
+        return;
+      }
+      if (queuedMoveDir) {
+        const nextDir = queuedMoveDir;
+        queuedMoveDir = null;
+        makeMove(nextDir);
+      }
+    }, 110);
+  }
+}
+
+function checkGameOver() {
+  if (tiles.size < ALL_CELLS.length) return false; // empty cells exist
+
+  // Check if any adjacent cells have matching values or Wildcard Prism Hex
+  for (const [key, t] of tiles.entries()) {
+    for (const d of Object.values(DIRECTIONS)) {
+      const nKey = `${t.q + d.dq},${t.r + d.dr}`;
+      if (tiles.has(nKey)) {
+        const nVal = tiles.get(nKey).val;
+        if (nVal === t.val || nVal === 'wild' || t.val === 'wild') return false; // valid merge possible
+      }
+    }
+  }
+  return true;
+}
+
+function triggerGameOver() {
+  playSound('over');
+  triggerTrauma(0.35);
+  document.getElementById('finalScoreEl').innerText = `FINAL SCORE: ${score}`;
+  document.getElementById('finalMaxTileEl').innerText = `BEST TILE: ${highestTile}`;
+  document.getElementById('gameOverModal').classList.add('active');
+
+  if (window.NexoraSDK) {
+    if (typeof NexoraSDK.submitScore === 'function') {
+      NexoraSDK.submitScore(score);
+    }
+    if (typeof NexoraSDK.gameOver === 'function') {
+      NexoraSDK.gameOver(score);
+    }
+  }
+}
+
+// Keyboard controls
+window.addEventListener('keydown', (e) => {
+  const mapped = DIRECTION_KEY_MAP[e.key];
+  if (mapped) {
+    makeMove(mapped);
+  }
+});
+
+// Touch / Mouse Drag vector detection (6-way swipe)
+let dragStartPos = null;
+
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('#hud-dock') || e.target.closest('.modal-card')) return;
+  dragStartPos = { x: e.clientX, y: e.clientY };
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (!dragStartPos) return;
+  const dx = e.clientX - dragStartPos.x;
+  const dy = e.clientY - dragStartPos.y;
+  dragStartPos = null;
+
+  const dist = Math.hypot(dx, dy);
+  if (dist < 25) return; // Ignore small tap jitter
+
+  // Angle in radians (-PI to PI)
+  const angle = Math.atan2(dy, dx);
+  // Quantize to 6 directions
+  // Flat-topped hex orientations:
+  // Angle sectors:
+  // ~ -90 deg: UP (W)
+  // ~ -30 deg: TOP-RIGHT (E)
+  // ~ +30 deg: BOTTOM-RIGHT (D)
+  // ~ +90 deg: DOWN (S)
+  // ~ +150 deg: BOTTOM-LEFT (A)
+  // ~ -150 deg: TOP-LEFT (Q)
+
+  const deg = (angle * 180 / Math.PI + 360) % 360;
+
+  if (deg >= 330 || deg < 30) {
+    makeMove('E');
+  } else if (deg >= 30 && deg < 90) {
+    makeMove('D');
+  } else if (deg >= 90 && deg < 150) {
+    makeMove('S');
+  } else if (deg >= 150 && deg < 210) {
+    makeMove('A');
+  } else if (deg >= 210 && deg < 270) {
+    makeMove('Q');
+  } else {
+    makeMove('W');
+  }
+});
+
+// Modals & UI Buttons
+document.getElementById('startBtn').addEventListener('click', () => {
+  getAudioContext();
+  document.getElementById('startModal').classList.remove('active');
+  initGame();
+});
+document.getElementById('restartBtn').addEventListener('click', () => {
+  document.getElementById('gameOverModal').classList.remove('active');
+  initGame();
+});
+document.getElementById('restartLvlBtn').addEventListener('click', () => {
+  initGame();
+});
+document.getElementById('undoBtn').addEventListener('click', () => {
+  undoMove();
+});
+
+// Hex Dial Touch / Click Direction Buttons
+document.querySelectorAll('.dial-btn').forEach(btn => {
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const dir = btn.dataset.dir;
+    if (dir) makeMove(dir);
+  });
+});
+
+// Achievements & Milestones
+const ACHIEVEMENTS = [
+  { val: 128, name: 'Jade Stone', desc: 'Create Hex 128' },
+  { val: 256, name: 'Turquoise Gem', desc: 'Create Hex 256' },
+  { val: 512, name: 'Sapphire Seal', desc: 'Create Hex 512' },
+  { val: 1024, name: 'Amethyst Crest', desc: 'Create Hex 1024' },
+  { val: 2048, name: 'Grand Master', desc: 'Create Hex 2048' },
+  { val: 4096, name: 'Royal Crown', desc: 'Create Hex 4096' },
+  { val: 8192, name: 'Prismatic Peak', desc: 'Create Hex 8192' }
+];
+
+function showAchievements() {
+  const container = document.getElementById('achieveList');
+  container.innerHTML = '';
+  ACHIEVEMENTS.forEach(a => {
+    const isUnlocked = (highestTile >= a.val);
+    const badge = document.createElement('div');
+    badge.style.padding = '8px 14px';
+    badge.style.borderRadius = '12px';
+    badge.style.border = isUnlocked ? '1.5px solid #fbbf24' : '1px solid rgba(255,255,255,0.12)';
+    badge.style.background = isUnlocked ? 'rgba(251, 191, 36, 0.14)' : 'rgba(255,255,255,0.04)';
+    badge.style.color = isUnlocked ? '#fff' : '#64748b';
+    badge.style.fontSize = '12px';
+    badge.style.fontWeight = '700';
+    badge.style.textAlign = 'center';
+    badge.style.minWidth = '130px';
+    badge.innerHTML = `<div>${isUnlocked ? '✨ ' : '🔒 '}${a.name}</div><div style="font-size:10px;font-weight:600;opacity:0.7;">${a.desc}</div>`;
+    container.appendChild(badge);
+  });
+  document.getElementById('achieveModal').classList.add('active');
+}
+
+document.getElementById('awardsBtn').addEventListener('click', showAchievements);
+document.getElementById('closeAchieveBtn').addEventListener('click', () => {
+  document.getElementById('achieveModal').classList.remove('active');
+});
+
+// --- Drawing Routines ---
+function drawHexPolygon(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    // Flat-topped hex orientation
+    const a = (i * Math.PI) / 3;
+    const px = x + Math.cos(a) * r;
+    const py = y + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function drawHexBoard() {
+  // Warm carved walnut / travertine puzzle tray surround
+  const trayR = hexCellRadius * 4.95;
+  ctx.save();
+  // Soft tray drop shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  drawHexPolygon(ctx, boardCenterX, boardCenterY + 10, trayR + 8);
+  ctx.fill();
+
+  // Outer beveled oak/brass tray ring
+  const trayGrad = ctx.createLinearGradient(boardCenterX, boardCenterY - trayR, boardCenterX, boardCenterY + trayR);
+  trayGrad.addColorStop(0, '#4f3b2c');
+  trayGrad.addColorStop(1, '#2c2017');
+  ctx.fillStyle = trayGrad;
+  drawHexPolygon(ctx, boardCenterX, boardCenterY, trayR);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(217, 170, 99, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Inner slate stone well
+  ctx.fillStyle = '#241b14';
+  drawHexPolygon(ctx, boardCenterX, boardCenterY, trayR * 0.92);
+  ctx.fill();
+  ctx.restore();
+
+  // Carved stone cell recesses (batched path)
+  ctx.fillStyle = 'rgba(18, 13, 9, 0.72)';
+  ctx.strokeStyle = 'rgba(217, 170, 99, 0.2)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  const r = hexCellRadius * 0.94;
+  for (const cell of ALL_CELLS) {
+    const pos = axialToScreen(cell.q, cell.r);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = pos.x + Math.cos(a) * r;
+      const py = pos.y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawSingleMedallion(x, y, scale, squash, rawVal) {
+  const isWild = rawVal === 'wild' || (typeof rawVal === 'object' && rawVal !== null && rawVal.val === 'wild');
+  const val = isWild ? 0 : (typeof rawVal === 'object' && rawVal !== null ? (Number(rawVal.val ?? rawVal.value) || 2) : (Number(rawVal) || 2));
+  const label = isWild ? '✦' : String(val);
+  const theme = isWild ? { bg: '#0ea5e9', facet: '#e0f2fe', text: '#082f49' } : (TILE_THEMES[val] || TILE_THEMES[8192]);
+  const radius = hexCellRadius * 0.9;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale * (1 / squash), scale * squash);
+
+  // Subtle drop shadow underneath tile
+  ctx.fillStyle = 'rgba(10, 7, 4, 0.45)';
+  drawHexPolygon(ctx, 0, 4, radius);
+  ctx.fill();
+
+  // Outer warm ceramic or iridescent Prism body
+  if (isWild) {
+    const pGrad = ctx.createLinearGradient(-radius, -radius, radius, radius);
+    pGrad.addColorStop(0, '#38bdf8');
+    pGrad.addColorStop(0.5, '#c084fc');
+    pGrad.addColorStop(1, '#fbbf24');
+    ctx.fillStyle = pGrad;
+  } else {
+    ctx.fillStyle = theme.bg;
+  }
+  drawHexPolygon(ctx, 0, 0, radius);
+  ctx.fill();
+
+  // Faceted raised inner jewel table
+  ctx.fillStyle = isWild ? 'rgba(255, 255, 255, 0.34)' : (theme.facet || theme.bg);
+  drawHexPolygon(ctx, 0, -1, radius * 0.76);
+  ctx.fill();
+
+  // Top-half ceramic glaze specular sheen
+  ctx.strokeStyle = isWild ? '#fef08a' : 'rgba(255, 255, 255, 0.52)';
+  ctx.lineWidth = isWild ? 2.6 : 2;
+  drawHexPolygon(ctx, 0, 0, radius - 1);
+  ctx.stroke();
+
+  // Crisp embossed numeral or prism glyph
+  ctx.fillStyle = isWild ? '#ffffff' : theme.text;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const fontSize = isWild ? hexCellRadius * 0.85 : (val >= 1000 ? hexCellRadius * 0.56 : hexCellRadius * 0.74);
+  ctx.font = `900 ${Math.floor(fontSize)}px "Inter", system-ui, sans-serif`;
+  if (isWild) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+    ctx.strokeText(label, 0, 1);
+  }
+  ctx.fillText(label, 0, 1);
+
+  ctx.restore();
+}
+
+function drawTiles(dt) {
+  // 1. Sliding ghost tiles gliding into merge targets
+  for (let i = ghostSlides.length - 1; i >= 0; i--) {
+    const gs = ghostSlides[i];
+    gs.progress += dt / 0.11;
+    if (gs.progress >= 1) {
+      ghostSlides.splice(i, 1);
+      continue;
+    }
+    const ease = 1 - Math.pow(1 - gs.progress, 2);
+    const gx = gs.x + (gs.targetX - gs.x) * ease;
+    const gy = gs.y + (gs.targetY - gs.y) * ease;
+    drawSingleMedallion(gx, gy, 1 - ease * 0.15, 1, gs.val);
+  }
+
+  // 2. Active board medallions
+  for (const tile of tiles.values()) {
+    tile.update(dt);
+    drawSingleMedallion(tile.x, tile.y, tile.scale, tile.squash, tile.val);
+  }
+}
+
+function drawParticles(dt) {
+  ctx.save();
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= p.decay * dt;
+
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFloatingTexts(dt) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 15px "Inter", system-ui, sans-serif';
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.life -= dt * 1.3;
+
+    if (ft.life <= 0) {
+      floatingTexts.splice(i, 1);
+      continue;
+    }
+
+    ctx.globalAlpha = ft.life;
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(18, 13, 9, 0.88)';
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.restore();
+}
+
+// --- Main Simulation Loop ---
+let lastTime = performance.now();
+function _rebaseLoopClock() {
+  lastTime = performance.now();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) _rebaseLoopClock();
+});
+window.addEventListener('nexora:resume', _rebaseLoopClock);
+
+function gameLoop(time) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (isDestroyed) return;
+
+  const rawDt = (time - lastTime) / 1000;
+  const dt = Math.min(Math.max(rawDt, 0), 0.05);
+  lastTime = time;
+
+  // Screen Trauma Decay (directional recoil along swipe axis)
+  if (screenTrauma > 0) {
+    screenTrauma = Math.max(0, screenTrauma - dt * 2.1);
+  }
+
+  const shakeMag = screenTrauma * screenTrauma * 12;
+  const shakeX = shakeMag > 0 ? shakeDirX * shakeMag : 0;
+  const shakeY = shakeMag > 0 ? shakeDirY * shakeMag : 0;
+  if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+    NexoraSDK.juice.setShakeTransform(shakeX, shakeY);
+  }
+
+  computeLayout();
+
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  drawHexBoard();
+  drawTiles(dt);
+  drawParticles(dt);
+  drawFloatingTexts(dt);
+
+  ctx.restore();
+
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+// Start Game
+rafId = requestAnimationFrame(gameLoop);
+initGame();
+
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          if (typeof resizeCanvas === 'function') { resizeCanvas(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = performance.now();
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(gameLoop);
+          }
+        }, false);
+      }
 </script>
 </body>
 </html>

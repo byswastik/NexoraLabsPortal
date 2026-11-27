@@ -77,6 +77,13 @@ export const MONETIZATION_CONFIG = {
     minCooldownSeconds: 180,           // S-Tier Policy: 180s minimum between breaks
     countdownSeconds: 3,
     cooldownRounds: 1
+  },
+
+  // Rewarded Video Ad Placement Settings (DEF-02-02)
+  rewardedAd: {
+    displayTimeoutMs: 30000,           // 30s timeout preventing starvation of video ads
+    skipOffsetMs: 5000,                // 5s skip grace period
+    gracefulResolveOnTimeout: true     // Resolve gracefully rather than killing progress
   }
 };
 

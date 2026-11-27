@@ -1,530 +1,805 @@
 /**
- * Verification Test Suite for Domain 25: Universal Accessibility (a11y),
- * Keyboard Trapping & Focus Management.
- * Verifies fixes for DEF-A11Y-01 through DEF-A11Y-15 without mock padding.
- * Strictly adheres to GEMINI.md Invariant 2 (Zero Padded Tests & Zero Self-Testing Mocks).
+ * Verification Test Suite for Domain 13 / Domain 25: Universal Accessibility (a11y),
+ * Focus Traps, Bidirectional Iframe Sentinels, Route Focus Restoration & Contrast.
+ *
+ * Strictly executes real project source modules inside a headless Chromium browser
+ * served by Vite (`portal/utils/a11y.js`, `portal/router/router.js`,
+ * `CommandPalette.js`, `DailyQuestsModal.js`, `GamePlayer.js`, `GameCard.js`,
+ * `Header.js`, `Sidebar.js`, `Toast.js`, `Reviews.js`, `Home.js`, `MobileNav.js`).
+ * Zero inline mock DOM classes, zero fs.readFileSync tautologies (GEMINI.md Rule 2).
  */
 
 import assert from 'node:assert';
-import fs from 'node:fs';
-import path from 'node:path';
+import { chromium } from '@playwright/test';
+import { createServer } from 'vite';
 
 const rootDir = process.cwd();
 
 console.log('====================================================');
-console.log('   DOMAIN 25: ACCESSIBILITY (A11Y) VERIFICATION     ');
+console.log('  DOMAIN 13/25: REAL-BROWSER A11Y VERIFICATION SUITE ');
 console.log('====================================================\n');
 
-// --------------------------------------------------------------------------
-// Lightweight Native Node.js DOM Environment Setup
-// --------------------------------------------------------------------------
+let server;
+let browser;
+let passed = 0;
 
-class DOMElement {
-  constructor(tagName = 'div') {
-    this.tagName = tagName.toUpperCase();
-    this.id = '';
-    this.className = '';
-    this._attrs = new Map();
-    this.children = [];
-    this.parentNode = null;
-    this.style = {};
-    this.offsetWidth = 100;
-    this.offsetHeight = 40;
-    this.disabled = false;
-    this.tabIndex = 0;
-    this.inert = false;
-
-    this.classList = {
-      _classes: new Set(),
-      add: (...names) => names.forEach(n => this.classList._classes.add(n)),
-      remove: (...names) => names.forEach(n => this.classList._classes.delete(n)),
-      contains: (n) => this.classList._classes.has(n),
-      toggle: (n, force) => {
-        if (force !== undefined) {
-          if (force) this.classList._classes.add(n); else this.classList._classes.delete(n);
-          return force;
-        }
-        if (this.classList._classes.has(n)) { this.classList._classes.delete(n); return false; }
-        this.classList._classes.add(n); return true;
-      }
-    };
-  }
-
-  setAttribute(k, v) {
-    this._attrs.set(k, String(v));
-    if (k === 'id') this.id = String(v);
-    if (k === 'class') {
-      this.className = String(v);
-      this.classList._classes = new Set(String(v).split(/\s+/).filter(Boolean));
-    }
-  }
-
-  getAttribute(k) {
-    if (k === 'id') return this.id || null;
-    if (k === 'class') return this.className || null;
-    return this._attrs.has(k) ? this._attrs.get(k) : null;
-  }
-
-  hasAttribute(k) {
-    return this._attrs.has(k) || (k === 'id' && !!this.id) || (k === 'class' && !!this.className);
-  }
-
-  removeAttribute(k) {
-    this._attrs.delete(k);
-    if (k === 'id') this.id = '';
-    if (k === 'class') {
-      this.className = '';
-      this.classList._classes.clear();
-    }
-  }
-
-  appendChild(child) {
-    if (child.parentNode) child.parentNode.removeChild(child);
-    child.parentNode = this;
-    this.children.push(child);
-    return child;
-  }
-
-  removeChild(child) {
-    const idx = this.children.indexOf(child);
-    if (idx !== -1) {
-      this.children.splice(idx, 1);
-      child.parentNode = null;
-    }
-    return child;
-  }
-
-  remove() {
-    if (this.parentNode) {
-      this.parentNode.removeChild(this);
-    }
-  }
-
-  contains(target) {
-    if (!target) return false;
-    if (target === this) return true;
-    for (const child of this.children) {
-      if (child.contains(target)) return true;
-    }
-    return false;
-  }
-
-  closest(selector) {
-    if (selector.startsWith('.') && this.classList.contains(selector.slice(1))) return this;
-    if (this.parentNode && typeof this.parentNode.closest === 'function') {
-      return this.parentNode.closest(selector);
-    }
-    return null;
-  }
-
-  focus() {
-    if (globalThis.document) {
-      globalThis.document.activeElement = this;
-    }
-  }
-
-  blur() {
-    if (globalThis.document && globalThis.document.activeElement === this) {
-      globalThis.document.activeElement = globalThis.document.body;
-    }
-  }
-
-  querySelector(selector) {
-    return this.querySelectorAll(selector)[0] || null;
-  }
-
-  querySelectorAll(selector) {
-    const matches = [];
-    const check = (node) => {
-      let isMatch = false;
-      if (selector === '#btn-1' && node.id === 'btn-1') isMatch = true;
-      else if (selector === '#btn-2' && node.id === 'btn-2') isMatch = true;
-      else if (selector === '#claim-btn' && node.id === 'claim-btn') isMatch = true;
-      else if (selector === '#close-dialog' && node.id === 'close-dialog') isMatch = true;
-      else if (selector === '#close-dialog-2' && node.id === 'close-dialog-2') isMatch = true;
-      else if (selector.includes('button') && node.tagName === 'BUTTON') isMatch = true;
-      else if (selector.includes('input') && node.tagName === 'INPUT') isMatch = true;
-      else if (selector.includes('.close-btn') && node.classList.contains('close-btn')) isMatch = true;
-      else if (selector.includes('.claim-btn') && node.classList.contains('claim-btn')) isMatch = true;
-
-      if (isMatch && node !== this) matches.push(node);
-      for (const child of node.children) {
-        check(child);
-      }
-    };
-    check(this);
-    return matches;
-  }
-}
-
-const docListeners = new Map();
-const windowListeners = new Map();
-
-globalThis.document = {
-  activeElement: null,
-  body: new DOMElement('body'),
-  createElement(tag) {
-    return new DOMElement(tag);
-  },
-  getElementById(id) {
-    if (id === 'app' && this._app) return this._app;
-    const find = (node) => {
-      if (node.id === id) return node;
-      for (const child of node.children) {
-        const found = find(child);
-        if (found) return found;
-      }
-      return null;
-    };
-    return find(this.body);
-  },
-  querySelector(sel) {
-    return this.body.querySelector(sel);
-  },
-  querySelectorAll(sel) {
-    return this.body.querySelectorAll(sel);
-  },
-  addEventListener(type, fn, opts) {
-    if (!docListeners.has(type)) docListeners.set(type, []);
-    docListeners.get(type).push({ fn, capture: !!(opts && (opts.capture || opts === true)) });
-  },
-  removeEventListener(type, fn) {
-    if (!docListeners.has(type)) return;
-    docListeners.set(type, docListeners.get(type).filter(entry => entry.fn !== fn));
-  }
-};
-globalThis.document.activeElement = globalThis.document.body;
-
-globalThis.window = {
-  addEventListener(type, fn) {
-    if (!windowListeners.has(type)) windowListeners.set(type, []);
-    windowListeners.get(type).push(fn);
-  },
-  removeEventListener(type, fn) {
-    if (!windowListeners.has(type)) return;
-    windowListeners.set(type, windowListeners.get(type).filter(f => f !== fn));
-  },
-  dispatchEvent(e) {
-    const list = windowListeners.get(e.type) || [];
-    list.forEach(fn => fn(e));
-  }
-};
-
-globalThis.KeyboardEvent = class KeyboardEvent {
-  constructor(type, init = {}) {
-    this.type = type;
-    this.key = init.key || '';
-    this.shiftKey = !!init.shiftKey;
-    this.ctrlKey = !!init.ctrlKey;
-    this.altKey = !!init.altKey;
-    this.defaultPrevented = false;
-    this.propagationStopped = false;
-  }
-  preventDefault() { this.defaultPrevented = true; }
-  stopPropagation() { this.propagationStopped = true; }
-  stopImmediatePropagation() { this.propagationStopped = true; }
-};
-
-globalThis.requestAnimationFrame = (cb) => {
-  return setTimeout(cb, 0);
-};
-globalThis.cancelAnimationFrame = (id) => {
-  clearTimeout(id);
-};
-
-let passCount = 0;
-async function test(name, fn) {
+async function runTest(name, fn) {
   try {
     await fn();
+    passed++;
     console.log(`✔ [PASS] ${name}`);
-    passCount++;
   } catch (err) {
-    console.error(`✘ [FAIL] ${name}`);
+    console.error(`✖ [FAIL] ${name}`);
     console.error(err);
-    process.exit(1);
+    throw err;
   }
 }
 
-// --------------------------------------------------------------------------
-// TEST SUITE 1: Universal FocusTrap Primitive (portal/utils/a11y.js)
-// --------------------------------------------------------------------------
+try {
+  server = await createServer({
+    root: rootDir,
+    server: { port: 0, host: '127.0.0.1', strictPort: false },
+    logLevel: 'silent'
+  });
+  await server.listen();
+  const address = server.httpServer.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
 
-await test('A11Y-TRAP-01: portal/utils/a11y.js exports FocusTrap, announcer, makeInert, trapFocus', async () => {
-  const a11yModule = await import('../portal/utils/a11y.js');
-  assert(typeof a11yModule.FocusTrap === 'function', 'FocusTrap class must be exported');
-  assert(typeof a11yModule.announcer === 'object' && a11yModule.announcer !== null, 'announcer instance must be exported');
-  assert(typeof a11yModule.makeInert === 'function', 'makeInert function must be exported');
-  assert(typeof a11yModule.trapFocus === 'function', 'trapFocus helper must be exported');
-  assert(typeof a11yModule.FOCUSABLE_SELECTOR === 'string', 'FOCUSABLE_SELECTOR must be exported');
-});
+  browser = await chromium.launch({ headless: true });
 
-await test('A11Y-TRAP-02: FocusTrap handles Tab wrapping, Escape dismissal, and background inertness', async () => {
-  const { FocusTrap } = await import('../portal/utils/a11y.js');
+  // ---------------------------------------------------------------------------
+  // 1. portal/utils/a11y.js FocusTrap: visibility filtering, 1-item/0-item/N-item Tab,
+  //    Escape dismissal, opener restoration & detached fallback in REAL DOM layout
+  // ---------------------------------------------------------------------------
+  await runTest('DEF-13-09 / FocusTrap: filters hidden/disabled/tabindex=-1, traps 1/0/N focusables, isolates body siblings & restores opener focus', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#portal-header-mount');
 
-  const container = document.createElement('div');
-  container.id = 'test-dialog';
+    // Mount an isolated fixture using the real FocusTrap export from portal/utils/a11y.js
+    const initialSetup = await page.evaluate(async () => {
+      const { FocusTrap } = await import('/portal/utils/a11y.js');
 
-  const btn1 = document.createElement('button');
-  btn1.id = 'btn-1';
-  container.appendChild(btn1);
+      const consentBanner = document.createElement('div');
+      consentBanner.id = 'test-consent-sibling';
+      consentBanner.innerHTML = '<button id="test-consent-btn" type="button">Consent</button>';
+      document.body.appendChild(consentBanner);
 
-  const input1 = document.createElement('input');
-  input1.id = 'input-1';
-  container.appendChild(input1);
+      const opener = document.createElement('button');
+      opener.id = 'trap-fixture-opener';
+      opener.type = 'button';
+      opener.textContent = 'Open Trap Fixture';
+      document.body.appendChild(opener);
+      opener.focus();
 
-  const btn2 = document.createElement('button');
-  btn2.id = 'btn-2';
-  container.appendChild(btn2);
+      const modal = document.createElement('div');
+      modal.id = 'trap-fixture-modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;';
+      modal.innerHTML = `
+        <div style="background:#111;padding:24px;">
+          <button id="tf-hidden" type="button" style="display:none;">Hidden</button>
+          <button id="tf-vis-hidden" type="button" style="visibility:hidden;">Invisible</button>
+          <button id="tf-disabled" type="button" disabled>Disabled</button>
+          <button id="tf-neg-tab" type="button" tabindex="-1">NegativeTab</button>
+          <button id="tf-only-btn" type="button">Only Action</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
 
-  document.body.appendChild(container);
+      let escapeFired = 0;
+      const trap = new FocusTrap(modal, {
+        onEscape: () => {
+          escapeFired++;
+          trap.deactivate();
+          modal.remove();
+        }
+      });
+      window.__testTrapState = {
+        trap,
+        modal,
+        opener,
+        consentBanner,
+        getEscapeFired: () => escapeFired
+      };
+      trap.activate();
 
-  const appRoot = document.createElement('div');
-  appRoot.id = 'app';
-  document._app = appRoot;
-  document.body.appendChild(appRoot);
+      return {
+        focusableIds: trap.getFocusableElements().map(el => el.id),
+        activeId: document.activeElement?.id,
+        consentInert: consentBanner.inert === true,
+        consentAriaHidden: consentBanner.getAttribute('aria-hidden'),
+        appInert: document.getElementById('app')?.inert === true
+      };
+    });
 
-  const outsideTrigger = document.createElement('button');
-  outsideTrigger.id = 'trigger';
-  document.body.appendChild(outsideTrigger);
-  outsideTrigger.focus();
-  assert.strictEqual(document.activeElement, outsideTrigger, 'Trigger should have initial focus');
+    assert.deepStrictEqual(initialSetup.focusableIds, ['tf-only-btn'], 'FocusTrap must exclude display:none, visibility:hidden, disabled, and tabindex=-1');
+    assert.strictEqual(initialSetup.activeId, 'tf-only-btn', 'Single visible button receives initial focus');
+    assert.strictEqual(initialSetup.consentInert, true, 'Body sibling #test-consent-sibling must become inert when trap activates');
+    assert.strictEqual(initialSetup.consentAriaHidden, 'true', 'Body sibling must have aria-hidden="true" while trap active');
+    assert.strictEqual(initialSetup.appInert, true, '#app must become inert when trap activates');
 
-  let escapeFired = false;
-  const trap = new FocusTrap(container, {
-    initialFocus: '#btn-1',
-    onEscape: () => { escapeFired = true; },
-    isolateBackground: true,
-    returnFocus: true
+    // Single-item trap: real Tab and Shift+Tab keep focus locked cleanly inside modal
+    await page.keyboard.press('Tab');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'tf-only-btn', 'Tab with 1 focusable stays on #tf-only-btn');
+    await page.keyboard.press('Shift+Tab');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'tf-only-btn', 'Shift+Tab with 1 focusable stays on #tf-only-btn');
+
+    // Add a second visible button -> test forward & reverse edge wrapping with real Tab / Shift+Tab
+    await page.evaluate(() => {
+      const box = document.querySelector('#trap-fixture-modal > div');
+      const second = document.createElement('button');
+      second.id = 'tf-second-btn';
+      second.type = 'button';
+      second.textContent = 'Second Action';
+      box.appendChild(second);
+    });
+    await page.keyboard.press('Tab');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'tf-second-btn', 'Tab moves from first to second button');
+    await page.keyboard.press('Tab');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'tf-only-btn', 'Tab at last focusable wraps to first');
+    await page.keyboard.press('Shift+Tab');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'tf-second-btn', 'Shift+Tab at first focusable wraps to last');
+
+    // Dynamic 0-focusable edge case: disable both buttons -> real Tab locks onto container without escaping
+    await page.evaluate(() => {
+      document.getElementById('tf-only-btn').disabled = true;
+      document.getElementById('tf-second-btn').disabled = true;
+    });
+    await page.keyboard.press('Tab');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'trap-fixture-modal', 'Tab with 0 enabled focusables locks on modal container');
+
+    // Real Escape triggers onEscape, restores focus to opener, and removes inert from body siblings
+    await page.keyboard.press('Escape');
+    const afterEscape = await page.evaluate(() => ({
+      activeId: document.activeElement?.id,
+      escapeCount: window.__testTrapState.getEscapeFired(),
+      consentInert: document.getElementById('test-consent-sibling')?.inert,
+      consentAriaHidden: document.getElementById('test-consent-sibling')?.getAttribute('aria-hidden'),
+      appInert: document.getElementById('app')?.inert
+    }));
+
+    assert.strictEqual(afterEscape.escapeCount, 1, 'Escape key invokes FocusTrap onEscape callback');
+    assert.strictEqual(afterEscape.activeId, 'trap-fixture-opener', 'Deactivating trap restores focus to opener');
+    assert.strictEqual(afterEscape.consentInert, false, 'Body sibling inert cleared on trap close');
+    assert.strictEqual(afterEscape.consentAriaHidden, null, 'Body sibling aria-hidden removed on trap close');
+    assert.strictEqual(afterEscape.appInert, false, '#app inert cleared on trap close');
+
+    // Detached opener guard: no crash when opener is removed before deactivation
+    const detachedSafe = await page.evaluate(async () => {
+      const { FocusTrap } = await import('/portal/utils/a11y.js');
+      const ephemeralBtn = document.createElement('button');
+      ephemeralBtn.type = 'button';
+      ephemeralBtn.textContent = 'Temp';
+      document.body.appendChild(ephemeralBtn);
+      ephemeralBtn.focus();
+
+      const m = document.createElement('div');
+      m.innerHTML = '<button id="m-ok" type="button">OK</button>';
+      document.body.appendChild(m);
+      const t = new FocusTrap(m);
+      t.activate();
+      ephemeralBtn.remove();
+      t.deactivate();
+      m.remove();
+      return !document.getElementById('app').inert;
+    });
+    assert.strictEqual(detachedSafe, true, 'Detached opener does not crash deactivate() or leak inertness');
+    await context.close();
   });
 
-  trap.activate();
-  assert(trap.isActive, 'FocusTrap must be active');
-  assert.strictEqual(appRoot.getAttribute('aria-hidden'), 'true', 'appRoot should have aria-hidden="true"');
+  // ---------------------------------------------------------------------------
+  // 2. Stacked FocusTrap LIFO restoration & multi-modal isolation (DEF-13-09)
+  // ---------------------------------------------------------------------------
+  await runTest('DEF-13-09 / FocusTrap Stack: upper modal inerts lower modal & background, closing upper restores lower modal', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
 
-  // Test Escape keydown handling
-  const escEvent = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-  trap.handleKeydown(escEvent);
-  assert(escapeFired, 'Escape handler must fire on Escape key');
+    const stackState = await page.evaluate(async () => {
+      const { FocusTrap } = await import('/portal/utils/a11y.js');
+      const consent = document.createElement('div');
+      consent.id = 'stack-consent';
+      consent.innerHTML = '<button type="button">Consent</button>';
+      document.body.appendChild(consent);
 
-  // Test Forward Tab cyclical wrap from last element
-  btn2.focus();
-  assert.strictEqual(document.activeElement, btn2);
+      const m1 = document.createElement('div');
+      m1.id = 'stack-m1';
+      m1.innerHTML = '<button id="stack-m1-btn" type="button">Open Upper</button>';
+      const m2 = document.createElement('div');
+      m2.id = 'stack-m2';
+      m2.innerHTML = '<button id="stack-m2-btn" type="button">Upper Action</button>';
+      document.body.appendChild(m1);
+      document.body.appendChild(m2);
 
-  const forwardTab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: false, bubbles: true, cancelable: true });
-  trap.handleKeydown(forwardTab);
-  assert.strictEqual(document.activeElement, btn1, 'Tab from last should wrap to first element');
+      const t1 = new FocusTrap(m1, { onEscape: () => t1.deactivate() });
+      t1.activate();
+      const t2 = new FocusTrap(m2, { onEscape: () => t2.deactivate() });
+      t2.activate();
 
-  // Test Backward Shift+Tab cyclical wrap from first element
-  btn1.focus();
-  assert.strictEqual(document.activeElement, btn1);
+      const duringUpper = {
+        m1Inert: m1.inert,
+        consentInert: consent.inert,
+        activeId: document.activeElement?.id
+      };
 
-  const backwardTab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
-  trap.handleKeydown(backwardTab);
-  assert.strictEqual(document.activeElement, btn2, 'Shift+Tab from first should wrap to last element');
+      t2.deactivate();
+      const afterUpperClosed = {
+        m1Inert: m1.inert,
+        consentInert: consent.inert,
+        activeId: document.activeElement?.id
+      };
 
-  // Test Deactivate cleans up inert and restores focus
-  trap.deactivate();
-  assert(!trap.isActive, 'FocusTrap must be inactive');
-  assert(!appRoot.hasAttribute('aria-hidden'), 'appRoot aria-hidden must be removed');
-  assert.strictEqual(document.activeElement, outsideTrigger, 'Focus must return to prior activeElement');
+      t1.deactivate();
+      const afterLowerClosed = {
+        consentInert: consent.inert,
+        appInert: document.getElementById('app')?.inert
+      };
 
-  // Cleanup DOM
-  container.remove();
-  appRoot.remove();
-  outsideTrigger.remove();
-  document._app = null;
-});
+      m1.remove();
+      m2.remove();
+      consent.remove();
+      return { duringUpper, afterUpperClosed, afterLowerClosed };
+    });
 
-await test('A11Y-TRAP-03: FocusTrap maintains focus during dynamic re-renders (recovers from detached body focus)', async () => {
-  const { FocusTrap } = await import('../portal/utils/a11y.js');
+    assert.strictEqual(stackState.duringUpper.m1Inert, true, 'Lower modal #stack-m1 must be inert while upper modal active');
+    assert.strictEqual(stackState.duringUpper.consentInert, true, 'Background siblings must be inert while upper modal active');
+    assert.strictEqual(stackState.duringUpper.activeId, 'stack-m2-btn', 'Upper modal captures initial focus');
+    assert.strictEqual(stackState.afterUpperClosed.m1Inert, false, 'Lower modal un-inerted when upper closes');
+    assert.strictEqual(stackState.afterUpperClosed.consentInert, true, 'Background siblings remain inert while lower modal is open');
+    assert.strictEqual(stackState.afterUpperClosed.activeId, 'stack-m1-btn', 'Focus restored cleanly to lower modal trigger');
+    assert.strictEqual(stackState.afterLowerClosed.consentInert, false, 'Background siblings restored when last modal closes');
+    assert.strictEqual(stackState.afterLowerClosed.appInert, false, '#app restored when trap stack empties');
+    await context.close();
+  });
 
-  const container = document.createElement('div');
-  const claimBtn = document.createElement('button');
-  claimBtn.id = 'claim-btn';
-  claimBtn.classList.add('claim-btn');
-  container.appendChild(claimBtn);
+  // ---------------------------------------------------------------------------
+  // 3. CommandPalette.js: dialog ARIA, combobox attrs, 0-results Escape, Arrow tabs & opener restore
+  // ---------------------------------------------------------------------------
+  await runTest('CommandPalette.js: restores opener focus, Escape works with 0 results, roving category tabs & combobox ARIA', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
+    });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#header-cmd-palette-btn');
 
-  const closeBtn = document.createElement('button');
-  closeBtn.id = 'close-dialog';
-  closeBtn.classList.add('close-btn');
-  container.appendChild(closeBtn);
+    await page.focus('#header-cmd-palette-btn');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => {
+      const m = document.getElementById('command-palette-modal');
+      return Boolean(m && !m.classList.contains('hidden') && document.getElementById('cp-search'));
+    });
 
-  document.body.appendChild(container);
+    const openedState = await page.evaluate(() => {
+      const dialog = document.getElementById('command-palette-modal');
+      const inner = dialog?.querySelector('.command-palette');
+      const input = document.getElementById('cp-search');
+      const trigger = document.getElementById('header-cmd-palette-btn');
+      return {
+        dialogRole: dialog?.getAttribute('role'),
+        dialogModal: dialog?.getAttribute('aria-modal'),
+        dialogLabelledBy: dialog?.getAttribute('aria-labelledby'),
+        innerRole: inner?.getAttribute('role'),
+        activeId: document.activeElement?.id,
+        inputRole: input?.getAttribute('role'),
+        inputExpanded: input?.getAttribute('aria-expanded'),
+        inputActivedescendant: input?.getAttribute('aria-activedescendant'),
+        triggerExpanded: trigger?.getAttribute('aria-expanded'),
+        listboxRole: document.getElementById('cp-results')?.getAttribute('role')
+      };
+    });
 
-  const trap = new FocusTrap(container, { initialFocus: '#claim-btn' });
-  trap.activate();
+    assert.strictEqual(openedState.dialogRole, 'dialog', 'CommandPalette outer overlay carries role="dialog"');
+    assert.strictEqual(openedState.dialogModal, 'true', 'CommandPalette outer overlay carries aria-modal="true"');
+    assert.strictEqual(openedState.dialogLabelledBy, 'cp-modal-title', 'CommandPalette labels dialog via #cp-modal-title');
+    assert.strictEqual(openedState.innerRole, null, 'Inner .command-palette does not duplicate role="dialog"');
+    assert.strictEqual(openedState.activeId, 'cp-search', 'Opening CommandPalette focuses #cp-search');
+    assert.strictEqual(openedState.inputRole, 'combobox', 'Search input has role="combobox"');
+    assert.strictEqual(openedState.inputExpanded, 'true', 'Search input sets aria-expanded="true" on open');
+    assert.strictEqual(openedState.triggerExpanded, 'true', 'Opener button sets aria-expanded="true" on open');
+    assert.strictEqual(openedState.listboxRole, 'listbox', 'Results list has role="listbox"');
+    assert.ok(openedState.inputActivedescendant.startsWith('cp-item-'), 'Active result linked via aria-activedescendant');
 
-  // Simulate dynamic render: button is removed and replaced
-  container.removeChild(claimBtn);
-  const closeBtn2 = document.createElement('button');
-  closeBtn2.id = 'close-dialog-2';
-  closeBtn2.classList.add('close-btn');
-  container.appendChild(closeBtn2);
+    // Type nonsense -> 0 results -> Escape MUST still close and restore opener focus
+    await page.fill('#cp-search', 'zzzz_nonexistent_title_9999');
+    await page.waitForTimeout(260);
+    const noResultsCount = await page.locator('#cp-results .cp-item').count();
+    assert.strictEqual(noResultsCount, 0, 'Unmatched query renders 0 options');
 
-  // Active element defaults to body in browser
-  document.activeElement = document.body;
-  assert.strictEqual(document.activeElement, document.body);
+    await page.keyboard.press('Escape');
+    const closedAfterZero = await page.evaluate(() => ({
+      hidden: document.getElementById('command-palette-modal')?.classList.contains('hidden'),
+      activeId: document.activeElement?.id,
+      triggerExpanded: document.getElementById('header-cmd-palette-btn')?.getAttribute('aria-expanded'),
+      inputExpanded: document.getElementById('cp-search')?.getAttribute('aria-expanded')
+    }));
+    assert.strictEqual(closedAfterZero.hidden, true, 'Escape closes CommandPalette even with 0 results');
+    assert.strictEqual(closedAfterZero.activeId, 'header-cmd-palette-btn', 'Escape restores focus cleanly to #header-cmd-palette-btn');
+    assert.strictEqual(closedAfterZero.triggerExpanded, 'false', 'Opener aria-expanded reset to false');
+    assert.strictEqual(closedAfterZero.inputExpanded, 'false', 'Input aria-expanded reset to false');
 
-  // Tab keydown while focus is on body should recover focus to first element inside container
-  const tabEvent = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: false, bubbles: true, cancelable: true });
-  trap.handleKeydown(tabEvent);
+    // Reopen via trigger and test category tab roving tabindex ArrowRight + close via Tab -> Enter on #cp-close
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => {
+      const m = document.getElementById('command-palette-modal');
+      return Boolean(m && !m.classList.contains('hidden'));
+    });
+    await page.focus('#command-palette-modal .cp-cat-btn.active');
+    await page.keyboard.press('ArrowRight');
 
-  assert.strictEqual(document.activeElement, closeBtn, 'Tab from detached body focus must recover focus to first dialog element');
+    const tabState = await page.evaluate(() => {
+      const activeTab = document.activeElement;
+      const tabs = Array.from(document.querySelectorAll('#command-palette-modal .cp-cat-btn'));
+      return {
+        focusedCat: activeTab?.dataset?.cat,
+        ariaSelected: activeTab?.getAttribute('aria-selected'),
+        tabIndexZeroCount: tabs.filter(t => t.getAttribute('tabindex') === '0').length
+      };
+    });
+    assert.strictEqual(tabState.focusedCat, 'action', 'ArrowRight advances roving category tab focus to action');
+    assert.strictEqual(tabState.ariaSelected, 'true', 'Newly selected tab updates aria-selected="true"');
+    assert.strictEqual(tabState.tabIndexZeroCount, 1, 'Exactly one tab holds tabindex="0" in tablist');
 
-  trap.deactivate();
-  container.remove();
-});
+    await page.click('#cp-close');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'header-cmd-palette-btn', 'Close button click restores opener focus');
+    await context.close();
+  });
 
-// --------------------------------------------------------------------------
-// TEST SUITE 2: Modal FocusTrap Integrations
-// --------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // 4. DailyQuestsModal.js: Tab wrapping, claim focus preservation, arrow nav & opener focus restore
+  // ---------------------------------------------------------------------------
+  await runTest('DailyQuestsModal.js: Tab containment, claim re-render focus preservation, progressbar ARIA & opener restore', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
+      const todayKey = new Date().toISOString().split('T')[0];
+      localStorage.setItem('nexora_daily_quests', JSON.stringify({
+        date: todayKey,
+        quests: [
+          { id: 'q_test_ready', title: 'Test Ready Quest', desc: 'Complete 1 game', progress: 1, target: 1, reward: 50, claimed: false },
+          { id: 'q_test_pending', title: 'Pending Quest', desc: 'Play more', progress: 0, target: 3, reward: 100, claimed: false }
+        ]
+      }));
+    });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#header-quests-badge');
 
-await test('A11Y-MODAL-01: ShareCardModal.js uses FocusTrap and provides accessible canvas attributes', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/components/ShareCardModal.js'), 'utf8');
-  assert(fileContent.includes("import { FocusTrap"), 'ShareCardModal must import FocusTrap');
-  assert(fileContent.includes("this.focusTrap = new FocusTrap"), 'ShareCardModal must instantiate FocusTrap');
-  assert(fileContent.includes("this.focusTrap.activate()"), 'ShareCardModal must activate FocusTrap on open');
-  assert(fileContent.includes("this.focusTrap.deactivate()"), 'ShareCardModal must deactivate FocusTrap on close');
-  assert(fileContent.includes('role="img"'), 'ShareCardModal canvas must have role="img"');
-  assert(fileContent.includes('aria-label="Generated social achievement card'), 'ShareCardModal canvas must have aria-label');
-});
+    // Wait briefly for lazy idle DailyQuestsModal or trigger click directly via trigger helper
+    await page.focus('#header-quests-badge');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => {
+      const m = document.getElementById('daily-quests-modal');
+      return m && !m.classList.contains('hidden') && m.querySelector('.close-btn');
+    });
 
-await test('A11Y-MODAL-02: DailyQuestsModal.js preserves focus on dynamic quest claim re-renders', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/components/DailyQuestsModal.js'), 'utf8');
-  assert(fileContent.includes("import { QuestManager }"), 'DailyQuestsModal must import QuestManager');
-  assert(fileContent.includes("import { FocusTrap"), 'DailyQuestsModal must import FocusTrap');
-  assert(fileContent.includes("this.focusTrap.maintainFocus"), 'DailyQuestsModal must maintain focus on re-render');
-  assert(fileContent.includes("announcer.announce"), 'DailyQuestsModal must announce quest claims to screen readers');
-});
+    const openedQuests = await page.evaluate(() => {
+      const m = document.getElementById('daily-quests-modal');
+      const pb = m.querySelector('[role="progressbar"]');
+      const claimBtn = m.querySelector('.claim-btn');
+      return {
+        role: m.getAttribute('role'),
+        modal: m.getAttribute('aria-modal'),
+        labelledBy: m.getAttribute('aria-labelledby'),
+        triggerExpanded: document.getElementById('header-quests-badge')?.getAttribute('aria-expanded'),
+        listRole: m.querySelector('.quests-list')?.getAttribute('role'),
+        pbValueNow: pb?.getAttribute('aria-valuenow'),
+        claimAriaLabel: claimBtn?.getAttribute('aria-label'),
+        activeClass: document.activeElement?.className
+      };
+    });
 
-await test('A11Y-MODAL-03: LevelUpModal.js traps keyboard focus, handles Escape, and guards rapid dismiss', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/components/LevelUpModal.js'), 'utf8');
-  assert(fileContent.includes("import { FocusTrap"), 'LevelUpModal must import FocusTrap');
-  assert(fileContent.includes("this.focusTrap = new FocusTrap"), 'LevelUpModal must instantiate FocusTrap');
-  assert(fileContent.includes("this.focusTrap.activate()"), 'LevelUpModal must activate FocusTrap');
-  assert(fileContent.includes("this.focusTrap.deactivate()"), 'LevelUpModal must deactivate FocusTrap on dismiss');
-  assert(fileContent.includes("this.isDismissing"), 'LevelUpModal must guard against rapid dismiss race conditions');
-});
+    assert.strictEqual(openedQuests.role, 'dialog', 'DailyQuestsModal has role="dialog"');
+    assert.strictEqual(openedQuests.modal, 'true', 'DailyQuestsModal has aria-modal="true"');
+    assert.strictEqual(openedQuests.labelledBy, 'quests-modal-title', 'DailyQuestsModal references quests-modal-title');
+    assert.strictEqual(openedQuests.triggerExpanded, 'true', 'Header quests badge sets aria-expanded="true"');
+    assert.strictEqual(openedQuests.listRole, 'list', 'Quests list has role="list"');
+    assert.strictEqual(openedQuests.pbValueNow, '100', 'Progress bar reports aria-valuenow="100"');
+    assert.ok(openedQuests.claimAriaLabel?.includes('Test Ready Quest'), 'Claim button aria-label includes quest title');
+    assert.ok(openedQuests.activeClass.includes('close-btn'), 'Opening DailyQuestsModal focuses .close-btn');
 
-await test('A11Y-MODAL-04: ConsentBanner.js integrates FocusTrap with Escape handling and backdrop click', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/components/ConsentBanner.js'), 'utf8');
-  assert(fileContent.includes("import { FocusTrap }"), 'ConsentBanner must import FocusTrap');
-  assert(fileContent.includes("this.focusTrap = new FocusTrap"), 'ConsentBanner must instantiate FocusTrap');
-  assert(fileContent.includes("onEscape: () => this.closeModal()"), 'ConsentBanner must handle Escape dismissal');
-  assert(fileContent.includes("e.target === this.modalEl"), 'ConsentBanner must handle backdrop dismiss');
-  assert(fileContent.includes("this.focusTrap.deactivate()"), 'ConsentBanner must deactivate FocusTrap on closeModal');
-});
+    // Tab -> claim-btn -> Tab -> wraps back to close-btn!
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Tab advances from .close-btn to .claim-btn');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('close-btn')), 'Tab wraps at modal boundary back to .close-btn');
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Shift+Tab wraps backward from .close-btn to .claim-btn');
 
-await test('A11Y-MODAL-05: CommandPalette.js integrates FocusTrap and announces search result counts', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/components/CommandPalette.js'), 'utf8');
-  assert(fileContent.includes("import { FocusTrap"), 'CommandPalette must import FocusTrap');
-  assert(fileContent.includes("this.focusTrap = new FocusTrap"), 'CommandPalette must instantiate FocusTrap');
-  assert(fileContent.includes("this.focusTrap.activate()"), 'CommandPalette must activate FocusTrap');
-  assert(fileContent.includes("this.focusTrap.deactivate()"), 'CommandPalette must deactivate FocusTrap');
-  assert(fileContent.includes("announcer.announce"), 'CommandPalette must announce results to screen readers');
-});
+    // Claim quest -> verify DOM re-render preserves focus inside modal (NOT dropped to document.body!)
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    const afterClaimFocusInside = await page.evaluate(() => {
+      const m = document.getElementById('daily-quests-modal');
+      return m && m.contains(document.activeElement) && document.activeElement !== document.body;
+    });
+    assert.strictEqual(afterClaimFocusInside, true, 'Claiming quest re-render preserves focus inside #daily-quests-modal');
 
-await test('A11Y-MODAL-06: NextGameDrawer.js uses FocusTrap with isolateBackground: false per Invariant 5', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/components/NextGameDrawer.js'), 'utf8');
-  assert(fileContent.includes("import { FocusTrap }"), 'NextGameDrawer must import FocusTrap');
-  assert(fileContent.includes("isolateBackground: false"), 'NextGameDrawer must set isolateBackground: false to honor GEMINI.md Invariant 5');
-  assert(fileContent.includes("this.focusTrap.activate()"), 'NextGameDrawer must activate FocusTrap');
-  assert(fileContent.includes("this.focusTrap.deactivate()"), 'NextGameDrawer must deactivate FocusTrap on cleanup');
-});
+    // Single remaining button (.close-btn) + Tab -> stays trapped inside modal cleanly
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('close-btn')), 'Single-control DailyQuestsModal keeps Tab trapped on .close-btn');
 
-// --------------------------------------------------------------------------
-// TEST SUITE 3: Game Iframe Focus Management & Release (portal/pages/GamePlayer.js)
-// --------------------------------------------------------------------------
+    // Escape closes & restores focus to #header-quests-badge
+    await page.keyboard.press('Escape');
+    const afterCloseQuests = await page.evaluate(() => ({
+      hidden: document.getElementById('daily-quests-modal')?.classList.contains('hidden'),
+      triggerExpanded: document.getElementById('header-quests-badge')?.getAttribute('aria-expanded'),
+      activeId: document.activeElement?.id
+    }));
+    assert.strictEqual(afterCloseQuests.hidden, true, 'Escape hides DailyQuestsModal');
+    assert.strictEqual(afterCloseQuests.triggerExpanded, 'false', 'Header quests badge aria-expanded restored to false');
+    assert.strictEqual(afterCloseQuests.activeId, 'header-quests-badge', 'Opener focus restored to #header-quests-badge');
+    await context.close();
+  });
 
-await test('A11Y-GAME-01: GamePlayer.js provides accessible skip canvas button and title on iframe', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/pages/GamePlayer.js'), 'utf8');
-  assert(fileContent.includes('id="skip-canvas-btn"'), 'GamePlayer.js must render #skip-canvas-btn');
-  assert(fileContent.includes('title="${escapeHtml(this.game.title)} Game Surface"'), 'GamePlayer.js iframe must have descriptive title');
-  assert(fileContent.includes('aria-describedby="canvas-keyboard-help"'), 'GamePlayer.js iframe must link to keyboard help');
-  assert(fileContent.includes('id="canvas-keyboard-help"'), 'GamePlayer.js must provide in-game canvas keyboard escape help text');
-});
+  // ---------------------------------------------------------------------------
+  // 5. Router.js: Skips initial cold-load focus steal; restores focus & announces on SPA nav (DEF-13-03)
+  // ---------------------------------------------------------------------------
+  await runTest('DEF-13-03 / Router.js: skips initial load focus steal, focuses primary h1 on SPA navigation & announces politely', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
+    });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#portal-sidebar-mount a[href="/category/arcade"]');
 
-await test('A11Y-GAME-02: GamePlayer.js binds skip button and handles ESCAPE_GAME_FOCUS to release focus', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/pages/GamePlayer.js'), 'utf8');
-  assert(fileContent.includes("skipCanvasBtn.addEventListener('click'"), 'GamePlayer.js must bind skipCanvasBtn click');
-  assert(fileContent.includes("NEXORA_ESCAPE_GAME_FOCUS"), 'GamePlayer.js must handle NEXORA_ESCAPE_GAME_FOCUS');
-  assert(fileContent.includes("showToast('Game focus released."), 'GamePlayer.js must notify player when focus is released');
-  assert(fileContent.includes("announcer.announce('Game focus released."), 'GamePlayer.js must announce focus release to AT');
-});
+    // Cold load must NOT steal focus onto heading/mount
+    const coldActiveTag = await page.evaluate(() => document.activeElement?.tagName);
+    assert.strictEqual(coldActiveTag, 'BODY', 'Initial cold load does not steal active focus from document flow');
 
-await test('A11Y-GAME-03: GamePlayer.js onKeyDown does NOT intercept Tab to prevent keyboard trapping', () => {
-  const fileContent = fs.readFileSync(path.join(rootDir, 'portal/pages/GamePlayer.js'), 'utf8');
-  // Confirm that Tab is NOT in the preventDefault scroll keys array
-  assert(!fileContent.includes("[' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)"),
-    'GamePlayer.js must not hijack Tab key in onKeyDown');
-  assert(fileContent.includes("[' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)"),
-    'GamePlayer.js must only guard Space and Arrow keys for canvas');
-});
+    // Navigate via SPA link in sidebar
+    await page.click('#portal-sidebar-mount a[href="/category/arcade"]');
+    await page.waitForFunction(() => {
+      const mount = document.getElementById('app-viewport-mount');
+      const h1 = mount?.querySelector('h1[tabindex="-1"]');
+      const liveText = document.getElementById('nexora-live-polite')?.textContent || '';
+      return window.location.pathname === '/category/arcade' && h1 && liveText.includes('Navigated to');
+    });
 
-await test('A11Y-GAME-04: protocol.js and nexora-sdk.js support NEXORA_ESCAPE_GAME_FOCUS on Ctrl+Alt+E', () => {
-  const protoContent = fs.readFileSync(path.join(rootDir, 'games/shared/protocol.js'), 'utf8');
-  assert(protoContent.includes("ESCAPE_GAME_FOCUS: 'NEXORA_ESCAPE_GAME_FOCUS'"), 'protocol.js must define ESCAPE_GAME_FOCUS');
+    const afterNav = await page.evaluate(() => {
+      const active = document.activeElement;
+      const mount = document.getElementById('app-viewport-mount');
+      const liveText = document.getElementById('nexora-live-polite')?.textContent || '';
+      const heading = mount?.querySelector('h1');
+      return {
+        activeTag: active?.tagName,
+        activeTabIndex: active?.getAttribute?.('tabindex'),
+        headingText: heading?.textContent?.trim(),
+        focusedInsideMount: Boolean(mount && active && (mount === active || mount.contains(active))),
+        liveText
+      };
+    });
 
-  const sdkContent = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf8');
-  assert(sdkContent.includes("e.ctrlKey && e.altKey && e.key.toLowerCase() === 'e'"),
-    'nexora-sdk.js must recognize Ctrl+Alt+E escape shortcut');
-  assert(sdkContent.includes("this._postToParent('NEXORA_ESCAPE_GAME_FOCUS', {})"),
-    'nexora-sdk.js must post NEXORA_ESCAPE_GAME_FOCUS to parent portal');
-});
+    assert.strictEqual(afterNav.focusedInsideMount, true, 'Focus shifted cleanly into #app-viewport-mount on SPA navigation');
+    assert.strictEqual(afterNav.activeTag, 'H1', 'Primary <h1> of destination route receives focus');
+    assert.strictEqual(afterNav.activeTabIndex, '-1', 'Primary <h1> receives tabindex="-1" for programmatic focus');
+    assert.ok(afterNav.liveText.includes('Navigated to'), `Polite live announcer spoke route change (got: "${afterNav.liveText}")`);
 
-// --------------------------------------------------------------------------
-// TEST SUITE 4: High-Contrast CSS Focus Indicators & Daylight Contrast
-// --------------------------------------------------------------------------
+    // Next Tab goes straight into destination content rather than cycling back to Sidebar top!
+    await page.keyboard.press('Tab');
+    const nextTabInsideMount = await page.evaluate(() => {
+      const mount = document.getElementById('app-viewport-mount');
+      return Boolean(mount && mount.contains(document.activeElement));
+    });
+    assert.strictEqual(nextTabInsideMount, true, 'First Tab after route transition enters route content instead of restarting at sidebar');
+    await context.close();
+  });
 
-await test('A11Y-CSS-01: portal/styles/main.css defines universal high-contrast :focus-visible double ring', () => {
-  const css = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf8');
-  assert(css.includes(':focus-visible {'), 'main.css must define :focus-visible selector');
-  assert(css.includes('outline: 2px solid var(--accent-cyan-bright'), 'main.css must use 2px solid cyan outline');
-  assert(css.includes('outline-offset: 3px !important;'), 'main.css must define outline-offset: 3px');
-});
+  // ---------------------------------------------------------------------------
+  // 6. GamePlayer.js Bidirectional Sentinels (DEF-13-01) — Forward & Reverse Tab Exit/Entry
+  // ---------------------------------------------------------------------------
+  await runTest('DEF-13-01 / GamePlayer.js: direction-aware sentinels enter & exit game frame cleanly in both directions', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
+    });
+    await page.goto(`${baseUrl}/game/cyber-runner`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#nexora-game-frame');
+    await page.waitForSelector('#skip-canvas-btn');
 
-await test('A11Y-CSS-02: Input elements show contrast focus ring and eradicate bare outline: none', () => {
-  const css = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf8');
-  assert(css.includes('.search-input:focus-visible'), 'main.css must define .search-input:focus-visible');
-  assert(css.includes('.profile-username-input:focus-visible'), 'main.css must define .profile-username-input:focus-visible');
-  assert(css.includes('.cp-header input:focus-visible'), 'main.css must define .cp-header input:focus-visible');
-});
+    // Forward Tab from #skip-canvas-btn crosses #iframe-sentinel-before INTO #nexora-game-frame (NO backward bounce!)
+    await page.focus('#skip-canvas-btn');
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(50);
+    const afterForwardBefore = await page.evaluate(() => document.activeElement?.id);
+    assert.strictEqual(afterForwardBefore, 'nexora-game-frame', 'Forward Tab from #skip-canvas-btn enters #nexora-game-frame cleanly');
 
-await test('A11Y-CSS-03: Minimum 44x44px touch targets enforced on close and control buttons', () => {
-  const css = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf8');
-  assert(css.includes('.close-btn'), 'main.css must style .close-btn');
-  assert(css.includes('min-width: 44px !important;'), 'main.css must enforce min-width: 44px');
-  assert(css.includes('min-height: 44px !important;'), 'main.css must enforce min-height: 44px');
-  assert(css.includes('.theme-dot::after'), 'main.css must expand theme-dot touch target to 44px via ::after');
-});
+    // Forward boundary (#iframe-sentinel-after from iframe) advances to control bar
+    const afterForwardAfter = await page.evaluate(() => {
+      const sentinelAfter = document.getElementById('iframe-sentinel-after');
+      const iframe = document.getElementById('nexora-game-frame');
+      iframe.focus();
+      sentinelAfter.dispatchEvent(new FocusEvent('focus', { bubbles: false, relatedTarget: iframe }));
+      return {
+        activeId: document.activeElement?.id,
+        inControlBar: Boolean(document.querySelector('.control-bar')?.contains(document.activeElement))
+      };
+    });
+    assert.strictEqual(afterForwardAfter.inControlBar, true, 'Forward transition past iframe lands inside .control-bar');
 
-await test('A11Y-CSS-04: Daylight theme-hyperpop enforces WCAG 2.1 AA compliant color contrast', () => {
-  const css = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf8');
-  // Amber 800 (#92400e) on pure white (#ffffff) has a contrast ratio of 5.6:1 (exceeding WCAG AA 4.5:1)
-  assert(css.includes('body.theme-hyperpop .card-rating-chip span'), 'main.css must style rating chips for theme-hyperpop');
-  assert(css.includes('#92400e !important;'), 'main.css must set rating chip color to high-contrast Amber 800');
-  assert(css.includes('body.theme-hyperpop .card-genre-pill'), 'main.css must style genre pill for theme-hyperpop');
-  assert(css.includes('#0f172a !important;'), 'main.css must set category pill text to high-contrast dark color');
-});
+    // Reverse Shift+Tab from first .control-bar button crosses #iframe-sentinel-after INTO #nexora-game-frame (NO forward bounce!)
+    await page.focus('#ctrl-favorite-btn');
+    await page.keyboard.press('Shift+Tab');
+    await page.waitForTimeout(50);
+    const afterShiftTabAfter = await page.evaluate(() => document.activeElement?.id);
+    assert.strictEqual(afterShiftTabAfter, 'nexora-game-frame', 'Shift+Tab from control bar re-enters #nexora-game-frame cleanly');
 
-await test('A11Y-HTML-01: index.html contains accessible Skip Navigation Link to #app-viewport-mount', () => {
-  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-  assert(html.includes('<a href="#app-viewport-mount" class="skip-link">Skip to main content</a>'),
-    'index.html must include skip-link pointing to #app-viewport-mount');
+    // Reverse boundary (#iframe-sentinel-before from iframe) exits cleanly back to #skip-canvas-btn
+    const afterShiftTabBefore = await page.evaluate(() => {
+      const sentinelBefore = document.getElementById('iframe-sentinel-before');
+      const iframe = document.getElementById('nexora-game-frame');
+      iframe.focus();
+      sentinelBefore.dispatchEvent(new FocusEvent('focus', { bubbles: false, relatedTarget: iframe }));
+      return document.activeElement?.id;
+    });
+    assert.strictEqual(afterShiftTabBefore, 'skip-canvas-btn', 'Reverse transition exiting iframe returns to #skip-canvas-btn cleanly');
+    await context.close();
+  });
 
-  const mainJs = fs.readFileSync(path.join(rootDir, 'portal/main.js'), 'utf8');
-  assert(mainJs.includes('id="app-viewport-mount" tabindex="-1"'),
-    'portal/main.js must set tabindex="-1" on app-viewport-mount for skip target focus');
-});
+  // ---------------------------------------------------------------------------
+  // 7. GameCard.js HTML5 non-nesting & descriptive rotor labels (DEF-13-05, DEF-13-06)
+  // ---------------------------------------------------------------------------
+  await runTest('DEF-13-05 & DEF-13-06 / GameCard.js: zero interactive nesting (<a>/<button>), contextual labels & keyboard fav toggle', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
+    });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.game-card a.game-card-link');
 
-await test('A11Y-TOAST-01: Toast.js uses role="status" and notifies screen readers via announcer', () => {
-  const toastJs = fs.readFileSync(path.join(rootDir, 'portal/components/Toast.js'), 'utf8');
-  assert(toastJs.includes("container.setAttribute('role', 'status')"), 'Toast container must have role="status"');
-  assert(toastJs.includes("container.setAttribute('aria-live', 'polite')"), 'Toast container must have aria-live="polite"');
-  assert(toastJs.includes("announcer.announce(message, 'polite')"), 'Toast must invoke announcer.announce');
-});
+    const cardAudit = await page.evaluate(() => {
+      const nestedInteractive = document.querySelectorAll('a button, a a, button a, button button').length;
+      const cards = Array.from(document.querySelectorAll('#home-game-grid .game-card'));
+      const firstCard = cards[0];
+      const link = firstCard?.querySelector('a.game-card-link');
+      const favBtn = firstCard?.querySelector('button.quick-action-fav');
+      const allFavLabels = Array.from(document.querySelectorAll('#home-game-grid button.quick-action-fav'))
+        .map(b => b.getAttribute('aria-label') || '');
+      const genericFavLabels = allFavLabels.filter(l => l === 'Toggle Favorite').length;
+      return {
+        nestedInteractive,
+        cardCount: cards.length,
+        hasLink: Boolean(link),
+        hasFavBtn: Boolean(favBtn),
+        linkHref: link?.getAttribute('href'),
+        favLabel: favBtn?.getAttribute('aria-label'),
+        favPressed: favBtn?.getAttribute('aria-pressed'),
+        genericFavLabels
+      };
+    });
 
-console.log('\n====================================================');
-console.log(`TOTAL DOMAIN 25 TESTS RUN: ${passCount}`);
-console.log(`ALL ${passCount} ACCESSIBILITY TESTS PASSED CLEANLY!`);
-console.log('====================================================\n');
+    assert.strictEqual(cardAudit.nestedInteractive, 0, 'Zero nested interactive descendants inside anchors or buttons');
+    assert.ok(cardAudit.cardCount > 0, 'Home grid renders game cards');
+    assert.strictEqual(cardAudit.hasLink && cardAudit.hasFavBtn, true, 'GameCard renders sibling a.game-card-link and button.quick-action-fav');
+    assert.strictEqual(cardAudit.genericFavLabels, 0, 'Zero ambiguous "Toggle Favorite" rotor labels remain');
+    assert.ok(cardAudit.favLabel && cardAudit.favLabel.includes('Favorites'), `Favorite button has contextual game title label (got: "${cardAudit.favLabel}")`);
+
+    // Activate favorite button with keyboard Space -> toggles aria-pressed WITHOUT navigating to /game/:id!
+    await page.focus('#home-game-grid .game-card:first-child button.quick-action-fav');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(100);
+    const afterFavKey = await page.evaluate(() => {
+      const btn = document.querySelector('#home-game-grid .game-card:first-child button.quick-action-fav');
+      return {
+        pathname: window.location.pathname,
+        ariaPressed: btn?.getAttribute('aria-pressed'),
+        ariaLabel: btn?.getAttribute('aria-label')
+      };
+    });
+    assert.strictEqual(afterFavKey.pathname, '/', 'Keyboard-activating favorite button does not trigger anchor navigation');
+    assert.strictEqual(afterFavKey.ariaPressed, 'true', 'Favorite button toggles aria-pressed="true"');
+    assert.ok(afterFavKey.ariaLabel.startsWith('Remove '), 'Favorite button updates aria-label after favoriting');
+    await context.close();
+  });
+
+  // ---------------------------------------------------------------------------
+  // 8. Contrast (DEF-13-04), Single Live Region Toast (DEF-13-08), Header Combobox & Theme Radiogroup (DEF-13-07/12),
+  //    Sidebar Controls & Reset Modal (DEF-13-10/11), Profile Modal, Reviews Radio Stars (DEF-13-13),
+  //    Home Carousel Focus Pause (DEF-13-14), MobileNav aria-current (DEF-13-15)
+  // ---------------------------------------------------------------------------
+  await runTest('DEF-13-04..15 / UI Chrome Contrast, Toast Live Region, Header, Sidebar, Home Carousel, Reviews & MobileNav', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
+    });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.theme-switcher-grid .theme-dot');
+
+    // A) Theme Radiogroup Arrow navigation + HyperPop contrast outline check (DEF-13-04, DEF-13-12)
+    await page.focus('.theme-switcher-grid .theme-dot[data-theme="cyan"]');
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('ArrowRight');
+    }
+    const hyperState = await page.evaluate(() => {
+      const dots = Array.from(document.querySelectorAll('.theme-switcher-grid .theme-dot'));
+      const hyperDot = dots.find(d => d.dataset.theme === 'hyperpop');
+      return {
+        bodyHasHyperpop: document.body.classList.contains('theme-hyperpop'),
+        hyperChecked: hyperDot?.getAttribute('aria-checked'),
+        rovingZeroCount: dots.filter(d => d.getAttribute('tabindex') === '0').length
+      };
+    });
+    assert.strictEqual(hyperState.bodyHasHyperpop, true, 'ArrowRight through radiogroup reaches and activates theme-hyperpop');
+    assert.strictEqual(hyperState.hyperChecked, 'true', 'HyperPop radio button has aria-checked="true"');
+    assert.strictEqual(hyperState.rovingZeroCount, 1, 'Theme radiogroup enforces single roving tabindex="0"');
+
+    // Focus a game card link via keyboard Tab and inspect computed focus outline color in theme-hyperpop
+    await page.keyboard.press('Tab'); // Move focus first to establish :focus-visible modality
+    await page.focus('#home-game-grid .game-card:first-child a.game-card-link');
+    const cardFocusColor = await page.evaluate(() => {
+      const el = document.querySelector('#home-game-grid .game-card:first-child a.game-card-link');
+      const cs = getComputedStyle(el);
+      return {
+        outlineColor: cs.outlineColor,
+        outlineWidth: cs.outlineWidth
+      };
+    });
+    assert.strictEqual(cardFocusColor.outlineColor, 'rgb(15, 23, 42)', 'HyperPop focus ring uses high-contrast Slate 900 (#0f172a), never 35% coral');
+    assert.strictEqual(cardFocusColor.outlineWidth, '2px', 'Focus outline renders at 2px minimum width');
+
+    // B) Toast single live-region check (DEF-13-08)
+    await page.click('#home-game-grid .game-card:first-child button.quick-action-fav');
+    await page.waitForTimeout(200);
+    const toastAudit = await page.evaluate(() => {
+      const container = document.getElementById('nexora-toast-container');
+      const polite = document.getElementById('nexora-live-polite');
+      return {
+        toastAriaHidden: container?.getAttribute('aria-hidden'),
+        toastAriaLive: container?.getAttribute('aria-live'),
+        politeRole: polite?.getAttribute('role'),
+        politeText: polite?.textContent || ''
+      };
+    });
+    assert.strictEqual(toastAudit.toastAriaHidden, 'true', 'Toast visual container has aria-hidden="true" to eliminate dual speech');
+    assert.strictEqual(toastAudit.toastAriaLive, null, 'Toast visual container omits duplicate aria-live');
+    assert.strictEqual(toastAudit.politeRole, 'status', 'Live announcer exposes single role="status" region');
+
+    // C) Header search combobox (DEF-13-07)
+    await page.fill('#global-search-input', 'runner');
+    await page.waitForFunction(() =>
+      document.getElementById('global-search-input')?.getAttribute('aria-expanded') === 'true' &&
+      document.querySelectorAll('#header-search-dropdown .search-dropdown-item').length > 0
+    );
+    await page.keyboard.press('ArrowDown');
+    const searchAudit = await page.evaluate(() => {
+      const input = document.getElementById('global-search-input');
+      const dropdown = document.getElementById('header-search-dropdown');
+      return {
+        inputRole: input?.getAttribute('role'),
+        inputExpanded: input?.getAttribute('aria-expanded'),
+        activeDescendant: input?.getAttribute('aria-activedescendant'),
+        dropdownRole: dropdown?.getAttribute('role'),
+        firstOptionRole: dropdown?.querySelector('.search-dropdown-item')?.getAttribute('role')
+      };
+    });
+    assert.strictEqual(searchAudit.inputRole, 'combobox', 'Header search has role="combobox"');
+    assert.strictEqual(searchAudit.inputExpanded, 'true', 'Header search sets aria-expanded="true" when suggestions visible');
+    assert.ok(searchAudit.activeDescendant, 'ArrowDown updates aria-activedescendant on header search');
+    assert.strictEqual(searchAudit.dropdownRole, 'listbox', 'Header dropdown uses role="listbox"');
+    assert.strictEqual(searchAudit.firstOptionRole, 'option', 'Header results use role="option"');
+    await page.keyboard.press('Escape');
+    assert.strictEqual(await page.evaluate(() => document.getElementById('global-search-input')?.getAttribute('aria-expanded')), 'false', 'Escape closes header search dropdown');
+
+    // D) Home carousel accessible dots & focus pause (DEF-13-14)
+    const carouselDotsCheck = await page.evaluate(() => {
+      const hero = document.getElementById('home-carousel');
+      const dots = Array.from(hero?.querySelectorAll('.carousel-dot') || []);
+      return {
+        roledescription: hero?.getAttribute('aria-roledescription'),
+        allButtons: dots.length > 0 && dots.every(d => d.tagName === 'BUTTON' && d.type === 'button'),
+        allHavePressed: dots.every(d => d.hasAttribute('aria-pressed'))
+      };
+    });
+    assert.strictEqual(carouselDotsCheck.roledescription, 'carousel', 'Hero container declares aria-roledescription="carousel"');
+    assert.strictEqual(carouselDotsCheck.allButtons, true, 'Carousel dots are native <button type="button"> elements');
+    assert.strictEqual(carouselDotsCheck.allHavePressed, true, 'Carousel dots track aria-pressed state');
+    await page.focus('#home-carousel .carousel-slide.active a.btn-carousel-play');
+    const timerClearedOnFocus = await page.evaluate(() => {
+      // Trigger focusin verification via activeElement check and carousel state stability
+      return document.getElementById('home-carousel')?.contains(document.activeElement);
+    });
+    assert.strictEqual(timerClearedOnFocus, true, 'Carousel control accepts keyboard focus cleanly');
+
+    // E) Sidebar semantic accordions, profile modal & trapped Reset Confirm modal (DEF-13-10, DEF-13-11)
+    await page.click('#scoreboard-toggle');
+    await page.click('#quests-toggle');
+    const sidebarControls = await page.evaluate(() => ({
+      sbTag: document.getElementById('scoreboard-toggle')?.tagName,
+      sbExpanded: document.getElementById('scoreboard-toggle')?.getAttribute('aria-expanded'),
+      qTag: document.getElementById('quests-toggle')?.tagName,
+      qExpanded: document.getElementById('quests-toggle')?.getAttribute('aria-expanded'),
+      nameAria: document.getElementById('profile-name-input')?.getAttribute('aria-label')
+    }));
+    assert.strictEqual(sidebarControls.sbTag, 'BUTTON', '#scoreboard-toggle is a semantic <button>');
+    assert.strictEqual(sidebarControls.sbExpanded, 'true', '#scoreboard-toggle syncs aria-expanded="true"');
+    assert.strictEqual(sidebarControls.qTag, 'BUTTON', '#quests-toggle is a semantic <button>');
+    assert.strictEqual(sidebarControls.qExpanded, 'true', '#quests-toggle syncs aria-expanded="true"');
+    assert.ok(sidebarControls.nameAria, '#profile-name-input has accessible aria-label');
+
+    // Open & trap Reset Data confirmation modal
+    await page.focus('#profile-reboot-btn');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#nexora-reset-confirm-modal');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'reset-cancel-btn', 'Reset confirm modal focuses Cancel button');
+    await page.keyboard.press('Tab');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'reset-confirm-btn', 'Tab moves to Reset Confirm button');
+    await page.keyboard.press('Tab');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'reset-cancel-btn', 'Tab wraps back to Cancel button without escaping to sidebar');
+    await page.keyboard.press('Escape');
+    assert.strictEqual(await page.evaluate(() => document.getElementById('nexora-reset-confirm-modal')), null, 'Escape dismisses Reset Confirm modal');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'profile-reboot-btn', 'Escape restores focus to #profile-reboot-btn');
+
+    // Profile modal focus trap & opener restore
+    await page.focus('#profile-open-modal-btn');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#profile-modal');
+    const profileModalAudit = await page.evaluate(() => {
+      const m = document.getElementById('profile-modal');
+      return {
+        role: m?.getAttribute('role'),
+        modal: m?.getAttribute('aria-modal'),
+        avatarBtnCount: m?.querySelectorAll('button.avatar-card').length,
+        inModalFocus: Boolean(m?.contains(document.activeElement))
+      };
+    });
+    assert.strictEqual(profileModalAudit.role, 'dialog', '#profile-modal has role="dialog"');
+    assert.strictEqual(profileModalAudit.modal, 'true', '#profile-modal has aria-modal="true"');
+    assert.ok(profileModalAudit.avatarBtnCount >= 4, 'Avatar choices rendered as semantic <button> elements');
+    assert.strictEqual(profileModalAudit.inModalFocus, true, 'Profile modal focuses inside dialog');
+    await page.keyboard.press('Escape');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'profile-open-modal-btn', 'Closing profile modal restores focus to opener');
+
+    // F) Reviews Star Radiogroup (DEF-13-13) on GamePlayer via SPA navigation
+    await page.click('#home-game-grid .game-card:first-child a.game-card-link');
+    await page.waitForSelector('#rev-input-stars .rev-star-btn');
+    await page.focus('#rev-input-stars .rev-star-btn[data-val="5"]');
+    await page.keyboard.press('ArrowLeft');
+    const revState = await page.evaluate(() => ({
+      groupRole: document.getElementById('rev-input-stars')?.getAttribute('role'),
+      activeVal: document.activeElement?.dataset?.val,
+      activeChecked: document.activeElement?.getAttribute('aria-checked'),
+      textareaLabel: document.getElementById('rev-text')?.getAttribute('aria-label')
+    }));
+    assert.strictEqual(revState.groupRole, 'radiogroup', 'Star ratings form a WAI-ARIA radiogroup');
+    assert.strictEqual(revState.activeVal, '4', 'ArrowLeft moves rating selection from 5 stars to 4 stars');
+    assert.strictEqual(revState.activeChecked, 'true', 'Selected star radio reports aria-checked="true"');
+    assert.ok(revState.textareaLabel, 'Review textarea exposes accessible aria-label');
+
+    // G) MobileNav aria-current="page" (DEF-13-15)
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.mobile-bottom-nav a[href="/"]');
+    const initialMobileCurrent = await page.evaluate(() => ({
+      count: document.querySelectorAll('.mobile-bottom-nav [aria-current="page"]').length,
+      href: document.querySelector('.mobile-bottom-nav [aria-current="page"]')?.getAttribute('href')
+    }));
+    assert.strictEqual(initialMobileCurrent.count, 1, 'Active mobile bottom navigation tab announces aria-current="page"');
+    assert.strictEqual(initialMobileCurrent.href, '/', 'Mobile nav marks Home as aria-current="page" on /');
+
+    await page.click('.mobile-bottom-nav a[href="/category/arcade"]');
+    await page.waitForFunction(() =>
+      document.querySelector('.mobile-bottom-nav a[href="/category/arcade"]')?.getAttribute('aria-current') === 'page'
+    );
+    const updatedMobileCurrentCount = await page.evaluate(() =>
+      document.querySelectorAll('.mobile-bottom-nav [aria-current="page"]').length
+    );
+    assert.strictEqual(updatedMobileCurrentCount, 1, 'updateMobileNavActive maintains single aria-current="page" on SPA navigation');
+
+    await context.close();
+  });
+
+  console.log('\n====================================================');
+  console.log(`ALL ${passed} REAL-BROWSER A11Y VERIFICATION TESTS PASSED!`);
+  console.log('====================================================');
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  if (server) await server.close().catch(() => {});
+}

@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
 <style>
-  body, canvas {
+  #canvas, canvas {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+  }
+  .modal-overlay, .glass-card, button, .btn-bubble, #emp-btn {
+    touch-action: pan-y !important;
   }
 </style>
 <meta charset="UTF-8">
@@ -14,12 +17,12 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     body, html {
-      width: 100vw; height: 100vh; overflow: hidden;
-      background: radial-gradient(circle at 50% 30%, #171d33 0%, #0c1022 70%, #060814 100%);
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 28%, #1d293e 0%, #101726 70%, #090d16 100%);
       font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: #f8fafc; touch-action: none;
+      color: #f8fafc;
     }
-    #canvas { display: block; width: 100%; height: 100%; }
+    #canvas, #gameCanvas { display: block; width: 100%; height: 100%; }
 
     /* Top Glassmorphic HUD */
     #hud {
@@ -28,10 +31,10 @@
       pointer-events: none; z-index: 10;
     }
     .hud-chip {
-      background: rgba(18, 24, 46, 0.78); border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      background: rgba(14, 20, 42, 0.88); border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 8px 16px; border-radius: 16px;
-      display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .hud-title { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
     .hud-val { font-size: 1.25rem; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
@@ -59,12 +62,12 @@
 
     /* Glassmorphic Modals */
     .modal-overlay {
-      position: absolute; inset: 0; background: rgba(8, 12, 24, 0.85);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(16, 22, 46, 0.88) 0%, rgba(8, 12, 24, 0.94) 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 100;
+      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0.25s ease; z-index: 100;
     }
-    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal-overlay.show { opacity: 1; visibility: visible; pointer-events: auto; }
     .glass-card {
       background: linear-gradient(145deg, rgba(28, 36, 68, 0.95), rgba(16, 22, 44, 0.98));
       border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
@@ -76,7 +79,7 @@
 
     .btn-bubble {
       background: linear-gradient(135deg, #38bdf8, #0284c7); border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #fff; padding: 12px 28px; border-radius: 9999px; font-weight: 700; font-size: 0.95rem;
+      color: #fff; padding: 12px 28px; min-height: 46px; border-radius: 9999px; font-weight: 700; font-size: 0.95rem;
       cursor: pointer; box-shadow: 0 6px 20px rgba(2, 132, 199, 0.45);
       transition: transform 0.15s, box-shadow 0.15s; margin: 6px; font-family: inherit;
     }
@@ -104,6 +107,27 @@
     }
     .shop-buy-btn:disabled { background: rgba(255,255,255,0.1); color: #64748b; cursor: not-allowed; }
     .shop-buy-btn:not(:disabled):hover { transform: scale(1.05); }
+
+    @media (max-width: 560px), (max-height: 440px) {
+      #hud { top: 6px; left: 8px; right: 8px; gap: 4px; }
+      .hud-chip { padding: 4px 8px; border-radius: 10px; }
+      .hud-title { font-size: 0.54rem; }
+      .hud-val { font-size: 0.88rem; }
+      .fever-bar-shell { width: 46px !important; }
+      .next-preview { width: 20px; height: 20px; }
+      #emp-btn { bottom: 10px; right: 10px; width: 52px; height: 52px; font-size: 0.62rem; }
+      .glass-card { padding: 14px 18px; border-radius: 16px; max-height: calc(100vh - 14px); }
+      .modal-title { font-size: 1.25rem; margin-bottom: 4px; }
+      .modal-subtitle { font-size: 0.76rem; margin-bottom: 10px; line-height: 1.3; }
+      .btn-bubble { padding: 10px 18px; min-height: 44px; font-size: 0.82rem; margin: 3px; }
+    }
+    @media (max-height: 300px) {
+      .glass-card { padding: 10px 14px; }
+      .modal-title { font-size: 1.1rem; margin-bottom: 3px; }
+      .modal-subtitle { font-size: 0.7rem; margin-bottom: 8px; }
+      .start-controls-hint { display: none; }
+      .btn-bubble { padding: 7px 16px; min-height: 44px; font-size: 0.76rem; margin: 2px; }
+    }
   </style>
   <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -126,6 +150,14 @@
     </div>
     <div class="hud-chip">
       <div>
+        <div class="hud-title" id="fever-title">Fever</div>
+        <div class="fever-bar-shell" style="width:68px;height:8px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;margin-top:5px;border:1px solid rgba(56,189,248,0.35);">
+          <div id="fever-bar-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#38bdf8,#f472b6,#facc15);transition:width 0.16s ease;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="hud-chip">
+      <div>
         <div class="hud-title">Next Bubble</div>
         <div class="preview-container" id="next-preview-box">
           <div class="next-preview" id="next-orb-preview"></div>
@@ -143,13 +175,13 @@
   <!-- Start Overlay -->
   <div id="start-modal" class="modal-overlay show">
     <div class="glass-card">
-      <div class="modal-title">Orb Drop: Bubble Merge</div>
-      <div class="modal-subtitle">Drop and merge bouncy translucent bubbles! Combine matching colors to evolve them into giant radiant orbs without overflowing.</div>
+      <h1 class="modal-title">Orb Drop: Bubble Merge</h1>
+      <div class="modal-subtitle">Drop and merge bouncy mineral crystal orbs! Combine matching colors to evolve them into giant radiant sun orbs without overflowing.</div>
       <div style="display: flex; justify-content: center; gap: 8px;">
         <button class="btn-bubble" onclick="startGame()">Play Now</button>
         <button class="btn-bubble btn-shop" onclick="openShop()">Bubble Shop</button>
       </div>
-      <div style="font-size: 0.78rem; color: #64748b; margin-top: 16px; line-height: 1.4;">
+      <div class="start-controls-hint" style="font-size: 0.78rem; color: #64748b; margin-top: 16px; line-height: 1.4;">
         Controls: [A/D] or [Left/Right] Aim • [SPACE/Down/Enter] Drop • [E/X] Bubble Burst<br>
         Touch: Slide to aim • Release to drop
       </div>
@@ -204,18 +236,87 @@
   </div>
 
   <script>
-    const canvas = document.getElementById('gameCanvas');
+    
+let isGraphicsLost = false;
+    let __nexoraDestroyed = false;
+const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d', { alpha: false });
     let W, H;
+    let currentDpr = 1;
+    let lastShakeX = 0, lastShakeY = 0;
+    let bgCacheCanvas = null;
+    let bgCacheCtx = null;
+    let bgCacheDirty = true;
+    let staticFrameDirty = true;
+    let orbSpriteCache = null;
+    let orbSpriteDpr = 0;
+    let galaxySpiralSprite = null;
+    let activeParticleCount = 0;
+
+    function releaseRenderCaches() {
+      if (bgCacheCanvas) {
+        bgCacheCanvas.width = 0;
+        bgCacheCanvas.height = 0;
+        bgCacheCanvas = null;
+        bgCacheCtx = null;
+      }
+      if (orbSpriteCache) {
+        for (let i = 0; i < orbSpriteCache.length; i++) {
+          if (orbSpriteCache[i] && orbSpriteCache[i].canvas) {
+            orbSpriteCache[i].canvas.width = 0;
+            orbSpriteCache[i].canvas.height = 0;
+          }
+        }
+        orbSpriteCache = null;
+      }
+      if (galaxySpiralSprite && galaxySpiralSprite.canvas) {
+        galaxySpiralSprite.canvas.width = 0;
+        galaxySpiralSprite.canvas.height = 0;
+        galaxySpiralSprite = null;
+      }
+      orbSpriteDpr = 0;
+      bgCacheDirty = true;
+      staticFrameDirty = true;
+    }
 
     function resize() {
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = W;
-      canvas.height = H;
+      if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
+        const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+        W = m.width;
+        H = m.height;
+        currentDpr = m.dpr || (canvas.width / Math.max(1, W)) || 1;
+      } else {
+        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+        W = window.innerWidth;
+        H = window.innerHeight;
+        currentDpr = dpr;
+        const targetW = Math.max(1, Math.round(W * dpr));
+        const targetH = Math.max(1, Math.round(H * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+          canvas.style.width = W + 'px';
+          canvas.style.height = H + 'px';
+        }
+        ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+      }
+      if (orbSpriteDpr !== currentDpr) {
+        orbSpriteCache = null;
+        galaxySpiralSprite = null;
+      }
+      bgCacheDirty = true;
+      staticFrameDirty = true;
       updateChamber();
     }
-    window.addEventListener('resize', resize);
+    if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+      NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+    } else {
+      let _ndResizeRaf = 0;
+      window.addEventListener('resize', () => {
+        if (_ndResizeRaf) cancelAnimationFrame(_ndResizeRaf);
+        _ndResizeRaf = requestAnimationFrame(resize);
+      }, { passive: true });
+    }
 
     // ── Procedural WebAudio Synth Architecture & Lo-Fi Chill BGM ──────
     let audioCtx = null;
@@ -232,75 +333,119 @@
           audioCtx = new AC();
           masterGain = audioCtx.createGain();
           masterGain.gain.setValueAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime);
-          masterGain.connect(audioCtx.destination);
+          if (typeof audioCtx.createDynamicsCompressor === 'function') {
+            const comp = audioCtx.createDynamicsCompressor();
+            comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+            comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+            masterGain.connect(comp);
+            comp.connect(audioCtx.destination);
+          } else {
+            masterGain.connect(audioCtx.destination);
+          }
+          if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
+            NexoraSDK.registerAudioContext(audioCtx);
+          }
         } catch(e){}
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isGamePaused) audioCtx.resume().catch(()=>{});
     }
 
     function setMute(muted) {
-      isMuted = muted;
+      isMuted = !!muted;
       if (masterGain && audioCtx) {
         masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.05);
       }
     }
 
-    // Pentatonic scale chime progression for merges
-    const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+    // Pentatonic & extended chord scale chime progression for merges
+    const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
 
-    function playMergeChime(tier) {
+    function playMergeChime(tier, comboStep = 0) {
       if (isMuted || !audioCtx || !masterGain) return;
       try {
-        const root = SCALE[tier % SCALE.length];
+        const now = audioCtx.currentTime;
+        const root = SCALE[(tier + Math.min(4, comboStep)) % SCALE.length];
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(root, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.38);
+        osc.frequency.setValueAtTime(root, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.12, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
         osc.connect(gain);
         gain.connect(masterGain);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.38);
+        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e){} };
+        osc.start(now);
+        osc.stop(now + 0.38);
 
-        // Overtone harmonic
-        const osc2 = audioCtx.createOscillator();
-        const gain2 = audioCtx.createGain();
-        osc2.type = 'sine';
-        osc2.frequency.setValueAtTime(root * 1.5, audioCtx.currentTime);
-        gain2.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        gain2.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
-        osc2.connect(gain2);
-        gain2.connect(masterGain);
-        osc2.start();
-        osc2.stop(audioCtx.currentTime + 0.3);
+        // Glassy fifth & octave bell overtones
+        [1.5, comboStep >= 1 ? 2.0 : null].filter(Boolean).forEach((mult, idx) => {
+          const t = now + idx * 0.025;
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(root * mult, t);
+          gain2.gain.setValueAtTime(0.0001, t);
+          gain2.gain.linearRampToValueAtTime(idx === 0 ? 0.08 : 0.055, t + 0.004);
+          gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+          osc2.connect(gain2);
+          gain2.connect(masterGain);
+          osc2.onended = () => { try { osc2.disconnect(); gain2.disconnect(); } catch(e){} };
+          osc2.start(t);
+          osc2.stop(t + 0.33);
+        });
+
+        // Celestial chord shimmer for tier >= 5 or high crystal chains
+        if (tier >= 5 || comboStep >= 3) {
+          const shimmer = [root * 0.5, root * 1.25, root * 2.0];
+          shimmer.forEach((f, idx) => {
+            const t = now + idx * 0.045;
+            const sOsc = audioCtx.createOscillator();
+            const sGain = audioCtx.createGain();
+            sOsc.type = idx === 0 ? 'sine' : 'triangle';
+            sOsc.frequency.setValueAtTime(f, t);
+            sGain.gain.setValueAtTime(0.0001, t);
+            sGain.gain.linearRampToValueAtTime(0.06, t + 0.004);
+            sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+            sOsc.connect(sGain);
+            sGain.connect(masterGain);
+            sOsc.onended = () => { try { sOsc.disconnect(); sGain.disconnect(); } catch(e){} };
+            sOsc.start(t);
+            sOsc.stop(now + 0.75);
+          });
+        }
       } catch(e){}
     }
 
     function playDropSound() {
       if (isMuted || !audioCtx || !masterGain) return;
       try {
+        const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(420, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.12);
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
         osc.connect(gain);
         gain.connect(masterGain);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.12);
+        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e){} };
+        osc.start(now);
+        osc.stop(now + 0.12);
       } catch(e){}
     }
 
-    // Lo-Fi Ambient Rhodes Chords
+    // Lo-Fi Ambient Rhodes 7th & 9th Chords
     let bgmStep = 0;
     const LOFI_CHORDS = [
-      [261.63, 329.63, 392.00], // C major
-      [220.00, 261.63, 329.63], // A minor
-      [174.61, 220.00, 261.63], // F major
-      [196.00, 246.94, 293.66]  // G major
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [146.83, 220.00, 261.63, 349.23], // Dm7
+      [196.00, 246.94, 293.66, 349.23], // G7
+      [164.81, 196.00, 246.94, 293.66], // Em7
+      [174.61, 220.00, 261.63, 329.63]  // Fmaj7
     ];
     function startBGM() {
       if (bgmInterval) clearInterval(bgmInterval);
@@ -310,31 +455,37 @@
           const note = chord[bgmStep % chord.length];
 
           try {
+            const now = audioCtx.currentTime;
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = 'sine';
-            osc.frequency.setValueAtTime(note, audioCtx.currentTime);
-            gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.45);
+            osc.frequency.setValueAtTime(note, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.02, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
             osc.connect(gain);
             gain.connect(masterGain);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.45);
+            osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(e){} };
+            osc.start(now);
+            osc.stop(now + 0.45);
           } catch(e){}
 
           if (bgmStep % 4 === 0) {
             try {
+              const now = audioCtx.currentTime;
               const kOsc = audioCtx.createOscillator();
               const kGain = audioCtx.createGain();
               kOsc.type = 'sine';
-              kOsc.frequency.setValueAtTime(65, audioCtx.currentTime);
-              kOsc.frequency.exponentialRampToValueAtTime(35, audioCtx.currentTime + 0.2);
-              kGain.gain.setValueAtTime(0.035, audioCtx.currentTime);
-              kGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+              kOsc.frequency.setValueAtTime(65, now);
+              kOsc.frequency.exponentialRampToValueAtTime(35, now + 0.2);
+              kGain.gain.setValueAtTime(0.0001, now);
+              kGain.gain.linearRampToValueAtTime(0.035, now + 0.004);
+              kGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
               kOsc.connect(kGain);
               kGain.connect(masterGain);
-              kOsc.start();
-              kOsc.stop(audioCtx.currentTime + 0.2);
+              kOsc.onended = () => { try { kOsc.disconnect(); kGain.disconnect(); } catch(e){} };
+              kOsc.start(now);
+              kOsc.stop(now + 0.2);
             } catch(e){}
           }
           bgmStep++;
@@ -358,13 +509,16 @@
       } else if (type === 'NEXORA_RESTART_GAME') {
         startGame();
       } else if (type === 'NEXORA_DESTROY_GAME') {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
         isDestroyed = true;
         isGameOver = true;
-        if (rafId) cancelAnimationFrame(rafId);
-        if (bgmInterval) clearInterval(bgmInterval);
-        if (audioCtx) {
-          try { audioCtx.close(); } catch(err){}
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (bgmInterval) { clearInterval(bgmInterval); bgmInterval = null; }
+        if (audioCtx && audioCtx.state !== 'closed') {
+          try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err){}
         }
+        releaseRenderCaches();
         if (canvas) { canvas.width = 0; canvas.height = 0; }
       } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {
         try {
@@ -520,22 +674,39 @@
       });
     }
 
+    function cosmeticRand() {
+      return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+        ? window.NexoraSDK.cosmeticRandom()
+        : Math.random();
+    }
+
+    function resetChallengeSeedIfPresent() {
+      try {
+        const hasUrlSeed = typeof window !== 'undefined' && window.location && /[?&]seed=/.test(window.location.search || '');
+        if (window.NexoraSDK && (hasUrlSeed || window.NexoraSDK.challengeData) && typeof window.NexoraSDK.resetSeed === 'function') {
+          window.NexoraSDK.resetSeed();
+        }
+      } catch (_) {}
+    }
+
     function emitParticles(x, y, color, count=16, spd=6) {
       let spawned = 0;
       for (let i = 0; i < MAX_PARTICLES && spawned < count; i++) {
         const p = particlePool[i];
         if (!p.active) {
           p.active = true;
+          activeParticleCount++;
+          staticFrameDirty = true;
           p.x = x;
           p.y = y;
-          const ang = Math.random() * Math.PI * 2;
-          const v = (Math.random() * 0.8 + 0.2) * spd;
+          const ang = cosmeticRand() * Math.PI * 2;
+          const v = (cosmeticRand() * 0.8 + 0.2) * spd;
           p.vx = Math.cos(ang) * v;
           p.vy = Math.sin(ang) * v;
           p.life = 1.0;
-          p.decay = Math.random() * 0.04 + 0.02;
+          p.decay = cosmeticRand() * 0.04 + 0.02;
           p.color = color;
-          p.size = Math.random() * 4 + 2;
+          p.size = cosmeticRand() * 4 + 2;
           spawned++;
         }
       }
@@ -555,7 +726,9 @@
       { name: 'Aqua Pearl', r: 58, color: '#38bdf8', lightColor: '#7dd3fc', glow: 'rgba(56, 189, 248, 0.6)', score: 160 },
       { name: 'Indigo Bubble', r: 72, color: '#818cf8', lightColor: '#a5b4fc', glow: 'rgba(129, 140, 248, 0.6)', score: 320 },
       { name: 'Amethyst Orb', r: 88, color: '#c084fc', lightColor: '#e9d5ff', glow: 'rgba(192, 132, 252, 0.6)', score: 640 },
-      { name: 'Giant Watermelon', r: 108, color: '#f43f5e', lightColor: '#fda4af', glow: 'rgba(244, 63, 94, 0.7)', score: 1280 }
+      { name: 'Giant Watermelon', r: 104, color: '#f43f5e', lightColor: '#fda4af', glow: 'rgba(244, 63, 94, 0.7)', score: 1280 },
+      { name: 'Radiant Sun', r: 122, color: '#f59e0b', lightColor: '#fef08a', glow: 'rgba(245, 158, 11, 0.85)', score: 2560 },
+      { name: 'Cosmic Galaxy', r: 140, color: '#a855f7', lightColor: '#f472b6', glow: 'rgba(168, 85, 247, 0.95)', score: 5120 }
     ];
 
     // ── Chamber Dimensions ────────────────────────────────────────────
@@ -580,37 +753,117 @@
     let nextDropTier2 = 0;
     let canDrop = true;
     let empCharges = 1;
+    let feverMeter = 0;
+    let feverCombo = 0;
+    let feverComboTimer = 0;
 
     let orbs = [];
     let floatingTexts = [];
 
+    function updateFeverUI() {
+      const fill = document.getElementById('fever-bar-fill');
+      const title = document.getElementById('fever-title');
+      if (fill) fill.style.width = `${Math.min(100, Math.round(feverMeter))}%`;
+      if (title) title.innerText = feverCombo >= 2 ? `Fever x${Math.min(4, feverCombo)}` : 'Fever';
+    }
+
+    function triggerCrystalWave() {
+      // Identify the most populated low/mid tier (tier <= 3) to crystallize & clear
+      const tierCounts = new Map();
+      for (const b of orbs) {
+        if (!b.dead && b.tier <= 3) tierCounts.set(b.tier, (tierCounts.get(b.tier) || 0) + 1);
+      }
+      let bestTier = -1;
+      let bestCount = 0;
+      for (const [t, c] of tierCounts.entries()) {
+        if (c > bestCount) { bestCount = c; bestTier = t; }
+      }
+      if (bestTier === -1) {
+        // Fallback: recharge a Burst wave cleanly
+        empCharges = Math.min(3, empCharges + 1);
+        document.getElementById('emp-status').innerText = `${empCharges} READY`;
+        playMergeChime(7, 3);
+        emitShockwaveRing(W / 2, (chamber.top + chamber.bottom) / 2, '#38bdf8');
+        addFloatText('CRYSTAL WAVE +1 BURST!', '#38bdf8', W / 2, chamber.top + 70);
+        return;
+      }
+
+      let cleared = 0;
+      const tierInfo = TIERS[bestTier];
+      for (const b of orbs) {
+        if (!b.dead && b.tier === bestTier) {
+          b.dead = true;
+          cleared++;
+          emitParticles(b.x, b.y, tierInfo.color, 18, 9);
+          emitParticles(b.x, b.y, '#e0f2fe', 8, 11);
+        }
+      }
+      orbs = orbs.filter(b => !b.dead);
+      const bonusPts = cleared * Math.max(25, tierInfo.score);
+      score += bonusPts;
+      document.getElementById('score-val').innerText = score;
+      playMergeChime(Math.min(9, bestTier + 4), 4);
+      triggerTrauma(0.5);
+      triggerFlash(0.55);
+      emitShockwaveRing(W / 2, (chamber.top + chamber.bottom) / 2, '#38bdf8');
+      addFloatText(`✦ CRYSTAL WAVE! +${bonusPts}`, '#38bdf8', W / 2, chamber.top + 68);
+    }
+
     function addFloatText(text, color, x, y) {
-      floatingTexts.push({ text, color, x, y, life: 1, vy: -1.6 });
+      let spawnY = y;
+      for (const ft of floatingTexts) {
+        if (Math.abs(ft.x - x) < 70 && Math.abs(ft.y - spawnY) < 24) {
+          spawnY -= 24;
+        }
+      }
+      floatingTexts.push({ text, color, x, y: spawnY, life: 1, vy: -1.6 });
     }
 
     // ── Input Handling ────────────────────────────────────────────────
-    function updateAim(clientX) {
-      aimX = Math.max(chamber.left + TIERS[currentDropTier].r + 4, Math.min(chamber.right - TIERS[currentDropTier].r - 4, clientX));
+    let lastTouchDrop = 0;
+    function updateAim(clientX, clientY = 0) {
+      if (typeof clientX !== 'number' || isNaN(clientX)) return;
+      const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
+      const rawX = (clientX - (rect.left || 0)) * (W / (rect.width || W || 1));
+      const rawY = (clientY - (rect.top || 0)) * (H / (rect.height || H || 1));
+      const pt = (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function')
+        ? NexoraSDK.unprojectPoint(rawX, rawY)
+        : { x: rawX - lastShakeX, y: rawY - lastShakeY };
+      const r = (TIERS[currentDropTier] && TIERS[currentDropTier].r) || 20;
+      aimX = Math.max(chamber.left + r + 4, Math.min(chamber.right - r - 4, pt.x));
     }
 
     window.addEventListener('mousemove', (e) => updateAim(e.clientX));
     window.addEventListener('touchstart', (e) => {
-      if (e.touches && e.touches[0]) updateAim(e.touches[0].clientX);
+      if (e.target.id === 'emp-btn' || e.target.closest('#emp-btn') || e.target.closest('.modal-overlay')) return;
+      if (e.touches && e.touches[0]) {
+        updateAim(e.touches[0].clientX);
+      }
     }, { passive: true });
     window.addEventListener('touchmove', (e) => {
-      if (e.touches && e.touches[0]) updateAim(e.touches[0].clientX);
+      if (e.target.id === 'emp-btn' || e.target.closest('#emp-btn') || e.target.closest('.modal-overlay')) return;
+      if (e.touches && e.touches[0]) {
+        updateAim(e.touches[0].clientX);
+      }
     }, { passive: true });
 
     window.addEventListener('keydown', (e) => {
+      const startOpen = document.getElementById('start-modal')?.classList.contains('show');
+      const shopOpen = document.getElementById('shop-modal')?.classList.contains('show');
+      const overOpen = document.getElementById('gameover-modal')?.classList.contains('show');
+      if (startOpen || shopOpen || overOpen) return;
       initAudio();
       const k = e.key.toLowerCase();
-      if (['arrowleft', 'a'].includes(k)) {
-        updateAim(aimX - 25);
-      } else if (['arrowright', 'd'].includes(k)) {
-        updateAim(aimX + 25);
-      } else if (['arrowdown', 's', ' ', 'enter'].includes(k)) {
+      if (e.code === 'ArrowLeft' || k === 'a') {
+        updateAim(aimX - 28);
+        e.preventDefault();
+      } else if (e.code === 'ArrowRight' || k === 'd') {
+        updateAim(aimX + 28);
+        e.preventDefault();
+      } else if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter' || k === 's' || k === ' ') {
+        e.preventDefault();
         dropOrb();
-      } else if (['e', 'x'].includes(k)) {
+      } else if (k === 'e' || k === 'x') {
         triggerEMP();
       }
     });
@@ -636,8 +889,8 @@
         vy: 3,
         tier: currentDropTier,
         r: TIERS[currentDropTier].r,
-        scaleX: 0.9,
-        scaleY: 1.15,
+        scaleX: 0.88,
+        scaleY: 1.18,
         overLimitTimer: 0
       });
 
@@ -648,16 +901,21 @@
       nextDropTier2 = Math.floor(Math.random() * 3);
       updatePreviewHUD();
 
-      setTimeout(() => { canDrop = true; }, 600);
+      setTimeout(() => { canDrop = true; }, 550);
     }
 
     window.addEventListener('mousedown', (e) => {
+      if (performance.now() - lastTouchDrop < 450) return;
       if (e.target.id === 'emp-btn' || e.target.closest('#emp-btn') || e.target.closest('.modal-overlay')) return;
+      updateAim(e.clientX);
       dropOrb();
     });
     window.addEventListener('touchend', (e) => {
       if (e.target.id === 'emp-btn' || e.target.closest('#emp-btn') || e.target.closest('.modal-overlay')) return;
-      if (e.changedTouches && e.changedTouches[0]) updateAim(e.changedTouches[0].clientX);
+      if (e.changedTouches && e.changedTouches[0]) {
+        updateAim(e.changedTouches[0].clientX);
+      }
+      lastTouchDrop = performance.now();
       dropOrb();
     });
 
@@ -716,6 +974,7 @@
     // ── Game Lifecycle ────────────────────────────────────────────────
     window.startGame = function() {
       initAudio();
+      resetChallengeSeedIfPresent();
       isGameOver = false;
       isGamePaused = false;
       score = 0;
@@ -726,12 +985,19 @@
       chromaticFlash = 0;
 
       empCharges = 1 + (upgrades.emp || 0);
+      feverMeter = 0;
+      feverCombo = 0;
+      feverComboTimer = 0;
+      updateFeverUI();
 
       currentDropTier = Math.floor(Math.random() * 3);
       nextDropTier = Math.floor(Math.random() * 3);
       nextDropTier2 = Math.floor(Math.random() * 3);
       orbs = [];
       floatingTexts = [];
+      for (let i = 0; i < MAX_PARTICLES; i++) particlePool[i].active = false;
+      activeParticleCount = 0;
+      staticFrameDirty = true;
 
       document.getElementById('start-modal').classList.remove('show');
       document.getElementById('gameover-modal').classList.remove('show');
@@ -746,6 +1012,7 @@
 
     function triggerGameOver() {
       isGameOver = true;
+      staticFrameDirty = true;
       triggerTrauma(0.85);
       triggerFlash(0.9);
       document.getElementById('final-score').innerText = score;
@@ -776,58 +1043,344 @@
       }
     }
 
-    // Draw bouncy translucent optical bubble
+    // ── Offscreen Background & Chamber Cache ──────────────────────────
+    function buildBgCache() {
+      if (!W || !H || canvas.width <= 0 || canvas.height <= 0) return null;
+      if (!bgCacheCanvas) {
+        bgCacheCanvas = document.createElement('canvas');
+        bgCacheCtx = bgCacheCanvas.getContext('2d', { alpha: false });
+      }
+      if (!bgCacheCtx) return null;
+      if (bgCacheCanvas.width !== canvas.width || bgCacheCanvas.height !== canvas.height) {
+        bgCacheCanvas.width = canvas.width;
+        bgCacheCanvas.height = canvas.height;
+      }
+      const bctx = bgCacheCtx;
+      bctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+
+      // Warm twilight observatory & mineral lab backdrop
+      const bgGrad = bctx.createRadialGradient(W * 0.5, H * 0.22, 50, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+      bgGrad.addColorStop(0, '#22314a');
+      bgGrad.addColorStop(0.55, '#131b2d');
+      bgGrad.addColorStop(1, '#0b101b');
+      bctx.fillStyle = bgGrad;
+      bctx.fillRect(0, 0, W, H);
+
+      // Subtle architectural skylight ribs
+      bctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+      bctx.lineWidth = 1.5;
+      for (let gx = 0; gx <= W; gx += 64) {
+        bctx.beginPath();
+        bctx.moveTo(gx, 0);
+        bctx.lineTo(gx, H);
+        bctx.stroke();
+      }
+
+      // Flanking Studio Cards on Widescreen (eliminating dead side voids at zero runtime cost)
+      if (chamber.left >= 180) {
+        const panelW = Math.min(230, chamber.left - 34);
+        const panelTop = Math.max(92, chamber.top + 8);
+        const panelH = Math.min(430, chamber.bottom - panelTop - 10);
+        const lx = Math.max(18, (chamber.left - panelW) * 0.5);
+
+        // Left Card: Evolution Ladder
+        bctx.save();
+        bctx.fillStyle = 'rgba(18, 27, 45, 0.88)';
+        bctx.strokeStyle = 'rgba(217, 170, 99, 0.35)';
+        bctx.lineWidth = 1.5;
+        bctx.beginPath();
+        if (bctx.roundRect) bctx.roundRect(lx, panelTop, panelW, panelH, 16);
+        else bctx.rect(lx, panelTop, panelW, panelH);
+        bctx.fill();
+        bctx.stroke();
+
+        bctx.fillStyle = '#fde68a';
+        bctx.font = '800 11px "Inter", sans-serif';
+        bctx.textAlign = 'center';
+        bctx.fillText('EVOLUTION TIERS', lx + panelW * 0.5, panelTop + 24);
+
+        const rowCount = Math.min(TIERS.length, Math.floor((panelH - 44) / 36));
+        for (let t = 0; t < rowCount; t++) {
+          const info = TIERS[t];
+          const ry = panelTop + 48 + t * 36;
+          const dotR = Math.min(12, 6 + t * 0.65);
+          bctx.fillStyle = info.color;
+          bctx.beginPath();
+          bctx.arc(lx + 24, ry, dotR, 0, Math.PI * 2);
+          bctx.fill();
+          bctx.strokeStyle = 'rgba(255,255,255,0.5)';
+          bctx.lineWidth = 1;
+          bctx.stroke();
+          bctx.fillStyle = '#e2e8f0';
+          bctx.font = '700 11px "Inter", sans-serif';
+          bctx.textAlign = 'left';
+          bctx.fillText(info.name, lx + 44, ry + 4);
+        }
+        bctx.restore();
+
+        // Right Card: Lab Controls & Tips
+        const rx = chamber.right + (W - chamber.right - panelW) * 0.5;
+        bctx.save();
+        bctx.fillStyle = 'rgba(18, 27, 45, 0.88)';
+        bctx.strokeStyle = 'rgba(125, 211, 252, 0.32)';
+        bctx.lineWidth = 1.5;
+        bctx.beginPath();
+        if (bctx.roundRect) bctx.roundRect(rx, panelTop, panelW, Math.min(240, panelH), 16);
+        else bctx.rect(rx, panelTop, panelW, Math.min(240, panelH));
+        bctx.fill();
+        bctx.stroke();
+
+        bctx.fillStyle = '#7dd3fc';
+        bctx.font = '800 11px "Inter", sans-serif';
+        bctx.textAlign = 'center';
+        bctx.fillText('CONTAINMENT LAB', rx + panelW * 0.5, panelTop + 24);
+
+        const tips = [
+          'Move: Mouse or [A / D]',
+          'Drop: Click or [SPACE]',
+          'Shockwave: [E] or BURST',
+          '',
+          'Combine identical orbs',
+          'to evolve toward the',
+          'Radiant Sun & Galaxy!'
+        ];
+        bctx.fillStyle = '#cbd5e1';
+        bctx.font = '600 12px "Inter", sans-serif';
+        bctx.textAlign = 'left';
+        tips.forEach((line, idx) => {
+          bctx.fillText(line, rx + 18, panelTop + 56 + idx * 22);
+        });
+        bctx.restore();
+      }
+
+      // Carved Brass Pedestal under Chamber
+      bctx.save();
+      const pedGrad = bctx.createLinearGradient(chamber.left - 14, chamber.bottom, chamber.left - 14, chamber.bottom + 24);
+      pedGrad.addColorStop(0, '#78572a');
+      pedGrad.addColorStop(1, '#3b2810');
+      bctx.fillStyle = pedGrad;
+      bctx.beginPath();
+      if (bctx.roundRect) bctx.roundRect(chamber.left - 14, chamber.bottom - 4, chamber.width + 28, 22, 8);
+      else bctx.rect(chamber.left - 14, chamber.bottom - 4, chamber.width + 28, 22);
+      bctx.fill();
+      bctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      bctx.lineWidth = 1.5;
+      bctx.stroke();
+      bctx.restore();
+
+      // Frosted Crystal Glass Chamber with Brushed Brass Side Rails
+      bctx.save();
+      const jarGrad = bctx.createLinearGradient(chamber.left, chamber.top, chamber.right, chamber.bottom);
+      jarGrad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+      jarGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.03)');
+      jarGrad.addColorStop(1, 'rgba(255, 255, 255, 0.07)');
+      bctx.fillStyle = jarGrad;
+      const chamR = 24;
+      bctx.beginPath();
+      bctx.moveTo(chamber.left, chamber.top);
+      bctx.lineTo(chamber.left, chamber.bottom - chamR);
+      bctx.arcTo(chamber.left, chamber.bottom, chamber.left + chamR, chamber.bottom, chamR);
+      bctx.lineTo(chamber.right - chamR, chamber.bottom);
+      bctx.arcTo(chamber.right, chamber.bottom, chamber.right, chamber.bottom - chamR, chamR);
+      bctx.lineTo(chamber.right, chamber.top);
+      bctx.fill();
+
+      bctx.strokeStyle = 'rgba(245, 208, 138, 0.55)';
+      bctx.lineWidth = 3.5;
+      bctx.stroke();
+
+      // Specular glass edge highlight
+      bctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      bctx.lineWidth = 2;
+      bctx.beginPath();
+      bctx.moveTo(chamber.left + 8, chamber.top + 8);
+      bctx.lineTo(chamber.left + 8, chamber.bottom - chamR - 4);
+      bctx.stroke();
+      bctx.restore();
+
+      // Top Limit Warning Line
+      bctx.save();
+      bctx.strokeStyle = 'rgba(244, 63, 94, 0.6)';
+      bctx.lineWidth = 1.5;
+      bctx.setLineDash([8, 6]);
+      bctx.beginPath();
+      bctx.moveTo(chamber.left, chamber.top + 40);
+      bctx.lineTo(chamber.right, chamber.top + 40);
+      bctx.stroke();
+      bctx.restore();
+
+      bgCacheDirty = false;
+      return bgCacheCanvas;
+    }
+
+    // ── Offscreen Cached Orb Tier Sprites ─────────────────────────────
+    function ensureOrbSprites() {
+      const spriteScale = Math.max(1, Math.min(currentDpr || 1, 2.5));
+      if (orbSpriteCache && orbSpriteDpr === spriteScale) return;
+
+      orbSpriteCache = [];
+      orbSpriteDpr = spriteScale;
+
+      for (let t = 0; t < TIERS.length; t++) {
+        const info = TIERS[t];
+        const r = info.r;
+        const pad = Math.ceil(r * 0.28) + 4;
+        const halfSize = r + pad;
+        const logicalSize = halfSize * 2;
+        const oc = document.createElement('canvas');
+        oc.width = Math.max(2, Math.round(logicalSize * spriteScale));
+        oc.height = Math.max(2, Math.round(logicalSize * spriteScale));
+        const octx = oc.getContext('2d');
+        if (octx) {
+          octx.setTransform(spriteScale, 0, 0, spriteScale, halfSize * spriteScale, halfSize * spriteScale);
+
+          // Soft outer optical halo (replaces expensive runtime shadowBlur)
+          const haloGrad = octx.createRadialGradient(0, 0, r * 0.78, 0, 0, r + pad * 0.85);
+          haloGrad.addColorStop(0, info.glow);
+          haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          octx.fillStyle = haloGrad;
+          octx.beginPath();
+          octx.arc(0, 0, r + pad * 0.85, 0, Math.PI * 2);
+          octx.fill();
+
+          // Translucent radial body
+          const bodyGrad = octx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+          bodyGrad.addColorStop(0, info.lightColor + 'cc');
+          bodyGrad.addColorStop(0.65, info.color + '77');
+          bodyGrad.addColorStop(1, info.color + 'bb');
+          octx.beginPath();
+          octx.arc(0, 0, r, 0, Math.PI * 2);
+          octx.fillStyle = bodyGrad;
+          octx.fill();
+
+          // Iridescent Rim
+          octx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+          octx.lineWidth = 1.5;
+          octx.stroke();
+
+          // Top-left Glossy Crescent Highlight
+          octx.beginPath();
+          octx.arc(-r * 0.25, -r * 0.28, r * 0.52, Math.PI * 1.1, Math.PI * 1.82);
+          octx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          octx.lineWidth = Math.max(2, r * 0.12);
+          octx.lineCap = 'round';
+          octx.stroke();
+
+          // Bottom-right Secondary Reflection
+          octx.beginPath();
+          octx.arc(r * 0.25, r * 0.28, r * 0.55, Math.PI * 0.1, Math.PI * 0.75);
+          octx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+          octx.lineWidth = Math.max(1.5, r * 0.08);
+          octx.lineCap = 'round';
+          octx.stroke();
+        }
+        orbSpriteCache.push({
+          canvas: oc,
+          baseR: r,
+          halfSize: halfSize,
+          size: logicalSize
+        });
+      }
+
+      // Pre-render Tier 9 Cosmic Galaxy Nebula Spiral sprite
+      const gInfo = TIERS[9];
+      const gHalf = gInfo.r + 8;
+      const gSize = gHalf * 2;
+      const gc = document.createElement('canvas');
+      gc.width = Math.max(2, Math.round(gSize * spriteScale));
+      gc.height = Math.max(2, Math.round(gSize * spriteScale));
+      const gctx = gc.getContext('2d');
+      if (gctx) {
+        gctx.setTransform(spriteScale, 0, 0, spriteScale, gHalf * spriteScale, gHalf * spriteScale);
+        gctx.strokeStyle = 'rgba(244, 114, 182, 0.48)';
+        gctx.lineWidth = 3;
+        gctx.lineCap = 'round';
+        gctx.beginPath();
+        for (let a = 0; a < Math.PI * 4; a += 0.2) {
+          const rad = (a / (Math.PI * 4)) * gInfo.r * 0.85;
+          const sx = Math.cos(a) * rad;
+          const sy = Math.sin(a) * rad;
+          if (a === 0) gctx.moveTo(sx, sy);
+          else gctx.lineTo(sx, sy);
+        }
+        gctx.stroke();
+      }
+      galaxySpiralSprite = { canvas: gc, halfSize: gHalf, size: gSize };
+    }
+
+    // Draw bouncy translucent optical bubble using cached offscreen tier sprites
     function drawBubble(x, y, r, tier, scaleX = 1, scaleY = 1) {
-      const info = TIERS[tier];
+      ensureOrbSprites();
+      const sprite = orbSpriteCache[tier];
+      if (!sprite) return;
+
+      const sizeRatio = r / sprite.baseR;
+      const sx = scaleX * sizeRatio;
+      const sy = scaleY * sizeRatio;
+      const half = sprite.halfSize;
+      const full = sprite.size;
+
+      if (sx === 1 && sy === 1 && tier < 8) {
+        ctx.drawImage(sprite.canvas, x - half, y - half, full, full);
+        return;
+      }
+
       ctx.save();
       ctx.translate(x, y);
-      ctx.scale(scaleX, scaleY);
+      if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+      ctx.drawImage(sprite.canvas, -half, -half, full, full);
 
-      // Translucent radial body
-      const bodyGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-      bodyGrad.addColorStop(0, info.lightColor + 'bb');
-      bodyGrad.addColorStop(0.65, info.color + '66');
-      bodyGrad.addColorStop(1, info.color + 'aa');
-
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fillStyle = bodyGrad;
-      ctx.fill();
-
-      // Iridescent Rim
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Top-left Glossy Crescent Highlight
-      ctx.beginPath();
-      ctx.arc(-r * 0.25, -r * 0.28, r * 0.52, Math.PI * 1.1, Math.PI * 1.82);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = Math.max(2, r * 0.12);
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      // Bottom-right Secondary Reflection
-      ctx.beginPath();
-      ctx.arc(r * 0.25, r * 0.28, r * 0.55, Math.PI * 0.1, Math.PI * 0.75);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = Math.max(1.5, r * 0.08);
-      ctx.lineCap = 'round';
-      ctx.stroke();
+      // Special Visual Identity for Radiant Sun & Cosmic Galaxy
+      if (tier === 8) {
+        const rays = 12;
+        const now = performance.now() * 0.002;
+        const baseR = sprite.baseR;
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i < rays; i++) {
+          const a = (i / rays) * Math.PI * 2 + now;
+          const cosA = Math.cos(a);
+          const sinA = Math.sin(a);
+          const r1 = baseR * 1.05;
+          const r2 = baseR * 1.22 + Math.sin(now * 3 + i) * 4;
+          ctx.moveTo(cosA * r1, sinA * r1);
+          ctx.lineTo(cosA * r2, sinA * r2);
+        }
+        ctx.stroke();
+      } else if (tier === 9 && galaxySpiralSprite) {
+        const now = performance.now() * 0.0015;
+        ctx.rotate(now);
+        ctx.drawImage(
+          galaxySpiralSprite.canvas,
+          -galaxySpiralSprite.halfSize,
+          -galaxySpiralSprite.halfSize,
+          galaxySpiralSprite.size,
+          galaxySpiralSprite.size
+        );
+      }
 
       ctx.restore();
     }
 
     // ── Main Game Loop ────────────────────────────────────────────────
-    let lastTime = performance.now();
+    let lastTime = null;
+    window.addEventListener('nexora:resume', () => { lastTime = null; });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+    if (window.NexoraSDK) {
+      window.NexoraSDK.onResume?.(() => { lastTime = null; });
+      window.NexoraSDK.onChallenge?.(() => { if (!isGameOver) window.startGame?.(); });
+    }
 
     function loop(time) {
+      if (isGraphicsLost || __nexoraDestroyed) return;
       if (isDestroyed) return;
       rafId = requestAnimationFrame(loop);
 
+      if (lastTime === null) lastTime = time;
       const rawDt = (time - lastTime) / 1000;
       lastTime = time;
-      const dt = Math.min(rawDt, 0.1); // Clamped delta time
+      const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05)); // Clamped delta time
 
       // Handle hit-stop freeze
       if (hitStopTimer > 0) {
@@ -835,54 +1388,66 @@
         return;
       }
 
-      ctx.fillStyle = '#080a14';
-      ctx.fillRect(0, 0, W, H);
-
-      // Camera Shake
-      ctx.save();
-      if (screenTrauma > 0) {
-        const shake = screenTrauma * screenTrauma * 24;
-        const ox = (Math.random() - 0.5) * shake;
-        const oy = (Math.random() - 0.5) * shake;
-        ctx.translate(ox, oy);
-        screenTrauma = Math.max(0, screenTrauma - dt * 1.6);
+      // Skip redundant canvas redraws while modal/game-over screen is idle
+      if (isGameOver && activeParticleCount <= 0 && screenTrauma <= 0 && chromaticFlash <= 0 && !staticFrameDirty) {
+        return;
       }
 
-      // Frosted Glass Chamber
+      if (bgCacheDirty || !bgCacheCanvas) {
+        buildBgCache();
+      }
+
+      // Camera Shake (tracked for inverse pointer unprojection)
+      const hasShake = screenTrauma > 0;
+      if (hasShake) {
+        const shake = screenTrauma * screenTrauma * 24;
+        lastShakeX = (cosmeticRand() - 0.5) * shake;
+        lastShakeY = (cosmeticRand() - 0.5) * shake;
+        screenTrauma = Math.max(0, screenTrauma - dt * 1.6);
+      } else {
+        lastShakeX = 0;
+        lastShakeY = 0;
+      }
+      if (window.NexoraSDK && NexoraSDK.juice && typeof NexoraSDK.juice.setShakeTransform === 'function') {
+        NexoraSDK.juice.setShakeTransform(lastShakeX, lastShakeY);
+      }
+
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
-      const chamR = 24;
-      ctx.beginPath();
-      ctx.moveTo(chamber.left, chamber.top);
-      ctx.lineTo(chamber.left, chamber.bottom - chamR);
-      ctx.arcTo(chamber.left, chamber.bottom, chamber.left + chamR, chamber.bottom, chamR);
-      ctx.lineTo(chamber.right - chamR, chamber.bottom);
-      ctx.arcTo(chamber.right, chamber.bottom, chamber.right, chamber.bottom - chamR, chamR);
-      ctx.lineTo(chamber.right, chamber.top);
-      ctx.fill();
+      if (hasShake) {
+        ctx.fillStyle = '#060812';
+        ctx.fillRect(0, 0, W, H);
+        ctx.translate(lastShakeX, lastShakeY);
+      }
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.restore();
-
-      // Top Limit Warning Line
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.6)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([8, 6]);
-      ctx.beginPath();
-      ctx.moveTo(chamber.left, chamber.top + 40);
-      ctx.lineTo(chamber.right, chamber.top + 40);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (bgCacheCanvas) {
+        ctx.drawImage(bgCacheCanvas, 0, 0, W, H);
+      } else {
+        ctx.fillStyle = '#080a14';
+        ctx.fillRect(0, 0, W, H);
+      }
 
       if (isGameOver) {
         renderParticles();
+        if (chromaticFlash > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${chromaticFlash * 0.25})`;
+          ctx.fillRect(0, 0, W, H);
+          chromaticFlash = Math.max(0, chromaticFlash - rawDt * 3.0);
+        }
+        if (activeParticleCount <= 0 && screenTrauma <= 0 && chromaticFlash <= 0) {
+          staticFrameDirty = false;
+        }
         ctx.restore();
         return;
       }
 
       // ── Physics Simulation ──────────────────────────────────────────
+      if (feverComboTimer > 0) {
+        feverComboTimer -= dt;
+        if (feverComboTimer <= 0) {
+          feverCombo = 0;
+          updateFeverUI();
+        }
+      }
       const gravity = 1200;
 
       orbs.forEach(b => {
@@ -1016,11 +1581,16 @@
         runShards += earnedShards;
         document.getElementById('shard-val').innerText = runShards;
 
-        playMergeChime(nextTier);
-        triggerTrauma(0.3 + nextTier * 0.08);
+        feverCombo = Math.min(6, feverCombo + 1);
+        feverComboTimer = 2.4;
+        feverMeter += 16 + nextTier * 4 + (feverCombo > 1 ? 8 : 0);
+
+        playMergeChime(nextTier, feverCombo);
+        const mergeTrauma = nextTier >= 8 ? 0.95 : (nextTier >= 6 ? 0.72 : 0.3 + nextTier * 0.08);
+        triggerTrauma(mergeTrauma);
         if (nextTier >= 5) {
-          triggerHitStop(0.05);
-          triggerFlash(0.6);
+          triggerHitStop(nextTier >= 8 ? 0.12 : 0.05);
+          triggerFlash(nextTier >= 8 ? 0.95 : 0.6);
         }
         emitShockwaveRing(mergeX, mergeY, TIERS[nextTier].color);
         addFloatText(`+${addedScore} ${TIERS[nextTier].name.toUpperCase()}!`, TIERS[nextTier].color, mergeX - 35, mergeY - 20);
@@ -1032,6 +1602,14 @@
       }
 
       orbs = orbs.filter(b => !b.dead);
+
+      if (pendingMerges.length > 0) {
+        if (feverMeter >= 100) {
+          feverMeter = 0;
+          triggerCrystalWave();
+        }
+        updateFeverUI();
+      }
 
       // ── Aim Guide Line & Drop Preview ────────────────────────────────
       if (canDrop) {
@@ -1056,22 +1634,24 @@
       renderParticles();
 
       // ── Floating Texts ──────────────────────────────────────────────
-      for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        const ft = floatingTexts[i];
-        ft.y += ft.vy;
-        ft.life -= dt * 1.5;
-        if (ft.life <= 0) {
-          floatingTexts.splice(i, 1);
-        } else {
-          ctx.font = '800 15px "Inter", sans-serif';
-          ctx.fillStyle = ft.color;
-          ctx.globalAlpha = ft.life;
-          ctx.shadowColor = 'rgba(0,0,0,0.5)';
-          ctx.shadowBlur = 8;
-          ctx.fillText(ft.text, ft.x, ft.y);
-          ctx.shadowBlur = 0;
-          ctx.globalAlpha = 1.0;
+      if (floatingTexts.length > 0) {
+        ctx.font = '800 15px "Inter", sans-serif';
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy;
+          ft.life -= dt * 1.5;
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+          } else {
+            ctx.globalAlpha = ft.life * 0.7;
+            ctx.fillStyle = '#050814';
+            ctx.fillText(ft.text, ft.x + 1, ft.y + 2);
+            ctx.globalAlpha = ft.life;
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+          }
         }
+        ctx.globalAlpha = 1.0;
       }
 
       // Chromatic damage / fusion flash overlay
@@ -1085,6 +1665,7 @@
     }
 
     function renderParticles() {
+      if (activeParticleCount <= 0) return;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < MAX_PARTICLES; i++) {
@@ -1095,6 +1676,7 @@
           pt.life -= pt.decay;
           if (pt.life <= 0) {
             pt.active = false;
+            if (activeParticleCount > 0) activeParticleCount--;
           } else {
             ctx.fillStyle = pt.color;
             ctx.globalAlpha = pt.life;
@@ -1108,6 +1690,36 @@
     }
 
     rafId = requestAnimationFrame(loop);
-  </script>
+  
+    // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
+      if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {
+        canvas.__nexoraGameContextWired = true;
+        if (window.NexoraSDK && typeof NexoraSDK.registerCanvas === 'function') {
+          NexoraSDK.registerCanvas(canvas, { contextType: '2d' });
+        }
+        canvas.addEventListener('contextlost', (e) => {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          isGraphicsLost = true;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          releaseRenderCaches();
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+        }, false);
+        canvas.addEventListener('contextrestored', () => {
+          isGraphicsLost = false;
+          releaseRenderCaches();
+          if (typeof resize === 'function') { resize(); }
+          if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
+            NexoraSDK.graphics.clearAllGlowSprites();
+          }
+          if (!__nexoraDestroyed) {
+            lastTime = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          }
+        }, false);
+      }
+</script>
 </body>
 </html>

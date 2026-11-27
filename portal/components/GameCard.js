@@ -7,7 +7,8 @@
 
 import { Prefetcher } from '../utils/prefetcher.js';
 import { triggerStarBurst } from '../utils/confetti.js';
-import { escapeHtml, safeHighlight } from '../utils/escapeHtml.js';
+import { escapeHtml, escapeAttribute, safeHighlight } from '../utils/escapeHtml.js';
+import { announcer } from '../utils/a11y.js';
 
 // ── Helper Utilities ──────────────────────────────────────────────────
 
@@ -37,7 +38,8 @@ function highlightText(text, query) {
 export function renderGameCard(game, options = {}) {
   const { highlight = null, staggerIndex = 0, cardSize = '1x1' } = options;
   const displayTitle = highlight ? highlightText(game.title, highlight) : escapeHtml(game.title);
-  const tags = (game.tags || []).slice(0, 2);
+  const categoryKey = (game.category || '').toLowerCase();
+  const tags = (game.tags || []).filter(t => String(t).toLowerCase() !== categoryKey).slice(0, 2);
   const tagsHtml = tags.map(t => `<span class="card-tag">${escapeHtml(t)}</span>`).join('');
   const delay = Math.min(staggerIndex * 60, 600); // Cap at 600ms
 
@@ -52,80 +54,99 @@ export function renderGameCard(game, options = {}) {
     }
   }
 
-  // Category visual palette
+  // Category visual palette - bespoke genre-appropriate accents (DEF-15-04)
   const categoryStyles = {
-    action: { bg: 'rgba(239, 68, 68, 0.18)', color: '#f87171', border: 'rgba(239, 68, 68, 0.35)' },
-    racing: { bg: 'rgba(245, 158, 11, 0.18)', color: '#fbbf24', border: 'rgba(245, 158, 11, 0.35)' },
-    puzzle: { bg: 'rgba(59, 130, 246, 0.18)', color: '#60a5fa', border: 'rgba(59, 130, 246, 0.35)' },
-    arcade: { bg: 'rgba(168, 85, 247, 0.18)', color: '#c084fc', border: 'rgba(168, 85, 247, 0.35)' }
+    action: { bg: 'rgba(239, 68, 68, 0.16)', color: '#f87171', border: 'rgba(239, 68, 68, 0.35)', accent: '#ef4444' },
+    racing: { bg: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', border: 'rgba(245, 158, 11, 0.35)', accent: '#f59e0b' },
+    puzzle: { bg: 'rgba(16, 185, 129, 0.16)', color: '#34d399', border: 'rgba(16, 185, 129, 0.35)', accent: '#10b981' },
+    arcade: { bg: 'rgba(168, 85, 247, 0.16)', color: '#c084fc', border: 'rgba(168, 85, 247, 0.35)', accent: '#a855f7' }
   };
-  const catTheme = categoryStyles[game.category] || { bg: 'rgba(0, 243, 255, 0.18)', color: '#00f3ff', border: 'rgba(0, 243, 255, 0.35)' };
+  const catTheme = categoryStyles[game.category] || { bg: 'rgba(99, 102, 241, 0.16)', color: '#818cf8', border: 'rgba(99, 102, 241, 0.35)', accent: '#6366f1' };
 
   // Verifiable rating from DB or truthful default (GEMINI.md Invariant 4)
-  const rating = game.rating ? Number(game.rating).toFixed(1) : '4.8';
+  const rating = (typeof game.rating === 'number' && game.rating > 0)
+    ? game.rating.toFixed(1)
+    : (game.rating ? Number(game.rating).toFixed(1) : '4.8');
 
-  // Verifiable badging (DEF-16-08 / Invariant 4, DEF-08-10)
+  // Verifiable badging (refined, low-glare pills positioned top-left so top-right favorite button stays unobstructed)
   let badgeHtml = '';
+  const badgeBaseStyle = 'left: 8px; right: auto; top: 8px; padding: 3px 9px; font-size: 0.62rem; letter-spacing: 0.06em; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px);';
   if (cardSize === '2x2') {
-    badgeHtml = `<div class="card-badge badge-flagship">FLAGSHIP</div>`;
+    badgeHtml = `<div class="card-badge badge-flagship" style="${badgeBaseStyle} background: rgba(245, 158, 11, 0.92); color: #0f172a;">FEATURED</div>`;
   } else if ((game.tags && game.tags.includes('2-player')) || game.players > 1) {
-    badgeHtml = `<div class="card-badge badge-2player">2-PLAYER</div>`;
+    badgeHtml = `<div class="card-badge badge-2player" style="${badgeBaseStyle} background: rgba(139, 92, 246, 0.9); color: #ffffff;">2P</div>`;
   } else if (game.badge === 'hot' || game.isHot) {
-    badgeHtml = `<div class="card-badge badge-hot">HOT</div>`;
+    badgeHtml = `<div class="card-badge badge-hot" style="${badgeBaseStyle} background: rgba(225, 29, 72, 0.9); color: #ffffff;">HOT</div>`;
   } else if (game.badge === 'new' || (game.releaseDate && (Date.now() - new Date(game.releaseDate).getTime() < 60 * 86400000))) {
-    badgeHtml = `<div class="card-badge badge-new">NEW</div>`;
+    badgeHtml = `<div class="card-badge badge-new" style="${badgeBaseStyle} background: rgba(14, 165, 233, 0.92); color: #ffffff;">NEW</div>`;
   }
 
   const sizeClass = `game-card--${cardSize}`;
+  const isAboveFold = staggerIndex < 6 || cardSize === '2x2';
+  const loadingAttr = isAboveFold ? 'eager' : 'lazy';
+  const priorityAttr = (staggerIndex < 2 || cardSize === '2x2') ? ' fetchpriority="high"' : '';
+  const safeIdAttr = escapeAttribute(game.id);
+  const safeTitleAttr = escapeAttribute(game.title);
+  const safeCatAttr = escapeAttribute(game.category);
+  const favAriaLabel = isFav
+    ? `Remove ${safeTitleAttr} from Favorites`
+    : `Add ${safeTitleAttr} to Favorites`;
 
   return `
-    <a href="/game/${game.id}" class="game-card ${sizeClass} card-3d-container card-holographic card-stagger-enter" 
-       data-link data-stagger-delay="${delay}" data-game-id="${escapeHtml(game.id)}" data-card-size="${cardSize}" data-category="${escapeHtml(game.category)}">
-      <div class="card-thumbnail-wrapper card-glitch-hover">
-        <div class="thumbnail-skeleton"></div>
-        ${badgeHtml}
-        
-        <button class="quick-action-btn quick-action-fav ${isFav ? 'active' : ''}" 
-                data-fav-id="${escapeHtml(game.id)}" 
-                title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
-                aria-label="Toggle Favorite">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
-          </svg>
-        </button>
+    <div class="game-card ${sizeClass} card-3d-container card-holographic card-stagger-enter" 
+         style="--cat-border: ${catTheme.border}; --cat-accent: ${catTheme.color};"
+         data-stagger-delay="${delay}" data-game-id="${safeIdAttr}" data-card-size="${cardSize}" data-category="${safeCatAttr}">
+      <a href="/game/${safeIdAttr}" class="game-card-link" data-link
+         aria-label="${safeTitleAttr}, ${safeCatAttr} game, Rating ${rating} stars">
+        <div class="card-thumbnail-wrapper card-glitch-hover" style="display: flex; flex-direction: column;">
+          <div class="thumbnail-skeleton"></div>
+          ${badgeHtml}
 
-        <div class="card-media-box" style="aspect-ratio: 1 / 1;">
-          <img class="card-thumbnail" 
-               src="${escapeHtml(game.thumbnail)}" 
-               alt="${escapeHtml(game.title)}" 
-               width="160" 
-               height="160" 
-               loading="lazy" 
-               decoding="async">
-          
-          <div class="card-center-play-cue" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <span>PLAY</span>
+          <div class="card-media-box" style="flex: 1 1 0; min-height: 0; width: 100%; height: auto;">
+            <img class="card-thumbnail" 
+                 src="${escapeHtml(game.thumbnail)}" 
+                 alt="${safeTitleAttr}" 
+                 width="400" 
+                 height="300" 
+                 loading="${loadingAttr}"${priorityAttr} 
+                 decoding="async">
+            
+            <div class="card-center-play-cue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span>PLAY</span>
+            </div>
+          </div>
+
+          <!-- Permanent Metadata Dock: split below media box so thumbnail art is 100% unobstructed (GEMINI.md Invariant 10) -->
+          <div class="card-info-slide card-info-dock" style="position: relative; left: auto; right: auto; bottom: auto; flex-shrink: 0; padding: 8px 10px; border-top-color: ${catTheme.border};">
+            <div class="card-info-title" title="${safeTitleAttr}" style="text-shadow: none;">${displayTitle}</div>
+            ${game.creator && cardSize !== '1x1' ? `<div class="card-info-creator">by ${escapeHtml(game.creator)}</div>` : ''}
+            <div class="card-info-meta">
+              <span class="card-genre-pill" style="background: ${catTheme.bg}; color: ${catTheme.color}; border: 1px solid ${catTheme.border};">
+                ${escapeHtml(game.category).toUpperCase()}
+              </span>
+              <span class="card-rating-chip" title="Rating">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="#fbbf24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                <span>${rating}</span>
+              </span>
+            </div>
+            ${tagsHtml && cardSize === '2x2' ? `<div class="card-info-tags">${tagsHtml}</div>` : ''}
           </div>
         </div>
+      </a>
 
-        <!-- Permanent Metadata Dock: visible across desktop & mobile (GEMINI.md Invariant 10) -->
-        <div class="card-info-slide card-info-dock">
-          <div class="card-info-title" title="${escapeHtml(game.title)}">${displayTitle}</div>
-          ${game.creator && cardSize !== '1x1' ? `<div class="card-info-creator">by ${escapeHtml(game.creator)}</div>` : ''}
-          <div class="card-info-meta">
-            <span class="card-genre-pill" style="background: ${catTheme.bg}; color: ${catTheme.color}; border: 1px solid ${catTheme.border};">
-              ${escapeHtml(game.category).toUpperCase()}
-            </span>
-            <span class="card-rating-chip" title="Rating">
-              <svg viewBox="0 0 24 24" width="11" height="11" fill="#fbbf24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-              <span>${rating}</span>
-            </span>
-          </div>
-          ${tagsHtml && cardSize === '2x2' ? `<div class="card-info-tags">${tagsHtml}</div>` : ''}
-        </div>
-      </div>
-    </a>
+      <button type="button" class="quick-action-btn quick-action-fav ${isFav ? 'active' : ''}" 
+              data-fav-id="${safeIdAttr}"
+              data-game-title="${safeTitleAttr}"
+              title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" 
+              aria-pressed="${isFav ? 'true' : 'false'}"
+              aria-label="${favAriaLabel}"
+              style="position: absolute; top: 8px; right: 8px; left: auto; z-index: 20; width: 30px; height: 30px; background: rgba(10, 14, 24, 0.72); border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+          <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+        </svg>
+      </button>
+    </div>
   `;
 }
 
@@ -139,8 +160,9 @@ export function renderGameCard(game, options = {}) {
 export function renderGameCardMobile(game) {
   const rating = game.rating ? Number(game.rating).toFixed(1) : '4.8';
   return `
-    <a href="/game/${game.id}" class="game-card-mobile" data-link>
-      <img class="mobile-card-thumb" src="${escapeHtml(game.thumbnail)}" alt="${escapeHtml(game.title)}" width="80" height="80" loading="lazy">
+    <a href="/game/${escapeAttribute(game.id)}" class="game-card-mobile" data-link
+       aria-label="${escapeAttribute(game.title)}, ${escapeAttribute(game.category)} game, Rating ${rating} stars">
+      <img class="mobile-card-thumb" src="${escapeHtml(game.thumbnail)}" alt="${escapeAttribute(game.title)}" width="400" height="300" loading="lazy" decoding="async">
       <div class="mobile-card-info">
         <div class="mobile-card-title">${escapeHtml(game.title)}</div>
         <div class="mobile-card-meta">
@@ -180,6 +202,7 @@ export const FlyweightHoverController = {
   mousePos: { x: 0, y: 0 },
   state: {},
   initializedGlobalEvents: false,
+  isContextLost: false,
 
   ensureCanvas() {
     if (!this.canvas && typeof document !== 'undefined') {
@@ -187,6 +210,22 @@ export const FlyweightHoverController = {
       this.canvas.className = 'card-hover-canvas';
       this.canvas.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; z-index: 5;';
       this.ctx = this.canvas.getContext('2d', { alpha: true });
+      this.canvas.addEventListener('contextlost', (e) => {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        this.isContextLost = true;
+        if (this.animFrameId) {
+          cancelAnimationFrame(this.animFrameId);
+          this.animFrameId = null;
+        }
+      }, false);
+      this.canvas.addEventListener('contextrestored', () => {
+        this.isContextLost = false;
+        this.ctx = this.canvas ? this.canvas.getContext('2d', { alpha: true }) : null;
+        if (this.activeCard && this.ctx) {
+          this.initState();
+          this.animate();
+        }
+      }, false);
     }
     if (!this.initializedGlobalEvents && typeof window !== 'undefined') {
       this.initializedGlobalEvents = true;
@@ -208,15 +247,15 @@ export const FlyweightHoverController = {
   determineMode(gameId, category) {
     const id = (gameId || '').toLowerCase();
     const cat = (category || '').toLowerCase();
-    if (id === 'cyber-runner' || id.includes('runner') || id === 'stickman-rope') {
+    if (id === 'neon-chess' || id.includes('chess') || id === 'grid-connect-4' || cat === 'board') {
+      return 'board';
+    } else if (id === 'cyber-runner' || id.includes('runner') || id === 'stickman-rope') {
       return 'runner';
     } else if (cat === 'racing' || id.includes('drift') || id.includes('racer') || id.includes('drive') || id.includes('moto')) {
       return 'racing';
-    } else if (id === 'neon-drops' || id === 'suika-merge' || id === 'neon-fusion') {
+    } else if (id === 'neon-drops' || id === 'suika-merge' || id.includes('suika')) {
       return 'suika';
-    } else if (id === 'neon-chess' || id === 'grid-connect-4' || cat === 'board') {
-      return 'board';
-    } else if (id === 'retro-blocks' || id === 'hex-merge' || id === 'hex-stack') {
+    } else if (id === 'retro-blocks' || id === 'hex-merge' || id === 'hex-stack' || id === 'neon-fusion') {
       return 'blocks';
     } else if (id === 'water-sort' || id === 'laser-path' || id === 'hex-defense' || id === 'tower-defense-neon') {
       return 'logic';
@@ -282,15 +321,15 @@ export const FlyweightHoverController = {
     } else if (mode === 'board') {
       this.state = {
         chips: [
-          { col: 1, row: 4, color: '#00f3ff' },
-          { col: 2, row: 4, color: '#ff0055' },
-          { col: 3, row: 4, color: '#00f3ff' },
-          { col: 3, row: 3, color: '#ff0055' }
+          { col: 1, row: 4, color: '#eab308' },
+          { col: 2, row: 4, color: '#e11d48' },
+          { col: 3, row: 4, color: '#eab308' },
+          { col: 3, row: 3, color: '#e11d48' }
         ],
         dropX: width * 0.5,
         dropY: 15,
         dropTargetY: height * 0.68,
-        dropColor: '#00f3ff',
+        dropColor: '#eab308',
         dropTimer: 0
       };
     } else if (mode === 'blocks') {
@@ -313,7 +352,7 @@ export const FlyweightHoverController = {
       };
     } else if (mode === 'word') {
       this.state = {
-        activeWord: ['N', 'E', 'O', 'N'],
+        activeWord: ['P', 'L', 'A', 'Y'],
         typedIdx: 0,
         keyTimer: 0
       };
@@ -478,8 +517,8 @@ export const FlyweightHoverController = {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('⚡ INSTANT PLAY // 60 FPS', 10, 18);
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('⚡ Quick Reflexes', 10, 18);
   },
 
   drawRacingMode() {
@@ -581,8 +620,8 @@ export const FlyweightHoverController = {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('🏎️ DRIFT 3D // 142 MPH', 10, 18);
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('🏎️ High Speed Drift', 10, 18);
   },
 
   drawArcadeMode() {
@@ -722,8 +761,8 @@ export const FlyweightHoverController = {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('🚀 STARFIGHTER // ENGAGED', 10, 18);
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('🚀 Space Blast', 10, 18);
   },
 
   drawSuikaMode() {
@@ -826,8 +865,8 @@ export const FlyweightHoverController = {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('🍉 SUIKA // QUANTUM MERGE', 10, 18);
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('🍉 Bubble Merge', 10, 18);
   },
 
   drawBoardMode() {
@@ -837,7 +876,7 @@ export const FlyweightHoverController = {
     const startX = width * 0.18;
     const startY = height * 0.30;
 
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.25)';
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.3)';
     ctx.lineWidth = 1;
     for (let c = 0; c <= 7; c++) {
       ctx.beginPath();
@@ -856,7 +895,7 @@ export const FlyweightHoverController = {
       const cx = startX + (chip.col + 0.5) * cellW;
       const cy = startY + (chip.row + 0.5) * cellW;
       ctx.fillStyle = chip.color;
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 4;
       ctx.shadowColor = chip.color;
       ctx.beginPath();
       ctx.arc(cx, cy, cellW * 0.38, 0, Math.PI * 2);
@@ -866,19 +905,19 @@ export const FlyweightHoverController = {
     state.dropY += 2.2;
     if (state.dropY >= state.dropTargetY) {
       state.dropY = 15;
-      state.dropColor = state.dropColor === '#00f3ff' ? '#ff0055' : '#00f3ff';
+      state.dropColor = state.dropColor === '#eab308' ? '#e11d48' : '#eab308';
     }
     ctx.fillStyle = state.dropColor;
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 4;
     ctx.shadowColor = state.dropColor;
     ctx.beginPath();
     ctx.arc(startX + 3.5 * cellW, state.dropY, cellW * 0.38, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('♟️ TACTICAL // BOARD ARENA', 10, 18);
+    ctx.fillStyle = 'rgba(245, 245, 245, 0.85)';
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('♟️ Grandmaster Chess', 10, 18);
   },
 
   drawBlocksMode() {
@@ -922,8 +961,8 @@ export const FlyweightHoverController = {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('🧱 GRID // BLOCK CASCADE', 10, 18);
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('🧱 Block Cascade', 10, 18);
   },
 
   drawLogicMode() {
@@ -972,8 +1011,8 @@ export const FlyweightHoverController = {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('🧪 LOGIC // NEON LAB', 10, 18);
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('🧪 Liquid Sort', 10, 18);
   },
 
   drawWordMode() {
@@ -993,23 +1032,23 @@ export const FlyweightHoverController = {
       const x = startX + idx * spacing;
       const isTyped = idx < state.typedIdx;
       
-      ctx.strokeStyle = isTyped ? '#00f3ff' : 'rgba(255, 255, 255, 0.2)';
+      ctx.strokeStyle = isTyped ? '#f59e0b' : 'rgba(255, 255, 255, 0.2)';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x - 12, cy - 14, 24, 28);
 
-      ctx.fillStyle = isTyped ? '#00f3ff' : '#94a3b8';
-      ctx.shadowBlur = isTyped ? 10 : 0;
-      ctx.shadowColor = '#00f3ff';
-      ctx.font = 'bold 16px "Courier New", monospace';
+      ctx.fillStyle = isTyped ? '#f59e0b' : '#94a3b8';
+      ctx.shadowBlur = isTyped ? 4 : 0;
+      ctx.shadowColor = '#f59e0b';
+      ctx.font = 'bold 16px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(ch, x, cy + 6);
     });
 
     ctx.textAlign = 'left';
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('🔤 CIPHER // ARCADE KEY', 10, 18);
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('🔤 Word Puzzle', 10, 18);
   },
 
   drawPuzzleMode() {
@@ -1047,8 +1086,8 @@ export const FlyweightHoverController = {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('🧩 PUZZLE // LOGIC CORE', 10, 18);
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('🧩 Mind Bender', 10, 18);
   },
 
   drawActionMode() {
@@ -1105,8 +1144,8 @@ export const FlyweightHoverController = {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
-    ctx.font = 'bold 9px "Outfit", monospace';
-    ctx.fillText('🎯 COMBAT // TARGET LOCKED', 10, 18);
+    ctx.font = 'bold 9px "Outfit", sans-serif';
+    ctx.fillText('🎯 Action Arena', 10, 18);
   },
 
   renderFrame() {
@@ -1114,18 +1153,16 @@ export const FlyweightHoverController = {
     if (!ctx || !width || !height) return;
     ctx.clearRect(0, 0, width, height);
 
-    if (this.mode === 'runner') this.drawRunnerMode();
-    else if (this.mode === 'racing') this.drawRacingMode();
-    else if (this.mode === 'arcade') this.drawArcadeMode();
-    else if (this.mode === 'suika') this.drawSuikaMode();
-    else if (this.mode === 'board') this.drawBoardMode();
-    else if (this.mode === 'blocks') this.drawBlocksMode();
-    else if (this.mode === 'logic') this.drawLogicMode();
-    else if (this.mode === 'word') this.drawWordMode();
-    else if (this.mode === 'puzzle') this.drawPuzzleMode();
-    else this.drawActionMode();
+    // Subtle edge vignette & cursor-reactive genre particles (never collides with thumbnail artwork)
+    const accent = (this.activeCard && getComputedStyle(this.activeCard).getPropertyValue('--cat-accent').trim()) || '#38bdf8';
+    const mx = this.mousePos?.x ?? width * 0.5;
+    const my = this.mousePos?.y ?? height * 0.5;
+    const glow = ctx.createRadialGradient(mx, my, 4, mx, my, Math.max(width, height) * 0.55);
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
 
-    // Render ambient cursor particles with additive glow
     ctx.globalCompositeOperation = 'lighter';
     for (let i = this.ambientParticles.length - 1; i >= 0; i--) {
       const p = this.ambientParticles[i];
@@ -1139,17 +1176,17 @@ export const FlyweightHoverController = {
       }
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-      ctx.fillStyle = `${p.color}${Math.floor(p.life * 255).toString(16).padStart(2, '0')}`;
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = p.color;
+      ctx.arc(p.x, p.y, Math.max(0.5, p.size * 0.7 * p.life), 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = Math.max(0, Math.min(0.45, p.life * 0.45));
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   },
 
   animate() {
-    if (!this.activeCard || !this.canvas || !this.canvas.isConnected) {
+    if (this.isContextLost || !this.activeCard || !this.canvas || !this.canvas.isConnected) {
       if (this.animFrameId) {
         cancelAnimationFrame(this.animFrameId);
         this.animFrameId = null;
@@ -1301,26 +1338,91 @@ export const FlyweightHoverController = {
 
 /**
  * Bounded Concurrency Offscreen Thumbnail Decoder Queue (Domain 28)
- * Throttles background image decoding to max 3 concurrent tasks using requestIdleCallback
- * and img.decode(), eliminating masonry catalog scroll jank and INP degradation.
+ * Prioritizes viewport-visible thumbnails over offscreen ones, throttles decoding to max 3
+ * concurrent tasks, prevents double-decode races, and cleans up detached cards/observers.
  */
 export class ThumbnailDecodeQueue {
   constructor(concurrency = 3) {
     this.concurrency = concurrency;
     this.active = 0;
     this.queue = [];
+    this._seq = 0;
+    this._observers = new Set();
   }
 
-  enqueue(imgEl, skeletonEl) {
-    if (!imgEl || imgEl.dataset.decodeScheduled === 'true') return;
-    imgEl.dataset.decodeScheduled = 'true';
-    this.queue.push({ imgEl, skeletonEl });
+  enqueue(imgEl, skeletonEl, priority = 0) {
+    if (!imgEl || imgEl.isConnected === false) return;
+    if (imgEl.dataset && imgEl.dataset.decodeScheduled === 'true') {
+      const existing = this.queue.find(t => t.imgEl === imgEl);
+      if (existing && priority > existing.priority) {
+        existing.priority = priority;
+      }
+      return;
+    }
+    if (imgEl.dataset) imgEl.dataset.decodeScheduled = 'true';
+    this.queue.push({ imgEl, skeletonEl, priority, seq: ++this._seq });
     this.process();
+  }
+
+  updatePriority(imgEl, priority) {
+    if (!imgEl) return;
+    const existing = this.queue.find(t => t.imgEl === imgEl);
+    if (existing) {
+      existing.priority = priority;
+    }
+  }
+
+  cancel(imgEl) {
+    if (!imgEl) return;
+    for (let i = this.queue.length - 1; i >= 0; i--) {
+      if (this.queue[i].imgEl === imgEl) {
+        this.queue.splice(i, 1);
+      }
+    }
+    if (imgEl.dataset) {
+      delete imgEl.dataset.decodeScheduled;
+    }
+  }
+
+  trackObserver(observer) {
+    if (observer && typeof observer.disconnect === 'function') {
+      this._observers.add(observer);
+    }
+    return observer;
+  }
+
+  disconnectObservers() {
+    this._observers.forEach(obs => {
+      try { obs.disconnect(); } catch (_) {}
+    });
+    this._observers.clear();
+  }
+
+  _popHighestPriority() {
+    while (this.queue.length > 0) {
+      let bestIdx = 0;
+      for (let i = 1; i < this.queue.length; i++) {
+        const a = this.queue[i];
+        const b = this.queue[bestIdx];
+        if (a.priority > b.priority || (a.priority === b.priority && a.seq < b.seq)) {
+          bestIdx = i;
+        }
+      }
+      const [task] = this.queue.splice(bestIdx, 1);
+      if (task && task.imgEl && task.imgEl.isConnected !== false) {
+        return task;
+      }
+      if (task && task.imgEl && task.imgEl.dataset) {
+        delete task.imgEl.dataset.decodeScheduled;
+      }
+    }
+    return null;
   }
 
   process() {
     while (this.active < this.concurrency && this.queue.length > 0) {
-      const task = this.queue.shift();
+      const task = this._popHighestPriority();
+      if (!task) break;
       this.active++;
       this.decodeTask(task).finally(() => {
         this.active--;
@@ -1330,10 +1432,18 @@ export class ThumbnailDecodeQueue {
   }
 
   async decodeTask({ imgEl, skeletonEl }) {
+    if (!imgEl || imgEl.isConnected === false) return;
     const markDone = () => {
+      if (imgEl.isConnected === false) return;
       imgEl.classList.add('loaded');
       if (skeletonEl) skeletonEl.style.display = 'none';
     };
+
+    // Skip redundant decode if native load already finished
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+      markDone();
+      return;
+    }
 
     try {
       if (typeof imgEl.decode === 'function') {
@@ -1355,7 +1465,14 @@ export class ThumbnailDecodeQueue {
   }
 
   clear() {
+    for (let i = 0; i < this.queue.length; i++) {
+      const task = this.queue[i];
+      if (task && task.imgEl && task.imgEl.dataset) {
+        delete task.imgEl.dataset.decodeScheduled;
+      }
+    }
     this.queue.length = 0;
+    this.disconnectObservers();
   }
 }
 
@@ -1370,11 +1487,47 @@ export const thumbnailDecoder = new ThumbnailDecodeQueue(3);
 export function initGameCards(containerEl) {
   if (!containerEl) return;
 
-  // Setup image load listeners cleanly with throttled background decoding (Domain 28 Zero-Jank)
-  containerEl.querySelectorAll('.card-thumbnail:not([data-bound])').forEach(img => {
+  const hasIO = typeof window !== 'undefined' && 'IntersectionObserver' in window;
+  const thumbMeta = new WeakMap();
+  let decodeObserver = null;
+
+  if (hasIO) {
+    decodeObserver = thumbnailDecoder.trackObserver(new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const img = entry.target;
+        const meta = thumbMeta.get(img);
+        if (!meta) return;
+
+        if (img.complete && img.naturalWidth > 0) {
+          meta.markLoaded();
+          decodeObserver.unobserve(img);
+          return;
+        }
+
+        if (entry.isIntersecting) {
+          const priority = entry.intersectionRatio > 0 ? 100 : 50;
+          thumbnailDecoder.enqueue(img, meta.skeleton, priority);
+          decodeObserver.unobserve(img);
+        }
+      });
+    }, { rootMargin: '150px 0px', threshold: [0, 0.01] }));
+  }
+
+  // Setup image load listeners cleanly with viewport-prioritized decoding (desktop + mobile cards)
+  containerEl.querySelectorAll('.card-thumbnail:not([data-bound]), .mobile-card-thumb:not([data-bound])').forEach(img => {
     img.dataset.bound = 'true';
-    const skeleton = img.closest('.card-thumbnail-wrapper')?.querySelector('.thumbnail-skeleton');
+    const skeleton = img.closest('.card-thumbnail-wrapper')?.querySelector('.thumbnail-skeleton') ||
+      img.closest('.game-card-mobile')?.querySelector('.thumbnail-skeleton') ||
+      null;
+
+    let handled = false;
     const markLoaded = () => {
+      if (handled) return;
+      handled = true;
+      thumbnailDecoder.cancel(img);
+      if (decodeObserver) {
+        try { decodeObserver.unobserve(img); } catch (_) {}
+      }
       img.classList.add('loaded');
       if (skeleton) skeleton.style.display = 'none';
     };
@@ -1382,23 +1535,36 @@ export function initGameCards(containerEl) {
     if (img.complete && img.naturalWidth > 0) {
       markLoaded();
     } else {
-      const scheduleDecode = () => thumbnailDecoder.enqueue(img, skeleton);
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        window.requestIdleCallback(scheduleDecode, { timeout: 250 });
-      } else {
-        setTimeout(scheduleDecode, 16);
-      }
+      thumbMeta.set(img, { skeleton, markLoaded });
       img.addEventListener('load', markLoaded, { once: true });
       img.addEventListener('error', () => {
+        handled = true;
+        thumbnailDecoder.cancel(img);
+        if (decodeObserver) {
+          try { decodeObserver.unobserve(img); } catch (_) {}
+        }
         if (skeleton) skeleton.style.display = 'none';
       }, { once: true });
+
+      if (decodeObserver) {
+        decodeObserver.observe(img);
+      } else {
+        const scheduleDecode = () => {
+          if (!handled) thumbnailDecoder.enqueue(img, skeleton, 0);
+        };
+        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+          window.requestIdleCallback(scheduleDecode, { timeout: 250 });
+        } else {
+          setTimeout(scheduleDecode, 16);
+        }
+      }
     }
   });
 
   // 1. Staggered entrance via IntersectionObserver
   const cards = containerEl.querySelectorAll('.card-stagger-enter');
-  if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
+  if (hasIO) {
+    const observer = thumbnailDecoder.trackObserver(new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           const delay = parseInt(entry.target.dataset.staggerDelay || '0', 10);
@@ -1408,7 +1574,7 @@ export function initGameCards(containerEl) {
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }));
 
     cards.forEach(card => observer.observe(card));
   } else {
@@ -1442,6 +1608,12 @@ export function initGameCards(containerEl) {
       localStorage.setItem('nexora_favorites', JSON.stringify(favs));
       btn.classList.toggle('active', isNowFav);
       btn.title = isNowFav ? 'Remove from Favorites' : 'Add to Favorites';
+      btn.setAttribute('aria-pressed', isNowFav ? 'true' : 'false');
+      const cardTitle = btn.dataset.gameTitle ||
+        btn.closest('.game-card')?.querySelector('.card-info-title')?.textContent?.trim() ||
+        'Game';
+      btn.setAttribute('aria-label', isNowFav ? `Remove ${cardTitle} from Favorites` : `Add ${cardTitle} to Favorites`);
+      announcer.announce(`${cardTitle} ${isNowFav ? 'added to' : 'removed from'} favorites.`, 'polite');
 
       // Trigger localized starburst particle burst
       try {

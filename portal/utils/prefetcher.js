@@ -29,7 +29,7 @@ export class Prefetcher {
     this.observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-          const anchor = entry.target.closest('a[data-link]');
+          const anchor = entry.target.closest('a[data-link]') || entry.target.querySelector?.('a[data-link]');
           if (anchor) {
             const url = anchor.getAttribute('href');
             if (url && url.startsWith('/game/')) {
@@ -79,7 +79,17 @@ export class Prefetcher {
       this.activeFetches = (this.activeFetches || 0) + 1;
       
       fetch(url, { priority: 'low' })
-        .then(() => {
+        .then((res) => {
+          if (res && res.ok) {
+            const match = url.match(/\/games\/active\/([^/]+)\//);
+            if (match && match[1]) {
+              try {
+                if (typeof localStorage !== 'undefined') {
+                  localStorage.setItem(`nexora_cached_${match[1]}`, 'true');
+                }
+              } catch (_) {}
+            }
+          }
           if (import.meta.env?.DEV) {
             console.log(`[ Prefetcher ] Successfully pre-cached: ${url}`);
           }
@@ -95,9 +105,11 @@ export class Prefetcher {
   /**
    * Dispatches bounded concurrency pre-caching message to Service Worker for all games in catalog
    */
-  static syncAllGames(games = GAMES_DATABASE) {
+  static syncAllGames(games = GAMES_DATABASE, { force = false } = {}) {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
     if (navigator.connection && navigator.connection.saveData) return;
+    if (this._vaultSyncStarted && !force) return;
+    this._vaultSyncStarted = true;
 
     const urls = (games || []).map(g => g.src || `/games/active/${g.id}/index.html`);
     urls.push('/games/shared/vendor/matter.min.js');
@@ -106,6 +118,7 @@ export class Prefetcher {
     urls.push('/games/shared/nexora-audio.js');
     urls.push('/games/shared/nexora-juice.js');
     urls.push('/games/shared/nexora-touch.js');
+    urls.push('/games/shared/nexora-engine.js');
     const uniqueUrls = Array.from(new Set(urls));
 
     const post = (sw) => {

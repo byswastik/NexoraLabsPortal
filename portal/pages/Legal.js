@@ -124,7 +124,7 @@ export class LegalView {
           <li><code>nexora_consent_v1</code>: Stores your cookie and privacy consent choices.</li>
           <li>Individual game state keys (e.g., <code>cyber_runner_coins</code>): Saves in-game level progress, coins, or upgrades inside isolated sandboxed contexts.</li>
         </ul>
-        <p>You can clear this data at any time via your browser settings or by resetting your profile node in the portal sidebar.</p>
+        <p>You can clear this data at any time via your browser settings or by clicking "Reset Data" in the portal sidebar.</p>
 
         <h2 style="color: #fff; font-size: 1.4rem; margin-top: 28px; margin-bottom: 16px;">3. Game Sandboxing & Security</h2>
         <p>All catalog games on NexoraPlay run in strictly isolated browser <code>&lt;iframe&gt;</code> sandboxes (with <code>sandbox="allow-scripts allow-pointer-lock"</code>). Games cannot access your camera, microphone, geolocation, device storage, or credentials. Communication between games and the parent portal occurs solely via secure postMessage handshakes.</p>

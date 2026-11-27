@@ -1,16 +1,18 @@
 /**
- * Nexora Virtual Analog Touch Controller Component
+ * Nexora Universal Mobile Touch Controller Component
  * Mobile-first responsive touch controls with floating virtual analog thumbstick:
- * - Dynamic touch origin with auto-recentering & dynamic follow leash
- * - Continuous radial deadzone filtering (0.0 to 1.0 smooth scaling) (DEF-07-04)
- * - Multi-touch isolation via Pointer Events & setPointerCapture (DEF-07-02)
- * - Deep-tree synthetic keyboard event dispatch to iframe document/activeElement (DEF-07-03)
- * - Dispatches NEXORA_GAMEPAD_INPUT postMessage contract
- * - Tactile on-screen action buttons (A, B) with spring compression & haptic feedback
+ * - Dynamic touch origin with auto-recentering & dynamic follow leash (DEF-05-06, DEF-27-07)
+ * - Continuous radial deadzone filtering (0.0 to 1.0 smooth scaling) (DEF-07-04, DEF-27-04)
+ * - Multi-touch isolation via Pointer Events & setPointerCapture (DEF-07-02, DEF-27-02)
+ * - Cached bounding rects on pointerdown/resize to prevent pointermove layout thrashing (DEF-05-07)
+ * - Window-level pointerup/pointercancel safety traps against stuck inputs (DEF-05-05)
+ * - Single-flight dispatch via NEXORA_GAMEPAD_INPUT postMessage (DEF-05-03, DEF-27-03)
+ * - Cross-origin safe synthetic key dispatch via authenticated NEXORA_SYNTHETIC_KEY postMessage (DEF-27-03)
+ * - Tactile on-screen action buttons (A, B) with circular Voronoi hit-testing for smooth thumb-roll (DEF-05-10)
  */
 
 export class TouchController {
-  constructor() {
+  constructor(options = {}) {
     this.element = document.createElement('div');
     this.element.id = 'touch-controller-hud';
     this.element.className = 'touch-controller hidden';
@@ -21,6 +23,8 @@ export class TouchController {
     this.stickPointerId = null;
     this.originX = 0;
     this.originY = 0;
+    this.currentX = 0;
+    this.currentY = 0;
     this.vectorX = 0;
     this.vectorY = 0;
     this.maxRadius = 50;
@@ -34,7 +38,31 @@ export class TouchController {
     // Track active simulated keyboard keys to guarantee keyup pairings
     this.activeKeys = new Set();
 
+    // rAF Batching & Layout Caching (DEF-05-07)
+    this.rafScheduled = false;
+    this._cachedRectsDirty = true;
+    this.cachedZoneRect = null;
+    this.cachedActionsRect = null;
+    this.cachedBtnARect = null;
+    this.cachedBtnBRect = null;
+    this.sessionNonce = options.sessionNonce || null;
+    this.getSessionNonce = typeof options.getSessionNonce === 'function' ? options.getSessionNonce : null;
+    this.onSyntheticKey = typeof options.onSyntheticKey === 'function' ? options.onSyntheticKey : null;
+    this.gameSupportsVirtualPad = true; // DEF-05-01: Guard against mounting on direct-touch titles
+
+    this._onResize = null;
+    this._releaseStick = null;
+    this._releaseActions = null;
+
     this.init();
+  }
+
+  _resolveNonce() {
+    if (typeof this.getSessionNonce === 'function') {
+      const dynamicNonce = this.getSessionNonce();
+      if (dynamicNonce) return dynamicNonce;
+    }
+    return this.sessionNonce || null;
   }
 
   init() {
@@ -86,10 +114,31 @@ export class TouchController {
     `;
   }
 
+  _updateCachedRects() {
+    const zone = this.element.querySelector('#tc-joystick-zone');
+    const actionsZone = this.element.querySelector('.tc-actions');
+    const btnA = this.element.querySelector('#tc-btn-a');
+    const btnB = this.element.querySelector('#tc-btn-b');
+    if (zone && typeof zone.getBoundingClientRect === 'function') this.cachedZoneRect = zone.getBoundingClientRect();
+    if (actionsZone && typeof actionsZone.getBoundingClientRect === 'function') this.cachedActionsRect = actionsZone.getBoundingClientRect();
+    if (btnA && typeof btnA.getBoundingClientRect === 'function') this.cachedBtnARect = btnA.getBoundingClientRect();
+    if (btnB && typeof btnB.getBoundingClientRect === 'function') this.cachedBtnBRect = btnB.getBoundingClientRect();
+    this._cachedRectsDirty = false;
+  }
+
   bindEvents() {
     const zone = this.element.querySelector('#tc-joystick-zone');
     const base = this.element.querySelector('#tc-joystick-base');
     const knob = this.element.querySelector('#tc-joystick-knob');
+    const actionsZone = this.element.querySelector('.tc-actions');
+    const btnA = this.element.querySelector('#tc-btn-a');
+    const btnB = this.element.querySelector('#tc-btn-b');
+
+    // Invalidate cached rects on window resize, orientation change, or scroll (DEF-05-07)
+    this._onResize = () => { this._cachedRectsDirty = true; };
+    window.addEventListener('resize', this._onResize, { passive: true });
+    window.addEventListener('orientationchange', this._onResize, { passive: true });
+    window.addEventListener('scroll', this._onResize, { passive: true });
 
     // ── Dynamic Floating Leashed Analog Thumbstick (Pointer Events) ──
     if (zone && base && knob) {
@@ -99,11 +148,15 @@ export class TouchController {
         this.stickPointerId = e.pointerId;
         try { zone.setPointerCapture(e.pointerId); } catch (_) {}
 
-        // Anchor base dynamically to touch contact relative to zone bounds
-        this.zoneRect = zone.getBoundingClientRect();
+        // Cache zone & button rects once on pointerdown (zero layout thrashing in pointermove)
+        this._updateCachedRects();
+        const rect = this.cachedZoneRect || { left: 0, top: 0, right: 260, bottom: 260, width: 260, height: 260 };
+
         this.originX = e.clientX;
         this.originY = e.clientY;
-        const rect = this.zoneRect;
+        this.currentX = e.clientX;
+        this.currentY = e.clientY;
+
         base.style.left = `${this.originX - rect.left}px`;
         base.style.top = `${this.originY - rect.top}px`;
         base.style.display = 'flex';
@@ -118,42 +171,13 @@ export class TouchController {
         if (e.pointerId !== this.stickPointerId) return;
         if (e.cancelable) e.preventDefault();
 
-        const dx = e.clientX - this.originX;
-        const dy = e.clientY - this.originY;
-        const dist = Math.hypot(dx, dy);
-        const angle = Math.atan2(dy, dx);
+        this.currentX = e.clientX;
+        this.currentY = e.clientY;
 
-        // Clamped Dynamic Leash: Slide origin within zone bounds (DEF-27-07)
-        if (dist > this.maxRadius) {
-          const excess = dist - this.maxRadius;
-          const rect = this.zoneRect || zone.getBoundingClientRect();
-          const newOrigX = this.originX + Math.cos(angle) * excess;
-          const newOrigY = this.originY + Math.sin(angle) * excess;
-          const margin = 30;
-          this.originX = Math.max(rect.left + margin, Math.min(rect.right - margin, newOrigX));
-          this.originY = Math.max(rect.top + margin, Math.min(rect.bottom - margin, newOrigY));
-          base.style.left = `${this.originX - rect.left}px`;
-          base.style.top = `${this.originY - rect.top}px`;
+        if (!this.rafScheduled) {
+          this.rafScheduled = true;
+          requestAnimationFrame(() => this._processStickFrame(zone, base, knob));
         }
-
-        // Continuous Radial Deadzone Normalization (DEF-07-04)
-        const clampedDist = Math.min(dist, this.maxRadius);
-        if (clampedDist < this.deadzone) {
-          this.vectorX = 0;
-          this.vectorY = 0;
-          knob.style.transform = 'translate(-50%, -50%)';
-        } else {
-          const normalizedMagnitude = (clampedDist - this.deadzone) / (this.maxRadius - this.deadzone);
-          const visualDist = this.deadzone + normalizedMagnitude * (this.maxRadius - this.deadzone);
-          const knobX = Math.cos(angle) * visualDist;
-          const knobY = Math.sin(angle) * visualDist;
-          knob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
-
-          this.vectorX = +(Math.cos(angle) * normalizedMagnitude).toFixed(3);
-          this.vectorY = +(Math.sin(angle) * normalizedMagnitude).toFixed(3);
-        }
-
-        this.syncInputs();
       });
 
       const releaseStick = (e) => {
@@ -166,25 +190,62 @@ export class TouchController {
         this.vectorY = 0;
         this.syncInputs();
       };
+      this._releaseStick = releaseStick;
 
       zone.addEventListener('pointerup', releaseStick);
       zone.addEventListener('pointercancel', releaseStick);
+      // Window-level safety trap against lost pointerup/cancel (DEF-05-05)
+      window.addEventListener('pointerup', releaseStick);
+      window.addEventListener('pointercancel', releaseStick);
     }
 
-    // ── Sliding Button Zone: Multi-Touch Isolation & Thumb-Rolling Support (DEF-27-02, DEF-TC-06) ──
-    const actionsZone = this.element.querySelector('.tc-actions');
-    const btnA = this.element.querySelector('#tc-btn-a');
-    const btnB = this.element.querySelector('#tc-btn-b');
+    // ── Circular Voronoi Fuzzy-Tolerance Action Buttons (DEF-05-10, DEF-27-02, DEF-TC-06) ──
+    const hitTestButton = (clientX, clientY, pointerId = null) => {
+      if (this._cachedRectsDirty && (!this.cachedBtnARect && !this.cachedBtnBRect)) {
+        this._updateCachedRects();
+      }
+      const rA = this.cachedBtnARect;
+      const rB = this.cachedBtnBRect;
+      if (!rA && !rB) return null;
 
-    const hitTestButton = (clientX, clientY) => {
-      if (btnA) {
-        const rA = btnA.getBoundingClientRect();
-        if (clientX >= rA.left && clientX <= rA.right && clientY >= rA.top && clientY <= rA.bottom) return 'a';
+      // Circular hit zones with 16px fuzzy halo to bridge inter-button gaps during thumb-roll
+      const pad = 16;
+      const cxA = rA ? rA.left + rA.width / 2 : 0;
+      const cyA = rA ? rA.top + rA.height / 2 : 0;
+      const radA = rA ? (Math.max(rA.width, rA.height) / 2 + pad) : 0;
+      const distA = rA ? Math.hypot(clientX - cxA, clientY - cyA) : Infinity;
+      const inA = rA ? (distA <= radA) : false;
+
+      const cxB = rB ? rB.left + rB.width / 2 : 0;
+      const cyB = rB ? rB.top + rB.height / 2 : 0;
+      const radB = rB ? (Math.max(rB.width, rB.height) / 2 + pad) : 0;
+      const distB = rB ? Math.hypot(clientX - cxB, clientY - cyB) : Infinity;
+      const inB = rB ? (distB <= radB) : false;
+
+      if (inA && !inB) return 'a';
+      if (inB && !inA) return 'b';
+      if (inA && inB) {
+        return distA <= distB ? 'a' : 'b';
       }
-      if (btnB) {
-        const rB = btnB.getBoundingClientRect();
-        if (clientX >= rB.left && clientX <= rB.right && clientY >= rB.top && clientY <= rB.bottom) return 'b';
+
+      // Smooth thumb-roll Voronoi corridor: if an already-active pointer rolls across the gap between A & B
+      if (pointerId !== null && this.pointerButtonMap.has(pointerId) && rA && rB) {
+        const abX = cxB - cxA;
+        const abY = cyB - cyA;
+        const abLenSq = abX * abX + abY * abY;
+        if (abLenSq > 0) {
+          const t = ((clientX - cxA) * abX + (clientY - cyA) * abY) / abLenSq;
+          if (t >= 0 && t <= 1) {
+            const projX = cxA + t * abX;
+            const projY = cyA + t * abY;
+            const perpDist = Math.hypot(clientX - projX, clientY - projY);
+            if (perpDist <= Math.max(radA, radB)) {
+              return distA <= distB ? 'a' : 'b';
+            }
+          }
+        }
       }
+
       return null;
     };
 
@@ -198,7 +259,6 @@ export class TouchController {
           this.activeButtons[oldBtn] = false;
           const btnEl = oldBtn === 'a' ? btnA : btnB;
           if (btnEl) btnEl.classList.remove('active');
-          this.dispatchDeepKey(oldBtn === 'a' ? ' ' : 'Shift', 'keyup');
         }
       }
 
@@ -210,7 +270,6 @@ export class TouchController {
         if (!wasActive) {
           const btnEl = newBtn === 'a' ? btnA : btnB;
           if (btnEl) btnEl.classList.add('active');
-          this.dispatchDeepKey(newBtn === 'a' ? ' ' : 'Shift', 'keydown');
           if (typeof navigator !== 'undefined' && navigator.vibrate) {
             try { navigator.vibrate(10); } catch (_) {}
           }
@@ -220,34 +279,43 @@ export class TouchController {
       }
 
       this.activeButtons.action = this.buttonPointers.a.size > 0 || this.buttonPointers.b.size > 0;
-      this.dispatchGamepadInput();
+      this.syncInputs();
     };
 
     if (actionsZone) {
       actionsZone.addEventListener('pointerdown', (e) => {
         if (e.cancelable) e.preventDefault();
         try { actionsZone.setPointerCapture(e.pointerId); } catch (_) {}
-        const target = hitTestButton(e.clientX, e.clientY);
+        // Refresh cached button rects once per pointerdown so pointermove never forces reflow
+        this._updateCachedRects();
+        const target = hitTestButton(e.clientX, e.clientY, e.pointerId);
         updatePointerAssignment(e.pointerId, target);
       });
       actionsZone.addEventListener('pointermove', (e) => {
-        if (!this.pointerButtonMap.has(e.pointerId) && !hitTestButton(e.clientX, e.clientY)) return;
+        const isTracked = this.pointerButtonMap.has(e.pointerId);
+        const target = hitTestButton(e.clientX, e.clientY, e.pointerId);
+        if (!isTracked && !target) return;
         if (e.cancelable) e.preventDefault();
-        const target = hitTestButton(e.clientX, e.clientY);
         updatePointerAssignment(e.pointerId, target);
       });
       const releaseActions = (e) => {
+        if (!this.pointerButtonMap.has(e.pointerId)) return;
         try { actionsZone.releasePointerCapture(e.pointerId); } catch (_) {}
         updatePointerAssignment(e.pointerId, null);
       };
+      this._releaseActions = releaseActions;
       actionsZone.addEventListener('pointerup', releaseActions);
       actionsZone.addEventListener('pointercancel', releaseActions);
+      // Window-level safety trap against lost releases outside action zone (DEF-05-05)
+      window.addEventListener('pointerup', releaseActions);
+      window.addEventListener('pointercancel', releaseActions);
     }
 
     // ── Preferences Listeners ──────────────────────────────────────────
     this.element.querySelector('#tc-flip')?.addEventListener('click', () => {
       this.flipped = !this.flipped;
       this.element.querySelector('.tc-container')?.classList.toggle('flipped', this.flipped);
+      this._cachedRectsDirty = true;
     });
 
     this.element.querySelector('#tc-opacity')?.addEventListener('input', (e) => {
@@ -258,66 +326,74 @@ export class TouchController {
 
     this.element.querySelector('#tc-close')?.addEventListener('click', () => this.hide());
 
-    this._onBlur = () => this.hide();
-    window.addEventListener('blur', this._onBlur);
+    // NOTE (DEF-05-04): Do NOT auto-hide on window blur; focusing iframe or receiving notifications triggers blur.
+  }
+
+  _processStickFrame(zone, base, knob) {
+    this.rafScheduled = false;
+    if (this.stickPointerId === null) return;
+
+    if (!this.cachedZoneRect) this._updateCachedRects();
+    const rect = this.cachedZoneRect || { left: 0, top: 0, right: 260, bottom: 260, width: 260, height: 260 };
+    let dx = this.currentX - this.originX;
+    let dy = this.currentY - this.originY;
+    let dist = Math.hypot(dx, dy);
+    let angle = Math.atan2(dy, dx);
+
+    // Clamped Dynamic Leash: Slide origin within zone bounds & re-compute vector (DEF-05-06, DEF-27-07)
+    if (dist > this.maxRadius) {
+      const excess = dist - this.maxRadius;
+      const newOrigX = this.originX + Math.cos(angle) * excess;
+      const newOrigY = this.originY + Math.sin(angle) * excess;
+      const margin = 20;
+      this.originX = Math.max(rect.left + margin, Math.min(rect.right - margin, newOrigX));
+      this.originY = Math.max(rect.top + margin, Math.min(rect.bottom - margin, newOrigY));
+      base.style.left = `${this.originX - rect.left}px`;
+      base.style.top = `${this.originY - rect.top}px`;
+
+      // Re-compute vector relative to clamped origin to eliminate visual snap (DEF-05-06)
+      dx = this.currentX - this.originX;
+      dy = this.currentY - this.originY;
+      dist = Math.hypot(dx, dy);
+      angle = Math.atan2(dy, dx);
+    }
+
+    // Continuous Radial Deadzone Normalization (DEF-07-04)
+    const clampedDist = Math.min(dist, this.maxRadius);
+    if (clampedDist < this.deadzone) {
+      this.vectorX = 0;
+      this.vectorY = 0;
+      knob.style.transform = 'translate(-50%, -50%)';
+    } else {
+      const normalizedMagnitude = (clampedDist - this.deadzone) / (this.maxRadius - this.deadzone);
+      const visualDist = this.deadzone + normalizedMagnitude * (this.maxRadius - this.deadzone);
+      const knobX = Math.cos(angle) * visualDist;
+      const knobY = Math.sin(angle) * visualDist;
+      knob.style.transform = `translate(calc(-50% + ${knobX.toFixed(1)}px), calc(-50% + ${knobY.toFixed(1)}px))`;
+
+      this.vectorX = +(Math.cos(angle) * normalizedMagnitude).toFixed(3);
+      this.vectorY = +(Math.sin(angle) * normalizedMagnitude).toFixed(3);
+    }
+
+    this.syncInputs();
   }
 
   /**
-   * Synchronizes virtual thumbstick vector to directional keyboard events and gamepad messages
+   * Synchronizes inputs via single-flight postMessage protocol (DEF-05-03)
+   * Eliminates the triple-fire key event storm caused by dual dispatch paths.
    */
   syncInputs() {
-    const threshold = 0.35;
-    const up = this.vectorY < -threshold;
-    const down = this.vectorY > threshold;
-    const left = this.vectorX < -threshold;
-    const right = this.vectorX > threshold;
-
-    const desiredKeys = new Set();
-    if (up) desiredKeys.add('ArrowUp');
-    if (down) desiredKeys.add('ArrowDown');
-    if (left) desiredKeys.add('ArrowLeft');
-    if (right) desiredKeys.add('ArrowRight');
-
-    // Release unpressed keys
-    for (const key of this.activeKeys) {
-      if (!desiredKeys.has(key)) {
-        this.dispatchDeepKey(key, 'keyup');
-        this.activeKeys.delete(key);
-      }
-    }
-
-    // Press new keys
-    for (const key of desiredKeys) {
-      if (!this.activeKeys.has(key)) {
-        this.dispatchDeepKey(key, 'keydown');
-        this.activeKeys.add(key);
-      }
-    }
-
     this.dispatchGamepadInput();
   }
 
   /**
-   * Deep-tree keyboard event dispatch targeting iframe document/activeElement (DEF-07-03, DEF-27-04)
-   * Cross-origin security guarded to eliminate Realm SecurityError DOMException.
+   * Cross-origin safe synthetic key dispatch (DEF-07-03, DEF-27-03)
+   * Routes through authenticated NEXORA_SYNTHETIC_KEY postMessage so sandboxed iframes
+   * (without allow-same-origin) receive keyboard events reliably without SecurityError.
    */
   dispatchDeepKey(key, type) {
     const iframe = document.getElementById('nexora-game-frame');
     if (!iframe || !iframe.contentWindow) return;
-
-    let target = null;
-    try {
-      const targetDoc = iframe.contentDocument || iframe.contentWindow.document;
-      if (targetDoc) {
-        target = targetDoc.activeElement || targetDoc.body || targetDoc.documentElement;
-      }
-    } catch (_) {}
-
-    // Security Guard (DEF-27-04): If iframe is cross-origin or sandboxed without allow-same-origin,
-    // accessing contentDocument throws or returns null. Dispatching an event constructed in the
-    // parent realm via contentWindow.dispatchEvent throws a fatal SecurityError DOMException.
-    // In cross-origin scenarios, inputs are securely transferred via postMessage in dispatchGamepadInput().
-    if (!target) return;
 
     const KEY_CODES = {
       'ArrowUp': 38, 'ArrowDown': 40, 'ArrowLeft': 37, 'ArrowRight': 39,
@@ -328,7 +404,47 @@ export class TouchController {
     let code = key;
     if (key === ' ') code = 'Space';
     else if (key === 'Shift') code = 'ShiftLeft';
-    else if (key.length === 1) code = `Key${key.toUpperCase()}`;
+    else if (typeof key === 'string' && key.length === 1) code = `Key${key.toUpperCase()}`;
+
+    const legacy = KEY_CODES[key] || (typeof key === 'string' && key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
+    const nonce = this._resolveNonce();
+    const payload = {
+      key,
+      code,
+      keyCode: legacy,
+      which: legacy,
+      eventType: type,
+      bubbles: true,
+      cancelable: true,
+      composed: true
+    };
+
+    if (typeof this.onSyntheticKey === 'function') {
+      this.onSyntheticKey(payload, nonce);
+    } else {
+      try {
+        const msg = {
+          type: 'NEXORA_SYNTHETIC_KEY',
+          payload
+        };
+        if (nonce) msg.nonce = nonce;
+        iframe.contentWindow.postMessage(msg, '*');
+      } catch (_) {}
+    }
+
+    // Same-origin fallback ONLY for non-sandboxed frames lacking NexoraSDK
+    let target = null;
+    try {
+      const hasSdk = Boolean(iframe.contentWindow.NexoraSDK);
+      if (!hasSdk) {
+        const targetDoc = iframe.contentDocument || iframe.contentWindow.document;
+        if (targetDoc) {
+          target = targetDoc.activeElement || targetDoc.body || targetDoc.documentElement;
+        }
+      }
+    } catch (_) {}
+
+    if (!target || typeof KeyboardEvent === 'undefined') return;
 
     try {
       const evt = new KeyboardEvent(type, {
@@ -338,13 +454,10 @@ export class TouchController {
         cancelable: true,
         composed: true
       });
-
-      const legacy = KEY_CODES[key] || (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
       try {
         Object.defineProperty(evt, 'keyCode', { get: () => legacy });
         Object.defineProperty(evt, 'which', { get: () => legacy });
       } catch (_) {}
-
       target.dispatchEvent(evt);
     } catch (_) {}
   }
@@ -366,6 +479,7 @@ export class TouchController {
     const isAction = isDownA || isDownB;
 
     const payload = {
+      playerIndex: 0,
       x: this.vectorX,
       y: this.vectorY,
       up: this.vectorY < -0.35,
@@ -382,15 +496,27 @@ export class TouchController {
     };
 
     try {
-      iframe.contentWindow.postMessage({
+      const msg = {
         type: 'NEXORA_GAMEPAD_INPUT',
         payload: payload
-      }, '*');
+      };
+      const nonce = this._resolveNonce();
+      if (nonce) {
+        msg.nonce = nonce;
+      }
+      iframe.contentWindow.postMessage(msg, '*');
     } catch (_) {}
   }
 
   show() {
+    if (this.gameSupportsVirtualPad === false) {
+      // Direct-touch / tap titles must never be occluded by virtual HUD (DEF-05-01)
+      this.element.classList.add('hidden');
+      return;
+    }
     this.element.classList.remove('hidden');
+    this._cachedRectsDirty = true;
+    this._updateCachedRects();
   }
 
   hide() {
@@ -445,9 +571,21 @@ export class TouchController {
 
   destroy() {
     this.hide();
-    if (this._onBlur) {
-      window.removeEventListener('blur', this._onBlur);
-      this._onBlur = null;
+    if (this._onResize) {
+      window.removeEventListener('resize', this._onResize);
+      window.removeEventListener('orientationchange', this._onResize);
+      window.removeEventListener('scroll', this._onResize);
+      this._onResize = null;
+    }
+    if (this._releaseStick) {
+      window.removeEventListener('pointerup', this._releaseStick);
+      window.removeEventListener('pointercancel', this._releaseStick);
+      this._releaseStick = null;
+    }
+    if (this._releaseActions) {
+      window.removeEventListener('pointerup', this._releaseActions);
+      window.removeEventListener('pointercancel', this._releaseActions);
+      this._releaseActions = null;
     }
     if (this.element && this.element.parentNode) {
       this.element.parentNode.removeChild(this.element);

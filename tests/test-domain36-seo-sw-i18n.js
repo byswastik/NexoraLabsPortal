@@ -1,0 +1,218 @@
+/**
+ * Domain 36 Verification Suite: Localized SEO, Hreflang Matrix, RTL Wordmark,
+ * CSP Cleanliness & Service Worker Offline Navigation Fallback.
+ *
+ * Strictly verifies real project files, built dist/ artifacts, and live VM / DOM execution
+ * (zero tautologies or inline self-testing mocks, GEMINI.md Rule 2).
+ */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { i18n, SUPPORTED_LOCALES } from '../portal/utils/i18n.js';
+import { renderSidebar } from '../portal/components/Sidebar.js';
+import { renderMobileNav } from '../portal/components/MobileNav.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
+const distDir = path.join(rootDir, 'dist');
+
+let passed = 0;
+async function runCheck(name, fn) {
+  await fn();
+  passed++;
+  console.log(`✔ [PASS] ${name}`);
+}
+
+console.log('===============================================================');
+console.log('  DOMAIN 36: LOCALIZED SEO, CSP, RTL & SW OFFLINE SUITE         ');
+console.log('===============================================================\n');
+
+// ── 1. CSP Cleanliness in index.html and public/_headers ──────────────────────
+await runCheck('DEF-36-03: index.html has zero inline event handlers and public/_headers covers /tag/* and all 7 locales', () => {
+  const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert(!/\s(?:onload|onclick|onerror)=/i.test(indexHtml), 'index.html must not contain inline event handlers blocked by script-src self');
+
+  const headers = fs.readFileSync(path.join(rootDir, 'public', '_headers'), 'utf8');
+  assert(/\/tag\/\*\s+[\s\S]*?Content-Security-Policy:/m.test(headers), 'public/_headers must include CSP for /tag/*');
+  for (const loc of ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja']) {
+    assert(headers.includes(`\n/${loc}\n`) || headers.includes(`\n/${loc}\r\n`), `public/_headers must include /${loc} route`);
+    assert(headers.includes(`\n/${loc}/*\n`) || headers.includes(`\n/${loc}/*\r\n`), `public/_headers must include /${loc}/* route`);
+  }
+});
+
+// ── 2. Sidebar & MobileNav i18n + RTL Brand Wordmark Isolation ────────────────
+await runCheck('DEF-36-02: Sidebar.js and MobileNav.js render Arabic translations and isolate brand wordmark dir="ltr"', () => {
+  const prev = i18n.getLocale();
+  try {
+    i18n.setLocale('ar');
+    const sidebarHtml = renderSidebar('/');
+    assert(sidebarHtml.includes('dir="ltr"'), 'Sidebar brand wordmark must isolate dir="ltr" to prevent PLAY NEXORA reversal');
+    assert(sidebarHtml.includes('لوحة التحكم'), 'Sidebar must render localized Arabic Dashboard label');
+    assert(sidebarHtml.includes('تصنيفات الألعاب'), 'Sidebar must render localized Arabic Categories header');
+    assert(!sidebarHtml.includes('>Dashboard<'), 'Arabic sidebar must not render untranslated English Dashboard');
+
+    const mobileHtml = renderMobileNav('/');
+    assert(mobileHtml.includes('الرئيسية'), 'MobileNav must render localized Arabic Home label');
+    assert(mobileHtml.includes('عشوائي'), 'MobileNav must render localized Arabic Shuffle label');
+    assert(!mobileHtml.includes('>Shuffle<'), 'Arabic MobileNav must not render untranslated English Shuffle');
+  } finally {
+    i18n.setLocale(prev);
+  }
+});
+
+// ── 3. Service Worker Uncached Offline Route Fallback & SHELL_VERSION Hash ────
+await runCheck('DEF-36-04: sw.js & public/sw.js serve /offline.html (never English "/") when offline on uncached routes', async () => {
+  for (const rel of ['sw.js', 'public/sw.js']) {
+    const code = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    const listeners = {};
+    const cacheBuckets = new Map();
+
+    class MockResp {
+      constructor(body, init = {}) {
+        this._body = body;
+        this.status = init.status || 200;
+        this.headers = new Map(Object.entries(init.headers || {}));
+      }
+      clone() { return new MockResp(this._body, { status: this.status, headers: Object.fromEntries(this.headers) }); }
+      async text() { return String(this._body); }
+    }
+
+    const getBucket = (name) => {
+      if (!cacheBuckets.has(name)) {
+        const m = new Map();
+        cacheBuckets.set(name, {
+          async put(req, res) { m.set(typeof req === 'string' ? req : req.url, res); },
+          async match(req) {
+            const u = typeof req === 'string' ? req : req.url;
+            if (m.has(u)) return m.get(u).clone();
+            try {
+              const p = new URL(u, 'https://nexoraplay.com').pathname;
+              if (m.has(p)) return m.get(p).clone();
+            } catch (_) {}
+            return undefined;
+          },
+          async addAll(urls) {
+            for (const u of urls) m.set(u, new MockResp(`cached:${u}`, { status: 200 }));
+          },
+          async keys() { return [...m.keys()]; }
+        });
+      }
+      return cacheBuckets.get(name);
+    };
+
+    const ctx = {
+      self: null,
+      URL,
+      Request: class { constructor(u) { this.url = u; } },
+      Response: MockResp,
+      AbortController,
+      caches: {
+        open: async (n) => getBucket(n),
+        keys: async () => [...cacheBuckets.keys()],
+        delete: async (n) => cacheBuckets.delete(n),
+        async match(req) {
+          for (const name of cacheBuckets.keys()) {
+            const hit = await getBucket(name).match(req);
+            if (hit) return hit;
+          }
+          return undefined;
+        }
+      },
+      fetch: async () => { throw new Error('Network offline'); },
+      setTimeout,
+      clearTimeout,
+      console
+    };
+    ctx.self = ctx;
+    ctx.self.location = { origin: 'https://nexoraplay.com' };
+    ctx.self.addEventListener = (t, fn) => { listeners[t] = fn; };
+    ctx.self.skipWaiting = async () => {};
+    ctx.self.clients = { claim: async () => {} };
+    ctx.self.registration = { navigationPreload: { enable: async () => {} } };
+
+    vm.runInNewContext(code, ctx, { filename: rel });
+
+    // Install precache (which caches BOTH '/' and '/offline.html')
+    let installP;
+    listeners.install({ waitUntil: (p) => { installP = p; } });
+    await installP;
+
+    // 1. Navigating offline to '/' returns cached '/'
+    let rootRespP;
+    listeners.fetch({
+      request: {
+        url: 'https://nexoraplay.com/',
+        method: 'GET',
+        mode: 'navigate',
+        headers: { get: () => 'text/html' }
+      },
+      respondWith: (p) => { rootRespP = p; },
+      waitUntil: () => {}
+    });
+    const rootResp = await rootRespP;
+    assert.strictEqual(await rootResp.text(), 'cached:/', `${rel}: offline root "/" must serve cached "/"`);
+
+    // 2. Navigating offline to uncached '/ar/game/quantum-flapper' MUST serve '/offline.html', NOT English '/'
+    let uncachedRespP;
+    listeners.fetch({
+      request: {
+        url: 'https://nexoraplay.com/ar/game/quantum-flapper',
+        method: 'GET',
+        mode: 'navigate',
+        headers: { get: () => 'text/html' }
+      },
+      respondWith: (p) => { uncachedRespP = p; },
+      waitUntil: () => {}
+    });
+    const uncachedResp = await uncachedRespP;
+    assert.strictEqual(await uncachedResp.text(), 'cached:/offline.html',
+      `${rel}: offline navigation to uncached localized route must serve /offline.html, not English '/'`);
+  }
+});
+
+// ── 4. Built dist/ Localized SSR HTML, JSON-LD, CSP & dist/sw.js Verification ─
+await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes have localized SSR titles/HTML, zero inline onload, and stamped dist/sw.js', () => {
+  assert(fs.existsSync(distDir), 'dist/ directory must exist (run npm run build)');
+
+  const distSw = fs.readFileSync(path.join(distDir, 'sw.js'), 'utf8');
+  assert(/const SHELL_VERSION = 'v2\.2\.0-[a-f0-9]{8}';/.test(distSw), 'dist/sw.js must stamp 8-char hex build hash into SHELL_VERSION');
+
+  const shellBlock = distSw.match(/const PRECACHE_SHELL = \[([\s\S]*?)\];/);
+  assert(shellBlock, 'dist/sw.js must declare PRECACHE_SHELL');
+  const shellUrls = [...shellBlock[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  for (const u of shellUrls) {
+    const rel = u === '/' ? 'index.html' : u.replace(/^\//, '');
+    assert(fs.existsSync(path.join(distDir, rel)), `PRECACHE_SHELL asset missing from dist/: ${u}`);
+  }
+
+  for (const loc of Object.keys(SUPPORTED_LOCALES)) {
+    if (loc === 'en') continue;
+    const homeHtml = fs.readFileSync(path.join(distDir, loc, 'index.html'), 'utf8');
+    const expDir = loc === 'ar' ? 'rtl' : 'ltr';
+    assert(homeHtml.includes(`<html lang="${loc}" dir="${expDir}">`), `${loc}/index.html must declare lang="${loc}" dir="${expDir}"`);
+    assert(!/\sonload="/i.test(homeHtml), `${loc}/index.html must not contain inline onload= handlers`);
+    assert(!homeHtml.includes('>Dashboard<'), `${loc}/index.html must not ship untranslated English Dashboard in sidebar`);
+
+    const titleM = homeHtml.match(/<title>(.*?)<\/title>/i);
+    assert(titleM && !titleM[1].includes('Play Free HTML5 Games Online'), `${loc}/index.html <title> must be localized`);
+
+    const gameHtml = fs.readFileSync(path.join(distDir, loc, 'game', 'quantum-flapper', 'index.html'), 'utf8');
+    assert(!/\sonload="/i.test(gameHtml), `${loc}/game/quantum-flapper/index.html must not contain inline onload=`);
+    assert(!gameHtml.includes('Frequently Asked Questions'), `${loc}/game/quantum-flapper/index.html FAQ heading must be localized`);
+
+    const ldMatch = gameHtml.match(/<script type="application\/ld\+json" id="seo-schema-dynamic">([\s\S]*?)<\/script>/);
+    assert(ldMatch, `${loc}/game/quantum-flapper must embed #seo-schema-dynamic`);
+    const parsed = JSON.parse(ldMatch[1]);
+    const faqNode = parsed['@graph'].find(n => n['@type'] === 'FAQPage');
+    assert(faqNode && faqNode.inLanguage === loc, `${loc} FAQPage schema inLanguage must equal ${loc}`);
+    assert(!faqNode.mainEntity[0].name.startsWith('How do you play'), `${loc} FAQPage question 1 must be localized`);
+  }
+});
+
+console.log('\n===============================================================');
+console.log(`🎉 DOMAIN 36 VERIFICATION PASSED (${passed} / ${passed} checks)`);
+console.log('===============================================================');

@@ -1,15 +1,14 @@
 # Cloudflare Pages Production Edge Security Headers & CDN Caching Hierarchy for NexoraPlay
 
-# Global Edge Security Headers & CSP for Portal Shell routes
+# Global Edge Security Headers (Applied to all static routes)
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
-  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), microphone=(), payment=()
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), microphone=(), payment=(), unload=()
   Timing-Allow-Origin: *
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io; frame-src 'self' https://googleads.g.doubleclick.net; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
 
 # Dedicated Sandboxed CSP Matrix & Runtime Headers for Game Runtimes
 /games/*
@@ -17,16 +16,113 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://nexoraplay.com https://nexoraplay.pages.dev;
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; connect-src 'self' data: blob: https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://googleads.g.doubleclick.net https://securepubads.g.doubleclick.net; worker-src 'self' blob:; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://nexoraplay.com https://nexoraplay.pages.dev;
 
-# Tier 1: HTML Entry Points & Dynamic SPA Routes (Sub-20ms Global Edge Delivery)
+# Tier 1: HTML Entry Points & Pre-rendered SPA Routes (Sub-20ms Global Edge Delivery)
+/
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
   Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/game/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/category/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/tag/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+# Tier 1b: Localized Multi-Locale Pre-rendered Routes (es, pt-br, de, fr, tr, ar, ja)
+/es
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/es/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/pt-br
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/pt-br/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/de
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/de/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/fr
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/fr/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/tr
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/tr/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/ar
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/ar/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/ja
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+
+/ja/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Cloudflare-CDN-Cache-Control: max-age=300, stale-while-revalidate=86400
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io https://*.g.doubleclick.net https://googleads.g.doubleclick.net; media-src 'self' data: blob: https://*.googlevideo.com https://*.g.doubleclick.net; frame-src 'self' https://googleads.g.doubleclick.net https://imasdk.googleapis.com; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://securepubads.g.doubleclick.net https://googleads.g.doubleclick.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
 
 # Tier 2: Service Worker (Never Cache Stale Workers; Instant Edge Revalidation)
 /sw.js
-  Cache-Control: public, max-age=0, must-revalidate, no-cache
+  Cache-Control: public, max-age=0, no-cache, no-store, must-revalidate
   Cloudflare-CDN-Cache-Control: no-cache, max-age=0
 
 # Tier 3: Hashed Asset Bundles (Vite Content-Hashed JS/CSS - 1 Year Immutable)
@@ -34,24 +130,32 @@
   Cache-Control: public, max-age=31536000, immutable
   Cloudflare-CDN-Cache-Control: max-age=31536000, public
 
-# Tier 4: Static Media & Sound Assets
+# Tier 4: Static Media, Fonts & Sound Assets (With leading slashes)
 /thumbs/*
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
-  Cloudflare-CDN-Cache-Control: max-age=2592000, public
-
-*.png
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
-  Cloudflare-CDN-Cache-Control: max-age=2592000, public
-
-*.webp
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
-  Cloudflare-CDN-Cache-Control: max-age=2592000, public
-
-*.mp3
   Cache-Control: public, max-age=31536000, immutable
   Cloudflare-CDN-Cache-Control: max-age=31536000, public
 
-*.woff2
+/assets/logos/*
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+/*.png
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+/*.mp3
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+/*.svg
   Cache-Control: public, max-age=31536000, immutable
   Cloudflare-CDN-Cache-Control: max-age=31536000, public
 
@@ -80,7 +184,8 @@
   X-Robots-Tag: noindex, nofollow
 
 /sitemap.xml
-  Cache-Control: no-cache, no-store, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+  Cloudflare-CDN-Cache-Control: max-age=86400, public
 
 /ads.txt
   Cache-Control: public, max-age=86400

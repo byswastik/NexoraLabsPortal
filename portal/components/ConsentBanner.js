@@ -4,7 +4,9 @@
  * Handles granular consent categories: Essential, Analytics, and Advertising.
  */
 
-import { FocusTrap } from '../utils/a11y.js';
+import { FocusTrap, announcer } from '../utils/a11y.js';
+import { i18n } from '../utils/i18n.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 
 const STORAGE_KEY = 'nexora_consent_v1';
 
@@ -46,8 +48,35 @@ export class ConsentManager {
 
     // Fire custom notification event
     window.dispatchEvent(new CustomEvent('nexora:consent-updated', { detail: payload }));
-    this.closeBanner();
-    this.closeModal();
+    const openerWasInBanner = Boolean(
+      this.bannerEl &&
+      this.focusTrap?.priorActiveElement &&
+      this.bannerEl.contains(this.focusTrap.priorActiveElement)
+    );
+    const hadOpenModal = Boolean(this.modalEl);
+
+    if (openerWasInBanner) {
+      this.closeModal({ restoreFocus: false });
+      this.closeBanner();
+      const fallbackTarget =
+        document.querySelector('[data-action="open-consent"]') ||
+        document.getElementById('app-viewport-mount') ||
+        document.querySelector('h1, main');
+      if (fallbackTarget && typeof fallbackTarget.focus === 'function') {
+        try {
+          fallbackTarget.focus({ preventScroll: true });
+        } catch (_) {
+          try { fallbackTarget.focus(); } catch (_) {}
+        }
+      }
+    } else {
+      this.closeModal({ restoreFocus: true });
+      this.closeBanner();
+    }
+
+    if (hadOpenModal) {
+      announcer.announce('Privacy preferences saved.', 'polite');
+    }
   }
 
   hasConsent(category) {
@@ -95,46 +124,23 @@ export class ConsentManager {
     this.bannerEl = document.createElement('div');
     this.bannerEl.id = 'nexora-consent-banner';
     this.bannerEl.setAttribute('role', 'region');
-    this.bannerEl.setAttribute('aria-label', 'Cookie and Privacy Consent');
-    this.bannerEl.style.cssText = `
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      right: 20px;
-      max-width: 640px;
-      margin: 0 auto;
-      background: rgba(11, 15, 25, 0.95);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(0, 243, 255, 0.3);
-      border-radius: 14px;
-      padding: 18px 22px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 243, 255, 0.15);
-      z-index: 99999;
-      color: #e2e8f0;
-      font-family: 'Inter', -apple-system, sans-serif;
-      font-size: 0.88rem;
-      line-height: 1.5;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    `;
+    this.bannerEl.setAttribute('aria-label', i18n.t('consent.banner_aria'));
     this.bannerEl.innerHTML = `
-      <div style="display: flex; align-items: flex-start; gap: 12px;">
+      <div class="consent-banner-copy" style="display: flex; align-items: flex-start; gap: 12px;">
           <div style="color: #00f3ff; font-size: 1.4rem; line-height: 1; flex-shrink: 0; margin-top: 2px;">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
           </div>
           <div>
-            <div style="font-weight: 700; color: #fff; font-size: 0.95rem; margin-bottom: 4px; font-family: 'Outfit', sans-serif;">
-              Privacy & Cookie Preferences
+            <div style="font-weight: 700; color: #fff; font-size: 0.95rem; margin-bottom: 4px; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+              ${escapeHtml(i18n.t('consent.title'))}
             </div>
-            <div style="color: #94a3b8; font-size: 0.84rem;">
-              NexoraPlay stores your gameplay progress, high scores, and audio preferences locally in your browser. With your permission, we also use performance metrics and non-invasive ads to keep all 50+ games 100% free. See our <a href="/privacy" data-link style="color: #00f3ff; text-decoration: underline;">Privacy Policy</a>.
+            <div class="consent-banner-desc" style="color: #94a3b8; font-size: 0.84rem; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+              ${escapeHtml(i18n.t('consent.body_prefix'))} <a href="/privacy" data-link style="color: #00f3ff; text-decoration: underline;">${escapeHtml(i18n.t('consent.privacy_policy'))}</a>.
             </div>
           </div>
         </div>
 
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
+        <div class="consent-banner-actions" style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
           <button id="consent-btn-pref" style="
             background: transparent;
             color: #94a3b8;
@@ -143,9 +149,10 @@ export class ConsentManager {
             border-radius: 8px;
             font-size: 0.82rem;
             font-weight: 600;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             cursor: pointer;
-            transition: all 0.2s;
-          ">Customize</button>
+            transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+          ">${escapeHtml(i18n.t('consent.customize'))}</button>
           
           <button id="consent-btn-reject" style="
             background: rgba(255, 255, 255, 0.06);
@@ -155,9 +162,10 @@ export class ConsentManager {
             border-radius: 8px;
             font-size: 0.82rem;
             font-weight: 600;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             cursor: pointer;
-            transition: all 0.2s;
-          ">Essential Only</button>
+            transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+          ">${escapeHtml(i18n.t('consent.essential_only'))}</button>
 
           <button id="consent-btn-accept" style="
             background: #00f3ff;
@@ -167,10 +175,11 @@ export class ConsentManager {
             border-radius: 8px;
             font-size: 0.82rem;
             font-weight: 700;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             cursor: pointer;
             box-shadow: 0 0 14px rgba(0, 243, 255, 0.4);
-            transition: all 0.2s;
-          ">Accept All</button>
+            transition: background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+          ">${escapeHtml(i18n.t('consent.accept_all'))}</button>
         </div>
     `;
 
@@ -199,7 +208,7 @@ export class ConsentManager {
     this.modalEl.id = 'nexora-consent-modal';
     this.modalEl.setAttribute('role', 'dialog');
     this.modalEl.setAttribute('aria-modal', 'true');
-    this.modalEl.setAttribute('aria-label', 'Manage Privacy Preferences');
+    this.modalEl.setAttribute('aria-label', i18n.t('consent.modal_aria'));
     this.modalEl.style.cssText = `
       position: fixed;
       inset: 0;
@@ -210,7 +219,7 @@ export class ConsentManager {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: max(16px, env(safe-area-inset-top, 16px)) max(16px, env(safe-area-inset-right, 16px)) max(16px, env(safe-area-inset-bottom, 16px)) max(16px, env(safe-area-inset-left, 16px));
     `;
     this.modalEl.innerHTML = `
       <div class="consent-modal-card" style="
@@ -219,6 +228,8 @@ export class ConsentManager {
           border-radius: 16px;
           max-width: 520px;
           width: 100%;
+          max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+          overflow-y: auto;
           padding: 26px;
           box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 243, 255, 0.15);
           color: #e2e8f0;
@@ -226,9 +237,9 @@ export class ConsentManager {
         ">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; color: #fff; margin: 0;">
-              Privacy & Storage Preferences
+              ${escapeHtml(i18n.t('consent.modal_title'))}
             </h3>
-            <button id="modal-close-x" class="close-btn" aria-label="Close privacy preferences" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer; padding: 4px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
+            <button id="modal-close-x" class="close-btn" aria-label="${escapeAttribute(i18n.t('consent.close_aria'))}" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer; padding: 4px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
           </div>
 
           <p style="font-size: 0.85rem; color: #94a3b8; margin: 0 0 20px 0; line-height: 1.5;">
@@ -252,7 +263,7 @@ export class ConsentManager {
                 <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 2px;">Anonymized frame rate and game load diagnostics to catch bugs.</div>
               </div>
               <label style="position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer;">
-                <input type="checkbox" id="consent-toggle-analytics" ${currentAnalytics ? 'checked' : ''} style="opacity: 0; width: 0; height: 0;">
+                <input type="checkbox" id="consent-toggle-analytics" aria-label="Performance and Analytics" ${currentAnalytics ? 'checked' : ''} style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2;">
                 <span class="toggle-slider" style="position: absolute; inset: 0; background: ${currentAnalytics ? '#00f3ff' : '#334155'}; border-radius: 24px; transition: 0.2s;"></span>
               </label>
             </div>
@@ -264,7 +275,7 @@ export class ConsentManager {
                 <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 2px;">Supports developers and keeps games free. No pop-unders.</div>
               </div>
               <label style="position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer;">
-                <input type="checkbox" id="consent-toggle-ads" ${currentAds ? 'checked' : ''} style="opacity: 0; width: 0; height: 0;">
+                <input type="checkbox" id="consent-toggle-ads" aria-label="Non-Invasive Advertising" ${currentAds ? 'checked' : ''} style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2;">
                 <span class="toggle-slider" style="position: absolute; inset: 0; background: ${currentAds ? '#00f3ff' : '#334155'}; border-radius: 24px; transition: 0.2s;"></span>
               </label>
             </div>
@@ -337,9 +348,9 @@ export class ConsentManager {
     this.focusTrap.activate();
   }
 
-  closeModal() {
+  closeModal({ restoreFocus = true } = {}) {
     if (this.focusTrap) {
-      this.focusTrap.deactivate();
+      this.focusTrap.deactivate({ restoreFocus });
       this.focusTrap = null;
     }
     if (this.modalEl) {

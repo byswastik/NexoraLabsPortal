@@ -12,17 +12,30 @@
 
   const _nativeRandom = (typeof Math !== 'undefined' && Math.random) ? Math.random.bind(Math) : () => 0.5;
   function cosmeticRandom() {
+    if (typeof global !== 'undefined' && global.NexoraSDK && typeof global.NexoraSDK.cosmeticRandom === 'function') {
+      return global.NexoraSDK.cosmeticRandom();
+    }
+    if (typeof window !== 'undefined' && window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function') {
+      return window.NexoraSDK.cosmeticRandom();
+    }
     return _nativeRandom();
   }
 
   // ── High-Performance Pre-Rendered Radial Glow Sprite Atlas ────────────────
   const glowSpriteCache = {};
+  const MAX_GLOW_SPRITE_CACHE = 64;
   function getJuiceGlowSprite(color, size = 16) {
     const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-    const dpr = Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, isMobile ? 2.0 : 2.5);
+    const dpr = Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, isMobile ? 2.5 : 3.0);
     const key = `${color}_${size}_${dpr}`;
     if (glowSpriteCache[key]) return glowSpriteCache[key];
     if (typeof document === 'undefined') return null;
+    const keys = Object.keys(glowSpriteCache);
+    if (keys.length >= MAX_GLOW_SPRITE_CACHE) {
+      const oldest = glowSpriteCache[keys[0]];
+      if (oldest) { try { oldest.width = 0; oldest.height = 0; } catch (_) {} }
+      delete glowSpriteCache[keys[0]];
+    }
     const c = document.createElement('canvas');
     const targetDim = Math.round(size * 2 * dpr);
     c.width = targetDim;
@@ -38,6 +51,16 @@
     gCtx.fillRect(0, 0, targetDim, targetDim);
     glowSpriteCache[key] = c;
     return c;
+  }
+
+  function clearAllGlowSprites() {
+    for (const key of Object.keys(glowSpriteCache)) {
+      const c = glowSpriteCache[key];
+      if (c) {
+        try { c.width = 0; c.height = 0; } catch (_) {}
+      }
+      delete glowSpriteCache[key];
+    }
   }
 
   // ── 1. Zero-Allocation Particle Subsystem ───────────────────────────────────
@@ -324,6 +347,11 @@
       this.recoilY = 0;
       this.cachedShake = { x: 0, y: 0, angle: 0, power: 0, zoom: 1 };
 
+      // Deterministic Invertible Camera Matrix (3x3 Affine) for DEF-07-02
+      this.cameraMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      this.cameraInvMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      this.isCameraActive = false;
+
       // Chromatic Screen Flash
       this.flashAlpha = 0;
       this.flashColor = '#ffffff';
@@ -519,28 +547,41 @@
       // Physical Controller DualSense Haptics & Mobile Vibration (DEF-27-06)
       const trauma = this.trauma;
       if (trauma > 0.05) {
-        let hapticTriggered = false;
-        if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+        const weakMag = Math.min(1, trauma);
+        const strongMag = Math.min(1, trauma * 0.8);
+        const isFramed = typeof window !== 'undefined' && window.parent && window.parent !== window;
+        if (isFramed && window.NexoraSDK && typeof window.NexoraSDK.triggerHaptic === 'function') {
           try {
-            const gamepads = navigator.getGamepads() || [];
-            for (let i = 0; i < gamepads.length; i++) {
-              const gp = gamepads[i];
-              if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
-                gp.vibrationActuator.playEffect('dual-rumble', {
-                  startDelay: 0,
-                  duration: 120,
-                  weakMagnitude: Math.min(1, trauma),
-                  strongMagnitude: Math.min(1, trauma * 0.8)
-                }).catch(() => {});
-                hapticTriggered = true;
+            window.NexoraSDK.triggerHaptic({
+              duration: 120,
+              weakMagnitude: weakMag,
+              strongMagnitude: strongMag
+            });
+          } catch (_) {}
+        } else {
+          let hapticTriggered = false;
+          if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+            try {
+              const gamepads = navigator.getGamepads() || [];
+              for (let i = 0; i < gamepads.length; i++) {
+                const gp = gamepads[i];
+                if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+                  gp.vibrationActuator.playEffect('dual-rumble', {
+                    startDelay: 0,
+                    duration: 120,
+                    weakMagnitude: weakMag,
+                    strongMagnitude: strongMag
+                  }).catch(() => {});
+                  hapticTriggered = true;
+                }
               }
-            }
-          } catch (_) {}
-        }
-        if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-          try {
-            navigator.vibrate(Math.round(trauma * 80));
-          } catch (_) {}
+            } catch (_) {}
+          }
+          if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            try {
+              navigator.vibrate(Math.round(trauma * 80));
+            } catch (_) {}
+          }
         }
       }
 
@@ -588,27 +629,101 @@
       return this.cachedShake;
     }
 
+    getShakeOffset() {
+      return {
+        x: this.currentShakeX || 0,
+        y: this.currentShakeY || 0,
+        angle: this.currentShakeAngle || 0,
+        zoom: (this.cachedShake && this.cachedShake.zoom) ? this.cachedShake.zoom : 1.0,
+        power: (this.cachedShake && this.cachedShake.power) ? this.cachedShake.power : 0
+      };
+    }
+
+    setShakeTransform(sx = 0, sy = 0, angle = 0, zoom = 1, cx = 0, cy = 0) {
+      const z = (typeof zoom === 'number' && zoom > 0.01) ? zoom : 1.0;
+      const hasOffset = Math.abs(sx) > 1e-4 || Math.abs(sy) > 1e-4 || Math.abs(angle) > 1e-5 || Math.abs(z - 1.0) > 1e-5;
+      this.currentShakeX = sx;
+      this.currentShakeY = sy;
+      this.currentShakeAngle = angle;
+      this.cachedShake.x = sx;
+      this.cachedShake.y = sy;
+      this.cachedShake.angle = angle;
+      this.cachedShake.zoom = z;
+
+      if (!hasOffset) {
+        this.isCameraActive = false;
+        this.cameraMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+        this.cameraInvMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+        return;
+      }
+
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      const a = z * cosA;
+      const b = z * sinA;
+      const c = -z * sinA;
+      const d = z * cosA;
+      const ox = -cx + sx;
+      const oy = -cy + sy;
+      const e = cx + (a * ox + c * oy);
+      const f = cy + (b * ox + d * oy);
+
+      this.cameraMatrix = { a, b, c, d, e, f };
+      const det = a * d - b * c;
+      if (Math.abs(det) > 1e-6) {
+        this.cameraInvMatrix = {
+          a: d / det,
+          b: -b / det,
+          c: -c / det,
+          d: a / det,
+          e: (c * f - d * e) / det,
+          f: (b * e - a * f) / det
+        };
+      }
+      this.isCameraActive = true;
+    }
+
     applyCamera(ctx, centerX, centerY) {
       // Determine logical dimensions by reading style width/height or client dimensions (DEF-07-03)
       const canvas = ctx.canvas;
-      const cssW = (canvas && canvas.clientWidth > 0) ? canvas.clientWidth : (canvas ? parseFloat(canvas.style.width) || canvas.width : 800);
-      const cssH = (canvas && canvas.clientHeight > 0) ? canvas.clientHeight : (canvas ? parseFloat(canvas.style.height) || canvas.height : 600);
-      
+      const cssW = (canvas && canvas.__nexoraLogicalW > 0)
+        ? canvas.__nexoraLogicalW
+        : ((canvas && canvas.clientWidth > 0) ? canvas.clientWidth : (canvas ? parseFloat(canvas.style.width) || canvas.width : 800));
+      const cssH = (canvas && canvas.__nexoraLogicalH > 0)
+        ? canvas.__nexoraLogicalH
+        : ((canvas && canvas.clientHeight > 0) ? canvas.clientHeight : (canvas ? parseFloat(canvas.style.height) || canvas.height : 600));
+
       const cx = (centerX !== undefined && (centerX > 0 || centerY > 0)) ? centerX : cssW / 2;
       const cy = (centerY !== undefined && (centerX > 0 || centerY > 0)) ? centerY : cssH / 2;
       const s = this.getShake(cssW, cssH);
 
       ctx.save();
       if (s.power > 0.0005) {
+        this.setShakeTransform(s.x, s.y, s.angle, s.zoom, cx, cy);
         ctx.translate(cx, cy);
         ctx.scale(s.zoom, s.zoom);
         ctx.rotate(s.angle);
         ctx.translate(-cx + s.x, -cy + s.y);
+      } else {
+        this.setShakeTransform(0, 0, 0, 1.0, 0, 0);
       }
     }
 
     restoreCamera(ctx) {
       ctx.restore();
+    }
+
+    unproject(screenX, screenY) {
+      if (!this.isCameraActive) return { x: screenX, y: screenY };
+      const inv = this.cameraInvMatrix;
+      return {
+        x: inv.a * screenX + inv.c * screenY + inv.e,
+        y: inv.b * screenX + inv.d * screenY + inv.f
+      };
+    }
+
+    unprojectPoint(screenX, screenY) {
+      return this.unproject(screenX, screenY);
     }
 
     // ── 6. Full-Screen Chromatic Flash ─────────────────────────────────────────
@@ -749,6 +864,19 @@
       this.recoilY *= Math.pow(0.85, rawDt * 60);
       if (Math.abs(this.recoilX) < 0.005) this.recoilX = 0;
       if (Math.abs(this.recoilY) < 0.005) this.recoilY = 0;
+      if (this.trauma <= 0 && this.recoilX === 0 && this.recoilY === 0 && this.isCameraActive) {
+        this.cachedShake.x = 0;
+        this.cachedShake.y = 0;
+        this.cachedShake.angle = 0;
+        this.cachedShake.power = 0;
+        this.cachedShake.zoom = 1.0;
+        this.currentShakeX = 0;
+        this.currentShakeY = 0;
+        this.currentShakeAngle = 0;
+        this.isCameraActive = false;
+        this.cameraMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+        this.cameraInvMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      }
 
       // Flash decay
       if (this.flashAlpha > 0) {
@@ -903,13 +1031,21 @@
       this.recoilX = 0;
       this.recoilY = 0;
       this._bufHead = 0;
+      this.cachedShake.x = 0;
+      this.cachedShake.y = 0;
+      this.cachedShake.angle = 0;
       this.cachedShake.power = 0;
+      this.cachedShake.zoom = 1.0;
+      this.isCameraActive = false;
+      this.cameraMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      this.cameraInvMatrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
       this.clearInputs();
       this.coyoteTimers = {};
     }
   }
 
   NexoraJuiceEngine.prototype.getGlowSprite = getJuiceGlowSprite;
+  NexoraJuiceEngine.prototype.clearAllGlowSprites = clearAllGlowSprites;
 
   const instance = new NexoraJuiceEngine(250);
   global.NexoraJuice = instance;
