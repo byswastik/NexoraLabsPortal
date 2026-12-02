@@ -93,8 +93,8 @@ function startDistServer() {
   });
 }
 
-// 1. DEF-39-02 & DEF-39-04: Logo asset budget, Sidebar dimensions, font fallbacks & GameCard attributes
-await runCheck('DEF-39-02 & DEF-39-04: logo-sm.webp <= 8 KB, Sidebar 28x28 dims, calibrated font fallbacks & GameCard priority attributes', async () => {
+// 1. DEF-39-02 & DEF-39-04: Logo asset budget, Sidebar dimensions, self-hosted fonts & GameCard attributes
+await runCheck('DEF-39-02 & DEF-39-04: logo-sm.webp & logo.png <= 8 KB, Sidebar 28x28 dims, self-hosted woff2 fonts & GameCard priority attributes', async () => {
   const logoSmPath = path.join(ROOT_DIR, 'public', 'assets', 'logo-sm.webp');
   const logoPngPath = path.join(ROOT_DIR, 'public', 'assets', 'logo.png');
   assert.ok(fs.existsSync(logoSmPath), 'public/assets/logo-sm.webp must exist');
@@ -105,23 +105,47 @@ await runCheck('DEF-39-02 & DEF-39-04: logo-sm.webp <= 8 KB, Sidebar 28x28 dims,
   assert.equal(logoBuf.toString('ascii', 8, 12), 'WEBP', 'logo-sm.webp must have WEBP signature');
   assert.ok(logoBuf.length > 500 && logoBuf.length <= 8192, `logo-sm.webp size (${logoBuf.length} B) must be <= 8192 B`);
 
+  const logoPngBuf = fs.readFileSync(logoPngPath);
+  assert.ok(logoPngBuf.length > 100 && logoPngBuf.length <= 8192, `logo.png size (${logoPngBuf.length} B) must be <= 8192 B`);
+
   const sidebarHtml = renderSidebar('/');
   assert.ok(sidebarHtml.includes('src="/assets/logo-sm.webp"'), 'Sidebar must reference /assets/logo-sm.webp');
   assert.ok(sidebarHtml.includes('width="28"') && sidebarHtml.includes('height="28"'), 'Sidebar logo must declare explicit width="28" height="28"');
 
   const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes("font-family: 'Outfit-Fallback'"), 'index.html must define Outfit-Fallback @font-face');
-  assert.ok(indexHtml.includes("font-family: 'Inter-Fallback'"), 'index.html must define Inter-Fallback @font-face');
-  assert.ok(indexHtml.includes('id="nexora-gfonts-css"') && indexHtml.includes('media="print"'), 'index.html must load Google Fonts non-blocking with media="print"');
+  assert.ok(
+    indexHtml.includes('rel="preload"') && indexHtml.includes('href="/fonts/plus-jakarta-sans-latin.woff2"') && indexHtml.includes('as="font"'),
+    'index.html must preload self-hosted /fonts/plus-jakarta-sans-latin.woff2'
+  );
+  assert.ok(
+    indexHtml.includes('rel="preload"') && indexHtml.includes('href="/fonts/inter-latin.woff2"') && indexHtml.includes('as="font"'),
+    'index.html must preload self-hosted /fonts/inter-latin.woff2'
+  );
+  assert.ok(!indexHtml.includes('fonts.googleapis.com'), 'index.html must not request external Google Fonts');
   assert.ok(!/\bonload\s*=/i.test(indexHtml), 'index.html must contain zero inline onload handlers');
 
+  const plusJakartaWoff2 = path.join(ROOT_DIR, 'public', 'fonts', 'plus-jakarta-sans-latin.woff2');
+  const interWoff2 = path.join(ROOT_DIR, 'public', 'fonts', 'inter-latin.woff2');
+  assert.ok(fs.existsSync(plusJakartaWoff2), 'public/fonts/plus-jakarta-sans-latin.woff2 must exist');
+  assert.ok(fs.existsSync(interWoff2), 'public/fonts/inter-latin.woff2 must exist');
+
+  const tokensCss = fs.readFileSync(path.join(ROOT_DIR, 'portal', 'styles', 'layers', 'tokens.css'), 'utf8');
+  assert.ok(
+    tokensCss.includes("font-family: 'Plus Jakarta Sans'") && tokensCss.includes('/fonts/plus-jakarta-sans-latin.woff2'),
+    'tokens.css must declare self-hosted @font-face for Plus Jakarta Sans'
+  );
+  assert.ok(
+    tokensCss.includes("font-family: 'Inter'") && tokensCss.includes('/fonts/inter-latin.woff2'),
+    'tokens.css must declare self-hosted @font-face for Inter'
+  );
+
   const sampleGame = {
-    id: 'cyber-runner',
-    title: 'Velocity Sprint',
-    category: 'action',
+    id: 'neon-drift-3d',
+    title: 'Touge Legends 3D',
+    category: 'racing',
     rating: 4.9,
-    thumbnail: '/thumbs/cyber-runner.webp',
-    tags: ['runner']
+    thumbnail: '/thumbs/neon-drift-3d.webp',
+    tags: ['racing', 'arcade']
   };
 
   const heroCard = renderGameCard(sampleGame, { staggerIndex: 0, cardSize: '2x2' });
@@ -129,10 +153,10 @@ await runCheck('DEF-39-02 & DEF-39-04: logo-sm.webp <= 8 KB, Sidebar 28x28 dims,
   assert.ok(heroCard.includes('width="400"') && heroCard.includes('height="300"'), 'Desktop card must declare width="400" height="300"');
 
   const shelfCard = renderGameCard(sampleGame, { staggerIndex: 4, cardSize: '1x1' });
-  assert.ok(shelfCard.includes('loading="eager"'), 'Above-the-fold card (staggerIndex < 6) must be loading="eager"');
+  assert.ok(shelfCard.includes('loading="eager"'), 'Above-the-fold card (staggerIndex < 16) must be loading="eager"');
 
-  const belowFoldCard = renderGameCard(sampleGame, { staggerIndex: 12, cardSize: '1x1' });
-  assert.ok(belowFoldCard.includes('loading="lazy"'), 'Below-the-fold card (staggerIndex >= 6) must be loading="lazy"');
+  const belowFoldCard = renderGameCard(sampleGame, { staggerIndex: 16, cardSize: '1x1' });
+  assert.ok(belowFoldCard.includes('loading="lazy"'), 'Below-the-fold card (staggerIndex >= 16) must be loading="lazy"');
   assert.ok(!belowFoldCard.includes('fetchpriority="high"'), 'Below-the-fold card must not set fetchpriority="high"');
 
   const mobileCard = renderGameCardMobile(sampleGame);
@@ -165,7 +189,7 @@ await runCheck('DEF-39-03: dist/assets/ chunk graph isolates view-player and vie
 });
 
 // 3. DEF-39-01, DEF-39-03, DEF-39-05, DEF-39-06 & DEF-39-07: Live Playwright Chromium CWV, bundle network isolation & SPA boot
-await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /game/cyber-runner (desktop & mobile), bundle isolation & <150ms SPA boot', async () => {
+await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /game/neon-drift-3d (desktop & mobile), bundle isolation & <150ms SPA boot', async () => {
   const { server, baseUrl } = await startDistServer();
   const browser = await chromium.launch({ headless: true });
 
@@ -197,10 +221,14 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       await page.addInitScript(cwvInitScript);
 
       const loadedJs = [];
+      const googleFontReqs = [];
       page.on('request', req => {
         const u = req.url();
         if (u.includes('/assets/') && u.endsWith('.js')) {
           loadedJs.push(u.split('/assets/')[1]);
+        }
+        if (u.includes('fonts.googleapis.com') || u.includes('fonts.gstatic.com')) {
+          googleFontReqs.push(u);
         }
       });
 
@@ -214,16 +242,11 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
           const r = i.getBoundingClientRect();
           return r.width > 0 && r.height > 0 && r.top < window.innerHeight && i.loading === 'lazy';
         });
-        const blockingFonts = performance.getEntriesByType('resource')
-          .filter(r => r.name.includes('fonts.googleapis.com') && r.renderBlockingStatus === 'blocking');
-        const gfontsMedia = document.getElementById('nexora-gfonts-css')?.media || '';
         const bannerVisible = !!document.getElementById('nexora-consent-banner');
         return {
           cls: Number(window.__cwvTest.cls.toFixed(6)),
           missingDims,
           lazyAboveFoldCount: lazyAboveFold.length,
-          blockingFontsCount: blockingFonts.length,
-          gfontsMedia,
           bannerVisible
         };
       });
@@ -232,14 +255,13 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       assert.ok(probe.cls <= 0.02, `Cold / (${vp.width}x${vp.height}) CLS (${probe.cls}) must be <= 0.02`);
       assert.equal(probe.missingDims.length, 0, `Zero <img> elements on / may lack width/height (found: ${probe.missingDims.join(', ')})`);
       assert.equal(probe.lazyAboveFoldCount, 0, `Zero above-the-fold images on / (${vp.width}x${vp.height}) may use loading="lazy"`);
-      assert.equal(probe.blockingFontsCount, 0, 'Google Fonts stylesheet must not be render-blocking');
-      assert.equal(probe.gfontsMedia, 'all', '#nexora-gfonts-css media must activate to "all"');
+      assert.equal(googleFontReqs.length, 0, `Zero Google Fonts requests allowed on / (found: ${googleFontReqs.join(', ')})`);
       assert.ok(!loadedJs.some(f => f.startsWith('view-player.')), `Idle Home / (${vp.width}x${vp.height}) must NOT download view-player chunk (loaded: ${loadedJs.join(', ')})`);
 
       await ctx.close();
     }
 
-    // B. Cold GamePlayer "/game/cyber-runner" at 1280x720 and 390x844
+    // B. Cold GamePlayer "/game/neon-drift-3d" at 1280x720 and 390x844
     for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
       const ctx = await browser.newContext({ viewport: vp });
       const page = await ctx.newPage();
@@ -253,7 +275,7 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
         }
       });
 
-      await page.goto(`${baseUrl}/game/cyber-runner`, { waitUntil: 'networkidle' });
+      await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(700);
 
       const probe = await page.evaluate(() => ({
@@ -262,10 +284,10 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
         bannerVisible: !!document.getElementById('nexora-consent-banner')
       }));
 
-      assert.ok(probe.hasOnGamePage, 'body.on-game-page must be active on /game/cyber-runner');
-      assert.ok(probe.bannerVisible, 'Cold visit to /game/cyber-runner must display #nexora-consent-banner');
-      assert.ok(probe.cls <= 0.02, `Cold /game/cyber-runner (${vp.width}x${vp.height}) CLS (${probe.cls}) must be <= 0.02`);
-      assert.ok(!loadedJs.some(f => f.startsWith('view-home.')), `/game/cyber-runner (${vp.width}x${vp.height}) must NOT download view-home chunk`);
+      assert.ok(probe.hasOnGamePage, 'body.on-game-page must be active on /game/neon-drift-3d');
+      assert.ok(probe.bannerVisible, 'Cold visit to /game/neon-drift-3d must display #nexora-consent-banner');
+      assert.ok(probe.cls <= 0.02, `Cold /game/neon-drift-3d (${vp.width}x${vp.height}) CLS (${probe.cls}) must be <= 0.02`);
+      assert.ok(!loadedJs.some(f => f.startsWith('view-home.')), `/game/neon-drift-3d (${vp.width}x${vp.height}) must NOT download view-home chunk`);
 
       await ctx.close();
     }
@@ -278,7 +300,7 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
 
       // 1. Cold first-click SPA route mount (click -> #nexora-game-frame DOM mount, verifying startViewTransition bypass)
-      const firstCard = 'a[href="/game/cyber-runner"]';
+      const firstCard = 'a[href="/game/neon-drift-3d"]';
       await page.dispatchEvent(firstCard, 'pointerdown');
       await page.waitForTimeout(80);
       const mountMs = await page.evaluate(async (sel) => {
@@ -292,9 +314,9 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       assert.ok(mountMs <= 150, `SPA route iframe DOM mount (${mountMs.toFixed(1)} ms) must be <= 150 ms`);
       await page.waitForFunction(() => window.__cwvTest.readyAt !== null, null, { timeout: 4000 });
 
-      // 2. Active-session SPA game boot (/ -> click quantum-flapper -> NEXORA_GAME_READY <= 150ms)
+      // 2. Active-session SPA game boot (/ -> click neon-knight -> NEXORA_GAME_READY <= 150ms)
       await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
-      const cardSelector = 'a[href="/game/quantum-flapper"]';
+      const cardSelector = 'a[href="/game/neon-knight"]';
       await page.dispatchEvent(cardSelector, 'pointerdown');
       await page.waitForTimeout(80);
 

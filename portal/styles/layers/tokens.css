@@ -1,0 +1,161 @@
+@layer reset {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg-canvas);
+    color: var(--text-high);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  img, picture, svg, video, canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  button, input, textarea, select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a {
+    color: inherit;
+  }
+}
+
+@layer tokens {
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+    font-weight: 500 800;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Inter';
+    src: url('/fonts/inter-latin.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+    font-weight: 600 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root,
+  [data-theme="sunlit"] {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --spring-snappy: linear(0, 0.45, 0.88, 1.03, 1.01, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Master Theme 1: Sunlit Playground (Default) */
+    --bg: #f4f6fb;
+    --bg-canvas: #f4f6fb;
+    --bg-surface: #ffffff;
+    --bg-surface-alt: #eef2f8;
+    --bg-surface-glass: rgba(255, 255, 255, 0.88);
+    --bg-glass: rgba(255, 255, 255, 0.82);
+    --surface-modal: #ffffff;
+    --surface-elevated: #ffffff;
+
+    --text-high: #0f172a;
+    --text-medium: #334155;
+    --text-dim: #64748b;
+
+    --accent-primary: #2563eb;
+    --accent-primary-hover: #1d4ed8;
+    --accent-primary-soft: rgba(37, 99, 235, 0.12);
+    --accent-coral: #f43f5e;
+    --accent-amber: #d97706;
+    --accent-emerald: #059669;
+
+    /* Semantic compatibility tokens (no neon cyberpunk haze) */
+    --accent-cyan: #2563eb;
+    --accent-cyan-bright: #1d4ed8;
+    --accent-cyan-dim: rgba(37, 99, 235, 0.12);
+    --accent-magenta: #e11d48;
+    --accent-pink: #f43f5e;
+    --focus-ring: #0f172a;
+
+    --border-subtle: 1px solid rgba(15, 23, 42, 0.08);
+    --border-strong: 1px solid rgba(15, 23, 42, 0.14);
+    --border-glass: 1px solid rgba(15, 23, 42, 0.09);
+
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+    --radius-pill: 999px;
+
+    --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 28px rgba(15, 23, 42, 0.08);
+    --shadow-card-hover: 0 10px 24px rgba(15, 23, 42, 0.12), 0 24px 48px rgba(37, 99, 235, 0.16);
+    --shadow-modal: 0 24px 64px rgba(15, 23, 42, 0.22);
+    --glow-cyan-sm: none;
+  }
+
+  [data-theme="oled"] {
+    /* Master Theme 2: Midnight OLED (Carbon Dark) */
+    --bg: #0b0d12;
+    --bg-canvas: #0b0d12;
+    --bg-surface: #141821;
+    --bg-surface-alt: #1b202c;
+    --bg-surface-glass: rgba(20, 24, 33, 0.88);
+    --bg-glass: rgba(20, 24, 33, 0.85);
+    --surface-modal: #141821;
+    --surface-elevated: #181d27;
+
+    --text-high: #f8fafc;
+    --text-medium: #cbd5e1;
+    --text-dim: #94a3b8;
+
+    --accent-primary: #60a5fa;
+    --accent-primary-hover: #93c5fd;
+    --accent-primary-soft: rgba(96, 165, 250, 0.16);
+    --accent-coral: #fb7185;
+    --accent-amber: #fbbf24;
+    --accent-emerald: #34d399;
+
+    --accent-cyan: #60a5fa;
+    --accent-cyan-bright: #93c5fd;
+    --accent-cyan-dim: rgba(96, 165, 250, 0.16);
+    --accent-magenta: #fb7185;
+    --accent-pink: #fb7185;
+    --focus-ring: #60a5fa;
+
+    --border-subtle: 1px solid rgba(255, 255, 255, 0.08);
+    --border-strong: 1px solid rgba(255, 255, 255, 0.16);
+    --border-glass: 1px solid rgba(255, 255, 255, 0.1);
+
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px rgba(0, 0, 0, 0.48);
+    --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 38px rgba(0, 0, 0, 0.65);
+    --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.72);
+    --glow-cyan-sm: none;
+  }
+}

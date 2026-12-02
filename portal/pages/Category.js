@@ -37,9 +37,9 @@ export class CategoryView {
       cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
     } else {
       cardsMarkup = `
-        <div class="glass-panel" style="grid-column: 1 / -1; padding: 44px 20px; text-align: center; color: var(--text-dim);">
-          <p style="color: var(--text-medium); margin: 0;">No games found in this category yet.</p>
-          <a href="/" data-link class="btn-cyber" style="display: inline-flex; margin-top: 16px;">Browse All Games</a>
+        <div class="glass-panel empty-state-panel">
+          <p class="player-sheet-body">No games found in this category yet.</p>
+          <a href="/" data-link class="btn-cyber">Browse All Games</a>
         </div>
       `;
     }
@@ -48,22 +48,14 @@ export class CategoryView {
 
     return `
       <div class="page-container">
-        <!-- Section Hero Block -->
-        <div class="glass-panel" style="padding: clamp(20px, 3vw, 28px); border-left: 3px solid var(--accent-cyan); margin-bottom: 24px;">
-          <h1 style="font-family: var(--font-display); font-size: clamp(1.4rem, 2.5vw, 1.8rem); font-weight: 800; color: var(--text-high); margin: 0 0 8px;">
-            ${escapeHtml(details.title)}
-          </h1>
-          <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; max-width: 700px; margin: 0;">
-            ${escapeHtml(details.description)}
-          </p>
+        <div class="glass-panel category-hero-card">
+          <h1>${escapeHtml(details.title)}</h1>
+          <p>${escapeHtml(details.description)}</p>
         </div>
 
-        <!-- Filtered Grid Feed -->
         <div class="section-title">
           <span>Games Available</span>
-          <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none; font-family: var(--font-body);">
-            ${filteredGames.length} matches found
-          </span>
+          <span class="section-meta-count">${filteredGames.length} matches found</span>
         </div>
 
         <div class="game-grid">
@@ -72,7 +64,7 @@ export class CategoryView {
 
         ${showLoadMore ? `
           <div class="load-more-wrapper">
-            <button id="load-more-btn" class="btn-cyber-3d" style="cursor: pointer;">Load More Games</button>
+            <button type="button" id="load-more-btn" class="btn-cyber-3d">Load More Games</button>
           </div>
         ` : ''}
       </div>

@@ -247,8 +247,8 @@ function syncServiceWorker() {
           .digest('hex')
           .slice(0, 8);
         swContent = swContent.replace(
-          /const SHELL_VERSION = 'v2\.2\.0(?:-[a-z0-9]+)?';/,
-          `const SHELL_VERSION = 'v2.2.0-${buildHash}';`
+          /const SHELL_VERSION = '(v\d+\.\d+\.\d+)(?:-[a-z0-9]+)?';/,
+          `const SHELL_VERSION = '$1-${buildHash}';`
         );
       }
       fs.writeFileSync(swDest, swContent, 'utf8');
@@ -280,7 +280,7 @@ function getLegalPageContent(section, loc = 'en') {
     privacy: `
       <h2>1. Introduction & Overview</h2>
       <p>NexoraPlay ("we", "us", or "our") operates the instant browser gaming platform at <strong>nexoraplay.com</strong>. We respect your privacy and are committed to protecting it in accordance with applicable data protection laws, including GDPR, UK GDPR, CCPA, and COPPA.</p>
-      <p>NexoraPlay is designed to minimize data collection. You can play all 50+ games on our platform without creating an account, submitting an email address, or transmitting personal credentials.</p>
+      <p>NexoraPlay is designed to minimize data collection. You can play all 16 curated games on our platform without creating an account, submitting an email address, or transmitting personal credentials.</p>
       <h2>2. Information Stored Locally</h2>
       <p>To provide high-performance game state, personal records, and volume settings, our platform stores small key-value data directly in your browser's local storage. This data never leaves your device.</p>
       <h2>3. Game Sandboxing & Security</h2>
@@ -303,16 +303,16 @@ function getLegalPageContent(section, loc = 'en') {
     about: `
       <h2>The NexoraPlay Mission</h2>
       <p>NexoraPlay was founded with a clear conviction: <strong>web games should be fast, responsive, and instantly playable on any screen without friction</strong>.</p>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0;">
-        <div style="background: rgba(255,255,255,0.04); padding: 16px; border-radius: 8px;">
+      <div class="prerender-pillars-grid">
+        <div class="prerender-pillar-card">
           <h3>⚡ Sub-Second Boot Times</h3>
           <p>Native HTML5 Canvas and lightweight WebGL rendering that boots under 500 milliseconds.</p>
         </div>
-        <div style="background: rgba(255,255,255,0.04); padding: 16px; border-radius: 8px;">
+        <div class="prerender-pillar-card">
           <h3>🛡️ Safe Sandboxed Runtimes</h3>
           <p>Every game executes within an isolated iframe sandbox with automatic lifecycle memory cleanup.</p>
         </div>
-        <div style="background: rgba(255,255,255,0.04); padding: 16px; border-radius: 8px;">
+        <div class="prerender-pillar-card">
           <h3>📱 True Responsive Play</h3>
           <p>Precision touch controls on smartphones, keyboard/mouse ergonomics on desktop, and tablet layouts.</p>
         </div>
@@ -321,7 +321,7 @@ function getLegalPageContent(section, loc = 'en') {
     contact: `
       <h2>Get In Touch</h2>
       <p>Whether you have feedback on a game, want to report a bug, or are an independent game developer, we'd love to hear from you.</p>
-      <ul style="line-height: 2;">
+      <ul class="prerender-contact-list">
         <li>General Support: <a href="mailto:support@nexoraplay.com">support@nexoraplay.com</a></li>
         <li>Developer Submissions: <a href="mailto:developers@nexoraplay.com">developers@nexoraplay.com</a></li>
         <li>Legal & DMCA Notices: <a href="mailto:dmca@nexoraplay.com">dmca@nexoraplay.com</a></li>
@@ -335,13 +335,13 @@ function getLegalPageContent(section, loc = 'en') {
   };
 
   return `
-    <main class="page-container legal-page-container" style="max-width: 900px; margin: 0 auto; padding: 32px 16px 64px 16px; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.7;">
-      <nav aria-label="Breadcrumb" style="font-size: 0.85rem; margin-bottom: 16px;">
-        <a href="${homeHref}" style="color: #00f3ff; text-decoration: none;">&larr; ${escapeHtml(backLabel)}</a>
+    <main class="page-container legal-page-container prerender-shell prerender-shell--narrow">
+      <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
+        <a href="${homeHref}">&larr; ${escapeHtml(backLabel)}</a>
       </nav>
-      <h1 style="font-size: 2.2rem; font-weight: 800; color: #ffffff; margin: 0 0 8px 0;">${escapeHtml(sectionTitle)}</h1>
-      <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 24px;">${escapeHtml(lastUpdated)}</p>
-      <div style="background: rgba(13, 17, 28, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 28px;">
+      <h1 class="prerender-title">${escapeHtml(sectionTitle)}</h1>
+      <p class="prerender-subtitle">${escapeHtml(lastUpdated)}</p>
+      <div class="prerender-surface">
         ${bodyMap[section] || bodyMap.privacy}
       </div>
     </main>
@@ -355,7 +355,7 @@ function wrapInPortalShell(innerHtml, currentPath = '/', locale = 'en') {
     ? (currentPath.slice(locale.length + 1) || '/')
     : currentPath;
   const sidebarHtml = renderSidebar(cleanPath);
-  const headerHtml = renderHeader('');
+  const headerHtml = renderHeader('', cleanPath);
   const footerHtml = renderFooter();
   const mobileNavHtml = renderMobileNav(cleanPath);
   i18n.setLocale(prevLocale);
@@ -421,7 +421,7 @@ function applyMetaReplacements(html, { title, desc, canonical, image = null, rob
   const dir = isRtl ? 'rtl' : 'ltr';
 
   let updated = html
-    .replace(/<html(\s+[^>]*)?>/i, `<html lang="${locale}" dir="${dir}">`)
+    .replace(/<html(\s+[^>]*)?>/i, `<html lang="${locale}" dir="${dir}" data-theme="sunlit">`)
     .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
     .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
     .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${canonical}">`)
@@ -674,23 +674,23 @@ async function generatePreRenderedRoutes() {
       const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
       const homeLink = isEn ? '/' : `/${loc}`;
       const categoryHtml = `
-        <main class="category-prerender-layout" style="max-width: 1200px; margin: 0 auto; padding: 24px 16px; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-          <nav aria-label="Breadcrumb" style="font-size: 0.85rem; color: #64748b; margin-bottom: 16px;">
-            <a href="${homeLink}" style="color: #00f3ff; text-decoration: none;">${escapeHtml(homeLabel)}</a> &gt; 
-            <span style="color: #ffffff;">${escapeHtml(gamesSuffixLabel)}</span>
+        <main class="category-prerender-layout prerender-shell">
+          <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
+            <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
+            <span class="prerender-breadcrumb-current">${escapeHtml(gamesSuffixLabel)}</span>
           </nav>
-          <header style="margin-bottom: 28px;">
-            <h1 style="font-size: 2.2rem; font-weight: 800; color: #ffffff; margin: 0 0 8px 0;">${escapeHtml(freeOnlineCatHeading)}</h1>
-            <p style="color: #94a3b8; font-size: 1rem; margin: 0; max-width: 800px; line-height: 1.6;">${escapeHtml(desc)}</p>
+          <header class="prerender-header">
+            <h1 class="prerender-title">${escapeHtml(freeOnlineCatHeading)}</h1>
+            <p class="prerender-lead">${escapeHtml(desc)}</p>
           </header>
           <section aria-label="${escapeHtml(gamesSuffixLabel)}">
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;">
+            <div class="prerender-card-grid">
               ${catGames.map(g => `
-                <a href="${gameLinkPrefix}/${g.id}" style="display: block; background: #0d111c; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; overflow: hidden; text-decoration: none; transition: transform 0.2s ease;">
-                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" style="width: 100%; height: 140px; object-fit: cover; display: block;" />
-                  <div style="padding: 12px;">
-                    <h2 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin: 0 0 6px 0;">${escapeHtml(g.title)}</h2>
-                    <p style="font-size: 0.8rem; color: #94a3b8; margin: 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${escapeHtml(g.description)}</p>
+                <a href="${gameLinkPrefix}/${g.id}" class="prerender-game-card">
+                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" class="prerender-card-thumb" />
+                  <div class="prerender-card-body">
+                    <h2 class="prerender-card-title">${escapeHtml(g.title)}</h2>
+                    <p class="prerender-card-desc">${escapeHtml(g.description)}</p>
                   </div>
                 </a>
               `).join('')}
@@ -771,23 +771,23 @@ async function generatePreRenderedRoutes() {
       const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
       const homeLink = isEn ? '/' : `/${loc}`;
       const tagHtml = `
-        <main class="tag-prerender-layout" style="max-width: 1200px; margin: 0 auto; padding: 24px 16px; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-          <nav aria-label="Breadcrumb" style="font-size: 0.85rem; color: #64748b; margin-bottom: 16px;">
-            <a href="${homeLink}" style="color: #00f3ff; text-decoration: none;">${escapeHtml(homeLabel)}</a> &gt; 
-            <span style="color: #ffffff;">${escapeHtml(details.title)}</span>
+        <main class="tag-prerender-layout prerender-shell">
+          <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
+            <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
+            <span class="prerender-breadcrumb-current">${escapeHtml(details.title)}</span>
           </nav>
-          <header style="margin-bottom: 28px;">
-            <h1 style="font-size: 2.2rem; font-weight: 800; color: #ffffff; margin: 0 0 8px 0;">${escapeHtml(i18n.t('seo.free_online_games', { cat: details.title }))}</h1>
-            <p style="color: #94a3b8; font-size: 1rem; margin: 0; max-width: 800px; line-height: 1.6;">${escapeHtml(desc)}</p>
+          <header class="prerender-header">
+            <h1 class="prerender-title">${escapeHtml(i18n.t('seo.free_online_games', { cat: details.title }))}</h1>
+            <p class="prerender-lead">${escapeHtml(desc)}</p>
           </header>
           <section aria-label="${escapeHtml(details.title)}">
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;">
+            <div class="prerender-card-grid">
               ${tagGames.map(g => `
-                <a href="${gameLinkPrefix}/${g.id}" style="display: block; background: #0d111c; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; overflow: hidden; text-decoration: none; transition: transform 0.2s ease;">
-                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" style="width: 100%; height: 140px; object-fit: cover; display: block;" />
-                  <div style="padding: 12px;">
-                    <h2 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin: 0 0 6px 0;">${escapeHtml(g.title)}</h2>
-                    <p style="font-size: 0.8rem; color: #94a3b8; margin: 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${escapeHtml(g.description)}</p>
+                <a href="${gameLinkPrefix}/${g.id}" class="prerender-game-card">
+                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" class="prerender-card-thumb" />
+                  <div class="prerender-card-body">
+                    <h2 class="prerender-card-title">${escapeHtml(g.title)}</h2>
+                    <p class="prerender-card-desc">${escapeHtml(g.description)}</p>
                   </div>
                 </a>
               `).join('')}
@@ -850,77 +850,77 @@ async function generatePreRenderedRoutes() {
       });
 
       const gameContent = `
-        <main class="prerendered-game-layout" style="max-width: 1100px; margin: 0 auto; padding: 24px 16px; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-          <nav aria-label="Breadcrumb" style="font-size: 0.85rem; color: #64748b; margin-bottom: 16px;">
-            <a href="${homeLink}" style="color: #00f3ff; text-decoration: none;">${escapeHtml(homeLabel)}</a> &gt; 
-            <a href="${catLinkPrefix}/${game.category}" style="color: #00f3ff; text-decoration: none;">${escapeHtml(catName)}</a> &gt; 
-            <span style="color: #ffffff;">${escapeHtml(game.title)}</span>
+        <main class="prerendered-game-layout prerender-shell prerender-shell--game">
+          <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
+            <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
+            <a href="${catLinkPrefix}/${game.category}">${escapeHtml(catName)}</a> &gt; 
+            <span class="prerender-breadcrumb-current">${escapeHtml(game.title)}</span>
           </nav>
 
-          <header style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;">
+          <header class="prerender-game-header">
             <div>
-              <h1 style="font-size: 2.2rem; font-weight: 800; color: #ffffff; margin: 0 0 8px 0;">${escapeHtml(game.title)}</h1>
-              <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 0.85rem; color: #94a3b8;">
-                <span style="padding: 2px 8px; border-radius: 4px; background: rgba(0, 243, 255, 0.1); color: #00f3ff; border: 1px solid rgba(0, 243, 255, 0.3);">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
+              <h1 class="prerender-title">${escapeHtml(game.title)}</h1>
+              <div class="prerender-meta-row">
+                <span class="prerender-kid-badge">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
                 <span>${escapeHtml(i18n.t('seo.by_creator', { creator: game.creator || SITE_CONFIG.author }))}</span>
                 <span>•</span>
-                <span>${escapeHtml(i18n.t('seo.category_label'))} <a href="${catLinkPrefix}/${game.category}" style="color: #00f3ff; text-decoration: none;">${escapeHtml(catName)}</a></span>
+                <span>${escapeHtml(i18n.t('seo.category_label'))} <a href="${catLinkPrefix}/${game.category}">${escapeHtml(catName)}</a></span>
                 <span>•</span>
                 <span>${escapeHtml(i18n.t('seo.updated_label'))} ${escapeHtml(game.updatedAt || '2026')}</span>
               </div>
             </div>
             <div>
-              <a href="${gameLinkPrefix}/${game.id}" style="display: inline-block; padding: 12px 28px; background: #00f3ff; color: #07090e; font-weight: 700; border-radius: 8px; text-decoration: none; font-size: 1rem; box-shadow: 0 0 20px rgba(0, 243, 255, 0.35);">
+              <a href="${gameLinkPrefix}/${game.id}" class="prerender-play-cta">
                 ${escapeHtml(i18n.t('seo.play_game_now', { title: game.title }))}
               </a>
             </div>
           </header>
 
-          <div style="margin-bottom: 28px; text-align: center; border-radius: 12px; overflow: hidden; background: #0d111c; border: 1px solid rgba(255, 255, 255, 0.08);">
-            <img src="${game.thumbnail}" alt="${escapeHtml(game.title)} gameplay screenshot" width="400" height="300" style="max-width: 100%; height: auto; display: block; margin: 0 auto; object-fit: cover;" />
+          <div class="prerender-hero-media">
+            <img src="${game.thumbnail}" alt="${escapeHtml(game.title)} gameplay screenshot" width="400" height="300" class="prerender-hero-img" />
           </div>
 
-          <article style="background: rgba(13, 17, 28, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 24px; margin-bottom: 28px;">
-            <h2 style="font-size: 1.3rem; color: #ffffff; margin-top: 0; margin-bottom: 12px;">${escapeHtml(i18n.t('seo.about_game', { title: game.title }))}</h2>
-            <p style="color: #94a3b8; line-height: 1.7; font-size: 0.95rem; margin-bottom: 20px;">${escapeHtml(game.description)}</p>
+          <article class="prerender-surface prerender-article">
+            <h2>${escapeHtml(i18n.t('seo.about_game', { title: game.title }))}</h2>
+            <p>${escapeHtml(game.description)}</p>
             
-            <h2 style="font-size: 1.3rem; color: #ffffff; margin-top: 24px; margin-bottom: 12px;">${escapeHtml(i18n.t('seo.how_to_play'))}</h2>
-            <div style="color: #94a3b8; line-height: 1.7; font-size: 0.95rem; margin-bottom: 20px;">${escapeHtml(game.howToPlay || game.description)}</div>
+            <h2>${escapeHtml(i18n.t('seo.how_to_play'))}</h2>
+            <p>${escapeHtml(game.howToPlay || game.description)}</p>
 
-            <h2 style="font-size: 1.3rem; color: #ffffff; margin-top: 24px; margin-bottom: 12px;">${escapeHtml(i18n.t('seo.controls_keybindings'))}</h2>
-            <p style="color: #94a3b8; line-height: 1.7; font-size: 0.95rem; margin-bottom: 20px;">${escapeHtml(controlsText)}</p>
+            <h2>${escapeHtml(i18n.t('seo.controls_keybindings'))}</h2>
+            <p>${escapeHtml(controlsText)}</p>
 
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              ${(game.tags || []).map(tag => `<span style="padding: 4px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.8rem; color: #94a3b8;">#${escapeHtml(tag)}</span>`).join('')}
+            <div class="prerender-tag-list">
+              ${(game.tags || []).map(tag => `<span class="prerender-tag-pill">#${escapeHtml(tag)}</span>`).join('')}
             </div>
           </article>
 
           <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
-          <section class="game-faq-section" style="margin-top: 28px; padding: 24px; background: rgba(13, 17, 28, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;">
-            <h2 style="font-size: 1.3rem; color: #ffffff; margin-top: 0; margin-bottom: 16px;">${escapeHtml(i18n.t('seo.faq_heading'))}</h2>
-            <div class="faq-item" style="margin-bottom: 16px;">
-              <h3 style="font-size: 1rem; color: #00f3ff; margin-bottom: 6px;">${escapeHtml(q1)}</h3>
-              <p style="color: #94a3b8; font-size: 0.9rem; line-height: 1.6; margin: 0;">${escapeHtml(a1)}</p>
+          <section class="game-faq-section prerender-surface prerender-faq-card">
+            <h2>${escapeHtml(i18n.t('seo.faq_heading'))}</h2>
+            <div class="faq-item prerender-faq-item">
+              <h3>${escapeHtml(q1)}</h3>
+              <p>${escapeHtml(a1)}</p>
             </div>
-            <div class="faq-item" style="margin-bottom: 16px;">
-              <h3 style="font-size: 1rem; color: #00f3ff; margin-bottom: 6px;">${escapeHtml(q2)}</h3>
-              <p style="color: #94a3b8; font-size: 0.9rem; line-height: 1.6; margin: 0;">${escapeHtml(a2)}</p>
+            <div class="faq-item prerender-faq-item">
+              <h3>${escapeHtml(q2)}</h3>
+              <p>${escapeHtml(a2)}</p>
             </div>
-            <div class="faq-item">
-              <h3 style="font-size: 1rem; color: #00f3ff; margin-bottom: 6px;">${escapeHtml(q3)}</h3>
-              <p style="color: #94a3b8; font-size: 0.9rem; line-height: 1.6; margin: 0;">${escapeHtml(a3)}</p>
+            <div class="faq-item prerender-faq-item">
+              <h3>${escapeHtml(q3)}</h3>
+              <p>${escapeHtml(a3)}</p>
             </div>
           </section>
 
-          <section aria-label="Related Games" style="margin-top: 36px;">
-            <h2 style="font-size: 1.3rem; color: #ffffff; margin-bottom: 16px;">${escapeHtml(i18n.t('seo.more_free_games', { cat: catName }))}</h2>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
+          <section aria-label="Related Games" class="prerender-related-section">
+            <h2 class="prerender-related-heading">${escapeHtml(i18n.t('seo.more_free_games', { cat: catName }))}</h2>
+            <div class="prerender-card-grid prerender-card-grid--related">
               ${relatedGames.map(rel => `
-                <a href="${gameLinkPrefix}/${rel.id}" style="display: block; background: #0d111c; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; overflow: hidden; text-decoration: none;">
-                  <img src="${rel.thumbnail}" alt="${escapeHtml(rel.title)}" width="200" height="120" style="width: 100%; height: 120px; object-fit: cover; display: block;" loading="lazy" />
-                  <div style="padding: 10px;">
-                    <h3 style="margin: 0; font-size: 0.95rem; color: #ffffff; font-weight: 600;">${escapeHtml(rel.title)}</h3>
-                    <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(rel.description)}</p>
+                <a href="${gameLinkPrefix}/${rel.id}" class="prerender-game-card">
+                  <img src="${rel.thumbnail}" alt="${escapeHtml(rel.title)}" width="200" height="120" class="prerender-card-thumb prerender-card-thumb--sm" loading="lazy" />
+                  <div class="prerender-card-body">
+                    <h3 class="prerender-card-title">${escapeHtml(rel.title)}</h3>
+                    <p class="prerender-card-desc prerender-card-desc--single">${escapeHtml(rel.description)}</p>
                   </div>
                 </a>
               `).join('')}

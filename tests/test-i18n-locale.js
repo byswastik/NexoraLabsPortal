@@ -72,11 +72,11 @@ const dummyMount = { innerHTML: '' };
 const router = new Router([], dummyMount);
 
 const testCases = [
-  { input: '/es/game/cyber-runner', expectedLocale: 'es', expectedClean: '/game/cyber-runner' },
+  { input: '/es/game/neon-drift-3d', expectedLocale: 'es', expectedClean: '/game/neon-drift-3d' },
   { input: '/ar/category/racing', expectedLocale: 'ar', expectedClean: '/category/racing' },
   { input: '/pt-br/tag/multiplayer', expectedLocale: 'pt-br', expectedClean: '/tag/multiplayer' },
   { input: '/de', expectedLocale: 'de', expectedClean: '/' },
-  { input: '/game/cyber-runner', expectedLocale: 'en', expectedClean: '/game/cyber-runner' },
+  { input: '/game/neon-drift-3d', expectedLocale: 'en', expectedClean: '/game/neon-drift-3d' },
   { input: '/', expectedLocale: 'en', expectedClean: '/' }
 ];
 
@@ -88,8 +88,8 @@ testCases.forEach(tc => {
 console.log('✓ Router _decomposeLocalePath validated across 6 path variations.');
 
 // 7. Router localizePath
-assert.strictEqual(router.localizePath('/game/cyber-runner', 'es'), '/es/game/cyber-runner');
-assert.strictEqual(router.localizePath('/game/cyber-runner', 'en'), '/game/cyber-runner');
+assert.strictEqual(router.localizePath('/game/neon-drift-3d', 'es'), '/es/game/neon-drift-3d');
+assert.strictEqual(router.localizePath('/game/neon-drift-3d', 'en'), '/game/neon-drift-3d');
 assert.strictEqual(router.localizePath('/', 'ar'), '/ar');
 assert.strictEqual(router.localizePath('/', 'en'), '/');
 console.log('✓ Router localizePath validated.');
@@ -107,26 +107,32 @@ expectedLocales.forEach(loc => {
 });
 
 // Check homepage hreflang cluster
-assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es" />'));
-assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar" />'));
-assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.com/ja" />'));
+assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es" />'));
+assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar" />'));
+assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja" />'));
 
 // Check game hreflang cluster
-assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.com/es/game/cyber-drifter-2099" />'));
-assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.com/ar/game/cyber-drifter-2099" />'));
+assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/game/cyber-drifter-2099" />'));
+assert(sitemapXml.includes('<xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/game/cyber-drifter-2099" />'));
 
 console.log('✓ Sitemap XML multi-locale hreflang annotations fully verified.');
 
-// 9. Verify CSS Logical Properties and [dir="rtl"] in main.css
+// 9. Verify CSS Logical Properties and [dir="rtl"] across modular portal stylesheets
 const cssPath = path.join(rootDir, 'portal', 'styles', 'main.css');
-const cssContent = fs.readFileSync(cssPath, 'utf8');
+const layersDir = path.join(rootDir, 'portal', 'styles', 'layers');
+let cssContent = fs.readFileSync(cssPath, 'utf8');
+if (fs.existsSync(layersDir)) {
+  for (const file of fs.readdirSync(layersDir).filter(f => f.endsWith('.css')).sort()) {
+    cssContent += '\n' + fs.readFileSync(path.join(layersDir, file), 'utf8');
+  }
+}
 
-assert(cssContent.includes('[dir="rtl"]'), 'main.css must contain [dir="rtl"] rules');
-assert(cssContent.includes('border-inline-end'), 'main.css must use border-inline-end');
-assert(cssContent.includes('padding-inline-start'), 'main.css must use padding-inline-start');
-assert(cssContent.includes('inset-inline-end'), 'main.css must use inset-inline-end');
-assert(cssContent.includes('.header-lang-dropdown'), 'main.css must contain header-lang-dropdown styles');
-console.log('✓ CSS Logical Properties and RTL styling verified in main.css.');
+assert(cssContent.includes('[dir="rtl"]'), 'Modular portal styles must contain [dir="rtl"] rules');
+assert(cssContent.includes('border-inline-end'), 'Modular portal styles must use border-inline-end');
+assert(cssContent.includes('padding-inline-start'), 'Modular portal styles must use padding-inline-start');
+assert(cssContent.includes('inset-inline-end'), 'Modular portal styles must use inset-inline-end');
+assert(cssContent.includes('.header-lang-dropdown'), 'Modular portal styles must contain header-lang-dropdown styles');
+console.log('✓ CSS Logical Properties and RTL styling verified across modular layers.');
 
 // 10. Verify ShareCardModal typography stack and font loading barrier
 const shareCardPath = path.join(rootDir, 'portal', 'components', 'ShareCardModal.js');
@@ -153,17 +159,17 @@ if (fs.existsSync(distDir)) {
 
 // 12. Verify Media Play Button Invariant in RTL Mode (DEF-26-02 / DEF-26-04)
 assert(
-  !cssContent.match(/\[dir="rtl"\][^{]*\.btn-carousel-play\s+svg[^}]*transform:\s*scaleX\(-1\)/),
+  !cssContent.match(/\[dir="rtl"\][^{]*(?:\.card-center-play-cue|\.mobile-card-play-btn)\s+svg[^}]*transform:\s*scaleX\(-1\)/),
   'Play button (▶) must NEVER be inverted into a rewind icon (◀) in RTL'
 );
 assert(
-  cssContent.includes('.btn-carousel-play svg') && cssContent.includes('transform: none !important'),
-  'Play button must be explicitly protected with transform: none in RTL'
+  cssContent.includes('.card-center-play-cue'),
+  'Bento card play cue styling must exist cleanly without RTL horizontal inversion'
 );
 console.log('✓ Media play button preservation in RTL validated.');
 
 // 13. Verify Visible FAQ Section in Pre-Rendered Game HTML (DEF-12-02)
-const gameHtmlPath = path.join(rootDir, 'dist', 'game', 'cyber-runner', 'index.html');
+const gameHtmlPath = path.join(rootDir, 'dist', 'game', 'neon-drift-3d', 'index.html');
 if (fs.existsSync(gameHtmlPath)) {
   const gameHtml = fs.readFileSync(gameHtmlPath, 'utf8');
   assert(gameHtml.includes('Frequently Asked Questions'), 'Pre-rendered HTML must contain visible Frequently Asked Questions section');

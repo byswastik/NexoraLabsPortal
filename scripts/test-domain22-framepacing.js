@@ -4,7 +4,7 @@
  * Authentic verification executing:
  * 1. Real `games/shared/nexora-engine.js` fixed-timestep, interpolation, exponential
  *    damping, and swept collision math across 60Hz, 120Hz, 144Hz, 240Hz, and frame spikes.
- * 2. Real HTML/JS source invariant verification across all 9 remediated games.
+ * 2. Real HTML/JS source invariant verification across all 5 remediated NexoraEngine active games.
  * 3. Live `HeadlessSandbox` multi-rate execution (60Hz, 120Hz, 144Hz, jitter) +
  *    clean `NEXORA_DESTROY_GAME` teardown for every remediated game.
  *
@@ -132,7 +132,7 @@ test('DEF-22-P0-05: 60Hz physics stepped on 120Hz display emits smooth alpha ~0.
   assert(res.alphas.some(a => a > 0.45 && a < 0.55), 'Expected mid-frame alpha near 0.5');
 });
 
-test('DEF-22-P0-01 (cyber-runner): Symplectic jump apex parity across 60Hz, 120Hz, 144Hz, and 240Hz', () => {
+test('DEF-22-P0-01 (neon-knight): Symplectic jump apex parity across 60Hz, 120Hz, 144Hz, and 240Hz', () => {
   function simJumpApex(hz) {
     let y = 0;
     let vy = 18;
@@ -268,13 +268,6 @@ const REMEDIATED_GAMES = [
     ]
   },
   {
-    id: 'neon-snake',
-    checks: [
-      { label: 'swept segmentPointDistSq collision', re: /NexoraEngine\.segmentPointDistSq/ },
-      { label: 'wrap-safe alpha interpolation', re: /headWrapped\s*\?/ }
-    ]
-  },
-  {
     id: 'neon-knight',
     checks: [
       { label: 'sweptAABBOverlap continuous collision', re: /NexoraEngine\.sweptAABBOverlap/ },
@@ -286,27 +279,6 @@ const REMEDIATED_GAMES = [
     checks: [
       { label: 'dropTimer -= currentInterval residual subtraction', re: /dropTimer\s*-=\s*currentInterval/ },
       { label: 'dasTimer -= ARR_DELAY residual subtraction', re: /dasTimer\s*-=\s*ARR_DELAY/ }
-    ]
-  },
-  {
-    id: 'galaxy-dash',
-    checks: [
-      { label: 'NexoraEngine.segmentPointDistSq swept CCD', re: /NexoraEngine\.segmentPointDistSq/ },
-      { label: 'dt-scaled interceptor wobble', re: /Math\.sin\(en\.time\s*\*\s*4\)\s*\*\s*180\s*\*\s*dt/ }
-    ]
-  },
-  {
-    id: 'quantum-flapper',
-    checks: [
-      { label: 'updateParticles decoupled from draw()', re: /function updateParticles\(dt\)/ },
-      { label: 'drone & pipe alpha interpolation', re: /NexoraEngine\.lerp\(drone\.prevY/ }
-    ]
-  },
-  {
-    id: 'cyber-runner',
-    checks: [
-      { label: 'preserved clearAllGlowSprites LRU cache', re: /clearAllGlowSprites\(\)/ },
-      { label: 'symplectic jump inside fixedStepUpdate', re: /player\.vy\s*-=\s*1\.1\s*\*\s*dt\s*\*\s*60/ }
     ]
   }
 ];
@@ -376,22 +348,22 @@ for (const g of REMEDIATED_GAMES) {
 
 console.log('\n3. End-to-End Game Parity in Live HeadlessSandbox');
 
-test('cyber-runner live sandbox: distance & physics parity 60Hz (60f) vs 120Hz (120f)', () => {
-  function runRunner(hz, frames) {
-    const { sandbox, ctx } = bootGameInSandbox('cyber-runner');
+test('cyber-drifter-2099 live sandbox: lap time & physics parity 60Hz (60f) vs 120Hz (120f)', () => {
+  function runDrifter(hz, frames) {
+    const { sandbox, ctx } = bootGameInSandbox('cyber-drifter-2099');
     try {
       ctx.startGame();
       sandbox.stepFrames(frames, 1000 / hz);
-      const scoreText = ctx.document.getElementById('score-val').innerText;
-      return parseInt(scoreText, 10);
+      const timeText = ctx.document.getElementById('timeEl').innerText;
+      return parseFloat(timeText);
     } finally {
       sandbox.destroy();
     }
   }
-  const dist60 = runRunner(60, 60);
-  const dist120 = runRunner(120, 120);
-  assert(dist60 > 40, `Expected realistic runner distance > 40m in 1s, got ${dist60}m`);
-  assert(Math.abs(dist60 - dist120) <= 2, `Runner distance parity failed: 60Hz=${dist60}m vs 120Hz=${dist120}m`);
+  const t60 = runDrifter(60, 60);
+  const t120 = runDrifter(120, 120);
+  assert(t60 > 0.9 && t60 < 1.1, `Expected ~1.0s elapsed simTime in 60f@60Hz, got ${t60}s`);
+  assert(Math.abs(t60 - t120) <= 0.02, `Drifter simTime parity failed: 60Hz=${t60}s vs 120Hz=${t120}s`);
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed (Total: ${passed + failed})\n`);

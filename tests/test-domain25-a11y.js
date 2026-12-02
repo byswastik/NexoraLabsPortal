@@ -265,10 +265,10 @@ try {
       localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
     });
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#header-cmd-palette-btn');
+    await page.waitForSelector('#header-quests-badge');
 
-    await page.focus('#header-cmd-palette-btn');
-    await page.keyboard.press('Enter');
+    await page.focus('#header-quests-badge');
+    await page.keyboard.press('Control+k');
     await page.waitForFunction(() => {
       const m = document.getElementById('command-palette-modal');
       return Boolean(m && !m.classList.contains('hidden') && document.getElementById('cp-search'));
@@ -278,7 +278,6 @@ try {
       const dialog = document.getElementById('command-palette-modal');
       const inner = dialog?.querySelector('.command-palette');
       const input = document.getElementById('cp-search');
-      const trigger = document.getElementById('header-cmd-palette-btn');
       return {
         dialogRole: dialog?.getAttribute('role'),
         dialogModal: dialog?.getAttribute('aria-modal'),
@@ -288,7 +287,6 @@ try {
         inputRole: input?.getAttribute('role'),
         inputExpanded: input?.getAttribute('aria-expanded'),
         inputActivedescendant: input?.getAttribute('aria-activedescendant'),
-        triggerExpanded: trigger?.getAttribute('aria-expanded'),
         listboxRole: document.getElementById('cp-results')?.getAttribute('role')
       };
     });
@@ -300,7 +298,6 @@ try {
     assert.strictEqual(openedState.activeId, 'cp-search', 'Opening CommandPalette focuses #cp-search');
     assert.strictEqual(openedState.inputRole, 'combobox', 'Search input has role="combobox"');
     assert.strictEqual(openedState.inputExpanded, 'true', 'Search input sets aria-expanded="true" on open');
-    assert.strictEqual(openedState.triggerExpanded, 'true', 'Opener button sets aria-expanded="true" on open');
     assert.strictEqual(openedState.listboxRole, 'listbox', 'Results list has role="listbox"');
     assert.ok(openedState.inputActivedescendant.startsWith('cp-item-'), 'Active result linked via aria-activedescendant');
 
@@ -314,16 +311,14 @@ try {
     const closedAfterZero = await page.evaluate(() => ({
       hidden: document.getElementById('command-palette-modal')?.classList.contains('hidden'),
       activeId: document.activeElement?.id,
-      triggerExpanded: document.getElementById('header-cmd-palette-btn')?.getAttribute('aria-expanded'),
       inputExpanded: document.getElementById('cp-search')?.getAttribute('aria-expanded')
     }));
     assert.strictEqual(closedAfterZero.hidden, true, 'Escape closes CommandPalette even with 0 results');
-    assert.strictEqual(closedAfterZero.activeId, 'header-cmd-palette-btn', 'Escape restores focus cleanly to #header-cmd-palette-btn');
-    assert.strictEqual(closedAfterZero.triggerExpanded, 'false', 'Opener aria-expanded reset to false');
+    assert.strictEqual(closedAfterZero.activeId, 'header-quests-badge', 'Escape restores focus cleanly to opener #header-quests-badge');
     assert.strictEqual(closedAfterZero.inputExpanded, 'false', 'Input aria-expanded reset to false');
 
-    // Reopen via trigger and test category tab roving tabindex ArrowRight + close via Tab -> Enter on #cp-close
-    await page.keyboard.press('Enter');
+    // Reopen via Ctrl+K and test category tab roving tabindex ArrowRight + close via #cp-close
+    await page.keyboard.press('Control+k');
     await page.waitForFunction(() => {
       const m = document.getElementById('command-palette-modal');
       return Boolean(m && !m.classList.contains('hidden'));
@@ -345,7 +340,7 @@ try {
     assert.strictEqual(tabState.tabIndexZeroCount, 1, 'Exactly one tab holds tabindex="0" in tablist');
 
     await page.click('#cp-close');
-    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'header-cmd-palette-btn', 'Close button click restores opener focus');
+    assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'header-quests-badge', 'Close button click restores opener focus');
     await context.close();
   });
 
@@ -446,14 +441,14 @@ try {
       localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
     });
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#portal-sidebar-mount a[href="/category/arcade"]');
+    await page.waitForSelector('.header-nav-links a[href="/category/arcade"]');
 
     // Cold load must NOT steal focus onto heading/mount
     const coldActiveTag = await page.evaluate(() => document.activeElement?.tagName);
     assert.strictEqual(coldActiveTag, 'BODY', 'Initial cold load does not steal active focus from document flow');
 
-    // Navigate via SPA link in sidebar
-    await page.click('#portal-sidebar-mount a[href="/category/arcade"]');
+    // Navigate via SPA link in header quick categories
+    await page.click('.header-nav-links a[href="/category/arcade"]');
     await page.waitForFunction(() => {
       const mount = document.getElementById('app-viewport-mount');
       const h1 = mount?.querySelector('h1[tabindex="-1"]');
@@ -499,7 +494,7 @@ try {
     await page.addInitScript(() => {
       localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
     });
-    await page.goto(`${baseUrl}/game/cyber-runner`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${baseUrl}/game/neon-knight`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#nexora-game-frame');
     await page.waitForSelector('#skip-canvas-btn');
 
@@ -613,25 +608,42 @@ try {
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.theme-switcher-grid .theme-dot');
 
-    // A) Theme Radiogroup Arrow navigation + HyperPop contrast outline check (DEF-13-04, DEF-13-12)
-    await page.focus('.theme-switcher-grid .theme-dot[data-theme="cyan"]');
-    for (let i = 0; i < 6; i++) {
-      await page.keyboard.press('ArrowRight');
-    }
-    const hyperState = await page.evaluate(() => {
+    // A) Theme Radiogroup Arrow navigation across 2 Master Themes (sunlit / oled) + contrast outline check (DEF-13-04, DEF-13-12)
+    await page.focus('.theme-switcher-grid .theme-dot[data-theme="sunlit"]');
+    await page.keyboard.press('ArrowRight');
+    const oledState = await page.evaluate(() => {
       const dots = Array.from(document.querySelectorAll('.theme-switcher-grid .theme-dot'));
-      const hyperDot = dots.find(d => d.dataset.theme === 'hyperpop');
+      const oledDot = dots.find(d => d.dataset.theme === 'oled');
       return {
-        bodyHasHyperpop: document.body.classList.contains('theme-hyperpop'),
-        hyperChecked: hyperDot?.getAttribute('aria-checked'),
+        bodyHasOled: document.body.classList.contains('theme-oled'),
+        htmlDataTheme: document.documentElement.getAttribute('data-theme'),
+        oledChecked: oledDot?.getAttribute('aria-checked'),
         rovingZeroCount: dots.filter(d => d.getAttribute('tabindex') === '0').length
       };
     });
-    assert.strictEqual(hyperState.bodyHasHyperpop, true, 'ArrowRight through radiogroup reaches and activates theme-hyperpop');
-    assert.strictEqual(hyperState.hyperChecked, 'true', 'HyperPop radio button has aria-checked="true"');
-    assert.strictEqual(hyperState.rovingZeroCount, 1, 'Theme radiogroup enforces single roving tabindex="0"');
+    assert.strictEqual(oledState.bodyHasOled, true, 'ArrowRight through radiogroup activates theme-oled');
+    assert.strictEqual(oledState.htmlDataTheme, 'oled', 'Document data-theme switches to oled');
+    assert.strictEqual(oledState.oledChecked, 'true', 'OLED radio button has aria-checked="true"');
+    assert.strictEqual(oledState.rovingZeroCount, 1, 'Theme radiogroup enforces single roving tabindex="0"');
 
-    // Focus a game card link via keyboard Tab and inspect computed focus outline color in theme-hyperpop
+    // Second ArrowRight wraps back to Sunlit Playground
+    await page.keyboard.press('ArrowRight');
+    const sunlitState = await page.evaluate(() => {
+      const dots = Array.from(document.querySelectorAll('.theme-switcher-grid .theme-dot'));
+      const sunlitDot = dots.find(d => d.dataset.theme === 'sunlit');
+      return {
+        bodyHasSunlit: document.body.classList.contains('theme-sunlit'),
+        htmlDataTheme: document.documentElement.getAttribute('data-theme'),
+        sunlitChecked: sunlitDot?.getAttribute('aria-checked'),
+        rovingZeroCount: dots.filter(d => d.getAttribute('tabindex') === '0').length
+      };
+    });
+    assert.strictEqual(sunlitState.bodyHasSunlit, true, 'Second ArrowRight wraps back to theme-sunlit');
+    assert.strictEqual(sunlitState.htmlDataTheme, 'sunlit', 'Document data-theme wraps back to sunlit');
+    assert.strictEqual(sunlitState.sunlitChecked, 'true', 'Sunlit radio button has aria-checked="true"');
+    assert.strictEqual(sunlitState.rovingZeroCount, 1, 'Theme radiogroup maintains single roving tabindex="0" after wrap');
+
+    // Focus a game card link via keyboard Tab and inspect computed focus outline color in theme-sunlit
     await page.keyboard.press('Tab'); // Move focus first to establish :focus-visible modality
     await page.focus('#home-game-grid .game-card:first-child a.game-card-link');
     const cardFocusColor = await page.evaluate(() => {
@@ -642,7 +654,7 @@ try {
         outlineWidth: cs.outlineWidth
       };
     });
-    assert.strictEqual(cardFocusColor.outlineColor, 'rgb(15, 23, 42)', 'HyperPop focus ring uses high-contrast Slate 900 (#0f172a), never 35% coral');
+    assert.strictEqual(cardFocusColor.outlineColor, 'rgb(15, 23, 42)', 'Sunlit Playground focus ring uses high-contrast Slate 900 (#0f172a)');
     assert.strictEqual(cardFocusColor.outlineWidth, '2px', 'Focus outline renders at 2px minimum width');
 
     // B) Toast single live-region check (DEF-13-08)
@@ -663,7 +675,7 @@ try {
     assert.strictEqual(toastAudit.politeRole, 'status', 'Live announcer exposes single role="status" region');
 
     // C) Header search combobox (DEF-13-07)
-    await page.fill('#global-search-input', 'runner');
+    await page.fill('#global-search-input', 'drift');
     await page.waitForFunction(() =>
       document.getElementById('global-search-input')?.getAttribute('aria-expanded') === 'true' &&
       document.querySelectorAll('#header-search-dropdown .search-dropdown-item').length > 0
@@ -688,27 +700,27 @@ try {
     await page.keyboard.press('Escape');
     assert.strictEqual(await page.evaluate(() => document.getElementById('global-search-input')?.getAttribute('aria-expanded')), 'false', 'Escape closes header search dropdown');
 
-    // D) Home carousel accessible dots & focus pause (DEF-13-14)
-    const carouselDotsCheck = await page.evaluate(() => {
-      const hero = document.getElementById('home-carousel');
-      const dots = Array.from(hero?.querySelectorAll('.carousel-dot') || []);
+    // D) Bento Flagship 2x2 Card Accessible Labeling & Keyboard Focus (v2.0 Bento Playground)
+    const bentoHeroAudit = await page.evaluate(() => {
+      const flagshipLink = document.querySelector('#home-game-grid .game-card--2x2 a.game-card-link');
       return {
-        roledescription: hero?.getAttribute('aria-roledescription'),
-        allButtons: dots.length > 0 && dots.every(d => d.tagName === 'BUTTON' && d.type === 'button'),
-        allHavePressed: dots.every(d => d.hasAttribute('aria-pressed'))
+        exists: Boolean(flagshipLink),
+        href: flagshipLink?.getAttribute('href') || '',
+        ariaLabel: flagshipLink?.getAttribute('aria-label') || ''
       };
     });
-    assert.strictEqual(carouselDotsCheck.roledescription, 'carousel', 'Hero container declares aria-roledescription="carousel"');
-    assert.strictEqual(carouselDotsCheck.allButtons, true, 'Carousel dots are native <button type="button"> elements');
-    assert.strictEqual(carouselDotsCheck.allHavePressed, true, 'Carousel dots track aria-pressed state');
-    await page.focus('#home-carousel .carousel-slide.active a.btn-carousel-play');
-    const timerClearedOnFocus = await page.evaluate(() => {
-      // Trigger focusin verification via activeElement check and carousel state stability
-      return document.getElementById('home-carousel')?.contains(document.activeElement);
-    });
-    assert.strictEqual(timerClearedOnFocus, true, 'Carousel control accepts keyboard focus cleanly');
+    assert.strictEqual(bentoHeroAudit.exists, true, 'Bento Flagship .game-card--2x2 renders an accessible game link');
+    assert.ok(bentoHeroAudit.href.startsWith('/game/'), `Flagship link targets a valid game route (got: "${bentoHeroAudit.href}")`);
+    assert.ok(bentoHeroAudit.ariaLabel.includes('Rating') && bentoHeroAudit.ariaLabel.includes('stars'), `Flagship link exposes rich accessible label (got: "${bentoHeroAudit.ariaLabel}")`);
+    await page.focus('#home-game-grid .game-card--2x2 a.game-card-link');
+    const flagshipFocused = await page.evaluate(() =>
+      Boolean(document.activeElement?.closest('.game-card--2x2'))
+    );
+    assert.strictEqual(flagshipFocused, true, 'Bento Flagship 2x2 link accepts keyboard focus cleanly');
 
-    // E) Sidebar semantic accordions, profile modal & trapped Reset Confirm modal (DEF-13-10, DEF-13-11)
+    // E) Slide-Over Vault Drawer (#sidebar-node): semantic accordions, Reset Confirm modal & Profile modal (DEF-13-10, DEF-13-11)
+    await page.click('#header-vault-btn');
+    await page.waitForSelector('#sidebar-node.open');
     await page.click('#scoreboard-toggle');
     await page.click('#quests-toggle');
     const sidebarControls = await page.evaluate(() => ({
@@ -756,6 +768,16 @@ try {
     assert.strictEqual(profileModalAudit.inModalFocus, true, 'Profile modal focuses inside dialog');
     await page.keyboard.press('Escape');
     assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'profile-open-modal-btn', 'Closing profile modal restores focus to opener');
+
+    // Close Slide-Over Vault Drawer via Escape and verify focus restores to #header-vault-btn
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+    const drawerClosedState = await page.evaluate(() => ({
+      isOpen: document.getElementById('sidebar-node')?.classList.contains('open'),
+      activeId: document.activeElement?.id
+    }));
+    assert.strictEqual(drawerClosedState.isOpen, false, 'Escape closes #sidebar-node Slide-Over Vault Drawer');
+    assert.strictEqual(drawerClosedState.activeId, 'header-vault-btn', 'Closing Vault Drawer restores focus to #header-vault-btn');
 
     // F) Reviews Star Radiogroup (DEF-13-13) on GamePlayer via SPA navigation
     await page.click('#home-game-grid .game-card:first-child a.game-card-link');

@@ -6,7 +6,7 @@
  * 2. Rapid input buffering, coyote timing, and touch event bursts
  * 3. High particle bursts, object pool wrapping, and 60fps throughput benchmark
  * 4. Procedural WebAudio synthesis, combo scaling, and AudioContext destruction cleanup
- * 5. Full 50-game hostile sandbox execution and resource purge audit
+ * 5. Full 16-game hostile sandbox execution and resource purge audit
  */
 
 import fs from 'fs';
@@ -308,7 +308,7 @@ function createHostileSandbox(options = {}) {
     },
     location: {
       search: '?seed=adversarial-test',
-      pathname: options.pathname || '/games/active/cyber-runner/index.html'
+      pathname: options.pathname || '/games/active/neon-drift-3d/index.html'
     },
     performance: { now: () => performance.now() },
     console: {
@@ -494,7 +494,7 @@ async function main() {
   runner.setSection('Challenge 1: Sandboxed Storage Fallback & SecurityError Isolation');
   {
     // 1.1: Test NexoraSDK.storage in an environment where window.localStorage throws SecurityError on access
-    const sb = createHostileSandbox({ localStorageThrowsSecurityError: true, pathname: '/games/active/cyber-runner/' });
+    const sb = createHostileSandbox({ localStorageThrowsSecurityError: true, pathname: '/games/active/neon-drift-3d/' });
     vm.runInContext(sdkCode, sb.context, { filename: 'nexora-sdk.js' });
 
     runner.assert(sb.context.NexoraSDK !== undefined, '1.1: NexoraSDK initializes without throwing when window.localStorage throws SecurityError');
@@ -767,7 +767,7 @@ async function main() {
         try {
           vm.runInContext(sdkCode, sb.context, { filename: 'nexora-sdk.js' });
         } catch (err) {
-          runner.assert(false, `[${i+1}/50] ${game.id} SDK setup failed: ${err.message}`);
+          runner.assert(false, `[${i + 1}/${GAMES_DATABASE.length}] ${game.id} SDK setup failed: ${err.message}`);
           sb.destroy();
           continue;
         }
@@ -854,14 +854,17 @@ async function main() {
 
       runner.assert(
         isClean,
-        `[${String(i + 1).padStart(2, '0')}/50] ${game.id}`,
+        `[${String(i + 1).padStart(2, '0')}/${GAMES_DATABASE.length}] ${game.id}`,
         scriptError || (sb.errors.length > 0 ? sb.errors.join('; ') : 'OK')
       );
 
       sb.destroy();
     }
 
-    runner.assert(catalogCleanCount === 50, '5.51: 100% of 50 catalog games survive hostile sandbox boot, input bursts, and destroy teardown');
+    runner.assert(
+      GAMES_DATABASE.length === 16 && catalogCleanCount === GAMES_DATABASE.length,
+      `5.51: 100% of ${GAMES_DATABASE.length} curated catalog games survive hostile sandbox boot, input bursts, and destroy teardown`
+    );
   }
 
   // Summary verdict

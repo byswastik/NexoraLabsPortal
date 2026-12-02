@@ -80,14 +80,14 @@ export class Reviews {
                     <div class="rev-summary">
                         <span class="rev-score">${avgRating}</span>
                         <div class="rev-stars-summary">
-                            ${hasReviews ? this.getStarsHtml(Math.round(parseFloat(avgRating))) : '<span style="color:var(--text-dim);font-size:0.75rem;">No ratings yet</span>'}
+                            ${hasReviews ? this.getStarsHtml(Math.round(parseFloat(avgRating))) : '<span class="rev-no-ratings">No ratings yet</span>'}
                         </div>
                         <span class="rev-count">(${hasReviews ? `${this.reviews.length} ${this.reviews.length === 1 ? 'review' : 'reviews'}` : 'Be the first to review!'})</span>
                     </div>
                 </div>
 
                 <div class="rev-form">
-                    <h4 style="color: var(--text-high); font-size: 0.95rem; margin-bottom: 8px;">Leave a Review</h4>
+                    <h4 class="rev-form-title">Leave a Review</h4>
                     <div class="rev-input-stars" id="rev-input-stars" role="radiogroup" aria-label="Game Star Rating">
                         ${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${i === this.selectedRating ? 'true' : 'false'}" aria-label="${i} star${i === 1 ? '' : 's'}" tabindex="${i === this.selectedRating ? '0' : '-1'}" data-val="${i}" class="rev-star-btn ${i <= this.selectedRating ? 'filled' : ''}">★</button>`).join('')}
                     </div>
@@ -103,7 +103,7 @@ export class Reviews {
 
                 <div class="rev-list">
                     ${this.reviews.length === 0 ? `
-                        <div style="text-align: center; padding: 24px 12px; color: var(--text-medium); font-size: 0.9rem;">
+                        <div class="rev-empty-state">
                             No player reviews submitted yet. Be the first to share your review!
                         </div>
                     ` : this.reviews.map(r => `

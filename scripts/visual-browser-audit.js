@@ -1,24 +1,33 @@
 /**
- * NexoraPlay Full Real-Browser Visual & Behavioral Interaction Audit
- * 
- * Programmatically simulates a real human user interacting with the portal:
- * 1. Boots homepage, verifies glassmorphism & carousel.
- * 2. Clicks through ALL theme dots (including the new Hyper Pop Daylight Mode) & takes screenshots.
- * 3. Tests global search input, hotkeys (Ctrl+K), and dropdown selection.
- * 4. Clicks Mystery Shuffle 🎲 and verifies random game launch.
- * 5. Tests GamePlayer HUD: Theater mode, Cinema Lights-Out, Mute toggle, Reload, Share Card.
- * 6. Tests Leaderboard personal best live updates and verified rank badges.
- * 7. Tests Command Palette (Ctrl+K / header button) and navigation shortcuts.
- * 8. Tests Daily Quests modal and profile modals.
- * 9. Tests Cookie Consent banner & footer privacy preferences.
- * 10. Verifies zero console errors, zero uncaught exceptions, zero broken images.
+ * NexoraPlay v2.0 Real-Browser Visual & Behavioral Interaction Audit
+ *
+ * Strictly executes against the built production preview (`dist/`) in headless Chromium:
+ *   - Desktop (1440x900, pointer: fine, hover: hover):
+ *       01-homepage-sunlit.png
+ *       01b-bento-catalog-sunlit.png
+ *       02-card-video-hover.png (asserts real .card-hover-video readyState >= 2 && currentTime > 0)
+ *       03-homepage-midnight-oled.png
+ *       04-search-dropdown.png
+ *       05-command-palette.png (Control+k)
+ *       06-daily-quests.png
+ *       07-vault-drawer.png (#header-vault-btn -> #sidebar-node.open)
+ *       08-gameplayer-stage.png (/game/neon-drift-3d)
+ *       09-cinema-mode.png
+ *       10-share-card.png
+ *   - Mobile Touch (390x844, hasTouch: true):
+ *       11-mobile-home.png (asserts 0 .webm preview requests)
+ *       12-mobile-gameplayer.png (/game/neon-drift-3d)
+ *
+ * Exits with code 1 on any console error, uncaught pageerror, HTTP 404, broken image,
+ * failed video hover playback, or unexpected mobile .webm download.
  */
 
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,257 +38,328 @@ if (!fs.existsSync(screenshotsDir)) {
   fs.mkdirSync(screenshotsDir, { recursive: true });
 }
 
+async function collectBrokenImages(page, label) {
+  const broken = await page.evaluate(() => {
+    const imgs = Array.from(document.querySelectorAll('img'));
+    const bad = [];
+    for (const img of imgs) {
+      const rect = img.getBoundingClientRect();
+      const visible = rect.width > 0 && rect.height > 0 && getComputedStyle(img).display !== 'none';
+      if (visible && (!img.complete || img.naturalWidth === 0)) {
+        bad.push(img.getAttribute('src') || img.alt || '(unnamed img)');
+      }
+    }
+    return bad;
+  });
+  return broken.map(src => `${label}: ${src}`);
+}
+
 async function runVisualAudit() {
   console.log('====================================================');
-  console.log('   NEXORA PLAY: REAL-BROWSER VISUAL & INTERACTION   ');
+  console.log('  NEXORA PLAY v2.0: REAL-BROWSER VISUAL AUDIT       ');
   console.log('====================================================\n');
 
   let previewServer;
   let browser;
-
-  try {
-    console.log('[STEP 0] Launching built preview server on 127.0.0.1:3000...');
-    previewServer = await preview({
-      root: rootDir,
-      preview: { port: 3000, host: '127.0.0.1' }
-    });
-    const baseUrl = (previewServer.resolvedUrls && previewServer.resolvedUrls.local && previewServer.resolvedUrls.local[0])
-      ? previewServer.resolvedUrls.local[0].replace(/\/$/, '')
-      : 'http://127.0.0.1:3000';
-    console.log(`[STEP 0] Preview server active at ${baseUrl}`);
-
-    browser = await chromium.launch({
-      headless: true
-    });
-
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 1
-  });
-
-  const page = await context.newPage();
   const consoleErrors = [];
   const pageErrors = [];
+  const http404s = [];
+  const brokenImages = [];
+  let capturedCount = 0;
+  let exitCode = 0;
 
-  page.on('console', msg => {
-    if (msg.type() === 'error') {
-      consoleErrors.push(msg.text());
-    }
-  });
+  const attachErrorListeners = (page, tag) => {
+    page.on('console', msg => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(`[${tag}] ${msg.text()}`);
+      }
+    });
+    page.on('pageerror', err => {
+      pageErrors.push(`[${tag}] ${err.message}`);
+    });
+    page.on('response', res => {
+      if (res.status() === 404) {
+        http404s.push(`[${tag}] ${res.url()}`);
+      }
+    });
+  };
 
-  page.on('response', res => {
-    if (res.status() === 404) {
-      console.log(`  ⚠️ 404 DETECTED: ${res.url()}`);
-    }
-  });
+  try {
+    console.log('[STEP 0] Launching built Vite preview server...');
+    previewServer = await preview({
+      root: rootDir,
+      preview: { port: 0, host: '127.0.0.1', strictPort: false }
+    });
+    const baseUrl = (previewServer.resolvedUrls?.local?.[0] || 'http://127.0.0.1:4173').replace(/\/$/, '');
+    console.log(`[STEP 0] Preview server active at ${baseUrl}`);
 
-  page.on('pageerror', err => {
-    pageErrors.push(err.message);
-  });
+    browser = await chromium.launch({ headless: true });
 
-    // ----------------------------------------------------
-    // STEP 1: Boot Homepage & Accept Cookie Consent
-    // ----------------------------------------------------
-    console.log('[STEP 1] Booting NexoraPlay Homepage...');
-    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
+    // =========================================================================
+    // DESKTOP AUDIT (1440x900)
+    // =========================================================================
+    const desktopContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1
+    });
+    const page = await desktopContext.newPage();
+    attachErrorListeners(page, 'desktop');
 
-    // Save baseline homepage screenshot
-    await page.screenshot({ path: path.join(screenshotsDir, '01-homepage-neon-cyan.png') });
-    console.log('  ✔ Homepage booted cleanly. Screenshot: 01-homepage-neon-cyan.png');
+    // 1. Boot Homepage (Sunlit Playground)
+    console.log('[STEP 1] Booting Homepage (Sunlit Playground 1440x900)...');
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#home-game-grid .game-card', { timeout: 10000 });
+    await page.waitForTimeout(700);
+    assert.strictEqual(
+      await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+      'sunlit',
+      'Default desktop theme must be sunlit'
+    );
+    await page.screenshot({ path: path.join(screenshotsDir, '01-homepage-sunlit.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 01-homepage-sunlit.png');
 
-    // Scroll down .main-viewport to capture Game Grid Masonry
+    // 2. Scroll down to Bento catalog
     await page.evaluate(() => {
-      const container = document.querySelector('.main-viewport') || window;
-      container.scrollBy(0, 750);
+      const scroller = document.querySelector('.main-viewport');
+      if (scroller && scroller.scrollHeight > scroller.clientHeight + 100) {
+        scroller.scrollTo(0, 720);
+      } else {
+        window.scrollTo(0, 720);
+      }
     });
     await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(screenshotsDir, '01b-games-catalog-masonry.png') });
-    console.log('  ✔ Game catalog grid captured. Screenshot: 01b-games-catalog-masonry.png');
-    await page.evaluate(() => {
-      const container = document.querySelector('.main-viewport') || window;
-      container.scrollTo(0, 0);
-    });
-    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(screenshotsDir, '01b-bento-catalog-sunlit.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 01b-bento-catalog-sunlit.png');
+    brokenImages.push(...await collectBrokenImages(page, 'desktop-home'));
 
-    // Handle Consent Banner
-    const consentBanner = page.locator('#nexora-consent-banner');
-    if (await consentBanner.isVisible()) {
-      console.log('  ✔ Consent banner visible. Clicking "Accept All"...');
-      await page.click('#consent-btn-accept');
-      await page.waitForTimeout(500);
-      console.log('  ✔ Consent banner dismissed.');
+    await page.evaluate(() => {
+      const scroller = document.querySelector('.main-viewport');
+      if (scroller) scroller.scrollTo(0, 0);
+      window.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(350);
+
+    // 3. Accept ConsentBanner
+    const consentBtn = page.locator('#consent-btn-accept');
+    if (await consentBtn.isVisible()) {
+      await consentBtn.click();
+      await page.waitForTimeout(350);
+      console.log('  ✔ ConsentBanner accepted and dismissed');
     }
 
-    // ----------------------------------------------------
-    // STEP 2: Real-time Theme Switching & Visual Inspection
-    // ----------------------------------------------------
-    console.log('\n[STEP 2] Testing Real-time Interactive Theme Switcher...');
-    
-    // Switch to Hyper Pop (Daylight Mode)
-    console.log('  -> Clicking "Hyper Pop Daylight" theme dot...');
-    await page.click('.theme-dot[data-theme="hyperpop"]');
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(screenshotsDir, '02-theme-hyperpop-daylight.png') });
-    console.log('  ✔ Hyper Pop theme applied. Screenshot: 02-theme-hyperpop-daylight.png');
+    // 4. Hover [data-game-id="neon-drift-3d"] card 550ms+ -> verify real .webm video playback
+    console.log('[STEP 2] Verifying real .webm video hover preview on neon-drift-3d...');
+    const heroCardSelector = '#home-game-grid .game-card[data-game-id="neon-drift-3d"]';
+    await page.waitForSelector(heroCardSelector, { timeout: 5000 });
+    await page.locator(heroCardSelector).first().hover();
+    await page.waitForTimeout(550);
+    await page.waitForFunction(() => {
+      const card = document.querySelector('#home-game-grid .game-card[data-game-id="neon-drift-3d"]');
+      const vid = card?.querySelector('video.card-hover-video');
+      return Boolean(vid && vid.readyState >= 2 && vid.currentTime > 0);
+    }, null, { timeout: 4000 });
 
-    // Switch to Synthwave Pink
-    console.log('  -> Clicking "Synthwave Pink" theme dot...');
-    await page.click('.theme-dot[data-theme="synthwave"]');
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(screenshotsDir, '03-theme-synthwave-pink.png') });
-    console.log('  ✔ Synthwave Pink theme applied. Screenshot: 03-theme-synthwave-pink.png');
+    const videoState = await page.evaluate(() => {
+      const vid = document.querySelector('#home-game-grid .game-card[data-game-id="neon-drift-3d"] video.card-hover-video');
+      return {
+        exists: Boolean(vid),
+        src: vid?.getAttribute('src') || '',
+        readyState: vid?.readyState || 0,
+        currentTime: vid?.currentTime || 0,
+        paused: vid?.paused
+      };
+    });
+    assert.strictEqual(videoState.exists, true, 'Hovering neon-drift-3d card must mount video.card-hover-video');
+    assert.ok(videoState.readyState >= 2, `Hover video readyState (${videoState.readyState}) must be >= 2`);
+    assert.ok(videoState.currentTime > 0, `Hover video currentTime (${videoState.currentTime}) must be > 0`);
+    await page.screenshot({ path: path.join(screenshotsDir, '02-card-video-hover.png') });
+    capturedCount++;
+    console.log(`  ✔ Captured 02-card-video-hover.png (readyState=${videoState.readyState}, t=${videoState.currentTime.toFixed(2)}s)`);
 
-    // Switch to Matrix Green
-    console.log('  -> Clicking "Matrix Green" theme dot...');
-    await page.click('.theme-dot[data-theme="matrix"]');
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(screenshotsDir, '04-theme-matrix-green.png') });
-    console.log('  ✔ Matrix Green theme applied. Screenshot: 04-theme-matrix-green.png');
+    // Move pointer away to cleanly detach hover video
+    await page.mouse.move(10, 10);
+    await page.waitForTimeout(250);
 
-    // Switch back to Default Neon Cyan
-    console.log('  -> Resetting to Neon Cyan...');
-    await page.click('.theme-dot[data-theme="cyan"]');
-    await page.waitForTimeout(400);
+    // 5. Switch to Midnight OLED -> capture -> switch back to Sunlit
+    console.log('[STEP 3] Testing Midnight OLED theme switch...');
+    await page.click('.theme-dot[data-theme="oled"]');
+    await page.waitForTimeout(450);
+    assert.strictEqual(
+      await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+      'oled',
+      'Clicking OLED theme dot must apply data-theme="oled"'
+    );
+    await page.screenshot({ path: path.join(screenshotsDir, '03-homepage-midnight-oled.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 03-homepage-midnight-oled.png');
 
-    // ----------------------------------------------------
-    // STEP 3: Global Search and Dropdown Interaction
-    // ----------------------------------------------------
-    console.log('\n[STEP 3] Testing Global Search & Instant Filtering...');
+    await page.click('.theme-dot[data-theme="sunlit"]');
+    await page.waitForTimeout(350);
+
+    // 6. Search 'drift' dropdown
+    console.log('[STEP 4] Testing live search dropdown ("drift")...');
     const searchInput = page.locator('#global-search-input');
     await searchInput.fill('drift');
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(screenshotsDir, '05-search-dropdown-results.png') });
-    console.log('  ✔ Search input populated & dropdown displayed. Screenshot: 05-search-dropdown-results.png');
+    await page.waitForSelector('#header-search-dropdown:not(.hidden) .search-dropdown-item', { timeout: 4000 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(screenshotsDir, '04-search-dropdown.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 04-search-dropdown.png');
     await searchInput.fill('');
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
 
-    // ----------------------------------------------------
-    // STEP 4: Command Palette Interaction
-    // ----------------------------------------------------
-    console.log('\n[STEP 4] Testing Command Palette (Ctrl+K)...');
-    await page.click('#header-cmd-palette-btn');
-    await page.waitForSelector('.command-palette-overlay', { timeout: 3000 });
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(screenshotsDir, '06-command-palette-modal.png') });
-    console.log('  ✔ Command Palette opened. Screenshot: 06-command-palette-modal.png');
+    // 7. CommandPalette (Control+k)
+    console.log('[STEP 5] Testing CommandPalette (Control+k)...');
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('#command-palette-modal:not(.hidden)', { timeout: 4000 });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(screenshotsDir, '05-command-palette.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 05-command-palette.png');
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(250);
 
-    // ----------------------------------------------------
-    // STEP 5: Daily Quests Modal Interaction
-    // ----------------------------------------------------
-    console.log('\n[STEP 5] Testing Daily Quests & Progression Modal...');
+    // 8. Daily Quests Modal
+    console.log('[STEP 6] Testing Daily Quests Modal...');
     await page.click('#header-quests-badge');
-    await page.waitForSelector('.quests-modal', { timeout: 3000 });
+    await page.waitForSelector('#daily-quests-modal:not(.hidden)', { timeout: 4000 });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(screenshotsDir, '06-daily-quests.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 06-daily-quests.png');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+
+    // 9. Slide-Over Vault Drawer (#header-vault-btn)
+    console.log('[STEP 7] Testing Slide-Over Vault Drawer (#header-vault-btn)...');
+    await page.click('#header-vault-btn');
+    await page.waitForSelector('#sidebar-node.open', { timeout: 4000 });
     await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(screenshotsDir, '07-daily-quests-modal.png') });
-    console.log('  ✔ Daily Quests modal opened. Screenshot: 07-daily-quests-modal.png');
-    const closeQuestBtn = page.locator('.quests-close-btn, .modal-close-btn');
-    if (await closeQuestBtn.isVisible()) {
-      await closeQuestBtn.click();
-    } else {
-      await page.keyboard.press('Escape');
-    }
-    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(screenshotsDir, '07-vault-drawer.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 07-vault-drawer.png');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
 
-    // ----------------------------------------------------
-    // STEP 6: Launch Game & Test GamePlayer HUD
-    // ----------------------------------------------------
-    console.log('\n[STEP 6] Testing Live Game Boot & Ergonomic Controls (/game/cyber-runner)...');
-    await page.goto(`${baseUrl}/game/cyber-runner`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#player-viewport-frame iframe, #nexora-game-frame', { timeout: 10000 });
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(screenshotsDir, '08a-gameplayer-start-screen.png') });
-    console.log('  ✔ Start screen captured. Screenshot: 08a-gameplayer-start-screen.png');
+    // 10. GamePlayer Stage (/game/neon-drift-3d)
+    console.log('[STEP 8] Testing GamePlayer Stage (/game/neon-drift-3d)...');
+    await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
+    await page.waitForTimeout(1200);
+    brokenImages.push(...await collectBrokenImages(page, 'desktop-gameplayer'));
+    await page.screenshot({ path: path.join(screenshotsDir, '08-gameplayer-stage.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 08-gameplayer-stage.png');
 
-    // Click "INITIATE RUN" inside the iframe to start active gameplay
-    try {
-      const frame = page.frameLocator('#nexora-game-frame');
-      const startBtn = frame.locator('button:has-text("Start Sprint"), .btn-cyber').first();
-      if (await startBtn.isVisible({ timeout: 3000 })) {
-        console.log('  -> Clicking "Start Sprint" inside game iframe to capture live action gameplay...');
-        await startBtn.click();
-        await page.waitForTimeout(2500); // Allow character to run on track
-      }
-    } catch (e) {
-      console.log('  -> Note on iframe click:', e.message);
-    }
-
-    await page.screenshot({ path: path.join(screenshotsDir, '08-gameplayer-viewport-running.png') });
-    console.log('  ✔ Velocity Sprint active gameplay running inside sandbox iframe. Screenshot: 08-gameplayer-viewport-running.png');
-
-    // Test Cinema Lights-Out Mode
-    console.log('  -> Toggling Cinema Lights-Out mode...');
+    // 11. Cinema Lights-Out Mode
+    console.log('[STEP 9] Testing Cinema Lights-Out Mode...');
     await page.click('#ctrl-cinema-btn');
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(screenshotsDir, '09-gameplayer-cinema-mode.png') });
-    console.log('  ✔ Cinema mode engaged. Screenshot: 09-gameplayer-cinema-mode.png');
-    await page.click('#cinema-backdrop'); // Dismiss cinema mode by clicking the backdrop
+    await page.waitForFunction(() => document.body.classList.contains('cinema-lights-active'), null, { timeout: 3000 });
     await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(screenshotsDir, '09-cinema-mode.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 09-cinema-mode.png');
+    await page.click('#cinema-backdrop', { position: { x: 12, y: 12 } });
+    await page.waitForTimeout(300);
 
-    // Test Share Challenge Card Modal
-    console.log('  -> Clicking Share / Challenge Friend button...');
+    // 12. Share Card Modal
+    console.log('[STEP 10] Testing Share Challenge Card Modal...');
     await page.click('#ctrl-share-btn');
-    await page.waitForSelector('#share-card-modal', { timeout: 3000 });
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(screenshotsDir, '10-challenge-card-modal.png') });
-    console.log('  ✔ Challenge Card Modal opened. Screenshot: 10-challenge-card-modal.png');
-    await page.click('#share-card-modal .close-btn');
-    await page.waitForTimeout(400);
-
-    // Test Leaderboard and Pro Tip Section
-    console.log('  -> Inspecting Leaderboard & Pro Tip HUD below game...');
-    await page.evaluate(() => window.scrollBy(0, 500));
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(screenshotsDir, '11-gameplayer-leaderboard-and-tips.png') });
-    console.log('  ✔ Leaderboard & Pro Tips verified. Screenshot: 11-gameplayer-leaderboard-and-tips.png');
-
-    // ----------------------------------------------------
-    // STEP 7: Mobile Viewport Real-Device Simulation
-    // ----------------------------------------------------
-    console.log('\n[STEP 7] Simulating Mobile Touch Smartphone Viewport (390x844)...');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${baseUrl}/game/quantum-flapper`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#player-viewport-frame iframe, #nexora-game-frame', { timeout: 10000 });
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(screenshotsDir, '12-mobile-responsive-gameplayer.png') });
-    console.log('  ✔ Mobile gameplayer rendered seamlessly. Screenshot: 12-mobile-responsive-gameplayer.png');
-
-    // Return to desktop
-    await page.setViewportSize({ width: 1440, height: 900 });
-
-    // ----------------------------------------------------
-    // STEP 8: Footer & Legal Routing
-    // ----------------------------------------------------
-    console.log('\n[STEP 8] Testing Footer Navigation & Platform Information...');
-    await page.goto(`${baseUrl}/about`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.legal-content-card', { timeout: 5000 });
+    await page.waitForSelector('#share-card-modal:not(.hidden)', { timeout: 4000 });
     await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(screenshotsDir, '13-platform-info-about.png') });
-    console.log('  ✔ About & Platform Info page loaded. Screenshot: 13-platform-info-about.png');
+    await page.screenshot({ path: path.join(screenshotsDir, '10-share-card.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 10-share-card.png');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
 
+    await desktopContext.close();
+
+    // =========================================================================
+    // MOBILE TOUCH AUDIT (390x844, hasTouch: true)
+    // =========================================================================
+    console.log('\n[STEP 11] Auditing Mobile Touch Viewport (390x844, hasTouch: true)...');
+    const mobileContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      deviceScaleFactor: 2
+    });
+    const mobilePage = await mobileContext.newPage();
+    attachErrorListeners(mobilePage, 'mobile');
+
+    const mobileWebmRequests = [];
+    mobilePage.on('request', req => {
+      if (/\.webm(\?|$)/i.test(req.url())) {
+        mobileWebmRequests.push(req.url());
+      }
+    });
+
+    await mobilePage.addInitScript(() => {
+      if (window.top === window) {
+        try {
+          localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
+        } catch (_) {}
+      }
+    });
+
+    await mobilePage.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await mobilePage.waitForSelector('#home-game-grid .game-card', { timeout: 10000 });
+    await mobilePage.waitForTimeout(700);
+    assert.strictEqual(
+      mobileWebmRequests.length,
+      0,
+      `Mobile touch devices must download 0 .webm hover previews (got: ${mobileWebmRequests.join(', ')})`
+    );
+    brokenImages.push(...await collectBrokenImages(mobilePage, 'mobile-home'));
+    await mobilePage.screenshot({ path: path.join(screenshotsDir, '11-mobile-home.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 11-mobile-home.png (0 .webm requests verified)');
+
+    // 13. Mobile GamePlayer (/game/neon-drift-3d)
+    console.log('[STEP 12] Auditing Mobile GamePlayer (/game/neon-drift-3d)...');
+    await mobilePage.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
+    await mobilePage.waitForSelector('#nexora-game-frame', { timeout: 10000 });
+    await mobilePage.waitForTimeout(1200);
+    brokenImages.push(...await collectBrokenImages(mobilePage, 'mobile-gameplayer'));
+    await mobilePage.screenshot({ path: path.join(screenshotsDir, '12-mobile-gameplayer.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 12-mobile-gameplayer.png');
+
+    await mobileContext.close();
+
+    // =========================================================================
+    // SUMMARY & STRICT QUALITY GATE
+    // =========================================================================
     console.log('\n====================================================');
     console.log('             VISUAL AUDIT RESULTS SUMMARY           ');
     console.log('====================================================');
-    console.log(`Total Screenshots Captured : 13`);
-    console.log(`Console Errors Trapped     : ${consoleErrors.length}`);
-    console.log(`Page Exceptions Trapped    : ${pageErrors.length}`);
-    console.log(`Directory                  : ${screenshotsDir}`);
+    console.log(`Screenshots Captured : ${capturedCount} / 13`);
+    console.log(`Console Errors       : ${consoleErrors.length}`);
+    console.log(`Uncaught Page Errors : ${pageErrors.length}`);
+    console.log(`HTTP 404 Responses   : ${http404s.length}`);
+    console.log(`Broken Images        : ${brokenImages.length}`);
+    console.log(`Directory            : ${screenshotsDir}`);
     console.log('====================================================\n');
 
-    if (consoleErrors.length > 0) {
-      console.log('Console Errors detected:\n' + consoleErrors.join('\n'));
-    }
-    if (pageErrors.length > 0) {
-      console.log('Page Errors detected:\n' + pageErrors.join('\n'));
-    }
+    if (consoleErrors.length > 0) console.error('Console Errors:\n  ' + consoleErrors.join('\n  '));
+    if (pageErrors.length > 0) console.error('Page Errors:\n  ' + pageErrors.join('\n  '));
+    if (http404s.length > 0) console.error('HTTP 404s:\n  ' + http404s.join('\n  '));
+    if (brokenImages.length > 0) console.error('Broken Images:\n  ' + brokenImages.join('\n  '));
 
+    if (consoleErrors.length > 0 || pageErrors.length > 0 || http404s.length > 0 || brokenImages.length > 0) {
+      exitCode = 1;
+    }
   } catch (err) {
-    console.error('Audit encountered an exception:', err);
+    console.error('\n✖ Visual audit failed with exception:', err);
+    exitCode = 1;
   } finally {
-    if (browser) await browser.close();
-    if (previewServer) await previewServer.close();
+    if (browser) await browser.close().catch(() => {});
+    if (previewServer) await previewServer.close().catch(() => {});
+    process.exit(exitCode);
   }
 }
 

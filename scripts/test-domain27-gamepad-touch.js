@@ -306,8 +306,8 @@ check('GamepadNavigation uses 0.18 radial deadzone and kills zombie RAF on /game
     assert.ok(nav.rafId !== null, 'RAF scheduled on discovery route');
 
     // Navigate to /game/:id -> must immediately cancel RAF & stop
-    window.location.pathname = '/game/neon-drift';
-    window.dispatchEvent(new CustomEvent('nexora:route', { detail: { path: '/game/neon-drift' } }));
+    window.location.pathname = '/game/neon-drift-3d';
+    window.dispatchEvent(new CustomEvent('nexora:route', { detail: { path: '/game/neon-drift-3d' } }));
     assert.strictEqual(nav.isActive, false, 'Paused immediately on /game/* route');
     assert.strictEqual(nav.rafId, null, 'RAF handle cleared on /game/* route (zero 120Hz zombie loop)');
     assert.strictEqual(nav.currentFocusedElement, null, 'Detached focus reference cleared on route transition');
@@ -443,7 +443,7 @@ check('GamepadNavigation restricts focus cleanly inside active modals (#nexora-c
 console.log('▶ Test Group 2: GamePlayer Radial Deadzone, Haptics & Couch HUD');
 
 check('GamePlayer._applyRadialDeadzone scales continuously without cross-axis snapping or 0.18 step jump', () => {
-  const gpView = new GamePlayerView({ id: 'void-ping' }, { navigateTo: () => {} });
+  const gpView = new GamePlayerView({ id: 'synthwave-tennis' }, { navigateTo: () => {} });
 
   // Inside radial deadzone -> strictly zero
   const inside = gpView._applyRadialDeadzone(0.10, -0.10, 0.18);
@@ -461,7 +461,7 @@ check('GamePlayer._applyRadialDeadzone scales continuously without cross-axis sn
 });
 
 check('GamePlayer renders --game-aspect and vibrate Permissions-Policy on iframe', async () => {
-  const gpView = new GamePlayerView({ id: 'void-ping' }, { navigateTo: () => {} });
+  const gpView = new GamePlayerView({ id: 'synthwave-tennis' }, { navigateTo: () => {} });
   const html = await gpView.render();
   assert.ok(html.includes('--game-aspect:'), 'render() sets --game-aspect custom property on #player-viewport-frame');
   assert.ok(/allow="[^"]*fullscreen[^"]*gamepad[^"]*autoplay[^"]*vibrate[^"]*"/.test(html), 'Iframe allow attribute includes fullscreen, gamepad, autoplay, vibrate');
@@ -477,7 +477,7 @@ check('GamePlayer host haptic proxy validates sessionNonce and triggers DualSens
   const mockContentWindow = { postMessage: (msg) => postedMessages.push(msg) };
   mockIframe.contentWindow = mockContentWindow;
 
-  const gpView = new GamePlayerView({ id: 'void-ping' }, { navigateTo: () => {} });
+  const gpView = new GamePlayerView({ id: 'synthwave-tennis' }, { navigateTo: () => {} });
   gpView.iframeElement = mockIframe;
 
   let playedEffects = [];
@@ -546,7 +546,7 @@ check('GamePlayer zeroes disconnected gamepad state with sessionNonce and suppor
     navigateTo: (p) => { navigatedPath = p; }
   };
 
-  const gpView = new GamePlayerView({ id: 'void-ping' }, mockRouter);
+  const gpView = new GamePlayerView({ id: 'synthwave-tennis' }, mockRouter);
   gpView.iframeElement = mockIframe;
   gpView.lastGamepadStateHashes = ['active-hash', '', '', ''];
 

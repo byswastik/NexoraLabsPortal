@@ -39,18 +39,17 @@ export class TagView {
       cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
     } else {
       cardsMarkup = `
-        <div class="glass-panel" style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-dim);">
+        <div class="glass-panel empty-state-panel">
           No active games mapped to the #${escapeHtml(this.tagId)} tag yet.
         </div>
       `;
     }
 
-    // Tag pills navigation to explore other controlled tags
     const allTags = Object.keys(TAGS_METADATA);
     const tagPillsMarkup = allTags.map(tag => {
       const isActive = tag === this.tagId;
       return `
-        <a href="/tag/${encodeURIComponent(tag)}" data-link class="btn-filter ${isActive ? 'active' : ''}" style="text-decoration: none; padding: 6px 14px; font-size: 0.8rem; border-radius: 999px;">
+        <a href="/tag/${encodeURIComponent(tag)}" data-link class="btn-filter ${isActive ? 'active' : ''}">
           #${escapeHtml(tag)}
         </a>
       `;
@@ -60,30 +59,19 @@ export class TagView {
 
     return `
       <div class="page-container">
-        <!-- Section Hero Block -->
-        <div class="glass-panel" style="padding: 32px; border-left: 3px solid var(--accent-cyan); margin-bottom: 24px;">
-          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-            <span style="color: var(--accent-cyan); font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em;">TAG DIRECTORY</span>
-          </div>
-          <h1 style="font-family: 'Outfit', sans-serif; font-size: 1.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-high); margin-bottom: 8px;">
-            ${escapeHtml(details.title)}
-          </h1>
-          <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; max-width: 700px;">
-            ${escapeHtml(details.description)}
-          </p>
+        <div class="glass-panel category-hero-card">
+          <span class="profile-eyebrow">Tag Directory</span>
+          <h1>${escapeHtml(details.title)}</h1>
+          <p>${escapeHtml(details.description)}</p>
         </div>
 
-        <!-- Tag Navigator Pills -->
-        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px;">
+        <div class="filter-pills">
           ${tagPillsMarkup}
         </div>
 
-        <!-- Filtered Grid Feed -->
         <div class="section-title">
           <span>Games in #${escapeHtml(this.tagId)}</span>
-          <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none;">
-            ${tagGames.length} titles available
-          </span>
+          <span class="section-meta-count">${tagGames.length} titles available</span>
         </div>
 
         <div class="game-grid">
@@ -91,8 +79,8 @@ export class TagView {
         </div>
 
         ${showLoadMore ? `
-          <div style="text-align: center; margin-top: 32px;">
-            <button id="load-more-btn" class="btn-cyber" style="cursor: pointer;">LOAD MORE GAMES</button>
+          <div class="load-more-wrapper">
+            <button type="button" id="load-more-btn" class="btn-cyber">Load More Games</button>
           </div>
         ` : ''}
       </div>

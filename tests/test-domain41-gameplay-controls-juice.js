@@ -35,8 +35,8 @@ function readGameScript(id) {
 
 console.log('=== DOMAIN 41: GAMEPLAY CONTROLS, JUICE & FAIRNESS VERIFICATION SUITE ===');
 
-// 1. Control & Tutorial Accuracy across all 15 audited titles
-check('All 15 remediated games-db.js entries strictly match live game input handlers', () => {
+// 1. Control & Tutorial Accuracy across active titles
+check('All remediated active games-db.js entries strictly match live game input handlers', () => {
   // neon-knight: Space jumps, J/Z attacks, K/Shift dashes, L/C parries
   {
     const g = dbById.get('neon-knight');
@@ -56,23 +56,13 @@ check('All 15 remediated games-db.js entries strictly match live game input hand
     assert(/\['shift',\s*'z'\]\.includes\(k\)\)\s*keys\.drift\s*=\s*1/.test(combined), 'neon-drift-3d binds Shift/Z to drift');
     assert(/\[' '\]\.includes\(k\)\)\s*keys\.nitro\s*=\s*1/.test(combined), 'neon-drift-3d binds Space to nitro');
   }
-  // shadow-tag: E/F interacts, C/Shift crouches, Space throws pebble
+  // cyber-drifter-2099: W/A/S/D steer/drive + Space/Shift drift
   {
-    const g = dbById.get('shadow-tag');
-    const { combined } = readGameScript('shadow-tag');
-    const interactKb = g.controls.keybindings.find(k => /Interact/i.test(k.label));
-    const pebbleKb = g.controls.keybindings.find(k => /Pebble/i.test(k.label));
-    assert(interactKb && interactKb.keys.includes('E') && !interactKb.keys.includes('Space'), 'shadow-tag Interact is E/F, not Space');
-    assert(pebbleKb && pebbleKb.keys.includes('Space'), 'shadow-tag Pebble throw is Space');
-    assert(/triggerPebbleThrow/.test(combined) && /triggerInteract/.test(combined), 'shadow-tag exposes interact & pebble handlers');
-  }
-  // neon-racer: slot-car Space/W throttle + A/D lane switch (no Reverse/Handbrake/Brake Pedal)
-  {
-    const g = dbById.get('neon-racer');
-    const { html, combined } = readGameScript('neon-racer');
-    assert(!/Handbrake|Reverse|Brake Pedal/i.test(JSON.stringify(g.controls) + g.howToPlay), 'neon-racer removes nonexistent Reverse/Handbrake/Brake Pedal');
-    assert(/isGasPressed\s*=\s*true/.test(combined) && /shiftLane\(-1\)/.test(combined), 'neon-racer uses throttle & lane switching');
-    assert(!/btnBrake/i.test(html), 'neon-racer HTML has no brake pedal button');
+    const g = dbById.get('cyber-drifter-2099');
+    const { combined } = readGameScript('cyber-drifter-2099');
+    assert(g.controls.keybindings.some(k => k.keys.includes('Space')), 'cyber-drifter-2099 documents Space drift');
+    assert(/input\.accel\s*=\s*true/.test(combined) && /input\.drift\s*=\s*true/.test(combined),
+      'cyber-drifter-2099 binds throttle and drift inputs');
   }
   // retro-blocks: C/Shift holds piece, W/Up/X/Z rotate
   {
@@ -82,12 +72,14 @@ check('All 15 remediated games-db.js entries strictly match live game input hand
     assert(g.controls.keybindings.some(k => /Hold/i.test(k.label) && k.keys.includes('C')), 'retro-blocks documents C/Shift as Hold Piece');
     assert(/KeyC['"]\)\s*\{\s*holdCurrentPiece\(\)/.test(combined), 'retro-blocks binds KeyC to holdCurrentPiece');
   }
-  // hex-stack: 1-7 / Click / Arrows / Space disc drop (no Rotate Stack / matching color hexes)
+  // cyber-rogue: WASD/Arrows move, Space wait, 1-3/QER abilities
   {
-    const g = dbById.get('hex-stack');
-    const { combined } = readGameScript('hex-stack');
-    assert(!/Rotate Stack|matching color hexes/i.test(JSON.stringify(g.controls)), 'hex-stack removes hallucinated Rotate Stack / color cluster text');
-    assert(/dropDisc\(/.test(combined) && /1-7/.test(g.controls.keyboard.join(',')), 'hex-stack documents 1-7 / Arrows / Space disc drop');
+    const g = dbById.get('cyber-rogue');
+    const { combined } = readGameScript('cyber-rogue');
+    assert(g.controls.keybindings.some(k => k.keys.includes('W') && k.keys.includes('D')), 'cyber-rogue documents WASD movement');
+    assert(g.controls.keybindings.some(k => k.keys.includes('Space')), 'cyber-rogue documents Space wait/skip turn');
+    assert(/tryMoveOrThrust\(/.test(combined) && /playerWaitTurn\(/.test(combined) && /activateAbility\('bash'\)/.test(combined),
+      'cyber-rogue wires movement, wait turn, and ability hotkeys');
   }
   // glitch-dungeon: platformer jump & quick-retry R (no Attack / Cast Spell)
   {
@@ -101,25 +93,12 @@ check('All 15 remediated games-db.js entries strictly match live game input hand
     assert(!/Drag Finger Vertically|Smash Shot/i.test(JSON.stringify(g.controls)), 'synthwave-tennis removes vertical drag / Smash Shot');
     assert(/keys\['KeyA'\]/.test(combined) && /keys\['KeyW'\]/.test(combined), 'synthwave-tennis uses A/D move & W/S spin');
   }
-  // neon-snake: A/D angular steering + Space/Shift dash + left/right screen hold
+  // grid-overload: WASD/Arrows auto-fire (no Shift energy shield binding)
   {
-    const g = dbById.get('neon-snake');
-    const { combined } = readGameScript('neon-snake');
-    assert(!/Turn Snake \(Up\/Down\/Left\/Right\)/i.test(JSON.stringify(g.controls)), 'neon-snake removes 4-way grid turn label');
-    assert(/keys\['ArrowLeft'\] \|\| keys\['a'\]/.test(combined) && !/keys\['w'\]/.test(combined), 'neon-snake uses 2-key angular steering');
-  }
-  // cosmic-swarm: WASD/Arrows auto-fire (no Shift energy shield binding)
-  {
-    const g = dbById.get('cosmic-swarm');
-    const { combined } = readGameScript('cosmic-swarm');
-    assert(!/Deploy Energy Shield/i.test(JSON.stringify(g.controls)), 'cosmic-swarm removes unbound Shift shield binding');
-    assert(/auto-fire/i.test(g.howToPlay) && /player\.fireTimer/.test(combined), 'cosmic-swarm documents auto-fire');
-  }
-  // cyber-city-builder: Click build, R rotate, drag pan (no WASD pan / Pinch to Zoom)
-  {
-    const g = dbById.get('cyber-city-builder');
-    assert(!/Pan Isometric Camera|Pinch to Zoom/i.test(JSON.stringify(g.controls)), 'cyber-city-builder removes unbound WASD pan & pinch zoom');
-    assert(g.controls.keybindings.some(k => k.keys.includes('R')), 'cyber-city-builder documents R rotation');
+    const g = dbById.get('grid-overload');
+    const { combined } = readGameScript('grid-overload');
+    assert(!/Deploy Energy Shield/i.test(JSON.stringify(g.controls)), 'grid-overload removes unbound Shift shield binding');
+    assert(/Firing is automatic/i.test(g.howToPlay) && /keys\['KeyW'\]/.test(combined), 'grid-overload documents auto-fire and binds WASD');
   }
   // pixel-gridiron: A/D juke, Space snap/spin/kick, 1-3 plays
   {
@@ -127,103 +106,119 @@ check('All 15 remediated games-db.js entries strictly match live game input hand
     assert(!/Pass Ball \/ Stiff Arm/i.test(JSON.stringify(g.controls)), 'pixel-gridiron removes inaccurate Space=Pass Ball label');
     assert(g.controls.keybindings.some(k => k.keys.includes('1-3')), 'pixel-gridiron documents 1-3 play routes');
   }
-  // glitch-typing: A-Z auto-fires, Space EMP at 100% (no Enter submit)
+  // quantum-pinball: A/Left & D/Right flippers
   {
-    const g = dbById.get('glitch-typing');
-    assert(!/Execute Cleanse Command|submit completed words/i.test(g.howToPlay + JSON.stringify(g.controls)), 'glitch-typing removes dead Enter word-submit claim');
+    const g = dbById.get('quantum-pinball');
+    assert(g.controls.keybindings.some(k => k.keys.includes('A') && k.keys.includes('Left')), 'quantum-pinball documents Left Flipper');
+    assert(g.controls.keybindings.some(k => k.keys.includes('D') && k.keys.includes('Right')), 'quantum-pinball documents Right Flipper');
   }
-  // hex-defense & tower-defense-neon: hotkeys 1-4 and 1-5 documented & wired
+  // stickman-rope: Click/Space grapple
   {
-    const hd = dbById.get('hex-defense');
-    const td = dbById.get('tower-defense-neon');
-    assert(hd.controls.keybindings.some(k => k.keys.includes('1-4')), 'hex-defense documents 1-4 hotkeys');
-    assert(td.controls.keybindings.some(k => k.keys.includes('1-5')), 'tower-defense-neon documents 1-5 hotkeys');
+    const g = dbById.get('stickman-rope');
+    assert(g.controls.keybindings.some(k => k.keys.includes('Space')), 'stickman-rope documents Space grapple');
   }
 });
 
-// 2. Real hotkey execution check for hex-defense (1-4) and tower-defense-neon (1-5)
-check('hex-defense (1-4) and tower-defense-neon (1-5) keydown handlers select the corresponding tower cards', () => {
-  for (const [id, selector, count] of [
-    ['hex-defense', '.turret-card', 4],
-    ['tower-defense-neon', '.tower-card', 5]
-  ]) {
-    const { combined } = readGameScript(id);
-    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*\(e\)\s*=>\s*\{[\s\S]*?\}\);/);
-    assert(keyListenerMatch, `${id} must define window keydown hotkey listener`);
-
-    const cards = Array.from({ length: count }, (_, idx) => ({
-      idx,
-      clicked: 0,
-      click() { this.clicked++; }
-    }));
+// 2. Real hotkey execution check for cyber-rogue (1-3 / QER) and pixel-gridiron (1-3 plays)
+check('cyber-rogue (Digit1-3) and pixel-gridiron (1-3) keydown handlers activate abilities and play routes', () => {
+  // cyber-rogue ability hotkeys
+  {
+    const { combined } = readGameScript('cyber-rogue');
+    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*\(e\)\s*=>\s*\{[\s\S]*?Escape[\s\S]*?\}\);/);
+    assert(keyListenerMatch, 'cyber-rogue must define window keydown listener');
+    const activated = [];
     const sandbox = {
-      parseInt,
-      isDestroyed: false,
-      document: {
-        querySelectorAll: (sel) => (sel === selector ? cards : [])
-      },
+      gameState: 'PLAY',
+      selectedAbility: null,
+      startGame() {},
+      proceedNextFloor() {},
+      tryMoveOrThrust() {},
+      playerWaitTurn() {},
+      updateActionBarUI() {},
+      activateAbility(name) { activated.push(name); sandbox.selectedAbility = name; },
       window: {
         addEventListener: (ev, fn) => { if (ev === 'keydown') sandbox._onKeyDown = fn; }
       }
     };
     vm.createContext(sandbox);
     vm.runInContext(keyListenerMatch[0], sandbox);
-    assert(typeof sandbox._onKeyDown === 'function', `${id} keydown listener registered`);
+    assert(typeof sandbox._onKeyDown === 'function', 'cyber-rogue keydown listener registered');
 
-    for (let k = 1; k <= count; k++) {
-      let prevented = false;
-      sandbox._onKeyDown({
-        key: String(k),
-        ctrlKey: false,
-        metaKey: false,
-        altKey: false,
-        target: { tagName: 'BODY' },
-        preventDefault() { prevented = true; }
-      });
-      assert.strictEqual(cards[k - 1].clicked, 1, `${id} key '${k}' clicks card ${k - 1}`);
-      assert.strictEqual(prevented, true, `${id} key '${k}' calls preventDefault`);
+    sandbox._onKeyDown({ code: 'Digit1' });
+    sandbox._onKeyDown({ code: 'Digit2' });
+    sandbox._onKeyDown({ code: 'Digit3' });
+    assert.deepStrictEqual(activated, ['bash', 'leap', 'throw'], 'cyber-rogue Digit1/2/3 activate bash, leap, throw');
+    sandbox._onKeyDown({ code: 'Escape' });
+    assert.strictEqual(sandbox.selectedAbility, null, 'cyber-rogue Escape clears selectedAbility');
+  }
+
+  // pixel-gridiron play route hotkeys 1-3 & Space snap
+  {
+    const { combined } = readGameScript('pixel-gridiron');
+    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*e\s*=>\s*\{[\s\S]*?selectPlay\('fly'\);[\s\S]*?\}\);/);
+    assert(keyListenerMatch, 'pixel-gridiron must define window keydown listener');
+    const selectedPlays = [];
+    let snapped = 0;
+    const sandbox = {
+      keys: {},
+      playState: 'presnap',
+      initAudio() {},
+      snapBall() { snapped++; },
+      lockKick() {},
+      triggerSpin() {},
+      selectPlay(p) { selectedPlays.push(p); },
+      window: {
+        addEventListener: (ev, fn) => { if (ev === 'keydown') sandbox._onKeyDown = fn; }
+      }
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(keyListenerMatch[0], sandbox);
+    assert(typeof sandbox._onKeyDown === 'function', 'pixel-gridiron keydown listener registered');
+
+    for (const k of ['1', '2', '3']) {
+      sandbox._onKeyDown({ key: k, preventDefault() {} });
     }
-    // Modifier guard check: Ctrl+1 must NOT hijack browser tab switching
-    sandbox._onKeyDown({
-      key: '1',
-      ctrlKey: true,
-      metaKey: false,
-      altKey: false,
-      target: { tagName: 'BODY' },
-      preventDefault() {}
-    });
-    assert.strictEqual(cards[0].clicked, 1, `${id} ignores Ctrl+1`);
+    assert.deepStrictEqual(selectedPlays, ['slant', 'post', 'fly'], 'pixel-gridiron keys 1/2/3 select slant, post, fly');
+    let prevented = false;
+    sandbox._onKeyDown({ key: ' ', preventDefault() { prevented = true; } });
+    assert.strictEqual(snapped, 1, 'pixel-gridiron Space snaps ball in presnap');
+    assert.strictEqual(prevented, true, 'pixel-gridiron Space calls preventDefault');
   }
 });
 
-// 3. Replay Reset & Frame-1 Fairness Checks
-check('Replay reset & Frame-1 fairness invariants hold across neon-knight, shatter-crush, cyber-runner, orbit-dash, galaxy-dash', () => {
+// 3. Replay Reset & Frame-1 Fairness Checks across active games
+check('Replay reset & Frame-1 fairness invariants hold across neon-knight, neon-drift-3d, grid-overload, stickman-rope, cyber-rogue', () => {
   const { combined: nk } = readGameScript('neon-knight');
   const nkStart = nk.match(/function startQuest\(\)\s*\{[\s\S]{0,600}/);
   assert(nkStart && /hitStopTimer\s*=\s*0/.test(nkStart[0]) && /spawnTimer\s*=\s*0/.test(nkStart[0]),
     'neon-knight startQuest() resets hitStopTimer and spawnTimer');
 
-  const { combined: sc } = readGameScript('shatter-crush');
-  assert(!/\blet\s+shieldBarriers\b/.test(sc), 'shatter-crush removes dead shieldBarriers variable');
+  const { combined: nd } = readGameScript('neon-drift-3d');
+  const ndStart = nd.match(/window\.startGame\s*=\s*function\(\)\s*\{[\s\S]{0,1200}/);
+  assert(ndStart && /hitStopTimer\s*=\s*0/.test(ndStart[0]) && /screenTrauma\s*=\s*0/.test(ndStart[0]) && /isGameOver\s*=\s*false/.test(ndStart[0]),
+    'neon-drift-3d startGame() resets hitStopTimer, screenTrauma, and isGameOver');
 
-  const { combined: cr } = readGameScript('cyber-runner');
-  assert(/openingGraceTimer\s*=\s*0\.8/.test(cr) && /1\s*-\s*Math\.exp\(-0\.038\s*\*\s*60\s*\*\s*dt\)/.test(cr),
-    'cyber-runner uses dt-normalized obstacle spawn rate and openingGraceTimer');
+  const { combined: go } = readGameScript('grid-overload');
+  const goStart = go.match(/window\.startGame\s*=\s*function\(\)\s*\{[\s\S]{0,900}/);
+  assert(goStart && /cancelAnimationFrame\(gameLoopId\)/.test(goStart[0]) && /spawnTimer\s*=\s*0\.5/.test(goStart[0]) && /hitStopTimer\s*=\s*0/.test(goStart[0]),
+    'grid-overload startGame() cancels prior RAF loop and resets spawnTimer & hitStopTimer');
 
-  const { combined: od } = readGameScript('orbit-dash');
-  assert(/sameOrbitClose/.test(od) && /Math\.abs\(normalizeAngle\(obs\.angle\s*-\s*spawnAngle\)\)\s*<\s*0\.55/.test(od),
-    'orbit-dash enforces same-orbit angular clearance on spawn');
+  const { combined: sr } = readGameScript('stickman-rope');
+  const srReset = sr.match(/function resetGame\(\)\s*\{[\s\S]{0,500}/);
+  assert(srReset && /openingGraceTimer\s*=\s*1\.6/.test(srReset[0]) && /autoTetherAvailable\s*=\s*true/.test(srReset[0]),
+    'stickman-rope resetGame() grants 1.6s openingGraceTimer and autoTetherAvailable');
 
-  const { combined: gd } = readGameScript('galaxy-dash');
-  assert(/openingGraceTimer\s*=\s*1\.2/.test(gd) && /openingGraceTimer\s*<=\s*0\s*&&\s*Math\.random\(\)\s*<\s*1\s*-\s*Math\.exp/.test(gd),
-    'galaxy-dash uses dt-normalized enemy spawn rate and 1.2s opening grace window');
+  const { combined: cr } = readGameScript('cyber-rogue');
+  const crStart = cr.match(/window\.startGame\s*=\s*function\(\)\s*\{[\s\S]{0,600}/);
+  assert(crStart && /floorNumber\s*=\s*1/.test(crStart[0]) && /player\.shieldBashCooldown\s*=\s*0/.test(crStart[0]),
+    'cyber-rogue startGame() resets floorNumber and ability cooldowns');
 });
 
-// 4. Kinetic Juice Upgrades across drive-protocol, stickman-rope, quantum-pinball, glitch-typing, grid-overload
-check('Upgraded kinetic juice (trauma, squash/stretch, hitStop, popups) present across all 5 upgraded titles', () => {
-  const { combined: dp } = readGameScript('drive-protocol');
-  assert(/car\.squashY/.test(dp) && /SOLID LANDING!/.test(dp) && /NexoraSDK\.juice\.addTrauma\(0\.08\)/.test(dp),
-    'drive-protocol has landing squash, gameplay trauma, and landing/pickup popups');
+// 4. Kinetic Juice Upgrades across stickman-rope, quantum-pinball, grid-overload, glitch-dungeon, retro-blocks
+check('Upgraded kinetic juice (trauma, squash/stretch, hitStop, popups) present across 5 active titles', () => {
+  const { combined: gd } = readGameScript('glitch-dungeon');
+  assert(/squash\.trigger/.test(gd) && /addTrauma\(/.test(gd) && /spawnScore\(/.test(gd),
+    'glitch-dungeon has symplectic squash/stretch, camera trauma, and score popups');
 
   const { combined: sr } = readGameScript('stickman-rope');
   assert(/STAGE \$\{stage\}!/.test(sr) && /NexoraSDK\.juice\.addTrauma\(0\.25\)/.test(sr),
@@ -233,9 +228,9 @@ check('Upgraded kinetic juice (trauma, squash/stretch, hitStop, popups) present 
   assert(/bumperStreak\}x BUMPER!/.test(qp) && /ball\.scaleX\s*=\s*1\.28/.test(qp),
     'quantum-pinball triggers bumper streak callout and ball squash');
 
-  const { combined: gt } = readGameScript('glitch-typing');
-  assert(/hitStopTimer/.test(gt) && /EMP READY! PRESS SPACE/.test(gt),
-    'glitch-typing adds hitStopTimer and EMP READY popup');
+  const { combined: rb } = readGameScript('retro-blocks');
+  assert(/addTrauma\(isTetris\s*\?/.test(rb) && /addTrauma\(0\.65\)/.test(rb),
+    'retro-blocks triggers scaled line-clear and lock trauma');
 
   const { combined: go } = readGameScript('grid-overload');
   assert(/hitStopTimer/.test(go) && /e\.type\s*===\s*'goliath'/.test(go) && /spawnScore\(e\.x,\s*e\.y\s*-\s*10,\s*'\+120'/.test(go),

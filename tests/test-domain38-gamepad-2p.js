@@ -145,7 +145,7 @@ async function run() {
     await page.evaluate(() => {
       window.__disconnectPad(0);
       window.__connectPad(1); // Only Slot 1 connected (Slot 0 is null!)
-      const a = document.createElement('a'); a.setAttribute('data-link', ''); a.href = '/game/cosmic-swarm';
+      const a = document.createElement('a'); a.setAttribute('data-link', ''); a.href = '/game/grid-overload';
       document.body.appendChild(a); a.click(); a.remove();
     });
     await new Promise(r => setTimeout(r, 550));
@@ -202,42 +202,73 @@ async function run() {
     assert.ok(tennisPos.p2x > 100, `Touching P2 court must move player2.x (got ${tennisPos.p2x})`);
     console.log('✔ [PASS] DEF-38-06: synthwave-tennis 2P split-court touch isolates P2 from P1 & KeyM toggles 2P');
 
-    // 4. DEF-38-08 & DEF-38-10: dual-circuit Gamepad P0 Action (Space) starts & jumps without swapping bots
-    await page.goto(`${baseUrl}/games/active/dual-circuit/index.html`, { waitUntil: 'domcontentloaded' });
+    // 4. DEF-38-08 & DEF-38-10: neon-chess Gamepad P0 btnY toggles 2P & P0 D-pad+A executes e2->e4
+    await page.goto(`${baseUrl}/games/active/neon-chess/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelector('canvas')?.width > 0);
+    // Toggle 2P Local via P0 btnY -> KeyM
     await page.evaluate(() => {
-      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 0, action: true, btnA: true } }, '*');
+      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 0, btnY: true } }, '*');
     });
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => setTimeout(r, 80));
     await page.evaluate(() => {
-      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 0, action: false, btnA: false } }, '*');
+      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 0, btnY: false } }, '*');
     });
-    await new Promise(r => setTimeout(r, 100));
-    // Now press A (Space) in gameplay -> must NOT swap active1PBot from 'red' to 'blue'
-    await page.evaluate(() => {
-      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 0, action: true, btnA: true } }, '*');
-    });
-    await new Promise(r => setTimeout(r, 120));
-    const dcState = await page.evaluate(() => ({
-      startModalActive: document.getElementById('startModal')?.classList.contains('active'),
-      bot: active1PBot,
+    await new Promise(r => setTimeout(r, 80));
+    // Select e2 (cursorSquare=52) via P0 Action/A, step up twice to e4, confirm with Action/A
+    for (const gp of [
+      { playerIndex: 0, action: true, btnA: true },
+      { playerIndex: 0, action: false, btnA: false },
+      { playerIndex: 0, up: true },
+      { playerIndex: 0, up: false },
+      { playerIndex: 0, up: true },
+      { playerIndex: 0, up: false },
+      { playerIndex: 0, action: true, btnA: true },
+      { playerIndex: 0, action: false, btnA: false }
+    ]) {
+      await page.evaluate((payload) => {
+        window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload }, '*');
+      }, gp);
+      await new Promise(r => setTimeout(r, 50));
+    }
+    const chessGpState = await page.evaluate(() => ({
+      vsAI,
+      modeLabel: document.getElementById('modeBtn')?.textContent?.trim(),
+      turn: currentTurn,
+      BLACK,
+      movesCount: moveHistory.length,
     }));
-    assert.strictEqual(dcState.startModalActive, false, 'Gamepad A (Space) must dismiss #startModal in dual-circuit');
-    assert.strictEqual(dcState.bot, 'red', 'Gamepad A (Space) must jump without swapping active1PBot');
-    console.log('✔ [PASS] DEF-38-08 & DEF-38-10: dual-circuit Gamepad A starts match & jumps without 1P bot-swap collision');
+    assert.strictEqual(chessGpState.vsAI, false, 'Gamepad P0 btnY (KeyM) must toggle neon-chess into 2P Local');
+    assert.strictEqual(chessGpState.modeLabel, '2P LOCAL', 'neon-chess #modeBtn label must reflect 2P LOCAL');
+    assert.strictEqual(chessGpState.movesCount, 1, 'Gamepad P0 D-pad+A must execute White opening move e2->e4');
+    assert.strictEqual(chessGpState.turn, chessGpState.BLACK, 'Turn must advance to Black (P2)');
+    console.log('✔ [PASS] DEF-38-08 & DEF-38-10: neon-chess Gamepad P0 2P toggle & D-pad+A opening move verified');
 
-    // 5. DEF-38-07 & DEF-38-09: void-ping Gamepad start/2P toggle & neon-chess keyboard/gamepad cursor move
-    await page.goto(`${baseUrl}/games/active/void-ping/index.html`, { waitUntil: 'domcontentloaded' });
+    // 5. DEF-38-07 & DEF-38-09: synthwave-tennis Gamepad 2P isolation & neon-chess P1+P2 Desk-Mate turn parity
+    await page.goto(`${baseUrl}/games/active/synthwave-tennis/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelector('canvas')?.width > 0);
     await page.keyboard.press('KeyM');
-    await page.keyboard.press('Space');
+    await page.evaluate(() => {
+      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 0, action: true, btnA: true } }, '*');
+    });
+    await new Promise(r => setTimeout(r, 80));
+    await page.evaluate(() => {
+      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 0, action: false, btnA: false } }, '*');
+      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 1, left: true } }, '*');
+    });
     await new Promise(r => setTimeout(r, 150));
-    const vpActive = await page.evaluate(() => ({
-      titleHidden: !document.getElementById('title-modal')?.classList.contains('show'),
-      modeLabel: document.getElementById('mode-btn')?.textContent?.trim(),
+    await page.evaluate(() => {
+      window.postMessage({ type: 'NEXORA_GAMEPAD_INPUT', payload: { playerIndex: 1, left: false } }, '*');
+    });
+    const stGpState = await page.evaluate(() => ({
+      modalActive: document.getElementById('modal-start')?.classList.contains('active'),
+      mode2pActive: document.getElementById('btn-mode-2p')?.classList.contains('active'),
+      p1x: Math.round(player1.x),
+      p2x: Math.round(player2.x),
     }));
-    assert.strictEqual(vpActive.titleHidden, true, 'Space must start void-ping match and hide #title-modal');
-    assert.strictEqual(vpActive.modeLabel, '2P DESK-MATE', 'KeyM must toggle void-ping into 2P DESK-MATE mode');
+    assert.strictEqual(stGpState.modalActive, false, 'Gamepad P0 A (Space) must start synthwave-tennis match and hide #modal-start');
+    assert.strictEqual(stGpState.mode2pActive, true, 'KeyM must activate #btn-mode-2p in synthwave-tennis');
+    assert.strictEqual(stGpState.p1x, 0, `Gamepad P1 input must not move player1.x (got ${stGpState.p1x})`);
+    assert.ok(stGpState.p2x < -20, `Gamepad P1 left must drive player2.x negative (got ${stGpState.p2x})`);
 
     await page.goto(`${baseUrl}/games/active/neon-chess/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelector('canvas')?.width > 0);
@@ -247,17 +278,24 @@ async function run() {
     await page.keyboard.press('KeyW');
     await page.keyboard.press('KeyW');
     await page.keyboard.press('Space');
+    await new Promise(r => setTimeout(r, 100));
+    // Black (P2) selects e7 (p2CursorSquare=12) with Enter, moves down twice to e5 (28), presses Enter to move e7->e5!
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
     await new Promise(r => setTimeout(r, 150));
     const chessState = await page.evaluate(() => ({
       vsAI,
       turn: currentTurn,
+      WHITE,
       BLACK,
       movesCount: moveHistory.length,
     }));
     assert.strictEqual(chessState.vsAI, false, 'KeyM must toggle neon-chess into 2P Local mode');
-    assert.strictEqual(chessState.movesCount, 1, 'Keyboard/Gamepad WASD+Space must execute White opening move e2->e4');
-    assert.strictEqual(chessState.turn, chessState.BLACK, 'Turn must advance to Black (P2)');
-    console.log('✔ [PASS] DEF-38-07 & DEF-38-09: void-ping 2P start & neon-chess keyboard/gamepad cursor move verified');
+    assert.strictEqual(chessState.movesCount, 2, 'Keyboard P1 (WASD+Space) and P2 (Arrows+Enter) must execute e2->e4 and e7->e5');
+    assert.strictEqual(chessState.turn, chessState.WHITE, 'Turn must return to White (P1) after Black replies');
+    console.log('✔ [PASS] DEF-38-07 & DEF-38-09: synthwave-tennis P1/P2 Gamepad isolation & neon-chess 2P Desk-Mate verified');
 
     console.log('\n--- ALL DOMAIN 38 VERIFICATION CHECKS PASSED ---');
   } finally {

@@ -37,38 +37,46 @@ console.log('===============================================================\n')
 
 // ── 1. Search Relevance, Typo Bridging, False-Positive & i18n Recall ──────────
 await runCheck('DEF-40-01 & DEF-40-02: fuzzySearch eliminates false positives and resolves typos, 2P, offline & i18n queries', () => {
-  // "tetris" must rank blocks games cleanly without Cyber Court Tennis false positive
+  // "tetris" must rank block games cleanly without Grand Slam Tennis false positive
   const tetris = fuzzySearch('tetris', GAMES_DATABASE);
   assert(tetris.length >= 2, '"tetris" must match block puzzle titles');
   assert(!tetris.some(r => r.game.id === 'synthwave-tennis'), '"tetris" must NOT match synthwave-tennis');
   assert.strictEqual(tetris[0].game.id, 'retro-blocks', '"tetris" #1 must be retro-blocks');
 
-  // "ping" must rank Void Ping #1 and Cyber Court Tennis above Type Defense, with 0 description mid-word noise
+  // "ping" and "tennis" must rank Grand Slam Tennis #1 with 0 description mid-word noise
   const ping = fuzzySearch('ping', GAMES_DATABASE);
-  assert(ping.length >= 2, '"ping" must match ping/tennis titles');
-  assert.strictEqual(ping[0].game.id, 'void-ping', '"ping" #1 must be void-ping');
+  assert(ping.length >= 1, '"ping" must match synthwave-tennis');
+  assert.strictEqual(ping[0].game.id, 'synthwave-tennis', '"ping" #1 must be synthwave-tennis');
   assert(!ping.some(r => r.game.id === 'cyber-drifter-2099'), '"ping" must NOT match "sweeping" in description');
-  const tennisIdx = ping.findIndex(r => r.game.id === 'synthwave-tennis');
-  const typingIdx = ping.findIndex(r => r.game.id === 'glitch-typing');
-  assert(tennisIdx !== -1 && (typingIdx === -1 || tennisIdx < typingIdx), '"ping" must rank synthwave-tennis ahead of glitch-typing');
+  const tennis = fuzzySearch('tennis', GAMES_DATABASE);
+  assert(tennis.length >= 1 && tennis[0].game.id === 'synthwave-tennis', '"tennis" #1 must be synthwave-tennis');
 
-  // "snake" and "shoot" must not flood generic genre tags
-  const snake = fuzzySearch('snake', GAMES_DATABASE);
-  assert(snake.length >= 1 && snake.length <= 5, `"snake" must stay focused (got ${snake.length})`);
-  assert.strictEqual(snake[0].game.id, 'neon-snake', '"snake" #1 must be neon-snake');
+  // "chess" and "drift" must rank their active champions cleanly without genre flooding
+  const chess = fuzzySearch('chess', GAMES_DATABASE);
+  assert(chess.length >= 1 && chess.length <= 5, `"chess" must stay focused (got ${chess.length})`);
+  assert.strictEqual(chess[0].game.id, 'neon-chess', '"chess" #1 must be neon-chess');
+
+  const drift = fuzzySearch('drift', GAMES_DATABASE);
+  assert(drift.length === 2, `"drift" must match both active drift racers (got ${drift.length})`);
+  assert(drift.some(r => r.game.id === 'neon-drift-3d') && drift.some(r => r.game.id === 'cyber-drifter-2099'),
+    '"drift" must return neon-drift-3d and cyber-drifter-2099');
 
   const shoot = fuzzySearch('shoot', GAMES_DATABASE);
-  assert(shoot.length >= 4 && shoot.length <= 12, `"shoot" must stay focused on shooters (got ${shoot.length})`);
+  assert(shoot.length >= 1 && shoot.length <= 6, `"shoot" must stay focused on shooters (got ${shoot.length})`);
+  assert.strictEqual(shoot[0].game.id, 'grid-overload', '"shoot" #1 must be grid-overload');
 
-  // "flapy" typo must recover quantum-flapper (Aero Flutter)
-  const flapy = fuzzySearch('flapy', GAMES_DATABASE);
-  assert(flapy.some(r => r.game.id === 'quantum-flapper'), '"flapy" must recover quantum-flapper');
+  // Typo tolerance: "swrm" must recover grid-overload (Swarm Survivor) & "pinbal" must recover quantum-pinball
+  const swrm = fuzzySearch('swrm', GAMES_DATABASE);
+  assert(swrm.some(r => r.game.id === 'grid-overload'), '"swrm" must recover grid-overload');
+  const pinbal = fuzzySearch('pinbal', GAMES_DATABASE);
+  assert(pinbal.some(r => r.game.id === 'quantum-pinball'), '"pinbal" must recover quantum-pinball');
 
   // Multiplayer / 2P / two player discovery
   for (const mq of ['multiplayer', 'two player', '2p']) {
     const res = fuzzySearch(mq, GAMES_DATABASE);
-    assert(res.length >= 4, `"${mq}" must return >= 4 multiplayer games (got ${res.length})`);
-    assert(res.some(r => r.game.id === 'void-ping' || r.game.id === 'neon-chess'), `"${mq}" must include 2P titles`);
+    assert(res.length >= 2, `"${mq}" must return >= 2 multiplayer games (got ${res.length})`);
+    assert(res.some(r => r.game.id === 'synthwave-tennis') && res.some(r => r.game.id === 'neon-chess'),
+      `"${mq}" must include synthwave-tennis and neon-chess`);
   }
 
   // Offline discovery
@@ -80,10 +88,10 @@ await runCheck('DEF-40-01 & DEF-40-02: fuzzySearch eliminates false positives an
   assert(arArcade.length >= 10 && arArcade.some(r => r.game.category === 'arcade'), '"أركيد" must return arcade games');
 
   const esRacing = fuzzySearch('carreras', GAMES_DATABASE);
-  assert(esRacing.length >= 5 && esRacing.some(r => r.game.category === 'racing'), '"carreras" must return racing games');
+  assert(esRacing.length >= 2 && esRacing.some(r => r.game.category === 'racing'), '"carreras" must return racing games');
 
   const jaPuzzle = fuzzySearch('パズル', GAMES_DATABASE);
-  assert(jaPuzzle.length >= 10 && jaPuzzle.some(r => r.game.category === 'puzzle'), '"パズル" must return puzzle games');
+  assert(jaPuzzle.length >= 5 && jaPuzzle.some(r => r.game.category === 'puzzle'), '"パズル" must return puzzle games');
 
   // Empty/whitespace returns full catalog sorted by rating desc
   const emptyRes = fuzzySearch('   ', GAMES_DATABASE);
@@ -91,7 +99,7 @@ await runCheck('DEF-40-01 & DEF-40-02: fuzzySearch eliminates false positives an
   assert((emptyRes[0].game.rating || 0) >= (emptyRes[emptyRes.length - 1].game.rating || 0), 'Empty query must sort by rating desc');
 });
 
-// ── 2. 50-Game Recommendation Graph Connectivity & Diversity ──────────────────
+// ── 2. 16-Game Recommendation Graph Connectivity & Diversity ──────────────────
 await runCheck('DEF-40-04: Recommendation graph has 0 Top-1 2-cycles, 0 Top-4/Top-6 orphans, and balanced category diversity', () => {
   const top1 = new Map();
   const inDeg4 = new Map(GAMES_DATABASE.map(g => [g.id, 0]));
@@ -124,15 +132,15 @@ await runCheck('DEF-40-04: Recommendation graph has 0 Top-1 2-cycles, 0 Top-4/To
   }
   assert.strictEqual(twoCycles.length, 0, `Expected 0 Top-1 2-cycles, found: ${JSON.stringify(twoCycles)}`);
 
-  // Zero orphans across all 50 games in both Top-4 and Top-6
+  // Zero orphans across all 16 games in both Top-4 and Top-6
   const orphans4 = [...inDeg4.entries()].filter(([, d]) => d === 0).map(([id]) => id);
   const orphans6 = [...inDeg6.entries()].filter(([, d]) => d === 0).map(([id]) => id);
   assert.strictEqual(orphans4.length, 0, `Expected 0 Top-4 orphans, found: ${orphans4.join(', ')}`);
   assert.strictEqual(orphans6.length, 0, `Expected 0 Top-6 orphans, found: ${orphans6.join(', ')}`);
 
   // Cap single-game dominance & same-category echo chamber
-  const snakeIn4 = inDeg4.get('neon-snake') || 0;
-  assert(snakeIn4 <= 6, `neon-snake Quick Play dominance must be <= 6 (got ${snakeIn4})`);
+  const maxIn4 = Math.max(...inDeg4.values());
+  assert(maxIn4 <= 8, `Top-4 single-game in-degree dominance must be <= 8 (got ${maxIn4})`);
   const sameCatRatio = sameCat4 / totalEdges4;
   assert(sameCatRatio <= 0.65, `Top-4 same-category ratio must stay <= 65% (got ${(sameCatRatio * 100).toFixed(1)}%)`);
 });
@@ -147,7 +155,7 @@ await runCheck('DEF-40-05: NextGameDrawer maintains true LRU session history and
     removeItem: (k) => ssMap.delete(k)
   };
   try {
-    ssMap.set('nexora_session_played_games', JSON.stringify(['neon-chess', 'void-ping', 'cyber-drift', 'laser-path', 'neon-snake', 'water-sort']));
+    ssMap.set('nexora_session_played_games', JSON.stringify(['neon-chess', 'synthwave-tennis', 'cyber-drifter-2099', 'laser-path', 'grid-overload', 'water-sort']));
     const drawer = new NextGameDrawer(GAMES_DATABASE.find(g => g.id === 'neon-chess'), null);
     const picked = drawer.selectNextGame();
     assert(picked && picked.id !== 'neon-chess', 'Must pick a valid next game other than current');
@@ -214,7 +222,7 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#home-game-grid .game-card');
     const allCount = (await page.textContent('.category-pill-tab[data-cat="all"] .cat-pill-count')).trim();
-    assert.strictEqual(allCount, '50', 'ALL GAMES badge must display 50');
+    assert.strictEqual(allCount, '16', 'ALL GAMES badge must display 16');
 
     // Wait briefly for IntersectionObserver Prefetcher fetches on initial viewport cards
     await page.waitForTimeout(350);
@@ -227,7 +235,7 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
     await page.click('.category-pill-tab[data-cat="action"]');
     await page.waitForTimeout(100);
     const actionCountBefore = await page.$$eval('#home-game-grid .game-card', els => els.length);
-    assert.strictEqual(actionCountBefore, 13, 'Action filter must show 13 games');
+    assert.strictEqual(actionCountBefore, 3, 'Action filter must show 3 games');
     await page.click('#home-game-grid .game-card a');
     await page.waitForSelector('#nexora-game-frame');
     await page.goBack();
@@ -235,32 +243,30 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
     const activeAfterBack = await page.$eval('.category-pill-tab.active', el => el.dataset.cat);
     const countAfterBack = await page.$$eval('#home-game-grid .game-card', els => els.length);
     assert.strictEqual(activeAfterBack, 'action', 'Home active category pill must survive Back navigation');
-    assert.strictEqual(countAfterBack, 13, 'Home filtered action grid must survive Back navigation');
+    assert.strictEqual(countAfterBack, 3, 'Home filtered action grid must survive Back navigation');
 
-    // 4c. /tag/arcade expanded visibleCount persistence across Back navigation
+    // 4c. /tag/arcade count persistence across Back navigation
     await spaNav('/tag/arcade');
-    await page.waitForSelector('#load-more-btn');
-    await page.click('#load-more-btn');
-    await page.waitForTimeout(100);
-    const expandedCount = await page.$$eval('.game-grid .game-card', els => els.length);
-    assert.strictEqual(expandedCount, 34, '/tag/arcade Load More must expand to 34 games');
+    await page.waitForSelector('.game-grid .game-card');
+    const tagArcadeCount = await page.$$eval('.game-grid .game-card', els => els.length);
+    assert.strictEqual(tagArcadeCount, 11, '/tag/arcade must show all 11 arcade-tagged games');
     await page.click('.game-grid .game-card:last-child a');
     await page.waitForSelector('#nexora-game-frame');
     await page.goBack();
     await page.waitForSelector('.game-grid .game-card');
     const restoredTagCount = await page.$$eval('.game-grid .game-card', els => els.length);
-    assert.strictEqual(restoredTagCount, 34, '/tag/arcade must restore 34 expanded games on Back navigation');
+    assert.strictEqual(restoredTagCount, 11, '/tag/arcade must restore 11 games on Back navigation');
 
-    // 4d. /search?q=puzle matches puzzle games & typo queries /search?q=sprnt + /search?q=grnd render fuzzy <mark class="fuzzy-match"> highlights cleanly
+    // 4d. /search?q=puzle matches puzzle games & typo queries /search?q=swrm + /search?q=grnd render fuzzy <mark class="fuzzy-match"> highlights cleanly
     await spaNav('/search?q=puzle');
     await page.waitForFunction(() => document.querySelector('.section-title')?.textContent?.includes('Search Results'));
     const searchCount = await page.$$eval('.game-grid .game-card', els => els.length);
-    assert(searchCount >= 16, `/search?q=puzle must match puzzle games (got ${searchCount})`);
+    assert(searchCount >= 5, `/search?q=puzle must match puzzle games (got ${searchCount})`);
 
-    await spaNav('/search?q=sprnt');
-    await page.waitForFunction(() => document.querySelector('.section-title')?.textContent?.includes('sprnt'));
-    const sprntMarks = await page.$$eval('.game-grid .game-card .card-info-title mark.fuzzy-match', els => els.length);
-    assert(sprntMarks >= 1, `/search?q=sprnt must render <mark class="fuzzy-match"> highlights (got ${sprntMarks})`);
+    await spaNav('/search?q=swrm');
+    await page.waitForFunction(() => document.querySelector('.section-title')?.textContent?.includes('swrm'));
+    const swrmMarks = await page.$$eval('.game-grid .game-card .card-info-title mark.fuzzy-match', els => els.length);
+    assert(swrmMarks >= 1, `/search?q=swrm must render <mark class="fuzzy-match"> highlights (got ${swrmMarks})`);
 
     await spaNav('/search?q=grnd');
     await page.waitForFunction(() => document.querySelector('.section-title')?.textContent?.includes('grnd'));
@@ -273,7 +279,7 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
     await page.fill('#cp-search', 'multiplayer');
     await page.waitForTimeout(260);
     const cpCount = await page.$$eval('#cp-results .cp-item', els => els.length);
-    assert(cpCount >= 4, `CommandPalette "multiplayer" must list >= 4 games (got ${cpCount})`);
+    assert(cpCount >= 2, `CommandPalette "multiplayer" must list >= 2 games (got ${cpCount})`);
   } finally {
     await browser.close();
     server.close();

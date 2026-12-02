@@ -58,55 +58,53 @@ export class DailyQuestsModal {
     const hadModalFocus = activeEl && this.element.contains(activeEl);
     const targetClaimId = claimedQuestId || (activeEl?.dataset?.id) || null;
 
-    this.element.style.backdropFilter = 'blur(8px)';
-    this.element.style.webkitBackdropFilter = 'blur(8px)';
     const questHtml = quests.map(q => {
       const isComplete = q.progress >= q.target;
       const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
       const safeTitleAttr = escapeAttribute(q.title);
 
       return `
-        <div class="quest-card ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem" style="gap: 12px; flex-wrap: wrap;">
-          <div class="quest-info" style="flex: 1 1 180px; min-width: 0;">
-            <h4 style="color: var(--text-high); font-size: 0.95rem; margin-bottom: 4px;">${escapeHtml(q.title)}</h4>
-            <p style="font-size: 0.78rem; color: var(--text-dim); margin: 0 0 8px 0;">${escapeHtml(q.desc || '')}</p>
+        <div class="quest-card ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem">
+          <div class="quest-info">
+            <h4>${escapeHtml(q.title)}</h4>
+            <p>${escapeHtml(q.desc || '')}</p>
             <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${safeTitleAttr} progress">
-              <div class="progress-bar" style="width: ${pct}%"></div>
+              <div class="progress-bar" style="--quest-pct: ${pct}%"></div>
             </div>
-            <span style="font-size: 0.74rem; color: var(--text-medium); margin-top: 4px; display: inline-block;">
+            <span class="quest-count-text">
               ${q.progress} / ${q.target}
             </span>
           </div>
-          <div class="quest-action" style="flex-shrink: 0;">
+          <div class="quest-action">
             ${q.claimed 
-              ? '<span class="status" style="color: var(--accent-cyan); font-weight: 700;">Claimed ✓</span>' 
+              ? '<span class="status quest-status-pill">Claimed ✓</span>' 
               : (isComplete 
                   ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="Claim +${q.reward} XP for ${safeTitleAttr}">Claim +${q.reward} XP</button>` 
-                  : `<span class="status" style="color: var(--accent-cyan); font-weight: 700;">+${q.reward} XP</span>`)}
+                  : `<span class="status quest-status-pill">+${q.reward} XP</span>`)}
           </div>
         </div>
       `;
     }).join('');
 
     this.element.innerHTML = `
-      <div class="quests-modal" style="width: min(94vw, 500px); box-sizing: border-box; padding: 20px; background: var(--surface-modal, rgba(13, 18, 30, 0.97)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);">
-        <div class="quests-header" style="margin-bottom: 14px;">
+      <div class="quests-modal">
+        <div class="quests-header">
           <h2 id="quests-modal-title">Daily Quests</h2>
-          <button type="button" class="close-btn" aria-label="Close quests dialog" style="min-width: 36px; min-height: 36px;">&times;</button>
+          <button type="button" class="close-btn" aria-label="Close quests dialog">&times;</button>
         </div>
-        <div class="quests-list" role="list" style="gap: 10px;">
+        <div class="quests-list" role="list">
           ${questHtml}
         </div>
-        <div class="streak-panel" style="margin-top: 16px; padding-top: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-            <h3 style="margin: 0; font-size: 0.95rem; color: var(--text-high);">${currentStreak}-Day Active Login Streak</h3>
-            <span class="streak-freeze-badge" title="Streak Shields protect your login streak from resetting if you miss a day" style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 700; background: rgba(0, 240, 255, 0.1); border: 1px solid rgba(0, 240, 255, 0.3); border-radius: 12px; padding: 2px 8px;">
+        <div class="streak-panel">
+          <div class="streak-panel-head">
+            <h3>${currentStreak}-Day Active Login Streak</h3>
+            <span class="streak-freeze-badge" title="Streak Shields protect your login streak from resetting if you miss a day">
               🛡️ ${streakFreezes} Shield${streakFreezes === 1 ? '' : 's'}
             </span>
           </div>
-          <div class="streak-days" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 6px;">
+          <div class="streak-days">
             ${[1, 2, 3, 4, 5, 6, 7].map(d => `
-              <div class="streak-day ${d <= currentStreak ? 'active' : ''}" style="padding: 6px 4px; text-align: center; font-size: 0.74rem;">Day ${d}</div>
+              <div class="streak-day ${d <= currentStreak ? 'active' : ''}">Day ${d}</div>
             `).join('')}
           </div>
         </div>
@@ -197,9 +195,8 @@ export class DailyQuestsModal {
     for (let i = 0; i < 12; i++) {
       const p = document.createElement('div');
       p.className = 'xp-particle';
-      p.style.position = 'absolute';
-      p.style.left = (rect.left - cRect.left + rect.width / 2) + 'px';
-      p.style.top = (rect.top - cRect.top + rect.height / 2) + 'px';
+      p.style.setProperty('--px', (rect.left - cRect.left + rect.width / 2) + 'px');
+      p.style.setProperty('--py', (rect.top - cRect.top + rect.height / 2) + 'px');
       p.style.setProperty('--tx', (Math.random() * 80 - 40) + 'px');
       p.style.setProperty('--ty', (Math.random() * -80 - 20) + 'px');
       container.appendChild(p);

@@ -41,10 +41,10 @@ export class CommandPalette {
 
   render() {
     this.element.innerHTML = `
-      <div class="command-palette" style="width: min(94vw, 600px); max-width: 100%; box-sizing: border-box; background: var(--surface-modal, rgba(13, 18, 30, 0.97)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);">
-        <h2 id="cp-modal-title" class="sr-only" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;">Command Palette Search</h2>
-        <div class="cp-header" style="min-width: 0; gap: 8px; padding: 12px 14px;">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent-cyan)" aria-hidden="true" style="flex-shrink: 0;"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <div class="command-palette">
+        <h2 id="cp-modal-title" class="sr-only">Command Palette Search</h2>
+        <div class="cp-header">
+          <svg class="cp-search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <input 
             type="text" 
             id="cp-search" 
@@ -53,15 +53,14 @@ export class CommandPalette {
             aria-expanded="false" 
             aria-controls="cp-results" 
             aria-activedescendant=""
-            placeholder="Search 50+ games, genres..." 
+            placeholder="Search 16 curated games, genres..." 
             autocomplete="off"
             spellcheck="false"
             maxlength="64"
-            style="min-width: 0; width: 100%; font-size: clamp(0.95rem, 3.6vw, 1.12rem);"
           >
-          <button type="button" id="cp-close" class="cp-close-btn" aria-label="Close command palette" style="flex-shrink: 0; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px;">&times;</button>
+          <button type="button" id="cp-close" class="cp-close-btn" aria-label="Close command palette">&times;</button>
         </div>
-        <div class="cp-categories" role="tablist" aria-label="Filter Categories" style="min-width: 0; max-width: 100%; flex-wrap: wrap; gap: 6px; padding: 10px 14px;">
+        <div class="cp-categories" role="tablist" aria-label="Filter Categories">
           <button type="button" class="cp-cat-btn active" role="tab" aria-selected="true" tabindex="0" data-cat="All">All Games</button>
           <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="action">Action</button>
           <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="racing">Racing</button>
@@ -69,8 +68,8 @@ export class CommandPalette {
           <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="arcade">Arcade</button>
           <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="2-player">2-Player</button>
         </div>
-        <div class="cp-results" id="cp-results" role="listbox" aria-label="Search Results" style="overflow-x: hidden;"></div>
-        <div class="cp-footer" aria-hidden="true" style="flex-wrap: wrap; gap: 8px 14px;">
+        <div class="cp-results" id="cp-results" role="listbox" aria-label="Search Results"></div>
+        <div class="cp-footer" aria-hidden="true">
           <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
           <span><kbd>Enter</kbd> launch</span>
           <span><kbd>Esc</kbd> close</span>
@@ -222,7 +221,7 @@ export class CommandPalette {
     const input = this.element.querySelector('#cp-search');
 
     if (this.filteredResults.length === 0) {
-      resultsEl.innerHTML = '<div class="cp-no-results" style="padding: 24px; text-align: center; color: var(--text-dim);">No games found matching your search.</div>';
+      resultsEl.innerHTML = '<div class="cp-no-results">No games found matching your search.</div>';
       input.setAttribute('aria-activedescendant', '');
       return;
     }
@@ -238,17 +237,16 @@ export class CommandPalette {
           role="option" 
           aria-selected="${isSelected ? 'true' : 'false'}"
           data-index="${index}"
-          style="min-width: 0; max-width: 100%; box-sizing: border-box;"
         >
-          <img src="${escapeAttribute(game.thumbnail || '/assets/logos/og-image.png')}" alt="" class="cp-item-thumb" style="flex-shrink: 0;">
-          <div class="cp-item-info" style="min-width: 0; overflow: hidden;">
-            <h4 style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.highlightedTitle || escapeHtml(game.title)}</h4>
-            <div class="cp-item-tags" style="flex-wrap: wrap;">
+          <img src="${escapeAttribute(game.thumbnail || '/assets/logos/og-image.png')}" alt="" class="cp-item-thumb">
+          <div class="cp-item-info">
+            <h4>${item.highlightedTitle || escapeHtml(game.title)}</h4>
+            <div class="cp-item-tags">
               <span class="cp-tag">${escapeHtml(game.category)}</span>
               ${(game.tags || []).slice(0, 2).map(t => `<span class="cp-tag outline">${escapeHtml(t)}</span>`).join('')}
             </div>
           </div>
-          <div class="cp-item-launch" aria-hidden="true" style="flex-shrink: 0; white-space: nowrap;">Launch ➜</div>
+          <div class="cp-item-launch" aria-hidden="true">Launch ➜</div>
         </div>
       `;
     }).join('');

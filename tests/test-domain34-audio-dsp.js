@@ -609,26 +609,17 @@ check('Hydrogen P0-03 Option A: pre-hydration set/remove emit partial NEXORA_SAV
   sdk.destroy();
 });
 
-// ── SUITE 3: 44 Owned Active Games Audio DSP, Headroom & Lifecycle Verification ──
-console.log('\n--- Suite 3: 44 Owned Active Games Audio DSP & AST Invariants ---');
-
-const BATCH_B_EXCLUDED = new Set([
-  'draw-to-smash',
-  'dual-circuit',
-  'cyber-drift',
-  'cyber-city-builder',
-  'laser-path',
-  'quantum-flapper'
-]);
+// ── SUITE 3: 16 Curated Active Games Audio DSP, Headroom & Lifecycle Verification ──
+console.log('\n--- Suite 3: 16 Curated Active Games Audio DSP & AST Invariants ---');
 
 const activeDir = path.join(ROOT_DIR, 'games/active');
 const ownedGames = fs.readdirSync(activeDir)
-  .filter(id => !BATCH_B_EXCLUDED.has(id) && fs.existsSync(path.join(activeDir, id, 'index.html')))
+  .filter(id => fs.existsSync(path.join(activeDir, id, 'index.html')))
   .sort();
 
-assert.strictEqual(ownedGames.length, 44, `Expected 44 owned games, found ${ownedGames.length}`);
+assert.strictEqual(ownedGames.length, 16, `Expected 16 active curated games, found ${ownedGames.length}`);
 
-check(`All ${ownedGames.length} owned games compile cleanly, route through compressor/SDK headroom, cleanup voices, and guard AudioContext`, () => {
+check(`All ${ownedGames.length} active games compile cleanly, route through compressor/SDK headroom, cleanup voices, and guard AudioContext`, () => {
   const failures = [];
   for (const id of ownedGames) {
     const html = fs.readFileSync(path.join(activeDir, id, 'index.html'), 'utf8');
@@ -666,15 +657,15 @@ check(`All ${ownedGames.length} owned games compile cleanly, route through compr
       failures.push(`${id}: abrupt masterGain.gain.value = 0 assignment`);
     }
 
-    // Specific regression checks from Stage A
-    if ((id === 'void-ping' || id === 'shatter-crush') && !/NEXORA_SDK_MUTE_TOGGLE/.test(combinedJs)) {
+    // Regression checks: active 2P / inline-DSP games handle NEXORA_SDK_MUTE_TOGGLE and no game uses stale isMuted() call
+    if ((id === 'synthwave-tennis' || id === 'neon-chess') && !/NEXORA_SDK_MUTE_TOGGLE/.test(combinedJs)) {
       failures.push(`${id}: missing NEXORA_SDK_MUTE_TOGGLE handler`);
     }
-    if ((id === 'void-ping' || id === 'shatter-crush') && /typeof\s+NexoraSDK\.audio\.isMuted\s*===\s*'function'/.test(combinedJs)) {
+    if (/typeof\s+NexoraSDK\.audio\.isMuted\s*===\s*'function'/.test(combinedJs)) {
       failures.push(`${id}: stale isMuted function check (isMuted is a boolean property)`);
     }
   }
-  assert.strictEqual(failures.length, 0, `44-game DSP failures:\n  - ${failures.join('\n  - ')}`);
+  assert.strictEqual(failures.length, 0, `16-game DSP failures:\n  - ${failures.join('\n  - ')}`);
 });
 
 console.log(`\n🎉 DOMAIN 34 VERIFIED: ${passed} / ${passed} CHECKS PASSED!`);

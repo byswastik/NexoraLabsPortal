@@ -1,18 +1,18 @@
 /**
- * Nexora Platform - Centralized Site Configuration (P1-43)
+ * Nexora Platform - Centralized Site Configuration (v2.0)
  * Single source of truth for site URLs, metadata, brand identity, and legal contacts.
  */
 
 export const SITE_CONFIG = {
   name: 'NexoraPlay',
   shortName: 'NexoraPlay',
-  url: 'https://nexoraplay.com',
-  description: 'Play 50+ highly responsive HTML5 games instantly with no downloads and no pop-ups. Fast, mobile-friendly browser gaming.',
-  themeColor: '#07090e',
-  backgroundColor: '#07090e',
+  url: 'https://nexoraplay.pages.dev',
+  description: 'Play 16 studio-crafted HTML5 & 3D web games instantly with zero downloads, zero pop-ups, and full offline play.',
+  themeColor: '#f4f6fb',
+  backgroundColor: '#f4f6fb',
   author: 'NexoraPlay',
-  version: '1.0.4',
-  catalogCount: 50,
+  version: '2.0.0',
+  catalogCount: 16,
   emails: {
     contact: 'contact@nexoraplay.com',
     privacy: 'privacy@nexoraplay.com',

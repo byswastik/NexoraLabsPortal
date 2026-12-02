@@ -12,6 +12,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { i18n, SUPPORTED_LOCALES } from '../portal/utils/i18n.js';
+import { renderHeader } from '../portal/components/Header.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
 import { renderMobileNav } from '../portal/components/MobileNav.js';
 
@@ -44,11 +45,17 @@ await runCheck('DEF-36-03: index.html has zero inline event handlers and public/
   }
 });
 
-// ── 2. Sidebar & MobileNav i18n + RTL Brand Wordmark Isolation ────────────────
-await runCheck('DEF-36-02: Sidebar.js and MobileNav.js render Arabic translations and isolate brand wordmark dir="ltr"', () => {
+// ── 2. Header, Sidebar & MobileNav i18n + RTL Brand Wordmark Isolation ────────
+await runCheck('DEF-36-02: Header.js, Sidebar.js and MobileNav.js render Arabic translations and isolate brand wordmark dir="ltr"', () => {
   const prev = i18n.getLocale();
   try {
     i18n.setLocale('ar');
+    const headerHtml = renderHeader('', '/');
+    assert(headerHtml.includes('class="brand-logo-link" dir="ltr"'), 'Header brand wordmark must isolate dir="ltr" in RTL');
+    assert(headerHtml.includes('لوحة التحكم'), 'Header must render localized Arabic Dashboard/Home label');
+    assert(headerHtml.includes('عشوائي'), 'Header must render localized Arabic Shuffle label');
+    assert(!headerHtml.includes('>Dashboard<'), 'Arabic header must not render untranslated English Dashboard');
+
     const sidebarHtml = renderSidebar('/');
     assert(sidebarHtml.includes('dir="ltr"'), 'Sidebar brand wordmark must isolate dir="ltr" to prevent PLAY NEXORA reversal');
     assert(sidebarHtml.includes('لوحة التحكم'), 'Sidebar must render localized Arabic Dashboard label');
@@ -156,11 +163,11 @@ await runCheck('DEF-36-04: sw.js & public/sw.js serve /offline.html (never Engli
     const rootResp = await rootRespP;
     assert.strictEqual(await rootResp.text(), 'cached:/', `${rel}: offline root "/" must serve cached "/"`);
 
-    // 2. Navigating offline to uncached '/ar/game/quantum-flapper' MUST serve '/offline.html', NOT English '/'
+    // 2. Navigating offline to uncached '/ar/game/neon-drift-3d' MUST serve '/offline.html', NOT English '/'
     let uncachedRespP;
     listeners.fetch({
       request: {
-        url: 'https://nexoraplay.com/ar/game/quantum-flapper',
+        url: 'https://nexoraplay.com/ar/game/neon-drift-3d',
         method: 'GET',
         mode: 'navigate',
         headers: { get: () => 'text/html' }
@@ -179,7 +186,7 @@ await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes have loca
   assert(fs.existsSync(distDir), 'dist/ directory must exist (run npm run build)');
 
   const distSw = fs.readFileSync(path.join(distDir, 'sw.js'), 'utf8');
-  assert(/const SHELL_VERSION = 'v2\.2\.0-[a-f0-9]{8}';/.test(distSw), 'dist/sw.js must stamp 8-char hex build hash into SHELL_VERSION');
+  assert(/const SHELL_VERSION = 'v2\.3\.0-[a-f0-9]{8}';/.test(distSw), 'dist/sw.js must stamp 8-char hex build hash into SHELL_VERSION (v2.3.0-xxxxxxxx)');
 
   const shellBlock = distSw.match(/const PRECACHE_SHELL = \[([\s\S]*?)\];/);
   assert(shellBlock, 'dist/sw.js must declare PRECACHE_SHELL');
@@ -193,19 +200,19 @@ await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes have loca
     if (loc === 'en') continue;
     const homeHtml = fs.readFileSync(path.join(distDir, loc, 'index.html'), 'utf8');
     const expDir = loc === 'ar' ? 'rtl' : 'ltr';
-    assert(homeHtml.includes(`<html lang="${loc}" dir="${expDir}">`), `${loc}/index.html must declare lang="${loc}" dir="${expDir}"`);
+    assert(homeHtml.includes(`<html lang="${loc}" dir="${expDir}"`), `${loc}/index.html must declare lang="${loc}" dir="${expDir}"`);
     assert(!/\sonload="/i.test(homeHtml), `${loc}/index.html must not contain inline onload= handlers`);
     assert(!homeHtml.includes('>Dashboard<'), `${loc}/index.html must not ship untranslated English Dashboard in sidebar`);
 
     const titleM = homeHtml.match(/<title>(.*?)<\/title>/i);
     assert(titleM && !titleM[1].includes('Play Free HTML5 Games Online'), `${loc}/index.html <title> must be localized`);
 
-    const gameHtml = fs.readFileSync(path.join(distDir, loc, 'game', 'quantum-flapper', 'index.html'), 'utf8');
-    assert(!/\sonload="/i.test(gameHtml), `${loc}/game/quantum-flapper/index.html must not contain inline onload=`);
-    assert(!gameHtml.includes('Frequently Asked Questions'), `${loc}/game/quantum-flapper/index.html FAQ heading must be localized`);
+    const gameHtml = fs.readFileSync(path.join(distDir, loc, 'game', 'neon-drift-3d', 'index.html'), 'utf8');
+    assert(!/\sonload="/i.test(gameHtml), `${loc}/game/neon-drift-3d/index.html must not contain inline onload=`);
+    assert(!gameHtml.includes('Frequently Asked Questions'), `${loc}/game/neon-drift-3d/index.html FAQ heading must be localized`);
 
     const ldMatch = gameHtml.match(/<script type="application\/ld\+json" id="seo-schema-dynamic">([\s\S]*?)<\/script>/);
-    assert(ldMatch, `${loc}/game/quantum-flapper must embed #seo-schema-dynamic`);
+    assert(ldMatch, `${loc}/game/neon-drift-3d must embed #seo-schema-dynamic`);
     const parsed = JSON.parse(ldMatch[1]);
     const faqNode = parsed['@graph'].find(n => n['@type'] === 'FAQPage');
     assert(faqNode && faqNode.inLanguage === loc, `${loc} FAQPage schema inLanguage must equal ${loc}`);

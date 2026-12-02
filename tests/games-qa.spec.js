@@ -2,7 +2,7 @@
  * Nexora Gaming Portal - Playwright E2E Specification
  * 
  * Verifies live browser execution across:
- * - 50 Game Catalog live iframe boots & zero console exception traps
+ * - 16 Game Catalog live iframe boots & zero console exception traps
  * - 60fps frame delta stability benchmarks
  * - Simulated mobile viewports (375x667, 390x844) and responsive touch dispatch
  * - Clean lifecycle teardown & AudioContext memory purge on NEXORA_DESTROY_GAME
@@ -12,7 +12,7 @@
 import { test, expect } from '@playwright/test';
 import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
 
-test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
+test.describe('Nexora 16-Game Headless QA Matrix & Lifecycle Audit', () => {
 
   // 1. Catalog Live Iframe Boot & Zero Console Errors
   for (const game of GAMES_DATABASE) {
@@ -49,7 +49,7 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
   }
 
   // 2. 60fps Frame Stability Benchmark on Flagship Titles
-  const flagshipSlugs = ['cyber-runner', 'quantum-flapper', 'galaxy-dash', 'neon-drift-3d', 'neon-drops'];
+  const flagshipSlugs = ['neon-drift-3d', 'neon-knight', 'draw-to-smash', 'grid-overload', 'neon-chess'];
   for (const slug of flagshipSlugs) {
     test(`[FPS Benchmark] ${slug} - Maintains stable 60fps rendering`, async ({ page }) => {
       await page.goto(`/games/active/${slug}/index.html`, { waitUntil: 'domcontentloaded' });
@@ -87,9 +87,9 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
   }
 
   // 3. Mobile Viewport & Touch Event Responsiveness (375x667)
-  test('[Mobile Viewport 375x667] Galaxy Dash touch controls and containment', async ({ page }) => {
+  test('[Mobile Viewport 375x667] Touge Legends 3D touch controls and containment', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('/games/active/galaxy-dash/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/games/active/neon-drift-3d/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('canvas', { timeout: 4000 });
 
     // Verify horizontal scrolling does not leak
@@ -138,12 +138,12 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
   });
 
   // 4. Memory Purge Verification on Unmount (Real AudioContext init -> closed + SDK teardown)
-  test('[Memory Purge] Cyber Runner unmount closes AudioContext and cancels loops', async ({ page }) => {
-    await page.goto('/games/active/cyber-runner/index.html', { waitUntil: 'domcontentloaded' });
+  test('[Memory Purge] Touge Legends 3D unmount closes AudioContext and cancels loops', async ({ page }) => {
+    await page.goto('/games/active/neon-drift-3d/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('canvas', { timeout: 4000 });
 
     // Trigger real user gesture to start gameplay and allocate Web Audio contexts
-    const startBtn = page.locator('#start-modal .btn-cyber').first();
+    const startBtn = page.locator('#btn-start, #start-modal .btn-race').first();
     await expect(startBtn).toBeVisible({ timeout: 4000 });
     await startBtn.click();
 
@@ -167,7 +167,7 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
       const preStates = trackedContexts.map((ctx) => ctx.state);
       const preHasOpenAudio = preStates.some((s) => s === 'running' || s === 'suspended');
 
-      const canvas = document.getElementById('canvas');
+      const canvas = document.querySelector('canvas');
       const preCanvasArea = canvas ? canvas.width * canvas.height : 0;
 
       // Send lifecycle teardown signal
@@ -203,7 +203,7 @@ test.describe('Nexora 50-Game Headless QA Matrix & Lifecycle Audit', () => {
 
   // 5. Portal Shell Integration: Theater & Cinema Modes (DEF-29-05)
   test('[Portal Shell UX] Theater Mode & Cinema Lights-Out Toggles', async ({ page }) => {
-    await page.goto('/game/cyber-runner', { waitUntil: 'domcontentloaded' });
+    await page.goto('/game/neon-knight', { waitUntil: 'domcontentloaded' });
 
     // Check player container exists (Strict assertion without conditional guard)
     const playerContainer = page.locator('#game-player, .player-container, .game-viewport-wrapper, #player-viewport-frame');

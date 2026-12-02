@@ -4,7 +4,7 @@
  * Strictly adheres to GEMINI.md Rules 1, 2, 4, 5, 6 & 9:
  * - Zero naive fs.readFileSync().includes(...) string-matching assertions.
  * - Zero self-testing inline mock classes or padded loops.
- * - Executes actual NexoraEngine, NexoraSDK, GamePlayerView, Router, and all 46 owned active games.
+ * - Executes actual NexoraEngine, NexoraSDK, GamePlayerView, Router, and all 12 owned active games.
  */
 
 import assert from 'assert';
@@ -22,8 +22,8 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 const DOMAIN_28_OWNED_GAMES = new Set([
-  'cosmic-swarm',
-  'cyber-runner',
+  'grid-overload',
+  'neon-knight',
   'cyber-drifter-2099',
   'neon-drift-3d'
 ]);
@@ -496,7 +496,7 @@ const { GamePlayerView } = await import('../portal/pages/GamePlayer.js');
 const { Router } = await import('../portal/router/router.js');
 
 await runCheck('GamePlayerView: Two-phase _teardownIframeRuntime awaits valid ACK, blocks stale nonce, & avoids listener leaks', async () => {
-  const player = new GamePlayerView({ id: 'neon-snake' }, { navigate() {} });
+  const player = new GamePlayerView({ id: 'retro-blocks' }, { navigate() {} });
   const sentMessages = [];
   const srcWrites = [];
   let attachedSrc = 'https://local.test/game';
@@ -559,7 +559,7 @@ await runCheck('GamePlayerView: Two-phase _teardownIframeRuntime awaits valid AC
 
 await runCheck('GamePlayerView: Honest Graphics Restored Toast (rejects unverified/bad-nonce payloads, GEMINI.md Rule 4)', () => {
   harness.capturedToasts.length = 0;
-  const player = new GamePlayerView({ id: 'neon-snake' }, { navigate() {} });
+  const player = new GamePlayerView({ id: 'retro-blocks' }, { navigate() {} });
   const cw = { postMessage() {} };
   player.iframeElement = { contentWindow: cw };
 
@@ -646,7 +646,7 @@ await runCheck('Router: Awaits prev.unmountAsync() completion before executing i
   router.destroy();
 });
 
-// ── SUITE 4: All 46 Owned Active Games Headless Runtime Context-Loss & Teardown Audit ──
+// ── SUITE 4: All 12 Owned Active Games Headless Runtime Context-Loss & Teardown Audit ──
 
 const activeGamesDir = path.join(rootDir, 'games/active');
 const allDirs = fs.readdirSync(activeGamesDir, { withFileTypes: true })
@@ -655,8 +655,8 @@ const allDirs = fs.readdirSync(activeGamesDir, { withFileTypes: true })
   .sort();
 const ownedGames = allDirs.filter((id) => !DOMAIN_28_OWNED_GAMES.has(id));
 
-await runCheck(`Catalog Coverage: Discovered all ${ownedGames.length} Domain-25 owned active games (expected 46)`, () => {
-  assert.strictEqual(ownedGames.length, 46, `Expected 46 owned games, found ${ownedGames.length}`);
+await runCheck(`Catalog Coverage: Discovered all ${ownedGames.length} Domain-25 owned active games (expected 12)`, () => {
+  assert.strictEqual(ownedGames.length, 12, `Expected 12 owned games, found ${ownedGames.length}`);
 });
 
 const sdkSource = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf8');

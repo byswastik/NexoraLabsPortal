@@ -10,7 +10,7 @@
  * - Controlled Bounded Concurrency Sync for 100% Offline Arcade Vault (PRECACHE_ALL_GAMES / SYNC_OFFLINE_VAULT)
  */
 
-const SHELL_VERSION = 'v2.2.0';
+const SHELL_VERSION = 'v2.3.0';
 const SHELL_CACHE = `nexora-shell-${SHELL_VERSION}`;
 const SHARED_CACHE = 'nexora-shared-v2';
 const GAMES_CACHE = 'nexora-games-v1';
@@ -23,7 +23,11 @@ const PRECACHE_SHELL = [
   '/manifest.webmanifest',
   '/manifest.json',
   '/favicon.svg',
+  '/assets/logo-sm.webp',
   '/assets/logo.png',
+  '/fonts/plus-jakarta-sans-latin.woff2',
+  '/fonts/inter-latin.woff2',
+  '/fonts/jetbrains-mono-latin.woff2',
   '/assets/logos/icon-192.png',
   '/assets/logos/icon-maskable-192.png',
   '/assets/logos/icon-512.png',

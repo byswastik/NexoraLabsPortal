@@ -98,6 +98,10 @@ function bootGameInSandbox(relPath) {
   ctx.Promise = Promise;
   ctx.URL = URL;
 
+  const sdkCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf8');
+  if (html.includes('nexora-sdk.js')) {
+    vm.runInContext(sdkCode, ctx, { filename: 'nexora-sdk.js' });
+  }
   const engineCode = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-engine.js'), 'utf8');
   vm.runInContext(engineCode, ctx, { filename: 'nexora-engine.js' });
 
@@ -359,27 +363,32 @@ await runCheck('NexoraSDK.assets tracks texture caches and purges them on SDK de
 // 5. LIVE VM EXECUTION & CONTEXT/TEARDOWN AUDIT OF ALL 4 ACTIVE GAMES
 // ─────────────────────────────────────────────────────────────────────────────
 
-await runCheck('cosmic-swarm boots in VM, uses Canvas 2D contextlost/contextrestored, zeros canvas sprites on eviction/restore/destroy', () => {
-  const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/cosmic-swarm/index.html');
+await runCheck('grid-overload boots in VM, uses Canvas 2D contextlost/contextrestored, zeros canvas sprites on eviction/restore/destroy', () => {
+  const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/grid-overload/index.html');
   try {
-    assert(!html.includes("'webglcontextlost'"), 'cosmic-swarm must NOT listen for webglcontextlost on a 2D canvas');
-    assert(html.includes("'contextlost'") && html.includes("'contextrestored'"), 'cosmic-swarm must listen for Canvas 2D contextlost & contextrestored');
-    assert(createdCanvases.length >= 8, `Expected pre-warmed sprite canvases, got ${createdCanvases.length}`);
+    assert(!html.includes("'webglcontextlost'"), 'grid-overload must NOT listen for webglcontextlost on a 2D canvas');
+    assert(html.includes("'contextlost'") && html.includes("'contextrestored'"), 'grid-overload must listen for Canvas 2D contextlost & contextrestored');
+    sandbox.stepFrames(2, 16.6667);
+    assert(createdCanvases.length >= 2, `Expected main + glow sprite canvases, got ${createdCanvases.length}`);
 
-    const spriteCountBefore = createdCanvases.length;
+    const spriteCanvasesBefore = createdCanvases.filter(c => c.id !== 'gameCanvas');
+    assert(spriteCanvasesBefore.length >= 1, 'Expected at least 1 NexoraSDK glow sprite canvas');
+
     // Trigger contextlost -> clears glow sprites & sets dimensions to 0
+    const mainCanvas = ctx.document.getElementById('gameCanvas');
     let prevented = false;
-    sandbox.dispatchEvent({ type: 'contextlost', preventDefault() { prevented = true; } });
+    mainCanvas.dispatchEvent({ type: 'contextlost', preventDefault() { prevented = true; } });
     assert.strictEqual(prevented, true, 'contextlost must call e.preventDefault()');
-    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'All glow sprite canvases must zero width/height on contextlost');
+    assert(spriteCanvasesBefore.every(c => c.width === 0 && c.height === 0), 'All glow sprite canvases must zero width/height on contextlost');
 
-    // Trigger contextrestored -> rebuilds pre-warmed palette & resets gradients
-    sandbox.dispatchEvent({ type: 'contextrestored' });
-    assert(createdCanvases.length > spriteCountBefore, 'contextrestored must re-prewarm glow sprites');
+    // Trigger contextrestored -> resumes loop and creates fresh glow sprites
+    mainCanvas.dispatchEvent({ type: 'contextrestored' });
+    sandbox.stepFrames(2, 16.6667);
+    const activeCanvases = createdCanvases.filter(c => c.width > 0 && c.height > 0);
+    assert(activeCanvases.length >= 2, 'contextrestored must resume loop and recreate active sprite canvases');
 
     // Trigger NEXORA_DESTROY_GAME -> zeroes main canvas + all sprite canvases
     sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
-    const mainCanvas = ctx.document.getElementById('gameCanvas');
     assert.strictEqual(mainCanvas.width, 0, 'Main canvas width must be zeroed on destroy');
     assert.strictEqual(mainCanvas.height, 0, 'Main canvas height must be zeroed on destroy');
     assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'Every sprite canvas must have width=0, height=0 after destroy');
@@ -388,25 +397,28 @@ await runCheck('cosmic-swarm boots in VM, uses Canvas 2D contextlost/contextrest
   }
 });
 
-await runCheck('cyber-runner boots in VM, preserves NexoraEngine accumulator, uses Canvas 2D contextlost/contextrestored & zeros sprites', () => {
-  const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/cyber-runner/index.html');
+await runCheck('neon-knight boots in VM, preserves NexoraEngine accumulator, uses Canvas 2D contextlost/contextrestored & zeros sprites', () => {
+  const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/neon-knight/index.html');
   try {
-    assert(!html.includes("'webglcontextlost'"), 'cyber-runner must NOT listen for webglcontextlost');
-    assert(html.includes("'contextlost'") && html.includes("'contextrestored'"), 'cyber-runner must handle Canvas 2D contextlost & contextrestored');
-    assert(html.includes('new NexoraEngine('), 'cyber-runner must preserve Domain 22 NexoraEngine fixed-timestep loop');
+    assert(!html.includes("'webglcontextlost'"), 'neon-knight must NOT listen for webglcontextlost');
+    assert(html.includes("'contextlost'") && html.includes("'contextrestored'"), 'neon-knight must handle Canvas 2D contextlost & contextrestored');
+    assert(html.includes('new NexoraEngine('), 'neon-knight must preserve Domain 22 NexoraEngine fixed-timestep loop');
+
+    sandbox.stepFrames(2, 16.6667);
+    const mainCanvas = ctx.document.getElementById('gameCanvas');
+    assert(mainCanvas, 'neon-knight gameCanvas must exist');
 
     let prevented = false;
-    sandbox.dispatchEvent({ type: 'contextlost', preventDefault() { prevented = true; } });
+    mainCanvas.dispatchEvent({ type: 'contextlost', preventDefault() { prevented = true; } });
     assert.strictEqual(prevented, true);
-    assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'Sprites must zero on contextlost');
+    const spritesBefore = createdCanvases.filter(c => c !== mainCanvas);
+    assert(spritesBefore.every(c => c.width === 0 && c.height === 0), 'Sprites must zero on contextlost');
 
-    const beforeRestore = createdCanvases.length;
-    sandbox.dispatchEvent({ type: 'contextrestored' });
-    assert(createdCanvases.length > beforeRestore, 'contextrestored must re-warm palette glows');
+    mainCanvas.dispatchEvent({ type: 'contextrestored' });
+    sandbox.stepFrames(2, 16.6667);
+    assert(mainCanvas.width > 0 && mainCanvas.height > 0, 'contextrestored must restore main canvas dimensions');
 
     sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
-    const mainCanvas = ctx.document.getElementById('canvas');
-    assert(mainCanvas, 'cyber-runner canvas must exist');
     assert.strictEqual(mainCanvas.width, 0);
     assert.strictEqual(mainCanvas.height, 0);
     assert(createdCanvases.every(c => c.width === 0 && c.height === 0), 'All glow sprite canvases must zero on destroy');
@@ -524,7 +536,15 @@ await runCheck('ThumbnailDecodeQueue enforces max 3 concurrency and prioritizes 
 
   // Test concurrency + priority ordering with paused concurrency slot first
   const imgs = Array.from({ length: 12 }, (_, i) => makeMockImg(i));
-  const skeleton = { style: {} };
+  const skeletonClasses = new Set();
+  const skeleton = {
+    style: {},
+    classList: {
+      add(cls) { skeletonClasses.add(cls); },
+      remove(cls) { skeletonClasses.delete(cls); },
+      contains(cls) { return skeletonClasses.has(cls); }
+    }
+  };
 
   // Occupy 3 slots with low-priority items, queue offscreen (priority 0) then viewport (priority 100)
   queue.enqueue(imgs[0], skeleton, 0);
@@ -689,11 +709,11 @@ await runCheck('ShareCardModal.drawCanvas decodes screenshot via createImageBitm
 
   try {
     const modal = new ShareCardModal();
-    modal.gameId = 'cosmic-swarm';
+    modal.gameId = 'grid-overload';
     modal.screenshotUrl = 'data:image/jpeg;base64,AAAA';
     modal.element = { querySelector: () => mockCanvas };
 
-    await modal.drawCanvas(12345, { title: 'Cosmic Swarm', category: 'action' }, 'ACE');
+    await modal.drawCanvas(12345, { title: 'Swarm Survivor', category: 'action' }, 'ACE');
     assert.strictEqual(drawnBitmap, mockBitmap, 'ShareCardModal must draw decoded ImageBitmap onto canvas');
     assert.strictEqual(closed, true, 'ShareCardModal must call bitmap.close() immediately after drawing');
   } finally {

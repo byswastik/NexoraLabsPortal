@@ -280,8 +280,8 @@ for (const swPath of ['sw.js', 'public/sw.js']) {
     data: {
       type: 'PRECACHE_ALL_GAMES',
       urls: [
-        '/games/active/cyber-runner/index.html',
-        '/games/active/quantum-flapper/index.html',
+        '/games/active/neon-drift-3d/index.html',
+        '/games/active/neon-knight/index.html',
         '/games/shared/vendor/matter.min.js'
       ]
     },
@@ -289,7 +289,7 @@ for (const swPath of ['sw.js', 'public/sw.js']) {
   });
 
   const gamesBucket = sw.cacheMap.get('nexora-games-v1');
-  assert(await gamesBucket.match('https://nexoraplay.com/games/active/cyber-runner/index.html'),
+  assert(await gamesBucket.match('https://nexoraplay.com/games/active/neon-drift-3d/index.html'),
     `${swPath}: PRECACHE_ALL_GAMES must store game packages in nexora-games-v1`);
   assert(clientMessages.some(m => m.type === 'VAULT_SYNC_PROGRESS'),
     `${swPath}: vault sync must stream VAULT_SYNC_PROGRESS messages`);
@@ -300,17 +300,17 @@ for (const swPath of ['sw.js', 'public/sw.js']) {
 
   clientMessages.length = 0;
   await sw.dispatchLifecycle('message', {
-    data: { type: 'SYNC_OFFLINE_VAULT', urls: ['/games/active/galaxy-dash/index.html'] },
+    data: { type: 'SYNC_OFFLINE_VAULT', urls: ['/games/active/neon-chess/index.html'] },
     source: mockClient
   });
-  assert(await gamesBucket.match('https://nexoraplay.com/games/active/galaxy-dash/index.html'),
+  assert(await gamesBucket.match('https://nexoraplay.com/games/active/neon-chess/index.html'),
     `${swPath}: SYNC_OFFLINE_VAULT must populate nexora-games-v1`);
 
   // 1d. Query-agnostic game cache hit (?seed=...&nonce=...) + waitUntil background revalidation
   sw.setFetchResponder(async () => { throw new Error('Offline'); });
-  const seededHit = await sw.dispatchFetch('https://nexoraplay.com/games/active/cyber-runner/index.html?seed=alpha&nonce=z9');
+  const seededHit = await sw.dispatchFetch('https://nexoraplay.com/games/active/neon-drift-3d/index.html?seed=alpha&nonce=z9');
   assert.strictEqual(seededHit.response.status, 200);
-  assert.strictEqual(await seededHit.response.text(), 'body:/games/active/cyber-runner/index.html');
+  assert.strictEqual(await seededHit.response.text(), 'body:/games/active/neon-drift-3d/index.html');
   assert(seededHit.waitUntilCount >= 1, `${swPath}: SWR cache hit must lock SW process via event.waitUntil`);
 
   // 1e. Non-corrupting MIME fallbacks when offline
@@ -335,7 +335,7 @@ for (const swPath of ['sw.js', 'public/sw.js']) {
   await sw.ctx.trimThumbnails(100);
   assert.strictEqual((await thumbsBucket.keys()).length, 100, `${swPath}: trimThumbnails must cap THUMBS_CACHE at maxItems`);
   assert(!(await thumbsBucket.match('https://nexoraplay.com/thumbs/g0.webp')), `${swPath}: oldest thumbnail must evict first`);
-  assert(await gamesBucket.match('https://nexoraplay.com/games/active/cyber-runner/index.html'), `${swPath}: thumbnail trim must never delete GAMES_CACHE`);
+  assert(await gamesBucket.match('https://nexoraplay.com/games/active/neon-drift-3d/index.html'), `${swPath}: thumbnail trim must never delete GAMES_CACHE`);
 
   sw.injectQuotaExceededNextPut('nexora-games-v1');
   await sw.ctx.safeCachePut('nexora-games-v1', 'https://nexoraplay.com/games/active/quota-test/index.html', new sw.MockResponse('ok', { status: 200 }));
@@ -344,7 +344,7 @@ for (const swPath of ['sw.js', 'public/sw.js']) {
     `${swPath}: safeCachePut must retry write after clearing THUMBS_CACHE`);
 
   // 1g. Lie-Fi AbortController navigation timeout falls back to /offline.html when '/' isn't cached
-  const shellBucket = sw.cacheMap.get('nexora-shell-v2.2.0');
+  const shellBucket = sw.cacheMap.get('nexora-shell-v2.3.0');
   await shellBucket.delete('https://nexoraplay.com/');
   await shellBucket.delete('https://nexoraplay.com/index.html');
   let abortedObserved = false;
@@ -649,7 +649,7 @@ console.log('✔ public/manifest.webmanifest and public/manifest.json verified')
 // 6. Runtime execution of portal/pages/Home.js offline vault filter & ?filter=offline routing
 {
   const ls = createStorageMock();
-  ls.setItem('nexora_cached_cyber-runner', 'true');
+  ls.setItem('nexora_cached_neon-drift-3d', 'true');
 
   const elementsById = new Map();
   const makeFilterPill = (cat, id = '') => {
@@ -663,7 +663,13 @@ console.log('✔ public/manifest.webmanifest and public/manifest.json verified')
       classList: {
         add: (c) => classes.add(c),
         remove: (c) => classes.delete(c),
-        contains: (c) => classes.has(c)
+        contains: (c) => classes.has(c),
+        toggle: (c, force) => {
+          const next = force !== undefined ? Boolean(force) : !classes.has(c);
+          if (next) classes.add(c);
+          else classes.delete(c);
+          return next;
+        }
       },
       setAttribute(k, v) { this.attributes[k] = String(v); },
       getAttribute(k) { return this.attributes[k] ?? null; },
@@ -683,7 +689,21 @@ console.log('✔ public/manifest.webmanifest and public/manifest.json verified')
   const pillAll = makeFilterPill('all');
   const pillOffline = makeFilterPill('offline', 'pill-filter-offline');
   const homeGridEl = { id: 'home-game-grid', innerHTML: '', querySelectorAll: () => [] };
-  const loadMoreWrapper = { style: { display: 'flex' } };
+  const loadMoreClasses = new Set();
+  const loadMoreWrapper = {
+    style: { display: 'flex' },
+    classList: {
+      add: (c) => loadMoreClasses.add(c),
+      remove: (c) => loadMoreClasses.delete(c),
+      contains: (c) => loadMoreClasses.has(c),
+      toggle: (c, force) => {
+        const next = force !== undefined ? Boolean(force) : !loadMoreClasses.has(c);
+        if (next) loadMoreClasses.add(c);
+        else loadMoreClasses.delete(c);
+        return next;
+      }
+    }
+  };
   elementsById.set('home-game-grid', homeGridEl);
 
   const doc = {
@@ -731,13 +751,13 @@ console.log('✔ public/manifest.webmanifest and public/manifest.json verified')
     assert.strictEqual(pillOffline.classList.contains('active'), true,
       'HomeView.init() with ?filter=offline must activate #pill-filter-offline');
     assert.strictEqual(pillOffline.getAttribute('aria-pressed'), 'true');
-    assert(homeGridEl.innerHTML.includes('cyber-runner'),
-      'Offline vault filter must render cached game cards (cyber-runner)');
-    assert(!homeGridEl.innerHTML.includes('quantum-flapper'),
-      'Offline vault filter must exclude uncached games (quantum-flapper)');
+    assert(homeGridEl.innerHTML.includes('neon-drift-3d'),
+      'Offline vault filter must render cached game cards (neon-drift-3d)');
+    assert(!homeGridEl.innerHTML.includes('neon-knight'),
+      'Offline vault filter must exclude uncached games (neon-knight)');
 
     // When zero games are cached, offline pill must show syncing notice cleanly
-    ls.removeItem('nexora_cached_cyber-runner');
+    ls.removeItem('nexora_cached_neon-drift-3d');
     pillOffline.click();
     assert(homeGridEl.innerHTML.includes('Syncing Offline Vault'),
       'Offline vault filter with 0 cached titles must show syncing notice');
@@ -781,7 +801,7 @@ console.log('✔ portal/pages/Home.js runtime offline filter and ?filter=offline
     assert(distSw.includes('/assets/main.ghi789.css'), 'dist/sw.js PRECACHE_SHELL must include main stylesheet');
     assert(!distSw.includes('/assets/ignored.js.map'), 'dist/sw.js PRECACHE_SHELL must exclude source maps');
     assert(!distSw.includes("'/portal/main.js'"), 'dist/sw.js must strip dev-only /portal/ paths');
-    assert(/const SHELL_VERSION = 'v2\.2\.0-[a-z0-9]+';/.test(distSw),
+    assert(/const SHELL_VERSION = 'v2\.3\.0-[a-z0-9]+';/.test(distSw),
       'dist/sw.js must stamp unique SHELL_VERSION build hash');
     assert(fs.existsSync(path.join(tempRoot, 'dist', 'offline.html')), 'closeBundle() must copy offline.html to dist/');
   } finally {

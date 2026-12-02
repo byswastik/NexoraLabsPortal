@@ -394,9 +394,9 @@ export class GamePlayerView {
     if (!this.game) {
       return `
         <div class="page-container">
-          <div class="glass-panel" style="padding: 40px; text-align: center;">
-            <h2 style="color: var(--accent-cyan); margin-bottom: 12px;">GAME NOT FOUND</h2>
-            <p style="color: var(--text-medium); margin-bottom: 24px;">We couldn't find that game in the catalog. Let's get you back to the arcade!</p>
+          <div class="glass-panel player-not-found-card">
+            <h2 class="player-not-found-title">GAME NOT FOUND</h2>
+            <p class="player-not-found-desc">We couldn't find that game in the catalog. Let's get you back to the arcade!</p>
             <a href="/" data-link class="btn-cyber-3d">BACK TO GAMES</a>
           </div>
         </div>
@@ -420,13 +420,13 @@ export class GamePlayerView {
       const rgCat = escapeHtml((rg.category || 'arcade').toUpperCase());
       const rgRating = (typeof rg.rating === 'number' && rg.rating > 0) ? rg.rating.toFixed(1) : '4.8';
       return `
-        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rg.category)} game, Rating ${rgRating} stars" style="display: flex; align-items: center; gap: 10px; padding: 7px; border-radius: 10px; background: var(--bg-glass); border: var(--border-glass); text-decoration: none; color: inherit; transition: transform 0.18s ease, border-color 0.18s ease;">
-          <img src="${escapeHtml(rg.thumbnail)}" alt="" width="84" height="63" loading="eager" decoding="async" style="width: 84px; height: 63px; border-radius: 7px; object-fit: cover; flex-shrink: 0; background: #0b101b;">
-          <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px;">
-            <div class="card-info-title" style="white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; font-size: 0.84rem; font-weight: 700; text-shadow: none;">${rgTitle}</div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.68rem;">
-              <span style="color: var(--text-medium); font-weight: 700; letter-spacing: 0.04em;">${rgCat}</span>
-              <span style="color: #fbbf24; font-weight: 700;">★ ${rgRating}</span>
+        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rg.category)} game, Rating ${rgRating} stars">
+          <img src="${escapeHtml(rg.thumbnail)}" alt="" width="84" height="63" loading="eager" decoding="async" class="quick-play-thumb">
+          <div class="quick-play-info">
+            <div class="quick-play-title">${rgTitle}</div>
+            <div class="quick-play-meta">
+              <span class="quick-play-cat">${rgCat}</span>
+              <span class="quick-play-rating">★ ${rgRating}</span>
             </div>
           </div>
         </a>
@@ -435,7 +435,7 @@ export class GamePlayerView {
 
     // Dynamic Tags with crawlable deep links to /tag/:tag (P2-26)
     const tagsMarkup = (this.game.tags || []).map(tag => `
-      <a href="/tag/${encodeURIComponent(tag.toLowerCase())}" data-link class="player-tag" style="text-decoration: none;">#${escapeHtml(tag)}</a>
+      <a href="/tag/${encodeURIComponent(tag.toLowerCase())}" data-link class="player-tag">#${escapeHtml(tag)}</a>
     `).join('');
 
     // Determine if mobile for fullscreen prompt
@@ -445,14 +445,14 @@ export class GamePlayerView {
     let controlsContent = '';
     if (typeof this.game.controls === 'string') {
       controlsContent = `
-        <div style="font-size: 0.95rem; line-height: 1.7; color: var(--text-medium); padding: 8px 0;">
-          <p style="margin: 0 0 12px 0;">${escapeHtml(this.game.controls)}</p>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
-            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: rgba(0, 243, 255, 0.08); border: 1px solid rgba(0, 243, 255, 0.2); font-size: 0.8rem; color: #00f3ff;">
+        <div class="controls-text-block">
+          <p class="controls-text-desc">${escapeHtml(this.game.controls)}</p>
+          <div class="controls-platform-badges">
+            <span class="controls-platform-badge controls-platform-badge--desktop">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
               ${escapeHtml(i18n.t('common.player_controls.desktop_keyboard'))}
             </span>
-            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: rgba(57, 255, 20, 0.08); border: 1px solid rgba(57, 255, 20, 0.2); font-size: 0.8rem; color: #39ff14;">
+            <span class="controls-platform-badge controls-platform-badge--touch">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
               ${escapeHtml(i18n.t('common.player_controls.touchscreen_mobile'))}
             </span>
@@ -465,7 +465,7 @@ export class GamePlayerView {
         <div class="controls-diagram-grid">
           <div class="controls-group-box">
             <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.keyboard_commands'))}</div>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div class="controls-binding-list">
               ${kb.map(b => `
                 <div class="controls-binding-row">
                   <div class="controls-keycap-cluster">${b.keys.map(k => `<kbd class="cyber-keycap">${escapeHtml(k)}</kbd>`).join('')}</div>
@@ -479,7 +479,7 @@ export class GamePlayerView {
             <div class="touch-control-badge">
               <span>${escapeHtml(this.game.controls.touch || 'Touchscreen Tap / Swipe')}</span>
             </div>
-            <div style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.5; margin-top: 6px;">
+            <div class="controls-touch-summary">
               ${escapeHtml(this.game.controls.summary || 'Tap or drag on the canvas to interact.')}
             </div>
           </div>
@@ -487,32 +487,42 @@ export class GamePlayerView {
       `;
     } else {
       controlsContent = `
-        <p style="color: var(--text-dim); font-size: 0.95rem; margin: 0;">See in-game tutorial for controls and navigation instructions.</p>
+        <p class="controls-fallback-note">See in-game tutorial for controls and navigation instructions.</p>
       `;
     }
 
     const controlsMarkup = `
       <div class="glass-panel controls-diagram-card">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 12px;">
-          <h2 style="font-size: 1.05rem; font-weight: 700; text-transform: uppercase; color: var(--accent-cyan); display: flex; align-items: center; gap: 8px; margin: 0;">
+        <div class="controls-card-header">
+          <h2 class="player-section-heading">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
             ${escapeHtml(i18n.t('common.player_controls.game_controls').toUpperCase())}
           </h2>
-          <span style="font-size: 0.72rem; color: #39ff14; background: rgba(57,255,20,0.1); border: 1px solid rgba(57,255,20,0.3); border-radius: 4px; padding: 3px 8px; font-weight: 700; letter-spacing: 0.05em;">
+          <span class="controls-opt-badge">
             ${escapeHtml(i18n.t('common.player_controls.keyboard_touch_optimized').toUpperCase())}
           </span>
         </div>
         ${controlsContent}
-        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.78rem; color: var(--text-dim);">
-          <span><strong style="color: var(--text-medium);">Player Hotkeys:</strong></span>
-          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+F</kbd> ${escapeHtml(i18n.t('hud.fullscreen'))}</span>
-          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+T</kbd> ${escapeHtml(i18n.t('hud.theater'))}</span>
-          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+C</kbd> ${escapeHtml(i18n.t('hud.lights_out'))}</span>
-          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+M</kbd> ${escapeHtml(i18n.t('hud.mute'))}</span>
-          <span><kbd class="cyber-keycap" style="height: 22px; min-width: 22px; font-size: 0.72rem;">Shift+S</kbd> ${escapeHtml(i18n.t('hud.share'))}</span>
+        <div class="controls-hotkeys-bar">
+          <span><strong class="controls-hotkeys-label">Player Hotkeys:</strong></span>
+          <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+F</kbd> ${escapeHtml(i18n.t('hud.fullscreen'))}</span>
+          <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+T</kbd> ${escapeHtml(i18n.t('hud.theater'))}</span>
+          <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+C</kbd> ${escapeHtml(i18n.t('hud.lights_out'))}</span>
+          <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+M</kbd> ${escapeHtml(i18n.t('hud.mute'))}</span>
+          <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+S</kbd> ${escapeHtml(i18n.t('hud.share'))}</span>
         </div>
       </div>
     `;
+
+    const challengeBadgeClass = this.challenge
+      ? (this.challenge.status === 'VERIFIED'
+          ? (this._challengeAlreadyConsumed ? 'status-consumed' : 'status-verified')
+          : this.challenge.status === 'TAMPERED'
+            ? 'status-tampered'
+            : this.challenge.status === 'EXPIRED'
+              ? 'status-expired'
+              : 'status-verifying')
+      : '';
 
     return `
       <div class="page-container player-wrapper">
@@ -521,26 +531,26 @@ export class GamePlayerView {
 
         <!-- Back Navigation Row -->
         <div class="back-btn-container">
-          <a href="/" data-link class="control-btn" style="border: none; padding-left: 0; font-size: 0.95rem;">
+          <a href="/" data-link class="control-btn player-back-btn">
             <svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
             ${escapeHtml(i18n.t('hud.back_to_dashboard'))}
           </a>
         </div>
 
         ${this.challenge ? `
-        <div id="challenge-mode-banner" class="glass-panel" style="margin-bottom: 12px; padding: 10px 16px; border: 1px solid var(--accent-cyan); background: linear-gradient(90deg, rgba(0,243,255,0.12), rgba(255,0,122,0.12)); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-radius: 10px;">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 1.2rem;">🎯</span>
+        <div id="challenge-mode-banner" class="glass-panel challenge-mode-banner">
+          <div class="challenge-banner-info">
+            <span class="challenge-banner-icon">🎯</span>
             <div>
-              <div id="challenge-banner-title" style="font-weight: 800; color: #00f3ff; font-size: 0.92rem; letter-spacing: 0.03em;">
+              <div id="challenge-banner-title" class="challenge-banner-title">
                 CHALLENGE MODE: BEAT ${escapeHtml(sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival').toUpperCase())}'S SCORE!
               </div>
-              <div style="font-size: 0.78rem; color: var(--text-medium);">
-                Target Record: <strong style="color: #fff;">${this.challenge.targetScore.toLocaleString()} PTS</strong> • Seed: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
+              <div class="challenge-banner-sub">
+                Target Record: <strong class="challenge-target-val">${this.challenge.targetScore.toLocaleString()} PTS</strong> • Seed: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
               </div>
             </div>
           </div>
-          <span id="challenge-status-badge" style="font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; ${this.challenge.status === 'VERIFIED' ? (this._challengeAlreadyConsumed ? 'background: rgba(57, 255, 20, 0.12); border: 1px solid #39ff14; color: #39ff14;' : 'background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff; color: #00f3ff;') : this.challenge.status === 'TAMPERED' ? 'background: rgba(255, 0, 85, 0.15); border: 1px solid #ff0055; color: #ff0055;' : this.challenge.status === 'EXPIRED' ? 'background: rgba(255, 170, 0, 0.15); border: 1px solid #ffaa00; color: #ffaa00;' : 'background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255,255,255,0.2); color: var(--text-dim);'}">
+          <span id="challenge-status-badge" class="challenge-status-badge ${challengeBadgeClass}">
             ${this.challenge.status === 'VERIFIED' ? (this._challengeAlreadyConsumed ? '🔁 COMPLETED CHALLENGE' : '⚡ SIGNED CHALLENGE') : this.challenge.status === 'TAMPERED' ? '⚠️ UNVERIFIED RECORD' : this.challenge.status === 'EXPIRED' ? '⏳ EXPIRED CHALLENGE' : 'VERIFYING RECORD...'}
           </span>
         </div>
@@ -550,18 +560,18 @@ export class GamePlayerView {
         <div class="player-stage-grid">
           <div class="player-stage-main">
             <!-- Dynamic Game Player Iframe Container -->
-            <div class="iframe-container ${this.game?.orientation === 'portrait' ? 'portrait-mode' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeHtml(String(this.game?.aspectRatio || this.game?.aspect || (this.game?.orientation === 'portrait' ? '9 / 16' : '16 / 9')))}; ${this.game?.orientation === 'portrait' ? 'max-width: 480px; margin: 0 auto;' : ''}">
+            <div class="iframe-container ${this.game?.orientation === 'portrait' ? 'portrait-mode' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeHtml(String(this.game?.aspectRatio || this.game?.aspect || (this.game?.orientation === 'portrait' ? '9 / 16' : '16 / 9')))};">
               <!-- Built-In Speedrun Split Timer HUD -->
-              <div id="speedrun-hud-overlay" class="speedrun-hud-overlay hidden" style="position: absolute; z-index: 25; background: rgba(6, 8, 16, 0.85); border: 1px solid rgba(0, 243, 255, 0.45); border-radius: 8px; padding: 6px 12px; font-family: monospace; pointer-events: none; backdrop-filter: blur(6px);">
-                <div style="font-size: 0.65rem; color: var(--text-dim); letter-spacing: 0.08em;">SPEEDRUN TIMER</div>
-                <div id="speedrun-time-val" style="font-size: 1.15rem; font-weight: 800; color: #39ff14; text-shadow: 0 0 8px rgba(57,255,20,0.5);">00:00.000</div>
+              <div id="speedrun-hud-overlay" class="speedrun-hud-overlay hidden">
+                <div class="speedrun-hud-label">SPEEDRUN TIMER</div>
+                <div id="speedrun-time-val" class="speedrun-time-val">00:00.000</div>
               </div>
 
               <!-- Clean loading overlay -->
               <div id="player-loading-overlay" class="player-loading-overlay">
-                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;">
-                  <div class="player-loading-spinner" style="width: 48px; height: 48px; border-top-color: var(--accent-cyan);"></div>
-                  <div style="font-size: 1rem; color: var(--text-high); font-weight: 600; letter-spacing: 0.05em;">
+                <div class="player-loading-inner">
+                  <div class="player-loading-spinner"></div>
+                  <div class="player-loading-label">
                     ${escapeHtml(i18n.t('player.loading_game', { title: this.game.title }))}
                   </div>
                 </div>
@@ -606,62 +616,62 @@ export class GamePlayerView {
             </div>
 
             <!-- Custom Player Control Panel -->
-            <div class="control-bar" style="padding: 12px 16px; gap: 10px 14px;">
-              <div class="control-bar-header" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; flex: 1 1 auto;">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0;">
-                  <h1 style="font-size: 1.1rem; font-weight: 700; color: var(--text-high); text-transform: uppercase; margin: 0; overflow-wrap: anywhere; line-height: 1.2;">
+            <div class="control-bar">
+              <div class="control-bar-header">
+                <div class="player-title-row">
+                  <h1 class="player-game-title">
                     ${escapeHtml(this.game.title)}
                   </h1>
-                  <span style="font-size: 0.7rem; text-transform: uppercase; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 5px; color: var(--text-medium); border: var(--border-glass); font-weight: 600;">
+                  <span class="player-category-chip">
                     ${escapeHtml(this.game.category)}
                   </span>
                 </div>
 
                 <!-- System Rating Buttons -->
-                <div style="display: flex; gap: 6px; flex-shrink: 0;">
-                  <button class="player-rating-btn" id="ctrl-favorite-btn" title="${escapeAttribute(i18n.t('player.favorite_title'))}" aria-label="${escapeAttribute(i18n.t('player.favorite_title'))}" aria-pressed="false" style="min-width: 36px; min-height: 36px; padding: 6px;">
+                <div class="player-rating-group">
+                  <button class="player-rating-btn" id="ctrl-favorite-btn" title="${escapeAttribute(i18n.t('player.favorite_title'))}" aria-label="${escapeAttribute(i18n.t('player.favorite_title'))}" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                   </button>
-                  <button class="player-rating-btn" id="ctrl-like-btn" title="${escapeAttribute(i18n.t('player.like_title'))}" aria-label="${escapeAttribute(i18n.t('player.like_title'))}" aria-pressed="false" style="min-width: 36px; min-height: 36px; padding: 6px;">
+                  <button class="player-rating-btn" id="ctrl-like-btn" title="${escapeAttribute(i18n.t('player.like_title'))}" aria-label="${escapeAttribute(i18n.t('player.like_title'))}" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
                   </button>
-                  <button class="player-rating-btn" id="ctrl-dislike-btn" title="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-label="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-pressed="false" style="min-width: 36px; min-height: 36px; padding: 6px;">
+                  <button class="player-rating-btn" id="ctrl-dislike-btn" title="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-label="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L8.83 23l6.59-6.59c.37-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0h4v12h-4V3z"/></svg>
                   </button>
                 </div>
               </div>
 
-              <div class="control-group" style="gap: 6px;">
-                <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+              <div class="control-group">
+                <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" id="volume-icon" width="15" height="15" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.mute'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-reload-btn" title="${escapeAttribute(i18n.t('hud.reload'))}" aria-label="${escapeAttribute(i18n.t('hud.reload'))}" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                <button class="control-btn" id="ctrl-reload-btn" title="${escapeAttribute(i18n.t('hud.reload'))}" aria-label="${escapeAttribute(i18n.t('hud.reload'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
                   ${escapeHtml(i18n.t('hud.reload'))}
                 </button>
-                <button class="control-btn" id="ctrl-speedrun-btn" title="${escapeAttribute(i18n.t('hud.timer'))}" aria-label="${escapeAttribute(i18n.t('hud.timer'))}" aria-pressed="false" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                <button class="control-btn" id="ctrl-speedrun-btn" title="${escapeAttribute(i18n.t('hud.timer'))}" aria-label="${escapeAttribute(i18n.t('hud.timer'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.timer'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-fs-btn" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px; border-color: var(--accent-cyan-bright); color: var(--accent-cyan);" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="${escapeAttribute(i18n.t('hud.fullscreen'))}" aria-pressed="false">
+                <button class="control-btn control-btn--primary" id="ctrl-fs-btn" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="${escapeAttribute(i18n.t('hud.fullscreen'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.fullscreen'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.theater'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" id="cinema-icon" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.lights_out'))}</span>
                 </button>
                 ${this.game.supportsVirtualPad ? `
-                <button class="control-btn" id="ctrl-touch-btn" title="${escapeAttribute(i18n.t('player.touch_hud'))}" aria-label="${escapeAttribute(i18n.t('player.touch_hud'))}" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                <button class="control-btn" id="ctrl-touch-btn" title="${escapeAttribute(i18n.t('player.touch_hud'))}" aria-label="${escapeAttribute(i18n.t('player.touch_hud'))}">
                   ${escapeHtml(i18n.t('player.touch_hud'))}
                 </button>
                 ` : ''}
-                <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="${escapeAttribute(i18n.t('hud.share'))}" style="padding: 7px 11px; font-size: 0.8rem; gap: 6px;">
+                <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="${escapeAttribute(i18n.t('hud.share'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.share'))}</span>
                 </button>
@@ -672,17 +682,17 @@ export class GamePlayerView {
           <!-- Instant Side-Rail Discovery (Desktop >= 1280px) -->
           <aside class="player-side-rail">
             <div class="player-side-rail-title">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="var(--accent-cyan)"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              <svg class="player-side-rail-icon" viewBox="0 0 24 24" width="16" height="16"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               <span>${escapeHtml(i18n.t('player.quick_play'))}</span>
             </div>
-            <div class="player-side-rail-grid" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="player-side-rail-grid">
               ${sideRailMarkup}
             </div>
           </aside>
         </div>
 
         <!-- Clean Zero-CLS Advertisement Slot -->
-        <div style="margin: 16px auto; width: 100%; max-width: 728px;">
+        <div class="player-ad-wrap">
           <div id="nexora-banner-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" data-game-id="${this.game ? escapeHtml(this.game.id) : 'portal'}" data-creator-id="${this.game ? escapeHtml(this.game.creator || '') : ''}" role="region" aria-label="Sponsored Advertisement">
             <!-- Mounted dynamically with contain: layout size by mountBannerAd() -->
           </div>
@@ -693,15 +703,15 @@ export class GamePlayerView {
 
         <!-- Under Player Metadata Description Sheet -->
         <div class="player-meta-grid">
-          <div class="glass-panel" style="padding: 24px; border-radius: var(--radius-md); display: flex; flex-direction: column; justify-content: space-between;">
+          <div class="glass-panel player-sheet-card player-meta-col player-meta-col--about">
             <div>
-              <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 12px;">${escapeHtml(i18n.t('common.player_controls.about_game').toUpperCase())}</h2>
-              <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.6; margin-bottom: 16px;">
+              <h2 class="player-section-heading">${escapeHtml(i18n.t('common.player_controls.about_game').toUpperCase())}</h2>
+              <p class="player-sheet-body">
                 ${escapeHtml(this.game.description)}
               </p>
               ${this.game.howToPlay ? `
-              <h3 style="font-size: 0.95rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-top: 16px; margin-bottom: 8px;">${escapeHtml(i18n.t('common.player_controls.how_to_play').toUpperCase())}</h3>
-              <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px;">
+              <h3 class="player-section-subhead">${escapeHtml(i18n.t('common.player_controls.how_to_play').toUpperCase())}</h3>
+              <p class="player-sheet-body">
                 ${escapeHtml(this.game.howToPlay)}
               </p>
               ` : ''}
@@ -709,24 +719,24 @@ export class GamePlayerView {
             
             <!-- High Score Personal Record Box -->
             <div class="player-highscore-box">
-              <span style="font-size: 0.7rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em;">${escapeHtml(i18n.t('common.player_controls.personal_record').toUpperCase())}</span>
-              <span style="font-size: 1.1rem; font-weight: 800; color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm);" id="player-record-val">
+              <span class="player-record-label">${escapeHtml(i18n.t('common.player_controls.personal_record').toUpperCase())}</span>
+              <span class="player-record-val" id="player-record-val">
                 ${escapeHtml(String(Math.max(0, parseInt((() => { try { return localStorage.getItem(`nexora_highscore_${this.game.id}`); } catch (_) { return '0'; } })() || '0', 10) || 0)))}
               </span>
             </div>
           </div>
           
-          <div class="glass-panel" style="padding: 24px; border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 16px;">
+          <div class="glass-panel player-meta-col">
             <div>
-              <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px;">Developer</div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <div style="font-size: 1rem; font-weight: 700; color: var(--text-high);">${escapeHtml(this.game.creator)}</div>
-                <span style="background: rgba(0, 243, 255, 0.08); color: var(--accent-cyan); font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0, 243, 255, 0.2);">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
+              <div class="player-meta-label">Developer</div>
+              <div class="player-creator-row">
+                <div class="player-creator-name">${escapeHtml(this.game.creator)}</div>
+                <span class="kid-safe-chip">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
               </div>
             </div>
             <div>
-              <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px;">Tags</div>
-              <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <div class="player-meta-label">Tags</div>
+              <div class="player-tags-list">
                 ${tagsMarkup}
               </div>
             </div>
@@ -734,32 +744,32 @@ export class GamePlayerView {
         </div>
 
         <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
-        <section class="glass-panel game-faq-section" style="padding: 24px; border-radius: var(--radius-md); margin-top: 24px;" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
-          <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 16px;">${escapeHtml(i18n.t('seo.faq_heading').toUpperCase())}</h2>
-          <div style="display: flex; flex-direction: column; gap: 14px;">
+        <section class="glass-panel game-faq-section" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
+          <h2 class="player-section-heading">${escapeHtml(i18n.t('seo.faq_heading').toUpperCase())}</h2>
+          <div class="faq-list">
             <div class="faq-item">
-              <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--text-high); margin-bottom: 4px;">${escapeHtml(i18n.t('seo.faq_q1', { title: this.game.title }))}</h3>
-              <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin: 0;">${escapeHtml(i18n.t('seo.faq_a1', { title: this.game.title, cat: this.game.category, controls: (this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD' }))}</p>
+              <h3>${escapeHtml(i18n.t('seo.faq_q1', { title: this.game.title }))}</h3>
+              <p>${escapeHtml(i18n.t('seo.faq_a1', { title: this.game.title, cat: this.game.category, controls: (this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD' }))}</p>
             </div>
             <div class="faq-item">
-              <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--text-high); margin-bottom: 4px;">${escapeHtml(i18n.t('seo.faq_q2', { title: this.game.title }))}</h3>
-              <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin: 0;">${escapeHtml(i18n.t('seo.faq_a2', { title: this.game.title }))}</p>
+              <h3>${escapeHtml(i18n.t('seo.faq_q2', { title: this.game.title }))}</h3>
+              <p>${escapeHtml(i18n.t('seo.faq_a2', { title: this.game.title }))}</p>
             </div>
             <div class="faq-item">
-              <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--text-high); margin-bottom: 4px;">${escapeHtml(i18n.t('seo.faq_q3', { title: this.game.title }))}</h3>
-              <p style="color: var(--text-medium); font-size: 0.88rem; line-height: 1.6; margin: 0;">${escapeHtml(i18n.t('seo.faq_a3', { title: this.game.title }))}</p>
+              <h3>${escapeHtml(i18n.t('seo.faq_q3', { title: this.game.title }))}</h3>
+              <p>${escapeHtml(i18n.t('seo.faq_a3', { title: this.game.title }))}</p>
             </div>
           </div>
         </section>
 
         <!-- Leaderboard & Reviews -->
-        <div id="player-leaderboard-mount" style="margin-top: 24px;"></div>
-        <div id="player-reviews-mount" style="margin-top: 24px;"></div>
+        <div id="player-leaderboard-mount" class="player-widget-mount"></div>
+        <div id="player-reviews-mount" class="player-widget-mount"></div>
 
         <!-- Related Systems Carousel (Up Next) -->
         ${relatedGames.length > 0 ? `
-        <div class="glass-panel" style="padding: 24px; border-radius: var(--radius-md);">
-          <h2 style="font-size: 1.1rem; font-weight: 600; text-transform: uppercase; color: var(--accent-cyan); display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
+        <div class="glass-panel related-section-card">
+          <h2 class="player-section-heading">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
             ${escapeHtml(i18n.t('common.player_controls.more_games_like_this').toUpperCase())}
           </h2>
@@ -985,7 +995,7 @@ export class GamePlayerView {
     if (mobileFsPrompt) {
       mobileFsPrompt.addEventListener('click', () => {
         this.toggleFullscreen();
-        mobileFsPrompt.style.display = 'none';
+        mobileFsPrompt.classList.add('hidden');
       });
     }
 
@@ -1831,8 +1841,6 @@ export class GamePlayerView {
       favoriteBtn.setAttribute('aria-pressed', String(isFavInit));
       if (isFavInit) {
         favoriteBtn.classList.add('active');
-        favoriteBtn.style.color = 'var(--accent-pink)';
-        favoriteBtn.style.borderColor = 'var(--accent-pink)';
       }
       favoriteBtn.addEventListener('click', () => {
         const parsedCurrent = this._safeJsonParse(this._safeStorageGet('nexora_favorites', '[]'), []);
@@ -1841,15 +1849,11 @@ export class GamePlayerView {
           currentFavs = currentFavs.filter(id => id !== this.game.id);
           favoriteBtn.classList.remove('active');
           favoriteBtn.setAttribute('aria-pressed', 'false');
-          favoriteBtn.style.color = '';
-          favoriteBtn.style.borderColor = '';
           analytics.trackFavorite(this.game.id, false);
         } else {
           currentFavs.push(this.game.id);
           favoriteBtn.classList.add('active');
           favoriteBtn.setAttribute('aria-pressed', 'true');
-          favoriteBtn.style.color = 'var(--accent-pink)';
-          favoriteBtn.style.borderColor = 'var(--accent-pink)';
           showToast(`Saved to My Collection`);
           analytics.trackFavorite(this.game.id, true);
         }
@@ -1867,8 +1871,6 @@ export class GamePlayerView {
       likeBtn.classList.add('active');
     } else if (savedRating === 'dislike') {
       dislikeBtn.classList.add('active');
-      dislikeBtn.style.borderColor = 'var(--color-danger)';
-      dislikeBtn.style.color = 'var(--color-danger)';
     }
 
     likeBtn.addEventListener('click', () => {
@@ -1877,8 +1879,6 @@ export class GamePlayerView {
       likeBtn.setAttribute('aria-pressed', 'true');
       dislikeBtn.classList.remove('active');
       dislikeBtn.setAttribute('aria-pressed', 'false');
-      dislikeBtn.style.borderColor = '';
-      dislikeBtn.style.color = '';
       this.focusGameFrame();
     });
 
@@ -1886,8 +1886,6 @@ export class GamePlayerView {
       this._safeStorageSet(`nexora_rating_${this.game.id}`, 'dislike');
       dislikeBtn.classList.add('active');
       dislikeBtn.setAttribute('aria-pressed', 'true');
-      dislikeBtn.style.borderColor = 'var(--color-danger)';
-      dislikeBtn.style.color = 'var(--color-danger)';
       likeBtn.classList.remove('active');
       likeBtn.setAttribute('aria-pressed', 'false');
       this.focusGameFrame();
@@ -2042,13 +2040,13 @@ export class GamePlayerView {
         if (overlay) {
           overlay.classList.remove('hidden');
           overlay.innerHTML = `
-            <div class="glass-panel" style="padding: 24px; text-align: center; max-width: 380px; margin: auto;">
-              <div style="font-size: 2rem; margin-bottom: 8px;">⚠️</div>
-              <h3 style="color: #fff; margin-bottom: 8px;">Game Boot Timeout</h3>
-              <p style="color: var(--text-dim); font-size: 0.88rem; margin-bottom: 16px;">
+            <div class="glass-panel player-timeout-card">
+              <div class="player-timeout-icon">⚠️</div>
+              <h3 class="player-timeout-title">Game Boot Timeout</h3>
+              <p class="player-timeout-desc">
                 The game took longer than expected to launch. This may be due to a slow network connection or adblocker.
               </p>
-              <button id="retry-boot-btn" class="control-btn active" style="padding: 8px 18px; border-radius: 8px; cursor: pointer;">
+              <button id="retry-boot-btn" class="control-btn active player-retry-btn">
                 🔄 Try Again
               </button>
             </div>
@@ -2157,7 +2155,7 @@ export class GamePlayerView {
     }
     const mobileFsPrompt = document.getElementById('mobile-fs-prompt');
     if (mobileFsPrompt) {
-      mobileFsPrompt.style.display = '';
+      mobileFsPrompt.classList.remove('hidden');
     }
   }
 
@@ -2299,28 +2297,21 @@ export class GamePlayerView {
     const badge = document.getElementById('challenge-status-badge');
     if (!badge || badge.textContent.includes('CRUSHED')) return;
 
+    badge.classList.remove('status-verified', 'status-consumed', 'status-tampered', 'status-expired', 'status-verifying', 'status-crushed');
     if (this.challenge.status === 'VERIFIED') {
       if (alreadyConsumed) {
         badge.textContent = '🔁 COMPLETED CHALLENGE';
-        badge.style.borderColor = '#39ff14';
-        badge.style.color = '#39ff14';
-        badge.style.background = 'rgba(57, 255, 20, 0.12)';
+        badge.classList.add('status-consumed');
       } else {
         badge.textContent = '⚡ SIGNED CHALLENGE';
-        badge.style.borderColor = '#00f3ff';
-        badge.style.color = '#00f3ff';
-        badge.style.background = 'rgba(0, 243, 255, 0.15)';
+        badge.classList.add('status-verified');
       }
     } else if (this.challenge.status === 'EXPIRED') {
       badge.textContent = '⏳ EXPIRED CHALLENGE';
-      badge.style.borderColor = '#ffaa00';
-      badge.style.color = '#ffaa00';
-      badge.style.background = 'rgba(255, 170, 0, 0.15)';
+      badge.classList.add('status-expired');
     } else {
       badge.textContent = '⚠️ UNVERIFIED RECORD';
-      badge.style.borderColor = '#ff0055';
-      badge.style.color = '#ff0055';
-      badge.style.background = 'rgba(255, 0, 85, 0.15)';
+      badge.classList.add('status-tampered');
     }
   }
 
@@ -3196,13 +3187,12 @@ export class GamePlayerView {
       const title = document.getElementById('challenge-banner-title');
       if (badge) {
         badge.textContent = '🏆 CHALLENGE CRUSHED!';
-        badge.style.background = 'rgba(57, 255, 20, 0.2)';
-        badge.style.borderColor = '#39ff14';
-        badge.style.color = '#39ff14';
+        badge.classList.remove('status-verified', 'status-consumed', 'status-tampered', 'status-expired', 'status-verifying');
+        badge.classList.add('status-crushed');
       }
       if (title) {
         title.textContent = `VICTORY! YOU BEAT ${safeChallenger.toUpperCase()}'S ${this.challenge.targetScore.toLocaleString()} PTS!`;
-        title.style.color = '#39ff14';
+        title.classList.add('is-victory');
       }
       showToast(`🎯 CHALLENGE VICTORY! You beat ${safeChallenger}'s record with ${scoreVal} PTS!`);
     }

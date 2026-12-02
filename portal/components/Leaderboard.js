@@ -90,19 +90,19 @@ export class Leaderboard {
                                     <td>
                                         <div class="lb-user">
                                             <div class="lb-avatar">${escapeHtml(myName.substring(0, 2).toUpperCase())}</div>
-                                            <span style="font-weight: 800; color: var(--accent-cyan);">${escapeHtml(myName)}</span>
+                                            <span class="lb-me-name">${escapeHtml(myName)}</span>
                                         </div>
                                     </td>
-                                    <td class="lb-score" style="font-family: monospace; font-weight: bold; color: var(--accent-cyan);">${myScore.toLocaleString()}</td>
+                                    <td class="lb-score">${myScore.toLocaleString()}</td>
                                     <td><span class="lb-badge ${rankBadge.toLowerCase()}">${escapeHtml(rankBadge)}</span></td>
-                                    <td style="color: var(--accent-cyan); font-size: 0.8rem; font-weight: 600;">Verified Local</td>
+                                    <td class="lb-status">Verified Local</td>
                                 </tr>
                             </tbody>
                         </table>
                     ` : `
-                        <div style="text-align: center; padding: 28px 16px; color: var(--text-medium); font-size: 0.9rem;">
-                            <div style="font-size: 1.5rem; margin-bottom: 8px;">🎮</div>
-                            <div style="font-weight: 600; color: var(--text-high); margin-bottom: 4px;">No Record Yet</div>
+                        <div class="lb-empty-state">
+                            <div class="lb-empty-icon">🎮</div>
+                            <div class="lb-empty-title">No Record Yet</div>
                             <div>Play a round and complete the game to record your personal best!</div>
                         </div>
                     `}

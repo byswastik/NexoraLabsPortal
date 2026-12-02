@@ -25,7 +25,7 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
     // Verify title and main elements
     await expect(page).toHaveTitle(/NexoraPlay/);
     const cards = page.locator('.game-card');
-    expect(await cards.count()).toBeGreaterThanOrEqual(20);
+    expect(await cards.count()).toBeGreaterThanOrEqual(GAMES_DATABASE.length);
 
     // Verify footer exists with legal links
     const footer = page.locator('.portal-main-footer');
@@ -86,7 +86,7 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
   });
 
   test('GamePlayer mobile pseudo-fullscreen engages and cleans up on Escape', async ({ page }) => {
-    await page.goto('/game/cyber-runner', { waitUntil: 'domcontentloaded' });
+    await page.goto('/game/neon-knight', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#player-viewport-frame', { timeout: 8000 });
 
     const container = page.locator('#player-viewport-frame');
@@ -132,16 +132,16 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
       });
     });
 
-    await page.goto('/game/cyber-runner', { waitUntil: 'domcontentloaded' });
+    await page.goto('/game/neon-knight', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#player-viewport-frame', { timeout: 8000 });
 
     // Verify analytics events were tracked
     expect(analyticsEvents.some(e => e.event === 'page_view')).toBe(true);
-    expect(analyticsEvents.some(e => e.event === 'game_open' && e.gameId === 'cyber-runner')).toBe(true);
+    expect(analyticsEvents.some(e => e.event === 'game_open' && e.gameId === 'neon-knight')).toBe(true);
   });
 });
 
-test.describe('Catalog Games Live Sandboxed Portal Boot Matrix (50 Titles)', () => {
+test.describe(`Catalog Games Live Sandboxed Portal Boot Matrix (${GAMES_DATABASE.length} Titles)`, () => {
   for (const game of GAMES_DATABASE) {
     test(`[Live Portal Boot] ${game.id} - Zero SecurityError / crashes`, async ({ page }) => {
       const securityErrors = [];

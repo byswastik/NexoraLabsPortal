@@ -34,13 +34,13 @@ export class FavoritesView {
 
   _renderEmptyState() {
     return `
-      <div class="glass-panel" style="grid-column: 1 / -1; padding: 44px 20px; text-align: center; color: var(--text-dim);">
-        <svg viewBox="0 0 24 24" width="40" height="40" fill="#fbbf24" aria-hidden="true" style="margin-bottom: 12px; display: inline-block;">
+      <div class="glass-panel empty-state-panel">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true">
           <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
         </svg>
-        <h2 style="color: var(--text-high); font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 8px;">No Favorites Yet</h2>
-        <p style="color: var(--text-medium); font-size: 0.9rem; margin: 0 auto; max-width: 420px;">Tap the star icon on any game card to save it here for instant access.</p>
-        <a href="/" data-link class="btn-cyber" style="display: inline-flex; margin-top: 18px;">Browse Games</a>
+        <h2 class="player-section-subhead">No Favorites Yet</h2>
+        <p class="player-sheet-body">Tap the star icon on any game card to save it here for instant access.</p>
+        <a href="/" data-link class="btn-cyber">Browse Games</a>
       </div>
     `;
   }
@@ -59,22 +59,14 @@ export class FavoritesView {
 
     return `
       <div class="page-container">
-        <!-- Section Hero Block -->
-        <div class="glass-panel" style="padding: clamp(20px, 3vw, 28px); border-left: 3px solid var(--accent-pink); margin-bottom: 24px;">
-          <h1 style="font-family: var(--font-display); font-size: clamp(1.4rem, 2.5vw, 1.8rem); font-weight: 800; color: var(--text-high); margin: 0 0 8px;">
-            Saved Collection
-          </h1>
-          <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; max-width: 700px; margin: 0;">
-            Your bookmarked browser games, ready to launch anytime.
-          </p>
+        <div class="glass-panel category-hero-card">
+          <h1>Saved Collection</h1>
+          <p>Your bookmarked browser games, ready to launch anytime.</p>
         </div>
 
-        <!-- Filtered Grid Feed -->
         <div class="section-title">
           <span>Saved Games</span>
-          <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none; font-family: var(--font-body);">
-            ${filteredGames.length} saved
-          </span>
+          <span class="section-meta-count">${filteredGames.length} saved</span>
         </div>
 
         <div class="game-grid">
@@ -83,7 +75,7 @@ export class FavoritesView {
 
         ${showLoadMore ? `
           <div class="load-more-wrapper">
-            <button id="load-more-btn" class="btn-cyber-3d" style="cursor: pointer;">Load More Games</button>
+            <button type="button" id="load-more-btn" class="btn-cyber-3d">Load More Games</button>
           </div>
         ` : ''}
       </div>

@@ -1,4 +1,4 @@
-# NexoraPlay Quality Guardrails & Engineering Invariants
+# NexoraPlay Quality Guardrails & Engineering Invariants (v2.0)
 
 All agents operating in this workspace MUST strictly adhere to the following rules without exception:
 
@@ -8,7 +8,7 @@ All agents operating in this workspace MUST strictly adhere to the following rul
 - A deployment readiness claim strictly requires:
   1. Passing 100% of automated codebase and game feel tests.
   2. Executing a real-browser visual audit (`scripts/visual-browser-audit.js`).
-  3. Visually inspecting the resulting PNG screenshots using `view_file`.
+  3. Visually inspecting the resulting PNG screenshots using `read_file`.
 
 ## 2. Zero Padded Tests & Zero Self-Testing Mocks
 - Never use fake test padding (such as `while (totalTests < N) assert(true)` loops).
@@ -17,13 +17,13 @@ All agents operating in this workspace MUST strictly adhere to the following rul
 
 ## 3. Mandatory Visual Inspection Before & After UI Changes
 - Never assume CSS, layout, or asset modifications work as intended from code alone.
-- Whenever styles (`main.css`), page templates (`Home.js`, `GameCard.js`), or canvas renderers are edited:
+- Whenever styles (`portal/styles/`), page templates (`Home.js`, `GameCard.js`), or canvas renderers are edited:
   1. Capture fresh screenshots via Playwright (`node scripts/visual-browser-audit.js`).
-  2. Inspect the rendered PNGs with `view_file`.
-  3. Verify contrast, typography, permanent card docks, mobile responsiveness, and overlay alignment.
+  2. Inspect the rendered PNGs with `read_file`.
+  3. Verify contrast, typography, permanent card metadata, mobile responsiveness, and overlay alignment.
 
 ## 4. Zero Deceptive UI Theatre & Absolute Honesty
-- Strictly forbid fake telemetry counters (`LATENCY 0.08 ms`, simulated parent RAF FPS).
+- Strictly forbid fake telemetry counters (`LATENCY 0.08 ms`, simulated parent RAF FPS, fake `PORTAL ONLINE` status badges).
 - Never render fake loading minigames ("Boost Load" tap counters) or fake console logs ("WebGL surface mapped").
 - Never fabricate fake players or social activity feeds (`NODE_XXXX claimed a high score`).
 - Never award hollow, nonexistent level-up perks (`+500 Energy Capacity`).
@@ -45,28 +45,29 @@ All agents operating in this workspace MUST strictly adhere to the following rul
 - Prevent unwanted scrolling exclusively via CSS `touch-action: none; user-select: none;` on canvas elements so that HTML `<button>` elements remain 100% responsive on iOS Safari and Android Chrome.
 
 ## 8. Zero AI Slop & Distinct Thematic Identities
-- Strictly forbid monotonous "cyber-" or "matrix-" prefixes across game titles.
+- Strictly forbid monotonous "cyber-" or "matrix-" prefixes across game titles, ALL-CAPS gradient-clipped text slop, and unstyled `Segoe UI` iframe fallbacks.
 - Eradicate generic AI sci-fi jargon (`SYSTEM FAILURE`, `REBOOT NODE`, `INITIATE PROTOCOL`). Use natural, human arcade language (`TRY AGAIN`, `MISSION COMPLETE`, `TOUCHDOWN`, `GAME OVER`).
-- Every game must feature bespoke, genre-appropriate visuals (birch wood chess, emerald turf football, twilight skyline parkour, optical glass logic).
+- Every game must feature bespoke, genre-appropriate visuals (birch wood chess, emerald turf football, twilight skyline parkour, optical glass logic) or real bundled CC0 3D/2D studio assets.
 - Every game must have bespoke, accurate `howToPlay` instructions—no copy-pasting generic template text.
 
-## 9. "Juice It or Lose It" S-Tier Game Standard
+## 9. Studio-Grade Craft & "Juice It or Lose It" Standard
 - No game in the catalog may remain a bare, lifeless prototype.
+- Flagships and classics MAY bundle CC0 `.glb` 3D models (Meshopt), `.webp` sprite atlases, `.ogg` audio stems, self-hosted `.woff2` studio fonts, and shared `/games/shared/` or `/vendor/` WebGL/WASM engines (`Three.js`, single-threaded `Rapier`, `PixiJS v8`) strictly `< 2.5 MB` per flagship (well under Cloudflare Pages' `25 MiB` per-file limit).
 - Every active title must implement:
   - **Dynamic Physics & Squash/Stretch**: Spring-loaded feedback on impacts, jumps, and bounces.
   - **Camera Trauma Shake**: Decaying directional impulse on heavy collisions/explosions.
   - **Procedural Particle Systems**: Spark trails, glowing fragments, dust puffs, and score popups.
-  - **Procedural Web Audio API Soundscapes**: Zero external audio dependencies; ascending pitch on combos; strict global mute synchronization.
+  - **Synchronized Audio**: Procedural Web Audio API or `.ogg` stems; ascending pitch on combos; strict `NEXORA_SDK_MUTE_TOGGLE` synchronization and `AudioContext` cleanup.
   - **Universal Mobile Touch & Non-Verbal Ergonomics**: On-screen thumbsticks/touch zones with zero layout bleed, coyote time, and immediate playable clarity within 2 seconds.
 
-## 10. UI/UX Pro Max Design Invariants
-- **Permanent Metadata Visibility**: Card info docks (title, category pill, star rating) must be permanently visible and legible on both mobile and desktop. Never hide titles behind desktop hover-only states.
-- **Zero Empty-State Dead Zones**: The homepage landing view must never render giant empty dashed placeholder boxes. When a user has zero recents, display curated "🔥 TRENDING TOP PICKS". Hide empty favorite shelves until games are favorited.
-- **Non-Obstructive Notifications**: Toast alerts must never occlude header controls, theme selectors, or search bars. Stack toasts neatly in the bottom-right corner with smooth entrance/exit transforms.
-- **Interactive Depth & Spotlight**: Employ interactive glassmorphism with dynamic cursor spotlights (`--mouse-x`, `--mouse-y`), frosted glass backdrops (`backdrop-filter: blur(14px)`), and tactile hover transforms.
+## 10. UI/UX Pro Max Design Invariants (Zero-`!important` Bento Playground)
+- **Zero `!important` Law**: Never use `!important` anywhere in portal stylesheets except `.hidden, [hidden] { display: none !important; }` and inside `@media (prefers-reduced-motion: reduce)`.
+- **Zero Inline Layout `style="..."` Law**: Never inject inline CSS layout rules in JS templates; use semantic CSS classes and optional CSS custom properties (`--stagger-delay`, etc.) only.
+- **Zero Sidebar Bloat & Two Master Themes**: No permanent `260px` desktop admin sidebar pushing games below the fold. Ship two cohesive master themes only: **Sunlit Playground** (`sunlit`, default light) and **Midnight OLED** (`oled`, carbon dark).
+- **Borderless Bento Art & Permanent Metadata Visibility**: Full-bleed rounded cards with zero `1px` neon wireframe borders and a permanent, accessible bottom scrim title/category/rating dock legible on both mobile and desktop.
+- **Real `<video>` Hover Previews (No Fake Procedural Canvases)**: Desktop pointer hover (`(hover: hover) and (pointer: fine)`) crossfades into real recorded `.webm` gameplay video loops (`0` bytes downloaded on mobile touch devices). Fake hover doodle canvases (`FlyweightHoverController`) are strictly forbidden.
+- **Non-Obstructive Notifications**: Toast alerts stack neatly in the bottom-right corner without occluding header controls or search bars.
 
-## 11. The Poki-Beating Architectural Standards
-- **Sub-150ms Instant Boot**: Zero pre-roll video ads; games must mount and accept input in under 150ms with `< 50 KB` raw canvas footprints.
-- **100% Offline Vault**: Guarantee all `/games/` routes and shared engines are cleanly pre-cached in `sw.js` for school Chromebook and airplane play.
-- **Seeded Challenge Protocol**: Support deterministic Base64URL seeded challenge links with split-second speedrun timers at $0/month server cost.
-- **Local 2-Player Desk-Mate Mode**: Maintain split-keyboard and split-touchscreen modes in multiplayer titles for classroom desk-mate play.
+## 11. `$0.00` Forever & Poki-Beating Architectural Standards
+- **Sub-150ms Instant Shell Boot**: Clean `*.pages.dev` static edge delivery (`$0.00/mo`, zero AdSense, zero sketchy ad networks, `public/_routes.json` Worker bypass).
+- **16 Curated Active Champions**: Maintain high quality density (`16` distinct active titles in `games/active/`) with a `100% Offline Vault` (`sw.js`), deterministic `< 1,800`-char URL seeded/ghost challenge links, and local 2-Player Desk-Mate modes.

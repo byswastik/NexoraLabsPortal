@@ -65,7 +65,7 @@ console.log('✔ Test 1: Constant-time string and buffer equality verified');
 
 // 2. Cryptographic FIPS 180-4 SHA-256 & RFC 2104 HMAC-SHA256 Parity (vs OpenSSL Node crypto)
 const paritySecret = 'nexora-parity-key-2026';
-const parityMsg = 'cyber-runner|15000|🚀Apex';
+const parityMsg = 'neon-knight|15000|🚀Apex';
 const expectedNodeSha = crypto.createHash('sha256').update(parityMsg, 'utf8').digest('hex');
 assert.equal(bytesToHex(sha256Bytes(parityMsg)), expectedNodeSha, 'Pure-JS SHA-256 must match OpenSSL byte-for-byte');
 const expectedNodeHmac = crypto.createHmac('sha256', paritySecret).update(parityMsg, 'utf8').digest('hex').slice(0, 32);
@@ -229,7 +229,7 @@ assert.equal(digestA1, digestA2, 'Input digest must be deterministic');
 assert.notEqual(digestA1, digestB, 'Single-pixel change must alter input digest');
 
 const pogTelemetry = {
-  gameId: 'cyber-runner',
+  gameId: 'neon-knight',
   seed: 'seed-pog-1',
   score: 4200,
   durationMs: 18500,
@@ -272,7 +272,7 @@ let rafCb = null;
 const vmListeners = {};
 const sdkVmContext = {
   window: {
-    location: { search: '?seed=pog-vm-seed', pathname: '/games/active/cyber-runner/index.html', origin: 'https://nexoraplay.pages.dev' },
+    location: { search: '?seed=pog-vm-seed', pathname: '/games/active/neon-knight/index.html', origin: 'https://nexoraplay.pages.dev' },
     addEventListener: (type, fn) => { (vmListeners[type] ||= []).push(fn); },
     removeEventListener: () => {},
     requestAnimationFrame: (cb) => { rafCb = cb; return 1; },
@@ -317,19 +317,19 @@ assert.equal(decodedBitPack.seed, `seed-${hashSeed32(seed).toString(16).padStart
 assert.equal((await verifyBitPackChallengeStatus(bitPackToken, gameId)).status, 'VERIFIED');
 
 // P0-04: Distinct long seeds sharing prefix must decode to distinct exact 32-bit PRNG states matching NexoraSDK
-const bpSeedA = encodeBitPackToken('cyber-runner', 5000, 'Ace', 'cyber-runner-m3xyz9', 30000, now);
-const bpSeedB = encodeBitPackToken('cyber-runner', 5000, 'Ace', 'cyber-runner-abc123', 30000, now);
-const bpDecA = decodeBitPackToken(bpSeedA, 'cyber-runner');
-const bpDecB = decodeBitPackToken(bpSeedB, 'cyber-runner');
+const bpSeedA = encodeBitPackToken('neon-knight', 5000, 'Ace', 'neon-knight-m3xyz9', 30000, now);
+const bpSeedB = encodeBitPackToken('neon-knight', 5000, 'Ace', 'neon-knight-abc123', 30000, now);
+const bpDecA = decodeBitPackToken(bpSeedA, 'neon-knight');
+const bpDecB = decodeBitPackToken(bpSeedB, 'neon-knight');
 assert.match(bpDecA.seed, /^seed-[0-9a-f]{8}$/);
 assert.match(bpDecB.seed, /^seed-[0-9a-f]{8}$/);
-assert.notEqual(bpDecA.seed, bpDecB.seed, 'Seeds sharing cyber-runner- prefix MUST NOT collide in BitPack V5');
+assert.notEqual(bpDecA.seed, bpDecB.seed, 'Seeds sharing neon-knight- prefix MUST NOT collide in BitPack V5');
 
 // End-to-end NexoraSDK VM Mulberry32 parity between raw seed vs decoded BitPack seed and empty-seed parity
 const bootSdkSeed = (searchStr) => {
   const vmCtx = {
     window: {
-      location: { search: searchStr, pathname: '/games/active/cyber-runner/index.html', origin: 'https://nexoraplay.pages.dev' },
+      location: { search: searchStr, pathname: '/games/active/neon-knight/index.html', origin: 'https://nexoraplay.pages.dev' },
       addEventListener: () => {},
       removeEventListener: () => {},
       requestAnimationFrame: () => 1,
@@ -345,7 +345,7 @@ const bootSdkSeed = (searchStr) => {
   vm.runInNewContext(sdkSource, vmCtx);
   return vmCtx.window.NexoraSDK;
 };
-const sdkOrig = bootSdkSeed('?seed=cyber-runner-m3xyz9');
+const sdkOrig = bootSdkSeed('?seed=neon-knight-m3xyz9');
 const sdkBp = bootSdkSeed(`?seed=${bpDecA.seed}`);
 for (let step = 0; step < 10; step++) {
   assert.equal(sdkBp.random(), sdkOrig.random(), `Mulberry32 step ${step} must match identically after BitPack V5 roundtrip`);
@@ -399,8 +399,8 @@ for (let k = 140; k < 275; k++) {
   encodeBitPackToken(`custom-fifo-test-${k}`, 100, 'Ace', `s${k}`, 10000, now);
 }
 assert.equal(decodeBitPackToken(evictedTok), null, 'Old non-catalog custom slug must be evicted beyond MAX_CUSTOM_SLUGS');
-const catalogTokAfterFlood = encodeBitPackToken('tower-defense-neon', 500, 'Ace', 'cat1', 10000, now);
-assert.equal(decodeBitPackToken(catalogTokAfterFlood)?.gameId, 'tower-defense-neon', 'Catalog slugs must never be evicted by custom slug flood');
+const catalogTokAfterFlood = encodeBitPackToken('cyber-rogue', 500, 'Ace', 'cat1', 10000, now);
+assert.equal(decodeBitPackToken(catalogTokAfterFlood)?.gameId, 'cyber-rogue', 'Catalog slugs must never be evicted by custom slug flood');
 
 // Multi-byte emoji & CJK boundary safety (ZERO U+FFFD replacement characters)
 for (const uniName of ['🚀🔥👾🎮⚡', 'ケンジ侍👑']) {
@@ -444,16 +444,16 @@ const xssName = sanitizeNickname('<script>alert(1)</script>Ace<img src=x onerror
 assert(!xssName.includes('<') && !xssName.includes('script') && !xssName.includes('onerror') && !xssName.includes('\u202E') && !xssName.includes('\uFFFD'));
 assert(xssName.includes('Ace'), 'Valid text around stripped XSS tags should remain intact');
 
-const validUrl = 'https://nexoraplay.pages.dev/game/cyber-runner?seed=abc=1';
+const validUrl = 'https://nexoraplay.pages.dev/game/neon-knight?seed=abc=1';
 assert.equal(escapeHtml(validUrl), validUrl, 'escapeHtml must preserve / and = so URLs remain intact');
 assert(escapeHtml('<img onerror="alert(1)">').startsWith('&lt;img'), 'escapeHtml must encode angle brackets');
 assert(escapeAttribute('" onload="x').includes('&quot;'), 'escapeAttribute must escape double quotes');
 assert.equal(sanitizeUrl('javascript:alert(1)'), '#');
 assert.equal(sanitizeUrl('  data:text/html,<script>alert(1)</script>'), '#');
-assert.equal(sanitizeUrl('/game/cyber-runner'), '/game/cyber-runner');
+assert.equal(sanitizeUrl('/game/neon-knight'), '/game/neon-knight');
 assert.equal(sanitizeSeed('<script>foo</script>seed_1\u202E'), 'seed_1');
 assert.equal(sanitizeGameId('../etc/passwd'), '');
-assert.equal(sanitizeGameId('Cyber-Runner_2099'), 'cyber-runner_2099');
+assert.equal(sanitizeGameId('Neon-Knight_2099'), 'neon-knight_2099');
 
 // Unicode challenge URL roundtrip with createChallengeUrl / parseChallengeFromUrl
 const richUrl = await createChallengeUrl(gameId, 7777, 'Чемпион 🏆', 'seed%20test#1', now, 30000);
@@ -623,12 +623,12 @@ console.log(`✔ Test 11: fuzzySearch ReDoS clamp (${duration.toFixed(2)}ms) & a
         assert(closeCount >= 1, 'IDB connection must be closed cleanly');
       } else {
         const tsSeal = Date.now();
-        const seal = await mod.signScore('cyber-runner', 12345, tsSeal);
+        const seal = await mod.signScore('neon-knight', 12345, tsSeal);
         assert(typeof seal === 'string' && seal.length === 32, 'Timed-out signScore must fall back cleanly to device salt');
         assert(abortCount >= 1, 'Timed-out IDB put transaction must be aborted');
         // Wait past late oncomplete (580ms) to ensure cachedDeviceCryptoKey was NOT poisoned
         await new Promise((r) => setTimeout(r, 120));
-        assert.equal(await mod.verifyScore('cyber-runner', 12345, tsSeal, seal), true, 'Late IDB completion must NOT split-brain verifyScore');
+        assert.equal(await mod.verifyScore('neon-knight', 12345, tsSeal, seal), true, 'Late IDB completion must NOT split-brain verifyScore');
       }
     } finally {
       global.window = prevWin;

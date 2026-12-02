@@ -34,13 +34,13 @@ export class SearchView {
 
   _renderEmptyState() {
     return `
-      <div style="grid-column: 1 / -1; padding: 52px 20px; text-align: center; border-radius: var(--radius-md); width: 100%;" class="glass-panel">
-        <svg viewBox="0 0 24 24" width="44" height="44" fill="var(--text-dim)" aria-hidden="true" style="margin-bottom: 14px; display: inline-block;">
+      <div class="glass-panel empty-state-panel">
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true">
           <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
         </svg>
-        <h2 style="color: var(--text-high); font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; margin: 0 0 8px;">No Games Found</h2>
-        <p style="color: var(--text-medium); font-size: 0.9rem; margin: 0 auto; max-width: 440px;">No games matched "${escapeHtml(this.query)}". Try searching by genre, title, or browse the full catalog.</p>
-        <a href="/" data-link class="btn-cyber" style="display: inline-flex; margin-top: 18px;">Browse All Games</a>
+        <h2 class="player-section-subhead">No Games Found</h2>
+        <p class="player-sheet-body">No games matched "${escapeHtml(this.query)}". Try searching by genre, title, or browse the full catalog.</p>
+        <a href="/" data-link class="btn-cyber">Browse All Games</a>
       </div>
     `;
   }
@@ -57,12 +57,9 @@ export class SearchView {
 
     return `
       <div class="page-container">
-        <!-- Title bar -->
-        <h1 class="section-title" style="margin-top: 0;">
+        <h1 class="section-title">
           <span>${titleText}</span>
-          <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-dim); text-transform: none; font-family: var(--font-body);">
-            ${matchedGames.length} games matching
-          </span>
+          <span class="section-meta-count">${matchedGames.length} games matching</span>
         </h1>
 
         <div class="game-grid">
@@ -83,7 +80,7 @@ export class SearchView {
     const searchTitle = this.query ? `Search: "${this.query}" | ${SITE_CONFIG.name}` : `Search Free Games Online | ${SITE_CONFIG.name}`;
     const searchDesc = this.query 
       ? `Search results for "${this.query}" on ${SITE_CONFIG.name}. Play free instant HTML5 browser games.`
-      : `Search 50+ free instant HTML5 browser games on ${SITE_CONFIG.name}. Fast, responsive, and mobile-ready.`;
+      : `Search 16 curated free instant HTML5 browser games on ${SITE_CONFIG.name}. Fast, responsive, and mobile-ready.`;
     updatePageSEO(searchTitle, searchDesc, null, null);
 
     // Prevent indexing internal search result pages per Google Search Essentials

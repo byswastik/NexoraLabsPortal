@@ -129,7 +129,7 @@ async function testDatabase() {
 
   const { GAMES_DATABASE } = await import('file://' + dbPath.replace(/\\/g, '/'));
   assert(Array.isArray(GAMES_DATABASE), 'GAMES_DATABASE must be an Array');
-  assert(GAMES_DATABASE.length === 50, `GAMES_DATABASE must contain exactly 50 games`);
+  assert(GAMES_DATABASE.length === 16, 'GAMES_DATABASE must contain exactly 16 curated games');
   
   const ids = new Set();
   const validCategories = ['arcade', 'action', 'puzzle', 'racing'];
@@ -150,6 +150,12 @@ async function testDatabase() {
 
     const physicalHtml = path.join(rootDir, 'games/active', id, 'index.html');
     assert(fs.existsSync(physicalHtml), `Game file exists: games/active/${id}/index.html`);
+
+    const previewWebm = path.join(rootDir, 'public/previews', `${id}.webm`);
+    assert(fs.existsSync(previewWebm), `Game [${id}] real WebM hover preview exists: public/previews/${id}.webm`);
+
+    const thumbWebp = path.join(rootDir, 'public/thumbs', `${id}.webp`);
+    assert(fs.existsSync(thumbWebp), `Game [${id}] WebP thumbnail exists: public/thumbs/${id}.webp`);
 
     if (fs.existsSync(physicalHtml)) {
       const htmlContent = fs.readFileSync(physicalHtml, 'utf8');
@@ -255,14 +261,120 @@ function testComponents() {
   assert(playerCode.includes('QuestManager.recordPlayTime'), 'GamePlayer wires playtime heartbeat to QuestManager');
 }
 
-function testStylesAndPwa() {
-  console.log('\n--- MODULE 4: CSS AND PWA VALIDATION ---');
-  const cssPath = path.join(rootDir, 'portal/styles/main.css');
-  assert(fs.existsSync(cssPath), 'portal/styles/main.css exists');
-  if (fs.existsSync(cssPath)) {
-    const css = fs.readFileSync(cssPath, 'utf8');
-    assert(css.includes('--bg'), 'CSS includes theme variables');
+function stripCssComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function stripAtMediaReducedMotion(css) {
+  const re = /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{/gi;
+  let result = '';
+  let lastIndex = 0;
+  let match;
+  while ((match = re.exec(css)) !== null) {
+    result += css.slice(lastIndex, match.index);
+    let depth = 1;
+    let i = match.index + match[0].length;
+    while (i < css.length && depth > 0) {
+      if (css[i] === '{') depth++;
+      else if (css[i] === '}') depth--;
+      i++;
+    }
+    lastIndex = i;
+    re.lastIndex = i;
   }
+  result += css.slice(lastIndex);
+  return result;
+}
+
+function testStylesAndPwa() {
+  console.log('\n--- MODULE 4: CSS, ZERO-!IMPORTANT, ZERO-INLINE-STYLE & PWA VALIDATION ---');
+  const cssPath = path.join(rootDir, 'portal/styles/main.css');
+  const layersDir = path.join(rootDir, 'portal/styles/layers');
+  assert(fs.existsSync(cssPath), 'portal/styles/main.css exists');
+  assert(fs.existsSync(layersDir), 'portal/styles/layers directory exists');
+
+  let combinedCss = '';
+  const cssFiles = [];
+  if (fs.existsSync(cssPath)) {
+    cssFiles.push(cssPath);
+  }
+  if (fs.existsSync(layersDir)) {
+    const layerFiles = fs.readdirSync(layersDir)
+      .filter(f => f.endsWith('.css'))
+      .sort()
+      .map(f => path.join(layersDir, f));
+    assert(layerFiles.length > 0, 'portal/styles/layers contains modular cascade layer CSS files');
+    cssFiles.push(...layerFiles);
+  }
+
+  for (const file of cssFiles) {
+    combinedCss += '\n' + fs.readFileSync(file, 'utf8');
+  }
+
+  assert(combinedCss.includes('--bg-canvas'), 'Modular CSS defines --bg-canvas master surface token');
+  assert(combinedCss.includes('[data-theme="oled"]'), 'Modular CSS defines [data-theme="oled"] Midnight OLED theme');
+
+  // Zero !important Guardrail (GEMINI.md Rule 10)
+  const importantOffenders = [];
+  for (const file of cssFiles) {
+    const rel = path.relative(rootDir, file).replace(/\\/g, '/');
+    let stripped = stripCssComments(fs.readFileSync(file, 'utf8'));
+    stripped = stripped.replace(/\.hidden\s*,\s*\[hidden\]\s*\{\s*display\s*:\s*none\s*!important\s*;?\s*\}/gi, '');
+    stripped = stripAtMediaReducedMotion(stripped);
+    const remaining = stripped.match(/!important/gi);
+    if (remaining && remaining.length > 0) {
+      importantOffenders.push(`${rel} (${remaining.length})`);
+    }
+  }
+  assert(
+    importantOffenders.length === 0,
+    `Zero !important Guardrail: 0 disallowed !important declarations remain${importantOffenders.length ? ' (offenders: ' + importantOffenders.join(', ') + ')' : ''}`
+  );
+
+  // Zero Inline Layout style="..." Guardrail (GEMINI.md Rule 10)
+  const portalTemplateFiles = [
+    'portal/components/Header.js',
+    'portal/components/GameCard.js',
+    'portal/components/Footer.js',
+    'portal/components/MobileNav.js',
+    'portal/pages/Home.js',
+    'portal/pages/Category.js',
+    'portal/pages/Favorites.js',
+    'portal/pages/Search.js',
+    'portal/pages/Tag.js',
+    'portal/pages/NotFound.js',
+    'portal/pages/Legal.js',
+    'portal/pages/GamePlayer.js',
+    'portal/components/ConsentBanner.js',
+    'portal/components/CommandPalette.js',
+    'portal/components/DailyQuestsModal.js',
+    'portal/components/PwaPrompt.js',
+    'portal/components/ShareCardModal.js',
+    'portal/components/Leaderboard.js',
+    'portal/components/Reviews.js',
+    'portal/components/NextGameDrawer.js'
+  ];
+
+  const inlineStyleOffenders = [];
+  for (const relPath of portalTemplateFiles) {
+    const fullPath = path.join(rootDir, relPath);
+    assert(fs.existsSync(fullPath), `Portal template file exists: ${relPath}`);
+    if (!fs.existsSync(fullPath)) continue;
+    const cleanJs = stripJsComments(fs.readFileSync(fullPath, 'utf8'));
+    const styleAttrRe = /\bstyle\s*=\s*(["'])([\s\S]*?)\1/g;
+    let m;
+    while ((m = styleAttrRe.exec(cleanJs)) !== null) {
+      const decls = m[2].split(';').map(s => s.trim()).filter(Boolean);
+      const onlyCssVars = decls.length > 0 && decls.every(d => /^--[a-zA-Z0-9_-]+\s*:/.test(d));
+      if (!onlyCssVars) {
+        inlineStyleOffenders.push(`${relPath}: style="${m[2].slice(0, 60)}"`);
+      }
+    }
+  }
+  assert(
+    inlineStyleOffenders.length === 0,
+    `Zero Inline Layout style="..." Guardrail across 20 portal templates${inlineStyleOffenders.length ? ' (offenders: ' + inlineStyleOffenders.slice(0, 5).join('; ') + ')' : ''}`
+  );
 
   const manifestPath = path.join(rootDir, 'public', 'manifest.webmanifest');
   assert(fs.existsSync(manifestPath), 'manifest.webmanifest exists');
@@ -289,6 +401,8 @@ function testProductionSync() {
     'dist/sitemap.xml',
     'dist/robots.txt',
     'dist/sw.js',
+    'dist/_routes.json',
+    'dist/previews/neon-drift-3d.webm',
     'dist/games/shared/nexora-sdk.js',
     'dist/games/shared/protocol.js'
   ];

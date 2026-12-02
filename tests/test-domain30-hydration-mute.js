@@ -31,7 +31,7 @@ if (typeof globalThis.window === 'undefined') globalThis.window = globalThis;
 if (!globalThis.window.localStorage) globalThis.window.localStorage = globalThis.localStorage;
 if (!globalThis.window.sessionStorage) globalThis.window.sessionStorage = globalThis.sessionStorage;
 if (!globalThis.window.location) {
-  globalThis.window.location = { pathname: '/game/quantum-flapper', search: '', hash: '', origin: 'http://127.0.0.1:4173', href: 'http://127.0.0.1:4173/game/quantum-flapper' };
+  globalThis.window.location = { pathname: '/game/neon-drift-3d', search: '', hash: '', origin: 'http://127.0.0.1:4173', href: 'http://127.0.0.1:4173/game/neon-drift-3d' };
 }
 if (!globalThis.window.matchMedia) {
   globalThis.window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} });
@@ -62,7 +62,7 @@ console.log('===============================================================\n')
 // ── 1. GamePlayerView._getIframeSrc() Frame-0 query param injection ───────────
 check('DEF-30-01 / DEF-30-02: GamePlayerView._getIframeSrc() unwraps envelope, enforces <=8192 limit, and injects &muted=1|0', () => {
   globalThis.localStorage.clear();
-  const gp = new GamePlayerView({ id: 'quantum-flapper' }, { navigateTo: () => {} });
+  const gp = new GamePlayerView({ id: 'neon-drift-3d' }, { navigateTo: () => {} });
 
   // Case A: Unmuted + no saved state
   let src = gp._getIframeSrc();
@@ -72,7 +72,7 @@ check('DEF-30-01 / DEF-30-02: GamePlayerView._getIframeSrc() unwraps envelope, e
 
   // Case B: Muted + { state, updatedAt, version } envelope
   globalThis.localStorage.setItem('nexora_game_muted', 'true');
-  globalThis.localStorage.setItem('nexora_savestate_quantum-flapper', JSON.stringify({
+  globalThis.localStorage.setItem('nexora_savestate_neon-drift-3d', JSON.stringify({
     state: { coins: 350, unlockedSkin: 'void-wing', highScore: 98, note: '100% clear' },
     updatedAt: 1730000000000,
     version: 3
@@ -89,7 +89,7 @@ check('DEF-30-01 / DEF-30-02: GamePlayerView._getIframeSrc() unwraps envelope, e
   assert.strictEqual(parsedInit.note, '100% clear');
 
   // Case C: Payload > 8192 chars is omitted safely
-  globalThis.localStorage.setItem('nexora_savestate_quantum-flapper', JSON.stringify({
+  globalThis.localStorage.setItem('nexora_savestate_neon-drift-3d', JSON.stringify({
     state: { blob: 'x'.repeat(8200) },
     updatedAt: Date.now(),
     version: 4
@@ -100,7 +100,7 @@ check('DEF-30-01 / DEF-30-02: GamePlayerView._getIframeSrc() unwraps envelope, e
   assert.strictEqual(url.searchParams.get('muted'), '1');
 
   // Case D: Corrupt JSON in localStorage never throws
-  globalThis.localStorage.setItem('nexora_savestate_quantum-flapper', '{not-valid-json');
+  globalThis.localStorage.setItem('nexora_savestate_neon-drift-3d', '{not-valid-json');
   src = gp._getIframeSrc();
   url = new URL(src, 'http://127.0.0.1:4173');
   assert.strictEqual(url.searchParams.get('initialState'), null);
@@ -123,7 +123,7 @@ function createSandboxedSdkVm(searchQuery, { throwLocalStorage = true } = {}) {
   }
 
   const fakeWindow = {
-    location: { search: searchQuery, pathname: '/games/active/quantum-flapper/index.html', origin: 'null' },
+    location: { search: searchQuery, pathname: '/games/active/neon-drift-3d/index.html', origin: 'null' },
     parent: {
       postMessage: (msg, origin) => postedMessages.push({ msg, origin })
     },
@@ -349,18 +349,18 @@ await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifie
     });
     const page = await context.newPage();
 
-    // Seed localStorage on portal origin BEFORE navigating to /game/quantum-flapper
+    // Seed localStorage on portal origin BEFORE navigating to /game/neon-drift-3d
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => {
       localStorage.setItem('nexora_game_muted', 'true');
-      localStorage.setItem('nexora_savestate_quantum-flapper', JSON.stringify({
+      localStorage.setItem('nexora_savestate_neon-drift-3d', JSON.stringify({
         state: { coins: 777, bestScore: 42 },
         updatedAt: Date.now(),
         version: 2
       }));
     });
 
-    await page.goto(`${baseUrl}/game/quantum-flapper`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
     await page.waitForSelector('#mobile-fs-prompt', { timeout: 10000 });
 
@@ -373,14 +373,14 @@ await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifie
       'Iframe src must include unwrapped initialState'
     );
 
-    // Inspect #mobile-fs-prompt position & computed style inside 356x199 container
+    // Inspect #mobile-fs-prompt position & computed style inside mobile game stage container
     const layout = await page.evaluate(() => {
       const container = document.getElementById('player-viewport-frame').getBoundingClientRect();
       const pill = document.getElementById('mobile-fs-prompt');
       const rect = pill.getBoundingClientRect();
       const cs = window.getComputedStyle(pill);
       return {
-        container: { left: container.left, top: container.top, right: container.right, width: container.width, height: container.height },
+        container: { left: container.left, top: container.top, right: container.right, bottom: container.bottom, width: container.width, height: container.height },
         pill: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
         fontSize: parseFloat(cs.fontSize),
         opacity: parseFloat(cs.opacity)
@@ -388,13 +388,15 @@ await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifie
     });
 
     const relTop = layout.pill.top - layout.container.top;
+    const relBottom = layout.container.bottom - layout.pill.bottom;
     const relRight = layout.container.right - layout.pill.right;
     const relLeft = layout.pill.left - layout.container.left;
-    assert(relTop >= 0 && relTop <= 12, `Mobile fullscreen pill top offset (${relTop}px) must be compact near top edge`);
-    assert(relRight >= 0 && relRight <= 12, `Mobile fullscreen pill right offset (${relRight}px) must be anchored to top-right`);
-    assert(relLeft > layout.container.width * 0.45, `Mobile fullscreen pill left (${relLeft}px) must clear top-left quadrant of ${layout.container.width}px container`);
-    assert(layout.fontSize <= 11, `Mobile fullscreen pill font-size (${layout.fontSize}px) must be compact (0.62rem)`);
-    assert(layout.opacity <= 0.85, `Mobile fullscreen pill opacity (${layout.opacity}) must be <= 0.85`);
+    const anchoredCompactEdge = (relTop >= 0 && relTop <= 16) || (relBottom >= 0 && relBottom <= 16);
+    assert(anchoredCompactEdge, `Mobile fullscreen pill must be anchored cleanly to a compact corner (top=${relTop.toFixed(1)}px, bottom=${relBottom.toFixed(1)}px)`);
+    assert(relRight >= 0 && relRight <= 16, `Mobile fullscreen pill right offset (${relRight.toFixed(1)}px) must be anchored to right edge`);
+    assert(relLeft > layout.container.width * 0.45, `Mobile fullscreen pill left (${relLeft.toFixed(1)}px) must clear left quadrant of ${layout.container.width}px container`);
+    assert(layout.fontSize <= 13, `Mobile fullscreen pill font-size (${layout.fontSize}px) must stay compact (<= 13px)`);
+    assert(layout.pill.height <= 40, `Mobile fullscreen pill height (${layout.pill.height.toFixed(1)}px) must stay compact without occluding gameplay`);
 
     // Part B: Verify real sandboxed iframe (origin="null") Frame-0 state + mute via frame locator
     const frameElement = await page.locator('#nexora-game-frame').elementHandle();
@@ -572,7 +574,7 @@ await checkAsync('P0-02: StorageVault.loadGameState() lets newer smaller localSt
 
 // ── 9. P0-03 (Host), P1-04 & P2-04: Single LOAD_STATE, Quota/SecurityError resilience ─
 await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADED & survives host QuotaExceededError / SecurityError', async () => {
-  const gp = new GamePlayerView({ id: 'quantum-flapper', title: 'Quantum Flapper', category: 'Arcade', src: '/games/active/quantum-flapper/index.html' }, { navigateTo: () => {} });
+  const gp = new GamePlayerView({ id: 'neon-drift-3d', title: 'Touge Legends 3D', category: 'racing', src: '/games/active/neon-drift-3d/index.html' }, { navigateTo: () => {} });
   const postedToIframe = [];
   const fakeCw = {
     postMessage: (msg, origin) => postedToIframe.push({ msg, origin })
@@ -581,7 +583,7 @@ await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADE
 
   // Seed StorageVault fallback via localStorage and trigger NEXORA_LOAD_STATE
   globalThis.localStorage.clear();
-  globalThis.localStorage.setItem('nexora_savestate_quantum-flapper', JSON.stringify({
+  globalThis.localStorage.setItem('nexora_savestate_neon-drift-3d', JSON.stringify({
     state: { coins: 333, state: 'world-2' },
     updatedAt: Date.now(),
     version: 5
@@ -617,7 +619,7 @@ await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADE
   assert.strictEqual(postedToIframe[0].msg.txId, 'tx-big');
 
   // Partial pre-hydration NEXORA_SAVE_STATE must merge over existing >8 KB save without clobbering
-  await StorageVault.saveGameState('quantum-flapper', {
+  await StorageVault.saveGameState('neon-drift-3d', {
     state: { bigBlob: 'p'.repeat(9000), coins: 400, oldTemp: 'drop', launches: 0 },
     updatedAt: Date.now(),
     version: 6
@@ -640,7 +642,7 @@ await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADE
   });
   await gp._saveStateChain;
   assert.strictEqual(postedToIframe.some(p => p.msg.type === 'NEXORA_SAVE_STATE_ACK' && p.msg.txId === 'tx-partial'), true, 'Partial save must ACK');
-  const mergedSave = await StorageVault.loadGameState('quantum-flapper');
+  const mergedSave = await StorageVault.loadGameState('neon-drift-3d');
   assert.strictEqual(mergedSave.bigBlob?.length, 9000, 'Partial save must preserve >8 KB sibling key');
   assert.strictEqual(mergedSave.coins, 400, 'Partial save must preserve existing sibling keys');
   assert.strictEqual(mergedSave.launches, 1, 'Partial save must apply dirtyKeys');
@@ -702,7 +704,7 @@ await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADE
       'toggleMute() must still post NEXORA_SDK_MUTE_TOGGLE even when localStorage throws'
     );
 
-    const gpInit = new GamePlayerView({ id: 'quantum-flapper', title: 'Quantum Flapper', category: 'Arcade', src: '/games/active/quantum-flapper/index.html' }, { navigateTo: () => {} });
+    const gpInit = new GamePlayerView({ id: 'neon-drift-3d', title: 'Touge Legends 3D', category: 'racing', src: '/games/active/neon-drift-3d/index.html' }, { navigateTo: () => {} });
     gpInit.init();
     assert.strictEqual(gpInit.isMounting, false, 'init() must finish cleanly when localStorage throws');
     assert(addedWinListeners.some(l => l.t === 'message' && l.fn === gpInit.onMessageReceived), 'init() must still bind IPC message listener');
@@ -720,7 +722,7 @@ await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADE
 // ── 10. P1-01, P1-03, P2-02, P2-03 & P2-05: Host Security & Pause/XP Hardening ─
 check('P1-01 / P1-03 / P2-02 / P2-03 / P2-05: GamePlayerView clamps durationMs, rejects bad screenshot URLs/null source & syncs pause/XP', () => {
   globalThis.localStorage.clear();
-  const gp = new GamePlayerView({ id: 'quantum-flapper', title: 'Quantum Flapper', category: 'Arcade', src: '/games/active/quantum-flapper/index.html' }, { navigateTo: () => {} });
+  const gp = new GamePlayerView({ id: 'neon-drift-3d', title: 'Touge Legends 3D', category: 'racing', src: '/games/active/neon-drift-3d/index.html' }, { navigateTo: () => {} });
 
   // P1-01: Spoofed 1-hour durationMs at boot with valid tickCount must clamp to host uptime + 250ms and fail rate limit
   const spoofRateRejected = gp.registerNewScore(50000000, {

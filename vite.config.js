@@ -19,11 +19,16 @@ function copyStaticGamesAndSwPlugin() {
         fs.copyFileSync(offlineSrc, offlineDest);
       }
 
-      // Recursively copy games/active and games/shared into dist/games/
-      const gamesSrc = path.resolve(rootDir, 'games');
-      const gamesDest = path.resolve(distDir, 'games');
-      if (fs.existsSync(gamesSrc)) {
-        fs.cpSync(gamesSrc, gamesDest, { recursive: true, force: true });
+      // Copy ONLY games/active and games/shared into dist/games/
+      const activeSrc = path.resolve(rootDir, 'games/active');
+      const activeDest = path.resolve(distDir, 'games/active');
+      if (fs.existsSync(activeSrc)) {
+        fs.cpSync(activeSrc, activeDest, { recursive: true, force: true });
+      }
+      const sharedSrc = path.resolve(rootDir, 'games/shared');
+      const sharedDest = path.resolve(distDir, 'games/shared');
+      if (fs.existsSync(sharedSrc)) {
+        fs.cpSync(sharedSrc, sharedDest, { recursive: true, force: true });
       }
 
       // Copy sw.js and inject production hashed asset bundles into PRECACHE_SHELL
@@ -53,7 +58,7 @@ function copyStaticGamesAndSwPlugin() {
             .slice(0, 8);
           swContent = swContent.replace(
             /const SHELL_VERSION = '[^']+';/,
-            `const SHELL_VERSION = 'v2.2.0-${buildHash}';`
+            `const SHELL_VERSION = 'v2.3.0-${buildHash}';`
           );
         }
         fs.writeFileSync(swDest, swContent, 'utf8');

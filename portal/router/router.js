@@ -28,6 +28,7 @@ export class Router {
     this._activeViewTransition = null;
     this._activeHistoryKey = null;
     this._hasMountedInitialRoute = false;
+    this._pendingCardMorph = false;
 
     // Bounded LRU Scroll Cache (Max 50 entries)
     this.scrollCache = new Map();
@@ -163,6 +164,21 @@ export class Router {
 
       // Auto-prefix relative links with active locale if not in default English (DEF-I18N-02)
       const { locale, cleanPath } = this._decomposeLocalePath(targetUrl.pathname);
+
+      // View Transitions API shared-element morph tagging (clear old tags first)
+      this._pendingCardMorph = false;
+      if (typeof document !== 'undefined') {
+        document.querySelectorAll('.game-card').forEach(el => {
+          if (el.style?.viewTransitionName) el.style.viewTransitionName = '';
+        });
+        const sourceCard = typeof anchor.closest === 'function' ? anchor.closest('.game-card') : null;
+        if (sourceCard && cleanPath.startsWith('/game/')) {
+          sourceCard.style.viewTransitionName = 'active-game-stage';
+          this._lastGameIdForTransition = cleanPath.split('/').filter(Boolean).pop() || null;
+          this._pendingCardMorph = true;
+        }
+      }
+
       const activeLocale = typeof i18n !== 'undefined' ? i18n.getLocale() : DEFAULT_LOCALE;
 
       let finalPath = targetUrl.pathname;
@@ -500,6 +516,16 @@ export class Router {
       this.currentView = candidateView;
       this.currentPath = path;
 
+      // Return morph: if returning from /game/:id to a grid containing that game card, tag it for reverse morph
+      if (!path.startsWith('/game/') && this._lastGameIdForTransition && typeof this.mountNode.querySelector === 'function') {
+        const safeId = String(this._lastGameIdForTransition).replace(/[^a-zA-Z0-9_-]/g, '');
+        const returnCard = this.mountNode.querySelector(`.game-card[data-game-id="${safeId}"]`);
+        if (returnCard) {
+          returnCard.style.viewTransitionName = 'active-game-stage';
+        }
+        this._lastGameIdForTransition = null;
+      }
+
       // Initialize view logic
       if (typeof this.currentView.init === 'function') {
         try {
@@ -549,12 +575,15 @@ export class Router {
       analytics.trackPageView(path);
     };
 
-    const isGameRoute = /^\/game\//i.test(path);
     const isInitialColdLoad = !this._hasMountedInitialRoute;
+    const useCardMorph = Boolean(!path.startsWith('/game/') && (this._pendingCardMorph || this._lastGameIdForTransition));
+    this._pendingCardMorph = false;
+
     if (
-      !isGameRoute &&
       !isInitialColdLoad &&
+      useCardMorph &&
       typeof document !== 'undefined' &&
+      document.visibilityState === 'visible' &&
       typeof document.startViewTransition === 'function' &&
       typeof window !== 'undefined' &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -582,6 +611,12 @@ export class Router {
                 this._activeViewTransition = null;
               }
             });
+          }
+          if (vt.updateCallbackDone) {
+            await Promise.race([
+              vt.updateCallbackDone.catch(() => {}),
+              new Promise(r => setTimeout(r, 80))
+            ]);
           }
         }
       } catch (_) {
@@ -674,14 +709,11 @@ export class Router {
     const returnHref = this.localizePath('/');
 
     this.mountNode.innerHTML = `
-      <div class="page-container" style="max-width: 600px; margin: 60px auto; text-align: center; padding: 24px;">
-        <div class="glass-panel" style="padding: 40px; border-radius: 16px; border: 1px solid rgba(255, 0, 122, 0.3);">
-          <div style="font-size: 3rem; margin-bottom: 16px;">⚠️</div>
-          <h2 style="color: #ffffff; font-size: 1.6rem; font-weight: 700; margin-bottom: 8px;">${title}</h2>
-          <p style="color: var(--text-dim); font-size: 0.95rem; line-height: 1.6; margin-bottom: 24px;">
-            ${desc}
-          </p>
-          <a href="${returnHref}" data-link class="btn-cyber" style="display: inline-block; padding: 12px 28px; text-decoration: none;">
+      <div class="page-container legal-page-container">
+        <div class="glass-panel category-hero-card">
+          <div class="player-section-heading">${title}</div>
+          <p class="player-sheet-body">${desc}</p>
+          <a href="${returnHref}" data-link class="btn-cyber">
             ${returnBtn}
           </a>
         </div>

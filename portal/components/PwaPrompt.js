@@ -156,37 +156,36 @@ export function showCustomPwaPrompt(force = false) {
   const previousActiveElement = document.activeElement;
   const modal = document.createElement('div');
   modal.id = 'pwa-install-modal';
-  modal.className = 'profile-modal-overlay';
-  modal.style.zIndex = '9999';
+  modal.className = 'profile-modal-overlay pwa-modal-overlay';
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
   modal.setAttribute('aria-labelledby', 'pwa-prompt-title');
 
   modal.innerHTML = `
-    <div class="profile-modal-box" style="text-align: center; max-width: 420px; animation: cyberFadeInSlide 0.35s ease-out;">
+    <div class="profile-modal-box pwa-modal-box">
       <button class="profile-modal-close" id="pwa-close-btn" aria-label="Dismiss install prompt" title="Dismiss">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
       </button>
 
-      <div style="margin-bottom: 16px;">
-        <svg viewBox="0 0 24 24" width="56" height="56" fill="var(--accent-cyan)" style="filter: drop-shadow(0 0 12px rgba(0, 243, 255, 0.4));">
+      <div class="pwa-icon-wrap">
+        <svg class="pwa-cloud-icon" viewBox="0 0 24 24" width="56" height="56">
           <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
         </svg>
       </div>
 
-      <h2 id="pwa-prompt-title" style="font-size: 1.4rem; font-weight: 800; margin-bottom: 8px; color: var(--text-high);">
-        Install <span style="color: var(--accent-cyan);">NexoraPlay</span>
+      <h2 id="pwa-prompt-title" class="pwa-prompt-title">
+        Install <span class="pwa-brand-accent">NexoraPlay</span>
       </h2>
 
-      <p style="color: var(--text-medium); font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px;">
-        Get instant fullscreen gaming, zero lag, and full access to our 50+ game Offline Vault on Chromebook, desktop, and mobile.
+      <p class="pwa-prompt-desc">
+        Get instant fullscreen gaming, zero lag, and full access to our 16-game Offline Vault on Chromebook, desktop, and mobile.
       </p>
 
-      <button id="pwa-install-btn" class="btn-cyber-3d" style="width: 100%; justify-content: center; margin-bottom: 10px; font-size: 1rem; padding: 12px 20px;">
+      <button id="pwa-install-btn" class="btn-cyber-3d pwa-install-btn">
         INSTALL APP
       </button>
 
-      <button id="pwa-decline-btn" style="background: none; border: none; color: var(--text-dim); font-size: 0.85rem; cursor: pointer; padding: 8px;">
+      <button id="pwa-decline-btn" class="pwa-decline-btn">
         Maybe Later
       </button>
     </div>
@@ -220,7 +219,7 @@ export function showCustomPwaPrompt(force = false) {
     document.removeEventListener('keydown', keyHandler);
     snoozePrompt(snoozeDays);
     isPromptActive = false;
-    modal.style.opacity = '0';
+    modal.classList.add('pwa-dismissing');
     if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
       try { previousActiveElement.focus(); } catch (_) {}
     }
@@ -247,7 +246,7 @@ export function showCustomPwaPrompt(force = false) {
       dismiss(1);
       return;
     }
-    modal.style.display = 'none';
+    modal.classList.add('hidden');
     try {
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
@@ -276,22 +275,21 @@ export function showIosSafariSheet() {
   const previousActiveElement = document.activeElement;
   const sheet = document.createElement('div');
   sheet.id = 'ios-pwa-sheet';
-  sheet.className = 'profile-modal-overlay';
-  sheet.style.zIndex = '9999';
+  sheet.className = 'profile-modal-overlay pwa-modal-overlay';
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-modal', 'true');
 
   sheet.innerHTML = `
-    <div class="profile-modal-box" style="text-align: center; max-width: 360px; animation: cyberFadeInSlide 0.3s ease-out;">
-      <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px; color: var(--text-high);">Install NexoraPlay on iOS</h3>
-      <p style="color: var(--text-medium); font-size: 0.9rem; line-height: 1.4; margin-bottom: 16px;">
+    <div class="profile-modal-box pwa-ios-box">
+      <h3 class="pwa-ios-title">Install NexoraPlay on iOS</h3>
+      <p class="pwa-ios-desc">
         Enjoy fullscreen play and offline games on your iPhone or iPad in 2 quick steps:
       </p>
-      <div style="background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 12px; text-align: left; margin-bottom: 16px; font-size: 0.9rem; line-height: 1.6;">
-        <div>1. Tap the <strong>Share</strong> button <span style="font-size: 1.2rem;">⎋</span> at the bottom of Safari.</div>
-        <div>2. Scroll down and tap <strong>Add to Home Screen</strong> <span style="font-size: 1.2rem;">⊞</span>.</div>
+      <div class="pwa-ios-steps">
+        <div>1. Tap the <strong>Share</strong> button <span class="pwa-ios-glyph">⎋</span> at the bottom of Safari.</div>
+        <div>2. Scroll down and tap <strong>Add to Home Screen</strong> <span class="pwa-ios-glyph">⊞</span>.</div>
       </div>
-      <button class="btn-cyber-3d" id="ios-sheet-close" style="width: 100%; justify-content: center;">
+      <button class="btn-cyber-3d pwa-ios-close-btn" id="ios-sheet-close">
         GOT IT
       </button>
     </div>
@@ -301,7 +299,7 @@ export function showIosSafariSheet() {
 
   const dismissIos = () => {
     document.removeEventListener('keydown', iosKeyHandler);
-    sheet.style.opacity = '0';
+    sheet.classList.add('pwa-dismissing');
     if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
       try { previousActiveElement.focus(); } catch (_) {}
     }

@@ -84,26 +84,24 @@ export function renderSidebar(activePath = '/') {
     }).join('');
   } else {
     scoresListMarkup = `
-      <div style="text-align: center; color: var(--text-dim); padding: 6px 0; font-size: 0.65rem; font-style: italic;">
-        ${escapeHtml(i18n.t('common.no_games_played'))}
+      <div class="scoreboard-item">
+        <span>${escapeHtml(i18n.t('common.no_games_played'))}</span>
       </div>
     `;
   }
 
   return `
-    <aside class="sidebar" id="sidebar-node">
-      <!-- Brand Header & Tablet Drawer Close -->
-      <div class="sidebar-brand-row" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-        <a href="/" data-link class="brand-logo" style="display: flex; align-items: center; gap: 10px;">
-          <img src="/assets/logo-sm.webp" alt="NexoraPlay" width="28" height="28" decoding="async" style="height: 28px; width: 28px; border-radius: 6px;">
-          <span class="brand-wordmark" dir="ltr" style="display: inline-flex; align-items: center;">NEXORA<span>PLAY</span></span>
+    <aside class="sidebar" id="sidebar-node" aria-label="Player Vault &amp; Navigation">
+      <div class="sidebar-brand-row">
+        <a href="/" data-link class="brand-logo-link">
+          <img src="/assets/logo-sm.webp" alt="NexoraPlay" width="28" height="28" decoding="async" class="brand-logo-img">
+          <span class="brand-wordmark" dir="ltr">Nexora<span class="brand-wordmark-accent">Play</span></span>
         </a>
         <button type="button" id="sidebar-drawer-close" class="sidebar-drawer-close" aria-label="Close navigation menu" title="Close menu">&times;</button>
       </div>
 
-      <!-- Primary Navigation Links -->
       <nav aria-label="Main Navigation">
-        <ul class="nav-menu" style="margin-top: 0;">
+        <ul class="nav-menu">
           <li>
             <a href="/" data-link class="nav-link ${activePath === '/' ? 'active' : ''}"${activePath === '/' ? ' aria-current="page"' : ''}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
@@ -119,33 +117,31 @@ export function renderSidebar(activePath = '/') {
         </ul>
       </nav>
 
-      <!-- Category Filter Header -->
       <div class="sidebar-category-label">
         ${escapeHtml(i18n.t('sidebar.categories_label'))}
       </div>
-      
+
       <nav aria-label="${escapeAttribute(i18n.t('sidebar.categories_label'))}">
-        <ul class="nav-menu" style="margin-top: 8px;">
+        <ul class="nav-menu">
           ${categoryMarkup}
         </ul>
       </nav>
 
-      <!-- Player Profile Card -->
       <div class="profile-card" title="${escapeAttribute(i18n.t('sidebar.profile_card_title'))}">
         <div class="profile-card-header">
           <button type="button" id="profile-avatar-btn" class="profile-avatar-wrapper" aria-label="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}" title="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}">
             ${avatarSvg}
           </button>
           <div class="profile-info-column">
-            <div class="profile-name-row" style="display: flex; align-items: center; min-width: 0;">
-              <input 
-                type="text" 
-                class="profile-username-input" 
-                value="${escapeAttribute(profile.username)}" 
-                id="profile-name-input" 
+            <div class="profile-name-row">
+              <input
+                type="text"
+                class="profile-username-input"
+                value="${escapeAttribute(profile.username)}"
+                id="profile-name-input"
                 aria-label="${escapeAttribute(i18n.t('sidebar.username_aria'))}"
-                maxlength="15" 
-                title="${escapeAttribute(i18n.t('sidebar.username_aria'))}" 
+                maxlength="15"
+                title="${escapeAttribute(i18n.t('sidebar.username_aria'))}"
               />
             </div>
             <div class="profile-xp-stats">
@@ -158,67 +154,57 @@ export function renderSidebar(activePath = '/') {
           </div>
         </div>
         <div class="profile-xp-bar-container">
-          <div class="profile-xp-bar-fill" style="width: ${profile.xpPercentage}%"></div>
+          <div class="profile-xp-bar-fill" style="--xp-pct: ${profile.xpPercentage}%;"></div>
         </div>
 
-        <!-- Collapsible Scoreboard Widget -->
         <div class="scoreboard-container">
           <button type="button" class="scoreboard-section-title" id="scoreboard-toggle" aria-expanded="false" aria-controls="scoreboard-scores-list">
-            <span>${escapeHtml(i18n.t('sidebar.high_scores'))} <span class="sidebar-count-pill" style="opacity:0.75;font-weight:700;">(${scoreEntries.length})</span></span>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" id="scoreboard-chevron" style="transform: rotate(0deg); transition: transform 0.2s;">
+            <span>${escapeHtml(i18n.t('sidebar.high_scores'))} <span class="sidebar-count-pill">(${scoreEntries.length})</span></span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" id="scoreboard-chevron">
               <path d="M7 10l5 5 5-5H7z"/>
             </svg>
           </button>
-          <div class="scoreboard-list" id="scoreboard-scores-list" style="display: none;">
+          <div class="scoreboard-list hidden" id="scoreboard-scores-list">
             ${scoresListMarkup}
           </div>
         </div>
 
-        <!-- Global Quests Widget -->
-        <div class="scoreboard-container" style="margin-top: 8px;">
+        <div class="scoreboard-container">
           <button type="button" class="scoreboard-section-title" id="quests-toggle" aria-expanded="false" aria-controls="quests-list">
-            <span>${escapeHtml(i18n.t('sidebar.daily_quests'))} <span class="sidebar-count-pill" style="opacity:0.75;font-weight:700;">(${questsDone}/${questsTotal})</span></span>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" id="quests-chevron" style="transform: rotate(0deg); transition: transform 0.2s;">
+            <span>${escapeHtml(i18n.t('sidebar.daily_quests'))} <span class="sidebar-count-pill">(${questsDone}/${questsTotal})</span></span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" id="quests-chevron">
               <path d="M7 10l5 5 5-5H7z"/>
             </svg>
           </button>
-          <div class="scoreboard-list" id="quests-list" style="display: none;">
-            <!-- Rendered by JS -->
-          </div>
+          <div class="scoreboard-list hidden" id="quests-list"></div>
         </div>
 
-        <!-- Reset Data Trigger -->
         <div class="profile-reboot-wrapper">
           <button type="button" id="profile-reboot-btn" class="profile-reboot-btn" title="${escapeAttribute(i18n.t('sidebar.reset_title'))}" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8c-.45-.83-.7-1.79-.7-2.8 0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"/></svg>
+            <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><path d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8c-.45-.83-.7-1.79-.7-2.8 0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"/></svg>
             ${escapeHtml(i18n.t('sidebar.reset_data'))}
           </button>
         </div>
       </div>
 
-      <!-- Player Recent Personal Bests & Activity Feed (Hidden until user records exist per GEMINI.md Rule 10) -->
-      <div class="scoreboard-container" id="recent-records-section" style="margin-bottom: 16px; display: none;">
+      <div class="scoreboard-container hidden" id="recent-records-section">
         <div class="scoreboard-section-title">
           <span>${escapeHtml(i18n.t('sidebar.recent_records'))}</span>
         </div>
-        <div class="social-feed-list" id="social-feed-list" style="max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; position: relative;">
-          <!-- Populated with real personal bests & achievements from localStorage -->
-        </div>
+        <div class="social-feed-list" id="social-feed-list"></div>
       </div>
 
-      <!-- Persistent Sidebar PWA Install Affordance (DEF-24-14) -->
-      <button type="button" id="sidebar-install-btn" class="sidebar-install-btn" style="display: none;" title="${escapeAttribute(i18n.t('sidebar.install_app'))}" aria-label="${escapeAttribute(i18n.t('sidebar.install_app'))}">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="flex-shrink:0;"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+      <button type="button" id="sidebar-install-btn" class="header-action-btn pwa-install-pill hidden" title="${escapeAttribute(i18n.t('sidebar.install_app'))}" aria-label="${escapeAttribute(i18n.t('sidebar.install_app'))}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
         <span>${escapeHtml(i18n.t('sidebar.install_app'))}</span>
       </button>
 
-      <!-- Portal Footer Info -->
       <div class="sidebar-footer">
-        <div class="sidebar-legal-links" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; font-size: 0.76rem; color: var(--text-dim);">
-          <a href="/privacy" data-link style="color: var(--text-dim); text-decoration: none;">${escapeHtml(i18n.t('sidebar.privacy'))}</a> &bull;
-          <a href="/terms" data-link style="color: var(--text-dim); text-decoration: none;">${escapeHtml(i18n.t('sidebar.terms'))}</a> &bull;
-          <a href="/about" data-link style="color: var(--text-dim); text-decoration: none;">${escapeHtml(i18n.t('sidebar.about'))}</a> &bull;
-          <a href="/dmca" data-link style="color: var(--text-dim); text-decoration: none;">${escapeHtml(i18n.t('sidebar.dmca'))}</a>
+        <div class="sidebar-legal-links">
+          <a href="/privacy" data-link>${escapeHtml(i18n.t('sidebar.privacy'))}</a> &bull;
+          <a href="/terms" data-link>${escapeHtml(i18n.t('sidebar.terms'))}</a> &bull;
+          <a href="/about" data-link>${escapeHtml(i18n.t('sidebar.about'))}</a> &bull;
+          <a href="/dmca" data-link>${escapeHtml(i18n.t('sidebar.dmca'))}</a>
         </div>
         &copy; 2026 NexoraPlay
       </div>
@@ -290,21 +276,15 @@ export function initSidebar() {
   }
 
   if (sbToggle && sbList && sbChevron) {
-    // Restore expand state
     let isExpanded = false;
     try { isExpanded = sessionStorage.getItem('nexora_scoreboard_expanded') === 'true'; } catch (_) {}
     sbToggle.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
-    if (isExpanded) {
-      sbList.style.display = 'flex';
-      sbChevron.style.transform = 'rotate(180deg)';
-    }
+    sbList.classList.toggle('hidden', !isExpanded);
 
     sbToggle.addEventListener('click', (e) => {
-      e.stopPropagation(); // Prevent modal overlay opening
-      const currentlyVisible = sbList.style.display === 'flex';
-      const nextExpanded = !currentlyVisible;
-      sbList.style.display = nextExpanded ? 'flex' : 'none';
-      sbChevron.style.transform = nextExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+      e.stopPropagation();
+      const nextExpanded = sbList.classList.contains('hidden');
+      sbList.classList.toggle('hidden', !nextExpanded);
       sbToggle.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
       try { sessionStorage.setItem('nexora_scoreboard_expanded', nextExpanded); } catch (_) {}
     });
@@ -314,54 +294,47 @@ export function initSidebar() {
   const questsToggle = document.getElementById('quests-toggle');
   const questsList = document.getElementById('quests-list');
   const questsChevron = document.getElementById('quests-chevron');
-  
+
   if (questsToggle && questsList && questsChevron) {
     let isExpanded = false;
     try { isExpanded = sessionStorage.getItem('nexora_quests_expanded') === 'true'; } catch (_) {}
     questsToggle.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
-    if (isExpanded) {
-      questsList.style.display = 'flex';
-      questsChevron.style.transform = 'rotate(180deg)';
-    }
+    questsList.classList.toggle('hidden', !isExpanded);
 
     questsToggle.addEventListener('click', (e) => {
       e.stopPropagation();
-      const currentlyVisible = questsList.style.display === 'flex';
-      const nextExpanded = !currentlyVisible;
-      questsList.style.display = nextExpanded ? 'flex' : 'none';
-      questsChevron.style.transform = nextExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+      const nextExpanded = questsList.classList.contains('hidden');
+      questsList.classList.toggle('hidden', !nextExpanded);
       questsToggle.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
       try { sessionStorage.setItem('nexora_quests_expanded', nextExpanded); } catch (_) {}
     });
-    
+
     renderQuests(questsList);
   }
 
   // Profile Reset Action Handler with Dedicated Focus-Trapped Confirmation Modal
   if (rebootBtn) {
     rebootBtn.addEventListener('click', (e) => {
-      e.stopPropagation(); // Prevent opening profile modal
+      e.stopPropagation();
       const openerEl = document.activeElement || rebootBtn;
-      
+
       const existingModal = document.getElementById('nexora-reset-confirm-modal');
       if (existingModal) existingModal.remove();
 
       const modal = document.createElement('div');
       modal.id = 'nexora-reset-confirm-modal';
       modal.className = 'nexora-modal-backdrop';
-      modal.style.cssText = 'position: fixed; inset: 0; background: rgba(8, 12, 22, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 100000; padding: max(20px, env(safe-area-inset-top, 20px)) max(20px, env(safe-area-inset-right, 20px)) max(20px, env(safe-area-inset-bottom, 20px)) max(20px, env(safe-area-inset-left, 20px));';
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('aria-labelledby', 'reset-modal-title');
 
       modal.innerHTML = `
-        <div class="glass-panel" style="max-width: 400px; width: 100%; max-height: calc(100dvh - 40px); overflow-y: auto; padding: 28px; border-radius: 20px; text-align: center; border: 1px solid rgba(255, 68, 68, 0.35); box-shadow: 0 16px 48px rgba(0,0,0,0.7); background: var(--surface-modal, rgba(18, 24, 38, 0.98));">
-          <div style="font-size: 2.2rem; margin-bottom: 12px;" aria-hidden="true">⚠️</div>
-          <h3 id="reset-modal-title" style="margin: 0 0 8px; font-family: var(--font-display); font-size: 1.3rem; color: #ffffff;">Reset All Game Data?</h3>
-          <p style="margin: 0 0 24px; font-size: 0.88rem; color: var(--text-dim); line-height: 1.5;">This will reset your local high scores, achievements, and player progress. This action cannot be undone.</p>
-          <div style="display: flex; gap: 12px; justify-content: center;">
-            <button type="button" id="reset-cancel-btn" class="control-btn" style="padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer;">Cancel</button>
-            <button type="button" id="reset-confirm-btn" style="padding: 10px 22px; border-radius: 10px; font-weight: 800; background: #ef4444; color: #ffffff; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 4px 0 #991b1b; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em;">Reset Data</button>
+        <div class="modal-box">
+          <h3 id="reset-modal-title" class="profile-modal-title">Reset All Game Data?</h3>
+          <p class="player-sheet-body">This will clear your local high scores, achievements, and player progress. This action cannot be undone.</p>
+          <div class="consent-banner-actions">
+            <button type="button" id="reset-cancel-btn" class="consent-btn-reject">Cancel</button>
+            <button type="button" id="reset-confirm-btn" class="consent-btn-accept">Reset Data</button>
           </div>
         </div>
       `;
@@ -509,20 +482,18 @@ export function initSidebar() {
     }
 
     if (records.length === 0) {
-      if (feedSection) feedSection.style.display = 'none';
+      if (feedSection) feedSection.classList.add('hidden');
       feedList.innerHTML = '';
     } else {
-      if (feedSection) feedSection.style.display = '';
+      if (feedSection) feedSection.classList.remove('hidden');
       feedList.innerHTML = '';
       records.slice(0, 5).forEach(rec => {
         const item = document.createElement('div');
-        item.style.cssText = 'font-size: 0.72rem; color: var(--text-medium); line-height: 1.3; display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.04);';
+        item.className = 'scoreboard-item';
         const icon = rec.type === 'streak' ? '🔥' : rec.type === 'badge' ? '🏆' : '⭐';
         item.innerHTML = `
-          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px;">
-            ${icon} <span style="color: var(--text-high); font-weight: 600;">${escapeHtml(rec.title)}</span>
-          </span>
-          <span style="color: var(--accent-cyan); font-family: var(--font-display); font-weight: 700; font-size: 0.7rem;">${escapeHtml(rec.detail)}</span>
+          <span>${icon} <strong>${escapeHtml(rec.title)}</strong></span>
+          <span class="telemetry-value">${escapeHtml(rec.detail)}</span>
         `;
         feedList.appendChild(item);
       });
@@ -539,62 +510,43 @@ export function initSidebar() {
     const xpText = document.querySelector('.profile-xp-text');
     const xpBadge = document.querySelector('.profile-level-badge');
     const xpBar = document.querySelector('.profile-xp-bar-fill');
-    
-    if (rankLabel) {
-      rankLabel.textContent = profile.title;
-    }
-    if (xpText) {
-      xpText.textContent = `${profile.xp} / ${profile.nextLevelXp} XP`;
-    }
-    if (xpBadge) {
-      xpBadge.textContent = `${i18n.t('sidebar.lvl_prefix')} ${profile.level}`;
-    }
-    if (xpBar) {
-      xpBar.style.width = `${profile.xpPercentage}%`;
-    }
+
+    if (rankLabel) rankLabel.textContent = profile.title;
+    if (xpText) xpText.textContent = `${profile.xp} / ${profile.nextLevelXp} XP`;
+    if (xpBadge) xpBadge.textContent = `${i18n.t('sidebar.lvl_prefix')} ${profile.level}`;
+    if (xpBar) xpBar.style.setProperty('--xp-pct', `${profile.xpPercentage}%`);
   };
   window.addEventListener('nexora_xp_updated', window._nexoraXpUpdatedHandler);
 
-    if (window._nexoraQuestsUpdatedHandler) {
+  if (window._nexoraQuestsUpdatedHandler) {
     window.removeEventListener('nexora_quests_updated', window._nexoraQuestsUpdatedHandler);
   }
   window._nexoraQuestsUpdatedHandler = () => {
     const qList = document.getElementById('quests-list');
-    if (qList && qList.style.display !== 'none') {
+    if (qList && !qList.classList.contains('hidden')) {
       renderQuests(qList);
     }
   };
   window.addEventListener('nexora_quests_updated', window._nexoraQuestsUpdatedHandler);
 
-  // Persistent Sidebar PWA Install Pill Synchronization (DEF-24-14)
+  // Persistent Drawer PWA Install Pill Synchronization
   const sidebarInstallBtn = document.getElementById('sidebar-install-btn');
   if (sidebarInstallBtn) {
     const updateSidebarInstallVisibility = () => {
-      if (typeof window.nexoraCanInstallPwa === 'function' && window.nexoraCanInstallPwa()) {
-        sidebarInstallBtn.style.display = 'flex';
-      } else {
-        sidebarInstallBtn.style.display = 'none';
-      }
+      const canInstall = typeof window.nexoraCanInstallPwa === 'function' && window.nexoraCanInstallPwa();
+      sidebarInstallBtn.classList.toggle('hidden', !canInstall);
     };
     updateSidebarInstallVisibility();
 
-    if (window._nexoraSidebarPwaHandler) {
-      window.removeEventListener('nexora_pwa_installable', window._nexoraSidebarPwaHandler);
-    }
-    if (window._nexoraSidebarAppInstalledHandler) {
-      window.removeEventListener('appinstalled', window._nexoraSidebarAppInstalledHandler);
-    }
+    if (window._nexoraSidebarPwaHandler) window.removeEventListener('nexora_pwa_installable', window._nexoraSidebarPwaHandler);
+    if (window._nexoraSidebarAppInstalledHandler) window.removeEventListener('appinstalled', window._nexoraSidebarAppInstalledHandler);
     window._nexoraSidebarPwaHandler = updateSidebarInstallVisibility;
-    window._nexoraSidebarAppInstalledHandler = () => {
-      sidebarInstallBtn.style.display = 'none';
-    };
+    window._nexoraSidebarAppInstalledHandler = () => sidebarInstallBtn.classList.add('hidden');
     window.addEventListener('nexora_pwa_installable', window._nexoraSidebarPwaHandler);
     window.addEventListener('appinstalled', window._nexoraSidebarAppInstalledHandler);
 
     sidebarInstallBtn.addEventListener('click', () => {
-      if (typeof window.nexoraPromptInstall === 'function') {
-        window.nexoraPromptInstall();
-      }
+      if (typeof window.nexoraPromptInstall === 'function') window.nexoraPromptInstall();
     });
   }
 }
@@ -670,14 +622,14 @@ function renderQuests(container) {
     const isDone = q.progress >= q.target;
     const pct = Math.min(100, (q.progress / q.target) * 100);
     return `
-      <div class="scoreboard-item" style="opacity: ${q.claimed ? '0.5' : '1'}; flex-direction: column; align-items: flex-start; gap: 4px;">
-        <div style="display: flex; justify-content: space-between; width: 100%;">
-          <span class="scoreboard-item-name" style="color: ${isDone ? 'var(--accent-pink)' : 'var(--accent-cyan)'};">${escapeHtml(q.title)}</span>
-          <span class="telemetry-value">${q.claimed ? 'CLAIMED' : `+${q.reward} XP`}</span>
+      <div class="quest-card">
+        <div class="quest-info">
+          <h4>${escapeHtml(q.title)}</h4>
+          <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="--quest-pct: ${pct}%;"></div>
+          </div>
         </div>
-        <div style="width: 100%; background: rgba(255,255,255,0.05); height: 4px; border-radius: 2px; overflow: hidden;">
-          <div style="height: 100%; background: ${isDone ? 'var(--accent-pink)' : 'var(--accent-cyan)'}; width: ${pct}%;"></div>
-        </div>
+        <span class="telemetry-value">${q.claimed ? 'CLAIMED' : (isDone ? 'READY' : `+${q.reward} XP`)}</span>
       </div>
     `;
   }).join('');

@@ -236,7 +236,7 @@ global.CustomEvent = class CustomEvent {
   
   const html = await notFound.render();
   assert(html.includes('404'), 'HTML includes 404');
-  assert(html.includes('Sector Not Found'), 'HTML includes human arcade error title');
+  assert(html.includes('Page Not Found'), 'HTML includes human error title');
   assert(html.includes('Recommended Arcade Hits'), 'HTML includes recommendations');
 
   // Test init & unmount

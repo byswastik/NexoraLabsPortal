@@ -84,7 +84,7 @@ export function renderMobileNav(activePath = '/') {
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="${i18n.t('mobile_nav.nav_aria')}">
       <div class="mobile-bottom-nav-inner">
         ${items}
-        <button type="button" class="mobile-nav-item mobile-nav-install-btn" id="mobile-nav-install-btn" data-action="install" aria-label="${i18n.t('mobile_nav.install_aria')}" style="display: none;">
+        <button type="button" class="mobile-nav-item mobile-nav-install-btn hidden" id="mobile-nav-install-btn" data-action="install" aria-label="${i18n.t('mobile_nav.install_aria')}">
           <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
           <span>${i18n.t('mobile_nav.install')}</span>
         </button>
@@ -167,9 +167,9 @@ export function initMobileNav(routerInstance) {
   if (installBtn) {
     const syncMobileInstallVisibility = () => {
       if (typeof window.nexoraCanInstallPwa === 'function' && window.nexoraCanInstallPwa()) {
-        installBtn.style.display = 'flex';
+        installBtn.classList.remove('hidden');
       } else {
-        installBtn.style.display = 'none';
+        installBtn.classList.add('hidden');
       }
     };
     syncMobileInstallVisibility();
@@ -182,7 +182,7 @@ export function initMobileNav(routerInstance) {
     }
     window._nexoraMobilePwaHandler = syncMobileInstallVisibility;
     window._nexoraMobileAppInstalledHandler = () => {
-      installBtn.style.display = 'none';
+      installBtn.classList.add('hidden');
     };
     window.addEventListener('nexora_pwa_installable', window._nexoraMobilePwaHandler);
     window.addEventListener('appinstalled', window._nexoraMobileAppInstalledHandler);

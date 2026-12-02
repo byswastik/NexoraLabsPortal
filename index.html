@@ -1,160 +1,121 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="sunlit">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>NexoraPlay | Play Free HTML5 Games Online (Instant Play)</title>
 
-  <!-- iOS Web App Standalone Capabilities & Edge-to-Edge Status Bar (DEF-24-12) -->
+  <!-- iOS Web App Standalone Capabilities -->
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NexoraPlay">
-  
+
   <!-- SEO Meta Tags -->
-  <meta name="description" content="NexoraPlay is a sleek, ultra-fast browser gaming platform. Play 50+ games instantly with no downloads and no pop-ups. Fast, mobile-friendly, instant play!">
+  <meta name="description" content="Play 16 studio-crafted HTML5 & 3D web games instantly with zero downloads, zero pop-ups, and full offline play on any device.">
   <meta name="author" content="NexoraPlay">
-  <link rel="canonical" href="https://nexoraplay.com/">
-  
-  <!-- OpenGraph / Facebook -->
+  <link rel="canonical" href="https://nexoraplay.pages.dev/">
+
+  <!-- OpenGraph / Twitter -->
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://nexoraplay.com/">
+  <meta property="og:url" content="https://nexoraplay.pages.dev/">
   <meta property="og:title" content="NexoraPlay | Play Free HTML5 Games Online (Instant Play)">
-  <meta property="og:description" content="Sleek, ultra-fast browser gaming platform. Play 50+ games instantly on any device with no downloads and no pop-ups.">
-  <meta property="og:image" content="https://nexoraplay.com/assets/logos/og-image.png">
+  <meta property="og:description" content="Play 16 studio-crafted HTML5 & 3D web games instantly with zero downloads, zero pop-ups, and full offline play.">
+  <meta property="og:image" content="https://nexoraplay.pages.dev/assets/logos/og-image.png">
 
-  <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="https://nexoraplay.com/">
+  <meta name="twitter:url" content="https://nexoraplay.pages.dev/">
   <meta name="twitter:title" content="NexoraPlay | Play Free HTML5 Games Online (Instant Play)">
-  <meta name="twitter:description" content="Sleek, ultra-fast browser gaming platform. Play 50+ games instantly on any device with no downloads and no pop-ups.">
-  <meta name="twitter:image" content="https://nexoraplay.com/assets/logos/og-image.png">
+  <meta name="twitter:description" content="Play 16 studio-crafted HTML5 & 3D web games instantly with zero downloads, zero pop-ups, and full offline play.">
+  <meta name="twitter:image" content="https://nexoraplay.pages.dev/assets/logos/og-image.png">
 
-  <!-- Preconnect to Font Origins (Non-Blocking & CSP-Compliant; activated by portal/main.js) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link id="nexora-gfonts-css" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" media="print">
+  <!-- Self-Hosted Studio Fonts (Zero Google Fonts FOUT / Zero Blocking Requests) -->
+  <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <!-- Critical Inline App Shell Styles & Metric Fallbacks (Instant FCP & Zero CLS) (DEF-BOOT-01, DEF-BOOT-02) -->
+  <!-- Critical Inline App Shell Styles (Matches @layer tokens/shell/bento for 0.00 CLS) -->
   <style id="critical-shell-css">
-    @font-face {
-      font-family: 'Outfit-Fallback';
-      src: local('Segoe UI'), local('Roboto'), local('Helvetica Neue'), local('Arial');
-      ascent-override: 98%;
-      descent-override: 24%;
-      line-gap-override: 0%;
-      size-adjust: 94%;
+    @layer reset, tokens, shell, bento, player, modals, utilities;
+
+    @layer reset {
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: var(--bg-canvas); color: var(--text-high); font-family: var(--font-body); min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
     }
-    @font-face {
-      font-family: 'Inter-Fallback';
-      src: local('Segoe UI'), local('Roboto'), local('Helvetica Neue'), local('Arial');
-      ascent-override: 90%;
-      descent-override: 22%;
-      line-gap-override: 0%;
-      size-adjust: 103%;
-    }
-    :root {
-      --font-display: 'Outfit', 'Outfit-Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-body: 'Inter', 'Inter-Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --bg-obsidian: hsl(224, 28%, 10%);
-      --text-high: #f8fafc;
-      --text-medium: hsl(220, 20%, 75%);
-      --text-dim: hsl(220, 14%, 55%);
-      --accent-cyan: hsl(165, 85%, 45%);
-      --accent-cyan-dim: hsla(165, 85%, 45%, 0.15);
-      --border-glass: 1px solid rgba(255, 255, 255, 0.1);
-      --surface-elevated: rgba(18, 22, 32, 0.94);
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .hidden, [hidden] { display: none !important; }
-    body {
-      background: var(--bg-obsidian);
-      color: var(--text-high);
-      font-family: var(--font-display);
-      min-height: 100vh;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-    .portal-container { display: flex; min-height: 100vh; }
-    .main-viewport { flex: 1 1 0%; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
-    .sidebar { width: 260px; height: 100vh; flex-shrink: 0; border-inline-end: var(--border-glass); background: rgba(12, 16, 28, 0.7); }
-    .top-header { height: 80px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--border-glass); background: var(--surface-elevated); position: sticky; top: 0; z-index: 40; }
-    .page-container { padding: 32px; max-width: 1400px; width: 100%; margin: 0 auto; box-sizing: border-box; }
-    .carousel-hero { position: relative; width: 100%; height: 260px; border-radius: 20px; overflow: hidden; background: #090d16; margin-bottom: 20px; }
-    .discovery-shelves-container { display: flex; flex-direction: column; gap: 28px; margin-bottom: 28px; }
-    .game-grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 172px; grid-auto-flow: dense; gap: 16px; }
-    .game-card--standard, .game-card[data-card-size="1x1"] { grid-column: span 1; grid-row: span 1; }
-    .game-card--landscape, .game-card[data-card-size="2x1"] { grid-column: span 2; grid-row: span 1; }
-    .game-card--hero, .game-card[data-card-size="2x2"] { grid-column: span 2; grid-row: span 2; }
-    .game-card { display: block; border-radius: 16px; overflow: hidden; background: #0d111c; border: var(--border-glass); text-decoration: none; position: relative; }
-    .card-thumbnail-wrapper { position: relative; width: 100%; height: 100%; border-radius: 16px; overflow: hidden; background: hsla(220, 18%, 10%, 0.8); }
-    .card-thumbnail { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .card-info-dock { padding: 10px 12px; }
-    .card-info-title { font-size: 0.9rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card-info-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; font-size: 0.75rem; }
-    .card-genre-pill { color: var(--accent-cyan); font-weight: 700; letter-spacing: 0.05em; }
-    .card-rating-chip { color: #fbbf24; font-weight: 700; }
-    .shell-sidebar-skeleton { width: 260px; height: 100vh; background: rgba(12, 16, 28, 0.7); border-inline-end: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
-    .shell-main-skeleton { flex-grow: 1; display: flex; flex-direction: column; }
-    .shell-header-skeleton { height: 80px; background: rgba(12, 16, 28, 0.7); border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .shell-content-skeleton { padding: 32px; max-width: 1400px; width: 100%; margin: 0 auto; box-sizing: border-box; }
-    .skeleton-hero { width: 100%; height: 260px; border-radius: 24px; background: linear-gradient(90deg, #101524 25%, #182035 50%, #101524 75%); background-size: 200% 100%; animation: shellShimmer 1.8s infinite; }
-    @keyframes shellShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-    @media (max-width: 1200px) {
-      .game-grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 160px; gap: 14px; }
-    }
-    @media (max-width: 991px) {
-      .sidebar { position: fixed; transform: translateX(-100%); width: 250px; }
-      [dir="rtl"] .sidebar { transform: translateX(100%); }
-      .page-container { padding: 20px 16px; }
-      .carousel-hero { height: 280px; }
-    }
-    @media (max-width: 768px) {
-      .sidebar, .sidebar-wrapper, .shell-sidebar-skeleton { display: none !important; }
-      .top-header, .shell-header-skeleton {
-        height: calc(56px + env(safe-area-inset-top, 0px)) !important;
-        padding-top: env(safe-area-inset-top, 0px);
-        padding-bottom: 8px;
-        padding-inline-start: max(12px, env(safe-area-inset-left, 0px));
-        padding-inline-end: max(12px, env(safe-area-inset-right, 0px));
+
+    @layer tokens {
+      :root, [data-theme="sunlit"] {
+        --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        --bg-canvas: #f4f6fb;
+        --bg-surface: #ffffff;
+        --bg-surface-alt: #eef2f8;
+        --text-high: #0f172a;
+        --text-dim: #64748b;
+        --accent-primary: #2563eb;
+        --border-subtle: 1px solid rgba(15, 23, 42, 0.08);
       }
-      .page-container, .shell-content-skeleton {
-        padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+      [data-theme="oled"] {
+        --bg-canvas: #0b0d12;
+        --bg-surface: #141821;
+        --bg-surface-alt: #1b202c;
+        --text-high: #f8fafc;
+        --text-dim: #94a3b8;
+        --accent-primary: #60a5fa;
+        --border-subtle: 1px solid rgba(255, 255, 255, 0.08);
       }
-      .game-grid { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 152px; gap: 12px; }
     }
-    @media (display-mode: window-controls-overlay) {
-      .sidebar, .shell-sidebar-skeleton { padding-top: max(24px, calc(env(titlebar-area-height, 40px) + 16px)); }
-      .top-header, .shell-header-skeleton { height: max(48px, env(titlebar-area-height, 48px)) !important; }
+
+    @layer shell {
+      .portal-container { display: flex; flex-direction: column; min-height: 100vh; }
+      .main-viewport { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+      .top-header, .shell-header-skeleton { height: 60px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--border-subtle); background: var(--bg-surface); position: sticky; top: 0; z-index: 40; }
+      .page-container, .shell-content-skeleton { max-width: 1560px; width: 100%; margin: 0 auto; padding: 20px 24px 48px; }
+      @media (max-width: 768px) {
+        .top-header, .shell-header-skeleton { height: calc(56px + env(safe-area-inset-top, 0px)); padding-inline: 12px; }
+        .page-container, .shell-content-skeleton { padding: 14px 14px 76px; }
+      }
     }
-    @media (max-width: 540px) {
-      .game-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 140px; gap: 10px; }
+
+    @layer bento {
+      .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); grid-auto-rows: 188px; grid-auto-flow: dense; gap: 18px; }
+      .game-card--2x2, .game-card--hero, .game-card[data-card-size="2x2"] { grid-column: span 2; grid-row: span 2; }
+      .game-card--2x1, .game-card--landscape, .game-card[data-card-size="2x1"] { grid-column: span 2; grid-row: span 1; }
+      .game-card { border-radius: 22px; overflow: hidden; background: var(--bg-surface-alt); position: relative; }
+      .skeleton-bento { height: 394px; border-radius: 22px; background: linear-gradient(90deg, var(--bg-surface-alt) 25%, var(--bg-surface) 50%, var(--bg-surface-alt) 75%); background-size: 200% 100%; animation: shellShimmer 1.6s infinite; }
+      @keyframes shellShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+      @media (max-width: 768px) {
+        .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 158px; gap: 12px; }
+      }
+    }
+
+    @layer utilities {
+      .hidden, [hidden] { display: none !important; }
     }
   </style>
 
-  <!-- Global Stylesheet (Bundled by Vite, CSP-Compliant) -->
+  <!-- Global Modular @layer Stylesheet -->
   <link rel="stylesheet" href="./portal/styles/main.css">
-  
+
   <!-- Web App Manifest, Favicon & Icons -->
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="alternate" type="application/json" href="/manifest.json">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/assets/logos/apple-touch-icon.png">
-  <meta name="theme-color" content="#07090e">
-  
+  <meta name="theme-color" content="#f4f6fb">
+
   <!-- JSON-LD Structured Data Schema (Base) -->
   <script type="application/ld+json" id="seo-schema-website">
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "NexoraPlay",
-      "url": "https://nexoraplay.com",
-      "description": "Play 50+ highly responsive HTML5 games instantly with no downloads and no pop-ups.",
+      "url": "https://nexoraplay.pages.dev",
+      "description": "Play 16 studio-crafted HTML5 & 3D web games instantly with zero downloads and zero pop-ups.",
       "potentialAction": {
         "@type": "SearchAction",
         "target": {
           "@type": "EntryPoint",
-          "urlTemplate": "https://nexoraplay.com/search?q={search_term_string}"
+          "urlTemplate": "https://nexoraplay.pages.dev/search?q={search_term_string}"
         },
         "query-input": "required name=search_term_string"
       }
@@ -165,19 +126,14 @@
 <body>
   <!-- Accessible Skip Navigation Link (WCAG 2.4.1 Bypass Blocks) -->
   <a href="#app-viewport-mount" class="skip-link">Skip to main content</a>
-  
-  <!-- Ambient Lighting Glow Backdrop -->
-  <div class="aurora-glow"></div>
-  <div class="floating-particles"></div>
 
   <!-- Primary Application Mount Node -->
   <div id="app">
     <div class="portal-container" id="initial-shell-fallback">
-      <aside class="shell-sidebar-skeleton"></aside>
       <div class="shell-main-skeleton">
         <header class="shell-header-skeleton"></header>
         <main class="shell-content-skeleton">
-          <div class="skeleton-hero"></div>
+          <div class="skeleton-bento"></div>
         </main>
       </div>
     </div>

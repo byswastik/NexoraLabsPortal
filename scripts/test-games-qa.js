@@ -47,7 +47,7 @@ function assert(condition, testName, details = '') {
 
 // 1. Verify Database Registration vs Disk Files
 console.log('[ Stage 1 ] Database Catalog Integrity Check');
-assert(GAMES_DATABASE.length >= 30, `Database contains minimum 30 cataloged games (Found: ${GAMES_DATABASE.length})`);
+assert(GAMES_DATABASE.length === 16, `Database contains 16 curated games (Found: ${GAMES_DATABASE.length})`);
 
 GAMES_DATABASE.forEach(game => {
   const gameFile = path.join(rootDir, game.src);

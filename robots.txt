@@ -10,4 +10,4 @@ Disallow: /favorites
 Disallow: /_archive/
 
 # Sitemap index
-Sitemap: https://nexoraplay.com/sitemap.xml
+Sitemap: https://nexoraplay.pages.dev/sitemap.xml

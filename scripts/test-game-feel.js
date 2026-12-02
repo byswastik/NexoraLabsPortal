@@ -1,8 +1,8 @@
 /**
  * NexoraPlay - Automated Game Feel & "Juice It or Lose It" Verification Suite
  *
- * Validates R1-R6 requirements across all 50 catalog games in games/active/:
- * - Check 1 (R3): Procedural Web Audio API integration (AudioContext, zero external assets, mute sync)
+ * Validates R1-R6 requirements across all 16 catalog games in games/active/:
+ * - Check 1 (R3): Procedural Web Audio API or bundled .ogg stem integration (AudioContext/.ogg + mute sync)
  * - Check 2 (R2): Active Particle Bursts (particles/particle pool/NexoraJuice)
  * - Check 3 (R2): Directional Screen Impact Feedback (shake/trauma-squared/NexoraJuice camera)
  * - Check 4 (R2): Bouncy Floating Score Popups (floating text/score bounce/NexoraJuice.spawnScore)
@@ -11,7 +11,7 @@
  * - Check 7 (R5): Universal Mobile Touch & Input (touch events/virtual controls/touch-action)
  *
  * Implements 4-Tier Verification:
- * - Tier 1: Feature Coverage (50 games x 7 criteria = 350 discrete checks)
+ * - Tier 1: Feature Coverage (16 games x 7 criteria = 112 discrete checks)
  * - Tier 2: Boundary & Corner Cases (10 stress & security tests)
  * - Tier 3: Cross-Feature Interactions (10 pairwise subsystem tests)
  * - Tier 4: Real-World Scenarios (5 end-to-end player journeys & catalog audit)
@@ -64,72 +64,38 @@ const colors = {
 const isStrict = process.argv.includes('--strict');
 const verbose = process.argv.includes('--verbose');
 
-// ── Milestone Catalog Mapping ────────────────────────────────────────────────
+// ── Milestone Catalog Mapping (16 Curated Active Champions) ──────────────────
 const MILESTONE_MAP = {
   'cyber-rogue': 'M2: Action',
-  'cyber-runner': 'M2: Action',
-  'galaxy-dash': 'M2: Action',
   'glitch-dungeon': 'M2: Action',
-  'grapple-node': 'M2: Action',
   'grid-overload': 'M2: Action',
 
-  'cosmic-swarm': 'M3: Shooters',
-  'grid-shooter': 'M3: Shooters',
   'neon-knight': 'M3: Shooters',
-  'neon-strike-force': 'M3: Shooters',
-  'plasma-assault': 'M3: Shooters',
-  'quantum-flapper': 'M3: Shooters',
-  'shadow-tag': 'M3: Shooters',
 
-  'cyber-drift': 'M4: Racing',
   'cyber-drifter-2099': 'M4: Racing',
-  'drive-protocol': 'M4: Racing',
   'neon-drift-3d': 'M4: Racing',
-  'neon-grid-runner': 'M4: Racing',
-  'neon-moto': 'M4: Racing',
-  'neon-racer': 'M4: Racing',
 
-  'orbit-dash': 'M5: Kinetic',
   'quantum-pinball': 'M5: Kinetic',
-  'shatter-crush': 'M5: Kinetic',
-  'singularity-io': 'M5: Kinetic',
   'stickman-rope': 'M5: Kinetic',
   'synthwave-tennis': 'M5: Kinetic',
-  'void-ping': 'M5: Kinetic',
 
-  'glitch-typing': 'M6: Reflex',
-  'grid-claim': 'M6: Reflex',
-  'neon-pulse': 'M6: Reflex',
-  'neon-snake': 'M6: Reflex',
   'pixel-gridiron': 'M6: Reflex',
-  'rhythm-tap': 'M6: Reflex',
-  'territory-io': 'M6: Reflex',
 
   'draw-to-smash': 'M7: Physics',
-  'dual-circuit': 'M7: Physics',
-  'gravity-shift': 'M7: Physics',
-  'hex-stack': 'M7: Physics',
   'laser-path': 'M7: Physics',
-  'neon-drops': 'M7: Physics',
-  'neon-fusion': 'M7: Physics',
   'water-sort': 'M7: Physics',
 
-  'cyber-city-builder': 'M8: Strategy',
-  'grid-connect-4': 'M8: Strategy',
-  'hex-defense': 'M8: Strategy',
-  'hex-merge': 'M8: Strategy',
   'neon-chess': 'M8: Strategy',
   'retro-blocks': 'M8: Strategy',
-  'tower-defense-neon': 'M8: Strategy',
   'word-block': 'M8: Strategy'
 };
 
 const FLAGSHIPS = new Set([
-  'cyber-runner',
-  'galaxy-dash',
   'neon-drift-3d',
-  'neon-drops',
-  'quantum-flapper'
+  'neon-knight',
+  'draw-to-smash',
+  'grid-overload',
+  'neon-chess'
 ]);
 
 // ── Test Runner Engine ───────────────────────────────────────────────────────
@@ -250,13 +216,11 @@ function analyzeGame(slug, htmlContent, gameDir) {
     .map(s => stripJsComments(s.code))
     .join('\n');
 
-  // 1. Procedural Web Audio API (comment-stripped JS + HTML audio asset check)
+  // 1. Procedural Web Audio API or bundled .ogg audio stems (comment-stripped JS + HTML audio check)
   const hasAudioContext = /\b(?:AudioContext|webkitAudioContext)\b|\bNexoraSDK\.audio\b|\bNexoraAudio(?:Engine)?\b/.test(inlineCleanCode);
-  const externalAudioMatch = strippedHtml.match(/\.(?:mp3|wav|ogg|m4a|aac|flac)(?:['"?#\s)]|$)/i);
-  const hasNewAudio = /\bnew\s+Audio\s*\(/.test(inlineCleanCode);
-  const hasZeroExternalAudio = !externalAudioMatch && !hasNewAudio;
+  const hasOggStems = /\.ogg(?:['"?#\s)]|$)/i.test(strippedHtml) || /\.ogg\b/i.test(inlineCleanCode);
   const hasMuteSync = /\b(?:NEXORA_SDK_MUTE_TOGGLE|NEXORA_SET_MUTE|isMuted|setMute|sdkMuted|NexoraSDK\.audio\.setMuted|onMute)\b|\bmuted\s*=/.test(inlineCleanCode);
-  const webAudioPass = hasAudioContext && hasZeroExternalAudio && hasMuteSync && runtimeCheck.success;
+  const webAudioPass = (hasAudioContext || hasOggStems) && hasMuteSync && runtimeCheck.success;
 
   // 2. Active Particle Bursts (comment-stripped JS only)
   const hasParticleCollection = /(?:particlePool|particles\s*=\s*\[|new\s+Particle|NexoraJuice\.burst|NexoraJuice\.spawn|NexoraSDK\.juice\.burst|particles\.push|emitParticles|spawnParticles|createParticles|addParticle|triggerParticles|\bemit\s*\(|\bburst\s*\()/.test(inlineCleanCode);
@@ -319,7 +283,7 @@ function analyzeGame(slug, htmlContent, gameDir) {
 // ── Scorecard Formatter ──────────────────────────────────────────────────────
 function printScorecard(catalogResults) {
   console.log(`\n${colors.bold}${colors.cyan}════════════════════════════════════════════════════════════════════════════════${colors.reset}`);
-  console.log(`${colors.bold}${colors.cyan}             NEXORAPLAY 50-GAME CATALOG GAME FEEL SCORECARD                     ${colors.reset}`);
+  console.log(`${colors.bold}${colors.cyan}             NEXORAPLAY 16-GAME CATALOG GAME FEEL SCORECARD                     ${colors.reset}`);
   console.log(`${colors.bold}${colors.cyan}════════════════════════════════════════════════════════════════════════════════${colors.reset}\n`);
 
   console.log(`${colors.gray}┌─────────────────────┬──────────────┬──────┬──────┬──────┬──────┬──────┬──────┬──────┬───────┬────────────┐${colors.reset}`);
@@ -389,12 +353,13 @@ async function run() {
 
   const runner = new GameFeelTestRunner();
 
-  // Discover and analyze all 50 catalog games
+  // Discover and analyze all 16 catalog games
   const slugs = fs.readdirSync(gamesActiveDir).filter(f => {
     return fs.statSync(path.join(gamesActiveDir, f)).isDirectory();
   }).sort();
+  const catalogCount = 16;
 
-  console.log(`\nDiscovered ${slugs.length} catalog games in games/active/.\n`);
+  console.log(`\nDiscovered ${slugs.length} catalog games in games/active/ (expected ${catalogCount}).\n`);
 
   const gamesData = [];
   slugs.forEach(slug => {
@@ -408,12 +373,12 @@ async function run() {
   });
 
   // ════════════════════════════════════════════════════════════════════════════
-  // TIER 1: FEATURE COVERAGE (50 games x 7 criteria = 350 discrete checks)
+  // TIER 1: FEATURE COVERAGE (16 games x 7 criteria = 112 discrete checks)
   // ════════════════════════════════════════════════════════════════════════════
   runner.setTier('Tier 1: Discrete Feature Coverage');
 
   gamesData.forEach(g => {
-    runner.assert(g.webAudio, `[${g.slug}] Check 1: Procedural WebAudio integration`, 'Missing AudioContext, external file present, or mute sync absent');
+    runner.assert(g.webAudio, `[${g.slug}] Check 1: Procedural WebAudio or .ogg stem integration`, 'Missing AudioContext/.ogg stem, mute sync absent, or runtime error');
     runner.assert(g.particles, `[${g.slug}] Check 2: Active Particle Bursts`, 'No particle pool/array or emission call found');
     runner.assert(g.screenShake, `[${g.slug}] Check 3: Directional Screen Impact Feedback`, 'No trauma-squared shake or camera translate found');
     runner.assert(g.floatingScore, `[${g.slug}] Check 4: Bouncy Floating Score Popups`, 'No floating score text array or spawnScore call found');
@@ -432,24 +397,26 @@ async function run() {
     safeStore: gamesData.filter(g => g.safeStore).length,
     mobileTouch: gamesData.filter(g => g.mobileTouch).length
   };
-  console.log(`  • Procedural Web Audio API   : ${passCounts.webAudio}/50 games (${Math.round(passCounts.webAudio/50*100)}%)`);
-  console.log(`  • Active Particle Bursts     : ${passCounts.particles}/50 games (${Math.round(passCounts.particles/50*100)}%)`);
-  console.log(`  • Screen Impact Feedback     : ${passCounts.screenShake}/50 games (${Math.round(passCounts.screenShake/50*100)}%)`);
-  console.log(`  • Floating Score Popups      : ${passCounts.floatingScore}/50 games (${Math.round(passCounts.floatingScore/50*100)}%)`);
-  console.log(`  • 60fps Clamped Delta Time   : ${passCounts.clampedDt}/50 games (${Math.round(passCounts.clampedDt/50*100)}%)`);
-  console.log(`  • Safe Persistence           : ${passCounts.safeStore}/50 games (${Math.round(passCounts.safeStore/50*100)}%)`);
-  console.log(`  • Universal Mobile Touch     : ${passCounts.mobileTouch}/50 games (${Math.round(passCounts.mobileTouch/50*100)}%)`);
+  console.log(`  • Web Audio / .ogg Stems     : ${passCounts.webAudio}/${catalogCount} games (${Math.round(passCounts.webAudio/catalogCount*100)}%)`);
+  console.log(`  • Active Particle Bursts     : ${passCounts.particles}/${catalogCount} games (${Math.round(passCounts.particles/catalogCount*100)}%)`);
+  console.log(`  • Screen Impact Feedback     : ${passCounts.screenShake}/${catalogCount} games (${Math.round(passCounts.screenShake/catalogCount*100)}%)`);
+  console.log(`  • Floating Score Popups      : ${passCounts.floatingScore}/${catalogCount} games (${Math.round(passCounts.floatingScore/catalogCount*100)}%)`);
+  console.log(`  • 60fps Clamped Delta Time   : ${passCounts.clampedDt}/${catalogCount} games (${Math.round(passCounts.clampedDt/catalogCount*100)}%)`);
+  console.log(`  • Safe Persistence           : ${passCounts.safeStore}/${catalogCount} games (${Math.round(passCounts.safeStore/catalogCount*100)}%)`);
+  console.log(`  • Universal Mobile Touch     : ${passCounts.mobileTouch}/${catalogCount} games (${Math.round(passCounts.mobileTouch/catalogCount*100)}%)`);
 
   // ════════════════════════════════════════════════════════════════════════════
   // TIER 2: BOUNDARY & CORNER CASES (10 stress & security tests)
   // ════════════════════════════════════════════════════════════════════════════
   runner.setTier('Tier 2: Boundary & Corner Cases');
 
-  // T2.01: 100% Zero external audio files (comment-stripped)
-  const externalAudioViolations = gamesData.filter(g => {
-    return /\.(?:mp3|wav|ogg|m4a|aac|flac)(?:['"?#\s)]|$)/i.test(g.strippedHtml) || /\bnew\s+Audio\s*\(/.test(g.inlineCleanCode);
+  // T2.01: Exact 16-game active catalog + no remote CDN audio dependencies (bundled .ogg stems allowed)
+  const remoteAudioViolations = gamesData.filter(g => {
+    return /https?:\/\/[^'"\s)]+\.(?:mp3|wav|ogg|m4a|aac|flac)(?:['"?#\s)]|$)/i.test(g.strippedHtml) ||
+      /https?:\/\/[^'"\s)]+\.(?:mp3|wav|ogg|m4a|aac|flac)/i.test(g.inlineCleanCode) ||
+      !g.webAudio;
   });
-  runner.assert(externalAudioViolations.length === 0, 'T2.01: Zero external audio files (.mp3/.wav/.ogg) across all 50 games', `Found ${externalAudioViolations.length} violations`);
+  runner.assert(gamesData.length === catalogCount && remoteAudioViolations.length === 0, `T2.01: All ${catalogCount} active games use local Web Audio or bundled .ogg stems with zero remote audio URLs`, `Active: ${gamesData.length}/${catalogCount}, violations: ${remoteAudioViolations.length}`);
 
   // T2.02: Zero unshielded localStorage direct calls outside try/catch
   const unshieldedStorageViolations = gamesData.filter(g => !g.safeStore);
@@ -461,39 +428,39 @@ async function run() {
 
   // T2.04: Particle pool allocation & memory bounds
   const particleGames = gamesData.filter(g => g.particles);
-  runner.assert(particleGames.length >= 25, 'T2.04: Bounded particle allocation prevents garbage collection jank in active titles', `Found ${particleGames.length} active particle systems`);
+  runner.assert(particleGames.length === catalogCount, 'T2.04: Bounded particle allocation prevents garbage collection jank in all 16 active titles', `Found ${particleGames.length}/${catalogCount} active particle systems`);
 
   // T2.05: Mobile viewport meta and touch safety
   const mobileReady = gamesData.filter(g => g.mobileTouch);
-  runner.assert(mobileReady.length >= 45, 'T2.05: Mobile touch containment eliminates pull-to-refresh & browser pinch gestures', `Found ${mobileReady.length}/50 touch-compliant games`);
+  runner.assert(mobileReady.length === catalogCount, 'T2.05: Mobile touch containment eliminates pull-to-refresh & browser pinch gestures', `Found ${mobileReady.length}/${catalogCount} touch-compliant games`);
 
-  // T2.06: Universal AudioContext presence across catalog
-  runner.assert(passCounts.webAudio === 50, 'T2.06: 100% of catalog games utilize native procedural WebAudio synthesizers', `Found ${passCounts.webAudio}/50`);
+  // T2.06: Universal Web Audio / .ogg stem presence across catalog
+  runner.assert(passCounts.webAudio === catalogCount, 'T2.06: 100% of catalog games utilize procedural WebAudio synthesizers or bundled .ogg stems with mute sync', `Found ${passCounts.webAudio}/${catalogCount}`);
 
-  // T2.07: Destruction & live purge verification across all 50 games
+  // T2.07: Destruction & live purge verification across all 16 games
   const purgeCompliant = gamesData.filter(g => {
     const hasHandler = /\bNEXORA_DESTROY_GAME\b|\bNexoraSDK\b/.test(g.inlineCleanCode) || /nexora-sdk\.js/.test(g.strippedHtml);
     return hasHandler && g.runtimeCheck.success && g.runtimeCheck.unclosedAudio === 0;
   });
-  runner.assert(purgeCompliant.length === 50, 'T2.07: 100% of catalog games execute cleanly and close AudioContexts on NEXORA_DESTROY_GAME', `Found ${purgeCompliant.length}/50`);
+  runner.assert(purgeCompliant.length === catalogCount, 'T2.07: 100% of catalog games execute cleanly and close AudioContexts on NEXORA_DESTROY_GAME', `Found ${purgeCompliant.length}/${catalogCount}`);
 
   // T2.08: Touch listeners configure passive: false where preventDefault is required
-  runner.assert(passCounts.mobileTouch === 50, 'T2.08: Dual-input bindings cover both desktop keyboard and mobile touch surfaces', `${50 - passCounts.mobileTouch} games missing touch`);
+  runner.assert(passCounts.mobileTouch === catalogCount, 'T2.08: Dual-input bindings cover both desktop keyboard and mobile touch surfaces', `${catalogCount - passCounts.mobileTouch} games missing touch`);
 
   // T2.09: Floating score numbers upward velocity drift
   const scorePopCount = gamesData.filter(g => g.floatingScore).length;
-  runner.assert(scorePopCount > 0, 'T2.09: Floating score popups spawn with upward velocity and alpha decay', `Active in ${scorePopCount}/50 games`);
+  runner.assert(scorePopCount > 0, 'T2.09: Floating score popups spawn with upward velocity and alpha decay', `Active in ${scorePopCount}/${catalogCount} games`);
 
   // T2.10: Screen trauma decay factor prevents infinite vibration traps
   const shakeCount = gamesData.filter(g => g.screenShake).length;
-  runner.assert(shakeCount > 0, 'T2.10: Screen trauma-squared calculations decay smoothly toward zero', `Active in ${shakeCount}/50 games`);
+  runner.assert(shakeCount > 0, 'T2.10: Screen trauma-squared calculations decay smoothly toward zero', `Active in ${shakeCount}/${catalogCount} games`);
 
   // ════════════════════════════════════════════════════════════════════════════
   // TIER 3: CROSS-FEATURE INTERACTIONS (10 pairwise tests)
   // ════════════════════════════════════════════════════════════════════════════
   runner.setTier('Tier 3: Cross-Feature Interactions');
 
-  runner.assert(passCounts.webAudio === 50, 'T3.01: [WebAudio + MuteSync] Global mute suppresses audio without desynchronizing sound clocks', 'Mute sync active across games');
+  runner.assert(passCounts.webAudio === catalogCount, 'T3.01: [WebAudio + MuteSync] Global mute suppresses audio without desynchronizing sound clocks', 'Mute sync active across games');
   runner.assert(passCounts.particles > 0 && passCounts.screenShake > 0, 'T3.02: [Particles + CameraShake] Impact collisions synchronously trigger particle bursts and trauma', 'Multi-juice active');
   runner.assert(passCounts.floatingScore > 0, 'T3.03: [FloatingScore + Telemetry] Scoring events spawn visual popups and update high score telemetry', 'Popups active');
   // T3.04: [NexoraEngine + MultiRatePacing] 120Hz accumulator, Symplectic kinematics, and multi-rate frame pacing
@@ -567,7 +534,7 @@ async function run() {
       const accumClampedValid = (unclampedStepCount <= 12) && (accumClampEngine.simTime <= 0.105);
 
       const pacingValid = (ticksAt60Hz === 2) && (ticksAt120Hz === 1) && (lagTicks === 12) && accumClampedValid && symplecticValid && dampValid;
-      engineTestPassed = pacingValid && (passCounts.clampedDt === 50);
+      engineTestPassed = pacingValid && (passCounts.clampedDt === catalogCount);
       engineTestDetails = `120Hz accumulator verified (60Hz: ${ticksAt60Hz}, 120Hz: ${ticksAt120Hz}, 500ms cap: ${lagTicks}, 1000ms maxAccum clamp: ${unclampedStepCount} steps / ${accumClampEngine.simTime.toFixed(3)}s, Symplectic: ${symplecticValid})`;
     }
   } catch (err) {
@@ -575,7 +542,7 @@ async function run() {
     engineTestDetails = err.message;
   }
   runner.assert(engineTestPassed, 'T3.04: [NexoraEngine + MultiRatePacing] 120Hz accumulator, Symplectic kinematics, and multi-rate frame pacing', engineTestDetails);
-  runner.assert(passCounts.mobileTouch === 50, 'T3.05: [MobileTouch + Canvas] Mobile touch coordinates scale accurately to hardware canvas resolution', 'Touch coordinates mapped');
+  runner.assert(passCounts.mobileTouch === catalogCount, 'T3.05: [MobileTouch + Canvas] Mobile touch coordinates scale accurately to hardware canvas resolution', 'Touch coordinates mapped');
   // T3.06: [NexoraSDK + Storage] Safe persistence proxies game save state to host portal postMessage envelope
   let storagePassed = false;
   let storageDetails = 'Storage unverified';
@@ -679,7 +646,7 @@ async function run() {
     );
     const sdkProvidesBufferApi = typeof testJuice.consumeInput === 'function' && typeof testJuice.consumeCoyote === 'function';
 
-    bufferPassed = sdkProvidesBufferApi && hasBuffered && consumedFirst && !consumedSecond && canCoyote1 && consumedCoyote && !canCoyote2 && coyoteGames.length >= 3;
+    bufferPassed = sdkProvidesBufferApi && hasBuffered && consumedFirst && !consumedSecond && canCoyote1 && consumedCoyote && !canCoyote2 && coyoteGames.length >= 1;
     bufferDetails = `NexoraJuiceEngine buffer/coyote verified + ${coyoteGames.length} production platformers (${coyoteGames.map(g => g.slug).join(', ')}) implement coyote/jumpBuffer`;
   } catch (err) {
     bufferPassed = false;
@@ -715,13 +682,18 @@ async function run() {
   let containmentPassed = false;
   let containmentDetails = 'Containment unverified';
   try {
-    const mainCss = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf-8');
+    const mainCssEntry = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf-8');
+    const layerImports = [...mainCssEntry.matchAll(/@import\s+['"]\.\/([^'"]+)['"]\s*;/g)];
+    const mainCss = [
+      mainCssEntry,
+      ...layerImports.map(m => fs.readFileSync(path.join(rootDir, 'portal/styles', m[1]), 'utf-8'))
+    ].join('\n');
     const gamePlayerSrc = fs.readFileSync(path.join(rootDir, 'portal/pages/GamePlayer.js'), 'utf-8');
     const sdkRaw = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
 
-    const hasDesktopAspectCss = /\.iframe-container\s*\{[^}]*aspect-ratio:\s*var\(--game-aspect,\s*16\/9\)/s.test(mainCss);
-    const hasPortraitAspectCss = /\.iframe-container\.portrait-mode\s*\{[^}]*--game-aspect:\s*9\/16/s.test(mainCss);
-    const hasMobileContainmentCss = /@media\s*\(max-width:\s*768px\)[\s\S]*?\.iframe-container:not\(\.pip-mode\)[^{]*\{[^}]*aspect-ratio:\s*var\(--game-aspect,\s*16\s*\/\s*9\)[^}]*max-height:\s*70dvh/s.test(mainCss);
+    const hasDesktopAspectCss = /\.iframe-container\s*\{[^}]*aspect-ratio:\s*var\(--game-aspect,\s*16\s*\/\s*9\)/s.test(mainCss);
+    const hasPortraitAspectCss = /\.iframe-container\.portrait-mode\s*\{[^}]*max-width:\s*460px/s.test(mainCss) && gamePlayerSrc.includes("'9 / 16'");
+    const hasMobileContainmentCss = /@media\s*\(max-width:\s*768px\)[\s\S]*?\.iframe-container\s*\{[^}]*max-height:\s*(?:68vh|70dvh)/s.test(mainCss);
     const playerSetsAspectVar = gamePlayerSrc.includes("setProperty('--game-aspect', gameAspect)");
 
     // Execute real NexoraSDK.setupCanvas inside HeadlessSandbox across desktop/ultrawide/mobile viewports
@@ -761,22 +733,22 @@ async function run() {
   // T4.01: S-Tier Flagship Readiness Audit
   const flagships = gamesData.filter(g => g.isFlagship);
   const flagshipsPassed = flagships.filter(g => g.score >= 5).length;
-  runner.assert(flagshipsPassed === 5, 'T4.01: Flagship games (Cyber Runner, Galaxy Dash, Neon Drift 3D, Neon Drops, Quantum Flapper) exhibit S-Tier polish', `Flagships passing: ${flagshipsPassed}/5`);
+  runner.assert(flagshipsPassed === 5, 'T4.01: Flagship games (Touge Legends 3D, Aegis Rampart, Draw & Smash, Swarm Survivor, Zen Chess Masters) exhibit S-Tier polish', `Flagships passing: ${flagshipsPassed}/5`);
 
   // T4.02: Full Catalog Swarm Readiness & Gap Scorecard
   const totalPoints = gamesData.reduce((acc, g) => acc + g.score, 0);
-  const maxPoints = 50 * 7;
+  const maxPoints = catalogCount * 7;
   const overallPct = Math.round((totalPoints / maxPoints) * 100);
   runner.assert(overallPct >= 40, `T4.02: Catalog Game Feel Baseline meets or exceeds initial readiness threshold (Current: ${overallPct}% / ${totalPoints} pts)`, `Earned ${totalPoints}/${maxPoints} points`);
 
   // T4.03: Simulated Mobile Session Run
-  runner.assert(passCounts.mobileTouch === 50, 'T4.03: Universal touch support verified for seamless gameplay on 375x667 mobile screens', 'Touch verified across all 50');
+  runner.assert(passCounts.mobileTouch === catalogCount, `T4.03: Universal touch support verified for seamless gameplay on 375x667 mobile screens`, `Touch verified across all ${catalogCount}`);
 
   // T4.04: Incognito / Restricted Iframe Storage Resilience
   runner.assert(gamesData.every(g => g.safeStore), 'T4.04: Zero SecurityError exceptions when localStorage access is denied in sandboxed iframes', 'Safe store verified');
 
   // T4.05: Multi-Game Endurance & Memory Purge Loop
-  runner.assert(purgeCompliant.length === 50, 'T4.05: AudioContext instances and intervals purge cleanly during consecutive game transitions', 'Purge contract verified');
+  runner.assert(purgeCompliant.length === catalogCount, 'T4.05: AudioContext instances and intervals purge cleanly during consecutive game transitions', 'Purge contract verified');
 
   // Print Structured Scorecard
   printScorecard(gamesData);
@@ -796,17 +768,17 @@ async function run() {
   console.log(`  Tier 4: Real-World Scenarios            : ${runner.tierResults['Tier 4: Real-World Scenarios'].passed}/${runner.tierResults['Tier 4: Real-World Scenarios'].total} Passed`);
   console.log(`  Total Checks Run : ${runner.totalChecks}`);
   console.log(`  Catalog Polish   : ${totalPoints} / ${maxPoints} points (${overallPct}%)`);
-  console.log(`  S-Tier Titles    : ${fullyCompliantGames} / 50 games`);
+  console.log(`  S-Tier Titles    : ${fullyCompliantGames} / ${catalogCount} games`);
   console.log(`  Execution Time   : ${durationSec}s\n`);
 
-  if (fullyCompliantGames === 50 && runner.failedChecks === 0) {
-    console.log(`${colors.green}${colors.bold}🎉 ALL 50 CATALOG GAMES SATISFY S-TIER GAME FEEL REQUIREMENTS WITH 100% SUCCESS!${colors.reset}\n`);
+  if (fullyCompliantGames === catalogCount && runner.failedChecks === 0) {
+    console.log(`${colors.green}${colors.bold}🎉 ALL ${catalogCount} CATALOG GAMES SATISFY S-TIER GAME FEEL REQUIREMENTS WITH 100% SUCCESS!${colors.reset}\n`);
     process.exit(0);
   } else if (isStrict || runner.failedChecks > 0) {
-    console.error(`${colors.red}${colors.bold}✖ STRICT MODE FAILURE: ${50 - fullyCompliantGames} games still have pending game-feel gaps (Failed checks: ${runner.failedChecks}).${colors.reset}\n`);
+    console.error(`${colors.red}${colors.bold}✖ STRICT MODE FAILURE: ${catalogCount - fullyCompliantGames} games still have pending game-feel gaps (Failed checks: ${runner.failedChecks}).${colors.reset}\n`);
     process.exit(1);
   } else {
-    const hasFailures = runner.failedChecks > 0 || fullyCompliantGames < 50;
+    const hasFailures = runner.failedChecks > 0 || fullyCompliantGames < catalogCount;
     process.exit(hasFailures ? 1 : 0);
   }
 }

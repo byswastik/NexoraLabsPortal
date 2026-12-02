@@ -192,7 +192,7 @@ export class NextGameDrawer {
         </div>
 
         <div class="next-drawer-teaser">
-          <img src="${escapeHtml(this.nextGame.thumbnail)}" alt="${escapeHtml(this.nextGame.title)}" class="next-teaser-img" loading="eager" style="object-fit: cover; border-radius: 8px;" />
+          <img src="${escapeHtml(this.nextGame.thumbnail)}" alt="${escapeHtml(this.nextGame.title)}" class="next-teaser-img" loading="eager" />
           <div class="next-teaser-glow"></div>
         </div>
 
@@ -255,7 +255,7 @@ export class NextGameDrawer {
       const progress = Math.min(1.0, elapsed / this.durationMs);
 
       if (circle) {
-        circle.style.strokeDashoffset = (circumference * progress).toString();
+        circle.setAttribute('stroke-dashoffset', (circumference * progress).toString());
       }
 
       if (label) {
@@ -387,8 +387,9 @@ export class NextGameDrawer {
         currentY = e.touches[0].clientY;
         const diff = currentY - startY;
         if (diff > 0 && inner) {
-          inner.style.transform = `translateY(${Math.min(diff, 80)}px)`;
-          inner.style.transition = 'none';
+          inner.classList.remove('is-snapping');
+          inner.classList.add('is-dragging');
+          inner.style.setProperty('--drawer-drag-y', `${Math.min(diff, 80)}px`);
         }
       };
 
@@ -401,9 +402,10 @@ export class NextGameDrawer {
           }
           this.dismiss();
         } else if (inner) {
-          inner.style.transform = '';
-          inner.style.transition = 'transform 0.2s ease-out';
-          setTimeout(() => { if (inner) inner.style.transition = ''; }, 200);
+          inner.classList.remove('is-dragging');
+          inner.classList.add('is-snapping');
+          inner.style.removeProperty('--drawer-drag-y');
+          setTimeout(() => { if (inner) inner.classList.remove('is-snapping'); }, 200);
         }
         startY = 0;
         currentY = 0;

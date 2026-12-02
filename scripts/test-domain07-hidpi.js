@@ -17,15 +17,17 @@ const rootDir = path.resolve(__dirname, '..');
 
 const sdkSource = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf8');
 const juiceSource = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-juice.js'), 'utf8');
-const mainCss = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf8');
+const mainCssEntry = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf8');
+const layerImports = [...mainCssEntry.matchAll(/@import\s+['"]\.\/([^'"]+)['"]\s*;/g)];
+const mainCss = [
+  mainCssEntry,
+  ...layerImports.map(m => fs.readFileSync(path.join(rootDir, 'portal/styles', m[1]), 'utf8'))
+].join('\n');
 
 const DIRECT_POINTER_UNPROJECT_GAMES = [
-  'water-sort', 'cyber-rogue', 'pixel-gridiron', 'cyber-city-builder',
-  'neon-chess', 'laser-path', 'tower-defense-neon', 'hex-defense',
-  'hex-stack', 'shatter-crush', 'grid-connect-4', 'grid-claim',
-  'grapple-node', 'word-block', 'neon-pulse', 'neon-fusion',
-  'neon-drops', 'rhythm-tap', 'synthwave-tennis', 'neon-strike-force',
-  'shadow-tag'
+  'water-sort', 'cyber-rogue', 'pixel-gridiron',
+  'neon-chess', 'laser-path', 'draw-to-smash',
+  'word-block', 'synthwave-tennis'
 ];
 
 let totalTests = 0;
@@ -364,32 +366,44 @@ runCheck('NexoraSDK: NEXORA_SYNTHETIC_KEY enforces strict sessionNonce validatio
 
 // ── 5. Mobile Viewport Aspect-Ratio Preservation in portal/styles/main.css ──
 runCheck('portal/styles/main.css: Mobile 768px rule preserves --game-aspect and pseudo-fullscreen override', () => {
-  const mobileMediaMatches = mainCss.match(/@media\s*\(max-width:\s*768px\)\s*\{[\s\S]*?\n\}/g) || [];
+  assert(
+    /\.iframe-container\s*\{[^}]*aspect-ratio:\s*var\(--game-aspect,\s*16\s*\/\s*9\)/s.test(mainCss),
+    '.iframe-container must preserve aspect-ratio: var(--game-aspect, 16 / 9)'
+  );
+  const mobileMediaMatches = [];
+  const mediaStartRe = /@media\s*\(max-width:\s*768px\)\s*\{/g;
+  let m;
+  while ((m = mediaStartRe.exec(mainCss)) !== null) {
+    let depth = 1;
+    let idx = m.index + m[0].length;
+    while (idx < mainCss.length && depth > 0) {
+      if (mainCss[idx] === '{') depth++;
+      else if (mainCss[idx] === '}') depth--;
+      idx++;
+    }
+    mobileMediaMatches.push(mainCss.slice(m.index, idx));
+  }
   const mobileBlock = mobileMediaMatches.find(b => b.includes('.iframe-container'));
-  assert(mobileBlock, 'Expected @media (max-width: 768px) block containing .iframe-container in main.css');
+  assert(mobileBlock, 'Expected @media (max-width: 768px) block containing .iframe-container in main.css layers');
 
   assert(
-    mobileBlock.includes('aspect-ratio: var(--game-aspect, 16 / 9)'),
-    'Mobile .iframe-container must preserve aspect-ratio: var(--game-aspect, 16 / 9)'
-  );
-  assert(
-    mobileBlock.includes('max-height: 70dvh'),
-    'Mobile .iframe-container must constrain height via max-height: 70dvh instead of distorting aspect ratio'
+    /max-height:\s*(?:68vh|70dvh)/.test(mobileBlock),
+    'Mobile .iframe-container must constrain height via max-height instead of distorting aspect ratio'
   );
   assert(
     !/\.iframe-container\s*\{[^}]*height:\s*70vh\s*;\s*min-height:\s*400px/i.test(mobileBlock),
     'Legacy distorting height: 70vh; min-height: 400px rule must be removed'
   );
   assert(
-    /#player-viewport-frame\.is-pseudo-fullscreen[\s\S]*?aspect-ratio:\s*auto\s*!important/i.test(mainCss),
-    '#player-viewport-frame.is-pseudo-fullscreen must preserve aspect-ratio: auto !important'
+    /body\.pseudo-fullscreen\s+\.iframe-container\s*\{[^}]*width:\s*100vw[^}]*height:\s*100dvh[^}]*max-width:\s*none[^}]*max-height:\s*none/s.test(mainCss),
+    'body.pseudo-fullscreen .iframe-container must override dimensions cleanly without !important'
   );
 });
 
 // ── 6. Active Game Ownership Calibration & Unprojection Audit ───────────────
-runCheck('All 50/50 active games: DPR calibration (Math.round + 2.5/3.0 clamp) & valid inline JS', () => {
+runCheck('All 16/16 active games: DPR calibration (Math.round + 2.5/3.0 clamp) & valid inline JS', () => {
   const activeDirs = fs.readdirSync(path.join(rootDir, 'games/active')).filter(d => !d.startsWith('.'));
-  assert.strictEqual(activeDirs.length, 50, `Expected 50 active games, found ${activeDirs.length}`);
+  assert.strictEqual(activeDirs.length, 16, `Expected 16 active games, found ${activeDirs.length}`);
 
   for (const dir of activeDirs) {
     const html = fs.readFileSync(path.join(rootDir, 'games/active', dir, 'index.html'), 'utf8');
@@ -429,7 +443,7 @@ runCheck('Direct-pointer games: Shake offset tracking + inverse unprojectPoint w
 });
 
 runCheck('Hot-loop shadowBlur thermal reduction in top arcade titles (preserving glow sprites)', () => {
-  for (const dir of ['grid-overload', 'neon-grid-runner', 'gravity-shift', 'shatter-crush', 'rhythm-tap']) {
+  for (const dir of ['grid-overload', 'neon-knight', 'glitch-dungeon', 'pixel-gridiron', 'synthwave-tennis']) {
     const html = fs.readFileSync(path.join(rootDir, 'games/active', dir, 'index.html'), 'utf8');
     const blurCount = (html.match(/\.shadowBlur\s*=/g) || []).length;
     assert(blurCount <= 2, `${dir} still has ${blurCount} hot-loop shadowBlur assignments`);

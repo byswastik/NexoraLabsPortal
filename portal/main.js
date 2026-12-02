@@ -6,7 +6,7 @@
 
 import { Router } from './router/router.js';
 import { renderSidebar, initSidebar, updateSidebarActive, AVATAR_SVGS } from './components/Sidebar.js';
-import { renderHeader, initHeader, initWindowControlsOverlay } from './components/Header.js';
+import { renderHeader, initHeader, updateHeaderActive, initWindowControlsOverlay } from './components/Header.js';
 import { renderMobileNav, initMobileNav, updateMobileNavActive } from './components/MobileNav.js';
 import { initPwaPrompt } from './components/PwaPrompt.js';
 import { XPManager } from './utils/xpManager.js';
@@ -160,16 +160,16 @@ function applySavedTheme() {
     savedTheme = localStorage.getItem('nexora_theme');
   } catch (_) {}
 
-  if (!savedTheme) {
-    savedTheme = 'cyan';
-  }
+  const normalized = (savedTheme === 'oled' || ['matrix', 'cyberpunk', 'synthwave', 'oceanic', 'frost'].includes(savedTheme))
+    ? 'oled'
+    : 'sunlit';
 
-  document.documentElement.setAttribute('data-theme', savedTheme);
-  document.body.setAttribute('data-theme', savedTheme);
+  document.documentElement.setAttribute('data-theme', normalized);
+  document.body.setAttribute('data-theme', normalized);
   document.body.classList.forEach(cls => { if (cls.startsWith('theme-')) document.body.classList.remove(cls); });
-  if (savedTheme !== 'cyan') {
-    document.body.classList.add(`theme-${savedTheme}`);
-  }
+  document.body.classList.add(`theme-${normalized}`);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0b0d12' : '#f4f6fb');
 }
 
 
@@ -329,11 +329,9 @@ window.openProfileModal = function(options = {}) {
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
       </button>
 
-      <span style="font-size: 0.65rem; font-weight: 800; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.15em; text-shadow: var(--glow-cyan-sm);">
-        [ PLAYER PROFILE ]
-      </span>
-      <h2 id="profile-modal-title" style="font-family: 'Outfit', sans-serif; font-size: 1.4rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-high); margin-bottom: 8px; margin-top: -6px;">
-        PLAYER: <span style="color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm);">${escapeHtml(profile.username || 'Player')}</span>
+      <span class="profile-eyebrow">Player Profile</span>
+      <h2 id="profile-modal-title" class="profile-modal-title">
+        ${escapeHtml(profile.username || 'Player')}
       </h2>
 
       <!-- Avatar Selection Grid -->
@@ -470,30 +468,18 @@ function syncGamePageBodyClass(pathname = typeof window !== 'undefined' ? window
 }
 
 /**
- * Activates non-blocking Google Fonts stylesheet in a strict CSP-compliant way (DEF-39-02).
+ * Studio font self-hosting helper (no external Google Fonts network dependency)
  */
-function activateAsyncFonts() {
-  if (typeof document === 'undefined') return;
-  const gfontsLink = document.getElementById('nexora-gfonts-css');
-  if (gfontsLink && gfontsLink.media === 'print') {
-    if (gfontsLink.sheet) {
-      gfontsLink.media = 'all';
-    } else {
-      gfontsLink.addEventListener('load', () => { gfontsLink.media = 'all'; }, { once: true });
-      setTimeout(() => { if (gfontsLink.media === 'print') gfontsLink.media = 'all'; }, 1200);
-    }
-  }
-}
+function activateAsyncFonts() {}
 
 /**
  * Platform Bootstrapper Entry Point
  */
 function boot() {
   if (import.meta.env?.DEV) {
-    console.log('Initiating Nexora OS Core Bootloader...');
+    console.log('Initiating NexoraPlay Core Bootloader...');
   }
 
-  activateAsyncFonts();
   syncGamePageBodyClass();
   
   // Initialize observability listeners, Core Web Vitals observers, and restore local telemetry ring buffer
@@ -618,7 +604,7 @@ function boot() {
   }
 
   if (headerMount) {
-    headerMount.innerHTML = renderHeader(searchQuery);
+    headerMount.innerHTML = renderHeader(searchQuery, window.location.pathname);
     initHeader(router);
   }
 
@@ -629,7 +615,7 @@ function boot() {
     initMobileNav(router);
   }
 
-  // Re-render Sidebar and MobileNav cleanly in sync on SPA locale changes
+  // Re-render Header, Vault Drawer and MobileNav cleanly in sync on SPA locale changes
   if (window._nexoraShellLocaleHandler) {
     window.removeEventListener('nexora:locale_change', window._nexoraShellLocaleHandler);
   }
@@ -641,6 +627,11 @@ function boot() {
     if (sidebarMount) {
       sidebarMount.innerHTML = renderSidebar(cleanPath);
       initSidebar();
+    }
+    if (headerMount) {
+      const q = document.getElementById('global-search-input')?.value || '';
+      headerMount.innerHTML = renderHeader(q, cleanPath);
+      initHeader(router);
     }
     if (mobileNavMount) {
       mobileNavMount.innerHTML = renderMobileNav(cleanPath);
@@ -655,6 +646,7 @@ function boot() {
     const currentPath = path || window.location.pathname;
     syncGamePageBodyClass(currentPath);
 
+    updateHeaderActive(currentPath);
     updateSidebarActive(currentPath);
     updateMobileNavActive(currentPath);
 

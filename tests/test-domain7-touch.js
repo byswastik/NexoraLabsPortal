@@ -432,10 +432,18 @@ function enablePerElementEventDispatch(sandbox) {
   doc.createElement = (tag) => enhanceElement(origCreateElement(tag));
 }
 
-// 1. DEF-07-01: Parsed CSS Stacking Context in portal/styles/main.css
-await test('DEF-07-01: parsed CSS rule blocks enforce .touch-controller z-index above pseudo-fullscreen and hidden state', () => {
-  const css = fs.readFileSync(path.join(rootDir, 'portal/styles/main.css'), 'utf8');
-  const rules = parseCssRules(css);
+// 1. DEF-07-01: Parsed CSS Stacking Context across modular portal/styles/main.css + @import layers
+await test('DEF-07-01: parsed CSS rule blocks enforce .touch-controller z-index above pseudo-fullscreen and hidden state (zero !important)', () => {
+  const stylesDir = path.join(rootDir, 'portal/styles');
+  const mainCss = fs.readFileSync(path.join(stylesDir, 'main.css'), 'utf8');
+  let combinedCss = mainCss;
+  for (const m of mainCss.matchAll(/@import\s+['"]([^'"]+)['"]\s*;/g)) {
+    const importedPath = path.resolve(stylesDir, m[1]);
+    if (fs.existsSync(importedPath)) {
+      combinedCss += '\n' + fs.readFileSync(importedPath, 'utf8');
+    }
+  }
+  const rules = parseCssRules(combinedCss);
 
   const tcProps = getComputedRuleProps(rules, '.touch-controller');
   const pseudoProps = getComputedRuleProps(rules, '#player-viewport-frame.is-pseudo-fullscreen');
@@ -443,8 +451,8 @@ await test('DEF-07-01: parsed CSS rule blocks enforce .touch-controller z-index 
 
   const tcZ = tcProps['z-index'] || '';
   const pseudoZ = pseudoProps['z-index'] || '';
-  assert(tcZ.includes('!important'), `.touch-controller z-index must use !important, got: "${tcZ}"`);
-  assert(pseudoZ.includes('!important'), `pseudo-fullscreen z-index must use !important, got: "${pseudoZ}"`);
+  assert(!tcZ.includes('!important'), `.touch-controller z-index must obey GEMINI.md Rule 10 (zero !important), got: "${tcZ}"`);
+  assert(!pseudoZ.includes('!important'), `pseudo-fullscreen z-index must obey GEMINI.md Rule 10 (zero !important), got: "${pseudoZ}"`);
 
   const tcZVal = parseInt(tcZ, 10);
   const pseudoZVal = parseInt(pseudoZ, 10);
@@ -649,157 +657,136 @@ await test('DEF-07-05 & DEF-07-06: NexoraTouchController registers non-passive l
   controller.destroy();
 });
 
-// 6. DEF-07-07: CSS parser + live HeadlessSandbox execution of quantum-flapper
-await test('DEF-07-07: quantum-flapper enforces canvas-only touch-action, pan-y modal scrolling, and unified pointerdown flap', () => {
-  const html = fs.readFileSync(path.join(rootDir, 'games/active/quantum-flapper/index.html'), 'utf8');
+// 6. DEF-07-07: CSS parser + live HeadlessSandbox execution of cyber-drifter-2099
+await test('DEF-07-07: cyber-drifter-2099 enforces canvas-only touch-action, pan-y modal scrolling, and unified pointerdown steering', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'games/active/cyber-drifter-2099/index.html'), 'utf8');
   const styleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n');
   const rules = parseCssRules(styleBlocks);
 
   const canvasProps = getComputedRuleProps(rules, '#gameCanvas');
   const fallbackCanvasProps = getComputedRuleProps(rules, 'canvas');
-  const cardProps = getComputedRuleProps(rules, '.cyber-card');
+  const cardProps = getComputedRuleProps(rules, '.glass-card');
   const bodyProps = getComputedRuleProps(rules, 'body');
 
   assert.strictEqual(canvasProps['touch-action'] || fallbackCanvasProps['touch-action'], 'none',
-    'quantum-flapper must set touch-action: none on #gameCanvas / canvas');
+    'cyber-drifter-2099 must set touch-action: none on #gameCanvas / canvas');
   assert((canvasProps['user-select'] || fallbackCanvasProps['user-select']) === 'none',
-    'quantum-flapper must set user-select: none on canvas');
+    'cyber-drifter-2099 must set user-select: none on canvas');
   assert((cardProps['touch-action'] || '').includes('pan-y'),
-    `quantum-flapper .cyber-card must allow vertical scrolling (pan-y), got "${cardProps['touch-action']}"`);
+    `cyber-drifter-2099 .glass-card must allow vertical scrolling (pan-y), got "${cardProps['touch-action']}"`);
   assert.notStrictEqual(bodyProps['touch-action'], 'none',
-    'quantum-flapper must NOT apply touch-action: none globally to body');
+    'cyber-drifter-2099 must NOT apply touch-action: none globally to body');
 
   // Execute game scripts in HeadlessSandbox
-  const sandbox = new HeadlessSandbox({ html, width: 400, height: 700 });
-  const win = sandbox.createContext();
-  enablePerElementEventDispatch(sandbox);
-
-  const registeredWinOpts = {};
-  const origWinAdd = win.addEventListener;
-  win.addEventListener = (type, fn, opts) => {
-    registeredWinOpts[type] = opts;
-    return origWinAdd(type, fn, opts);
-  };
-
-  try {
-    const scripts = extractScriptsWithSources(html, path.join(rootDir, 'games/active/quantum-flapper'));
-    for (const s of scripts) {
-      if (s.src === null) {
-        const probe = '\n;window.__qaProbe = () => ({ gameState, droneVy: drone.vy, droneJump: drone.jump });';
-        vm.runInContext(s.code + probe, win, { filename: 'quantum-flapper-inline.js' });
-      } else {
-        vm.runInContext(s.code, win, { filename: s.filename });
-      }
-    }
-
-    assert(registeredWinOpts.pointerdown && registeredWinOpts.pointerdown.passive === false,
-      `quantum-flapper pointerdown listener must be non-passive, got ${JSON.stringify(registeredWinOpts.pointerdown)}`);
-
-    // Tapping a modal button must NOT trigger preventDefault on pointerdown
-    const startBtn = win.document.getElementById('startBtn');
-    const modalBtnEvt = {
-      type: 'pointerdown',
-      target: startBtn,
-      cancelable: true,
-      defaultPrevented: false,
-      preventDefault() { this.defaultPrevented = true; }
-    };
-    sandbox.dispatchEvent(modalBtnEvt);
-    assert.strictEqual(modalBtnEvt.defaultPrevented, false, 'pointerdown on modal startBtn must not be cancelled');
-
-    // Start playing and dispatch pointerdown on canvas -> flap fires & preventDefault called
-    startBtn.click();
-    assert.strictEqual(win.__qaProbe().gameState, 'PLAYING');
-
-    // Simulate >70ms elapsed after start so 70ms anti-double-flap debounce permits the tap
-    win.performance.now = () => 5000;
-    const canvasEl = win.document.getElementById('gameCanvas') || win.document.querySelector('canvas');
-    const canvasTapEvt = {
-      type: 'pointerdown',
-      target: canvasEl,
-      cancelable: true,
-      defaultPrevented: false,
-      preventDefault() { this.defaultPrevented = true; }
-    };
-    sandbox.dispatchEvent(canvasTapEvt);
-    assert.strictEqual(canvasTapEvt.defaultPrevented, true, 'Canvas pointerdown must call preventDefault()');
-    assert.strictEqual(win.__qaProbe().droneVy, win.__qaProbe().droneJump,
-      'Canvas pointerdown must trigger drone flap upward velocity');
-  } finally {
-    sandbox.destroy();
-  }
-});
-
-// 7. DEF-07-08 & DEF-07-09: Live HeadlessSandbox execution of cyber-runner thumbstick guard & buttons
-await test('DEF-07-08 & DEF-07-09: cyber-runner blocks secondary touch hijack on thumbstick and dispatches pointerdown Jump/Slide', () => {
-  const html = fs.readFileSync(path.join(rootDir, 'games/active/cyber-runner/index.html'), 'utf8');
   const sandbox = new HeadlessSandbox({ html, width: 390, height: 844 });
   const win = sandbox.createContext();
   enablePerElementEventDispatch(sandbox);
 
   try {
-    const scripts = extractScriptsWithSources(html, path.join(rootDir, 'games/active/cyber-runner'));
+    const scripts = extractScriptsWithSources(html, path.join(rootDir, 'games/active/cyber-drifter-2099'));
     for (const s of scripts) {
       if (s.src === null) {
-        const probe = '\n;window.__qaProbe = () => ({ stickActive, stickTouchId, playerState: player.state, playerVy: player.vy });';
-        vm.runInContext(s.code + probe, win, { filename: 'cyber-runner-inline.js' });
+        const probe = '\n;window.__qaProbe = () => ({ gameState, input: { ...input } });';
+        vm.runInContext(s.code + probe, win, { filename: 'cyber-drifter-2099-inline.js' });
       } else {
         vm.runInContext(s.code, win, { filename: s.filename });
       }
     }
 
-    win.startGame();
+    const startBtn = win.document.getElementById('startBtn');
+    const btnLeft = win.document.getElementById('btn-left');
+    const btnDrift = win.document.getElementById('btn-drift');
+    assert(startBtn && btnLeft && btnDrift, 'cyber-drifter-2099 must provide startBtn, btn-left, and btn-drift');
 
-    const stickZone = win.document.getElementById('touch-thumbstick-zone');
-    const jumpBtn = win.document.getElementById('m-jump');
-    const slideBtn = win.document.getElementById('m-slide');
-    assert(stickZone && jumpBtn && slideBtn, 'cyber-runner must provide stickZone, m-jump, and m-slide elements');
+    startBtn.click();
+    assert.strictEqual(win.__qaProbe().gameState, 'PLAYING');
 
-    // DEF-07-08: Primary finger claims thumbstick, secondary finger is ignored by stickActive guard
-    let firstPrevented = false;
-    stickZone.dispatchEvent({
-      type: 'touchstart',
-      bubbles: false,
-      cancelable: true,
-      preventDefault() { firstPrevented = true; },
-      changedTouches: [{ identifier: 11, clientX: 60, clientY: 600 }]
-    });
-    assert.strictEqual(firstPrevented, true, 'Primary stickZone touchstart must call preventDefault()');
-    assert.strictEqual(win.__qaProbe().stickActive, true);
-    assert.strictEqual(win.__qaProbe().stickTouchId, 11);
-
-    let secondPrevented = false;
-    stickZone.dispatchEvent({
-      type: 'touchstart',
-      bubbles: false,
-      cancelable: true,
-      preventDefault() { secondPrevented = true; },
-      changedTouches: [{ identifier: 22, clientX: 120, clientY: 640 }]
-    });
-    assert.strictEqual(secondPrevented, false, 'Secondary touchstart while stickActive must bail out immediately');
-    assert.strictEqual(win.__qaProbe().stickTouchId, 11, 'Secondary touch must NOT hijack stickTouchId');
-
-    // DEF-07-09: Unified pointerdown on Jump and Slide action buttons
-    let jumpPrevented = false;
-    jumpBtn.dispatchEvent({
+    let leftPrevented = false;
+    btnLeft.dispatchEvent({
       type: 'pointerdown',
+      bubbles: false,
+      cancelable: true,
+      preventDefault() { leftPrevented = true; }
+    });
+    assert.strictEqual(leftPrevented, true, 'btn-left pointerdown must call preventDefault()');
+    assert.strictEqual(win.__qaProbe().input.left, true, 'btn-left pointerdown must engage left steering');
+    btnLeft.dispatchEvent({ type: 'pointerup', bubbles: false });
+    assert.strictEqual(win.__qaProbe().input.left, false, 'btn-left pointerup must release left steering');
+
+    let driftPrevented = false;
+    btnDrift.dispatchEvent({
+      type: 'pointerdown',
+      bubbles: false,
+      cancelable: true,
+      preventDefault() { driftPrevented = true; }
+    });
+    assert.strictEqual(driftPrevented, true, 'btn-drift pointerdown must call preventDefault()');
+    assert.strictEqual(win.__qaProbe().input.drift, true, 'btn-drift pointerdown must engage drift');
+    btnDrift.dispatchEvent({ type: 'pointercancel', bubbles: false });
+    assert.strictEqual(win.__qaProbe().input.drift, false, 'btn-drift pointercancel must release drift');
+  } finally {
+    sandbox.destroy();
+  }
+});
+
+// 7. DEF-07-08 & DEF-07-09: Live HeadlessSandbox execution of neon-knight mobile touch controls
+await test('DEF-07-08 & DEF-07-09: neon-knight mobile touch buttons handle directional press/release and jump action cleanly', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'games/active/neon-knight/index.html'), 'utf8');
+  const sandbox = new HeadlessSandbox({ html, width: 390, height: 844 });
+  const win = sandbox.createContext();
+  enablePerElementEventDispatch(sandbox);
+
+  try {
+    const scripts = extractScriptsWithSources(html, path.join(rootDir, 'games/active/neon-knight'));
+    for (const s of scripts) {
+      if (s.src === null) {
+        const probe = '\n;window.__qaProbe = () => ({ gameState, tLeft, tRight, playerVy: player.vy, jumpsRemaining: player.jumpsRemaining });\n';
+        const instrumented = /\}\)\(\);\s*$/.test(s.code)
+          ? s.code.replace(/\}\)\(\);\s*$/, `${probe}})();`)
+          : (s.code + probe);
+        vm.runInContext(instrumented, win, { filename: 'neon-knight-inline.js' });
+      } else {
+        vm.runInContext(s.code, win, { filename: s.filename });
+      }
+    }
+
+    win.knightGame.startQuest();
+    assert.strictEqual(win.__qaProbe().gameState, 'PLAYING');
+
+    const mbL = win.document.getElementById('mbL');
+    const mbR = win.document.getElementById('mbR');
+    const mbJump = win.document.getElementById('mbJump');
+    assert(mbL && mbR && mbJump, 'neon-knight must provide mbL, mbR, and mbJump mobile controls');
+
+    let leftPrevented = false;
+    mbL.dispatchEvent({
+      type: 'touchstart',
+      bubbles: false,
+      cancelable: true,
+      preventDefault() { leftPrevented = true; }
+    });
+    assert.strictEqual(leftPrevented, true, 'mbL touchstart must call preventDefault()');
+    assert.strictEqual(win.__qaProbe().tLeft, true, 'mbL touchstart must set tLeft=true');
+
+    let leftEndPrevented = false;
+    mbL.dispatchEvent({
+      type: 'touchend',
+      bubbles: false,
+      cancelable: true,
+      preventDefault() { leftEndPrevented = true; }
+    });
+    assert.strictEqual(leftEndPrevented, true, 'mbL touchend must call preventDefault()');
+    assert.strictEqual(win.__qaProbe().tLeft, false, 'mbL touchend must reset tLeft=false');
+
+    let jumpPrevented = false;
+    mbJump.dispatchEvent({
+      type: 'touchstart',
       bubbles: false,
       cancelable: true,
       preventDefault() { jumpPrevented = true; }
     });
-    assert.strictEqual(jumpPrevented, true, 'm-jump pointerdown must preventDefault');
-    assert.strictEqual(win.__qaProbe().playerState, 'jump', 'm-jump pointerdown must transition player to jump state');
-    assert(win.__qaProbe().playerVy > 0, 'm-jump pointerdown must apply upward velocity');
-
-    let slidePrevented = false;
-    slideBtn.dispatchEvent({
-      type: 'pointerdown',
-      bubbles: false,
-      cancelable: true,
-      preventDefault() { slidePrevented = true; }
-    });
-    assert.strictEqual(slidePrevented, true, 'm-slide pointerdown must preventDefault');
-    assert.strictEqual(win.__qaProbe().playerState, 'slide', 'm-slide pointerdown must transition player to slide state');
+    assert.strictEqual(jumpPrevented, true, 'mbJump touchstart must call preventDefault()');
+    assert(win.__qaProbe().playerVy < 0, `mbJump touchstart must apply upward jump velocity (got vy=${win.__qaProbe().playerVy})`);
   } finally {
     sandbox.destroy();
   }

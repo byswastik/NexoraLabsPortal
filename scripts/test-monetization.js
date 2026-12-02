@@ -74,8 +74,7 @@ async function runRealMonetizationTests() {
   assert(!headersContent.includes('*.monetag.com'), 'CSP does not whitelist shady *.monetag.com');
   assert(!headersContent.includes('*.adsterra.com'), 'CSP does not whitelist shady *.adsterra.com');
   assert(headersContent.includes("frame-src 'self'"), 'CSP enforces frame-src boundary');
-  assert(headersContent.includes('fonts.googleapis.com'), 'CSP whitelists fonts.googleapis.com');
-  assert(headersContent.includes('fonts.gstatic.com'), 'CSP whitelists fonts.gstatic.com');
+  assert(headersContent.includes("font-src 'self'"), 'CSP enforces self-hosted font-src policy');
 
   const indexPath = path.join(rootDir, 'index.html');
   const indexContent = fs.readFileSync(indexPath, 'utf8');
@@ -173,13 +172,19 @@ async function runRealMonetizationTests() {
   assert(headersContent.includes('img-src') && headersContent.includes('https://opera.pxf.io'),
     'DEF-MON-02: CSP whitelists opera.pxf.io in img-src for affiliate tracking');
 
-  // DEF-MON-03: Pre-compiled CSS in portal/styles/main.css
+  // DEF-MON-03: Pre-compiled CSS in portal/styles/main.css + layers/*.css
   const mainCssPath = path.join(rootDir, 'portal/styles/main.css');
-  const mainCssContent = fs.readFileSync(mainCssPath, 'utf8');
-  assert(mainCssContent.includes('.nexora-ad-slot-wrapper') && mainCssContent.includes('.ad-zone-leaderboard'),
-    'DEF-MON-03: Zero-CLS .nexora-ad-slot-wrapper pre-compiled in main.css');
-  assert(mainCssContent.includes('.ad-zone-intermission'),
-    'DEF-MON-03: Zero-CLS .ad-zone-intermission pre-compiled in main.css');
+  const layersDir = path.join(rootDir, 'portal/styles/layers');
+  let combinedCssContent = fs.readFileSync(mainCssPath, 'utf8');
+  if (fs.existsSync(layersDir)) {
+    for (const file of fs.readdirSync(layersDir).filter(f => f.endsWith('.css')).sort()) {
+      combinedCssContent += '\n' + fs.readFileSync(path.join(layersDir, file), 'utf8');
+    }
+  }
+  assert(combinedCssContent.includes('.nexora-ad-slot-wrapper') && combinedCssContent.includes('.ad-zone-leaderboard'),
+    'DEF-MON-03: Zero-CLS .nexora-ad-slot-wrapper pre-compiled in portal styles');
+  assert(combinedCssContent.includes('.ad-zone-intermission'),
+    'DEF-MON-03: Zero-CLS .ad-zone-intermission pre-compiled in portal styles');
 
   // DEF-MON-04 & DEF-MON-05: SubID Attribution & OS-aware routing in AdContainer.js
   assert(adSource.includes('subId1='),

@@ -85,7 +85,7 @@ async function run() {
     await new Promise(r => setTimeout(r, 250));
 
     // 1. DEF-37-01: Rapid 220ms SPA game-to-game switching (0 Transition was skipped pageerrors)
-    const switchList = ['cosmic-swarm', 'neon-drift-3d', 'neon-drops', 'drive-protocol', 'cyber-city-builder', 'hex-stack', 'laser-path', 'word-block'];
+    const switchList = ['grid-overload', 'neon-drift-3d', 'retro-blocks', 'cyber-drifter-2099', 'cyber-rogue', 'glitch-dungeon', 'laser-path', 'word-block'];
     for (const id of switchList) {
       await page.evaluate((gid) => {
         const a = document.createElement('a');
@@ -111,7 +111,7 @@ async function run() {
     console.log('✔ [PASS] DEF-37-01: Rapid 8-game 220ms SPA switch produced 0 pageerrors and 1 iframe');
 
     // 2. DEF-37-02: Portrait games stay at scrollTop === 0 and NextGameDrawer dismisses on canvas tap
-    for (const id of ['neon-drops', 'water-sort']) {
+    for (const id of ['retro-blocks', 'water-sort']) {
       await page.evaluate((gid) => {
         const a = document.createElement('a');
         a.setAttribute('data-link', '');
@@ -144,9 +144,9 @@ async function run() {
     }
     console.log('✔ [PASS] DEF-37-02: Portrait games stay anchored at scrollTop=0 & NextGameDrawer dismisses cleanly');
 
-    // 3. DEF-37-03: Mobile 390x844 (356px iframe) zero HUD overflow across all 5 fixed games
+    // 3. DEF-37-03: Mobile 390x844 (356px iframe) zero HUD overflow across 5 active games
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const id of ['draw-to-smash', 'dual-circuit', 'cyber-drift', 'cyber-city-builder', 'laser-path']) {
+    for (const id of ['draw-to-smash', 'neon-chess', 'cyber-drifter-2099', 'cyber-rogue', 'laser-path']) {
       await page.evaluate((gid) => {
         const a = document.createElement('a');
         a.setAttribute('data-link', '');
@@ -173,23 +173,16 @@ async function run() {
       assert.ok(mobAudit.scrollW <= mobAudit.winW + 2, `${id} mobile scrollW ${mobAudit.scrollW} > ${mobAudit.winW}`);
       assert.strictEqual(mobAudit.overflow.length, 0, `${id} mobile overflowing elements: ${JSON.stringify(mobAudit.overflow)}`);
     }
-    console.log('✔ [PASS] DEF-37-03: All 5 fixed games fit cleanly inside 356px mobile iframe with 0 overflow');
+    console.log('✔ [PASS] DEF-37-03: All 5 active games fit cleanly inside 356px mobile iframe with 0 overflow');
 
-    // 4. DEF-37-06: quantum-flapper GameOver clears bgMusicInterval & destroy closes AudioContext
+    // 4. DEF-37-06: neon-drift-3d clears bgmInterval & closes AudioContext on destroy
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto(`${baseUrl}/games/active/quantum-flapper/index.html`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${baseUrl}/games/active/neon-drift-3d/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelector('canvas')?.width > 0);
-    await page.click('#startBtn');
+    await page.click('#btn-start');
     await new Promise(r => setTimeout(r, 200));
     const qPlayInts = await page.evaluate(() => window.__d37Test.intervals.size);
-    assert.strictEqual(qPlayInts, 1, 'quantum-flapper should have 1 BGM interval during active play');
-    await page.evaluate(() => gameOver('TEST'));
-    await new Promise(r => setTimeout(r, 150));
-    const qGoInts = await page.evaluate(() => window.__d37Test.intervals.size);
-    assert.strictEqual(qGoInts, 0, 'quantum-flapper must clear bgMusicInterval on gameOver');
-    await page.click('#restartBtn');
-    await new Promise(r => setTimeout(r, 150));
-    assert.strictEqual(await page.evaluate(() => window.__d37Test.intervals.size), 1);
+    assert.strictEqual(qPlayInts, 1, 'neon-drift-3d should have 1 BGM interval during active play');
     await page.evaluate(() => window.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*'));
     await new Promise(r => setTimeout(r, 150));
     const qDestroy = await page.evaluate(() => ({
@@ -199,16 +192,16 @@ async function run() {
     }));
     assert.strictEqual(qDestroy.ints, 0);
     assert.strictEqual(qDestroy.closed, qDestroy.created);
-    console.log('✔ [PASS] DEF-37-06: quantum-flapper clears bgMusicInterval on GameOver & closes AudioContext on destroy');
+    console.log('✔ [PASS] DEF-37-06: neon-drift-3d clears bgmInterval & closes AudioContext on destroy');
 
-    // 5. DSP structural invariants across the 6 edited games
-    for (const id of ['draw-to-smash', 'dual-circuit', 'cyber-drift', 'cyber-city-builder', 'laser-path', 'quantum-flapper']) {
+    // 5. DSP structural invariants across 6 active games
+    for (const id of ['draw-to-smash', 'neon-chess', 'cyber-drifter-2099', 'cyber-rogue', 'laser-path', 'neon-drift-3d']) {
       const src = fs.readFileSync(path.join(ROOT, 'games', 'active', id, 'index.html'), 'utf8');
       assert.ok(/createDynamicsCompressor\s*\(/.test(src), `${id} missing createDynamicsCompressor()`);
       assert.ok(/\.onended\s*=/.test(src), `${id} missing .onended AudioNode cleanup`);
       assert.ok(!/\.gain\.setValueAtTime\s*\(\s*0\s*,/.test(src), `${id} still contains abrupt gain.setValueAtTime(0, ...)`);
     }
-    console.log('✔ [PASS] CRITIQUE_34 DSP: DynamicsCompressorNode, onended cleanup & zero abrupt gain=0 verified across 6 owned games');
+    console.log('✔ [PASS] CRITIQUE_34 DSP: DynamicsCompressorNode, onended cleanup & zero abrupt gain=0 verified across 6 active games');
 
     // 6. P1-06: Real Chromium touch context Back-button navigation exits GamePlayer on first goBack()
     const touchCtx = await browser.newContext({
@@ -225,7 +218,7 @@ async function run() {
       await touchPage.evaluate(() => {
         const a = document.createElement('a');
         a.setAttribute('data-link', '');
-        a.href = '/game/cyber-runner';
+        a.href = '/game/neon-knight';
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
