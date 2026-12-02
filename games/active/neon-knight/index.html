@@ -22,6 +22,16 @@
     color: #fff;
     touch-action: none;
   }
+  #aegisPixiCanvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+    touch-action: none;
+  }
   #gameCanvas {
     display: block;
     position: absolute;
@@ -29,6 +39,8 @@
     left: 0;
     width: 100%;
     height: 100%;
+    z-index: 2;
+    background: transparent;
     touch-action: none;
   }
 
@@ -175,6 +187,40 @@
   .btn-quest:active {
     transform: scale(0.96);
   }
+  .btn-gauntlet {
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    color: #f8fafc;
+    box-shadow: 0 4px 22px rgba(56, 189, 248, 0.42);
+  }
+  .btn-gauntlet:hover {
+    box-shadow: 0 6px 30px rgba(56, 189, 248, 0.72);
+  }
+  .modal-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .hud-chip.gauntlet-chip {
+    border-color: rgba(56, 189, 248, 0.52);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 14px rgba(56, 189, 248, 0.18);
+  }
+  .hud-chip.gauntlet-chip.active {
+    border-color: rgba(251, 191, 36, 0.85);
+    background: rgba(30, 22, 12, 0.94);
+    box-shadow: 0 4px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(251, 191, 36, 0.36);
+  }
+  .gauntlet-date-val {
+    font-size: 0.92rem;
+    font-weight: 900;
+    color: #38bdf8;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+  .hud-chip.gauntlet-chip.active .gauntlet-date-val {
+    color: #fde047;
+  }
   .control-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -282,6 +328,12 @@
         <div class="hud-val" id="hudWave" style="color: #38bdf8;">1</div>
       </div>
     </div>
+    <div class="hud-chip gauntlet-chip" id="hudGauntletChip">
+      <div>
+        <div class="hud-title" id="hudGauntletLabel">UTC Gauntlet</div>
+        <div class="gauntlet-date-val" id="hudGauntletDate">----</div>
+      </div>
+    </div>
     <div class="hud-chip">
       <div>
         <div class="hud-title">Record</div>
@@ -311,7 +363,10 @@
         <div class="control-pill"><b>[L]/[C]</b> Parry / Deflect Arrows</div>
         <div class="control-pill"><b>[S] in Air</b> Downward Air Plunge</div>
       </div>
-      <button class="btn-quest" id="startBtn" onclick="window.knightGame && window.knightGame.startQuest()">PLAY</button>
+      <div class="modal-btn-row">
+        <button class="btn-quest" id="startBtn" onclick="window.knightGame && window.knightGame.startQuest()">PLAY</button>
+        <button class="btn-quest btn-gauntlet" id="daily-gauntlet-btn" onclick="window.knightGame && window.knightGame.startDailyGauntlet()">DAILY GAUNTLET</button>
+      </div>
     </div>
   </div>
 
@@ -372,6 +427,9 @@ const ctx = canvas.getContext('2d');
 const hudScore = document.getElementById('hudScore');
 const hudWave = document.getElementById('hudWave');
 const hudHigh = document.getElementById('hudHigh');
+const hudGauntletChip = document.getElementById('hudGauntletChip');
+const hudGauntletLabel = document.getElementById('hudGauntletLabel');
+const hudGauntletDate = document.getElementById('hudGauntletDate');
 const startModal = document.getElementById('startModal');
 const gameOverModal = document.getElementById('gameOverModal');
 const finalScoreVal = document.getElementById('finalScoreVal');
@@ -408,6 +466,9 @@ function resize() {
     ctx.setTransform(tw / w, 0, 0, th / h, 0, 0);
   }
   groundY = ch - 90;
+  if (window.__aegisPixi && window.__aegisPixi.ready && typeof window.__aegisPixi.resize === 'function') {
+    window.__aegisPixi.resize(cw, ch, groundY);
+  }
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
@@ -763,6 +824,9 @@ window.addEventListener('message', e => {
   }
   if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
       __nexoraDestroyed = true;
+      if (window.__aegisPixi && typeof window.__aegisPixi.destroy === 'function') {
+        try { window.__aegisPixi.destroy(); } catch (err) {}
+      }
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
     gameState = 'DESTROYED';
     if (engine) engine.stop();
@@ -770,6 +834,8 @@ window.addEventListener('message', e => {
     if (audioCtx && audioCtx.state !== 'closed') {
       try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err){}
     }
+    const gameCanvas = document.getElementById('gameCanvas');
+    if (gameCanvas) { gameCanvas.width = 0; gameCanvas.height = 0; }
     if (canvas) { canvas.width = 0; canvas.height = 0; }
   }
 });
@@ -937,6 +1003,68 @@ const player = {
   ]
 };
 
+// ── Global Daily Seeded Gauntlet (Deterministic UTC YYYY-MM-DD) ───
+function getDailyGauntletDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function hashSeedString(str) {
+  let h = 2166136261 >>> 0;
+  const s = String(str || 'aegis-gauntlet');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
+function createMulberry32(seedInt) {
+  let a = (seedInt >>> 0) || 1;
+  return function() {
+    let t = (a = (a + 0x6D2B79F5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let isDailyGauntlet = false;
+let currentSeed = null;
+let gauntletPrng = null;
+
+function createGauntletRng(seedStr) {
+  if (window.NexoraSDK && typeof window.NexoraSDK.createSeededRandom === 'function') {
+    try {
+      const sdkRng = window.NexoraSDK.createSeededRandom(seedStr);
+      if (typeof sdkRng === 'function') return sdkRng;
+    } catch (_) {}
+  }
+  return createMulberry32(hashSeedString(seedStr));
+}
+
+function nextWaveRand() {
+  return gauntletPrng ? gauntletPrng() : Math.random();
+}
+
+function syncGauntletHud() {
+  const utcDate = getDailyGauntletDate();
+  if (hudGauntletDate) {
+    hudGauntletDate.innerText = isDailyGauntlet && currentSeed ? currentSeed.replace(/^gauntlet-/, '') : utcDate;
+  }
+  if (hudGauntletLabel) {
+    hudGauntletLabel.innerText = isDailyGauntlet ? 'DAILY GAUNTLET' : 'UTC GAUNTLET';
+  }
+  if (hudGauntletChip) {
+    hudGauntletChip.classList.toggle('active', isDailyGauntlet);
+  }
+}
+syncGauntletHud();
+
 let enemies = [];
 let projectiles = []; // Arrows & Boss shockwaves
 let lanternTorches = [];
@@ -1067,6 +1195,9 @@ function triggerParry() {
   player.parryCooldown = 0.65;
   playSound('shieldBlock');
   addFloatText(player.x, player.y - 16, 'PARRY READY', '#38bdf8');
+  if (window.__aegisPixi && window.__aegisPixi.ready) {
+    window.__aegisPixi.spawnParryShockwave(player.x + player.width / 2, player.y + player.height / 2, 0x38bdf8, 86);
+  }
 }
 
 function triggerAttack() {
@@ -1095,6 +1226,16 @@ function triggerAttack() {
     life: 0.14
   };
 
+  if (window.__aegisPixi && window.__aegisPixi.ready) {
+    window.__aegisPixi.spawnSlashArc(
+      slashX + slashReach / 2,
+      slashY + slashHeight / 2,
+      slashReach * 0.62,
+      player.facing,
+      player.comboStep
+    );
+  }
+
   emitParticles(
     slashX + slashReach / 2,
     slashY + slashHeight / 2,
@@ -1113,6 +1254,9 @@ function triggerAttack() {
         triggerScreenShake(0.2);
         addFloatText(pr.x, pr.y - 14, 'DEFLECTED!', '#38bdf8', true);
         emitParticles(pr.x, pr.y, '#38bdf8', 16, 160);
+        if (window.__aegisPixi && window.__aegisPixi.ready) {
+          window.__aegisPixi.spawnParryShockwave(pr.x, pr.y, 0x38bdf8, 120);
+        }
       }
     }
   }
@@ -1147,10 +1291,10 @@ function spawnWaveEnemies() {
     return;
   }
 
-  // Regular Rampart Foes
+  // Regular Rampart Foes (seeded deterministically in Daily Gauntlet mode)
   const count = 2 + Math.min(6, Math.floor(wave * 0.8));
   for (let i = 0; i < count; i++) {
-    const roll = Math.random();
+    const roll = nextWaveRand();
     const spawnX = cw + 80 + i * 140;
 
     if (roll < 0.4) {
@@ -1162,7 +1306,7 @@ function spawnWaveEnemies() {
         y: groundY - 56,
         width: 32,
         height: 56,
-        vx: -110 - Math.random() * 40,
+        vx: -110 - nextWaveRand() * 40,
         maxHp: 80,
         hp: 80,
         hasShield: true,
@@ -1170,18 +1314,19 @@ function spawnWaveEnemies() {
       });
     } else if (roll < 0.75) {
       // Shadow Gargoyle (Reachable flight height with swoop telegraph)
+      const gAlt = groundY - 140 - nextWaveRand() * 80;
       enemies.push({
         id: ++entityId,
         type: 'gargoyle',
         x: spawnX,
-        y: groundY - 140 - Math.random() * 80,
-        baseY: groundY - 140 - Math.random() * 80,
+        y: gAlt,
+        baseY: gAlt,
         width: 40,
         height: 34,
-        vx: -150 - Math.random() * 50,
+        vx: -150 - nextWaveRand() * 50,
         maxHp: 50,
         hp: 50,
-        swoopTimer: 1.5 + Math.random() * 2.0,
+        swoopTimer: 1.5 + nextWaveRand() * 2.0,
         isSwooping: false,
         staggerTimer: 0
       });
@@ -1197,7 +1342,7 @@ function spawnWaveEnemies() {
         vx: -70,
         maxHp: 45,
         hp: 45,
-        shootCooldown: 2.2 + Math.random() * 1.0,
+        shootCooldown: 2.2 + nextWaveRand() * 1.0,
         aimTimer: 0,
         staggerTimer: 0
       });
@@ -1210,6 +1355,16 @@ function rectOverlap(a, b) {
 }
 
 // ── Game Reset / Start ─────────────────────────────────────────────
+let _pendingGauntletDate = null;
+
+function startDailyGauntlet(dateOverride) {
+  initAudio();
+  _pendingGauntletDate = typeof dateOverride === 'string' && dateOverride.length >= 8
+    ? dateOverride
+    : getDailyGauntletDate();
+  startQuest();
+}
+
 function startQuest() {
   score = 0;
   wave = 1;
@@ -1223,6 +1378,18 @@ function startQuest() {
   ghostTrails.length = 0;
   activeBoss = null;
   bossBarContainer.style.display = 'none';
+
+  if (_pendingGauntletDate) {
+    isDailyGauntlet = true;
+    currentSeed = _pendingGauntletDate;
+    gauntletPrng = createGauntletRng('aegis-gauntlet-' + currentSeed);
+    _pendingGauntletDate = null;
+  } else {
+    isDailyGauntlet = false;
+    currentSeed = null;
+    gauntletPrng = null;
+  }
+  syncGauntletHud();
 
   player.x = 140;
   player.y = groundY - 62;
@@ -1262,15 +1429,18 @@ function gameOver() {
   bestScoreVal.innerText = highScore;
   gameOverModal.classList.add('show');
 
+  const seedPayload = currentSeed || undefined;
+  const modePayload = isDailyGauntlet ? 'daily-gauntlet' : 'standard';
+
   try {
     if (window.NexoraSDK) {
-      if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score);
-      if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, wave, gameId: GAME_ID });
+      if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score, { seed: seedPayload, mode: modePayload });
+      if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, wave, gameId: GAME_ID, seed: seedPayload, mode: modePayload });
     }
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(20, Math.floor(score / 100))), gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
+    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID, seed: seedPayload, mode: modePayload } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score, seed: seedPayload, mode: modePayload } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(20, Math.floor(score / 100))), gameId: GAME_ID, seed: seedPayload } }, '*');
+    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, wave, seed: seedPayload, mode: modePayload } }, '*');
   } catch(e) {}
 }
 
@@ -1359,6 +1529,9 @@ function update(dt) {
         triggerScreenShake(0.35);
         emitParticles(player.x + player.width / 2, groundY, '#f39c12', 28, 220);
         addFloatText(player.x, groundY - 20, 'SHOCKWAVE!', '#f1c40f', true);
+        if (window.__aegisPixi && window.__aegisPixi.ready) {
+          window.__aegisPixi.spawnParryShockwave(player.x + player.width / 2, groundY - 6, 0xf59e0b, 145);
+        }
 
         // AoE damage on nearby ground foes
         for (const en of enemies) {
@@ -1596,6 +1769,9 @@ function update(dt) {
         hitStopTimer = 0.06;
         addFloatText(player.x, player.y - 18, 'PERFECT PARRY!', '#f1c40f', true);
         emitParticles(player.x, player.y + 20, '#38bdf8', 20, 200);
+        if (window.__aegisPixi && window.__aegisPixi.ready) {
+          window.__aegisPixi.spawnParryShockwave(player.x + player.width / 2, player.y + player.height / 2, 0xfbbf24, 130);
+        }
         score += 200;
         hudScore.innerText = score;
       } else if (player.iFrameTimer > 0) {
@@ -1654,6 +1830,9 @@ function handlePlayerIncomingHit(enemy, dmg) {
     hitStopTimer = 0.06;
     addFloatText(player.x, player.y - 18, 'PARRY COUNTER!', '#f1c40f', true);
     emitParticles(player.x + 20, player.y + 20, '#f1c40f', 22, 200);
+    if (window.__aegisPixi && window.__aegisPixi.ready) {
+      window.__aegisPixi.spawnParryShockwave(player.x + player.width / 2, player.y + player.height / 2, 0xfbbf24, 130);
+    }
     score += 150;
     hudScore.innerText = score;
   } else if (player.iFrameTimer > 0) {
@@ -1691,6 +1870,19 @@ function draw(alpha = 1, frameDt = 1/60) {
   }
   ctx.translate(shakeX, shakeY);
 
+  const pixiActive = Boolean(window.__aegisPixi && window.__aegisPixi.ready);
+  if (pixiActive) {
+    window.__aegisPixi.syncState({
+      dt: frameDt,
+      cw,
+      ch,
+      groundY,
+      shakeX,
+      shakeY,
+      torches: lanternTorches,
+      isDailyGauntlet
+    });
+  } else {
   // 1. Crimson-Dusk Castle Sky, Harvest Moon & Layered Fortress Silhouette
   const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
   skyGrad.addColorStop(0, '#160b21');
@@ -1819,6 +2011,7 @@ function draw(alpha = 1, frameDt = 1/60) {
     ctx.closePath();
     ctx.fill();
   }
+  } // end Canvas 2D fallback backdrop
 
   // 3. Dash Afterimage Silhouettes
   for (const g of ghostTrails) {
@@ -2163,7 +2356,22 @@ function draw(alpha = 1, frameDt = 1/60) {
 
 // ── Main Game Loop (NexoraEngine 120Hz Fixed-Timestep) ─────────────
 window.knightGame = {
-  startQuest
+  startQuest,
+  startDailyGauntlet,
+  getDailySeed: getDailyGauntletDate,
+  getState: () => ({
+    gameState,
+    score,
+    wave,
+    isDailyGauntlet,
+    currentSeed,
+    enemies: enemies.map((en) => ({
+      type: en.type,
+      x: Math.round(en.x),
+      y: Math.round(en.y),
+      vx: Math.round(en.vx)
+    }))
+  })
 };
 
 engine = new NexoraEngine({
@@ -2229,6 +2437,15 @@ window.addEventListener('nexora:resume', _rebaseEngineClock);
           }
           if (!__nexoraDestroyed && typeof engine !== 'undefined' && engine && typeof engine.start === 'function') { engine.start(); }
         }, false);
+      }
+
+      // ── PixiJS v8 Hardware WebGL Backdrop & VFX Upgrade (classic-script dynamic import) ──
+      if (typeof WebGLRenderingContext !== 'undefined' && !window.__NEXORA_DISABLE_WEBGL) {
+        import('./aegis-pixi.mjs')
+          .then((mod) => (mod && typeof mod.initAegisPixi === 'function'
+            ? mod.initAegisPixi({ hudCanvas: canvas, width: cw, height: ch, groundY })
+            : null))
+          .catch(() => {});
       }
 })();
 </script>

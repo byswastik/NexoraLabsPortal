@@ -1084,12 +1084,79 @@
     color: var(--text-medium);
     font-size: 0.78rem;
     font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
   }
 
   .lb-tab.active {
     background: var(--accent-primary-soft);
     color: var(--accent-primary);
     border-color: var(--accent-primary);
+  }
+
+  .lb-scope-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .lb-scope-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .lb-scope-btn {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: var(--border-subtle);
+    background: var(--bg-surface-alt);
+    color: var(--text-medium);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .lb-scope-btn.active {
+    background: var(--accent-primary);
+    color: #ffffff;
+    border-color: transparent;
+  }
+
+  .lb-mode-pill {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface-alt);
+    border: var(--border-subtle);
+    color: var(--text-dim);
+  }
+
+  .lb-rank-cell {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--text-dim);
+    width: 48px;
+  }
+
+  .lb-rank-top {
+    color: var(--accent-primary);
+  }
+
+  .lb-player-name {
+    font-weight: 600;
+    color: var(--text-high);
+  }
+
+  .lb-fallback-note {
+    max-width: 360px;
+    margin: 0 auto;
+    line-height: 1.45;
   }
 
   .lb-me-name {
