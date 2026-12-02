@@ -165,6 +165,21 @@
   Cache-Control: public, max-age=31536000, immutable
   Cloudflare-CDN-Cache-Control: max-age=31536000, public
 
+/vendor/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+/*.glb
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
+/*.mjs
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
+  Cloudflare-CDN-Cache-Control: max-age=31536000, public
+
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
   Cloudflare-CDN-Cache-Control: max-age=31536000, public

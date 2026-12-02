@@ -146,13 +146,19 @@ function collectFilesRecursive(dirPath, baseDir = dirPath) {
  *   - Strips/neutralizes outgoing `http(s)://nexoraplay...` external anchor links
  *   - Ensures a zero-network `<link rel="icon" href="data:,">` prevents spurious `/favicon.ico` 404s
  */
+export function rewriteMjsSpecifiers(text) {
+  return String(text).replace(/([A-Za-z0-9_./-]+)\.mjs(?=['"`?#)\s])/g, '$1.js');
+}
+
 export function transformSyndicateHtml(rawHtml) {
   let html = String(rawHtml);
 
-  // Rewrite shared engine & font paths to package-local relative paths
+  // Rewrite shared engine, vendor, & font paths to package-local relative paths
   html = html.replace(/\/games\/shared\//g, './shared/');
   html = html.replace(/\.\.\/\.\.\/shared\//g, './shared/');
+  html = html.replace(/\/vendor\//g, './vendor/');
   html = html.replace(/\/fonts\//g, './fonts/');
+  html = rewriteMjsSpecifiers(html);
 
   // Strip/neutralize any outgoing external http(s)://nexoraplay... anchor links
   html = html.replace(
@@ -225,13 +231,72 @@ export function exportSyndicate({ all = false, outDir = path.join(rootDir, 'dist
       throw new Error(`Missing game entrypoint: ${indexPath}`);
     }
 
-    const transformedHtml = transformSyndicateHtml(fs.readFileSync(indexPath, 'utf8'));
+    const rawIndexHtml = fs.readFileSync(indexPath, 'utf8');
+    const transformedHtml = transformSyndicateHtml(rawIndexHtml);
+    const vendorDir = path.join(rootDir, 'public', 'vendor');
+    const referencedVendors = new Set();
+    const collectVendorRefs = (text) => {
+      const re = /(?:\.?\/)?vendor\/([A-Za-z0-9_.-]+\.(?:m?js|wasm))/g;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        referencedVendors.add(m[1]);
+      }
+    };
+    collectVendorRefs(rawIndexHtml);
+
     const extraLocalFiles = collectFilesRecursive(gameDir)
       .filter(({ rel }) => rel !== 'index.html')
-      .map(({ full, rel }) => ({
-        name: rel,
-        data: fs.readFileSync(full)
-      }));
+      .map(({ full, rel }) => {
+        let data = fs.readFileSync(full);
+        if (/\.(?:m?js|html|css)$/i.test(rel)) {
+          const depth = rel.split('/').length - 1;
+          const prefix = depth > 0 ? '../'.repeat(depth) : './';
+          let text = data.toString('utf8');
+          collectVendorRefs(text);
+          text = text
+            .replace(/\/vendor\//g, `${prefix}vendor/`)
+            .replace(/\/games\/shared\//g, `${prefix}shared/`)
+            .replace(/\/fonts\//g, `${prefix}fonts/`);
+          text = rewriteMjsSpecifiers(text);
+          data = Buffer.from(text, 'utf8');
+        }
+        const outName = rel.replace(/\.mjs$/i, '.js');
+        return { name: outName, data };
+      });
+
+    // Resolve transitive relative imports among referenced vendor files (e.g., GLTFLoader -> ./three.module.min.js)
+    const vendorQueue = [...referencedVendors];
+    const resolvedVendors = new Set();
+    const vendorFiles = [];
+    while (vendorQueue.length > 0) {
+      const fileName = vendorQueue.shift();
+      if (resolvedVendors.has(fileName)) continue;
+      let fullVendorPath = path.join(vendorDir, fileName);
+      if ((!fs.existsSync(fullVendorPath) || !fs.statSync(fullVendorPath).isFile()) && fileName.endsWith('.js')) {
+        const mjsAlt = path.join(vendorDir, fileName.replace(/\.js$/i, '.mjs'));
+        if (fs.existsSync(mjsAlt) && fs.statSync(mjsAlt).isFile()) {
+          fullVendorPath = mjsAlt;
+        }
+      }
+      if (!fs.existsSync(fullVendorPath) || !fs.statSync(fullVendorPath).isFile()) continue;
+      resolvedVendors.add(fileName);
+      let buf = fs.readFileSync(fullVendorPath);
+      if (/\.(?:m?js)$/i.test(fileName)) {
+        const rawText = buf.toString('utf8');
+        const relRe = /from\s*['"]\.\/([A-Za-z0-9_.-]+\.(?:m?js))['"]|import\s*\(\s*['"]\.\/([A-Za-z0-9_.-]+\.(?:m?js))['"]\s*\)/g;
+        let rm;
+        while ((rm = relRe.exec(rawText)) !== null) {
+          const dep = rm[1] || rm[2];
+          if (dep && !resolvedVendors.has(dep)) vendorQueue.push(dep);
+        }
+        const rewrittenVendor = rewriteMjsSpecifiers(rawText);
+        if (rewrittenVendor !== rawText) {
+          buf = Buffer.from(rewrittenVendor, 'utf8');
+        }
+      }
+      const outVendorName = fileName.replace(/\.mjs$/i, '.js');
+      vendorFiles.push({ name: `vendor/${outVendorName}`, data: buf });
+    }
 
     const manifest = {
       slug: gameMeta.id,
@@ -245,12 +310,17 @@ export function exportSyndicate({ all = false, outDir = path.join(rootDir, 'dist
     const entries = [
       { name: 'index.html', data: Buffer.from(transformedHtml, 'utf8') },
       ...extraLocalFiles,
+      ...vendorFiles,
       ...sharedFiles,
       ...fontFiles,
       { name: 'syndicate-manifest.json', data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8') }
     ];
 
     const zipBuf = buildZipBuffer(entries);
+    const maxZipBytes = Math.floor(2.5 * 1024 * 1024);
+    if (zipBuf.length >= maxZipBytes) {
+      throw new Error(`Syndicate ZIP for "${slug}" exceeds 2.5 MB (${zipBuf.length} bytes)`);
+    }
     const zipPath = path.join(outDir, `${slug}-syndicate.zip`);
     fs.writeFileSync(zipPath, zipBuf);
 

@@ -1,0 +1,675 @@
+/**
+ * NexoraPlay Zero-Ops BYOG AI Cartridge Validator, Air-Gap Compiler & Share Codec
+ *
+ * Security Invariants:
+ *  - Enforces <= 512 KB raw HTML ceiling.
+ *  - Strips <base>, <meta http-equiv="refresh">, untrusted CSP metas, and conflicting importmaps.
+ *  - Injects strict Air-Gapped <meta http-equiv="Content-Security-Policy"> blocking all external
+ *    network exfiltration, forms, frames, and objects while allowing local /vendor/ ESM & WASM.
+ *  - Injects local offline <script type="importmap"> mapping Three.js, GLTFLoader, PixiJS v8,
+ *    and single-threaded Rapier 3D/2D to `${portalOrigin}/vendor/*`.
+ *  - Injects PostMessage control bridge relaying parent touch, gamepad, and mute signals
+ *    strictly without exposing parent DOM or storage.
+ *  - Implements Tier 1 (< 1,800-char #cart=<deflate-base64url>) & Tier 2 (/api/cart) share protocol.
+ */
+
+export const MAX_CARTRIDGE_BYTES = 512 * 1024;
+export const TIER1_HASH_MAX_CHARS = 1800;
+export const TIER2_PAYLOAD_MAX_BYTES = 64 * 1024;
+
+function getUtf8ByteLength(str) {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(str).byteLength;
+  }
+  return unescape(encodeURIComponent(str)).length;
+}
+
+function bytesToBase64Url(bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  const b64 = typeof btoa === 'function'
+    ? btoa(binary)
+    : Buffer.from(bytes).toString('base64');
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBytes(b64url) {
+  const normalized = String(b64url || '')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+  const padLen = (4 - (normalized.length % 4)) % 4;
+  const padded = normalized + '='.repeat(padLen);
+  if (typeof atob === 'function') {
+    const binary = atob(padded);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      out[i] = binary.charCodeAt(i);
+    }
+    return out;
+  }
+  return new Uint8Array(Buffer.from(padded, 'base64'));
+}
+
+async function deflateBytes(inputBytes) {
+  if (typeof CompressionStream === 'function') {
+    const cs = new CompressionStream('deflate-raw');
+    const writer = cs.writable.getWriter();
+    writer.write(inputBytes);
+    writer.close();
+    const outBuf = await new Response(cs.readable).arrayBuffer();
+    return { codec: 'z', bytes: new Uint8Array(outBuf) };
+  }
+  return { codec: 'r', bytes: inputBytes };
+}
+
+async function inflateBytes(compressedBytes, codec = 'z', maxBytes = MAX_CARTRIDGE_BYTES) {
+  if (codec === 'r') {
+    if (compressedBytes.byteLength > maxBytes) {
+      throw new Error('Cartridge payload exceeds maximum size limit');
+    }
+    return compressedBytes;
+  }
+  if (typeof DecompressionStream !== 'function') {
+    throw new Error('DecompressionStream is not supported in this environment');
+  }
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter();
+  writer.write(compressedBytes);
+  writer.close();
+
+  const reader = ds.readable.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch (_) {}
+      throw new Error('Decompressed cartridge exceeds 512 KB safety limit');
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
+/**
+ * Normalizes a cartridge title cleanly for UI rendering.
+ */
+export function sanitizeCartridgeTitle(rawTitle, fallback = 'Untitled AI Cartridge') {
+  if (!rawTitle || typeof rawTitle !== 'string') return fallback;
+  const cleaned = rawTitle
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\x00-\x1F\x7F-\x9F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return fallback;
+  return cleaned.length > 80 ? cleaned.slice(0, 80).trim() : cleaned;
+}
+
+/**
+ * Extracts clean <title> text from untrusted HTML.
+ */
+export function extractCartridgeTitle(rawHtml, fallback = 'Untitled AI Cartridge') {
+  if (typeof rawHtml !== 'string') return fallback;
+  const match = rawHtml.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  if (!match) return fallback;
+  const decoded = match[1]
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+  return sanitizeCartridgeTitle(decoded, fallback);
+}
+
+/**
+ * Validates and sanitizes an untrusted single-file .html cartridge.
+ * Strips <base>, <meta http-equiv="refresh">, untrusted CSP metas, and conflicting importmaps.
+ */
+export function validateCartridgeHtml(rawHtml, options = {}) {
+  if (typeof rawHtml !== 'string') {
+    return { valid: false, error: 'Cartridge HTML must be a string.', byteSize: 0, warnings: [] };
+  }
+
+  const trimmed = rawHtml.trim();
+  if (!trimmed) {
+    return { valid: false, error: 'Cartridge HTML file is empty.', byteSize: 0, warnings: [] };
+  }
+
+  const byteSize = getUtf8ByteLength(rawHtml);
+  if (byteSize > MAX_CARTRIDGE_BYTES) {
+    return {
+      valid: false,
+      error: `Cartridge size (${(byteSize / 1024).toFixed(1)} KB) exceeds the 512 KB limit.`,
+      byteSize,
+      warnings: []
+    };
+  }
+
+  const warnings = [];
+  let sanitized = rawHtml;
+
+  // Strip <base ...> and </base> tags
+  const baseRe = /<\s*\/?\s*base\b[^>]*>/gi;
+  if (baseRe.test(sanitized)) {
+    warnings.push('Stripped disallowed <base> element.');
+    sanitized = sanitized.replace(baseRe, '');
+  }
+
+  // Strip <meta http-equiv="refresh" ...> (handles quoted, single-quoted, or unquoted values)
+  const metaRefreshRe = /<meta\b(?=[^>]*\bhttp-equiv\s*=\s*(?:["']?\s*refresh\s*["']?))[^>]*>/gi;
+  if (metaRefreshRe.test(sanitized)) {
+    warnings.push('Stripped disallowed <meta http-equiv="refresh"> redirect.');
+    sanitized = sanitized.replace(metaRefreshRe, '');
+  }
+
+  // Strip untrusted <meta http-equiv="Content-Security-Policy"> so portal CSP cannot be overridden
+  const metaCspRe = /<meta\b(?=[^>]*\bhttp-equiv\s*=\s*(?:["']?\s*content-security-policy\s*["']?))[^>]*>/gi;
+  if (metaCspRe.test(sanitized)) {
+    warnings.push('Replaced embedded Content-Security-Policy with strict air-gapped policy.');
+    sanitized = sanitized.replace(metaCspRe, '');
+  }
+
+  // Strip embedded importmaps so our local /vendor/ importmap resolves cleanly without conflicts
+  const importMapRe = /<script\b[^>]*\btype\s*=\s*["']?importmap["']?[^>]*>[\s\S]*?<\/script>/gi;
+  if (importMapRe.test(sanitized)) {
+    warnings.push('Replaced embedded importmap with local offline /vendor/ importmap.');
+    sanitized = sanitized.replace(importMapRe, '');
+  }
+
+  const fallbackTitle = options.fallbackTitle || 'Untitled AI Cartridge';
+  const title = extractCartridgeTitle(sanitized, fallbackTitle);
+
+  return {
+    valid: true,
+    error: null,
+    sanitizedHtml: sanitized,
+    title,
+    byteSize,
+    warnings
+  };
+}
+
+/**
+ * Builds the strict air-gapped CSP string for a cartridge running inside an opaque 'null'-origin iframe.
+ */
+export function buildCartridgeCsp(portalOrigin) {
+  const origin = normalizePortalOrigin(portalOrigin);
+  return [
+    `default-src 'none'`,
+    `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: ${origin}/vendor/ ${origin}/games/shared/`,
+    `style-src 'unsafe-inline' ${origin}/games/shared/`,
+    `font-src data: ${origin}/fonts/`,
+    `img-src data: blob:`,
+    `media-src data: blob:`,
+    `connect-src ${origin}/vendor/`,
+    `form-action 'none'`,
+    `frame-src 'none'`,
+    `object-src 'none'`
+  ].join('; ') + ';';
+}
+
+/**
+ * Builds the local offline importmap JSON mapping popular 3D/2D/physics libraries to /vendor/.
+ */
+export function buildCartridgeImportMap(portalOrigin) {
+  const origin = normalizePortalOrigin(portalOrigin);
+  return {
+    imports: {
+      three: `${origin}/vendor/three.module.min.js`,
+      'three/addons/loaders/GLTFLoader.js': `${origin}/vendor/GLTFLoader.js`,
+      'pixi.js': `${origin}/vendor/pixi.min.mjs`,
+      '@dimforge/rapier3d-compat': `${origin}/vendor/rapier3d-compat.mjs`,
+      '@dimforge/rapier2d-compat': `${origin}/vendor/rapier2d-compat.mjs`
+    }
+  };
+}
+
+function normalizePortalOrigin(portalOrigin) {
+  if (portalOrigin && typeof portalOrigin === 'string' && /^https?:\/\/[^/\s"'<>]+$/i.test(portalOrigin.trim())) {
+    return portalOrigin.trim().replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null') {
+    return window.location.origin.replace(/\/+$/, '');
+  }
+  return 'https://nexoraplay.pages.dev';
+}
+
+/**
+ * Generates the isolated postMessage control bridge injected into compiled cartridges.
+ * Relays mute, virtual touch keys, gamepad state, and canvas cover capture without parent storage access.
+ */
+function buildPostMessageBridgeScript(safeTitleJson) {
+  return `<script>
+(function () {
+  'use strict';
+  if (window.__NEXORA_CARTRIDGE_BRIDGE__) return;
+  window.__NEXORA_CARTRIDGE_BRIDGE__ = true;
+
+  var isMuted = false;
+  var muteListeners = [];
+  var trackedAudioContexts = [];
+  var inputState = { dx: 0, dy: 0, actionA: false, actionB: false, gamepad: null };
+
+  // Hook WebAudio contexts cleanly for parent mute synchronization (GEMINI.md Rule 6)
+  var NativeAudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (typeof NativeAudioCtx === 'function') {
+    var WrappedAudioContext = function () {
+      var ctx = new (Function.prototype.bind.apply(NativeAudioCtx, [null].concat(Array.prototype.slice.call(arguments))))();
+      trackedAudioContexts.push(ctx);
+      if (isMuted && typeof ctx.suspend === 'function') {
+        try { ctx.suspend().catch(function () {}); } catch (_) {}
+      }
+      return ctx;
+    };
+    WrappedAudioContext.prototype = NativeAudioCtx.prototype;
+    try {
+      window.AudioContext = WrappedAudioContext;
+      if (window.webkitAudioContext) window.webkitAudioContext = WrappedAudioContext;
+    } catch (_) {}
+  }
+
+  function applyMuteState(muted) {
+    isMuted = Boolean(muted);
+    for (var i = 0; i < trackedAudioContexts.length; i++) {
+      var ctx = trackedAudioContexts[i];
+      if (!ctx) continue;
+      try {
+        if (isMuted && ctx.state === 'running' && typeof ctx.suspend === 'function') {
+          ctx.suspend().catch(function () {});
+        } else if (!isMuted && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+          ctx.resume().catch(function () {});
+        }
+      } catch (_) {}
+    }
+    for (var j = 0; j < muteListeners.length; j++) {
+      try { muteListeners[j](isMuted); } catch (_) {}
+    }
+  }
+
+  function dispatchSyntheticKey(eventType, key, code) {
+    try {
+      var evt = new KeyboardEvent(eventType, {
+        key: key || ' ',
+        code: code || key || 'Space',
+        bubbles: true,
+        cancelable: true
+      });
+      window.dispatchEvent(evt);
+      document.dispatchEvent(evt);
+    } catch (_) {}
+  }
+
+  window.NexoraCartridge = Object.freeze({
+    isMuted: function () { return isMuted; },
+    getInput: function () { return inputState; },
+    onMute: function (fn) {
+      if (typeof fn === 'function') muteListeners.push(fn);
+    },
+    reportScore: function (score) {
+      var n = Number(score);
+      if (!Number.isFinite(n)) return;
+      try {
+        window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_SCORE', payload: { score: Math.max(0, Math.round(n)) } }, '*');
+      } catch (_) {}
+    },
+    ready: function (meta) {
+      try {
+        window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_READY', payload: meta || { title: ${safeTitleJson} } }, '*');
+      } catch (_) {}
+    }
+  });
+
+  // Neutralize any accidental form submission inside air-gapped cartridge
+  document.addEventListener('submit', function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
+  window.addEventListener('message', function (event) {
+    var data = event && event.data;
+    if (!data || typeof data !== 'object') return;
+    var type = data.type;
+    var payload = data.payload || {};
+
+    if (type === 'NEXORA_SDK_MUTE_TOGGLE') {
+      applyMuteState(Boolean(payload.isMuted));
+    } else if (type === 'NEXORA_CARTRIDGE_KEY') {
+      var et = payload.pressed ? 'keydown' : 'keyup';
+      dispatchSyntheticKey(et, payload.key, payload.code);
+    } else if (type === 'NEXORA_CARTRIDGE_INPUT') {
+      if (typeof payload.dx === 'number') inputState.dx = payload.dx;
+      if (typeof payload.dy === 'number') inputState.dy = payload.dy;
+      if (typeof payload.actionA === 'boolean') inputState.actionA = payload.actionA;
+      if (typeof payload.actionB === 'boolean') inputState.actionB = payload.actionB;
+    } else if (type === 'NEXORA_CARTRIDGE_GAMEPAD') {
+      inputState.gamepad = payload;
+    } else if (type === 'NEXORA_CARTRIDGE_DESTROY') {
+      for (var i = 0; i < trackedAudioContexts.length; i++) {
+        try {
+          if (trackedAudioContexts[i] && typeof trackedAudioContexts[i].close === 'function') {
+            trackedAudioContexts[i].close().catch(function () {});
+          }
+        } catch (_) {}
+      }
+      trackedAudioContexts.length = 0;
+    } else if (type === 'NEXORA_CARTRIDGE_CAPTURE_THUMB') {
+      try {
+        var canvas = document.querySelector('canvas');
+        if (canvas && canvas.width > 0 && canvas.height > 0) {
+          var dataUrl = '';
+          try { dataUrl = canvas.toDataURL('image/webp', 0.72); } catch (_) {}
+          if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+            try { dataUrl = canvas.toDataURL('image/png'); } catch (_) {}
+          }
+          if (dataUrl) {
+            window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_THUMB', payload: { dataUrl: dataUrl } }, '*');
+          }
+        }
+      } catch (_) {}
+    }
+  });
+
+  var notifyReady = function () {
+    try {
+      window.parent.postMessage({
+        type: 'NEXORA_CARTRIDGE_READY',
+        payload: { title: ${safeTitleJson}, origin: String(window.origin) }
+      }, '*');
+    } catch (_) {}
+  };
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(notifyReady, 0);
+  } else {
+    document.addEventListener('DOMContentLoaded', notifyReady, { once: true });
+  }
+})();
+</script>`;
+}
+
+/**
+ * Compiles an untrusted HTML document into an air-gapped, offline-ready cartridge document.
+ */
+export function compileSandboxedCartridge(rawHtml, options = {}) {
+  const validation = validateCartridgeHtml(rawHtml, options);
+  if (!validation.valid) {
+    return { ...validation, compiledHtml: '' };
+  }
+
+  const portalOrigin = normalizePortalOrigin(options.portalOrigin);
+  const cspContent = buildCartridgeCsp(portalOrigin);
+  const importMap = buildCartridgeImportMap(portalOrigin);
+  const safeTitle = sanitizeCartridgeTitle(options.title || validation.title);
+  const safeTitleJson = JSON.stringify(safeTitle).replace(/</g, '\\u003c');
+  const importMapJson = JSON.stringify(importMap, null, 2).replace(/</g, '\\u003c');
+
+  const injectedHeadPayload = [
+    `<meta charset="utf-8">`,
+    `<meta http-equiv="Content-Security-Policy" content="${cspContent}">`,
+    `<meta name="referrer" content="no-referrer">`,
+    `<script type="importmap">\n${importMapJson}\n</script>`,
+    buildPostMessageBridgeScript(safeTitleJson)
+  ].join('\n');
+
+  let doc = validation.sanitizedHtml;
+  if (/<head\b[^>]*>/i.test(doc)) {
+    doc = doc.replace(/<head\b[^>]*>/i, (match) => `${match}\n${injectedHeadPayload}\n`);
+  } else if (/<html\b[^>]*>/i.test(doc)) {
+    doc = doc.replace(/<html\b[^>]*>/i, (match) => `${match}\n<head>\n${injectedHeadPayload}\n</head>\n`);
+  } else {
+    doc = `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">\n<title>${safeTitle.replace(/[<>&"]/g, '')}</title>\n${injectedHeadPayload}\n</head>\n<body>\n${doc}\n</body>\n</html>`;
+  }
+
+  return {
+    valid: true,
+    error: null,
+    title: safeTitle,
+    byteSize: validation.byteSize,
+    warnings: validation.warnings,
+    csp: cspContent,
+    importMap,
+    compiledHtml: doc
+  };
+}
+
+/**
+ * Tier 1 Share Codec: Deflate + Base64URL encodes a cartridge into `#cart=<codec>.<token>`.
+ */
+export async function encodeCartridgeHash(rawHtml, meta = {}) {
+  const validation = validateCartridgeHtml(rawHtml, { fallbackTitle: meta.title });
+  if (!validation.valid) {
+    throw new Error(validation.error || 'Invalid cartridge HTML');
+  }
+
+  const envelope = {
+    v: 1,
+    t: sanitizeCartridgeTitle(meta.title || validation.title),
+    a: sanitizeCartridgeTitle(meta.author || 'Anonymous Creator', 'Anonymous Creator'),
+    h: validation.sanitizedHtml
+  };
+
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(envelope));
+  const { codec, bytes } = await deflateBytes(jsonBytes);
+  const token = `${codec}.${bytesToBase64Url(bytes)}`;
+  const hash = `#cart=${token}`;
+
+  return {
+    hash,
+    token,
+    length: hash.length,
+    compressedBytes: bytes.byteLength,
+    fitsTier1: hash.length < TIER1_HASH_MAX_CHARS,
+    fitsTier2: bytes.byteLength <= TIER2_PAYLOAD_MAX_BYTES
+  };
+}
+
+/**
+ * Tier 1 Share Codec: Decodes `#cart=<codec>.<token>` back into a validated cartridge object.
+ */
+export async function decodeCartridgeHash(hashOrToken) {
+  if (!hashOrToken || typeof hashOrToken !== 'string') {
+    return { valid: false, error: 'Missing cartridge hash payload.' };
+  }
+
+  let token = hashOrToken.trim();
+  const hashIdx = token.indexOf('#cart=');
+  if (hashIdx !== -1) {
+    token = token.slice(hashIdx + 6);
+  } else if (token.startsWith('cart=')) {
+    token = token.slice(5);
+  }
+
+  if (!token) {
+    return { valid: false, error: 'Empty cartridge hash token.' };
+  }
+
+  let codec = 'z';
+  let b64Body = token;
+  if (token.startsWith('z.') || token.startsWith('r.')) {
+    codec = token[0];
+    b64Body = token.slice(2);
+  }
+
+  try {
+    const rawBytes = base64UrlToBytes(b64Body);
+    const inflated = await inflateBytes(rawBytes, codec, MAX_CARTRIDGE_BYTES + 4096);
+    const decodedText = new TextDecoder().decode(inflated);
+    const parsed = JSON.parse(decodedText);
+    const html = typeof parsed === 'string' ? parsed : parsed?.h;
+    const validation = validateCartridgeHtml(html, { fallbackTitle: parsed?.t });
+    if (!validation.valid) {
+      return { valid: false, error: validation.error || 'Invalid cartridge payload.' };
+    }
+    return {
+      valid: true,
+      title: sanitizeCartridgeTitle(parsed?.t || validation.title),
+      author: sanitizeCartridgeTitle(parsed?.a || 'Shared Creator', 'Shared Creator'),
+      html: validation.sanitizedHtml,
+      byteSize: validation.byteSize
+    };
+  } catch (err) {
+    return {
+      valid: false,
+      error: `Failed to decode shared cartridge: ${err?.message || 'corrupted link'}`
+    };
+  }
+}
+
+/**
+ * Tier 2 Short-Link Client: Uploads a <= 64 KB cartridge to Cloudflare Pages Function `/api/cart`.
+ */
+export async function publishCartridgeShortLink(cartridge, options = {}) {
+  const validation = validateCartridgeHtml(cartridge?.html || '', { fallbackTitle: cartridge?.title });
+  if (!validation.valid) {
+    return { ok: false, error: validation.error };
+  }
+
+  const origin = normalizePortalOrigin(options.portalOrigin);
+  const apiBase = options.apiBase || '/api/cart';
+  const fetchImpl = options.fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
+  if (!fetchImpl) {
+    return { ok: false, fallback: true, error: 'Network unavailable; use local .nxcart file share.' };
+  }
+
+  const body = JSON.stringify({
+    title: sanitizeCartridgeTitle(cartridge.title || validation.title),
+    author: sanitizeCartridgeTitle(cartridge.author || 'Anonymous Creator', 'Anonymous Creator'),
+    html: validation.sanitizedHtml
+  });
+
+  if (getUtf8ByteLength(body) > TIER2_PAYLOAD_MAX_BYTES) {
+    return {
+      ok: false,
+      fallback: true,
+      error: 'Cartridge exceeds 64 KB edge short-link limit; export as .nxcart file instead.'
+    };
+  }
+
+  try {
+    const res = await fetchImpl(apiBase, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.id) {
+      return {
+        ok: false,
+        fallback: true,
+        status: res.status,
+        error: data?.error || `Edge share endpoint unavailable (HTTP ${res.status}).`
+      };
+    }
+    return {
+      ok: true,
+      tier: 2,
+      id: data.id,
+      url: `${origin}/c/${encodeURIComponent(data.id)}`,
+      storage: data.storage || 'd1'
+    };
+  } catch (_) {
+    return {
+      ok: false,
+      fallback: true,
+      error: 'Offline or edge API unbound; export as portable .nxcart file.'
+    };
+  }
+}
+
+/**
+ * Tier 2 Short-Link Client: Fetches a content-addressed cartridge from `/api/cart/:id`.
+ */
+export async function fetchRemoteCartridge(id, options = {}) {
+  const cleanId = String(id || '').trim();
+  if (!/^[a-zA-Z0-9_-]{6,32}$/.test(cleanId)) {
+    return { valid: false, error: 'Invalid cartridge ID.' };
+  }
+  const apiBase = options.apiBase || '/api/cart';
+  const fetchImpl = options.fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
+  if (!fetchImpl) {
+    return { valid: false, error: 'Fetch API unavailable.' };
+  }
+
+  try {
+    const res = await fetchImpl(`${apiBase}/${encodeURIComponent(cleanId)}`, {
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) {
+      return { valid: false, status: res.status, error: `Cartridge "${cleanId}" not found.` };
+    }
+    const data = await res.json();
+    const validation = validateCartridgeHtml(data?.html || '', { fallbackTitle: data?.title });
+    if (!validation.valid) {
+      return { valid: false, error: validation.error || 'Remote cartridge failed safety check.' };
+    }
+    return {
+      valid: true,
+      id: cleanId,
+      title: sanitizeCartridgeTitle(data?.title || validation.title),
+      author: sanitizeCartridgeTitle(data?.author || 'Community Creator', 'Community Creator'),
+      html: validation.sanitizedHtml,
+      byteSize: validation.byteSize,
+      createdAt: data?.createdAt || Date.now()
+    };
+  } catch (err) {
+    return { valid: false, error: `Unable to load remote cartridge: ${err?.message || 'offline'}` };
+  }
+}
+
+/**
+ * Smart 3-Tier Share Resolver:
+ *   - Tier 1: Direct `#cart=...` URL if < 1,800 chars (zero server needed!)
+ *   - Tier 2: Cloudflare D1 `/api/cart` short link `/c/:id` if <= 64 KB
+ *   - Tier 3: Graceful fallback instructing portable `.nxcart` file share
+ */
+export async function buildCartridgeShareLink(cartridge, options = {}) {
+  const origin = normalizePortalOrigin(options.portalOrigin);
+  const encoded = await encodeCartridgeHash(cartridge.html, {
+    title: cartridge.title,
+    author: cartridge.author
+  });
+
+  if (encoded.fitsTier1) {
+    return {
+      ok: true,
+      tier: 1,
+      url: `${origin}/cartridge/shared${encoded.hash}`,
+      hash: encoded.hash,
+      length: encoded.length
+    };
+  }
+
+  if (encoded.fitsTier2 && options.allowEdgeUpload !== false) {
+    const remote = await publishCartridgeShortLink(cartridge, {
+      ...options,
+      portalOrigin: origin
+    });
+    if (remote.ok) {
+      return remote;
+    }
+    return {
+      ok: false,
+      tier: 3,
+      fallback: true,
+      error: remote.error || 'Export as portable .nxcart file to share offline.'
+    };
+  }
+
+  return {
+    ok: false,
+    tier: 3,
+    fallback: true,
+    error: 'Cartridge is larger than URL/short-link limits; export as a portable .nxcart file.'
+  };
+}

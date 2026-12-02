@@ -1,0 +1,182 @@
+name: Community Cartridge Gatekeeper
+
+on:
+  workflow_dispatch:
+    inputs:
+      cartridge:
+        description: 'Optional relative path to a specific .html cartridge under community-cartridges/'
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - 'community-cartridges/**'
+
+jobs:
+  gatekeeper:
+    name: Sandbox Verification (0 Errors, 0 External Requests, >= 30 FPS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Headless Playwright Cartridge Gatekeeper
+        env:
+          INPUT_CARTRIDGE: ${{ inputs.cartridge }}
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import http from 'node:http';
+          import assert from 'node:assert/strict';
+          import { chromium } from '@playwright/test';
+
+          const rootDir = process.cwd();
+          const cartridgeRoot = path.join(rootDir, 'community-cartridges');
+
+          function collectHtmlCartridges(dir) {
+            const out = [];
+            if (!fs.existsSync(dir)) return out;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) out.push(...collectHtmlCartridges(full));
+              else if (entry.isFile() && entry.name.endsWith('.html')) out.push(full);
+            }
+            return out;
+          }
+
+          const nominated = process.env.INPUT_CARTRIDGE?.trim()
+            ? [path.resolve(rootDir, process.env.INPUT_CARTRIDGE.trim())]
+            : collectHtmlCartridges(cartridgeRoot);
+
+          if (nominated.length === 0) {
+            console.log('No .html cartridges found under community-cartridges/. Gatekeeper passed.');
+            process.exit(0);
+          }
+
+          const MIME = {
+            '.html': 'text/html; charset=utf-8',
+            '.js': 'application/javascript; charset=utf-8',
+            '.mjs': 'application/javascript; charset=utf-8',
+            '.css': 'text/css; charset=utf-8',
+            '.json': 'application/json; charset=utf-8',
+            '.wasm': 'application/wasm',
+            '.glb': 'model/gltf-binary',
+            '.woff2': 'font/woff2',
+            '.png': 'image/png',
+            '.webp': 'image/webp',
+            '.svg': 'image/svg+xml'
+          };
+
+          const server = http.createServer((req, res) => {
+            const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+            if (urlPath === '/__gatekeeper_host__.html') {
+              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.end('<!doctype html><html><body></body></html>');
+              return;
+            }
+            const rel = urlPath.replace(/^\/+/, '');
+            const candidatePublic = path.resolve(rootDir, 'public', rel);
+            const candidateRoot = path.resolve(rootDir, rel);
+            const fullPath = (urlPath.startsWith('/vendor/') || urlPath.startsWith('/fonts/')) && fs.existsSync(candidatePublic)
+              ? candidatePublic
+              : (fs.existsSync(candidateRoot) ? candidateRoot : candidatePublic);
+
+            if (!fullPath.startsWith(rootDir + path.sep) || !fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
+              res.writeHead(404);
+              res.end('Not Found');
+              return;
+            }
+            const ext = path.extname(fullPath).toLowerCase();
+            res.writeHead(200, {
+              'Content-Type': MIME[ext] || 'application/octet-stream',
+              'Access-Control-Allow-Origin': '*'
+            });
+            fs.createReadStream(fullPath).pipe(res);
+          });
+
+          await new Promise(r => server.listen(0, '127.0.0.1', r));
+          const { port } = server.address();
+          const origin = `http://127.0.0.1:${port}`;
+          const browser = await chromium.launch({ headless: true });
+
+          try {
+            for (const filePath of nominated) {
+              assert(fs.existsSync(filePath), `Cartridge not found: ${filePath}`);
+              const relUrl = '/' + path.relative(rootDir, filePath).replace(/\\/g, '/');
+              const htmlContent = fs.readFileSync(filePath, 'utf8');
+
+              const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+              const page = await context.newPage();
+
+              const consoleErrors = [];
+              const pageErrors = [];
+              const externalRequests = [];
+
+              await page.route('**/*', (route) => {
+                const reqUrl = route.request().url();
+                if (reqUrl.startsWith(origin + '/') || reqUrl.startsWith('data:') || reqUrl.startsWith('blob:')) {
+                  return route.continue();
+                }
+                externalRequests.push(reqUrl);
+                return route.abort();
+              });
+
+              page.on('console', msg => {
+                if (msg.type() === 'error') consoleErrors.push(msg.text());
+              });
+              page.on('pageerror', err => pageErrors.push(err.message));
+
+              // Load inside a sandboxed allow-scripts iframe (origin: "null") to match BYOG Deck isolation
+              await page.goto(`${origin}/__gatekeeper_host__.html`, { waitUntil: 'domcontentloaded' });
+              await page.setContent(`<!doctype html><html><body style="margin:0;overflow:hidden;">
+                <iframe id="cartridge-frame" sandbox="allow-scripts" style="width:100vw;height:100vh;border:0;"></iframe>
+                <script>
+                  const frame = document.getElementById('cartridge-frame');
+                  frame.srcdoc = ${JSON.stringify(
+                    htmlContent.replace(/<head([^>]*)>/i, `<head$1><base href="${origin}${path.posix.dirname(relUrl)}/">`)
+                  )};
+                </script>
+              </body></html>`);
+
+              await page.waitForTimeout(600);
+              const fps = await page.evaluate(() => new Promise((resolve) => {
+                let frames = 0;
+                const start = performance.now();
+                function step(now) {
+                  frames++;
+                  if (now - start >= 1200) {
+                    resolve((frames * 1000) / (now - start));
+                  } else {
+                    requestAnimationFrame(step);
+                  }
+                }
+                requestAnimationFrame(step);
+              }));
+
+              console.log(`Cartridge ${relUrl}: FPS=${fps.toFixed(1)}, consoleErrors=${consoleErrors.length}, pageErrors=${pageErrors.length}, externalRequests=${externalRequests.length}`);
+              assert.strictEqual(externalRequests.length, 0, `External network requests forbidden: ${externalRequests.join(', ')}`);
+              assert.strictEqual(consoleErrors.length, 0, `Console errors detected: ${consoleErrors.join(' | ')}`);
+              assert.strictEqual(pageErrors.length, 0, `Page errors detected: ${pageErrors.join(' | ')}`);
+              assert(fps >= 30, `FPS below 30 threshold: ${fps.toFixed(1)}`);
+
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+            server.close();
+          }
+          EOF

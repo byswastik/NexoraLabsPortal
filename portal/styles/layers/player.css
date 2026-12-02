@@ -1181,4 +1181,109 @@
       justify-content: flex-end;
     }
   }
+
+  /* ── Air-Gapped BYOG AI Cartridge Player ─────────────────────────────── */
+  .cartridge-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .cartridge-sandbox-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: var(--accent-emerald);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .cartridge-stage-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cartridge-iframe-container {
+    border: 2px solid transparent;
+  }
+
+  body.gold-cabinet-unlocked .cartridge-iframe-container {
+    border-color: var(--accent-amber);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25), var(--shadow-card);
+  }
+
+  .cartridge-author-label {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  .cartridge-error-panel {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .cartridge-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .cartridge-touch-overlay {
+    position: absolute;
+    inset-inline: 16px;
+    bottom: 16px;
+    z-index: 18;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .cartridge-dpad-cluster,
+  .cartridge-action-cluster {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .cartridge-dpad-vertical {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cartridge-pad-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .cartridge-pad-btn--action {
+    width: 54px;
+    height: 54px;
+    background: rgba(37, 99, 235, 0.82);
+  }
 }

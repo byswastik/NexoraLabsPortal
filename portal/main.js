@@ -93,6 +93,8 @@ installGlobalErrorBoundaries();
 const ROUTES = [
   { path: '/', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
   { path: '/game/:id', loader: () => import('./pages/GamePlayer.js').then(m => m.GamePlayerView) },
+  { path: '/cartridge/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
+  { path: '/c/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/category/:id', loader: () => import('./pages/Category.js').then(m => m.CategoryView) },
   { path: '/tag/:tag', loader: () => import('./pages/Tag.js').then(m => m.TagView) },
   { path: '/search', loader: () => import('./pages/Search.js').then(m => m.SearchView) },
@@ -142,6 +144,8 @@ window.addEventListener('nexora:route', (e) => {
   if (!window.synthDrone?.isPlaying) return;
   const hasGameIframe = !!document.querySelector('iframe');
   const isGameRoute = (e.detail?.path || '').startsWith('/game/') ||
+    (e.detail?.path || '').startsWith('/cartridge/') ||
+    (e.detail?.path || '').startsWith('/c/') ||
     (typeof window !== 'undefined' && (window.location.hash || window.location.pathname || '').includes('/game/')) ||
     hasGameIframe;
   if (isGameRoute) {
@@ -463,7 +467,7 @@ function initLayout() {
  */
 function syncGamePageBodyClass(pathname = typeof window !== 'undefined' ? window.location.pathname : '/') {
   if (typeof document === 'undefined' || !document.body) return;
-  const isGameRoute = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?game\/[^/]+/i.test(pathname || '/');
+  const isGameRoute = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:game|cartridge|c)\/[^/]+/i.test(pathname || '/');
   document.body.classList.toggle('on-game-page', isGameRoute);
 }
 
@@ -568,8 +572,20 @@ function boot() {
     });
   };
 
+  const initCartridgeStudio = () => {
+    if (window.cartridgeStudioModal) return Promise.resolve(window.cartridgeStudioModal);
+    return import('./components/CartridgeStudioModal.js').then(m => {
+      if (!window.cartridgeStudioModal) window.cartridgeStudioModal = new m.CartridgeStudioModal(router);
+      return window.cartridgeStudioModal;
+    }).catch(err => {
+      console.warn('CartridgeStudioModal lazy load failed:', err);
+      return null;
+    });
+  };
+
   window.openCommandPalette = () => initCommandPalette().then(cp => cp && cp.open());
   window.openDailyQuests = () => initDailyQuests().then(dq => dq && dq.open());
+  window.openCartridgeStudio = () => initCartridgeStudio().then(cs => cs && cs.open());
 
   const initIdleComponents = () => {
     initCommandPalette();
@@ -722,8 +738,34 @@ function boot() {
     }
   }, { capture: true, passive: true });
 
+  // Detect Tier 1 #cart= shared cartridge links on boot and hashchange
+  const routeCartHashIfPresent = ({ replace = false } = {}) => {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#cart=')) return false;
+    const rawPath = window.location.pathname || '/';
+    const cleanPath = typeof router._decomposeLocalePath === 'function'
+      ? router._decomposeLocalePath(rawPath).cleanPath
+      : rawPath;
+    if (cleanPath !== '/cartridge/shared') {
+      router.navigateTo(`/cartridge/shared${hash}`, { replace });
+      return true;
+    }
+    router.handleRoute({ isPopState: false });
+    return true;
+  };
+
+  if (window._nexoraCartHashHandler) {
+    window.removeEventListener('hashchange', window._nexoraCartHashHandler);
+  }
+  window._nexoraCartHashHandler = () => {
+    routeCartHashIfPresent({ replace: false });
+  };
+  window.addEventListener('hashchange', window._nexoraCartHashHandler);
+
   // 5. Fire initial route match resolution
-  router.handleRoute();
+  if (!routeCartHashIfPresent({ replace: true })) {
+    router.handleRoute();
+  }
 
   // 6. Service Worker Registration, Controller Change Handling & Offline Vault Sync
   if ('serviceWorker' in navigator) {

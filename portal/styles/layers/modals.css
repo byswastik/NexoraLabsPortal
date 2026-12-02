@@ -1393,4 +1393,404 @@
   .legal-pillar-desc {
     margin-bottom: 0;
   }
+
+  /* ── BYOG AI Cartridge Studio Modal ─────────────────────────────────── */
+  .cartridge-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 92;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .cartridge-studio-modal {
+    width: min(96vw, 760px);
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    background: var(--bg-surface);
+    color: var(--text-high);
+    border: var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-modal);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .byog-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .byog-header-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .byog-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-primary);
+  }
+
+  .byog-header-title-group h2 {
+    font-family: var(--font-display);
+    font-size: 1.24rem;
+    font-weight: 800;
+    color: var(--text-high);
+    margin: 0;
+  }
+
+  .byog-safety-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-alt);
+    border: var(--border-subtle);
+    font-size: 0.8rem;
+    color: var(--text-medium);
+  }
+
+  .byog-safety-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--accent-emerald);
+    font-weight: 700;
+    font-size: 0.74rem;
+  }
+
+  .byog-status-banner {
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.84rem;
+    font-weight: 600;
+    border: var(--border-subtle);
+    background: var(--bg-surface-alt);
+    color: var(--text-high);
+  }
+
+  .byog-status-banner--success {
+    border-color: var(--accent-emerald);
+    background: rgba(16, 185, 129, 0.12);
+  }
+
+  .byog-status-banner--error {
+    border-color: var(--accent-coral);
+    background: rgba(244, 63, 94, 0.12);
+  }
+
+  .byog-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    padding: 24px 18px;
+    border-radius: var(--radius-md);
+    border: 2px dashed var(--accent-primary);
+    background: var(--accent-primary-soft);
+    color: var(--text-high);
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 120ms ease;
+  }
+
+  .byog-dropzone:hover,
+  .byog-dropzone.is-dragover {
+    background: var(--bg-surface-alt);
+    transform: translateY(-1px);
+  }
+
+  .byog-dropzone-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    color: var(--accent-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .byog-dropzone-title {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+  }
+
+  .byog-dropzone-sub {
+    font-size: 0.78rem;
+    color: var(--text-medium);
+  }
+
+  .byog-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .byog-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: var(--border-subtle);
+  }
+
+  .byog-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .byog-section-head h3 {
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: var(--text-high);
+    margin: 0;
+  }
+
+  .byog-persist-chip,
+  .byog-subtle-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface-alt);
+    color: var(--text-medium);
+  }
+
+  .byog-gold-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(245, 158, 11, 0.18);
+    color: var(--accent-amber);
+  }
+
+  .byog-vault-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 210px;
+    overflow-y: auto;
+  }
+
+  .byog-empty-vault {
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-alt);
+    font-size: 0.82rem;
+    color: var(--text-medium);
+  }
+
+  .byog-vault-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-alt);
+    border: var(--border-subtle);
+  }
+
+  .byog-vault-item-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 200px;
+  }
+
+  .byog-vault-thumb {
+    width: 56px;
+    height: 42px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .byog-vault-thumb-placeholder {
+    width: 56px;
+    height: 42px;
+    border-radius: 8px;
+    background: var(--accent-primary-soft);
+    color: var(--accent-primary);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .byog-vault-meta {
+    min-width: 0;
+  }
+
+  .byog-vault-title {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-high);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .byog-vault-sub {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+  }
+
+  .byog-vault-actions,
+  .byog-vault-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .byog-mini-btn {
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    border: var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-high);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  .byog-mini-btn:hover {
+    background: var(--accent-primary-soft);
+    border-color: var(--accent-primary);
+  }
+
+  .byog-mini-btn--primary {
+    background: var(--accent-primary);
+    color: #ffffff;
+    border-color: transparent;
+  }
+
+  .byog-mini-btn--primary:hover {
+    background: var(--accent-primary-hover);
+    color: #ffffff;
+  }
+
+  .byog-mini-btn--danger {
+    color: var(--accent-coral);
+  }
+
+  .byog-gold-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .byog-text-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: var(--border-strong);
+    background: var(--bg-surface-alt);
+    color: var(--text-high);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .byog-gold-status {
+    font-size: 0.78rem;
+    color: var(--text-medium);
+    min-height: 1.1em;
+  }
+
+  .byog-toolkit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 560px) {
+    .byog-toolkit-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .byog-toolkit-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-alt);
+    border: var(--border-subtle);
+    text-decoration: none;
+    color: var(--text-high);
+    transition: transform 140ms ease, border-color 140ms ease;
+  }
+
+  .byog-toolkit-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-primary);
+  }
+
+  .byog-toolkit-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .byog-toolkit-name {
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--text-high);
+  }
+
+  .byog-toolkit-tag {
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-primary-soft);
+    color: var(--accent-primary);
+    white-space: nowrap;
+  }
+
+  .byog-toolkit-desc {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    line-height: 1.4;
+    margin: 0;
+  }
 }

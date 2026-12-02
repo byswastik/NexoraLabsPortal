@@ -244,6 +244,17 @@ async function runVisualAudit() {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
 
+    // 9b. BYOG AI Cartridge Studio Modal (#header-byog-btn)
+    console.log('[STEP 7b] Testing BYOG AI Cartridge Studio Modal (#header-byog-btn)...');
+    await page.click('#header-byog-btn');
+    await page.waitForSelector('#cartridge-studio-modal:not(.hidden)', { timeout: 4000 });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(screenshotsDir, '13-byog-cartridge-studio.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 13-byog-cartridge-studio.png');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+
     // 10. GamePlayer Stage (/game/neon-drift-3d)
     console.log('[STEP 8] Testing GamePlayer Stage (/game/neon-drift-3d)...');
     await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
@@ -337,7 +348,7 @@ async function runVisualAudit() {
     console.log('\n====================================================');
     console.log('             VISUAL AUDIT RESULTS SUMMARY           ');
     console.log('====================================================');
-    console.log(`Screenshots Captured : ${capturedCount} / 13`);
+    console.log(`Screenshots Captured : ${capturedCount} / 14`);
     console.log(`Console Errors       : ${consoleErrors.length}`);
     console.log(`Uncaught Page Errors : ${pageErrors.length}`);
     console.log(`HTTP 404 Responses   : ${http404s.length}`);

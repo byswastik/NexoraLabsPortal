@@ -92,6 +92,11 @@ export function renderHeader(searchValue = '', activePath = '/') {
       </form>
 
       <div class="header-right-section">
+        <button type="button" id="header-byog-btn" class="header-action-btn header-byog-btn" aria-label="Add AI HTML Game" aria-haspopup="dialog" aria-expanded="false" aria-controls="cartridge-studio-modal" title="Drop &amp; Play AI HTML Games">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          <span class="byog-label">AI Game</span>
+        </button>
+
         <button type="button" id="header-mystery-shuffle-btn" class="header-action-btn mystery-shuffle-btn" title="Play a Random Game">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
           <span class="shuffle-label">${escapeHtml(shuffleText)}</span>
@@ -257,6 +262,14 @@ export function initHeader(routerInstance) {
       }
     });
   });
+
+  const byogBtn = document.getElementById('header-byog-btn');
+  if (byogBtn) {
+    byogBtn.addEventListener('click', () => {
+      if (window.cartridgeStudioModal) window.cartridgeStudioModal.open();
+      else if (typeof window.openCartridgeStudio === 'function') window.openCartridgeStudio();
+    });
+  }
 
   const questsBadge = document.getElementById('header-quests-badge');
   if (questsBadge) {
@@ -536,7 +549,7 @@ export function initHeader(routerInstance) {
           e.defaultPrevented ||
           document.getElementById('nexora-reset-confirm-modal') ||
           document.getElementById('profile-modal') ||
-          document.querySelector('#nexora-consent-modal:not(.hidden), #daily-quests-modal.show, #command-palette-modal.show')
+          document.querySelector('#nexora-consent-modal:not(.hidden), #daily-quests-modal.show, #command-palette-modal.show, #cartridge-studio-modal:not(.hidden)')
         ) return;
         e.preventDefault();
         closeDrawer(true);

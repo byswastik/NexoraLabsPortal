@@ -72,7 +72,14 @@ function copyStaticGamesAndSwPlugin() {
 function mockApiEndpointsPlugin() {
   const handleTelemetry = (req, res, next) => {
     const reqPath = (req.url || '').split('?')[0];
-    if (reqPath.startsWith('/fonts/') || reqPath.endsWith('.woff2')) {
+    if (
+      reqPath.startsWith('/fonts/') ||
+      reqPath.endsWith('.woff2') ||
+      reqPath.startsWith('/vendor/') ||
+      reqPath.endsWith('.glb') ||
+      reqPath.endsWith('.mjs') ||
+      reqPath.endsWith('.wasm')
+    ) {
       res.setHeader('Access-Control-Allow-Origin', '*');
       const origWriteHead = res.writeHead.bind(res);
       res.writeHead = function (...args) {

@@ -223,6 +223,23 @@ export class HomeView {
       </div>
     `;
 
+    const byogDeckStrip = `
+      <section class="glass-panel byog-home-strip" id="home-byog-deck" aria-label="AI Cartridge Deck">
+        <div class="byog-home-strip-head">
+          <div class="byog-home-copy">
+            <span class="byog-home-eyebrow">BYOG AI Cartridge Deck</span>
+            <h2 class="byog-home-title">Drop Any Vibe-Coded <code>.html</code> Game — Play Offline Instantly</h2>
+            <p class="byog-home-desc">Built in Antigravity, Claude, ChatGPT, or Cursor? Air-gapped sandbox with offline Three.js, PixiJS &amp; Rapier pre-wired.</p>
+          </div>
+          <div class="byog-home-actions">
+            <button type="button" id="home-byog-open-btn" class="btn-cyber" aria-haspopup="dialog" aria-expanded="false" aria-controls="cartridge-studio-modal">+ Add AI Game</button>
+            <a href="/cartridge/demo-skyline-cube-runner-3d" data-link class="btn-cyber-outline">Try 3D Demo</a>
+          </div>
+        </div>
+        <div class="byog-home-saved-list hidden" id="home-byog-saved-list" role="list" aria-label="Saved AI Cartridges"></div>
+      </section>
+    `;
+
     return `
       <div class="page-container">
         <h1 class="sr-only">NexoraPlay — Instant Browser Games</h1>
@@ -242,6 +259,7 @@ export class HomeView {
           </div>
         ` : ''}
 
+        ${byogDeckStrip}
         ${shelvesMarkup}
         ${questsBanner}
         ${curatedMarkup}
@@ -306,6 +324,18 @@ export class HomeView {
         else if (typeof window.openDailyQuests === 'function') window.openDailyQuests();
       });
     }
+
+    const byogOpenBtn = document.getElementById('home-byog-open-btn');
+    if (byogOpenBtn) {
+      byogOpenBtn.addEventListener('click', () => {
+        if (window.cartridgeStudioModal) window.cartridgeStudioModal.open();
+        else if (typeof window.openCartridgeStudio === 'function') window.openCartridgeStudio();
+      });
+    }
+
+    this._onCartridgesUpdated = () => this._refreshByogSavedStrip();
+    window.addEventListener('nexora:cartridges_updated', this._onCartridgesUpdated);
+    this._refreshByogSavedStrip();
 
     const pills = document.querySelectorAll('.filter-pills .category-pill-tab[data-cat]');
     const applyCategoryFilter = (cat, { persist = true } = {}) => {
@@ -529,6 +559,46 @@ export class HomeView {
     }
   }
 
+  _refreshByogSavedStrip() {
+    const listEl = document.getElementById('home-byog-saved-list');
+    if (!listEl || typeof indexedDB === 'undefined') return;
+    try {
+      const req = indexedDB.open('nexora_cartridge_vault', 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('cartridges')) {
+          db.createObjectStore('cartridges', { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('cartridges')) return;
+        try {
+          const tx = db.transaction('cartridges', 'readonly');
+          const getAllReq = tx.objectStore('cartridges').getAll();
+          getAllReq.onsuccess = () => {
+            const target = document.getElementById('home-byog-saved-list');
+            if (!target) return;
+            const items = (Array.isArray(getAllReq.result) ? getAllReq.result : [])
+              .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+            if (items.length === 0) {
+              target.classList.add('hidden');
+              target.innerHTML = '';
+              return;
+            }
+            target.innerHTML = items.slice(0, 6).map(cart => `
+              <a href="/cartridge/${encodeURIComponent(cart.id)}" data-link class="byog-home-chip" role="listitem">
+                <span class="byog-home-chip-badge">AI</span>
+                <span class="byog-home-chip-title">${escapeHtml(cart.title || 'AI Cartridge')}</span>
+              </a>
+            `).join('');
+            target.classList.remove('hidden');
+          };
+        } catch (_) {}
+      };
+    } catch (_) {}
+  }
+
   unmount() {
     VideoHoverController.detach();
     if (this._shelfNavHandler) {
@@ -542,6 +612,10 @@ export class HomeView {
     if (this._onRecentGamesUpdated) {
       window.removeEventListener('nexora_recent_games_updated', this._onRecentGamesUpdated);
       this._onRecentGamesUpdated = null;
+    }
+    if (this._onCartridgesUpdated) {
+      window.removeEventListener('nexora:cartridges_updated', this._onCartridgesUpdated);
+      this._onCartridgesUpdated = null;
     }
     thumbnailDecoder.clear();
   }

@@ -1,0 +1,558 @@
+/**
+ * NexoraPlay Air-Gapped AI Cartridge Player Page (`/cartridge/:id`, `/c/:id`, `#cart=...`)
+ *
+ * Security & Experience Invariants:
+ *  - Executes untrusted HTML strictly inside `<iframe id="nexora-cartridge-frame"
+ *    sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer">` ('null' origin).
+ *  - Displays permanent "Air-Gapped Sandbox — Offline Safe (Never enter passwords)" header pill.
+ *  - Injects local offline `/vendor/` importmap + strict CSP + PostMessage touch/gamepad/mute bridge.
+ *  - Provides 1-click Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 .nxcart fallback),
+ *    Save to Vault, Mute, Restart, Touch Controls, and Fullscreen.
+ *  - Renders "Trending Official Flagships" row below the stage to drive organic discovery.
+ */
+
+import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { updatePageSEO } from '../metadata/seo-manager.js';
+import { renderGameCard, initGameCards } from '../components/GameCard.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { showToast } from '../components/Toast.js';
+import {
+  compileSandboxedCartridge,
+  decodeCartridgeHash,
+  fetchRemoteCartridge,
+  buildCartridgeShareLink
+} from '../cartridge/cartridgeValidator.js';
+import {
+  getCartridge,
+  saveCartridge,
+  updateCartridgeThumbnail,
+  exportCartridgeFile
+} from '../cartridge/cartridgeVault.js';
+import {
+  DEMO_CARTRIDGE_ID,
+  DEMO_THREEJS_CARTRIDGE
+} from '../cartridge/antigravityPrompt.js';
+import { getSupporterStatus } from '../cartridge/supporterKey.js';
+
+const FLAGSHIP_TRENDING_IDS = [
+  'neon-drift-3d',
+  'neon-knight',
+  'draw-to-smash',
+  'pixel-gridiron',
+  'neon-chess',
+  'grid-overload'
+];
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.className = 'share-clipboard-ta';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return Boolean(ok);
+  } catch (_) {
+    return false;
+  }
+}
+
+export class CartridgePlayView {
+  constructor(params, router) {
+    this.params = params || {};
+    this.router = router;
+    this.cartridge = null;
+    this.compiled = null;
+    this.loadError = null;
+    this.isSavedLocally = false;
+    this.isMuted = false;
+    this.touchPadVisible = false;
+    this._messageHandler = null;
+    this._gamepadRaf = null;
+    this._thumbTimer = null;
+    this._lastPadState = {};
+  }
+
+  async _resolveCartridge() {
+    const id = String(this.params.id || '').trim();
+    const hash = typeof window !== 'undefined' ? String(window.location.hash || '') : '';
+
+    // 1. Direct Tier 1 #cart=... hash link
+    if (hash.startsWith('#cart=')) {
+      const decoded = await decodeCartridgeHash(hash);
+      if (decoded.valid) {
+        return {
+          cartridge: {
+            id: `shared-${Date.now().toString(36)}`,
+            title: decoded.title,
+            author: decoded.author,
+            html: decoded.html,
+            byteSize: decoded.byteSize,
+            source: 'url-hash'
+          },
+          savedLocally: false
+        };
+      }
+      return { error: decoded.error || 'Shared cartridge link is invalid or corrupted.' };
+    }
+
+    // 2. Local IndexedDB vault lookup
+    if (id) {
+      const local = await getCartridge(id);
+      if (local && local.html) {
+        return { cartridge: local, savedLocally: true };
+      }
+    }
+
+    // 3. Built-in 1-click Three.js Demo Cartridge
+    if (id === DEMO_CARTRIDGE_ID) {
+      return { cartridge: { ...DEMO_THREEJS_CARTRIDGE }, savedLocally: false };
+    }
+
+    // 4. Tier 2 Cloudflare Edge /api/cart/:id lookup
+    if (id && id !== 'shared') {
+      const remote = await fetchRemoteCartridge(id);
+      if (remote.valid) {
+        return { cartridge: remote, savedLocally: false };
+      }
+      return { error: remote.error || `Cartridge "${id}" could not be found.` };
+    }
+
+    return { error: 'No cartridge specified. Drop an .html game or launch the 3D Demo from Cartridge Studio.' };
+  }
+
+  async render() {
+    try {
+      this.isMuted = localStorage.getItem('nexora_game_muted') === 'true';
+    } catch (_) {
+      this.isMuted = false;
+    }
+
+    const resolved = await this._resolveCartridge();
+    if (resolved.error || !resolved.cartridge) {
+      this.loadError = resolved.error || 'Cartridge unavailable.';
+      this.cartridge = null;
+      this.compiled = null;
+    } else {
+      this.cartridge = resolved.cartridge;
+      this.isSavedLocally = Boolean(resolved.savedLocally);
+      const origin = (typeof window !== 'undefined' && window.location && window.location.origin !== 'null')
+        ? window.location.origin
+        : 'https://nexoraplay.pages.dev';
+      this.compiled = compileSandboxedCartridge(this.cartridge.html, {
+        portalOrigin: origin,
+        title: this.cartridge.title
+      });
+      if (!this.compiled.valid) {
+        this.loadError = this.compiled.error || 'Cartridge failed security validation.';
+      }
+    }
+
+    const trendingFlagships = FLAGSHIP_TRENDING_IDS
+      .map(fid => GAMES_DATABASE.find(g => g.id === fid))
+      .filter(Boolean);
+    const flagshipCardsHtml = trendingFlagships
+      .map((g, idx) => renderGameCard(g, { staggerIndex: idx, cardSize: '1x1' }))
+      .join('');
+
+    if (this.loadError || !this.compiled?.valid) {
+      return `
+        <div class="page-container player-wrapper cartridge-player-wrapper">
+          <div class="back-btn-container">
+            <a href="/" data-link class="player-back-link">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+              <span>Back to All Games</span>
+            </a>
+          </div>
+
+          <section class="glass-panel cartridge-error-panel">
+            <h1>Cartridge Could Not Load</h1>
+            <p class="player-sheet-body">${escapeHtml(this.loadError || 'Unable to load cartridge.')}</p>
+            <div class="cartridge-error-actions">
+              <button type="button" id="cartridge-open-studio-btn" class="btn-cyber">Open AI Cartridge Studio</button>
+              <a href="/cartridge/${escapeAttribute(DEMO_CARTRIDGE_ID)}" data-link class="btn-cyber-outline">Play 3D Demo Cartridge</a>
+            </div>
+          </section>
+
+          <section class="glass-panel related-section-card">
+            <h2 class="player-section-heading">Trending Official Flagships</h2>
+            <div class="related-scroller" id="cartridge-flagships-grid">
+              ${flagshipCardsHtml}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    const safeTitle = escapeHtml(this.cartridge.title);
+    const safeAuthor = escapeHtml(this.cartridge.author || 'AI Creator');
+    const kb = Math.max(1, Math.round((this.compiled.byteSize || 0) / 1024));
+
+    return `
+      <div class="page-container player-wrapper cartridge-player-wrapper">
+        <div class="cartridge-top-bar">
+          <a href="/" data-link class="player-back-link">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            <span>All Games</span>
+          </a>
+
+          <div class="cartridge-sandbox-pill" id="cartridge-sandbox-pill" role="status">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+            <span>Air-Gapped Sandbox — Offline Safe (Never enter passwords)</span>
+          </div>
+        </div>
+
+        <div class="cartridge-stage-shell">
+          <div class="iframe-container cartridge-iframe-container" id="cartridge-viewport-frame">
+            <iframe
+              id="nexora-cartridge-frame"
+              class="game-iframe"
+              sandbox="allow-scripts allow-pointer-lock"
+              referrerpolicy="no-referrer"
+              title="${escapeAttribute(this.cartridge.title)} — Air-Gapped AI Cartridge"
+            ></iframe>
+
+            <div class="cartridge-touch-overlay hidden" id="cartridge-touch-overlay" aria-label="Virtual Touch Controls">
+              <div class="cartridge-dpad-cluster">
+                <button type="button" class="cartridge-pad-btn" data-key="ArrowLeft" data-code="ArrowLeft" aria-label="Move Left">◀</button>
+                <div class="cartridge-dpad-vertical">
+                  <button type="button" class="cartridge-pad-btn" data-key="ArrowUp" data-code="ArrowUp" aria-label="Move Up">▲</button>
+                  <button type="button" class="cartridge-pad-btn" data-key="ArrowDown" data-code="ArrowDown" aria-label="Move Down">▼</button>
+                </div>
+                <button type="button" class="cartridge-pad-btn" data-key="ArrowRight" data-code="ArrowRight" aria-label="Move Right">▶</button>
+              </div>
+              <div class="cartridge-action-cluster">
+                <button type="button" class="cartridge-pad-btn cartridge-pad-btn--action" data-key=" " data-code="Space" aria-label="Jump or Action">A</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-bar cartridge-control-bar">
+            <div class="control-bar-header">
+              <div class="player-title-row">
+                <h1 class="player-game-title">${safeTitle}</h1>
+                <span class="player-category-chip">AI Cartridge</span>
+                <span class="player-category-chip">${kb} KB</span>
+              </div>
+              <span class="cartridge-author-label">by ${safeAuthor}</span>
+            </div>
+
+            <div class="control-group">
+              ${!this.isSavedLocally ? `
+                <button type="button" id="cartridge-save-btn" class="control-btn control-btn--primary">
+                  Save to Vault
+                </button>
+              ` : ''}
+              <button type="button" id="cartridge-share-btn" class="control-btn">
+                Share
+              </button>
+              <button type="button" id="cartridge-export-btn" class="control-btn">
+                .nxcart
+              </button>
+              <button type="button" id="cartridge-touch-btn" class="control-btn" aria-pressed="false">
+                Touch Pad
+              </button>
+              <button type="button" id="cartridge-mute-btn" class="control-btn" aria-pressed="${this.isMuted ? 'true' : 'false'}">
+                <span>${this.isMuted ? 'Unmute' : 'Mute'}</span>
+              </button>
+              <button type="button" id="cartridge-restart-btn" class="control-btn">
+                Restart
+              </button>
+              <button type="button" id="cartridge-fullscreen-btn" class="control-btn">
+                Fullscreen
+              </button>
+              <button type="button" id="cartridge-studio-switch-btn" class="control-btn">
+                + Studio
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <section class="glass-panel related-section-card">
+          <div class="controls-card-header">
+            <h2 class="player-section-heading">Trending Official Flagships</h2>
+            <a href="/" data-link class="player-tag">Explore All 16 Games</a>
+          </div>
+          <div class="related-scroller" id="cartridge-flagships-grid">
+            ${flagshipCardsHtml}
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  init() {
+    getSupporterStatus().catch(() => {});
+
+    const flagshipsGrid = document.getElementById('cartridge-flagships-grid');
+    if (flagshipsGrid) {
+      initGameCards(flagshipsGrid);
+    }
+
+    const openStudioFallback = document.getElementById('cartridge-open-studio-btn');
+    if (openStudioFallback) {
+      openStudioFallback.addEventListener('click', () => {
+        if (typeof window.openCartridgeStudio === 'function') {
+          window.openCartridgeStudio();
+        }
+      });
+    }
+
+    if (this.loadError || !this.compiled?.valid || !this.cartridge) {
+      updatePageSEO('AI Cartridge Deck | NexoraPlay', 'Play single-file AI HTML5 & 3D games in an offline air-gapped sandbox.');
+      return;
+    }
+
+    updatePageSEO(
+      `${this.cartridge.title} | BYOG AI Cartridge Deck — NexoraPlay`,
+      `Play ${this.cartridge.title} inside NexoraPlay's offline Air-Gapped AI Cartridge Sandbox.`
+    );
+
+    const iframe = document.getElementById('nexora-cartridge-frame');
+    const stageContainer = document.getElementById('cartridge-viewport-frame');
+
+    const loadIntoFrame = () => {
+      if (!iframe) return;
+      iframe.srcdoc = this.compiled.compiledHtml;
+    };
+    loadIntoFrame();
+
+    const postToCartridge = (msg) => {
+      try {
+        if (iframe && iframe.contentWindow) {
+          iframe.contentWindow.postMessage(msg, '*');
+        }
+      } catch (_) {}
+    };
+
+    // Listen for bridge messages (ready, thumbnail capture, score)
+    this._messageHandler = (event) => {
+      if (!iframe || event.source !== iframe.contentWindow) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'NEXORA_CARTRIDGE_READY') {
+        if (this.isMuted) {
+          postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
+        }
+        if (this.isSavedLocally && this.cartridge?.id && !this.cartridge.thumbnail) {
+          clearTimeout(this._thumbTimer);
+          this._thumbTimer = setTimeout(() => {
+            postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
+          }, 900);
+        }
+      } else if (data.type === 'NEXORA_CARTRIDGE_THUMB' && data.payload?.dataUrl && this.isSavedLocally && this.cartridge?.id) {
+        updateCartridgeThumbnail(this.cartridge.id, data.payload.dataUrl).catch(() => {});
+      }
+    };
+    window.addEventListener('message', this._messageHandler);
+
+    // Save to local IndexedDB Vault
+    const saveBtn = document.getElementById('cartridge-save-btn');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', async () => {
+        try {
+          const saved = await saveCartridge({
+            id: this.cartridge.id === DEMO_CARTRIDGE_ID ? DEMO_CARTRIDGE_ID : undefined,
+            title: this.cartridge.title,
+            author: this.cartridge.author,
+            html: this.cartridge.html,
+            source: this.cartridge.source || 'shared-save'
+          });
+          this.cartridge = saved;
+          this.isSavedLocally = true;
+          saveBtn.classList.add('hidden');
+          showToast(`Saved "${saved.title}" to local Vault`);
+        } catch (err) {
+          showToast(err?.message || 'Unable to save cartridge');
+        }
+      });
+    }
+
+    // Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 .nxcart)
+    const shareBtn = document.getElementById('cartridge-share-btn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        const res = await buildCartridgeShareLink(this.cartridge, {
+          portalOrigin: window.location.origin
+        });
+        if (res.ok && res.url) {
+          await copyText(res.url);
+          showToast(`Share link copied (Tier ${res.tier})`);
+        } else {
+          const json = exportCartridgeFile(this.cartridge);
+          const slug = this.cartridge.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cartridge';
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${slug}.nxcart`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 150);
+          showToast('Exported portable .nxcart file for sharing');
+        }
+      });
+    }
+
+    // Export .nxcart
+    const exportBtn = document.getElementById('cartridge-export-btn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => {
+        const json = exportCartridgeFile(this.cartridge);
+        const slug = this.cartridge.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cartridge';
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${slug}.nxcart`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 150);
+        showToast(`Downloaded ${slug}.nxcart`);
+      });
+    }
+
+    // Mute toggle
+    const muteBtn = document.getElementById('cartridge-mute-btn');
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        this.isMuted = !this.isMuted;
+        try { localStorage.setItem('nexora_game_muted', String(this.isMuted)); } catch (_) {}
+        muteBtn.setAttribute('aria-pressed', String(this.isMuted));
+        const label = muteBtn.querySelector('span');
+        if (label) label.textContent = this.isMuted ? 'Unmute' : 'Mute';
+        postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: this.isMuted } });
+      });
+    }
+
+    // Restart cartridge cleanly
+    const restartBtn = document.getElementById('cartridge-restart-btn');
+    if (restartBtn) {
+      restartBtn.addEventListener('click', () => {
+        postToCartridge({ type: 'NEXORA_CARTRIDGE_DESTROY' });
+        loadIntoFrame();
+        showToast('Cartridge restarted');
+      });
+    }
+
+    // Fullscreen toggle
+    const fsBtn = document.getElementById('cartridge-fullscreen-btn');
+    if (fsBtn && stageContainer) {
+      fsBtn.addEventListener('click', () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        } else if (stageContainer.requestFullscreen) {
+          stageContainer.requestFullscreen().catch(() => {
+            stageContainer.classList.toggle('is-pseudo-fullscreen');
+          });
+        } else {
+          stageContainer.classList.toggle('is-pseudo-fullscreen');
+        }
+      });
+    }
+
+    // Studio modal launcher
+    const studioSwitchBtn = document.getElementById('cartridge-studio-switch-btn');
+    if (studioSwitchBtn) {
+      studioSwitchBtn.addEventListener('click', () => {
+        if (typeof window.openCartridgeStudio === 'function') {
+          window.openCartridgeStudio();
+        }
+      });
+    }
+
+    // Virtual touch pad relay -> PostMessage bridge
+    const touchBtn = document.getElementById('cartridge-touch-btn');
+    const touchOverlay = document.getElementById('cartridge-touch-overlay');
+    const isCoarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    if (isCoarsePointer && touchOverlay && touchBtn) {
+      this.touchPadVisible = true;
+      touchOverlay.classList.remove('hidden');
+      touchBtn.setAttribute('aria-pressed', 'true');
+    }
+    if (touchBtn && touchOverlay) {
+      touchBtn.addEventListener('click', () => {
+        this.touchPadVisible = !this.touchPadVisible;
+        touchOverlay.classList.toggle('hidden', !this.touchPadVisible);
+        touchBtn.setAttribute('aria-pressed', String(this.touchPadVisible));
+      });
+
+      touchOverlay.querySelectorAll('.cartridge-pad-btn').forEach(btn => {
+        const key = btn.dataset.key;
+        const code = btn.dataset.code;
+        const send = (pressed) => postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key, code, pressed } });
+        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); send(true); });
+        btn.addEventListener('pointerup', (e) => { e.preventDefault(); send(false); });
+        btn.addEventListener('pointercancel', () => send(false));
+        btn.addEventListener('pointerleave', () => send(false));
+      });
+    }
+
+    // Standard Gamepad relay -> PostMessage bridge
+    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+      const pollGamepad = () => {
+        try {
+          const pads = navigator.getGamepads();
+          const pad = pads && pads[0];
+          if (pad && pad.connected) {
+            const left = (pad.axes[0] || 0) < -0.45 || Boolean(pad.buttons[14]?.pressed);
+            const right = (pad.axes[0] || 0) > 0.45 || Boolean(pad.buttons[15]?.pressed);
+            const up = (pad.axes[1] || 0) < -0.45 || Boolean(pad.buttons[12]?.pressed);
+            const down = (pad.axes[1] || 0) > 0.45 || Boolean(pad.buttons[13]?.pressed);
+            const action = Boolean(pad.buttons[0]?.pressed);
+
+            const map = [
+              ['ArrowLeft', 'ArrowLeft', left],
+              ['ArrowRight', 'ArrowRight', right],
+              ['ArrowUp', 'ArrowUp', up],
+              ['ArrowDown', 'ArrowDown', down],
+              [' ', 'Space', action]
+            ];
+            for (const [k, c, active] of map) {
+              if (Boolean(this._lastPadState[c]) !== active) {
+                this._lastPadState[c] = active;
+                postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: k, code: c, pressed: active } });
+              }
+            }
+          }
+        } catch (_) {}
+        this._gamepadRaf = requestAnimationFrame(pollGamepad);
+      };
+      this._gamepadRaf = requestAnimationFrame(pollGamepad);
+    }
+  }
+
+  unmount() {
+    clearTimeout(this._thumbTimer);
+    if (this._gamepadRaf !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._gamepadRaf);
+      this._gamepadRaf = null;
+    }
+    if (this._messageHandler) {
+      window.removeEventListener('message', this._messageHandler);
+      this._messageHandler = null;
+    }
+    const iframe = document.getElementById('nexora-cartridge-frame');
+    if (iframe) {
+      try {
+        iframe.contentWindow?.postMessage({ type: 'NEXORA_CARTRIDGE_DESTROY' }, '*');
+      } catch (_) {}
+      try {
+        iframe.srcdoc = '';
+        iframe.src = 'about:blank';
+      } catch (_) {}
+    }
+  }
+
+  destroy() {
+    this.unmount();
+  }
+}

@@ -48,7 +48,18 @@ const PRECACHE_SHARED = [
   '/games/shared/nexora-touch.js',
   '/games/shared/nexora-engine.js',
   '/games/shared/nexora-game-ui.css',
-  '/games/shared/vendor/matter.min.js'
+  '/games/shared/vendor/matter.min.js',
+  '/vendor/three.module.min.js',
+  '/vendor/GLTFLoader.js',
+  '/vendor/rapier3d-compat.mjs',
+  '/vendor/rapier2d-compat.mjs',
+  '/vendor/pixi.min.mjs'
+];
+
+const PRECACHE_GAME_ASSETS = [
+  '/games/active/neon-drift-3d/assets/ae86-coupe.glb',
+  '/games/active/neon-drift-3d/assets/gt-proto.glb',
+  '/games/active/neon-drift-3d/assets/alpine-props.glb'
 ];
 
 // ── 1. Install Lifecycle ────────────────────────────────────────────────
@@ -56,7 +67,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     Promise.all([
       caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_SHELL)),
-      caches.open(SHARED_CACHE).then((cache) => cache.addAll(PRECACHE_SHARED))
+      caches.open(SHARED_CACHE).then((cache) => cache.addAll(PRECACHE_SHARED)),
+      caches.open(GAMES_CACHE).then((cache) => cache.addAll(PRECACHE_GAME_ASSETS))
     ]).then(() => self.skipWaiting())
   );
 });
@@ -158,7 +170,7 @@ self.addEventListener('message', (event) => {
             try {
               const res = await fetch(url, { credentials: 'same-origin' });
               if (res && res.status === 200) {
-                const targetCache = url.includes('/games/shared/') ? SHARED_CACHE : GAMES_CACHE;
+                const targetCache = (url.includes('/games/shared/') || url.includes('/vendor/')) ? SHARED_CACHE : GAMES_CACHE;
                 await safeCachePut(targetCache, url, res.clone());
                 success = true;
               } else {
@@ -167,7 +179,7 @@ self.addEventListener('message', (event) => {
             } catch (fetchErr) {
               console.warn(`[SW] Failed to fetch vault url: ${url}`, fetchErr);
             }
-            const isShared = url.includes('/games/shared/');
+            const isShared = url.includes('/games/shared/') || url.includes('/vendor/');
             const slug = url.split('/').slice(-2, -1)[0] || url;
             if (!isShared) {
               reportProgress(slug, success);
@@ -222,9 +234,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
 
-  // Route A: Game Packages & Shared Engines (/games/*)
+  // Route A: Game Packages, Assets & Shared/Vendor Engines (/games/*, /vendor/*)
   // Stale-While-Revalidate with Query Parameter Agnosticism (ignoreSearch: true)
-  if (url.pathname.startsWith('/games/')) {
+  if (url.pathname.startsWith('/games/') || url.pathname.startsWith('/vendor/')) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(GAMES_CACHE);
@@ -239,7 +251,7 @@ self.addEventListener('fetch', (event) => {
           const normalizedUrl = url.pathname.replace(/\/?$/, '/index.html');
           cached = await cache.match(normalizedUrl, { ignoreSearch: true });
         }
-        // 2. Also search shared engines cache
+        // 2. Also search shared engines & vendor cache
         if (!cached) {
           cached = await shared.match(req, { ignoreSearch: true });
         }
@@ -248,7 +260,7 @@ self.addEventListener('fetch', (event) => {
         const networkFetch = fetch(req)
           .then(async (networkRes) => {
             if (networkRes && networkRes.status === 200) {
-              const targetCache = url.pathname.startsWith('/games/shared/') ? SHARED_CACHE : GAMES_CACHE;
+              const targetCache = (url.pathname.startsWith('/games/shared/') || url.pathname.startsWith('/vendor/')) ? SHARED_CACHE : GAMES_CACHE;
               await safeCachePut(targetCache, req, networkRes.clone());
             }
             return networkRes;
@@ -256,10 +268,22 @@ self.addEventListener('fetch', (event) => {
           .catch(async () => {
             if (cached) return cached;
             // Safe Non-Corrupting MIME Fallbacks
-            if (url.pathname.endsWith('.js')) {
+            if (url.pathname.endsWith('.js') || url.pathname.endsWith('.mjs')) {
               return new Response('/* Offline: module not cached */', {
                 status: 503,
                 headers: { 'Content-Type': 'application/javascript' }
+              });
+            }
+            if (url.pathname.endsWith('.wasm')) {
+              return new Response('', {
+                status: 503,
+                headers: { 'Content-Type': 'application/wasm' }
+              });
+            }
+            if (url.pathname.endsWith('.glb')) {
+              return new Response('', {
+                status: 503,
+                headers: { 'Content-Type': 'model/gltf-binary' }
               });
             }
             if (url.pathname.match(/\.(png|jpg|jpeg|webp|gif|svg)$/i)) {
