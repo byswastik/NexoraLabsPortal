@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Touge Legends 3D - OutRun Horizon</title>
+<link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  body, html { width: 100%; height: 100%; overflow: hidden; background: #141b2d; font-family: 'Segoe UI', Tahoma, sans-serif; color: #fff; touch-action: none; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #141b2d; font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; color: #fff; touch-action: none; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
   /* Dashboard HUD (zero backdrop-filter for crisp 60fps OutRun fillrate) */
@@ -114,8 +115,7 @@
   }
   .touring-title {
     font-size: 2rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
-    background: linear-gradient(135deg, #fde047 0%, #fb923c 55%, #fb7185 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    color: #fde047;
     margin-bottom: 8px;
   }
   .touring-subtitle { font-size: 0.92rem; color: #cbd5e1; margin-bottom: 20px; line-height: 1.5; }
@@ -1865,7 +1865,7 @@
             if (fs.life <= 0) {
               floatingScores.splice(i, 1);
             } else {
-              ctx.font = 'bold 20px "Segoe UI", sans-serif';
+              ctx.font = 'bold 20px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
               ctx.textAlign = 'center';
               ctx.globalAlpha = Math.max(0, fs.life);
               ctx.lineWidth = 3;
@@ -2444,7 +2444,7 @@
           if (fs.life <= 0) {
             floatingScores.splice(i, 1);
           } else {
-            ctx.font = 'bold 20px "Segoe UI", sans-serif';
+            ctx.font = 'bold 20px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.globalAlpha = Math.max(0, fs.life);
             ctx.lineWidth = 3;

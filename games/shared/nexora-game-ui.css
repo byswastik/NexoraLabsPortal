@@ -1,0 +1,45 @@
+/**
+ * NexoraPlay Studio Shared In-Game UI & Self-Hosted Font System
+ * Zero !important declarations, zero backdrop-filter (preserves 60fps canvas rendering),
+ * and zero global margin/padding resets.
+ */
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  font-weight: 500 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --nx-font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --nx-font-sans: 'Inter', system-ui, sans-serif;
+  --nx-font-mono: 'JetBrains Mono', monospace;
+}
+
+html,
+body {
+  font-family: var(--nx-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: var(--nx-font-display);
+}

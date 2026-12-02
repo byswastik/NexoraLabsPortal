@@ -164,6 +164,8 @@ async function testDatabase() {
       assert(strippedHtml.includes('<canvas'), `Game [${id}] has canvas element`);
       assert(strippedHtml.includes('<script'), `Game [${id}] has script tag`);
       assert(/<script[^>]+src=["'][^"']*\/games\/shared\/nexora-sdk\.js["']/i.test(strippedHtml), `Game [${id}] includes universal nexora-sdk.js v2.0`);
+      assert(/<link\b[^>]*href=["'][^"']*\/games\/shared\/nexora-game-ui\.css["']/i.test(strippedHtml), `Game [${id}] links shared studio stylesheet nexora-game-ui.css`);
+      assert(!/Segoe UI/i.test(htmlContent), `Game [${id}] has zero Segoe UI font fallbacks (GEMINI.md Rule 8)`);
 
       // Resolve declared symbols/globals from actually imported <script src="..."> tags in this HTML
       const gameDir = path.dirname(physicalHtml);
@@ -234,7 +236,8 @@ function testComponents() {
     assert(fs.existsSync(fullPath), `Component ${comp} exists`);
   });
 
-  // Verify SDK v2.0 & Protocol v2.0.0 upgrades
+  // Verify SDK v2.0, shared studio UI CSS & Protocol v2.0.0 upgrades
+  assert(fs.existsSync(path.join(rootDir, 'games/shared/nexora-game-ui.css')), 'Shared studio stylesheet exists: games/shared/nexora-game-ui.css');
   const protocolCode = fs.readFileSync(path.join(rootDir, 'games/shared/protocol.js'), 'utf8');
   assert(protocolCode.includes("PROTOCOL_VERSION = '2.0.0'"), 'Protocol upgraded to v2.0.0');
   assert(protocolCode.includes('NEXORA_LEVEL_COMPLETE'), 'Protocol defines NEXORA_LEVEL_COMPLETE');

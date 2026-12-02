@@ -1,0 +1,279 @@
+/**
+ * NexoraPlay Standalone Syndication ZIP Exporter (Sprint 4)
+ *
+ * Packages curated games into self-contained, zero-external-dependency ZIP archives
+ * under `dist-syndicate/<slug>-syndicate.zip` for third-party web portals (Poki, CrazyGames, itch.io).
+ *
+ * Uses pure Node.js built-ins only (node:fs, node:path, node:zlib, IEEE 802.3 CRC32).
+ *
+ * Usage:
+ *   node scripts/export-syndicate.js          # Exports 5 flagship games
+ *   node scripts/export-syndicate.js --all    # Exports all 16 curated games
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
+
+export const DEFAULT_FLAGSHIPS = [
+  'neon-drift-3d',
+  'neon-knight',
+  'draw-to-smash',
+  'neon-chess',
+  'grid-overload'
+];
+
+// ── IEEE 802.3 CRC-32 Lookup Table ──────────────────────────────────────────
+const CRC32_TABLE = new Uint32Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i;
+  for (let k = 0; k < 8; k++) {
+    c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  }
+  CRC32_TABLE[i] = c >>> 0;
+}
+
+export function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buffer.length; i++) {
+    crc = CRC32_TABLE[(crc ^ buffer[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+/**
+ * Builds a standards-compliant PKZIP buffer using pure-Node DEFLATE (`zlib.deflateRawSync`).
+ * @param {Array<{ name: string, data: Buffer }>} entries
+ * @returns {Buffer}
+ */
+export function buildZipBuffer(entries) {
+  const localChunks = [];
+  const centralChunks = [];
+  let localOffset = 0;
+
+  // Deterministic DOS timestamp (2026-01-01 00:00:00)
+  const dosTime = 0x0000;
+  const dosDate = 0x5c21;
+
+  for (const entry of entries) {
+    const posixName = entry.name.replace(/\\/g, '/').replace(/^\/+/, '');
+    const nameBuf = Buffer.from(posixName, 'utf8');
+    const rawData = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data);
+    const checksum = crc32(rawData);
+    const compressed = zlib.deflateRawSync(rawData, { level: 6 });
+
+    // Local File Header (30 bytes + filename)
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);      // PK\x03\x04
+    localHeader.writeUInt16LE(20, 4);              // Version needed (2.0)
+    localHeader.writeUInt16LE(0x0800, 6);          // UTF-8 filename flag
+    localHeader.writeUInt16LE(8, 8);               // Compression method: DEFLATE
+    localHeader.writeUInt16LE(dosTime, 10);        // Mod time
+    localHeader.writeUInt16LE(dosDate, 12);        // Mod date
+    localHeader.writeUInt32LE(checksum, 14);       // CRC-32
+    localHeader.writeUInt32LE(compressed.length, 18);
+    localHeader.writeUInt32LE(rawData.length, 22);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    localHeader.writeUInt16LE(0, 28);              // Extra field length
+
+    localChunks.push(localHeader, nameBuf, compressed);
+
+    // Central Directory File Header (46 bytes + filename)
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);    // PK\x01\x02
+    centralHeader.writeUInt16LE(20, 4);            // Version made by
+    centralHeader.writeUInt16LE(20, 6);            // Version needed
+    centralHeader.writeUInt16LE(0x0800, 8);        // UTF-8 flag
+    centralHeader.writeUInt16LE(8, 10);            // Method: DEFLATE
+    centralHeader.writeUInt16LE(dosTime, 12);      // Mod time
+    centralHeader.writeUInt16LE(dosDate, 14);      // Mod date
+    centralHeader.writeUInt32LE(checksum, 16);     // CRC-32
+    centralHeader.writeUInt32LE(compressed.length, 20);
+    centralHeader.writeUInt32LE(rawData.length, 24);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    centralHeader.writeUInt16LE(0, 30);            // Extra length
+    centralHeader.writeUInt16LE(0, 32);            // Comment length
+    centralHeader.writeUInt16LE(0, 34);            // Disk number start
+    centralHeader.writeUInt16LE(0, 36);            // Internal file attributes
+    centralHeader.writeUInt32LE(0, 38);            // External file attributes
+    centralHeader.writeUInt32LE(localOffset, 42);  // Offset of local header
+
+    centralChunks.push(centralHeader, nameBuf);
+    localOffset += localHeader.length + nameBuf.length + compressed.length;
+  }
+
+  const centralDirBuf = Buffer.concat(centralChunks);
+
+  // End of Central Directory Record (22 bytes)
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);               // PK\x05\x06
+  eocd.writeUInt16LE(0, 4);                        // Disk number
+  eocd.writeUInt16LE(0, 6);                        // Disk with central dir
+  eocd.writeUInt16LE(entries.length, 8);           // Entries on this disk
+  eocd.writeUInt16LE(entries.length, 10);          // Total entries
+  eocd.writeUInt32LE(centralDirBuf.length, 12);    // Size of central dir
+  eocd.writeUInt32LE(localOffset, 16);             // Offset of central dir
+  eocd.writeUInt16LE(0, 20);                       // Comment length
+
+  return Buffer.concat([...localChunks, centralDirBuf, eocd]);
+}
+
+function collectFilesRecursive(dirPath, baseDir = dirPath) {
+  const results = [];
+  if (!fs.existsSync(dirPath)) return results;
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const full = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectFilesRecursive(full, baseDir));
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, full).replace(/\\/g, '/');
+      results.push({ full, rel });
+    }
+  }
+  return results;
+}
+
+/**
+ * Rewrites a game's HTML for standalone syndication delivery:
+ *   - Injects `<script>window.NEXORA_BUILD_TARGET="syndicate";</script>` right before `nexora-sdk.js`
+ *   - Rewrites `/games/shared/` -> `./shared/` and `/fonts/` -> `./fonts/`
+ *   - Strips/neutralizes outgoing `http(s)://nexoraplay...` external anchor links
+ *   - Ensures a zero-network `<link rel="icon" href="data:,">` prevents spurious `/favicon.ico` 404s
+ */
+export function transformSyndicateHtml(rawHtml) {
+  let html = String(rawHtml);
+
+  // Rewrite shared engine & font paths to package-local relative paths
+  html = html.replace(/\/games\/shared\//g, './shared/');
+  html = html.replace(/\.\.\/\.\.\/shared\//g, './shared/');
+  html = html.replace(/\/fonts\//g, './fonts/');
+
+  // Strip/neutralize any outgoing external http(s)://nexoraplay... anchor links
+  html = html.replace(
+    /<a\b[^>]*\bhref=(["'])https?:\/\/(?:www\.)?nexoraplay[^"']*\1[^>]*>([\s\S]*?)<\/a>/gi,
+    '<span>$2</span>'
+  );
+  html = html.replace(
+    /\bhref=(["'])https?:\/\/(?:www\.)?nexoraplay[^"']*\1/gi,
+    'href="#"'
+  );
+
+  // Inject syndicate build target flag immediately before nexora-sdk.js
+  const flagScript = '<script>window.NEXORA_BUILD_TARGET="syndicate";</script>';
+  const sdkTagRe = /(<script\b[^>]*\bsrc=["'][^"']*nexora-sdk\.js["'][^>]*>)/i;
+  if (sdkTagRe.test(html)) {
+    html = html.replace(sdkTagRe, `${flagScript}\n  $1`);
+  } else if (/<\/head>/i.test(html)) {
+    html = html.replace(/<\/head>/i, `  ${flagScript}\n</head>`);
+  } else {
+    html = `${flagScript}\n${html}`;
+  }
+
+  // Prevent headless/browser automatic /favicon.ico 404s in standalone syndication packages
+  if (!/<link\b[^>]*\brel=["'][^"']*icon[^"']*["']/i.test(html) && /<\/head>/i.test(html)) {
+    html = html.replace(/<\/head>/i, '  <link rel="icon" href="data:,">\n</head>');
+  }
+
+  return html;
+}
+
+export function exportSyndicate({ all = false, outDir = path.join(rootDir, 'dist-syndicate') } = {}) {
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const targetSlugs = all
+    ? GAMES_DATABASE.map(g => g.id)
+    : DEFAULT_FLAGSHIPS.slice();
+
+  const sharedDir = path.join(rootDir, 'games', 'shared');
+  const sharedFiles = collectFilesRecursive(sharedDir).map(({ full, rel }) => {
+    let data = fs.readFileSync(full);
+    if (rel.endsWith('.css')) {
+      const rewrittenCss = data.toString('utf8').replace(/\/fonts\//g, '../fonts/');
+      data = Buffer.from(rewrittenCss, 'utf8');
+    }
+    return { name: `shared/${rel}`, data };
+  });
+
+  const fontsDir = path.join(rootDir, 'public', 'fonts');
+  const fontFiles = fs.existsSync(fontsDir)
+    ? fs.readdirSync(fontsDir)
+        .filter(f => f.endsWith('.woff2'))
+        .sort()
+        .map(f => ({
+          name: `fonts/${f}`,
+          data: fs.readFileSync(path.join(fontsDir, f))
+        }))
+    : [];
+
+  const exported = [];
+
+  for (const slug of targetSlugs) {
+    const gameMeta = GAMES_DATABASE.find(g => g.id === slug);
+    if (!gameMeta) {
+      throw new Error(`Game slug "${slug}" not found in GAMES_DATABASE`);
+    }
+
+    const gameDir = path.join(rootDir, 'games', 'active', slug);
+    const indexPath = path.join(gameDir, 'index.html');
+    if (!fs.existsSync(indexPath)) {
+      throw new Error(`Missing game entrypoint: ${indexPath}`);
+    }
+
+    const transformedHtml = transformSyndicateHtml(fs.readFileSync(indexPath, 'utf8'));
+    const extraLocalFiles = collectFilesRecursive(gameDir)
+      .filter(({ rel }) => rel !== 'index.html')
+      .map(({ full, rel }) => ({
+        name: rel,
+        data: fs.readFileSync(full)
+      }));
+
+    const manifest = {
+      slug: gameMeta.id,
+      title: gameMeta.title,
+      version: '2.0.0',
+      target: 'syndicate',
+      sdkReady: true,
+      externalLinks: 0
+    };
+
+    const entries = [
+      { name: 'index.html', data: Buffer.from(transformedHtml, 'utf8') },
+      ...extraLocalFiles,
+      ...sharedFiles,
+      ...fontFiles,
+      { name: 'syndicate-manifest.json', data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8') }
+    ];
+
+    const zipBuf = buildZipBuffer(entries);
+    const zipPath = path.join(outDir, `${slug}-syndicate.zip`);
+    fs.writeFileSync(zipPath, zipBuf);
+
+    exported.push({
+      slug,
+      zipPath,
+      sizeBytes: zipBuf.length,
+      entryCount: entries.length
+    });
+  }
+
+  return exported;
+}
+
+// Execute when invoked directly via CLI
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  const allFlag = process.argv.includes('--all');
+  const results = exportSyndicate({ all: allFlag });
+  console.log('====================================================');
+  console.log(`  NEXORA SYNDICATION EXPORTER (${results.length} ARCHIVES)`);
+  console.log('====================================================');
+  for (const item of results) {
+    console.log(`  ✔ ${path.basename(item.zipPath)} (${(item.sizeBytes / 1024).toFixed(1)} KB, ${item.entryCount} files)`);
+  }
+  console.log('====================================================');
+}

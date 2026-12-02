@@ -388,6 +388,10 @@
     box-shadow: var(--shadow-sm);
   }
 
+  [data-theme="oled"] .theme-dot:not(.active) {
+    color: #cbd5e1;
+  }
+
   .header-theme-toggle-btn {
     display: none;
   }

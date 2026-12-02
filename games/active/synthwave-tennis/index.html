@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Grand Slam Tennis</title>
+<link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
   *, *::before, *::after {
     margin: 0;
@@ -21,7 +22,7 @@
     background: #04060d;
     background: radial-gradient(circle at 50% 30%, #0c1224 0%, #050814 65%, #020308 100%);
     overflow: hidden;
-    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, monospace;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     color: #f8fafc;
     min-height: 100vh;
     display: flex;
@@ -73,7 +74,7 @@
   .score-digit {
     font-size: 22px;
     font-weight: 900;
-    font-family: 'Courier New', monospace;
+    font-family: 'JetBrains Mono', monospace;
     color: #fff;
     text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
   }
@@ -259,7 +260,7 @@
     <div class="court-box">
       <h2 class="court-title" id="go-winner" style="color:#facc15;">MATCH WON!</h2>
       <p class="court-sub" id="go-sub">Final Score</p>
-      <div style="font-size:36px; font-weight:900; font-family:'Courier New',monospace; margin-bottom:14px;" id="go-scoreline">
+      <div style="font-size:36px; font-weight:900; font-family:'JetBrains Mono', monospace; margin-bottom:14px;" id="go-scoreline">
         7 - 5
       </div>
       <div style="font-size:12px; color:#94a3b8; margin-bottom:18px;" id="go-stats">

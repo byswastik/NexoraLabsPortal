@@ -47,6 +47,7 @@ const PRECACHE_SHARED = [
   '/games/shared/nexora-juice.js',
   '/games/shared/nexora-touch.js',
   '/games/shared/nexora-engine.js',
+  '/games/shared/nexora-game-ui.css',
   '/games/shared/vendor/matter.min.js'
 ];
 

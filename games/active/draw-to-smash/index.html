@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Draw & Smash</title>
+<link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body, html {
@@ -11,7 +12,7 @@
     height: 100%;
     overflow: hidden;
     background-color: #dfd3ba;
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     color: #1e293b;
     touch-action: none;
     user-select: none;
@@ -847,7 +848,7 @@ function updateAndDrawFloatTexts(c, dt) {
       floatingTexts.splice(i, 1);
     } else {
       c.globalAlpha = Math.max(0, ft.life);
-      c.font = `800 ${Math.round(19 * ft.scale)}px 'Segoe UI', system-ui, sans-serif`;
+      c.font = `800 ${Math.round(19 * ft.scale)}px 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif`;
       c.textAlign = 'center';
       c.strokeStyle = 'rgba(255, 252, 244, 0.94)';
       c.lineWidth = 4;

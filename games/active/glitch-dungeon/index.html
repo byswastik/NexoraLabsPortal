@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <title>Trick Dungeon</title>
+<link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
   * {
     margin: 0;
@@ -17,7 +18,7 @@
     height: 100%;
     overflow: hidden;
     background: #1b1714;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     color: #f1e8d6;
     touch-action: none;
   }
@@ -70,7 +71,7 @@
   }
   .hud-badge b {
     color: #fbbf24;
-    font-family: 'Courier New', monospace;
+    font-family: 'JetBrains Mono', monospace;
     font-size: 14px;
   }
   .screen {
@@ -150,7 +151,7 @@
     color: #fbbf24;
     font-size: 17px;
     margin-top: 2px;
-    font-family: 'Courier New', monospace;
+    font-family: 'JetBrains Mono', monospace;
   }
   #touchControls {
     position: absolute;
@@ -561,7 +562,7 @@ class FloatScore {
     const a = Math.max(0, this.life / this.maxLife);
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.font = '900 15px "Courier New", monospace';
+    ctx.font = '900 15px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.strokeStyle = 'rgba(18, 14, 10, 0.9)';
     ctx.lineWidth = 3;
@@ -1725,7 +1726,7 @@ function draw() {
 
   // Room Watermark
   X.fillStyle = 'rgba(251, 191, 36, 0.06)';
-  X.font = '900 110px "Courier New"';
+  X.font = '900 110px "JetBrains Mono", monospace';
   X.textAlign = 'center';
   X.fillText('' + (currentRoom + 1), GW / 2, GH / 2 + 40);
 

@@ -71,6 +71,15 @@ function copyStaticGamesAndSwPlugin() {
 
 function mockApiEndpointsPlugin() {
   const handleTelemetry = (req, res, next) => {
+    const reqPath = (req.url || '').split('?')[0];
+    if (reqPath.startsWith('/fonts/') || reqPath.endsWith('.woff2')) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      const origWriteHead = res.writeHead.bind(res);
+      res.writeHead = function (...args) {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        return origWriteHead(...args);
+      };
+    }
     if (req.url === '/api/telemetry' && req.method === 'POST') {
       res.statusCode = 204;
       res.setHeader('Content-Type', 'text/plain');
