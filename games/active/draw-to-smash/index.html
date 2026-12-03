@@ -3237,6 +3237,38 @@ document.getElementById('pb-test-btn')?.addEventListener('click', () => {
 document.getElementById('pb-share-btn')?.addEventListener('click', async () => {
   const puzzle = buildCustomPuzzleObject();
   const query = await SmashPuzzleCodec.encodeUrl(puzzle);
+  const inPortalIframe = typeof window.parent !== 'undefined' && window.parent && window.parent !== window;
+
+  if (inPortalIframe) {
+    const shareRes = await new Promise((resolve) => {
+      let settled = false;
+      const onRes = (ev) => {
+        if (ev?.data?.type === 'NEXORA_SHARE_GAME_URL_RESULT' && !settled) {
+          settled = true;
+          window.removeEventListener('message', onRes);
+          resolve(ev.data.payload || { ok: true, url: `/game/draw-to-smash${query}` });
+        }
+      };
+      window.addEventListener('message', onRes);
+      setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          window.removeEventListener('message', onRes);
+          resolve({ ok: true, url: `/game/draw-to-smash${query}` });
+        }
+      }, 350);
+      window.parent.postMessage({
+        type: 'NEXORA_SHARE_GAME_URL',
+        payload: { query }
+      }, '*');
+    });
+    window.__lastSmashShareUrl = shareRes.url;
+    if (pbShareStatus) {
+      pbShareStatus.textContent = `Share link copied (${query.length} chars): ${shareRes.url}`;
+    }
+    return;
+  }
+
   const fullUrl = `${window.location.origin}${window.location.pathname}${query}`;
   try {
     if (window.history && typeof window.history.replaceState === 'function') {
@@ -3248,6 +3280,7 @@ document.getElementById('pb-share-btn')?.addEventListener('click', async () => {
       await navigator.clipboard.writeText(fullUrl);
     }
   } catch (_) {}
+  window.__lastSmashShareUrl = fullUrl;
   if (pbShareStatus) {
     pbShareStatus.textContent = `Share link ready (${query.length} chars): ${query}`;
   }

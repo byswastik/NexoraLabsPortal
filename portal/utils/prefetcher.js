@@ -119,6 +119,18 @@ export class Prefetcher {
     urls.push('/games/shared/nexora-juice.js');
     urls.push('/games/shared/nexora-touch.js');
     urls.push('/games/shared/nexora-engine.js');
+    urls.push('/games/shared/nexora-game-ui.css');
+    urls.push('/vendor/three.module.min.js');
+    urls.push('/vendor/GLTFLoader.js');
+    urls.push('/vendor/pixi.min.mjs');
+    urls.push('/vendor/rapier2d-compat.mjs');
+    urls.push('/vendor/rapier3d-compat.mjs');
+    urls.push('/games/active/neon-drift-3d/touge-webgl.mjs');
+    urls.push('/games/active/neon-drift-3d/assets/ae86-coupe.glb');
+    urls.push('/games/active/neon-drift-3d/assets/gt-proto.glb');
+    urls.push('/games/active/neon-drift-3d/assets/alpine-props.glb');
+    urls.push('/games/active/neon-knight/aegis-pixi.mjs');
+    urls.push('/games/active/draw-to-smash/smash-rapier2d.mjs');
     const uniqueUrls = Array.from(new Set(urls));
 
     const post = (sw) => {

@@ -1,24 +1,21 @@
-# Nexora Single Page Application Edge Redirects
-# 301 Permanent Redirects for Renamed & Trademarked Slugs
-/game/subway-runner             /game/neon-grid-runner             301
-/game/suika-merge               /game/neon-drops                   301
-/game/paper-io-clone            /game/territory-io                 301
-/game/hole-io-clone             /game/singularity-io               301
-/game/floppy-league-x           /game/quantum-flapper              301
-/game/neon-snake-7              /game/neon-snake                   301
-/game/plasma-assault-5          /game/plasma-assault               301
-/game/shatter-crush-8           /game/shatter-crush                301
+# Nexora Edge Redirects (Cloudflare Pages)
+# Legacy archived slugs redirect cleanly to root or active equivalents (301 Permanent).
+# Unmatched non-file routes fall through to Cloudflare Pages automatic SPA fallback (/index.html 200)
+# because public/404.html is intentionally absent.
 
-/games/active/subway-runner/*     /games/active/neon-grid-runner/:splat   301
-/games/active/suika-merge/*       /games/active/neon-drops/:splat         301
-/games/active/paper-io-clone/*    /games/active/territory-io/:splat       301
-/games/active/hole-io-clone/*     /games/active/singularity-io/:splat     301
-/games/active/floppy-league-x/*   /games/active/quantum-flapper/:splat    301
-/games/active/neon-snake-7/*      /games/active/neon-snake/:splat         301
-/games/active/plasma-assault-5/*  /games/active/plasma-assault/:splat     301
-/games/active/shatter-crush-8/*   /games/active/shatter-crush/:splat      301
-
-# Catch-all fallback for client-side SPA navigation
-# Pre-rendered static routes (/game/:id, /category/:cat, /tag/:tag, /privacy, etc.)
-# are served directly by CDN edge before this rule is evaluated.
-/*           /index.html  200
+/game/subway-runner             /category/arcade  301
+/game/suika-merge               /category/puzzle  301
+/game/paper-io-clone            /category/arcade  301
+/game/hole-io-clone             /category/arcade  301
+/game/floppy-league-x           /category/arcade  301
+/game/neon-snake-7              /category/arcade  301
+/game/plasma-assault-5          /category/action  301
+/game/shatter-crush-8           /category/puzzle  301
+/game/neon-grid-runner          /category/arcade  301
+/game/neon-drops                /category/puzzle  301
+/game/territory-io              /category/arcade  301
+/game/singularity-io            /category/arcade  301
+/game/quantum-flapper           /category/arcade  301
+/game/neon-snake                /category/arcade  301
+/game/plasma-assault            /category/action  301
+/game/shatter-crush             /category/puzzle  301

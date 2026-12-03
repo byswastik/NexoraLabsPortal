@@ -286,7 +286,20 @@ export class GamePlayerView {
       }
     }
 
-    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${initialStateParam}`;
+    let forwardedShareParams = '';
+    if (typeof window !== 'undefined' && window.location && window.location.search) {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        for (const key of ['t', 'g', 'p']) {
+          const val = sp.get(key);
+          if (val && /^[A-Za-z0-9._-]{1,1800}$/.test(val)) {
+            forwardedShareParams += `&${key}=${encodeURIComponent(val)}`;
+          }
+        }
+      } catch (_) {}
+    }
+
+    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${initialStateParam}${forwardedShareParams}`;
   }
 
   /**
@@ -3100,6 +3113,64 @@ export class GamePlayerView {
       case 'NEXORA_TRIGGER_HAPTIC':
         this._triggerHostHaptic(data.payload || {});
         break;
+      case 'NEXORA_SHARE_GAME_URL':
+        {
+          const rawQuery = String(data.payload?.query || '').trim();
+          const normalizedQuery = rawQuery.startsWith('?') ? rawQuery : (rawQuery ? `?${rawQuery}` : '');
+          if (!normalizedQuery || normalizedQuery.length > 1800 || !/^\?(?:[tgp]=[A-Za-z0-9._-]+)(?:&[tgp]=[A-Za-z0-9._-]+)*$/.test(normalizedQuery)) {
+            break;
+          }
+          const baseOrigin = (typeof window !== 'undefined' && window.location && window.location.origin !== 'null')
+            ? window.location.origin
+            : 'https://nexoraplay.pages.dev';
+          const portalShareUrl = `${baseOrigin}/game/${encodeURIComponent(this.game.id)}${normalizedQuery}`;
+          try {
+            if (typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
+              window.history.replaceState(window.history.state || {}, '', `/game/${encodeURIComponent(this.game.id)}${normalizedQuery}`);
+            }
+          } catch (_) {}
+          const replyToFrame = (copied) => {
+            try {
+              this.iframeElement?.contentWindow?.postMessage({
+                type: 'NEXORA_SHARE_GAME_URL_RESULT',
+                payload: { ok: Boolean(copied), url: portalShareUrl, query: normalizedQuery },
+                nonce: this.sessionNonce
+              }, '*');
+            } catch (_) {}
+          };
+          const fallbackTextareaCopy = (text) => {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              ta.className = 'share-clipboard-ta';
+              document.body.appendChild(ta);
+              ta.focus();
+              ta.select();
+              const ok = document.execCommand('copy');
+              ta.remove();
+              return Boolean(ok);
+            } catch (_) {
+              return false;
+            }
+          };
+          if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(portalShareUrl)
+              .then(() => {
+                showToast('Challenge link copied! Share it with a friend.');
+                replyToFrame(true);
+              })
+              .catch(() => {
+                const ok = fallbackTextareaCopy(portalShareUrl);
+                showToast(ok ? 'Challenge link copied!' : 'Challenge link ready in address bar!');
+                replyToFrame(ok);
+              });
+          } else {
+            const ok = fallbackTextareaCopy(portalShareUrl);
+            showToast(ok ? 'Challenge link copied!' : 'Challenge link ready in address bar!');
+            replyToFrame(ok);
+          }
+        }
+        break;
       default:
         break;
     }
@@ -3198,14 +3269,31 @@ export class GamePlayerView {
     }
 
     const gameId = this.game.id;
+    const todayUtc = new Date().toISOString().slice(0, 10);
     const currentHigh = Math.max(0, parseInt(this._safeStorageGet(`nexora_highscore_${gameId}`, '0'), 10) || 0);
     const isNewPersonalBest = scoreVal > currentHigh;
+    const dailyKey = `nexora_daily_best_${gameId}_${todayUtc}`;
+    const currentDailyBest = Math.max(0, parseInt(this._safeStorageGet(dailyKey, '0'), 10) || 0);
+    const isNewDailyBest = scoreVal > currentDailyBest;
 
     // Award XP once: only award challenge XP if not already receiving new personal best XP below (DEF-GAM-01)
     if (challengeBeatenThisRound && !isNewPersonalBest) {
       if (typeof window.addPlayerXp === 'function') {
         window.addPlayerXp(XP_AWARDS.NEW_PERSONAL_BEST);
       }
+    }
+
+    if (isNewDailyBest && hasValidPogTelemetry) {
+      this._safeStorageSet(dailyKey, scoreVal.toString());
+    }
+
+    const edgeSeed = sanitizeSeed(
+      telemetry?.seed || (telemetry?.mode === 'daily-gauntlet' ? todayUtc : todayUtc),
+      64,
+      todayUtc
+    );
+    if ((isNewPersonalBest || isNewDailyBest) && this.leaderboard && typeof this.leaderboard.submitGlobalScore === 'function') {
+      this.leaderboard.submitGlobalScore(scoreVal, { seed: edgeSeed, durationMs });
     }
 
     if (isNewPersonalBest) {

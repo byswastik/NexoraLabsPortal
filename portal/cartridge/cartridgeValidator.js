@@ -117,13 +117,166 @@ export function sanitizeCartridgeTitle(rawTitle, fallback = 'Untitled AI Cartrid
 }
 
 /**
+ * Context-aware HTML5 tag scanner: skips HTML comments (`<!--...-->`), quoted attributes,
+ * and rawtext/RCDATA elements (`script`, `style`, `title`, `textarea`) when matching tags
+ * so attackers cannot smuggle fake `<head>` tags or `>` inside quotes.
+ */
+function findNextHtmlTagEnd(html, startIdx) {
+  let quote = '';
+  for (let i = startIdx + 1; i < html.length; i++) {
+    const ch = html[i];
+    if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '>') {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function getAttrValue(tagText, attrName) {
+  const re = new RegExp(`\\b${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>` + '`' + `]+))`, 'i');
+  const m = tagText.match(re);
+  if (!m) return '';
+  return (m[1] ?? m[2] ?? m[3] ?? '').trim();
+}
+
+function stripDangerousTagsAndLocateHead(rawHtml) {
+  const warnings = [];
+  const pieces = [];
+  const rawTextContainers = new Set(['script', 'style', 'title', 'textarea', 'xmp', 'noscript']);
+  let cursor = 0;
+  let headInsertIdx = -1;
+  let htmlOpenInsertIdx = -1;
+  let extractedTitle = '';
+
+  const appendChunk = (str) => {
+    if (str) pieces.push(str);
+  };
+
+  while (cursor < rawHtml.length) {
+    const lt = rawHtml.indexOf('<', cursor);
+    if (lt === -1) {
+      appendChunk(rawHtml.slice(cursor));
+      break;
+    }
+    if (lt > cursor) {
+      appendChunk(rawHtml.slice(cursor, lt));
+    }
+
+    // HTML comment <!-- ... -->
+    if (rawHtml.startsWith('<!--', lt)) {
+      const endComment = rawHtml.indexOf('-->', lt + 4);
+      const commentEnd = endComment === -1 ? rawHtml.length : endComment + 3;
+      appendChunk(rawHtml.slice(lt, commentEnd));
+      cursor = commentEnd;
+      continue;
+    }
+
+    // DOCTYPE / processing instruction
+    if (rawHtml.startsWith('<!', lt) || rawHtml.startsWith('<?', lt)) {
+      const gt = findNextHtmlTagEnd(rawHtml, lt);
+      const end = gt === -1 ? rawHtml.length : gt + 1;
+      appendChunk(rawHtml.slice(lt, end));
+      cursor = end;
+      continue;
+    }
+
+    const tagMatch = rawHtml.slice(lt).match(/^<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9:-]*)/);
+    if (!tagMatch) {
+      appendChunk('<');
+      cursor = lt + 1;
+      continue;
+    }
+
+    const isClose = tagMatch[1] === '/';
+    const tagName = tagMatch[2].toLowerCase();
+    const gt = findNextHtmlTagEnd(rawHtml, lt);
+    if (gt === -1) {
+      appendChunk(rawHtml.slice(lt));
+      break;
+    }
+    const tagText = rawHtml.slice(lt, gt + 1);
+    cursor = gt + 1;
+
+    if (!isClose && tagName === 'base') {
+      warnings.push('Stripped disallowed <base> element.');
+      continue;
+    }
+    if (isClose && tagName === 'base') {
+      continue;
+    }
+
+    if (!isClose && tagName === 'meta') {
+      const httpEquiv = getAttrValue(tagText, 'http-equiv').toLowerCase();
+      if (httpEquiv === 'refresh') {
+        warnings.push('Stripped disallowed <meta http-equiv="refresh"> redirect.');
+        continue;
+      }
+      if (httpEquiv === 'content-security-policy') {
+        warnings.push('Replaced embedded Content-Security-Policy with strict air-gapped policy.');
+        continue;
+      }
+    }
+
+    if (!isClose && tagName === 'link') {
+      const rel = getAttrValue(tagText, 'rel').toLowerCase();
+      if (rel === 'dns-prefetch' || rel === 'preconnect') {
+        warnings.push(`Stripped external <link rel="${rel}"> prefetch hint.`);
+        continue;
+      }
+    }
+
+    if (!isClose && rawTextContainers.has(tagName)) {
+      const closeRe = new RegExp(`<\\/\\s*${tagName}\\b[^>]*>`, 'i');
+      const rest = rawHtml.slice(cursor);
+      const cm = rest.match(closeRe);
+      const innerEnd = cm ? cursor + cm.index : rawHtml.length;
+      const closeEnd = cm ? innerEnd + cm[0].length : rawHtml.length;
+      const innerText = rawHtml.slice(cursor, innerEnd);
+
+      if (tagName === 'script' && getAttrValue(tagText, 'type').toLowerCase() === 'importmap') {
+        warnings.push('Replaced embedded importmap with local offline /vendor/ importmap.');
+        cursor = closeEnd;
+        continue;
+      }
+      if (tagName === 'title' && !extractedTitle) {
+        extractedTitle = innerText;
+      }
+
+      appendChunk(rawHtml.slice(lt, closeEnd));
+      cursor = closeEnd;
+      continue;
+    }
+
+    appendChunk(tagText);
+    if (!isClose && tagName === 'head' && headInsertIdx === -1) {
+      headInsertIdx = pieces.reduce((acc, s) => acc + s.length, 0);
+    } else if (!isClose && tagName === 'html' && htmlOpenInsertIdx === -1) {
+      htmlOpenInsertIdx = pieces.reduce((acc, s) => acc + s.length, 0);
+    }
+  }
+
+  return {
+    sanitizedHtml: pieces.join(''),
+    warnings,
+    extractedTitle,
+    headInsertIdx,
+    htmlOpenInsertIdx
+  };
+}
+
+/**
  * Extracts clean <title> text from untrusted HTML.
  */
 export function extractCartridgeTitle(rawHtml, fallback = 'Untitled AI Cartridge') {
   if (typeof rawHtml !== 'string') return fallback;
-  const match = rawHtml.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
-  if (!match) return fallback;
-  const decoded = match[1]
+  const scanned = stripDangerousTagsAndLocateHead(rawHtml);
+  const rawTitle = scanned.extractedTitle;
+  if (!rawTitle) return fallback;
+  const decoded = rawTitle
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
@@ -134,7 +287,7 @@ export function extractCartridgeTitle(rawHtml, fallback = 'Untitled AI Cartridge
 
 /**
  * Validates and sanitizes an untrusted single-file .html cartridge.
- * Strips <base>, <meta http-equiv="refresh">, untrusted CSP metas, and conflicting importmaps.
+ * Uses context-aware HTML5 scanning so `<head>` / `<meta>` smuggling inside comments or RCDATA fails.
  */
 export function validateCartridgeHtml(rawHtml, options = {}) {
   if (typeof rawHtml !== 'string') {
@@ -156,47 +309,17 @@ export function validateCartridgeHtml(rawHtml, options = {}) {
     };
   }
 
-  const warnings = [];
-  let sanitized = rawHtml;
-
-  // Strip <base ...> and </base> tags
-  const baseRe = /<\s*\/?\s*base\b[^>]*>/gi;
-  if (baseRe.test(sanitized)) {
-    warnings.push('Stripped disallowed <base> element.');
-    sanitized = sanitized.replace(baseRe, '');
-  }
-
-  // Strip <meta http-equiv="refresh" ...> (handles quoted, single-quoted, or unquoted values)
-  const metaRefreshRe = /<meta\b(?=[^>]*\bhttp-equiv\s*=\s*(?:["']?\s*refresh\s*["']?))[^>]*>/gi;
-  if (metaRefreshRe.test(sanitized)) {
-    warnings.push('Stripped disallowed <meta http-equiv="refresh"> redirect.');
-    sanitized = sanitized.replace(metaRefreshRe, '');
-  }
-
-  // Strip untrusted <meta http-equiv="Content-Security-Policy"> so portal CSP cannot be overridden
-  const metaCspRe = /<meta\b(?=[^>]*\bhttp-equiv\s*=\s*(?:["']?\s*content-security-policy\s*["']?))[^>]*>/gi;
-  if (metaCspRe.test(sanitized)) {
-    warnings.push('Replaced embedded Content-Security-Policy with strict air-gapped policy.');
-    sanitized = sanitized.replace(metaCspRe, '');
-  }
-
-  // Strip embedded importmaps so our local /vendor/ importmap resolves cleanly without conflicts
-  const importMapRe = /<script\b[^>]*\btype\s*=\s*["']?importmap["']?[^>]*>[\s\S]*?<\/script>/gi;
-  if (importMapRe.test(sanitized)) {
-    warnings.push('Replaced embedded importmap with local offline /vendor/ importmap.');
-    sanitized = sanitized.replace(importMapRe, '');
-  }
-
+  const scanned = stripDangerousTagsAndLocateHead(rawHtml);
   const fallbackTitle = options.fallbackTitle || 'Untitled AI Cartridge';
-  const title = extractCartridgeTitle(sanitized, fallbackTitle);
+  const title = extractCartridgeTitle(scanned.sanitizedHtml, fallbackTitle);
 
   return {
     valid: true,
     error: null,
-    sanitizedHtml: sanitized,
+    sanitizedHtml: scanned.sanitizedHtml,
     title,
     byteSize,
-    warnings
+    warnings: scanned.warnings
   };
 }
 
@@ -207,15 +330,18 @@ export function buildCartridgeCsp(portalOrigin) {
   const origin = normalizePortalOrigin(portalOrigin);
   return [
     `default-src 'none'`,
-    `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: ${origin}/vendor/ ${origin}/games/shared/`,
+    `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: ${origin}/vendor/ ${origin}/games/shared/`,
     `style-src 'unsafe-inline' ${origin}/games/shared/`,
     `font-src data: ${origin}/fonts/`,
     `img-src data: blob:`,
     `media-src data: blob:`,
     `connect-src ${origin}/vendor/`,
+    `worker-src 'none'`,
+    `child-src 'none'`,
     `form-action 'none'`,
     `frame-src 'none'`,
-    `object-src 'none'`
+    `object-src 'none'`,
+    `base-uri 'none'`
   ].join('; ') + ';';
 }
 
@@ -255,6 +381,22 @@ function buildPostMessageBridgeScript(safeTitleJson) {
   'use strict';
   if (window.__NEXORA_CARTRIDGE_BRIDGE__) return;
   window.__NEXORA_CARTRIDGE_BRIDGE__ = true;
+
+  // Hard-disable WebRTC ICE/STUN DNS exfiltration & beacon leaks before any user script runs
+  ['RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection', 'RTCDataChannel'].forEach(function (api) {
+    try {
+      Object.defineProperty(window, api, { value: undefined, writable: false, configurable: false });
+    } catch (_) {}
+  });
+  try {
+    if (typeof navigator !== 'undefined' && 'sendBeacon' in navigator) {
+      Object.defineProperty(navigator, 'sendBeacon', {
+        value: function () { return false; },
+        writable: false,
+        configurable: false
+      });
+    }
+  } catch (_) {}
 
   var isMuted = false;
   var muteListeners = [];
@@ -305,7 +447,7 @@ function buildPostMessageBridgeScript(safeTitleJson) {
         bubbles: true,
         cancelable: true
       });
-      window.dispatchEvent(evt);
+      // Dispatch once on document with bubbles:true so listeners on both document and window fire exactly once
       document.dispatchEvent(evt);
     } catch (_) {}
   }
@@ -364,19 +506,21 @@ function buildPostMessageBridgeScript(safeTitleJson) {
       }
       trackedAudioContexts.length = 0;
     } else if (type === 'NEXORA_CARTRIDGE_CAPTURE_THUMB') {
-      try {
-        var canvas = document.querySelector('canvas');
-        if (canvas && canvas.width > 0 && canvas.height > 0) {
-          var dataUrl = '';
-          try { dataUrl = canvas.toDataURL('image/webp', 0.72); } catch (_) {}
-          if (!dataUrl || !dataUrl.startsWith('data:image/')) {
-            try { dataUrl = canvas.toDataURL('image/png'); } catch (_) {}
+      requestAnimationFrame(function () {
+        try {
+          var canvas = document.querySelector('canvas');
+          if (canvas && canvas.width > 0 && canvas.height > 0) {
+            var dataUrl = '';
+            try { dataUrl = canvas.toDataURL('image/webp', 0.72); } catch (_) {}
+            if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+              try { dataUrl = canvas.toDataURL('image/png'); } catch (_) {}
+            }
+            if (dataUrl && dataUrl.length > 256) {
+              window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_THUMB', payload: { dataUrl: dataUrl } }, '*');
+            }
           }
-          if (dataUrl) {
-            window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_THUMB', payload: { dataUrl: dataUrl } }, '*');
-          }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      });
     }
   });
 
@@ -400,6 +544,8 @@ function buildPostMessageBridgeScript(safeTitleJson) {
 
 /**
  * Compiles an untrusted HTML document into an air-gapped, offline-ready cartridge document.
+ * Uses DOMParser in browsers (guaranteeing real HTML5 `<head>` placement) and the HTML5 state-machine
+ * scanner in Node/headless environments so comments/RCDATA cannot bypass CSP injection.
  */
 export function compileSandboxedCartridge(rawHtml, options = {}) {
   const validation = validateCartridgeHtml(rawHtml, options);
@@ -422,13 +568,52 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     buildPostMessageBridgeScript(safeTitleJson)
   ].join('\n');
 
-  let doc = validation.sanitizedHtml;
-  if (/<head\b[^>]*>/i.test(doc)) {
-    doc = doc.replace(/<head\b[^>]*>/i, (match) => `${match}\n${injectedHeadPayload}\n`);
-  } else if (/<html\b[^>]*>/i.test(doc)) {
-    doc = doc.replace(/<html\b[^>]*>/i, (match) => `${match}\n<head>\n${injectedHeadPayload}\n</head>\n`);
-  } else {
-    doc = `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">\n<title>${safeTitle.replace(/[<>&"]/g, '')}</title>\n${injectedHeadPayload}\n</head>\n<body>\n${doc}\n</body>\n</html>`;
+  let doc = '';
+  if (typeof DOMParser === 'function') {
+    try {
+      const parsedDoc = new DOMParser().parseFromString(validation.sanitizedHtml, 'text/html');
+      parsedDoc.querySelectorAll(
+        'base, meta[http-equiv="refresh" i], meta[http-equiv="content-security-policy" i], script[type="importmap" i], link[rel="dns-prefetch" i], link[rel="preconnect" i]'
+      ).forEach((el) => el.remove());
+
+      let headEl = parsedDoc.head;
+      if (!headEl) {
+        headEl = parsedDoc.createElement('head');
+        parsedDoc.documentElement.insertBefore(headEl, parsedDoc.documentElement.firstChild);
+      }
+
+      const tpl = parsedDoc.createElement('template');
+      tpl.innerHTML = injectedHeadPayload;
+      headEl.prepend(...Array.from(tpl.content.childNodes));
+
+      if (!headEl.querySelector('title')) {
+        const titleEl = parsedDoc.createElement('title');
+        titleEl.textContent = safeTitle;
+        headEl.appendChild(titleEl);
+      }
+      if (!headEl.querySelector('meta[name="viewport"]')) {
+        const vp = parsedDoc.createElement('meta');
+        vp.setAttribute('name', 'viewport');
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0');
+        headEl.appendChild(vp);
+      }
+
+      doc = `<!DOCTYPE html>\n${parsedDoc.documentElement.outerHTML}`;
+    } catch (_) {
+      doc = '';
+    }
+  }
+
+  if (!doc) {
+    const scanned = stripDangerousTagsAndLocateHead(validation.sanitizedHtml);
+    const cleaned = scanned.sanitizedHtml;
+    if (scanned.headInsertIdx !== -1) {
+      doc = `${cleaned.slice(0, scanned.headInsertIdx)}\n${injectedHeadPayload}\n${cleaned.slice(scanned.headInsertIdx)}`;
+    } else if (scanned.htmlOpenInsertIdx !== -1) {
+      doc = `${cleaned.slice(0, scanned.htmlOpenInsertIdx)}\n<head>\n${injectedHeadPayload}\n</head>\n${cleaned.slice(scanned.htmlOpenInsertIdx)}`;
+    } else {
+      doc = `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${safeTitle.replace(/[<>&"]/g, '')}</title>\n${injectedHeadPayload}\n</head>\n<body>\n${cleaned}\n</body>\n</html>`;
+    }
   }
 
   return {

@@ -54,22 +54,28 @@ export class Leaderboard {
         return 'Operative';
     }
 
-    _submitScoreToEdge(numScore) {
+    _submitScoreToEdge(numScore, opts = {}) {
         if (typeof fetch !== 'function' || this._isDestroyed) return;
         const safeScore = Math.floor(Number(numScore));
         if (!Number.isFinite(safeScore) || safeScore < 1 || safeScore > 99999999) return;
         const playerName = this._getPlayerName();
-        const seed = new Date().toISOString().slice(0, 10);
+        const rawSeed = typeof opts?.seed === 'string' && opts.seed.trim()
+            ? opts.seed.trim().slice(0, 64)
+            : new Date().toISOString().slice(0, 10);
+        const payload = {
+            gameId: this.gameId,
+            playerName,
+            score: safeScore,
+            seed: rawSeed
+        };
+        if (Number.isFinite(Number(opts?.durationMs)) && Number(opts.durationMs) > 0) {
+            payload.durationMs = Math.floor(Number(opts.durationMs));
+        }
         try {
             fetch('/api/scores', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    gameId: this.gameId,
-                    playerName,
-                    score: safeScore,
-                    seed
-                })
+                body: JSON.stringify(payload)
             })
                 .then(async (res) => {
                     if (!res.ok) return;
@@ -84,12 +90,19 @@ export class Leaderboard {
         } catch (_) {}
     }
 
-    registerNewScore(newScore) {
+    submitGlobalScore(newScore, opts = {}) {
+        const safeScore = Math.floor(Number(newScore));
+        if (!Number.isFinite(safeScore) || safeScore < 1) return false;
+        this._submitScoreToEdge(safeScore, opts);
+        return true;
+    }
+
+    registerNewScore(newScore, opts = {}) {
         const numScore = parseInt(newScore, 10) || 0;
         const currentBest = this.getMyScore();
         if (numScore > currentBest) {
             localStorage.setItem('nexora_highscore_' + this.gameId, numScore.toString());
-            this._submitScoreToEdge(numScore);
+            this._submitScoreToEdge(numScore, opts);
             window.dispatchEvent(new CustomEvent('nexora_highscore_updated', {
                 detail: { gameId: this.gameId, score: numScore }
             }));

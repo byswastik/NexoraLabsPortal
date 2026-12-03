@@ -48,19 +48,11 @@ const PRECACHE_SHARED = [
   '/games/shared/nexora-touch.js',
   '/games/shared/nexora-engine.js',
   '/games/shared/nexora-game-ui.css',
-  '/games/shared/vendor/matter.min.js',
-  '/vendor/three.module.min.js',
-  '/vendor/GLTFLoader.js',
-  '/vendor/rapier3d-compat.mjs',
-  '/vendor/rapier2d-compat.mjs',
-  '/vendor/pixi.min.mjs'
+  '/games/shared/vendor/matter.min.js'
 ];
 
-const PRECACHE_GAME_ASSETS = [
-  '/games/active/neon-drift-3d/assets/ae86-coupe.glb',
-  '/games/active/neon-drift-3d/assets/gt-proto.glb',
-  '/games/active/neon-drift-3d/assets/alpine-props.glb'
-];
+// Heavy /vendor/* engines (~4.7 MB) & flagship .glb/.mjs assets are cached on demand or via background Offline Vault sync
+const PRECACHE_GAME_ASSETS = [];
 
 // ── 1. Install Lifecycle ────────────────────────────────────────────────
 self.addEventListener('install', (event) => {
@@ -233,6 +225,11 @@ self.addEventListener('fetch', (event) => {
 
   if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
+
+  // Never intercept or freeze live Cloudflare Pages Functions (/api/*, /c/*)
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/c/')) {
+    return;
+  }
 
   // Route A: Game Packages, Assets & Shared/Vendor Engines (/games/*, /vendor/*)
   // Stale-While-Revalidate with Query Parameter Agnosticism (ignoreSearch: true)

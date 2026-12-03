@@ -33,7 +33,7 @@ export const DEMO_THREEJS_CARTRIDGE_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Skyline Cube Runner 3D</title>
   <style>
     * { box-sizing: border-box; }

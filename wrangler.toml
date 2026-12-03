@@ -3,15 +3,11 @@
 
 name = "nexoraplay"
 pages_build_output_dir = "dist"
-compatibility_date = "2026-12-01"
+compatibility_date = "2025-11-01"
 
-[observability]
-enabled = true
-
-[observability.traces]
-enabled = true
-
-# D1 Free Tier Database (uncomment after running: npx wrangler d1 create nexoraplay-db)
+# D1 Free Tier Database — uncomment after running:
+#   npx wrangler d1 create nexoraplay-db
+#   npx wrangler d1 migrations apply nexoraplay-db --remote
 # [[d1_databases]]
 # binding = "DB"
 # database_name = "nexoraplay-db"

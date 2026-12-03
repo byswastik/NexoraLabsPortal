@@ -43,6 +43,7 @@ jobs:
           import http from 'node:http';
           import assert from 'node:assert/strict';
           import { chromium } from '@playwright/test';
+          import { compileSandboxedCartridge, validateCartridgeHtml } from './portal/cartridge/cartridgeValidator.js';
 
           const rootDir = process.cwd();
           const cartridgeRoot = path.join(rootDir, 'community-cartridges');
@@ -118,6 +119,16 @@ jobs:
               assert(fs.existsSync(filePath), `Cartridge not found: ${filePath}`);
               const relUrl = '/' + path.relative(rootDir, filePath).replace(/\\/g, '/');
               const htmlContent = fs.readFileSync(filePath, 'utf8');
+              const validCheck = validateCartridgeHtml(htmlContent);
+              assert.strictEqual(validCheck.valid, true, `Cartridge ${relUrl} failed validation: ${validCheck.error}`);
+              const compiled = compileSandboxedCartridge(htmlContent, { portalOrigin: origin });
+              assert.strictEqual(compiled.valid, true, `Cartridge ${relUrl} failed air-gap compile: ${compiled.error}`);
+
+              // Inject a minimal lightweight RAF counter into the compiled doc solely to measure inner iframe FPS
+              const instrumentedHtml = compiled.compiledHtml.replace(
+                /<\/body>/i,
+                `<script>(function(){var f=0,t0=performance.now();function tick(n){f++;if(n-t0>=1200){var cvs=document.querySelector('canvas');window.parent.postMessage({type:'GK_METRICS',fps:(f*1000)/(n-t0),hasCanvas:Boolean(cvs&&cvs.width>0&&cvs.height>0)},'*');}else{requestAnimationFrame(tick);}}requestAnimationFrame(tick);})();</script></body>`
+              );
 
               const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
               const page = await context.newPage();
@@ -140,34 +151,30 @@ jobs:
               });
               page.on('pageerror', err => pageErrors.push(err.message));
 
-              // Load inside a sandboxed allow-scripts iframe (origin: "null") to match BYOG Deck isolation
+              await page.addInitScript(() => {
+                if (window.top !== window) return;
+                window.__gkMetrics = null;
+                window.addEventListener('message', (e) => {
+                  if (e.data && e.data.type === 'GK_METRICS') window.__gkMetrics = e.data;
+                });
+              });
+
+              // Load inside a sandboxed allow-scripts allow-pointer-lock iframe (origin: "null") to match BYOG Deck isolation
               await page.goto(`${origin}/__gatekeeper_host__.html`, { waitUntil: 'domcontentloaded' });
               await page.setContent(`<!doctype html><html><body style="margin:0;overflow:hidden;">
-                <iframe id="cartridge-frame" sandbox="allow-scripts" style="width:100vw;height:100vh;border:0;"></iframe>
+                <iframe id="cartridge-frame" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer" style="width:100vw;height:100vh;border:0;"></iframe>
                 <script>
                   const frame = document.getElementById('cartridge-frame');
-                  frame.srcdoc = ${JSON.stringify(
-                    htmlContent.replace(/<head([^>]*)>/i, `<head$1><base href="${origin}${path.posix.dirname(relUrl)}/">`)
-                  )};
+                  frame.srcdoc = ${JSON.stringify(instrumentedHtml)};
                 </script>
               </body></html>`);
 
-              await page.waitForTimeout(600);
-              const fps = await page.evaluate(() => new Promise((resolve) => {
-                let frames = 0;
-                const start = performance.now();
-                function step(now) {
-                  frames++;
-                  if (now - start >= 1200) {
-                    resolve((frames * 1000) / (now - start));
-                  } else {
-                    requestAnimationFrame(step);
-                  }
-                }
-                requestAnimationFrame(step);
-              }));
+              await page.waitForFunction(() => window.__gkMetrics !== null, null, { timeout: 8000 });
+              const metrics = await page.evaluate(() => window.__gkMetrics);
+              const fps = Number(metrics?.fps || 0);
 
-              console.log(`Cartridge ${relUrl}: FPS=${fps.toFixed(1)}, consoleErrors=${consoleErrors.length}, pageErrors=${pageErrors.length}, externalRequests=${externalRequests.length}`);
+              console.log(`Cartridge ${relUrl}: FPS=${fps.toFixed(1)}, hasCanvas=${metrics?.hasCanvas}, consoleErrors=${consoleErrors.length}, pageErrors=${pageErrors.length}, externalRequests=${externalRequests.length}`);
+              assert.strictEqual(metrics?.hasCanvas, true, `Cartridge ${relUrl} must render a non-zero <canvas>`);
               assert.strictEqual(externalRequests.length, 0, `External network requests forbidden: ${externalRequests.join(', ')}`);
               assert.strictEqual(consoleErrors.length, 0, `Console errors detected: ${consoleErrors.join(' | ')}`);
               assert.strictEqual(pageErrors.length, 0, `Page errors detected: ${pageErrors.join(' | ')}`);

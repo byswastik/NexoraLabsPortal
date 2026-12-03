@@ -561,42 +561,26 @@ export class HomeView {
 
   _refreshByogSavedStrip() {
     const listEl = document.getElementById('home-byog-saved-list');
-    if (!listEl || typeof indexedDB === 'undefined') return;
-    try {
-      const req = indexedDB.open('nexora_cartridge_vault', 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains('cartridges')) {
-          db.createObjectStore('cartridges', { keyPath: 'id' });
+    if (!listEl) return;
+    import('../cartridge/cartridgeVault.js')
+      .then(({ listCartridges }) => listCartridges())
+      .then((items) => {
+        const target = document.getElementById('home-byog-saved-list');
+        if (!target) return;
+        if (!Array.isArray(items) || items.length === 0) {
+          target.classList.add('hidden');
+          target.innerHTML = '';
+          return;
         }
-      };
-      req.onsuccess = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains('cartridges')) return;
-        try {
-          const tx = db.transaction('cartridges', 'readonly');
-          const getAllReq = tx.objectStore('cartridges').getAll();
-          getAllReq.onsuccess = () => {
-            const target = document.getElementById('home-byog-saved-list');
-            if (!target) return;
-            const items = (Array.isArray(getAllReq.result) ? getAllReq.result : [])
-              .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
-            if (items.length === 0) {
-              target.classList.add('hidden');
-              target.innerHTML = '';
-              return;
-            }
-            target.innerHTML = items.slice(0, 6).map(cart => `
-              <a href="/cartridge/${encodeURIComponent(cart.id)}" data-link class="byog-home-chip" role="listitem">
-                <span class="byog-home-chip-badge">AI</span>
-                <span class="byog-home-chip-title">${escapeHtml(cart.title || 'AI Cartridge')}</span>
-              </a>
-            `).join('');
-            target.classList.remove('hidden');
-          };
-        } catch (_) {}
-      };
-    } catch (_) {}
+        target.innerHTML = items.slice(0, 6).map(cart => `
+          <a href="/cartridge/${encodeURIComponent(cart.id)}" data-link class="byog-home-chip" role="listitem">
+            <span class="byog-home-chip-badge">AI</span>
+            <span class="byog-home-chip-title">${escapeHtml(cart.title || 'AI Cartridge')}</span>
+          </a>
+        `).join('');
+        target.classList.remove('hidden');
+      })
+      .catch(() => {});
   }
 
   unmount() {

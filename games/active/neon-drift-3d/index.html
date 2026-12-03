@@ -2108,6 +2108,39 @@
         : (bestGhostFrames.length >= 2 ? bestGhostFrames : rivalGhostFrames);
       try {
         const encoded = await TougeGhostCodec.encodeShareParams(pieces, ghostToShare);
+        const inPortalIframe = typeof window.parent !== 'undefined' && window.parent && window.parent !== window;
+
+        if (inPortalIframe) {
+          const shareUrlPromise = new Promise((resolve) => {
+            let done = false;
+            const onRes = (ev) => {
+              if (ev?.data?.type === 'NEXORA_SHARE_GAME_URL_RESULT' && !done) {
+                done = true;
+                window.removeEventListener('message', onRes);
+                resolve(ev.data.payload || { ok: true, url: encoded.query });
+              }
+            };
+            window.addEventListener('message', onRes);
+            setTimeout(() => {
+              if (!done) {
+                done = true;
+                window.removeEventListener('message', onRes);
+                resolve({ ok: true, url: `/game/neon-drift-3d${encoded.query}` });
+              }
+            }, 350);
+            window.parent.postMessage({
+              type: 'NEXORA_SHARE_GAME_URL',
+              payload: { query: encoded.query }
+            }, '*');
+          });
+          const res = await shareUrlPromise;
+          window.__lastTougeShareUrl = res.url || `/game/neon-drift-3d${encoded.query}`;
+          if (status) {
+            status.innerText = `Share link copied (${encoded.query.length} chars, ${pieces.length} pieces${encoded.g ? ' + 10Hz Ghost' : ''})!`;
+          }
+          return encoded;
+        }
+
         const baseHref = (typeof window.location !== 'undefined' && window.location.origin && window.location.origin !== 'null')
           ? (window.location.origin + window.location.pathname)
           : '';

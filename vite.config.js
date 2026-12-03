@@ -70,6 +70,20 @@ function copyStaticGamesAndSwPlugin() {
 // Note: Production CSS uses standard <link rel="stylesheet"> (CSP-compliant; zero inline onload= handlers under script-src 'self')
 
 function mockApiEndpointsPlugin() {
+  const MIME_TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.mjs': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.glb': 'model/gltf-binary',
+    '.wasm': 'application/wasm',
+    '.woff2': 'font/woff2',
+    '.webp': 'image/webp',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml'
+  };
+
   const handleTelemetry = (req, res, next) => {
     const reqPath = (req.url || '').split('?')[0];
     if (
@@ -96,9 +110,29 @@ function mockApiEndpointsPlugin() {
     next();
   };
 
+  // Serve sandboxed game HTML directly in Vite dev without /@vite/client injection (eliminates origin:null CORS errors)
+  const handleRawGameFiles = (req, res, next) => {
+    const reqPath = decodeURIComponent((req.url || '').split('?')[0]);
+    if (req.method === 'GET' && (reqPath.startsWith('/games/active/') || reqPath.startsWith('/games/shared/'))) {
+      const rootDir = process.cwd();
+      const target = path.resolve(rootDir, reqPath.replace(/^\/+/, ''));
+      const allowedRoot = path.resolve(rootDir, 'games');
+      if (target.startsWith(allowedRoot + path.sep) && fs.existsSync(target) && fs.statSync(target).isFile()) {
+        const ext = path.extname(target).toLowerCase();
+        res.statusCode = 200;
+        res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        fs.createReadStream(target).pipe(res);
+        return;
+      }
+    }
+    next();
+  };
+
   return {
     name: 'mock-api-endpoints',
     configureServer(server) {
+      server.middlewares.use(handleRawGameFiles);
       server.middlewares.use(handleTelemetry);
     },
     configurePreviewServer(server) {

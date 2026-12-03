@@ -77,6 +77,8 @@ export class CartridgePlayView {
     this.touchPadVisible = false;
     this._messageHandler = null;
     this._gamepadRaf = null;
+    this._onGamepadConnected = null;
+    this._onGamepadDisconnected = null;
     this._thumbTimer = null;
     this._lastPadState = {};
   }
@@ -230,6 +232,7 @@ export class CartridgePlayView {
                 <button type="button" class="cartridge-pad-btn" data-key="ArrowRight" data-code="ArrowRight" aria-label="Move Right">▶</button>
               </div>
               <div class="cartridge-action-cluster">
+                <button type="button" class="cartridge-pad-btn cartridge-pad-btn--secondary" data-key="Shift" data-code="ShiftLeft" aria-label="Secondary Action or Dash">B</button>
                 <button type="button" class="cartridge-pad-btn cartridge-pad-btn--action" data-key=" " data-code="Space" aria-label="Jump or Action">A</button>
               </div>
             </div>
@@ -369,6 +372,7 @@ export class CartridgePlayView {
           this.cartridge = saved;
           this.isSavedLocally = true;
           saveBtn.classList.add('hidden');
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
           showToast(`Saved "${saved.title}" to local Vault`);
         } catch (err) {
           showToast(err?.message || 'Unable to save cartridge');
@@ -496,25 +500,40 @@ export class CartridgePlayView {
       });
     }
 
-    // Standard Gamepad relay -> PostMessage bridge
+    // Standard Gamepad relay -> PostMessage bridge (zero idle CPU burn when disconnected)
     if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
-      const pollGamepad = () => {
+      const hasConnectedPad = () => {
         try {
           const pads = navigator.getGamepads();
-          const pad = pads && pads[0];
-          if (pad && pad.connected) {
+          return Boolean(pads && Array.from(pads).some(p => p && p.connected));
+        } catch (_) {
+          return false;
+        }
+      };
+
+      const pollGamepad = () => {
+        if (!hasConnectedPad()) {
+          this._gamepadRaf = null;
+          return;
+        }
+        try {
+          const pads = navigator.getGamepads();
+          const pad = pads && Array.from(pads).find(p => p && p.connected);
+          if (pad) {
             const left = (pad.axes[0] || 0) < -0.45 || Boolean(pad.buttons[14]?.pressed);
             const right = (pad.axes[0] || 0) > 0.45 || Boolean(pad.buttons[15]?.pressed);
             const up = (pad.axes[1] || 0) < -0.45 || Boolean(pad.buttons[12]?.pressed);
             const down = (pad.axes[1] || 0) > 0.45 || Boolean(pad.buttons[13]?.pressed);
-            const action = Boolean(pad.buttons[0]?.pressed);
+            const actionA = Boolean(pad.buttons[0]?.pressed);
+            const actionB = Boolean(pad.buttons[1]?.pressed || pad.buttons[2]?.pressed);
 
             const map = [
               ['ArrowLeft', 'ArrowLeft', left],
               ['ArrowRight', 'ArrowRight', right],
               ['ArrowUp', 'ArrowUp', up],
               ['ArrowDown', 'ArrowDown', down],
-              [' ', 'Space', action]
+              [' ', 'Space', actionA],
+              ['Shift', 'ShiftLeft', actionB]
             ];
             for (const [k, c, active] of map) {
               if (Boolean(this._lastPadState[c]) !== active) {
@@ -526,12 +545,36 @@ export class CartridgePlayView {
         } catch (_) {}
         this._gamepadRaf = requestAnimationFrame(pollGamepad);
       };
-      this._gamepadRaf = requestAnimationFrame(pollGamepad);
+
+      const startPadLoop = () => {
+        if (this._gamepadRaf === null && hasConnectedPad()) {
+          this._gamepadRaf = requestAnimationFrame(pollGamepad);
+        }
+      };
+
+      this._onGamepadConnected = () => startPadLoop();
+      this._onGamepadDisconnected = () => {
+        if (!hasConnectedPad() && this._gamepadRaf !== null) {
+          cancelAnimationFrame(this._gamepadRaf);
+          this._gamepadRaf = null;
+        }
+      };
+      window.addEventListener('gamepadconnected', this._onGamepadConnected);
+      window.addEventListener('gamepaddisconnected', this._onGamepadDisconnected);
+      startPadLoop();
     }
   }
 
   unmount() {
     clearTimeout(this._thumbTimer);
+    if (this._onGamepadConnected) {
+      window.removeEventListener('gamepadconnected', this._onGamepadConnected);
+      this._onGamepadConnected = null;
+    }
+    if (this._onGamepadDisconnected) {
+      window.removeEventListener('gamepaddisconnected', this._onGamepadDisconnected);
+      this._onGamepadDisconnected = null;
+    }
     if (this._gamepadRaf !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this._gamepadRaf);
       this._gamepadRaf = null;

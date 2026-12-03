@@ -1,20 +1,54 @@
 /**
  * Cloudflare Pages Function: `/api/scores`
  *
- * Edge D1 Score Submission Endpoint ($0.00 Forever Tier):
- *  - POST /api/scores : Validates JSON payload (`gameId`, `score`, `playerName`, optional `seed`),
- *                       enforces 20 submissions/hour/IP rate limit in `cart_rate_limits` under
- *                       `score:<ip_hash>`, and inserts via parameterized D1 query into `scores`
- *                       (or returns HTTP 200 `{ ok: true, saved: 'local-fallback' }` with structured
- *                       JSON log when `env.DB` is unbound).
+ * Hardened Edge D1 Score Submission Endpoint ($0.00 Forever Tier):
+ *  - POST /api/scores : Strictly validates active catalog `gameId`, per-game realistic max scores,
+ *                       minimum run duration,profanity-clean `playerName`, optional `seed`, and same-origin
+ *                       Origin check; enforces 20 submissions/hour/IP rate limit + stale window pruning.
  */
 
 export const MAX_SCORE_SUBMISSIONS_PER_HOUR = 20;
-export const MAX_SCORE_VALUE = 99999999;
+export const MAX_SCORE_VALUE = 1000000;
 const MAX_REQUEST_BODY_BYTES = 8 * 1024;
-const GAME_ID_RE = /^[a-z0-9-]{2,40}$/;
+const MIN_DURATION_MS_FOR_SCORE = 1500;
+
+// Exact 16 curated active game slugs + realistic per-game ceilings
+export const GAME_SCORE_CEILINGS = Object.freeze({
+  'neon-drift-3d': 500000,
+  'neon-knight': 500000,
+  'draw-to-smash': 250000,
+  'pixel-gridiron': 200000,
+  'neon-chess': 50000,
+  'retro-blocks': 1000000,
+  'laser-path': 250000,
+  'cyber-rogue': 500000,
+  'glitch-dungeon': 250000,
+  'grid-overload': 1000000,
+  'synthwave-tennis': 50000,
+  'cyber-drifter-2099': 500000,
+  'quantum-pinball': 1000000,
+  'stickman-rope': 500000,
+  'water-sort': 250000,
+  'word-block': 250000
+});
+
+const BLOCKED_NAME_RE = /\b(?:fuck|shit|bitch|cunt|nigg(?:er|a)|faggot|kike|chink|spic|tranny|whore|slut|rape|nazi|hitler|porn|xxx)\b/i;
 
 const fallbackRateLimits = new Map();
+
+function isAllowedOrigin(req) {
+  const origin = req.headers.get('Origin');
+  if (!origin) return true;
+  try {
+    const u = new URL(origin);
+    if (u.origin === 'https://nexoraplay.pages.dev') return true;
+    if (/^https:\/\/[a-z0-9-]+\.nexoraplay\.pages\.dev$/i.test(u.origin)) return true;
+    if (u.hostname === '127.0.0.1' || u.hostname === 'localhost') return true;
+    return u.origin === new URL(req.url).origin;
+  } catch (_) {
+    return false;
+  }
+}
 
 function jsonResponse(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -23,7 +57,6 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store',
-      'Access-Control-Allow-Origin': '*',
       ...extraHeaders
     }
   });
@@ -58,7 +91,10 @@ function stripControlAndMarkup(raw) {
 
 export function sanitizePlayerName(raw) {
   if (typeof raw !== 'string') return '';
-  return stripControlAndMarkup(raw).slice(0, 24);
+  const cleaned = stripControlAndMarkup(raw).slice(0, 24);
+  if (!cleaned) return '';
+  if (BLOCKED_NAME_RE.test(cleaned)) return 'Player';
+  return cleaned;
 }
 
 export function sanitizeSeedInput(raw) {
@@ -78,6 +114,9 @@ async function checkAndIncrementRateLimit(db, ip) {
 
   if (db) {
     try {
+      if (Math.random() < 0.05) {
+        db.prepare('DELETE FROM cart_rate_limits WHERE window_hour < ?').bind(windowHour - 24).run().catch(() => {});
+      }
       const existing = await db
         .prepare('SELECT count FROM cart_rate_limits WHERE ip_hash = ? AND window_hour = ?')
         .bind(rateKey, windowHour)
@@ -124,13 +163,17 @@ async function checkAndIncrementRateLimit(db, ip) {
   };
 }
 
-export async function onRequestOptions() {
+export async function onRequestOptions(context) {
+  const req = context?.request;
+  const reqOrigin = req?.headers?.get('Origin') || 'https://nexoraplay.pages.dev';
+  const allow = (req && isAllowedOrigin(req)) ? reqOrigin : 'https://nexoraplay.pages.dev';
   return new Response(null, {
     status: 204,
     headers: {
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': allow,
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
+      'Access-Control-Allow-Headers': 'Content-Type',
+      Vary: 'Origin'
     }
   });
 }
@@ -138,6 +181,10 @@ export async function onRequestOptions() {
 export async function onRequestPost(context) {
   const req = context.request;
   const db = context?.env?.DB || null;
+
+  if (!isAllowedOrigin(req)) {
+    return jsonResponse({ error: 'Origin not authorized for score submission.' }, 403);
+  }
 
   let rawBody = '';
   try {
@@ -163,19 +210,27 @@ export async function onRequestPost(context) {
   }
 
   const gameId = typeof parsed.gameId === 'string' ? parsed.gameId.trim() : '';
-  if (!GAME_ID_RE.test(gameId)) {
-    return jsonResponse({ error: 'Invalid gameId (must match [a-z0-9-]{2,40}).' }, 400);
+  if (!Object.prototype.hasOwnProperty.call(GAME_SCORE_CEILINGS, gameId)) {
+    return jsonResponse({ error: 'Invalid or unknown gameId.' }, 400);
   }
 
+  const maxScoreForGame = GAME_SCORE_CEILINGS[gameId] || MAX_SCORE_VALUE;
   const score = parsed.score;
   if (
     typeof score !== 'number' ||
     !Number.isFinite(score) ||
     !Number.isInteger(score) ||
     score < 1 ||
-    score > MAX_SCORE_VALUE
+    score > maxScoreForGame
   ) {
-    return jsonResponse({ error: `Invalid score (must be an integer between 1 and ${MAX_SCORE_VALUE}).` }, 400);
+    return jsonResponse({ error: `Invalid score (must be an integer between 1 and ${maxScoreForGame}).` }, 400);
+  }
+
+  if (parsed.durationMs !== undefined && parsed.durationMs !== null) {
+    const dur = Number(parsed.durationMs);
+    if (!Number.isFinite(dur) || dur < MIN_DURATION_MS_FOR_SCORE) {
+      return jsonResponse({ error: `Implausible run duration (< ${MIN_DURATION_MS_FOR_SCORE} ms).` }, 400);
+    }
   }
 
   const playerName = sanitizePlayerName(parsed.playerName);
@@ -234,15 +289,10 @@ export async function onRequestPost(context) {
     }
   }
 
-  console.log(JSON.stringify({
-    level: 'info',
-    event: saved === 'd1' ? 'score_saved_d1' : 'score_saved_local_fallback',
-    gameId,
-    score,
-    saved,
-    hasDb: Boolean(db),
-    ts: createdAt
-  }));
+  const reqOrigin = req.headers.get('Origin');
+  const corsHeaders = reqOrigin && isAllowedOrigin(req)
+    ? { 'Access-Control-Allow-Origin': reqOrigin, Vary: 'Origin' }
+    : {};
 
   return jsonResponse({
     ok: true,
@@ -253,7 +303,7 @@ export async function onRequestPost(context) {
     seed,
     createdAt,
     remainingThisHour: rate.remaining
-  }, 200);
+  }, 200, corsHeaders);
 }
 
 /**

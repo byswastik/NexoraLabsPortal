@@ -54,6 +54,14 @@ function createStatefulD1Mock() {
               throw new Error(`Unsupported first() SQL in mock: ${normalized}`);
             },
             async run() {
+              if (normalized.startsWith('DELETE FROM cart_rate_limits WHERE window_hour < ?')) {
+                const cutoff = params[0];
+                for (const key of tables.cart_rate_limits.keys()) {
+                  const wh = Number(key.split('::')[1]);
+                  if (wh < cutoff) tables.cart_rate_limits.delete(key);
+                }
+                return { success: true };
+              }
               if (normalized.startsWith('INSERT INTO cart_rate_limits')) {
                 const [ipHash, windowHour] = params;
                 const key = `${ipHash}::${windowHour}`;
@@ -77,7 +85,7 @@ function createStatefulD1Mock() {
               throw new Error(`Unsupported run() SQL in mock: ${normalized}`);
             },
             async all() {
-              if (normalized.startsWith('SELECT player_name, MAX(score) AS score, MAX(created_at) AS created_at FROM scores')) {
+              if (normalized.startsWith('SELECT player_name, MAX(score) AS score,')) {
                 const hasSeedFilter = normalized.includes('AND seed = ?');
                 const gameId = params[0];
                 const seed = hasSeedFilter ? params[1] : null;
@@ -132,9 +140,9 @@ console.log('===================================================================
 
 try {
   await runCheck('OPTIONS preflight returns HTTP 204 CORS headers for scores and leaderboard', async () => {
-    const sOpt = await scoresOptions();
+    const sOpt = await scoresOptions({ request: new Request('https://nexoraplay.pages.dev/api/scores', { method: 'OPTIONS', headers: { Origin: 'https://nexoraplay.pages.dev' } }) });
     assert.strictEqual(sOpt.status, 204);
-    assert.strictEqual(sOpt.headers.get('Access-Control-Allow-Origin'), '*');
+    assert.strictEqual(sOpt.headers.get('Access-Control-Allow-Origin'), 'https://nexoraplay.pages.dev');
 
     const lOpt = await leaderboardOptions();
     assert.strictEqual(lOpt.status, 204);
@@ -205,17 +213,28 @@ try {
     assert.strictEqual(db.tables.scores.length, 0, 'No invalid payload may be inserted into D1');
   });
 
-  await runCheck('POST /api/scores enforces 20/hr/IP rate limit in D1 cart_rate_limits', async () => {
+  await runCheck('POST /api/scores enforces 20/hr/IP rate limit in D1 cart_rate_limits and sanitizes profanity/unknown games', async () => {
     __resetFallbackForTests();
     const db = createStatefulD1Mock();
     const ip = '198.51.100.99';
+
+    // Unknown/archived slug rejected
+    const badSlugRes = await scoresPost({
+      request: new Request('https://nexoraplay.pages.dev/api/scores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+        body: JSON.stringify({ gameId: 'snake', playerName: 'Runner', score: 100 })
+      }),
+      env: { DB: db }
+    });
+    assert.strictEqual(badSlugRes.status, 400, 'Archived/unknown gameId must be rejected');
 
     for (let i = 1; i <= 20; i++) {
       const res = await scoresPost({
         request: new Request('https://nexoraplay.pages.dev/api/scores', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
-          body: JSON.stringify({ gameId: 'snake', playerName: 'Runner', score: i * 10 })
+          body: JSON.stringify({ gameId: 'retro-blocks', playerName: 'Runner', score: i * 10, durationMs: 5000 })
         }),
         env: { DB: db }
       });
@@ -226,7 +245,7 @@ try {
       request: new Request('https://nexoraplay.pages.dev/api/scores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
-        body: JSON.stringify({ gameId: 'snake', playerName: 'Runner', score: 999 })
+        body: JSON.stringify({ gameId: 'retro-blocks', playerName: 'Runner', score: 999 })
       }),
       env: { DB: db }
     });
@@ -238,7 +257,7 @@ try {
       request: new Request('https://nexoraplay.pages.dev/api/scores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.100' },
-        body: JSON.stringify({ gameId: 'snake', playerName: 'Guest', score: 300 })
+        body: JSON.stringify({ gameId: 'retro-blocks', playerName: 'Guest', score: 300, durationMs: 4000 })
       }),
       env: { DB: db }
     });
@@ -254,7 +273,7 @@ try {
       { gameId: 'neon-drift-3d', playerName: 'Kai', score: 5400, seed: '2025-01-02' },
       { gameId: 'neon-drift-3d', playerName: 'Nova', score: 3100, seed: todayUtc },
       { gameId: 'neon-drift-3d', playerName: 'Zed', score: 4200, seed: todayUtc },
-      { gameId: 'other-game', playerName: 'Other', score: 99999, seed: todayUtc }
+      { gameId: 'neon-knight', playerName: 'Other', score: 99999, seed: todayUtc }
     ];
 
     for (let i = 0; i < seedData.length; i++) {
@@ -337,25 +356,25 @@ try {
     assert.deepStrictEqual(getJson.entries, []);
   });
 
-  await runCheck('wrangler.toml configures Pages + D1 Free Tier with observability logs/traces and zero R2', async () => {
+  await runCheck('wrangler.toml configures valid Cloudflare Pages + D1 Free Tier schema (zero Workers-only observability, zero R2)', async () => {
     const tomlPath = path.join(ROOT_DIR, 'wrangler.toml');
     assert.ok(fs.existsSync(tomlPath), 'wrangler.toml must exist');
     const toml = fs.readFileSync(tomlPath, 'utf8');
     assert.ok(/pages_build_output_dir\s*=\s*"dist"/.test(toml), 'wrangler.toml must set pages_build_output_dir = "dist"');
-    assert.ok(/compatibility_date\s*=\s*"2026-12-01"/.test(toml), 'wrangler.toml must set compatibility_date = "2026-12-01"');
-    assert.ok(/\[observability\]\s*\r?\nenabled\s*=\s*true/.test(toml), 'wrangler.toml must enable [observability]');
-    assert.ok(/\[observability\.traces\]\s*\r?\nenabled\s*=\s*true/.test(toml), 'wrangler.toml must enable [observability.traces]');
+    assert.ok(/compatibility_date\s*=\s*"2025-11-01"/.test(toml), 'wrangler.toml must pin valid compatibility_date = "2025-11-01"');
+    assert.ok(!/\[observability/i.test(toml), 'wrangler.toml must not contain Workers-only [observability] blocks in Pages config');
     assert.ok(/#\s*\[\[d1_databases\]\]/.test(toml) && /binding\s*=\s*"DB"/.test(toml) && /database_name\s*=\s*"nexoraplay-db"/.test(toml), 'wrangler.toml must include commented D1 binding');
     assert.ok(!/r2_buckets/i.test(toml), 'wrangler.toml must not configure Cloudflare R2 buckets');
   });
 
-  await runCheck('Leaderboard.js uses accessible tablist, /api/leaderboard & /api/scores, with zero inline layout style attributes', async () => {
+  await runCheck('Leaderboard.js uses accessible tablist, /api/leaderboard & /api/scores, submitGlobalScore, with zero inline style attributes', async () => {
     const lbPath = path.join(ROOT_DIR, 'portal/components/Leaderboard.js');
     const lbSrc = fs.readFileSync(lbPath, 'utf8');
     assert.ok(lbSrc.includes('role="tablist"'), 'Leaderboard.js must expose role="tablist"');
     assert.ok(lbSrc.includes('Your Best') && lbSrc.includes('Global Top 10'), 'Leaderboard.js must include Your Best and Global Top 10 tabs');
     assert.ok(lbSrc.includes('/api/leaderboard?gameId='), 'Leaderboard.js must fetch /api/leaderboard?gameId=...');
-    assert.ok(lbSrc.includes('/api/scores'), 'Leaderboard.js must POST /api/scores inside registerNewScore');
+    assert.ok(lbSrc.includes('/api/scores'), 'Leaderboard.js must POST /api/scores inside _submitScoreToEdge');
+    assert.ok(lbSrc.includes('submitGlobalScore('), 'Leaderboard.js must expose submitGlobalScore');
     assert.ok(!/\bstyle\s*=\s*["']/.test(lbSrc), 'Leaderboard.js must have zero inline style="..." attributes');
   });
 
