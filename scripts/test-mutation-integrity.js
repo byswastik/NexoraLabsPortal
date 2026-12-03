@@ -72,10 +72,10 @@ const MUTATION_SPECS = [
     testCmd: ['scripts/test-domain07-hidpi.js']
   },
   {
-    name: 'MUT-08: AdContainer Dual-Probe Or-Logic (DEF-MON-02)',
+    name: 'MUT-08: AdContainer Unconfigured Partner Fallback Guard',
     file: 'portal/components/AdContainer.js',
-    original: 'const isBlocked = domBlocked || networkBlocked;',
-    mutated: 'const isBlocked = domBlocked && networkBlocked;',
+    original: 'if (!slot.enabled || !/^https:\\/\\//i.test(rawUrl)) {',
+    mutated: 'if (false && !slot.enabled) {',
     testCmd: ['scripts/test-monetization.js']
   },
   {

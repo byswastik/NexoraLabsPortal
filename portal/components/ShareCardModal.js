@@ -461,14 +461,14 @@ export class ShareCardModal {
     };
 
     const renderCardContent = () => {
-      // Crisp studio hairline card frame
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      // Crisp Cobalt Studio border
+      ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
       ctx.lineWidth = 1.5;
       ctx.shadowBlur = 0;
       ctx.strokeRect(14, 14, 572, 312);
 
       // Header Tag
-      ctx.fillStyle = this.isVerifiedScore ? '#38bdf8' : '#fbbf24';
+      ctx.fillStyle = this.isVerifiedScore ? '#60a5fa' : '#fbbf24';
       ctx.font = FONT_MONO;
       const rawStamp = this.isVerifiedScore
         ? (typeof i18n !== 'undefined' ? i18n.t('share.verified_record') : 'NEXORAPLAY • VERIFIED CHALLENGE')
@@ -485,12 +485,12 @@ export class ShareCardModal {
       // Category Badge
       if (gameInfo.category) {
         const catBadgeX = isRtl ? (width - 32 - 84) : 32;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
         ctx.fillRect(catBadgeX, 90, 84, 20);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.45)';
         ctx.lineWidth = 1;
         ctx.strokeRect(catBadgeX, 90, 84, 20);
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#93c5fd';
         ctx.font = 'bold 10px sans-serif';
         const prevAlign = ctx.textAlign;
         ctx.textAlign = 'center';
@@ -530,9 +530,9 @@ export class ShareCardModal {
       renderText(`${playerLabel}: ${pName}`, 32, 260);
 
       // Platform Footer Stamp
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#60a5fa';
       ctx.font = FONT_BRAND;
-      renderText('NEXORAPLAY • FREE INSTANT GAMES', 320, 304);
+      renderText('NEXORAPLAY.PAGES.DEV', 392, 304);
 
       ctx.fillStyle = '#64748b';
       ctx.font = FONT_MONO;

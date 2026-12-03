@@ -69,7 +69,7 @@
     {
       "name": "Offline Arcade Vault",
       "short_name": "Offline Vault",
-      "description": "Play 50+ cached arcade games with zero Wi-Fi",
+      "description": "Play 16 cached arcade games with zero Wi-Fi",
       "url": "/?filter=offline",
       "icons": [{ "src": "/assets/logos/icon-192.png", "sizes": "192x192" }]
     },

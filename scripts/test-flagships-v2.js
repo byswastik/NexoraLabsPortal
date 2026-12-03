@@ -319,6 +319,20 @@ try {
       await page.screenshot({ path: process.env.SMASH_BUILDER_SCREENSHOT_PATH });
     }
 
+    // Verify Puzzle Builder modal fits cleanly inside viewport without clipping controls
+    const pbBounds = await page.evaluate(() => {
+      const card = document.querySelector('#puzzle-builder-modal .modal-card');
+      const btn = document.getElementById('pb-test-btn');
+      const r = card ? card.getBoundingClientRect() : null;
+      const br = btn ? btn.getBoundingClientRect() : null;
+      return {
+        fitsViewport: Boolean(r && r.top >= 0 && r.bottom <= window.innerHeight + 1),
+        btnVisible: Boolean(br && br.width > 0 && br.height > 0 && br.bottom <= window.innerHeight + 1)
+      };
+    });
+    assert.strictEqual(pbBounds.fitsViewport, true, 'Puzzle Builder modal card must fit within viewport height without clipping');
+    assert.strictEqual(pbBounds.btnVisible, true, 'Puzzle Builder TEST PUZZLE button must stay visible without clipping');
+
     // Click TEST PUZZLE & verify custom puzzle launches into live Rapier2D gameplay
     await page.click('#pb-test-btn');
     await page.waitForTimeout(200);
@@ -396,6 +410,14 @@ try {
     assert.strictEqual(consoleErrors.length, 0, `draw-to-smash must have 0 console errors (got: ${consoleErrors.join(' | ')})`);
     assert.strictEqual(pageErrors.length, 0, `draw-to-smash must have 0 page errors (got: ${pageErrors.join(' | ')})`);
     pass('Draw & Smash v2 NEXORA_DESTROY_GAME clean Rapier2D world.free() disposal (0 errors, 0 404s)');
+
+    // Also verify CPU Rapier2D WASM runs cleanly even when WebGLRenderingContext is absent
+    await page.addInitScript(() => {
+      try { delete window.WebGLRenderingContext; } catch (_) { window.WebGLRenderingContext = undefined; }
+    });
+    await page.goto(`${baseUrl}/games/active/draw-to-smash/index.html`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => Boolean(window.__smashRapier2D && window.__smashRapier2D.ready), null, { timeout: 10000 });
+    pass('Rapier2D CPU WASM boots cleanly even without WebGLRenderingContext');
 
     await context.close();
   }

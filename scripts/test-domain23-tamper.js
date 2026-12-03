@@ -484,10 +484,10 @@ for (const edgeNick of ['', 'SuperLongChallengerName_1234567890_End']) {
 
 // safeHighlight entity slicing protection
 const entityCorruptTest = safeHighlight('Rock & Roll', 'amp');
-assert(!entityCorruptTest.includes('&<span'), 'Must not split &amp; entity');
+assert(!entityCorruptTest.includes('&<mark') && !entityCorruptTest.includes('&<span'), 'Must not split &amp; entity');
 assert.equal(entityCorruptTest, 'Rock &amp; Roll');
 const validHighlight = safeHighlight('Cyber Drifter 2099', 'Drifter');
-assert(validHighlight.includes('Drifter</span>'));
+assert(validHighlight.includes('<mark class="search-highlight">Drifter</mark>'));
 console.log('✔ Test 9: Input sanitization, XSS escapeHtml/sanitizeUrl & safeHighlight verified');
 
 // 10. Replay Nonce Deduplication Ledger

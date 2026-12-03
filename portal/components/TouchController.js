@@ -79,7 +79,7 @@ export class TouchController {
 
   render() {
     this.element.innerHTML = `
-      <div class="tc-container ${this.flipped ? 'flipped' : ''}" style="opacity: ${this.opacity}">
+      <div class="tc-container ${this.flipped ? 'flipped' : ''}" style="--tc-opacity: ${this.opacity}">
         <!-- Dynamic Floating Virtual Analog Thumbstick Zone -->
         <div class="tc-joystick-zone" id="tc-joystick-zone" aria-label="Analog Thumbstick">
           <div class="tc-joystick-base" id="tc-joystick-base">

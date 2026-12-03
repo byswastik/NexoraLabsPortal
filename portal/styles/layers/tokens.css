@@ -66,7 +66,7 @@
   }
 
   :root,
-  [data-theme="sunlit"] {
+  html[data-theme="sunlit"] {
     --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -119,7 +119,7 @@
     --glow-cyan-sm: none;
   }
 
-  [data-theme="oled"] {
+  html[data-theme="oled"] {
     /* Master Theme 2: Midnight OLED (Carbon Dark) */
     --bg: #0b0d12;
     --bg-canvas: #0b0d12;

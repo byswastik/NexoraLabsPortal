@@ -100,5 +100,5 @@ export function safeHighlight(text, query) {
   const match = escapeHtml(rawText.slice(idx, idx + rawQuery.length));
   const after = escapeHtml(rawText.slice(idx + rawQuery.length));
 
-  return `${before}<span style="color: var(--accent-cyan); text-shadow: var(--glow-cyan-sm);">${match}</span>${after}`;
+  return `${before}<mark class="search-highlight">${match}</mark>${after}`;
 }

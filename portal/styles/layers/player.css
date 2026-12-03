@@ -218,18 +218,19 @@
 
   .fullscreen-prompt {
     position: absolute;
-    bottom: 12px;
-    inset-inline-end: 12px;
+    top: 8px;
+    inset-inline-end: 8px;
+    bottom: auto;
     z-index: 22;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 12px;
+    padding: 6px 10px;
     border-radius: var(--radius-pill);
     border: 1px solid rgba(255, 255, 255, 0.22);
     background: rgba(11, 13, 18, 0.82);
     color: #ffffff;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 700;
   }
 
@@ -761,6 +762,23 @@
     inset: 0;
     z-index: 15;
     pointer-events: none;
+  }
+
+  .tc-container {
+    opacity: var(--tc-opacity, 0.72);
+  }
+
+  @media (max-width: 1024px) {
+    #ctrl-theater-btn,
+    #ctrl-cinema-btn {
+      display: none;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #ctrl-touch-btn {
+      display: none;
+    }
   }
 
   .touch-joystick-zone,

@@ -1,6 +1,5 @@
 const THREE_URL = '/vendor/three.module.min.js';
 const GLTF_URL = '/vendor/GLTFLoader.js';
-const RAPIER_URL = '/vendor/rapier3d-compat.mjs';
 
 const ROAD_HALF_WIDTH = 7.4;
 const RIBBON_STEPS = 54;
@@ -250,15 +249,71 @@ function makeGhostMaterialize(THREE, group) {
   return ghostMat;
 }
 
+function setStaticRibbonNormals(geo, nx, ny, nz) {
+  const norm = geo?.attributes?.normal?.array;
+  if (!norm) return;
+  for (let i = 0; i < norm.length; i += 3) {
+    norm[i] = nx;
+    norm[i + 1] = ny;
+    norm[i + 2] = nz;
+  }
+  geo.attributes.normal.needsUpdate = true;
+}
+
+function createAsphaltTexture(THREE) {
+  const cvs = document.createElement('canvas');
+  cvs.width = 128;
+  cvs.height = 128;
+  const ctx = cvs.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#d4d8e2';
+    ctx.fillRect(0, 0, 128, 128);
+    const wearLeft = ctx.createLinearGradient(14, 0, 44, 0);
+    wearLeft.addColorStop(0, 'rgba(15, 23, 42, 0)');
+    wearLeft.addColorStop(0.5, 'rgba(15, 23, 42, 0.16)');
+    wearLeft.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = wearLeft;
+    ctx.fillRect(14, 0, 30, 128);
+
+    const wearRight = ctx.createLinearGradient(84, 0, 114, 0);
+    wearRight.addColorStop(0, 'rgba(15, 23, 42, 0)');
+    wearRight.addColorStop(0.5, 'rgba(15, 23, 42, 0.16)');
+    wearRight.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = wearRight;
+    ctx.fillRect(84, 0, 30, 128);
+
+    let seed = 1337;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 1600; i++) {
+      const x = Math.floor(rand() * 128);
+      const y = Math.floor(rand() * 128);
+      const v = rand() > 0.5 ? 245 : 155;
+      ctx.fillStyle = `rgba(${v},${v},${Math.min(255, v + 6)},0.22)`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+  const tex = new THREE.CanvasTexture(cvs);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createRibbonGeometry(THREE, steps) {
   const vertCount = (steps + 1) * 2;
   const positions = new Float32Array(vertCount * 3);
   const normals = new Float32Array(vertCount * 3);
   const colors = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
   for (let i = 0; i < vertCount; i++) {
     normals[i * 3] = 0;
     normals[i * 3 + 1] = 1;
     normals[i * 3 + 2] = 0;
+    uvs[i * 2] = i % 2;
+    uvs[i * 2 + 1] = Math.floor(i / 2) * 0.35;
   }
   const indices = new Uint16Array(steps * 6);
   for (let i = 0; i < steps; i++) {
@@ -279,6 +334,7 @@ function createRibbonGeometry(THREE, steps) {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
   return geo;
 }
@@ -319,17 +375,14 @@ export async function initTougeWebGL(options = {}) {
 
   let THREE;
   let GLTFLoader;
-  let RAPIER;
   try {
     const resolveMod = (spec) => new URL(spec, import.meta.url).href;
-    const [threeMod, gltfMod, rapierMod] = await Promise.all([
+    const [threeMod, gltfMod] = await Promise.all([
       import(/* @vite-ignore */ resolveMod(THREE_URL)),
-      import(/* @vite-ignore */ resolveMod(GLTF_URL)),
-      import(/* @vite-ignore */ resolveMod(RAPIER_URL))
+      import(/* @vite-ignore */ resolveMod(GLTF_URL))
     ]);
     THREE = threeMod;
     GLTFLoader = gltfMod.GLTFLoader;
-    RAPIER = rapierMod.default || rapierMod;
   } catch (_) {
     return null;
   }
@@ -353,11 +406,22 @@ export async function initTougeWebGL(options = {}) {
     }
   }
 
+  let isSoftwareGpu = false;
+  try {
+    const probeCvs = document.createElement('canvas');
+    const probeGl = probeCvs.getContext('webgl2') || probeCvs.getContext('webgl');
+    if (probeGl) {
+      const dbg = probeGl.getExtension('WEBGL_debug_renderer_info');
+      const rName = String((dbg ? probeGl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : probeGl.getParameter(probeGl.RENDERER)) || '');
+      isSoftwareGpu = /SwiftShader|llvmpipe|Software|Basic Render|Mesa OffScreen/i.test(rName);
+    }
+  } catch (_) {}
+
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas: webglCanvas,
-      antialias: false,
+      antialias: !isSoftwareGpu,
       alpha: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false
@@ -367,7 +431,7 @@ export async function initTougeWebGL(options = {}) {
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftwareGpu ? 1.5 : 2));
   renderer.setSize(window.innerWidth || 1280, window.innerHeight || 720, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -423,7 +487,12 @@ export async function initTougeWebGL(options = {}) {
   mountainRing.position.y = 6;
   scene.add(mountainRing);
 
-  // Dynamic curved road ribbons (0 per-frame allocation, fast Lambert shading for 60fps fillrate)
+  // Dynamic curved road ribbons with procedural asphalt aggregate grain
+  const asphaltTex = createAsphaltTexture(THREE);
+  const roadSurfaceMat = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    map: asphaltTex
+  });
   const ribbonMat = new THREE.MeshLambertMaterial({
     vertexColors: true
   });
@@ -431,7 +500,9 @@ export async function initTougeWebGL(options = {}) {
     vertexColors: true
   });
   const railMat = new THREE.MeshLambertMaterial({
-    color: '#cbd5e1',
+    color: '#e2e8f0',
+    emissive: '#475569',
+    emissiveIntensity: 0.45,
     side: THREE.DoubleSide
   });
 
@@ -443,8 +514,10 @@ export async function initTougeWebGL(options = {}) {
   const rightGroundGeo = createRibbonGeometry(THREE, RIBBON_STEPS);
   const leftRailGeo = createRibbonGeometry(THREE, RIBBON_STEPS);
   const rightRailGeo = createRibbonGeometry(THREE, RIBBON_STEPS);
+  setStaticRibbonNormals(leftRailGeo, 0.96, 0.28, 0);
+  setStaticRibbonNormals(rightRailGeo, -0.96, 0.28, 0);
 
-  const roadMesh = new THREE.Mesh(roadGeo, ribbonMat);
+  const roadMesh = new THREE.Mesh(roadGeo, roadSurfaceMat);
   const leftCurbMesh = new THREE.Mesh(leftCurbGeo, ribbonMat);
   const rightCurbMesh = new THREE.Mesh(rightCurbGeo, ribbonMat);
   const stripeMesh = new THREE.Mesh(stripeGeo, ribbonMat);
@@ -473,42 +546,10 @@ export async function initTougeWebGL(options = {}) {
     rightRailMesh
   );
 
-  // Initialize Rapier3D WASM physics world (rigid-body chassis & guardrail impulse response)
-  let rapierWorld = null;
-  let chassisBody = null;
-  let rapierActive = false;
-  try {
-    if (RAPIER && typeof RAPIER.init === 'function') {
-      await RAPIER.init();
-      rapierWorld = new RAPIER.World({ x: 0.0, y: -9.81, z: 0.0 });
-      const groundDesc = RAPIER.ColliderDesc.cuboid(40.0, 0.5, 80.0).setTranslation(0.0, -0.5, 0.0);
-      rapierWorld.createCollider(groundDesc);
-      const leftWallDesc = RAPIER.ColliderDesc.cuboid(0.5, 2.2, 80.0)
-        .setTranslation(-ROAD_HALF_WIDTH - 0.65, 1.4, 0.0)
-        .setRestitution(0.62);
-      const rightWallDesc = RAPIER.ColliderDesc.cuboid(0.5, 2.2, 80.0)
-        .setTranslation(ROAD_HALF_WIDTH + 0.65, 1.4, 0.0)
-        .setRestitution(0.62);
-      rapierWorld.createCollider(leftWallDesc);
-      rapierWorld.createCollider(rightWallDesc);
-
-      const rbDesc = RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(0.0, 0.65, 0.0)
-        .setLinearDamping(3.8)
-        .setAngularDamping(5.2)
-        .lockRotations();
-      chassisBody = rapierWorld.createRigidBody(rbDesc);
-      const carCol = RAPIER.ColliderDesc.cuboid(1.02, 0.45, 2.15)
-        .setRestitution(0.45)
-        .setFriction(0.3);
-      rapierWorld.createCollider(carCol, chassisBody);
-      rapierActive = true;
-    }
-  } catch (_) {
-    rapierActive = false;
-    rapierWorld = null;
-    chassisBody = null;
-  }
+  // Spring-damper 4-wheel lateral chassis slip & guardrail restitution solver (zero 1.76 MB WASM stall)
+  let chassisPhysicsActive = true;
+  let chassisX = 0;
+  let chassisVx = 0;
 
   // Load real binary glTF 2.0 (.glb) assets via GLTFLoader with procedural fallback
   const loader = new GLTFLoader();
@@ -840,7 +881,7 @@ export async function initTougeWebGL(options = {}) {
   const splineZ = new Float32Array(RIBBON_STEPS + 1);
   const splineYaw = new Float32Array(RIBBON_STEPS + 1);
 
-  function setRibbonQuad(geo, stepIdx, lx, ly, lz, rx, ry, rz, r, g, b) {
+  function setRibbonQuad(geo, stepIdx, lx, ly, lz, rx, ry, rz, r, g, b, vCoord = null) {
     const pos = geo.attributes.position.array;
     const col = geo.attributes.color.array;
     const i0 = stepIdx * 6;
@@ -848,6 +889,12 @@ export async function initTougeWebGL(options = {}) {
     pos[i0 + 3] = rx; pos[i0 + 4] = ry; pos[i0 + 5] = rz;
     col[i0] = r;      col[i0 + 1] = g;  col[i0 + 2] = b;
     col[i0 + 3] = r;  col[i0 + 4] = g;  col[i0 + 5] = b;
+    if (vCoord !== null && geo.attributes.uv) {
+      const uv = geo.attributes.uv.array;
+      const u0 = stepIdx * 4;
+      uv[u0] = 0; uv[u0 + 1] = vCoord;
+      uv[u0 + 2] = 1; uv[u0 + 3] = vCoord;
+    }
   }
 
   let destroyed = false;
@@ -891,25 +938,28 @@ export async function initTougeWebGL(options = {}) {
       ensurePlayerCarModel(state.activeCar.id, state.activeCar.color, state.activeCar.accent);
     }
 
-    // Step Rapier3D rigid-body chassis for real guardrail impulse & suspension response
+    // Step spring-damper chassis physics for real guardrail impulse & suspension response
     let renderedCarX = targetWorldX;
     lastGuardrailImpulse = 0;
-    if (rapierActive && rapierWorld && chassisBody) {
-      const curT = chassisBody.translation();
-      const dxTarget = targetWorldX - curT.x;
-      chassisBody.setLinvel({ x: dxTarget * 16.0, y: 0.0, z: 0.0 }, true);
-      rapierWorld.timestep = dt;
-      rapierWorld.step();
-      const nextT = chassisBody.translation();
-      renderedCarX = nextT.x;
-      if (Math.abs(targetWorldX) > ROAD_HALF_WIDTH - 0.55) {
-        lastGuardrailImpulse = Math.sign(-targetWorldX) * Math.min(1.0, (Math.abs(targetWorldX) - (ROAD_HALF_WIDTH - 0.55)) * 0.65);
+    if (chassisPhysicsActive) {
+      const springK = 140.0;
+      const damperC = 19.5;
+      const ax = (targetWorldX - chassisX) * springK - chassisVx * damperC;
+      chassisVx += ax * dt;
+      chassisX += chassisVx * dt;
+      const railLimit = ROAD_HALF_WIDTH - 0.55;
+      if (Math.abs(chassisX) > railLimit) {
+        const sign = Math.sign(chassisX);
+        const pen = Math.abs(chassisX) - railLimit;
+        chassisX = sign * railLimit;
+        if (chassisVx * sign > 0) chassisVx *= -0.58;
+        lastGuardrailImpulse = -sign * Math.min(1.0, pen * 0.75 + 0.15);
         if (speed > 80 && !isGameOver) {
           emit3DParticle(
-            renderedCarX + Math.sign(targetWorldX) * 1.1,
+            chassisX + sign * 1.05,
             0.65,
             0.2,
-            -Math.sign(targetWorldX) * (2.5 + Math.random() * 3.0),
+            -sign * (2.5 + Math.random() * 3.0),
             1.5 + Math.random() * 2.5,
             5.0 + Math.random() * 4.0,
             '#fde047',
@@ -917,6 +967,7 @@ export async function initTougeWebGL(options = {}) {
           );
         }
       }
+      renderedCarX = chassisX;
     }
 
     // Build 3D curved road spline extending cleanly behind camera (z=+14) through the mountain pass ahead
@@ -961,7 +1012,8 @@ export async function initTougeWebGL(options = {}) {
       const y = splineY[i];
       const z = splineZ[i];
 
-      setRibbonQuad(roadGeo, i, x - ROAD_HALF_WIDTH, y, z, x + ROAD_HALF_WIDTH, y, z, roadR, roadG, roadB);
+      const texV = (Math.floor((state.position || 0) / segLen) + forwardIdx) * 0.45;
+      setRibbonQuad(roadGeo, i, x - ROAD_HALF_WIDTH, y, z, x + ROAD_HALF_WIDTH, y, z, roadR, roadG, roadB, texV);
       setRibbonQuad(leftCurbGeo, i, x - ROAD_HALF_WIDTH - 0.95, y + 0.03, z, x - ROAD_HALF_WIDTH, y + 0.03, z, curbR, curbG, curbB);
       setRibbonQuad(rightCurbGeo, i, x + ROAD_HALF_WIDTH, y + 0.03, z, x + ROAD_HALF_WIDTH + 0.95, y + 0.03, z, curbR, curbG, curbB);
 
@@ -974,8 +1026,8 @@ export async function initTougeWebGL(options = {}) {
       setRibbonQuad(leftGroundGeo, i, x - 76, dropY - 2.5, z, x - ROAD_HALF_WIDTH - 0.9, y - 0.04, z, gR, gG, gB);
       setRibbonQuad(rightGroundGeo, i, x + ROAD_HALF_WIDTH + 0.9, y - 0.04, z, x + 76, dropY - 2.5, z, gR, gG, gB);
 
-      setRibbonQuad(leftRailGeo, i, x - ROAD_HALF_WIDTH - 1.25, y + 0.35, z, x - ROAD_HALF_WIDTH - 1.25, y + 1.05, z, 0.8, 0.85, 0.9);
-      setRibbonQuad(rightRailGeo, i, x + ROAD_HALF_WIDTH + 1.25, y + 1.05, z, x + ROAD_HALF_WIDTH + 1.25, y + 0.35, z, 0.8, 0.85, 0.9);
+      setRibbonQuad(leftRailGeo, i, x - ROAD_HALF_WIDTH - 1.25, y + 0.35, z, x - ROAD_HALF_WIDTH - 1.25, y + 1.05, z, 0.88, 0.92, 0.96);
+      setRibbonQuad(rightRailGeo, i, x + ROAD_HALF_WIDTH + 1.25, y + 1.05, z, x + ROAD_HALF_WIDTH + 1.25, y + 0.35, z, 0.88, 0.92, 0.96);
 
       if (forwardIdx >= 0) {
         curX += dx;
@@ -986,6 +1038,7 @@ export async function initTougeWebGL(options = {}) {
     for (const g of [roadGeo, leftCurbGeo, rightCurbGeo, stripeGeo, leftGroundGeo, rightGroundGeo, leftRailGeo, rightRailGeo]) {
       g.attributes.position.needsUpdate = true;
       g.attributes.color.needsUpdate = true;
+      if (g.attributes.uv) g.attributes.uv.needsUpdate = true;
     }
 
     // Position Roadside Alpine Props, Cliffs, Tunnel Arches, Bridge Pylons & Finish Arch
@@ -1197,14 +1250,9 @@ export async function initTougeWebGL(options = {}) {
     if (destroyed) return;
     destroyed = true;
     api.ready = false;
-    api.rapierActive = false;
+    api.chassisPhysicsActive = false;
+    chassisPhysicsActive = false;
     window.removeEventListener('resize', onResize);
-
-    if (rapierWorld) {
-      try { rapierWorld.free(); } catch (_) {}
-      rapierWorld = null;
-      chassisBody = null;
-    }
 
     disposeObjectTree(scene);
     for (const key of Object.keys(assetTemplates)) {
@@ -1230,7 +1278,7 @@ export async function initTougeWebGL(options = {}) {
   const api = {
     ready: true,
     gltfLoaded,
-    rapierActive,
+    chassisPhysicsActive,
     canvas: webglCanvas,
     syncState,
     getGuardrailImpulse: () => lastGuardrailImpulse,

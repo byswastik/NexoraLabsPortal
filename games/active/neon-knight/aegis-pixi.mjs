@@ -244,6 +244,18 @@ export async function initAegisPixi(options = {}) {
       return probe;
     };
   }
+  let isSoftwareGpu = false;
+  try {
+    const probeCvs = document.createElement('canvas');
+    probeCvs.__nexoraWebglContextLostAttached = true;
+    const probeGl = probeCvs.getContext('webgl2') || probeCvs.getContext('webgl');
+    if (probeGl) {
+      const dbg = probeGl.getExtension('WEBGL_debug_renderer_info');
+      const rName = String((dbg ? probeGl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : probeGl.getParameter(probeGl.RENDERER)) || '');
+      isSoftwareGpu = /SwiftShader|llvmpipe|Software|Basic Render|Mesa OffScreen/i.test(rName);
+    }
+  } catch (_) {}
+
   try {
     await app.init({
       canvas: pixiCanvas,
@@ -252,10 +264,10 @@ export async function initAegisPixi(options = {}) {
       preference: 'webgl',
       background: 0x160b21,
       backgroundAlpha: 1,
-      antialias: false,
+      antialias: !isSoftwareGpu,
       powerPreference: 'high-performance',
-      resolution: 1,
-      autoDensity: false,
+      resolution: isSoftwareGpu ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+      autoDensity: true,
       autoStart: false
     });
   } catch (_) {
@@ -571,16 +583,22 @@ export async function initAegisPixi(options = {}) {
           const r = a.radius * (1 + (1 - t) * 0.25);
           const startA = a.facing === 1 ? -1.15 : Math.PI - 1.15;
           const endA = startA + 2.3;
+          combatVfxGraphics.arc(a.x, a.y, r + 4, startA - 0.08, endA + 0.08).stroke({
+            width: (a.comboStep === 3 ? 22 : 15) * t,
+            color: a.comboStep === 3 ? 0xfbbf24 : 0x0ea5e9,
+            alpha: 0.28 * t,
+            cap: 'round'
+          });
           combatVfxGraphics.arc(a.x, a.y, r, startA, endA).stroke({
             width: (a.comboStep === 3 ? 15 : 10) * t,
             color: a.comboStep === 3 ? 0xf59e0b : 0x38bdf8,
-            alpha: 0.65 * t,
+            alpha: 0.78 * t,
             cap: 'round'
           });
           combatVfxGraphics.arc(a.x, a.y, r, startA + 0.12, endA - 0.12).stroke({
-            width: 4 * t,
+            width: 4.5 * t,
             color: a.comboStep === 3 ? 0xfef08a : 0xffffff,
-            alpha: 0.92 * t,
+            alpha: 0.96 * t,
             cap: 'round'
           });
         }
@@ -595,9 +613,14 @@ export async function initAegisPixi(options = {}) {
           const r = 18 + (sw.maxRadius - 18) * (1 - Math.pow(1 - p, 2.2));
           const alpha = Math.max(0, 1 - p);
           combatVfxGraphics.circle(sw.x, sw.y, r).stroke({
-            width: Math.max(1.5, 8 * alpha),
+            width: Math.max(1.5, 9 * alpha),
             color: sw.color,
-            alpha: 0.72 * alpha
+            alpha: 0.82 * alpha
+          });
+          combatVfxGraphics.circle(sw.x, sw.y, r * 0.72).stroke({
+            width: Math.max(1, 3 * alpha),
+            color: 0xffffff,
+            alpha: 0.45 * alpha
           });
         }
       } else if (vfxDirty) {

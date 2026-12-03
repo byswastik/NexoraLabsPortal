@@ -376,20 +376,34 @@
     border-radius: var(--radius-pill);
     border: none;
     background: transparent;
-    color: var(--text-medium);
+    color: var(--text-high);
+    opacity: 0.78;
     font-size: 0.76rem;
     font-weight: 600;
-    transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
   }
 
   .theme-dot.active {
     background: var(--bg-surface);
-    color: var(--text-high);
+    color: var(--accent-primary);
+    opacity: 1;
     box-shadow: var(--shadow-sm);
   }
 
-  [data-theme="oled"] .theme-dot:not(.active) {
-    color: #cbd5e1;
+  html[data-theme="oled"] .theme-dot:not(.active) {
+    color: #e2e8f0;
+    opacity: 0.85;
+  }
+
+  html:not([data-theme="oled"]) .theme-dot:not(.active) {
+    color: #1e293b;
+    opacity: 0.82;
+  }
+
+  .search-highlight {
+    background: transparent;
+    color: var(--accent-primary);
+    font-weight: 700;
   }
 
   .header-theme-toggle-btn {
@@ -1368,7 +1382,27 @@
     }
 
     .brand-wordmark {
+      display: inline;
+      font-size: 1rem;
+    }
+
+    #header-mystery-shuffle-btn,
+    #header-quests-badge,
+    #header-synth-btn,
+    #header-lang-btn {
       display: none;
+    }
+
+    .header-action-btn,
+    .mobile-toggle {
+      min-height: 38px;
+      min-width: 38px;
+      padding: 0 10px;
+    }
+
+    .byog-label {
+      display: inline;
+      font-size: 0.76rem;
     }
 
     .search-container {

@@ -2,8 +2,8 @@
  * Sprint 5: Touge Legends 3D v2 Real Playwright + Node Verification Suite
  *
  * Strictly zero mocks — boots the live /games/active/neon-drift-3d/index.html in real Chromium via Vite:
- *  1. Verifies Three.js WebGL + GLTFLoader (.glb) + Rapier3D WASM initialize cleanly
- *     (window.__tougeWebGL.ready === true && gltfLoaded === true && rapierActive === true)
+ *  1. Verifies Three.js WebGL + GLTFLoader (.glb) + Spring-Damper Chassis Physics initialize cleanly
+ *     (window.__tougeWebGL.ready === true && gltfLoaded === true && chassisPhysicsActive === true) with 0 rapier3d-compat requests
  *  2. Verifies 0 console errors, 0 page errors, and 0 HTTP 404s
  *  3. Opens 10-Piece Snap Track Builder (#track-builder-btn -> #track-builder-modal),
  *     adds snap pieces, verifies live SVG preview, and launches custom race (#tb-race-btn)
@@ -43,7 +43,6 @@ try {
   const requiredFiles = [
     'public/vendor/three.module.min.js',
     'public/vendor/GLTFLoader.js',
-    'public/vendor/rapier3d-compat.mjs',
     'games/active/neon-drift-3d/touge-webgl.mjs',
     'games/active/neon-drift-3d/assets/ae86-coupe.glb',
     'games/active/neon-drift-3d/assets/gt-proto.glb',
@@ -72,6 +71,7 @@ try {
   const consoleErrors = [];
   const pageErrors = [];
   const http404s = [];
+  const rapierRequests = [];
 
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -79,11 +79,14 @@ try {
   page.on('pageerror', (err) => {
     pageErrors.push(err.message);
   });
+  page.on('request', (req) => {
+    if (req.url().includes('rapier3d-compat')) rapierRequests.push(req.url());
+  });
   page.on('response', (res) => {
     if (res.status() === 404) http404s.push(res.url());
   });
 
-  // 2. Boot Touge Legends 3D v2 & verify Three.js + GLTFLoader (.glb) + Rapier3D WASM
+  // 2. Boot Touge Legends 3D v2 & verify Three.js + GLTFLoader (.glb) + Spring-Damper Chassis Physics
   await page.goto(`${baseUrl}/games/active/neon-drift-3d/index.html`, { waitUntil: 'networkidle' });
   await page.waitForFunction(
     () => Boolean(window.__tougeWebGL && window.__tougeWebGL.ready),
@@ -95,10 +98,12 @@ try {
     const wgl = window.__tougeWebGL || {};
     const wglCanvas = document.getElementById('tougeWebGLCanvas');
     const hudCanvas = document.getElementById('gameCanvas');
+    const ghostChip = document.getElementById('ghost-delta-chip');
     return {
       ready: !!wgl.ready,
       gltfLoaded: !!wgl.gltfLoaded,
-      rapierActive: !!wgl.rapierActive,
+      chassisPhysicsActive: !!wgl.chassisPhysicsActive,
+      ghostChipVisibleWhenIdle: ghostChip ? getComputedStyle(ghostChip).display !== 'none' : false,
       wglWidth: wglCanvas ? wglCanvas.width : 0,
       wglHeight: wglCanvas ? wglCanvas.height : 0,
       hudWidth: hudCanvas ? hudCanvas.width : 0,
@@ -110,10 +115,12 @@ try {
 
   assert.strictEqual(engineState.ready, true, 'window.__tougeWebGL.ready must be true');
   assert.strictEqual(engineState.gltfLoaded, true, 'window.__tougeWebGL.gltfLoaded must be true');
-  assert.strictEqual(engineState.rapierActive, true, 'window.__tougeWebGL.rapierActive must be true');
+  assert.strictEqual(engineState.chassisPhysicsActive, true, 'window.__tougeWebGL.chassisPhysicsActive must be true');
+  assert.strictEqual(engineState.ghostChipVisibleWhenIdle, false, 'Rival Ghost HUD chip must be hidden when no ghost replay is loaded');
+  assert.strictEqual(rapierRequests.length, 0, `Touge Drift must NOT fetch unused 1.76MB rapier3d-compat.mjs (got ${rapierRequests.join(', ')})`);
   assert(engineState.wglWidth > 0 && engineState.wglHeight > 0, 'WebGL canvas must have non-zero size');
   assert(engineState.wglZ < engineState.hudZ, `WebGL canvas z-index (${engineState.wglZ}) must be behind HUD canvas (${engineState.hudZ})`);
-  pass(`Three.js WebGL + GLTFLoader (.glb) + Rapier3D WASM active (${engineState.wglWidth}x${engineState.wglHeight})`);
+  pass(`Three.js WebGL + GLTFLoader (.glb) + Chassis Physics active (${engineState.wglWidth}x${engineState.wglHeight}, 0 rapier fetches)`);
 
   // 3. Verify 10-Piece Snap Track Builder opens, adds pieces, renders SVG, and launches custom race
   await page.click('#track-builder-btn');
@@ -272,7 +279,7 @@ try {
     const wglCanvas = document.getElementById('tougeWebGLCanvas');
     return {
       wglReady: !!wgl.ready,
-      rapierActive: !!wgl.rapierActive,
+      chassisPhysicsActive: !!wgl.chassisPhysicsActive,
       wglCanvasRemoved: !wglCanvas,
       hudW: hudCanvas ? hudCanvas.width : -1,
       hudH: hudCanvas ? hudCanvas.height : -1
@@ -280,7 +287,7 @@ try {
   });
 
   assert.strictEqual(destroyState.wglReady, false, 'window.__tougeWebGL.ready must be false after NEXORA_DESTROY_GAME');
-  assert.strictEqual(destroyState.rapierActive, false, 'window.__tougeWebGL.rapierActive must be false after NEXORA_DESTROY_GAME');
+  assert.strictEqual(destroyState.chassisPhysicsActive, false, 'window.__tougeWebGL.chassisPhysicsActive must be false after NEXORA_DESTROY_GAME');
   assert.strictEqual(destroyState.wglCanvasRemoved, true, '#tougeWebGLCanvas must be removed on NEXORA_DESTROY_GAME');
   assert.strictEqual(destroyState.hudW, 0, '#gameCanvas.width must be zeroed on NEXORA_DESTROY_GAME');
   assert.strictEqual(destroyState.hudH, 0, '#gameCanvas.height must be zeroed on NEXORA_DESTROY_GAME');

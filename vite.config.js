@@ -172,6 +172,7 @@ export default defineConfig({
       },
       output: {
         manualChunks: (id) => {
+          if (id.includes('vite/preload-helper')) return 'shared-core';
           if (id.includes('node_modules')) return 'vendor';
           if (id.includes('/metadata/')) return 'metadata';
           if (

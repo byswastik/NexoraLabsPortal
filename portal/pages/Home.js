@@ -9,33 +9,59 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards, thumbnailDecoder, VideoHoverController } from '../components/GameCard.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Prefetcher } from '../utils/prefetcher.js';
-import { escapeHtml } from '../utils/escapeHtml.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { QuestManager } from '../utils/questManager.js';
+import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 
 const FLAGSHIP_HERO_IDS = new Set([
   'neon-drift-3d',
   'neon-knight'
 ]);
 
-const LANDSCAPE_IDS = new Set([
-  'draw-to-smash',
-  'pixel-gridiron',
-  'synthwave-tennis',
-  'cyber-drifter-2099'
-]);
-
-function getCardSizeTier(game, index) {
-  if ((index === 0 || index === 1) && FLAGSHIP_HERO_IDS.has(game.id)) {
-    return '2x2';
+function getActiveSponsoredTile() {
+  const tile = MONETIZATION_CONFIG?.sponsoredTile;
+  const rawUrl = String(tile?.url || '').trim();
+  if (MONETIZATION_CONFIG?.zones?.homeSponsoredTile && tile?.enabled && /^https:\/\//i.test(rawUrl)) {
+    return {
+      title: String(tile.title || 'Featured Partner'),
+      tagline: String(tile.tagline || 'Clean Direct Sponsor'),
+      url: rawUrl,
+      badge: String(tile.badge || 'Sponsor')
+    };
   }
+  return null;
+}
+
+function getCardSizeTier(game, hasSponsoredTile = false) {
   if (FLAGSHIP_HERO_IDS.has(game.id)) {
     return '2x2';
   }
-  if (LANDSCAPE_IDS.has(game.id) && (index === 2 || index % 5 === 2)) {
+  if (game.id === 'draw-to-smash') {
+    return '2x1';
+  }
+  if (!hasSponsoredTile && game.id === 'pixel-gridiron') {
     return '2x1';
   }
   return '1x1';
+}
+
+function renderSponsoredGridTile(tile) {
+  return `
+    <article class="game-card game-card--1x1 game-card--sponsored" data-card-size="1x1" data-tier="1x1">
+      <a href="${escapeAttribute(tile.url)}" target="_blank" rel="sponsored noopener noreferrer" class="game-card-link" aria-label="${escapeAttribute(tile.title)} (${escapeAttribute(tile.badge)})">
+        <div class="card-thumb-wrap card-sponsored-surface">
+          <div class="card-sponsored-badge">${escapeHtml(tile.badge)}</div>
+          <div class="card-bottom-scrim">
+            <h3 class="card-title">${escapeHtml(tile.title)}</h3>
+            <div class="card-meta-row">
+              <span class="card-category-pill">${escapeHtml(tile.tagline)}</span>
+            </div>
+          </div>
+        </div>
+      </a>
+    </article>
+  `;
 }
 
 export class HomeView {
@@ -50,10 +76,11 @@ export class HomeView {
     const sortedGames = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
     const gamesToShow = sortedGames.slice(0, this.visibleCount);
     const hasMore = sortedGames.length > this.visibleCount;
+    const sponsoredTile = getActiveSponsoredTile();
     const gameCardsMarkup = gamesToShow.map((game, i) => {
-      const cardSize = getCardSizeTier(game, i);
+      const cardSize = getCardSizeTier(game, Boolean(sponsoredTile));
       return renderGameCard(game, { staggerIndex: i, cardSize });
-    }).join('');
+    }).join('') + (sponsoredTile ? renderSponsoredGridTile(sponsoredTile) : '');
 
     let recentGameIds = [];
     let favoriteGameIds = [];

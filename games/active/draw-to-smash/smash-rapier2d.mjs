@@ -18,7 +18,7 @@ const MATERIAL_PROPS = {
 };
 
 export async function initSmashRapier2D() {
-  if (typeof WebGLRenderingContext === 'undefined' || window.__NEXORA_DISABLE_WEBGL) {
+  if (typeof window === 'undefined' || window.__NEXORA_DISABLE_RAPIER) {
     return null;
   }
   if (window.__smashRapier2D && window.__smashRapier2D.ready && window.__smashRapier2D.worldActive) {

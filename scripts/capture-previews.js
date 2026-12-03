@@ -70,6 +70,7 @@ const EXCLUDED_BTN_RE = /\b(mute|sound|audio|back|home|exit|garage|wardrobe|shop
 const PREFERRED_BTN_RE = /\b(start|play|launch|serve|enter|dive|descend|snap|campaign|begin|go)\b/i;
 
 function startStaticServer(rootDir) {
+  const publicDir = path.join(rootDir, 'public');
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       try {
@@ -77,7 +78,8 @@ function startStaticServer(rootDir) {
         let relPath = decodeURIComponent(reqUrl.pathname);
         if (relPath.endsWith('/')) relPath += 'index.html';
         const safePath = path.normalize(path.join(rootDir, relPath));
-        if (!safePath.startsWith(rootDir)) {
+        const safePublicPath = path.normalize(path.join(publicDir, relPath));
+        if (!safePath.startsWith(rootDir) || !safePublicPath.startsWith(publicDir)) {
           res.writeHead(403);
           res.end('Forbidden');
           return;
@@ -85,6 +87,10 @@ function startStaticServer(rootDir) {
         let targetPath = safePath;
         if (fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory()) {
           targetPath = path.join(targetPath, 'index.html');
+        }
+        if ((!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) &&
+            fs.existsSync(safePublicPath) && fs.statSync(safePublicPath).isFile()) {
+          targetPath = safePublicPath;
         }
         if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
           res.writeHead(404);
@@ -350,9 +356,18 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
 
     const gameUrl = `${baseUrl}/games/active/${game.id}/index.html`;
     await page.goto(gameUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(550);
 
     await triggerActiveGameplay(page);
+    await page.addStyleTag({
+      content: `
+        #hud, .hud, .hud-bar, .hud-header, #nitro-container, #gauntlet-pill,
+        #mobile-controls, #touch-thumbstick-zone, .touch-controls, .mobile-controls {
+          opacity: 0 !important;
+          pointer-events: none !important;
+        }
+      `
+    }).catch(() => {});
     const midActionPng = await simulateActiveGameplayAndCaptureMidFrame(page, durationScale);
 
     const stdWebp = await encodeCroppedWebp(helperPage, midActionPng, 400, 300, 40 * 1024);
@@ -451,15 +466,21 @@ async function main() {
   const helperPage = await helperContext.newPage();
   await helperPage.setContent('<!doctype html><html><body></body></html>');
 
+  const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const onlySet = onlyArg
+    ? new Set(onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean))
+    : null;
+  const targetGames = onlySet ? GAMES_DATABASE.filter((g) => onlySet.has(g.id)) : GAMES_DATABASE;
+
   console.log(`Serving ${ROOT_DIR} at ${baseUrl}`);
-  console.log(`Capturing 16 games -> WebM previews & 32 zoomed WebP thumbnails...`);
+  console.log(`Capturing ${targetGames.length} games -> WebM previews & zoomed WebP thumbnails...`);
 
   try {
-    for (let i = 0; i < GAMES_DATABASE.length; i++) {
-      const game = GAMES_DATABASE[i];
+    for (let i = 0; i < targetGames.length; i++) {
+      const game = targetGames[i];
       const stats = await captureGame(browser, helperPage, baseUrl, game);
       console.log(
-        `[${String(i + 1).padStart(2, '0')}/16] ${stats.id.padEnd(20)} ` +
+        `[${String(i + 1).padStart(2, '0')}/${String(targetGames.length).padStart(2, '0')}] ${stats.id.padEnd(20)} ` +
           `webm=${(stats.webmBytes / 1024).toFixed(1)}KB ` +
           `webp=${(stats.thumbBytes / 1024).toFixed(1)}KB ` +
           `lg=${(stats.thumbLgBytes / 1024).toFixed(1)}KB`

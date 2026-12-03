@@ -17,68 +17,81 @@ if (!fs.existsSync(screenshotsDir)) {
   fs.mkdirSync(screenshotsDir, { recursive: true });
 }
 
-// SVG Logo template
+// SVG Logo template (v2.0 NexoraPlay Cobalt Studio)
 function getSvg(size, isMaskable = false) {
-  const pad = isMaskable ? size * 0.2 : size * 0.05;
-  const contentSize = size - pad * 2;
+  const scale = isMaskable ? 0.78 : 0.94;
+  const offset = isMaskable ? 11 : 3;
   return `
     <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">
       <defs>
-        <radialGradient id="bgGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#00f3ff" stop-opacity="0.15" />
-          <stop offset="100%" stop-color="#07090e" stop-opacity="1" />
+        <linearGradient id="cobaltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#3b82f6" />
+          <stop offset="55%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#1d4ed8" />
+        </linearGradient>
+        <radialGradient id="topSheen" cx="30%" cy="20%" r="70%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
         </radialGradient>
-        <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="4" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
       </defs>
-      <rect width="100" height="100" fill="#07090e" />
-      <rect width="100" height="100" fill="url(#bgGlow)" />
-      <g transform="translate(${isMaskable ? 10 : 0}, ${isMaskable ? 10 : 0}) scale(${isMaskable ? 0.8 : 1.0})">
-        <circle cx="50" cy="50" r="44" fill="#0c1017" stroke="#00f3ff" stroke-width="4" filter="url(#neonGlow)" />
-        <path d="M32 68 V32 L68 68 V32" fill="none" stroke="#00f3ff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonGlow)" />
+      <rect width="100" height="100" rx="${isMaskable ? 0 : 22}" fill="url(#cobaltGrad)" />
+      <rect width="100" height="100" rx="${isMaskable ? 0 : 22}" fill="url(#topSheen)" />
+      <g transform="translate(${offset}, ${offset}) scale(${scale})">
+        <rect x="8" y="8" width="84" height="84" rx="20" fill="rgba(11, 13, 18, 0.16)" stroke="rgba(255,255,255,0.22)" stroke-width="2.5" />
+        <path d="M29 69 V31 L58 63 V31" fill="none" stroke="#ffffff" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M68 38 L81 50 L68 62 Z" fill="#f59e0b" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" />
       </g>
     </svg>
   `;
 }
 
-// 1200x630 OG Banner
+// 1200x630 Studio OG Banner (v2.0 Cobalt Studio)
 function getOgBannerSvg() {
   return `
     <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
       <defs>
-        <radialGradient id="glow" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stop-color="#00f3ff" stop-opacity="0.25" />
-          <stop offset="50%" stop-color="#ff007f" stop-opacity="0.1" />
-          <stop offset="100%" stop-color="#07090e" stop-opacity="1" />
+        <linearGradient id="studioBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#0b0d12" />
+          <stop offset="55%" stop-color="#111827" />
+          <stop offset="100%" stop-color="#172554" />
+        </linearGradient>
+        <radialGradient id="cobaltAura" cx="72%" cy="35%" r="55%">
+          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.34" />
+          <stop offset="65%" stop-color="#2563eb" stop-opacity="0.08" />
+          <stop offset="100%" stop-color="#0b0d12" stop-opacity="0" />
         </radialGradient>
-        <linearGradient id="textGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff" />
-          <stop offset="100%" stop-color="#00f3ff" />
+        <linearGradient id="logoTile" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#3b82f6" />
+          <stop offset="100%" stop-color="#1d4ed8" />
         </linearGradient>
       </defs>
-      <rect width="1200" height="630" fill="#07090e" />
-      <rect width="1200" height="630" fill="url(#glow)" />
-      
-      <!-- Grid pattern -->
-      <path d="M0 100 H1200 M0 200 H1200 M0 300 H1200 M0 400 H1200 M0 500 H1200 M200 0 V630 M400 0 V630 M600 0 V630 M800 0 V630 M1000 0 V630" stroke="#00f3ff" stroke-opacity="0.04" stroke-width="1" />
-      
-      <!-- Brand Icon -->
-      <g transform="translate(540, 140)">
-        <circle cx="60" cy="60" r="54" fill="#0c1017" stroke="#00f3ff" stroke-width="5" />
-        <path d="M38 82 V38 L82 82 V38" fill="none" stroke="#00f3ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <rect width="1200" height="630" fill="url(#studioBg)" />
+      <rect width="1200" height="630" fill="url(#cobaltAura)" />
+
+      <!-- Subtle architectural Bento grid accent on right -->
+      <g opacity="0.22" stroke="#60a5fa" stroke-width="1.5" fill="rgba(37, 99, 235, 0.14)">
+        <rect x="820" y="76" width="144" height="144" rx="22" />
+        <rect x="980" y="76" width="144" height="144" rx="22" />
+        <rect x="820" y="236" width="304" height="144" rx="22" />
+        <rect x="820" y="396" width="144" height="144" rx="22" />
+        <rect x="980" y="396" width="144" height="144" rx="22" />
       </g>
-      
-      <!-- Text -->
-      <text x="600" y="360" font-family="'Outfit', 'Segoe UI', system-ui, sans-serif" font-size="64" font-weight="800" fill="url(#textGrad)" text-anchor="middle" letter-spacing="4">NEXORA GAMES</text>
-      <text x="600" y="420" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="24" font-weight="500" fill="#94a3b8" text-anchor="middle" letter-spacing="1">Play 50+ High-Performance HTML5 Games Online</text>
-      
-      <rect x="420" y="470" width="360" height="48" rx="24" fill="rgba(0, 243, 255, 0.1)" stroke="#00f3ff" stroke-width="1.5" />
-      <text x="600" y="502" font-family="'Inter', monospace" font-size="16" font-weight="700" fill="#00f3ff" text-anchor="middle" letter-spacing="2">ZERO INSTALL &bull; INSTANT PLAY</text>
+
+      <!-- Studio Brand Tile -->
+      <g transform="translate(88, 128)">
+        <rect width="92" height="92" rx="24" fill="url(#logoTile)" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+        <path d="M25 65 V27 L52 57 V27" fill="none" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M62 34 L74 46 L62 58 Z" fill="#f59e0b" />
+      </g>
+
+      <!-- Clean Studio Typography -->
+      <text x="88" y="294" font-family="'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, sans-serif" font-size="76" font-weight="800" fill="#f8fafc" letter-spacing="-1.5">Nexora<tspan fill="#3b82f6">Play</tspan></text>
+      <text x="88" y="352" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="27" font-weight="600" fill="#cbd5e1">16 Studio-Crafted Web Games &bull; BYOG AI Deck</text>
+      <text x="88" y="392" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="21" font-weight="500" fill="#94a3b8">Instant 60 FPS Play &bull; Zero Downloads &bull; Zero Pop-Ups</text>
+
+      <!-- Pill Callout -->
+      <rect x="88" y="452" width="416" height="52" rx="26" fill="rgba(59, 130, 246, 0.16)" stroke="#60a5fa" stroke-width="1.5" />
+      <text x="296" y="485" font-family="'JetBrains Mono', 'Inter', monospace" font-size="18" font-weight="700" fill="#93c5fd" text-anchor="middle" letter-spacing="0.8">NEXORAPLAY.PAGES.DEV &bull; OFFLINE VAULT</text>
     </svg>
   `;
 }

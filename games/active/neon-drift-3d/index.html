@@ -16,11 +16,11 @@
   #gameCanvas {
     position: relative; z-index: 2; background: transparent;
   }
-  .ghost-chip {
+  .hud-chip.ghost-chip {
     border-color: rgba(34, 211, 238, 0.65);
     display: none;
   }
-  .ghost-chip.active { display: flex; }
+  .hud-chip.ghost-chip.active { display: flex; }
   .ghost-ahead { color: #34d399; }
   .ghost-behind { color: #fb7185; }
   .btn-builder {
@@ -108,7 +108,7 @@
 
   /* 3-Tier Nitro Gauge */
   #nitro-container {
-    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
     width: 320px; max-width: 90vw; z-index: 10; pointer-events: none;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
   }

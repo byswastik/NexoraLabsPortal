@@ -287,6 +287,58 @@ async function runVisualAudit() {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
 
+    // 12b. Live Touge 3D Mid-Race inside GamePlayer
+    console.log('[STEP 10b] Capturing Live Touge 3D Mid-Race...');
+    const driftFrame = page.frameLocator('#nexora-game-frame');
+    await driftFrame.locator('#btn-start').click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(350);
+    await page.mouse.click(420, 320).catch(() => {});
+    await page.keyboard.down('KeyW');
+    await page.keyboard.down('KeyD');
+    await page.waitForTimeout(950);
+    await page.screenshot({ path: path.join(screenshotsDir, '14-touge-3d-live-race.png') });
+    await page.keyboard.up('KeyD');
+    await page.keyboard.up('KeyW');
+    capturedCount++;
+    console.log('  ✔ Captured 14-touge-3d-live-race.png');
+
+    // 12c. Live Aegis Rampart (/game/neon-knight)
+    console.log('[STEP 10c] Capturing Live Aegis Rampart...');
+    await page.goto(`${baseUrl}/game/neon-knight`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
+    await page.waitForTimeout(800);
+    const knightFrame = page.frameLocator('#nexora-game-frame');
+    await knightFrame.locator('#startBtn, #btn-start, #start-btn, .btn-quest').first().click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(900);
+    await knightFrame.locator('canvas').first().click({ position: { x: 400, y: 250 } }).catch(() => {});
+    await page.keyboard.press('KeyJ').catch(() => {});
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: path.join(screenshotsDir, '15-aegis-rampart-live.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 15-aegis-rampart-live.png');
+
+    // 12d. Live Draw & Smash Puzzle Builder Modal (/game/draw-to-smash)
+    console.log('[STEP 10d] Capturing Draw & Smash Puzzle Builder Modal...');
+    await page.goto(`${baseUrl}/game/draw-to-smash`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
+    await page.waitForTimeout(800);
+    const smashFrame = page.frameLocator('#nexora-game-frame');
+    await smashFrame.locator('#btn-open-builder').click({ timeout: 5000 });
+    await smashFrame.locator('#puzzle-builder-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(screenshotsDir, '16-draw-smash-puzzle-builder.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 16-draw-smash-puzzle-builder.png');
+
+    // 12e. Live BYOG Demo Cartridge Desktop
+    console.log('[STEP 10e] Capturing BYOG Demo Cartridge Desktop...');
+    await page.goto(`${baseUrl}/cartridge/demo-skyline-cube-runner-3d`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#nexora-cartridge-frame', { timeout: 10000 });
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(screenshotsDir, '17-byog-cartridge-desktop.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 17-byog-cartridge-desktop.png');
+
     await desktopContext.close();
 
     // =========================================================================
@@ -340,6 +392,20 @@ async function runVisualAudit() {
     capturedCount++;
     console.log('  ✔ Captured 12-mobile-gameplayer.png');
 
+    // 13b. Mobile BYOG Demo Cartridge + Touch Overlay
+    console.log('[STEP 12b] Auditing Mobile BYOG CartridgePlay...');
+    await mobilePage.goto(`${baseUrl}/cartridge/demo-skyline-cube-runner-3d`, { waitUntil: 'networkidle' });
+    await mobilePage.waitForSelector('#nexora-cartridge-frame', { timeout: 10000 });
+    await mobilePage.waitForTimeout(350);
+    const padHidden = await mobilePage.locator('#cartridge-touch-overlay.hidden').count();
+    if (padHidden > 0) {
+      await mobilePage.click('#cartridge-touch-btn').catch(() => {});
+    }
+    await mobilePage.waitForTimeout(250);
+    await mobilePage.screenshot({ path: path.join(screenshotsDir, '18-byog-cartridge-mobile.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 18-byog-cartridge-mobile.png');
+
     await mobileContext.close();
 
     // =========================================================================
@@ -348,7 +414,7 @@ async function runVisualAudit() {
     console.log('\n====================================================');
     console.log('             VISUAL AUDIT RESULTS SUMMARY           ');
     console.log('====================================================');
-    console.log(`Screenshots Captured : ${capturedCount} / 14`);
+    console.log(`Screenshots Captured : ${capturedCount} / 19`);
     console.log(`Console Errors       : ${consoleErrors.length}`);
     console.log(`Uncaught Page Errors : ${pageErrors.length}`);
     console.log(`HTTP 404 Responses   : ${http404s.length}`);
