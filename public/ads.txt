@@ -1,9 +1,3 @@
-# Nexora Gaming Portal - IAB Authorized Digital Sellers (ads.txt)
-# Platform: NexoraPlay (Cloudflare Pages edge deployment)
-# Contact: contact@nexoraplay.com
-# Specification: IAB Tech Lab Ads.txt v1.1
-
-# ----------------------------------------------------------------------
-# Direct family-friendly gaming affiliates only
-# Third-party programmatic ad networks: DISABLED
-# ----------------------------------------------------------------------
+# NexoraPlay ads.txt
+# NexoraPlay runs with zero programmatic third-party ad networks (zero AdSense, zero A-ADS, zero pop-unders).
+# Direct brand sponsorships and offline Ed25519 Supporter Keys only.

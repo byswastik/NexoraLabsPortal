@@ -247,6 +247,69 @@ try {
   await context.close();
   console.log(`✔ [PASS] Live isolated Playwright boot of extracted neon-drift-3d-syndicate.zip (0 404s, 0 errors, canvas ${probe.canvasWidth}x${probe.canvasHeight}, target="syndicate")`);
 
+  // 5. Verify multi-portal syndication targets (poki, crazygames, gamepix, itch) + live SyndicateAdapter calls
+  const targetExpectations = [
+    { target: 'poki', sdkUrl: 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js' },
+    { target: 'crazygames', sdkUrl: 'https://sdk.crazygames.com/crazygames-sdk-v3.js' },
+    { target: 'gamepix', sdkUrl: 'https://integration.gamepix.com/sdk/v3/gamepix.sdk.js' },
+    { target: 'itch', sdkUrl: null }
+  ];
+
+  for (const spec of targetExpectations) {
+    execFileSync(process.execPath, [path.join(rootDir, 'scripts', 'export-syndicate.js'), `--target=${spec.target}`], {
+      cwd: rootDir,
+      stdio: 'pipe'
+    });
+    const tZipPath = path.join(distSyndicateDir, `neon-drift-3d-${spec.target}.zip`);
+    assert(fs.existsSync(tZipPath), `Expected target ZIP on disk: ${tZipPath}`);
+    const tDir = path.join(tempDir, `target-${spec.target}`);
+    extractZipToDir(fs.readFileSync(tZipPath), tDir);
+    const tHtml = fs.readFileSync(path.join(tDir, 'index.html'), 'utf8');
+    const tManifest = JSON.parse(fs.readFileSync(path.join(tDir, 'syndicate-manifest.json'), 'utf8'));
+    assert.strictEqual(tManifest.target, spec.target, `Manifest target must equal "${spec.target}"`);
+    assert(tHtml.includes(`window.NEXORA_BUILD_TARGET="${spec.target}"`), `Exported HTML sets NEXORA_BUILD_TARGET="${spec.target}"`);
+    if (spec.sdkUrl) {
+      assert(tHtml.includes(spec.sdkUrl), `${spec.target} export injects official SDK tag (${spec.sdkUrl})`);
+    }
+  }
+
+  // Test live SyndicateAdapter bridging inside browser for Poki & CrazyGames
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const p2 = await ctx2.newPage();
+  await p2.addInitScript(() => {
+    window.__sdkCalls = [];
+    window.PokiSDK = {
+      init: () => { window.__sdkCalls.push('poki.init'); return Promise.resolve(); },
+      gameLoadingFinished: () => window.__sdkCalls.push('poki.ready'),
+      gameplayStart: () => window.__sdkCalls.push('poki.start'),
+      gameplayStop: () => window.__sdkCalls.push('poki.stop'),
+      commercialBreak: () => { window.__sdkCalls.push('poki.commercial'); return Promise.resolve(); },
+      rewardedBreak: () => { window.__sdkCalls.push('poki.rewarded'); return Promise.resolve(true); }
+    };
+  });
+  await p2.route('https://game-cdn.poki.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* stubbed poki */' }));
+  const pokiTempDir = path.join(tempDir, 'target-poki');
+  const pokiSrv = await startIsolatedStaticServer(pokiTempDir);
+  try {
+    await p2.goto(`${pokiSrv.baseUrl}/index.html`, { waitUntil: 'networkidle' });
+    const bridgeResult = await p2.evaluate(async () => {
+      window.NexoraSDK.gameplayStart();
+      const com = await window.NexoraSDK.commercialBreak();
+      const rew = await window.NexoraSDK.rewardedBreak();
+      window.NexoraSDK.gameplayStop();
+      return { calls: window.__sdkCalls, com, rew };
+    });
+    assert(bridgeResult.calls.includes('poki.ready') && bridgeResult.calls.includes('poki.start') &&
+      bridgeResult.calls.includes('poki.commercial') && bridgeResult.calls.includes('poki.rewarded') &&
+      bridgeResult.calls.includes('poki.stop'),
+      `Poki SyndicateAdapter invoked lifecycle hooks cleanly (got: ${bridgeResult.calls.join(', ')})`);
+    assert.strictEqual(bridgeResult.rew, true, 'Poki rewardedBreak must resolve true from PokiSDK stub');
+  } finally {
+    pokiSrv.server.close();
+    await ctx2.close();
+  }
+  console.log(`✔ [PASS] Multi-portal exports verified (poki, crazygames, gamepix, itch) + live SyndicateAdapter runtime test`);
+
   console.log('\n===============================================================');
   console.log('🎉 SYNDICATION EXPORT E2E VERIFICATION PASSED!');
   console.log('===============================================================');

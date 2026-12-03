@@ -2902,6 +2902,160 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────
+  // 4.9 Multi-Target Syndication SDK Adapter (Poki / CrazyGames / GamePix / itch)
+  // ─────────────────────────────────────────────────────────────────────
+
+  const SyndicateAdapter = {
+    getTarget() {
+      const raw = (typeof window !== 'undefined' && window.NEXORA_BUILD_TARGET) || 'portal';
+      return String(raw).toLowerCase();
+    },
+
+    onReady() {
+      const target = this.getTarget();
+      try {
+        if (target === 'poki' && typeof window !== 'undefined' && window.PokiSDK) {
+          if (typeof window.PokiSDK.init === 'function' && !window.__nexoraPokiInit) {
+            window.__nexoraPokiInit = true;
+            Promise.resolve(window.PokiSDK.init()).catch(() => {});
+          }
+          if (typeof window.PokiSDK.gameLoadingFinished === 'function') {
+            window.PokiSDK.gameLoadingFinished();
+          }
+        } else if (target === 'crazygames' && typeof window !== 'undefined') {
+          window.CrazyGames?.SDK?.game?.loadingStop?.();
+        } else if (target === 'gamepix' && typeof window !== 'undefined') {
+          window.GamePix?.happyMoment?.();
+        }
+      } catch (_) {}
+    },
+
+    onGameplayStart() {
+      const target = this.getTarget();
+      try {
+        if (target === 'poki') window.PokiSDK?.gameplayStart?.();
+        else if (target === 'crazygames') window.CrazyGames?.SDK?.game?.gameplayStart?.();
+      } catch (_) {}
+    },
+
+    onGameplayStop() {
+      const target = this.getTarget();
+      try {
+        if (target === 'poki') window.PokiSDK?.gameplayStop?.();
+        else if (target === 'crazygames') window.CrazyGames?.SDK?.game?.gameplayStop?.();
+      } catch (_) {}
+    },
+
+    onScore(score) {
+      const target = this.getTarget();
+      try {
+        if (target === 'gamepix') window.GamePix?.updateScore?.(score);
+      } catch (_) {}
+    },
+
+    onLevelComplete(level, score) {
+      const target = this.getTarget();
+      try {
+        if (target === 'gamepix') {
+          window.GamePix?.updateLevel?.(level);
+          window.GamePix?.updateScore?.(score);
+        }
+      } catch (_) {}
+    },
+
+    async commercialBreak(client) {
+      const target = this.getTarget();
+      if (target === 'portal') return null;
+
+      if (target === 'poki' && typeof window !== 'undefined' && typeof window.PokiSDK?.commercialBreak === 'function') {
+        client.setPause(true);
+        try {
+          await window.PokiSDK.commercialBreak();
+          return true;
+        } catch (_) {
+          return false;
+        } finally {
+          if (!client.isDestroyed) client.setPause(false);
+        }
+      }
+
+      if (target === 'crazygames' && typeof window !== 'undefined' && typeof window.CrazyGames?.SDK?.ad?.requestAd === 'function') {
+        return new Promise((resolve) => {
+          try {
+            window.CrazyGames.SDK.ad.requestAd('midgame', {
+              adStarted: () => client.setPause(true),
+              adFinished: () => { if (!client.isDestroyed) client.setPause(false); resolve(true); },
+              adError: () => { if (!client.isDestroyed) client.setPause(false); resolve(false); }
+            });
+          } catch (_) {
+            if (!client.isDestroyed) client.setPause(false);
+            resolve(false);
+          }
+        });
+      }
+
+      if (target === 'gamepix' && typeof window !== 'undefined' && typeof window.GamePix?.interstitialAd === 'function') {
+        client.setPause(true);
+        try {
+          await window.GamePix.interstitialAd();
+          return true;
+        } catch (_) {
+          return false;
+        } finally {
+          if (!client.isDestroyed) client.setPause(false);
+        }
+      }
+
+      return true;
+    },
+
+    async rewardedBreak(client) {
+      const target = this.getTarget();
+      if (target === 'portal') return null;
+
+      if (target === 'poki' && typeof window !== 'undefined' && typeof window.PokiSDK?.rewardedBreak === 'function') {
+        client.setPause(true);
+        try {
+          return Boolean(await window.PokiSDK.rewardedBreak());
+        } catch (_) {
+          return false;
+        } finally {
+          if (!client.isDestroyed) client.setPause(false);
+        }
+      }
+
+      if (target === 'crazygames' && typeof window !== 'undefined' && typeof window.CrazyGames?.SDK?.ad?.requestAd === 'function') {
+        return new Promise((resolve) => {
+          try {
+            window.CrazyGames.SDK.ad.requestAd('rewarded', {
+              adStarted: () => client.setPause(true),
+              adFinished: () => { if (!client.isDestroyed) client.setPause(false); resolve(true); },
+              adError: () => { if (!client.isDestroyed) client.setPause(false); resolve(false); }
+            });
+          } catch (_) {
+            if (!client.isDestroyed) client.setPause(false);
+            resolve(false);
+          }
+        });
+      }
+
+      if (target === 'gamepix' && typeof window !== 'undefined' && typeof window.GamePix?.rewardAd === 'function') {
+        client.setPause(true);
+        try {
+          const res = await window.GamePix.rewardAd();
+          return Boolean(res && (res.success === undefined ? res : res.success));
+        } catch (_) {
+          return false;
+        } finally {
+          if (!client.isDestroyed) client.setPause(false);
+        }
+      }
+
+      return false;
+    }
+  };
+
+  // ─────────────────────────────────────────────────────────────────────
   // 5. Unified Master Client (NexoraSDKClient)
   // ─────────────────────────────────────────────────────────────────────
 
@@ -4676,6 +4830,7 @@
     }
 
     notifyReady() {
+      SyndicateAdapter.onReady();
       this._postToParent('NEXORA_SDK_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
       this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
       this.notifySeedSynchronized(this.seed);
@@ -4792,10 +4947,12 @@
         this._resetPogRun();
       }
       this._inGameOverState = false;
+      SyndicateAdapter.onGameplayStart();
       this._postToParent('NEXORA_GAMEPLAY_START', { gameId: this.gameId, seed: this.seed });
     }
 
     gameplayStop() {
+      SyndicateAdapter.onGameplayStop();
       this._postToParent('NEXORA_GAMEPLAY_STOP', { gameId: this.gameId });
     }
 
@@ -4803,6 +4960,7 @@
       const raw = Number(score);
       const numScore = (score !== null && typeof score !== 'boolean' && typeof score !== 'object' && score !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
       const telemetry = this.getGameplayTelemetry();
+      SyndicateAdapter.onScore(numScore);
       this._postToParent('NEXORA_SUBMIT_SCORE', {
         score: numScore,
         gameId,
@@ -4830,6 +4988,7 @@
       const numScore = (score !== null && typeof score !== 'boolean' && typeof score !== 'object' && score !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
       const xp = Math.min(40, Math.max(10, Math.floor(numScore / 15) + level * 5));
       const telemetry = this.getGameplayTelemetry();
+      SyndicateAdapter.onLevelComplete(level, numScore);
 
       // Single-envelope level complete (P1 remediation)
       this._postToParent('NEXORA_LEVEL_COMPLETE', {
@@ -4850,6 +5009,8 @@
       const numScore = (score !== null && typeof score !== 'boolean' && typeof score !== 'object' && score !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
       const xp = Math.min(50, Math.max(10, Math.floor(numScore / 10)));
       const telemetry = this.getGameplayTelemetry();
+      SyndicateAdapter.onGameplayStop();
+      SyndicateAdapter.onScore(numScore);
 
       // Single-envelope game over event dispatching (P1 remediation)
       this._postToParent('NEXORA_GAME_OVER', {
@@ -4931,10 +5092,18 @@
     }
 
     commercialBreak() {
+      const target = SyndicateAdapter.getTarget();
+      if (target !== 'portal') {
+        return SyndicateAdapter.commercialBreak(this);
+      }
       return this._runAdBreak(() => this._postToParent('NEXORA_COMMERCIAL_BREAK', { gameId: this.gameId }), 8000, false);
     }
 
     rewardedBreak() {
+      const target = SyndicateAdapter.getTarget();
+      if (target !== 'portal') {
+        return SyndicateAdapter.rewardedBreak(this);
+      }
       return this._runAdBreak(() => this._postToParent('NEXORA_REWARDED_BREAK', { gameId: this.gameId }), 45000, true);
     }
 

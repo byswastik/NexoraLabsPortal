@@ -13,6 +13,7 @@
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { showToast } from './Toast.js';
+import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import {
   buildCartridgeShareLink,
   validateCartridgeHtml
@@ -38,32 +39,9 @@ import {
   clearSupporterKey
 } from '../cartridge/supporterKey.js';
 
-const CREATOR_TOOLKIT_LINKS = [
-  {
-    name: 'Kenney CC0 Assets',
-    tag: 'Free CC0',
-    desc: 'Thousands of public-domain 3D models, UI packs, and arcade sprites.',
-    href: 'https://kenney.nl/assets'
-  },
-  {
-    name: 'Meshy 3D AI',
-    tag: 'AI 3D Models',
-    desc: 'Generate game-ready .glb meshes and PBR textures from text prompts.',
-    href: 'https://www.meshy.ai/?ref=nexoraplay'
-  },
-  {
-    name: 'ElevenLabs SFX',
-    tag: 'AI Audio',
-    desc: 'Synthesize crisp game sound effects and arcade voice cues in seconds.',
-    href: 'https://elevenlabs.io/sound-effects?ref=nexoraplay'
-  },
-  {
-    name: 'Antigravity & Cursor',
-    tag: 'AI Builders',
-    desc: 'Vibe-code single-file HTML5 & Three.js games using our starter prompt.',
-    href: 'https://cursor.com/?ref=nexoraplay'
-  }
-];
+const getToolkitLinks = () => Array.isArray(MONETIZATION_CONFIG.creatorToolkit)
+  ? MONETIZATION_CONFIG.creatorToolkit
+  : [];
 
 function triggerFileDownload(filename, content, mimeType = 'application/json') {
   const blob = new Blob([content], { type: mimeType });
@@ -185,7 +163,7 @@ export class CartridgeStudioModal {
           `;
         }).join('');
 
-    const toolkitHtml = CREATOR_TOOLKIT_LINKS.map(tool => `
+    const toolkitHtml = getToolkitLinks().map(tool => `
       <a href="${escapeAttribute(tool.href)}" target="_blank" rel="noopener noreferrer" class="byog-toolkit-card">
         <div class="byog-toolkit-head">
           <span class="byog-toolkit-name">${escapeHtml(tool.name)}</span>
@@ -199,6 +177,9 @@ export class CartridgeStudioModal {
       ? 'Persistent Storage Active'
       : 'Export .nxvault regularly on Safari';
 
+    const supporterCheckoutUrl = String(MONETIZATION_CONFIG.supporter?.checkoutUrl || '').trim();
+    const hasCheckoutUrl = /^https:\/\//i.test(supporterCheckoutUrl);
+
     const supporterBadge = this._supporter.active
       ? `<span class="byog-gold-badge">Gold Cabinet Active — ${escapeHtml(this._supporter.holder || 'Supporter')}</span>`
       : `<span class="byog-subtle-badge">Offline Ed25519 Verification</span>`;
@@ -207,7 +188,7 @@ export class CartridgeStudioModal {
       <div class="cartridge-studio-modal">
         <div class="byog-modal-header">
           <div class="byog-header-title-group">
-            <span class="byog-eyebrow">Zero-Ops BYOG AI Cartridge Deck</span>
+            <span class="byog-eyebrow">Bring Your Own AI Game</span>
             <h2 id="cartridge-studio-title">Add &amp; Play AI HTML Games</h2>
           </div>
           <button type="button" class="close-btn" id="byog-close-btn" aria-label="Close AI Cartridge Studio">&times;</button>
@@ -282,13 +263,17 @@ export class CartridgeStudioModal {
               ? `<button type="button" id="byog-gold-clear-btn" class="byog-mini-btn">Reset</button>`
               : ''}
           </div>
-          <div id="byog-gold-status" class="byog-gold-status" aria-live="polite"></div>
+          <div id="byog-gold-status" class="byog-gold-status" aria-live="polite">
+            ${hasCheckoutUrl
+              ? `<a href="${escapeAttribute(supporterCheckoutUrl)}" target="_blank" rel="noopener noreferrer" class="byog-mini-btn">Get a Gold Supporter Key &rarr;</a>`
+              : (!this._supporter.active ? 'Gold Supporter keys unlock the Gold Cabinet bezel completely offline.' : '')}
+          </div>
         </section>
 
         <section class="byog-section">
           <div class="byog-section-head">
             <h3>Creator Toolkit &amp; Resources</h3>
-            <span class="byog-subtle-badge">Zero-Ad Partner Shelf</span>
+            <span class="byog-subtle-badge">Curated Game Dev Tools</span>
           </div>
           <div class="byog-toolkit-grid">
             ${toolkitHtml}

@@ -994,9 +994,10 @@ async function generatePreRenderedRoutes() {
     fs.writeFileSync(path.join(homeDir, 'index.html'), rootHtml, 'utf8');
   }
   i18n.setLocale('en');
-  console.log('[ Pre-render ] dist/index.html and localized homepages compiled with 24 instant-boot game cards.');
+  console.log(`[ Pre-render ] dist/index.html and localized homepages compiled with ${GAMES_DATABASE.length} instant-boot game cards.`);
 
-  console.log(`[ Pre-render ] 400 game routes (50x8), 32 category routes (4x8), 64 tag routes (8x8), 40 legal pages (5x8), search, favorites, and 8 homepages pre-rendered successfully across all 8 locales.`);
+  const totalGames = GAMES_DATABASE.length;
+  console.log(`[ Pre-render ] ${totalGames * LOCALES.length} game routes (${totalGames}x${LOCALES.length}), 32 category routes (4x8), 64 tag routes (8x8), 40 legal pages (5x8), search, favorites, and 8 homepages pre-rendered successfully across all 8 locales.`);
 }
 
 // Fire automation triggers

@@ -1,25 +1,22 @@
 /**
- * Nexora Zero-CLS AdContainer & Dual-Probe Ad-Block Detection Engine
- * 
- * Provides rigid-dimension ad envelopes (728x90 desktop / 320x50 mobile)
- * to completely eliminate Cumulative Layout Shift (CLS).
- * Incorporates a verified dual-probe (Network Canary + DOM Bait) ad-block detection
- * system with graceful fallback to Opera GX gaming affiliate micro-banners
- * and Nexora Supporter bookmarks.
+ * NexoraPlay Zero-CLS Supporter & Direct Partner Slot Container
+ *
+ * Strictly zero third-party ad networks (zero AdSense, zero A-ADS, zero pop-unders),
+ * zero inline style attributes, and zero CSS importance overrides.
+ * Enforces rigid 728x90 (desktop) / 320x50 (mobile) zero-CLS containment for
+ * direct brand partner slots or the theme-native NexoraPlay Supporter / Bookmark banner.
  */
 
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from './Toast.js';
 
 export { MONETIZATION_CONFIG };
 
-// Module-level cache for ad blocker detection
-let cachedAdBlockStatus = null;
-let probePromise = null;
 let stylesInjected = false;
 
 /**
- * Injects rigid zero-CLS CSS containment styles into the document head
+ * Ensures the zero-CLS slot stylesheet marker is present (rules live in layers/player.css).
  */
 export function injectZeroClsStyles() {
   if (stylesInjected || typeof document === 'undefined') return;
@@ -32,10 +29,6 @@ export function injectZeroClsStyles() {
   const styleEl = document.createElement('style');
   styleEl.id = 'nexora-ad-zero-cls-styles';
   styleEl.textContent = `
-    /* ==========================================================================
-       Nexora Zero-CLS Unified Ad Container System
-       ========================================================================== */
-
     .nexora-ad-slot-wrapper,
     .ad-zone-leaderboard {
       width: 100%;
@@ -51,11 +44,8 @@ export function injectZeroClsStyles() {
       overflow: hidden;
       box-sizing: border-box;
       position: relative;
-      border: 1px solid var(--accent-cyan-dim, rgba(0, 243, 255, 0.2));
-      background: rgba(4, 5, 8, 0.55);
-      border-radius: 8px;
+      border-radius: var(--radius-md, 12px);
     }
-
     @media (max-width: 767px) {
       .nexora-ad-slot-wrapper,
       .ad-zone-leaderboard {
@@ -66,8 +56,6 @@ export function injectZeroClsStyles() {
         margin: 6px auto;
       }
     }
-
-    /* Intermission Modal Envelope (300x250) */
     .ad-zone-intermission {
       width: 300px;
       height: 250px;
@@ -82,377 +70,137 @@ export function injectZeroClsStyles() {
       box-sizing: border-box;
       position: relative;
     }
-
-    /* Ad Frames & Containment */
-    .nexora-ad-frame {
-      border: 0;
-      padding: 0;
-      margin: 0;
-      overflow: hidden;
-      background: transparent;
-      display: block;
-    }
-
-    /* Opera GX Partner Micro-Banner (Refined, theme-harmonious card) */
-    .opera-gx-micro-banner {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      text-decoration: none;
-      padding: 0 16px;
-      background: linear-gradient(90deg, rgba(15, 23, 42, 0.96) 0%, rgba(22, 31, 48, 0.96) 65%, rgba(30, 41, 59, 0.94) 100%);
-      border-radius: 6px;
-      box-sizing: border-box;
-      transition: background 0.2s ease;
-      overflow: hidden;
-    }
-
-    .opera-gx-micro-banner:hover {
-      background: linear-gradient(90deg, rgba(20, 29, 50, 0.98) 0%, rgba(28, 39, 58, 0.98) 100%);
-    }
-
-    .opera-gx-icon-box {
-      width: 38px;
-      height: 38px;
-      border-radius: 8px;
-      background: rgba(225, 29, 72, 0.16);
-      border: 1px solid rgba(225, 29, 72, 0.38);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .opera-gx-text-col {
-      display: flex;
-      flex-direction: column;
-      text-align: left;
-      margin-left: 14px;
-      flex-grow: 1;
-      min-width: 0;
-    }
-
-    .opera-gx-title {
-      font-family: 'Outfit', sans-serif;
-      font-weight: 700;
-      font-size: 0.88rem;
-      color: #f8fafc;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .opera-gx-subtext {
-      font-size: 0.74rem;
-      color: #94a3b8;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .opera-gx-btn {
-      padding: 7px 14px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      background: rgba(225, 29, 72, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 6px;
-      color: #ffffff;
-      white-space: nowrap;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      flex-shrink: 0;
-      transition: background 0.15s ease;
-    }
-
-    .opera-gx-micro-banner:hover .opera-gx-btn {
-      background: #e11d48;
-    }
-
-    /* Mobile Compact Layout (320x50) */
-    @media (max-width: 767px) {
-      .opera-gx-micro-banner {
-        padding: 0 10px;
-      }
-      .opera-gx-icon-box {
-        width: 30px;
-        height: 30px;
-        border-radius: 6px;
-      }
-      .opera-gx-text-col {
-        margin-left: 8px;
-      }
-      .opera-gx-title {
-        font-size: 0.75rem;
-      }
-      .opera-gx-subtext {
-        font-size: 0.65rem;
-      }
-      .opera-gx-btn {
-        padding: 4px 10px;
-        font-size: 0.68rem;
-      }
-    }
-
-    /* Supporter Banner */
-    .nexora-supporter-banner {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 16px;
-      background: linear-gradient(90deg, rgba(0, 243, 255, 0.12) 0%, rgba(13, 20, 36, 0.95) 50%, rgba(184, 41, 247, 0.12) 100%);
-      border-radius: 6px;
-      box-sizing: border-box;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    @media (max-width: 767px) {
-      .nexora-supporter-banner {
-        padding: 0 10px;
-      }
-    }
   `;
-  document.head.appendChild(styleEl);
+  if (document.head) {
+    document.head.appendChild(styleEl);
+  }
   stylesInjected = true;
 }
 
 /**
- * Verified Dual-Probe Ad-Blocker Detection System
- * Evaluates both DOM cosmetic filtering and Network request blocking.
- * 
- * @param {Object} options
- * @param {number} options.timeoutMs - Maximum probe timeout
- * @param {boolean} options.force - Force re-evaluation
- * @returns {Promise<boolean>} True if ad blocker detected, false otherwise
+ * Zero third-party programmatic ads run on NexoraPlay.
+ * Preserved as a safe no-network async export returning false so offline/PWA visitors are never flagged.
+ * @returns {Promise<boolean>}
  */
-export async function detectAdBlock(options = {}) {
-  const timeoutMs = options.timeoutMs || MONETIZATION_CONFIG.adblock?.detectionTimeoutMs || 1200;
-  const force = options.force || false;
-
-  if (cachedAdBlockStatus !== null && !force) {
-    return cachedAdBlockStatus;
-  }
-
-  if (probePromise && !force) {
-    return probePromise;
-  }
-
-  // Gracefully handle offline mode (PWA / Airplane mode) - never flag offline as adblock
+export async function detectAdBlock() {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    cachedAdBlockStatus = false;
     return false;
   }
-
-  probePromise = (async () => {
-    // --- PROBE 1: Network Canary Probe ---
-    const networkProbe = new Promise((resolve) => {
-      if (typeof fetch === 'undefined') {
-        resolve(false);
-        return;
-      }
-
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      let timedOut = false;
-      const timeoutId = setTimeout(() => {
-        timedOut = true;
-        if (controller) {
-          try { controller.abort(); } catch (_) {}
-        }
-        resolve(false); // Bounded timeout fails soft
-      }, timeoutMs);
-
-      // Safe canonical endpoint for adtech detection
-      const canaryUrl = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
-      fetch(canaryUrl, {
-        method: 'HEAD',
-        mode: 'no-cors',
-        cache: 'no-store',
-        signal: controller ? controller.signal : undefined
-      })
-        .then(() => {
-          if (!timedOut) {
-            clearTimeout(timeoutId);
-            resolve(false); // Request went through
-          }
-        })
-        .catch((err) => {
-          if (!timedOut) {
-            clearTimeout(timeoutId);
-            if (err && err.name === 'AbortError') {
-              resolve(false);
-            } else {
-              resolve(true); // Network blocked / DNS sinkholed
-            }
-          }
-        });
-    });
-
-    // --- PROBE 2: DOM Element Bait Probe ---
-    const domProbe = new Promise((resolve) => {
-      try {
-        if (typeof document === 'undefined' || !document.body) {
-          resolve(false);
-          return;
-        }
-
-        const bait = document.createElement('div');
-        bait.className = 'adsbox banner-ad ad-zone-sponsor google-ad pub_300x250 pub_728x90 textads banner_ads';
-        bait.setAttribute('aria-hidden', 'true');
-        bait.style.cssText = 'position:absolute!important;left:-9999px!important;top:-9999px!important;width:1px!important;height:1px!important;pointer-events:none!important;';
-
-        document.body.appendChild(bait);
-
-        const checkBait = () => {
-          try {
-            const isBlocked = bait.offsetParent === null ||
-              bait.offsetHeight === 0 ||
-              bait.offsetWidth === 0 ||
-              window.getComputedStyle(bait).display === 'none' ||
-              window.getComputedStyle(bait).visibility === 'hidden';
-
-            if (bait.parentNode) bait.parentNode.removeChild(bait);
-            resolve(isBlocked);
-          } catch (_) {
-            if (bait.parentNode) bait.parentNode.removeChild(bait);
-            resolve(false);
-          }
-        };
-
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(checkBait);
-        } else {
-          setTimeout(checkBait, 16);
-        }
-      } catch (_) {
-        resolve(false);
-      }
-    });
-
-    let networkBlocked = false;
-    let domBlocked = false;
-
-    try {
-      const results = await Promise.allSettled([networkProbe, domProbe]);
-      networkBlocked = results[0].status === 'fulfilled' ? results[0].value : false;
-      domBlocked = results[1].status === 'fulfilled' ? results[1].value : false;
-    } catch (_) {
-      networkBlocked = false;
-      domBlocked = false;
-    }
-
-    // Mathematical Ground Truth: True if EITHER cosmetic DOM bait OR network canary is blocked (DEF-MON-02)
-    const isBlocked = domBlocked || networkBlocked;
-    cachedAdBlockStatus = isBlocked;
-    probePromise = null;
-    return isBlocked;
-  })();
-
-  return probePromise;
-}
-
-function getOperaGxIconSvg(size = 20) {
-  return `
-    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="#ffffff" aria-hidden="true">
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-13.5c-2.48 0-4.5 2.46-4.5 5.5s2.02 5.5 4.5 5.5 4.5-2.46 4.5-5.5-2.02-5.5-4.5-5.5z"/>
-    </svg>
-  `;
+  return false;
 }
 
 function getBookmarkIconSvg(size = 20) {
   return `
-    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="#00f3ff" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">
       <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
     </svg>
   `;
 }
 
-export function renderOperaGxBannerMarkup(isMobile = false, gameId = 'portal', creatorId = '') {
-  const affiliate = MONETIZATION_CONFIG.affiliates?.operaGx || {};
-  
-  // Detect Mobile Operating System for Precise Campaign Routing (DEF-MON-04)
-  let targetUrl = affiliate.desktopUrl || affiliate.url || 'https://opera.pxf.io/c/nexora-desktop';
-  if (typeof navigator !== 'undefined') {
-    const ua = navigator.userAgent || '';
-    if (/android/i.test(ua)) {
-      targetUrl = affiliate.androidUrl || targetUrl;
-    } else if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-      targetUrl = affiliate.iosUrl || targetUrl;
-    }
+function getPartnerIconSvg(size = 20) {
+  return `
+    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">
+      <path d="M12 2l2.4 7.4h7.6l-6.15 4.47 2.35 7.43L12 16.84 5.8 21.3l2.35-7.43L2 9.4h7.6L12 2z"/>
+    </svg>
+  `;
+}
+
+/**
+ * Renders an optional direct-sponsorship partner card when configured in MONETIZATION_CONFIG.partnerSlot.
+ * Falls back cleanly to renderSupporterMarkup() when no direct partner URL is configured.
+ */
+export function renderPartnerSlotMarkup(isMobile = false, gameId = 'portal') {
+  const slot = MONETIZATION_CONFIG.partnerSlot || {};
+  const rawUrl = String(slot.url || '').trim();
+  if (!slot.enabled || !/^https:\/\//i.test(rawUrl)) {
+    return renderSupporterMarkup(isMobile);
   }
 
-  // Append Developer SubID Attribution for Verifiable Revshare (DEF-MON-05)
-  const subId1 = encodeURIComponent(gameId);
-  const subId2 = creatorId ? `&subId2=${encodeURIComponent(creatorId)}` : '';
-  const separator = targetUrl.includes('?') ? '&' : '?';
-  const finalUrl = `${targetUrl}${separator}subId1=${subId1}${subId2}`;
+  let href = rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    if (!parsed.searchParams.has('ref')) {
+      parsed.searchParams.set('ref', 'nexoraplay');
+    }
+    if (gameId && !parsed.searchParams.has('game')) {
+      parsed.searchParams.set('game', String(gameId));
+    }
+    href = parsed.toString();
+  } catch (_) {
+    href = rawUrl;
+  }
 
-  if (isMobile) {
+  const title = escapeHtml(slot.title || 'Featured Partner');
+  const subtext = escapeHtml(slot.subtext || 'Supporting free pop-up-free browser play');
+  const cta = escapeHtml(slot.ctaText || 'Visit →');
+
+  return `
+    <a href="${escapeAttribute(href)}" target="_blank" rel="sponsored noopener noreferrer" class="nexora-partner-slot" title="${title}">
+      <div class="nexora-slot-main">
+        <div class="nexora-slot-icon nexora-slot-icon--partner">
+          ${getPartnerIconSvg(isMobile ? 16 : 20)}
+        </div>
+        <div class="nexora-slot-copy">
+          <span class="nexora-slot-title">${title}</span>
+          ${isMobile ? '' : `<span class="nexora-slot-subtext">${subtext}</span>`}
+        </div>
+      </div>
+      <span class="nexora-slot-cta">${cta}</span>
+    </a>
+  `;
+}
+
+/**
+ * Renders the theme-native NexoraPlay Gold Supporter / Bookmark slot (zero inline style attributes).
+ */
+export function renderSupporterMarkup(isMobile = false) {
+  const supporter = MONETIZATION_CONFIG.supporter || {};
+  const checkoutUrl = String(supporter.checkoutUrl || '').trim();
+  const label = escapeHtml(supporter.label || 'NexoraPlay Gold Supporter • Keep the Arcade 100% Pop-Up Free');
+  const subtext = escapeHtml(supporter.subtext || 'Unlock the Gold Cabinet BYOG frame offline via Ed25519 Supporter Key or bookmark NexoraPlay.');
+
+  if (/^https:\/\//i.test(checkoutUrl)) {
+    const cta = escapeHtml(isMobile ? 'GOLD KEY' : (supporter.ctaText || 'Unlock Gold Key'));
     return `
-      <a href="${finalUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Get Opera GX Gaming Browser">
-        <div style="display:flex; align-items:center; min-width:0;">
-          <div class="opera-gx-icon-box">
-            ${getOperaGxIconSvg(16)}
+      <a href="${escapeAttribute(checkoutUrl)}" target="_blank" rel="noopener noreferrer" class="nexora-supporter-banner" id="nexora-supporter-btn" aria-label="NexoraPlay Gold Supporter">
+        <div class="nexora-slot-main">
+          <div class="nexora-slot-icon">
+            ${getBookmarkIconSvg(isMobile ? 16 : 20)}
           </div>
-          <div class="opera-gx-text-col">
-            <span class="opera-gx-title">OPERA GX GAMING</span>
-            <span class="opera-gx-subtext">Zero Lag • Free Download</span>
+          <div class="nexora-slot-copy">
+            <span class="nexora-slot-title">${label}</span>
+            <span class="nexora-slot-subtext">${subtext}</span>
           </div>
         </div>
-        <div class="opera-gx-btn">GET →</div>
+        <span class="nexora-slot-cta">${cta}</span>
       </a>
     `;
   }
 
   return `
-    <a href="${finalUrl}" target="_blank" rel="sponsored noopener noreferrer" class="opera-gx-micro-banner" title="Explore Opera GX Gaming Browser">
-      <div style="display:flex; align-items:center; min-width:0;">
-        <div class="opera-gx-icon-box">
-          ${getOperaGxIconSvg(20)}
-        </div>
-        <div class="opera-gx-text-col">
-          <span class="opera-gx-title">Sponsored Partner • Opera GX Browser</span>
-          <span class="opera-gx-subtext">Built-in CPU &amp; RAM resource limiters for browser play • Free Download</span>
-        </div>
-      </div>
-      <div class="opera-gx-btn">Explore →</div>
-    </a>
-  `;
-}
-
-export function renderSupporterMarkup(isMobile = false) {
-  const supporter = MONETIZATION_CONFIG.affiliates?.nexoraSupporter || {};
-
-  return `
-    <div class="nexora-supporter-banner" id="nexora-supporter-btn" role="banner" aria-label="Nexora Supporter" tabindex="0">
-      <div style="display:flex; align-items:center; min-width:0;">
-        <div style="width:${isMobile ? '28px' : '36px'}; height:${isMobile ? '28px' : '36px'}; border-radius:6px; background:rgba(0,243,255,0.15); display:flex; align-items:center; justify-content:center; border:1px solid #00f3ff; flex-shrink:0;">
+    <div class="nexora-supporter-banner" id="nexora-supporter-btn" role="button" aria-label="Bookmark NexoraPlay" tabindex="0">
+      <div class="nexora-slot-main">
+        <div class="nexora-slot-icon">
           ${getBookmarkIconSvg(isMobile ? 16 : 20)}
         </div>
-        <div class="opera-gx-text-col">
-          <span class="opera-gx-title" style="color:#00f3ff;">${supporter.tagline || '100% CLEAN & AD-FREE • NEXORA SUPPORTER'}</span>
-          <span class="opera-gx-subtext">${supporter.subtext || 'Love instant pop-up free gaming? Bookmark NexoraPlay!'}</span>
+        <div class="nexora-slot-copy">
+          <span class="nexora-slot-title">${label}</span>
+          <span class="nexora-slot-subtext">${subtext}</span>
         </div>
       </div>
-      <div class="opera-gx-btn" style="background:#00f3ff; color:#07090e;">${isMobile ? 'BOOKMARK' : 'BOOKMARK (Ctrl+D)'}</div>
+      <span class="nexora-slot-cta">${isMobile ? 'BOOKMARK' : 'BOOKMARK (Ctrl+D)'}</span>
     </div>
   `;
 }
 
-export function renderIntermissionFallbackMarkup(gameId = 'portal', creatorId = '') {
-  return renderOperaGxBannerMarkup(false, gameId, creatorId);
+export function renderIntermissionFallbackMarkup(gameId = 'portal') {
+  return renderPartnerSlotMarkup(false, gameId);
 }
 
 export function bindSupporterEvents(container) {
-  if (!container) return;
+  if (!container || typeof container.querySelector !== 'function') return;
   const btn = container.querySelector('#nexora-supporter-btn');
-  if (!btn) return;
+  if (!btn || btn.tagName === 'A') return;
 
   const copyAction = async () => {
     try {
@@ -477,11 +225,7 @@ export function bindSupporterEvents(container) {
 }
 
 /**
- * Mounts a rigid zero-CLS leaderboard banner ad into the target element.
- * 
- * @param {HTMLElement|string} target - DOM Element or selector
- * @param {Object} options - Configuration overrides
- * @returns {Promise<HTMLElement>} The mounted container element
+ * Mounts the zero-CLS slot below the player canvas.
  */
 export async function mountBannerAd(target, options = {}) {
   injectZeroClsStyles();
@@ -489,43 +233,25 @@ export async function mountBannerAd(target, options = {}) {
   const container = typeof target === 'string' ? document.querySelector(target) : target;
   if (!container) return null;
 
-  // Enforce zero-CLS envelope classes
   container.className = 'nexora-ad-slot-wrapper ad-zone-leaderboard';
-  const isMobile = (options.isMobile !== undefined) ? options.isMobile : (typeof window !== 'undefined' ? window.innerWidth < 768 : false);
+  const isMobile = options.isMobile !== undefined
+    ? options.isMobile
+    : (typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const gameId = options.gameId || container.dataset?.gameId || 'portal';
-  const creatorId = options.creatorId || container.dataset?.creatorId || '';
 
-  // Check consent state
-  const hasAdvertisingConsent = typeof window !== 'undefined' && window.NexoraConsent
-    ? window.NexoraConsent.hasConsent('advertising')
-    : true;
-
-  const isBlocked = await detectAdBlock({ force: options.force });
-
-  // Clean fallback rendering
-  const activeAffiliate = MONETIZATION_CONFIG.adblock?.activeAffiliate || 'operaGx';
-  if (isBlocked || !MONETIZATION_CONFIG.enabled || !hasAdvertisingConsent) {
-    if (activeAffiliate === 'nexoraSupporter') {
-      container.innerHTML = renderSupporterMarkup(isMobile);
-      bindSupporterEvents(container);
-    } else {
-      container.innerHTML = renderOperaGxBannerMarkup(isMobile, gameId, creatorId);
-    }
+  const slot = MONETIZATION_CONFIG.partnerSlot || {};
+  if (MONETIZATION_CONFIG.enabled && slot.enabled && /^https:\/\//i.test(String(slot.url || '').trim())) {
+    container.innerHTML = renderPartnerSlotMarkup(isMobile, gameId);
     return container;
   }
 
-  // Fallback to affiliate if programmatic network not active
-  container.innerHTML = renderOperaGxBannerMarkup(isMobile, gameId, creatorId);
+  container.innerHTML = renderSupporterMarkup(isMobile);
+  bindSupporterEvents(container);
   return container;
 }
 
 /**
- * Mounts an intermission ad (clean stub for backward compatibility;
- * intermissions are non-intrusively handled via NextGameDrawer).
- * 
- * @param {HTMLElement|string} target - DOM Element or selector
- * @param {Object} options - Configuration overrides
- * @returns {Promise<HTMLElement|null>}
+ * Mounts an intermission fallback cleanly inside its rigid envelope.
  */
 export async function mountIntermissionAd(target, options = {}) {
   injectZeroClsStyles();
@@ -533,14 +259,11 @@ export async function mountIntermissionAd(target, options = {}) {
   if (!container) return null;
   container.className = 'ad-zone-intermission';
   const gameId = options.gameId || container.dataset?.gameId || 'portal';
-  const creatorId = options.creatorId || container.dataset?.creatorId || '';
-  container.innerHTML = renderOperaGxBannerMarkup(false, gameId, creatorId);
+  container.innerHTML = renderPartnerSlotMarkup(false, gameId);
+  bindSupporterEvents(container);
   return container;
 }
 
-/**
- * Reusable AdContainer Component Class
- */
 export class AdContainer {
   constructor(options = {}) {
     this.type = options.type || 'leaderboard';
@@ -559,14 +282,11 @@ export class AdContainer {
   }
 }
 
-/**
- * Initializes ad slots and binds to dynamic consent update events
- */
 export function initMonetization() {
   injectZeroClsStyles();
 
   const handleExistingSlots = () => {
-    const slot = document.getElementById('nexora-banner-slot') || document.getElementById('aads-banner-slot');
+    const slot = document.getElementById('nexora-banner-slot');
     if (slot && !slot.dataset.nexoraMounted) {
       slot.dataset.nexoraMounted = 'true';
       mountBannerAd(slot);
@@ -579,7 +299,7 @@ export function initMonetization() {
 
   if (typeof window !== 'undefined') {
     window.addEventListener('nexora:consent-updated', () => {
-      const slot = document.getElementById('nexora-banner-slot') || document.getElementById('aads-banner-slot');
+      const slot = document.getElementById('nexora-banner-slot');
       if (slot) {
         mountBannerAd(slot, { force: true });
       }
@@ -594,7 +314,7 @@ export default {
   mountBannerAd,
   mountIntermissionAd,
   initMonetization,
-  renderOperaGxBannerMarkup,
+  renderPartnerSlotMarkup,
   renderSupporterMarkup,
   renderIntermissionFallbackMarkup
 };

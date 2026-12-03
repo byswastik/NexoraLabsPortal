@@ -211,14 +211,14 @@ export class ConsentManager {
               </label>
             </div>
 
-            <!-- Advertising -->
+            <!-- Partner & Supporter Slots -->
             <div class="consent-category-row">
               <div>
-                <div class="consent-category-title">Non-Invasive Advertising</div>
-                <div class="consent-category-desc">Supports developers and keeps games free. No pop-unders.</div>
+                <div class="consent-category-title">Direct Sponsor &amp; Partner Cards</div>
+                <div class="consent-category-desc">NexoraPlay runs zero third-party ad trackers. Toggle whether optional direct sponsor cards appear below the game frame.</div>
               </div>
               <label class="consent-switch">
-                <input type="checkbox" class="consent-toggle-input" id="consent-toggle-ads" aria-label="Non-Invasive Advertising" ${currentAds ? 'checked' : ''}>
+                <input type="checkbox" class="consent-toggle-input" id="consent-toggle-ads" aria-label="Direct Sponsor and Partner Cards" ${currentAds ? 'checked' : ''}>
                 <span class="toggle-slider"></span>
               </label>
             </div>

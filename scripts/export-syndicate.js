@@ -150,7 +150,18 @@ export function rewriteMjsSpecifiers(text) {
   return String(text).replace(/([A-Za-z0-9_./-]+)\.mjs(?=['"`?#)\s])/g, '$1.js');
 }
 
-export function transformSyndicateHtml(rawHtml) {
+export const VALID_TARGETS = ['syndicate', 'itch', 'poki', 'crazygames', 'gamepix'];
+
+const TARGET_EXTERNAL_SDK_TAGS = {
+  poki: '<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>',
+  crazygames: '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>',
+  gamepix: '<script src="https://integration.gamepix.com/sdk/v3/gamepix.sdk.js"></script>'
+};
+
+export function transformSyndicateHtml(rawHtml, target = 'syndicate') {
+  const cleanTarget = VALID_TARGETS.includes(String(target).toLowerCase())
+    ? String(target).toLowerCase()
+    : 'syndicate';
   let html = String(rawHtml);
 
   // Rewrite shared engine, vendor, & font paths to package-local relative paths
@@ -170,8 +181,9 @@ export function transformSyndicateHtml(rawHtml) {
     'href="#"'
   );
 
-  // Inject syndicate build target flag immediately before nexora-sdk.js
-  const flagScript = '<script>window.NEXORA_BUILD_TARGET="syndicate";</script>';
+  // Inject target external SDK (only into exported portal bundle) + syndicate target flag before nexora-sdk.js
+  const sdkTag = TARGET_EXTERNAL_SDK_TAGS[cleanTarget] ? `${TARGET_EXTERNAL_SDK_TAGS[cleanTarget]}\n  ` : '';
+  const flagScript = `${sdkTag}<script>window.NEXORA_BUILD_TARGET=${JSON.stringify(cleanTarget)};</script>`;
   const sdkTagRe = /(<script\b[^>]*\bsrc=["'][^"']*nexora-sdk\.js["'][^>]*>)/i;
   if (sdkTagRe.test(html)) {
     html = html.replace(sdkTagRe, `${flagScript}\n  $1`);
@@ -189,7 +201,11 @@ export function transformSyndicateHtml(rawHtml) {
   return html;
 }
 
-export function exportSyndicate({ all = false, outDir = path.join(rootDir, 'dist-syndicate') } = {}) {
+export function exportSyndicate({ all = false, target = 'syndicate', outDir = path.join(rootDir, 'dist-syndicate') } = {}) {
+  const cleanTarget = String(target || 'syndicate').toLowerCase();
+  if (!VALID_TARGETS.includes(cleanTarget)) {
+    throw new Error(`Invalid syndication target "${target}". Valid targets: ${VALID_TARGETS.join(', ')}`);
+  }
   fs.mkdirSync(outDir, { recursive: true });
 
   const targetSlugs = all
@@ -232,7 +248,7 @@ export function exportSyndicate({ all = false, outDir = path.join(rootDir, 'dist
     }
 
     const rawIndexHtml = fs.readFileSync(indexPath, 'utf8');
-    const transformedHtml = transformSyndicateHtml(rawIndexHtml);
+    const transformedHtml = transformSyndicateHtml(rawIndexHtml, cleanTarget);
     const vendorDir = path.join(rootDir, 'public', 'vendor');
     const referencedVendors = new Set();
     const collectVendorRefs = (text) => {
@@ -302,7 +318,7 @@ export function exportSyndicate({ all = false, outDir = path.join(rootDir, 'dist
       slug: gameMeta.id,
       title: gameMeta.title,
       version: '2.0.0',
-      target: 'syndicate',
+      target: cleanTarget,
       sdkReady: true,
       externalLinks: 0
     };
@@ -321,7 +337,7 @@ export function exportSyndicate({ all = false, outDir = path.join(rootDir, 'dist
     if (zipBuf.length >= maxZipBytes) {
       throw new Error(`Syndicate ZIP for "${slug}" exceeds 2.5 MB (${zipBuf.length} bytes)`);
     }
-    const zipPath = path.join(outDir, `${slug}-syndicate.zip`);
+    const zipPath = path.join(outDir, `${slug}-${cleanTarget}.zip`);
     fs.writeFileSync(zipPath, zipBuf);
 
     exported.push({
@@ -338,7 +354,12 @@ export function exportSyndicate({ all = false, outDir = path.join(rootDir, 'dist
 // Execute when invoked directly via CLI
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const allFlag = process.argv.includes('--all');
-  const results = exportSyndicate({ all: allFlag });
+  const targetArg = process.argv.find((a) => a.startsWith('--target='));
+  const targetIdx = process.argv.indexOf('--target');
+  const targetVal = targetArg
+    ? targetArg.slice('--target='.length)
+    : (targetIdx !== -1 && process.argv[targetIdx + 1] ? process.argv[targetIdx + 1] : 'syndicate');
+  const results = exportSyndicate({ all: allFlag, target: targetVal });
   console.log('====================================================');
   console.log(`  NEXORA SYNDICATION EXPORTER (${results.length} ARCHIVES)`);
   console.log('====================================================');

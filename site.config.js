@@ -14,10 +14,10 @@ export const SITE_CONFIG = {
   version: '2.0.0',
   catalogCount: 16,
   emails: {
-    contact: 'contact@nexoraplay.com',
-    privacy: 'privacy@nexoraplay.com',
-    legal: 'legal@nexoraplay.com',
-    dmca: 'dmca@nexoraplay.com'
+    contact: 'byswastik@gmail.com',
+    privacy: 'byswastik@gmail.com',
+    legal: 'byswastik@gmail.com',
+    dmca: 'byswastik@gmail.com'
   },
   social: {
     twitter: '@NexoraPlay'

@@ -43,6 +43,7 @@ keys.txt
 # ad credentials / secrets
 ads/private/
 ads/secrets/
+.secrets/
 
 # local databases
 *.sqlite

@@ -42,10 +42,6 @@ import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
 import { announcer, isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 
-// Student Zero-KYC Monetization: Opera GX affiliate tracking link
-export const OPERA_GX_AFFILIATE_LINK = MONETIZATION_CONFIG?.affiliates?.operaGx?.url || 'https://opera.pxf.io/nexora';
-// External affiliate links enforce secure target="_blank" and rel="noopener noreferrer" attributes
-
 export class GamePlayerView {
   constructor(params, router) {
     this.params = params;
@@ -706,7 +702,7 @@ export class GamePlayerView {
 
         <!-- Clean Zero-CLS Advertisement Slot -->
         <div class="player-ad-wrap">
-          <div id="nexora-banner-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" data-game-id="${this.game ? escapeHtml(this.game.id) : 'portal'}" data-creator-id="${this.game ? escapeHtml(this.game.creator || '') : ''}" role="region" aria-label="Sponsored Advertisement">
+          <div id="nexora-banner-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" data-game-id="${this.game ? escapeHtml(this.game.id) : 'portal'}" data-creator-id="${this.game ? escapeHtml(this.game.creator || '') : ''}" role="region" aria-label="NexoraPlay Supporter &amp; Partner Slot">
             <!-- Mounted dynamically with contain: layout size by mountBannerAd() -->
           </div>
         </div>

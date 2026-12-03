@@ -28,7 +28,7 @@ import '../games/shared/nexora-juice.js';
 import '../games/shared/nexora-sdk.js';
 import '../games/shared/nexora-engine.js';
 import { TouchController } from '../portal/components/TouchController.js';
-import { MONETIZATION_CONFIG, renderOperaGxBannerMarkup, mountBannerAd } from '../portal/components/AdContainer.js';
+import { MONETIZATION_CONFIG, renderPartnerSlotMarkup, renderSupporterMarkup, mountBannerAd } from '../portal/components/AdContainer.js';
 import { getCumulativeXpForLevel, getLevelFromCumulativeXp, clampGameXp, ECONOMY_CONFIG } from '../portal/utils/xpRules.js';
 import { verifyChallengePayload, signChallengePayload } from '../portal/utils/cryptoVerify.js';
 import { t, i18n, SUPPORTED_LOCALES } from '../portal/utils/i18n.js';
@@ -532,34 +532,33 @@ async function runE2ESuite() {
   }
 
   // F15: Zero-KYC Multi-Network Ad Containers (Real Runtime & Config Verification)
-  runner.suite('F15: Zero-KYC Multi-Network Ad Containers');
+  runner.suite('F15: Zero-Ad-Network Supporter & Partner Slot');
   {
     const monConfigSrc = fs.readFileSync(path.join(rootDir, 'portal', 'config', 'monetization.config.js'), 'utf-8');
     const adContainerSrc = fs.readFileSync(path.join(rootDir, 'portal', 'components', 'AdContainer.js'), 'utf-8');
     const playerSource = fs.readFileSync(path.join(rootDir, 'portal', 'pages', 'GamePlayer.js'), 'utf-8');
-    const mainCssSrc = readPortalCssBundle();
     const adsTxtPath = path.join(rootDir, 'public', 'ads.txt');
 
-    runner.assert(MONETIZATION_CONFIG && MONETIZATION_CONFIG.enabled === true && monConfigSrc.includes('AADS_PUBLISHER_ID: 2642598'), 'F15.1: monetization.config.js exports active config with verified AADS_PUBLISHER_ID');
+    runner.assert(MONETIZATION_CONFIG && MONETIZATION_CONFIG.enabled === true && MONETIZATION_CONFIG.mode === 'zero-ad-direct' && !monConfigSrc.includes('AADS_PUBLISHER_ID'), 'F15.1: monetization.config.js exports honest zero-ad-direct config with legacy AADS purged');
     runner.assert(MONETIZATION_CONFIG.zones?.playerBanner === true && playerSource.includes('mountBannerAd') && playerSource.includes('nexora-banner-slot'), 'F15.2: GamePlayer mounts #nexora-banner-slot via AdContainer.mountBannerAd');
     runner.assert(adContainerSrc.includes('height: 90px') && adContainerSrc.includes('min-height: 90px') && adContainerSrc.includes('contain: layout size'), 'F15.3: AdContainer enforces rigid zero-CLS 728x90 / 320x50 envelopes');
-    const desktopMarkup = renderOperaGxBannerMarkup(false, 'neon-drift-3d');
-    const mobileMarkup = renderOperaGxBannerMarkup(true, 'neon-drift-3d');
-    runner.assert(desktopMarkup.includes(MONETIZATION_CONFIG.affiliates.operaGx.desktopUrl) && mobileMarkup.includes('OPERA GX GAMING') && desktopMarkup.includes('opera-gx-micro-banner'), 'F15.4: AdContainer affiliate fallback renders platform-accurate Opera GX desktop/mobile markup');
-    runner.assert(fs.existsSync(adsTxtPath) && fs.readFileSync(adsTxtPath, 'utf-8').includes('Ads.txt'), 'F15.5: public/ads.txt seller declaration exists');
+    const desktopMarkup = renderPartnerSlotMarkup(false, 'neon-drift-3d');
+    const mobileMarkup = renderPartnerSlotMarkup(true, 'neon-drift-3d');
+    runner.assert(desktopMarkup.includes('nexora-supporter-btn') && mobileMarkup.includes('BOOKMARK'), 'F15.4: AdContainer renders theme-native Supporter markup when no direct sponsor is configured');
+    runner.assert(fs.existsSync(adsTxtPath) && fs.readFileSync(adsTxtPath, 'utf-8').includes('zero programmatic third-party ad networks'), 'F15.5: public/ads.txt accurately declares zero third-party ad sellers');
   }
 
-  // F16: Opera GX / Affiliate Fallback Banners
-  runner.suite('F16: Opera GX / Affiliate Fallback Banners');
+  // F16: Direct Partner & Supporter Cards (Zero Inline Styles)
+  runner.suite('F16: Direct Partner & Supporter Cards');
   {
     const playerPath = path.join(rootDir, 'portal', 'pages', 'GamePlayer.js');
     const playerSource = fs.readFileSync(playerPath, 'utf-8');
     const adContainerPath = path.join(rootDir, 'portal', 'components', 'AdContainer.js');
     const adContainerSource = fs.existsSync(adContainerPath) ? fs.readFileSync(adContainerPath, 'utf-8') : '';
-    runner.assert(playerSource.includes('opera.pxf.io') || playerSource.includes('Opera GX') || playerSource.includes('opera'), 'F16.1: GamePlayer defines Opera GX affiliate tracking link');
-    runner.assert(playerSource.includes('noopener') || playerSource.includes('_blank'), 'F16.2: External affiliate links enforce secure target and rel attributes');
-    runner.assert(playerSource.includes('adblock') || playerSource.includes('isBlocked') || playerSource.includes('fallback') || adContainerSource.includes('fallback'), 'F16.3: Adblock detection trigger integrates graceful fallback replacement');
-    runner.assert(playerSource.includes('supporter') || playerSource.includes('Supporter') || playerSource.includes('badge') || playerSource.includes('gaming'), 'F16.4: Fallback badges promote uninterrupted gameplay and indie gaming support');
+    runner.assert(!playerSource.includes('OPERA_GX_AFFILIATE_LINK') && !adContainerSource.includes('opera.pxf.io'), 'F16.1: Hardcoded Opera GX affiliate URLs purged');
+    runner.assert(adContainerSource.includes('rel="sponsored noopener noreferrer"') && adContainerSource.includes('target="_blank"'), 'F16.2: Optional direct partner links enforce secure target and rel attributes');
+    runner.assert(!/\bstyle\s*=/.test(adContainerSource) && !adContainerSource.includes('!important'), 'F16.3: AdContainer eliminates all inline style= and !important rules');
+    runner.assert(playerSource.includes('nexora-banner-slot') && adContainerSource.includes('nexora-supporter-banner'), 'F16.4: Theme-native supporter cards promote pop-up-free browser play');
     runner.assert(playerSource.includes('banner') || playerSource.includes('container') || playerSource.includes('slot'), 'F16.5: Fallback cards fit seamlessly into pre-reserved container envelope');
   }
 
@@ -931,21 +930,21 @@ async function runE2ESuite() {
   }
 
   // F15 Boundary
-  runner.suite('F15 Boundary: Ad Containers Corner Cases');
+  runner.suite('F15 Boundary: Zero-Ad-Direct Config Corner Cases');
   {
-    runner.assert(Number.isInteger(MONETIZATION_CONFIG.AADS_PUBLISHER_ID) && MONETIZATION_CONFIG.AADS_PUBLISHER_ID > 0, 'F15.B1: A-ADS publisher ID is configured as valid positive integer in MONETIZATION_CONFIG');
-    runner.assert(Number.isInteger(MONETIZATION_CONFIG.AADS_INTERSTITIAL_ID) && MONETIZATION_CONFIG.AADS_INTERSTITIAL_ID > 0, 'F15.B2: A-ADS interstitial ID is configured as valid positive integer in MONETIZATION_CONFIG');
-    runner.assert(typeof MONETIZATION_CONFIG.CREATOR_REV_SHARE === 'number' && MONETIZATION_CONFIG.CREATOR_REV_SHARE === 0.70, 'F15.B3: Creator revenue share is pegged at exact 70% in MONETIZATION_CONFIG');
-    runner.assert(MONETIZATION_CONFIG.OPERA_GX_AFFILIATE_URL.startsWith('https://'), 'F15.B4: Affiliate fallback URL enforces HTTPS transport');
-    runner.assert(typeof MONETIZATION_CONFIG.ADBLOCK_DETECTION_TIMEOUT_MS === 'number' && MONETIZATION_CONFIG.ADBLOCK_DETECTION_TIMEOUT_MS >= 1000, 'F15.B5: Adblock detection timeout bounded safely >= 1000ms');
+    runner.assert(MONETIZATION_CONFIG.mode === 'zero-ad-direct' && MONETIZATION_CONFIG.supporter?.enabled === true, 'F15.B1: Supporter mode configured cleanly in MONETIZATION_CONFIG');
+    runner.assert(MONETIZATION_CONFIG.partnerSlot?.enabled === false && MONETIZATION_CONFIG.sponsoredTile?.enabled === false, 'F15.B2: Unconfigured direct sponsor slots default to disabled');
+    runner.assert(typeof MONETIZATION_CONFIG.intermission?.minCooldownSeconds === 'number' && MONETIZATION_CONFIG.intermission.minCooldownSeconds >= 120, 'F15.B3: Intermission cooldown bounded safely >= 120s');
+    runner.assert(Array.isArray(MONETIZATION_CONFIG.creatorToolkit) && MONETIZATION_CONFIG.creatorToolkit.every(t => t.href.startsWith('https://')), 'F15.B4: Creator toolkit links enforce HTTPS transport');
+    runner.assert(Array.isArray(MONETIZATION_CONFIG.syndication?.targets) && MONETIZATION_CONFIG.syndication.targets.includes('crazygames'), 'F15.B5: Syndication targets include poki, crazygames, gamepix, and itch');
   }
 
   // F16 Boundary
-  runner.suite('F16 Boundary: Affiliate Fallback Corner Cases');
+  runner.suite('F16 Boundary: Supporter Markup Corner Cases');
   {
-    const operaMarkup = renderOperaGxBannerMarkup();
-    runner.assert(operaMarkup.includes('noopener') && operaMarkup.includes('noreferrer'), 'F16.B1: renderOperaGxBannerMarkup enforces rel="noopener noreferrer" on outbound link');
-    runner.assert(operaMarkup.includes(MONETIZATION_CONFIG.OPERA_GX_AFFILIATE_URL), 'F16.B2: renderOperaGxBannerMarkup targets MONETIZATION_CONFIG.OPERA_GX_AFFILIATE_URL');
+    const supporterMarkup = renderSupporterMarkup();
+    runner.assert(supporterMarkup.includes('nexora-supporter-btn') && supporterMarkup.includes('nexora-slot-cta'), 'F16.B1: renderSupporterMarkup uses clean CSS classes without inline styles');
+    runner.assert(!/\bstyle=/.test(supporterMarkup), 'F16.B2: renderSupporterMarkup emits zero inline style attributes');
     const transEn = t('navigation.arcade');
     runner.assert(typeof transEn === 'string' && transEn.length > 0, 'F16.B3: i18n t() returns valid non-empty translation for navigation.arcade');
     i18n.setLocale('es');
@@ -1147,14 +1146,13 @@ async function runE2ESuite() {
     } finally {
       globalThis.document = prevDoc;
     }
-    const expectedAffiliateUrl = MONETIZATION_CONFIG.affiliates.operaGx.desktopUrl;
-    runner.assert(mountedHtml.includes(expectedAffiliateUrl) && headChildren.some(n => n.id === 'nexora-ad-zero-cls-styles'), 'T3.15: [F15 + F16] mountBannerAd injects zero-CLS styles and real Opera GX fallback markup on inactive/blocked ad slot');
+    runner.assert(mountedHtml.includes('nexora-supporter-btn') && headChildren.some(n => n.id === 'nexora-ad-zero-cls-styles'), 'T3.15: [F15 + F16] mountBannerAd injects zero-CLS styles and theme-native Supporter card');
 
-    // Test 16: F16 (Affiliate Fallback) + F17 (Zero-CLS Sizing)
+    // Test 16: F16 (Supporter Markup) + F17 (Zero-CLS Sizing)
     const jsDesktopHeight90 = adContainerSrc.includes('height: 90px') && adContainerSrc.includes('min-height: 90px');
     const cssDesktopHeight90 = Boolean(leaderboardCssMatch && leaderboardCssMatch[1].includes('height: 90px'));
     const mobileCss50 = /@media\s*\(max-width:\s*767px\)[\s\S]*?\.ad-zone-leaderboard\s*\{[^}]*height:\s*50px/s.test(adContainerSrc);
-    const markupFillsSlot = adContainerSrc.includes('.opera-gx-micro-banner') && adContainerSrc.includes('height: 100%') && renderOperaGxBannerMarkup(false, 'neon-drift-3d').includes('opera-gx-micro-banner');
+    const markupFillsSlot = mainCssSrc.includes('.nexora-supporter-banner') && renderSupporterMarkup(false).includes('nexora-supporter-banner');
     runner.assert(jsDesktopHeight90 && cssDesktopHeight90 && mobileCss50 && markupFillsSlot, 'T3.16: [F16 + F17] AdContainer enforces matching 90px desktop / 50px mobile fallback envelopes');
 
     // Test 17: F18 (16 Games Boot) + F8 (Audio Autoplay)
@@ -1290,21 +1288,21 @@ async function runE2ESuite() {
     mobileSb.destroy();
   }
 
-  // Scenario 4: Monetization & Adblock Journey
-  runner.suite('Scenario 4: Monetization & Adblock Journey');
+  // Scenario 4: Zero-Ad-Network Supporter & Partner Slot Journey
+  runner.suite('Scenario 4: Zero-Ad-Network Supporter & Partner Slot Journey');
   {
     const adContainerPath = path.join(rootDir, 'portal', 'components', 'AdContainer.js');
     runner.assert(fs.existsSync(adContainerPath), 'T4.S4.1: AdContainer component exists');
 
     const adContainerCode = fs.readFileSync(adContainerPath, 'utf-8');
-    runner.assert(adContainerCode.includes('detectAdBlock'), 'T4.S4.2: AdContainer implements detectAdBlock canary probe');
+    runner.assert(adContainerCode.includes('detectAdBlock') && !adContainerCode.includes('googlesyndication'), 'T4.S4.2: AdContainer exports safe detectAdBlock without external ad canaries');
 
-    runner.assert(adContainerCode.includes('opera.pxf.io'), 'T4.S4.3: Fallback seamlessly injects Opera GX affiliate card');
+    runner.assert(adContainerCode.includes('renderPartnerSlotMarkup') && !adContainerCode.includes('opera.pxf.io'), 'T4.S4.3: Theme-native partner/supporter slot replaces hardcoded affiliate bar');
 
     runner.assert(adContainerCode.includes('contain: layout size') || adContainerCode.includes('728 / 90'), 'T4.S4.4: Enforces rigid zero-CLS aspect containment');
 
-    const markup = renderOperaGxBannerMarkup();
-    runner.assert(typeof markup === 'string' && markup.includes('opera.pxf.io'), 'T4.S4.5: renderOperaGxBannerMarkup generates accessible zero-CLS fallback markup');
+    const markup = renderPartnerSlotMarkup(false, 'neon-drift-3d');
+    runner.assert(typeof markup === 'string' && markup.includes('nexora-supporter-btn'), 'T4.S4.5: renderPartnerSlotMarkup generates accessible zero-CLS supporter card markup');
   }
 
   // Scenario 5: Endurance Stress Run Across 10 Consecutive Real Games

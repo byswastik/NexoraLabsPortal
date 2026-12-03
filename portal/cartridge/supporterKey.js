@@ -9,7 +9,7 @@ const STORAGE_KEY = 'nexora_gold_supporter_key';
 
 // Official NexoraPlay Ed25519 public key (SPKI DER base64) — public key only; private key never shipped.
 export const OFFICIAL_SUPPORTER_PUBLIC_KEY_SPKI_B64 =
-  'MCowBQYDK2VwAyEAspRkYtkMMKdzx98soNCDLakMA40TrCXoYxjBBHCPg3c=';
+  'MCowBQYDK2VwAyEAtT1jOxQ4J0TpxKv1eBhaxmqksNSG3KzXOULZDw8kxt0=';
 
 function base64ToBytes(b64) {
   const clean = String(b64 || '').trim();

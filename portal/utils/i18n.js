@@ -213,7 +213,7 @@ export const TRANSLATIONS = {
     consent: {
       banner_aria: "Cookie and Privacy Consent",
       title: "Privacy & Cookie Preferences",
-      body_prefix: "NexoraPlay stores your gameplay progress, high scores, and audio preferences locally in your browser. With your permission, we also use performance metrics and non-invasive ads to keep all 16 games 100% free. See our",
+      body_prefix: "NexoraPlay stores your gameplay progress, high scores, and audio preferences locally in your browser with zero third-party ad trackers. Optional diagnostics and direct sponsor cards can be toggled here. See our",
       privacy_policy: "Privacy Policy",
       accept_all: "Accept All",
       essential_only: "Essential Only",
@@ -460,7 +460,7 @@ export const TRANSLATIONS = {
     consent: {
       banner_aria: "Consentimiento de Cookies y Privacidad",
       title: "Preferencias de Privacidad y Cookies",
-      body_prefix: "NexoraPlay guarda tu progreso, puntuaciones y preferencias de audio localmente en tu navegador. Con tu permiso, usamos métricas de rendimiento y anuncios no invasivos para mantener los 16 juegos 100% gratis. Consulta nuestra",
+      body_prefix: "NexoraPlay guarda tu progreso, puntuaciones y preferencias de audio localmente en tu navegador sin rastreadores de anuncios de terceros. Puedes ajustar los diagnósticos opcionales y tarjetas de patrocinadores directos. Consulta nuestra",
       privacy_policy: "Política de Privacidad",
       accept_all: "Aceptar Todo",
       essential_only: "Solo Esenciales",
@@ -707,7 +707,7 @@ export const TRANSLATIONS = {
     consent: {
       banner_aria: "Preferências de Cookies e Privacidade",
       title: "Privacidade e Cookies",
-      body_prefix: "O NexoraPlay armazena seu progresso, recordes e áudio localmente no navegador. Com sua permissão, usamos métricas e anúncios leves para manter 16 jogos grátis. Veja nossa",
+      body_prefix: "O NexoraPlay armazena seu progresso, recordes e áudio localmente no navegador, sem rastreadores de anúncios de terceiros. Você pode ajustar diagnósticos opcionais e cartões diretos de parceiros. Veja nossa",
       privacy_policy: "Política de Privacidade",
       accept_all: "Aceitar Tudo",
       essential_only: "Apenas Essenciais",
@@ -954,7 +954,7 @@ export const TRANSLATIONS = {
     consent: {
       banner_aria: "Cookie- und Datenschutzeinwilligung",
       title: "Datenschutz & Cookie-Einstellungen",
-      body_prefix: "NexoraPlay speichert Spielfortschritt, Highscores und Audio-Einstellungen lokal im Browser. Mit Ihrer Zustimmung nutzen wir Leistungsmetriken und dezente Werbung, um 16 Spiele kostenlos anzubieten. Siehe",
+      body_prefix: "NexoraPlay speichert Spielfortschritt, Highscores und Audio-Einstellungen lokal im Browser – ohne Drittanbieter-Werbetracker. Optionale Diagnose- und direkte Partnerkarten lassen sich hier anpassen. Siehe",
       privacy_policy: "Datenschutzerklärung",
       accept_all: "Alle akzeptieren",
       essential_only: "Nur Notwendige",
@@ -1201,7 +1201,7 @@ export const TRANSLATIONS = {
     consent: {
       banner_aria: "Consentement aux Cookies",
       title: "Préférences de Confidentialité",
-      body_prefix: "NexoraPlay stocke votre progression, vos records et vos préférences audio localement dans votre navigateur. Avec votre accord, nous utilisons des métriques et des publicités légères pour offrir 16 jeux gratuits. Voir notre",
+      body_prefix: "NexoraPlay stocke votre progression, vos records et vos préférences audio localement sans traceurs publicitaires tiers. Vous pouvez ajuster les diagnostics et cartes partenaires optionnels ici. Voir notre",
       privacy_policy: "Politique de Confidentialité",
       accept_all: "Tout Accepter",
       essential_only: "Essentiels Seulement",
@@ -1448,7 +1448,7 @@ export const TRANSLATIONS = {
     consent: {
       banner_aria: "Çerez ve Gizlilik Onayı",
       title: "Gizlilik ve Çerez Tercihleri",
-      body_prefix: "NexoraPlay oyun ilerlemenizi, yüksek skorlarınızı ve ses tercihlerinizi tarayıcınızda yerel olarak saklar. İzninizle, 16 oyunu %100 ücretsiz sunmak için performans ölçümleri ve hafif reklamlar kullanırız. Bakınız:",
+      body_prefix: "NexoraPlay oyun ilerlemenizi, yüksek skorlarınızı ve ses tercihlerinizi üçüncü taraf reklam izleyicileri olmadan tarayıcınızda yerel olarak saklar. İsteğe bağlı tanılama ve doğrudan partner kartlarını buradan ayarlayabilirsiniz. Bakınız:",
       privacy_policy: "Gizlilik Politikası",
       accept_all: "Tümünü Kabul Et",
       essential_only: "Yalnızca Zorunlu",
@@ -1695,7 +1695,7 @@ export const TRANSLATIONS = {
     consent: {
       banner_aria: "تفضيلات الخصوصية وملفات الارتباط",
       title: "الخصوصية وملفات الارتباط",
-      body_prefix: "يحفظ نيكسورا بلاي تقدمك وأعلى نتائجك وإعدادات الصوت محليًا في متصفحك. وبموافقتك، نستخدم مؤشرات الأداء وإعلانات غير مزعجة لإبقاء جميع الألعاب مجانية 100%. راجع",
+      body_prefix: "يحفظ نيكسورا بلاي تقدمك وأعلى نتائجك وإعدادات الصوت محليًا في متصفحك دون أي متتبعات إعلانية خارجية. يمكنك ضبط التشخيص الاختياري وبطاقات الشركاء المباشرة هنا. راجع",
       privacy_policy: "سياسة الخصوصية",
       accept_all: "قبول الكل",
       essential_only: "الأساسية فقط",
@@ -1942,7 +1942,7 @@ export const TRANSLATIONS = {
     consent: {
       banner_aria: "Cookieとプライバシー設定",
       title: "プライバシーとCookieの設定",
-      body_prefix: "NexoraPlayはゲームの進行状況、ハイスコア、音声設定をブラウザにローカル保存します。許可をいただいた場合、16本のゲームを完全無料で維持するために計測と控えめな広告を使用します。",
+      body_prefix: "NexoraPlayはゲームの進行状況、ハイスコア、音声設定を第三者広告トラッカーなしでブラウザにローカル保存します。任意の計測やダイレクトスポンサー表示はここから設定できます。",
       privacy_policy: "プライバシーポリシー",
       accept_all: "すべて許可",
       essential_only: "必須のみ",
