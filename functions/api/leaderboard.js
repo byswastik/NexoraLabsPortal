@@ -3,22 +3,21 @@
  *
  * Edge D1 Global & Daily Leaderboard Query Endpoint ($0.00 Forever Tier):
  *  - GET /api/leaderboard?gameId=<slug>&scope=all|daily&limit=10
- *      Clamps `limit` to 1..25. When `scope === 'daily'`, filters `seed = <today UTC YYYY-MM-DD>`.
- *      Returns accurate per-player peak score with its earliest achieved timestamp.
+ *      Clamps `limit` to 1..25. Queries materialized `best_scores` / `best_daily_scores`
+ *      PK-indexed tables (O(limit) row reads on D1 Free Tier, exact `achieved_at` tiebreak).
+ *      Returns honest HTTP 503 (`Cache-Control: no-store`) when DB is unbound unless
+ *      `env.ALLOW_EPHEMERAL_FALLBACK === 'true'`.
  */
 
+import { jsonResponse as baseJsonResponse } from '../../shared/edge-security.js';
+
 const GAME_ID_RE = /^[a-z0-9-]{2,40}$/;
-export const LEADERBOARD_CACHE_CONTROL = 'public, max-age=60, s-maxage=120, stale-while-revalidate=600';
+export const LEADERBOARD_CACHE_CONTROL = 'public, max-age=30, s-maxage=60, stale-while-revalidate=120';
 
 function jsonResponse(body, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'X-Content-Type-Options': 'nosniff',
-      'Access-Control-Allow-Origin': '*',
-      ...extraHeaders
-    }
+  return baseJsonResponse(body, status, {
+    'Access-Control-Allow-Origin': '*',
+    ...extraHeaders
   });
 }
 
@@ -52,7 +51,21 @@ export async function onRequestGet(context) {
   const todayUtc = new Date().toISOString().slice(0, 10);
 
   const db = context?.env?.DB || null;
+  const allowFallback = context?.env?.ALLOW_EPHEMERAL_FALLBACK === 'true';
+
   if (!db) {
+    if (!allowFallback) {
+      return jsonResponse(
+        {
+          ok: false,
+          fallback: true,
+          error: 'Global leaderboard D1 binding is not configured.'
+        },
+        503,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+
     return jsonResponse(
       {
         ok: true,
@@ -63,19 +76,18 @@ export async function onRequestGet(context) {
         entries: []
       },
       200,
-      { 'Cache-Control': LEADERBOARD_CACHE_CONTROL }
+      { 'Cache-Control': 'no-store' }
     );
   }
 
   try {
-    // Use MIN(created_at) on ties and preserve accurate score sorting per player
     const sql = scope === 'daily'
-      ? 'SELECT player_name, MAX(score) AS score, MIN(created_at) AS created_at ' +
-        'FROM scores WHERE game_id = ? AND seed = ? GROUP BY player_name ' +
-        'ORDER BY score DESC, created_at ASC LIMIT ?'
-      : 'SELECT player_name, MAX(score) AS score, MIN(created_at) AS created_at ' +
-        'FROM scores WHERE game_id = ? GROUP BY player_name ' +
-        'ORDER BY score DESC, created_at ASC LIMIT ?';
+      ? 'SELECT player_name, score, achieved_at AS created_at ' +
+        'FROM best_daily_scores WHERE game_id = ? AND seed = ? ' +
+        'ORDER BY score DESC, achieved_at ASC LIMIT ?'
+      : 'SELECT player_name, score, achieved_at AS created_at ' +
+        'FROM best_scores WHERE game_id = ? ' +
+        'ORDER BY score DESC, achieved_at ASC LIMIT ?';
 
     const stmt = db.prepare(sql);
     const bound = scope === 'daily'
@@ -113,14 +125,11 @@ export async function onRequestGet(context) {
     }));
     return jsonResponse(
       {
-        ok: true,
-        mode: 'local-fallback',
-        gameId,
-        scope,
-        ...(scope === 'daily' ? { date: todayUtc } : {}),
-        entries: []
+        ok: false,
+        fallback: true,
+        error: 'Unable to query global leaderboard in Cloudflare D1.'
       },
-      200,
+      503,
       { 'Cache-Control': 'no-store' }
     );
   }

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "minRunDurationMs": 1500,
+  "maxRunDurationMs": 86400000,
+  "maxScoreSubmissionsPerHour": 20,
+  "maxRunStartsPerHour": 60,
+  "defaultMaxScore": 1000000,
+  "defaultMaxPps": 1000,
+  "allowedOrigins": [
+    "https://nexoraplay.pages.dev"
+  ],
+  "games": {
+    "neon-drift-3d": { "maxScore": 500000, "maxPps": 200 },
+    "neon-knight": { "maxScore": 500000, "maxPps": 800 },
+    "draw-to-smash": { "maxScore": 250000, "maxPps": 1200 },
+    "pixel-gridiron": { "maxScore": 200000, "maxPps": 600 },
+    "neon-chess": { "maxScore": 50000, "maxPps": 500 },
+    "retro-blocks": { "maxScore": 1000000, "maxPps": 1500 },
+    "laser-path": { "maxScore": 250000, "maxPps": 1200 },
+    "cyber-rogue": { "maxScore": 500000, "maxPps": 800 },
+    "glitch-dungeon": { "maxScore": 250000, "maxPps": 800 },
+    "grid-overload": { "maxScore": 1000000, "maxPps": 1500 },
+    "synthwave-tennis": { "maxScore": 50000, "maxPps": 300 },
+    "cyber-drifter-2099": { "maxScore": 500000, "maxPps": 600 },
+    "quantum-pinball": { "maxScore": 1000000, "maxPps": 2500 },
+    "stickman-rope": { "maxScore": 500000, "maxPps": 800 },
+    "water-sort": { "maxScore": 250000, "maxPps": 1000 },
+    "word-block": { "maxScore": 250000, "maxPps": 1000 }
+  }
+}

@@ -1,11 +1,33 @@
 /**
  * Cloudflare Pages Function: `/c/[[id]]`
  *
- * Serves the SPA shell for `/c/:id` shared AI cartridges while injecting dynamic
- * `<title>`, OpenGraph, and Twitter Card metadata from Cloudflare D1 when bound.
+ * Serves the SPA shell for active `/c/:id` shared AI cartridges while injecting dynamic
+ * `<title>`, OpenGraph, Twitter Card, and `noindex, nofollow` metadata from Cloudflare D1.
+ * Returns HTTP 404 + `X-Robots-Tag: noindex, nofollow` + strict CSP for malformed, missing,
+ * or quarantined cartridge IDs.
  */
 
+import { extractRouteIdParam, fallbackCartridges } from '../../shared/edge-security.js';
+
 const VALID_ID_RE = /^[a-zA-Z0-9_-]{6,32}$/;
+
+export const CARTRIDGE_SHELL_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; " +
+  "frame-src 'self'; connect-src 'self'; worker-src 'self' blob:; " +
+  "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';";
+
+function buildSecurityHeaders(cacheControl) {
+  return {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': cacheControl,
+    'X-Robots-Tag': 'noindex, nofollow',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Content-Security-Policy': CARTRIDGE_SHELL_CSP
+  };
+}
 
 function escapeHtmlAttr(str) {
   return String(str || '')
@@ -15,54 +37,129 @@ function escapeHtmlAttr(str) {
     .replace(/>/g, '&gt;');
 }
 
-function getIdParam(context) {
-  const param = context?.params?.id;
-  if (Array.isArray(param)) return String(param[0] || '').trim();
-  if (typeof param === 'string') return param.trim();
-  try {
-    const url = new URL(context.request.url);
-    const segs = url.pathname.replace(/^\/c\/?/, '').split('/').filter(Boolean);
-    return segs[0] || '';
-  } catch (_) {
-    return '';
+async function renderErrorShell(context, reqUrl, status, heading, message) {
+  if (status === 404 && context?.env?.ASSETS && typeof context.env.ASSETS.fetch === 'function') {
+    try {
+      const notFoundAsset = await context.env.ASSETS.fetch(
+        new Request(new URL('/404.html', reqUrl.origin).toString(), { method: 'GET' })
+      );
+      if (notFoundAsset && notFoundAsset.ok) {
+        const html = await notFoundAsset.text();
+        return new Response(html, {
+          status: 404,
+          headers: buildSecurityHeaders('no-store')
+        });
+      }
+    } catch (_) {}
   }
+
+  const safeHeading = escapeHtmlAttr(heading);
+  const safeMsg = escapeHtmlAttr(message);
+  const fallbackHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>${safeHeading} | NexoraPlay</title>
+</head>
+<body>
+  <main>
+    <h1>${safeHeading}</h1>
+    <p>${safeMsg}</p>
+    <p><a href="/" target="_top">Return to NexoraPlay</a></p>
+  </main>
+</body>
+</html>`;
+
+  return new Response(fallbackHtml, {
+    status,
+    headers: buildSecurityHeaders('no-store')
+  });
 }
 
 export async function onRequestGet(context) {
   const req = context.request;
   const reqUrl = new URL(req.url);
-  const id = getIdParam(context);
+  const id = extractRouteIdParam(context, /^\/c\/?/);
+
+  if (!VALID_ID_RE.test(id)) {
+    return renderErrorShell(
+      context,
+      reqUrl,
+      404,
+      'Cartridge Not Found',
+      'The requested cartridge link is malformed or does not exist.'
+    );
+  }
+
+  const env = context?.env || {};
+  const db = env?.DB || null;
+  const allowFallback = env?.ALLOW_EPHEMERAL_FALLBACK === 'true';
+
+  if (!db && !allowFallback) {
+    return renderErrorShell(
+      context,
+      reqUrl,
+      503,
+      'Service Temporarily Unavailable',
+      'The edge cartridge catalog database is currently unavailable.'
+    );
+  }
+
+  let row = null;
+  if (db) {
+    try {
+      row = await db
+        .prepare('SELECT title, author, status FROM cartridges WHERE id = ?')
+        .bind(id)
+        .first();
+    } catch (_) {
+      if (!allowFallback) {
+        return renderErrorShell(
+          context,
+          reqUrl,
+          503,
+          'Service Temporarily Unavailable',
+          'Unable to load cartridge metadata from edge storage.'
+        );
+      }
+      row = null;
+    }
+  } else {
+    row = fallbackCartridges.get(id) || null;
+  }
+
+  if (!row || (row.status && row.status !== 'active')) {
+    return renderErrorShell(
+      context,
+      reqUrl,
+      404,
+      'Cartridge Not Found',
+      'This shared cartridge could not be found or has been removed.'
+    );
+  }
 
   const shellUrl = new URL('/index.html', reqUrl.origin);
   let assetRes = null;
-  if (context?.env?.ASSETS && typeof context.env.ASSETS.fetch === 'function') {
-    assetRes = await context.env.ASSETS.fetch(new Request(shellUrl.toString(), { method: 'GET' }));
+  if (env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
+    assetRes = await env.ASSETS.fetch(new Request(shellUrl.toString(), { method: 'GET' }));
   } else {
-    return new Response('Missing ASSETS binding.', { status: 500 });
+    return new Response('Missing ASSETS binding.', {
+      status: 500,
+      headers: buildSecurityHeaders('no-store')
+    });
   }
 
-  let title = 'AI Game Deck | NexoraPlay';
-  let description = 'Play single-file AI HTML5 & 3D WebGL games inside NexoraPlay\'s private offline sandbox.';
-
-  const db = context?.env?.DB || null;
-  if (db && VALID_ID_RE.test(id)) {
-    try {
-      const row = await db
-        .prepare('SELECT title, author FROM cartridges WHERE id = ?')
-        .bind(id)
-        .first();
-      if (row && row.title) {
-        const cleanTitle = String(row.title).trim().slice(0, 80);
-        const cleanAuthor = String(row.author || 'Community Creator').trim().slice(0, 60);
-        title = `${cleanTitle} by ${cleanAuthor} | NexoraPlay AI Game Deck`;
-        description = `Play "${cleanTitle}" by ${cleanAuthor} instantly on NexoraPlay inside a private offline sandbox.`;
-      }
-    } catch (_) {}
-  }
-
+  const cleanTitle = String(row.title || 'Untitled AI Cartridge').trim().slice(0, 80);
+  const cleanAuthor = String(row.author || 'Community Creator').trim().slice(0, 60);
+  const title = `${cleanTitle} by ${cleanAuthor} | NexoraPlay AI Game Deck`;
+  const description = `Play "${cleanTitle}" by ${cleanAuthor} instantly on NexoraPlay inside a private offline sandbox.`;
   const canonicalUrl = `${reqUrl.origin}${reqUrl.pathname}`;
+  const secHeaders = buildSecurityHeaders('public, max-age=60, stale-while-revalidate=600');
 
   if (typeof HTMLRewriter === 'function') {
+    let sawRobotsMeta = false;
     const rewritten = new HTMLRewriter()
       .on('title', {
         element(el) {
@@ -72,6 +169,19 @@ export async function onRequestGet(context) {
       .on('link[rel="canonical"]', {
         element(el) {
           el.setAttribute('href', canonicalUrl);
+        }
+      })
+      .on('meta[name="robots"]', {
+        element(el) {
+          sawRobotsMeta = true;
+          el.setAttribute('content', 'noindex, nofollow');
+        }
+      })
+      .on('head', {
+        element(el) {
+          if (!sawRobotsMeta) {
+            el.append('<meta name="robots" content="noindex, nofollow">', { html: true });
+          }
         }
       })
       .on('meta[name="description"]', {
@@ -97,11 +207,12 @@ export async function onRequestGet(context) {
       .transform(assetRes);
 
     const headers = new Headers(rewritten.headers);
-    headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
+    for (const [k, v] of Object.entries(secHeaders)) {
+      headers.set(k, v);
+    }
     return new Response(rewritten.body, { status: rewritten.status, headers });
   }
 
-  // Fallback string rewrite for Node test environments without HTMLRewriter
   let html = await assetRes.text();
   const safeTitle = escapeHtmlAttr(title);
   const safeDesc = escapeHtmlAttr(description);
@@ -116,11 +227,14 @@ export async function onRequestGet(context) {
     .replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, `<meta property="og:url" content="${safeUrl}"`)
     .replace(/<meta\s+name="twitter:url"\s+content="[^"]*"/i, `<meta name="twitter:url" content="${safeUrl}"`);
 
+  if (/<meta\s+name="robots"\s+content="[^"]*"/i.test(html)) {
+    html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"/i, '<meta name="robots" content="noindex, nofollow"');
+  } else {
+    html = html.replace(/<\/head>/i, '  <meta name="robots" content="noindex, nofollow">\n</head>');
+  }
+
   return new Response(html, {
     status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=60, stale-while-revalidate=600'
-    }
+    headers: secHeaders
   });
 }

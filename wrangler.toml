@@ -5,11 +5,18 @@ name = "nexoraplay"
 pages_build_output_dir = "dist"
 compatibility_date = "2025-11-01"
 
-# D1 Free Tier Database — uncomment after running:
-#   npx wrangler d1 create nexoraplay-db
-#   npx wrangler d1 migrations apply nexoraplay-db --remote
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "nexoraplay-db"
-# database_id = "<REPLACE_WITH_D1_DATABASE_ID>"
-# migrations_dir = "migrations"
+# Cloudflare D1 Binding (shared across local Miniflare dev & production Pages)
+# Production provisioning checklist:
+#   1. npx wrangler d1 create nexoraplay-db
+#   2. Replace database_id below with the provisioned D1 UUID
+#   3. npx wrangler d1 migrations apply nexoraplay-db --remote
+#   4. npx wrangler pages secret put RUN_HMAC_SECRET
+#   5. npx wrangler pages secret put RATE_LIMIT_SALT
+# Local Miniflare dev:
+#   npx wrangler d1 migrations apply nexoraplay-db --local
+#   npx wrangler pages dev dist
+[[d1_databases]]
+binding = "DB"
+database_name = "nexoraplay-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
