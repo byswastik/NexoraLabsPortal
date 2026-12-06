@@ -56,11 +56,6 @@ const MIME_TYPES = {
 function startDistServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      if (req.url === '/api/telemetry' && req.method === 'POST') {
-        res.writeHead(204);
-        res.end();
-        return;
-      }
       const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
       const cleaned = reqPath.replace(/^\/+/, '');
       const candidates = reqPath === '/'
@@ -251,7 +246,7 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
         };
       });
 
-      assert.ok(probe.bannerVisible, `Cold visit to / (${vp.width}x${vp.height}) must display #nexora-consent-banner`);
+      assert.strictEqual(probe.bannerVisible, false, `Cold visit to / (${vp.width}x${vp.height}) must NOT auto-pop #nexora-consent-banner`);
       assert.ok(probe.cls <= 0.02, `Cold / (${vp.width}x${vp.height}) CLS (${probe.cls}) must be <= 0.02`);
       assert.equal(probe.missingDims.length, 0, `Zero <img> elements on / may lack width/height (found: ${probe.missingDims.join(', ')})`);
       assert.equal(probe.lazyAboveFoldCount, 0, `Zero above-the-fold images on / (${vp.width}x${vp.height}) may use loading="lazy"`);
@@ -285,7 +280,7 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       }));
 
       assert.ok(probe.hasOnGamePage, 'body.on-game-page must be active on /game/neon-drift-3d');
-      assert.ok(probe.bannerVisible, 'Cold visit to /game/neon-drift-3d must display #nexora-consent-banner');
+      assert.strictEqual(probe.bannerVisible, false, 'Cold visit to /game/neon-drift-3d must NOT auto-pop #nexora-consent-banner');
       assert.ok(probe.cls <= 0.02, `Cold /game/neon-drift-3d (${vp.width}x${vp.height}) CLS (${probe.cls}) must be <= 0.02`);
       assert.ok(!loadedJs.some(f => f.startsWith('view-home.')), `/game/neon-drift-3d (${vp.width}x${vp.height}) must NOT download view-home chunk`);
 

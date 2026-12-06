@@ -250,6 +250,12 @@ function analyzeGame(slug, htmlContent, gameDir) {
   const hasTouchMetaOrAction = /(?:viewport|touch-action|touchControls|virtualStick|touchBtn)/i.test(strippedHtml) || /\btouchAction\b|passive:\s*false/.test(inlineCleanCode);
   const mobileTouchPass = hasTouchListeners && hasTouchMetaOrAction;
 
+  // 8. Clean SDK Telemetry (zero raw un-nonced window.parent.postMessage) & Zero Trademarked Titles
+  const titleMatch = strippedHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const htmlTitle = titleMatch ? titleMatch[1].trim() : '';
+  const hasCleanTitle = !/(tetris|outrun|retro\s*bowl|level\s*devil|hoplite)/i.test(htmlTitle);
+  const hasRawParentPostMessage = /\b(?:window\.)?parent\.postMessage\s*\(/.test(inlineCleanCode);
+
   const score = [
     webAudioPass,
     particlesPass,
@@ -268,6 +274,9 @@ function analyzeGame(slug, htmlContent, gameDir) {
     runtimeCheck,
     strippedHtml,
     inlineCleanCode,
+    htmlTitle,
+    hasCleanTitle,
+    hasRawParentPostMessage,
     webAudio: webAudioPass,
     particles: particlesPass,
     screenShake: screenShakePass,
@@ -437,12 +446,16 @@ async function run() {
   // T2.06: Universal Web Audio / .ogg stem presence across catalog
   runner.assert(passCounts.webAudio === catalogCount, 'T2.06: 100% of catalog games utilize procedural WebAudio synthesizers or bundled .ogg stems with mute sync', `Found ${passCounts.webAudio}/${catalogCount}`);
 
-  // T2.07: Destruction & live purge verification across all 16 games
+  // T2.07: Destruction & live purge + zero raw un-nonced postMessage / trademarked title verification across all 16 games
   const purgeCompliant = gamesData.filter(g => {
     const hasHandler = /\bNEXORA_DESTROY_GAME\b|\bNexoraSDK\b/.test(g.inlineCleanCode) || /nexora-sdk\.js/.test(g.strippedHtml);
     return hasHandler && g.runtimeCheck.success && g.runtimeCheck.unclosedAudio === 0;
   });
   runner.assert(purgeCompliant.length === catalogCount, 'T2.07: 100% of catalog games execute cleanly and close AudioContexts on NEXORA_DESTROY_GAME', `Found ${purgeCompliant.length}/${catalogCount}`);
+  const rawPostMsgGames = gamesData.filter(g => g.hasRawParentPostMessage).map(g => g.slug);
+  runner.assert(rawPostMsgGames.length === 0, 'T2.07b: Zero raw un-nonced window.parent.postMessage calls across active games', `Offenders: ${rawPostMsgGames.join(', ')}`);
+  const trademarkGames = gamesData.filter(g => !g.hasCleanTitle).map(g => `${g.slug}("${g.htmlTitle}")`);
+  runner.assert(trademarkGames.length === 0, 'T2.07c: Zero protected trademark terms in active game HTML <title> tags', `Offenders: ${trademarkGames.join(', ')}`);
 
   // T2.08: Touch listeners configure passive: false where preventDefault is required
   runner.assert(passCounts.mobileTouch === catalogCount, 'T2.08: Dual-input bindings cover both desktop keyboard and mobile touch surfaces', `${catalogCount - passCounts.mobileTouch} games missing touch`);

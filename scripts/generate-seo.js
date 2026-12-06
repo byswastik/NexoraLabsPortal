@@ -12,6 +12,7 @@ import { GAMES_DATABASE, TAGS_METADATA, getTagDetails } from '../portal/metadata
 import { SITE_CONFIG } from '../site.config.js';
 import { generateGameSchema, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
+import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
 import { renderHeader } from '../portal/components/Header.js';
 import { renderFooter } from '../portal/components/Footer.js';
@@ -64,11 +65,11 @@ function generateSitemap() {
 ${buildHreflangLinks('/')}  </url>
 `;
 
-  // Render static legal pages
+  // Render static legal pages with build date <lastmod>
   legalPages.forEach(page => {
     xml += `  <url>
     <loc>${domain}/${page}</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
 ${buildHreflangLinks(`/${page}`)}  </url>\n`;
@@ -146,10 +147,11 @@ Allow: /
 Allow: /games/active/
 Allow: /games/shared/
 Allow: /assets/
-Allow: /portal/
 Disallow: /search
 Disallow: /search?*
 Disallow: /favorites
+Disallow: /c/
+Disallow: /cartridge/
 Disallow: /_archive/
 
 # Sitemap index
@@ -209,9 +211,15 @@ function syncGamesDirectory() {
   const gamesDest = path.join(rootDir, 'dist', 'games');
 
   try {
-    copyFolderRecursiveSync(gamesSrc, gamesDest);
+    // Never leak games/templates/ into production dist/games/
+    const templatesDest = path.join(gamesDest, 'templates');
+    if (fs.existsSync(templatesDest)) {
+      fs.rmSync(templatesDest, { recursive: true, force: true });
+    }
+    copyFolderRecursiveSync(path.join(gamesSrc, 'active'), path.join(gamesDest, 'active'));
+    copyFolderRecursiveSync(path.join(gamesSrc, 'shared'), path.join(gamesDest, 'shared'));
     injectNoindexToIframeGames(path.join(gamesDest, 'active'));
-    console.log('[ Games Sync ] Games directory mirrored to /dist/games with noindex crawler isolation.');
+    console.log('[ Games Sync ] games/active and games/shared mirrored to /dist/games (templates excluded, noindex active).');
   } catch (err) {
     console.error('Failed to mirror games directory to dist:', err);
   }
@@ -229,9 +237,9 @@ function syncServiceWorker() {
       const distAssetsDir = path.join(rootDir, 'dist', 'assets');
       if (fs.existsSync(distAssetsDir)) {
         // Precache all critical route chunks (main, metadata, view-player, view-home, etc.)
-        const assetFiles = fs.readdirSync(distAssetsDir).filter(f => {
-          return /\.(js|css)$/.test(f) && !f.includes('.map');
-        });
+        const assetFiles = fs.readdirSync(distAssetsDir)
+          .filter(f => /\.(js|css)$/.test(f) && !f.includes('.map'))
+          .sort();
         const extraAssets = assetFiles.map(f => `  '/assets/${f}'`);
         // Strip unbundled dev paths from production sw.js
         swContent = swContent.replace(/\s*'\/(?:portal\/[^\r\n']+|styles\/[^\r\n']+)',?/g, '');
@@ -276,63 +284,18 @@ function getLegalPageContent(section, loc = 'en') {
   const backLabel = i18n.t('seo.breadcrumb_back');
   const lastUpdated = i18n.t('seo.last_updated');
 
-  const bodyMap = {
-    privacy: `
-      <h2>1. Introduction & Overview</h2>
-      <p>NexoraPlay ("we", "us", or "our") operates the instant browser gaming platform at <strong>nexoraplay.com</strong>. We respect your privacy and are committed to protecting it in accordance with applicable data protection laws, including GDPR, UK GDPR, CCPA, and COPPA.</p>
-      <p>NexoraPlay is designed to minimize data collection. You can play all 16 curated games on our platform without creating an account, submitting an email address, or transmitting personal credentials.</p>
-      <h2>2. Information Stored Locally</h2>
-      <p>To provide high-performance game state, personal records, and volume settings, our platform stores small key-value data directly in your browser's local storage. This data never leaves your device.</p>
-      <h2>3. Game Sandboxing & Security</h2>
-      <p>All catalog games on NexoraPlay execute within isolated browser iframe sandboxes. Games cannot access your camera, microphone, geolocation, or parent portal credentials.</p>
-      <h2>4. Advertising & Consent Management</h2>
-      <p>We work with privacy-conscious ad networks and support Google-certified CMP controls. You can update your consent settings at any time via the Cookie Settings link in the footer.</p>
-      <h2>5. Children's Privacy</h2>
-      <p>NexoraPlay is family-friendly and kid-safe by design. We do not knowingly collect personal identifiable information from children under 13. For any inquiries, contact <a href="mailto:privacy@nexoraplay.com">privacy@nexoraplay.com</a>.</p>
-    `,
-    terms: `
-      <h2>1. Acceptance of Terms</h2>
-      <p>By accessing NexoraPlay (nexoraplay.com), you agree to be bound by these Terms of Service and all applicable digital laws and regulations.</p>
-      <h2>2. Permitted Use</h2>
-      <p>NexoraPlay grants you a revocable, personal, non-commercial entertainment license to play games hosted on the platform via modern web browsers.</p>
-      <h2>3. Intellectual Property Rights</h2>
-      <p>All platform software, user interface design, visual branding, audio generators, and original games are proprietary creations of NexoraPlay or distributed under authorized agreements.</p>
-      <h2>4. Disclaimer & Limitation of Liability</h2>
-      <p>The platform and games are provided on an "AS IS" and "AS AVAILABLE" basis without warranties of any kind.</p>
-    `,
-    about: `
-      <h2>The NexoraPlay Mission</h2>
-      <p>NexoraPlay was founded with a clear conviction: <strong>web games should be fast, responsive, and instantly playable on any screen without friction</strong>.</p>
-      <div class="prerender-pillars-grid">
-        <div class="prerender-pillar-card">
-          <h3>⚡ Sub-Second Boot Times</h3>
-          <p>Native HTML5 Canvas and lightweight WebGL rendering that boots under 500 milliseconds.</p>
-        </div>
-        <div class="prerender-pillar-card">
-          <h3>🛡️ Safe Sandboxed Runtimes</h3>
-          <p>Every game executes within an isolated iframe sandbox with automatic lifecycle memory cleanup.</p>
-        </div>
-        <div class="prerender-pillar-card">
-          <h3>📱 True Responsive Play</h3>
-          <p>Precision touch controls on smartphones, keyboard/mouse ergonomics on desktop, and tablet layouts.</p>
-        </div>
-      </div>
-    `,
-    contact: `
-      <h2>Get In Touch</h2>
-      <p>Whether you have feedback on a game, want to report a bug, or are an independent game developer, we'd love to hear from you.</p>
-      <ul class="prerender-contact-list">
-        <li>General Support: <a href="mailto:support@nexoraplay.com">support@nexoraplay.com</a></li>
-        <li>Developer Submissions: <a href="mailto:developers@nexoraplay.com">developers@nexoraplay.com</a></li>
-        <li>Legal & DMCA Notices: <a href="mailto:dmca@nexoraplay.com">dmca@nexoraplay.com</a></li>
-      </ul>
-    `,
-    dmca: `
-      <h2>DMCA Copyright Policy & Takedown Notices</h2>
-      <p>NexoraPlay adheres strictly to the Digital Millennium Copyright Act (17 U.S.C. § 512, "DMCA"). It is our policy to promptly respond to clear notices of alleged copyright infringement.</p>
-      <p>To file a notice, email our Designated Agent at <a href="mailto:dmca@nexoraplay.com">dmca@nexoraplay.com</a> with the subject "DMCA Takedown Notice" and the specific URL and ownership documentation.</p>
-    `
-  };
+  let legalBodyHtml = '';
+  const prevWindow = globalThis.window;
+  if (typeof globalThis.window === 'undefined') {
+    globalThis.window = { location: { pathname: `/${section}` } };
+  }
+  try {
+    const legalView = new LegalView({ section }, null);
+    legalBodyHtml = legalView.renderSectionContent();
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
 
   return `
     <main class="page-container legal-page-container prerender-shell prerender-shell--narrow">
@@ -341,8 +304,8 @@ function getLegalPageContent(section, loc = 'en') {
       </nav>
       <h1 class="prerender-title">${escapeHtml(sectionTitle)}</h1>
       <p class="prerender-subtitle">${escapeHtml(lastUpdated)}</p>
-      <div class="prerender-surface">
-        ${bodyMap[section] || bodyMap.privacy}
+      <div class="prerender-surface glass-panel legal-content-card">
+        ${legalBodyHtml}
       </div>
     </main>
   `;
@@ -997,7 +960,8 @@ async function generatePreRenderedRoutes() {
   console.log(`[ Pre-render ] dist/index.html and localized homepages compiled with ${GAMES_DATABASE.length} instant-boot game cards.`);
 
   const totalGames = GAMES_DATABASE.length;
-  console.log(`[ Pre-render ] ${totalGames * LOCALES.length} game routes (${totalGames}x${LOCALES.length}), 32 category routes (4x8), 64 tag routes (8x8), 40 legal pages (5x8), search, favorites, and 8 homepages pre-rendered successfully across all 8 locales.`);
+  const locCount = LOCALES.length;
+  console.log(`[ Pre-render ] ${totalGames * locCount} game routes (${totalGames}x${locCount}), ${categories.length * locCount} category routes (${categories.length}x${locCount}), ${Object.keys(TAGS_METADATA).length * locCount} tag routes (${Object.keys(TAGS_METADATA).length}x${locCount}), ${legalPages.length * locCount} legal pages (${legalPages.length}x${locCount}), search, favorites, and ${locCount} homepages pre-rendered successfully across all ${locCount} locales.`);
 }
 
 // Fire automation triggers

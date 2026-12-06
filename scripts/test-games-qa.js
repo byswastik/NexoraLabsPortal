@@ -105,18 +105,26 @@ gameDirs.forEach(slug => {
   const cleanInlineCode = inlineScripts.map(s => stripJsComments(s.code)).join('\n');
 
   // Verify real functional contract binding (comment-stripped)
-  const hasSdkInitOrReady = /\bNexoraSDK\.(?:init|ready|gameOver|submitScore|saveHighScore)\b|\bNEXORA_SDK_READY\b/.test(cleanInlineCode);
+  const hasSdkInitOrReady = /\bNexoraSDK\.(?:init|ready|gameReady|gameOver|levelComplete|reportScore|submitScore|saveHighScore)\b|\bNEXORA_(?:SDK|GAME)_READY\b/.test(cleanInlineCode);
   const hasDestroyContract = /\bNEXORA_DESTROY_GAME\b|\bNexoraSDK\.onDestroy\b|\.destroy\s*\(|\baddEventListener\s*\(\s*['"]message['"]/.test(cleanInlineCode) || includesSdkScript;
   const hasAudioContract = /\b(?:AudioContext|webkitAudioContext)\b|\bNexoraSDK\.audio\b|\bNexoraAudioEngine\b|\bNexoraAudio\b/.test(cleanInlineCode);
   assert(hasSdkInitOrReady, `[${slug}] SDK Handshake & Initialization (comment-stripped)`);
   assert(hasAudioContract, `[${slug}] Audio Engine Integration & Mute Sync (comment-stripped)`);
   assert(hasDestroyContract, `[${slug}] SDK Memory Purge & Destroy Handler (comment-stripped)`);
 
-  // D. Score and XP Reporting (comment-stripped)
-  const hasScoreSubmit = /\bNexoraSDK\.(?:submitScore|saveHighScore)\b|\bNEXORA_HIGHSCORE\b|\bNEXORA_SUBMIT_SCORE\b/.test(cleanInlineCode);
+  // D. Score and XP Reporting (comment-stripped) & Zero Raw Un-Nonced postMessage / Trademarks
+  const hasScoreSubmit = /\bNexoraSDK\.(?:gameOver|levelComplete|reportScore|submitScore|saveHighScore)\b|\bNEXORA_HIGHSCORE\b|\bNEXORA_SUBMIT_SCORE\b/.test(cleanInlineCode);
   const hasGameOver = /\bNexoraSDK\.(?:gameOver|levelComplete)\b|\bNEXORA_GAME_OVER\b|\bNEXORA_GAME_XP\b/.test(cleanInlineCode);
-  assert(hasScoreSubmit, `[${slug}] Score Sync: NEXORA_HIGHSCORE / submitScore integration`);
-  assert(hasGameOver, `[${slug}] Lifecycle: Game Over / XP reporting`);
+  assert(hasScoreSubmit, `[${slug}] Score Sync: NexoraSDK gameOver/levelComplete/reportScore integration`);
+  assert(hasGameOver, `[${slug}] Lifecycle: Game Over / Level Complete reporting`);
+
+  const hasRawParentPostMessage = /\b(?:window\.)?parent\.postMessage\s*\(/.test(cleanInlineCode);
+  assert(!hasRawParentPostMessage, `[${slug}] Zero raw un-nonced window.parent.postMessage calls (must route via NexoraSDK)`);
+
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const htmlTitle = titleMatch ? titleMatch[1].trim() : '';
+  assert(!/(tetris|outrun|retro\s*bowl|level\s*devil|hoplite)/i.test(htmlTitle),
+    `[${slug}] HTML <title> free of protected trademarks (found: "${htmlTitle}")`);
 
   // E. Live HeadlessSandbox Execution (strict HTML DOM, 60Hz + 120Hz frame stepping, mute + destroy)
   const sandbox = new HeadlessSandbox({ width: 1280, height: 720, html: rawHtml, baseDir: gameDir });

@@ -2,7 +2,7 @@
  * Capture Real Gameplay WebM Hover Loops & Zoomed 3/4 Key Art (Sprint 3)
  *
  * Serves the workspace via a local node:http server on 127.0.0.1:0 and drives
- * each of the 16 curated games in headless Chromium to record:
+ * each curated game in headless Chromium to record:
  *   - public/previews/<id>.webm   (360x270 active gameplay loop, >4 KB & <450 KB)
  *   - public/thumbs/<id>.webp     (400x300 zoomed 78% central focal crop, <40 KB)
  *   - public/thumbs/<id>-lg.webp  (800x600 zoomed 78% central focal crop, <80 KB)
@@ -189,7 +189,7 @@ async function triggerActiveGameplay(page) {
       const text = ((await btn.innerText().catch(() => '')) || '').trim();
       const id = (await btn.getAttribute('id').catch(() => '')) || '';
       if (EXCLUDED_BTN_RE.test(text) || EXCLUDED_BTN_RE.test(id)) continue;
-      await btn.click({ timeout: 1500 }).catch(() => {});
+      await btn.click({ timeout: 1500, force: true }).catch(() => {});
       clicked = true;
       break;
     }
@@ -207,7 +207,7 @@ async function triggerActiveGameplay(page) {
       const id = (await btn.getAttribute('id').catch(() => '')) || '';
       if (EXCLUDED_BTN_RE.test(text) || EXCLUDED_BTN_RE.test(id)) continue;
       if (PREFERRED_BTN_RE.test(text) || PREFERRED_BTN_RE.test(id)) {
-        await btn.click({ timeout: 1500 }).catch(() => {});
+        await btn.click({ timeout: 1500, force: true }).catch(() => {});
         clicked = true;
         break;
       }
@@ -352,22 +352,86 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
       deviceScaleFactor: 1,
       recordVideo: { dir: tempDir, size: { width: 360, height: 270 } }
     });
+    // Hide all menus/HUDs via ?preview=1 + [data-preview-mode="true"] BEFORE first paint so video has 0 Start Menu / button-bar frames
+    await context.addInitScript(() => {
+      try {
+        document.documentElement.setAttribute('data-preview-mode', 'true');
+        const injectPreviewCss = () => {
+          if (document.getElementById('nexora-preview-hide-ui')) return;
+          const style = document.createElement('style');
+          style.id = 'nexora-preview-hide-ui';
+          style.textContent = `
+            [data-preview-mode="true"] #hud,
+            [data-preview-mode="true"] #hud-layer,
+            [data-preview-mode="true"] #hud-stack,
+            [data-preview-mode="true"] #hud-dock,
+            [data-preview-mode="true"] #ui-hud,
+            [data-preview-mode="true"] .hud,
+            [data-preview-mode="true"] .hud-bar,
+            [data-preview-mode="true"] .hud-header,
+            [data-preview-mode="true"] .hud-dock,
+            [data-preview-mode="true"] .hud-panel,
+            [data-preview-mode="true"] .hud-top,
+            [data-preview-mode="true"] .hud-scoreboard,
+            [data-preview-mode="true"] .hud-pill,
+            [data-preview-mode="true"] .hud-buttons,
+            [data-preview-mode="true"] .hud-actions,
+            [data-preview-mode="true"] .hud-btn-group,
+            [data-preview-mode="true"] .hud-controls,
+            [data-preview-mode="true"] .hud-stats,
+            [data-preview-mode="true"] .hud-stats-group,
+            [data-preview-mode="true"] .stats-bar,
+            [data-preview-mode="true"] .top-bar,
+            [data-preview-mode="true"] .controls-bar,
+            [data-preview-mode="true"] #controls,
+            [data-preview-mode="true"] #control-panel,
+            [data-preview-mode="true"] #controls-dock,
+            [data-preview-mode="true"] .ability-bar,
+            [data-preview-mode="true"] #abilityBar,
+            [data-preview-mode="true"] .action-bar,
+            [data-preview-mode="true"] #action-bar,
+            [data-preview-mode="true"] #playbookOverlay,
+            [data-preview-mode="true"] #playSelect,
+            [data-preview-mode="true"] #fgOverlay,
+            [data-preview-mode="true"] #boss-bar,
+            [data-preview-mode="true"] #bossHud,
+            [data-preview-mode="true"] #nitro-container,
+            [data-preview-mode="true"] #gauntlet-pill,
+            [data-preview-mode="true"] #shared-challenge-banner,
+            [data-preview-mode="true"] #shared-puzzle-banner,
+            [data-preview-mode="true"] #mobile-controls,
+            [data-preview-mode="true"] #touch-thumbstick-zone,
+            [data-preview-mode="true"] #touchControls,
+            [data-preview-mode="true"] .touch-controls,
+            [data-preview-mode="true"] .mobile-controls,
+            [data-preview-mode="true"] .dpad,
+            [data-preview-mode="true"] .modal-overlay,
+            [data-preview-mode="true"] .overlay-modal,
+            [data-preview-mode="true"] .screen-overlay,
+            [data-preview-mode="true"] #start-modal,
+            [data-preview-mode="true"] #startModal,
+            [data-preview-mode="true"] #modal-start,
+            [data-preview-mode="true"] #overlay,
+            [data-preview-mode="true"] .overlay {
+              opacity: 0 !important;
+              visibility: hidden !important;
+              pointer-events: none !important;
+            }
+          `;
+          (document.head || document.documentElement).appendChild(style);
+        };
+        injectPreviewCss();
+        document.addEventListener('DOMContentLoaded', injectPreviewCss, { once: true });
+      } catch (_) {}
+    });
     page = await context.newPage();
 
-    const gameUrl = `${baseUrl}/games/active/${game.id}/index.html`;
+    const gameUrl = `${baseUrl}/games/active/${game.id}/index.html?preview=1`;
     await page.goto(gameUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await page.waitForTimeout(550);
+    await page.waitForTimeout(180);
 
     await triggerActiveGameplay(page);
-    await page.addStyleTag({
-      content: `
-        #hud, .hud, .hud-bar, .hud-header, #nitro-container, #gauntlet-pill,
-        #mobile-controls, #touch-thumbstick-zone, .touch-controls, .mobile-controls {
-          opacity: 0 !important;
-          pointer-events: none !important;
-        }
-      `
-    }).catch(() => {});
+    await page.waitForTimeout(220);
     const midActionPng = await simulateActiveGameplayAndCaptureMidFrame(page, durationScale);
 
     const stdWebp = await encodeCroppedWebp(helperPage, midActionPng, 400, 300, 40 * 1024);
@@ -453,8 +517,8 @@ async function verifyOutputs(games) {
 }
 
 async function main() {
-  if (!Array.isArray(GAMES_DATABASE) || GAMES_DATABASE.length !== 16) {
-    throw new Error(`Expected 16 curated games, got ${GAMES_DATABASE?.length}`);
+  if (!Array.isArray(GAMES_DATABASE) || GAMES_DATABASE.length === 0) {
+    throw new Error(`Expected curated games in GAMES_DATABASE, got ${GAMES_DATABASE?.length}`);
   }
 
   fs.mkdirSync(PREVIEWS_DIR, { recursive: true });
@@ -487,8 +551,8 @@ async function main() {
       );
     }
 
-    await verifyOutputs(GAMES_DATABASE);
-    console.log('Verified all 16 .webm previews and 32 .webp thumbnails successfully.');
+    await verifyOutputs(targetGames);
+    console.log(`Verified ${targetGames.length} .webm previews and ${targetGames.length * 2} .webp thumbnails successfully.`);
   } finally {
     await helperContext.close().catch(() => {});
     await browser.close().catch(() => {});

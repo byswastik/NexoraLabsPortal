@@ -37,11 +37,11 @@ console.log('===============================================================\n')
 
 // ── 1. Search Relevance, Typo Bridging, False-Positive & i18n Recall ──────────
 await runCheck('DEF-40-01 & DEF-40-02: fuzzySearch eliminates false positives and resolves typos, 2P, offline & i18n queries', () => {
-  // "tetris" must rank block games cleanly without Grand Slam Tennis false positive
-  const tetris = fuzzySearch('tetris', GAMES_DATABASE);
-  assert(tetris.length >= 2, '"tetris" must match block puzzle titles');
-  assert(!tetris.some(r => r.game.id === 'synthwave-tennis'), '"tetris" must NOT match synthwave-tennis');
-  assert.strictEqual(tetris[0].game.id, 'retro-blocks', '"tetris" #1 must be retro-blocks');
+  // "blocks" must rank block puzzle games cleanly without Grand Slam Tennis false positive (zero trademark aliases)
+  const blocks = fuzzySearch('blocks', GAMES_DATABASE);
+  assert(blocks.length >= 2, '"blocks" must match block puzzle titles');
+  assert(!blocks.some(r => r.game.id === 'synthwave-tennis'), '"blocks" must NOT match synthwave-tennis');
+  assert.strictEqual(blocks[0].game.id, 'retro-blocks', '"blocks" #1 must be retro-blocks');
 
   // "ping" and "tennis" must rank Grand Slam Tennis #1 with 0 description mid-word noise
   const ping = fuzzySearch('ping', GAMES_DATABASE);
@@ -222,7 +222,7 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#home-game-grid .game-card');
     const allCount = (await page.textContent('.category-pill-tab[data-cat="all"] .cat-pill-count')).trim();
-    assert.strictEqual(allCount, '16', 'ALL GAMES badge must display 16');
+    assert.strictEqual(allCount, String(GAMES_DATABASE.length), `ALL GAMES badge must display ${GAMES_DATABASE.length}`);
 
     // Wait briefly for IntersectionObserver Prefetcher fetches on initial viewport cards
     await page.waitForTimeout(350);

@@ -21,7 +21,6 @@ const PRECACHE_SHELL = [
   '/index.html',
   '/offline.html',
   '/manifest.webmanifest',
-  '/manifest.json',
   '/favicon.svg',
   '/assets/logo-sm.webp',
   '/assets/logo.png',
@@ -30,10 +29,7 @@ const PRECACHE_SHELL = [
   '/fonts/jetbrains-mono-latin.woff2',
   '/assets/logos/icon-192.png',
   '/assets/logos/icon-maskable-192.png',
-  '/assets/logos/icon-512.png',
-  '/assets/logos/icon-maskable-512.png',
   '/assets/logos/apple-touch-icon.png',
-  '/assets/logos/og-image.png',
   '/portal/main.js',
   '/portal/pages/Home.js',
   '/portal/pages/GamePlayer.js',
@@ -43,9 +39,6 @@ const PRECACHE_SHELL = [
 const PRECACHE_SHARED = [
   '/games/shared/nexora-sdk.js',
   '/games/shared/protocol.js',
-  '/games/shared/nexora-audio.js',
-  '/games/shared/nexora-juice.js',
-  '/games/shared/nexora-touch.js',
   '/games/shared/nexora-engine.js',
   '/games/shared/nexora-game-ui.css',
   '/games/shared/vendor/matter.min.js'
@@ -65,22 +58,36 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// ── 2. Activate Lifecycle: Purge ONLY Obsolete Shell Caches & Enable Nav Preload ──
+// ── 2. Activate Lifecycle: Preserve N-1 Shell Cache While Live Tabs Open & Enable Nav Preload ──
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    Promise.all([
-      self.registration.navigationPreload ? self.registration.navigationPreload.enable() : Promise.resolve(),
-      caches.keys().then((keys) => {
-        return Promise.all(
-          keys.map((key) => {
-            // Preserve GAMES_CACHE, SHARED_CACHE, and THUMBS_CACHE; only purge old shell caches!
-            if (key.startsWith('nexora-shell-') && key !== SHELL_CACHE) {
-              return caches.delete(key);
-            }
-          })
-        );
-      })
-    ]).then(() => self.clients.claim())
+    (async () => {
+      if (self.registration && self.registration.navigationPreload) {
+        await self.registration.navigationPreload.enable();
+      }
+      const activeClients = (self.clients && typeof self.clients.matchAll === 'function')
+        ? await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+        : [];
+      const keys = await caches.keys();
+      const oldShellKeys = keys.filter((key) => key.startsWith('nexora-shell-') && key !== SHELL_CACHE);
+      // Preserve the immediate previous shell cache (N-1) so live open tabs keep resolving their hashed lazy chunks.
+      const preservedPrevShell = (activeClients.length > 0 && oldShellKeys.length > 0)
+        ? oldShellKeys[oldShellKeys.length - 1]
+        : null;
+
+      await Promise.all(
+        oldShellKeys.map((key) => {
+          if (key !== preservedPrevShell) {
+            return caches.delete(key);
+          }
+          return Promise.resolve(false);
+        })
+      );
+
+      if (self.clients && typeof self.clients.claim === 'function') {
+        await self.clients.claim();
+      }
+    })()
   );
 });
 
@@ -316,10 +323,31 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate' || req.headers.get('Accept')?.includes('text/html')) {
     event.respondWith(
       (async () => {
-        // 1. Check exact cached route (never mask uncached routes/locales with English '/')
-        let cachedShell = await caches.match(req);
+        const shellCache = await caches.open(SHELL_CACHE);
+        // 1. Check exact cached route in active SHELL_CACHE first
+        let cachedShell = await shellCache.match(req);
         if (!cachedShell && (url.pathname === '/' || url.pathname === '/index.html')) {
-          cachedShell = await caches.match('/');
+          cachedShell = (await shellCache.match('/')) || (await shellCache.match('/index.html'));
+        }
+        // Offline /game/<slug> SPA fallback: use cached '/' SPA shell BEFORE /offline.html
+        if (!cachedShell) {
+          const gameRouteMatch = url.pathname.match(/^\/(?:([a-z]{2}(?:-[a-z]{2})?)\/)?game\/([a-z0-9-]+)\/?$/i);
+          if (gameRouteMatch) {
+            const localePrefix = gameRouteMatch[1] ? gameRouteMatch[1].toLowerCase() : null;
+            const gameSlug = gameRouteMatch[2];
+            if (!localePrefix) {
+              cachedShell = (await shellCache.match('/')) || (await shellCache.match('/index.html'));
+            } else {
+              cachedShell = await shellCache.match(`/${localePrefix}`);
+              if (!cachedShell) {
+                const gamesCache = await caches.open(GAMES_CACHE);
+                const hasCachedGame = await gamesCache.match(`/games/active/${gameSlug}/index.html`, { ignoreSearch: true });
+                if (hasCachedGame) {
+                  cachedShell = (await shellCache.match('/')) || (await shellCache.match('/index.html'));
+                }
+              }
+            }
+          }
         }
 
         // 2. Background revalidation promise using Navigation Preload if available with Lie-Fi protection
@@ -359,7 +387,7 @@ self.addEventListener('fetch', (event) => {
         // If cold cache, wait for network or fall back to offline page
         const networkRes = await fetchPromise;
         if (networkRes) return networkRes;
-        return (await caches.match('/offline.html')) || new Response('Offline', { status: 503 });
+        return (await shellCache.match('/offline.html')) || (await caches.match('/offline.html')) || new Response('Offline', { status: 503 });
       })()
     );
     return;
@@ -408,7 +436,9 @@ self.addEventListener('fetch', (event) => {
 
   // Route D: Core Application Bundles (/assets/*) & Static Shell Resources
   event.respondWith(
-    caches.match(req).then((cached) => {
+    (async () => {
+      const shellCache = await caches.open(SHELL_CACHE);
+      const cached = (await shellCache.match(req)) || (await caches.match(req));
       if (cached) return cached;
       return fetch(req).then(async (networkRes) => {
         if (networkRes && networkRes.status === 200) {
@@ -429,9 +459,9 @@ self.addEventListener('fetch', (event) => {
             headers: { 'Content-Type': 'text/css' }
           });
         }
-        const offlinePage = await caches.match('/offline.html');
+        const offlinePage = (await shellCache.match('/offline.html')) || (await caches.match('/offline.html'));
         return offlinePage || new Response('Offline', { status: 503 });
       });
-    })
+    })()
   );
 });

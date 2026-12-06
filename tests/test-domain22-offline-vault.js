@@ -1,7 +1,7 @@
 /**
  * Behavioral & Runtime Verification Suite for Domain 22: Offline Vault, Service Worker & PWA Architecture
- * Evaluates sw.js / public/sw.js inside a mock ServiceWorkerGlobalScope VM, executes real exports
- * from PwaPrompt.js, Prefetcher, HomeView, offline.html, manifests, and vite.config.js build plugin.
+ * Evaluates sw.js inside a mock ServiceWorkerGlobalScope VM, executes real exports
+ * from PwaPrompt.js, Prefetcher, HomeView, offline.html, manifest.webmanifest, and vite.config.js build plugin.
  */
 
 import assert from 'node:assert/strict';
@@ -242,28 +242,44 @@ function createServiceWorkerHarness(swPath) {
   };
 }
 
-// 1. Live ServiceWorkerGlobalScope execution for sw.js and public/sw.js
-for (const swPath of ['sw.js', 'public/sw.js']) {
+// 1. Live ServiceWorkerGlobalScope execution for single sw.js (public/sw.js removed)
+assert.strictEqual(fs.existsSync('public/sw.js'), false, 'Duplicate public/sw.js must be deleted');
+for (const swPath of ['sw.js']) {
   const sw = createServiceWorkerHarness(swPath);
 
-  // 1a. Install caches shell & shared engines (including matter.min.js, nexora-audio/juice/touch)
+  // 1a. Install caches lean shell & active shared engines (no og-image, 512px icons, manifest.json, rapier3d, or dead shared modules)
   await sw.dispatchLifecycle('install');
   assert.strictEqual(sw.getFlags().skipWaitingCalled, true, `${swPath}: install must call self.skipWaiting()`);
+  const shellInstallBucket = sw.cacheMap.get('nexora-shell-v2.3.0');
+  assert(shellInstallBucket, `${swPath}: must populate SHELL_CACHE (nexora-shell-v2.3.0)`);
+  const shellInstallKeys = await shellInstallBucket.keys();
+  for (const excludedShell of ['og-image.png', 'icon-512.png', 'icon-maskable-512.png', 'manifest.json']) {
+    assert(!shellInstallKeys.some(k => k.includes(excludedShell)), `${swPath}: install must NOT precache ${excludedShell}`);
+  }
   const sharedBucket = sw.cacheMap.get('nexora-shared-v2');
   assert(sharedBucket, `${swPath}: must populate SHARED_CACHE (nexora-shared-v2)`);
   const sharedKeys = await sharedBucket.keys();
-  for (const required of ['matter.min.js', 'nexora-audio.js', 'nexora-juice.js', 'nexora-touch.js', 'nexora-sdk.js', 'nexora-engine.js']) {
+  for (const required of ['matter.min.js', 'nexora-sdk.js', 'nexora-engine.js', 'protocol.js', 'nexora-game-ui.css']) {
     assert(sharedKeys.some(k => k.includes(required)), `${swPath}: install must precache ${required}`);
   }
+  for (const excludedShared of ['nexora-audio.js', 'nexora-juice.js', 'nexora-touch.js', 'rapier3d-compat.mjs']) {
+    assert(!sharedKeys.some(k => k.includes(excludedShared)), `${swPath}: install must NOT precache dead/unused ${excludedShared}`);
+  }
 
-  // 1b. Activate prunes old shell caches while preserving GAMES, SHARED, and THUMBS partitions
+  // 1b. Activate preserves N-1 shell cache while live tabs are open, then prunes all old shells once tabs close
   await sw.ctx.caches.open('nexora-shell-v1.0.0');
+  await sw.ctx.caches.open('nexora-shell-v2.2.0');
   await sw.ctx.caches.open('nexora-games-v1');
   await sw.ctx.caches.open('nexora-thumbs-v1');
+  sw.activeClients.push({ id: 'live-tab-1' });
   await sw.dispatchLifecycle('activate');
   assert.strictEqual(sw.getFlags().clientsClaimCalled, true, `${swPath}: activate must call clients.claim()`);
   assert.strictEqual(sw.getFlags().navPreloadEnabled, true, `${swPath}: activate must enable navigationPreload`);
-  assert(!sw.cacheMap.has('nexora-shell-v1.0.0'), `${swPath}: activate must delete obsolete nexora-shell-* caches`);
+  assert(!sw.cacheMap.has('nexora-shell-v1.0.0'), `${swPath}: activate must prune N-2 shell cache (nexora-shell-v1.0.0)`);
+  assert(sw.cacheMap.has('nexora-shell-v2.2.0'), `${swPath}: activate must preserve N-1 shell cache while live tabs remain open`);
+  sw.activeClients.length = 0;
+  await sw.dispatchLifecycle('activate');
+  assert(!sw.cacheMap.has('nexora-shell-v2.2.0'), `${swPath}: activate must delete obsolete nexora-shell-* caches once 0 tabs are open`);
   assert(sw.cacheMap.has('nexora-games-v1'), `${swPath}: activate must preserve nexora-games-v1`);
   assert(sw.cacheMap.has('nexora-shared-v2'), `${swPath}: activate must preserve nexora-shared-v2`);
   assert(sw.cacheMap.has('nexora-thumbs-v1'), `${swPath}: activate must preserve nexora-thumbs-v1`);
@@ -343,8 +359,15 @@ for (const swPath of ['sw.js', 'public/sw.js']) {
   assert(await gamesBucket.match('https://nexoraplay.com/games/active/quota-test/index.html'),
     `${swPath}: safeCachePut must retry write after clearing THUMBS_CACHE`);
 
-  // 1g. Lie-Fi AbortController navigation timeout falls back to /offline.html when '/' isn't cached
+  // 1g. Offline /game/<slug> falls back to cached '/' BEFORE /offline.html; cold nav falls back to /offline.html
   const shellBucket = sw.cacheMap.get('nexora-shell-v2.3.0');
+  const offlineGameNav = await sw.dispatchFetch('https://nexoraplay.com/game/neon-knight', {
+    mode: 'navigate',
+    accept: 'text/html'
+  });
+  assert.strictEqual(offlineGameNav.response.status, 200);
+  assert.strictEqual(await offlineGameNav.response.text(), 'cached:/', `${swPath}: offline /game/<slug> must fall back to cached '/' SPA shell BEFORE /offline.html`);
+
   await shellBucket.delete('https://nexoraplay.com/');
   await shellBucket.delete('https://nexoraplay.com/index.html');
   let abortedObserved = false;
@@ -362,7 +385,7 @@ for (const swPath of ['sw.js', 'public/sw.js']) {
   assert.strictEqual(coldNav.response.status, 200);
   assert((await coldNav.response.text()).includes('/offline.html'), `${swPath}: timed-out cold navigation must serve /offline.html`);
 }
-console.log('✔ sw.js and public/sw.js runtime ServiceWorker execution verified');
+console.log('✔ sw.js runtime ServiceWorker execution verified (single SW pipeline)');
 
 // 2. Verify offline.html & public/offline.html DOM anchors & embedded script syntax
 for (const filePath of ['offline.html', 'public/offline.html']) {
@@ -621,14 +644,17 @@ console.log('✔ portal/components/PwaPrompt.js runtime behavior verified');
     assert.strictEqual(new Set(msg.urls).size, msg.urls.length, 'syncAllGames payload URLs must be deduplicated');
     assert(msg.urls.includes('/games/shared/vendor/matter.min.js'), 'syncAllGames must include matter.min.js');
     assert(msg.urls.includes('/games/shared/nexora-sdk.js'), 'syncAllGames must include nexora-sdk.js');
+    assert(!msg.urls.some(u => /rapier3d-compat\.mjs|nexora-(?:audio|juice|touch)\.js/.test(u)),
+      'syncAllGames must NOT download unused rapier3d-compat.mjs or deprecated shared audio/juice/touch modules');
   } finally {
     restore();
   }
 }
 console.log('✔ portal/utils/prefetcher.js runtime syncAllGames verified');
 
-// 5. Verify manifest.webmanifest and manifest.json
-for (const manifestPath of ['public/manifest.webmanifest', 'public/manifest.json']) {
+// 5. Verify single manifest.webmanifest (public/manifest.json deleted)
+assert.strictEqual(fs.existsSync('public/manifest.json'), false, 'Duplicate public/manifest.json must be deleted');
+for (const manifestPath of ['public/manifest.webmanifest']) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   assert(manifest.id, `${manifestPath} must specify unique id`);
   assert(Array.isArray(manifest.display_override) && manifest.display_override.length > 0,
@@ -644,7 +670,7 @@ for (const manifestPath of ['public/manifest.webmanifest', 'public/manifest.json
   assert(fs.existsSync(iconPath) && fs.statSync(iconPath).size > 0,
     `${manifestPath} maskable icon path must exist and be non-empty: ${iconPath}`);
 }
-console.log('✔ public/manifest.webmanifest and public/manifest.json verified');
+console.log('✔ public/manifest.webmanifest verified (single manifest)');
 
 // 6. Runtime execution of portal/pages/Home.js offline vault filter & ?filter=offline routing
 {

@@ -41,15 +41,16 @@ try {
   const baseUrl = `http://127.0.0.1:${server.httpServer.address().port}`;
   browser = await chromium.launch({ headless: true });
 
-  // ── 1. ConsentBanner focus restoration, non-zero toggle target & live announcement ─
-  await runTest('DEF-35-01 & DEF-35-10: ConsentBanner restores focus cleanly on Escape & Save Choices, with non-zero checkbox geometry', async () => {
+  // ── 1. Footer Consent Preferences Modal focus restoration, non-zero toggle target & live announcement ─
+  await runTest('DEF-35-01 & DEF-35-10: Footer ConsentModal restores focus cleanly on Escape & Save Choices, with non-zero checkbox geometry', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
     await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
-    await page.waitForSelector('#consent-btn-pref');
+    await page.waitForSelector('button[data-action="open-consent"]');
 
-    // Open modal via Customize -> verify checkbox size -> Escape restores #consent-btn-pref
-    await page.focus('#consent-btn-pref');
+    // Confirm no auto-popped #nexora-consent-banner blocks homepage, open modal via footer button -> Escape restores opener
+    assert.strictEqual(await page.locator('#nexora-consent-banner').count(), 0, 'Homepage must not auto-pop #nexora-consent-banner');
+    await page.focus('button[data-action="open-consent"]');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#nexora-consent-modal');
 
@@ -62,10 +63,10 @@ try {
 
     await page.keyboard.press('Escape');
     await page.waitForTimeout(100);
-    const afterEscId = await page.evaluate(() => document.activeElement?.id);
-    assert.strictEqual(afterEscId, 'consent-btn-pref', 'Escape on ConsentModal must restore focus to #consent-btn-pref');
+    const afterEscIsOpener = await page.evaluate(() => document.activeElement?.matches?.('button[data-action="open-consent"]'));
+    assert.strictEqual(afterEscIsOpener, true, 'Escape on ConsentModal must restore focus to footer [data-action="open-consent"] button');
 
-    // Re-open and click Save Choices (removes banner + modal) -> must NOT drop focus to BODY
+    // Re-open and click Save Choices -> must NOT drop focus to BODY
     await page.keyboard.press('Enter');
     await page.waitForSelector('#modal-btn-save');
     await page.click('#modal-btn-save');

@@ -7,8 +7,8 @@
  * Uses pure Node.js built-ins only (node:fs, node:path, node:zlib, IEEE 802.3 CRC32).
  *
  * Usage:
- *   node scripts/export-syndicate.js          # Exports 5 flagship games
- *   node scripts/export-syndicate.js --all    # Exports all 16 curated games
+ *   node scripts/export-syndicate.js          # Exports flagship games
+ *   node scripts/export-syndicate.js --all    # Exports all curated catalog games
  */
 
 import fs from 'node:fs';
@@ -201,37 +201,42 @@ export function transformSyndicateHtml(rawHtml, target = 'syndicate') {
   return html;
 }
 
-export function exportSyndicate({ all = false, target = 'syndicate', outDir = path.join(rootDir, 'dist-syndicate') } = {}) {
+const TRADEMARKED_TITLE_RE = /(tetris|outrun|retro\s*bowl|level\s*devil|hoplite)/i;
+
+export function assertCleanSyndicateTitle(rawHtml, gameMeta) {
+  const titleMatch = String(rawHtml).match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const htmlTitle = titleMatch ? titleMatch[1].trim() : '';
+  if (TRADEMARKED_TITLE_RE.test(htmlTitle)) {
+    throw new Error(`Syndicate export blocked for "${gameMeta.id}": trademarked HTML <title> "${htmlTitle}"`);
+  }
+  if (TRADEMARKED_TITLE_RE.test(String(gameMeta.title || ''))) {
+    throw new Error(`Syndicate export blocked for "${gameMeta.id}": trademarked catalog title "${gameMeta.title}"`);
+  }
+}
+
+export function exportSyndicate({ all = false, target = 'syndicate', outDir = path.join(rootDir, 'dist-syndicate'), slugs = null } = {}) {
   const cleanTarget = String(target || 'syndicate').toLowerCase();
   if (!VALID_TARGETS.includes(cleanTarget)) {
     throw new Error(`Invalid syndication target "${target}". Valid targets: ${VALID_TARGETS.join(', ')}`);
   }
   fs.mkdirSync(outDir, { recursive: true });
 
-  const targetSlugs = all
-    ? GAMES_DATABASE.map(g => g.id)
-    : DEFAULT_FLAGSHIPS.slice();
+  const targetSlugs = Array.isArray(slugs) && slugs.length > 0
+    ? slugs.slice()
+    : all
+      ? GAMES_DATABASE.map(g => g.id)
+      : DEFAULT_FLAGSHIPS.slice();
 
   const sharedDir = path.join(rootDir, 'games', 'shared');
-  const sharedFiles = collectFilesRecursive(sharedDir).map(({ full, rel }) => {
-    let data = fs.readFileSync(full);
-    if (rel.endsWith('.css')) {
-      const rewrittenCss = data.toString('utf8').replace(/\/fonts\//g, '../fonts/');
-      data = Buffer.from(rewrittenCss, 'utf8');
-    }
-    return { name: `shared/${rel}`, data };
-  });
-
+  const sharedByRel = new Map(
+    collectFilesRecursive(sharedDir).map(({ full, rel }) => [rel, full])
+  );
   const fontsDir = path.join(rootDir, 'public', 'fonts');
-  const fontFiles = fs.existsSync(fontsDir)
-    ? fs.readdirSync(fontsDir)
-        .filter(f => f.endsWith('.woff2'))
-        .sort()
-        .map(f => ({
-          name: `fonts/${f}`,
-          data: fs.readFileSync(path.join(fontsDir, f))
-        }))
-    : [];
+  const availableFonts = new Set(
+    fs.existsSync(fontsDir)
+      ? fs.readdirSync(fontsDir).filter(f => f.endsWith('.woff2')).sort()
+      : []
+  );
 
   const exported = [];
 
@@ -248,9 +253,13 @@ export function exportSyndicate({ all = false, target = 'syndicate', outDir = pa
     }
 
     const rawIndexHtml = fs.readFileSync(indexPath, 'utf8');
+    assertCleanSyndicateTitle(rawIndexHtml, gameMeta);
     const transformedHtml = transformSyndicateHtml(rawIndexHtml, cleanTarget);
     const vendorDir = path.join(rootDir, 'public', 'vendor');
     const referencedVendors = new Set();
+    const referencedShared = new Set();
+    const referencedFonts = new Set();
+
     const collectVendorRefs = (text) => {
       const re = /(?:\.?\/)?vendor\/([A-Za-z0-9_.-]+\.(?:m?js|wasm))/g;
       let m;
@@ -258,7 +267,25 @@ export function exportSyndicate({ all = false, target = 'syndicate', outDir = pa
         referencedVendors.add(m[1]);
       }
     };
+    const collectSharedRefs = (text) => {
+      const re = /(?:\/games\/shared\/|\.\.\/\.\.\/shared\/|\.\/shared\/)([A-Za-z0-9_./-]+\.(?:m?js|css))/g;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const cleanRel = m[1].replace(/^\/+/, '');
+        if (sharedByRel.has(cleanRel)) referencedShared.add(cleanRel);
+      }
+    };
+    const collectFontRefs = (text) => {
+      const re = /(?:\/|\.\.?\/)?fonts\/([A-Za-z0-9_.-]+\.woff2)/g;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        if (availableFonts.has(m[1])) referencedFonts.add(m[1]);
+      }
+    };
+
     collectVendorRefs(rawIndexHtml);
+    collectSharedRefs(rawIndexHtml);
+    collectFontRefs(rawIndexHtml);
 
     const extraLocalFiles = collectFilesRecursive(gameDir)
       .filter(({ rel }) => rel !== 'index.html')
@@ -269,6 +296,8 @@ export function exportSyndicate({ all = false, target = 'syndicate', outDir = pa
           const prefix = depth > 0 ? '../'.repeat(depth) : './';
           let text = data.toString('utf8');
           collectVendorRefs(text);
+          collectSharedRefs(text);
+          collectFontRefs(text);
           text = text
             .replace(/\/vendor\//g, `${prefix}vendor/`)
             .replace(/\/games\/shared\//g, `${prefix}shared/`)
@@ -279,6 +308,39 @@ export function exportSyndicate({ all = false, target = 'syndicate', outDir = pa
         const outName = rel.replace(/\.mjs$/i, '.js');
         return { name: outName, data };
       });
+
+    // Resolve ONLY shared files explicitly referenced by this game (plus transitive refs)
+    const sharedQueue = [...referencedShared].sort();
+    const resolvedShared = new Set();
+    const sharedFiles = [];
+    while (sharedQueue.length > 0) {
+      const rel = sharedQueue.shift();
+      if (resolvedShared.has(rel)) continue;
+      const fullPath = sharedByRel.get(rel);
+      if (!fullPath) continue;
+      resolvedShared.add(rel);
+      let buf = fs.readFileSync(fullPath);
+      if (/\.(?:m?js|css)$/i.test(rel)) {
+        let text = buf.toString('utf8');
+        collectFontRefs(text);
+        collectSharedRefs(text);
+        for (const nextRel of referencedShared) {
+          if (!resolvedShared.has(nextRel)) sharedQueue.push(nextRel);
+        }
+        if (rel.endsWith('.css')) {
+          text = text.replace(/\/fonts\//g, '../fonts/');
+        }
+        buf = Buffer.from(text, 'utf8');
+      }
+      sharedFiles.push({ name: `shared/${rel}`, data: buf });
+    }
+
+    const fontFiles = [...referencedFonts]
+      .sort()
+      .map(f => ({
+        name: `fonts/${f}`,
+        data: fs.readFileSync(path.join(fontsDir, f))
+      }));
 
     // Resolve transitive relative imports among referenced vendor files (e.g., GLTFLoader -> ./three.module.min.js)
     const vendorQueue = [...referencedVendors];

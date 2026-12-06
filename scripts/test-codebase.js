@@ -42,6 +42,8 @@ function collectDeclaredGlobals(jsCode, targetSet) {
   return clean;
 }
 
+const TRADEMARKED_TITLE_RE = /(tetris|outrun|retro\s*bowl|level\s*devil|hoplite)/i;
+
 function resolveExternalScriptPath(srcPath, gameDir) {
   let resolved;
   if (srcPath.startsWith('/')) {
@@ -141,6 +143,7 @@ async function testDatabase() {
 
     assert(typeof id === 'string' && id.trim() !== '', `Game [${title}] id valid`);
     assert(typeof title === 'string' && title.trim() !== '', `Game [${id}] title valid`);
+    assert(!TRADEMARKED_TITLE_RE.test(title), `Game [${id}] catalog title free of protected trademarks: "${title}"`);
     assert(validCategories.includes(category), `Game [${id}] category valid`);
     assert(typeof creator === 'string' && creator.trim() !== '', `Game [${id}] creator valid`);
     assert(typeof description === 'string' && description.length > 10, `Game [${id}] description valid`);
@@ -219,6 +222,11 @@ async function testDatabase() {
       const combinedAllScripts = combinedClean + '\n' + srcScriptTags.map(m => m[1]).join('\n');
       assert(combinedAllScripts.includes('nexora-sdk.js') || /\baddEventListener\s*\(\s*['"]message['"]/.test(combinedClean), `Game [${id}] has message listener or SDK bridge`);
       assert(combinedAllScripts.includes('nexora-sdk.js') || /\bNexoraSDK\b/.test(combinedClean) || /postMessage\s*\(/.test(combinedClean), `Game [${id}] emits portal telemetry`);
+
+      const titleMatch = strippedHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const htmlTitle = titleMatch ? titleMatch[1].trim() : '';
+      assert(!TRADEMARKED_TITLE_RE.test(htmlTitle), `Game [${id}] HTML <title> free of protected trademarks (found: "${htmlTitle}")`);
+      assert(!/\b(?:window\.)?parent\.postMessage\s*\(/.test(combinedClean), `Game [${id}] uses NexoraSDK instead of raw un-nonced window.parent.postMessage`);
     }
   });
 }
@@ -262,6 +270,12 @@ function testComponents() {
   assert(playerCode.includes('challenge-mode-banner'), 'GamePlayer renders Challenge Mode banner');
   assert(playerCode.includes('speedrun-hud-overlay'), 'GamePlayer renders Millisecond Speedrun Split Timer HUD');
   assert(playerCode.includes('QuestManager.recordPlayTime'), 'GamePlayer wires playtime heartbeat to QuestManager');
+  assert(!/id=["']mobile-fs-prompt["']/.test(playerCode), 'GamePlayer removed overlapping #mobile-fs-prompt pill (P0-5)');
+
+  // P0-1: LevelUpModal must never assign read-only getter Node.prototype.parentNode
+  const levelUpPath = path.join(rootDir, 'portal/components/LevelUpModal.js');
+  const levelUpCode = fs.readFileSync(levelUpPath, 'utf8');
+  assert(!/\.parentNode\s*=/.test(stripJsComments(levelUpCode)), 'LevelUpModal.js must not assign read-only getter .parentNode');
 }
 
 function stripCssComments(css) {
@@ -381,15 +395,19 @@ function testStylesAndPwa() {
 
   const manifestPath = path.join(rootDir, 'public', 'manifest.webmanifest');
   assert(fs.existsSync(manifestPath), 'manifest.webmanifest exists');
+  assert(!fs.existsSync(path.join(rootDir, 'public', 'manifest.json')), 'Duplicate public/manifest.json deleted');
   if (fs.existsSync(manifestPath)) {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     assert(manifest.name && manifest.icons?.length >= 2, 'manifest has valid name and icons');
   }
   const swPath = path.join(rootDir, 'sw.js');
   assert(fs.existsSync(swPath), 'sw.js exists');
+  assert(!fs.existsSync(path.join(rootDir, 'public', 'sw.js')), 'Duplicate public/sw.js deleted');
   if (fs.existsSync(swPath)) {
     const swCode = fs.readFileSync(swPath, 'utf8');
     assert(swCode.includes('PRECACHE_ALL_GAMES'), 'sw.js supports PRECACHE_ALL_GAMES for 100% offline play');
+    assert(!/og-image\.png|icon-512\.png|icon-maskable-512\.png|manifest\.json|nexora-audio\.js|nexora-juice\.js|nexora-touch\.js|rapier3d-compat\.mjs/.test(swCode),
+      'sw.js precache excludes bloated og-image/512px icons, manifest.json, rapier3d, and dead shared modules');
   }
 }
 
@@ -398,6 +416,20 @@ function testProductionSync() {
   const distDir = path.join(rootDir, 'dist');
   assert(fs.existsSync(distDir), '/dist folder exists');
   if (!fs.existsSync(distDir)) return;
+
+  assert(!fs.existsSync(path.join(distDir, 'games', 'templates')), 'dist/games/templates must NOT leak into production build');
+  assert(!fs.existsSync(path.join(distDir, 'manifest.json')), 'dist/manifest.json must not exist');
+  assert(fs.existsSync(path.join(distDir, 'manifest.webmanifest')), 'dist/manifest.webmanifest exists');
+
+  const distPrivacy = path.join(distDir, 'privacy', 'index.html');
+  assert(fs.existsSync(distPrivacy), 'dist/privacy/index.html exists');
+  if (fs.existsSync(distPrivacy)) {
+    const privHtml = fs.readFileSync(distPrivacy, 'utf8');
+    assert(privHtml.includes('nexoraplay.pages.dev') && privHtml.includes('zero programmatic third-party ad networks'),
+      'dist/privacy/index.html matches LegalView & SITE_CONFIG');
+    assert(!/nexoraplay\.com|privacy@nexoraplay\.com|privacy-conscious ad networks/i.test(privHtml),
+      'dist/privacy/index.html free of stale domain/email/ad-network contradictions');
+  }
 
   const criticalDistFiles = [
     'dist/index.html',

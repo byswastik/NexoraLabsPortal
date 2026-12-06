@@ -37,14 +37,25 @@ jobs:
           node --check scripts/generate-seo.js
           node --check sw.js
 
-      - name: Run E2E Unit Test Suite
-        run: npm test
-
       - name: Build Production Assets & Prerender Routes
         run: npm run build
 
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Run Playwright Browser Smoke Tests
-        run: npx playwright test tests/real-browser-smoke.spec.js
+      - name: Run Full E2E & Domain Test Suite
+        run: npm test
+
+      - name: Run Workspace-Isolated Mutation Gate
+        run: npm run test:mutation
+
+      - name: Run Playwright Real-Browser Smoke & Games QA Specs
+        run: npx playwright test tests/real-browser-smoke.spec.js tests/games-qa.spec.js
+
+      - name: Run Flagships v2 Real-Browser Verification
+        run: |
+          node scripts/test-touge-v2.js
+          node scripts/test-flagships-v2.js
+
+      - name: Run Real-Browser Accessibility Suite (Domain 25)
+        run: node tests/test-domain25-a11y.js

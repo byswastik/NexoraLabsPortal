@@ -329,7 +329,7 @@ check('DEF-30-03: Pause/Resume clamps first resumed RAF virtual timestamp delta 
 });
 
 // ── 5. Real Chromium Playwright check (Mobile HUD, Frame-0 Hydration & Mute) ─
-await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifies Frame-0 sandboxed hydration, ?muted=1, and top-right #mobile-fs-prompt clearance', async () => {
+await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifies Frame-0 sandboxed hydration, ?muted=1, and zero overlapping #mobile-fs-prompt', async () => {
   const server = await createServer({
     root: rootDir,
     server: { port: 0, host: '127.0.0.1', strictPort: false },
@@ -362,7 +362,7 @@ await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifie
 
     await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
-    await page.waitForSelector('#mobile-fs-prompt', { timeout: 10000 });
+    await page.waitForSelector('#ctrl-fs-btn', { timeout: 10000 });
 
     const iframeSrc = await page.getAttribute('#nexora-game-frame', 'src');
     const parsedSrc = new URL(iframeSrc, baseUrl);
@@ -373,30 +373,24 @@ await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifie
       'Iframe src must include unwrapped initialState'
     );
 
-    // Inspect #mobile-fs-prompt position & computed style inside mobile game stage container
-    const layout = await page.evaluate(() => {
-      const container = document.getElementById('player-viewport-frame').getBoundingClientRect();
+    // P0-5: Floating #mobile-fs-prompt overlay must be removed; bottom control bar #ctrl-fs-btn remains accessible
+    const fsLayout = await page.evaluate(() => {
       const pill = document.getElementById('mobile-fs-prompt');
-      const rect = pill.getBoundingClientRect();
-      const cs = window.getComputedStyle(pill);
+      const ctrlBtn = document.getElementById('ctrl-fs-btn');
+      const stage = document.getElementById('player-viewport-frame')?.getBoundingClientRect();
+      const btnRect = ctrlBtn?.getBoundingClientRect();
       return {
-        container: { left: container.left, top: container.top, right: container.right, bottom: container.bottom, width: container.width, height: container.height },
-        pill: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
-        fontSize: parseFloat(cs.fontSize),
-        opacity: parseFloat(cs.opacity)
+        hasFloatingPrompt: Boolean(pill),
+        hasControlBarBtn: Boolean(ctrlBtn),
+        btnWidth: btnRect?.width || 0,
+        btnHeight: btnRect?.height || 0,
+        belowStage: Boolean(stage && btnRect && btnRect.top >= stage.bottom - 2)
       };
     });
-
-    const relTop = layout.pill.top - layout.container.top;
-    const relBottom = layout.container.bottom - layout.pill.bottom;
-    const relRight = layout.container.right - layout.pill.right;
-    const relLeft = layout.pill.left - layout.container.left;
-    const anchoredCompactEdge = (relTop >= 0 && relTop <= 16) || (relBottom >= 0 && relBottom <= 16);
-    assert(anchoredCompactEdge, `Mobile fullscreen pill must be anchored cleanly to a compact corner (top=${relTop.toFixed(1)}px, bottom=${relBottom.toFixed(1)}px)`);
-    assert(relRight >= 0 && relRight <= 16, `Mobile fullscreen pill right offset (${relRight.toFixed(1)}px) must be anchored to right edge`);
-    assert(relLeft > layout.container.width * 0.45, `Mobile fullscreen pill left (${relLeft.toFixed(1)}px) must clear left quadrant of ${layout.container.width}px container`);
-    assert(layout.fontSize <= 13, `Mobile fullscreen pill font-size (${layout.fontSize}px) must stay compact (<= 13px)`);
-    assert(layout.pill.height <= 40, `Mobile fullscreen pill height (${layout.pill.height.toFixed(1)}px) must stay compact without occluding gameplay`);
+    assert.strictEqual(fsLayout.hasFloatingPrompt, false, 'Floating #mobile-fs-prompt must be removed from mobile game stage');
+    assert.strictEqual(fsLayout.hasControlBarBtn, true, '#ctrl-fs-btn must exist in GamePlayer control bar');
+    assert(fsLayout.btnWidth > 0 && fsLayout.btnHeight > 0, '#ctrl-fs-btn must be visible with non-zero dimensions on mobile');
+    assert.strictEqual(fsLayout.belowStage, true, '#ctrl-fs-btn must sit cleanly below game stage without overlapping HUD');
 
     // Part B: Verify real sandboxed iframe (origin="null") Frame-0 state + mute via frame locator
     const frameElement = await page.locator('#nexora-game-frame').elementHandle();

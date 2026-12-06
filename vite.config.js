@@ -69,7 +69,7 @@ function copyStaticGamesAndSwPlugin() {
 
 // Note: Production CSS uses standard <link rel="stylesheet"> (CSP-compliant; zero inline onload= handlers under script-src 'self')
 
-function mockApiEndpointsPlugin() {
+function corsAssetHeadersPlugin() {
   const MIME_TYPES = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'application/javascript; charset=utf-8',
@@ -84,7 +84,7 @@ function mockApiEndpointsPlugin() {
     '.svg': 'image/svg+xml'
   };
 
-  const handleTelemetry = (req, res, next) => {
+  const handleCorsAssets = (req, res, next) => {
     const reqPath = (req.url || '').split('?')[0];
     if (
       reqPath.startsWith('/fonts/') ||
@@ -100,12 +100,6 @@ function mockApiEndpointsPlugin() {
         res.setHeader('Access-Control-Allow-Origin', '*');
         return origWriteHead(...args);
       };
-    }
-    if (req.url === '/api/telemetry' && req.method === 'POST') {
-      res.statusCode = 204;
-      res.setHeader('Content-Type', 'text/plain');
-      res.end();
-      return;
     }
     next();
   };
@@ -130,13 +124,13 @@ function mockApiEndpointsPlugin() {
   };
 
   return {
-    name: 'mock-api-endpoints',
+    name: 'cors-asset-headers',
     configureServer(server) {
       server.middlewares.use(handleRawGameFiles);
-      server.middlewares.use(handleTelemetry);
+      server.middlewares.use(handleCorsAssets);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(handleTelemetry);
+      server.middlewares.use(handleCorsAssets);
     }
   };
 }
@@ -144,7 +138,7 @@ function mockApiEndpointsPlugin() {
 export default defineConfig({
   root: '.',
   publicDir: 'public', // Use public as public assets directory
-  plugins: [copyStaticGamesAndSwPlugin(), mockApiEndpointsPlugin()],
+  plugins: [copyStaticGamesAndSwPlugin(), corsAssetHeadersPlugin()],
   build: {
     outDir: 'dist',
     minify: 'esbuild',

@@ -72,8 +72,11 @@ await runCheck('DEF-36-02: Header.js, Sidebar.js and MobileNav.js render Arabic 
 });
 
 // ── 3. Service Worker Uncached Offline Route Fallback & SHELL_VERSION Hash ────
-await runCheck('DEF-36-04: sw.js & public/sw.js serve /offline.html (never English "/") when offline on uncached routes', async () => {
-  for (const rel of ['sw.js', 'public/sw.js']) {
+await runCheck('DEF-36-04: single sw.js falls back /game/<slug> to cached "/" while uncached /ar/* serves /offline.html', async () => {
+  assert.strictEqual(fs.existsSync(path.join(rootDir, 'public', 'sw.js')), false, 'Duplicate public/sw.js must be deleted');
+  assert.strictEqual(fs.existsSync(path.join(rootDir, 'public', 'manifest.json')), false, 'Duplicate public/manifest.json must be deleted');
+
+  for (const rel of ['sw.js']) {
     const code = fs.readFileSync(path.join(rootDir, rel), 'utf8');
     const listeners = {};
     const cacheBuckets = new Map();
@@ -163,7 +166,23 @@ await runCheck('DEF-36-04: sw.js & public/sw.js serve /offline.html (never Engli
     const rootResp = await rootRespP;
     assert.strictEqual(await rootResp.text(), 'cached:/', `${rel}: offline root "/" must serve cached "/"`);
 
-    // 2. Navigating offline to uncached '/ar/game/neon-drift-3d' MUST serve '/offline.html', NOT English '/'
+    // 2. Navigating offline to canonical '/game/neon-drift-3d' falls back to cached '/' SPA shell BEFORE '/offline.html'
+    let gameRespP;
+    listeners.fetch({
+      request: {
+        url: 'https://nexoraplay.com/game/neon-drift-3d',
+        method: 'GET',
+        mode: 'navigate',
+        headers: { get: () => 'text/html' }
+      },
+      respondWith: (p) => { gameRespP = p; },
+      waitUntil: () => {}
+    });
+    const gameResp = await gameRespP;
+    assert.strictEqual(await gameResp.text(), 'cached:/',
+      `${rel}: offline navigation to /game/<slug> must fall back to cached "/" SPA shell before /offline.html`);
+
+    // 3. Navigating offline to uncached '/ar/game/neon-drift-3d' (when /ar and game uncached) MUST serve '/offline.html', NOT English '/'
     let uncachedRespP;
     listeners.fetch({
       request: {
@@ -182,8 +201,22 @@ await runCheck('DEF-36-04: sw.js & public/sw.js serve /offline.html (never Engli
 });
 
 // ── 4. Built dist/ Localized SSR HTML, JSON-LD, CSP & dist/sw.js Verification ─
-await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes have localized SSR titles/HTML, zero inline onload, and stamped dist/sw.js', () => {
+await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes, truthful SEO legal & clean dist/sw.js', () => {
   assert(fs.existsSync(distDir), 'dist/ directory must exist (run npm run build)');
+  assert.strictEqual(fs.existsSync(path.join(distDir, 'games', 'templates')), false, 'dist/games/templates must NOT leak into production dist/');
+  assert.strictEqual(fs.existsSync(path.join(distDir, 'manifest.json')), false, 'dist/manifest.json must not exist');
+  assert.strictEqual(fs.existsSync(path.join(distDir, 'manifest.webmanifest')), true, 'dist/manifest.webmanifest must exist');
+
+  const distPrivacy = fs.readFileSync(path.join(distDir, 'privacy', 'index.html'), 'utf8');
+  assert(distPrivacy.includes('nexoraplay.pages.dev'), 'dist/privacy/index.html must reference nexoraplay.pages.dev');
+  assert(distPrivacy.includes('zero programmatic third-party ad networks'), 'dist/privacy/index.html must honestly state zero programmatic ad networks');
+  assert(!/nexoraplay\.com|privacy@nexoraplay\.com|privacy-conscious ad networks/i.test(distPrivacy),
+    'dist/privacy/index.html must contain zero stale domain/email/ad-network contradictions');
+
+  const robotsTxt = fs.readFileSync(path.join(rootDir, 'public', 'robots.txt'), 'utf8');
+  assert(!robotsTxt.includes('Allow: /portal/'), 'public/robots.txt must remove nonexistent Allow: /portal/');
+  assert(robotsTxt.includes('Disallow: /c/') && robotsTxt.includes('Disallow: /cartridge/'),
+    'public/robots.txt must disallow user-uploaded /c/ and /cartridge/ routes');
 
   const distSw = fs.readFileSync(path.join(distDir, 'sw.js'), 'utf8');
   assert(/const SHELL_VERSION = 'v2\.3\.0-[a-f0-9]{8}';/.test(distSw), 'dist/sw.js must stamp 8-char hex build hash into SHELL_VERSION (v2.3.0-xxxxxxxx)');

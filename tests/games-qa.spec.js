@@ -224,17 +224,37 @@ test.describe('Nexora 16-Game Headless QA Matrix & Lifecycle Audit', () => {
     }, { timeout: 3000 }).toBe(true);
   });
 
-  // 6. Zero-CLS Ad Containers & CSP Validation (DEF-29-05)
-  test('[Monetization] AdContainer adheres to rigid 728x90 layout envelope', async ({ page }) => {
+  // 6. Zero-CLS Ad Containers & Clean Stage Ergonomics (DEF-29-05 / Audit 6.2)
+  test('[Monetization] Zero empty banner clutter above controls and AdContainer enforces 728x90 envelope when active', async ({ page }) => {
     await page.goto('/game/neon-drift-3d', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#ctrl-fs-btn', { timeout: 5000 });
 
-    const adContainer = page.locator('#aads-banner-container, .ad-cyber-frame, .ad-zone-leaderboard, #nexora-banner-slot');
-    await expect(adContainer.first()).toBeVisible({ timeout: 5000 });
+    const result = await page.evaluate(async () => {
+      const { MONETIZATION_CONFIG, mountBannerAd } = await import('/portal/components/AdContainer.js');
+      const hasPartner = Boolean(MONETIZATION_CONFIG.partnerSlot?.enabled && /^https:\/\//i.test(String(MONETIZATION_CONFIG.partnerSlot?.url || '').trim()));
+      const hasCheckout = /^https:\/\//i.test(String(MONETIZATION_CONFIG.supporter?.checkoutUrl || '').trim());
+      const existingSlot = document.getElementById('nexora-banner-slot');
 
-    const box = await adContainer.first().boundingBox();
-    expect(box).not.toBeNull();
-    // Assert height is strictly bounded to prevent CLS
-    expect(box.height).toBeGreaterThanOrEqual(50);
-    expect(box.height).toBeLessThanOrEqual(120);
+      // Mount AdContainer in a clean test wrapper to verify rigid zero-CLS sizing contract
+      const probeHost = document.createElement('div');
+      probeHost.id = 'qa-ad-envelope-probe';
+      document.body.appendChild(probeHost);
+      await mountBannerAd(probeHost, { gameId: 'neon-drift-3d', isMobile: false });
+      const box = probeHost.getBoundingClientRect();
+      probeHost.remove();
+
+      return {
+        hasPartner,
+        hasCheckout,
+        existingVisible: Boolean(existingSlot && existingSlot.getBoundingClientRect().height > 0),
+        probeHeight: box.height
+      };
+    });
+
+    if (!result.hasPartner && !result.hasCheckout) {
+      expect(result.existingVisible).toBe(false);
+    }
+    expect(result.probeHeight).toBeGreaterThanOrEqual(50);
+    expect(result.probeHeight).toBeLessThanOrEqual(120);
   });
 });

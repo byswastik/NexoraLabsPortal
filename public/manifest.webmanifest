@@ -3,7 +3,7 @@
   "id": "/#nexoraplay",
   "name": "NexoraPlay Arcade",
   "short_name": "NexoraPlay",
-  "description": "Play 16 studio-crafted HTML5 & 3D web games online with zero install and 100% offline support.",
+  "description": "Play curated studio-crafted HTML5 & 3D web games online with zero install and 100% offline support.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
@@ -69,7 +69,7 @@
     {
       "name": "Offline Arcade Vault",
       "short_name": "Offline Vault",
-      "description": "Play 16 cached arcade games with zero Wi-Fi",
+      "description": "Play cached arcade games with zero Wi-Fi",
       "url": "/?filter=offline",
       "icons": [{ "src": "/assets/logos/icon-192.png", "sizes": "192x192" }]
     },

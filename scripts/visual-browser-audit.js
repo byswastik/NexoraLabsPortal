@@ -141,13 +141,13 @@ async function runVisualAudit() {
     });
     await page.waitForTimeout(350);
 
-    // 3. Accept ConsentBanner
-    const consentBtn = page.locator('#consent-btn-accept');
-    if (await consentBtn.isVisible()) {
-      await consentBtn.click();
-      await page.waitForTimeout(350);
-      console.log('  ✔ ConsentBanner accepted and dismissed');
-    }
+    // 3. Assert zero pre-consent landing blocker (Audit 6.1)
+    assert.strictEqual(
+      await page.locator('#nexora-consent-banner').count(),
+      0,
+      'Landing homepage must NOT auto-pop #nexora-consent-banner when zero trackers run'
+    );
+    console.log('  ✔ Zero auto-popped ConsentBanner blocking homepage verified');
 
     // 4. Hover [data-game-id="neon-drift-3d"] card 550ms+ -> verify real .webm video playback
     console.log('[STEP 2] Verifying real .webm video hover preview on neon-drift-3d...');
@@ -361,17 +361,14 @@ async function runVisualAudit() {
       }
     });
 
-    await mobilePage.addInitScript(() => {
-      if (window.top === window) {
-        try {
-          localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
-        } catch (_) {}
-      }
-    });
-
     await mobilePage.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await mobilePage.waitForSelector('#home-game-grid .game-card', { timeout: 10000 });
     await mobilePage.waitForTimeout(700);
+    assert.strictEqual(
+      await mobilePage.locator('#nexora-consent-banner').count(),
+      0,
+      'Mobile landing homepage must NOT auto-pop #nexora-consent-banner'
+    );
     assert.strictEqual(
       mobileWebmRequests.length,
       0,
@@ -387,6 +384,11 @@ async function runVisualAudit() {
     await mobilePage.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
     await mobilePage.waitForSelector('#nexora-game-frame', { timeout: 10000 });
     await mobilePage.waitForTimeout(1200);
+    assert.strictEqual(
+      await mobilePage.locator('#mobile-fs-prompt').count(),
+      0,
+      'Mobile GamePlayer must NOT render overlapping #mobile-fs-prompt pill over game stage'
+    );
     brokenImages.push(...await collectBrokenImages(mobilePage, 'mobile-gameplayer'));
     await mobilePage.screenshot({ path: path.join(screenshotsDir, '12-mobile-gameplayer.png') });
     capturedCount++;

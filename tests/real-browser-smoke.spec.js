@@ -12,7 +12,7 @@ import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
 
 test.describe('Portal Real-Browser Smoke Tests', () => {
 
-  test('Homepage boots with carousel, game cards, consent banner, and footer', async ({ page }) => {
+  test('Homepage boots cleanly without pre-consent blocker, renders game cards and footer', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', err => pageErrors.push(err.message));
 
@@ -33,18 +33,28 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
     await expect(footer.locator('a[href="/privacy"]').first()).toBeVisible();
     await expect(footer.locator('a[href="/terms"]').first()).toBeVisible();
 
-    // Verify consent banner appears
-    const consentBanner = page.locator('#nexora-consent-banner');
-    await expect(consentBanner).toBeVisible();
+    // Verify zero auto-popped ConsentBanner blocks landing hero (Audit 6.1)
+    await expect(page.locator('#nexora-consent-banner')).toHaveCount(0);
+  });
 
-    // Click Accept All and ensure banner closes and localStorage updates
-    const acceptBtn = page.locator('#consent-btn-accept');
-    await acceptBtn.click();
-    await expect(consentBanner).not.toBeVisible();
+  test('LevelUpModal renders in strict browser DOM with zero parentNode getter TypeError', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', err => pageErrors.push(err.message));
 
-    const consentVal = await page.evaluate(() => localStorage.getItem('nexora_consent_v1'));
-    expect(consentVal).toBeTruthy();
-    expect(JSON.parse(consentVal).essential).toBe(true);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#home-game-grid .game-card', { timeout: 8000 });
+
+    const modalRendered = await page.evaluate(async () => {
+      const { LevelUpModal } = await import('/portal/components/LevelUpModal.js');
+      const modal = LevelUpModal.show({ level: 2, title: 'Grid Runner' });
+      const overlay = document.getElementById('nexora-level-up-overlay');
+      const ok = Boolean(overlay && overlay.parentNode === document.body);
+      if (modal && typeof modal.dismiss === 'function') modal.dismiss();
+      return ok;
+    });
+
+    expect(modalRendered).toBe(true);
+    expect(pageErrors).toHaveLength(0);
   });
 
   test('Legal routes (/privacy, /terms, /about, /contact, /dmca) render cleanly', async ({ page }) => {

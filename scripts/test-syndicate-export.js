@@ -21,7 +21,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { DEFAULT_FLAGSHIPS, crc32 } from './export-syndicate.js';
+import { DEFAULT_FLAGSHIPS, crc32, assertCleanSyndicateTitle } from './export-syndicate.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -177,8 +177,25 @@ try {
   assert(extractedEntries.includes('syndicate-manifest.json'), 'Extracted ZIP must contain syndicate-manifest.json');
   assert(extractedEntries.includes('shared/nexora-sdk.js'), 'Extracted ZIP must contain shared/nexora-sdk.js');
   assert(extractedEntries.includes('shared/nexora-game-ui.css'), 'Extracted ZIP must contain shared/nexora-game-ui.css');
+  assert(!extractedEntries.includes('shared/vendor/matter.min.js'), 'Extracted neon-drift-3d ZIP must NOT pack unused shared/vendor/matter.min.js');
+  assert(!extractedEntries.includes('shared/nexora-engine.js'), 'Extracted neon-drift-3d ZIP must NOT pack unused shared/nexora-engine.js');
+  assert(!extractedEntries.includes('shared/nexora-audio.js'), 'Extracted neon-drift-3d ZIP must NOT pack unused shared/nexora-audio.js');
+  assert(!extractedEntries.includes('shared/nexora-juice.js'), 'Extracted neon-drift-3d ZIP must NOT pack unused shared/nexora-juice.js');
+  assert(!extractedEntries.includes('shared/nexora-touch.js'), 'Extracted neon-drift-3d ZIP must NOT pack unused shared/nexora-touch.js');
   assert(extractedEntries.includes('fonts/plus-jakarta-sans-latin.woff2'), 'Extracted ZIP must contain fonts/plus-jakarta-sans-latin.woff2');
   assert(extractedEntries.includes('fonts/inter-latin.woff2'), 'Extracted ZIP must contain fonts/inter-latin.woff2');
+
+  // Verify trademarked <title> enforcement rejects protected IP
+  assert.throws(
+    () => assertCleanSyndicateTitle('<title>Arcade Tetris</title>', { id: 'retro-blocks', title: 'Master Blocks' }),
+    /trademarked/i,
+    'Syndicate exporter must reject trademarked HTML <title>'
+  );
+  assert.throws(
+    () => assertCleanSyndicateTitle('<title>Sunset Drift</title>', { id: 'neon-drift-3d', title: 'OutRun Horizon' }),
+    /trademarked/i,
+    'Syndicate exporter must reject trademarked catalog title'
+  );
 
   const manifest = JSON.parse(fs.readFileSync(path.join(tempDir, 'syndicate-manifest.json'), 'utf8'));
   assert.strictEqual(manifest.slug, 'neon-drift-3d');

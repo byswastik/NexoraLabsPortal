@@ -26,7 +26,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 console.log('====================================================================');
-console.log('   TOUGE LEGENDS 3D v2: THREE.JS + RAPIER3D + TRACK BUILDER + GHOST ');
+console.log('   TOUGE LEGENDS 3D v2: THREE.JS + GLTF + TRACK BUILDER + GHOST   ');
 console.log('====================================================================\n');
 
 let server;

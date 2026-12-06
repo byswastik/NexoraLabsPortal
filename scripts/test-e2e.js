@@ -335,7 +335,7 @@ async function runE2ESuite() {
     runner.assert(/\b(?:wave|enemy|enemies|orb|xp|swarm)\b/i.test(g.cleanCode) && /\bMath\.min\b/.test(g.cleanCode), 'F2.2: Grid Overload swarm wave logic and clamped delta timestep present');
     runner.assert(/\b(?:particles|particlePool|emitParticles|spawnParticles|burst|NexoraJuice)\b/i.test(g.cleanCode), 'F2.3: Grid Overload impact particle cascade present');
     runner.assert(/\b(?:AudioContext|webkitAudioContext|audioCtx|NexoraAudio)\b/.test(g.cleanCode), 'F2.4: Grid Overload procedural audio sound effects present');
-    runner.assert(/\bNexoraSDK\.(?:storage|submitScore|saveHighScore|gameOver)\b/.test(g.cleanCode), 'F2.5: Grid Overload highscore and upgrade state tracking present');
+    runner.assert(/\bNexoraSDK\.(?:storage|submitScore|saveHighScore|gameOver|levelComplete|reportScore)\b/.test(g.cleanCode), 'F2.5: Grid Overload highscore and upgrade state tracking present');
   }
 
   // F3: Draw to Smash Overhaul
@@ -368,7 +368,7 @@ async function runE2ESuite() {
     runner.assert(/\b(?:board|chess|piece|king|queen)\b/i.test(g.cleanCode), 'F5.2: Neon Chess board and piece move logic present');
     runner.assert(/\b(?:particles|particlePool|shake|trauma)\b/i.test(g.cleanCode), 'F5.3: Neon Chess capture particle and trauma feedback present');
     runner.assert(/\b(?:AudioContext|webkitAudioContext|audioCtx|playChessSound)\b/.test(g.cleanCode), 'F5.4: Neon Chess procedural audio feedback present');
-    runner.assert(/\bscore\b/i.test(g.cleanCode) && /\b(?:NexoraSDK\.(?:storage|submitScore|saveHighScore|gameOver)|store\.(?:get|set)|NEXORA_HIGHSCORE)\b/.test(g.cleanCode), 'F5.5: Neon Chess persistence and telemetry present');
+    runner.assert(/\bscore\b/i.test(g.cleanCode) && /\b(?:NexoraSDK\.(?:storage|submitScore|saveHighScore|gameOver|levelComplete|reportScore)|store\.(?:get|set)|NEXORA_HIGHSCORE)\b/.test(g.cleanCode), 'F5.5: Neon Chess persistence and telemetry present');
   }
 
   // F6: Procedural Particle Engines
