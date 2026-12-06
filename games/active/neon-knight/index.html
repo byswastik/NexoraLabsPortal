@@ -831,11 +831,10 @@ function playSound(type, param) {
 let reqId = null;
 let engine = null;
 let gameState = 'START'; // START, PLAYING, GAMEOVER, DESTROYED
-let pixiBootSettled = (typeof WebGLRenderingContext === 'undefined' || !!window.__NEXORA_DISABLE_WEBGL);
 let readyEmitted = false;
 
 function emitGameReadyOnce() {
-  if (readyEmitted || !pixiBootSettled || __nexoraDestroyed) return;
+  if (readyEmitted || __nexoraDestroyed) return;
   readyEmitted = true;
   if (window.NexoraSDK && typeof window.NexoraSDK.gameReady === 'function') {
     window.NexoraSDK.gameReady();
@@ -2499,7 +2498,6 @@ window.addEventListener('nexora:resume', _rebaseEngineClock);
             : null))
           .catch(() => {})
           .finally(() => {
-            pixiBootSettled = true;
             if (!__nexoraDestroyed) {
               draw(1, 1 / 60);
               emitGameReadyOnce();
