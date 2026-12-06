@@ -147,7 +147,7 @@ export function renderGameCard(game, options = {}) {
  * Renders a compact horizontal card variant for mobile viewports.
  */
 export function renderGameCardMobile(game) {
-  const honestMeta = getCardHonestMeta(game, cardSize);
+  const honestMeta = getCardHonestMeta(game, '1x1');
   return `
     <a href="/game/${escapeAttribute(game.id)}" class="game-card-mobile" data-link
        aria-label="${escapeAttribute(game.title)}, ${escapeAttribute(game.category)} game${escapeAttribute(honestMeta.aria)}">

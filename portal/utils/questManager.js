@@ -15,14 +15,16 @@ function getUtcDateString() {
 
 const GAME_MIN_SCORE_MAP = {
   'neon-chess': 1,
-  'level-devil': 1,
+  'glitch-dungeon': 1,
   'water-sort': 1,
-  'flow-connect': 1,
+  'laser-path': 1,
+  'draw-to-smash': 1,
+  'stickman-rope': 1,
   'synthwave-tennis': 3,
   'cyber-rogue': 3,
-  'glitch-dungeon': 3,
-  'hex-tactics': 5,
-  'pixel-gridiron': 7
+  'pixel-gridiron': 7,
+  'word-block': 10,
+  'neon-knight': 15
 };
 
 const QUEST_POOL = [
