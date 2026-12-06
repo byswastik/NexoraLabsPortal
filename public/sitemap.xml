@@ -5,7 +5,7 @@
   <!-- Core Layout Maps (Multi-Locale Reciprocal hreflang Matrix) -->
   <url>
     <loc>https://nexoraplay.pages.dev/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/" />
@@ -20,7 +20,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/privacy</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/privacy" />
@@ -35,7 +35,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/terms</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/terms" />
@@ -50,7 +50,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/about</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/about" />
@@ -65,7 +65,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/contact</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/contact" />
@@ -80,7 +80,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/dmca</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/dmca" />
@@ -534,8 +534,8 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/game/cyber-rogue" />
     <image:image>
       <image:loc>https://nexoraplay.pages.dev/thumbs/cyber-rogue.webp</image:loc>
-      <image:title>Tactical Hoplite</image:title>
-      <image:caption>Play Tactical Hoplite free online on NexoraPlay</image:caption>
+      <image:title>Hex Phalanx</image:title>
+      <image:caption>Play Hex Phalanx free online on NexoraPlay</image:caption>
     </image:image>
   </url>
   <url>

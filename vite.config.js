@@ -123,13 +123,28 @@ function corsAssetHeadersPlugin() {
     next();
   };
 
+  // Honest local Vite dev/preview fallback when Cloudflare Pages Functions are not attached
+  const handleStaticApiFallback = (req, res, next) => {
+    const reqPath = (req.url || '').split('?')[0];
+    if (reqPath === '/api/run/start' && req.method === 'POST') {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(JSON.stringify({ ok: false, fallback: true, mode: 'vite-static-preview', runToken: null }));
+      return;
+    }
+    next();
+  };
+
   return {
     name: 'cors-asset-headers',
     configureServer(server) {
       server.middlewares.use(handleRawGameFiles);
+      server.middlewares.use(handleStaticApiFallback);
       server.middlewares.use(handleCorsAssets);
     },
     configurePreviewServer(server) {
+      server.middlewares.use(handleStaticApiFallback);
       server.middlewares.use(handleCorsAssets);
     }
   };

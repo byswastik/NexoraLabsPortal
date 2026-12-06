@@ -3427,6 +3427,7 @@ export class GamePlayerView {
 
   _requestRunToken() {
     if (!this.game || !this.game.id || typeof fetch !== 'function') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     this._activeRunToken = null;
     const nonceSnapshot = this.sessionNonce;
     try {
