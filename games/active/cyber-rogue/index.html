@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Tactical Hoplite</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shield & Hex - Tactical Dungeon</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
   * {
@@ -217,6 +217,12 @@
     .modal-title { font-size: 1.2rem; margin-bottom: 8px; }
     .btn-gold { padding: 8px 22px; font-size: 0.8rem; }
   }
+  body.preview-mode #hud,
+  body.preview-mode #action-bar,
+  body.preview-mode #mobile-dpad,
+  body.preview-mode .modal-overlay {
+    display: none !important;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -296,10 +302,10 @@
   <!-- Title / Menu Modal -->
   <div id="menuModal" class="modal-overlay">
     <div class="modal-card">
-      <h1 class="modal-title">Tactical Hoplite</h1>
+      <h1 class="modal-title">Shield &amp; Hex</h1>
       <div class="modal-edition" style="font-size:0.9rem; font-weight:800; color:#fbbf24; letter-spacing:0.1em; margin-bottom:10px;">TURN-BASED ARENA ROGUELIKE</div>
       <div class="modal-sub">
-        Command a Spartan Hoplite across sunlit marble colosseum flagstones. Outmaneuver rival legions, bash foes into lava fissures, leap across chasms, and strike with bronze &amp; spear.
+        Command a Bronze Vanguard across sunlit marble colosseum flagstones. Outmaneuver rival legions, bash foes into lava fissures, leap across chasms, and strike with bronze &amp; spear.
       </div>
       <div class="guide-badges">
         <div class="guide-chip"><b>Shield Bash [1]:</b> Knock into Lava</div>
@@ -315,7 +321,7 @@
   <!-- Altar Blessing Modal -->
   <div id="altarModal" class="modal-overlay hidden">
     <div class="modal-card">
-      <div class="modal-title" style="color:#00e5ff; text-shadow:0 0 20px rgba(0,229,255,0.7);">DIVINE ALTAR</div>
+      <div class="modal-title" style="color:#fbbf24; text-shadow:0 0 18px rgba(251,191,36,0.5);">DIVINE ALTAR</div>
       <div class="modal-sub">The Gods of Olympus offer their benediction. Choose one sacred blessing for this delve:</div>
       <div class="altar-grid" id="altar-choices"></div>
     </div>
@@ -609,7 +615,25 @@
   };
 
   // ── Nexora SDK Protocol Contracts ──────────────────────────────────
-  try { window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*'); } catch(e){}
+  const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+  let gameReadySent = false;
+  function notifyGameReadyOnce() {
+    if (gameReadySent) return;
+    gameReadySent = true;
+    window.NexoraSDK?.gameReady?.();
+  }
+  let gameOverAt = 0;
+
+  if (window.NexoraSDK) {
+    window.NexoraSDK.init?.();
+    window.NexoraSDK.onMute?.((m) => { setMute(!!m); });
+    window.NexoraSDK.onPause?.(() => { isPaused = true; window.NexoraSDK?.gameplayStop?.(); });
+    window.NexoraSDK.onResume?.(() => {
+      isPaused = false;
+      if (gameState === 'PLAY') window.NexoraSDK?.gameplayStart?.();
+    });
+    window.NexoraSDK.onRestart?.(() => { startGame(); });
+  }
 
   window.addEventListener('message', (e) => {
     if (!e.data) return;
@@ -620,8 +644,10 @@
       setMute(!!payload.isMuted);
     } else if (type === 'NEXORA_PAUSE_GAME') {
       isPaused = true;
+      window.NexoraSDK?.gameplayStop?.();
     } else if (type === 'NEXORA_RESUME_GAME') {
       isPaused = false;
+      if (gameState === 'PLAY') window.NexoraSDK?.gameplayStart?.();
     } else if (type === 'NEXORA_RESTART_GAME') {
       startGame();
     } else if (type === 'NEXORA_DESTROY_GAME') {
@@ -1373,6 +1399,7 @@
 
   function triggerGameOver(reason) {
     gameState = 'GAMEOVER';
+    gameOverAt = performance.now();
     SoundSys.gameOver();
     addTrauma(0.85);
 
@@ -1390,13 +1417,9 @@
     const xp = Math.min(250, Math.max(20, Math.floor(score / 5)));
     try {
       if (window.NexoraSDK) {
-        if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score);
+        if (typeof window.NexoraSDK.gameplayStop === 'function') window.NexoraSDK.gameplayStop();
         if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, xp, gameId: 'cyber-rogue' });
       }
-      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: 'cyber-rogue' } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp, score, gameId: 'cyber-rogue' } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, xp, gameId: 'cyber-rogue' } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score }, '*');
     } catch(e){}
   }
 
@@ -1406,8 +1429,11 @@
     addTrauma(0.4);
 
     try {
-      if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
-        window.NexoraSDK.levelComplete({ level: floorNumber, score });
+      if (window.NexoraSDK) {
+        window.NexoraSDK.gameplayStop?.();
+        if (typeof window.NexoraSDK.levelComplete === 'function') {
+          window.NexoraSDK.levelComplete({ level: floorNumber, score });
+        }
       }
     } catch(e){}
 
@@ -1423,6 +1449,7 @@
     if (player.hp < player.maxHp) player.hp++;
     generateFloor(floorNumber);
     gameState = 'PLAY';
+    window.NexoraSDK?.gameplayStart?.();
     updateHUD();
   };
 
@@ -1485,15 +1512,24 @@
 
   // ── Input Handling (Desktop Keyboard & Mouse + Mobile Touch) ────────
   window.addEventListener('keydown', (e) => {
-    // Instant Restart on Game Over / Victory
+    // Instant Restart on Game Over / Victory / Start
+    if (gameState === 'MENU' || gameState === 'START') {
+      if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        startGame();
+        return;
+      }
+    }
     if (gameState === 'GAMEOVER') {
-      if (e.code === 'Space' || e.code === 'Enter') {
+      if (!e.repeat && (e.code === 'Space' || e.code === 'Enter') && performance.now() - gameOverAt > 120) {
+        e.preventDefault();
         startGame();
         return;
       }
     }
     if (gameState === 'VICTORY') {
-      if (e.code === 'Space' || e.code === 'Enter') {
+      if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
         proceedNextFloor();
         return;
       }
@@ -1566,7 +1602,7 @@
   });
 
   window.startGame = function() {
-    initAudio();
+    if (!IS_PREVIEW) initAudio();
     resetChallengeSeedIfPresent();
     document.getElementById('menuModal').classList.add('hidden');
     document.getElementById('gameoverModal').classList.add('hidden');
@@ -1581,6 +1617,7 @@
     generateFloor(floorNumber);
     gameState = 'PLAY';
     updateHUD();
+    if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
   };
 
   function getArenaCache() {
@@ -1916,7 +1953,7 @@
       ctx.restore();
     });
 
-    // 7. Render Player (Spartan Hoplite)
+    // 7. Render Player (Bronze Vanguard)
     if (gameState !== 'GAMEOVER') {
       const pp = tileToPx(player.c, player.r);
       ctx.save();
@@ -2006,9 +2043,14 @@
     for (let i = 0; i < floatPool.length; i++) floatPool[i].update(dt);
 
     draw();
+    notifyGameReadyOnce();
   }
 
   generateFloor(1);
+  if (IS_PREVIEW) {
+    document.body.classList.add('preview-mode');
+    window.startGame();
+  }
   rafId = requestAnimationFrame(t => { lastTime = t; loop(t); });
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──

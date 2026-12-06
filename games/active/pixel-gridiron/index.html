@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Gridiron Blitz: Retro Bowl Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gridiron Blitz - Arcade Football</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
   * {
@@ -384,6 +384,18 @@
       margin-top: 10px;
     }
   }
+body.preview-mode #hud,
+body.preview-mode #hint,
+body.preview-mode #msg,
+body.preview-mode #playbook,
+body.preview-mode #fg-overlay,
+body.preview-mode #fieldgoal-overlay,
+body.preview-mode #mobile-inplay,
+body.preview-mode .touch-controls,
+body.preview-mode #gameover-modal,
+body.preview-mode .modal-overlay {
+  display: none !important;
+}
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -750,11 +762,42 @@ function playSound(type, param) {
 let rafId = null;
 let isGameOver = false;
 
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+let gameOverAt = 0;
+
+if (window.NexoraSDK) {
+  window.NexoraSDK.init?.();
+  window.NexoraSDK.onMute?.(m => { isMuted = m; });
+  window.NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
+  window.NexoraSDK.onRestart?.(() => { restartGame(); });
+  window.NexoraSDK.onDestroy?.(() => {
+      __nexoraDestroyed = true;
+      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isGameOver = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch(e){}
+    }
+  });
+}
+
 window.addEventListener('message', e => {
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+  }
+  if (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME') {
+    window.NexoraSDK?.gameplayStop?.();
+  }
+  if (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME') {
+    lastTime = null;
+    if (!isGameOver) window.NexoraSDK?.gameplayStart?.();
   }
   if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
     initAudio();
@@ -865,7 +908,7 @@ function addFloatText(x, y, text, color = '#38bdf8') {
   f.init(x, y, text, color);
 }
 
-// ── Retro Bowl Gameplay Mechanics ──────────────────────────────────
+// ── Gridiron Blitz Gameplay Mechanics ──────────────────────────────────
 let playState = 'presnap'; // presnap, pocket, passing, running, ended, fieldgoal
 let chosenRoute = 'slant'; // slant, post, fly
 let score = 0;
@@ -1014,8 +1057,11 @@ function selectPlay(type) {
 
 function snapBall() {
   if (playState !== 'presnap') return;
-  initAudio();
-  playSound('whistle');
+  if (!IS_PREVIEW) {
+    initAudio();
+    playSound('whistle');
+    window.NexoraSDK?.gameplayStart?.();
+  }
   playbookEl.style.display = 'none';
   playState = 'pocket';
   hintEl.innerText = 'DRAG TO AIM PASS · RELEASE TO THROW · AVOID SACK';
@@ -1117,6 +1163,7 @@ function handlePlayEnded(success, gainedYards) {
     if (ballYardline >= 100) {
       score += 7;
       totalTouchdowns++;
+      try { window.NexoraSDK?.levelComplete?.({ level: totalTouchdowns, score }); } catch(e){}
       playSound('touchdown');
       addTrauma(0.5);
       emitParticles(W / 2, H * 0.12, '#fbbf24', 40, 260);
@@ -1166,6 +1213,7 @@ function advanceDrive() {
   if (driveNumber > MAX_DRIVES) {
     // Game Over Final Whistle
     isGameOver = true;
+    gameOverAt = performance.now();
     finalScoreEl.innerText = score;
     finalTdsEl.innerText = totalTouchdowns;
     finalYardsEl.innerText = `${totalPassYards} YDS`;
@@ -1180,13 +1228,9 @@ function advanceDrive() {
 
     try {
       if (window.NexoraSDK) {
-        if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score);
+        if (typeof window.NexoraSDK.gameplayStop === 'function') window.NexoraSDK.gameplayStop();
         if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, touchdowns: totalTouchdowns, gameId: GAME_ID });
       }
-      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(15, Math.floor(score / 5))), gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
     } catch(e) {}
   } else {
     // Reset to 20-yard line for new drive
@@ -1199,6 +1243,7 @@ function advanceDrive() {
 
 function restartGame() {
   resetChallengeSeedIfPresent();
+  window.NexoraSDK?.gameplayStart?.();
   score = 0;
   totalTouchdowns = 0;
   totalPassYards = 0;
@@ -1232,8 +1277,12 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
   }
 
-  // Pre-snap Space snaps ball, in-play Space triggers spin move
+  // Pre-snap Space snaps ball, in-play Space triggers spin move, Game Over Space/Enter restarts
   if (e.key === ' ' || e.key === 'Enter') {
+    if (typeof isGameOver !== 'undefined' && isGameOver && !e.repeat && performance.now() - gameOverAt > 120) {
+      restartGame();
+      return;
+    }
     if (playState === 'presnap') snapBall();
     else if (playState === 'fieldgoal') lockKick();
     else if (playState === 'running') triggerSpin();
@@ -1526,7 +1575,7 @@ function updateReceiversAndDefenders(dt, speedScale) {
   });
 }
 
-// ── Retro Bowl Emerald Turf & Player Renderer ──────────────────────
+// ── Gridiron Blitz Emerald Turf & Player Renderer ──────────────────────
 function draw() {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
@@ -1942,6 +1991,7 @@ function draw() {
   for (let i = 0; i < floatingScores.length; i++) floatingScores[i].draw(ctx);
 
   ctx.restore();
+  notifyGameReadyOnce();
 }
 
 // ── Game Loop ──────────────────────────────────────────────────────
@@ -1949,7 +1999,7 @@ let lastTime = null;
 window.addEventListener('nexora:resume', () => { lastTime = null; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
 if (window.NexoraSDK) {
-  window.NexoraSDK.onResume?.(() => { lastTime = null; });
+  window.NexoraSDK.onResume?.(() => { lastTime = null; if (!isGameOver) window.NexoraSDK?.gameplayStart?.(); });
   window.NexoraSDK.onChallenge?.(() => { restartGame(); });
 }
 
@@ -1980,6 +2030,10 @@ window.gridironGame = {
 };
 
 setupPlay();
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  snapBall();
+}
 rafId = requestAnimationFrame(t => {
   lastTime = t;
   loop(t);

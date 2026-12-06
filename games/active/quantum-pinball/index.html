@@ -9,7 +9,7 @@
   }
 </style>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Grand Pinball</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -121,6 +121,10 @@
     h1 { font-size: 18px; margin-bottom: 8px; }
     button { padding: 7px 20px; min-height: 36px; font-size: 12.5px; }
   }
+  body.preview-mode #ui,
+  body.preview-mode .hud-pill {
+    display: none !important;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-engine.js"></script>
@@ -205,11 +209,22 @@ function getAudioContext() {
     }
     return audioCtx;
 }
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+    if (gameReadySent) return;
+    gameReadySent = true;
+    window.NexoraSDK?.gameReady?.();
+}
+let gameOverAt = 0;
+
 if (window.NexoraSDK) {
+    NexoraSDK.init?.();
     NexoraSDK.onMute((m) => { muted = m; });
     NexoraSDK.onPause(() => {
         isGameRunning = false;
         if (engine) engine.pause();
+        window.NexoraSDK?.gameplayStop?.();
     });
     NexoraSDK.onResume(() => {
         if (uiStart.classList.contains('active') || uiOver.classList.contains('active')) return;
@@ -219,8 +234,10 @@ if (window.NexoraSDK) {
                 engine.resume();
                 if (!engine.isRunning) engine.start();
             }
+            window.NexoraSDK?.gameplayStart?.();
         }
     });
+    NexoraSDK.onRestart?.(() => { startGame(); });
     NexoraSDK.onDestroy(() => {
       __nexoraDestroyed = true;
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
@@ -561,10 +578,17 @@ function releasePlunger() {
 }
 
 window.addEventListener('keydown', e => {
+    if (!isGameRunning && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+        if (uiStart.classList.contains('active') || (uiOver.classList.contains('active') && performance.now() - gameOverAt > 120)) {
+            e.preventDefault();
+            startGame();
+            return;
+        }
+    }
     if (e.key === 'ArrowLeft' || e.key === 'KeyA' || e.key === 'a' || e.key === 'A') pressLeft();
     if (e.key === 'ArrowRight' || e.key === 'KeyD' || e.key === 'd' || e.key === 'D') pressRight();
     if (e.code === 'Space' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-        if (isBallInPlunger()) { plungerCharging = true; e.preventDefault(); }
+        if (isGameRunning && isBallInPlunger()) { plungerCharging = true; e.preventDefault(); }
     }
 });
 window.addEventListener('keyup', e => {
@@ -627,10 +651,12 @@ function startGame() {
     lines.forEach(l => { if (l.isSling) l.flash = 0; });
     launchBall(true);
 
-    const ctxAudio = getAudioContext();
-    if (ctxAudio && ctxAudio.state === 'suspended') ctxAudio.resume();
+    if (!IS_PREVIEW) {
+        const ctxAudio = getAudioContext();
+        if (ctxAudio && ctxAudio.state === 'suspended') ctxAudio.resume();
+    }
     isGameRunning = true;
-    if (window.NexoraSDK && NexoraSDK.gameplayStart) NexoraSDK.gameplayStart();
+    if (!IS_PREVIEW && window.NexoraSDK && NexoraSDK.gameplayStart) NexoraSDK.gameplayStart();
     if (engine) engine.stop();
     engine = new NexoraEngine({
         targetFps: 120,
@@ -681,6 +707,7 @@ function spawnMultiball() {
 
 function gameOver() {
     isGameRunning = false;
+    gameOverAt = performance.now();
     if (engine) engine.stop();
     uiOver.classList.add('active');
     scoreDisplay.style.display = 'none';
@@ -691,15 +718,9 @@ function gameOver() {
         try { if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('quantum_pinball_hi', highScore); } catch(e){}
     }
     if (window.NexoraSDK) {
-        if (NexoraSDK.reportScore) NexoraSDK.reportScore(score);
         if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
-        if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: score, xp: Math.min(100, Math.floor(score / 50)) });
+        if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: score, gameId: 'quantum-pinball', xp: Math.min(100, Math.floor(score / 50)) });
     }
-    const GAME_ID = 'quantum-pinball';
-    window.parent.postMessage({type:'NEXORA_HIGHSCORE', payload:{score: score, gameId: GAME_ID}}, '*');
-    window.parent.postMessage({type:'NEXORA_GAME_XP', payload:{xp: Math.min(100, Math.floor(score / 50)), score: score, gameId: GAME_ID}}, '*');
-    window.parent.postMessage({type:'NEXORA_SUBMIT_SCORE', score: score}, '*');
-    window.parent.postMessage({type:'NEXORA_GAME_OVER', payload:{score: score, gameId: GAME_ID}}, '*');
 }
 
 function resolveCircleCollision(b, c) {
@@ -1449,9 +1470,20 @@ function draw(alpha = 1) {
         NexoraSDK.juice.draw(ctx);
         NexoraSDK.juice.restoreCamera(ctx);
     }
+    notifyGameReadyOnce();
 }
 
 resize();
+if (IS_PREVIEW) {
+    document.body.classList.add('preview-mode');
+    startGame();
+    const demoBall = createPinball(boardW * 0.48, boardH * 0.34, 150, -240, false);
+    balls = [demoBall];
+    ball = demoBall;
+    plungerWaitTimer = 0;
+} else {
+    draw(1);
+}
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
       if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {

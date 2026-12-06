@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Swarm Survivor</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -38,7 +38,7 @@
   }
   #xp-bar-fill {
     width: 0%; height: 100%;
-    background: linear-gradient(90deg, #00bbf9, #00f5d4, #00ff88);
+    background: linear-gradient(90deg, #00bbf9, #00f5d4, #34d399);
     box-shadow: 0 0 14px #00f5d4; transition: width 0.15s ease-out;
   }
   #hud-header {
@@ -183,6 +183,10 @@
     .swarm-title { font-size: 1.2rem; margin-bottom: 8px; }
     .btn-swarm { padding: 8px 22px; font-size: 0.8rem; }
   }
+  body.preview-mode #hud-layer,
+  body.preview-mode .screen-overlay {
+    display: none !important;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -205,7 +209,7 @@
         <div class="hud-badge">
           <div>
             <div class="hud-title">Evolution LV</div>
-            <div id="lvl-val" class="hud-val" style="color:#00ff88;">LV 1</div>
+            <div id="lvl-val" class="hud-val" style="color:#34d399;">LV 1</div>
           </div>
         </div>
       </div>
@@ -234,7 +238,7 @@
   <div id="startScreen" class="screen-overlay">
     <div class="glass-card">
       <h1 class="swarm-title">SWARM SURVIVOR</h1>
-      <div class="swarm-edition" style="font-size:0.9rem; font-weight:800; color:#00ff88; letter-spacing:0.12em; margin-bottom:12px;">BIOLUMINESCENT TIDEPOOL SURVIVAL</div>
+      <div class="swarm-edition" style="font-size:0.9rem; font-weight:800; color:#34d399; letter-spacing:0.12em; margin-bottom:12px;">BIOLUMINESCENT TIDEPOOL SURVIVAL</div>
       <div class="swarm-sub">
         Pilot a deep-reef bathysphere through teeming sea-creature swarms. Harvest luminous pearls to evolve your aquatic arsenal at Level 5!
       </div>
@@ -491,7 +495,33 @@
   };
 
   // ── Nexora SDK Protocol Contracts ──────────────────────────────────
-  try { window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*'); } catch(e){}
+  const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+  let gameReadySent = false;
+  function notifyGameReadyOnce() {
+    if (gameReadySent) return;
+    gameReadySent = true;
+    window.NexoraSDK?.gameReady?.();
+  }
+  let gameOverAt = 0;
+
+  if (window.NexoraSDK) {
+    window.NexoraSDK.init?.();
+    window.NexoraSDK.onMute?.((m) => { setMute(!!m); });
+    window.NexoraSDK.onPause?.(() => {
+      if (gameState === 'PLAY') {
+        gameState = 'PAUSED';
+        window.NexoraSDK?.gameplayStop?.();
+      }
+    });
+    window.NexoraSDK.onResume?.(() => {
+      if (gameState === 'PAUSED') {
+        gameState = 'PLAY';
+        lastTime = performance.now();
+        window.NexoraSDK?.gameplayStart?.();
+      }
+    });
+    window.NexoraSDK.onRestart?.(() => { startGame(); });
+  }
 
   window.addEventListener('message', (e) => {
     if (!e.data) return;
@@ -501,9 +531,16 @@
     if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
       setMute(!!payload.isMuted);
     } else if (type === 'NEXORA_PAUSE_GAME') {
-      if (gameState === 'PLAY') gameState = 'PAUSED';
+      if (gameState === 'PLAY') {
+        gameState = 'PAUSED';
+        window.NexoraSDK?.gameplayStop?.();
+      }
     } else if (type === 'NEXORA_RESUME_GAME') {
-      if (gameState === 'PAUSED') gameState = 'PLAY';
+      if (gameState === 'PAUSED') {
+        gameState = 'PLAY';
+        lastTime = performance.now();
+        window.NexoraSDK?.gameplayStart?.();
+      }
     } else if (type === 'NEXORA_RESTART_GAME') {
       startGame();
     } else if (type === 'NEXORA_DESTROY_GAME') {
@@ -644,9 +681,9 @@
   class FloatScore {
     constructor() {
       this.active = false; this.x = 0; this.y = 0; this.text = '';
-      this.color = '#00ff88'; this.life = 0; this.scale = 1.3;
+      this.color = '#34d399'; this.life = 0; this.scale = 1.3;
     }
-    init(x, y, text, color='#00ff88') {
+    init(x, y, text, color='#34d399') {
       this.active = true; this.x = x; this.y = y; this.text = text;
       this.color = color; this.life = 0.7; this.scale = 1.3;
     }
@@ -674,7 +711,7 @@
 
   const floatPool = Array.from({ length: 40 }, () => new FloatScore());
   let fIdx = 0;
-  function spawnScore(x, y, text, color='#00ff88') {
+  function spawnScore(x, y, text, color='#34d399') {
     const f = floatPool[fIdx];
     fIdx = (fIdx + 1) % floatPool.length;
     f.init(x, y, text, color);
@@ -697,8 +734,11 @@
   const keys = {};
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
-    if (gameState === 'GAMEOVER' && (e.code === 'Space' || e.code === 'Enter')) {
-      startGame();
+    if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+      if (gameState === 'START' || (gameState === 'GAMEOVER' && performance.now() - gameOverAt > 120)) {
+        e.preventDefault();
+        startGame();
+      }
     }
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1329,7 +1369,7 @@
     constructor(x, y, value=1) {
       this.x = x; this.y = y; this.value = value;
       this.radius = value >= 100 ? 10 : (value >= 25 ? 8 : (value >= 5 ? 6 : 4.5));
-      this.color = value >= 100 ? '#ffd700' : (value >= 25 ? '#ff007f' : (value >= 5 ? '#00bbf9' : '#00ff88'));
+      this.color = value >= 100 ? '#ffd700' : (value >= 25 ? '#ff007f' : (value >= 5 ? '#00bbf9' : '#34d399'));
       this.magnetized = false;
     }
     draw(ctx) {
@@ -1447,6 +1487,10 @@
 
   function showLevelUpScreen() {
     gameState = 'LEVELUP';
+    window.NexoraSDK?.gameplayStop?.();
+    if (typeof window.NexoraSDK?.levelComplete === 'function') {
+      window.NexoraSDK.levelComplete({ level: player.level - 1, score: player.score });
+    }
     document.getElementById('levelUpScreen').classList.remove('hidden');
     const container = document.getElementById('upgradeCards');
     container.innerHTML = '';
@@ -1552,6 +1596,7 @@
     lastTime = performance.now();
     updateHUD();
     renderWeaponsTray();
+    window.NexoraSDK?.gameplayStart?.();
   }
 
   function renderWeaponsTray() {
@@ -1970,6 +2015,7 @@
   function triggerGameOver() {
     if (gameState === 'GAMEOVER') return;
     gameState = 'GAMEOVER';
+    gameOverAt = performance.now();
     SoundSys.gameOver();
     addTrauma(0.8);
 
@@ -1988,19 +2034,15 @@
     const xp = Math.min(250, Math.max(15, Math.floor(player.score / 6)));
     try {
       if (window.NexoraSDK) {
-        if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(player.score);
+        window.NexoraSDK.gameplayStop?.();
         if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score: player.score, xp, gameId: GAME_ID });
       }
-      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: player.score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp, score: player.score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: player.score, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score: player.score }, '*');
     } catch(e){}
   }
 
   // ── Initialization & Clean RAF Loop Management ─────────────────────
   window.startGame = function() {
-    initAudio();
+    if (!IS_PREVIEW) initAudio();
 
     // STOP old RAF loop cleanly before launching a new one to prevent 2x/3x speed duplicate loops!
     if (gameLoopId) {
@@ -2029,6 +2071,7 @@
     lastTime = performance.now();
     updateHUD();
     renderWeaponsTray();
+    if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
 
     gameLoopId = requestAnimationFrame(loop);
   };
@@ -2060,16 +2103,31 @@
       }
     }
     draw();
+    notifyGameReadyOnce();
 
     // Maintain single RAF loop cleanly
     gameLoopId = requestAnimationFrame(loop);
   }
 
   // Initial Attractor Demo State on Page Load
-  player = new Player();
-  updateHUD();
-  renderWeaponsTray();
-  gameLoopId = requestAnimationFrame(t => { lastTime = t; loop(t); });
+  if (IS_PREVIEW) {
+    document.body.classList.add('preview-mode');
+    window.startGame();
+    const demoTypes = ['swarmer', 'crawler', 'goliath', 'swarmer', 'crawler', 'swarmer'];
+    for (let i = 0; i < demoTypes.length; i++) {
+      const ang = (i / demoTypes.length) * Math.PI * 2;
+      const e = enemyPool[i];
+      if (e) {
+        e.init(demoTypes[i], player.x + Math.cos(ang) * 210, player.y + Math.sin(ang) * 140, 1.0);
+        enemies.push(e);
+      }
+    }
+  } else {
+    player = new Player();
+    updateHUD();
+    renderWeaponsTray();
+    gameLoopId = requestAnimationFrame(t => { lastTime = t; loop(t); });
+  }
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
       if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {

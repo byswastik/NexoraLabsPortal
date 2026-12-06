@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Grand Slam Tennis</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -210,6 +210,24 @@
     .controls-guide, .court-sub { display: none; }
     .court-title { margin-bottom: 6px; }
   }
+  .deskmate-badge {
+    display: none;
+    margin: 6px auto 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    color: #bae6fd;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+  }
+  .deskmate-badge.visible { display: inline-block; }
+  body.preview-mode #ui-hud,
+  body.preview-mode .modal-overlay {
+    display: none !important;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -226,6 +244,7 @@
       <span class="player-tag" id="tag-p2" style="color:#f472b6;">AI (PRO)</span>
       <span class="rally-counter" id="hud-rally">RALLY: 0</span>
     </div>
+    <div class="deskmate-badge" id="deskmateBadge">DESK-MATE 2P &bull; P1: A/D/W/S &bull; P2: &larr;/&rarr;/&uarr;/&darr; &bull; Split Touch</div>
   </div>
 
   <!-- Start Menu Modal -->
@@ -688,8 +707,17 @@ function serveBall(towardsP2 = true) {
   trails = [];
 }
 
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+let gameOverAt = 0;
+
 function startMatch() {
-  initAudio();
+  if (!IS_PREVIEW) initAudio();
   resetChallengeSeedIfPresent();
   p1Score = 0;
   p2Score = 0;
@@ -706,10 +734,11 @@ function startMatch() {
 
   document.getElementById('modal-start').classList.remove('active');
   document.getElementById('modal-over').classList.remove('active');
+  document.getElementById('deskmateBadge')?.classList.toggle('visible', gameMode === '2p');
   updateScoreboard();
 
   gameState = 'PLAYING';
-  if (window.NexoraSDK && NexoraSDK.gameplayStart) {
+  if (!IS_PREVIEW && window.NexoraSDK && NexoraSDK.gameplayStart) {
     NexoraSDK.gameplayStart();
   }
 }
@@ -745,6 +774,7 @@ function awardPoint(p1Won) {
 
 function triggerMatchOver(p1Won) {
   gameState = 'GAMEOVER';
+  gameOverAt = performance.now();
   addTrauma(0.5);
   playSound('cheer');
 
@@ -773,24 +803,9 @@ function triggerMatchOver(p1Won) {
   }
 
   if (window.NexoraSDK) {
-    if (NexoraSDK.reportScore) NexoraSDK.reportScore(finalScore);
-    if (NexoraSDK.submitScore) NexoraSDK.submitScore(finalScore);
     if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
-    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: finalScore });
+    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: finalScore, gameId: 'synthwave-tennis' });
   }
-
-  window.parent.postMessage({
-    type: 'NEXORA_HIGHSCORE',
-    payload: { score: finalScore, gameId: 'synthwave-tennis' }
-  }, '*');
-  window.parent.postMessage({
-    type: 'NEXORA_SUBMIT_SCORE',
-    score: finalScore
-  }, '*');
-  window.parent.postMessage({
-    type: 'NEXORA_GAME_OVER',
-    payload: { score: finalScore, gameId: 'synthwave-tennis' }
-  }, '*');
 }
 
 // ── 5. Input Handling (Split-Keyboard & Touch) ─────────────────────────
@@ -805,7 +820,7 @@ window.addEventListener('keydown', e => {
       e.preventDefault();
       return;
     }
-    if (e.code === 'Space' || e.code === 'Enter') {
+    if (!e.repeat && (e.code === 'Space' || e.code === 'Enter') && (gameState === 'START' || performance.now() - gameOverAt > 120)) {
       startMatch();
       e.preventDefault();
     }
@@ -905,10 +920,11 @@ function setMode(mode) {
     const btn = document.getElementById(`btn-mode-${m}`);
     if (btn) btn.classList.toggle('active', mode === m.replace('-', '_'));
   });
+  document.getElementById('deskmateBadge')?.classList.toggle('visible', mode === '2p');
   const guide = document.getElementById('guide-text');
   if (guide) {
     if (mode === '2p') {
-      guide.innerHTML = '<strong>P1 (Near):</strong> [A/D] Move &bull; [W] Topspin &bull; [S] Slice<br><strong>P2 (Far):</strong> [Left/Right] Move &bull; [Up] Topspin &bull; [Down] Slice';
+      guide.innerHTML = '<strong>DESK-MATE 2P!</strong><br><strong>P1 (Near):</strong> [A/D] Move &bull; [W] Topspin &bull; [S] Slice<br><strong>P2 (Far):</strong> [Left/Right] Move &bull; [Up] Topspin &bull; [Down] Slice &bull; Split Touch';
     } else {
       guide.innerHTML = '<strong>P1 (Near):</strong> [A/D] Move Left/Right &bull; [W/S] Topspin / Slice &bull; Mouse / Touch Drag<br><strong>Solo AI:</strong> Parabolic 3D ball physics with net clearance, spin curving, and smash kill-shots.';
     }
@@ -1558,12 +1574,19 @@ function mainLoop(timestamp) {
 
   updatePhysics(dt);
   render();
+  notifyGameReadyOnce();
 }
 
 // ── 9. Nexora SDK Integration & Teardown ───────────────────────────────
 if (window.NexoraSDK) {
+  NexoraSDK.init?.();
   NexoraSDK.onMute(m => { setMute(m); });
-  NexoraSDK.onResume?.(() => { lastFrameTime = null; });
+  NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
+  NexoraSDK.onResume?.(() => {
+    lastFrameTime = null;
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
+  });
+  NexoraSDK.onRestart?.(() => { startMatch(); });
   NexoraSDK.onChallenge?.(() => { if (gameState === 'PLAYING') startMatch(); });
   NexoraSDK.onDestroy(() => {
       __nexoraDestroyed = true;
@@ -1582,6 +1605,11 @@ window.addEventListener('message', e => {
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     const muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
     setMute(muted);
+  } else if (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME') {
+    window.NexoraSDK?.gameplayStop?.();
+  } else if (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME') {
+    lastFrameTime = null;
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
       __nexoraDestroyed = true;
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
@@ -1595,6 +1623,18 @@ window.addEventListener('message', e => {
 });
 
 // Start loop
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  startMatch();
+  ball.x = -55;
+  ball.y = 85;
+  ball.z = COURT_LENGTH * 0.44;
+  ball.vx = 180;
+  ball.vy = 135;
+  ball.vz = -520;
+  player1.x = -45;
+  player2.x = 65;
+}
 rafId = requestAnimationFrame(mainLoop);
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──

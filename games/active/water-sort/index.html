@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Color Fluid Lab</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -247,6 +247,15 @@
     .lab-sub-tag, .lab-desc, .start-hint { display: none; }
     .lab-title { margin-bottom: 8px; }
   }
+  .hud-action-btn.symbols-on {
+    background: #0f766e;
+    border-color: #115e59;
+    color: #ffffff;
+  }
+  body.preview-mode #ui-layer,
+  body.preview-mode .modal-overlay {
+    display: none !important;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -264,6 +273,7 @@
         SCORE <span id="hud-score">0</span> &bull; BEST <span id="hud-best" style="color:#b45309;">0</span>
       </div>
       <div class="hud-btn-group">
+        <button class="hud-action-btn symbols-on" id="btn-symbols" title="Toggle colorblind symbols (S)">SYM: ON</button>
         <button class="hud-action-btn btn-powerup" id="btn-add-tube" title="Add empty test tube once per level">+ TUBE</button>
         <button class="hud-action-btn" id="btn-undo" title="Undo last move (Ctrl+Z)">UNDO</button>
         <button class="hud-action-btn" id="btn-reset" title="Restart level">RESET</button>
@@ -369,6 +379,17 @@ const PALETTE = [
   '#f97316', // 8: Tangerine Topaz
   '#6366f1'  // 9: Royal Indigo
 ];
+
+const COLOR_SYMBOLS = ['●', '▲', '■', '★', '◆', '✚', '▼', '✦', '◈', '⬟', '✖', '⬢'];
+let showColorblindSymbols = store.get('symbols', true) !== false;
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+let levelCompleteAt = 0;
 
 const TUBE_CAPACITY = 4; // 4 units per test tube
 
@@ -866,7 +887,7 @@ function startLevel(lvl) {
   document.getElementById('modal-select').classList.remove('active');
 
   updateHud();
-  if (window.NexoraSDK && NexoraSDK.gameplayStart) {
+  if (!IS_PREVIEW && window.NexoraSDK && NexoraSDK.gameplayStart) {
     NexoraSDK.gameplayStart();
   }
 }
@@ -1110,6 +1131,22 @@ function drawBorosilicateTube(x, y, tubeW, tubeH, contents, isSelected, tiltAngl
       ctx.fill();
     } else {
       ctx.fillRect(x + 2, segTop, tubeW - 4, contentH + 1);
+    }
+
+    if (!isMystery && showColorblindSymbols) {
+      const palIdx = PALETTE.indexOf(col);
+      const sym = COLOR_SYMBOLS[(palIdx >= 0 ? palIdx : 0) % COLOR_SYMBOLS.length];
+      const symSize = Math.max(11, Math.min(20, Math.round(Math.min(tubeW * 0.42, contentH * 0.6))));
+      const symY = j === 0 ? segTop + contentH * 0.46 : segTop + contentH * 0.5;
+      ctx.font = `900 ${symSize}px "Segoe UI Symbol", "Apple Color Emoji", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.strokeText(sym, x + radius, symY);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fillText(sym, x + radius, symY);
     }
 
     ctx.restore();
@@ -1487,13 +1524,15 @@ function mainLoop(timestamp) {
         spawnParticles(width / 2, height / 2, '#facc15', 40, 260);
         addFloatText(width / 2, height / 2 - 80, `LEVEL ${currentLevel} CLEARED!`, '#facc15');
 
-        // SDK Call: levelComplete - NEVER call gameOver() on win!
+        levelCompleteAt = performance.now();
+        // SDK Call: levelComplete (only fire gameOver when all 25 stages are completed)
         if (window.NexoraSDK) {
+          NexoraSDK.gameplayStop?.();
           if (typeof NexoraSDK.levelComplete === 'function') {
             NexoraSDK.levelComplete({ level: currentLevel, score });
           }
-          if (typeof NexoraSDK.submitScore === 'function') {
-            NexoraSDK.submitScore(score);
+          if (currentLevel >= 25 && typeof NexoraSDK.gameOver === 'function') {
+            NexoraSDK.gameOver({ score, gameId: 'water-sort' });
           }
         }
       }
@@ -1501,6 +1540,7 @@ function mainLoop(timestamp) {
   }
 
   render(dt);
+  notifyGameReadyOnce();
 }
 
 function getTubeIndexX(index) {
@@ -1578,17 +1618,47 @@ canvas.addEventListener('pointerdown', e => {
   }
 });
 
+function updateSymbolButtonUI() {
+  const symBtn = document.getElementById('btn-symbols');
+  if (!symBtn) return;
+  symBtn.innerText = showColorblindSymbols ? 'SYM: ON' : 'SYM: OFF';
+  symBtn.classList.toggle('symbols-on', showColorblindSymbols);
+}
+
+function toggleColorblindSymbols() {
+  showColorblindSymbols = !showColorblindSymbols;
+  store.set('symbols', showColorblindSymbols);
+  updateSymbolButtonUI();
+}
+updateSymbolButtonUI();
+
 window.addEventListener('keydown', e => {
+  if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+    if (document.getElementById('modal-start')?.classList.contains('active')) {
+      e.preventDefault();
+      document.getElementById('btn-start').click();
+      return;
+    }
+    if (document.getElementById('modal-complete')?.classList.contains('active') && performance.now() - levelCompleteAt > 120) {
+      e.preventDefault();
+      document.getElementById('btn-next').click();
+      return;
+    }
+  }
   if (e.ctrlKey && e.key.toLowerCase() === 'z') {
     undoLastMove();
     e.preventDefault();
   } else if (e.key.toLowerCase() === 'r') {
     resetCurrentLevel();
     e.preventDefault();
+  } else if (!e.repeat && e.key.toLowerCase() === 's') {
+    toggleColorblindSymbols();
+    e.preventDefault();
   }
 });
 
 // HUD & Modal Buttons
+document.getElementById('btn-symbols')?.addEventListener('click', toggleColorblindSymbols);
 document.getElementById('btn-undo').addEventListener('click', undoLastMove);
 document.getElementById('btn-reset').addEventListener('click', resetCurrentLevel);
 document.getElementById('btn-add-tube').addEventListener('click', addExtraTubePowerup);
@@ -1637,8 +1707,11 @@ document.getElementById('btn-close-select').addEventListener('click', () => {
 
 // ── 9. Nexora SDK Integration & Teardown ───────────────────────────────
 if (window.NexoraSDK) {
+  NexoraSDK.init?.();
   NexoraSDK.onMute(m => { setMute(m); });
-  NexoraSDK.onResume?.(() => { lastTime = null; });
+  NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
+  NexoraSDK.onResume?.(() => { lastTime = null; if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.(); });
+  NexoraSDK.onRestart?.(() => { resetChallengeSeedIfPresent(); startLevel(1); });
   NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); startLevel(1); });
   NexoraSDK.onDestroy(() => {
       __nexoraDestroyed = true;
@@ -1657,6 +1730,11 @@ window.addEventListener('message', e => {
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     const muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
     setMute(muted);
+  } else if (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME') {
+    window.NexoraSDK?.gameplayStop?.();
+  } else if (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME') {
+    lastTime = null;
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
       __nexoraDestroyed = true;
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
@@ -1670,6 +1748,10 @@ window.addEventListener('message', e => {
 });
 
 // Start loop
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  startLevel(4);
+}
 rafId = requestAnimationFrame(mainLoop);
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──

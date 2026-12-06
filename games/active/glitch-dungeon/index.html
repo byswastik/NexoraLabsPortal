@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>Trick Dungeon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trick Dungeon - Cursed Crypt</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
   * {
@@ -214,6 +214,11 @@
     .dungeon-edition, .dungeon-sub, .controls-footer { display: none !important; }
     .dungeon-title { font-size: 1.2rem; margin-bottom: 6px; }
   }
+  body.preview-mode #hud,
+  body.preview-mode #touchControls,
+  body.preview-mode #ui {
+    display: none !important;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -224,7 +229,7 @@
   <div class="hud-badge">ROOM: <b id="roomDisp">1/15</b></div>
   <div class="hud-badge">TIME: <b id="timerDisp">00:00.0</b></div>
   <div class="hud-badge">DEATHS: <b id="deathDisp">0</b></div>
-  <div class="hud-badge" style="color:#00ff88;">STREAK: <b id="streakDisp" style="color:#00ff88;">0</b></div>
+  <div class="hud-badge" style="color:#34d399;">STREAK: <b id="streakDisp" style="color:#34d399;">0</b></div>
 </div>
 
 <div id="ui">
@@ -232,7 +237,7 @@
   <div id="titleScreen" class="screen active">
     <div class="dungeon-card">
       <div class="dungeon-title">TRICK DUNGEON</div>
-      <div class="dungeon-edition" style="font-size:0.95rem; font-weight:800; color:#cbd5e1; letter-spacing:0.12em; margin-bottom:8px;">LEVEL DEVIL'S CRYPT</div>
+      <div class="dungeon-edition" style="font-size:0.95rem; font-weight:800; color:#fbbf24; letter-spacing:0.12em; margin-bottom:8px;">CURSED CRYPT</div>
       <div class="dungeon-sub">15 Handcrafted Troll Rooms. Falling ceilings, sliding doors, gravity inversions, fake exits, and pure deception. Trust nothing.</div>
       <div class="controls-footer" style="font-size:0.8rem; color:#f39c12; margin-bottom:18px; font-weight:600;">
         Desktop: [A][D] / Arrows to Move · [Space] / [W] to Leap<br>
@@ -245,8 +250,8 @@
   <!-- Game Over / Victory Screen -->
   <div id="gameOverScreen" class="screen">
     <div class="dungeon-card">
-      <h2 id="goTitle" class="dungeon-title" style="color:#00ff88; text-shadow:0 0 20px rgba(0,255,136,0.6);">CRYPT CLEARED!</h2>
-      <div class="dungeon-sub" id="goSubtitle">You outsmarted the Level Devil's ultimate gauntlet of tricks.</div>
+      <h2 id="goTitle" class="dungeon-title" style="color:#fbbf24; text-shadow:0 0 20px rgba(251,191,36,0.5);">CRYPT CLEARED!</h2>
+      <div class="dungeon-sub" id="goSubtitle">You outsmarted the Cursed Crypt's ultimate gauntlet of tricks.</div>
       <div class="stat-grid">
         <div class="stat-chip">Rooms Cleared<b id="goRooms">15/15</b></div>
         <div class="stat-chip">Total Deaths<b id="goDeaths">0</b></div>
@@ -547,7 +552,7 @@ class FloatScore {
     this.active = false; this.x = 0; this.y = 0; this.text = '';
     this.color = '#fff'; this.life = 0; this.maxLife = 0.9;
   }
-  init(x, y, text, color = '#00ff88') {
+  init(x, y, text, color = '#34d399') {
     this.active = true; this.x = x; this.y = y; this.text = text;
     this.color = color; this.life = 0.9; this.maxLife = 0.9;
   }
@@ -575,7 +580,7 @@ class FloatScore {
 
 const floatingScores = Array.from({ length: 25 }, () => new FloatScore());
 let scoreIdx = 0;
-function spawnScore(x, y, text, color = '#00ff88') {
+function spawnScore(x, y, text, color = '#34d399') {
   const s = floatingScores[scoreIdx];
   scoreIdx = (scoreIdx + 1) % floatingScores.length;
   s.init(x, y, text, color);
@@ -662,7 +667,14 @@ function tEnd(e, k) {
 });
 
 document.addEventListener('keydown', e => {
-  initAudio();
+  if (!IS_PREVIEW) initAudio();
+  if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+    if (state === 'title' || (state === 'gameover' && performance.now() - gameOverAt > 120)) {
+      e.preventDefault();
+      startGame();
+      return;
+    }
+  }
   keys[e.key] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
   if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) {
@@ -675,11 +687,40 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => { keys[e.key] = false; });
 
 // ── Nexora SDK Handshake & Protocol Messaging ──────────────────────
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+let gameOverAt = 0;
+
+if (window.NexoraSDK) {
+  window.NexoraSDK.init?.();
+  window.NexoraSDK.onMute?.((m) => { setMute(!!m); });
+  window.NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
+  window.NexoraSDK.onResume?.(() => {
+    lastTime = performance.now();
+    if (state === 'play') window.NexoraSDK?.gameplayStart?.();
+  });
+  window.NexoraSDK.onRestart?.(() => {
+    if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
+    startGame();
+  });
+}
+
 window.addEventListener('message', e => {
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     setMute(!!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted));
+  }
+  if (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME') {
+    window.NexoraSDK?.gameplayStop?.();
+  }
+  if (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME') {
+    lastTime = performance.now();
+    if (state === 'play') window.NexoraSDK?.gameplayStart?.();
   }
   if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
     if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
@@ -929,7 +970,7 @@ function loadRoom(n) {
       door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
       break;
 
-    // Room 15: "Grand Finale Troll" - The ultimate Level Devil gauntlet!
+    // Room 15: "Grand Finale Troll" - The ultimate Cursed Crypt gauntlet!
     case 14:
       platforms = [
         { x: 0, y: GH - 20, w: 160, h: 20, type: 'static' },
@@ -985,13 +1026,14 @@ function completeRoom() {
   cleanStreak++;
   sfxDoor(cleanStreak);
   addTrauma(0.35);
-  emitParticles(door.x + door.w / 2, door.y + door.h / 2, '#00ff88', 32, 220);
-  spawnScore(door.x, door.y - 20, `ROOM ${currentRoom + 1} CLEARED!`, '#00ff88');
+  emitParticles(door.x + door.w / 2, door.y + door.h / 2, '#34d399', 32, 220);
+  spawnScore(door.x, door.y - 20, `ROOM ${currentRoom + 1} CLEARED!`, '#34d399');
 
   currentRoom++;
 
   if (currentRoom >= TOTAL_ROOMS) {
     state = 'gameover';
+    gameOverAt = performance.now();
     hud.style.display = 'none';
     goScr.classList.add('active');
 
@@ -1022,13 +1064,9 @@ function completeRoom() {
     const GAME_ID = 'glitch-dungeon';
     try {
       if (window.NexoraSDK) {
-        if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(finalScore);
+        window.NexoraSDK.gameplayStop?.();
         if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score: finalScore, xp: 80, gameId: GAME_ID });
       }
-      window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: finalScore, gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score: finalScore } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(25, Math.floor(finalScore / 120))), gameId: GAME_ID } }, '*');
-      window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
     } catch(e) {}
   } else {
     if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
@@ -1239,7 +1277,7 @@ function update(dt) {
       btn.pressed = true;
       sfxSpring();
       addTrauma(0.25);
-      spawnScore(btn.x + btn.w / 2, btn.y - 14, 'SWITCH ACTIVATED!', '#00ff88');
+      spawnScore(btn.x + btn.w / 2, btn.y - 14, 'SWITCH ACTIVATED!', '#34d399');
 
       if (btn.id === 'gate') {
         roomFlags.switchPressed = true;
@@ -1773,6 +1811,7 @@ function loop(t) {
   for (let i = 0; i < floatingScores.length; i++) floatingScores[i].update(dt);
 
   draw();
+  notifyGameReadyOnce();
 }
 
 function startGame() {
@@ -1786,6 +1825,7 @@ function startGame() {
   titleScr.classList.remove('active');
   goScr.classList.remove('active');
   loadRoom(currentRoom);
+  if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
 }
 
 window.gameInstance = {
@@ -1794,6 +1834,11 @@ window.gameInstance = {
 };
 
 loadRoom(0);
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  startGame();
+  loadRoom(1);
+}
 rafId = requestAnimationFrame(t => {
   lastTime = t;
   loop(t);

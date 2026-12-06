@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Prism Logic</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -224,6 +224,13 @@
     .modal-icon, .modal-tip { display: none; }
     .modal-subtitle { margin-bottom: 8px; }
     .primary-btn { min-height: 44px; padding: 8px 24px; }
+  }
+  body.preview-mode #hud-stack,
+  body.preview-mode #toolbox-dock,
+  body.preview-mode #level-banner,
+  body.preview-mode #component-actions,
+  body.preview-mode .modal-overlay {
+    display: none !important;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -526,11 +533,35 @@ function resetChallengeSeedIfPresent() {
   } catch (_) {}
 }
 
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+
 if (window.NexoraSDK) {
   NexoraSDK.init?.();
   NexoraSDK.onMute?.((m) => { isMuted = m; });
-  NexoraSDK.onResume?.(() => { lastTime = null; });
-  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); score = 0; loadLevel(0); });
+  NexoraSDK.onPause?.(() => {
+    isLaserActive = false;
+    window.NexoraSDK?.gameplayStop?.();
+  });
+  NexoraSDK.onResume?.(() => {
+    lastTime = null;
+    window.NexoraSDK?.gameplayStart?.();
+  });
+  NexoraSDK.onRestart?.(() => {
+    resetChallengeSeedIfPresent();
+    document.getElementById('startModal')?.classList.remove('active');
+    document.getElementById('winModal')?.classList.remove('active');
+    document.getElementById('victoryModal')?.classList.remove('active');
+    score = 0;
+    loadLevel(0, false);
+    window.NexoraSDK?.gameplayStart?.();
+  });
+  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); score = 0; loadLevel(0); window.NexoraSDK?.gameplayStart?.(); });
   NexoraSDK.onDestroy?.(() => {
       __nexoraDestroyed = true;
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
@@ -545,6 +576,12 @@ window.addEventListener('message', (e) => {
   if (!e.data || typeof e.data !== 'object') return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
     isMuted = !!e.data.isMuted;
+  } else if (e.data.type === 'NEXORA_PAUSE_GAME') {
+    isLaserActive = false;
+    window.NexoraSDK?.gameplayStop?.();
+  } else if (e.data.type === 'NEXORA_RESUME_GAME') {
+    lastTime = null;
+    window.NexoraSDK?.gameplayStart?.();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
       __nexoraDestroyed = true;
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
@@ -555,7 +592,6 @@ window.addEventListener('message', (e) => {
     }
   }
 });
-window.parent?.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
 
 // --- Canvas & Rendering Setup ---
 const canvas = document.getElementById('gameCanvas');
@@ -1549,13 +1585,13 @@ function checkLevelComplete() {
 
     // Report to NexoraSDK
     if (window.NexoraSDK) {
+      NexoraSDK.gameplayStop?.();
       if (typeof NexoraSDK.levelComplete === 'function') {
-        NexoraSDK.levelComplete(currentLevelIdx + 1, score);
+        NexoraSDK.levelComplete({ level: currentLevelIdx + 1, score });
       }
       if (score > highScore) {
         highScore = score;
         NexoraSDK.storage?.set('laser_path_highscore', highScore);
-        NexoraSDK.submitScore?.(highScore);
       }
     }
 
@@ -1571,6 +1607,7 @@ function checkLevelComplete() {
       } else {
         document.getElementById('finalScoreEl').innerText = `TOTAL ARCHIVE SCORE: ${score}`;
         document.getElementById('victoryModal').classList.add('active');
+        window.NexoraSDK?.gameOver?.({ score, gameId: 'laser-path' });
       }
     }, 800);
   }
@@ -1582,6 +1619,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
   document.getElementById('startModal').classList.remove('active');
   score = 0;
   loadLevel(0, false);
+  window.NexoraSDK?.gameplayStart?.();
 });
 
 document.getElementById('endlessStartBtn').addEventListener('click', () => {
@@ -1590,16 +1628,19 @@ document.getElementById('endlessStartBtn').addEventListener('click', () => {
   document.getElementById('startModal').classList.remove('active');
   score = 0;
   loadLevel(0, true);
+  window.NexoraSDK?.gameplayStart?.();
 });
 
 document.getElementById('nextLevelBtn').addEventListener('click', () => {
   document.getElementById('winModal').classList.remove('active');
   loadLevel(currentLevelIdx + 1, isEndlessMode);
+  window.NexoraSDK?.gameplayStart?.();
 });
 
 document.getElementById('endlessVictoryBtn').addEventListener('click', () => {
   document.getElementById('victoryModal').classList.remove('active');
   loadLevel(0, true);
+  window.NexoraSDK?.gameplayStart?.();
 });
 
 document.getElementById('replayBtn').addEventListener('click', () => {
@@ -1607,6 +1648,21 @@ document.getElementById('replayBtn').addEventListener('click', () => {
   document.getElementById('victoryModal').classList.remove('active');
   score = 0;
   loadLevel(0, false);
+  window.NexoraSDK?.gameplayStart?.();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || (e.code !== 'Space' && e.code !== 'Enter')) return;
+  if (document.getElementById('startModal')?.classList.contains('active')) {
+    e.preventDefault();
+    document.getElementById('startBtn').click();
+  } else if (document.getElementById('winModal')?.classList.contains('active')) {
+    e.preventDefault();
+    document.getElementById('nextLevelBtn').click();
+  } else if (document.getElementById('victoryModal')?.classList.contains('active')) {
+    e.preventDefault();
+    document.getElementById('replayBtn').click();
+  }
 });
 
 // --- Pre-cached Slate & Brushed-Brass Optical Breadboard ---
@@ -2118,12 +2174,28 @@ function gameLoop(time) {
   const chargedCount = targets.filter(t => t.charge >= t.required).length;
   document.getElementById('targetEl').innerText = `${chargedCount} / ${targets.length}`;
 
+  notifyGameReadyOnce();
   rafId = requestAnimationFrame(gameLoop);
 }
 
 // Start loop
-rafId = requestAnimationFrame(gameLoop);
 loadLevel(0);
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  document.getElementById('startModal')?.classList.remove('active');
+  const compSize = Math.min(cw, ch) * 0.08;
+  components.push({
+    type: 'mirror',
+    filterColor: null,
+    x: cw * 0.30,
+    y: ch * 0.5,
+    angle: Math.PI * 0.31,
+    size: compSize,
+    portalId: 1
+  });
+  isLaserActive = true;
+}
+rafId = requestAnimationFrame(gameLoop);
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
       if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {

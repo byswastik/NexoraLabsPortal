@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Grapple Wire</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -201,6 +201,11 @@
   @media (max-height: 290px) {
     .controls-guide, .subtitle { display: none; }
     .title-h1 { font-size: 20px; margin-bottom: 6px; }
+  }
+  body.preview-mode .hud-top,
+  body.preview-mode #stunt-banner,
+  body.preview-mode .overlay-modal {
+    display: none !important;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -500,11 +505,9 @@ const store = (() => {
       if (hasLS) {
         try { window.localStorage.setItem(k, s); } catch (e) {}
       }
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
-        }
-      } catch (e) {}
+      if (window.NexoraSDK && NexoraSDK.storage) {
+        try { NexoraSDK.storage.set(k, s); } catch (e) {}
+      }
     }
   };
 })();
@@ -582,7 +585,38 @@ function renderSkins() {
 }
 
 // --- 3. Nexora SDK Handshake & Cleanup ---
-window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'stickman-rope' }, '*');
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+let gameOverAt = 0;
+
+if (window.NexoraSDK) {
+  window.NexoraSDK.init?.();
+  window.NexoraSDK.onMute?.((m) => {
+    isMuted = !!m;
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+  });
+  window.NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
+  window.NexoraSDK.onRestart?.(() => { resetGame(); });
+  window.NexoraSDK.onDestroy?.(() => {
+    __nexoraDestroyed = true;
+    if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+    if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isGameActive = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { Promise.resolve(audioCtx.close()).catch(() => {}); } catch (err) {}
+    }
+  });
+}
+
 window.addEventListener("message", (e) => {
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
@@ -591,6 +625,11 @@ window.addEventListener("message", (e) => {
       if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
       else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
     }
+  } else if (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME') {
+    window.NexoraSDK?.gameplayStop?.();
+  } else if (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME') {
+    lastTime = null;
+    if (gameState === 'PLAY') window.NexoraSDK?.gameplayStart?.();
   } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
     initAudio();
     resetGame();
@@ -793,6 +832,7 @@ function resetGame() {
   document.getElementById('ui-skin').innerText = getActiveSkin().name;
   document.getElementById('modal-start').classList.add('hidden');
   document.getElementById('modal-gameover').classList.add('hidden');
+  if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
 }
 
 // --- 5. Grapple Attachment & Acrobat Physics ---
@@ -860,10 +900,16 @@ function handlePressEnd() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') {
     e.preventDefault();
-    if (gameState !== 'PLAY') resetGame();
-    else handlePressStart();
+    if (gameState !== 'PLAY') {
+      if (e.repeat) return;
+      if (gameState === 'GAMEOVER' && performance.now() - gameOverAt < 120) return;
+      if (!IS_PREVIEW) initAudio();
+      resetGame();
+    } else if (e.code !== 'Enter') {
+      handlePressStart();
+    }
   }
 });
 window.addEventListener('keyup', (e) => {
@@ -912,7 +958,7 @@ function spawnSparks(x, y, color, count = 12, spd = 180) {
 }
 
 function spawnConfetti(x, y) {
-  const colors = ['#00f3ff', '#ff007f', '#ffd700', '#00ff88', '#fff'];
+  const colors = ['#38bdf8', '#f472b6', '#fbbf24', '#34d399', '#fff'];
   for (let i = 0; i < 45; i++) {
     confetti.push({
       x, y,
@@ -1077,7 +1123,7 @@ function updateGame(dt) {
           t.compression = 12;
           sfx.bounce();
           screenShake = 10;
-          spawnSparks(t.x, t.y, '#00ff88', 20);
+          spawnSparks(t.x, t.y, '#34d399', 20);
           showStunt('SUPER BOUNCE!');
         }
       }
@@ -1166,6 +1212,7 @@ function updateGame(dt) {
 function handleGameOver() {
   sfx.crash();
   gameState = 'GAMEOVER';
+  gameOverAt = performance.now();
 
   if (score > highScore) {
     highScore = score;
@@ -1175,13 +1222,9 @@ function handleGameOver() {
   const GAME_ID = 'stickman-rope';
   try {
     if (window.NexoraSDK) {
-      NexoraSDK.reportScore(score, GAME_ID);
-      NexoraSDK.gameOver({ score, stage, flips: totalFlips, gameId: GAME_ID });
+      NexoraSDK.gameplayStop?.();
+      NexoraSDK.gameOver?.({ score, stage, flips: totalFlips, gameId: GAME_ID });
     }
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(10, Math.floor(score / 5))), gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', score, payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
   } catch(e) {}
 
   document.getElementById('go-stat-summary').textContent = `Distance: ${score}m | Stunt Flips: ${totalFlips} | Stage: ${stage}`;
@@ -1636,22 +1679,32 @@ function drawGame() {
   });
 
   ctx.restore();
+  notifyGameReadyOnce();
 }
 
 // Seed Frame 0 golden-hour canyon preview behind start modal
-player.x = 110;
-player.y = H * 0.48;
-seedOpeningWorld();
-camX = player.x - W * 0.28;
-camY = player.y - H * 0.5;
-document.getElementById('ui-skin').innerText = getActiveSkin().name;
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  resetGame();
+  player.x = 240;
+  player.y = H * 0.44;
+  player.vx = 460;
+  attachGrapple();
+} else {
+  player.x = 110;
+  player.y = H * 0.48;
+  seedOpeningWorld();
+  camX = player.x - W * 0.28;
+  camY = player.y - H * 0.5;
+  document.getElementById('ui-skin').innerText = getActiveSkin().name;
+}
 
 // --- 8. Main RAF Loop ---
 let lastTime = null;
 window.addEventListener('nexora:resume', () => { lastTime = null; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
 if (window.NexoraSDK) {
-  window.NexoraSDK.onResume?.(() => { lastTime = null; });
+  window.NexoraSDK.onResume?.(() => { lastTime = null; if (gameState === 'PLAY') window.NexoraSDK?.gameplayStart?.(); });
   window.NexoraSDK.onChallenge?.(() => { resetGame(); });
 }
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cipher Blocks</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -159,6 +159,10 @@
     .modal-card { padding: 14px 16px; max-height: calc(100vh - 12px); overflow-y: auto; }
     .modal-title { font-size: 18px; margin-bottom: 4px; }
     .modal-desc { font-size: 11px; margin-bottom: 10px; }
+  }
+  body.preview-mode #ui-container,
+  body.preview-mode .modal-overlay {
+    display: none !important;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -392,10 +396,32 @@ function playWordSound(type, step = 0) {
 }
 
 // --- SDK Handshake & Lifecycle ---
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+let gameOverAt = 0;
+
+if (window.NexoraSDK) {
+  NexoraSDK.init?.();
+  NexoraSDK.onMute?.((m) => { isMuted = !!m; });
+  NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
+  NexoraSDK.onResume?.(() => {
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
+  });
+  NexoraSDK.onRestart?.(() => { startNewGame(); });
+}
+
 window.addEventListener('message', e => {
   if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+  } else if (e.data && (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME')) {
+    window.NexoraSDK?.gameplayStop?.();
+  } else if (e.data && (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME')) {
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
       __nexoraDestroyed = true;
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
@@ -914,6 +940,7 @@ function gameLoop(now) {
   }
 
   ctx.restore();
+  notifyGameReadyOnce();
 }
 
 // --- Word Interaction Engine ---
@@ -1154,23 +1181,17 @@ function handlePuzzleLevelWon() {
   document.getElementById('lcDesc').innerText = 'Level ' + puzzleLevel + ' Target of ' + targetScore + ' cleared! Total Score: ' + score;
   modal.classList.add('active');
 
-  const GAME_ID = 'word-block';
   if (window.NexoraSDK) {
+    NexoraSDK.gameplayStop?.();
     if (typeof NexoraSDK.levelComplete === 'function') {
       NexoraSDK.levelComplete({ level: puzzleLevel, score });
     }
-    NexoraSDK.reportScore(score);
-    if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
-  }
-  if (window.parent) {
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: 50, score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
   }
 }
 
 function handlePuzzleGameOver() {
   gameState = 'GAMEOVER';
+  gameOverAt = performance.now();
   playWordSound('invalid');
   addTrauma(0.3);
 
@@ -1181,20 +1202,14 @@ function handlePuzzleGameOver() {
 
   const GAME_ID = 'word-block';
   if (window.NexoraSDK) {
-    NexoraSDK.reportScore(score);
-    NexoraSDK.gameOver({ score });
-    if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
-  }
-  if (window.parent) {
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: 20, score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+    NexoraSDK.gameplayStop?.();
+    NexoraSDK.gameOver?.({ score, gameId: GAME_ID });
   }
 }
 
 function handleTimedGameOver() {
   gameState = 'GAMEOVER';
+  gameOverAt = performance.now();
   playWordSound('invalid');
   addTrauma(0.3);
 
@@ -1205,15 +1220,8 @@ function handleTimedGameOver() {
 
   const GAME_ID = 'word-block';
   if (window.NexoraSDK) {
-    NexoraSDK.reportScore(score);
-    NexoraSDK.gameOver({ score });
-    if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
-  }
-  if (window.parent) {
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: 35, score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+    NexoraSDK.gameplayStop?.();
+    NexoraSDK.gameOver?.({ score, gameId: GAME_ID });
   }
 }
 
@@ -1271,6 +1279,7 @@ document.getElementById('nextLevelBtn').addEventListener('click', () => {
   targetScore += 500 + puzzleLevel * 100;
   gameState = 'PLAYING';
   updateHud();
+  window.NexoraSDK?.gameplayStart?.();
 });
 
 function startNewGame() {
@@ -1292,6 +1301,9 @@ function startNewGame() {
   initializeGrid();
   updateHud();
   updatePreviewWord();
+  if (!IS_PREVIEW && window.NexoraSDK && typeof NexoraSDK.gameplayStart === 'function') {
+    NexoraSDK.gameplayStart();
+  }
 
   if (gameMode === 'TIMED') {
     timerInterval = setInterval(() => {
@@ -1308,17 +1320,34 @@ function startNewGame() {
 
 document.getElementById('startGameBtn').addEventListener('click', () => {
   getAudioContext();
-  if (window.NexoraSDK && typeof NexoraSDK.gameplayStart === 'function') {
-    NexoraSDK.gameplayStart();
-  }
   startNewGame();
 });
 
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || (e.code !== 'Space' && e.code !== 'Enter')) return;
+  if (document.getElementById('startModal')?.classList.contains('active')) {
+    e.preventDefault();
+    document.getElementById('startGameBtn').click();
+  } else if (document.getElementById('levelCompleteModal')?.classList.contains('active')) {
+    e.preventDefault();
+    document.getElementById('nextLevelBtn').click();
+  } else if (document.getElementById('gameOverModal')?.classList.contains('active') && performance.now() - gameOverAt > 120) {
+    e.preventDefault();
+    document.getElementById('playAgainBtn').click();
+  }
+});
+
 // Boot Game (populate crisp letterpress board behind Start modal gate)
-initializeGrid();
-gameState = 'START';
-updateHud();
-updatePreviewWord();
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  startNewGame();
+  selectedPath = [{ r: 1, c: 1 }, { r: 1, c: 2 }, { r: 2, c: 3 }, { r: 3, c: 3 }];
+} else {
+  initializeGrid();
+  gameState = 'START';
+  updateHud();
+  updatePreviewWord();
+}
 rafId = requestAnimationFrame(gameLoop);
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──

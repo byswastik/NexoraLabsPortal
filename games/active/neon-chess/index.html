@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zen Chess Masters</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -183,6 +183,27 @@
     border-color: #f5c542;
   }
   .promo-glyph { font-size: 32px; line-height: 1; }
+  .deskmate-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(245, 197, 66, 0.14);
+    border: 1px solid rgba(245, 197, 66, 0.4);
+    color: #f5c542;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .deskmate-badge.visible { display: inline-flex; }
+  body.preview-mode #ui-container,
+  body.preview-mode .hud-panel,
+  body.preview-mode .bottom-hud,
+  body.preview-mode .modal-overlay {
+    display: none !important;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -211,6 +232,7 @@
 
   <div class="bottom-hud">
     <div>MOVES: <span class="history-text" id="historyText">None yet</span></div>
+    <span class="deskmate-badge" id="deskmateBadge">DESK-MATE 2P &bull; Tap pieces &bull; WASD+Space / Arrows+Enter</span>
     <button class="wood-btn secondary" id="flipBtn" style="padding:4px 10px; font-size:11px; display:none;">Flip: OFF</button>
   </div>
 </div>
@@ -373,10 +395,41 @@ function playChessSound(type) {
 }
 
 // --- SDK Communication & Lifecycle ---
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+let gameOverAt = 0;
+
+if (window.NexoraSDK) {
+  NexoraSDK.init?.();
+  NexoraSDK.onMute?.((m) => { isMuted = !!m; });
+  NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
+  NexoraSDK.onResume?.(() => {
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
+  });
+  NexoraSDK.onRestart?.(() => { resetGame(); });
+  NexoraSDK.onDestroy?.(() => {
+    __nexoraDestroyed = true;
+    if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    isDestroyed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    }
+  });
+}
+
 window.addEventListener('message', e => {
   if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+  } else if (e.data && (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME')) {
+    window.NexoraSDK?.gameplayStop?.();
+  } else if (e.data && (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME')) {
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
       __nexoraDestroyed = true;
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
@@ -1426,6 +1479,7 @@ function renderFrame(now) {
   }
 
   ctx.restore();
+  notifyGameReadyOnce();
 }
 
 function drawCapturedTrays(c, bx, by, bSize, cSize) {
@@ -1503,7 +1557,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (gameState !== 'PLAYING') {
-    if (e.code === 'Space' || e.code === 'Enter' || k === ' ' || k === 'enter') {
+    if (!e.repeat && (e.code === 'Space' || e.code === 'Enter' || k === ' ' || k === 'enter') && performance.now() - gameOverAt > 120) {
       document.getElementById('goPlayAgainBtn')?.click();
       e.preventDefault();
     }
@@ -1682,6 +1736,7 @@ function executePlayerMove(m) {
       spawnFloatingScore(px, py, '+250 TACTIC SOLVED!', '#f5c542');
       addScreenTrauma(0.28);
       updateTurnHud();
+      try { window.NexoraSDK?.levelComplete?.({ level: puzzlesSolved, score }); } catch (_) {}
       setTimeout(() => { if (puzzleMode && gameState === 'PLAYING') loadChessPuzzle(puzzleIndex + 1); }, 850);
     } else {
       playChessSound('check');
@@ -1791,21 +1846,15 @@ function endGame(title, isWhiteWin, isStalemate = false) {
     } catch (_) {}
   }
 
+  gameOverAt = performance.now();
   const GAME_ID = 'neon-chess';
   if (window.NexoraSDK) {
-    NexoraSDK.reportScore(score);
+    NexoraSDK.gameplayStop?.();
     if (isWhiteWin && typeof NexoraSDK.levelComplete === 'function') {
       const diffLvl = aiDifficulty === 'Novice' ? 1 : (aiDifficulty === 'Intermediate' ? 2 : 3);
       NexoraSDK.levelComplete({ level: diffLvl, score });
     }
-    NexoraSDK.gameOver({ score });
-    if (typeof NexoraSDK.submitScore === 'function') NexoraSDK.submitScore(score);
-  }
-  if (window.parent) {
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: isWhiteWin ? 60 : 20, score, gameId: GAME_ID } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, gameId: GAME_ID } }, '*');
+    NexoraSDK.gameOver?.({ score, gameId: GAME_ID });
   }
 }
 
@@ -1896,6 +1945,7 @@ document.getElementById('modeBtn').addEventListener('click', () => {
   document.getElementById('modeBtn').innerText = vsAI ? '1P vs AI' : '2P LOCAL';
   document.getElementById('aiBtn').style.display = vsAI ? 'inline-block' : 'none';
   document.getElementById('flipBtn').style.display = vsAI ? 'none' : 'inline-block';
+  document.getElementById('deskmateBadge')?.classList.toggle('visible', !vsAI && !puzzleMode);
   resetGame();
 });
 
@@ -1904,6 +1954,7 @@ document.getElementById('puzzleBtn').addEventListener('click', () => {
   document.getElementById('puzzleBtn').innerText = puzzleMode ? 'Exit Tactics' : '2m Tactics';
   document.getElementById('aiBtn').style.display = (!puzzleMode && vsAI) ? 'inline-block' : 'none';
   document.getElementById('flipBtn').style.display = (!puzzleMode && !vsAI) ? 'inline-block' : 'none';
+  document.getElementById('deskmateBadge')?.classList.toggle('visible', !vsAI && !puzzleMode);
   resetGame();
 });
 
@@ -1945,10 +1996,37 @@ function resetGame() {
   updateTurnHud();
   updateScoreHud();
   updateHistoryHud();
+  if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
 }
 
 // Start Game
 resetGame();
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  vsAI = false;
+  const previewSeq = [
+    { from: 52, to: 36 },
+    { from: 12, to: 28 },
+    { from: 62, to: 45 },
+    { from: 1, to: 18 }
+  ];
+  for (const mv of previewSeq) {
+    const legals = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare);
+    const match = legals.find(x => x.from === mv.from && x.to === mv.to);
+    if (match) {
+      const movedPiece = board[match.from];
+      board = executeMove(board, match);
+      lastMove = match;
+      const nextS = updateState(castlingRights, match, movedPiece);
+      castlingRights = nextS.castling;
+      enPassantSquare = nextS.enPassant;
+      currentTurn = currentTurn === WHITE ? BLACK : WHITE;
+    }
+  }
+  selectedSquare = 61;
+  legalMoves = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).filter(x => x.from === 61);
+  updateTurnHud();
+}
 rafId = requestAnimationFrame(renderFrame);
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sunset Micro-Drift</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -138,6 +138,12 @@
     .sunset-badge, .desc-text, .controls-box, .circuit-picker { display: none !important; }
     .title { font-size: 18px; margin-bottom: 6px; }
     .btn { padding: 8px 22px; font-size: 12px; margin-top: 4px; }
+  }
+  body.preview-mode #ui,
+  body.preview-mode #hud,
+  body.preview-mode #touch-controls,
+  body.preview-mode .screen {
+    display: none !important;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -415,7 +421,25 @@ function playBoostChime() {
 }
 
 // ── Nexora SDK Protocol Handshake ─────────────────────────────────────
-window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'cyber-drifter-2099' }, '*');
+const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+let gameReadySent = false;
+function notifyGameReadyOnce() {
+  if (gameReadySent) return;
+  gameReadySent = true;
+  window.NexoraSDK?.gameReady?.();
+}
+let gameOverAt = 0;
+
+if (window.NexoraSDK) {
+  NexoraSDK.init?.();
+  NexoraSDK.onMute?.((m) => { setMute(!!m); });
+  NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
+  NexoraSDK.onResume?.(() => {
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
+  });
+  NexoraSDK.onRestart?.(() => { startGame(); });
+}
+
 window.addEventListener("message", (e) => {
   if (!e.data) return;
   const type = e.data.type || e.data;
@@ -423,6 +447,10 @@ window.addEventListener("message", (e) => {
 
   if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
     setMute(payload.isMuted ?? e.data.isMuted ?? e.data.muted ?? !isMuted);
+  } else if (type === 'NEXORA_PAUSE_GAME') {
+    window.NexoraSDK?.gameplayStop?.();
+  } else if (type === 'NEXORA_RESUME_GAME') {
+    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   } else if (type === 'NEXORA_DESTROY_GAME') {
     gameState = 'DESTROYED';
     if (engine) engine.stop();
@@ -875,6 +903,13 @@ const input = {
 };
 
 window.addEventListener('keydown', (e) => {
+  if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+    if (gameState === 'START' || (gameState === 'FINISHED' && performance.now() - gameOverAt > 120)) {
+      e.preventDefault();
+      startGame();
+      return;
+    }
+  }
   const k = e.key.toLowerCase();
   if (['arrowleft', 'a'].includes(k)) input.left = true;
   if (['arrowright', 'd'].includes(k)) input.right = true;
@@ -907,7 +942,7 @@ document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('restartBtn').addEventListener('click', startGame);
 
 function startGame() {
-  initAudio();
+  if (!IS_PREVIEW) initAudio();
   gameState = 'PLAYING';
   document.getElementById('startScreen').classList.add('hidden');
   document.getElementById('gameOverScreen').classList.add('hidden');
@@ -973,6 +1008,7 @@ function startGame() {
     }
   });
   engine.start();
+  if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
 }
 function _rebaseEngineClock() {
   const now = performance.now();
@@ -1189,6 +1225,12 @@ function fixedStepPhysics(dt) {
       }
 
       currentLap++;
+      if (typeof window.NexoraSDK?.levelComplete === 'function') {
+        window.NexoraSDK.levelComplete({
+          level: currentLap - 1,
+          score: Math.floor(driftScore + (1000 / Math.max(1, lapTime)))
+        });
+      }
       if (currentLap > TOTAL_LAPS) {
         finishRace();
         return;
@@ -1241,6 +1283,7 @@ function fixedStepPhysics(dt) {
 
 function finishRace() {
   gameState = 'FINISHED';
+  gameOverAt = performance.now();
   if (engine) engine.stop();
   playDriftSqueal(false, 0);
   if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.02);
@@ -1260,15 +1303,9 @@ function finishRace() {
   const finalDistance = Math.floor(driftScore + (1000 / Math.max(1, finalSum)));
 
   if (window.NexoraSDK) {
-    if (typeof NexoraSDK.reportScore === 'function') NexoraSDK.reportScore(finalDistance);
-    if (typeof NexoraSDK.levelComplete === 'function') NexoraSDK.levelComplete({ level: 3, score: finalDistance, xp: xpEarned });
+    if (typeof NexoraSDK.gameplayStop === 'function') NexoraSDK.gameplayStop();
     if (typeof NexoraSDK.gameOver === 'function') NexoraSDK.gameOver({ score: finalDistance, xp: xpEarned, gameId: 'cyber-drifter-2099' });
   }
-
-  const GAME_ID = 'cyber-drifter-2099';
-  window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score: finalDistance, gameId: GAME_ID } }, '*');
-  window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: xpEarned, score: finalDistance, gameId: GAME_ID } }, '*');
-  window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score: finalDistance, gameId: GAME_ID } }, '*');
 }
 
 // ── Camera & Art of Rally Styled Top-Down Rendering ──────────────────
@@ -1356,6 +1393,22 @@ function drawRallyCar(vx, vy, vAngle, steerVisual, bodyCol, stripeCol, showBrake
   ctx.fillRect(-22, 4.5, 3, 5);
 
   ctx.restore();
+  notifyGameReadyOnce();
+}
+
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  startGame();
+  car.x = TRACK_WAYPOINTS[3].x;
+  car.y = TRACK_WAYPOINTS[3].y;
+  car.prevX = car.x;
+  car.prevY = car.y;
+  car.speed = 360;
+  car.driftAngle = 0.28;
+  car.prevDriftAngle = 0.28;
+  car.isDrifting = true;
+} else {
+  render(1, 1 / 60);
 }
 
 function render(alpha = 1, frameDt = 1/60) {
@@ -1428,6 +1481,22 @@ function render(alpha = 1, frameDt = 1/60) {
   }
 
   ctx.restore();
+  notifyGameReadyOnce();
+}
+
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  startGame();
+  car.x = TRACK_WAYPOINTS[3].x;
+  car.y = TRACK_WAYPOINTS[3].y;
+  car.prevX = car.x;
+  car.prevY = car.y;
+  car.speed = 360;
+  car.driftAngle = 0.28;
+  car.prevDriftAngle = 0.28;
+  car.isDrifting = true;
+} else {
+  render(1, 1 / 60);
 }
 </script>
 </body>
