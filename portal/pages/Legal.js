@@ -154,7 +154,7 @@ export class LegalView {
       <section>
         <h2>The NexoraPlay Mission</h2>
         <p>NexoraPlay was built around a simple goal: <strong>instant, ad-clutter-free browser games that feel crisp on both desktop and phone</strong>.</p>
-        <p>Instead of bloated bundles, dark patterns, or forced redirects, NexoraPlay curates <strong>${SITE_CONFIG.catalogCount || 16}</strong> hand-tuned HTML5, PixiJS, and Three.js games alongside an air-gapped Bring-Your-Own-Game Deck for running your own AI-built HTML5 games.</p>
+        <p>Instead of bloated bundles, dark patterns, or forced redirects, NexoraPlay curates hand-tuned HTML5, PixiJS, and Three.js games alongside an air-gapped Bring-Your-Own-Game Deck for running your own AI-built HTML5 games.</p>
 
         <h2>Core Engineering Pillars</h2>
         <div class="legal-pillars-grid">

@@ -158,7 +158,7 @@ export class CategoryView {
     // Hide button if all games are now visible
     if (this.visibleCount >= categoryGames.length) {
       const btn = document.getElementById('load-more-btn');
-      if (btn && btn.parentElement) btn.parentElement.style.display = 'none';
+      if (btn && btn.parentElement) btn.parentElement.classList.add('hidden');
     }
   }
 

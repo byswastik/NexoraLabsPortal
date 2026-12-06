@@ -11,6 +11,12 @@
  * - Tactile on-screen action buttons (A, B) with circular Voronoi hit-testing for smooth thumb-roll (DEF-05-10)
  */
 
+function setCssVar(el, prop, value) {
+  if (el?.style && typeof el.style.setProperty === 'function') {
+    el.style.setProperty(prop, String(value));
+  }
+}
+
 export class TouchController {
   constructor(options = {}) {
     this.element = document.createElement('div');
@@ -157,10 +163,11 @@ export class TouchController {
         this.currentX = e.clientX;
         this.currentY = e.clientY;
 
-        base.style.left = `${this.originX - rect.left}px`;
-        base.style.top = `${this.originY - rect.top}px`;
-        base.style.display = 'flex';
-        knob.style.transform = 'translate(-50%, -50%)';
+        setCssVar(base, '--tc-base-x', `${this.originX - rect.left}px`);
+        setCssVar(base, '--tc-base-y', `${this.originY - rect.top}px`);
+        base.classList.add('tc-active');
+        setCssVar(knob, '--tc-knob-x', '0px');
+        setCssVar(knob, '--tc-knob-y', '0px');
 
         this.vectorX = 0;
         this.vectorY = 0;
@@ -184,8 +191,9 @@ export class TouchController {
         if (e.pointerId !== this.stickPointerId) return;
         try { zone.releasePointerCapture(e.pointerId); } catch (_) {}
         this.stickPointerId = null;
-        base.style.display = 'none';
-        knob.style.transform = 'translate(-50%, -50%)';
+        base.classList.remove('tc-active');
+        setCssVar(knob, '--tc-knob-x', '0px');
+        setCssVar(knob, '--tc-knob-y', '0px');
         this.vectorX = 0;
         this.vectorY = 0;
         this.syncInputs();
@@ -321,7 +329,7 @@ export class TouchController {
     this.element.querySelector('#tc-opacity')?.addEventListener('input', (e) => {
       this.opacity = e.target.value;
       const c = this.element.querySelector('.tc-container');
-      if (c) c.style.opacity = this.opacity;
+      if (c) setCssVar(c, '--tc-opacity', this.opacity);
     });
 
     this.element.querySelector('#tc-close')?.addEventListener('click', () => this.hide());
@@ -348,8 +356,8 @@ export class TouchController {
       const margin = 20;
       this.originX = Math.max(rect.left + margin, Math.min(rect.right - margin, newOrigX));
       this.originY = Math.max(rect.top + margin, Math.min(rect.bottom - margin, newOrigY));
-      base.style.left = `${this.originX - rect.left}px`;
-      base.style.top = `${this.originY - rect.top}px`;
+      setCssVar(base, '--tc-base-x', `${this.originX - rect.left}px`);
+      setCssVar(base, '--tc-base-y', `${this.originY - rect.top}px`);
 
       // Re-compute vector relative to clamped origin to eliminate visual snap (DEF-05-06)
       dx = this.currentX - this.originX;
@@ -363,13 +371,15 @@ export class TouchController {
     if (clampedDist < this.deadzone) {
       this.vectorX = 0;
       this.vectorY = 0;
-      knob.style.transform = 'translate(-50%, -50%)';
+      setCssVar(knob, '--tc-knob-x', '0px');
+      setCssVar(knob, '--tc-knob-y', '0px');
     } else {
       const normalizedMagnitude = (clampedDist - this.deadzone) / (this.maxRadius - this.deadzone);
       const visualDist = this.deadzone + normalizedMagnitude * (this.maxRadius - this.deadzone);
       const knobX = Math.cos(angle) * visualDist;
       const knobY = Math.sin(angle) * visualDist;
-      knob.style.transform = `translate(calc(-50% + ${knobX.toFixed(1)}px), calc(-50% + ${knobY.toFixed(1)}px))`;
+      setCssVar(knob, '--tc-knob-x', `${knobX.toFixed(1)}px`);
+      setCssVar(knob, '--tc-knob-y', `${knobY.toFixed(1)}px`);
 
       this.vectorX = +(Math.cos(angle) * normalizedMagnitude).toFixed(3);
       this.vectorY = +(Math.sin(angle) * normalizedMagnitude).toFixed(3);
@@ -530,9 +540,12 @@ export class TouchController {
       }
       this.stickPointerId = null;
       const base = this.element.querySelector('#tc-joystick-base');
-      if (base) base.style.display = 'none';
+      if (base) base.classList.remove('tc-active');
       const knob = this.element.querySelector('#tc-joystick-knob');
-      if (knob) knob.style.transform = 'translate(-50%, -50%)';
+      if (knob) {
+        setCssVar(knob, '--tc-knob-x', '0px');
+        setCssVar(knob, '--tc-knob-y', '0px');
+      }
       this.vectorX = 0;
       this.vectorY = 0;
     }

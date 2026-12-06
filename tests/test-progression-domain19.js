@@ -88,8 +88,9 @@ global.window.AudioContext = class MockAudioContext {
   }
 };
 
-// Document mock for UI modals
+// Document mock for UI modals enforcing read-only DOM parentNode invariant
 const bodyChildren = [];
+const nodeParentSetters = new WeakMap();
 global.document = {
   body: {
     classList: {
@@ -97,16 +98,22 @@ global.document = {
       add: () => {},
       remove: () => {}
     },
-    appendChild: (el) => { bodyChildren.push(el); return el; },
+    appendChild: (el) => {
+      bodyChildren.push(el);
+      nodeParentSetters.get(el)?.(global.document.body);
+      return el;
+    },
     removeChild: (el) => {
       const idx = bodyChildren.indexOf(el);
       if (idx !== -1) bodyChildren.splice(idx, 1);
+      nodeParentSetters.get(el)?.(null);
       return el;
     }
   },
   createElement: (tag) => {
     const attrs = {};
     const listeners = {};
+    let _parentNode = null;
     const el = {
       tagName: tag.toUpperCase(),
       attributes: attrs,
@@ -124,13 +131,12 @@ global.document = {
       setAttribute(k, v) { attrs[k] = v; },
       getAttribute(k) { return attrs[k] ?? null; },
       innerHTML: '',
-      parentNode: null,
       appendChild(child) {
-        child.parentNode = this;
+        nodeParentSetters.get(child)?.(this);
         return child;
       },
       removeChild(child) {
-        child.parentNode = null;
+        nodeParentSetters.get(child)?.(null);
         return child;
       },
       querySelector(selector) {
@@ -159,6 +165,11 @@ global.document = {
       focus: () => {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 })
     };
+    nodeParentSetters.set(el, (next) => { _parentNode = next; });
+    Object.defineProperty(el, 'parentNode', {
+      get: () => _parentNode,
+      enumerable: true
+    });
     return el;
   },
   createElementNS: (ns, tag) => global.document.createElement(tag),
@@ -230,7 +241,7 @@ pass('Monotonic polynomial scaling validated across Levels 1 through 100+');
 const rank50 = getRankForLevel(50);
 assert.strictEqual(rank50.level, 50);
 assert.strictEqual(rank50.title, 'Nexus Grandmaster');
-assert.strictEqual(rank50.perkTitle, 'Neon Cyber Avatar');
+assert.strictEqual(rank50.perkTitle, 'Grandmaster Crest Badge');
 
 const rank100 = getRankForLevel(100);
 assert.strictEqual(rank100.level, 100);

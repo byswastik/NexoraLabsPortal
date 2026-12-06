@@ -53,7 +53,7 @@ export class CommandPalette {
             aria-expanded="false" 
             aria-controls="cp-results" 
             aria-activedescendant=""
-            placeholder="Search 16 curated games, genres..." 
+            placeholder="${escapeAttribute(i18n.t('search.command_palette_placeholder') || 'Search all games, genres...')}" 
             autocomplete="off"
             spellcheck="false"
             maxlength="64"
@@ -267,7 +267,11 @@ export class CommandPalette {
         this.selectedIndex = parseInt(e.currentTarget.dataset.index, 10);
         this.updateSelection();
       });
-      el.addEventListener('click', () => {
+      el.addEventListener('click', (e) => {
+        const clickedIndex = parseInt(e.currentTarget.dataset.index, 10);
+        if (!Number.isNaN(clickedIndex)) {
+          this.selectedIndex = clickedIndex;
+        }
         this.launchSelected();
       });
     });

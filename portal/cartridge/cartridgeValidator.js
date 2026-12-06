@@ -223,9 +223,20 @@ function stripDangerousTagsAndLocateHead(rawHtml) {
 
     if (!isClose && tagName === 'link') {
       const rel = getAttrValue(tagText, 'rel').toLowerCase();
+      const href = getAttrValue(tagText, 'href').trim();
       if (rel === 'dns-prefetch' || rel === 'preconnect') {
         warnings.push(`Stripped external <link rel="${rel}"> prefetch hint.`);
         continue;
+      }
+      if (/^(?:https?:)?\/\//i.test(href)) {
+        warnings.push(`External <link rel="${rel || 'stylesheet'}" href="${href.slice(0, 80)}"> is blocked by the air-gapped CSP; inline styles instead.`);
+      }
+    }
+
+    if (!isClose && tagName === 'form') {
+      const action = getAttrValue(tagText, 'action').trim();
+      if (/^(?:https?:)?\/\//i.test(action)) {
+        warnings.push(`External <form action="${action.slice(0, 80)}"> is blocked by the air-gapped CSP.`);
       }
     }
 
@@ -241,6 +252,12 @@ function stripDangerousTagsAndLocateHead(rawHtml) {
         warnings.push('Replaced embedded importmap with local offline /vendor/ importmap.');
         cursor = closeEnd;
         continue;
+      }
+      if (tagName === 'script') {
+        const scriptSrc = getAttrValue(tagText, 'src').trim();
+        if (/^(?:https?:)?\/\//i.test(scriptSrc)) {
+          warnings.push(`External <script src="${scriptSrc.slice(0, 80)}"> is blocked by the air-gapped CSP; bundle code inline or import from the offline /vendor/ importmap.`);
+        }
       }
       if (tagName === 'title' && !extractedTitle) {
         extractedTitle = innerText;

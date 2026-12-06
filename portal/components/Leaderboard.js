@@ -71,6 +71,9 @@ export class Leaderboard {
         if (Number.isFinite(Number(opts?.durationMs)) && Number(opts.durationMs) > 0) {
             payload.durationMs = Math.floor(Number(opts.durationMs));
         }
+        if (typeof opts?.runToken === 'string' && opts.runToken.trim()) {
+            payload.runToken = opts.runToken.trim().slice(0, 512);
+        }
         try {
             fetch('/api/scores', {
                 method: 'POST',

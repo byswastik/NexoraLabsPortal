@@ -108,7 +108,11 @@ export class FavoritesView {
         const loadMore = document.querySelector('.load-more-wrapper');
         if (loadMore) loadMore.remove();
       } else if (e.detail && !e.detail.isFavorite) {
-        const card = grid.querySelector(`[data-game-id="${e.detail.gameId}"]`);
+        const rawId = String(e.detail.gameId || '');
+        const escapedId = (typeof CSS !== 'undefined' && typeof CSS.escape === 'function')
+          ? CSS.escape(rawId)
+          : rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+        const card = grid.querySelector(`[data-game-id="${escapedId}"]`);
         if (card) card.remove();
       }
     };

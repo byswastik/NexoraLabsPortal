@@ -15,7 +15,7 @@ export function renderFooter() {
             </span>
           </div>
           <p class="footer-desc">
-            Instant Play. Zero Downloads. A curated studio showcase of 16 responsive HTML5 and 3D web games engineered for instant load speed and offline play.
+            Instant Play. Zero Downloads. A curated showcase of responsive HTML5 and 3D web games engineered for instant load speed and offline play.
           </p>
           <div class="footer-badge">
             <span class="footer-badge-dot" aria-hidden="true"></span>

@@ -294,7 +294,7 @@ export class Router {
     }
 
     return {
-      locale: typeof i18n !== 'undefined' ? i18n.getLocale() : DEFAULT_LOCALE,
+      locale: DEFAULT_LOCALE,
       cleanPath: normalized
     };
   }

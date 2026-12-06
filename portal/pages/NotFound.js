@@ -50,7 +50,7 @@ export class NotFoundView {
           <div class="player-game-title">404</div>
           <h1>Page Not Found</h1>
           <p class="player-sheet-body">
-            We couldn't find a game at <code>${escapeHtml(this.attemptedPath)}</code>. Explore our 16 curated browser games below!
+            We couldn't find a game at <code>${escapeHtml(this.attemptedPath)}</code>. Explore our curated browser games below!
           </p>
           <div class="consent-banner-actions">
             <a href="/" data-link class="btn-cyber">Return to Home</a>
@@ -75,7 +75,7 @@ export class NotFoundView {
       try {
         updatePageSEO(
           '404 Page Not Found | NexoraPlay Arcade',
-          'The requested page or game does not exist on NexoraPlay. Explore our catalog of 16 curated instant browser games.',
+          'The requested page or game does not exist on NexoraPlay. Explore our catalog of curated instant browser games.',
           null
         );
       } catch (_) {}

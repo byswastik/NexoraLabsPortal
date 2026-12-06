@@ -1,7 +1,7 @@
 /**
  * Nexora Core Games Database (v2.0 Curated)
  * Static metadata registry for platform catalog matching and SEO indices.
- * Curated list of 16 studio-crafted HTML5 & 3D web games with complete controls schema and rich metadata.
+ * Curated catalog of studio-crafted HTML5 & 3D web games with complete controls schema and rich metadata.
  */
 
 export const GAMES_DATABASE = [
@@ -10,7 +10,7 @@ export const GAMES_DATABASE = [
     "title": "Touge Legends 3D",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "OutRun-style pseudo-3D mountain downhill pass racer. Power slide through misty hairpin switchbacks, dodge guardrails, and master counter-steering on Japanese touge roads.",
+    "description": "Arcade-style pseudo-3D mountain downhill pass racer. Power slide through misty hairpin switchbacks, dodge guardrails, and master counter-steering on Japanese touge roads.",
     "howToPlay": "Race down mountain switchbacks in 3D. Controls: Steer with A/D or Left/Right arrows, Accelerate with W/Up, Brake with S/Down, hold Shift or Z to initiate drift, and press Space for 3-tier Nitro Overdrive. Pro Tip: Initiate your drift before turning into the apex to prevent understeer into the guardrail.",
     "thumbnail": "/thumbs/neon-drift-3d.webp",
     "screenshots": [
@@ -24,7 +24,8 @@ export const GAMES_DATABASE = [
     "src": "/games/active/neon-drift-3d/index.html",
     "mobile": true,
     "orientation": "landscape",
-    "supportsVirtualPad": true,
+    "aspectRatio": "16 / 9",
+    "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
@@ -71,8 +72,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Virtual Thumbstick + Drift, Nitro & Brake Buttons",
       "summary": "Steer with WASD or Arrows, hold Shift/Z to swing into a high-score drift, and fire Nitro with Space."
-    },
-    "rating": 4.9
+    }
   },
   {
     "id": "neon-knight",
@@ -93,7 +93,8 @@ export const GAMES_DATABASE = [
     "src": "/games/active/neon-knight/index.html",
     "mobile": true,
     "orientation": "landscape",
-    "supportsVirtualPad": true,
+    "aspectRatio": "16 / 9",
+    "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
@@ -150,8 +151,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Virtual D-Pad + Jump / Attack Buttons",
       "summary": "Move with A/D or Left/Right. Jump with Space/W, strike with J/Z or Click, dash with K/Shift, and parry with L/C."
-    },
-    "rating": 4.7
+    }
   },
   {
     "id": "draw-to-smash",
@@ -172,6 +172,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/draw-to-smash/index.html",
     "mobile": true,
     "orientation": "any",
+    "aspectRatio": "16 / 9",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -197,15 +198,14 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Draw Freehand Shapes with Finger",
       "summary": "Draw custom physics shapes in mid-air. Once released, gravity drops them to crush targets."
-    },
-    "rating": 4.8
+    }
   },
   {
     "id": "pixel-gridiron",
     "title": "Gridiron Blitz",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Retro Bowl inspired 8-bit football action on emerald stadium turf. Read defensive coverage, bullet passes to wide receivers on slant routes, and juke past linebackers for touchdowns.",
+    "description": "Classic 8-bit arcade football action on emerald stadium turf. Read defensive coverage, bullet passes to wide receivers on slant routes, and juke past linebackers for touchdowns.",
     "howToPlay": "Drive down the field and score touchdowns. Controls: Press Space or Enter to snap, click and drag back from quarterback to aim pass trajectory, and release to throw. Juke defenders left/right with A/D or Left/Right Arrows and trigger spin moves with Space. Press 1-3 pre-snap to pick plays. Pro Tip: Lead your receivers into open space on crossing routes!",
     "thumbnail": "/thumbs/pixel-gridiron.webp",
     "screenshots": [
@@ -219,6 +219,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/pixel-gridiron/index.html",
     "mobile": true,
     "orientation": "any",
+    "aspectRatio": "16 / 9",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -260,8 +261,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Drag Back to Aim Pass, Drag Left/Right to Juke",
       "summary": "Drag back to throw passes, juke defenders with A/D or Left/Right Arrows, and press Space to snap, spin, or kick."
-    },
-    "rating": 4.9
+    }
   },
   {
     "id": "neon-chess",
@@ -305,6 +305,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/neon-chess/index.html",
     "mobile": true,
     "orientation": "any",
+    "aspectRatio": "4 / 3",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -329,15 +330,14 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Tap Piece to Select, Tap Destination to Move",
       "summary": "Click or tap pieces to view legal moves and select target square."
-    },
-    "rating": 4.9
+    }
   },
   {
     "id": "retro-blocks",
     "title": "Master Blocks",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Tabletop arcade block puzzle powered by authentic 7-bag SRS rotation. Drop, rotate, and hard-drop tetrominoes to clear multiple lines and chain back-to-back Tetrises.",
+    "description": "Tabletop arcade block puzzle powered by authentic 7-bag SRS rotation. Drop, rotate, and hard-drop falling blocks to clear multiple lines and chain back-to-back quad clears.",
     "howToPlay": "Stack and clear falling geometric blocks. Controls: Move with Left/Right arrows or A/D, Soft Drop with Down/S, Hard Drop with Space, Rotate with Up/W/X (or Z counter-clockwise), and Hold Piece with C or Shift. Pro Tip: Set up a 4-line well on the right side for maximum points!",
     "thumbnail": "/thumbs/retro-blocks.webp",
     "screenshots": [
@@ -351,6 +351,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/retro-blocks/index.html",
     "mobile": true,
     "orientation": "portrait",
+    "aspectRatio": "9 / 14",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -399,8 +400,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Swipe Left/Right to Move, Tap to Rotate, Swipe Down to Drop",
       "summary": "Move blocks with A/D, rotate with W/Up/X or Z, hard drop with Spacebar, and hold with C/Shift."
-    },
-    "rating": 4.9
+    }
   },
   {
     "id": "laser-path",
@@ -421,6 +421,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/laser-path/index.html",
     "mobile": true,
     "orientation": "any",
+    "aspectRatio": "4 / 3",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -451,15 +452,14 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Touch & Drag Mirror Nodes",
       "summary": "Drag reflective mirrors to bend laser beams into target cores."
-    },
-    "rating": 4.8
+    }
   },
   {
     "id": "cyber-rogue",
-    "title": "Tactical Hoplite",
+    "title": "Hex Phalanx",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Turn-based tactical dungeon crawler inspired by Hoplite. Command a bronze-armored warrior on a hexagonal grid, chaining spear thrusts, shield bashes, and leaping strikes past mythical beasts.",
+    "description": "Turn-based tactical hex-grid dungeon crawler. Command a bronze-armored warrior on a hexagonal grid, chaining spear thrusts, shield bashes, and leaping strikes past mythical beasts.",
     "howToPlay": "Navigate turn-based hex tactical dungeons. Controls: Click adjacent hex tiles to move or strike with your spear. Use number keys or action buttons for special leap and shield abilities. Pro Tip: Line up enemies along straight hex axes to impale multiple foes with a single lunge.",
     "thumbnail": "/thumbs/cyber-rogue.webp",
     "screenshots": [
@@ -473,7 +473,8 @@ export const GAMES_DATABASE = [
     "src": "/games/active/cyber-rogue/index.html",
     "mobile": true,
     "orientation": "any",
-    "supportsVirtualPad": true,
+    "aspectRatio": "16 / 9",
+    "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
@@ -507,15 +508,14 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Tap Adjacent Tile to Move or Attack",
       "summary": "Move in grid steps with WASD. Walk into rogue drones to strike them."
-    },
-    "rating": 4.8
+    }
   },
   {
     "id": "glitch-dungeon",
     "title": "Trick Dungeon",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Deceptive retro dungeon trap platformer in the vein of Level Devil. Survive shifting floor spikes, collapsing stone bridges, fake exit doors, and hilarious surprise booby traps.",
+    "description": "Deceptive retro dungeon trap platformer built on razor-sharp timing. Survive shifting floor spikes, collapsing stone bridges, fake exit doors, and hilarious surprise booby traps.",
     "howToPlay": "Reach the dungeon exit door alive. Controls: Move with A/D or Left/Right arrows, Jump with Space, W, or Up Arrow. Pro Tip: Never trust an innocent-looking floor tile—expect platforms to crumble, invert, or vanish!",
     "thumbnail": "/thumbs/glitch-dungeon.webp",
     "screenshots": [
@@ -529,7 +529,8 @@ export const GAMES_DATABASE = [
     "src": "/games/active/glitch-dungeon/index.html",
     "mobile": true,
     "orientation": "any",
-    "supportsVirtualPad": true,
+    "aspectRatio": "16 / 9",
+    "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
@@ -568,8 +569,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "On-Screen Left / Right / Jump Buttons",
       "summary": "Move with A/D or Left/Right arrows, jump across deceptive traps with Space, W, or Up Arrow."
-    },
-    "rating": 4.8
+    }
   },
   {
     "id": "grid-overload",
@@ -590,6 +590,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/grid-overload/index.html",
     "mobile": true,
     "orientation": "any",
+    "aspectRatio": "16 / 9",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -631,8 +632,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Dual Virtual Thumbsticks (Move & Aim)",
       "summary": "Move with WASD. Aim and shoot with Mouse Cursor. Dash with Spacebar."
-    },
-    "rating": 4.9
+    }
   },
   {
     "id": "synthwave-tennis",
@@ -651,8 +651,10 @@ export const GAMES_DATABASE = [
       "2-player"
     ],
     "src": "/games/active/synthwave-tennis/index.html",
+    "players": 2,
     "mobile": true,
     "orientation": "landscape",
+    "aspectRatio": "16 / 9",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -694,8 +696,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Drag Finger Horizontally to Guide Racket",
       "summary": "Move left/right with A/D (or touch drag), apply spin with W/S, and use Arrow keys for P2."
-    },
-    "rating": 4.7
+    }
   },
   {
     "id": "cyber-drifter-2099",
@@ -716,6 +717,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/cyber-drifter-2099/index.html",
     "mobile": true,
     "orientation": "landscape",
+    "aspectRatio": "16 / 9",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -757,8 +759,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Virtual Steering Wheel + Drift Button",
       "summary": "Steer with WASD or Arrow Keys. Drift on curves with Space and Boost with Shift."
-    },
-    "rating": 4.8
+    }
   },
   {
     "id": "quantum-pinball",
@@ -779,6 +780,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/quantum-pinball/index.html",
     "mobile": true,
     "orientation": "any",
+    "aspectRatio": "4 / 3",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -811,8 +813,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Left / Right Screen Tap Zones",
       "summary": "Tap left side for left flipper, right side for right flipper."
-    },
-    "rating": 4.8
+    }
   },
   {
     "id": "stickman-rope",
@@ -833,6 +834,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/stickman-rope/index.html",
     "mobile": true,
     "orientation": "any",
+    "aspectRatio": "16 / 9",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -859,8 +861,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Touch & Hold to Grapple Anchor, Release to Launch",
       "summary": "Click and hold to grapple nearest glowing anchor. Release to launch forward."
-    },
-    "rating": 4.8
+    }
   },
   {
     "id": "water-sort",
@@ -881,6 +882,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/water-sort/index.html",
     "mobile": true,
     "orientation": "portrait",
+    "aspectRatio": "9 / 16",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -905,8 +907,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Tap Source Tube, Then Tap Target Tube to Pour",
       "summary": "Pour matching watercolor inks between glass test tubes until each tube holds one pure color."
-    },
-    "rating": 4.8
+    }
   },
   {
     "id": "word-block",
@@ -927,6 +928,7 @@ export const GAMES_DATABASE = [
     "src": "/games/active/word-block/index.html",
     "mobile": true,
     "orientation": "portrait",
+    "aspectRatio": "9 / 16",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
@@ -952,8 +954,7 @@ export const GAMES_DATABASE = [
       ],
       "touch": "Trace Finger Across Connected Letter Cubes",
       "summary": "Trace across letters to form words. Valid words dissolve, shifting the grid."
-    },
-    "rating": 4.8
+    }
   }
 ];
 
@@ -963,8 +964,8 @@ export function getCategoryDetails(id) {
     'racing': { title: 'Racing & Driving', description: 'High-speed drifts, open highways, and vehicle physics challenges.' },
     'puzzle': { title: 'Puzzle & Strategy', description: 'Brain-bending logic, matching, and tactical challenges.' },
     'arcade': { title: 'Classic Arcade', description: 'Score attacks, wave defense, and retro reimaginings.' },
-    'offline-ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play 16 studio-crafted games 100% offline with zero lag and zero data usage.' },
-    'Offline Ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play 16 studio-crafted games 100% offline with zero lag and zero data usage.' }
+    'offline-ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play studio-crafted games 100% offline with zero lag and zero data usage.' },
+    'Offline Ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play studio-crafted games 100% offline with zero lag and zero data usage.' }
   };
   return cats[id] || { title: id.toUpperCase(), description: 'Explore ' + id + ' games.' };
 }

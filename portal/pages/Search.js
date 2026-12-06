@@ -80,7 +80,7 @@ export class SearchView {
     const searchTitle = this.query ? `Search: "${this.query}" | ${SITE_CONFIG.name}` : `Search Free Games Online | ${SITE_CONFIG.name}`;
     const searchDesc = this.query 
       ? `Search results for "${this.query}" on ${SITE_CONFIG.name}. Play free instant HTML5 browser games.`
-      : `Search 16 curated free instant HTML5 browser games on ${SITE_CONFIG.name}. Fast, responsive, and mobile-ready.`;
+      : `Search free instant HTML5 browser games on ${SITE_CONFIG.name}. Fast, responsive, and mobile-ready.`;
     updatePageSEO(searchTitle, searchDesc, null, null);
 
     // Prevent indexing internal search result pages per Google Search Essentials

@@ -19,7 +19,7 @@ export const MONETIZATION_CONFIG = {
     enabled: true,
     checkoutUrl: '',
     label: 'NexoraPlay Gold Supporter • Keep the Arcade 100% Pop-Up Free',
-    subtext: 'Unlock the Gold Cabinet BYOG frame offline via Ed25519 Supporter Key or bookmark NexoraPlay.',
+    subtext: 'Creator supporter checkout is paused while NexoraPlay stays 100% free. Existing Ed25519 NXGOLD keyholders can unlock the Gold Cabinet frame offline.',
     ctaText: 'Unlock Gold Key'
   },
   sponsoredTile: {

@@ -83,8 +83,8 @@ const QUERY_SYNONYMS = {
   'drift': ['racing', 'touge'],
   'drifting': ['racing', 'touge'],
   'chess': ['board', 'strategy', 'neon-chess'],
-  'tetris': ['blocks', 'retro-blocks', 'word-block'],
-  'tetrs': ['blocks', 'retro-blocks', 'word-block'],
+  'blocks': ['retro-blocks', 'word-block', 'puzzle'],
+  'tetromino': ['blocks', 'retro-blocks', 'word-block'],
   'space': ['cosmic', 'galaxy'],
   'shooter': ['gun', 'vortex', 'swarm', 'blaster'],
   'shoot': ['shooter', 'blaster', 'swarm', 'vortex'],
@@ -385,10 +385,14 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
 
   if (!q) {
     return [...gamesList]
-      .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+      .sort((a, b) => {
+        const aScore = (a.rating || 0) * 10 + (a.featured ? 2 : 0) + (Number(a.players) >= 2 ? 1 : 0);
+        const bScore = (b.rating || 0) * 10 + (b.featured ? 2 : 0) + (Number(b.players) >= 2 ? 1 : 0);
+        return bScore - aScore;
+      })
       .map(game => ({
         game,
-        score: (game.rating || 0) * 10,
+        score: (game.rating || 0) * 10 + (game.featured ? 2 : 0) + (Number(game.players) >= 2 ? 1 : 0),
         matches: [],
         highlightedTitle: escapeHtml(game.title)
       }));
@@ -407,7 +411,7 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
       } catch (_) {}
       const isVaultPlayable = typeof game.src === 'string' && game.src.includes('/games/active/');
       if (isCached || isVaultPlayable) {
-        const score = (isCached ? 400 : 140) + (game.mobile ? 20 : 0) + ((game.rating || 0) * 5);
+        const score = (isCached ? 400 : 140) + (game.mobile ? 20 : 0) + (game.featured ? 5 : 0) + ((game.rating || 0) * 5);
         offlineResults.push({
           game,
           score,
@@ -532,9 +536,10 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
 
     // Reject weak accidental matches (threshold 45)
     if (finalScore >= 45) {
+      const tieBonus = (game.rating || 0) * 0.05 + (game.featured ? 0.02 : 0);
       results.push({
         game,
-        score: finalScore + ((game.rating || 0) * 0.05),
+        score: finalScore + tieBonus,
         matches: finalRanges,
         highlightedTitle: highlightRanges(game.title, finalRanges)
       });

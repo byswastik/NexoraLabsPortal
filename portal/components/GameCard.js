@@ -21,6 +21,39 @@ function highlightText(text, query) {
  * @param {Object} [options] - Rendering options
  * @returns {string} HTML string for the game card
  */
+const FLAGSHIP_60FPS_IDS = new Set([
+  'neon-drift-3d',
+  'neon-knight',
+  'draw-to-smash',
+  'grid-overload',
+  'cyber-drifter-2099'
+]);
+
+function getCardHonestMeta(game, cardSize = '1x1') {
+  if (typeof localStorage !== 'undefined' && game?.id) {
+    try {
+      const raw = localStorage.getItem('nexora_reviews_' + game.id);
+      if (raw) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list) && list.length > 0) {
+          const valid = list.filter(r => Number.isFinite(Number(r?.rating)) && Number(r.rating) >= 1 && Number(r.rating) <= 5);
+          if (valid.length > 0) {
+            const avg = (valid.reduce((acc, r) => acc + Number(r.rating), 0) / valid.length).toFixed(1);
+            return { isRating: true, text: avg, aria: `, Rated ${avg} stars`, title: 'Player Rating' };
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  if ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2) {
+    return { isRating: false, text: '2P', aria: ', 2-Player', title: 'Local 2-Player' };
+  }
+  if (game?.featured || cardSize === '2x2' || FLAGSHIP_60FPS_IDS.has(game?.id)) {
+    return { isRating: false, text: '60FPS', aria: ', 60FPS arcade', title: '60FPS Arcade' };
+  }
+  return { isRating: false, text: 'Offline', aria: ', Offline ready', title: 'Offline Ready' };
+}
+
 export function renderGameCard(game, options = {}) {
   const { highlight = null, staggerIndex = 0, cardSize = '1x1' } = options;
   const displayTitle = highlight ? highlightText(game.title, highlight) : escapeHtml(game.title);
@@ -36,9 +69,7 @@ export function renderGameCard(game, options = {}) {
     }
   }
 
-  const rating = (typeof game.rating === 'number' && game.rating > 0)
-    ? game.rating.toFixed(1)
-    : (game.rating ? Number(game.rating).toFixed(1) : '4.8');
+  const honestMeta = getCardHonestMeta(game, cardSize);
 
   let badgeHtml = '';
   if (cardSize === '2x2') {
@@ -65,7 +96,7 @@ export function renderGameCard(game, options = {}) {
          style="--stagger-delay: ${delay}ms;"
          data-stagger-delay="${delay}" data-game-id="${safeIdAttr}" data-card-size="${cardSize}" data-category="${safeCatAttr}">
       <a href="/game/${safeIdAttr}" class="game-card-link" data-link
-         aria-label="${safeTitleAttr}, ${safeCatAttr} game, Rating ${rating} stars">
+         aria-label="${safeTitleAttr}, ${safeCatAttr} game${escapeAttribute(honestMeta.aria)}">
         <div class="card-thumbnail-wrapper">
           <div class="thumbnail-skeleton"></div>
           ${badgeHtml}
@@ -89,9 +120,9 @@ export function renderGameCard(game, options = {}) {
             <div class="card-info-title" title="${safeTitleAttr}">${displayTitle}</div>
             <div class="card-info-meta">
               <span class="card-genre-pill">${escapeHtml(game.category)}</span>
-              <span class="card-rating-chip" title="Rating">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-                <span>${rating}</span>
+              <span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
+                ${honestMeta.isRating ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>' : ''}
+                <span>${escapeHtml(honestMeta.text)}</span>
               </span>
             </div>
           </div>
@@ -116,16 +147,16 @@ export function renderGameCard(game, options = {}) {
  * Renders a compact horizontal card variant for mobile viewports.
  */
 export function renderGameCardMobile(game) {
-  const rating = game.rating ? Number(game.rating).toFixed(1) : '4.8';
+  const honestMeta = getCardHonestMeta(game, cardSize);
   return `
     <a href="/game/${escapeAttribute(game.id)}" class="game-card-mobile" data-link
-       aria-label="${escapeAttribute(game.title)}, ${escapeAttribute(game.category)} game, Rating ${rating} stars">
+       aria-label="${escapeAttribute(game.title)}, ${escapeAttribute(game.category)} game${escapeAttribute(honestMeta.aria)}">
       <img class="mobile-card-thumb" src="${escapeHtml(game.thumbnail)}" alt="${escapeAttribute(game.title)}" width="400" height="300" loading="lazy" decoding="async">
       <div class="mobile-card-info">
         <div class="mobile-card-title">${escapeHtml(game.title)}</div>
         <div class="mobile-card-meta">
           <span class="mobile-card-category">${escapeHtml(game.category)}</span>
-          <span class="mobile-card-rating">★ ${rating}</span>
+          <span class="mobile-card-rating">${honestMeta.isRating ? `★ ${escapeHtml(honestMeta.text)}` : escapeHtml(honestMeta.text)}</span>
         </div>
       </div>
       <div class="mobile-card-play-btn" aria-hidden="true">

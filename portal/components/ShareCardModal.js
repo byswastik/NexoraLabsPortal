@@ -372,7 +372,10 @@ export class ShareCardModal {
     this.element.classList.remove('hidden');
 
     const activeDrawer = document.getElementById('nexora-next-game-drawer');
-    if (activeDrawer) activeDrawer.classList.remove('visible');
+    if (activeDrawer) {
+      activeDrawer.classList.remove('slide-in');
+      activeDrawer.classList.add('hidden');
+    }
 
     this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
 

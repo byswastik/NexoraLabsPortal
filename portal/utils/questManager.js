@@ -13,13 +13,24 @@ function getUtcDateString() {
   return new Date().toISOString().split('T')[0];
 }
 
+const GAME_MIN_SCORE_MAP = {
+  'neon-chess': 1,
+  'level-devil': 1,
+  'water-sort': 1,
+  'flow-connect': 1,
+  'synthwave-tennis': 3,
+  'cyber-rogue': 3,
+  'glitch-dungeon': 3,
+  'hex-tactics': 5,
+  'pixel-gridiron': 7
+};
+
 const QUEST_POOL = [
-  { id: 'play_3_games', title: 'Catalog Explorer', desc: 'Launch and explore 3 distinct titles in the catalog', type: 'play_games', target: 3, reward: 150 },
-  { id: 'score_arcade', title: 'High Score Challenger', desc: 'Score 50+ points in any catalog game', type: 'score_points', target: 1, minScore: 50, reward: 200 },
-  { id: 'play_5_mins',  title: 'Daily Playtime', desc: 'Accumulate 5 minutes of total playtime today', type: 'play_time', target: 5, reward: 250 },
-  { id: 'switch_theme', title: 'Theme Stylist', desc: 'Customize the portal interface with a visual theme switch', type: 'switch_theme', target: 1, reward: 100 },
-  { id: 'play_puzzle',  title: 'Mind Bender', desc: 'Launch and play any puzzle game in the catalog', type: 'play_genre', genre: 'puzzle', target: 1, reward: 150 },
-  { id: 'play_action',  title: 'Action Hero', desc: 'Launch and play any action or arcade game today', type: 'play_genre', genre: 'action', target: 1, reward: 150 },
+  { id: 'play_3_games', title: 'Catalog Explorer', desc: 'Launch and explore 3 distinct titles in the catalog', type: 'play_games', target: 3, reward: 150, pinned: true },
+  { id: 'score_arcade', title: 'High Score Challenger', desc: 'Set a score of 25+ points (or win a match) in any game', type: 'score_points', target: 1, minScore: 25, reward: 200 },
+  { id: 'play_5_mins',  title: 'Daily Playtime', desc: 'Accumulate 5 minutes of total playtime today', type: 'play_time', target: 5, reward: 250, pinned: true },
+  { id: 'play_puzzle',  title: 'Mind Bender', desc: 'Launch and play any puzzle game in the catalog', type: 'play_genre', genres: ['puzzle'], target: 1, reward: 150 },
+  { id: 'play_action',  title: 'Action Hero', desc: 'Launch and play any action or arcade game today', type: 'play_genre', genres: ['action', 'arcade'], target: 1, reward: 150 },
   { id: 'beat_pb',      title: 'Record Breaker', desc: 'Set a new personal high score in any game', type: 'new_pb', target: 1, reward: 300 }
 ];
 
@@ -63,15 +74,24 @@ export class QuestManager {
       } catch (e) {}
     }
 
-    // Deterministic selection of 4 daily quests based on UTC date seed
+    // Always pin [play_3_games, play_5_mins], rotate 2 from remaining pool
     const seed = parseInt(today.replace(/-/g, ''), 10);
     const selected = [];
-    const poolCopy = [...QUEST_POOL];
+    const pinnedQuests = QUEST_POOL.filter(q => q.pinned);
+    const rotatable = QUEST_POOL.filter(q => !q.pinned);
 
-    // Always include catalog exploration and playtime, rotate other 2
-    for (let i = 0; i < 4 && poolCopy.length > 0; i++) {
-      const idx = (seed + i * 7) % poolCopy.length;
-      const template = poolCopy.splice(idx, 1)[0];
+    for (const template of pinnedQuests) {
+      selected.push({
+        ...template,
+        progress: 0,
+        claimed: false,
+        history: []
+      });
+    }
+
+    for (let i = 0; i < 2 && rotatable.length > 0; i++) {
+      const idx = (seed + i * 7) % rotatable.length;
+      const template = rotatable.splice(idx, 1)[0];
       selected.push({
         ...template,
         progress: 0,
@@ -132,8 +152,12 @@ export class QuestManager {
             showToast(`🎯 Quest Complete: ${q.title}!`);
           }
         }
-      } else if (q.type === 'play_genre' && category && q.genre && q.genre.toLowerCase() === category.toLowerCase()) {
-        if (q.progress < q.target) {
+      } else if (q.type === 'play_genre' && category) {
+        const acceptedGenres = Array.isArray(q.genres)
+          ? q.genres
+          : (q.genre ? [q.genre] : []);
+        const normalizedCat = category.toLowerCase();
+        if (acceptedGenres.some(g => g.toLowerCase() === normalizedCat) && q.progress < q.target) {
           q.progress = 1;
           changed = true;
           showToast(`🎯 Quest Complete: ${q.title}!`);
@@ -145,10 +169,11 @@ export class QuestManager {
   }
 
   /**
-   * Records game score progress with adaptive threshold
+   * Records game score progress with calibrated per-game threshold
    * @param {number} score
+   * @param {string} [gameId]
    */
-  static recordScore(score) {
+  static recordScore(score, gameId = '') {
     const val = Number(score);
     if (!Number.isFinite(val) || val <= 0) return;
     const quests = this.getQuests();
@@ -156,7 +181,10 @@ export class QuestManager {
 
     quests.forEach(q => {
       if (q.type === 'score_points' && !q.claimed) {
-        const threshold = q.minScore || 50;
+        const perGameMin = gameId && Object.prototype.hasOwnProperty.call(GAME_MIN_SCORE_MAP, gameId)
+          ? GAME_MIN_SCORE_MAP[gameId]
+          : null;
+        const threshold = perGameMin !== null ? perGameMin : (q.minScore || 25);
         if (val >= threshold && q.progress < q.target) {
           q.progress = 1;
           changed = true;
@@ -189,24 +217,9 @@ export class QuestManager {
   }
 
   /**
-   * Records theme switch progress
+   * Legacy no-op retained for backwards compatibility (switch_theme quest removed)
    */
-  static recordThemeSwitch() {
-    const quests = this.getQuests();
-    let changed = false;
-
-    quests.forEach(q => {
-      if (q.type === 'switch_theme' && !q.claimed) {
-        if (q.progress < q.target) {
-          q.progress = 1;
-          changed = true;
-          showToast(`🎯 Quest Complete: ${q.title}!`);
-        }
-      }
-    });
-
-    if (changed) this.saveQuests(quests);
-  }
+  static recordThemeSwitch() {}
 
   /**
    * Records playtime progress in minutes

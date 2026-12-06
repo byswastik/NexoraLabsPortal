@@ -140,7 +140,6 @@ export class LevelUpModal {
     `;
 
     document.body.appendChild(this.element);
-    this.element.parentNode = document.body;
 
     // Announce level up to screen readers
     announcer.announce(`Level Up! You reached Level ${this.rank.level}, ${this.rank.title}.`, 'assertive');
@@ -166,7 +165,7 @@ export class LevelUpModal {
         triggerConfetti({
           count: 120,
           origin: { x: 0.5, y: 0.4 },
-          colors: ['#00f0ff', '#ff0055', '#ffe600', '#00ff88', '#9d00ff']
+          colors: ['#2563eb', '#f43f5e', '#f59e0b', '#10b981', '#8b5cf6']
         });
       } catch (e) {
         console.warn('Confetti trigger failed:', e);

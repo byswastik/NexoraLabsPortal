@@ -182,7 +182,7 @@ export class CartridgeStudioModal {
 
     const supporterBadge = this._supporter.active
       ? `<span class="byog-gold-badge">Gold Cabinet Active — ${escapeHtml(this._supporter.holder || 'Supporter')}</span>`
-      : `<span class="byog-subtle-badge">Offline Ed25519 Verification</span>`;
+      : `<span class="byog-subtle-badge">${hasCheckoutUrl ? 'Offline Ed25519 Verification' : 'Optional • All Features Free'}</span>`;
 
     this.element.innerHTML = `
       <div class="cartridge-studio-modal">
@@ -266,7 +266,7 @@ export class CartridgeStudioModal {
           <div id="byog-gold-status" class="byog-gold-status" aria-live="polite">
             ${hasCheckoutUrl
               ? `<a href="${escapeAttribute(supporterCheckoutUrl)}" target="_blank" rel="noopener noreferrer" class="byog-mini-btn">Get a Gold Supporter Key &rarr;</a>`
-              : (!this._supporter.active ? 'Gold Supporter keys unlock the Gold Cabinet bezel completely offline.' : '')}
+              : (!this._supporter.active ? 'Supporter checkout is paused while all BYOG creator tools remain 100% free. Already hold an offline NXGOLD key? Redeem it above.' : '')}
           </div>
         </section>
 

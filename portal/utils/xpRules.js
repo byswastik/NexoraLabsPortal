@@ -27,14 +27,14 @@ export const XP_LIMITS = {
 };
 
 export const RANK_TIERS = [
-  { minLevel: 1,   maxLevel: 4,   title: 'Arcade Novice',     perkTitle: 'Retro Pixel Avatar', perkIcon: '👾' },
-  { minLevel: 5,   maxLevel: 9,   title: 'Grid Runner',       perkTitle: 'Cyber Runner Avatar', perkIcon: '🏃' },
-  { minLevel: 10,  maxLevel: 19,  title: 'Arcade Knight',     perkTitle: '8-Bit Classic Audio', perkIcon: '🎵' },
-  { minLevel: 20,  maxLevel: 34,  title: 'Score Master',      perkTitle: 'Golden Crown Avatar', perkIcon: '👑' },
-  { minLevel: 35,  maxLevel: 49,  title: 'Arcade Champion',   perkTitle: 'Synthwave Audio',    perkIcon: '⚡' },
-  { minLevel: 50,  maxLevel: 74,  title: 'Nexus Grandmaster', perkTitle: 'Neon Cyber Avatar',   perkIcon: '🔮' },
-  { minLevel: 75,  maxLevel: 99,  title: 'Arcade Ascendant',  perkTitle: 'Cosmic Pulse Audio',  perkIcon: '🌌' },
-  { minLevel: 100, maxLevel: 999, title: 'Nexora Legend',     perkTitle: 'Prestige Gold Crest', perkIcon: '🏆' }
+  { minLevel: 1,   maxLevel: 4,   title: 'Arcade Novice',     perkTitle: 'Retro Pixel Avatar',      perkIcon: '👾' },
+  { minLevel: 5,   maxLevel: 9,   title: 'Grid Runner',       perkTitle: 'Grid Runner Avatar',      perkIcon: '🏃' },
+  { minLevel: 10,  maxLevel: 19,  title: 'Arcade Knight',     perkTitle: 'Arcade Knight Avatar',    perkIcon: '🛡️' },
+  { minLevel: 20,  maxLevel: 34,  title: 'Score Master',      perkTitle: 'Score Master Crown',      perkIcon: '👑' },
+  { minLevel: 35,  maxLevel: 49,  title: 'Arcade Champion',   perkTitle: 'Champion Emblem Badge',   perkIcon: '⚡' },
+  { minLevel: 50,  maxLevel: 74,  title: 'Nexus Grandmaster', perkTitle: 'Grandmaster Crest Badge', perkIcon: '🔮' },
+  { minLevel: 75,  maxLevel: 99,  title: 'Arcade Ascendant',  perkTitle: 'Ascendant Star Badge',    perkIcon: '🌟' },
+  { minLevel: 100, maxLevel: 999, title: 'Nexora Legend',     perkTitle: 'Prestige Gold Crest',     perkIcon: '🏆' }
 ];
 
 /**

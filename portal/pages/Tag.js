@@ -174,7 +174,7 @@ export class TagView {
 
     if (this.visibleCount >= tagGames.length) {
       const btn = document.getElementById('load-more-btn');
-      if (btn && btn.parentElement) btn.parentElement.style.display = 'none';
+      if (btn && btn.parentElement) btn.parentElement.classList.add('hidden');
     }
   }
 

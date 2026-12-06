@@ -77,7 +77,7 @@ export function renderSidebar(activePath = '/') {
       const cleanTitle = gameMeta ? gameMeta.title.toUpperCase() : gameId.replace(/-/g, ' ').toUpperCase();
       return `
         <div class="scoreboard-item">
-          <span class="scoreboard-item-name">${cleanTitle}</span>
+          <span class="scoreboard-item-name">${escapeHtml(cleanTitle)}</span>
           <span class="telemetry-value">${Number(score).toLocaleString()}</span>
         </div>
       `;
@@ -389,7 +389,6 @@ export function initSidebar() {
   // Avatar switcher: Click to switch between unlocked avatar tiers (P1-10)
   const avatarWrapper = document.querySelector('.profile-avatar-wrapper');
   if (avatarWrapper) {
-    avatarWrapper.style.cursor = 'pointer';
     avatarWrapper.title = i18n.t('sidebar.switch_avatar_aria');
     avatarWrapper.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -408,7 +407,7 @@ export function initSidebar() {
         localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
       } catch (_) {}
       avatarWrapper.innerHTML = AVATAR_SVGS[nextIdx] || AVATAR_SVGS[0];
-      const avatarNames = ['Retro Pixel', 'Cyber Runner', 'Arcade Knight', 'Score Master'];
+      const avatarNames = ['Retro Pixel', 'Grid Runner', 'Arcade Knight', 'Score Master'];
       import('./Toast.js').then(module => {
         module.showToast(i18n.t('sidebar.avatar_updated', { name: avatarNames[nextIdx] || 'Arcade Hero' }));
       });

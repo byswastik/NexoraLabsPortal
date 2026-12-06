@@ -282,7 +282,7 @@ export class CartridgePlayView {
         <section class="glass-panel related-section-card">
           <div class="controls-card-header">
             <h2 class="player-section-heading">Trending Official Flagships</h2>
-            <a href="/" data-link class="player-tag">Explore All 16 Games</a>
+            <a href="/" data-link class="player-tag">Explore All Games</a>
           </div>
           <div class="related-scroller" id="cartridge-flagships-grid">
             ${flagshipCardsHtml}

@@ -7,6 +7,8 @@
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { analytics } from '../utils/analytics.js';
+import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 
 const STORAGE_KEY = 'nexora_consent_v1';
 
@@ -95,8 +97,14 @@ export class ConsentManager {
       rejectNonEssential: () => this.rejectNonEssential()
     };
 
-    // If no prior consent decision, display the banner
-    if (!this.consent) {
+    // Strictly essential local storage (saves, high scores, preferences) requires no cookie pop-up.
+    // Only auto-show consent banner when non-essential analytics or ad networks are configured.
+    const hasNonEssentialTelemetry = Boolean(analytics && typeof analytics.getTelemetryEndpoint === 'function' && analytics.getTelemetryEndpoint());
+    const hasAdPartners = Boolean(
+      MONETIZATION_CONFIG?.partnerSlot?.enabled ||
+      MONETIZATION_CONFIG?.sponsoredTile?.enabled
+    );
+    if (!this.consent && (hasNonEssentialTelemetry || hasAdPartners)) {
       this.showBanner();
     }
 

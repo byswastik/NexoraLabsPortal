@@ -114,6 +114,9 @@ export class GamePlayerView {
     this.speedrunPausedAccumulator = 0;
     this._speedrunPausedAt = 0;
     this.breakTimeout = null;
+    this._readyFailsafeTimer = null;
+    this._hasRecordedSessionPlay = false;
+    this._activeRunToken = null;
     this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
     this._isScrolledOut = false;
     this._inAdBreak = false;
@@ -135,6 +138,8 @@ export class GamePlayerView {
     this._lastGameOverTime = 0;
     this._lastScoreTime = 0;
     this._lastXpTime = 0;
+    this._lastSubmittedScoreKey = null;
+    this._lastSubmittedScoreAt = 0;
     this._onIframeInteraction = () => {
       if (this.nextGameDrawer) {
         this.nextGameDrawer.dismiss();
@@ -427,15 +432,15 @@ export class GamePlayerView {
       const rgId = escapeAttribute(rg.id);
       const rgTitle = escapeHtml(rg.title);
       const rgCat = escapeHtml((rg.category || 'arcade').toUpperCase());
-      const rgRating = (typeof rg.rating === 'number' && rg.rating > 0) ? rg.rating.toFixed(1) : '4.8';
+      const honestMeta = this._getGameHonestMeta(rg);
       return `
-        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rg.category)} game, Rating ${rgRating} stars">
+        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rg.category)} game${escapeAttribute(honestMeta.ariaSuffix)}">
           <img src="${escapeHtml(rg.thumbnail)}" alt="" width="84" height="63" loading="eager" decoding="async" class="quick-play-thumb">
           <div class="quick-play-info">
             <div class="quick-play-title">${rgTitle}</div>
             <div class="quick-play-meta">
               <span class="quick-play-cat">${rgCat}</span>
-              <span class="quick-play-rating">★ ${rgRating}</span>
+              <span class="quick-play-rating">${escapeHtml(honestMeta.badge)}</span>
             </div>
           </div>
         </a>
@@ -446,9 +451,6 @@ export class GamePlayerView {
     const tagsMarkup = (this.game.tags || []).map(tag => `
       <a href="/tag/${encodeURIComponent(tag.toLowerCase())}" data-link class="player-tag">#${escapeHtml(tag)}</a>
     `).join('');
-
-    // Determine if mobile for fullscreen prompt
-    const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
 
     // Generate authentic controls diagram markup (P1-17, P1-18)
     let controlsContent = '';
@@ -592,13 +594,6 @@ export class GamePlayerView {
                 <span>EXIT FULLSCREEN</span>
               </button>
 
-              ${isMobile ? `
-              <button type="button" class="fullscreen-prompt" id="mobile-fs-prompt" aria-label="Enter fullscreen">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-                <span id="mobile-fs-prompt-text">${typeof document !== 'undefined' && (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? (typeof window !== 'undefined' && window.innerWidth <= 480 ? 'FULLSCREEN' : 'TAP FOR FULLSCREEN') : (typeof window !== 'undefined' && window.innerWidth <= 480 ? 'EXPAND' : 'TAP TO EXPAND')}</span>
-              </button>
-              ` : ''}
-
               <!-- Accessible Keyboard Skip Bar (WCAG 2.1.2 No Keyboard Trap) -->
               <div class="canvas-a11y-bar">
                 <button type="button" class="skip-canvas-btn" id="skip-canvas-btn" aria-label="Skip game canvas and jump to controls">
@@ -700,12 +695,14 @@ export class GamePlayerView {
           </aside>
         </div>
 
+        ${MONETIZATION_CONFIG?.partnerSlot?.enabled && /^https:\/\//i.test(String(MONETIZATION_CONFIG?.partnerSlot?.url || '').trim()) ? `
         <!-- Clean Zero-CLS Advertisement Slot -->
         <div class="player-ad-wrap">
           <div id="nexora-banner-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" data-game-id="${this.game ? escapeHtml(this.game.id) : 'portal'}" data-creator-id="${this.game ? escapeHtml(this.game.creator || '') : ''}" role="region" aria-label="NexoraPlay Supporter &amp; Partner Slot">
             <!-- Mounted dynamically with contain: layout size by mountBannerAd() -->
           </div>
         </div>
+        ` : ''}
 
         <!-- Graphical Controls Diagram -->
         ${controlsMarkup}
@@ -856,6 +853,9 @@ export class GamePlayerView {
     // P1-40: Track privacy-compliant game open event
     try { analytics.trackGameOpen(this.game.id); } catch (_) {}
 
+    // Best-effort signed run-token request for online leaderboard submissions
+    this._requestRunToken();
+
     // Mark as locally cached for offline mode filtering
     this._safeStorageSet(`nexora_cached_${this.game.id}`, 'true');
 
@@ -934,16 +934,28 @@ export class GamePlayerView {
           }
         }
         
-        hideLoadingOverlay();
+        // Hide loading spinner when NEXORA_GAME_READY / NEXORA_SDK_READY arrives,
+        // with a 2.5s failsafe in case a legacy cartridge does not emit ready promptly.
+        if (this._readyFailsafeTimer) {
+          clearTimeout(this._readyFailsafeTimer);
+          this._readyFailsafeTimer = null;
+        }
+        if (this.isGameRunning) {
+          hideLoadingOverlay();
+        } else {
+          this._readyFailsafeTimer = setTimeout(() => {
+            this._readyFailsafeTimer = null;
+            if (!this._isDisposed) {
+              hideLoadingOverlay();
+            }
+          }, 2500);
+        }
         this.speedrunStartTime = performance.now();
 
-        // Guard against duplicate first-play XP, recommendation inflation, and quest farming on reload
+        // Guard against duplicate first-play XP and quest farming on reload
         if (!this.isReloading && !this._suppressNextLoadXp) {
           // Award first play of this game today (capped and balanced)
           awardFirstPlayToday(this.game.id, window.addPlayerXp);
-          
-          // Record category play for recommendations
-          RecommendationEngine.recordPlay(this.game.category);
 
           // Safe storage handling for recents and quests
           try {
@@ -967,9 +979,9 @@ export class GamePlayerView {
       this.iframeElement.addEventListener('load', this.iframeLoadHandler);
     }
 
-    // Dynamically mount Zero-CLS ad container once on page init (P1-10)
+    // Dynamically mount Zero-CLS partner slot only when enabled
     const slot = document.getElementById('nexora-banner-slot') || document.getElementById('aads-banner-slot');
-    if (slot && !slot.dataset.nexoraMounted) {
+    if (slot && !slot.dataset.nexoraMounted && MONETIZATION_CONFIG?.partnerSlot?.enabled) {
       slot.dataset.nexoraMounted = 'true';
       mountBannerAd(slot, { gameId: this.game?.id, creatorId: this.game?.creator });
     }
@@ -978,7 +990,6 @@ export class GamePlayerView {
     const reloadBtn = document.getElementById('ctrl-reload-btn');
     const speedrunBtn = document.getElementById('ctrl-speedrun-btn');
     const fsBtn = document.getElementById('ctrl-fs-btn');
-    const mobileFsPrompt = document.getElementById('mobile-fs-prompt');
 
     if (reloadBtn) {
       reloadBtn.addEventListener('click', () => this.reloadGame());
@@ -998,13 +1009,6 @@ export class GamePlayerView {
         const container = document.getElementById('player-viewport-frame');
         if (container) this._exitPseudoFullscreen(container);
         this.focusGameFrame();
-      });
-    }
-
-    if (mobileFsPrompt) {
-      mobileFsPrompt.addEventListener('click', () => {
-        this.toggleFullscreen();
-        mobileFsPrompt.classList.add('hidden');
       });
     }
 
@@ -1928,6 +1932,10 @@ export class GamePlayerView {
       clearTimeout(this.breakTimeout);
       this.breakTimeout = null;
     }
+    if (this._readyFailsafeTimer) {
+      clearTimeout(this._readyFailsafeTimer);
+      this._readyFailsafeTimer = null;
+    }
     if (this._saveStateThrottleTimer) {
       clearTimeout(this._saveStateThrottleTimer);
       this._saveStateThrottleTimer = null;
@@ -1940,8 +1948,12 @@ export class GamePlayerView {
     this.gameplayStartTime = performance.now();
     this._bootPerfNow = this.gameplayStartTime;
     this._sessionInteractionCount = 0;
+    this._hasRecordedSessionPlay = false;
     this._latestTelemetry = null;
     this._latestTelemetrySig = null;
+    this._lastSubmittedScoreKey = null;
+    this._lastSubmittedScoreAt = 0;
+    this._requestRunToken();
     this.speedrunStartTime = performance.now();
     this.speedrunFreezeTime = 0;
     this.speedrunPausedAccumulator = 0;
@@ -2162,10 +2174,6 @@ export class GamePlayerView {
       const label = fsBtn.querySelector('span');
       if (label) label.textContent = i18n.t('hud.fullscreen');
     }
-    const mobileFsPrompt = document.getElementById('mobile-fs-prompt');
-    if (mobileFsPrompt) {
-      mobileFsPrompt.classList.remove('hidden');
-    }
   }
 
   /**
@@ -2220,27 +2228,6 @@ export class GamePlayerView {
     const capturedTrigger = (document.activeElement && document.activeElement !== document.body)
       ? document.activeElement
       : (document.getElementById('ctrl-share-btn') || this.iframeElement);
-    // Allow native Web Share API cleanly across both desktop & mobile without touch gating (DEF-24-09)
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      const rawScore = Math.max(0, parseInt(this._safeStorageGet(`nexora_highscore_${this.game.id}`, '0'), 10) || 0);
-      const scoreVal = Number(rawScore).toLocaleString();
-      const shareUrl = `${window.location.origin}/game/${this.game.id}`;
-      const sharePayload = {
-        title: `${this.game.title} - NexoraPlay`,
-        text: `🎮 I scored ${scoreVal} in ${this.game.title} on NexoraPlay! Can you beat my record?`,
-        url: shareUrl
-      };
-      if (typeof navigator.canShare !== 'function' || navigator.canShare(sharePayload)) {
-        navigator.share(sharePayload).then(() => {
-          analytics.trackShare(this.game.id, 'native_share');
-        }).catch((err) => {
-          if (err && err.name !== 'AbortError') {
-            this._openShareModal(capturedTrigger);
-          }
-        });
-        return;
-      }
-    }
     this._openShareModal(capturedTrigger);
   }
 
@@ -2487,6 +2474,10 @@ export class GamePlayerView {
             clearTimeout(this.mountWatchdogTimer);
             this.mountWatchdogTimer = null;
           }
+          if (this._readyFailsafeTimer) {
+            clearTimeout(this._readyFailsafeTimer);
+            this._readyFailsafeTimer = null;
+          }
           this.isGameRunning = true;
           this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
           this.isGamePaused = this._isAnyPaused();
@@ -2712,13 +2703,15 @@ export class GamePlayerView {
                   }
                 };
 
-                if (this.breakTimeout) clearTimeout(this.breakTimeout);
+                if (this.breakTimeout) {
+                  clearTimeout(this.breakTimeout);
+                  this.breakTimeout = null;
+                }
                 if (isRewarded) {
                   showToast('🏆 Bonus Reward Unlocked! Thanks for supporting the creator.');
-                  const resolveDelay = 1200;
-                  this.breakTimeout = setTimeout(() => finishBreak({ success: true, rewardGranted: true, breakComplete: true }), resolveDelay);
+                  finishBreak({ success: true, rewardGranted: true, breakComplete: true });
                 } else {
-                  this.breakTimeout = setTimeout(() => finishBreak({ success: true, rewardGranted: false, breakComplete: true }), 800);
+                  finishBreak({ success: true, rewardGranted: false, breakComplete: true });
                 }
               }
             } catch (_) {}
@@ -2784,14 +2777,11 @@ export class GamePlayerView {
           const finalScore = data.payload?.score ?? data.score ?? 0;
           const telemetry = this._extractIncomingTelemetry(data);
           const accepted = this.registerNewScore(finalScore, telemetry);
-          if (accepted) {
-            QuestManager.recordScore(finalScore);
-          }
           const playDuration = (Date.now() - (this.loadStartTime || Date.now())) / 1000;
           analytics.trackGameOver(this.game.id, accepted ? finalScore : 0, playDuration);
 
           // Record category play with actual elapsed session duration
-          RecommendationEngine.recordPlay(this.game.category, this.game.id, playDuration);
+          this._recordSessionPlay(playDuration);
 
           if (this.nextGameDrawer) {
             this.nextGameDrawer.destroy();
@@ -3265,6 +3255,14 @@ export class GamePlayerView {
     }
 
     const gameId = this.game.id;
+    const nowScoreMs = Date.now();
+    const scoreDedupKey = `${gameId}:${scoreVal}`;
+    if (this._lastSubmittedScoreKey === scoreDedupKey && (nowScoreMs - (this._lastSubmittedScoreAt || 0)) < 2000) {
+      return false;
+    }
+    this._lastSubmittedScoreKey = scoreDedupKey;
+    this._lastSubmittedScoreAt = nowScoreMs;
+
     const todayUtc = new Date().toISOString().slice(0, 10);
     const currentHigh = Math.max(0, parseInt(this._safeStorageGet(`nexora_highscore_${gameId}`, '0'), 10) || 0);
     const isNewPersonalBest = scoreVal > currentHigh;
@@ -3289,7 +3287,9 @@ export class GamePlayerView {
       todayUtc
     );
     if ((isNewPersonalBest || isNewDailyBest) && this.leaderboard && typeof this.leaderboard.submitGlobalScore === 'function') {
-      this.leaderboard.submitGlobalScore(scoreVal, { seed: edgeSeed, durationMs });
+      const runToken = this._activeRunToken || undefined;
+      this._activeRunToken = null;
+      this.leaderboard.submitGlobalScore(scoreVal, { seed: edgeSeed, durationMs, runToken });
     }
 
     if (isNewPersonalBest) {
@@ -3373,8 +3373,7 @@ export class GamePlayerView {
         try { this.leaderboard.render(); } catch (e) {}
       }
 
-      // 3.5 Quest Progress: Record score in unified QuestManager (P1-09)
-      QuestManager.recordScore(scoreVal);
+      // 3.5 Quest Progress: Record personal best achievement
       if (typeof QuestManager.recordPersonalBest === 'function') {
         QuestManager.recordPersonalBest();
       }
@@ -3393,7 +3392,68 @@ export class GamePlayerView {
         showToast(`🏆 New High Score: ${scoreVal}!`);
       }, 500);
     }
+
+    // Record calibrated score quest once per deduplicated positive submission
+    QuestManager.recordScore(scoreVal, gameId);
     return true;
+  }
+
+  _getGameHonestMeta(gameObj) {
+    let realAvg = null;
+    try {
+      const raw = this._safeStorageGet(`nexora_reviews_${gameObj.id}`, '');
+      if (raw) {
+        const list = this._safeJsonParse(raw, []);
+        if (Array.isArray(list) && list.length > 0) {
+          const valid = list.filter(r => Number.isFinite(Number(r?.rating)) && Number(r.rating) >= 1 && Number(r.rating) <= 5);
+          if (valid.length > 0) {
+            const sum = valid.reduce((acc, r) => acc + Number(r.rating), 0);
+            realAvg = (sum / valid.length).toFixed(1);
+          }
+        }
+      }
+    } catch (_) {}
+    if (realAvg) {
+      return { badge: `★ ${realAvg}`, ariaSuffix: `, Rated ${realAvg} stars` };
+    }
+    if ((Array.isArray(gameObj.tags) && gameObj.tags.includes('2-player')) || Number(gameObj.players) >= 2) {
+      return { badge: '2P', ariaSuffix: ', 2-Player' };
+    }
+    if (gameObj.featured || ['neon-drift-3d', 'neon-knight', 'draw-to-smash', 'grid-overload', 'cyber-drifter-2099'].includes(gameObj.id)) {
+      return { badge: '60FPS', ariaSuffix: ', 60FPS arcade' };
+    }
+    return { badge: 'OFFLINE', ariaSuffix: ', Offline ready' };
+  }
+
+  _requestRunToken() {
+    if (!this.game || !this.game.id || typeof fetch !== 'function') return;
+    this._activeRunToken = null;
+    const nonceSnapshot = this.sessionNonce;
+    try {
+      fetch('/api/run/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gameId: this.game.id })
+      })
+        .then(res => (res.ok ? res.json() : null))
+        .then(data => {
+          if (this._isDisposed || this.sessionNonce !== nonceSnapshot) return;
+          const token = data?.runToken || data?.token;
+          if (typeof token === 'string' && token.trim()) {
+            this._activeRunToken = token.trim().slice(0, 512);
+          }
+        })
+        .catch(() => {});
+    } catch (_) {}
+  }
+
+  _recordSessionPlay(explicitDurationSec = null) {
+    if (this._hasRecordedSessionPlay || !this.game) return;
+    this._hasRecordedSessionPlay = true;
+    const elapsedSec = explicitDurationSec !== null
+      ? Math.max(1, Math.round(explicitDurationSec))
+      : Math.max(1, Math.round((Date.now() - (this.loadStartTime || Date.now())) / 1000));
+    RecommendationEngine.recordPlay(this.game.category, this.game.id, elapsedSec);
   }
 
   /**
@@ -3409,6 +3469,7 @@ export class GamePlayerView {
    * MANDATORY CLEANUP Lifecycle Hook
    */
   async unmount() {
+    this._recordSessionPlay();
     this._isDisposed = true;
     this._isTearingDown = true;
     this.isMounting = false;
@@ -3430,6 +3491,10 @@ export class GamePlayerView {
     if (this.mountWatchdogTimer) {
       clearTimeout(this.mountWatchdogTimer);
       this.mountWatchdogTimer = null;
+    }
+    if (this._readyFailsafeTimer) {
+      clearTimeout(this._readyFailsafeTimer);
+      this._readyFailsafeTimer = null;
     }
     if (this.breakTimeout) {
       clearTimeout(this.breakTimeout);

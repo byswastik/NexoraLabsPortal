@@ -601,6 +601,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    cursor: pointer;
   }
 
   .profile-info-column {
@@ -1381,28 +1382,27 @@
       row-gap: 8px;
     }
 
-    .brand-wordmark {
-      display: inline;
-      font-size: 1rem;
+    .header-left-group {
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
-    #header-mystery-shuffle-btn,
-    #header-quests-badge,
-    #header-synth-btn,
-    #header-lang-btn {
-      display: none;
+    .brand-wordmark {
+      display: inline;
+      font-size: 0.96rem;
+    }
+
+    .header-right-section {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px;
     }
 
     .header-action-btn,
     .mobile-toggle {
-      min-height: 38px;
-      min-width: 38px;
-      padding: 0 10px;
-    }
-
-    .byog-label {
-      display: inline;
-      font-size: 0.76rem;
+      min-height: 36px;
+      min-width: 36px;
+      padding: 0 8px;
     }
 
     .search-container {

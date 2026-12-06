@@ -142,7 +142,7 @@ export class RecommendationEngine {
         categories.get(cat).push(g);
       });
       for (const list of categories.values()) {
-        list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        list.sort((a, b) => ((b.rating || 0) + (b.featured ? 0.2 : 0)) - ((a.rating || 0) + (a.featured ? 0.2 : 0)));
       }
 
       // Rank categories by affinity (or preserve natural category diversity on cold start)
@@ -218,7 +218,9 @@ export class RecommendationEngine {
 
       const jaccard = unionWeight > 0 ? (intersectionWeight / unionWeight) : 0;
       const catBonus = (gCat === currentCat && currentCat !== '') ? 0.14 : (sharedMechanics > 0 ? 0.08 : 0);
-      const qualityBonus = ((Number(g.rating) || 4.7) - 4.5) * 0.05;
+      const qualityBonus = (typeof g.rating === 'number' && g.rating > 0)
+        ? (g.rating - 4.5) * 0.05
+        : (g.featured ? 0.02 : 0);
 
       // Forward-arc asymmetry + single-step ring anchor prevents 2-cycles & guarantees zero orphans
       const forwardDist = (curIdx >= 0 && gIdx >= 0) ? ((gIdx - curIdx + totalN) % totalN) : 0;

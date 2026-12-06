@@ -97,8 +97,10 @@ export class HomeView {
     const hasRecents = recentGames.length > 0;
     const hasFavs = favoriteGames.length > 0;
 
-    const defaultTrendingIds = ['neon-drift-3d', 'neon-knight', 'draw-to-smash', 'pixel-gridiron', 'neon-chess', 'grid-overload'];
-    let trendingGames = RecommendationEngine.getTrendingGames(GAMES_DATABASE, 6);
+    const topShowcaseIds = new Set(gamesToShow.slice(0, 4).map(g => g.id));
+    const defaultTrendingIds = ['retro-blocks', 'laser-path', 'grid-overload', 'quantum-pinball', 'water-sort', 'word-block'];
+    const trendingPool = GAMES_DATABASE.filter(g => !topShowcaseIds.has(g.id));
+    let trendingGames = RecommendationEngine.getTrendingGames(trendingPool.length >= 6 ? trendingPool : GAMES_DATABASE, 6);
     if (!trendingGames || trendingGames.length === 0) {
       trendingGames = defaultTrendingIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
     }
@@ -330,7 +332,7 @@ export class HomeView {
 
     updatePageSEO(
       'NexoraPlay | Play Free HTML5 Games Online (Instant Play)',
-      'Play 16 studio-crafted HTML5 & 3D web games instantly with zero downloads, zero pop-ups, and full offline play.',
+      'Play studio-crafted HTML5 & 3D web games instantly with zero downloads, zero pop-ups, and full offline play.',
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -442,9 +444,10 @@ export class HomeView {
             }).catch(() => {});
           }
         } else {
+          const hasSponsored = Boolean(getActiveSponsoredTile());
           homeGrid.innerHTML = filtered.slice(0, resolvedCat === 'all' ? this.visibleCount : filtered.length)
             .map((game, idx) => {
-              const cardSize = (resolvedCat === 'all') ? getCardSizeTier(game, idx) : '1x1';
+              const cardSize = (resolvedCat === 'all') ? getCardSizeTier(game, hasSponsored) : '1x1';
               return renderGameCard(game, { staggerIndex: idx, cardSize });
             }).join('');
           initGameCards(homeGrid);
@@ -524,9 +527,10 @@ export class HomeView {
       const newGames = sortedGames.slice(prevCount, this.visibleCount);
       const grid = document.querySelector('.game-grid');
       if (grid && newGames.length) {
+        const hasSponsored = Boolean(getActiveSponsoredTile());
         const fragment = document.createRange().createContextualFragment(
           newGames.map((game, i) => {
-            const cardSize = getCardSizeTier(game, prevCount + i);
+            const cardSize = getCardSizeTier(game, hasSponsored);
             return renderGameCard(game, { staggerIndex: i, cardSize });
           }).join('')
         );
@@ -572,7 +576,7 @@ export class HomeView {
     const recentGames = recentIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
 
     if (recentGames.length === 0) {
-      const defaultTrendingIds = ['neon-drift-3d', 'neon-knight', 'draw-to-smash', 'pixel-gridiron', 'neon-chess', 'grid-overload'];
+      const defaultTrendingIds = ['retro-blocks', 'laser-path', 'grid-overload', 'quantum-pinball', 'water-sort', 'word-block'];
       const trendingGames = defaultTrendingIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
       if (badge) badge.textContent = i18n.t('home.hot_badge');
       if (titleEl) titleEl.textContent = i18n.t('home.trending_picks');

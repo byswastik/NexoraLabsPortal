@@ -40,19 +40,9 @@ export function showToast(message, { announce = true } = {}) {
     }
   }
 
-  // 3. Determine active theme class to sync border colors
-  let themeClass = '';
-  if (document.body.classList.contains('theme-pink') || document.body.classList.contains('theme-synthwave')) {
-    themeClass = 'toast-pink';
-  } else if (document.body.classList.contains('theme-green') || document.body.classList.contains('theme-matrix')) {
-    themeClass = 'toast-green';
-  } else if (document.body.classList.contains('theme-orange') || document.body.classList.contains('theme-cyberpunk')) {
-    themeClass = 'toast-orange';
-  }
-
-  // 4. Create the Toast Node
+  // 3. Create the Toast Node matching active Sunlit / OLED design tokens
   const toast = document.createElement('div');
-  toast.className = `toast ${themeClass}`;
+  toast.className = 'toast';
   toast.setAttribute('title', 'Click to dismiss');
 
   let dismissed = false;
@@ -73,13 +63,13 @@ export function showToast(message, { announce = true } = {}) {
   };
   toast.addEventListener('click', dismissToast);
   
-  // Cyberpunk SVG info icon
+  // Info icon
   const iconSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  iconSvg.setAttribute('class', 'toast-icon');
   iconSvg.setAttribute('viewBox', '0 0 24 24');
   iconSvg.setAttribute('width', '16');
   iconSvg.setAttribute('height', '16');
-  iconSvg.setAttribute('fill', 'var(--accent-cyan)');
-  iconSvg.style.flexShrink = '0';
+  iconSvg.setAttribute('fill', 'currentColor');
   const iconPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   iconPath.setAttribute('d', 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z');
   iconSvg.appendChild(iconPath);

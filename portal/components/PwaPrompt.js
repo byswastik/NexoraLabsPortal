@@ -178,7 +178,7 @@ export function showCustomPwaPrompt(force = false) {
       </h2>
 
       <p class="pwa-prompt-desc">
-        Get instant fullscreen gaming, zero lag, and full access to our 16-game Offline Vault on Chromebook, desktop, and mobile.
+        Get instant fullscreen gaming, zero lag, and full access to our Offline Vault on Chromebook, desktop, and mobile.
       </p>
 
       <button id="pwa-install-btn" class="btn-cyber-3d pwa-install-btn">
