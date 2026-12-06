@@ -1393,22 +1393,6 @@ function drawRallyCar(vx, vy, vAngle, steerVisual, bodyCol, stripeCol, showBrake
   ctx.fillRect(-22, 4.5, 3, 5);
 
   ctx.restore();
-  notifyGameReadyOnce();
-}
-
-if (IS_PREVIEW) {
-  document.body.classList.add('preview-mode');
-  startGame();
-  car.x = TRACK_WAYPOINTS[3].x;
-  car.y = TRACK_WAYPOINTS[3].y;
-  car.prevX = car.x;
-  car.prevY = car.y;
-  car.speed = 360;
-  car.driftAngle = 0.28;
-  car.prevDriftAngle = 0.28;
-  car.isDrifting = true;
-} else {
-  render(1, 1 / 60);
 }
 
 function render(alpha = 1, frameDt = 1/60) {

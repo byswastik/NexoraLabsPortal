@@ -1138,7 +1138,7 @@ function drawBorosilicateTube(x, y, tubeW, tubeH, contents, isSelected, tiltAngl
       const sym = COLOR_SYMBOLS[(palIdx >= 0 ? palIdx : 0) % COLOR_SYMBOLS.length];
       const symSize = Math.max(11, Math.min(20, Math.round(Math.min(tubeW * 0.42, contentH * 0.6))));
       const symY = j === 0 ? segTop + contentH * 0.46 : segTop + contentH * 0.5;
-      ctx.font = `900 ${symSize}px "Segoe UI Symbol", "Apple Color Emoji", system-ui, sans-serif`;
+      ctx.font = `900 ${symSize}px "Noto Sans Symbols", "Apple Symbols", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
