@@ -585,7 +585,7 @@ function renderSkins() {
 }
 
 // --- 3. Nexora SDK Handshake & Cleanup ---
-const IS_PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1';
+const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');
 let gameReadySent = false;
 function notifyGameReadyOnce() {
   if (gameReadySent) return;
