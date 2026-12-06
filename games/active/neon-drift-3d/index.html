@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Touge Legends 3D - OutRun Horizon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Touge Legends 3D - Sunset Horizon</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -89,7 +89,7 @@
     .tb-card { padding: 14px 14px; }
   }
 
-  /* Dashboard HUD (zero backdrop-filter for crisp 60fps OutRun fillrate) */
+  /* Dashboard HUD (zero backdrop-filter for crisp 60fps fillrate) */
   #hud {
     position: absolute; top: 14px; left: 16px; right: 16px;
     display: flex; justify-content: space-between; align-items: center;
@@ -276,6 +276,18 @@
     .start-controls-hint { display: none; }
     .btn-race { padding: 8px 16px; min-height: 40px; font-size: 0.74rem; margin: 2px; }
   }
+  body.preview-mode #start-modal,
+  body.preview-mode #gameover-modal,
+  body.preview-mode #shop-modal,
+  body.preview-mode #track-builder-modal,
+  body.preview-mode #hud,
+  body.preview-mode #nitro-container,
+  body.preview-mode #mobile-controls,
+  body.preview-mode #touch-thumbstick-zone,
+  body.preview-mode #shared-challenge-banner {
+    display: none;
+    pointer-events: none;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
@@ -453,6 +465,7 @@
         <button class="btn-race btn-shop" onclick="openShop()">Garage & Cars</button>
       </div>
       <div class="tb-share-status" id="gameover-share-status"></div>
+      <div style="margin-top: 10px; font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.06em;">PRESS SPACE OR TAP FOR INSTANT RETRY</div>
     </div>
   </div>
 
@@ -820,14 +833,14 @@
     }
 
     let bgmStep = 0;
-    const OUTRUN_BASS = [65.41, 65.41, 130.81, 65.41, 82.41, 82.41, 164.81, 82.41, 87.31, 87.31, 174.61, 87.31, 98.00, 98.00, 196.00, 98.00];
+    const SUNSET_BASS = [65.41, 65.41, 130.81, 65.41, 82.41, 82.41, 164.81, 82.41, 87.31, 87.31, 174.61, 87.31, 98.00, 98.00, 196.00, 98.00];
 
     function scheduleBGM() {
       if (!audioCtx || audioCtx.state !== 'running' || isGameOver || isMuted || isGamePaused) return;
       const stepDuration = 0.121;
       const scheduleAhead = 0.25;
       while (nextBgmTime < audioCtx.currentTime + scheduleAhead) {
-        const bassFreq = OUTRUN_BASS[bgmStep % OUTRUN_BASS.length];
+        const bassFreq = SUNSET_BASS[bgmStep % SUNSET_BASS.length];
         scheduleBGMNote(bassFreq, 'sawtooth', 0.12, 0.042, bassFreq * 0.96, nextBgmTime, 980, 260);
         if (bgmStep % 4 === 0) {
           scheduleBGMNote(55, 'sine', 0.16, 0.075, 28, nextBgmTime);
@@ -851,56 +864,77 @@
 
     // ── Nexora SDK Integration ────────────────────────────────────────
     let isGamePaused = false;
-    window.addEventListener("message", (e) => {
-      if (!e.data) return;
-      const type = typeof e.data === 'string' ? e.data : (e.data.type || '');
-      const payload = e.data.payload || {};
+    let lastTime = null;
+    let crashTimestamp = 0;
+    let isPreviewMode = false;
+    try {
+      isPreviewMode = new URLSearchParams(window.location.search || '').get('preview') === '1';
+      if (isPreviewMode && document.body) {
+        document.body.classList.add('preview-mode');
+      }
+    } catch (_) {}
 
-      if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
-        setMute(!!payload.isMuted);
-      } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE') {
+    if (window.NexoraSDK && typeof window.NexoraSDK.init === 'function') {
+      window.NexoraSDK.init({ manualReady: true, gameId: 'neon-drift-3d' });
+    }
+
+    let webglBootSettled = (typeof WebGLRenderingContext === 'undefined' || !!window.__NEXORA_DISABLE_WEBGL);
+    let gameReadyEmitted = false;
+    function markFrameRenderedAndReady() {
+      if (!gameReadyEmitted && webglBootSettled && !isDestroyed) {
+        gameReadyEmitted = true;
+        if (window.NexoraSDK && typeof window.NexoraSDK.gameReady === 'function') {
+          window.NexoraSDK.gameReady();
+        }
+      }
+    }
+
+    function teardownGame() {
+      isDestroyed = true;
+      isGameOver = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (bgmInterval) clearInterval(bgmInterval);
+      if (engineOsc) { try { engineOsc.stop(); } catch(err){} }
+      if (tireScreechOsc) { try { tireScreechOsc.stop(); } catch(err){} }
+      if (tireScreechNoise) { try { tireScreechNoise.stop(); } catch(err){} }
+      _ndNoiseLoopBuf = null; _ndSnareBuf = null;
+      if (audioCtx && audioCtx.state !== 'closed') { try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err){} }
+      if (window.__tougeWebGL && typeof window.__tougeWebGL.destroy === 'function') {
+        try { window.__tougeWebGL.destroy(); } catch(err){}
+      }
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      invalidateHorizonGradients();
+      if (typeof clearAllGlowSprites === 'function') {
+        clearAllGlowSprites();
+      }
+    }
+
+    if (window.NexoraSDK) {
+      window.NexoraSDK.onMute?.((muted) => { setMute(!!muted); });
+      window.NexoraSDK.onPause?.(() => {
         isGamePaused = true;
         if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
         if (tireScreechGain && audioCtx) tireScreechGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
         if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
-      } else if (type === 'NEXORA_RESUME_GAME') {
+      });
+      window.NexoraSDK.onResume?.(() => {
         isGamePaused = false;
+        lastTime = null;
         if (audioCtx && audioCtx.state === 'suspended' && !isMuted) audioCtx.resume().catch(() => {});
-      } else if (type === 'NEXORA_RESTART_GAME') {
-        startGame();
-      } else if (type === 'NEXORA_DESTROY_GAME') {
-        isDestroyed = true;
-        isGameOver = true;
-        if (rafId) cancelAnimationFrame(rafId);
-        if (bgmInterval) clearInterval(bgmInterval);
-        if (engineOsc) { try { engineOsc.stop(); } catch(err){} }
-        if (tireScreechOsc) { try { tireScreechOsc.stop(); } catch(err){} }
-        if (tireScreechNoise) { try { tireScreechNoise.stop(); } catch(err){} }
-        _ndNoiseLoopBuf = null; _ndSnareBuf = null;
-        if (audioCtx && audioCtx.state !== 'closed') { try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err){} }
-        if (window.__tougeWebGL && typeof window.__tougeWebGL.destroy === 'function') {
-          try { window.__tougeWebGL.destroy(); } catch(err){}
-        }
-        if (canvas) {
-          canvas.width = 0;
-          canvas.height = 0;
-        }
-        invalidateHorizonGradients();
-        if (typeof clearAllGlowSprites === 'function') {
-          clearAllGlowSprites();
-        }
-      } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {
-        try {
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          window.parent.postMessage({ type: 'NEXORA_SCREENSHOT_DATA', payload: { dataUrl } }, '*');
-        } catch(err){}
-      } else if (type === 'NEXORA_GAMEPAD_INPUT') {
-        handleGamepadInput(payload);
-      }
-    });
-
-    if (window.parent) {
-      window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'neon-drift-3d' }, '*');
+      });
+      window.NexoraSDK.onRestart?.(() => { window.startGame?.(); });
+      window.NexoraSDK.onDestroy?.(teardownGame);
+      window.NexoraSDK.onGamepad?.((pad) => { handleGamepadInput(pad); });
+      window.NexoraSDK.onChallenge?.(() => { if (!isGameOver) window.startGame?.(); });
+    } else {
+      window.addEventListener('message', (e) => {
+        if (!e.data) return;
+        const type = typeof e.data === 'string' ? e.data : (e.data.type || '');
+        if (type === 'NEXORA_DESTROY_GAME') teardownGame();
+      });
     }
 
     // ── Safe Storage Wrapper ──────────────────────────────────────────
@@ -917,6 +951,10 @@
       }
       return {
         get: (k, fb = null) => {
+          if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
+            const val = NexoraSDK.storage.get(k, null);
+            if (val !== null && val !== undefined) return String(val);
+          }
           if (hasLS) {
             try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
           }
@@ -925,14 +963,12 @@
         set: (k, v) => {
           const s = String(v);
           mem[k] = s;
+          if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
+            NexoraSDK.storage.set(k, s);
+          }
           if (hasLS) {
             try { window.localStorage.setItem(k, s); } catch (e) {}
           }
-          try {
-            if (window.parent && window.parent !== window) {
-              window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
-            }
-          } catch (e) {}
         }
       };
     })();
@@ -1809,6 +1845,16 @@
     window.addEventListener('keydown', (e) => {
       initAudio();
       const k = e.key.toLowerCase();
+      if (isGameOver && !e.repeat && (k === ' ' || k === 'enter' || k === 'r')) {
+        const goModal = document.getElementById('gameover-modal');
+        const shopOpen = document.getElementById('shop-modal')?.classList.contains('show');
+        const tbOpen = document.getElementById('track-builder-modal')?.classList.contains('show');
+        if (goModal && goModal.classList.contains('show') && !shopOpen && !tbOpen && (performance.now() - crashTimestamp) >= 150) {
+          e.preventDefault();
+          window.startGame();
+          return;
+        }
+      }
       if (['arrowleft', 'a', 'arrowright', 'd', 'arrowup', 'w', ' ', 'arrowdown', 's', 'shift', 'z'].includes(k)) {
         e.preventDefault();
       }
@@ -1818,6 +1864,13 @@
       if (['arrowdown', 's'].includes(k)) keys.down = 1;
       if (['shift', 'z'].includes(k)) keys.drift = 1;
       if ([' '].includes(k)) keys.nitro = 1;
+    });
+
+    document.getElementById('gameover-modal')?.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, a')) return;
+      if (isGameOver && (performance.now() - crashTimestamp) >= 150) {
+        window.startGame();
+      }
     });
 
     window.addEventListener('keyup', (e) => {
@@ -2110,30 +2163,8 @@
         const encoded = await TougeGhostCodec.encodeShareParams(pieces, ghostToShare);
         const inPortalIframe = typeof window.parent !== 'undefined' && window.parent && window.parent !== window;
 
-        if (inPortalIframe) {
-          const shareUrlPromise = new Promise((resolve) => {
-            let done = false;
-            const onRes = (ev) => {
-              if (ev?.data?.type === 'NEXORA_SHARE_GAME_URL_RESULT' && !done) {
-                done = true;
-                window.removeEventListener('message', onRes);
-                resolve(ev.data.payload || { ok: true, url: encoded.query });
-              }
-            };
-            window.addEventListener('message', onRes);
-            setTimeout(() => {
-              if (!done) {
-                done = true;
-                window.removeEventListener('message', onRes);
-                resolve({ ok: true, url: `/game/neon-drift-3d${encoded.query}` });
-              }
-            }, 350);
-            window.parent.postMessage({
-              type: 'NEXORA_SHARE_GAME_URL',
-              payload: { query: encoded.query }
-            }, '*');
-          });
-          const res = await shareUrlPromise;
+        if (inPortalIframe && window.NexoraSDK && typeof window.NexoraSDK.shareGameUrl === 'function') {
+          const res = await window.NexoraSDK.shareGameUrl(encoded.query);
           window.__lastTougeShareUrl = res.url || `/game/neon-drift-3d${encoded.query}`;
           if (status) {
             status.innerText = `Share link copied (${encoded.query.length} chars, ${pieces.length} pieces${encoded.g ? ' + 10Hz Ghost' : ''})!`;
@@ -2193,8 +2224,6 @@
       isGameOver = false;
       if (window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
         window.NexoraSDK.gameplayStart();
-      } else if (window.parent) {
-        window.parent.postMessage({ type: 'NEXORA_GAMEPLAY_START' }, '*');
       }
       if (document.activeElement && typeof document.activeElement.blur === 'function') {
         document.activeElement.blur();
@@ -2225,9 +2254,12 @@
       // Reset Traffic & Track
       buildTrack();
 
-      document.getElementById('start-modal').classList.remove('show');
-      document.getElementById('gameover-modal').classList.remove('show');
-      document.getElementById('shop-modal').classList.remove('show');
+      const startModal = document.getElementById('start-modal');
+      if (startModal) startModal.classList.remove('show');
+      const goModal = document.getElementById('gameover-modal');
+      if (goModal) goModal.classList.remove('show');
+      const shopModal = document.getElementById('shop-modal');
+      if (shopModal) shopModal.classList.remove('show');
       const tbModal = document.getElementById('track-builder-modal');
       if (tbModal) tbModal.classList.remove('show');
       hudDom.lastCredit = '0';
@@ -2241,7 +2273,9 @@
     };
 
     function triggerCrash() {
+      if (isPreviewMode) return;
       isGameOver = true;
+      crashTimestamp = performance.now();
       idleBackdropDirty = true;
       speed = 0;
       activeNitroTier = 0;
@@ -2269,23 +2303,19 @@
       saveEconomy();
 
       const finalDist = Math.floor(distanceTraveled);
-      document.getElementById('final-score').innerText = finalDist + 'm';
-      document.getElementById('final-credits').innerText = '+' + Math.floor(runCredits);
+      const finalScoreEl = document.getElementById('final-score');
+      if (finalScoreEl) finalScoreEl.innerText = finalDist + 'm';
+      const finalCreditsEl = document.getElementById('final-credits');
+      if (finalCreditsEl) finalCreditsEl.innerText = '+' + Math.floor(runCredits);
       const goShare = document.getElementById('gameover-share-status');
       if (goShare) goShare.innerText = '';
-      document.getElementById('gameover-modal').classList.add('show');
+      const goModal = document.getElementById('gameover-modal');
+      if (goModal) goModal.classList.add('show');
 
-      try {
-        window.parent.postMessage({
-          type: 'NEXORA_HIGHSCORE',
-          payload: { score: finalDist, gameId: 'neon-drift-3d' }
-        }, '*');
-        window.parent.postMessage({
-          type: 'NEXORA_GAME_XP',
-          payload: { xp: Math.min(150, Math.max(25, Math.floor(finalDist / 10))), gameId: 'neon-drift-3d' }
-        }, '*');
-        window.parent.postMessage({ type: 'NEXORA_GAME_OVER' }, '*');
-      } catch(e){}
+      if (window.NexoraSDK) {
+        window.NexoraSDK.gameplayStop?.();
+        window.NexoraSDK.gameOver?.({ score: finalDist, gameId: 'neon-drift-3d' });
+      }
     }
 
     // ── 3D Projection Engine with FoV Velocity Dilation ───────────────
@@ -2465,13 +2495,8 @@
     }
 
     // ── Main Game Loop ────────────────────────────────────────────────
-    let lastTime = null;
     window.addEventListener('nexora:resume', () => { lastTime = null; });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
-    if (window.NexoraSDK) {
-      window.NexoraSDK.onResume?.(() => { lastTime = null; });
-      window.NexoraSDK.onChallenge?.(() => { if (!isGameOver) window.startGame?.(); });
-    }
 
     // Pre-allocated frame scratch structures (zero per-frame GC churn)
     const segPool = new Array(DRAW_DISTANCE);
@@ -2703,10 +2728,15 @@
         }
 
         if (useTranslate) ctx.restore();
+        markFrameRenderedAndReady();
         if (!hasActiveParticles() && screenTrauma === 0 && chromaticFlash === 0 && floatingScores.length === 0) {
           idleBackdropDirty = false;
         }
         return;
+      }
+
+      if (isPreviewMode) {
+        keys.up = 1;
       }
 
       // ── Physics Updates ─────────────────────────────────────────────
@@ -2785,6 +2815,24 @@
       if (keys.left) steer -= 1;
       if (keys.right) steer += 1;
       if (stickActive) steer = stickSteer;
+      if (isPreviewMode) {
+        const previewTrackLen = NUM_SEGMENTS * SEGMENT_LENGTH;
+        const previewModPos = ((position % previewTrackLen) + previewTrackLen) % previewTrackLen;
+        const previewBaseSeg = Math.floor(previewModPos / SEGMENT_LENGTH);
+        let targetLane = Math.sin(raceElapsedSec * 0.9) * 0.35;
+        for (let n = 0; n < 24; n++) {
+          let aheadCar = segTrafficHeads.get((previewBaseSeg + n) % NUM_SEGMENTS);
+          while (aheadCar) {
+            if (Math.abs(playerX - aheadCar.offset) < 0.7) {
+              targetLane = aheadCar.offset > 0 ? -0.55 : 0.55;
+              n = 24;
+              break;
+            }
+            aheadCar = aheadCar._next;
+          }
+        }
+        steer = Math.max(-1, Math.min(1, (targetLane - playerX) * 2.2));
+      }
 
       // Power slide initiated via Drift key or sharp cornering
       isPowerDrifting = (keys.drift || Math.abs(steer) > 0.22) && speed > 160;
@@ -3384,6 +3432,7 @@
       }
 
       if (useTranslate) ctx.restore();
+      markFrameRenderedAndReady();
     }
 
     // Hardware WebGL + Rapier3D + glTF 2.0 Upgrade (classic-script dynamic import)
@@ -3395,7 +3444,16 @@
             idleBackdropDirty = true;
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          webglBootSettled = true;
+          idleBackdropDirty = true;
+          if (isPreviewMode && !isDestroyed && isGameOver) {
+            window.startGame();
+          }
+        });
+    } else if (isPreviewMode && !isDestroyed && isGameOver) {
+      window.startGame();
     }
 
     rafId = requestAnimationFrame(loop);

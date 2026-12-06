@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Draw & Smash</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -463,6 +463,11 @@
     .btn-primary { padding: 8px 18px; min-height: 44px; font-size: 12px; margin-bottom: 4px; }
     .btn-secondary { padding: 8px 14px; min-height: 44px; font-size: 11px; }
   }
+  body.preview-mode #ui-container,
+  body.preview-mode .modal-overlay {
+    display: none;
+    pointer-events: none;
+  }
 </style>
 <script src="../../shared/vendor/matter.min.js"></script>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -603,6 +608,17 @@
 
 let isGraphicsLost = false;
     let __nexoraDestroyed = false;
+    let isPreviewMode = false;
+    let failAt = 0;
+    try {
+      isPreviewMode = new URLSearchParams(window.location.search || '').get('preview') === '1';
+      if (isPreviewMode && document.body) {
+        document.body.classList.add('preview-mode');
+      }
+    } catch (_) {}
+    if (window.NexoraSDK && typeof window.NexoraSDK.init === 'function') {
+      window.NexoraSDK.init({ manualReady: true, gameId: 'draw-to-smash' });
+    }
 /**
  * DRAW & SMASH: BAD EGG PHYSICS
  * Poki-Grade Architectural Canvas Physics Masterpiece
@@ -633,6 +649,16 @@ let isDestroyed = false;
 let rafId = null;
 let framePacer = null;
 let levelGraceTimer = 0;
+let rapierBootSettled = !!window.__NEXORA_DISABLE_RAPIER;
+let readyEmitted = false;
+
+function emitGameReadyOnce() {
+  if (readyEmitted || !rapierBootSettled || isDestroyed) return;
+  readyEmitted = true;
+  if (window.NexoraSDK && typeof window.NexoraSDK.gameReady === 'function') {
+    window.NexoraSDK.gameReady();
+  }
+}
 
 const store = (() => {
   let mem = {};
@@ -665,43 +691,45 @@ const store = (() => {
       if (hasLS) {
         try { window.localStorage.setItem(k, s); } catch (e) {}
       }
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'NEXORA_SAVE_STATE', payload: { state: mem } }, '*');
-        }
-      } catch (e) {}
     }
   };
 })();
 
-window.addEventListener("message", (e) => {
-  if (!e.data) return;
-  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
-    isMuted = !!(e.data.payload?.isMuted ?? e.data.muted ?? !isMuted);
-    if (window.NexoraSDK && NexoraSDK.audio) NexoraSDK.audio.setMuted(isMuted);
+function teardownGame() {
+  __nexoraDestroyed = true;
+  if (window.__smashRapier2D && typeof window.__smashRapier2D.destroy === 'function') {
+    try { window.__smashRapier2D.destroy(); } catch (err) {}
+  }
+  if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
+  isDestroyed = true;
+  if (framePacer) framePacer.stop();
+  if (rafId) cancelAnimationFrame(rafId);
+  if (audioCtx && audioCtx.state !== 'closed') {
+    try { audioCtx.close(); } catch (err) {}
+  }
+  const cvs = document.getElementById('gameCanvas');
+  if (cvs) { cvs.width = 0; cvs.height = 0; }
+}
+
+if (window.NexoraSDK) {
+  window.NexoraSDK.onMute?.((muted) => {
+    isMuted = !!muted;
     if (audioCtx) {
-      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(()=>{});
-      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
-  }
-  if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-      __nexoraDestroyed = true;
-      if (window.__smashRapier2D && typeof window.__smashRapier2D.destroy === 'function') {
-        try { window.__smashRapier2D.destroy(); } catch (err) {}
-      }
-      if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    isDestroyed = true;
-    if (framePacer) framePacer.stop();
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { audioCtx.close(); } catch(err){}
-    }
-    const cvs = document.getElementById('gameCanvas');
-    if (cvs) { cvs.width = 0; cvs.height = 0; }
-  }
-});
-window.parent.postMessage({ type: 'NEXORA_SDK_READY', gameId: 'draw-to-smash' }, '*');
+  });
+  window.NexoraSDK.onRestart?.(() => {
+    if (activeCustomPuzzle) loadCustomPuzzle(activeCustomPuzzle, false);
+    else createLevel(currentLevelIdx, false);
+  });
+  window.NexoraSDK.onDestroy?.(teardownGame);
+} else {
+  window.addEventListener('message', (e) => {
+    if (!e.data) return;
+    if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') teardownGame();
+  });
+}
 
 // --- 2. Procedural Web Audio Engine ---
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -1646,6 +1674,9 @@ function createLevel(idx, keepStartState = false) {
   updateStarTotalBadge();
 
   gameState = keepStartState ? 'START' : 'PLAYING';
+  if (!keepStartState && window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
+    window.NexoraSDK.gameplayStart();
+  }
 }
 
 function loadCustomPuzzle(puzzleObj, keepStartState = false) {
@@ -1722,6 +1753,9 @@ function loadCustomPuzzle(puzzleObj, keepStartState = false) {
   updateStarTotalBadge();
 
   gameState = keepStartState ? 'START' : 'PLAYING';
+  if (!keepStartState && window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
+    window.NexoraSDK.gameplayStart();
+  }
 }
 
 function updateInkMeter() {
@@ -1755,6 +1789,7 @@ function getRootBody(body) {
 }
 
 Events.on(engine, 'collisionStart', (event) => {
+  if (getActiveRapier()) return;
   if (gameState === 'START' || gameState === 'LEVEL_SELECT' || levelGraceTimer > 0) return;
   const pairs = event.pairs;
   for (let i = 0; i < pairs.length; i++) {
@@ -2187,10 +2222,11 @@ function handleVictory() {
   document.getElementById('scoreUI').textContent = totalScore;
   store.set('dts_total_score', totalScore);
 
-  if (window.NexoraSDK && typeof NexoraSDK.levelComplete === 'function') {
-    NexoraSDK.levelComplete({ level: activeCustomPuzzle ? 0 : currentLevelIdx + 1, score: totalScore, stars });
-    if (typeof NexoraSDK.submitScore === 'function') {
-      NexoraSDK.submitScore(totalScore);
+  if (window.NexoraSDK) {
+    window.NexoraSDK.gameplayStop?.();
+    window.NexoraSDK.levelComplete?.({ level: activeCustomPuzzle ? 0 : currentLevelIdx + 1, score: totalScore, stars });
+    if (!activeCustomPuzzle && currentLevelIdx >= LEVEL_DEFS.length - 1) {
+      window.NexoraSDK.gameOver?.({ score: totalScore, gameId: 'draw-to-smash' });
     }
   }
 
@@ -2216,9 +2252,15 @@ function handleVictory() {
 
 function handleFailure() {
   gameState = 'FAILED';
+  failAt = performance.now();
   simulationTimer = 0;
   playSound('fail');
   addTrauma(0.4);
+
+  if (window.NexoraSDK) {
+    window.NexoraSDK.gameplayStop?.();
+    window.NexoraSDK.gameOver?.({ score: totalScore, gameId: 'draw-to-smash' });
+  }
 
   document.getElementById('modal-fail').classList.remove('hidden');
 }
@@ -2320,13 +2362,16 @@ framePacer = new NexoraEngine({
   targetFps: 60,
   maxAccumulator: 0.05,
   saveState: () => {
-    const bodies = Composite.allBodies(engine.world);
-    for (let i = 0; i < bodies.length; i++) {
-      const b = bodies[i];
-      if (!b.isStatic) {
-        if (!b._prevPos) b._prevPos = { x: b.position.x, y: b.position.y };
-        else { b._prevPos.x = b.position.x; b._prevPos.y = b.position.y; }
-        b._prevAngle = b.angle;
+    const groups = [dynamicProps, drawnBodies, eggs];
+    for (let g = 0; g < groups.length; g++) {
+      const arr = groups[g];
+      for (let i = 0; i < arr.length; i++) {
+        const b = arr[i];
+        if (!b.isStatic) {
+          if (!b._prevPos) b._prevPos = { x: b.position.x, y: b.position.y };
+          else { b._prevPos.x = b.position.x; b._prevPos.y = b.position.y; }
+          b._prevAngle = b.angle;
+        }
       }
     }
   },
@@ -2360,21 +2405,26 @@ framePacer = new NexoraEngine({
     const now = performance.now();
     updateParticles(dt);
 
-    // Screen Trauma shake
-    let shakeX = 0, shakeY = 0;
+    // Unified single-source Screen Trauma camera shake (zero double translation)
+    let usedSdkCamera = false;
+    if (window.NexoraSDK && window.NexoraSDK.juice && typeof window.NexoraSDK.juice.applyCamera === 'function') {
+      window.NexoraSDK.juice.trauma = screenTrauma;
+      window.NexoraSDK.juice.shakeTime = now * 0.001;
+      window.NexoraSDK.juice.applyCamera(ctx, W * 0.5, H * 0.5);
+      usedSdkCamera = true;
+    } else {
+      let shakeX = 0, shakeY = 0;
+      if (screenTrauma > 0) {
+        const mag = screenTrauma * screenTrauma * 18;
+        shakeX = (cosmeticRand() - 0.5) * mag;
+        shakeY = (cosmeticRand() - 0.5) * mag;
+      }
+      ctx.save();
+      ctx.translate(shakeX, shakeY);
+    }
     if (screenTrauma > 0) {
-      const mag = screenTrauma * screenTrauma * 18;
-      shakeX = (cosmeticRand() - 0.5) * mag;
-      shakeY = (cosmeticRand() - 0.5) * mag;
       screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
     }
-
-    if (window.NexoraSDK && window.NexoraSDK.juice && typeof window.NexoraSDK.juice.setShakeTransform === 'function') {
-      window.NexoraSDK.juice.setShakeTransform(shakeX, shakeY, 0, 1);
-    }
-
-    ctx.save();
-    ctx.translate(shakeX, shakeY);
 
     // Render Cached Sunlit Drafting Paper Background
     drawBlueprintBackground(ctx, W, H);
@@ -2421,7 +2471,12 @@ framePacer = new NexoraEngine({
     drawParticles(ctx);
     updateAndDrawFloatTexts(ctx, dt);
 
-    ctx.restore();
+    if (usedSdkCamera && window.NexoraSDK && window.NexoraSDK.juice && typeof window.NexoraSDK.juice.restoreCamera === 'function') {
+      window.NexoraSDK.juice.restoreCamera(ctx);
+    } else {
+      ctx.restore();
+    }
+    emitGameReadyOnce();
   }
 });
 
@@ -3250,29 +3305,8 @@ document.getElementById('pb-share-btn')?.addEventListener('click', async () => {
   const query = await SmashPuzzleCodec.encodeUrl(puzzle);
   const inPortalIframe = typeof window.parent !== 'undefined' && window.parent && window.parent !== window;
 
-  if (inPortalIframe) {
-    const shareRes = await new Promise((resolve) => {
-      let settled = false;
-      const onRes = (ev) => {
-        if (ev?.data?.type === 'NEXORA_SHARE_GAME_URL_RESULT' && !settled) {
-          settled = true;
-          window.removeEventListener('message', onRes);
-          resolve(ev.data.payload || { ok: true, url: `/game/draw-to-smash${query}` });
-        }
-      };
-      window.addEventListener('message', onRes);
-      setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          window.removeEventListener('message', onRes);
-          resolve({ ok: true, url: `/game/draw-to-smash${query}` });
-        }
-      }, 350);
-      window.parent.postMessage({
-        type: 'NEXORA_SHARE_GAME_URL',
-        payload: { query }
-      }, '*');
-    });
+  if (inPortalIframe && window.NexoraSDK && typeof window.NexoraSDK.shareGameUrl === 'function') {
+    const shareRes = await window.NexoraSDK.shareGameUrl(query);
     window.__lastSmashShareUrl = shareRes.url;
     if (pbShareStatus) {
       pbShareStatus.textContent = `Share link copied (${query.length} chars): ${shareRes.url}`;
@@ -3335,6 +3369,17 @@ framePacer.start();
   } catch (_) {}
 })();
 
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (gameState === 'FAILED' && (k === ' ' || k === 'enter' || k === 'r') && (performance.now() - failAt) >= 150) {
+    e.preventDefault();
+    document.getElementById('modal-fail')?.classList.add('hidden');
+    if (activeCustomPuzzle) loadCustomPuzzle(activeCustomPuzzle);
+    else createLevel(currentLevelIdx);
+  }
+});
+
 // CPU Rapier2D WASM Physics Upgrade (runs independently of WebGL)
 if (!window.__NEXORA_DISABLE_RAPIER) {
   import('./smash-rapier2d.mjs')
@@ -3344,7 +3389,21 @@ if (!window.__NEXORA_DISABLE_RAPIER) {
         syncCurrentSceneToRapier();
       }
     })
-    .catch(() => {});
+    .catch(() => {})
+    .finally(() => {
+      rapierBootSettled = true;
+      emitGameReadyOnce();
+      if (isPreviewMode && !isDestroyed) {
+        document.getElementById('modal-start')?.classList.add('hidden');
+        createLevel(0, false);
+      }
+    });
+} else {
+  rapierBootSettled = true;
+  if (isPreviewMode && !isDestroyed) {
+    document.getElementById('modal-start')?.classList.add('hidden');
+    createLevel(0, false);
+  }
 }
 function _rebaseEngineClock() {
   if (framePacer) {

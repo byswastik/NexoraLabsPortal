@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Aegis Rampart</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
@@ -309,6 +309,14 @@
     .control-grid { display: none; }
     .btn-quest { min-height: 36px; padding: 7px 20px; font-size: 0.78rem; margin-top: 2px; }
   }
+  body.preview-mode #startModal,
+  body.preview-mode #gameOverModal,
+  body.preview-mode #hud,
+  body.preview-mode #bossBarContainer,
+  body.preview-mode #mobileControls {
+    display: none;
+    pointer-events: none;
+  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-engine.js"></script>
@@ -396,6 +404,7 @@
         </div>
       </div>
       <button class="btn-quest" onclick="window.knightGame && window.knightGame.startQuest()">PLAY AGAIN</button>
+      <div style="margin-top: 10px; font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.06em;">PRESS SPACE OR TAP FOR INSTANT RETRY</div>
     </div>
   </div>
 
@@ -422,6 +431,17 @@
 
     let isGraphicsLost = false;
     let __nexoraDestroyed = false;
+    let isPreviewMode = false;
+    let gameOverAt = 0;
+    try {
+      isPreviewMode = new URLSearchParams(window.location.search || '').get('preview') === '1';
+      if (isPreviewMode && document.body) {
+        document.body.classList.add('preview-mode');
+      }
+    } catch (_) {}
+    if (window.NexoraSDK && typeof window.NexoraSDK.init === 'function') {
+      window.NexoraSDK.init({ manualReady: true, gameId: 'neon-knight' });
+    }
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const hudScore = document.getElementById('hudScore');
@@ -811,34 +831,49 @@ function playSound(type, param) {
 let reqId = null;
 let engine = null;
 let gameState = 'START'; // START, PLAYING, GAMEOVER, DESTROYED
+let pixiBootSettled = (typeof WebGLRenderingContext === 'undefined' || !!window.__NEXORA_DISABLE_WEBGL);
+let readyEmitted = false;
 
-window.parent.postMessage({ type: 'NEXORA_SDK_READY' }, '*');
-window.addEventListener('message', e => {
-  if (!e.data) return;
-  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
-    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+function emitGameReadyOnce() {
+  if (readyEmitted || !pixiBootSettled || __nexoraDestroyed) return;
+  readyEmitted = true;
+  if (window.NexoraSDK && typeof window.NexoraSDK.gameReady === 'function') {
+    window.NexoraSDK.gameReady();
   }
-  if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
-    initAudio();
-    startQuest();
+}
+
+function teardownGame() {
+  __nexoraDestroyed = true;
+  if (window.__aegisPixi && typeof window.__aegisPixi.destroy === 'function') {
+    try { window.__aegisPixi.destroy(); } catch (err) {}
   }
-  if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-      __nexoraDestroyed = true;
-      if (window.__aegisPixi && typeof window.__aegisPixi.destroy === 'function') {
-        try { window.__aegisPixi.destroy(); } catch (err) {}
-      }
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    gameState = 'DESTROYED';
-    if (engine) engine.stop();
-    if (reqId) cancelAnimationFrame(reqId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err){}
+  gameState = 'DESTROYED';
+  if (engine) engine.stop();
+  if (reqId) cancelAnimationFrame(reqId);
+  if (audioCtx && audioCtx.state !== 'closed') {
+    try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch (err) {}
+  }
+  const gameCanvas = document.getElementById('gameCanvas');
+  if (gameCanvas) { gameCanvas.width = 0; gameCanvas.height = 0; }
+  if (canvas) { canvas.width = 0; canvas.height = 0; }
+}
+
+if (window.NexoraSDK) {
+  window.NexoraSDK.onMute?.((muted) => { isMuted = !!muted; });
+  window.NexoraSDK.onRestart?.(() => { initAudio(); startQuest(); });
+  window.NexoraSDK.onDestroy?.(teardownGame);
+} else {
+  window.addEventListener('message', (e) => {
+    if (!e.data) return;
+    if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+      isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+    } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+      initAudio(); startQuest();
+    } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+      teardownGame();
     }
-    const gameCanvas = document.getElementById('gameCanvas');
-    if (gameCanvas) { gameCanvas.width = 0; gameCanvas.height = 0; }
-    if (canvas) { canvas.width = 0; canvas.height = 0; }
-  }
-});
+  });
+}
 
 // ── Juice & Game Feel Suite ────────────────────────────────────────
 let screenTrauma = 0;
@@ -1091,31 +1126,45 @@ let tLeft = false, tRight = false;
 
 window.addEventListener('keydown', e => {
   initAudio();
-  keys[e.key.toLowerCase()] = true;
+  const k = e.key.toLowerCase();
+  keys[k] = true;
 
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) {
+  if (gameState === 'GAMEOVER' && !e.repeat && (k === ' ' || k === 'enter' || k === 'r') && (performance.now() - gameOverAt) >= 150) {
+    e.preventDefault();
+    startQuest();
+    return;
+  }
+
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
     e.preventDefault();
   }
 
   // Attack: J / Z / Left Click
-  if (e.key.toLowerCase() === 'j' || e.key.toLowerCase() === 'z') {
+  if (k === 'j' || k === 'z') {
     triggerAttack();
   }
   // Dash: K / X / Shift
-  if (e.key.toLowerCase() === 'k' || e.key.toLowerCase() === 'x' || e.key === 'Shift') {
+  if (k === 'k' || k === 'x' || e.key === 'Shift') {
     triggerDash();
   }
   // Parry: L / C
-  if (e.key.toLowerCase() === 'l' || e.key.toLowerCase() === 'c') {
+  if (k === 'l' || k === 'c') {
     triggerParry();
   }
   // Jump: W / ArrowUp / Space
-  if (e.key.toLowerCase() === 'w' || e.key === 'ArrowUp' || e.key === ' ') {
+  if (k === 'w' || e.key === 'ArrowUp' || e.key === ' ') {
     triggerJump();
   }
   // Downward Air Thrust: S / ArrowDown
-  if ((e.key.toLowerCase() === 's' || e.key === 'ArrowDown') && !player.grounded) {
+  if ((k === 's' || e.key === 'ArrowDown') && !player.grounded) {
     triggerPlunge();
+  }
+});
+
+gameOverModal.addEventListener('pointerdown', e => {
+  if (e.target.closest('button, a')) return;
+  if (gameState === 'GAMEOVER' && (performance.now() - gameOverAt) >= 150) {
+    startQuest();
   }
 });
 
@@ -1411,12 +1460,20 @@ function startQuest() {
   startModal.classList.remove('show');
   gameOverModal.classList.remove('show');
   gameState = 'PLAYING';
+  if (window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
+    window.NexoraSDK.gameplayStart();
+  }
 
   spawnWaveEnemies();
 }
 
 function gameOver() {
+  if (isPreviewMode) {
+    player.hp = player.maxHp;
+    return;
+  }
   gameState = 'GAMEOVER';
+  gameOverAt = performance.now();
   bossBarContainer.style.display = 'none';
   finalScoreVal.innerText = score;
   finalWaveVal.innerText = wave;
@@ -1432,16 +1489,10 @@ function gameOver() {
   const seedPayload = currentSeed || undefined;
   const modePayload = isDailyGauntlet ? 'daily-gauntlet' : 'standard';
 
-  try {
-    if (window.NexoraSDK) {
-      if (typeof window.NexoraSDK.reportScore === 'function') window.NexoraSDK.reportScore(score, { seed: seedPayload, mode: modePayload });
-      if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, wave, gameId: GAME_ID, seed: seedPayload, mode: modePayload });
-    }
-    window.parent.postMessage({ type: 'NEXORA_HIGHSCORE', payload: { score, gameId: GAME_ID, seed: seedPayload, mode: modePayload } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_SUBMIT_SCORE', payload: { score, seed: seedPayload, mode: modePayload } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_XP', payload: { xp: Math.min(100, Math.max(20, Math.floor(score / 100))), gameId: GAME_ID, seed: seedPayload } }, '*');
-    window.parent.postMessage({ type: 'NEXORA_GAME_OVER', payload: { score, wave, seed: seedPayload, mode: modePayload } }, '*');
-  } catch(e) {}
+  if (window.NexoraSDK) {
+    window.NexoraSDK.gameplayStop?.();
+    window.NexoraSDK.gameOver?.({ score, wave, gameId: GAME_ID, seed: seedPayload, mode: modePayload });
+  }
 }
 
 // ── Physics & Game Loop Step ───────────────────────────────────────
@@ -2400,6 +2451,7 @@ engine = new NexoraEngine({
   render: (alpha, frameDt) => {
     if (gameState === 'DESTROYED') return;
     draw(alpha, frameDt);
+    emitGameReadyOnce();
   }
 });
 engine.start();
@@ -2445,7 +2497,19 @@ window.addEventListener('nexora:resume', _rebaseEngineClock);
           .then((mod) => (mod && typeof mod.initAegisPixi === 'function'
             ? mod.initAegisPixi({ hudCanvas: canvas, width: cw, height: ch, groundY })
             : null))
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            pixiBootSettled = true;
+            if (!__nexoraDestroyed) {
+              draw(1, 1 / 60);
+              emitGameReadyOnce();
+              if (isPreviewMode && gameState === 'START') {
+                startQuest();
+              }
+            }
+          });
+      } else if (isPreviewMode && !__nexoraDestroyed && gameState === 'START') {
+        startQuest();
       }
 })();
 </script>

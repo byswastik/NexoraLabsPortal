@@ -42,9 +42,17 @@ export async function initSmashRapier2D() {
 
   const bodiesById = new Map();       // id -> { rb, colliders, material, isStatic, destructible, hp, maxHp }
   const colliderToId = new Map();     // collider.handle -> id
+  const jointsByTarget = new Map();   // targetId -> [{ joint, anchorRb }]
   let destroyed = false;
 
   function freeCurrentWorld() {
+    for (const attached of jointsByTarget.values()) {
+      for (const jEntry of attached) {
+        try { if (jEntry.joint && world && typeof world.removeImpulseJoint === 'function') world.removeImpulseJoint(jEntry.joint, true); } catch (_) {}
+        try { if (jEntry.anchorRb && world && typeof world.removeRigidBody === 'function') world.removeRigidBody(jEntry.anchorRb); } catch (_) {}
+      }
+    }
+    jointsByTarget.clear();
     bodiesById.clear();
     colliderToId.clear();
     if (eventQueue) {
@@ -208,15 +216,22 @@ export async function initSmashRapier2D() {
       if (destroyed || !world) return null;
       const target = bodiesById.get(targetId);
       if (!target) return null;
+      let anchorRb = null;
       try {
-        const anchorRb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(anchorX, anchorY));
+        anchorRb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(anchorX, anchorY));
         const tPos = target.rb.translation();
         const params = RAPIER.JointData.revolute(
           { x: 0, y: 0 },
           { x: anchorX - tPos.x, y: anchorY - tPos.y }
         );
-        return world.createImpulseJoint(params, anchorRb, target.rb, true);
+        const joint = world.createImpulseJoint(params, anchorRb, target.rb, true);
+        if (!jointsByTarget.has(targetId)) jointsByTarget.set(targetId, []);
+        jointsByTarget.get(targetId).push({ joint, anchorRb });
+        return joint;
       } catch (_) {
+        if (anchorRb && typeof world.removeRigidBody === 'function') {
+          try { world.removeRigidBody(anchorRb); } catch (__) {}
+        }
         return null;
       }
     },
@@ -225,13 +240,20 @@ export async function initSmashRapier2D() {
       if (destroyed || !world) return null;
       const target = bodiesById.get(targetId);
       if (!target) return null;
+      let anchorRb = null;
       try {
-        const anchorRb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(anchorX, anchorY));
+        anchorRb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(anchorX, anchorY));
         const tPos = target.rb.translation();
         const dist = maxLen || Math.hypot(tPos.x - anchorX, tPos.y - anchorY);
         const params = RAPIER.JointData.rope(dist, { x: 0, y: 0 }, { x: 0, y: 0 });
-        return world.createImpulseJoint(params, anchorRb, target.rb, true);
+        const joint = world.createImpulseJoint(params, anchorRb, target.rb, true);
+        if (!jointsByTarget.has(targetId)) jointsByTarget.set(targetId, []);
+        jointsByTarget.get(targetId).push({ joint, anchorRb });
+        return joint;
       } catch (_) {
+        if (anchorRb && typeof world.removeRigidBody === 'function') {
+          try { world.removeRigidBody(anchorRb); } catch (__) {}
+        }
         return null;
       }
     },
@@ -269,6 +291,14 @@ export async function initSmashRapier2D() {
 
     removeBody(id) {
       if (destroyed || !world) return;
+      const attached = jointsByTarget.get(id);
+      if (attached) {
+        for (const jEntry of attached) {
+          try { if (jEntry.joint && typeof world.removeImpulseJoint === 'function') world.removeImpulseJoint(jEntry.joint, true); } catch (_) {}
+          try { if (jEntry.anchorRb && typeof world.removeRigidBody === 'function') world.removeRigidBody(jEntry.anchorRb); } catch (_) {}
+        }
+        jointsByTarget.delete(id);
+      }
       const entry = bodiesById.get(id);
       if (!entry) return;
       for (const col of entry.colliders) {

@@ -229,25 +229,9 @@ export async function initAegisPixi(options = {}) {
   let groundY = Math.round(options.groundY || (height - 90));
 
   const app = new PIXI.Application();
-  // Guard PixiJS v8's throwaway capability-probe canvases (which invoke WEBGL_lose_context.loseContext())
-  // from falsely tripping NexoraSDK's page-wide GPU context-loss RAF suspension.
-  const domAdapter = PIXI.DOMAdapter && typeof PIXI.DOMAdapter.get === 'function' ? PIXI.DOMAdapter.get() : null;
-  const origCreateCanvas = domAdapter && typeof domAdapter.createCanvas === 'function'
-    ? domAdapter.createCanvas.bind(domAdapter)
-    : null;
-  if (domAdapter && origCreateCanvas) {
-    domAdapter.createCanvas = (w, h) => {
-      const probe = origCreateCanvas(w, h);
-      if (probe && probe !== pixiCanvas) {
-        probe.__nexoraWebglContextLostAttached = true;
-      }
-      return probe;
-    };
-  }
   let isSoftwareGpu = false;
   try {
     const probeCvs = document.createElement('canvas');
-    probeCvs.__nexoraWebglContextLostAttached = true;
     const probeGl = probeCvs.getContext('webgl2') || probeCvs.getContext('webgl');
     if (probeGl) {
       const dbg = probeGl.getExtension('WEBGL_debug_renderer_info');
@@ -274,10 +258,6 @@ export async function initAegisPixi(options = {}) {
     try { app.destroy(true, { children: true, texture: true }); } catch (__) {}
     if (pixiCanvas && pixiCanvas.parentNode) pixiCanvas.remove();
     return null;
-  } finally {
-    if (domAdapter && origCreateCanvas) {
-      domAdapter.createCanvas = origCreateCanvas;
-    }
   }
 
   // Keep WebGL context-loss handling strictly inside this module

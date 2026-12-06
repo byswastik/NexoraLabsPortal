@@ -3111,9 +3111,10 @@
       // Establish trusted origin and session nonce if present
       this._initOriginAndSecurity();
 
-      // Initialize seed from URL params if present (Always seed deterministically for every session!)
-      this._hasExplicitChallengeSeed = true;
+      // Initialize seed from URL params if present (only lock global RNG when explicitly seeded!)
+      this._hasExplicitChallengeSeed = false;
       this.seed = this._detectInitialSeed();
+      this._isSeededRun = this._hasExplicitChallengeSeed;
       this._prng = createMulberry32(hashSeedString(this.seed));
       this._fxPrng = cosmeticRandom;
       this.prng = {
@@ -3122,9 +3123,15 @@
       };
       this.fxRandom = () => this._fxPrng();
       this.cosmeticRandom = () => this._fxPrng();
-      Math.random = () => this._prng();
+      this.gameRandom = () => (this._isSeededRun ? this._prng() : _nativeRandom());
       this.challengeData = null;
       this._inGameOverState = false;
+      this._isGameplayRunning = false;
+      this._sdkReadySent = false;
+      this._gameReadySent = false;
+      this._manualReady = (typeof window !== 'undefined' && window.__NEXORA_MANUAL_READY === true);
+      this._readyRafId = 0;
+      this._lastScoreReport = null;
       this._pogRunStartMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       this._pogLastInputTs = this._pogRunStartMs;
       this._pogTickCount = 0;
@@ -3357,7 +3364,9 @@
             window.addEventListener('pointerdown', this._bfcacheResumeHandler, { capture: true, passive: true });
             window.addEventListener('touchstart', this._bfcacheResumeHandler, { capture: true, passive: true });
             window.addEventListener('keydown', this._bfcacheResumeHandler, { capture: true, passive: true });
-            this.gameplayStart();
+            if (this._isGameplayRunning && !this._inGameOverState) {
+              this.gameplayStart();
+            }
             this._postToParent('NEXORA_BFCACHE_RESUMED', { gameId: this.gameId });
           }
         };
@@ -3370,10 +3379,6 @@
           const py = e && typeof e.clientY === 'number' ? e.clientY : 0;
           this.recordInputEvent(act, px, py);
           this._postToParent('NEXORA_CANVAS_INTERACTION', { gameId: this.gameId });
-          if (this._inGameOverState) {
-            this._inGameOverState = false;
-            this.gameplayStart();
-          }
         };
         window.addEventListener('pointerdown', onInteract, { passive: true });
         window.addEventListener('keydown', onInteract, { passive: true });
@@ -3383,9 +3388,10 @@
         );
       }
 
-      // Handshake and request persisted save state
-      this.notifyReady();
+      // Bridge handshake + request persisted save state; defer NEXORA_GAME_READY until first frame or explicit gameReady()
+      this._notifySdkBridgeReady();
       this.requestLoadState();
+      this._scheduleAutoGameReady();
     }
 
     log(...args) {
@@ -3397,12 +3403,28 @@
     }
 
     init(config = {}) {
+      if (typeof config.manualReady === 'boolean') {
+        this._manualReady = config.manualReady;
+        if (this._manualReady && this._readyRafId) {
+          try {
+            const cancelFn = this._nativeCancelRaf || (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : null);
+            if (cancelFn) cancelFn(this._readyRafId);
+          } catch (_) {}
+          this._readyRafId = 0;
+        }
+      }
       if (config.gameId && config.gameId !== this.gameId) {
         this.gameId = config.gameId;
-        this.notifyReady();
+        this._sdkReadySent = false;
+        this._notifySdkBridgeReady();
         this.requestLoadState();
       }
-      if (config.seed) this.setSeed(config.seed);
+      if (config.seed) {
+        this.setSeed(config.seed, { patchGlobalMathRandom: config.patchGlobalMathRandom });
+      }
+      if (config.ready === true || config.autoReady === true || (config.manualReady === false && !this._gameReadySent)) {
+        this.gameReady();
+      }
       return this;
     }
 
@@ -3469,12 +3491,19 @@
       return `${this.gameId}-${today}`;
     }
 
-    setSeed(seedStr) {
+    setSeed(seedStr, options = {}) {
       this.seed = String(seedStr || 'nexora');
+      this._isSeededRun = (options && typeof options.isCasual === 'boolean') ? !options.isCasual : true;
       this._prng = createMulberry32(hashSeedString(this.seed));
-      Math.random = () => this._prng();
+      if (options && options.patchGlobalMathRandom === true) {
+        Math.random = () => this._prng();
+      }
       this.notifySeedSynchronized(this.seed);
       return this.seed;
+    }
+
+    createSeededRandom(seedStr) {
+      return createMulberry32(hashSeedString(seedStr));
     }
 
     notifySeedSynchronized(seed) {
@@ -3489,6 +3518,10 @@
 
     getSeed() {
       return this.seed;
+    }
+
+    gameRandom() {
+      return this._isSeededRun ? this._prng() : _nativeRandom();
     }
 
     random() {
@@ -3506,9 +3539,18 @@
         const ctx = origGetContext.call(this, type, ...args);
         if (ctx) {
           const isGl = (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl');
-          self.registerCanvas(this, { contextType: isGl ? 'webgl' : '2d' });
           if (isGl) {
-            self.registerWebGL(ctx);
+            const isAttached = (typeof this.isConnected === 'boolean')
+              ? this.isConnected
+              : Boolean(this.parentNode || this.id);
+            const isAlreadyLost = (typeof ctx.isContextLost === 'function') ? ctx.isContextLost() : false;
+            if ((!isAttached && !this.__nexoraExplicitCanvas) || isAlreadyLost) {
+              return ctx;
+            }
+          }
+          self.registerCanvas(this, { contextType: isGl ? 'webgl' : '2d', _autoHooked: true });
+          if (isGl) {
+            self.registerWebGL(ctx, { _autoHooked: true });
           }
         }
         return ctx;
@@ -3621,6 +3663,7 @@
 
       wrappedRaf.__nexoraHooked = true;
       this._nativeRaf = nativeRaf;
+      this._nativeCancelRaf = nativeCancelRaf;
       window.requestAnimationFrame = wrappedRaf;
       window.cancelAnimationFrame = wrappedCancel;
     }
@@ -3952,6 +3995,7 @@
         } else if (type === 'NEXORA_REQUEST_SCREENSHOT') {
           this.captureScreenshot();
         } else if (type === 'NEXORA_CHALLENGE_INIT') {
+          this._hasExplicitChallengeSeed = true;
           if (payload.seed && payload.seed !== this.seed) this.setSeed(payload.seed);
           this.challengeData = payload;
           this.callbacks.onChallenge.forEach(fn => { try { fn(payload); } catch (err) {} });
@@ -4238,6 +4282,9 @@
 
     registerCanvas(canvas, options = {}) {
       if (!canvas) return canvas;
+      if (!options._autoHooked) {
+        canvas.__nexoraExplicitCanvas = true;
+      }
       this.canvases.add(canvas);
 
       if (typeof options.onContextLost === 'function') {
@@ -4260,6 +4307,14 @@
       if (typeof canvas.addEventListener === 'function') {
         if (!canvas.__nexoraLostHandler || !canvas.__nexoraRestoredHandler) {
           const onLost = (e) => {
+            if (this.isDestroyed) return;
+            if (
+              isWebGlOpt &&
+              !canvas.__nexoraExplicitCanvas &&
+              ((typeof canvas.isConnected === 'boolean' && !canvas.isConnected) || (canvas.width <= 2 && canvas.height <= 2))
+            ) {
+              return;
+            }
             if (e && typeof e.preventDefault === 'function') {
               e.preventDefault();
             }
@@ -4475,8 +4530,17 @@
       return canvas;
     }
 
-    registerWebGL(gl) {
+    registerWebGL(gl, options = {}) {
       if (gl) {
+        if (
+          options._autoHooked &&
+          gl.canvas &&
+          !gl.canvas.__nexoraExplicitCanvas &&
+          ((typeof gl.canvas.isConnected === 'boolean' && !gl.canvas.isConnected) ||
+           (typeof gl.isContextLost === 'function' && gl.isContextLost()))
+        ) {
+          return gl;
+        }
         this.glContexts.add(gl);
         if (!this.glHardwareInfo.has(gl)) {
           let vendor = 'Unknown';
@@ -4493,7 +4557,7 @@
           this.glHardwareInfo.set(gl, { vendor, renderer });
         }
         if (gl.canvas) {
-          this.registerCanvas(gl.canvas, { contextType: 'webgl' });
+          this.registerCanvas(gl.canvas, { contextType: 'webgl', _autoHooked: !!options._autoHooked });
         }
       }
       return gl;
@@ -4829,15 +4893,92 @@
       }
     }
 
-    notifyReady() {
-      SyndicateAdapter.onReady();
+    _notifySdkBridgeReady() {
+      if (this.isDestroyed || this._sdkReadySent) return;
+      this._sdkReadySent = true;
       this._postToParent('NEXORA_SDK_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
-      this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
       this.notifySeedSynchronized(this.seed);
     }
 
+    _scheduleAutoGameReady() {
+      if (this.isDestroyed || this._gameReadySent || this._manualReady) return;
+      const rafFn = this._nativeRaf || (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
+      if (rafFn) {
+        this._readyRafId = rafFn(() => {
+          this._readyRafId = 0;
+          if (!this.isDestroyed && !this._manualReady && !this._gameReadySent) {
+            this.gameReady();
+          }
+        });
+      } else {
+        this.gameReady();
+      }
+    }
+
+    notifyReady() {
+      return this.gameReady();
+    }
+
     gameReady() {
-      this.notifyReady();
+      if (this.isDestroyed) return this;
+      if (this._readyRafId) {
+        try {
+          const cancelFn = this._nativeCancelRaf || (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : null);
+          if (cancelFn) cancelFn(this._readyRafId);
+        } catch (_) {}
+        this._readyRafId = 0;
+      }
+      this._notifySdkBridgeReady();
+      if (!this._gameReadySent) {
+        this._gameReadySent = true;
+        SyndicateAdapter.onReady();
+        this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
+      }
+      return this;
+    }
+
+    shareGameUrl(query, timeoutMs = 350) {
+      const cleanQuery = String(query || '').trim();
+      const normQuery = cleanQuery.startsWith('?') ? cleanQuery : (cleanQuery ? `?${cleanQuery}` : '');
+      const fallbackUrl = `/game/${encodeURIComponent(this.gameId)}${normQuery}`;
+      const inPortalIframe = typeof window !== 'undefined' && window.parent && window.parent !== window;
+      if (!inPortalIframe) {
+        return Promise.resolve({ ok: true, url: fallbackUrl, query: normQuery });
+      }
+      return new Promise((resolve) => {
+        let settled = false;
+        let timer = null;
+        const cleanup = () => {
+          if (typeof window !== 'undefined') {
+            try { window.removeEventListener('message', onResult); } catch (_) {}
+          }
+          if (timer !== null) {
+            clearTimeout(timer);
+            this.activeTimeouts.delete(timer);
+            timer = null;
+          }
+        };
+        const onResult = (ev) => {
+          if (settled || !ev || !ev.data || ev.data.type !== 'NEXORA_SHARE_GAME_URL_RESULT') return;
+          if (ev.source !== undefined && ev.source !== window.parent) return;
+          if (this.sessionNonce && (!ev.data.nonce || ev.data.nonce !== this.sessionNonce)) return;
+          settled = true;
+          cleanup();
+          resolve(ev.data.payload || { ok: true, url: fallbackUrl, query: normQuery });
+        };
+        if (typeof window !== 'undefined') {
+          window.addEventListener('message', onResult);
+          this.eventListeners.push({ target: window, type: 'message', fn: onResult });
+        }
+        timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve({ ok: true, url: fallbackUrl, query: normQuery });
+        }, timeoutMs);
+        this.activeTimeouts.add(timer);
+        this._postToParent('NEXORA_SHARE_GAME_URL', { query: normQuery });
+      });
     }
 
     /**
@@ -4947,23 +5088,49 @@
         this._resetPogRun();
       }
       this._inGameOverState = false;
+      this._isGameplayRunning = true;
       SyndicateAdapter.onGameplayStart();
       this._postToParent('NEXORA_GAMEPLAY_START', { gameId: this.gameId, seed: this.seed });
     }
 
     gameplayStop() {
+      this._isGameplayRunning = false;
       SyndicateAdapter.onGameplayStop();
       this._postToParent('NEXORA_GAMEPLAY_STOP', { gameId: this.gameId });
     }
 
+    _resolveGameId(gameId) {
+      if (typeof gameId === 'string' && gameId.trim()) return gameId.trim();
+      if (gameId && typeof gameId === 'object' && typeof gameId.gameId === 'string' && gameId.gameId.trim()) {
+        return gameId.gameId.trim();
+      }
+      return this.gameId;
+    }
+
+    _shouldDeduplicateScore(numScore, resolvedGameId) {
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (
+        this._lastScoreReport &&
+        this._lastScoreReport.score === numScore &&
+        this._lastScoreReport.gameId === resolvedGameId &&
+        (now - this._lastScoreReport.at) < 250
+      ) {
+        return true;
+      }
+      this._lastScoreReport = { score: numScore, gameId: resolvedGameId, at: now };
+      return false;
+    }
+
     reportScore(score, gameId = this.gameId) {
+      const resolvedGameId = this._resolveGameId(gameId);
       const raw = Number(score);
       const numScore = (score !== null && typeof score !== 'boolean' && typeof score !== 'object' && score !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
+      if (this._shouldDeduplicateScore(numScore, resolvedGameId)) return;
       const telemetry = this.getGameplayTelemetry();
       SyndicateAdapter.onScore(numScore);
       this._postToParent('NEXORA_SUBMIT_SCORE', {
         score: numScore,
-        gameId,
+        gameId: resolvedGameId,
         durationMs: telemetry.durationMs,
         tickCount: telemetry.tickCount,
         inputDigest: telemetry.inputDigest,
@@ -4971,62 +5138,95 @@
       });
     }
 
-    submitScore(score) {
-      this.reportScore(score);
+    submitScore(score, gameId = this.gameId) {
+      this.reportScore(score, gameId);
     }
 
     reportXP(xp, gameId = this.gameId) {
+      const resolvedGameId = this._resolveGameId(gameId);
       const raw = Number(xp);
       const numXp = (xp !== null && typeof xp !== 'boolean' && typeof xp !== 'object' && xp !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
-      this._postToParent('NEXORA_GAME_XP', { xp: numXp, score: numXp, gameId });
+      this._postToParent('NEXORA_GAME_XP', { xp: numXp, score: numXp, gameId: resolvedGameId });
     }
 
-    levelComplete(opts = {}) {
-      const score = typeof opts === 'object' && opts !== null ? (opts.score || 0) : Number(opts || 0);
-      const level = typeof opts === 'object' && opts !== null ? (opts.level || 1) : 1;
-      const raw = Number(score);
-      const numScore = (score !== null && typeof score !== 'boolean' && typeof score !== 'object' && score !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
+    levelComplete(opts = {}, maybeScore = undefined) {
+      const isObj = typeof opts === 'object' && opts !== null;
+      let level = 1;
+      let rawScore = 0;
+      let resolvedGameId = this.gameId;
+      let stars;
+      if (isObj) {
+        level = Math.max(1, Math.floor(Number(opts.level) || 1));
+        rawScore = opts.score !== undefined ? opts.score : (maybeScore !== undefined ? maybeScore : 0);
+        resolvedGameId = this._resolveGameId(opts.gameId);
+        if (opts.stars !== undefined) stars = Number(opts.stars);
+      } else if (maybeScore !== undefined) {
+        level = Math.max(1, Math.floor(Number(opts) || 1));
+        rawScore = maybeScore;
+      } else {
+        level = 1;
+        rawScore = opts || 0;
+      }
+      const raw = Number(rawScore);
+      const numScore = (rawScore !== null && typeof rawScore !== 'boolean' && typeof rawScore !== 'object' && rawScore !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
       const xp = Math.min(40, Math.max(10, Math.floor(numScore / 15) + level * 5));
       const telemetry = this.getGameplayTelemetry();
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      this._lastScoreReport = { score: numScore, gameId: resolvedGameId, at: now };
       SyndicateAdapter.onLevelComplete(level, numScore);
 
       // Single-envelope level complete (P1 remediation)
-      this._postToParent('NEXORA_LEVEL_COMPLETE', {
+      const payload = {
         level,
         score: numScore,
         xp,
-        gameId: this.gameId,
+        gameId: resolvedGameId,
         durationMs: telemetry.durationMs,
         tickCount: telemetry.tickCount,
         inputDigest: telemetry.inputDigest,
         seed: telemetry.seed
-      });
+      };
+      if (Number.isFinite(stars)) payload.stars = stars;
+      this._postToParent('NEXORA_LEVEL_COMPLETE', payload);
     }
 
-    reportGameOver(score, gameId = this.gameId) {
+    reportGameOver(score, gameId = this.gameId, extra = null) {
       this._inGameOverState = true;
+      this._isGameplayRunning = false;
+      const resolvedGameId = this._resolveGameId(gameId);
       const raw = Number(score);
       const numScore = (score !== null && typeof score !== 'boolean' && typeof score !== 'object' && score !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
       const xp = Math.min(50, Math.max(10, Math.floor(numScore / 10)));
       const telemetry = this.getGameplayTelemetry();
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      this._lastScoreReport = { score: numScore, gameId: resolvedGameId, at: now };
       SyndicateAdapter.onGameplayStop();
       SyndicateAdapter.onScore(numScore);
 
       // Single-envelope game over event dispatching (P1 remediation)
-      this._postToParent('NEXORA_GAME_OVER', {
+      const payload = {
         score: numScore,
         xp,
-        gameId,
+        gameId: resolvedGameId,
         durationMs: telemetry.durationMs,
         tickCount: telemetry.tickCount,
         inputDigest: telemetry.inputDigest,
         seed: telemetry.seed
-      });
+      };
+      if (extra && typeof extra === 'object') {
+        if (extra.wave !== undefined) payload.wave = extra.wave;
+        if (extra.mode !== undefined) payload.mode = extra.mode;
+        if (extra.seed !== undefined && extra.seed) payload.seed = extra.seed;
+      }
+      this._postToParent('NEXORA_GAME_OVER', payload);
     }
 
     gameOver(opts = {}) {
-      const score = typeof opts === 'object' && opts !== null ? (opts.score || 0) : opts;
-      this.reportGameOver(score);
+      if (typeof opts === 'object' && opts !== null) {
+        this.reportGameOver(opts.score || 0, opts.gameId, opts);
+      } else {
+        this.reportGameOver(opts);
+      }
     }
 
     _runAdBreak(dispatchBreak, timeoutMs, isRewarded) {
@@ -5159,7 +5359,14 @@
         try { fn(); } catch (err) { console.error('NexoraSDK: error in onDestroy callback', err); }
       });
 
-      // 3. Cancel all tracked animation frames
+      // 3. Cancel all tracked animation frames (and pending auto-ready RAF)
+      if (this._readyRafId) {
+        try {
+          const cancelFn = this._nativeCancelRaf || (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : null);
+          if (cancelFn) cancelFn(this._readyRafId);
+        } catch (e) {}
+        this._readyRafId = 0;
+      }
       this.activeRafIds.forEach(id => {
         try { cancelAnimationFrame(id); } catch (e) {}
       });
@@ -5187,6 +5394,12 @@
       });
       this.audioContexts.clear();
 
+      // 6. Detach attached event listeners BEFORE losing WebGL contexts or mutating canvases
+      this.eventListeners.forEach(({ target, type, fn, options }) => {
+        try { target.removeEventListener(type, fn, options); } catch (e) {}
+      });
+      this.eventListeners = [];
+
       // Sweep any DOM canvases if document exists
       if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
         try {
@@ -5195,7 +5408,7 @@
         } catch (_) {}
       }
 
-      // 6. Release WebGL context to prevent GPU memory leak
+      // 7. Release WebGL contexts to prevent GPU memory leak
       this.glContexts.forEach(gl => {
         try {
           const ext = (gl && typeof gl.getExtension === 'function') ? gl.getExtension('WEBGL_lose_context') : null;
@@ -5206,7 +5419,7 @@
       this.glHardwareInfo.clear();
       this._recentErrorTimestamps.clear();
 
-      // 7. Purge 2D canvas backing store buffers to free GPU memory
+      // 8. Purge 2D canvas backing store buffers to free GPU memory
       this.canvases.forEach(canvas => {
         try {
           if (canvas) {
@@ -5220,12 +5433,6 @@
         } catch (e) {}
       });
       this.canvases.clear();
-
-      // 8. Remove attached event listeners
-      this.eventListeners.forEach(({ target, type, fn, options }) => {
-        try { target.removeEventListener(type, fn, options); } catch (e) {}
-      });
-      this.eventListeners = [];
 
       // 9. Dispatch ACK_DESTROY acknowledgement back to portal parent
       this._postToParent('NEXORA_ACK_DESTROY', { gameId: this.gameId });
