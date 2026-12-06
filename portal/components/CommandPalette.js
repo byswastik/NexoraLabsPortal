@@ -9,6 +9,7 @@ import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
+import { i18n } from '../utils/i18n.js';
 
 export class CommandPalette {
   constructor(router = null) {
@@ -53,7 +54,7 @@ export class CommandPalette {
             aria-expanded="false" 
             aria-controls="cp-results" 
             aria-activedescendant=""
-            placeholder="${escapeAttribute(i18n.t('search.command_palette_placeholder') || 'Search all games, genres...')}" 
+            placeholder="${escapeAttribute(i18n.t('common.command_palette_placeholder') || 'Search all games, genres...')}" 
             autocomplete="off"
             spellcheck="false"
             maxlength="64"
