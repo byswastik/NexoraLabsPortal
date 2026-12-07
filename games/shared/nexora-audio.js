@@ -1,15 +1,22 @@
 /**
- * Nexora Audio Engine v3.0 - High-Performance Procedural Audio Runtime
- * Multi-track 16-step sequencer (Cyber-Pulse, Outrun, Chiptune, Lo-Fi) and
- * dynamic procedural sound effects with combo pitch-shifting, volume/mute controls,
- * and safe AudioContext lifecycle management. Zero external audio file dependencies.
+ * Nexora Audio Engine v3.1 - High-Performance Canonical Procedural Audio Runtime
+ * Multi-track 32-step sequencer ('cyber-pulse'/'arcade-pulse', 'outrun', 'chiptune', 'lofi')
+ * and dynamic procedural sound effects + acoustic foley primitives with combo pitch-shifting,
+ * volume/mute controls, and safe AudioContext lifecycle management. Zero external audio dependencies.
  *
- * Clickless C1 DSP envelopes, static buffer caching (zero GC allocation),
- * self-cleaning voice lifecycle (zero AudioNode leaks), and drift-free BGM sequencing.
+ * Clickless C1 DSP envelopes, BiquadFilter shaping, static buffer caching (zero GC allocation),
+ * self-cleaning voice lifecycle (zero AudioNode/timer/listener leaks), and drift-free BGM sequencing.
  */
 
 (function(global) {
   'use strict';
+
+  if (global.NexoraAudioEngine && global.NexoraAudioEngine.__nexoraCanonical && global.NexoraAudio) {
+    if (typeof module !== 'undefined' && module.exports) {
+      module.exports = global.NexoraAudio;
+    }
+    return;
+  }
 
   const _nativeRandom = (typeof Math !== 'undefined' && Math.random) ? Math.random.bind(Math) : () => 0.5;
   function cosmeticRandom() {
@@ -22,6 +29,37 @@
     return _nativeRandom();
   }
 
+  function detectInitialMuteFromUrl() {
+    try {
+      if (typeof window !== 'undefined' && window.location && window.location.search) {
+        const search = String(window.location.search);
+        if (typeof URLSearchParams === 'function') {
+          const rawMuted = new URLSearchParams(search).get('muted');
+          if (rawMuted === '1' || rawMuted === 'true') return true;
+          if (rawMuted === '0' || rawMuted === 'false') return false;
+        }
+        if (/[?&]muted=(?:1|true)(?:&|$)/i.test(search)) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function coerceMuteBool(val) {
+    if (typeof val === 'boolean') return val;
+    if (val === 0 || val === '0' || val === 'false') return false;
+    return Boolean(val);
+  }
+
+  function parseMuteEnvelope(raw, fallbackNext) {
+    if (!raw || typeof raw !== 'object') return fallbackNext;
+    const payload = (raw.payload && typeof raw.payload === 'object') ? raw.payload : {};
+    if (payload.isMuted !== undefined) return coerceMuteBool(payload.isMuted);
+    if (payload.muted !== undefined) return coerceMuteBool(payload.muted);
+    if (raw.isMuted !== undefined) return coerceMuteBool(raw.isMuted);
+    if (raw.muted !== undefined) return coerceMuteBool(raw.muted);
+    return fallbackNext;
+  }
+
   class NexoraAudioEngine {
     constructor() {
       this.ctx = null;
@@ -29,7 +67,7 @@
       this.sfxGain = null;
       this.bgmGain = null;
       this.compressor = null;
-      this.isMuted = false;
+      this.isMuted = detectInitialMuteFromUrl();
       this.isPaused = false;
       this.masterVolume = 0.5;
       this.isDestroyed = false;
@@ -47,10 +85,15 @@
       this.nextStepTime = 0;
       this.lookaheadMs = 25;
       this.scheduleAheadSec = 0.25; // 250ms lookahead for background/drift stability
+      this._muteSuspendTimer = null;
 
       // Polyphony clamping: max 8 concurrent active SFX voices to eliminate mobile CPU throttling
       this._activeVoices = [];
       this.MAX_CONCURRENT_VOICES = 8;
+
+      this._unlockCleanup = null;
+      this._visibilityHandler = null;
+      this._messageHandler = null;
 
       this._initWorkerTicker();
       this._bindUnlock();
@@ -78,78 +121,71 @@
     }
 
     _bindUnlock() {
-      if (typeof window === 'undefined') return;
+      if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
       const unlockEvents = ['touchstart', 'touchend', 'pointerdown', 'keydown', 'mousedown', 'click'];
+      const detachUnlock = () => {
+        unlockEvents.forEach(evt => {
+          try {
+            window.removeEventListener(evt, unlock, { capture: true });
+          } catch (_) {}
+        });
+      };
       const unlock = () => {
+        if (this.isDestroyed || this.isMuted || this.isPaused) return;
         const ctx = this.ensureContext();
         if (ctx) {
           // Play a 1-sample silent buffer to prime the hardware CoreAudio session (DEF-20-02)
           try {
-            if (typeof ctx.createBuffer === 'function') {
+            if (typeof ctx.createBuffer === 'function' && typeof ctx.createBufferSource === 'function') {
               const sampleRate = ctx.sampleRate || 22050;
               const silentBuf = ctx.createBuffer(1, 1, sampleRate);
               const source = ctx.createBufferSource();
               source.buffer = silentBuf;
               source.connect(ctx.destination);
+              source.onended = () => { try { source.disconnect(); } catch (_) {} };
               source.start(0);
-              source.stop(ctx.currentTime + 0.001);
+              source.stop((ctx.currentTime || 0) + 0.001);
             }
           } catch (_) {}
 
-          if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+          if ((ctx.state === 'suspended' || ctx.state === 'interrupted') && !this.isMuted && !this.isPaused) {
             ctx.resume().catch(() => {});
           }
         }
         // Remove listeners once context is running
         if (this.ctx && this.ctx.state === 'running') {
-          unlockEvents.forEach(evt => {
-            try {
-              window.removeEventListener(evt, unlock, { capture: true });
-              if (typeof document !== 'undefined') {
-                document.removeEventListener(evt, unlock, { capture: true });
-              }
-            } catch (_) {}
-          });
+          detachUnlock();
         }
       };
+      this._unlockCleanup = detachUnlock;
       unlockEvents.forEach(evt => {
         window.addEventListener(evt, unlock, { passive: true, capture: true });
-        if (typeof document !== 'undefined') {
-          document.addEventListener(evt, unlock, { passive: true, capture: true });
-        }
       });
-
-      // iOS interruption recovery listener
-      if (this.ctx && typeof this.ctx.addEventListener === 'function') {
-        this.ctx.addEventListener('statechange', () => {
-          if ((this.ctx.state === 'interrupted' || this.ctx.state === 'suspended') && !this.isMuted && !this.isPaused) {
-            this.ctx.resume().catch(() => {});
-          }
-        });
-      }
     }
 
     _bindVisibility() {
-      if (typeof document === 'undefined') return;
-      document.addEventListener('visibilitychange', () => {
+      if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+      this._visibilityHandler = () => {
+        if (this.isDestroyed) return;
+        if (global.NexoraSDK && global.NexoraSDK._postMessageInitialized) return;
         if (document.hidden) {
           this.setPause(true);
         } else {
           this.setPause(false);
         }
-      });
+      };
+      document.addEventListener('visibilitychange', this._visibilityHandler);
     }
 
     _bindPostMessage() {
-      if (typeof window === 'undefined') return;
+      if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
       const onMsg = (e) => {
-        if (!e || !e.data) return;
+        if (this.isDestroyed || !e || !e.data) return;
         // If NexoraSDK client is active in the same window, let NexoraSDK delegate audio commands to avoid double execution
         if (global.NexoraSDK && global.NexoraSDK._postMessageInitialized) return;
 
         const raw = e.data;
         const type = typeof raw === 'string' ? raw : (raw.type || '');
-        const payload = raw.payload || {};
 
         if (
           type === 'NEXORA_MUTE_AUDIO' ||
@@ -158,12 +194,7 @@
           type === 'PORTAL_TO_GAME_MUTE_TOGGLE' ||
           (typeof PORTAL_TO_GAME !== 'undefined' && (type === PORTAL_TO_GAME.MUTE_TOGGLE || type === PORTAL_TO_GAME.SET_MUTE || type === PORTAL_TO_GAME.MUTE_AUDIO))
         ) {
-          const muted = payload.isMuted !== undefined
-            ? !!payload.isMuted
-            : (raw.isMuted !== undefined
-                ? !!raw.isMuted
-                : (raw.muted !== undefined ? !!raw.muted : !this.isMuted));
-          this.setMute(muted);
+          this.setMute(parseMuteEnvelope(raw, !this.isMuted));
         } else if (
           type === 'NEXORA_PAUSE_GAME' ||
           type === 'NEXORA_SDK_PAUSE' ||
@@ -185,6 +216,7 @@
           this.destroy();
         }
       };
+      this._messageHandler = onMsg;
       window.addEventListener('message', onMsg);
     }
 
@@ -200,6 +232,16 @@
           this.ctx = new AudioCtx({ latencyHint: 'interactive' });
         } catch (_) {
           this.ctx = new AudioCtx();
+        }
+
+        if (this.ctx && typeof this.ctx.addEventListener === 'function') {
+          const ctxRef = this.ctx;
+          ctxRef.addEventListener('statechange', () => {
+            if (!this.ctx || this.isDestroyed || this.ctx !== ctxRef || ctxRef.state === 'closed') return;
+            if ((ctxRef.state === 'interrupted' || ctxRef.state === 'suspended') && !this.isMuted && !this.isPaused) {
+              ctxRef.resume().catch(() => {});
+            }
+          });
         }
 
         this.masterGain = this.ctx.createGain();
@@ -272,6 +314,7 @@
     }
 
     ensureContext() {
+      if (this.isDestroyed) return null;
       if (!this.ctx) this.init();
       if (this.ctx && this.ctx.state === 'suspended' && !this.isMuted && !this.isPaused) {
         this.ctx.resume().catch(() => {});
@@ -281,6 +324,10 @@
 
     setMute(muted) {
       this.isMuted = !!muted;
+      if (this._muteSuspendTimer) {
+        clearTimeout(this._muteSuspendTimer);
+        this._muteSuspendTimer = null;
+      }
       if (!this.masterGain || !this.ctx) return;
 
       const now = this.ctx.currentTime;
@@ -305,11 +352,12 @@
             this.ctx.suspend().catch(() => {});
           } else {
             // Smooth C1 fade before context suspend eliminates hardware clicks and pops
-            setTimeout(() => {
-              if (this.isMuted && this.ctx && this.ctx.state === 'running') {
+            this._muteSuspendTimer = setTimeout(() => {
+              this._muteSuspendTimer = null;
+              if (this.isMuted && !this.isDestroyed && this.ctx && this.ctx.state === 'running') {
                 this.ctx.suspend().catch(() => {});
               }
-            }, 30);
+            }, 25);
           }
         } else {
           if (this.masterGain.gain.linearRampToValueAtTime) {
@@ -317,7 +365,7 @@
           } else if (this.masterGain.gain.exponentialRampToValueAtTime) {
             this.masterGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, this.masterVolume), now + 0.02);
           }
-          if (this.ctx && this.ctx.state === 'suspended') {
+          if (this.ctx && this.ctx.state === 'suspended' && !this.isPaused) {
             this.ctx.resume().catch(() => {});
           }
         }
@@ -344,7 +392,7 @@
     }
 
     setVolume(vol) {
-      this.masterVolume = Math.max(0, Math.min(1, vol));
+      this.masterVolume = Math.max(0, Math.min(1, Number(vol) || 0));
       if (!this.isMuted && this.masterGain && this.ctx) {
         try {
           const now = this.ctx.currentTime;
@@ -377,11 +425,16 @@
     // ── Helper: Safe Self-Cleaning Voice Binder with Polyphony Clamping ──
     _bindVoiceCleanup(nodes, stopTime, isBgm = false) {
       let cleaned = false;
+      let timerId = null;
       const voiceEntry = { nodes, stopTime, isBgm, cleanup: null };
 
       const cleanup = () => {
         if (cleaned) return;
         cleaned = true;
+        if (timerId !== null) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
         if (this._activeVoices) {
           const idx = this._activeVoices.indexOf(voiceEntry);
           if (idx !== -1) this._activeVoices.splice(idx, 1);
@@ -397,7 +450,7 @@
       // Polyphony Voice Stealing: only steal SFX voices, NEVER steal BGM lookahead notes (DEF-AUD-05)
       if (!isBgm && this._activeVoices) {
         const sfxVoices = this._activeVoices.filter(v => !v.isBgm);
-        if (sfxVoices.length >= this.MAX_CONCURRENT_VOICES) {
+        if (sfxVoices.length >= (this.MAX_CONCURRENT_VOICES || 8)) {
           const oldestSfx = sfxVoices[0];
           if (oldestSfx && typeof oldestSfx.cleanup === 'function') {
             oldestSfx.cleanup();
@@ -417,7 +470,7 @@
       // Safety fallback timer in case onended fails or runs in headless test
       const now = this.ctx ? this.ctx.currentTime : 0;
       const delayMs = Math.max(50, ((stopTime - now) + 0.05) * 1000);
-      setTimeout(cleanup, delayMs);
+      timerId = setTimeout(cleanup, delayMs);
     }
 
     // ── Procedural Dynamic SFX (Shaped Envelopes + BiquadFilter) ───────
@@ -427,9 +480,11 @@
       if (typeof ctx.createBiquadFilter === 'function') {
         const filter = ctx.createBiquadFilter();
         filter.type = filterType || 'lowpass';
-        filter.frequency.setValueAtTime(Math.max(40, startHz), startTime);
-        if (endHz && endHz !== startHz && typeof filter.frequency.exponentialRampToValueAtTime === 'function') {
-          filter.frequency.exponentialRampToValueAtTime(Math.max(40, endHz), startTime + dur);
+        if (filter.frequency && typeof filter.frequency.setValueAtTime === 'function') {
+          filter.frequency.setValueAtTime(Math.max(40, startHz), startTime);
+          if (endHz && endHz !== startHz && typeof filter.frequency.exponentialRampToValueAtTime === 'function') {
+            filter.frequency.exponentialRampToValueAtTime(Math.max(40, endHz), startTime + dur);
+          }
         }
         if (filter.Q && typeof filter.Q.setValueAtTime === 'function') {
           filter.Q.setValueAtTime(qVal || 1.0, startTime);
@@ -487,59 +542,51 @@
       const dur = Math.min(0.85, 0.35 + power * 0.35);
       const now = ctx.currentTime;
 
-      // Re-use static pre-rendered noise buffer (Zero Heap Allocation)
-      const noise = ctx.createBufferSource();
+      const noise = typeof ctx.createBufferSource === 'function' ? ctx.createBufferSource() : null;
       const buf = this._ensureNoiseBuffer();
-      if (buf) {
+      if (noise && buf) {
         noise.buffer = buf;
         noise.loop = true;
       }
 
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(950, now);
-      filter.frequency.exponentialRampToValueAtTime(40, now + dur);
-
       const noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(Math.min(0.85, 0.45 * power), now);
+      noiseGain.gain.setValueAtTime(0.0001, now);
+      noiseGain.gain.linearRampToValueAtTime(Math.min(0.85, 0.45 * power), now + 0.004);
       noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
       noiseGain.gain.linearRampToValueAtTime(0, now + dur);
 
-      // Low bass sub-boom
-      const sub = ctx.createOscillator();
+      const sub = typeof ctx.createOscillator === 'function' ? ctx.createOscillator() : null;
       const subGain = ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(130, now);
-      sub.frequency.exponentialRampToValueAtTime(26, now + dur);
-      subGain.gain.setValueAtTime(Math.min(0.85, 0.55 * power), now);
-      subGain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
-      subGain.gain.linearRampToValueAtTime(0, now + dur);
+      if (sub) {
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(130, now);
+        sub.frequency.exponentialRampToValueAtTime(26, now + dur);
+        subGain.gain.setValueAtTime(0.0001, now);
+        subGain.gain.linearRampToValueAtTime(Math.min(0.85, 0.55 * power), now + 0.004);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
+        subGain.gain.linearRampToValueAtTime(0, now + dur);
+      }
 
-      noise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(this.sfxGain);
+      const allNodes = [];
+      if (noise) {
+        const nNodes = this._connectShaped(
+          ctx, noise, noiseGain, 'lowpass', 950, 40, 1.0, now, dur, this.sfxGain
+        );
+        allNodes.push(...nNodes);
+        noise.start(now);
+        noise.stop(now + dur);
+      }
+      if (sub) {
+        sub.connect(subGain);
+        subGain.connect(this.sfxGain);
+        allNodes.push(sub, subGain);
+        sub.start(now);
+        sub.stop(now + dur);
+      }
 
-      sub.connect(subGain);
-      subGain.connect(this.sfxGain);
-
-      // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
-      const cleanupExplosion = () => {
-        try {
-          if (noise) noise.disconnect();
-          if (filter) filter.disconnect();
-          if (noiseGain) noiseGain.disconnect();
-          if (sub) sub.disconnect();
-          if (subGain) subGain.disconnect();
-        } catch (_) {}
-      };
-      if (noise) noise.onended = cleanupExplosion;
-      if (sub) sub.onended = cleanupExplosion;
-
-      this._bindVoiceCleanup([noise, filter, noiseGain, sub, subGain], now + dur);
-      noise.start(now);
-      noise.stop(now + dur);
-      sub.start(now);
-      sub.stop(now + dur);
+      if (allNodes.length > 0) {
+        this._bindVoiceCleanup(allNodes, now + dur);
+      }
     }
 
     playHit() {
@@ -555,20 +602,13 @@
       osc.frequency.setValueAtTime(220, now);
       osc.frequency.exponentialRampToValueAtTime(35, now + dur);
 
-      gain.gain.setValueAtTime(0.4, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.4, now + 0.003);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
       gain.gain.linearRampToValueAtTime(0, now + dur);
 
       osc.connect(gain);
       gain.connect(this.sfxGain);
-
-      // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
-      osc.onended = () => {
-        try {
-          osc.disconnect();
-          gain.disconnect();
-        } catch (_) {}
-      };
 
       this._bindVoiceCleanup([osc, gain], now + dur);
       osc.start(now);
@@ -586,24 +626,16 @@
 
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
-      // Smooth frequency ramp to prevent phase step click
       osc.frequency.setValueAtTime(freq, now + 0.075);
       osc.frequency.exponentialRampToValueAtTime(freq * 1.3348, now + 0.085); // Perfect Fourth
 
-      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.3, now + 0.003);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
       gain.gain.linearRampToValueAtTime(0, now + dur);
 
       osc.connect(gain);
       gain.connect(this.sfxGain);
-
-      // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
-      osc.onended = () => {
-        try {
-          osc.disconnect();
-          gain.disconnect();
-        } catch (_) {}
-      };
 
       this._bindVoiceCleanup([osc, gain], now + dur);
       osc.start(now);
@@ -616,7 +648,6 @@
 
       const baseFreq = 523.25; // C5
       const clampedStreak = Math.max(0, Math.min(24, Math.floor(streak || 1)));
-      // Full 24-step equal-temperament transposition: f0 * 2^(streak/12) (Up to C7 at streak 24)
       const sampleRate = ctx.sampleRate || 44100;
       const freq = Math.min(sampleRate * 0.35, baseFreq * Math.pow(2, clampedStreak / 12));
 
@@ -629,27 +660,16 @@
       osc1.type = 'triangle';
       osc2.type = 'sine';
       osc1.frequency.setValueAtTime(freq, now);
-      // Harmonic fifth: 2^(7/12) for true equal-temperament consonance (no dissonant beating)
       osc2.frequency.setValueAtTime(freq * 1.498307, now);
 
-      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.32, now + 0.003);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.01);
       gain.gain.linearRampToValueAtTime(0, now + dur);
 
       osc1.connect(gain);
       osc2.connect(gain);
       gain.connect(this.sfxGain);
-
-      // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
-      const cleanupCombo = () => {
-        try {
-          osc1.disconnect();
-          osc2.disconnect();
-          gain.disconnect();
-        } catch (_) {}
-      };
-      osc1.onended = cleanupCombo;
-      osc2.onended = cleanupCombo;
 
       this._bindVoiceCleanup([osc1, osc2, gain], now + dur);
       osc1.start(now);
@@ -730,14 +750,6 @@
 
         osc.connect(gain);
         gain.connect(this.sfxGain || this.masterGain || ctx.destination);
-
-        // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
-        osc.onended = () => {
-          try {
-            osc.disconnect();
-            gain.disconnect();
-          } catch (_) {}
-        };
 
         this._bindVoiceCleanup([osc, gain], now + dur);
         osc.start(now);
@@ -900,20 +912,13 @@
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, startTime);
 
-        gain.gain.setValueAtTime(0.22, startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(0.22, startTime + 0.003);
         gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur - 0.01);
         gain.gain.linearRampToValueAtTime(0, startTime + dur);
 
         osc.connect(gain);
         gain.connect(this.sfxGain);
-
-        // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
-        osc.onended = () => {
-          try {
-            osc.disconnect();
-            gain.disconnect();
-          } catch (_) {}
-        };
 
         this._bindVoiceCleanup([osc, gain], startTime + dur);
         osc.start(startTime);
@@ -921,11 +926,11 @@
       });
     }
 
-    // ── 16-Step Procedural Synth Sequencer (BGM) ───────────────────────
+    // ── 32-Step Procedural Synth Sequencer (BGM) ───────────────────────
 
     startBgm(style = 'cyber-pulse') {
       this.bgmStyle = style;
-      if (style === 'cyber-pulse') this.tempoBpm = 135;
+      if (style === 'cyber-pulse' || style === 'arcade-pulse') this.tempoBpm = 135;
       else if (style === 'outrun') this.tempoBpm = 124;
       else if (style === 'chiptune') this.tempoBpm = 140;
       else if (style === 'lofi') this.tempoBpm = 85;
@@ -989,21 +994,23 @@
       const ctx = this.ctx;
 
       // 32-step (2-bar) multi-chord progressions
+      const pulsePattern = {
+        bass: [
+          65.41, 0, 65.41, 0, 77.78, 0, 65.41, 0, 87.31, 0, 87.31, 0, 98.0, 0, 77.78, 0,
+          58.27, 0, 58.27, 0, 73.42, 0, 58.27, 0, 77.78, 0, 87.31, 0, 98.0, 0, 110.0, 0
+        ],
+        lead: [
+          261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63, 196.0, 329.63, 392.0, 523.25, 659.25, 523.25, 392.0, 329.63, 261.63,
+          233.08, 293.66, 349.23, 466.16, 349.23, 293.66, 233.08, 174.61, 311.13, 392.0, 466.16, 587.33, 523.25, 440.0, 392.0, 329.63
+        ],
+        hihat: [
+          1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1,
+          1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1
+        ]
+      };
       const patterns = {
-        'cyber-pulse': {
-          bass: [
-            65.41, 0, 65.41, 0, 77.78, 0, 65.41, 0, 87.31, 0, 87.31, 0, 98.0, 0, 77.78, 0,
-            58.27, 0, 58.27, 0, 73.42, 0, 58.27, 0, 77.78, 0, 87.31, 0, 98.0, 0, 110.0, 0
-          ],
-          lead: [
-            261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63, 196.0, 329.63, 392.0, 523.25, 659.25, 523.25, 392.0, 329.63, 261.63,
-            233.08, 293.66, 349.23, 466.16, 349.23, 293.66, 233.08, 174.61, 311.13, 392.0, 466.16, 587.33, 523.25, 440.0, 392.0, 329.63
-          ],
-          hihat: [
-            1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1,
-            1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1
-          ]
-        },
+        'cyber-pulse': pulsePattern,
+        'arcade-pulse': pulsePattern,
         'outrun': {
           bass: [
             55.0, 55.0, 0, 55.0, 65.41, 65.41, 0, 65.41, 73.42, 73.42, 0, 73.42, 82.41, 82.41, 0, 82.41,
@@ -1058,7 +1065,7 @@
         const gain = ctx.createGain();
         const dur = 0.13;
 
-        osc.type = this.bgmStyle === 'lofi' ? 'triangle' : 'sawtooth';
+        osc.type = this.bgmStyle === 'lofi' ? 'triangle' : (this.bgmStyle === 'chiptune' ? 'square' : 'sawtooth');
         osc.frequency.setValueAtTime(bassFreq, time);
 
         gain.gain.setValueAtTime(0.0001, time);
@@ -1081,7 +1088,7 @@
         const gain = ctx.createGain();
         const dur = 0.18;
 
-        osc.type = this.bgmStyle === 'lofi' ? 'sine' : 'triangle';
+        osc.type = this.bgmStyle === 'lofi' ? 'sine' : (this.bgmStyle === 'chiptune' ? 'square' : 'triangle');
         osc.frequency.setValueAtTime(leadFreq, time);
 
         gain.gain.setValueAtTime(0.0001, time);
@@ -1098,7 +1105,7 @@
       }
 
       // Crisp 6.5kHz highpass-filtered hi-hat tick (zero low-mid static mud)
-      if (pat.hihat[idx]) {
+      if (pat.hihat[idx] && typeof ctx.createBufferSource === 'function') {
         const src = ctx.createBufferSource();
         const buf = this._ensureNoiseBuffer();
         if (buf) {
@@ -1126,6 +1133,28 @@
       this.isDestroyed = true;
       this.stopBgm();
 
+      if (typeof this._unlockCleanup === 'function') {
+        try { this._unlockCleanup(); } catch (_) {}
+        this._unlockCleanup = null;
+      }
+      if (this._visibilityHandler && typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        try { document.removeEventListener('visibilitychange', this._visibilityHandler); } catch (_) {}
+        this._visibilityHandler = null;
+      }
+      if (this._messageHandler && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        try { window.removeEventListener('message', this._messageHandler); } catch (_) {}
+        this._messageHandler = null;
+      }
+      if (this._muteSuspendTimer) {
+        clearTimeout(this._muteSuspendTimer);
+        this._muteSuspendTimer = null;
+      }
+      if (this._activeVoices && this._activeVoices.length > 0) {
+        const voices = this._activeVoices.slice();
+        voices.forEach(v => { try { if (v && v.cleanup) v.cleanup(); } catch (_) {} });
+        this._activeVoices = [];
+      }
+
       if (this.worker) {
         try { this.worker.terminate(); } catch (_) {}
         this.worker = null;
@@ -1141,6 +1170,7 @@
     }
   }
 
+  NexoraAudioEngine.__nexoraCanonical = true;
   const instance = new NexoraAudioEngine();
   global.NexoraAudio = instance;
   global.NexoraAudioEngine = NexoraAudioEngine;

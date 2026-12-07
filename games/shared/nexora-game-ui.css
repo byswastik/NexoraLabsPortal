@@ -32,8 +32,8 @@
 }
 
 :root {
-  --nx-font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --nx-font-sans: 'Inter', 'Noto Sans Arabic', 'Tahoma', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --nx-font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Geeza Pro', 'Tahoma', 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --nx-font-sans: 'Inter', 'Noto Sans Arabic', 'Geeza Pro', 'Tahoma', 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --nx-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 }
 

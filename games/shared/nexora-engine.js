@@ -876,6 +876,7 @@
   };
 
   // ── Global Export & SDK Integration ───────────────────────────────────────
+  NexoraEngine.__nexoraCanonical = true;
   NexoraEngine.FixedTimestepLoop = NexoraEngine;
   NexoraEngine.GPUContextManager = GPUContextManager;
   NexoraEngine.ClampedLRUTextureCache = ClampedLRUTextureCache;

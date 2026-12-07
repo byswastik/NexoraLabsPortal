@@ -75,6 +75,45 @@
     return prng;
   }
 
+  const DAILY_SEED_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+  function computeDailySeed4(gameId = 'nexora', dateInput = new Date()) {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    const utcDay = Number.isNaN(d.getTime())
+      ? new Date().toISOString().slice(0, 10)
+      : d.toISOString().slice(0, 10);
+    const input = `${String(gameId || 'nexora')}:${utcDay}`;
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < input.length; i++) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    let out = '';
+    for (let i = 0; i < 4; i++) {
+      out += DAILY_SEED_ALPHABET[h % DAILY_SEED_ALPHABET.length];
+      h = (Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0);
+    }
+    return out;
+  }
+
+  function normalizeShareQuery(queryOrParams) {
+    if (!queryOrParams) return '';
+    if (typeof queryOrParams === 'string') {
+      const clean = queryOrParams.trim();
+      if (!clean) return '';
+      return clean.startsWith('?') ? clean : `?${clean}`;
+    }
+    if (typeof queryOrParams === 'object') {
+      const entries = [];
+      for (const [k, v] of Object.entries(queryOrParams)) {
+        if (v === undefined || v === null || v === '') continue;
+        entries.push(`${encodeURIComponent(String(k))}=${encodeURIComponent(String(v))}`);
+      }
+      return entries.length > 0 ? `?${entries.join('&')}` : '';
+    }
+    return '';
+  }
+
   // ─────────────────────────────────────────────────────────────────────
   // Lightweight Pure-JS SHA-256 / RFC 2104 HMAC-SHA256 for Proof-of-Gameplay Digests
   // Uses zero TextEncoder/Uint32Array/DataView globals for stripped VM sandbox parity.
@@ -279,7 +318,38 @@
   // 1. Procedural Web Audio Engine (Embedded Fallback & Standalone Sync)
   // ─────────────────────────────────────────────────────────────────────
 
-  const NativeAudioEngine = global.NexoraAudioEngine || (function() {
+  function detectInitialMuteFromUrl() {
+    try {
+      const search = global.location && global.location.search ? String(global.location.search) : '';
+      if (!search) return false;
+      if (typeof URLSearchParams === 'function') {
+        const params = new URLSearchParams(search);
+        const val = params.get('muted');
+        return val === '1' || val === 'true';
+      }
+      return /(?:^|[?&])muted=(?:1|true)(?:&|$)/i.test(search);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function parseMuteEnvelope(raw, currentMuted) {
+    if (!raw || typeof raw !== 'object') return !currentMuted;
+    const p = raw.payload && typeof raw.payload === 'object' ? raw.payload : null;
+    if (p) {
+      if (typeof p.isMuted === 'boolean') return p.isMuted;
+      if (typeof p.muted === 'boolean') return p.muted;
+      if (p.isMuted !== undefined) return Boolean(p.isMuted);
+      if (p.muted !== undefined) return Boolean(p.muted);
+    }
+    if (typeof raw.isMuted === 'boolean') return raw.isMuted;
+    if (typeof raw.muted === 'boolean') return raw.muted;
+    if (raw.isMuted !== undefined) return Boolean(raw.isMuted);
+    if (raw.muted !== undefined) return Boolean(raw.muted);
+    return !currentMuted;
+  }
+
+  const NativeAudioEngine = (global.NexoraAudioEngine && global.NexoraAudioEngine.__nexoraCanonical) ? global.NexoraAudioEngine : (function() {
     class NexoraAudioEngine {
       constructor() {
         this.ctx = null;
@@ -287,9 +357,9 @@
         this.sfxGain = null;
         this.bgmGain = null;
         this.compressor = null;
-        this.isMuted = false;
+        this.isMuted = detectInitialMuteFromUrl();
         this.isPaused = false;
-        this.masterVolume = 0.5;
+        this.masterVolume = 0.7;
         this.isDestroyed = false;
 
         // Shared static noise cache to guarantee 0 KB GC allocation during gameplay
@@ -297,7 +367,7 @@
 
         // Sequencer state
         this.isPlayingBgm = false;
-        this.bgmStyle = 'cyber-pulse';
+        this.bgmStyle = 'arcade-pulse';
         this.currentStep = 0;
         this.tempoBpm = 130;
         this.timerId = null;
@@ -306,6 +376,7 @@
         this.lookaheadMs = 25;
         this.scheduleAheadSec = 0.25;
         this._muteSuspendTimer = null;
+        this._muteDebounceMs = 25;
 
         // Polyphony clamping: max 8 concurrent SFX voices to avoid digital clipping & mobile CPU spikes
         this._activeVoices = [];
@@ -313,9 +384,11 @@
 
         this._unlockCleanup = null;
         this._visibilityHandler = null;
+        this._messageHandler = null;
         this._initWorkerTicker();
         this._bindUnlock();
         this._bindVisibility();
+        this._bindPostMessage();
       }
 
       _initWorkerTicker() {
@@ -383,6 +456,7 @@
       _bindVisibility() {
         if (typeof document === 'undefined') return;
         this._visibilityHandler = () => {
+          if (this.isDestroyed) return;
           if (document.hidden) {
             this.setPause(true);
           } else {
@@ -390,6 +464,64 @@
           }
         };
         document.addEventListener('visibilitychange', this._visibilityHandler);
+      }
+
+      _bindPostMessage() {
+        if (typeof global === 'undefined' || typeof global.addEventListener !== 'function') return;
+        if (this._messageHandler) return;
+        if (global.NexoraSDK && global.NexoraSDK._postMessageInitialized) return;
+        this._messageHandler = (e) => {
+          if (this.isDestroyed || !e || !e.data) return;
+          const raw = e.data;
+          const type = typeof raw === 'string' ? raw : (raw.type || '');
+          if (
+            type === 'NEXORA_MUTE_AUDIO' ||
+            type === 'NEXORA_SDK_MUTE_TOGGLE' ||
+            type === 'NEXORA_SET_MUTE' ||
+            type === 'PORTAL_TO_GAME_MUTE_TOGGLE'
+          ) {
+            if (global.NexoraSDK && global.NexoraSDK._postMessageInitialized && global.NexoraSDK.audio === this) {
+              return;
+            }
+            const nextMuted = parseMuteEnvelope(raw, this.isMuted);
+            this.setMute(nextMuted);
+          }
+        };
+        global.addEventListener('message', this._messageHandler);
+      }
+
+      _detachPostMessage() {
+        if (this._messageHandler && typeof global !== 'undefined' && typeof global.removeEventListener === 'function') {
+          try { global.removeEventListener('message', this._messageHandler); } catch (_) {}
+          this._messageHandler = null;
+        }
+      }
+
+      _connectShaped(sourceNode, destNode, filterOpts, startTime, endTime) {
+        if (!this.ctx || typeof this.ctx.createBiquadFilter !== 'function' || !filterOpts) {
+          sourceNode.connect(destNode);
+          return null;
+        }
+        try {
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = filterOpts.type || 'lowpass';
+          const fStart = Math.max(20, Math.min(20000, filterOpts.startFreq || filterOpts.freq || 2400));
+          if (filter.frequency && typeof filter.frequency.setValueAtTime === 'function') {
+            filter.frequency.setValueAtTime(fStart, startTime);
+            if (filterOpts.endFreq && endTime > startTime && typeof filter.frequency.exponentialRampToValueAtTime === 'function') {
+              filter.frequency.exponentialRampToValueAtTime(Math.max(20, Math.min(20000, filterOpts.endFreq)), endTime);
+            }
+          }
+          if (filterOpts.q !== undefined && filter.Q && typeof filter.Q.setValueAtTime === 'function') {
+            filter.Q.setValueAtTime(filterOpts.q, startTime);
+          }
+          sourceNode.connect(filter);
+          filter.connect(destNode);
+          return filter;
+        } catch (_) {
+          sourceNode.connect(destNode);
+          return null;
+        }
       }
 
       init() {
@@ -559,7 +691,9 @@
       }
 
       setVolume(vol) {
-        this.masterVolume = Math.max(0, Math.min(1, vol));
+        const numeric = Number(vol);
+        if (!Number.isFinite(numeric)) return;
+        this.masterVolume = Math.max(0, Math.min(1, numeric));
         if (!this.isMuted && this.masterGain && this.ctx) {
           try {
             const now = this.ctx.currentTime;
@@ -575,6 +709,18 @@
             }
           } catch (e) {}
         }
+      }
+
+      setMasterVolume(vol) {
+        this.setVolume(vol);
+      }
+
+      mute() {
+        this.setMute(true);
+      }
+
+      unmute() {
+        this.setMute(false);
       }
 
       _bindVoiceCleanup(nodes, stopTime, isBgm = false) {
@@ -650,10 +796,16 @@
         gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
         gain.gain.linearRampToValueAtTime(0, now + dur);
 
-        osc.connect(gain);
+        const filter = this._connectShaped(
+          osc,
+          gain,
+          { type: 'lowpass', startFreq: Math.min(4800, baseFreq * 3.5), endFreq: Math.max(180, baseFreq * 0.4), q: 2.2 },
+          now,
+          now + dur
+        );
         gain.connect(this.sfxGain);
 
-        this._bindVoiceCleanup([osc, gain], now + dur);
+        this._bindVoiceCleanup([osc, filter, gain].filter(Boolean), now + dur);
         osc.start(now);
         osc.stop(now + dur);
       }
@@ -678,6 +830,7 @@
           filter.type = 'lowpass';
           filter.frequency.setValueAtTime(950, now);
           filter.frequency.exponentialRampToValueAtTime(40, now + dur);
+          if (filter.Q && filter.Q.setValueAtTime) filter.Q.setValueAtTime(1.4, now);
         }
 
         const noisePeak = Math.min(0.85, 0.45 * power);
@@ -821,19 +974,48 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
 
-        osc.type = 'square';
+        osc.type = 'triangle';
         osc.frequency.setValueAtTime(150, now);
         osc.frequency.exponentialRampToValueAtTime(600, now + dur);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.22, now + 0.003);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.003);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
         gain.gain.linearRampToValueAtTime(0, now + dur);
 
-        osc.connect(gain);
+        const filter = this._connectShaped(
+          osc,
+          gain,
+          { type: 'lowpass', startFreq: 900, endFreq: 3200, q: 1.5 },
+          now,
+          now + dur
+        );
         gain.connect(this.sfxGain);
 
-        this._bindVoiceCleanup([osc, gain], now + dur);
+        const cleanupNodes = [osc, filter, gain];
+        const buf = this._ensureNoiseBuffer();
+        if (buf && typeof ctx.createBufferSource === 'function') {
+          const whoosh = ctx.createBufferSource();
+          const whooshGain = ctx.createGain();
+          whoosh.buffer = buf;
+          whooshGain.gain.setValueAtTime(0.0001, now);
+          whooshGain.gain.linearRampToValueAtTime(0.06, now + 0.006);
+          whooshGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+          whooshGain.gain.linearRampToValueAtTime(0, now + 0.08);
+          const wf = this._connectShaped(
+            whoosh,
+            whooshGain,
+            { type: 'bandpass', startFreq: 1400, endFreq: 2800, q: 2.0 },
+            now,
+            now + 0.08
+          );
+          whooshGain.connect(this.sfxGain);
+          whoosh.start(now);
+          whoosh.stop(now + 0.08);
+          cleanupNodes.push(whoosh, wf, whooshGain);
+        }
+
+        this._bindVoiceCleanup(cleanupNodes.filter(Boolean), now + dur);
         osc.start(now);
         osc.stop(now + dur);
       }
@@ -864,18 +1046,21 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
           gain.gain.linearRampToValueAtTime(0, now + dur);
 
-          osc.connect(gain);
+          const filter = (type === 'sawtooth' || type === 'square')
+            ? this._connectShaped(osc, gain, { type: 'lowpass', startFreq: 2800, endFreq: 1100, q: 1.0 }, now, now + dur)
+            : (osc.connect(gain), null);
           gain.connect(this.sfxGain || this.masterGain || ctx.destination);
 
           // DEF-04-02: Self-cleaning AudioScheduledSourceNode disconnects immediately on completion
           osc.onended = () => {
             try {
               osc.disconnect();
+              if (filter) filter.disconnect();
               gain.disconnect();
             } catch (_) {}
           };
 
-          this._bindVoiceCleanup([osc, gain], now + dur);
+          this._bindVoiceCleanup([osc, filter, gain].filter(Boolean), now + dur);
           osc.start(now);
           osc.stop(now + dur);
         } catch (_) {}
@@ -905,13 +1090,145 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur - 0.01);
           gain.gain.linearRampToValueAtTime(0, startTime + dur);
 
-          osc.connect(gain);
+          const filter = this._connectShaped(
+            osc,
+            gain,
+            { type: 'lowpass', startFreq: 1400, endFreq: 240, q: 1.5 },
+            startTime,
+            startTime + dur
+          );
           gain.connect(this.sfxGain);
 
-          this._bindVoiceCleanup([osc, gain], startTime + dur);
+          this._bindVoiceCleanup([osc, filter, gain].filter(Boolean), startTime + dur);
           osc.start(startTime);
           osc.stop(startTime + dur);
         });
+      }
+
+      playWoodClack(intensity = 0.8) {
+        const ctx = this.ensureContext();
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
+
+        const now = ctx.currentTime;
+        const dur = 0.075;
+        const power = Math.max(0.2, Math.min(1.5, Number(intensity) || 0.8));
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340 * (0.95 + power * 0.1), now);
+        osc.frequency.exponentialRampToValueAtTime(115, now + dur);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.28 * power, now + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.005);
+        gain.gain.linearRampToValueAtTime(0, now + dur);
+
+        const filter = this._connectShaped(
+          osc,
+          gain,
+          { type: 'bandpass', startFreq: 720, endFreq: 380, q: 2.8 },
+          now,
+          now + dur
+        );
+        gain.connect(this.sfxGain);
+
+        const nodes = [osc, filter, gain];
+        const buf = this._ensureNoiseBuffer();
+        if (buf && typeof ctx.createBufferSource === 'function') {
+          const tap = ctx.createBufferSource();
+          const tapGain = ctx.createGain();
+          tap.buffer = buf;
+          tapGain.gain.setValueAtTime(0.0001, now);
+          tapGain.gain.linearRampToValueAtTime(0.14 * power, now + 0.002);
+          tapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+          tapGain.gain.linearRampToValueAtTime(0, now + 0.025);
+          const tf = this._connectShaped(
+            tap,
+            tapGain,
+            { type: 'bandpass', startFreq: 1650, endFreq: 900, q: 3.2 },
+            now,
+            now + 0.025
+          );
+          tapGain.connect(this.sfxGain);
+          tap.start(now);
+          tap.stop(now + 0.025);
+          nodes.push(tap, tf, tapGain);
+        }
+
+        this._bindVoiceCleanup(nodes.filter(Boolean), now + dur);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      playGlassClink(pitchMultiplier = 1.0) {
+        const ctx = this.ensureContext();
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
+
+        const now = ctx.currentTime;
+        const mult = Math.max(0.5, Math.min(2.0, Number(pitchMultiplier) || 1.0));
+        const partials = [
+          { freq: 1860 * mult, dur: 0.24, amp: 0.16 },
+          { freq: 2980 * mult, dur: 0.18, amp: 0.1 },
+          { freq: 4410 * mult, dur: 0.12, amp: 0.05 }
+        ];
+        const nodes = [];
+        let maxEnd = now;
+
+        partials.forEach((p) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const endTime = now + p.dur;
+          if (endTime > maxEnd) maxEnd = endTime;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(p.amp, now + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.0001, endTime - 0.005);
+          gain.gain.linearRampToValueAtTime(0, endTime);
+
+          osc.connect(gain);
+          gain.connect(this.sfxGain);
+          osc.start(now);
+          osc.stop(endTime);
+          nodes.push(osc, gain);
+        });
+
+        this._bindVoiceCleanup(nodes, maxEnd);
+      }
+
+      playSolenoidClack(intensity = 0.8) {
+        const ctx = this.ensureContext();
+        if (!ctx || this.isMuted || this.isPaused || ctx.state !== 'running') return;
+
+        const now = ctx.currentTime;
+        const dur = 0.055;
+        const power = Math.max(0.2, Math.min(1.5, Number(intensity) || 0.8));
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + dur);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.22 * power, now + 0.002);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.004);
+        gain.gain.linearRampToValueAtTime(0, now + dur);
+
+        const filter = this._connectShaped(
+          osc,
+          gain,
+          { type: 'highpass', startFreq: 350, endFreq: 950, q: 1.8 },
+          now,
+          now + dur
+        );
+        gain.connect(this.sfxGain);
+
+        this._bindVoiceCleanup([osc, filter, gain].filter(Boolean), now + dur);
+        osc.start(now);
+        osc.stop(now + dur);
       }
 
       playVictory() {
@@ -945,12 +1262,13 @@
         });
       }
 
-      startBgm(style = 'cyber-pulse') {
-        this.bgmStyle = style;
-        if (style === 'cyber-pulse') this.tempoBpm = 135;
-        else if (style === 'outrun') this.tempoBpm = 124;
-        else if (style === 'chiptune') this.tempoBpm = 140;
-        else if (style === 'lofi') this.tempoBpm = 85;
+      startBgm(style = 'arcade-pulse') {
+        const normalizedStyle = style === 'cyber-pulse' ? 'arcade-pulse' : style;
+        this.bgmStyle = normalizedStyle;
+        if (normalizedStyle === 'arcade-pulse') this.tempoBpm = 135;
+        else if (normalizedStyle === 'outrun') this.tempoBpm = 124;
+        else if (normalizedStyle === 'chiptune') this.tempoBpm = 140;
+        else if (normalizedStyle === 'lofi') this.tempoBpm = 85;
 
         const ctx = this.ensureContext();
         if (!ctx) return;
@@ -986,14 +1304,14 @@
           if (this.nextStepTime < this.ctx.currentTime) {
             const missedSeconds = this.ctx.currentTime - this.nextStepTime;
             const missedSteps = Math.floor(missedSeconds / secondsPerStep);
-            this.currentStep = (this.currentStep + missedSteps) % 16;
+            this.currentStep = (this.currentStep + missedSteps) % 32;
             this.nextStepTime = this.ctx.currentTime + 0.02;
           }
 
           while (this.nextStepTime < this.ctx.currentTime + this.scheduleAheadSec) {
             this._scheduleStep(this.currentStep, this.nextStepTime);
             this.nextStepTime += secondsPerStep;
-            this.currentStep = (this.currentStep + 1) % 16;
+            this.currentStep = (this.currentStep + 1) % 32;
           }
         }
       }
@@ -1010,31 +1328,67 @@
         const ctx = this.ctx;
 
         const patterns = {
-          'cyber-pulse': {
-            bass: [65.41, 0, 65.41, 0, 77.78, 0, 65.41, 0, 87.31, 0, 87.31, 0, 98.0, 0, 77.78, 0],
-            lead: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63, 196.0, 329.63, 392.0, 523.25, 659.25, 523.25, 392.0, 329.63, 261.63],
-            hihat: [1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1]
+          'arcade-pulse': {
+            bass: [
+              65.41, 0, 65.41, 0, 77.78, 0, 65.41, 0, 87.31, 0, 87.31, 0, 98.0, 0, 77.78, 0,
+              65.41, 0, 65.41, 98.0, 77.78, 0, 65.41, 0, 116.54, 0, 98.0, 0, 87.31, 0, 77.78, 0
+            ],
+            lead: [
+              261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63, 196.0, 329.63, 392.0, 523.25, 659.25, 523.25, 392.0, 329.63, 261.63,
+              293.66, 392.0, 466.16, 587.33, 523.25, 392.0, 349.23, 261.63, 392.0, 466.16, 587.33, 783.99, 659.25, 523.25, 392.0, 329.63
+            ],
+            hihat: [
+              1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1,
+              1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1
+            ]
           },
           'outrun': {
-            bass: [55.0, 55.0, 0, 55.0, 65.41, 65.41, 0, 65.41, 73.42, 73.42, 0, 73.42, 82.41, 82.41, 0, 82.41],
-            lead: [220.0, 0, 261.63, 0, 329.63, 0, 440.0, 0, 293.66, 0, 349.23, 0, 440.0, 0, 523.25, 0],
-            hihat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+            bass: [
+              55.0, 55.0, 0, 55.0, 65.41, 65.41, 0, 65.41, 73.42, 73.42, 0, 73.42, 82.41, 82.41, 0, 82.41,
+              55.0, 55.0, 110.0, 55.0, 65.41, 65.41, 130.81, 65.41, 98.0, 98.0, 0, 82.41, 73.42, 0, 65.41, 82.41
+            ],
+            lead: [
+              220.0, 0, 261.63, 0, 329.63, 0, 440.0, 0, 293.66, 0, 349.23, 0, 440.0, 0, 523.25, 0,
+              440.0, 0, 392.0, 0, 329.63, 0, 293.66, 0, 261.63, 0, 329.63, 0, 392.0, 440.0, 523.25, 0
+            ],
+            hihat: [
+              1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+              1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+            ]
           },
           'chiptune': {
-            bass: [110, 0, 110, 110, 0, 130.81, 0, 146.83, 110, 0, 110, 110, 164.81, 0, 146.83, 0],
-            lead: [440, 0, 554.37, 659.25, 0, 880, 0, 659.25, 554.37, 0, 440, 0, 659.25, 0, 880, 0],
-            hihat: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1]
+            bass: [
+              110, 0, 110, 110, 0, 130.81, 0, 146.83, 110, 0, 110, 110, 164.81, 0, 146.83, 0,
+              110, 0, 220, 110, 0, 130.81, 0, 164.81, 146.83, 0, 130.81, 0, 196.0, 0, 164.81, 146.83
+            ],
+            lead: [
+              440, 0, 554.37, 659.25, 0, 880, 0, 659.25, 554.37, 0, 440, 0, 659.25, 0, 880, 0,
+              587.33, 0, 659.25, 880, 0, 987.77, 0, 880, 659.25, 554.37, 440, 0, 554.37, 659.25, 880, 0
+            ],
+            hihat: [
+              1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1,
+              1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1
+            ]
           },
           'lofi': {
-            bass: [65.41, 0, 0, 0, 77.78, 0, 0, 0, 87.31, 0, 0, 0, 58.27, 0, 0, 0],
-            lead: [261.63, 0, 329.63, 0, 392.0, 0, 0, 0, 329.63, 0, 392.0, 0, 440.0, 0, 0, 0],
-            hihat: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+            bass: [
+              65.41, 0, 0, 0, 77.78, 0, 0, 0, 87.31, 0, 0, 0, 58.27, 0, 0, 0,
+              65.41, 0, 0, 98.0, 77.78, 0, 0, 0, 87.31, 0, 0, 73.42, 58.27, 0, 65.41, 0
+            ],
+            lead: [
+              261.63, 0, 329.63, 0, 392.0, 0, 0, 0, 329.63, 0, 392.0, 0, 440.0, 0, 0, 0,
+              311.13, 0, 392.0, 0, 466.16, 0, 0, 0, 392.0, 0, 349.23, 0, 329.63, 0, 261.63, 0
+            ],
+            hihat: [
+              1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+              1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0
+            ]
           }
         };
 
-        const pat = patterns[this.bgmStyle] || patterns['cyber-pulse'];
+        const pat = patterns[this.bgmStyle] || patterns['arcade-pulse'];
 
-        const bassFreq = pat.bass[step];
+        const bassFreq = pat.bass[step % pat.bass.length];
         if (bassFreq > 0) {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1048,15 +1402,21 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.005);
           gain.gain.linearRampToValueAtTime(0, time + dur);
 
-          osc.connect(gain);
+          const filter = this._connectShaped(
+            osc,
+            gain,
+            { type: 'lowpass', startFreq: this.bgmStyle === 'lofi' ? 480 : 960, endFreq: 240, q: 1.8 },
+            time,
+            time + dur
+          );
           gain.connect(this.bgmGain);
 
-          this._bindVoiceCleanup([osc, gain], time + dur, true);
+          this._bindVoiceCleanup([osc, filter, gain].filter(Boolean), time + dur, true);
           osc.start(time);
           osc.stop(time + dur);
         }
 
-        const leadFreq = pat.lead[step];
+        const leadFreq = pat.lead[step % pat.lead.length];
         if (leadFreq > 0) {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1070,15 +1430,21 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.005);
           gain.gain.linearRampToValueAtTime(0, time + dur);
 
-          osc.connect(gain);
+          const filter = this._connectShaped(
+            osc,
+            gain,
+            { type: 'lowpass', startFreq: this.bgmStyle === 'lofi' ? 1400 : 3400, endFreq: 1200, q: 0.9 },
+            time,
+            time + dur
+          );
           gain.connect(this.bgmGain);
 
-          this._bindVoiceCleanup([osc, gain], time + dur, true);
+          this._bindVoiceCleanup([osc, filter, gain].filter(Boolean), time + dur, true);
           osc.start(time);
           osc.stop(time + dur);
         }
 
-        if (pat.hihat[step]) {
+        if (pat.hihat[step % pat.hihat.length]) {
           const src = ctx.createBufferSource();
           const buf = this._ensureNoiseBuffer();
           if (buf) {
@@ -1092,10 +1458,16 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, time + dur - 0.003);
           gain.gain.linearRampToValueAtTime(0, time + dur);
 
-          src.connect(gain);
+          const filter = this._connectShaped(
+            src,
+            gain,
+            { type: 'highpass', startFreq: 4800, q: 1.2 },
+            time,
+            time + dur
+          );
           gain.connect(this.bgmGain);
 
-          this._bindVoiceCleanup([src, gain], time + dur, true);
+          this._bindVoiceCleanup([src, filter, gain].filter(Boolean), time + dur, true);
           src.start(time);
           src.stop(time + dur);
         }
@@ -1113,6 +1485,7 @@
           try { document.removeEventListener('visibilitychange', this._visibilityHandler); } catch (_) {}
           this._visibilityHandler = null;
         }
+        this._detachPostMessage();
         if (this._muteSuspendTimer) {
           clearTimeout(this._muteSuspendTimer);
           this._muteSuspendTimer = null;
@@ -1137,6 +1510,7 @@
         this.noiseBuffer = null;
       }
     }
+    NexoraAudioEngine.__nexoraCanonical = true;
     return NexoraAudioEngine;
   })();
 
@@ -1144,7 +1518,20 @@
   // 2. "Juice It or Lose It" Game Feel Engine (Embedded Fallback)
   // ─────────────────────────────────────────────────────────────────────
 
-  const NativeJuiceEngine = global.NexoraJuiceEngine || (function() {
+  const NativeJuiceEngine = (global.NexoraJuiceEngine && global.NexoraJuiceEngine.__nexoraCanonical) ? global.NexoraJuiceEngine : (function() {
+    function resolveDisplayFontStack() {
+      const fallbackStack = '"Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+      try {
+        if (typeof document !== 'undefined' && document.documentElement && typeof getComputedStyle === 'function') {
+          const cssFont = getComputedStyle(document.documentElement).getPropertyValue('--nx-font-display');
+          if (cssFont && cssFont.trim()) {
+            return cssFont.trim();
+          }
+        }
+      } catch (_) {}
+      return fallbackStack;
+    }
+
   // ── 1. Zero-Allocation Particle Subsystem ───────────────────────────────────
 
     class Particle {
@@ -1162,7 +1549,7 @@
         this.maxLife = 1;
         this.drag = 0.98;
         this.gravity = 0;
-        this.shape = 'circle'; // 'circle' (0), 'spark' (1), 'ring' (2), 'line' (3), 'rect' (4)
+        this.shape = 'circle'; // 'circle' (0), 'spark' (1), 'ring' (2), 'line' (3), 'rect' (4), 'glow' (5)
         this.angle = 0;
         this.spin = 0;
       }
@@ -1254,6 +1641,18 @@
           ctx.moveTo(this.x, this.y);
           ctx.lineTo(this.x - this.vx * 0.03, this.y - this.vy * 0.03);
           ctx.stroke();
+        } else if (this.shape === 'glow' || this.shape === 5) {
+          const r = this.size * 2.2;
+          if (typeof ctx.createRadialGradient === 'function') {
+            const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, r);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.35, this.color);
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = grad;
+          }
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+          ctx.fill();
         } else {
           ctx.fillRect(this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
         }
@@ -1319,7 +1718,7 @@
         if (!this.active || this.alpha <= 0.01) return;
         ctx.save();
         ctx.globalAlpha = this.alpha;
-        ctx.font = "bold 20px 'Outfit', sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto";
+        ctx.font = 'bold 20px ' + resolveDisplayFontStack();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
@@ -1404,7 +1803,28 @@
         this.scorePoolSize = 40;
         this.scorePool = Array.from({ length: this.scorePoolSize }, () => new FloatingScore());
         this.nextScoreIdx = 0;
-        this.scoreFont = "bold 20px 'Outfit', sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto";
+        this.scoreFont = 'bold 20px ' + resolveDisplayFontStack();
+
+        // Reduced Motion Preference (a11y + WCAG)
+        this.prefersReducedMotion = false;
+        this._motionQuery = null;
+        this._onMotionChange = null;
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+          try {
+            this._motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+            if (this._motionQuery) {
+              this.prefersReducedMotion = !!this._motionQuery.matches;
+              this._onMotionChange = (ev) => {
+                this.setReducedMotion(!!(ev && ev.matches));
+              };
+              if (typeof this._motionQuery.addEventListener === 'function') {
+                this._motionQuery.addEventListener('change', this._onMotionChange);
+              } else if (typeof this._motionQuery.addListener === 'function') {
+                this._motionQuery.addListener(this._onMotionChange);
+              }
+            }
+          } catch (_) {}
+        }
 
         // Harmonic Camera Shake
         this.trauma = 0;
@@ -1602,9 +2022,22 @@
 
       // ── 5. Multi-Harmonic Camera Shake ─────────────────────────────────────────
 
+      setReducedMotion(enabled) {
+        this.prefersReducedMotion = !!enabled;
+        if (this.prefersReducedMotion) {
+          this.flashAlpha = 0;
+          this.trauma = Math.min(this.trauma, 0.2);
+          this.recoilX = 0;
+          this.recoilY = 0;
+        }
+      }
+
       addTrauma(amount, dirX = 0, dirY = 0) {
-        this.trauma = Math.min(1.0, this.trauma + Math.max(0, amount));
-        if (dirX !== 0 || dirY !== 0) {
+        const rawAmount = Math.max(0, amount);
+        const scaledAmount = this.prefersReducedMotion ? rawAmount * 0.15 : rawAmount;
+        const maxTrauma = this.prefersReducedMotion ? 0.2 : 1.0;
+        this.trauma = Math.min(maxTrauma, this.trauma + scaledAmount);
+        if (!this.prefersReducedMotion && (dirX !== 0 || dirY !== 0)) {
           const len = Math.hypot(dirX, dirY) || 1;
           this.recoilX = (dirX / len) * 16 * this.trauma;
           this.recoilY = (dirY / len) * 16 * this.trauma;
@@ -1613,7 +2046,8 @@
 
       getShake(width = 800, height = 600) {
         const shakePower = this.trauma * this.trauma;
-        if (shakePower <= 0.0005 && Math.abs(this.recoilX) < 0.01 && Math.abs(this.recoilY) < 0.01) {
+        const effectivePower = this.prefersReducedMotion ? (shakePower * 0.15) : shakePower;
+        if (effectivePower <= 0.0005 && Math.abs(this.recoilX) < 0.01 && Math.abs(this.recoilY) < 0.01) {
           this.cachedShake.x = 0;
           this.cachedShake.y = 0;
           this.cachedShake.angle = 0;
@@ -1631,19 +2065,21 @@
         // Incommensurate harmonic sine waves
         const harmX = (Math.sin(t * 24.1) + 0.5 * Math.sin(t * 43.7) + 0.25 * Math.sin(t * 71.3)) / 1.75;
         const harmY = (Math.cos(t * 21.3) + 0.5 * Math.cos(t * 39.1) + 0.25 * Math.cos(t * 67.9)) / 1.75;
-        const harmRot = Math.sin(t * 27.5);
+        const harmRot = this.prefersReducedMotion ? 0 : Math.sin(t * 27.5);
 
-        this.cachedShake.x = (harmX * this.maxShakeOffset * shakePower) + this.recoilX;
-        this.cachedShake.y = (harmY * this.maxShakeOffset * shakePower) + this.recoilY;
-        this.cachedShake.angle = harmRot * this.maxShakeAngle * shakePower;
-        this.cachedShake.power = shakePower;
+        this.cachedShake.x = (harmX * this.maxShakeOffset * effectivePower) + (this.prefersReducedMotion ? 0 : this.recoilX);
+        this.cachedShake.y = (harmY * this.maxShakeOffset * effectivePower) + (this.prefersReducedMotion ? 0 : this.recoilY);
+        this.cachedShake.angle = harmRot * this.maxShakeAngle * effectivePower;
+        this.cachedShake.power = effectivePower;
         this.currentShakeX = this.cachedShake.x;
         this.currentShakeY = this.cachedShake.y;
         this.currentShakeAngle = this.cachedShake.angle;
 
         // Dynamic overscan compensation: zoom in slightly during heavy shake to hide edge gutters
         const minDim = Math.min(width, height);
-        this.cachedShake.zoom = 1.0 + (minDim > 0 ? (2 * this.maxShakeOffset / minDim) * shakePower : 0.04 * shakePower);
+        this.cachedShake.zoom = this.prefersReducedMotion
+          ? 1.0
+          : 1.0 + (minDim > 0 ? (2 * this.maxShakeOffset / minDim) * effectivePower : 0.04 * effectivePower);
 
         return this.cachedShake;
       }
@@ -1746,17 +2182,24 @@
       // ── 6. Full-Screen Chromatic Flash ─────────────────────────────────────────
 
       flash(color = '#ffffff', duration = 0.15, maxAlpha = 0.4) {
+        if (this.prefersReducedMotion) {
+          this.flashAlpha = 0;
+          return;
+        }
         this.flashColor = color;
         this.flashAlpha = maxAlpha;
         this.flashDecay = maxAlpha / Math.max(0.01, duration);
       }
 
       drawFlash(ctx, width, height) {
-        if (this.flashAlpha <= 0.005) return;
+        if (this.prefersReducedMotion || this.flashAlpha <= 0.005) return;
+        const canvas = ctx && ctx.canvas;
+        const drawW = width || (canvas && (canvas.__nexoraLogicalW || canvas.clientWidth || canvas.width)) || 800;
+        const drawH = height || (canvas && (canvas.__nexoraLogicalH || canvas.clientHeight || canvas.height)) || 600;
         ctx.save();
         ctx.globalAlpha = this.flashAlpha;
         ctx.fillStyle = this.flashColor;
-        ctx.fillRect(0, 0, width || ctx.canvas?.width || 800, height || ctx.canvas?.height || 600);
+        ctx.fillRect(0, 0, drawW, drawH);
         ctx.restore();
       }
 
@@ -1971,6 +2414,23 @@
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03);
             ctx.stroke();
+          } else if (p.shape === 'glow' || p.shape === 5) {
+            const r = p.size * 2.2;
+            const sprite = this.getGlowSprite ? this.getGlowSprite(p.color, Math.max(8, Math.round(r))) : null;
+            if (sprite) {
+              ctx.drawImage(sprite, p.x - r, p.y - r, r * 2, r * 2);
+            } else {
+              if (typeof ctx.createRadialGradient === 'function') {
+                const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+                grad.addColorStop(0, '#ffffff');
+                grad.addColorStop(0.35, p.color);
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = grad;
+              }
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+              ctx.fill();
+            }
           } else {
             ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
           }
@@ -2079,7 +2539,23 @@
         delete nativeGlowSpriteCache[key];
       }
     };
+    NexoraJuiceEngine.prototype.destroy = function() {
+      if (this._motionQuery && this._onMotionChange) {
+        try {
+          if (typeof this._motionQuery.removeEventListener === 'function') {
+            this._motionQuery.removeEventListener('change', this._onMotionChange);
+          } else if (typeof this._motionQuery.removeListener === 'function') {
+            this._motionQuery.removeListener(this._onMotionChange);
+          }
+        } catch (_) {}
+      }
+      this._motionQuery = null;
+      this._onMotionChange = null;
+      this.reset();
+      this.clearAllGlowSprites();
+    };
 
+    NexoraJuiceEngine.__nexoraCanonical = true;
     NexoraJuiceEngine.SquashStretch = SquashStretch;
     return NexoraJuiceEngine;
   })();
@@ -2088,14 +2564,15 @@
   // 3. Mobile Touch Input Engine (Embedded Fallback)
   // ─────────────────────────────────────────────────────────────────────
 
-  const NativeTouchController = global.NexoraTouchController || (function() {
+  const NativeTouchController = (global.NexoraTouchController && global.NexoraTouchController.__nexoraCanonical) ? global.NexoraTouchController : (function() {
     class NexoraTouchController {
       constructor(options = {}) {
-        this.enabled = true;
+        this.enabled = options.enabled !== undefined ? !!options.enabled : true;
+        this.canvas = options.canvas || null;
         this.maxRadius = options.maxRadius || 50;
         this.deadzone = options.deadzone || 0.15;
-        this.color = options.color || '#00f0ff';
-        this.accentColor = options.accentColor || '#ff00ff';
+        this.color = options.color || '#38bdf8';
+        this.accentColor = options.accentColor || '#fbbf24';
 
         this.active = false;
         this.touchId = null;
@@ -2111,24 +2588,79 @@
         this.startX = 0;
         this.startY = 0;
         this.startTime = 0;
-        this.swipeThreshold = 40;
-        this.swipeTimeoutMs = 300;
+        this.swipeThreshold = options.swipeThreshold || 40;
+        this.swipeTimeoutMs = options.swipeTimeoutMs || 300;
 
         this.buttons = [];
         this.callbacks = { onMove: [], onSwipe: [], onTap: [] };
         this._listeners = [];
+        this._eventsBound = false;
+        this._cachedCanvasRect = null;
+        this._canvasRectDirty = true;
+        this._touchStartedOnHtml = false;
 
-        if (typeof window !== 'undefined') {
-          this._bindEvents();
+        if (this.canvas) {
+          this.attachCanvas(this.canvas);
+        } else if (options.autoBind === true) {
+          this._ensureBound();
         }
       }
 
+      _hasConsumers() {
+        return Boolean(
+          this.canvas ||
+          this.buttons.length > 0 ||
+          this.callbacks.onMove.length > 0 ||
+          this.callbacks.onSwipe.length > 0 ||
+          this.callbacks.onTap.length > 0
+        );
+      }
+
+      _ensureBound() {
+        if (this._eventsBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+        this._bindEvents();
+      }
+
       _bindEvents() {
+        if (this._eventsBound) return;
+        this._eventsBound = true;
+
+        const isInteractiveHtml = (el) => {
+          if (!el || !el.tagName) return false;
+          const tag = el.tagName.toUpperCase();
+          if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'LABEL') return true;
+          if (typeof el.closest === 'function') {
+            return !!el.closest('button, a, input, textarea, select, label, [role="button"], [role="dialog"], .modal, .dialog, .cyber-card, [data-scrollable], .scrollable, [data-interactive="true"]');
+          }
+          return false;
+        };
+
+        const invalidateRect = () => {
+          this._canvasRectDirty = true;
+        };
+        window.addEventListener('resize', invalidateRect, { passive: true });
+        window.addEventListener('orientationchange', invalidateRect, { passive: true });
+
         const onTouchStart = (e) => {
-          if (!this.enabled) return;
-          const target = e.target;
-          if (target && target.closest && target.closest('button, a, input, textarea, select, [role="button"], .modal, .dialog, [data-interactive="true"]')) {
+          if (!this.enabled || !this._hasConsumers()) return;
+          if (isInteractiveHtml(e.target)) {
+            this._touchStartedOnHtml = true;
             return;
+          }
+          const targetTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+          const isCanvasTarget = (this.canvas && e.target === this.canvas) || targetTag === 'CANVAS';
+          if (targetTag && !isCanvasTarget) {
+            this._touchStartedOnHtml = true;
+            return;
+          }
+          this._touchStartedOnHtml = false;
+          this._canvasRectDirty = true;
+
+          const targetCanvas = this.canvas || (targetTag === 'CANVAS' ? e.target : null);
+          if (targetCanvas && targetCanvas.style) {
+            targetCanvas.style.touchAction = 'none';
+            targetCanvas.style.userSelect = 'none';
+            targetCanvas.style.webkitUserSelect = 'none';
           }
 
           const claimedIds = new Set();
@@ -2169,7 +2701,7 @@
         };
 
         const onTouchMove = (e) => {
-          if (!this.enabled) return;
+          if (!this.enabled || this._touchStartedOnHtml) return;
           if (this.active) {
             for (let i = 0; i < e.changedTouches.length; i++) {
               const t = e.changedTouches[i];
@@ -2186,6 +2718,10 @@
 
         const onTouchEnd = (e) => {
           if (!this.enabled) return;
+          if (this._touchStartedOnHtml) {
+            this._touchStartedOnHtml = false;
+            return;
+          }
           for (let j = 0; j < e.changedTouches.length; j++) {
             const t = e.changedTouches[j];
             for (let b of this.buttons) {
@@ -2235,16 +2771,25 @@
           }
         };
 
-        window.addEventListener('touchstart', onTouchStart, { passive: false });
-        window.addEventListener('touchmove', onTouchMove, { passive: false });
-        window.addEventListener('touchend', onTouchEnd, { passive: false });
-        window.addEventListener('touchcancel', onTouchEnd, { passive: false });
+        const bindTarget = this.canvas || window;
+        if (bindTarget && bindTarget.style) {
+          bindTarget.style.touchAction = 'none';
+          bindTarget.style.userSelect = 'none';
+          bindTarget.style.webkitUserSelect = 'none';
+        }
+        const opts = { passive: false };
+        bindTarget.addEventListener('touchstart', onTouchStart, opts);
+        bindTarget.addEventListener('touchmove', onTouchMove, opts);
+        bindTarget.addEventListener('touchend', onTouchEnd, opts);
+        bindTarget.addEventListener('touchcancel', onTouchEnd, opts);
 
         this._listeners.push(
-          { type: 'touchstart', fn: onTouchStart },
-          { type: 'touchmove', fn: onTouchMove },
-          { type: 'touchend', fn: onTouchEnd },
-          { type: 'touchcancel', fn: onTouchEnd }
+          { target: bindTarget, type: 'touchstart', fn: onTouchStart, opts },
+          { target: bindTarget, type: 'touchmove', fn: onTouchMove, opts },
+          { target: bindTarget, type: 'touchend', fn: onTouchEnd, opts },
+          { target: bindTarget, type: 'touchcancel', fn: onTouchEnd, opts },
+          { target: window, type: 'resize', fn: invalidateRect, opts: { passive: true } },
+          { target: window, type: 'orientationchange', fn: invalidateRect, opts: { passive: true } }
         );
       }
 
@@ -2254,11 +2799,11 @@
         const dist = Math.hypot(rx, ry);
         this.angle = Math.atan2(ry, rx);
 
-        // Dynamic Leash: Slide origin if dragged past maxRadius
+        // Dynamic Leash: Slide origin smoothly if dragged past maxRadius
         if (dist > this.maxRadius) {
-          const excess = dist - this.maxRadius;
-          this.originX += Math.cos(this.angle) * excess;
-          this.originY += Math.sin(this.angle) * excess;
+          const clampRadius = this.maxRadius;
+          this.originX = this.currentX - Math.cos(this.angle) * clampRadius;
+          this.originY = this.currentY - Math.sin(this.angle) * clampRadius;
         }
 
         if (dist < 0.001) {
@@ -2284,20 +2829,29 @@
         this.callbacks.onMove.forEach(fn => { try { fn(this.dx, this.dy, this.angle); } catch(err){} });
       }
 
-      onMove(fn) { if (typeof fn === 'function') this.callbacks.onMove.push(fn); return this; }
-      onSwipe(fn) { if (typeof fn === 'function') this.callbacks.onSwipe.push(fn); return this; }
-      onTap(fn) { if (typeof fn === 'function') this.callbacks.onTap.push(fn); return this; }
+      enable() { this.enabled = true; this._ensureBound(); return this; }
+      disable() { this.enabled = false; return this; }
+      onMove(fn) { if (typeof fn === 'function') this.callbacks.onMove.push(fn); this._ensureBound(); return this; }
+      onSwipe(fn) { if (typeof fn === 'function') this.callbacks.onSwipe.push(fn); this._ensureBound(); return this; }
+      onTap(fn) { if (typeof fn === 'function') this.callbacks.onTap.push(fn); this._ensureBound(); return this; }
 
       getVector() {
         return { x: this.dx, y: this.dy, angle: this.angle, distance: this.distance, active: this.active };
       }
 
       getCanvasCoords(clientX, clientY, canvas) {
-        if (!canvas) return { x: clientX, y: clientY };
-        const rect = canvas.getBoundingClientRect();
+        const target = canvas || this.canvas;
+        if (!target) return { x: clientX, y: clientY };
+        const rect = (!this._canvasRectDirty && this._cachedCanvasRect && target === this.canvas)
+          ? this._cachedCanvasRect
+          : target.getBoundingClientRect();
+        if (target === this.canvas) {
+          this._cachedCanvasRect = rect;
+          this._canvasRectDirty = false;
+        }
         if (!rect.width || !rect.height) return { x: clientX, y: clientY };
-        const logicalW = canvas.__nexoraLogicalW || canvas.__nexoraCssW || (canvas.__nexoraDpr && canvas.clientWidth > 0 ? canvas.clientWidth : canvas.width);
-        const logicalH = canvas.__nexoraLogicalH || canvas.__nexoraCssH || (canvas.__nexoraDpr && canvas.clientHeight > 0 ? canvas.clientHeight : canvas.height);
+        const logicalW = target.__nexoraLogicalW || target.__nexoraCssW || (target.__nexoraDpr && target.clientWidth > 0 ? target.clientWidth : target.width);
+        const logicalH = target.__nexoraLogicalH || target.__nexoraCssH || (target.__nexoraDpr && target.clientHeight > 0 ? target.clientHeight : target.height);
         const scaleX = logicalW / rect.width;
         const scaleY = logicalH / rect.height;
         const x = (clientX - rect.left) * scaleX;
@@ -2310,12 +2864,32 @@
       }
 
       attachCanvas(canvas) {
+        if (this._eventsBound && this.canvas !== canvas) {
+          this._listeners.forEach(({ target, type, fn, opts }) => {
+            try {
+              if (target && typeof target.removeEventListener === 'function') {
+                target.removeEventListener(type, fn, opts);
+              }
+            } catch (_) {}
+          });
+          this._listeners = [];
+          this._eventsBound = false;
+        }
         this.canvas = canvas;
+        this._cachedCanvasRect = null;
+        this._canvasRectDirty = true;
+        if (canvas && canvas.style) {
+          canvas.style.touchAction = 'none';
+          canvas.style.userSelect = 'none';
+          canvas.style.webkitUserSelect = 'none';
+        }
+        this._ensureBound();
         return this;
       }
 
       createButton(id, x, y, radius = 35, label = 'A', callback = null) {
         const self = this;
+        this._ensureBound();
         const btn = {
           id,
           x,
@@ -2340,17 +2914,28 @@
         return btn;
       }
 
-      draw(ctx) {
+      draw(ctx, canvas = null) {
         if (!this.enabled) return;
+
+        const targetCanvas = canvas || this.canvas;
+        let scale = 1;
+        if (targetCanvas && typeof targetCanvas.getBoundingClientRect === 'function') {
+          const rect = targetCanvas.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const logicalW = targetCanvas.__nexoraLogicalW || targetCanvas.__nexoraCssW || targetCanvas.width;
+            const logicalH = targetCanvas.__nexoraLogicalH || targetCanvas.__nexoraCssH || targetCanvas.height;
+            scale = ((logicalW / rect.width) + (logicalH / rect.height)) / 2;
+          }
+        }
 
         for (let b of this.buttons) {
           ctx.save();
           ctx.beginPath();
           ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-          ctx.fillStyle = b.active ? 'rgba(255, 0, 255, 0.4)' : 'rgba(0, 240, 255, 0.15)';
+          ctx.fillStyle = b.active ? 'rgba(251, 191, 36, 0.35)' : 'rgba(56, 189, 248, 0.16)';
           ctx.fill();
           ctx.strokeStyle = b.active ? this.accentColor : this.color;
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2 * scale;
           ctx.stroke();
 
           ctx.fillStyle = '#ffffff';
@@ -2363,34 +2948,39 @@
 
         if (!this.active) return;
 
+        let drawX = this.originX;
+        let drawY = this.originY;
+        if (targetCanvas) {
+          const c = this.getCanvasCoords(this.originX, this.originY, targetCanvas);
+          drawX = c.x;
+          drawY = c.y;
+        }
+        const scaledRadius = this.maxRadius * scale;
+
         ctx.save();
         ctx.beginPath();
-        ctx.arc(this.originX, this.originY, this.maxRadius, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 240, 255, 0.08)';
+        ctx.arc(drawX, drawY, scaledRadius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
         ctx.fill();
         ctx.strokeStyle = this.color;
-        ctx.lineWidth = 2;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = this.color;
+        ctx.lineWidth = 2 * scale;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(this.originX, this.originY, this.maxRadius * this.deadzone, 0, Math.PI * 2);
+        ctx.arc(drawX, drawY, scaledRadius * this.deadzone, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1 * scale;
         ctx.stroke();
 
-        const knobX = this.originX + this.dx * (this.maxRadius * (1 - this.deadzone));
-        const knobY = this.originY + this.dy * (this.maxRadius * (1 - this.deadzone));
+        const knobX = drawX + this.dx * (scaledRadius * (1 - this.deadzone));
+        const knobY = drawY + this.dy * (scaledRadius * (1 - this.deadzone));
 
         ctx.beginPath();
-        ctx.arc(knobX, knobY, this.maxRadius * 0.38, 0, Math.PI * 2);
+        ctx.arc(knobX, knobY, scaledRadius * 0.38, 0, Math.PI * 2);
         ctx.fillStyle = this.accentColor;
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = this.accentColor;
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2 * scale;
         ctx.stroke();
 
         ctx.restore();
@@ -2398,13 +2988,24 @@
 
       destroy() {
         this.enabled = false;
+        this.active = false;
+        this.touchId = null;
         this.buttons = [];
-        this._listeners.forEach(({ type, fn }) => {
-          try { window.removeEventListener(type, fn); } catch(e) {}
+        this._touchStartedOnHtml = false;
+        this._listeners.forEach(({ target, type, fn, opts }) => {
+          try {
+            if (target && typeof target.removeEventListener === 'function') {
+              target.removeEventListener(type, fn, opts);
+            }
+          } catch (_) {}
         });
         this._listeners = [];
+        this._eventsBound = false;
+        this._cachedCanvasRect = null;
+        this.canvas = null;
       }
     }
+    NexoraTouchController.__nexoraCanonical = true;
     return NexoraTouchController;
   })();
 
@@ -2764,142 +3365,712 @@
   }
 
   // ─────────────────────────────────────────────────────────────────────
-  // 4.5. Standalone Clamped LRU Texture Cache (Fallback if Engine Not Loaded)
+  // 4.5. Canonical Engine & VRAM Asset Pipeline (Synced with nexora-engine.js)
   // ─────────────────────────────────────────────────────────────────────
 
-  class StandaloneClampedLRUCache {
-    constructor(options = {}) {
-      this.maxItems = typeof options.maxItems === 'number' ? options.maxItems : 64;
-      this.maxBytes = typeof options.maxBytes === 'number' ? options.maxBytes : (16 * 1024 * 1024);
-      this.currentBytes = 0;
-      this.map = new Map();
-      this.head = null;
-      this.tail = null;
-      this.onEvict = typeof options.onEvict === 'function' ? options.onEvict : null;
-    }
+  const NativeEngine = (global.NexoraEngine && global.NexoraEngine.__nexoraCanonical) ? global.NexoraEngine : (function() {
+    class GPUContextManager {
+      constructor(options = {}) {
+        this.canvas = options.canvas || null;
+        this.gl = options.gl || null;
+        this.engine = options.engine || null;
+        this.isContextLost = false;
+        this.resourceRegistry = new Map();
+        this.onContextLostCallback = options.onContextLost || null;
+        this.onContextRestoredCallback = options.onContextRestored || null;
 
-    _unlink(node) {
-      if (node.prev) node.prev.next = node.next;
-      else this.head = node.next;
-      if (node.next) node.next.prev = node.prev;
-      else this.tail = node.prev;
-      node.prev = null;
-      node.next = null;
-    }
+        this._onContextLost = this._onContextLost.bind(this);
+        this._onContextRestored = this._onContextRestored.bind(this);
 
-    _insertHead(node) {
-      node.next = this.head;
-      node.prev = null;
-      if (this.head) this.head.prev = node;
-      this.head = node;
-      if (!this.tail) this.tail = node;
-    }
-
-    get(key) {
-      const node = this.map.get(key);
-      if (!node) return null;
-      this._unlink(node);
-      this._insertHead(node);
-      return node.value;
-    }
-
-    has(key) {
-      return this.map.has(key);
-    }
-
-    get size() {
-      return this.map.size;
-    }
-
-    get itemCount() {
-      return this.map.size;
-    }
-
-    get bytes() {
-      return this.currentBytes;
-    }
-
-    put(key, bitmap, width, height) {
-      if (!key || bitmap == null) return false;
-      const w = width || bitmap.width || (bitmap.naturalWidth || 32);
-      const h = height || bitmap.height || (bitmap.naturalHeight || 32);
-      const bytes = (typeof bitmap.byteLength === 'number') ? bitmap.byteLength : (w * h * 4);
-      if (bytes > this.maxBytes || this.maxItems <= 0) return false;
-
-      if (this.map.has(key)) {
-        const existing = this.map.get(key);
-        if (existing.value === bitmap) {
-          this._unlink(existing);
-          this._insertHead(existing);
-          return true;
+        if (this.canvas) {
+          this.attachCanvas(this.canvas, this.gl);
         }
-        this.currentBytes -= existing.bytes;
-        this._disposeValue(existing.value, key);
-        this._unlink(existing);
+      }
+
+      attachCanvas(canvas, glOrCtx = null) {
+        if (!canvas || typeof canvas.addEventListener !== 'function') return;
+        if (this.canvas === canvas && this._attachedIsWebGL !== undefined) return;
+        if (this.canvas && this.canvas !== canvas) this.detachCanvas();
+        this.canvas = canvas;
+        if (glOrCtx) this.gl = glOrCtx;
+        const isWebGL = Boolean(glOrCtx && (
+          typeof glOrCtx.createBuffer === 'function' ||
+          typeof glOrCtx.viewport === 'function' ||
+          typeof glOrCtx.getShaderPrecisionFormat === 'function'
+        ));
+        this._attachedIsWebGL = isWebGL;
+
+        if (isWebGL) {
+          canvas.addEventListener('webglcontextlost', this._onContextLost, false);
+          canvas.addEventListener('webglcontextrestored', this._onContextRestored, false);
+        } else {
+          canvas.addEventListener('contextlost', this._onContextLost, false);
+          canvas.addEventListener('contextrestored', this._onContextRestored, false);
+        }
+      }
+
+      detachCanvas() {
+        if (!this.canvas || typeof this.canvas.removeEventListener !== 'function') return;
+        this.canvas.removeEventListener('contextlost', this._onContextLost, false);
+        this.canvas.removeEventListener('contextrestored', this._onContextRestored, false);
+        this.canvas.removeEventListener('webglcontextlost', this._onContextLost, false);
+        this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored, false);
+        this.canvas = null;
+        this._attachedIsWebGL = undefined;
+      }
+
+      registerResource(id, priority, rebuilderFn, type = 'generic') {
+        this.resourceRegistry.set(id, { priority, type, rebuilderFn });
+        return this;
+      }
+
+      registerGPUResource(id, priority, rebuilderFn) {
+        return this.registerResource(id, priority, rebuilderFn, 'gpu');
+      }
+
+      registerShader(id, compileFn) {
+        return this.registerResource(id, 1, compileFn, 'shader');
+      }
+
+      registerBuffer(id, bufferFn) {
+        return this.registerResource(id, 2, bufferFn, 'buffer');
+      }
+
+      registerTexture(id, textureFn) {
+        return this.registerResource(id, 3, textureFn, 'texture');
+      }
+
+      registerOffscreenCanvas(id, offscreenFn) {
+        return this.registerResource(id, 4, offscreenFn, 'offscreen');
+      }
+
+      unregisterResource(id) {
+        this.resourceRegistry.delete(id);
+      }
+
+      unregisterGPUResource(id) {
+        this.resourceRegistry.delete(id);
+      }
+
+      _onContextLost(e) {
+        if (e && typeof e.preventDefault === 'function') {
+          e.preventDefault();
+        }
+        this.isContextLost = true;
+        if (this.engine) {
+          this.engine.isContextLost = true;
+        }
+        if (typeof window !== 'undefined' && window.NexoraSDK) {
+          window.NexoraSDK.isGraphicsSuspended = true;
+        }
+        if (typeof this.onContextLostCallback === 'function') {
+          try { this.onContextLostCallback(e, this.canvas, this.gl); } catch (_) {}
+        }
+      }
+
+      _onContextRestored() {
+        if (this.canvas) {
+          try {
+            const gl = this.canvas.getContext('webgl2') || this.canvas.getContext('webgl') || this.canvas.getContext('experimental-webgl');
+            if (gl) this.gl = gl;
+          } catch (_) {}
+
+          const ctx2d = this.canvas.getContext ? this.canvas.getContext('2d') : null;
+          if (ctx2d && this.canvas.__nexoraCssW && this.canvas.__nexoraCssH) {
+            const scaleX = this.canvas.width / this.canvas.__nexoraCssW;
+            const scaleY = this.canvas.height / this.canvas.__nexoraCssH;
+            if (typeof ctx2d.setTransform === 'function') {
+              ctx2d.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+            }
+          }
+        }
+
+        const sorted = Array.from(this.resourceRegistry.values()).sort((a, b) => a.priority - b.priority);
+        for (const item of sorted) {
+          try {
+            if (typeof item.rebuilderFn === 'function') {
+              item.rebuilderFn(this.canvas, this.gl);
+            }
+          } catch (_) {}
+        }
+
+        if (typeof this.onContextRestoredCallback === 'function') {
+          try { this.onContextRestoredCallback(this.canvas, this.gl); } catch (_) {}
+        }
+
+        this.isContextLost = false;
+        if (this.engine) {
+          this.engine.isContextLost = false;
+          this.engine.lastTimestamp = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+          this.engine.accumulator = 0;
+        }
+        if (typeof window !== 'undefined' && window.NexoraSDK) {
+          window.NexoraSDK.isGraphicsSuspended = false;
+        }
+      }
+    }
+
+    class NexoraEngineLoop {
+      constructor(options = {}) {
+        this.targetFps = options.targetFps || 120;
+        this.fixedStep = options.fixedStep || (1.0 / this.targetFps);
+        this.maxAccumulator = options.maxAccumulator || 0.1;
+        this.maxSubSteps = options.maxSubSteps || Math.max(12, Math.ceil(this.maxAccumulator / this.fixedStep) + 1);
+
+        this.onFixedUpdate = options.fixedUpdate || options.onFixedUpdate || (() => {});
+        this.onRender = options.render || options.onRender || (() => {});
+        this.onSaveState = options.saveState || options.onSaveState || (() => {});
+        this.onUpdate = options.update || options.onUpdate || null;
+
+        this.isRunning = false;
+        this.isPaused = false;
+        this.rafId = 0;
+        this.lastTimestamp = 0;
+        this.accumulator = 0;
+        this.simTime = 0;
+        this.frameCount = 0;
+        this.fps = 0;
+        this._fpsTimer = 0;
+        this._fpsFrames = 0;
+
+        this.isContextLost = false;
+        this.canvas = options.canvas || null;
+        this.gl = options.gl || null;
+        this.gpuManager = new GPUContextManager({
+          canvas: this.canvas,
+          gl: this.gl,
+          engine: this,
+          onContextLost: options.onContextLost || null,
+          onContextRestored: options.onContextRestored || null
+        });
+
+        this._loop = this._loop.bind(this);
+      }
+
+      start(initialTimestamp) {
+        if (this.isRunning) return;
+        this.isRunning = true;
+        this.lastTimestamp = (typeof initialTimestamp === 'number')
+          ? initialTimestamp
+          : (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        this.accumulator = 0;
+        const reqRaf = (typeof window !== 'undefined' && window.requestAnimationFrame)
+          ? window.requestAnimationFrame.bind(window)
+          : (typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame : (cb) => setTimeout(() => cb(Date.now()), 16));
+        this.rafId = reqRaf(this._loop);
+      }
+
+      stop() {
+        this.isRunning = false;
+        if (this.rafId) {
+          const cancelRaf = (typeof window !== 'undefined' && window.cancelAnimationFrame)
+            ? window.cancelAnimationFrame.bind(window)
+            : (typeof cancelAnimationFrame !== 'undefined' ? cancelAnimationFrame : clearTimeout);
+          cancelRaf(this.rafId);
+          this.rafId = 0;
+        }
+      }
+
+      attachCanvas(canvas, glOrCtx = null) {
+        this.canvas = canvas;
+        if (glOrCtx) this.gl = glOrCtx;
+        this.gpuManager.attachCanvas(canvas, glOrCtx);
+        return this;
+      }
+
+      detachCanvas() {
+        this.gpuManager.detachCanvas();
+        return this;
+      }
+
+      registerGPUResource(id, priority, rebuilderFn) {
+        this.gpuManager.registerGPUResource(id, priority, rebuilderFn);
+        return this;
+      }
+
+      registerShader(id, compileFn) {
+        this.gpuManager.registerShader(id, compileFn);
+        return this;
+      }
+
+      registerBuffer(id, bufferFn) {
+        this.gpuManager.registerBuffer(id, bufferFn);
+        return this;
+      }
+
+      registerTexture(id, textureFn) {
+        this.gpuManager.registerTexture(id, textureFn);
+        return this;
+      }
+
+      registerOffscreenCanvas(id, offscreenFn) {
+        this.gpuManager.registerOffscreenCanvas(id, offscreenFn);
+        return this;
+      }
+
+      unregisterGPUResource(id) {
+        this.gpuManager.unregisterGPUResource(id);
+        return this;
+      }
+
+      pause() {
+        this.isPaused = true;
+      }
+
+      resume() {
+        if (!this.isPaused) return;
+        this.isPaused = false;
+        this.lastTimestamp = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        this.accumulator = 0;
+      }
+
+      reset() {
+        this.accumulator = 0;
+        this.simTime = 0;
+        this.frameCount = 0;
+        this.lastTimestamp = 0;
+      }
+
+      step(timestamp) {
+        if (this.isPaused || this.isContextLost || (this.gpuManager && this.gpuManager.isContextLost)) return;
+
+        const now = (typeof timestamp === 'number')
+          ? timestamp
+          : (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+        if (this.lastTimestamp === 0) {
+          this.lastTimestamp = now;
+        }
+
+        let frameDelta = (now - this.lastTimestamp) / 1000.0;
+        this.lastTimestamp = now;
+
+        if (isNaN(frameDelta) || frameDelta < 0) frameDelta = 0;
+
+        if (frameDelta > this.maxAccumulator) {
+          frameDelta = this.maxAccumulator;
+        }
+
+        this.accumulator += frameDelta;
+
+        this._fpsFrames++;
+        this._fpsTimer += frameDelta;
+        if (this._fpsTimer >= 1.0) {
+          this.fps = Math.round((this._fpsFrames * 1.0) / this._fpsTimer);
+          this._fpsFrames = 0;
+          this._fpsTimer = 0;
+        }
+
+        if (this.onUpdate) {
+          this.onUpdate(frameDelta, now);
+        }
+
+        const epsilon = 1e-6;
+        let stepsTaken = 0;
+        while (this.accumulator >= (this.fixedStep - epsilon) && stepsTaken < this.maxSubSteps) {
+          if (this.isPaused || this.isContextLost || (this.gpuManager && this.gpuManager.isContextLost)) break;
+
+          this.onSaveState();
+          this.onFixedUpdate(this.fixedStep, this.simTime);
+
+          this.simTime += this.fixedStep;
+          this.accumulator -= this.fixedStep;
+          if (this.accumulator < 0) this.accumulator = 0;
+          stepsTaken++;
+        }
+
+        if (stepsTaken >= this.maxSubSteps) {
+          this.accumulator = 0;
+        }
+
+        const alpha = Math.max(0.0, Math.min(1.0, this.accumulator / this.fixedStep));
+        this.onRender(alpha, frameDelta);
+        this.frameCount++;
+      }
+
+      _loop(timestamp) {
+        if (!this.isRunning) return;
+        const reqRaf = (typeof window !== 'undefined' && window.requestAnimationFrame)
+          ? window.requestAnimationFrame.bind(window)
+          : (typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame : (cb) => setTimeout(() => cb(Date.now()), 16));
+        this.rafId = reqRaf(this._loop);
+        this.step(timestamp);
+      }
+    }
+
+    class ClampedLRUTextureCache {
+      constructor(options = {}) {
+        this.maxItems = typeof options.maxItems === 'number' ? options.maxItems : 64;
+        this.maxBytes = typeof options.maxBytes === 'number' ? options.maxBytes : (16 * 1024 * 1024);
+        this.currentBytes = 0;
+        this.map = new Map();
+        this.head = null;
+        this.tail = null;
+        this.onEvict = typeof options.onEvict === 'function' ? options.onEvict : null;
+      }
+
+      _unlink(node) {
+        if (node.prev) node.prev.next = node.next;
+        else this.head = node.next;
+        if (node.next) node.next.prev = node.prev;
+        else this.tail = node.prev;
+        node.prev = null;
+        node.next = null;
+      }
+
+      _insertHead(node) {
+        node.next = this.head;
+        node.prev = null;
+        if (this.head) this.head.prev = node;
+        this.head = node;
+        if (!this.tail) this.tail = node;
+      }
+
+      get(key) {
+        const node = this.map.get(key);
+        if (!node) return null;
+        this._unlink(node);
+        this._insertHead(node);
+        return node.value;
+      }
+
+      has(key) {
+        return this.map.has(key);
+      }
+
+      get size() {
+        return this.map.size;
+      }
+
+      get itemCount() {
+        return this.map.size;
+      }
+
+      get bytes() {
+        return this.currentBytes;
+      }
+
+      put(key, bitmap, width, height) {
+        if (!key || bitmap == null) return false;
+        const w = width || bitmap.width || (bitmap.naturalWidth || 32);
+        const h = height || bitmap.height || (bitmap.naturalHeight || 32);
+        const bytes = (typeof bitmap.byteLength === 'number') ? bitmap.byteLength : (w * h * 4);
+        if (bytes > this.maxBytes || this.maxItems <= 0) return false;
+
+        if (this.map.has(key)) {
+          const existing = this.map.get(key);
+          if (existing.value === bitmap) {
+            this._unlink(existing);
+            this._insertHead(existing);
+            return true;
+          }
+          this.currentBytes -= existing.bytes;
+          this._disposeValue(existing.value, key);
+          this._unlink(existing);
+          this.map.delete(key);
+        }
+
+        while ((this.map.size >= this.maxItems || (this.currentBytes + bytes > this.maxBytes)) && this.tail) {
+          this.evictTail();
+        }
+
+        const node = { key, value: bitmap, bytes, width: w, height: h, prev: null, next: null };
+        this._insertHead(node);
+        this.map.set(key, node);
+        this.currentBytes += bytes;
+        return true;
+      }
+
+      _disposeValue(val, key) {
+        if (!val) return;
+        if (this.onEvict) {
+          try { this.onEvict(val, key); } catch (_) {}
+        }
+        if (typeof val.close === 'function') {
+          try { val.close(); } catch (_) {}
+        } else if (val.gl && val.texture && typeof val.gl.deleteTexture === 'function') {
+          try { val.gl.deleteTexture(val.texture); } catch (_) {}
+        } else if (val.width !== undefined && val.height !== undefined && typeof val.getContext === 'function') {
+          try {
+            val.width = 0;
+            val.height = 0;
+          } catch (_) {}
+        }
+      }
+
+      evictTail() {
+        if (!this.tail) return null;
+        const victim = this.tail;
+        this._unlink(victim);
+        this.map.delete(victim.key);
+        this.currentBytes -= victim.bytes;
+        this._disposeValue(victim.value, victim.key);
+        return victim.value;
+      }
+
+      delete(key) {
+        const node = this.map.get(key);
+        if (!node) return false;
+        this._unlink(node);
         this.map.delete(key);
+        this.currentBytes -= node.bytes;
+        this._disposeValue(node.value, key);
+        return true;
       }
 
-      while ((this.map.size >= this.maxItems || (this.currentBytes + bytes > this.maxBytes)) && this.tail) {
-        this.evictTail();
+      clear() {
+        let curr = this.head;
+        while (curr) {
+          const next = curr.next;
+          this._disposeValue(curr.value, curr.key);
+          curr = next;
+        }
+        this.map.clear();
+        this.head = null;
+        this.tail = null;
+        this.currentBytes = 0;
       }
-
-      const node = { key, value: bitmap, bytes, width: w, height: h, prev: null, next: null };
-      this._insertHead(node);
-      this.map.set(key, node);
-      this.currentBytes += bytes;
-      return true;
     }
 
-    _disposeValue(val, key) {
-      if (!val) return;
-      if (this.onEvict) {
-        try { this.onEvict(val, key); } catch (_) {}
-      }
-      if (typeof val.close === 'function') {
-        try { val.close(); } catch (_) {}
-      } else if (val.gl && val.texture && typeof val.gl.deleteTexture === 'function') {
-        try { val.gl.deleteTexture(val.texture); } catch (_) {}
-      } else if (val.width !== undefined && val.height !== undefined && typeof val.getContext === 'function') {
+    const OffscreenAssetDecoder = {
+      isSupported() {
+        return typeof createImageBitmap === 'function';
+      },
+
+      async decodeImage(source, options = {}) {
+        const opts = Object.assign({
+          imageOrientation: 'flipY',
+          premultiplyAlpha: 'premultiply'
+        }, options);
+
+        if (typeof createImageBitmap === 'function') {
+          if (typeof source === 'string') {
+            if (typeof fetch === 'function') {
+              const resp = await fetch(source);
+              if (!resp || !resp.ok) throw new Error(`Failed to fetch image asset: ${source}`);
+              const blob = await resp.blob();
+              return createImageBitmap(blob, opts);
+            }
+          } else {
+            return createImageBitmap(source, opts);
+          }
+        }
+
+        return new Promise((resolve, reject) => {
+          let objectUrl = null;
+          const revoke = () => {
+            if (objectUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+              try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+              objectUrl = null;
+            }
+          };
+          const srcUrl = typeof source === 'string'
+            ? source
+            : ((typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') ? (objectUrl = URL.createObjectURL(source)) : '');
+          const Img = (typeof Image !== 'undefined') ? Image : (typeof window !== 'undefined' ? window.Image : null);
+          const img = Img ? new Img() : ((typeof document !== 'undefined' && typeof document.createElement === 'function') ? document.createElement('img') : null);
+          if (!img) {
+            revoke();
+            return resolve(source);
+          }
+          img.crossOrigin = 'anonymous';
+          img.decoding = 'async';
+          img.onload = () => {
+            if (typeof img.decode === 'function') {
+              img.decode().then(() => { revoke(); resolve(img); }).catch(() => { revoke(); resolve(img); });
+            } else {
+              revoke();
+              resolve(img);
+            }
+          };
+          img.onerror = (err) => { revoke(); reject(err); };
+          img.src = srcUrl;
+        });
+      },
+
+      async uploadWebGLTexture(gl, texture, source, options = {}) {
+        if (!gl || (typeof gl.isContextLost === 'function' && gl.isContextLost())) return null;
+
+        const opts = Object.assign({
+          imageOrientation: 'flipY',
+          premultiplyAlpha: 'premultiply'
+        }, options);
+
+        const bitmap = await this.decodeImage(source, opts);
+        if (typeof gl.isContextLost === 'function' && gl.isContextLost()) {
+          if (bitmap && typeof bitmap.close === 'function') {
+            try { bitmap.close(); } catch (_) {}
+          }
+          return null;
+        }
+
+        const targetTexture = texture || (typeof gl.createTexture === 'function' ? gl.createTexture() : null);
+        if (!targetTexture) {
+          if (bitmap && typeof bitmap.close === 'function') {
+            try { bitmap.close(); } catch (_) {}
+          }
+          return null;
+        }
+
+        const isImageBitmap = (typeof ImageBitmap !== 'undefined' && bitmap instanceof ImageBitmap) ||
+          (bitmap && typeof bitmap.close === 'function' && !bitmap.tagName);
+        const wantsFlipY = opts.imageOrientation === 'flipY';
+        const wantsPremul = opts.premultiplyAlpha === 'premultiply';
+        const canPixelStore = typeof gl.pixelStorei === 'function';
+        const flipYParam = typeof gl.UNPACK_FLIP_Y_WEBGL !== 'undefined' ? gl.UNPACK_FLIP_Y_WEBGL : 0x9240;
+        const premulParam = typeof gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL !== 'undefined' ? gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL : 0x9241;
+
+        if (!isImageBitmap && canPixelStore) {
+          gl.pixelStorei(flipYParam, wantsFlipY);
+          gl.pixelStorei(premulParam, wantsPremul);
+        }
+
         try {
-          val.width = 0;
-          val.height = 0;
-        } catch (_) {}
+          gl.bindTexture(gl.TEXTURE_2D, targetTexture);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+        } finally {
+          if (!isImageBitmap && canPixelStore) {
+            if (wantsFlipY) gl.pixelStorei(flipYParam, false);
+            if (wantsPremul) gl.pixelStorei(premulParam, false);
+          }
+          if (!options.keepBitmap && bitmap && typeof bitmap.close === 'function') {
+            bitmap.close();
+          }
+        }
+        return targetTexture;
       }
-    }
+    };
 
-    evictTail() {
-      if (!this.tail) return null;
-      const victim = this.tail;
-      this._unlink(victim);
-      this.map.delete(victim.key);
-      this.currentBytes -= victim.bytes;
-      this._disposeValue(victim.value, victim.key);
-      return victim.value;
-    }
-
-    delete(key) {
-      const node = this.map.get(key);
-      if (!node) return false;
-      this._unlink(node);
-      this.map.delete(key);
-      this.currentBytes -= node.bytes;
-      this._disposeValue(node.value, key);
-      return true;
-    }
-
-    clear() {
-      let curr = this.head;
-      while (curr) {
-        const next = curr.next;
-        this._disposeValue(curr.value, curr.key);
-        curr = next;
+    const EngineAPI = {
+      __nexoraCanonical: true,
+      FixedTimestepLoop: NexoraEngineLoop,
+      GPUContextManager,
+      ClampedLRUTextureCache,
+      OffscreenAssetDecoder,
+      integrateVelocity(pos, vel, accel, dt) {
+        return EngineAPI.integrateSymplectic(pos, vel, accel, dt);
+      },
+      integrateSymplectic(pos, vel, accel, dt) {
+        if (typeof pos === 'object' && typeof vel === 'object') {
+          const ax = (accel && typeof accel.x === 'number') ? accel.x : (typeof accel === 'number' ? accel : 0);
+          const ay = (accel && typeof accel.y === 'number') ? accel.y : (typeof accel === 'number' ? accel : 0);
+          vel.x = (vel.x || 0) + ax * dt;
+          vel.y = (vel.y || 0) + ay * dt;
+          if (typeof vel.z === 'number') {
+            const az = (accel && typeof accel.z === 'number') ? accel.z : 0;
+            vel.z += az * dt;
+          }
+          pos.x = (pos.x || 0) + vel.x * dt;
+          pos.y = (pos.y || 0) + vel.y * dt;
+          if (typeof pos.z === 'number' && typeof vel.z === 'number') {
+            pos.z += vel.z * dt;
+          }
+          return { pos, vel };
+        } else if (typeof pos === 'number' && typeof vel === 'number') {
+          const a = typeof accel === 'number' ? accel : 0;
+          const nextVel = vel + a * dt;
+          const nextPos = pos + nextVel * dt;
+          return { pos: nextPos, vel: nextVel };
+        }
+        return { pos, vel };
+      },
+      damp(current, target, lambda, dt) {
+        return target + (current - target) * Math.exp(-lambda * dt);
+      },
+      expDamp(current, target, lambda, dt) {
+        return EngineAPI.damp(current, target, lambda, dt);
+      },
+      drag(velocity, lambda, dt) {
+        return velocity * Math.exp(-lambda * dt);
+      },
+      expDecay(velocity, lambda, dt) {
+        return EngineAPI.drag(velocity, lambda, dt);
+      },
+      expDrag(velocity, factorAt60Hz, dt) {
+        return velocity * Math.pow(factorAt60Hz, dt * 60.0);
+      },
+      lerp(prev, curr, alpha) {
+        return prev + (curr - prev) * alpha;
+      },
+      lerpAngle(prevAngle, currAngle, alpha) {
+        let diff = (currAngle - prevAngle) % (Math.PI * 2);
+        if (diff > Math.PI) diff -= Math.PI * 2;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        return prevAngle + diff * alpha;
+      },
+      segmentPointDistSq(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq <= 1e-12) {
+          const ex = px - x1;
+          const ey = py - y1;
+          return ex * ex + ey * ey;
+        }
+        const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+        const cx = x1 + t * dx;
+        const cy = y1 + t * dy;
+        const ex = px - cx;
+        const ey = py - cy;
+        return ex * ex + ey * ey;
+      },
+      distSqToSegment(px, py, x1, y1, x2, y2) {
+        return EngineAPI.segmentPointDistSq(px, py, x1, y1, x2, y2);
+      },
+      sweptCircleHit(cx, cy, r, x1, y1, x2, y2) {
+        return EngineAPI.segmentPointDistSq(cx, cy, x1, y1, x2, y2) <= (r * r);
+      },
+      sweptAABBOverlap(ax0, ay0, ax1, ay1, aw, ah, bx0, by0, bx1, by1, bw, bh) {
+        const dvx = (ax1 - ax0) - (bx1 - bx0);
+        const dvy = (ay1 - ay0) - (by1 - by0);
+        if (Math.abs(dvx) <= 1e-9 && Math.abs(dvy) <= 1e-9) {
+          return ax0 < bx0 + bw && ax0 + aw > bx0 && ay0 < by0 + bh && ay0 + ah > by0;
+        }
+        let tMinX, tMaxX;
+        if (Math.abs(dvx) <= 1e-9) {
+          if (ax0 >= bx0 + bw || ax0 + aw <= bx0) return false;
+          tMinX = -Infinity;
+          tMaxX = Infinity;
+        } else {
+          const invX = 1.0 / dvx;
+          const tx1 = (bx0 - aw - ax0) * invX;
+          const tx2 = (bx0 + bw - ax0) * invX;
+          tMinX = Math.min(tx1, tx2);
+          tMaxX = Math.max(tx1, tx2);
+        }
+        let tMinY, tMaxY;
+        if (Math.abs(dvy) <= 1e-9) {
+          if (ay0 >= by0 + bh || ay0 + ah <= by0) return false;
+          tMinY = -Infinity;
+          tMaxY = Infinity;
+        } else {
+          const invY = 1.0 / dvy;
+          const ty1 = (by0 - ah - ay0) * invY;
+          const ty2 = (by0 + bh - ay0) * invY;
+          tMinY = Math.min(ty1, ty2);
+          tMaxY = Math.max(ty1, ty2);
+        }
+        const tEnter = Math.max(0.0, tMinX, tMinY);
+        const tExit = Math.min(1.0, tMaxX, tMaxY);
+        return tEnter <= tExit;
+      },
+      clamp(min, max, val) {
+        return Math.max(min, Math.min(max, val));
+      },
+      distance(p1, p2) {
+        const dx = (p2 && typeof p2.x === 'number' ? p2.x : 0) - (p1 && typeof p1.x === 'number' ? p1.x : 0);
+        const dy = (p2 && typeof p2.y === 'number' ? p2.y : 0) - (p1 && typeof p1.y === 'number' ? p1.y : 0);
+        return Math.hypot(dx, dy);
+      },
+      circlesOverlap(c1, c2) {
+        const r = ((c1 && c1.r) || 0) + ((c2 && c2.r) || 0);
+        return EngineAPI.distance(c1, c2) <= r;
       }
-      this.map.clear();
-      this.head = null;
-      this.tail = null;
-      this.currentBytes = 0;
-    }
-  }
+    };
+    return EngineAPI;
+  })();
+
+  const StandaloneClampedLRUCache = NativeEngine.ClampedLRUTextureCache;
 
   // ─────────────────────────────────────────────────────────────────────
   // 4.9 Multi-Target Syndication SDK Adapter (Poki / CrazyGames / GamePix / itch)
@@ -3066,6 +4237,10 @@
       this.isMuted = this._detectInitialMute();
       this.isPaused = false;
       this.isDestroyed = false;
+      this.prefersReducedMotion = false;
+      this._motionQuery = null;
+      this._onMotionChange = null;
+      this._isSettingMute = false;
       this.activeRafIds = new Set();
       this.activeIntervals = new Set();
       this.activeTimeouts = new Set();
@@ -3114,6 +4289,7 @@
       // Initialize seed from URL params if present (only lock global RNG when explicitly seeded!)
       this._hasExplicitChallengeSeed = false;
       this.seed = this._detectInitialSeed();
+      this.dailySeed = this.getDailySeed();
       this._isSeededRun = this._hasExplicitChallengeSeed;
       this._prng = createMulberry32(hashSeedString(this.seed));
       this._fxPrng = cosmeticRandom;
@@ -3187,9 +4363,14 @@
       global.NexoraJuiceEngine = NativeJuiceEngine;
       global.NexoraSquashStretch = NativeJuiceEngine.SquashStretch || global.NexoraSquashStretch;
 
+      this._initPrefersReducedMotion();
+
       this.touch = global.NexoraTouch || new NativeTouchController();
       global.NexoraTouch = this.touch;
       global.NexoraTouchController = NativeTouchController;
+
+      this.engine = (global.NexoraEngine && global.NexoraEngine.__nexoraCanonical) ? global.NexoraEngine : NativeEngine;
+      global.NexoraEngine = this.engine;
 
       this.graphics = {
         setupCanvas: this.setupCanvas.bind(this),
@@ -3207,7 +4388,7 @@
             size = colorOrRadius;
             color = sizeOrColor;
           }
-          return this.juice.getGlowSprite(color || '#00f3ff', size || 16, intensity);
+          return this.juice.getGlowSprite(color || '#38bdf8', size || 16, intensity);
         },
         clearAllGlowSprites: () => {
           if (this.juice && typeof this.juice.clearAllGlowSprites === 'function') {
@@ -3220,50 +4401,14 @@
       this._textureCaches = new Set();
       this.assets = {
         decodeImage: (source, options) => {
-          const decoder = (typeof global !== 'undefined' && global.NexoraEngine && global.NexoraEngine.OffscreenAssetDecoder) ||
-                          (typeof window !== 'undefined' && window.NexoraEngine && window.NexoraEngine.OffscreenAssetDecoder) ||
-                          (typeof OffscreenAssetDecoder !== 'undefined' ? OffscreenAssetDecoder : null);
-          if (decoder && typeof decoder.decodeImage === 'function') {
-            return decoder.decodeImage(source, options);
-          }
-          if (typeof createImageBitmap === 'function') {
-            return createImageBitmap(source, options);
-          }
-          return new Promise((resolve, reject) => {
-            let objectUrl = null;
-            const revoke = () => {
-              if (objectUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-                try { URL.revokeObjectURL(objectUrl); } catch (_) {}
-                objectUrl = null;
-              }
-            };
-            const srcUrl = typeof source === 'string'
-              ? source
-              : ((typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') ? (objectUrl = URL.createObjectURL(source)) : '');
-            const Img = (typeof Image !== 'undefined') ? Image : (typeof window !== 'undefined' ? window.Image : null);
-            const img = Img ? new Img() : ((typeof document !== 'undefined' && typeof document.createElement === 'function') ? document.createElement('img') : null);
-            if (!img) {
-              revoke();
-              return resolve(source);
-            }
-            img.crossOrigin = 'anonymous';
-            img.decoding = 'async';
-            img.onload = () => {
-              if (typeof img.decode === 'function') {
-                img.decode().then(() => { revoke(); resolve(img); }).catch(() => { revoke(); resolve(img); });
-              } else {
-                revoke();
-                resolve(img);
-              }
-            };
-            img.onerror = (err) => { revoke(); reject(err); };
-            img.src = srcUrl;
-          });
+          const decoder = (this.engine && this.engine.OffscreenAssetDecoder) ||
+                          (typeof global !== 'undefined' && global.NexoraEngine && global.NexoraEngine.OffscreenAssetDecoder) ||
+                          NativeEngine.OffscreenAssetDecoder;
+          return decoder.decodeImage(source, options);
         },
         createTextureCache: (options = {}) => {
-          const CacheCtor = (typeof global !== 'undefined' && global.NexoraEngine && global.NexoraEngine.ClampedLRUTextureCache) ||
-                            (typeof window !== 'undefined' && window.NexoraEngine && window.NexoraEngine.ClampedLRUTextureCache) ||
-                            (typeof ClampedLRUTextureCache !== 'undefined' ? ClampedLRUTextureCache : null) ||
+          const CacheCtor = (this.engine && this.engine.ClampedLRUTextureCache) ||
+                            (typeof global !== 'undefined' && global.NexoraEngine && global.NexoraEngine.ClampedLRUTextureCache) ||
                             StandaloneClampedLRUCache;
           const cache = new CacheCtor(options);
           this._textureCaches.add(cache);
@@ -3402,6 +4547,30 @@
       } catch (_) {}
     }
 
+    _initPrefersReducedMotion() {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+      try {
+        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (!mq) return;
+        this._motionQuery = mq;
+        this.prefersReducedMotion = !!mq.matches;
+        if (this.juice && typeof this.juice.setReducedMotion === 'function') {
+          this.juice.setReducedMotion(this.prefersReducedMotion);
+        }
+        this._onMotionChange = (ev) => {
+          this.prefersReducedMotion = !!(ev && ev.matches);
+          if (this.juice && typeof this.juice.setReducedMotion === 'function') {
+            this.juice.setReducedMotion(this.prefersReducedMotion);
+          }
+        };
+        if (typeof mq.addEventListener === 'function') {
+          mq.addEventListener('change', this._onMotionChange);
+        } else if (typeof mq.addListener === 'function') {
+          mq.addListener(this._onMotionChange);
+        }
+      } catch (_) {}
+    }
+
     init(config = {}) {
       if (typeof config.manualReady === 'boolean') {
         this._manualReady = config.manualReady;
@@ -3415,9 +4584,22 @@
       }
       if (config.gameId && config.gameId !== this.gameId) {
         this.gameId = config.gameId;
+        this.dailySeed = this.getDailySeed();
         this._sdkReadySent = false;
         this._notifySdkBridgeReady();
         this.requestLoadState();
+      }
+      if (typeof config.isMuted === 'boolean' || typeof config.muted === 'boolean') {
+        const requestedMuted = typeof config.isMuted === 'boolean' ? config.isMuted : config.muted;
+        this.setMute(requestedMuted);
+      } else if (this.isMuted && this.audio && typeof this.audio.setMute === 'function') {
+        this.audio.setMute(true);
+      }
+      if (typeof config.reducedMotion === 'boolean') {
+        this.prefersReducedMotion = config.reducedMotion;
+        if (this.juice && typeof this.juice.setReducedMotion === 'function') {
+          this.juice.setReducedMotion(this.prefersReducedMotion);
+        }
       }
       if (config.seed) {
         this.setSeed(config.seed, { patchGlobalMathRandom: config.patchGlobalMathRandom });
@@ -3475,6 +4657,10 @@
         }
       } catch (_) {}
       return false;
+    }
+
+    getDailySeed(dateInput = new Date()) {
+      return computeDailySeed4(this.gameId, dateInput);
     }
 
     _detectInitialSeed() {
@@ -3980,11 +5166,7 @@
           type === 'PORTAL_TO_GAME_MUTE_TOGGLE' ||
           (typeof PORTAL_TO_GAME !== 'undefined' && (type === PORTAL_TO_GAME.MUTE_TOGGLE || type === PORTAL_TO_GAME.SET_MUTE || type === PORTAL_TO_GAME.MUTE_AUDIO))
         ) {
-          const muted = payload.isMuted !== undefined
-            ? !!payload.isMuted
-            : (raw.isMuted !== undefined
-                ? !!raw.isMuted
-                : (raw.muted !== undefined ? !!raw.muted : !this.isMuted));
+          const muted = parseMuteEnvelope(raw, this.isMuted);
           this.setMute(muted);
         } else if (type === 'NEXORA_PAUSE_GAME' || type === 'NEXORA_SDK_PAUSE' || type === 'PORTAL_TO_GAME_PAUSE') {
           this.setPause(true);
@@ -4016,6 +5198,9 @@
       };
 
       this._postMessageInitialized = true;
+      if (this.audio && typeof this.audio._detachPostMessage === 'function') {
+        this.audio._detachPostMessage();
+      }
       // Double quotes used for strict test-codebase.js compliance
       window.addEventListener("message", handler);
       this.eventListeners.push({ target: window, type: 'message', fn: handler });
@@ -4583,8 +5768,11 @@
 
       // Exact CSS bounds from explicit options, bounding box, or viewport dimensions
       const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
-      const cssW = Math.max(1, Number(options.width) || (rect && rect.width > 0 ? rect.width : window.innerWidth) || 320);
-      const cssH = Math.max(1, Number(options.height) || (rect && rect.height > 0 ? rect.height : window.innerHeight) || 240);
+      const hasLayoutRect = Boolean(rect && rect.width > 0 && rect.height > 0);
+      const hasExplicitWidth = Number(options.width) > 0;
+      const hasExplicitHeight = Number(options.height) > 0;
+      const cssW = Math.max(1, Number(options.width) || (hasLayoutRect ? rect.width : (canvas.clientWidth > 0 ? canvas.clientWidth : window.innerWidth)) || 320);
+      const cssH = Math.max(1, Number(options.height) || (hasLayoutRect ? rect.height : (canvas.clientHeight > 0 ? canvas.clientHeight : window.innerHeight)) || 240);
       const logicalW = Math.max(1, Number(options.logicalWidth) || cssW);
       const logicalH = Math.max(1, Number(options.logicalHeight) || cssH);
 
@@ -4600,6 +5788,8 @@
       canvas.__nexoraLogicalH = logicalH;
 
       // Mobile touch-action & selection invariants (Rule 7) + sharpness tuning when DPR clamped
+      // Default preserveCssSize to true so ResizeObserver tracks real CSS container rects seamlessly
+      const preserveCssSize = options.preserveCssSize !== undefined ? !!options.preserveCssSize : true;
       if (canvas.style) {
         if (canvas.style.touchAction !== 'none') canvas.style.touchAction = 'none';
         if (canvas.style.userSelect !== 'none') canvas.style.userSelect = 'none';
@@ -4607,7 +5797,7 @@
         if (!options.preserveImageRendering) {
           canvas.style.imageRendering = rawDpr > dpr ? '-webkit-optimize-contrast' : '';
         }
-        if (!options.preserveCssSize) {
+        if (!preserveCssSize && (hasLayoutRect || (hasExplicitWidth && hasExplicitHeight))) {
           canvas.style.width = cssW + 'px';
           canvas.style.height = cssH + 'px';
         }
@@ -4716,6 +5906,13 @@
           } catch (_) {
             ro.observe(target);
           }
+          if (canvas && canvas !== target) {
+            try {
+              ro.observe(canvas, { box: 'device-pixel-content-box' });
+            } catch (_) {
+              ro.observe(canvas);
+            }
+          }
         } catch (_) {
           ro = null;
         }
@@ -4775,7 +5972,18 @@
       return id;
     }
 
-    onMute(fn) { if (typeof fn === 'function') this.callbacks.onMute.push(fn); return this; }
+    onMuteChange(fn) {
+      if (typeof fn === 'function') {
+        if (!this.callbacks.onMute.includes(fn)) {
+          this.callbacks.onMute.push(fn);
+        }
+        if (this.isMuted) {
+          try { fn(true); } catch (err) {}
+        }
+      }
+      return this;
+    }
+    onMute(fn) { return this.onMuteChange(fn); }
     onPause(fn) { if (typeof fn === 'function') this.callbacks.onPause.push(fn); return this; }
     onResume(fn) { if (typeof fn === 'function') this.callbacks.onResume.push(fn); return this; }
     onDestroy(fn) { if (typeof fn === 'function') this.callbacks.onDestroy.push(fn); return this; }
@@ -4793,37 +6001,47 @@
     onStateLoaded(fn) { return this.storage.onStateLoaded(fn); }
 
     setMute(muted) {
-      this.isMuted = !!muted;
-      if (this.audio && typeof this.audio.setMute === 'function') {
-        this.audio.setMute(this.isMuted);
-      }
-      this.audioContexts.forEach(ctx => {
-        try {
-          if (ctx._nexoraMuteTimer) {
-            clearTimeout(ctx._nexoraMuteTimer);
-            ctx._nexoraMuteTimer = null;
-          }
-          if (this.isMuted && ctx.state === 'running') {
-            if (ctx.constructor && ctx.constructor.name === 'MockAudioContext') {
-              ctx.suspend();
-            } else {
-              ctx._nexoraMuteTimer = setTimeout(() => {
-                ctx._nexoraMuteTimer = null;
-                if (this.isMuted && ctx.state === 'running') ctx.suspend().catch(() => {});
-              }, 25);
+      if (this._isSettingMute) return;
+      this._isSettingMute = true;
+      try {
+        this.isMuted = !!muted;
+        if (this.audio && typeof this.audio.setMute === 'function') {
+          this.audio.setMute(this.isMuted);
+        }
+        this.audioContexts.forEach(ctx => {
+          try {
+            if (ctx._nexoraMuteTimer) {
+              clearTimeout(ctx._nexoraMuteTimer);
+              ctx._nexoraMuteTimer = null;
             }
-          } else if (!this.isMuted && !this.isPaused && ctx.state === 'suspended') {
-            ctx.resume().catch(() => {});
-          }
-        } catch (e) {}
-      });
-      this.callbacks.onMute.forEach(fn => { try { fn(this.isMuted); } catch (err) {} });
+            if (this.isMuted && ctx.state === 'running') {
+              if (ctx.constructor && ctx.constructor.name === 'MockAudioContext') {
+                ctx.suspend();
+              } else {
+                ctx._nexoraMuteTimer = setTimeout(() => {
+                  ctx._nexoraMuteTimer = null;
+                  if (this.isMuted && ctx.state === 'running') ctx.suspend().catch(() => {});
+                }, 25);
+              }
+            } else if (!this.isMuted && !this.isPaused && ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+          } catch (e) {}
+        });
+        this.callbacks.onMute.forEach(fn => { try { fn(this.isMuted); } catch (err) {} });
+      } finally {
+        this._isSettingMute = false;
+      }
     }
 
     setPause(paused) {
       const nextPaused = !!paused;
       if (this.isPaused === nextPaused) return;
       this.isPaused = nextPaused;
+
+      if (this.audio && typeof this.audio.setPause === 'function') {
+        try { this.audio.setPause(this.isPaused); } catch (_) {}
+      }
 
       if (this.isPaused) {
         this.pauseStartTimestamp = (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -4937,9 +6155,8 @@
       return this;
     }
 
-    shareGameUrl(query, timeoutMs = 350) {
-      const cleanQuery = String(query || '').trim();
-      const normQuery = cleanQuery.startsWith('?') ? cleanQuery : (cleanQuery ? `?${cleanQuery}` : '');
+    shareGameUrl(queryOrParams, timeoutMs = 350) {
+      const normQuery = normalizeShareQuery(queryOrParams);
       const fallbackUrl = `/game/${encodeURIComponent(this.gameId)}${normQuery}`;
       const inPortalIframe = typeof window !== 'undefined' && window.parent && window.parent !== window;
       if (!inPortalIframe) {
@@ -4961,7 +6178,9 @@
         const onResult = (ev) => {
           if (settled || !ev || !ev.data || ev.data.type !== 'NEXORA_SHARE_GAME_URL_RESULT') return;
           if (ev.source !== undefined && ev.source !== window.parent) return;
-          if (this.sessionNonce && (!ev.data.nonce || ev.data.nonce !== this.sessionNonce)) return;
+          if (this.trustedOrigin !== '*' && (!ev.origin || ev.origin !== this.trustedOrigin)) return;
+          const evNonce = ev.data.nonce || (ev.data.payload && ev.data.payload.nonce);
+          if (this.sessionNonce && (!evNonce || evNonce !== this.sessionNonce)) return;
           settled = true;
           cleanup();
           resolve(ev.data.payload || { ok: true, url: fallbackUrl, query: normQuery });
@@ -4977,7 +6196,7 @@
           resolve({ ok: true, url: fallbackUrl, query: normQuery });
         }, timeoutMs);
         this.activeTimeouts.add(timer);
-        this._postToParent('NEXORA_SHARE_GAME_URL', { query: normQuery });
+        this._postToParent('NEXORA_SHARE_GAME_URL', { query: normQuery, seed: this.seed, dailySeed: this.dailySeed });
       });
     }
 
@@ -5090,7 +6309,11 @@
       this._inGameOverState = false;
       this._isGameplayRunning = true;
       SyndicateAdapter.onGameplayStart();
-      this._postToParent('NEXORA_GAMEPLAY_START', { gameId: this.gameId, seed: this.seed });
+      this._postToParent('NEXORA_GAMEPLAY_START', {
+        gameId: this.gameId,
+        seed: this.seed,
+        dailySeed: this.getDailySeed()
+      });
     }
 
     gameplayStop() {
@@ -5145,7 +6368,9 @@
     reportXP(xp, gameId = this.gameId) {
       const resolvedGameId = this._resolveGameId(gameId);
       const raw = Number(xp);
-      const numXp = (xp !== null && typeof xp !== 'boolean' && typeof xp !== 'object' && xp !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
+      const numXp = (xp !== null && typeof xp !== 'boolean' && typeof xp !== 'object' && xp !== '' && isFinite(raw) && raw >= 0)
+        ? Math.max(0, Math.min(1000, Math.floor(raw)))
+        : 0;
       this._postToParent('NEXORA_GAME_XP', { xp: numXp, score: numXp, gameId: resolvedGameId });
     }
 
@@ -5169,7 +6394,7 @@
       }
       const raw = Number(rawScore);
       const numScore = (rawScore !== null && typeof rawScore !== 'boolean' && typeof rawScore !== 'object' && rawScore !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
-      const xp = Math.min(40, Math.max(10, Math.floor(numScore / 15) + level * 5));
+      const xp = Math.max(0, Math.min(1000, Math.max(10, Math.floor(numScore / 15) + level * 5)));
       const telemetry = this.getGameplayTelemetry();
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       this._lastScoreReport = { score: numScore, gameId: resolvedGameId, at: now };
@@ -5196,7 +6421,7 @@
       const resolvedGameId = this._resolveGameId(gameId);
       const raw = Number(score);
       const numScore = (score !== null && typeof score !== 'boolean' && typeof score !== 'object' && score !== '' && isFinite(raw) && raw >= 0) ? Math.floor(raw) : 0;
-      const xp = Math.min(50, Math.max(10, Math.floor(numScore / 10)));
+      const xp = Math.max(0, Math.min(1000, Math.max(10, Math.floor(numScore / 10))));
       const telemetry = this.getGameplayTelemetry();
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       this._lastScoreReport = { score: numScore, gameId: resolvedGameId, at: now };
@@ -5311,7 +6536,19 @@
       if (this.isDestroyed) return;
       this.isDestroyed = true;
 
-      // 1. Destroy audio and juice engines
+      // 1. Destroy audio, juice, and touch engines + motion media listener
+      try {
+        if (this._motionQuery && this._onMotionChange) {
+          if (typeof this._motionQuery.removeEventListener === 'function') {
+            this._motionQuery.removeEventListener('change', this._onMotionChange);
+          } else if (typeof this._motionQuery.removeListener === 'function') {
+            this._motionQuery.removeListener(this._onMotionChange);
+          }
+        }
+      } catch (e) {}
+      this._motionQuery = null;
+      this._onMotionChange = null;
+
       try {
         if (this.audio && typeof this.audio.destroy === 'function') {
           this.audio.destroy();
@@ -5319,7 +6556,9 @@
       } catch (e) {}
 
       try {
-        if (this.juice && typeof this.juice.reset === 'function') {
+        if (this.juice && typeof this.juice.destroy === 'function') {
+          this.juice.destroy();
+        } else if (this.juice && typeof this.juice.reset === 'function') {
           this.juice.reset();
         }
       } catch (e) {}

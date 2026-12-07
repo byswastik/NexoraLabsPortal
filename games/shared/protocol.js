@@ -72,6 +72,58 @@ export const PORTAL_TO_GAME = {
 };
 
 /**
+ * Computes a deterministic 4-char Base36 UTC Daily Challenge seed (`[0-9a-z]{4}`)
+ * compatible with BitPack-56 `?c=` URLs (`activeSeed.length === 4`).
+ * @param {string} [gameId='nexora'] Game identifier slug
+ * @param {Date|string|number} [dateInput] Optional UTC date override
+ * @returns {string} 4-character alphanumeric daily seed
+ */
+export function computeDailySeed4(gameId = 'nexora', dateInput = undefined) {
+  const d = dateInput instanceof Date ? dateInput : (dateInput !== undefined ? new Date(dateInput) : new Date());
+  const ymd = !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+  const cleanId = String(gameId || 'nexora').trim().toLowerCase() || 'nexora';
+  const input = `${cleanId}:${ymd}`;
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return ((h >>> 0) % 1679616).toString(36).padStart(4, '0');
+}
+
+/**
+ * Normalizes and validates share query parameters (`t`, `g`, `p`, `seed`) <= 1800 chars.
+ * @param {string|Object} queryOrParams Query string or parameter map
+ * @returns {string} Validated query string starting with `?` or empty string
+ */
+export function normalizeShareQuery(queryOrParams) {
+  let raw = '';
+  if (queryOrParams && typeof queryOrParams === 'object') {
+    const parts = [];
+    for (const key of ['t', 'g', 'p', 'seed']) {
+      const val = queryOrParams[key];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        parts.push(`${key}=${encodeURIComponent(String(val).trim())}`);
+      }
+    }
+    raw = parts.length > 0 ? `?${parts.join('&')}` : '';
+  } else {
+    raw = String(queryOrParams || '').trim();
+    if (raw && !raw.startsWith('?')) raw = `?${raw}`;
+  }
+  if (!raw || raw.length > 1800) return '';
+  if (!/^\?(?:(?:t|g|p|seed)=[A-Za-z0-9._%-]+)(?:&(?:t|g|p|seed)=[A-Za-z0-9._%-]+)*$/.test(raw)) {
+    return '';
+  }
+  return raw;
+}
+
+/**
  * Formats a standardized protocol message envelope
  * @param {string} type Protocol message type constant
  * @param {Object} payload Message payload body
@@ -79,10 +131,11 @@ export const PORTAL_TO_GAME = {
  * @returns {Object} Standardized envelope
  */
 export function createProtocolMessage(type, payload = {}, nonce = undefined) {
+  const cleanPayload = (payload && typeof payload === 'object' && !Array.isArray(payload)) ? payload : {};
   const env = {
     version: PROTOCOL_VERSION,
     type,
-    payload,
+    payload: cleanPayload,
     timestamp: Date.now()
   };
   if (nonce) env.nonce = nonce;
@@ -95,6 +148,8 @@ if (typeof module !== 'undefined' && module.exports) {
     PROTOCOL_VERSION,
     GAME_TO_PORTAL,
     PORTAL_TO_GAME,
-    createProtocolMessage
+    createProtocolMessage,
+    computeDailySeed4,
+    normalizeShareQuery
   };
 }

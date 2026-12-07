@@ -1,14 +1,22 @@
 /**
- * Nexora Juice v3.0 - S-Tier "Juice It or Lose It" Game Feel Suite
+ * Nexora Juice v3.1 - Canonical "Juice It or Lose It" Game Feel Suite
  * Pre-allocated zero-allocation particle pooling (250 items with Int16Array free list),
  * multi-octave continuous harmonic camera shake with overscan zoom bleed guard,
  * volume-preserving symplectic squash & stretch (scaleX * scaleY === 1.0),
- * GPU matrix-scaled floating score popups (zero font cache thrashing),
- * chromatic flash, hit-stop frame freezes with simulation-time input buffering & coyote timers.
+ * GPU matrix-scaled floating score popups (zero font cache thrashing, CSS --nx-font-display),
+ * chromatic flash (logical DPR-scaled dims), hit-stop frame freezes with input buffering & coyote timers,
+ * and automatic prefers-reduced-motion attenuation.
  */
 
 (function(global) {
   'use strict';
+
+  if (global.NexoraJuiceEngine && global.NexoraJuiceEngine.__nexoraCanonical && global.NexoraJuice) {
+    if (typeof module !== 'undefined' && module.exports) {
+      module.exports = global.NexoraJuice;
+    }
+    return;
+  }
 
   const _nativeRandom = (typeof Math !== 'undefined' && Math.random) ? Math.random.bind(Math) : () => 0.5;
   function cosmeticRandom() {
@@ -19,6 +27,24 @@
       return window.NexoraSDK.cosmeticRandom();
     }
     return _nativeRandom();
+  }
+
+  // Resolve var(--nx-font-display, system-ui, sans-serif) for Canvas 2D ctx.font without unbundled 'Outfit'
+  const DEFAULT_DISPLAY_FONT_STACK = "'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', system-ui, -apple-system, sans-serif";
+  let _cachedDisplayFont = '';
+  function resolveDisplayFontStack() {
+    if (_cachedDisplayFont) return _cachedDisplayFont;
+    try {
+      if (typeof window !== 'undefined' && typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement) {
+        const token = getComputedStyle(document.documentElement).getPropertyValue('--nx-font-display');
+        const cleaned = token ? token.trim() : '';
+        if (cleaned && !cleaned.includes('var(')) {
+          _cachedDisplayFont = cleaned;
+          return _cachedDisplayFont;
+        }
+      }
+    } catch (_) {}
+    return DEFAULT_DISPLAY_FONT_STACK;
   }
 
   // ── High-Performance Pre-Rendered Radial Glow Sprite Atlas ────────────────
@@ -74,7 +100,7 @@
       this.vx = 0;
       this.vy = 0;
       this.size = 2;
-      this.color = '#00f0ff';
+      this.color = '#38bdf8';
       this.alpha = 1;
       this.life = 0;
       this.maxLife = 1;
@@ -92,7 +118,7 @@
       this.vx = vx !== undefined ? vx : 0;
       this.vy = vy !== undefined ? vy : 0;
       this.size = size !== undefined ? size : 3;
-      this.color = color || '#00f0ff';
+      this.color = color || '#38bdf8';
       this.alpha = 1;
       this.maxLife = life > 0 ? life : 0.4;
       this.life = this.maxLife;
@@ -109,7 +135,7 @@
         options.vx ?? (cosmeticRandom() * 200 - 100),
         options.vy ?? (cosmeticRandom() * 200 - 100),
         options.size ?? (cosmeticRandom() * 4 + 2),
-        options.color ?? '#00f0ff',
+        options.color ?? '#38bdf8',
         options.life ?? (cosmeticRandom() * 0.5 + 0.3),
         options.drag ?? 0.98,
         options.gravity ?? 0,
@@ -197,7 +223,7 @@
       this.y = 0;
       this.vy = -120;
       this.text = '';
-      this.color = '#ffff00';
+      this.color = '#fbbf24';
       this.alpha = 1;
       this.life = 0;
       this.maxLife = 0.8;
@@ -210,7 +236,7 @@
       this.x = x;
       this.y = y;
       this.text = String(text);
-      this.color = color || '#ffff00';
+      this.color = color || '#fbbf24';
       this.maxLife = duration || 0.8;
       this.life = this.maxLife;
       this.alpha = 1;
@@ -219,7 +245,7 @@
       this.baseSize = fontSize || 20;
     }
 
-    init(x, y, text, color = '#ffff00', options = {}) {
+    init(x, y, text, color = '#fbbf24', options = {}) {
       this.reset(
         x, y, text, color,
         options.duration,
@@ -247,7 +273,7 @@
       if (!this.active || this.alpha <= 0.01) return;
       ctx.save();
       ctx.globalAlpha = this.alpha;
-      ctx.font = "bold 20px 'Outfit', -apple-system, sans-serif";
+      ctx.font = `bold 20px ${resolveDisplayFontStack()}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
@@ -332,7 +358,7 @@
       this.scorePoolSize = 40;
       this.scorePool = Array.from({ length: this.scorePoolSize }, () => new FloatingScore());
       this.nextScoreIdx = 0;
-      this.scoreFont = "bold 20px 'Outfit', 'Noto Sans Arabic', 'Noto Sans JP', -apple-system, sans-serif";
+      this.scoreFont = `bold 20px ${resolveDisplayFontStack()}`;
 
       // Harmonic Camera Shake
       this.trauma = 0;
@@ -369,6 +395,53 @@
       this.inputBuffer = [];
       this._bufHead = 0;
       this.coyoteTimers = {};
+
+      // Accessibility: prefers-reduced-motion synchronization
+      this.prefersReducedMotion = false;
+      this._reducedMotionMql = null;
+      this._onReducedMotionChange = null;
+      this._initReducedMotion();
+    }
+
+    _initReducedMotion() {
+      try {
+        if (typeof global !== 'undefined' && global.NexoraSDK && typeof global.NexoraSDK.prefersReducedMotion === 'boolean') {
+          this.prefersReducedMotion = global.NexoraSDK.prefersReducedMotion;
+        }
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+          const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+          if (mql) {
+            this.prefersReducedMotion = Boolean(mql.matches) || this.prefersReducedMotion;
+            this._reducedMotionMql = mql;
+            this._onReducedMotionChange = (e) => {
+              this.setReducedMotion(Boolean(e && e.matches));
+            };
+            if (typeof mql.addEventListener === 'function') {
+              mql.addEventListener('change', this._onReducedMotionChange);
+            } else if (typeof mql.addListener === 'function') {
+              mql.addListener(this._onReducedMotionChange);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    setReducedMotion(reduced) {
+      this.prefersReducedMotion = !!reduced;
+      if (this.prefersReducedMotion) {
+        this.trauma = 0;
+        this.recoilX = 0;
+        this.recoilY = 0;
+        this.flashAlpha = 0;
+        this.setShakeTransform(0, 0, 0, 1.0, 0, 0);
+      }
+    }
+
+    _isReducedMotion() {
+      if (typeof global !== 'undefined' && global.NexoraSDK && typeof global.NexoraSDK.prefersReducedMotion === 'boolean') {
+        if (global.NexoraSDK.prefersReducedMotion) return true;
+      }
+      return !!this.prefersReducedMotion;
     }
 
     _now() {
@@ -418,7 +491,7 @@
         const vx = arg1 !== undefined ? arg1 : (cosmeticRandom() * 200 - 100);
         const vy = arg2 !== undefined ? arg2 : (cosmeticRandom() * 200 - 100);
         const size = arg3 !== undefined ? arg3 : 3;
-        const color = arg4 || '#00f0ff';
+        const color = arg4 || '#38bdf8';
         const life = arg5 !== undefined ? arg5 : 0.4;
         const drag = arg6 !== undefined ? arg6 : 0.96;
         const gravity = arg7 !== undefined ? arg7 : 0;
@@ -431,7 +504,7 @@
     }
 
     burst(x, y, arg1, arg2, arg3, arg4) {
-      let color = '#00f0ff';
+      let color = '#38bdf8';
       let count = 20;
       let speed = 140;
       let options = null;
@@ -480,7 +553,7 @@
       }
     }
 
-    sparks(x, y, count = 15, color = '#ffcc00', baseAngle = -Math.PI / 2, spread = Math.PI / 3) {
+    sparks(x, y, count = 15, color = '#fbbf24', baseAngle = -Math.PI / 2, spread = Math.PI / 3) {
       for (let i = 0; i < count; i++) {
         const ang = baseAngle + (cosmeticRandom() - 0.5) * spread;
         const spd = 120 + cosmeticRandom() * 180;
@@ -495,9 +568,9 @@
       }
     }
 
-    explosion(x, y, count = 35, colors = ['#ff0055', '#ff9900', '#ffff00', '#00f0ff']) {
+    explosion(x, y, count = 35, colors = ['#f43f5e', '#f59e0b', '#fbbf24', '#38bdf8']) {
       this.addTrauma(0.45);
-      this.flash('#ff3366', 0.12, 0.35);
+      this.flash('#f43f5e', 0.12, 0.35);
 
       // Expanding shockwave ring
       this.spawn(x, y, 0, 0, 10, colors[0], 0.38, 1.0, 0, 'ring', 0, 0);
@@ -521,7 +594,7 @@
       }
     }
 
-    trail(x, y, color = '#00f0ff', size = 3) {
+    trail(x, y, color = '#38bdf8', size = 3) {
       this.spawn(
         x, y,
         (cosmeticRandom() - 0.5) * 15, (cosmeticRandom() - 0.5) * 15,
@@ -529,7 +602,7 @@
       );
     }
 
-    spawnScore(x, y, text, color = '#ffff00', options = {}) {
+    spawnScore(x, y, text, color = '#fbbf24', options = {}) {
       const item = this._getFloatingScore();
       item.reset(x, y, text, color, options.duration, options.vy, options.startScale, options.fontSize);
       return item;
@@ -542,6 +615,12 @@
     // ── 5. Multi-Harmonic Camera Shake ─────────────────────────────────────────
 
     addTrauma(amount, dirX = 0, dirY = 0) {
+      if (this._isReducedMotion()) {
+        this.trauma = 0;
+        this.recoilX = 0;
+        this.recoilY = 0;
+        return;
+      }
       this.trauma = Math.min(1.0, this.trauma + Math.max(0, amount));
 
       // Physical Controller DualSense Haptics & Mobile Vibration (DEF-27-06)
@@ -594,7 +673,7 @@
 
     getShake(width = 800, height = 600) {
       const shakePower = this.trauma * this.trauma;
-      if (shakePower <= 0.0005 && Math.abs(this.recoilX) < 0.01 && Math.abs(this.recoilY) < 0.01) {
+      if (this._isReducedMotion() || (shakePower <= 0.0005 && Math.abs(this.recoilX) < 0.01 && Math.abs(this.recoilY) < 0.01)) {
         this.cachedShake.x = 0;
         this.cachedShake.y = 0;
         this.cachedShake.angle = 0;
@@ -684,14 +763,14 @@
     }
 
     applyCamera(ctx, centerX, centerY) {
-      // Determine logical dimensions by reading style width/height or client dimensions (DEF-07-03)
+      // Determine logical dimensions by reading __nexoraLogicalW/H, client dimensions, or style (DEF-07-03)
       const canvas = ctx.canvas;
       const cssW = (canvas && canvas.__nexoraLogicalW > 0)
         ? canvas.__nexoraLogicalW
-        : ((canvas && canvas.clientWidth > 0) ? canvas.clientWidth : (canvas ? parseFloat(canvas.style.width) || canvas.width : 800));
+        : ((canvas && canvas.clientWidth > 0) ? canvas.clientWidth : (canvas ? parseFloat(canvas.style?.width) || canvas.width : 800));
       const cssH = (canvas && canvas.__nexoraLogicalH > 0)
         ? canvas.__nexoraLogicalH
-        : ((canvas && canvas.clientHeight > 0) ? canvas.clientHeight : (canvas ? parseFloat(canvas.style.height) || canvas.height : 600));
+        : ((canvas && canvas.clientHeight > 0) ? canvas.clientHeight : (canvas ? parseFloat(canvas.style?.height) || canvas.height : 600));
 
       const cx = (centerX !== undefined && (centerX > 0 || centerY > 0)) ? centerX : cssW / 2;
       const cy = (centerY !== undefined && (centerX > 0 || centerY > 0)) ? centerY : cssH / 2;
@@ -729,20 +808,28 @@
     // ── 6. Full-Screen Chromatic Flash ─────────────────────────────────────────
 
     flash(color = '#ffffff', duration = 0.15, maxAlpha = 0.4) {
+      if (this._isReducedMotion()) {
+        this.flashAlpha = 0;
+        return;
+      }
       this.flashColor = color;
       this.flashAlpha = maxAlpha;
       this.flashDecay = maxAlpha / Math.max(0.01, duration);
     }
 
     drawFlash(ctx, width, height) {
-      if (this.flashAlpha <= 0.005) return;
+      if (this._isReducedMotion() || this.flashAlpha <= 0.005) return;
       const canvas = ctx.canvas;
-      const cssW = width || (canvas && canvas.clientWidth > 0 ? canvas.clientWidth : (canvas ? parseFloat(canvas.style.width) || canvas.width : 800));
-      const cssH = height || (canvas && canvas.clientHeight > 0 ? canvas.clientHeight : (canvas ? parseFloat(canvas.style.height) || canvas.height : 600));
+      const logicalW = width || (canvas && canvas.__nexoraLogicalW > 0
+        ? canvas.__nexoraLogicalW
+        : ((canvas && canvas.clientWidth > 0) ? canvas.clientWidth : (canvas ? parseFloat(canvas.style?.width) || canvas.width : 800)));
+      const logicalH = height || (canvas && canvas.__nexoraLogicalH > 0
+        ? canvas.__nexoraLogicalH
+        : ((canvas && canvas.clientHeight > 0) ? canvas.clientHeight : (canvas ? parseFloat(canvas.style?.height) || canvas.height : 600)));
       ctx.save();
       ctx.globalAlpha = this.flashAlpha;
       ctx.fillStyle = this.flashColor;
-      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.fillRect(0, 0, logicalW, logicalH);
       ctx.restore();
     }
 
@@ -975,6 +1062,7 @@
 
       // 2. GPU Matrix-Scaled Floating Score Rendering (Zero Font Thrash & Zero save/restore Stack Copies)
       ctx.save();
+      this.scoreFont = `bold 20px ${resolveDisplayFontStack()}`;
       ctx.font = this.scoreFont;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1004,7 +1092,7 @@
       ctx.restore();
 
       // 3. Automatic Full-Screen Flash Overlay
-      if (this.flashAlpha > 0.005) {
+      if (!this._isReducedMotion() && this.flashAlpha > 0.005) {
         this.drawFlash(ctx);
       }
     }
@@ -1042,8 +1130,26 @@
       this.clearInputs();
       this.coyoteTimers = {};
     }
+
+    destroy() {
+      this.reset();
+      clearAllGlowSprites();
+      if (this._reducedMotionMql && this._onReducedMotionChange) {
+        try {
+          if (typeof this._reducedMotionMql.removeEventListener === 'function') {
+            this._reducedMotionMql.removeEventListener('change', this._onReducedMotionChange);
+          } else if (typeof this._reducedMotionMql.removeListener === 'function') {
+            this._reducedMotionMql.removeListener(this._onReducedMotionChange);
+          }
+        } catch (_) {}
+      }
+      this._reducedMotionMql = null;
+      this._onReducedMotionChange = null;
+    }
   }
 
+  NexoraJuiceEngine.__nexoraCanonical = true;
+  NexoraJuiceEngine.SquashStretch = SquashStretch;
   NexoraJuiceEngine.prototype.getGlowSprite = getJuiceGlowSprite;
   NexoraJuiceEngine.prototype.clearAllGlowSprites = clearAllGlowSprites;
 

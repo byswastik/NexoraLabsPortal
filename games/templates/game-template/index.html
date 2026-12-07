@@ -53,28 +53,28 @@
 
       if (window.NexoraSDK && typeof window.NexoraSDK.init === 'function') {
         window.NexoraSDK.init({ manualReady: true });
+        isMuted = !!window.NexoraSDK.isMuted;
       }
 
       function resize() {
         if (window.NexoraSDK && typeof window.NexoraSDK.setupCanvas === 'function') {
-          const metrics = window.NexoraSDK.setupCanvas(canvas, {
-            width: window.innerWidth,
-            height: window.innerHeight
-          });
+          const metrics = window.NexoraSDK.setupCanvas(canvas, { preserveCssSize: true });
           width = metrics.width;
           height = metrics.height;
         } else {
-          width = window.innerWidth;
-          height = window.innerHeight;
+          width = Math.max(1, canvas.clientWidth || window.innerWidth || 320);
+          height = Math.max(1, canvas.clientHeight || window.innerHeight || 240);
           canvas.width = width;
           canvas.height = height;
         }
       }
 
+      let stopResize = null;
       if (window.NexoraSDK && typeof window.NexoraSDK.observeResize === 'function') {
-        window.NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+        stopResize = window.NexoraSDK.observeResize(canvas, () => resize(), { target: document.body, preserveCssSize: true });
       } else {
         window.addEventListener('resize', resize, { passive: true });
+        stopResize = () => window.removeEventListener('resize', resize, { passive: true });
       }
       resize();
 
@@ -145,23 +145,39 @@
         }
       }
 
-      canvas.addEventListener('pointerdown', onPrimaryInput);
-      window.addEventListener('keydown', (e) => {
+      const onKeyDown = (e) => {
         if (e.code === 'Space' || e.code === 'Enter') {
           onPrimaryInput();
         } else if (e.code === 'KeyE' && isPlaying) {
           endRun();
         }
-      });
+      };
+
+      canvas.addEventListener('pointerdown', onPrimaryInput);
+      window.addEventListener('keydown', onKeyDown);
 
       if (window.NexoraSDK) {
-        window.NexoraSDK.onMute?.((muted) => { isMuted = !!muted; });
+        const handleMute = (muted) => { isMuted = !!muted; };
+        if (typeof window.NexoraSDK.onMuteChange === 'function') {
+          window.NexoraSDK.onMuteChange(handleMute);
+        } else if (typeof window.NexoraSDK.onMute === 'function') {
+          window.NexoraSDK.onMute(handleMute);
+        }
         window.NexoraSDK.onPause?.(() => { isPaused = true; });
         window.NexoraSDK.onResume?.(() => { isPaused = false; lastTime = null; });
         window.NexoraSDK.onRestart?.(() => { startRun(); });
         window.NexoraSDK.onDestroy?.(() => {
           isDestroyed = true;
-          if (rafId) cancelAnimationFrame(rafId);
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          canvas.removeEventListener('pointerdown', onPrimaryInput);
+          window.removeEventListener('keydown', onKeyDown);
+          if (typeof stopResize === 'function') {
+            stopResize();
+            stopResize = null;
+          }
         });
       }
 
