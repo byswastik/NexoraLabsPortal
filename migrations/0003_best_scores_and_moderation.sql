@@ -81,3 +81,18 @@ CREATE TABLE IF NOT EXISTS run_tokens (
 
 CREATE INDEX IF NOT EXISTS idx_run_tokens_started_at
   ON run_tokens (started_at);
+
+-- DOWN
+-- DROP INDEX IF EXISTS idx_run_tokens_started_at;
+-- DROP TABLE IF EXISTS run_tokens;
+-- DROP INDEX IF EXISTS idx_cartridge_reports_cartridge;
+-- DROP TABLE IF EXISTS cartridge_reports;
+-- DROP INDEX IF EXISTS idx_cartridges_status_created_at;
+-- ALTER TABLE cartridges DROP COLUMN status;
+-- DROP TRIGGER IF EXISTS trg_cartridges_after_delete;
+-- DROP TRIGGER IF EXISTS trg_cartridges_after_insert;
+-- DROP TABLE IF EXISTS meta_counters;
+-- DROP INDEX IF EXISTS idx_best_daily_scores_board;
+-- DROP TABLE IF EXISTS best_daily_scores;
+-- DROP INDEX IF EXISTS idx_best_scores_board;
+-- DROP TABLE IF EXISTS best_scores;

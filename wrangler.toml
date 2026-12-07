@@ -6,13 +6,19 @@ pages_build_output_dir = "dist"
 compatibility_date = "2025-11-01"
 
 # Cloudflare D1 Binding (shared across local Miniflare dev & production Pages)
-# Production provisioning checklist:
-#   1. npx wrangler d1 create nexoraplay-db
-#   2. Replace database_id below with the provisioned D1 UUID
-#   3. npx wrangler d1 migrations apply nexoraplay-db --remote
-#   4. npx wrangler pages secret put RUN_HMAC_SECRET
-#   5. npx wrangler pages secret put RATE_LIMIT_SALT
-# Local Miniflare dev:
+# Production provisioning checklist (ALL steps mandatory before deploying):
+#   1. Create D1 database:
+#        npx wrangler d1 create nexoraplay-db
+#   2. Replace placeholder database_id below with the real provisioned D1 UUID
+#   3. Apply all SQL migrations (0001..0004) remotely (use `-- DOWN` SQL comments to roll back):
+#        npx wrangler d1 migrations apply nexoraplay-db --remote
+#   4. Configure mandatory fail-closed edge secrets (endpoints return HTTP 503 if unset in prod):
+#        npx wrangler pages secret put RUN_HMAC_SECRET
+#        npx wrangler pages secret put RATE_LIMIT_SALT
+#   5. (Recommended anti-abuse) Bind Cloudflare Turnstile secret for /api/scores, /api/cart, /api/cart/report:
+#        npx wrangler pages secret put TURNSTILE_SECRET_KEY
+#
+# Local Miniflare dev (uses localhost dev fallback secrets unless RUN_HMAC_SECRET/RATE_LIMIT_SALT are set):
 #   npx wrangler d1 migrations apply nexoraplay-db --local
 #   npx wrangler pages dev dist
 [[d1_databases]]

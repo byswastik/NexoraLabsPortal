@@ -1,6 +1,6 @@
 /**
- * Shared Cloudflare Pages Edge Security, Origin, Rate-Limit, Streaming & Crypto Utilities
- * Used across `/api/scores`, `/api/leaderboard`, `/api/run/start`, `/api/cart/*`, and `/c/*`.
+ * Shared Cloudflare Pages Edge Security, Origin, Rate-Limit, Streaming, Cache, Turnstile & Crypto Utilities
+ * Used across `/api/scores`, `/api/leaderboard`, `/api/run/start`, `/api/cart/*`, `/api/privacy/delete`, and `/c/*`.
  */
 
 import catalogLimits from './catalog-limits.json' with { type: 'json' };
@@ -12,12 +12,27 @@ export const fallbackRateLimits = new Map();
 export const fallbackCartridges = new Map();
 export const fallbackCartridgeReports = new Map();
 export const fallbackRunTokens = new Map();
+export const fallbackScores = [];
+export const fallbackBestScores = new Map();
+export const fallbackBestDailyScores = new Map();
 
 export function resetAllEdgeFallbacksForTests() {
   fallbackRateLimits.clear();
   fallbackCartridges.clear();
   fallbackCartridgeReports.clear();
   fallbackRunTokens.clear();
+  fallbackScores.length = 0;
+  fallbackBestScores.clear();
+  fallbackBestDailyScores.clear();
+}
+
+export class EdgeSecretMissingError extends Error {
+  constructor(secretName) {
+    super(`Missing required edge secret: ${secretName}`);
+    this.name = 'EdgeSecretMissingError';
+    this.code = 'MISSING_EDGE_SECRET';
+    this.secretName = secretName;
+  }
 }
 
 export function isLocalHostname(hostname) {
@@ -25,15 +40,87 @@ export function isLocalHostname(hostname) {
   return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]';
 }
 
-export function getRateLimitSalt(env) {
-  const configured = typeof env?.RATE_LIMIT_SALT === 'string' ? env.RATE_LIMIT_SALT.trim() : '';
-  return configured || DEV_FALLBACK_RATE_SALT;
+/**
+ * Determines whether a request runs in production / Cloudflare edge mode where
+ * ephemeral hardcoded dev secrets MUST NOT be used.
+ */
+export function isProductionEdgeRequest(req, env = {}) {
+  if (env?.ALLOW_EPHEMERAL_FALLBACK === 'true') return false;
+  if (env?.CF_PAGES === '1' || env?.CF_PAGES === true) return true;
+  if (req?.headers?.get('CF-Connecting-IP')) return true;
+  if (req?.url) {
+    try {
+      const u = new URL(req.url);
+      return !isLocalHostname(u.hostname);
+    } catch (_) {
+      return true;
+    }
+  }
+  return false;
 }
 
-export function getClientIp(req) {
-  return req?.headers?.get('CF-Connecting-IP')
-    || req?.headers?.get('X-Forwarded-For')?.split(',')[0]?.trim()
-    || '127.0.0.1';
+export function getRateLimitSalt(env = {}, req = null) {
+  const configured = typeof env?.RATE_LIMIT_SALT === 'string' ? env.RATE_LIMIT_SALT.trim() : '';
+  if (configured) return configured;
+  if (isProductionEdgeRequest(req, env)) {
+    throw new EdgeSecretMissingError('RATE_LIMIT_SALT');
+  }
+  return DEV_FALLBACK_RATE_SALT;
+}
+
+export function getRunHmacSecret(env = {}, req = null) {
+  const configured = typeof env?.RUN_HMAC_SECRET === 'string' ? env.RUN_HMAC_SECRET.trim() : '';
+  if (configured) return configured;
+  if (isProductionEdgeRequest(req, env)) {
+    throw new EdgeSecretMissingError('RUN_HMAC_SECRET');
+  }
+  return DEV_FALLBACK_RUN_SECRET;
+}
+
+/**
+ * Fails closed with HTTP 503 `{ ok: false, fallback: true, error }` when required secrets
+ * are missing on production / non-local / CF edge requests.
+ */
+export function enforceEdgeSecrets(req, env = {}, { runHmac = false, rateSalt = false } = {}) {
+  try {
+    if (runHmac) getRunHmacSecret(env, req);
+    if (rateSalt) getRateLimitSalt(env, req);
+    return null;
+  } catch (err) {
+    if (err instanceof EdgeSecretMissingError) {
+      return jsonResponse(
+        {
+          ok: false,
+          fallback: true,
+          error: `Edge security secret ${err.secretName} is not configured.`
+        },
+        503
+      );
+    }
+    throw err;
+  }
+}
+
+/**
+ * Strictly prefers `CF-Connecting-IP`. Never trusts spoofable `X-Forwarded-For` on
+ * Cloudflare or non-local hosts.
+ */
+export function getClientIp(req, env = {}) {
+  const cfIp = req?.headers?.get('CF-Connecting-IP')?.trim();
+  if (cfIp) return cfIp;
+
+  let isLocalHost = false;
+  if (req?.url) {
+    try {
+      isLocalHost = isLocalHostname(new URL(req.url).hostname);
+    } catch (_) {}
+  }
+  const isCfPages = env?.CF_PAGES === '1' || env?.CF_PAGES === true;
+
+  if (!isCfPages && isLocalHost) {
+    return req?.headers?.get('X-Forwarded-For')?.split(',')[0]?.trim() || '127.0.0.1';
+  }
+  return '0.0.0.0';
 }
 
 /**
@@ -145,7 +232,7 @@ export function optionsPreflightResponse(req, env = {}, methods = 'POST, OPTIONS
     headers: {
       'Access-Control-Allow-Origin': allowedOrigin,
       'Access-Control-Allow-Methods': methods,
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, CF-Turnstile-Response, X-Turnstile-Token',
       Vary: 'Origin'
     }
   });
@@ -250,6 +337,77 @@ export function stripControlAndMarkup(raw) {
     .trim();
 }
 
+const CONFUSABLE_MAP = {
+  // Cyrillic & Greek homoglyphs
+  '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p', '\u0441': 'c',
+  '\u0445': 'x', '\u0443': 'y', '\u0456': 'i', '\u0455': 's', '\u043a': 'k',
+  '\u043c': 'm', '\u0442': 't', '\u057d': 's', '\u0578': 'n', '\u0570': 'h',
+  '\u0575': 'y', '\u057e': 'v', '\u0585': 'o', '\u0561': 'a', '\u0574': 'm',
+  '\u03b1': 'a', '\u03b5': 'e', '\u03bf': 'o', '\u03c1': 'p', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03c7': 'x',
+  // Leetspeak substitutions
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b',
+  '@': 'a', '$': 's', '!': 'i', '+': 't'
+};
+
+export const BLOCKED_NAME_RE = /\b(?:fuck(?:er|ing|ed|s)?|fvck(?:er|ing)?|phuck(?:er|ing)?|fack(?:er|ing|ed|s)?|fuk(?:er|ing|s)?|fck|fuq|shit(?:ty|ting|s)?|shyt|bitch(?:es|ing|y)?|cunt(?:s)?|nigg(?:er|ers|a|as|uh)|faggot(?:s)?|fag(?:s|got)?|kike(?:s)?|chink(?:s)?|spic(?:s)?|tranny|whore(?:s)?|slut(?:s|ty)?|slvt|rape(?:d|r|s|ist)?|nazi(?:s)?|hitler|porn(?:hub|o)?|xxx|cock(?:sucker|head|s)?|dick(?:head|s)?|pussy|penis|asshole(?:s)?|retard(?:ed|s)?|motherfucker(?:s)?|puta(?:s)?|mierda|pendejo|maricon|scheisse|arschloch|salope|connard|kurwa|blyat|suka)\b/i;
+
+const SEVERE_SUBSTRING_RE = /(?:fuck|fvck|phuck|nigger|nigga|faggot|bitch|whore|hitler|motherfucker|asshole|pornhub)/i;
+
+function collapseSpacedSingles(str) {
+  return str.replace(/(?:^| )([a-z](?: [a-z]){2,})(?= |$)/g, (_, seq) => ` ${seq.replace(/ /g, '')}`);
+}
+
+export function normalizeProfanityText(raw, { leetOneAsL = false } = {}) {
+  const base = String(raw || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  let mapped = '';
+  for (let i = 0; i < base.length; i++) {
+    const ch = base[i];
+    if (leetOneAsL && ch === '1') {
+      mapped += 'l';
+    } else {
+      mapped += CONFUSABLE_MAP[ch] || ch;
+    }
+  }
+  return mapped;
+}
+
+/**
+ * Detects obfuscated profanity across underscores, dots, dashes, spaces, repeated
+ * characters, unicode confusables, and leetspeak while avoiding Scunthorpe false positives.
+ */
+export function containsBlockedName(raw) {
+  const cleaned = stripControlAndMarkup(raw);
+  if (!cleaned) return false;
+  if (BLOCKED_NAME_RE.test(cleaned)) return true;
+
+  for (const leetOneAsL of [false, true]) {
+    const norm = normalizeProfanityText(cleaned, { leetOneAsL });
+
+    // Variant 1: Treat separators as spaces & collapse spaced single-letter runs (`f.u.c.k`, `f u c k`, `x_fuck_x`)
+    const spaced = collapseSpacedSingles(
+      norm.replace(/[._\-*+~'|/\\]+/g, ' ').replace(/\s+/g, ' ').trim()
+    ).trim();
+    if (BLOCKED_NAME_RE.test(spaced) || SEVERE_SUBSTRING_RE.test(spaced)) return true;
+
+    // Variant 2: Strip intra-word punctuation while preserving space boundaries (`f_u_c_k`, `f.u.c.k`, `s*h*1*t`)
+    const intraJoined = collapseSpacedSingles(
+      norm.replace(/[._\-*+~'|/\\]+/g, '').replace(/\s+/g, ' ').trim()
+    ).trim();
+    if (BLOCKED_NAME_RE.test(intraJoined) || SEVERE_SUBSTRING_RE.test(intraJoined)) return true;
+
+    // Variant 3: Collapse stretched letters (`fuuuuck` -> `fuck`, `shiiit` -> `shit`)
+    const squashed = intraJoined.replace(/([a-z])\1+/g, '$1');
+    if (BLOCKED_NAME_RE.test(squashed) || SEVERE_SUBSTRING_RE.test(squashed)) return true;
+  }
+
+  return false;
+}
+
 /**
  * Reads an HTTP request body strictly within `maxBytes` to prevent Worker isolate OOM DoS.
  * Rejects oversized `Content-Length` before touching the stream, and aborts streaming reads
@@ -311,8 +469,8 @@ export async function readBodyWithLimit(req, maxBytes) {
   };
 }
 
-export async function hashClientIp(ip, env = {}, { scope = 'ip', windowHour = null, includeHour = true } = {}) {
-  const salt = getRateLimitSalt(env);
+export async function hashClientIp(ip, env = {}, { scope = 'ip', windowHour = null, includeHour = true, req = null } = {}) {
+  const salt = getRateLimitSalt(env, req);
   const normalized = normalizeIpForRateLimit(ip);
   const material = includeHour
     ? `${salt}:${scope}:${normalized}:${windowHour}`
@@ -324,9 +482,9 @@ export async function hashClientIp(ip, env = {}, { scope = 'ip', windowHour = nu
  * Single-query atomic D1 rate limiter (`INSERT ... ON CONFLICT DO UPDATE ... WHERE count < ? RETURNING count`).
  * Eliminates check-then-increment race conditions in 1 SQL round-trip.
  */
-export async function checkAndIncrementRateLimit(db, ip, env = {}, { scope = 'score', maxPerHour = 20 } = {}) {
+export async function checkAndIncrementRateLimit(db, ip, env = {}, { scope = 'score', maxPerHour = 20, req = null } = {}) {
   const windowHour = Math.floor(Date.now() / 3600000);
-  const ipHash = await hashClientIp(ip, env, { scope, windowHour, includeHour: true });
+  const ipHash = await hashClientIp(ip, env, { scope, windowHour, includeHour: true, req });
   const rateKey = `${scope}:${ipHash}`;
 
   if (db) {
@@ -380,4 +538,154 @@ export async function checkAndIncrementRateLimit(db, ip, env = {}, { scope = 'sc
     remaining: Math.max(0, maxPerHour - nextCount),
     rateKey
   };
+}
+
+/**
+ * Returns Cloudflare `caches.default` (or test-injected `env.EDGE_CACHE`) when available.
+ */
+export function getEdgeCache(env = {}) {
+  if (env?.EDGE_CACHE && typeof env.EDGE_CACHE.match === 'function') {
+    return env.EDGE_CACHE;
+  }
+  if (typeof caches !== 'undefined' && caches?.default && typeof caches.default.match === 'function') {
+    return caches.default;
+  }
+  return null;
+}
+
+export async function matchEdgeCache(env, cacheKeyUrl) {
+  const cache = getEdgeCache(env);
+  if (!cache) return null;
+  try {
+    return (await cache.match(new Request(cacheKeyUrl, { method: 'GET' }))) || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export async function putEdgeCache(context, cacheKeyUrl, response) {
+  const cache = getEdgeCache(context?.env);
+  if (!cache || !response || response.status !== 200) return;
+  try {
+    await cache.put(new Request(cacheKeyUrl, { method: 'GET' }), response.clone());
+  } catch (_) {}
+}
+
+export async function purgeEdgeCacheUrls(env, urls = []) {
+  const cache = getEdgeCache(env);
+  if (!cache || !Array.isArray(urls) || urls.length === 0) return;
+  await Promise.all(
+    urls.map((u) => cache.delete(new Request(u, { method: 'GET' })).catch(() => false))
+  );
+}
+
+export function getLeaderboardCacheUrl(origin, gameId, scope = 'all', limitBucket = 10, utcDate = '') {
+  const normalizedScope = scope === 'daily' ? 'daily' : 'all';
+  const bucket = Number(limitBucket) > 10 ? 25 : 10;
+  const base = `${origin}/api/leaderboard?gameId=${encodeURIComponent(gameId)}&scope=${normalizedScope}&limit=${bucket}`;
+  if (normalizedScope === 'daily') {
+    const datePart = utcDate || new Date().toISOString().slice(0, 10);
+    return `${base}&date=${encodeURIComponent(datePart)}`;
+  }
+  return base;
+}
+
+export async function purgeLeaderboardCaches(env, origin, gameId, { includeAll = true, top10All = true, dailySeed = '', top10Daily = true } = {}) {
+  const urls = [];
+  if (includeAll) {
+    if (top10All) urls.push(getLeaderboardCacheUrl(origin, gameId, 'all', 10));
+    urls.push(getLeaderboardCacheUrl(origin, gameId, 'all', 25));
+  }
+  if (dailySeed) {
+    if (top10Daily) urls.push(getLeaderboardCacheUrl(origin, gameId, 'daily', 10, dailySeed));
+    urls.push(getLeaderboardCacheUrl(origin, gameId, 'daily', 25, dailySeed));
+  }
+  if (urls.length > 0) {
+    await purgeEdgeCacheUrls(env, urls);
+  }
+}
+
+export function getCartridgeCacheUrls(origin, cartridgeId) {
+  const encoded = encodeURIComponent(cartridgeId);
+  return {
+    apiUrl: `${origin}/api/cart/${encoded}`,
+    pageUrl: `${origin}/c/${encoded}`
+  };
+}
+
+/**
+ * Verifies Cloudflare Turnstile challenges whenever `env.TURNSTILE_SECRET_KEY` is bound.
+ * Cleanly skips when unset so unit tests and unconfigured local previews continue working.
+ */
+export async function verifyTurnstileChallenge(req, env = {}, parsedBody = null, clientIp = '') {
+  const secret = typeof env?.TURNSTILE_SECRET_KEY === 'string' ? env.TURNSTILE_SECRET_KEY.trim() : '';
+  if (!secret) {
+    return { ok: true, skipped: true };
+  }
+
+  const token = String(
+    parsedBody?.turnstileToken ??
+    parsedBody?.['cf-turnstile-response'] ??
+    req?.headers?.get('CF-Turnstile-Response') ??
+    req?.headers?.get('X-Turnstile-Token') ??
+    ''
+  ).trim();
+
+  if (!token || token.length < 10 || token.length > 2048) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Turnstile verification token is required.',
+      turnstileRequired: true
+    };
+  }
+
+  const fetchFn = typeof env?.TURNSTILE_FETCH === 'function'
+    ? env.TURNSTILE_FETCH
+    : (typeof fetch === 'function' ? fetch : null);
+  if (!fetchFn) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Turnstile verification runtime unavailable.'
+    };
+  }
+
+  const verifyUrl = typeof env?.TURNSTILE_VERIFY_URL === 'string' && env.TURNSTILE_VERIFY_URL.trim()
+    ? env.TURNSTILE_VERIFY_URL.trim()
+    : 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+  try {
+    const res = await fetchFn(verifyUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret,
+        response: token,
+        remoteip: clientIp || undefined
+      })
+    });
+    if (!res || !res.ok) {
+      return {
+        ok: false,
+        status: 503,
+        error: 'Turnstile verification service error.'
+      };
+    }
+    const outcome = await res.json();
+    if (!outcome || outcome.success !== true) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Turnstile human verification failed.'
+      };
+    }
+    return { ok: true, skipped: false };
+  } catch (_) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Unable to reach Turnstile verification service.'
+    };
+  }
 }

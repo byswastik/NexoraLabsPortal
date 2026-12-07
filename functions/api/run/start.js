@@ -1,18 +1,18 @@
 /**
  * Cloudflare Pages Function: `/api/run/start`
  *
- * Issues short-lived HMAC-SHA256 signed run tokens (`jti`, `gameId`, `deviceId`, `startedAt`)
- * persisted in Cloudflare D1 `run_tokens` for single-use score submission anti-cheat verification.
+ * Issues stateless short-lived HMAC-SHA256 signed time-windowed run tokens
+ * (`{ jti, gameId, deviceId, issuedAt, startedAt, expiresAt }`) with ZERO D1 writes
+ * and ZERO `cart_rate_limits` writes. Single-use `jti` anti-replay is enforced
+ * strictly on `POST /api/scores`.
  */
 
 import catalogLimits from '../../../shared/catalog-limits.json' with { type: 'json' };
 import {
-  DEV_FALLBACK_RUN_SECRET,
   bytesToBase64Url,
-  checkAndIncrementRateLimit,
   corsHeadersForOrigin,
-  fallbackRunTokens,
-  getClientIp,
+  enforceEdgeSecrets,
+  getRunHmacSecret,
   hmacSha256Base64Url,
   isAllowedOrigin,
   jsonResponse,
@@ -22,7 +22,6 @@ import {
 
 const DEVICE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const MAX_START_BODY_BYTES = 4096;
-const MAX_RUN_STARTS_PER_HOUR = Number(catalogLimits.maxRunStartsPerHour) || 60;
 const MAX_RUN_DURATION_MS = Number(catalogLimits.maxRunDurationMs) || 86400000;
 
 export async function onRequestOptions(context) {
@@ -37,6 +36,11 @@ export async function onRequestPost(context) {
 
   if (!isAllowedOrigin(req, env)) {
     return jsonResponse({ error: 'Origin not authorized for run token issuance.' }, 403);
+  }
+
+  const secretError = enforceEdgeSecrets(req, env, { runHmac: true });
+  if (secretError) {
+    return secretError;
   }
 
   if (!db && !allowFallback) {
@@ -79,84 +83,36 @@ export async function onRequestPost(context) {
     deviceId = `dev_${bytesToBase64Url(rnd)}`;
   }
 
-  const clientIp = getClientIp(req);
-  let rate;
-  try {
-    rate = await checkAndIncrementRateLimit(db, clientIp, env, {
-      scope: 'run',
-      maxPerHour: MAX_RUN_STARTS_PER_HOUR
-    });
-  } catch (_) {
-    return jsonResponse({ ok: false, fallback: true, error: 'Rate-limit storage unavailable.' }, 503);
-  }
-
-  if (!rate.allowed) {
-    return jsonResponse(
-      { error: `Rate limit exceeded (max ${MAX_RUN_STARTS_PER_HOUR} run starts per hour per IP).` },
-      429,
-      { 'Retry-After': '3600' }
-    );
-  }
-
   const jtiBytes = new Uint8Array(16);
   crypto.getRandomValues(jtiBytes);
   const jti = bytesToBase64Url(jtiBytes);
-  const startedAt = Date.now();
-  const expiresAt = startedAt + MAX_RUN_DURATION_MS;
+  const issuedAt = Date.now();
+  const expiresAt = issuedAt + MAX_RUN_DURATION_MS;
 
-  const secret = (typeof env?.RUN_HMAC_SECRET === 'string' && env.RUN_HMAC_SECRET.trim())
-    ? env.RUN_HMAC_SECRET.trim()
-    : DEV_FALLBACK_RUN_SECRET;
-
-  const payload = { jti, gameId, deviceId, startedAt };
+  const secret = getRunHmacSecret(env, req);
+  const payload = {
+    jti,
+    gameId,
+    deviceId,
+    issuedAt,
+    startedAt: issuedAt,
+    expiresAt
+  };
   const payloadB64Url = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const sigB64Url = await hmacSha256Base64Url(secret, payloadB64Url);
   const runToken = `${payloadB64Url}.${sigB64Url}`;
 
-  if (db) {
-    try {
-      if (Math.random() < 0.05) {
-        db.prepare('DELETE FROM run_tokens WHERE started_at < ?')
-          .bind(startedAt - MAX_RUN_DURATION_MS)
-          .run()
-          .catch(() => {});
-      }
-      await db
-        .prepare('INSERT INTO run_tokens (jti, game_id, device_id, started_at, used_at) VALUES (?, ?, ?, ?, NULL)')
-        .bind(jti, gameId, deviceId, startedAt)
-        .run();
-    } catch (err) {
-      if (!allowFallback) {
-        return jsonResponse(
-          { ok: false, fallback: true, error: 'Unable to issue run token in edge storage.' },
-          503
-        );
-      }
-    }
-  } else {
-    fallbackRunTokens.set(jti, {
-      jti,
-      game_id: gameId,
-      device_id: deviceId,
-      started_at: startedAt,
-      used_at: null
-    });
-    if (fallbackRunTokens.size > 1024) {
-      const oldestKey = fallbackRunTokens.keys().next().value;
-      fallbackRunTokens.delete(oldestKey);
-    }
-  }
-
   return jsonResponse(
     {
       ok: true,
+      stateless: true,
       runToken,
       jti,
       gameId,
       deviceId,
-      startedAt,
-      expiresAt,
-      remainingStartsThisHour: rate.remaining
+      issuedAt,
+      startedAt: issuedAt,
+      expiresAt
     },
     200,
     corsHeadersForOrigin(req, env)

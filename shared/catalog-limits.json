@@ -4,6 +4,10 @@
   "maxRunDurationMs": 86400000,
   "maxScoreSubmissionsPerHour": 20,
   "maxRunStartsPerHour": 60,
+  "scoreRetentionDays": 30,
+  "leaderboardCacheTtlSeconds": 45,
+  "cartridgeCacheTtlSeconds": 300,
+  "reportQuarantineThreshold": 5,
   "defaultMaxScore": 1000000,
   "defaultMaxPps": 1000,
   "allowedOrigins": [

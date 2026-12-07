@@ -2,19 +2,29 @@
  * Cloudflare Pages Function: `/c/[[id]]`
  *
  * Serves the SPA shell for active `/c/:id` shared AI cartridges while injecting dynamic
- * `<title>`, OpenGraph, Twitter Card, and `noindex, nofollow` metadata from Cloudflare D1.
+ * `<title>`, OpenGraph, Twitter Card, and `noindex, nofollow` metadata from Cloudflare D1,
+ * cached in `caches.default` (300s TTL, zero `stale-while-revalidate`, immediately purged on quarantine).
  * Returns HTTP 404 + `X-Robots-Tag: noindex, nofollow` + strict CSP for malformed, missing,
  * or quarantined cartridge IDs.
  */
 
-import { extractRouteIdParam, fallbackCartridges } from '../../shared/edge-security.js';
+import catalogLimits from '../../shared/catalog-limits.json' with { type: 'json' };
+import {
+  extractRouteIdParam,
+  fallbackCartridges,
+  getCartridgeCacheUrls,
+  matchEdgeCache,
+  putEdgeCache
+} from '../../shared/edge-security.js';
 
 const VALID_ID_RE = /^[a-zA-Z0-9_-]{6,32}$/;
+const CARTRIDGE_TTL_SECONDS = Number(catalogLimits.cartridgeCacheTtlSeconds) || 300;
+export const CARTRIDGE_PAGE_CACHE_CONTROL = `public, max-age=${CARTRIDGE_TTL_SECONDS}, s-maxage=${CARTRIDGE_TTL_SECONDS}`;
 
 export const CARTRIDGE_SHELL_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
   "font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; " +
-  "frame-src 'self'; connect-src 'self'; worker-src 'self' blob:; " +
+  "frame-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; " +
   "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';";
 
 function buildSecurityHeaders(cacheControl) {
@@ -107,6 +117,17 @@ export async function onRequestGet(context) {
     );
   }
 
+  const { pageUrl } = getCartridgeCacheUrls(reqUrl.origin, id);
+  if (db) {
+    const cached = await matchEdgeCache(env, pageUrl);
+    if (cached) {
+      const headers = new Headers(cached.headers);
+      headers.set('Cache-Control', CARTRIDGE_PAGE_CACHE_CONTROL);
+      headers.set('X-Cache', 'HIT');
+      return new Response(cached.body, { status: cached.status, headers });
+    }
+  }
+
   let row = null;
   if (db) {
     try {
@@ -156,8 +177,10 @@ export async function onRequestGet(context) {
   const title = `${cleanTitle} by ${cleanAuthor} | NexoraPlay AI Game Deck`;
   const description = `Play "${cleanTitle}" by ${cleanAuthor} instantly on NexoraPlay inside a private offline sandbox.`;
   const canonicalUrl = `${reqUrl.origin}${reqUrl.pathname}`;
-  const secHeaders = buildSecurityHeaders('public, max-age=60, stale-while-revalidate=600');
+  const cacheControl = db ? CARTRIDGE_PAGE_CACHE_CONTROL : 'no-store';
+  const secHeaders = buildSecurityHeaders(cacheControl);
 
+  let finalResponse;
   if (typeof HTMLRewriter === 'function') {
     let sawRobotsMeta = false;
     const rewritten = new HTMLRewriter()
@@ -210,31 +233,39 @@ export async function onRequestGet(context) {
     for (const [k, v] of Object.entries(secHeaders)) {
       headers.set(k, v);
     }
-    return new Response(rewritten.body, { status: rewritten.status, headers });
-  }
-
-  let html = await assetRes.text();
-  const safeTitle = escapeHtmlAttr(title);
-  const safeDesc = escapeHtmlAttr(description);
-  const safeUrl = escapeHtmlAttr(canonicalUrl);
-  html = html
-    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
-    .replace(/<meta\s+name="description"\s+content="[^"]*"/i, `<meta name="description" content="${safeDesc}"`)
-    .replace(/<meta\s+property="og:title"\s+content="[^"]*"/i, `<meta property="og:title" content="${safeTitle}"`)
-    .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"/i, `<meta name="twitter:title" content="${safeTitle}"`)
-    .replace(/<meta\s+property="og:description"\s+content="[^"]*"/i, `<meta property="og:description" content="${safeDesc}"`)
-    .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"/i, `<meta name="twitter:description" content="${safeDesc}"`)
-    .replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, `<meta property="og:url" content="${safeUrl}"`)
-    .replace(/<meta\s+name="twitter:url"\s+content="[^"]*"/i, `<meta name="twitter:url" content="${safeUrl}"`);
-
-  if (/<meta\s+name="robots"\s+content="[^"]*"/i.test(html)) {
-    html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"/i, '<meta name="robots" content="noindex, nofollow"');
+    finalResponse = new Response(rewritten.body, { status: rewritten.status, headers });
   } else {
-    html = html.replace(/<\/head>/i, '  <meta name="robots" content="noindex, nofollow">\n</head>');
+    let html = await assetRes.text();
+    const safeTitle = escapeHtmlAttr(title);
+    const safeDesc = escapeHtmlAttr(description);
+    const safeUrl = escapeHtmlAttr(canonicalUrl);
+    html = html
+      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+      .replace(/<meta\s+name="description"\s+content="[^"]*"/i, `<meta name="description" content="${safeDesc}"`)
+      .replace(/<meta\s+property="og:title"\s+content="[^"]*"/i, `<meta property="og:title" content="${safeTitle}"`)
+      .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"/i, `<meta name="twitter:title" content="${safeTitle}"`)
+      .replace(/<meta\s+property="og:description"\s+content="[^"]*"/i, `<meta property="og:description" content="${safeDesc}"`)
+      .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"/i, `<meta name="twitter:description" content="${safeDesc}"`)
+      .replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, `<meta property="og:url" content="${safeUrl}"`)
+      .replace(/<meta\s+name="twitter:url"\s+content="[^"]*"/i, `<meta name="twitter:url" content="${safeUrl}"`);
+
+    if (/<meta\s+name="robots"\s+content="[^"]*"/i.test(html)) {
+      html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"/i, '<meta name="robots" content="noindex, nofollow"');
+    } else {
+      html = html.replace(/<\/head>/i, '  <meta name="robots" content="noindex, nofollow">\n</head>');
+    }
+
+    finalResponse = new Response(html, {
+      status: 200,
+      headers: secHeaders
+    });
   }
 
-  return new Response(html, {
-    status: 200,
-    headers: secHeaders
-  });
+  if (db && finalResponse.status === 200) {
+    await putEdgeCache(context, pageUrl, finalResponse);
+  }
+
+  const outHeaders = new Headers(finalResponse.headers);
+  outHeaders.set('X-Cache', db ? 'MISS' : 'BYPASS');
+  return new Response(finalResponse.body, { status: finalResponse.status, headers: outHeaders });
 }

@@ -2,32 +2,41 @@
  * Cloudflare Pages Function: `/api/scores`
  *
  * Hardened Edge D1 Score Submission Endpoint ($0.00 Forever Tier):
- *  - POST /api/scores : Enforces honest 503 when DB is unbound, strict Origin validation,
- *                       streaming 8 KB body limit, single-source `shared/catalog-limits.json`
- *                       ceilings + per-game maxPps, mandatory `durationMs` (1500..86400000),
- *                       HMAC `runToken` verification & single-use replay protection when
- *                       `RUN_HMAC_SECRET` is configured (or when a token is provided),
- *                       atomic single-query D1 rate limiting (20/hr/IP with IPv6 /64 & salted hash),
- *                       `deviceId` identity upsert into `best_scores` (+ `best_daily_scores`)
- *                       with exact `achieved_at` tiebreak, and backwards-compatible `scores` insert.
+ *  - Fail-closed HTTP 503 when D1 or required edge secrets (`RUN_HMAC_SECRET`, `RATE_LIMIT_SALT`)
+ *    are unset on Cloudflare / non-local hosts (local dev / `ALLOW_EPHEMERAL_FALLBACK=true` preserved).
+ *  - Optional Cloudflare Turnstile human check whenever `env.TURNSTILE_SECRET_KEY` is bound.
+ *  - Verifies stateless HMAC `runToken` (`{ jti, gameId, deviceId, issuedAt }`) and enforces
+ *    single-use `jti` anti-replay inside D1 `run_tokens` strictly at score submission time.
+ *  - Leetspeak/homoglyph/separator-normalized profanity filter for Kid-Safe leaderboards.
+ *  - Atomic single-query D1 rate limiting (20/hr/IP, IPv6 /64 normalized), periodic 30-day
+ *    `scores` retention pruning, and immediate `caches.default` purge when Top 10/25 changes.
  */
 
 import catalogLimits from '../../shared/catalog-limits.json' with { type: 'json' };
 import {
-  DEV_FALLBACK_RUN_SECRET,
+  BLOCKED_NAME_RE,
   base64UrlToBytes,
   checkAndIncrementRateLimit,
+  containsBlockedName,
   corsHeadersForOrigin,
+  enforceEdgeSecrets,
+  fallbackBestDailyScores,
+  fallbackBestScores,
   fallbackRunTokens,
+  fallbackScores,
   getClientIp,
+  getRunHmacSecret,
   hashClientIp,
   isAllowedOrigin,
+  isProductionEdgeRequest,
   jsonResponse,
   optionsPreflightResponse,
+  purgeLeaderboardCaches,
   readBodyWithLimit,
   resetAllEdgeFallbacksForTests,
   stripControlAndMarkup,
-  verifyHmacSha256Base64Url
+  verifyHmacSha256Base64Url,
+  verifyTurnstileChallenge
 } from '../../shared/edge-security.js';
 
 export const CATALOG_LIMITS = catalogLimits;
@@ -35,10 +44,14 @@ export const MAX_SCORE_SUBMISSIONS_PER_HOUR = Number(catalogLimits.maxScoreSubmi
 export const MAX_SCORE_VALUE = Number(catalogLimits.defaultMaxScore) || 1000000;
 export const MIN_DURATION_MS_FOR_SCORE = Number(catalogLimits.minRunDurationMs) || 1500;
 export const MAX_DURATION_MS_FOR_SCORE = Number(catalogLimits.maxRunDurationMs) || 86400000;
+export const SCORE_RETENTION_DAYS = Number(catalogLimits.scoreRetentionDays) || 30;
+const SCORE_RETENTION_MS = SCORE_RETENTION_DAYS * 86400000;
 const MAX_REQUEST_BODY_BYTES = 8 * 1024;
 const DEFAULT_MAX_PPS = Number(catalogLimits.defaultMaxPps) || 1000;
 const DEVICE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const JTI_RE = /^[A-Za-z0-9_-]{12,64}$/;
+
+export { BLOCKED_NAME_RE };
 
 export const GAME_SCORE_CEILINGS = Object.freeze(
   Object.fromEntries(
@@ -47,18 +60,14 @@ export const GAME_SCORE_CEILINGS = Object.freeze(
 );
 
 export const GAME_MAX_PPS = Object.freeze(
-  Object.fromEntries(
-    Object.entries(catalogLimits.games || {}).map(([id, cfg]) => [id, Number(cfg.maxPps) || DEFAULT_MAX_PPS])
-  )
+  Object.entries(catalogLimits.games || {}).map(([id, cfg]) => [id, Number(cfg.maxPps) || DEFAULT_MAX_PPS])
 );
-
-const BLOCKED_NAME_RE = /\b(?:fuck|shit|bitch|cunt|nigg(?:er|a)|faggot|kike|chink|spic|tranny|whore|slut|rape|nazi|hitler|porn|xxx)\b/i;
 
 export function sanitizePlayerName(raw) {
   if (typeof raw !== 'string') return '';
   const cleaned = stripControlAndMarkup(raw).slice(0, 24);
   if (!cleaned) return '';
-  if (BLOCKED_NAME_RE.test(cleaned)) return 'Player';
+  if (containsBlockedName(cleaned)) return 'Player';
   return cleaned;
 }
 
@@ -112,9 +121,10 @@ async function verifyRunTokenEnvelope(rawToken, secret, expectedGameId, explicit
   const jti = typeof payload?.jti === 'string' ? payload.jti : '';
   const tokGameId = typeof payload?.gameId === 'string' ? payload.gameId : '';
   const tokDeviceId = typeof payload?.deviceId === 'string' ? payload.deviceId : '';
-  const startedAt = Number(payload?.startedAt);
+  const issuedAt = Number(payload?.issuedAt ?? payload?.startedAt);
+  const explicitExpiresAt = payload?.expiresAt !== undefined ? Number(payload.expiresAt) : null;
 
-  if (!JTI_RE.test(jti) || tokGameId !== expectedGameId || !DEVICE_ID_RE.test(tokDeviceId) || !Number.isFinite(startedAt)) {
+  if (!JTI_RE.test(jti) || tokGameId !== expectedGameId || !DEVICE_ID_RE.test(tokDeviceId) || !Number.isFinite(issuedAt)) {
     return { valid: false, status: 403, error: 'runToken scope mismatch.' };
   }
   if (explicitDeviceId && explicitDeviceId !== tokDeviceId) {
@@ -122,11 +132,14 @@ async function verifyRunTokenEnvelope(rawToken, secret, expectedGameId, explicit
   }
 
   const now = Date.now();
-  if (startedAt > now + 5000) {
+  if (issuedAt > now + 5000) {
     return { valid: false, status: 401, error: 'runToken timestamp is in the future.' };
   }
+  if (explicitExpiresAt !== null && (!Number.isFinite(explicitExpiresAt) || now > explicitExpiresAt)) {
+    return { valid: false, status: 401, error: 'runToken has expired.' };
+  }
 
-  const serverElapsedMs = now - startedAt;
+  const serverElapsedMs = now - issuedAt;
   if (serverElapsedMs < MIN_DURATION_MS_FOR_SCORE) {
     return { valid: false, status: 400, error: 'Run completed faster than server minimum duration.' };
   }
@@ -142,9 +155,84 @@ async function verifyRunTokenEnvelope(rawToken, secret, expectedGameId, explicit
     valid: true,
     jti,
     deviceId: tokDeviceId,
-    startedAt,
+    startedAt: issuedAt,
     serverElapsedMs
   };
+}
+
+/**
+ * Periodically prunes raw `scores` rows older than 30 days and expired `run_tokens`
+ * while preserving materialized `best_scores` and `best_daily_scores`.
+ */
+export async function pruneExpiredScoreData(db, nowMs = Date.now()) {
+  if (!db) return { prunedScores: 0, prunedTokens: 0 };
+  const scoreCutoff = nowMs - SCORE_RETENTION_MS;
+  const tokenCutoff = nowMs - MAX_DURATION_MS_FOR_SCORE - 60000;
+  let prunedScores = 0;
+  let prunedTokens = 0;
+
+  try {
+    const scoreRes = await db.prepare('DELETE FROM scores WHERE created_at < ?').bind(scoreCutoff).run();
+    prunedScores = Number(scoreRes?.meta?.changes || 0);
+  } catch (_) {}
+
+  try {
+    const tokRes = await db.prepare('DELETE FROM run_tokens WHERE started_at < ?').bind(tokenCutoff).run();
+    prunedTokens = Number(tokRes?.meta?.changes || 0);
+  } catch (_) {}
+
+  return { prunedScores, prunedTokens };
+}
+
+async function invalidateLeaderboardCachesIfRanked(db, env, reqUrlOrigin, gameId, seed, deviceId) {
+  if (!db) return;
+  let top10All = false;
+  let top25All = false;
+  let top10Daily = false;
+  let top25Daily = false;
+
+  try {
+    const allRes = await db
+      .prepare('SELECT device_id FROM best_scores WHERE game_id = ? ORDER BY score DESC, achieved_at ASC LIMIT 25')
+      .bind(gameId)
+      .all();
+    const allRows = Array.isArray(allRes?.results) ? allRes.results : [];
+    const idxAll = allRows.findIndex(r => r.device_id === deviceId);
+    if (idxAll !== -1) {
+      top25All = true;
+      top10All = idxAll < 10;
+    }
+  } catch (_) {
+    top10All = true;
+    top25All = true;
+  }
+
+  if (seed) {
+    try {
+      const dailyRes = await db
+        .prepare('SELECT device_id FROM best_daily_scores WHERE game_id = ? AND seed = ? ORDER BY score DESC, achieved_at ASC LIMIT 25')
+        .bind(gameId, seed)
+        .all();
+      const dailyRows = Array.isArray(dailyRes?.results) ? dailyRes.results : [];
+      const idxDaily = dailyRows.findIndex(r => r.device_id === deviceId);
+      if (idxDaily !== -1) {
+        top25Daily = true;
+        top10Daily = idxDaily < 10;
+      }
+    } catch (_) {
+      top10Daily = true;
+      top25Daily = true;
+    }
+  }
+
+  if (top25All || top25Daily) {
+    await purgeLeaderboardCaches(env, reqUrlOrigin, gameId, {
+      includeAll: top25All,
+      top10All,
+      dailySeed: top25Daily ? seed : '',
+      top10Daily
+    });
+  }
 }
 
 export async function onRequestOptions(context) {
@@ -159,6 +247,11 @@ export async function onRequestPost(context) {
 
   if (!isAllowedOrigin(req, env)) {
     return jsonResponse({ error: 'Origin not authorized for score submission.' }, 403);
+  }
+
+  const secretError = enforceEdgeSecrets(req, env, { runHmac: true, rateSalt: true });
+  if (secretError) {
+    return secretError;
   }
 
   if (!db && !allowFallback) {
@@ -242,15 +335,29 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: deviceCheck.error }, 400);
   }
 
+  const clientIp = getClientIp(req, env);
+  const turnstile = await verifyTurnstileChallenge(req, env, parsed, clientIp);
+  if (!turnstile.ok) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: turnstile.error,
+        ...(turnstile.turnstileRequired ? { turnstileRequired: true } : {})
+      },
+      turnstile.status
+    );
+  }
+
   const configuredRunSecret = typeof env?.RUN_HMAC_SECRET === 'string' ? env.RUN_HMAC_SECRET.trim() : '';
+  const isProd = isProductionEdgeRequest(req, env);
   const hasRunToken = parsed.runToken !== undefined && parsed.runToken !== null && parsed.runToken !== '';
-  if (configuredRunSecret && !hasRunToken) {
+  if ((configuredRunSecret || isProd) && !hasRunToken) {
     return jsonResponse({ error: 'Missing required runToken.' }, 401);
   }
 
   let verifiedRun = null;
   if (hasRunToken) {
-    const activeSecret = configuredRunSecret || DEV_FALLBACK_RUN_SECRET;
+    const activeSecret = getRunHmacSecret(env, req);
     verifiedRun = await verifyRunTokenEnvelope(
       parsed.runToken,
       activeSecret,
@@ -278,12 +385,12 @@ export async function onRequestPost(context) {
   }
   metadataObj.durationMs = durationMs;
 
-  const clientIp = getClientIp(req);
   let rate;
   try {
     rate = await checkAndIncrementRateLimit(db, clientIp, env, {
       scope: 'score',
-      maxPerHour: MAX_SCORE_SUBMISSIONS_PER_HOUR
+      maxPerHour: MAX_SCORE_SUBMISSIONS_PER_HOUR,
+      req
     });
   } catch (_) {
     return jsonResponse(
@@ -304,7 +411,8 @@ export async function onRequestPost(context) {
   if (!deviceId) {
     const legacyHash = await hashClientIp(`${clientIp}:${playerName.toLowerCase()}`, env, {
       scope: 'device',
-      includeHour: false
+      includeHour: false,
+      req
     });
     deviceId = `legacy_${legacyHash.slice(0, 20)}`;
   }
@@ -316,11 +424,15 @@ export async function onRequestPost(context) {
       try {
         const claimed = await db
           .prepare(
-            'UPDATE run_tokens SET used_at = ? ' +
-            'WHERE jti = ? AND game_id = ? AND device_id = ? AND used_at IS NULL ' +
+            'INSERT INTO run_tokens (jti, game_id, device_id, started_at, used_at) ' +
+            'VALUES (?, ?, ?, ?, ?) ' +
+            'ON CONFLICT(jti) DO UPDATE SET used_at = excluded.used_at ' +
+            'WHERE run_tokens.used_at IS NULL ' +
+            'AND run_tokens.game_id = excluded.game_id ' +
+            'AND run_tokens.device_id = excluded.device_id ' +
             'RETURNING jti'
           )
-          .bind(createdAt, verifiedRun.jti, gameId, verifiedRun.deviceId)
+          .bind(verifiedRun.jti, gameId, verifiedRun.deviceId, verifiedRun.startedAt, createdAt)
           .first();
         if (!claimed || !claimed.jti) {
           return jsonResponse({ error: 'runToken has already been redeemed or was not issued.' }, 409);
@@ -330,15 +442,20 @@ export async function onRequestPost(context) {
       }
     } else {
       const memTok = fallbackRunTokens.get(verifiedRun.jti);
-      if (
-        !memTok ||
-        memTok.used_at !== null ||
-        memTok.game_id !== gameId ||
-        memTok.device_id !== verifiedRun.deviceId
-      ) {
+      if (memTok && (memTok.used_at !== null || memTok.game_id !== gameId || memTok.device_id !== verifiedRun.deviceId)) {
         return jsonResponse({ error: 'runToken has already been redeemed or was not issued.' }, 409);
       }
-      memTok.used_at = createdAt;
+      fallbackRunTokens.set(verifiedRun.jti, {
+        jti: verifiedRun.jti,
+        game_id: gameId,
+        device_id: verifiedRun.deviceId,
+        started_at: verifiedRun.startedAt,
+        used_at: createdAt
+      });
+      if (fallbackRunTokens.size > 1024) {
+        const oldestKey = fallbackRunTokens.keys().next().value;
+        fallbackRunTokens.delete(oldestKey);
+      }
     }
   }
 
@@ -350,9 +467,9 @@ export async function onRequestPost(context) {
       const stmts = [
         db
           .prepare(
-            'INSERT INTO scores (game_id, player_name, score, seed, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO scores (game_id, device_id, player_name, score, seed, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
           )
-          .bind(gameId, playerName, score, seed, metadataJson, createdAt),
+          .bind(gameId, deviceId, playerName, score, seed, metadataJson, createdAt),
         db
           .prepare(
             'INSERT INTO best_scores (game_id, device_id, player_name, score, seed, achieved_at) ' +
@@ -391,6 +508,13 @@ export async function onRequestPost(context) {
         }
       }
       saved = 'd1';
+
+      if (Math.random() < 0.05) {
+        pruneExpiredScoreData(db, createdAt).catch(() => {});
+      }
+
+      const reqOrigin = new URL(req.url).origin;
+      await invalidateLeaderboardCachesIfRanked(db, env, reqOrigin, gameId, seed, deviceId);
     } catch (err) {
       console.error(JSON.stringify({
         level: 'error',
@@ -405,6 +529,20 @@ export async function onRequestPost(context) {
         );
       }
       saved = 'ephemeral-fallback';
+    }
+  } else {
+    fallbackScores.push({ game_id: gameId, device_id: deviceId, player_name: playerName, score, seed, created_at: createdAt });
+    const bestKey = `${gameId}:${deviceId}`;
+    const prevBest = fallbackBestScores.get(bestKey);
+    if (!prevBest || score > prevBest.score) {
+      fallbackBestScores.set(bestKey, { game_id: gameId, device_id: deviceId, player_name: playerName, score, seed, achieved_at: createdAt });
+    }
+    if (seed) {
+      const dailyKey = `${gameId}:${seed}:${deviceId}`;
+      const prevDaily = fallbackBestDailyScores.get(dailyKey);
+      if (!prevDaily || score > prevDaily.score) {
+        fallbackBestDailyScores.set(dailyKey, { game_id: gameId, seed, device_id: deviceId, player_name: playerName, score, achieved_at: createdAt });
+      }
     }
   }
 

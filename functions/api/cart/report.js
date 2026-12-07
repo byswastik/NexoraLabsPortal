@@ -1,28 +1,38 @@
 /**
  * Cloudflare Pages Function: `/api/cart/report`
  *
- * Community Moderation & Automated Quarantine Endpoint:
- *  - POST /api/cart/report : Accepts `{ cartridgeId, reason }`, records salted, IPv6-/64-normalized
- *                            unique reporter hash in `cartridge_reports`, and automatically sets
- *                            `cartridges.status = 'quarantined'` once 3 unique reporter IP hashes
- *                            flag the cartridge.
+ * Two-Stage Community Moderation & Review Queue Endpoint:
+ *  - Stage 1 (>= 3 unique reporter IP hashes): Enqueues cartridge in `cartridge_review_queue`
+ *            (`status = 'review'`) while keeping the cartridge active (prevents 3-IP censorship).
+ *  - Stage 2 (>= 5 unique reporter IP hashes): Transitions `cartridges.status = 'quarantined'`,
+ *            updates `cartridge_review_queue` to `'quarantined'`, and immediately purges
+ *            `caches.default` for `/api/cart/:id` and `/c/:id`.
+ *  - Enforces fail-closed 503 when D1 or `RATE_LIMIT_SALT` is unset on Cloudflare/non-local hosts,
+ *    optional Cloudflare Turnstile verification when `env.TURNSTILE_SECRET_KEY` is bound, and
+ *    IPv6 /64 normalized salted IP deduplication.
  */
 
+import catalogLimits from '../../../shared/catalog-limits.json' with { type: 'json' };
 import {
   checkAndIncrementRateLimit,
   corsHeadersForOrigin,
+  enforceEdgeSecrets,
   fallbackCartridgeReports,
   fallbackCartridges,
+  getCartridgeCacheUrls,
   getClientIp,
   hashClientIp,
   isAllowedOrigin,
   jsonResponse,
   optionsPreflightResponse,
+  purgeEdgeCacheUrls,
   readBodyWithLimit,
-  stripControlAndMarkup
+  stripControlAndMarkup,
+  verifyTurnstileChallenge
 } from '../../../shared/edge-security.js';
 
-export const REPORT_QUARANTINE_THRESHOLD = 3;
+export const REPORT_REVIEW_THRESHOLD = 3;
+export const REPORT_QUARANTINE_THRESHOLD = Number(catalogLimits.reportQuarantineThreshold) || 5;
 export const MAX_REPORTS_PER_HOUR = 15;
 const MAX_REPORT_BODY_BYTES = 4096;
 const VALID_ID_RE = /^[a-zA-Z0-9_-]{6,32}$/;
@@ -39,6 +49,27 @@ export async function onRequestGet() {
   );
 }
 
+async function upsertReviewQueue(db, cartridgeId, uniqueReports, queueStatus, reason, timestamp) {
+  try {
+    await db
+      .prepare(
+        'INSERT INTO cartridge_review_queue (cartridge_id, report_count, status, latest_reason, flagged_at, updated_at) ' +
+        'VALUES (?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(cartridge_id) DO UPDATE SET ' +
+        'report_count = excluded.report_count, ' +
+        'status = excluded.status, ' +
+        'latest_reason = excluded.latest_reason, ' +
+        'updated_at = excluded.updated_at'
+      )
+      .bind(cartridgeId, uniqueReports, queueStatus, reason, timestamp, timestamp)
+      .run();
+  } catch (err) {
+    if (!String(err?.message || '').toLowerCase().includes('no such table')) {
+      throw err;
+    }
+  }
+}
+
 export async function onRequestPost(context) {
   const req = context.request;
   const env = context?.env || {};
@@ -47,6 +78,11 @@ export async function onRequestPost(context) {
 
   if (!isAllowedOrigin(req, env)) {
     return jsonResponse({ error: 'Cross-origin cartridge reports are not permitted.' }, 403);
+  }
+
+  const secretError = enforceEdgeSecrets(req, env, { rateSalt: true });
+  if (secretError) {
+    return secretError;
   }
 
   if (!db && !allowFallback) {
@@ -78,13 +114,26 @@ export async function onRequestPost(context) {
   }
 
   const reason = stripControlAndMarkup(parsed.reason || 'Abuse or policy report').slice(0, 200) || 'Abuse report';
-  const clientIp = getClientIp(req);
+  const clientIp = getClientIp(req, env);
+
+  const turnstile = await verifyTurnstileChallenge(req, env, parsed, clientIp);
+  if (!turnstile.ok) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: turnstile.error,
+        ...(turnstile.turnstileRequired ? { turnstileRequired: true } : {})
+      },
+      turnstile.status
+    );
+  }
 
   let rate;
   try {
     rate = await checkAndIncrementRateLimit(db, clientIp, env, {
       scope: 'report',
-      maxPerHour: MAX_REPORTS_PER_HOUR
+      maxPerHour: MAX_REPORTS_PER_HOUR,
+      req
     });
   } catch (_) {
     return jsonResponse({ ok: false, fallback: true, error: 'Rate-limit storage unavailable.' }, 503);
@@ -101,9 +150,11 @@ export async function onRequestPost(context) {
   // Time-invariant salted IP hash ensures the same IP/subnet cannot report the same cartridge multiple times
   const reporterIpHash = await hashClientIp(clientIp, env, {
     scope: 'reporter',
-    includeHour: false
+    includeHour: false,
+    req
   });
   const createdAt = Date.now();
+  const reqOrigin = new URL(req.url).origin;
 
   if (db) {
     try {
@@ -129,12 +180,26 @@ export async function onRequestPost(context) {
       const uniqueReports = Number(countRow?.cnt || 0);
 
       let status = target.status || 'active';
-      if (uniqueReports >= REPORT_QUARANTINE_THRESHOLD && status === 'active') {
-        await db
-          .prepare("UPDATE cartridges SET status = 'quarantined' WHERE id = ? AND status = 'active'")
-          .bind(cartridgeId)
-          .run();
-        status = 'quarantined';
+      let reviewQueued = false;
+      let queueStatus = null;
+
+      if (uniqueReports >= REPORT_QUARANTINE_THRESHOLD) {
+        if (status === 'active') {
+          await db
+            .prepare("UPDATE cartridges SET status = 'quarantined' WHERE id = ? AND status = 'active'")
+            .bind(cartridgeId)
+            .run();
+          status = 'quarantined';
+        }
+        queueStatus = status === 'quarantined' ? 'quarantined' : status;
+        reviewQueued = true;
+        await upsertReviewQueue(db, cartridgeId, uniqueReports, queueStatus, reason, createdAt);
+        const { apiUrl, pageUrl } = getCartridgeCacheUrls(reqOrigin, cartridgeId);
+        await purgeEdgeCacheUrls(env, [apiUrl, pageUrl]);
+      } else if (uniqueReports >= REPORT_REVIEW_THRESHOLD) {
+        queueStatus = 'review';
+        reviewQueued = true;
+        await upsertReviewQueue(db, cartridgeId, uniqueReports, 'review', reason, createdAt);
       }
 
       return jsonResponse(
@@ -142,6 +207,8 @@ export async function onRequestPost(context) {
           ok: true,
           cartridgeId,
           uniqueReports,
+          reviewQueued,
+          queueStatus,
           quarantined: status === 'quarantined',
           status
         },
@@ -168,8 +235,18 @@ export async function onRequestPost(context) {
   const reporters = fallbackCartridgeReports.get(cartridgeId);
   reporters.add(reporterIpHash);
   const uniqueReports = reporters.size;
+
+  let reviewQueued = false;
+  let queueStatus = null;
   if (uniqueReports >= REPORT_QUARANTINE_THRESHOLD) {
     target.status = 'quarantined';
+    reviewQueued = true;
+    queueStatus = 'quarantined';
+    const { apiUrl, pageUrl } = getCartridgeCacheUrls(reqOrigin, cartridgeId);
+    await purgeEdgeCacheUrls(env, [apiUrl, pageUrl]);
+  } else if (uniqueReports >= REPORT_REVIEW_THRESHOLD) {
+    reviewQueued = true;
+    queueStatus = 'review';
   }
 
   return jsonResponse(
@@ -177,6 +254,8 @@ export async function onRequestPost(context) {
       ok: true,
       cartridgeId,
       uniqueReports,
+      reviewQueued,
+      queueStatus,
       quarantined: target.status === 'quarantined',
       status: target.status || 'active'
     },

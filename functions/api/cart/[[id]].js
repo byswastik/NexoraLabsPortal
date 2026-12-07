@@ -2,29 +2,35 @@
  * Cloudflare Pages Function: `/api/cart/[[id]]`
  *
  * Zero-Ops Tier 2 Content-Addressed AI Cartridge Persistence:
- *  - POST /api/cart       : Enforces honest 503 on unbound DB, strict Origin check, streaming 66 KB
- *                           body guard (413 OOM prevention), strict HTML security validation (blocks
- *                           <base>, <meta refresh/CSP>, external <script src>, external <link>,
- *                           and external <form action>), 16-char SHA-256 deduplication BEFORE rate-limit
- *                           writes, O(1) `meta_counters` capacity check, atomic D1 rate limit (5/hr/IP),
- *                           and deflate-raw compression (`NXZ1`).
- *  - GET  /api/cart/:id   : Fetches & inflates `status = 'active'` cartridge with revocable CDN caching
- *                           (`public, max-age=300, stale-while-revalidate=86400`).
+ *  - POST /api/cart       : Fail-closed 503 on unbound D1 / missing `RATE_LIMIT_SALT`, strict Origin
+ *                           check, streaming 66 KB body guard, optional Turnstile verification, strict
+ *                           HTML security validation + tag stripping (`<iframe`, `<object`, `<embed`,
+ *                           external `<img src="http...">`), 16-char SHA-256 deduplication BEFORE
+ *                           rate-limit writes, O(1) `meta_counters` check, atomic D1 rate limit
+ *                           (5/hr/IP), and deflate-raw compression (`NXZ1`).
+ *  - GET  /api/cart/:id   : Fetches & inflates `status = 'active'` cartridge using `caches.default`
+ *                           (300s TTL, zero `stale-while-revalidate`, immediately purged on quarantine).
  */
 
+import catalogLimits from '../../../shared/catalog-limits.json' with { type: 'json' };
 import {
   checkAndIncrementRateLimit,
   corsHeadersForOrigin,
+  enforceEdgeSecrets,
   extractRouteIdParam,
   fallbackCartridges,
+  getCartridgeCacheUrls,
   getClientIp,
   isAllowedOrigin,
   jsonResponse,
+  matchEdgeCache,
   optionsPreflightResponse,
+  putEdgeCache,
   readBodyWithLimit,
   resetAllEdgeFallbacksForTests,
   sha256Base64Url,
-  stripControlAndMarkup
+  stripControlAndMarkup,
+  verifyTurnstileChallenge
 } from '../../../shared/edge-security.js';
 
 export const MAX_EDGE_PAYLOAD_BYTES = 64 * 1024;
@@ -32,7 +38,8 @@ export const MAX_EDGE_REQUEST_BYTES = MAX_EDGE_PAYLOAD_BYTES + 2048;
 export const MAX_UPLOADS_PER_HOUR = 5;
 export const MAX_TOTAL_CARTRIDGES = 25000;
 export const CARTRIDGE_ID_LENGTH = 16;
-export const CARTRIDGE_CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=86400';
+const CARTRIDGE_TTL_SECONDS = Number(catalogLimits.cartridgeCacheTtlSeconds) || 300;
+export const CARTRIDGE_CACHE_CONTROL = `public, max-age=${CARTRIDGE_TTL_SECONDS}, s-maxage=${CARTRIDGE_TTL_SECONDS}`;
 
 const MAX_FALLBACK_ENTRIES = 64;
 const MAGIC_NXZ1 = [0x4e, 0x58, 0x5a, 0x31]; // 'NXZ1'
@@ -111,9 +118,41 @@ function isExternalOrUnsafeUrl(rawVal) {
   return /^(?:https?:|\/\/|javascript:|vbscript:|data:text\/html)/i.test(cleaned);
 }
 
+function findMatchingClosingTagEnd(html, tagName, searchStart) {
+  let cursor = searchStart;
+  let depth = 1;
+  while (cursor < html.length) {
+    const lt = html.indexOf('<', cursor);
+    if (lt === -1) return -1;
+    if (html.startsWith('<!--', lt)) {
+      const endComment = html.indexOf('-->', lt + 4);
+      cursor = endComment === -1 ? html.length : endComment + 3;
+      continue;
+    }
+    const m = html.slice(lt).match(/^<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9:-]*)/);
+    if (!m) {
+      cursor = lt + 1;
+      continue;
+    }
+    const gt = findNextHtmlTagEnd(html, lt);
+    if (gt === -1) return -1;
+    cursor = gt + 1;
+    if (m[2].toLowerCase() === tagName) {
+      if (m[1] === '/') {
+        depth--;
+        if (depth === 0) return cursor;
+      } else if (!html.slice(lt, gt + 1).endsWith('/>')) {
+        depth++;
+      }
+    }
+  }
+  return -1;
+}
+
 /**
- * Context-aware static HTML security checks prior to edge persistence.
- * Mirrors client `cartridgeValidator.js` rules and blocks external script/stylesheet/form/CSP tags.
+ * Context-aware static HTML security checks & sanitization prior to edge persistence.
+ * Rejects <base>, <meta refresh/CSP>, external <script src>, external <link>, and external <form action>.
+ * Strips <iframe...>, <object...>, <embed...>, and external/unsafe <img src="http..."> before writing to D1.
  */
 export function validateEdgeCartridgeHtml(rawHtml) {
   if (typeof rawHtml !== 'string') {
@@ -123,15 +162,17 @@ export function validateEdgeCartridgeHtml(rawHtml) {
   if (!trimmed) {
     return { valid: false, error: 'Cartridge HTML cannot be empty.' };
   }
-  const byteSize = new TextEncoder().encode(rawHtml).byteLength;
-  if (byteSize > MAX_EDGE_PAYLOAD_BYTES) {
-    return { valid: false, error: `Cartridge exceeds maximum 64 KB edge limit (${byteSize} bytes).` };
+  const initialByteSize = new TextEncoder().encode(rawHtml).byteLength;
+  if (initialByteSize > MAX_EDGE_PAYLOAD_BYTES) {
+    return { valid: false, error: `Cartridge exceeds maximum 64 KB edge limit (${initialByteSize} bytes).` };
   }
   if (!/<(?:!doctype\s+html|html|head|body|canvas|script|div|svg)\b/i.test(trimmed)) {
     return { valid: false, error: 'Payload does not appear to be a valid HTML5 game cartridge.' };
   }
 
   const rawTextContainers = new Set(['script', 'style', 'title', 'textarea', 'xmp', 'noscript']);
+  const keptChunks = [];
+  let lastAppended = 0;
   let cursor = 0;
 
   while (cursor < rawHtml.length) {
@@ -164,7 +205,37 @@ export function validateEdgeCartridgeHtml(rawHtml) {
     const tagText = rawHtml.slice(lt, gt + 1);
     cursor = gt + 1;
 
+    if (tagName === 'iframe' || tagName === 'object') {
+      keptChunks.push(rawHtml.slice(lastAppended, lt));
+      if (!isClose && !tagText.endsWith('/>')) {
+        const closeEnd = findMatchingClosingTagEnd(rawHtml, tagName, cursor);
+        if (closeEnd !== -1) {
+          cursor = closeEnd;
+        }
+      }
+      lastAppended = cursor;
+      continue;
+    }
+
+    if (tagName === 'embed') {
+      keptChunks.push(rawHtml.slice(lastAppended, lt));
+      lastAppended = cursor;
+      continue;
+    }
+
     if (!isClose) {
+      if (tagName === 'img') {
+        const imgSrc = getTagAttr(tagText, 'src');
+        const imgSrcset = getTagAttr(tagText, 'srcset');
+        const hasUnsafeSrc = Boolean(imgSrc && isExternalOrUnsafeUrl(imgSrc));
+        const hasExternalSrcset = Boolean(imgSrcset && /(?:https?:|\/\/|javascript:|vbscript:)/i.test(imgSrcset));
+        if (hasUnsafeSrc || hasExternalSrcset) {
+          keptChunks.push(rawHtml.slice(lastAppended, lt));
+          lastAppended = cursor;
+          continue;
+        }
+      }
+
       if (tagName === 'base') {
         return { valid: false, error: 'Disallowed <base> tag detected.' };
       }
@@ -222,7 +293,14 @@ export function validateEdgeCartridgeHtml(rawHtml) {
     }
   }
 
-  return { valid: true, byteSize, html: rawHtml };
+  const sanitizedHtml = keptChunks.join('') + rawHtml.slice(lastAppended);
+  const sanitizedTrimmed = sanitizedHtml.trim();
+  if (!sanitizedTrimmed || !/<(?:!doctype\s+html|html|head|body|canvas|script|div|svg)\b/i.test(sanitizedTrimmed)) {
+    return { valid: false, error: 'Payload contains no valid HTML5 game markup after sanitization.' };
+  }
+
+  const byteSize = new TextEncoder().encode(sanitizedHtml).byteLength;
+  return { valid: true, byteSize, html: sanitizedHtml };
 }
 
 export async function onRequestOptions(context) {
@@ -235,6 +313,8 @@ export async function onRequestGet(context) {
     return jsonResponse({ error: 'Invalid cartridge ID.' }, 400);
   }
 
+  const req = context.request;
+  const reqOrigin = new URL(req.url).origin;
   const env = context?.env || {};
   const db = env?.DB || null;
   const allowFallback = env?.ALLOW_EPHEMERAL_FALLBACK === 'true';
@@ -244,6 +324,17 @@ export async function onRequestGet(context) {
       { ok: false, fallback: true, error: 'Cloud edge short-link database is not configured.' },
       503
     );
+  }
+
+  const { apiUrl } = getCartridgeCacheUrls(reqOrigin, id);
+  if (db) {
+    const cached = await matchEdgeCache(env, apiUrl);
+    if (cached) {
+      const headers = new Headers(cached.headers);
+      headers.set('Cache-Control', CARTRIDGE_CACHE_CONTROL);
+      headers.set('X-Cache', 'HIT');
+      return new Response(cached.body, { status: cached.status, headers });
+    }
   }
 
   let row = null;
@@ -287,18 +378,29 @@ export async function onRequestGet(context) {
     return jsonResponse({ error: 'Corrupted cartridge payload.' }, 500);
   }
 
+  const payload = {
+    id: row.id,
+    title: row.title,
+    author: row.author,
+    html,
+    byteSize: Number(row.byte_size) || html.length,
+    createdAt: Number(row.created_at) || Date.now()
+  };
+
+  if (db) {
+    await putEdgeCache(
+      context,
+      apiUrl,
+      jsonResponse(payload, 200, { 'Cache-Control': CARTRIDGE_CACHE_CONTROL })
+    );
+  }
+
   return jsonResponse(
-    {
-      id: row.id,
-      title: row.title,
-      author: row.author,
-      html,
-      byteSize: Number(row.byte_size) || html.length,
-      createdAt: Number(row.created_at) || Date.now()
-    },
+    payload,
     200,
     {
-      'Cache-Control': CARTRIDGE_CACHE_CONTROL
+      'Cache-Control': db ? CARTRIDGE_CACHE_CONTROL : 'no-store',
+      'X-Cache': db ? 'MISS' : 'BYPASS'
     }
   );
 }
@@ -311,6 +413,11 @@ export async function onRequestPost(context) {
 
   if (!isAllowedOrigin(req, env)) {
     return jsonResponse({ error: 'Cross-origin cartridge uploads are not permitted.' }, 403);
+  }
+
+  const secretError = enforceEdgeSecrets(req, env, { rateSalt: true });
+  if (secretError) {
+    return secretError;
   }
 
   if (!db && !allowFallback) {
@@ -341,6 +448,19 @@ export async function onRequestPost(context) {
     }
   } else {
     parsed = { html: rawBody };
+  }
+
+  const clientIp = getClientIp(req, env);
+  const turnstile = await verifyTurnstileChallenge(req, env, parsed, clientIp);
+  if (!turnstile.ok) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: turnstile.error,
+        ...(turnstile.turnstileRequired ? { turnstileRequired: true } : {})
+      },
+      turnstile.status
+    );
   }
 
   const check = validateEdgeCartridgeHtml(parsed?.html);
@@ -429,12 +549,12 @@ export async function onRequestPost(context) {
   }
 
   // Enforce atomic 5 uploads/hr/IP rate limit (IPv6 /64 normalized & salted)
-  const clientIp = getClientIp(req);
   let rate;
   try {
     rate = await checkAndIncrementRateLimit(db, clientIp, env, {
       scope: 'cart',
-      maxPerHour: MAX_UPLOADS_PER_HOUR
+      maxPerHour: MAX_UPLOADS_PER_HOUR,
+      req
     });
   } catch (_) {
     return jsonResponse(

@@ -4,13 +4,13 @@
  * Real Playwright Chromium + SQLite (`node:sqlite`) Edge Worker verification:
  *  1. Offline WebCrypto Ed25519 `supporterKey.js` valid vs tampered payload/signature verification.
  *  2. Cloudflare Pages Functions (`/api/cart/[[id]].js`, `/api/cart/report.js`, `/c/[[id]].js`)
- *     against real SQLite D1 migrations (0001..0003):
+ *     against real SQLite D1 migrations (0001..0004):
  *     - Honest 503 unbound DB + strict Origin gate
  *     - OOM DoS streaming 66 KB body abort (413) & Content-Length fast reject
- *     - Strict HTML safety checks (external <script src>, <link href>, <form action>, CSP meta)
+ *     - Strict HTML safety checks & tag stripping (<iframe>, <object>, <embed>, external <img>)
  *     - 16-char SHA-256 ID, O(1) meta_counters, duplicate upload without rate-limit burn
- *     - Revocable CDN Cache-Control (max-age=300, stale-while-revalidate=86400)
- *     - 3-unique-reporter auto-quarantine (/api/cart/report) + 404 on /api/cart/:id & /c/:id
+ *     - Revocable CDN Cache-Control (300s TTL, zero stale-while-revalidate) + caches.default purge
+ *     - Two-stage community moderation (3 IPs -> review queue; 5 IPs -> quarantine + cache purge)
  *     - /c/:id 404 + X-Robots-Tag: noindex, nofollow + CSP headers
  *  3. Static validator & Tier 1 `#cart=` < 1,800-char URL share round-trip.
  *  4. Hostile Cartridge Air-Gap Isolation inside `'null'`-origin iframe (0 external requests).
@@ -44,6 +44,7 @@ import {
   onRequestGet as cartReportGet
 } from '../functions/api/cart/report.js';
 import {
+  CARTRIDGE_PAGE_CACHE_CONTROL,
   onRequestGet as cartridgePageGet
 } from '../functions/c/[[id]].js';
 
@@ -60,7 +61,8 @@ function createSqliteD1Adapter() {
   for (const rel of [
     'migrations/0001_cartridges_and_scores.sql',
     'migrations/0002_scores_indexes_and_integrity.sql',
-    'migrations/0003_best_scores_and_moderation.sql'
+    'migrations/0003_best_scores_and_moderation.sql',
+    'migrations/0004_review_queue_and_indexes.sql'
   ]) {
     sqlite.exec(fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8'));
   }
@@ -333,126 +335,222 @@ try {
     assert.strictEqual(dupJson.deduplicated, true);
     assert.strictEqual(dupJson.id, created.id);
 
-    // GET /api/cart/:id returns revocable Cache-Control (NOT 1-year immutable)
-    const getRes = await cartGet({
-      request: new Request(`${PROD_ORIGIN}/api/cart/${created.id}`),
-      env: prodEnv,
-      params: { id: [created.id] }
-    });
-    assert.strictEqual(getRes.status, 200);
-    assert.strictEqual(getRes.headers.get('Cache-Control'), CARTRIDGE_CACHE_CONTROL);
-    assert.ok(!getRes.headers.get('Cache-Control').includes('immutable'), 'UGC cartridge cache must be revocable');
-    const fetched = await getRes.json();
-    assert.strictEqual(fetched.html, sampleHtml);
+    // GET /api/cart/:id returns revocable 300s Cache-Control (zero stale-while-revalidate) + caches.default hit
+    const edgeCacheStore = new Map();
+    const prevCaches = globalThis.caches;
+    globalThis.caches = {
+      default: {
+        async match(req) {
+          const entry = edgeCacheStore.get(typeof req === 'string' ? req : req.url);
+          if (!entry) return undefined;
+          return new Response(entry.body.slice(0), {
+            status: entry.status,
+            headers: new Headers(entry.headers)
+          });
+        },
+        async put(req, res) {
+          const buf = new Uint8Array(await res.arrayBuffer());
+          edgeCacheStore.set(typeof req === 'string' ? req : req.url, {
+            status: res.status,
+            headers: Array.from(res.headers.entries()),
+            body: buf
+          });
+        },
+        async delete(req) {
+          return edgeCacheStore.delete(typeof req === 'string' ? req : req.url);
+        }
+      }
+    };
 
-    // /c/:id shell: valid active ID -> 200 + X-Robots-Tag: noindex, nofollow + CSP; invalid/missing -> 404 + noindex
-    const validPageRes = await cartridgePageGet({
-      request: new Request(`${PROD_ORIGIN}/c/${created.id}`),
-      env: prodEnv,
-      params: { id: [created.id] }
-    });
-    assert.strictEqual(validPageRes.status, 200);
-    assert.strictEqual(validPageRes.headers.get('X-Robots-Tag'), 'noindex, nofollow');
-    assert.ok((validPageRes.headers.get('Content-Security-Policy') || '').includes("object-src 'none'"));
-    const validHtml = await validPageRes.text();
-    assert.ok(validHtml.includes('Edge Pong by Tester'));
-    assert.ok(validHtml.includes('name="robots" content="noindex, nofollow"'));
+    try {
+      const getRes = await cartGet({
+        request: new Request(`${PROD_ORIGIN}/api/cart/${created.id}`),
+        env: prodEnv,
+        params: { id: [created.id] }
+      });
+      assert.strictEqual(getRes.status, 200);
+      assert.strictEqual(getRes.headers.get('Cache-Control'), CARTRIDGE_CACHE_CONTROL);
+      assert.ok(!getRes.headers.get('Cache-Control').includes('immutable'), 'UGC cartridge cache must be revocable');
+      assert.ok(!getRes.headers.get('Cache-Control').includes('stale-while-revalidate'), 'UGC cartridge cache must drop stale-while-revalidate');
+      assert.strictEqual(getRes.headers.get('X-Cache'), 'MISS');
+      const fetched = await getRes.json();
+      assert.strictEqual(fetched.html, sampleHtml);
 
-    const invalidPageRes = await cartridgePageGet({
-      request: new Request(`${PROD_ORIGIN}/c/bad!`),
-      env: prodEnv,
-      params: { id: ['bad!'] }
-    });
-    assert.strictEqual(invalidPageRes.status, 404, 'Malformed /c/bad! must return HTTP 404');
-    assert.strictEqual(invalidPageRes.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+      const getCachedRes = await cartGet({
+        request: new Request(`${PROD_ORIGIN}/api/cart/${created.id}`),
+        env: prodEnv,
+        params: { id: [created.id] }
+      });
+      assert.strictEqual(getCachedRes.status, 200);
+      assert.strictEqual(getCachedRes.headers.get('X-Cache'), 'HIT');
 
-    const missingPageRes = await cartridgePageGet({
-      request: new Request(`${PROD_ORIGIN}/c/missing_id_123456`),
-      env: prodEnv,
-      params: { id: ['missing_id_123456'] }
-    });
-    assert.strictEqual(missingPageRes.status, 404, 'Missing /c/:id must return HTTP 404');
-    assert.strictEqual(missingPageRes.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+      // /c/:id shell: valid active ID -> 200 + 300s Cache-Control + X-Robots-Tag: noindex, nofollow + CSP; invalid/missing -> 404 + noindex
+      const validPageRes = await cartridgePageGet({
+        request: new Request(`${PROD_ORIGIN}/c/${created.id}`),
+        env: prodEnv,
+        params: { id: [created.id] }
+      });
+      assert.strictEqual(validPageRes.status, 200);
+      assert.strictEqual(validPageRes.headers.get('Cache-Control'), CARTRIDGE_PAGE_CACHE_CONTROL);
+      assert.ok(!validPageRes.headers.get('Cache-Control').includes('stale-while-revalidate'));
+      assert.strictEqual(validPageRes.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+      assert.ok((validPageRes.headers.get('Content-Security-Policy') || '').includes("object-src 'none'"));
+      const validHtml = await validPageRes.text();
+      assert.ok(validHtml.includes('Edge Pong by Tester'));
+      assert.ok(validHtml.includes('name="robots" content="noindex, nofollow"'));
 
-    // GET /api/cart/report returns 405
-    const reportGetRes = await cartReportGet();
-    assert.strictEqual(reportGetRes.status, 405);
+      const validPageCachedRes = await cartridgePageGet({
+        request: new Request(`${PROD_ORIGIN}/c/${created.id}`),
+        env: prodEnv,
+        params: { id: [created.id] }
+      });
+      assert.strictEqual(validPageCachedRes.status, 200);
+      assert.strictEqual(validPageCachedRes.headers.get('X-Cache'), 'HIT');
 
-    // Community abuse report auto-quarantine after 3 unique IP hashes (same IP twice counts once!)
-    const r1 = await cartReportPost({
-      request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '198.51.100.1' },
-        body: JSON.stringify({ cartridgeId: created.id, reason: 'Phishing test' })
-      }),
-      env: prodEnv
-    });
-    assert.strictEqual(r1.status, 200);
-    assert.strictEqual((await r1.json()).quarantined, false);
+      const invalidPageRes = await cartridgePageGet({
+        request: new Request(`${PROD_ORIGIN}/c/bad!`),
+        env: prodEnv,
+        params: { id: ['bad!'] }
+      });
+      assert.strictEqual(invalidPageRes.status, 404, 'Malformed /c/bad! must return HTTP 404');
+      assert.strictEqual(invalidPageRes.headers.get('X-Robots-Tag'), 'noindex, nofollow');
 
-    // Duplicate report from same IPv4 or same IPv6 /64 does NOT advance count
-    const r1Dup = await cartReportPost({
-      request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '198.51.100.1' },
-        body: JSON.stringify({ cartridgeId: created.id, reason: 'Duplicate vote' })
-      }),
-      env: prodEnv
-    });
-    assert.strictEqual((await r1Dup.json()).uniqueReports, 1);
+      const missingPageRes = await cartridgePageGet({
+        request: new Request(`${PROD_ORIGIN}/c/missing_id_123456`),
+        env: prodEnv,
+        params: { id: ['missing_id_123456'] }
+      });
+      assert.strictEqual(missingPageRes.status, 404, 'Missing /c/:id must return HTTP 404');
+      assert.strictEqual(missingPageRes.headers.get('X-Robots-Tag'), 'noindex, nofollow');
 
-    const r2 = await cartReportPost({
-      request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '2001:db8:9999:1::1' },
-        body: JSON.stringify({ cartridgeId: created.id, reason: 'DMCA' })
-      }),
-      env: prodEnv
-    });
-    assert.strictEqual((await r2.json()).uniqueReports, 2);
+      // GET /api/cart/report returns 405
+      const reportGetRes = await cartReportGet();
+      assert.strictEqual(reportGetRes.status, 405);
 
-    // Same IPv6 /64 SLAAC rotation does NOT advance count to 3!
-    const r2Slaac = await cartReportPost({
-      request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '2001:db8:9999:1:aaaa:bbbb:cccc:dddd' },
-        body: JSON.stringify({ cartridgeId: created.id, reason: 'SLAAC spoof' })
-      }),
-      env: prodEnv
-    });
-    const r2SlaacJson = await r2Slaac.json();
-    assert.strictEqual(r2SlaacJson.uniqueReports, 2);
-    assert.strictEqual(r2SlaacJson.quarantined, false);
+      // Two-stage community abuse moderation:
+      //  - 3 unique IPs -> review queue ('review'), cartridge remains active (prevents 3-IP censorship)
+      //  - 5 unique IPs -> auto-quarantine ('quarantined') + immediate caches.default purge
+      const r1 = await cartReportPost({
+        request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '198.51.100.1' },
+          body: JSON.stringify({ cartridgeId: created.id, reason: 'Phishing test' })
+        }),
+        env: prodEnv
+      });
+      assert.strictEqual(r1.status, 200);
+      assert.strictEqual((await r1.json()).quarantined, false);
 
-    // 3rd unique reporter triggers auto-quarantine
-    const r3 = await cartReportPost({
-      request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '203.0.113.200' },
-        body: JSON.stringify({ cartridgeId: created.id, reason: 'Confirmed abuse' })
-      }),
-      env: prodEnv
-    });
-    const r3Json = await r3.json();
-    assert.strictEqual(r3Json.uniqueReports, 3);
-    assert.strictEqual(r3Json.quarantined, true);
-    assert.strictEqual(r3Json.status, 'quarantined');
+      // Duplicate report from same IPv4 or same IPv6 /64 does NOT advance count
+      const r1Dup = await cartReportPost({
+        request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '198.51.100.1' },
+          body: JSON.stringify({ cartridgeId: created.id, reason: 'Duplicate vote' })
+        }),
+        env: prodEnv
+      });
+      assert.strictEqual((await r1Dup.json()).uniqueReports, 1);
 
-    // Quarantined cartridge returns 404 on BOTH /api/cart/:id and /c/:id, and 403 on re-upload
-    const quarantinedApiGet = await cartGet({
-      request: new Request(`${PROD_ORIGIN}/api/cart/${created.id}`),
-      env: prodEnv,
-      params: { id: [created.id] }
-    });
-    assert.strictEqual(quarantinedApiGet.status, 404);
+      const r2 = await cartReportPost({
+        request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '2001:db8:9999:1::1' },
+          body: JSON.stringify({ cartridgeId: created.id, reason: 'DMCA' })
+        }),
+        env: prodEnv
+      });
+      assert.strictEqual((await r2.json()).uniqueReports, 2);
 
-    const quarantinedPageGet = await cartridgePageGet({
-      request: new Request(`${PROD_ORIGIN}/c/${created.id}`),
-      env: prodEnv,
-      params: { id: [created.id] }
-    });
-    assert.strictEqual(quarantinedPageGet.status, 404);
-    assert.strictEqual(quarantinedPageGet.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+      // Same IPv6 /64 SLAAC rotation does NOT advance count to 3!
+      const r2Slaac = await cartReportPost({
+        request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '2001:db8:9999:1:aaaa:bbbb:cccc:dddd' },
+          body: JSON.stringify({ cartridgeId: created.id, reason: 'SLAAC spoof' })
+        }),
+        env: prodEnv
+      });
+      const r2SlaacJson = await r2Slaac.json();
+      assert.strictEqual(r2SlaacJson.uniqueReports, 2);
+      assert.strictEqual(r2SlaacJson.quarantined, false);
+
+      // 3rd unique reporter queues cartridge for review WITHOUT censoring it
+      const r3 = await cartReportPost({
+        request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '203.0.113.200' },
+          body: JSON.stringify({ cartridgeId: created.id, reason: 'Needs review' })
+        }),
+        env: prodEnv
+      });
+      const r3Json = await r3.json();
+      assert.strictEqual(r3Json.uniqueReports, 3);
+      assert.strictEqual(r3Json.reviewQueued, true);
+      assert.strictEqual(r3Json.queueStatus, 'review');
+      assert.strictEqual(r3Json.quarantined, false);
+      assert.strictEqual(r3Json.status, 'active');
+
+      const queueRow3 = db.sqlite.prepare('SELECT status, report_count FROM cartridge_review_queue WHERE cartridge_id = ?').get(created.id);
+      assert.ok(queueRow3 && queueRow3.status === 'review' && queueRow3.report_count === 3);
+
+      // Cartridge still active at 3 reports (zero 3-IP censorship)
+      const activeAt3Get = await cartGet({
+        request: new Request(`${PROD_ORIGIN}/api/cart/${created.id}`),
+        env: prodEnv,
+        params: { id: [created.id] }
+      });
+      assert.strictEqual(activeAt3Get.status, 200);
+
+      // 4th unique reporter remains active under review
+      const r4 = await cartReportPost({
+        request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '203.0.113.202' },
+          body: JSON.stringify({ cartridgeId: created.id, reason: 'Additional flag' })
+        }),
+        env: prodEnv
+      });
+      const r4Json = await r4.json();
+      assert.strictEqual(r4Json.uniqueReports, 4);
+      assert.strictEqual(r4Json.quarantined, false);
+
+      // 5th unique reporter triggers quarantine + immediate caches.default purge
+      const r5 = await cartReportPost({
+        request: new Request(`${PROD_ORIGIN}/api/cart/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: PROD_ORIGIN, 'CF-Connecting-IP': '203.0.113.203' },
+          body: JSON.stringify({ cartridgeId: created.id, reason: 'Confirmed abuse' })
+        }),
+        env: prodEnv
+      });
+      const r5Json = await r5.json();
+      assert.strictEqual(r5Json.uniqueReports, 5);
+      assert.strictEqual(r5Json.quarantined, true);
+      assert.strictEqual(r5Json.status, 'quarantined');
+      assert.strictEqual(r5Json.queueStatus, 'quarantined');
+
+      const queueRow5 = db.sqlite.prepare('SELECT status, report_count FROM cartridge_review_queue WHERE cartridge_id = ?').get(created.id);
+      assert.ok(queueRow5 && queueRow5.status === 'quarantined' && queueRow5.report_count === 5);
+
+      // Edge cache must be purged immediately so BOTH /api/cart/:id and /c/:id return 404 right away (no stale HIT!)
+      const quarantinedApiGet = await cartGet({
+        request: new Request(`${PROD_ORIGIN}/api/cart/${created.id}`),
+        env: prodEnv,
+        params: { id: [created.id] }
+      });
+      assert.strictEqual(quarantinedApiGet.status, 404);
+
+      const quarantinedPageGet = await cartridgePageGet({
+        request: new Request(`${PROD_ORIGIN}/c/${created.id}`),
+        env: prodEnv,
+        params: { id: [created.id] }
+      });
+      assert.strictEqual(quarantinedPageGet.status, 404);
+      assert.strictEqual(quarantinedPageGet.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+    } finally {
+      globalThis.caches = prevCaches;
+    }
 
     const reuploadBlocked = await cartPost({
       request: new Request(`${PROD_ORIGIN}/api/cart`, {

@@ -32,3 +32,10 @@ CREATE TABLE IF NOT EXISTS cart_rate_limits (
   count INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (ip_hash, window_hour)
 );
+
+-- DOWN
+-- DROP INDEX IF EXISTS idx_cartridges_created_at;
+-- DROP INDEX IF EXISTS idx_scores_game_score;
+-- DROP TABLE IF EXISTS cart_rate_limits;
+-- DROP TABLE IF EXISTS scores;
+-- DROP TABLE IF EXISTS cartridges;
