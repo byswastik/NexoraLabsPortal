@@ -31,12 +31,12 @@
     position: sticky;
     top: 0;
     z-index: 40;
-    height: 60px;
-    padding: 0 24px;
+    height: 56px;
+    padding: 0 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 10px;
     background: var(--bg-surface-glass);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -174,16 +174,23 @@
 
   .search-hotkey {
     position: absolute;
-    inset-inline-end: 10px;
+    inset-inline-end: 8px;
     font-family: var(--font-mono);
     font-size: 0.68rem;
     font-weight: 700;
     color: var(--text-dim);
     background: var(--bg-surface);
     border: var(--border-subtle);
-    padding: 1px 6px;
+    padding: 2px 7px;
     border-radius: 6px;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+
+  .search-hotkey:hover {
+    color: var(--text-high);
+    border-color: var(--accent-primary);
   }
 
   .header-search-dropdown {
@@ -408,6 +415,46 @@
 
   .header-theme-toggle-btn {
     display: none;
+  }
+
+  .header-prefs-container {
+    position: relative;
+  }
+
+  .header-prefs-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    inset-inline-end: 0;
+    width: min(92vw, 272px);
+    background: var(--bg-surface);
+    border: var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-modal);
+    padding: 12px;
+    z-index: 62;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .prefs-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .prefs-section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+  }
+
+  .header-prefs-popover .header-action-btn,
+  .header-prefs-popover .theme-switcher-grid {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .header-lang-container {
@@ -913,27 +960,25 @@
 
   @media (max-width: 768px) {
     .top-header {
-      height: calc(56px + env(safe-area-inset-top, 0px));
+      height: calc(52px + env(safe-area-inset-top, 0px));
       padding-top: env(safe-area-inset-top, 0px);
-      padding-inline: 12px;
-      gap: 8px;
+      padding-inline: 10px;
+      gap: 6px;
     }
 
     .page-container {
-      padding: 14px 14px calc(76px + env(safe-area-inset-bottom, 0px));
+      padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
     }
 
     .quests-label,
-    .shuffle-label,
-    .synth-label,
-    .theme-label-text {
+    .shuffle-label {
       display: none;
     }
 
     .header-action-btn,
     .control-btn {
       padding: 0 9px;
-      height: 34px;
+      min-height: 40px;
     }
 
     .mobile-bottom-nav {
@@ -1340,76 +1385,74 @@
 
     .search-input {
       padding-inline-start: 30px;
-      padding-inline-end: 24px;
+      padding-inline-end: 10px;
     }
 
     .search-icon {
       inset-inline-start: 9px;
     }
 
-    .search-hotkey {
-      inset-inline-end: 7px;
-    }
-
-    .byog-label,
-    .synth-status-text,
-    .lang-code-text {
-      display: none;
-    }
-
     .header-right-section {
-      gap: 4px;
-    }
-
-    .header-action-btn,
-    .control-btn {
-      padding: 0 7px;
-      height: 32px;
-    }
-
-    .theme-dot {
-      padding: 0 6px;
-      height: 26px;
+      gap: 6px;
     }
   }
 
   @media (max-width: 640px) {
     .top-header {
-      height: auto;
-      min-height: 56px;
-      flex-wrap: wrap;
-      padding-block: 8px;
-      row-gap: 8px;
+      height: calc(52px + env(safe-area-inset-top, 0px));
+      min-height: 52px;
+      flex-wrap: nowrap;
+      padding-block: 4px;
+      padding-inline: 8px;
+      gap: 6px;
     }
 
     .header-left-group {
-      flex: 1 1 auto;
+      flex: 0 0 auto;
       min-width: 0;
     }
 
     .brand-wordmark {
-      display: inline;
-      font-size: 0.96rem;
-    }
-
-    .header-right-section {
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 4px;
-    }
-
-    .header-action-btn,
-    .mobile-toggle {
-      min-height: 36px;
-      min-width: 36px;
-      padding: 0 8px;
+      display: none;
     }
 
     .search-container {
-      order: 3;
-      flex: 1 1 100%;
+      flex: 1 1 auto;
       min-width: 0;
       max-width: none;
+      height: 44px;
+    }
+
+    .search-input-wrap,
+    .search-input {
+      height: 44px;
+      min-height: 44px;
+    }
+
+    .search-hotkey,
+    #header-quests-badge,
+    #header-byog-btn,
+    .prefs-code-label,
+    .vault-lvl-label {
+      display: none;
+    }
+
+    .header-right-section {
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .header-action-btn,
+    #header-prefs-btn,
+    #header-vault-btn,
+    .brand-logo-link {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
   }
 }

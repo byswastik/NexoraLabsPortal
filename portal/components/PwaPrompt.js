@@ -9,6 +9,8 @@
  * - Safe Legacy Dismissal Flag Auto-Migration
  */
 
+import { FocusTrap } from '../utils/a11y.js';
+
 let deferredPrompt = null;
 let isPromptActive = false;
 
@@ -193,30 +195,13 @@ export function showCustomPwaPrompt(force = false) {
 
   document.body.appendChild(modal);
 
-  const installBtn = document.getElementById('pwa-install-btn');
-  if (installBtn) installBtn.focus();
-
-  const keyHandler = (e) => {
-    if (e.key === 'Escape') {
-      dismiss(3);
-    } else if (e.key === 'Tab') {
-      const focusables = modal.querySelectorAll('button:not([disabled])');
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  };
-  document.addEventListener('keydown', keyHandler);
+  let focusTrap = null;
 
   const dismiss = (snoozeDays = 7) => {
-    document.removeEventListener('keydown', keyHandler);
+    if (focusTrap) {
+      focusTrap.deactivate({ restoreFocus: false });
+      focusTrap = null;
+    }
     snoozePrompt(snoozeDays);
     isPromptActive = false;
     modal.classList.add('pwa-dismissing');
@@ -230,6 +215,14 @@ export function showCustomPwaPrompt(force = false) {
     }, 250);
   };
 
+  focusTrap = new FocusTrap(modal, {
+    initialFocus: () => document.getElementById('pwa-install-btn') || document.getElementById('pwa-close-btn') || modal,
+    onEscape: () => dismiss(3),
+    returnFocus: false,
+    isolateBackground: true
+  });
+  focusTrap.activate();
+
   // Backdrop click dismisses
   modal.addEventListener('click', (e) => {
     if (e.target === modal) dismiss(3);
@@ -238,10 +231,11 @@ export function showCustomPwaPrompt(force = false) {
   const closeBtn = document.getElementById('pwa-close-btn');
   if (closeBtn) closeBtn.addEventListener('click', () => dismiss(3));
 
+  const installBtn = document.getElementById('pwa-install-btn');
   const declineBtn = document.getElementById('pwa-decline-btn');
   if (declineBtn) declineBtn.addEventListener('click', () => dismiss(7));
 
-  installBtn.addEventListener('click', async () => {
+  if (installBtn) installBtn.addEventListener('click', async () => {
     if (!deferredPrompt) {
       dismiss(1);
       return;
@@ -297,8 +291,13 @@ export function showIosSafariSheet() {
 
   document.body.appendChild(sheet);
 
+  let iosFocusTrap = null;
+
   const dismissIos = () => {
-    document.removeEventListener('keydown', iosKeyHandler);
+    if (iosFocusTrap) {
+      iosFocusTrap.deactivate({ restoreFocus: false });
+      iosFocusTrap = null;
+    }
     sheet.classList.add('pwa-dismissing');
     if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
       try { previousActiveElement.focus(); } catch (_) {}
@@ -308,10 +307,13 @@ export function showIosSafariSheet() {
     }, 250);
   };
 
-  const iosKeyHandler = (e) => {
-    if (e.key === 'Escape') dismissIos();
-  };
-  document.addEventListener('keydown', iosKeyHandler);
+  iosFocusTrap = new FocusTrap(sheet, {
+    initialFocus: () => document.getElementById('ios-sheet-close') || sheet,
+    onEscape: () => dismissIos(),
+    returnFocus: false,
+    isolateBackground: true
+  });
+  iosFocusTrap.activate();
 
   // Backdrop click dismisses
   sheet.addEventListener('click', (e) => {
@@ -320,7 +322,6 @@ export function showIosSafariSheet() {
 
   const closeBtn = document.getElementById('ios-sheet-close');
   if (closeBtn) {
-    closeBtn.focus();
     closeBtn.addEventListener('click', dismissIos);
   }
 }

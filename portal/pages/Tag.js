@@ -9,6 +9,7 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { i18n } from '../utils/i18n.js';
 
 export class TagView {
   constructor(params, router) {
@@ -40,7 +41,9 @@ export class TagView {
     } else {
       cardsMarkup = `
         <div class="glass-panel empty-state-panel">
-          No active games mapped to the #${escapeHtml(this.tagId)} tag yet.
+          <h2 class="player-section-subhead">${escapeHtml(i18n.t('pages.tag_empty_title', { tag: this.tagId }))}</h2>
+          <p class="player-sheet-body">${escapeHtml(i18n.t('pages.tag_empty_desc'))}</p>
+          <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('common.back_to_home'))}</a>
         </div>
       `;
     }
@@ -60,9 +63,9 @@ export class TagView {
     return `
       <div class="page-container">
         <div class="glass-panel category-hero-card">
-          <span class="profile-eyebrow">Tag Directory</span>
-          <h1>${escapeHtml(details.title)}</h1>
-          <p>${escapeHtml(details.description)}</p>
+          <span class="profile-eyebrow">#${escapeHtml(this.tagId)}</span>
+          <h1>${escapeHtml(i18n.t('pages.tag_title', { tag: this.tagId }))}</h1>
+          <p>${escapeHtml(i18n.getLocale() === 'en' ? details.description : i18n.t('pages.tag_subtitle', { tag: this.tagId }))}</p>
         </div>
 
         <div class="filter-pills">
@@ -70,8 +73,8 @@ export class TagView {
         </div>
 
         <div class="section-title">
-          <span>Games in #${escapeHtml(this.tagId)}</span>
-          <span class="section-meta-count">${tagGames.length} titles available</span>
+          <span>${escapeHtml(i18n.t('pages.tag_title', { tag: this.tagId }))}</span>
+          <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: tagGames.length }))}</span>
         </div>
 
         <div class="game-grid">
@@ -80,7 +83,7 @@ export class TagView {
 
         ${showLoadMore ? `
           <div class="load-more-wrapper">
-            <button type="button" id="load-more-btn" class="btn-cyber">Load More Games</button>
+            <button type="button" id="load-more-btn" class="btn-cyber">${escapeHtml(i18n.t('home.load_more'))}</button>
           </div>
         ` : ''}
       </div>

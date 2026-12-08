@@ -24,16 +24,22 @@ const GAME_MIN_SCORE_MAP = {
   'cyber-rogue': 3,
   'pixel-gridiron': 7,
   'word-block': 10,
-  'neon-knight': 15
+  'neon-knight': 15,
+  'grid-overload': 15,
+  'retro-blocks': 20,
+  'cyber-drifter-2099': 25,
+  'neon-drift-3d': 50,
+  'quantum-pinball': 50
 };
 
 const QUEST_POOL = [
-  { id: 'play_3_games', title: 'Catalog Explorer', desc: 'Launch and explore 3 distinct titles in the catalog', type: 'play_games', target: 3, reward: 150, pinned: true },
-  { id: 'score_arcade', title: 'High Score Challenger', desc: 'Set a score of 25+ points (or win a match) in any game', type: 'score_points', target: 1, minScore: 25, reward: 200 },
-  { id: 'play_5_mins',  title: 'Daily Playtime', desc: 'Accumulate 5 minutes of total playtime today', type: 'play_time', target: 5, reward: 250, pinned: true },
-  { id: 'play_puzzle',  title: 'Mind Bender', desc: 'Launch and play any puzzle game in the catalog', type: 'play_genre', genres: ['puzzle'], target: 1, reward: 150 },
-  { id: 'play_action',  title: 'Action Hero', desc: 'Launch and play any action or arcade game today', type: 'play_genre', genres: ['action', 'arcade'], target: 1, reward: 150 },
-  { id: 'beat_pb',      title: 'Record Breaker', desc: 'Set a new personal high score in any game', type: 'new_pb', target: 1, reward: 300 }
+  { id: 'play_3_games',    title: 'Catalog Explorer',       desc: 'Actively play 3 distinct titles for 15s+ today',         type: 'play_games',      target: 3, reward: 150, pinned: true },
+  { id: 'score_arcade',    title: 'High Score Challenger',  desc: 'Set a verified benchmark score (or win) in any game',   type: 'score_points',    target: 1, minScore: 25, reward: 200 },
+  { id: 'play_5_mins',     title: 'Daily Playtime',         desc: 'Accumulate 5 minutes of active gameplay today',          type: 'play_time',       target: 5, reward: 250, pinned: true },
+  { id: 'play_puzzle',     title: 'Mind Bender',            desc: 'Actively play any puzzle game for 15s+ today',           type: 'play_genre',      genres: ['puzzle'], target: 1, reward: 150 },
+  { id: 'play_action',     title: 'Action Hero',            desc: 'Actively play any action or arcade game for 15s+ today', type: 'play_genre',      genres: ['action', 'arcade'], target: 1, reward: 150 },
+  { id: 'beat_pb',         title: 'Record Breaker',         desc: 'Set a new personal high score in any game',              type: 'new_pb',          target: 1, reward: 300 },
+  { id: 'daily_challenge', title: 'Daily Seed Challenger',  desc: 'Play a run on today\'s Daily Seeded Challenge',         type: 'daily_challenge', target: 1, reward: 200 }
 ];
 
 export class QuestManager {
@@ -215,6 +221,22 @@ export class QuestManager {
       }
     });
 
+    if (changed) this.saveQuests(quests);
+  }
+
+  /**
+   * Records completion of an active run on today's Daily Seeded Challenge.
+   */
+  static recordDailyChallengePlay() {
+    const quests = this.getQuests();
+    let changed = false;
+    quests.forEach(q => {
+      if (q.type === 'daily_challenge' && !q.claimed && q.progress < q.target) {
+        q.progress = 1;
+        changed = true;
+        showToast(`🎯 Quest Complete: ${q.title}!`);
+      }
+    });
     if (changed) this.saveQuests(quests);
   }
 

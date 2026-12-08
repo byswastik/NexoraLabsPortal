@@ -16,8 +16,10 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
+import { i18n } from '../utils/i18n.js';
 import {
   compileSandboxedCartridge,
+  resolveBlobImportMapHtml,
   decodeCartridgeHash,
   fetchRemoteCartridge,
   buildCartridgeShareLink
@@ -272,6 +274,11 @@ export class CartridgePlayView {
               <button type="button" id="cartridge-fullscreen-btn" class="control-btn">
                 Fullscreen
               </button>
+              ${this.cartridgeId && this.cartridgeId !== DEMO_CARTRIDGE_ID ? `
+                <button type="button" id="cartridge-report-btn" class="control-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.report_btn'))}">
+                  ${escapeHtml(i18n.t('pocket_hud.report_btn'))}
+                </button>
+              ` : ''}
               <button type="button" id="cartridge-studio-switch-btn" class="control-btn">
                 + Studio
               </button>
@@ -321,10 +328,23 @@ export class CartridgePlayView {
 
     const iframe = document.getElementById('nexora-cartridge-frame');
     const stageContainer = document.getElementById('cartridge-viewport-frame');
+    this._blobImportUrls = [];
 
-    const loadIntoFrame = () => {
+    const loadIntoFrame = async () => {
       if (!iframe) return;
-      iframe.srcdoc = this.compiled.compiledHtml;
+      const origin = (typeof window !== 'undefined' && window.location && window.location.origin !== 'null')
+        ? window.location.origin
+        : 'https://nexoraplay.pages.dev';
+      try {
+        const resolved = await resolveBlobImportMapHtml(this.compiled.compiledHtml, origin);
+        if (Array.isArray(this._blobImportUrls)) {
+          this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+        }
+        this._blobImportUrls = resolved.blobUrls || [];
+        iframe.srcdoc = resolved.html;
+      } catch (_) {
+        iframe.srcdoc = this.compiled.compiledHtml;
+      }
     };
     loadIntoFrame();
 
@@ -463,6 +483,33 @@ export class CartridgePlayView {
       });
     }
 
+    // Report Abuse -> POST /api/cart/report
+    const reportBtn = document.getElementById('cartridge-report-btn');
+    if (reportBtn && this.cartridgeId) {
+      reportBtn.addEventListener('click', async () => {
+        const promptText = i18n.t('pocket_hud.report_prompt');
+        const reasonInput = (typeof window !== 'undefined' && typeof window.prompt === 'function')
+          ? window.prompt(promptText, 'Policy or safety concern')
+          : 'User policy report';
+        if (reasonInput === null) return;
+        const reason = String(reasonInput || 'Policy report').trim().slice(0, 200) || 'Policy report';
+        reportBtn.disabled = true;
+        try {
+          const res = await fetch('/api/cart/report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cartridgeId: this.cartridgeId, reason })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          showToast(i18n.t('pocket_hud.report_sent'));
+        } catch (_) {
+          showToast(i18n.t('pocket_hud.report_failed'));
+        } finally {
+          reportBtn.disabled = false;
+        }
+      });
+    }
+
     // Studio modal launcher
     const studioSwitchBtn = document.getElementById('cartridge-studio-switch-btn');
     if (studioSwitchBtn) {
@@ -567,6 +614,10 @@ export class CartridgePlayView {
 
   unmount() {
     clearTimeout(this._thumbTimer);
+    if (Array.isArray(this._blobImportUrls)) {
+      this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+      this._blobImportUrls = [];
+    }
     if (this._onGamepadConnected) {
       window.removeEventListener('gamepadconnected', this._onGamepadConnected);
       this._onGamepadConnected = null;

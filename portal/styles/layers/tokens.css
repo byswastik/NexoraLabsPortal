@@ -67,8 +67,8 @@
 
   :root,
   html[data-theme="sunlit"] {
-    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --spring-snappy: linear(0, 0.45, 0.88, 1.03, 1.01, 1);
@@ -79,13 +79,16 @@
     --bg-canvas: #f4f6fb;
     --bg-surface: #ffffff;
     --bg-surface-alt: #eef2f8;
+    --bg-surface-hover: #e2e8f0;
     --bg-surface-glass: rgba(255, 255, 255, 0.88);
     --bg-glass: rgba(255, 255, 255, 0.82);
     --surface-modal: #ffffff;
     --surface-elevated: #ffffff;
 
     --text-high: #0f172a;
+    --text-primary: #0f172a;
     --text-medium: #334155;
+    --text-secondary: #475569;
     --text-dim: #64748b;
 
     --accent-primary: #2563eb;
@@ -107,12 +110,14 @@
     --border-strong: 1px solid rgba(15, 23, 42, 0.14);
     --border-glass: 1px solid rgba(15, 23, 42, 0.09);
 
+    --radius-xs: 6px;
     --radius-sm: 10px;
     --radius-md: 16px;
     --radius-lg: 22px;
     --radius-pill: 999px;
 
     --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.10);
     --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 28px rgba(15, 23, 42, 0.08);
     --shadow-card-hover: 0 10px 24px rgba(15, 23, 42, 0.12), 0 24px 48px rgba(37, 99, 235, 0.16);
     --shadow-modal: 0 24px 64px rgba(15, 23, 42, 0.22);
@@ -125,13 +130,16 @@
     --bg-canvas: #0b0d12;
     --bg-surface: #141821;
     --bg-surface-alt: #1b202c;
+    --bg-surface-hover: #242b3b;
     --bg-surface-glass: rgba(20, 24, 33, 0.88);
     --bg-glass: rgba(20, 24, 33, 0.85);
     --surface-modal: #141821;
     --surface-elevated: #181d27;
 
     --text-high: #f8fafc;
+    --text-primary: #f8fafc;
     --text-medium: #cbd5e1;
+    --text-secondary: #94a3b8;
     --text-dim: #94a3b8;
 
     --accent-primary: #60a5fa;
@@ -153,6 +161,7 @@
     --border-glass: 1px solid rgba(255, 255, 255, 0.1);
 
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.50);
     --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px rgba(0, 0, 0, 0.48);
     --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 38px rgba(0, 0, 0, 0.65);
     --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.72);

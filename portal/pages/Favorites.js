@@ -7,6 +7,8 @@ import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { SITE_CONFIG } from '../../site.config.js';
+import { escapeHtml } from '../utils/escapeHtml.js';
+import { i18n } from '../utils/i18n.js';
 
 export class FavoritesView {
   constructor(params, router) {
@@ -38,9 +40,9 @@ export class FavoritesView {
         <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true">
           <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
         </svg>
-        <h2 class="player-section-subhead">No Favorites Yet</h2>
-        <p class="player-sheet-body">Tap the star icon on any game card to save it here for instant access.</p>
-        <a href="/" data-link class="btn-cyber">Browse Games</a>
+        <h2 class="player-section-subhead">${escapeHtml(i18n.t('pages.favorites_empty_title'))}</h2>
+        <p class="player-sheet-body">${escapeHtml(i18n.t('pages.favorites_empty_desc'))}</p>
+        <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('pages.explore_games'))}</a>
       </div>
     `;
   }
@@ -60,13 +62,13 @@ export class FavoritesView {
     return `
       <div class="page-container">
         <div class="glass-panel category-hero-card">
-          <h1>Saved Collection</h1>
-          <p>Your bookmarked browser games, ready to launch anytime.</p>
+          <h1>${escapeHtml(i18n.t('pages.favorites_title'))}</h1>
+          <p>${escapeHtml(i18n.t('pages.favorites_subtitle'))}</p>
         </div>
 
         <div class="section-title">
-          <span>Saved Games</span>
-          <span class="section-meta-count">${filteredGames.length} saved</span>
+          <span>${escapeHtml(i18n.t('pages.favorites_title'))}</span>
+          <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
         </div>
 
         <div class="game-grid">
@@ -75,7 +77,7 @@ export class FavoritesView {
 
         ${showLoadMore ? `
           <div class="load-more-wrapper">
-            <button type="button" id="load-more-btn" class="btn-cyber-3d">Load More Games</button>
+            <button type="button" id="load-more-btn" class="btn-cyber-3d">${escapeHtml(i18n.t('home.load_more'))}</button>
           </div>
         ` : ''}
       </div>

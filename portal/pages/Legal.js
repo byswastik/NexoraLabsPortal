@@ -6,6 +6,8 @@
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
+import { i18n } from '../utils/i18n.js';
+import { StorageVault } from '../utils/storageEngine.js';
 
 export class LegalView {
   constructor(params = {}, router = null) {
@@ -32,34 +34,34 @@ export class LegalView {
 
   async render() {
     const titles = {
-      privacy: 'Privacy Policy',
-      terms: 'Terms of Service',
-      about: 'About NexoraPlay',
-      contact: 'Contact & Support',
-      dmca: 'DMCA & Copyright Policy'
+      privacy: i18n.t('legal.privacy_title'),
+      terms: i18n.t('legal.terms_title'),
+      about: i18n.t('legal.about_title'),
+      contact: i18n.t('legal.contact_title'),
+      dmca: i18n.t('legal.dmca_title')
     };
 
-    const sectionTitle = titles[this.currentSection] || 'Legal Information';
+    const sectionTitle = titles[this.currentSection] || i18n.t('legal.privacy_title');
 
     return `
       <div class="page-container legal-page-container">
         <div class="legal-header">
           <a href="/" data-link class="legal-back-link">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            Back to Arcade
+            ${escapeHtml(i18n.t('legal.back_to_arcade'))}
           </a>
           <h1 class="legal-page-title">
             ${escapeHtml(sectionTitle)}
           </h1>
-          <p class="legal-updated-text">Last updated: December 2026 • Effective immediately</p>
+          <p class="legal-updated-text">${escapeHtml(i18n.t('legal.last_updated'))}</p>
         </div>
 
         <div class="legal-nav-tabs">
-          <a href="/privacy" data-link class="legal-tab ${this.currentSection === 'privacy' ? 'active active-tab' : ''}">Privacy Policy</a>
-          <a href="/terms" data-link class="legal-tab ${this.currentSection === 'terms' ? 'active active-tab' : ''}">Terms of Service</a>
-          <a href="/about" data-link class="legal-tab ${this.currentSection === 'about' ? 'active active-tab' : ''}">About Us</a>
-          <a href="/contact" data-link class="legal-tab ${this.currentSection === 'contact' ? 'active active-tab' : ''}">Contact &amp; Support</a>
-          <a href="/dmca" data-link class="legal-tab ${this.currentSection === 'dmca' ? 'active active-tab' : ''}">DMCA Notice</a>
+          <a href="/privacy" data-link class="legal-tab ${this.currentSection === 'privacy' ? 'active active-tab' : ''}">${escapeHtml(i18n.t('legal.privacy_tab'))}</a>
+          <a href="/terms" data-link class="legal-tab ${this.currentSection === 'terms' ? 'active active-tab' : ''}">${escapeHtml(i18n.t('legal.terms_tab'))}</a>
+          <a href="/about" data-link class="legal-tab ${this.currentSection === 'about' ? 'active active-tab' : ''}">${escapeHtml(i18n.t('legal.about_tab'))}</a>
+          <a href="/contact" data-link class="legal-tab ${this.currentSection === 'contact' ? 'active active-tab' : ''}">${escapeHtml(i18n.t('legal.contact_tab'))}</a>
+          <a href="/dmca" data-link class="legal-tab ${this.currentSection === 'dmca' ? 'active active-tab' : ''}">${escapeHtml(i18n.t('legal.dmca_tab'))}</a>
         </div>
 
         <div class="glass-panel legal-content-card">
@@ -106,21 +108,27 @@ export class LegalView {
         </ul>
         <p>You can clear local data at any time through your browser settings or via the "Reset" actions inside the portal.</p>
 
-        <h2>3. Edge Leaderboards, Rate Limiting &amp; Shared BYOG Cartridges (Cloudflare D1)</h2>
+        <h2>3. Edge Leaderboards, Device Identifier &amp; Shared Cartridges (Cloudflare D1)</h2>
         <ul>
-          <li><strong>Public High Scores (<code>/api/scores</code>, <code>/api/leaderboard</code>):</strong> When you submit a new high score, your chosen display nickname, numeric score, optional seed ID, and game ID are stored in our Cloudflare D1 database to display public leaderboards. Avoid entering personal information in your nickname.</li>
-          <li><strong>Abuse Prevention Rate Limits:</strong> Write endpoints hash the request IP address with a per-hour rotating secret salt for 5/hr cartridge upload limits and 20/hr score limits. Raw IP addresses are never stored in D1.</li>
+          <li><strong>Public High Scores (<code>/api/scores</code>, <code>/api/leaderboard</code>):</strong> When you submit a new high score, your chosen display nickname, numeric score, optional seed ID, game ID, and a pseudonymous random <code>device_id</code> (stored locally in IndexedDB) are recorded in Cloudflare D1 to enforce anti-cheat run verification and allow per-device leaderboard deletion.</li>
+          <li><strong>Abuse Prevention Rate Limits:</strong> Write endpoints hash the request IP address (normalized to /64 for IPv6) with our server-side <code>RATE_LIMIT_SALT</code> to enforce 5/hr cartridge upload limits, 15/hr abuse reports, and 20/hr score limits. Raw IP addresses are never stored in D1.</li>
           <li><strong>User-Shared AI Cartridges (<code>/c/&lt;id&gt;</code>):</strong> Only when you explicitly click <em>Share via Cloud Link</em> is a sanitized HTML cartridge (up to 64 KB) stored in D1 so friends can open it via link.</li>
         </ul>
 
-        <h2>4. Game Sandboxing &amp; Air-Gapped Custom Games</h2>
-        <p>Built-in catalog games execute in isolated <code>&lt;iframe&gt;</code> contexts, and user-imported BYOG cartridges run inside doubly restricted <code>sandbox="allow-scripts allow-pointer-lock"</code> iframes with a strict Content Security Policy (<code>connect-src 'none'</code>) preventing network exfiltration, parent DOM reads, or cookie access.</p>
+        <h2>4. Split-Trust Sandboxing &amp; Air-Gapped Custom Games</h2>
+        <p>First-party curated games run in isolated same-origin sandboxed iframes (<code>sandbox="allow-scripts allow-pointer-lock allow-same-origin"</code>) strictly restricted to local storage proxies, while untrusted BYOG custom cartridges run inside opaque <code>sandbox="allow-scripts allow-pointer-lock"</code> (null-origin) iframes with Content Security Policy <code>connect-src blob: data: &lt;origin&gt;/vendor/</code> so bundled local engines load offline with zero external network egress.</p>
 
         <h2>5. Zero Third-Party Ad Networks &amp; Privacy Standards (GDPR / CCPA / COPPA)</h2>
-        <p><strong>NexoraPlay loads zero programmatic third-party ad networks</strong> (no Google AdSense, no behavioral ad trackers, and no pop-unders). Optional direct sponsorships or Gold Supporter links, when active, are static and clearly labeled. We do not knowingly collect personal identifiable information from children under 13.</p>
+        <p><strong>NexoraPlay loads zero programmatic third-party ad networks</strong> (no Google AdSense, no behavioral ad trackers, and no pop-unders). Optional diagnostics and sponsor slots default to OFF unless you explicitly opt in. We do not knowingly collect personal identifiable information from children under 13.</p>
 
-        <h2>6. Your Rights &amp; Contact</h2>
-        <p>To request deletion of a public leaderboard score or shared <code>/c/&lt;id&gt;</code> cartridge, email <a href="${privacyHref}">${privacyEmail}</a> with the exact link or nickname.</p>
+        <h2>6. Your Rights, GDPR Erasure &amp; Contact</h2>
+        <p>You can inspect or toggle storage preferences, or erase all remote leaderboard records tied to your browser's <code>device_id</code> via <code>POST /api/privacy/delete</code>, at any time:</p>
+        <div class="legal-action-row">
+          <button type="button" class="btn-cyber-3d" data-action="open-consent">${escapeHtml(i18n.t('legal.manage_cookies'))}</button>
+          <button type="button" class="btn-cyber" id="legal-gdpr-delete-btn">${escapeHtml(i18n.t('legal.erase_btn'))}</button>
+        </div>
+        <p id="legal-gdpr-status" class="legal-status-msg" role="status" aria-live="polite"></p>
+        <p>For manual deletion requests targeting a shared <code>/c/&lt;id&gt;</code> cartridge, email <a href="${privacyHref}">${privacyEmail}</a>.</p>
       </section>
     `;
   }
@@ -241,12 +249,39 @@ export class LegalView {
   init() {
     const viewport = document.querySelector('.main-viewport');
     if (viewport) viewport.scrollTop = 0;
+
+    const deleteBtn = document.getElementById('legal-gdpr-delete-btn');
+    const statusEl = document.getElementById('legal-gdpr-status');
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', async () => {
+        deleteBtn.disabled = true;
+        try {
+          const deviceId = await StorageVault.getOrCreateDeviceId();
+          const res = await fetch('/api/privacy/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ deviceId })
+          });
+          await StorageVault.removeSecureSecret('nexora_device_id');
+          StorageVault._cachedDeviceId = null;
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          if (statusEl) statusEl.textContent = i18n.t('legal.erase_done');
+        } catch (_) {
+          if (statusEl) statusEl.textContent = i18n.t('legal.erase_fail');
+        } finally {
+          deleteBtn.disabled = false;
+        }
+      });
+    }
+
     const titles = {
-      privacy: 'Privacy Policy',
-      terms: 'Terms of Service',
-      about: 'About NexoraPlay',
-      contact: 'Contact & Support',
-      dmca: 'DMCA Notice'
+      privacy: i18n.t('legal.privacy_title'),
+      terms: i18n.t('legal.terms_title'),
+      about: i18n.t('legal.about_title'),
+      contact: i18n.t('legal.contact_title'),
+      dmca: i18n.t('legal.dmca_title')
     };
     const title = `${titles[this.currentSection] || 'Legal Information'} | ${SITE_CONFIG.name}`;
     const desc = `${titles[this.currentSection] || 'Legal documentation'} for ${SITE_CONFIG.name}. Zero ad trackers, transparent D1 storage, and sandboxed browser gaming.`;

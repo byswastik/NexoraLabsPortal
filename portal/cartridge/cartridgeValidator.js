@@ -352,7 +352,7 @@ export function buildCartridgeCsp(portalOrigin) {
     `font-src data: ${origin}/fonts/`,
     `img-src data: blob:`,
     `media-src data: blob:`,
-    `connect-src ${origin}/vendor/`,
+    `connect-src blob: data: ${origin}/vendor/`,
     `worker-src 'none'`,
     `child-src 'none'`,
     `form-action 'none'`,
@@ -643,6 +643,43 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     importMap,
     compiledHtml: doc
   };
+}
+
+/**
+ * Pre-fetches local `/vendor/` ES modules into same-session Blob URLs so compiled importmaps
+ * work 100% offline inside 'null'-origin sandboxed cartridges without network hits.
+ * Returns `{ html, blobUrls }` so callers can safely revoke Blob URLs on unmount.
+ */
+export async function resolveBlobImportMapHtml(compiledHtml, portalOrigin) {
+  const createdUrls = [];
+  if (typeof fetch !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return { html: compiledHtml, blobUrls: createdUrls };
+  }
+  const importMap = buildCartridgeImportMap(portalOrigin);
+  const blobImports = { ...importMap.imports };
+  await Promise.all(
+    Object.entries(importMap.imports).map(async ([specifier, targetUrl]) => {
+      try {
+        const res = await fetch(targetUrl, { credentials: 'same-origin' });
+        if (res && res.ok) {
+          const text = await res.text();
+          const mime = targetUrl.endsWith('.css') ? 'text/css' : 'application/javascript';
+          const blobUrl = URL.createObjectURL(new Blob([text], { type: mime }));
+          blobImports[specifier] = blobUrl;
+          createdUrls.push(blobUrl);
+        }
+      } catch (_) {}
+    })
+  );
+  if (createdUrls.length === 0) {
+    return { html: compiledHtml, blobUrls: createdUrls };
+  }
+  const originalJson = JSON.stringify(importMap, null, 2).replace(/</g, '\\u003c');
+  const blobJson = JSON.stringify({ imports: blobImports }, null, 2).replace(/</g, '\\u003c');
+  const patchedHtml = compiledHtml.includes(originalJson)
+    ? compiledHtml.replace(originalJson, blobJson)
+    : compiledHtml;
+  return { html: patchedHtml, blobUrls: createdUrls };
 }
 
 /**

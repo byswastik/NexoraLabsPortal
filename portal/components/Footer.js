@@ -3,7 +3,12 @@
  * Accessible, responsive, zero inline styles, linked to Privacy, Terms, About, Contact & DMCA.
  */
 
+import { i18n } from '../utils/i18n.js';
+import { escapeHtml } from '../utils/escapeHtml.js';
+import { SITE_CONFIG } from '../../site.config.js';
+
 export function renderFooter() {
+  const year = new Date().getFullYear();
   return `
     <footer class="portal-main-footer">
       <div class="footer-grid-container">
@@ -15,59 +20,60 @@ export function renderFooter() {
             </span>
           </div>
           <p class="footer-desc">
-            Instant Play. Zero Downloads. A curated showcase of responsive HTML5 and 3D web games engineered for instant load speed and offline play.
+            ${escapeHtml(i18n.t('footer.tagline'))}
           </p>
           <div class="footer-badge">
             <span class="footer-badge-dot" aria-hidden="true"></span>
-            Air-Gapped Client Sandbox
+            ${escapeHtml(i18n.t('footer.offline_vault'))}
           </div>
         </div>
 
         <div class="footer-col">
-          <div class="footer-col-title">Explore Games</div>
+          <div class="footer-col-title">${escapeHtml(i18n.t('pages.explore_games'))}</div>
           <ul class="footer-link-list">
-            <li><a href="/" data-link class="footer-link">All Curated Games</a></li>
-            <li><a href="/category/racing" data-link class="footer-link">3D &amp; Racing</a></li>
-            <li><a href="/category/action" data-link class="footer-link">Action &amp; Strategy</a></li>
-            <li><a href="/category/puzzle" data-link class="footer-link">Logic &amp; Puzzles</a></li>
-            <li><a href="/category/arcade" data-link class="footer-link">Arcade &amp; 2-Player</a></li>
-            <li><a href="/favorites" data-link class="footer-link">Saved Collection</a></li>
+            <li><a href="/" data-link class="footer-link">${escapeHtml(i18n.t('common.all_games'))}</a></li>
+            <li><a href="/category/racing" data-link class="footer-link">${escapeHtml(i18n.t('navigation.racing'))}</a></li>
+            <li><a href="/category/action" data-link class="footer-link">${escapeHtml(i18n.t('navigation.action'))}</a></li>
+            <li><a href="/category/puzzle" data-link class="footer-link">${escapeHtml(i18n.t('navigation.puzzle'))}</a></li>
+            <li><a href="/category/arcade" data-link class="footer-link">${escapeHtml(i18n.t('navigation.arcade'))}</a></li>
+            <li><a href="/category/2-player" data-link class="footer-link">${escapeHtml(i18n.t('navigation.two_player'))}</a></li>
+            <li><a href="/favorites" data-link class="footer-link">${escapeHtml(i18n.t('home.favorites'))}</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
-          <div class="footer-col-title">Legal &amp; Privacy</div>
+          <div class="footer-col-title">${escapeHtml(i18n.t('footer.privacy'))}</div>
           <ul class="footer-link-list">
-            <li><a href="/privacy" data-link class="footer-link">Privacy Policy (GDPR / CCPA)</a></li>
-            <li><a href="/terms" data-link class="footer-link">Terms of Service</a></li>
-            <li><a href="/dmca" data-link class="footer-link">DMCA &amp; Copyright</a></li>
+            <li><a href="/privacy" data-link class="footer-link">${escapeHtml(i18n.t('footer.privacy'))}</a></li>
+            <li><a href="/terms" data-link class="footer-link">${escapeHtml(i18n.t('footer.terms'))}</a></li>
+            <li><a href="/dmca" data-link class="footer-link">${escapeHtml(i18n.t('footer.dmca'))}</a></li>
             <li>
               <button type="button" data-action="open-consent" class="footer-action-btn">
-                Cookie Preferences
+                ${escapeHtml(i18n.t('footer.cookies'))}
               </button>
             </li>
           </ul>
         </div>
 
         <div class="footer-col">
-          <div class="footer-col-title">Studio &amp; Info</div>
+          <div class="footer-col-title">${escapeHtml(i18n.t('footer.about'))}</div>
           <ul class="footer-link-list">
-            <li><a href="/about" data-link class="footer-link">About NexoraPlay</a></li>
-            <li><a href="/contact" data-link class="footer-link">Contact &amp; Feedback</a></li>
-            <li><a href="/tag/2-player" data-link class="footer-link">2-Player Desk-Mate</a></li>
+            <li><a href="/about" data-link class="footer-link">${escapeHtml(i18n.t('footer.about'))}</a></li>
+            <li><a href="/contact" data-link class="footer-link">${escapeHtml(i18n.t('footer.contact'))}</a></li>
+            <li><a href="/create" data-link class="footer-link">${escapeHtml(i18n.t('navigation.ai_lab'))}</a></li>
           </ul>
         </div>
       </div>
 
       <div class="footer-bottom-bar">
         <div class="footer-copyright">
-          &copy; 2026 NexoraPlay. Games run inside isolated client-side sandboxes.
+          ${escapeHtml(i18n.t('footer.copyright', { year, site: SITE_CONFIG.name }))}
         </div>
         <div class="footer-bottom-links">
-          <a href="/privacy" data-link>Privacy</a>
-          <a href="/terms" data-link>Terms</a>
-          <a href="/dmca" data-link>DMCA</a>
-          <a href="/contact" data-link>Contact</a>
+          <a href="/privacy" data-link>${escapeHtml(i18n.t('footer.privacy'))}</a>
+          <a href="/terms" data-link>${escapeHtml(i18n.t('footer.terms'))}</a>
+          <a href="/dmca" data-link>${escapeHtml(i18n.t('footer.dmca'))}</a>
+          <a href="/contact" data-link>${escapeHtml(i18n.t('footer.contact'))}</a>
         </div>
       </div>
     </footer>

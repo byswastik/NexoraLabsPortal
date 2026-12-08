@@ -18,35 +18,30 @@ import { i18n } from '../utils/i18n.js';
 
 const NAV_ITEMS = [
   {
-    id: 'home',
-    labelKey: 'mobile_nav.home',
-    path: '/',
-    icon: '<svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>'
-  },
-  {
     id: 'arcade',
     labelKey: 'mobile_nav.arcade',
-    path: '/category/arcade',
-    matchPaths: ['/category/'],
+    path: '/',
     icon: '<svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>'
   },
   {
-    id: 'shuffle',
-    labelKey: 'mobile_nav.shuffle',
-    path: '#shuffle',
-    icon: '<svg class="mobile-shuffle-dice" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z"/></svg>'
+    id: 'two_player',
+    labelKey: 'mobile_nav.two_player',
+    path: '/category/2-player',
+    matchPaths: ['/category/2-player', '/tag/2-player'],
+    icon: '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>'
   },
   {
-    id: 'search',
-    labelKey: 'mobile_nav.search',
-    path: '/search',
-    icon: '<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>'
+    id: 'daily',
+    labelKey: 'mobile_nav.daily',
+    path: '#daily',
+    icon: '<svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>'
   },
   {
-    id: 'profile',
-    labelKey: 'mobile_nav.profile',
-    path: '#profile',
-    icon: '<svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>'
+    id: 'ai_lab',
+    labelKey: 'mobile_nav.ai_lab',
+    path: '/create',
+    matchPaths: ['/create', '/cartridge', '/c/'],
+    icon: '<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>'
   }
 ];
 
@@ -132,6 +127,15 @@ export function updateMobileNavActive(activePath = '/') {
 export function initMobileNav(routerInstance) {
   const nav = document.getElementById('mobile-bottom-nav');
   if (!nav) return;
+
+  // Handle Daily Quests action
+  const dailyBtn = nav.querySelector('[data-action="daily"]');
+  if (dailyBtn) {
+    dailyBtn.addEventListener('click', () => {
+      if (window.dailyQuestsModal?.open) window.dailyQuestsModal.open();
+      else if (typeof window.openDailyQuests === 'function') window.openDailyQuests();
+    });
+  }
 
   // Handle profile button action
   const profileBtn = nav.querySelector('[data-action="profile"]');

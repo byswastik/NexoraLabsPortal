@@ -124,8 +124,39 @@
   }
 
   .iframe-container.portrait-mode {
-    max-width: 460px;
-    margin: 0 auto;
+    width: 100%;
+    max-height: 78vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .iframe-container.portrait-mode::before {
+    content: "";
+    position: absolute;
+    inset: -24px;
+    background-image: var(--game-thumb, none);
+    background-size: cover;
+    background-position: center;
+    filter: blur(28px) saturate(1.25) brightness(0.42);
+    transform: scale(1.08);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .iframe-container.portrait-mode > .game-iframe {
+    position: relative;
+    z-index: 1;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: var(--game-aspect, 9 / 16);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+  }
+
+  .pocket-console-hud {
+    display: none;
   }
 
   .game-iframe {
@@ -361,7 +392,10 @@
   .player-side-rail-grid {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+    max-height: 68vh;
+    overflow-y: auto;
+    padding-inline-end: 2px;
   }
 
   .quick-play-card {
@@ -602,9 +636,17 @@
   .controls-binding-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
+    flex-wrap: wrap;
     gap: 10px;
-    font-size: 0.86rem;
+    padding: 5px 8px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-surface-alt);
+    font-size: 0.84rem;
+  }
+
+  .controls-binding-label {
+    margin-inline-start: auto;
   }
 
   .controls-keycap-cluster {
@@ -785,7 +827,7 @@
   }
 
   .tc-container {
-    position: fixed;
+    position: absolute;
     inset: 0;
     pointer-events: none;
     opacity: var(--tc-opacity, 0.72);
@@ -1545,9 +1587,74 @@
     background: rgba(37, 99, 235, 0.78);
   }
 
-  .cartridge-pad-btn--secondary {
+    .cartridge-pad-btn--secondary {
     width: clamp(36px, 8.8vw, 44px);
     height: clamp(36px, 8.8vw, 44px);
     background: rgba(100, 116, 139, 0.72);
+  }
+
+  @media (max-width: 767px), (max-height: 460px) and (orientation: landscape) {
+    body.on-game-page .top-header,
+    body.on-game-page .mobile-bottom-nav,
+    body.on-game-page .back-btn-container {
+      display: none;
+    }
+
+    body.on-game-page .page-container.player-wrapper {
+      padding: 4px;
+    }
+
+    body.on-game-page .player-stage-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    body.on-game-page .player-side-rail {
+      display: none;
+    }
+
+    body.on-game-page .iframe-container {
+      width: 100%;
+      aspect-ratio: var(--game-aspect, 16 / 9);
+      max-height: calc(100dvh - 8px);
+      border-radius: var(--radius-md);
+    }
+
+    body.on-game-page .pocket-console-hud {
+      position: absolute;
+      top: 8px;
+      inset-inline-start: 8px;
+      z-index: 30;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(11, 13, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    body.on-game-page .pocket-hud-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    body.on-game-page .pocket-hud-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
   }
 }

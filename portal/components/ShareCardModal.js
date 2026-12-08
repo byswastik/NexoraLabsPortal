@@ -12,6 +12,9 @@ import {
   stripDangerousControlChars
 } from '../utils/cryptoVerify.js';
 import { i18n } from '../utils/i18n.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { XPManager } from '../utils/xpManager.js';
+import { SHARE_CARD_THEMES, getUnlockedShareThemes } from '../utils/xpRules.js';
 import {
   GAME_ID_LOOKUP,
   computeAttestationSeal,
@@ -59,6 +62,7 @@ export class ShareCardModal {
     this.tickCount = 0;
     this.cachedShareUrl = null;
     this.preRenderedFile = null;
+    this.activeThemeId = this._loadSelectedThemeId();
     this.focusTrap = null;
     this.previousActiveElement = null;
     this.element.setAttribute('role', 'dialog');
@@ -84,35 +88,83 @@ export class ShareCardModal {
     this.bindEvents();
   }
 
+  _loadSelectedThemeId() {
+    try {
+      const saved = typeof localStorage !== 'undefined' ? (localStorage.getItem('nexora_share_theme') || '') : '';
+      const themes = getUnlockedShareThemes(XPManager.getLevel());
+      const matched = themes.find(t => t.id === saved && t.unlocked);
+      if (matched) return matched.id;
+      const highestUnlocked = [...themes].reverse().find(t => t.unlocked);
+      return highestUnlocked ? highestUnlocked.id : SHARE_CARD_THEMES[0].id;
+    } catch (_) {
+      return SHARE_CARD_THEMES[0].id;
+    }
+  }
+
+  _getActiveTheme() {
+    const themes = getUnlockedShareThemes(XPManager.getLevel());
+    return themes.find(t => t.id === this.activeThemeId && t.unlocked) || themes[0] || SHARE_CARD_THEMES[0];
+  }
+
+  _renderThemeBar() {
+    const bar = this.element?.querySelector('#share-theme-bar');
+    if (!bar) return;
+    const themes = getUnlockedShareThemes(XPManager.getLevel());
+    const activeTheme = this._getActiveTheme();
+    this.activeThemeId = activeTheme.id;
+    bar.innerHTML = themes.map(t => `
+      <button type="button"
+        class="share-theme-chip ${t.id === activeTheme.id ? 'active' : ''} ${t.unlocked ? '' : 'locked'}"
+        data-theme-id="${escapeAttribute(t.id)}"
+        aria-pressed="${t.id === activeTheme.id ? 'true' : 'false'}"
+        ${t.unlocked ? '' : 'disabled'}
+        title="${escapeAttribute(t.unlocked ? `${t.name} (${i18n.t('share.theme_unlocked', { lvl: t.minLevel })})` : `${t.name} — ${i18n.t('share.theme_locked', { lvl: t.minLevel })}`)}">
+        <span>${escapeHtml(t.name)}</span>
+        ${t.unlocked ? '' : `<small>Lv.${t.minLevel}</small>`}
+      </button>
+    `).join('');
+  }
+
   render() {
+    const modalTitle = escapeHtml(i18n.t('common.share.title'));
+    const shareCardLabel = escapeHtml(i18n.t('common.share.share_card'));
+    const downloadPngLabel = escapeHtml(i18n.t('common.share.download_png'));
+    const challengeLabel = escapeHtml(i18n.t('common.share.challenge_friend'));
+    const themeLabel = escapeHtml(i18n.t('share.theme_label'));
+
     this.element.innerHTML = `
       <div class="share-modal">
         <div class="share-header">
           <h2 id="share-modal-title" class="share-modal-title">
             <svg class="share-title-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
-            Share Score &amp; Challenge Link
+            ${modalTitle}
           </h2>
           <button type="button" class="close-btn" aria-label="Close modal">&times;</button>
         </div>
         <div class="share-canvas-container">
           <canvas id="share-canvas" width="600" height="340" role="img" aria-label="Generated social achievement card with player score and challenge details"></canvas>
         </div>
+        <div class="share-theme-section">
+          <span class="share-theme-label">${themeLabel}:</span>
+          <div class="share-theme-bar" id="share-theme-bar" role="group" aria-label="${themeLabel}"></div>
+        </div>
         <div class="share-actions">
           <button type="button" id="btn-web-share" class="btn-cyber share-action-btn">
             <svg class="share-btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
-            Share Card
+            ${shareCardLabel}
           </button>
           <button type="button" id="btn-download-png" class="btn-cyber-outline share-action-btn">
             <svg class="share-btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-            Download PNG
+            ${downloadPngLabel}
           </button>
           <button type="button" id="btn-copy-link" class="btn-cyber-outline share-action-btn share-action-btn--wide">
             <svg class="share-btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-            Challenge Friend
+            ${challengeLabel}
           </button>
         </div>
       </div>
     `;
+    this._renderThemeBar();
   }
 
   getSyncChallengeFallbackUrl() {
@@ -202,7 +254,18 @@ export class ShareCardModal {
   bindEvents() {
     this.element.querySelector('.close-btn').addEventListener('click', () => this.close());
     this.element.addEventListener('click', (e) => {
-      if (e.target === this.element) this.close();
+      if (e.target === this.element) {
+        this.close();
+        return;
+      }
+      const themeBtn = e.target.closest('.share-theme-chip[data-theme-id]');
+      if (themeBtn && !themeBtn.disabled) {
+        const nextId = themeBtn.dataset.themeId;
+        this.activeThemeId = nextId;
+        try { localStorage.setItem('nexora_share_theme', nextId); } catch (_) {}
+        this._renderThemeBar();
+        this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
+      }
     });
 
     // Primary action: Web Share API with immediate synchronous invocation of pre-rendered asset
@@ -369,6 +432,9 @@ export class ShareCardModal {
       if (url) this.cachedShareUrl = url;
     }).catch(() => {});
 
+    this.element.setAttribute('dir', typeof i18n !== 'undefined' && i18n.isRTL() ? 'rtl' : 'ltr');
+    this.render();
+    this.bindEvents();
     this.element.classList.remove('hidden');
 
     const activeDrawer = document.getElementById('nexora-next-game-drawer');
@@ -463,15 +529,17 @@ export class ShareCardModal {
       ctx.fillText(text, renderX, y);
     };
 
+    const activeTheme = this._getActiveTheme();
+
     const renderCardContent = () => {
-      // Crisp Cobalt Studio border
-      ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
-      ctx.lineWidth = 1.5;
+      // Unlocked cosmetic Share Card frame border
+      ctx.strokeStyle = activeTheme.border;
+      ctx.lineWidth = 2;
       ctx.shadowBlur = 0;
       ctx.strokeRect(14, 14, 572, 312);
 
       // Header Tag
-      ctx.fillStyle = this.isVerifiedScore ? '#60a5fa' : '#fbbf24';
+      ctx.fillStyle = this.isVerifiedScore ? activeTheme.accent : '#fbbf24';
       ctx.font = FONT_MONO;
       const rawStamp = this.isVerifiedScore
         ? (typeof i18n !== 'undefined' ? i18n.t('share.verified_record') : 'NEXORAPLAY • VERIFIED CHALLENGE')
@@ -501,17 +569,31 @@ export class ShareCardModal {
         ctx.textAlign = prevAlign;
       }
 
-      // High Score Banner
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = FONT_BANNER;
-      const bannerText = typeof i18n !== 'undefined' ? i18n.t('share.high_score_record') : 'HIGH SCORE RECORD';
-      renderText(bannerText, 32, 140);
+      const numericScore = Number(score) || 0;
+      if (numericScore > 0) {
+        // High Score Banner
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = FONT_BANNER;
+        const bannerText = typeof i18n !== 'undefined' ? i18n.t('common.share.high_score_record') : 'HIGH SCORE RECORD';
+        renderText(bannerText, 32, 140);
 
-      // Formatted Numeric Score
-      ctx.fillStyle = '#ffffff';
-      ctx.font = FONT_SCORE;
-      const formattedScore = typeof i18n !== 'undefined' ? i18n.formatNumber(score || 0) : (score || 0).toLocaleString();
-      renderText(formattedScore, 32, 188);
+        // Formatted Numeric Score
+        ctx.fillStyle = '#ffffff';
+        ctx.font = FONT_SCORE;
+        const formattedScore = typeof i18n !== 'undefined' ? i18n.formatNumber(numericScore) : numericScore.toLocaleString();
+        renderText(formattedScore, 32, 188);
+      } else {
+        // Challenge CTA when score is 0 rather than showing "HIGH SCORE RECORD: 0"
+        ctx.fillStyle = activeTheme.accent;
+        ctx.font = FONT_BANNER;
+        const zeroBanner = typeof i18n !== 'undefined' ? i18n.t('common.daily_challenge') : 'ARCADE CHALLENGE';
+        renderText(String(zeroBanner).toUpperCase(), 32, 140);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 30px "Outfit", "Noto Sans Arabic", "Noto Sans JP", system-ui, sans-serif';
+        const ctaText = typeof i18n !== 'undefined' ? i18n.t('share.score_zero_cta') : 'CHALLENGE A FRIEND';
+        renderText(ctaText, 32, 182);
+      }
 
       // Rank Badge
       ctx.fillStyle = '#fbbf24';
@@ -616,15 +698,15 @@ export class ShareCardModal {
   }
 
   drawProceduralBackground(ctx) {
-    // Background obsidian gradient
+    const theme = this._getActiveTheme();
     const bgGrad = ctx.createLinearGradient(0, 0, 0, 340);
-    bgGrad.addColorStop(0, '#06080e');
-    bgGrad.addColorStop(1, '#0c1018');
+    bgGrad.addColorStop(0, theme.bgTop);
+    bgGrad.addColorStop(1, theme.bgBottom);
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, 600, 340);
 
-    // Cyan circuit grid pattern
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
+    // Subtle geometric grid matching unlocked frame theme
+    ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1;
     for (let i = 0; i < 600; i += 24) {
       ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 340); ctx.stroke();
@@ -635,8 +717,8 @@ export class ShareCardModal {
 
     // Ambient radial glow in upper-right
     const radial = ctx.createRadialGradient(500, 60, 10, 500, 60, 200);
-    radial.addColorStop(0, 'rgba(0, 243, 255, 0.15)');
-    radial.addColorStop(0.5, 'rgba(255, 0, 122, 0.08)');
+    radial.addColorStop(0, theme.glow);
+    radial.addColorStop(0.5, 'rgba(37, 99, 235, 0.08)');
     radial.addColorStop(1, 'transparent');
     ctx.fillStyle = radial;
     ctx.fillRect(0, 0, 600, 340);

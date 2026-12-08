@@ -170,12 +170,16 @@ export class Analytics {
       this._isOnline = false;
     });
 
-    // Clear consented sessionStorage token immediately if consent is revoked
+    // Clear consented buffers/tokens immediately if consent is revoked
     this._registerListener(window, 'nexora:consent-updated', (e) => {
       if (e?.detail && !e.detail.analytics) {
+        this.clearRingBuffer();
         try {
           if (typeof sessionStorage !== 'undefined') {
             sessionStorage.removeItem('nexora_ephemeral_sess');
+          }
+          if (typeof localStorage !== 'undefined') {
+            localStorage.removeItem(OFFLINE_STORAGE_KEY);
           }
         } catch (_) {}
       }
@@ -304,10 +308,16 @@ export class Analytics {
       this._ringBuffer = this._ringBuffer.slice(this._ringBuffer.length - MAX_RING_BUFFER_SIZE);
     }
 
+    // GDPR: strictly avoid persistent IndexedDB analytics writes when user has not opted in
+    if (!this.hasConsent()) {
+      return;
+    }
+
     if (typeof window !== 'undefined' && typeof indexedDB !== 'undefined') {
       if (!this._ringPersistTimer) {
         this._ringPersistTimer = setTimeout(() => {
           this._ringPersistTimer = null;
+          if (!this.hasConsent()) return;
           const snapshot = this._ringBuffer.slice(-MAX_RING_BUFFER_SIZE);
           StorageVault.set('catalog_meta', VAULT_RING_BUFFER_KEY, {
             updatedAt: Date.now(),
@@ -482,7 +492,7 @@ export class Analytics {
   }
 
   _persistToOfflineQueue(events) {
-    if (typeof localStorage === 'undefined' || !Array.isArray(events) || events.length === 0) return;
+    if (!this.hasConsent() || typeof localStorage === 'undefined' || !Array.isArray(events) || events.length === 0) return;
     try {
       const existingRaw = localStorage.getItem(OFFLINE_STORAGE_KEY);
       let existing = existingRaw ? JSON.parse(existingRaw) : [];

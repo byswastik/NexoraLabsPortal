@@ -9,6 +9,7 @@ import { Prefetcher } from '../utils/prefetcher.js';
 import { triggerStarBurst } from '../utils/confetti.js';
 import { escapeHtml, escapeAttribute, safeHighlight } from '../utils/escapeHtml.js';
 import { announcer } from '../utils/a11y.js';
+import { i18n } from '../utils/i18n.js';
 
 function highlightText(text, query) {
   return safeHighlight(text, query);
@@ -46,12 +47,15 @@ function getCardHonestMeta(game, cardSize = '1x1') {
     } catch (_) {}
   }
   if ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2) {
-    return { isRating: false, text: '2P', aria: ', 2-Player', title: 'Local 2-Player' };
+    const label2p = typeof i18n !== 'undefined' ? i18n.t('common.players_2p') : '2P';
+    return { isRating: false, text: label2p, aria: `, ${label2p}`, title: label2p };
   }
   if (game?.featured || cardSize === '2x2' || FLAGSHIP_60FPS_IDS.has(game?.id)) {
-    return { isRating: false, text: '60FPS', aria: ', 60FPS arcade', title: '60FPS Arcade' };
+    const label60 = typeof i18n !== 'undefined' ? i18n.t('common.fps_badge') : '60FPS';
+    return { isRating: false, text: label60, aria: `, ${label60}`, title: label60 };
   }
-  return { isRating: false, text: 'Offline', aria: ', Offline ready', title: 'Offline Ready' };
+  const labelOff = typeof i18n !== 'undefined' ? i18n.t('common.offline_badge') : 'Offline';
+  return { isRating: false, text: labelOff, aria: `, ${labelOff}`, title: labelOff };
 }
 
 export function renderGameCard(game, options = {}) {
@@ -73,11 +77,14 @@ export function renderGameCard(game, options = {}) {
 
   let badgeHtml = '';
   if (cardSize === '2x2') {
-    badgeHtml = `<div class="card-badge badge-flagship">Featured</div>`;
+    const featuredTxt = escapeHtml(i18n.t('common.featured_badge') || 'Featured');
+    badgeHtml = `<div class="card-badge badge-flagship">${featuredTxt}</div>`;
   } else if ((game.tags && game.tags.includes('2-player')) || game.players > 1) {
-    badgeHtml = `<div class="card-badge badge-2player">2P</div>`;
+    const p2Txt = escapeHtml(i18n.t('common.players_2p') || '2P');
+    badgeHtml = `<div class="card-badge badge-2player">${p2Txt}</div>`;
   } else if (game.badge === 'hot' || game.isHot) {
-    badgeHtml = `<div class="card-badge badge-hot">Hot</div>`;
+    const hotTxt = escapeHtml(i18n.t('home.hot_badge') || 'Hot');
+    badgeHtml = `<div class="card-badge badge-hot">${hotTxt}</div>`;
   }
 
   const sizeClass = `game-card--${cardSize}`;
@@ -119,7 +126,7 @@ export function renderGameCard(game, options = {}) {
           <div class="card-info-slide card-info-dock">
             <div class="card-info-title" title="${safeTitleAttr}">${displayTitle}</div>
             <div class="card-info-meta">
-              <span class="card-genre-pill">${escapeHtml(game.category)}</span>
+              <span class="card-genre-pill">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>
               <span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
                 ${honestMeta.isRating ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>' : ''}
                 <span>${escapeHtml(honestMeta.text)}</span>
@@ -155,7 +162,7 @@ export function renderGameCardMobile(game) {
       <div class="mobile-card-info">
         <div class="mobile-card-title">${escapeHtml(game.title)}</div>
         <div class="mobile-card-meta">
-          <span class="mobile-card-category">${escapeHtml(game.category)}</span>
+          <span class="mobile-card-category">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>
           <span class="mobile-card-rating">${honestMeta.isRating ? `★ ${escapeHtml(honestMeta.text)}` : escapeHtml(honestMeta.text)}</span>
         </div>
       </div>

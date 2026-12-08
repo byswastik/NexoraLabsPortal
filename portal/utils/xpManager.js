@@ -57,6 +57,7 @@ export const XP_RANKS = Array.from({ length: 50 }, (_, i) => {
 export class XPManager {
   static _cachedLedger = null;
   static _cachedRaw = null;
+  static _pendingLevelUpRank = null;
 
   /**
    * Retrieves and verifies client progression ledger
@@ -478,11 +479,24 @@ export class XPManager {
     this.unlockBadge(`RANK_${newRank.level}`, `${newRank.title} (Level ${newRank.level})`);
     showToast(`✨ LEVEL UP! You are now a Level ${newRank.level} ${newRank.title}! ✨`);
 
-    // Never disrupt an active in-game session with an unexpected full-screen takeover modal
-    const activeGameFrame = document.getElementById('nexora-game-frame');
+    // Never disrupt an active in-game session with a modal takeover; queue it for GAME_OVER / exit
+    const activeGameFrame = typeof document !== 'undefined' ? document.getElementById('nexora-game-frame') : null;
     if (!activeGameFrame) {
+      this._pendingLevelUpRank = null;
       LevelUpModal.show(newRank);
+    } else {
+      this._pendingLevelUpRank = newRank;
     }
+  }
+
+  /**
+   * Flushes any queued rank celebration modal cleanly once a round finishes or the player exits.
+   */
+  static flushPendingLevelUp() {
+    if (!this._pendingLevelUpRank) return null;
+    const pending = this._pendingLevelUpRank;
+    this._pendingLevelUpRank = null;
+    return LevelUpModal.show(pending);
   }
 }
 

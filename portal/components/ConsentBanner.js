@@ -175,8 +175,8 @@ export class ConsentManager {
   showModal() {
     this.closeModal();
 
-    const currentAnalytics = this.consent ? Boolean(this.consent.analytics) : true;
-    const currentAds = this.consent ? Boolean(this.consent.advertising) : true;
+    const currentAnalytics = this.consent ? Boolean(this.consent.analytics) : false;
+    const currentAds = this.consent ? Boolean(this.consent.advertising) : false;
 
     this.modalEl = document.createElement('div');
     this.modalEl.id = 'nexora-consent-modal';
@@ -194,27 +194,27 @@ export class ConsentManager {
           </div>
 
           <p class="consent-modal-intro">
-            Choose which types of data and storage you permit on NexoraPlay. Essential storage is strictly required to run games and remember your sound settings.
+            ${escapeHtml(i18n.t('consent.modal_intro'))}
           </p>
 
           <div class="consent-categories-list">
             <!-- Essential -->
             <div class="consent-category-row">
               <div>
-                <div class="consent-category-title">Strictly Essential Storage</div>
-                <div class="consent-category-desc">Local high scores, game coin saves, sound volume, active theme.</div>
+                <div class="consent-category-title">${escapeHtml(i18n.t('consent.essential_title'))}</div>
+                <div class="consent-category-desc">${escapeHtml(i18n.t('consent.essential_desc'))}</div>
               </div>
-              <span class="consent-always-active">ALWAYS ACTIVE</span>
+              <span class="consent-always-active">${escapeHtml(i18n.t('consent.always_active'))}</span>
             </div>
 
             <!-- Analytics -->
             <div class="consent-category-row">
               <div>
-                <div class="consent-category-title">Performance &amp; Analytics</div>
-                <div class="consent-category-desc">Anonymized frame rate and game load diagnostics to catch bugs.</div>
+                <div class="consent-category-title">${escapeHtml(i18n.t('consent.analytics_title'))}</div>
+                <div class="consent-category-desc">${escapeHtml(i18n.t('consent.analytics_desc'))}</div>
               </div>
               <label class="consent-switch">
-                <input type="checkbox" class="consent-toggle-input" id="consent-toggle-analytics" aria-label="Performance and Analytics" ${currentAnalytics ? 'checked' : ''}>
+                <input type="checkbox" class="consent-toggle-input" id="consent-toggle-analytics" aria-label="${escapeAttribute(i18n.t('consent.analytics_title'))}" ${currentAnalytics ? 'checked' : ''}>
                 <span class="toggle-slider"></span>
               </label>
             </div>
@@ -222,20 +222,20 @@ export class ConsentManager {
             <!-- Partner & Supporter Slots -->
             <div class="consent-category-row">
               <div>
-                <div class="consent-category-title">Direct Sponsor &amp; Partner Cards</div>
-                <div class="consent-category-desc">NexoraPlay runs zero third-party ad trackers. Toggle whether optional direct sponsor cards appear below the game frame.</div>
+                <div class="consent-category-title">${escapeHtml(i18n.t('consent.ads_title'))}</div>
+                <div class="consent-category-desc">${escapeHtml(i18n.t('consent.ads_desc'))}</div>
               </div>
               <label class="consent-switch">
-                <input type="checkbox" class="consent-toggle-input" id="consent-toggle-ads" aria-label="Direct Sponsor and Partner Cards" ${currentAds ? 'checked' : ''}>
+                <input type="checkbox" class="consent-toggle-input" id="consent-toggle-ads" aria-label="${escapeAttribute(i18n.t('consent.ads_title'))}" ${currentAds ? 'checked' : ''}>
                 <span class="toggle-slider"></span>
               </label>
             </div>
           </div>
 
           <div class="consent-modal-actions">
-            <button id="modal-btn-reject-all" class="consent-modal-btn-reject">Reject All</button>
+            <button id="modal-btn-reject-all" class="consent-modal-btn-reject">${escapeHtml(i18n.t('consent.reject_all'))}</button>
 
-            <button id="modal-btn-save" class="consent-modal-btn-save">Save Choices</button>
+            <button id="modal-btn-save" class="consent-modal-btn-save">${escapeHtml(i18n.t('consent.save_choices'))}</button>
           </div>
       </div>
     `;

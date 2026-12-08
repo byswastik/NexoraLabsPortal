@@ -8,6 +8,19 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { i18n } from '../utils/i18n.js';
+
+function filterGamesForCategory(categoryId) {
+  const catLower = String(categoryId || '').toLowerCase();
+  if (catLower === '2-player') {
+    return GAMES_DATABASE.filter(game =>
+      String(game.category || '').toLowerCase() === '2-player' ||
+      (Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === '2-player')) ||
+      Number(game.players) >= 2
+    );
+  }
+  return GAMES_DATABASE.filter(game => String(game.category || '').toLowerCase() === catLower);
+}
 
 export class CategoryView {
   constructor(params, router) {
@@ -27,7 +40,11 @@ export class CategoryView {
 
   async render() {
     const details = getCategoryDetails(this.categoryId);
-    const categoryGames = GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
+    const catKey = String(this.categoryId || '').toLowerCase();
+    const localizedCat = (catKey === '2-player'
+      ? i18n.t('navigation.two_player')
+      : i18n.t(`common.categories.${catKey}`)) || details.title;
+    const categoryGames = filterGamesForCategory(this.categoryId);
     const filteredGames = categoryGames;
     const visibleGames = filteredGames.slice(0, this.visibleCount);
 
@@ -38,8 +55,9 @@ export class CategoryView {
     } else {
       cardsMarkup = `
         <div class="glass-panel empty-state-panel">
-          <p class="player-sheet-body">No games found in this category yet.</p>
-          <a href="/" data-link class="btn-cyber">Browse All Games</a>
+          <h2 class="player-section-subhead">${escapeHtml(i18n.t('pages.category_empty_title', { cat: localizedCat }))}</h2>
+          <p class="player-sheet-body">${escapeHtml(i18n.t('pages.category_empty_desc'))}</p>
+          <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('common.back_to_home'))}</a>
         </div>
       `;
     }
@@ -49,13 +67,13 @@ export class CategoryView {
     return `
       <div class="page-container">
         <div class="glass-panel category-hero-card">
-          <h1>${escapeHtml(details.title)}</h1>
-          <p>${escapeHtml(details.description)}</p>
+          <h1>${escapeHtml(i18n.t('pages.category_title', { cat: localizedCat }))}</h1>
+          <p>${escapeHtml(i18n.getLocale() === 'en' ? details.description : i18n.t('pages.category_subtitle', { cat: localizedCat }))}</p>
         </div>
 
         <div class="section-title">
-          <span>Games Available</span>
-          <span class="section-meta-count">${filteredGames.length} matches found</span>
+          <span>${escapeHtml(i18n.t('pages.category_title', { cat: localizedCat }))}</span>
+          <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
         </div>
 
         <div class="game-grid">
@@ -64,7 +82,7 @@ export class CategoryView {
 
         ${showLoadMore ? `
           <div class="load-more-wrapper">
-            <button type="button" id="load-more-btn" class="btn-cyber-3d">Load More Games</button>
+            <button type="button" id="load-more-btn" class="btn-cyber-3d">${escapeHtml(i18n.t('home.load_more'))}</button>
           </div>
         ` : ''}
       </div>
@@ -89,7 +107,7 @@ export class CategoryView {
     }
 
     const details = getCategoryDetails(this.categoryId);
-    const categoryGames = GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
+    const categoryGames = filterGamesForCategory(this.categoryId);
     const canonical = `${SITE_CONFIG.url}/category/${this.categoryId}`;
     updatePageSEO(
       `Free ${details.title} Games Online (Instant Play) | NexoraPlay`,
@@ -131,7 +149,7 @@ export class CategoryView {
   }
 
   _loadMore() {
-    const categoryGames = GAMES_DATABASE.filter(game => game.category.toLowerCase() === this.categoryId.toLowerCase());
+    const categoryGames = filterGamesForCategory(this.categoryId);
     const prevCount = this.visibleCount;
     this.visibleCount = Math.min(this.visibleCount + 24, categoryGames.length);
 

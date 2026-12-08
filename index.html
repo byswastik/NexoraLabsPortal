@@ -44,8 +44,8 @@
 
     @layer tokens {
       :root, [data-theme="sunlit"] {
-        --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+        --font-body: 'Inter', 'Noto Sans Arabic', 'Tahoma', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
         --bg-canvas: #f4f6fb;
         --bg-surface: #ffffff;
         --bg-surface-alt: #eef2f8;
@@ -68,11 +68,11 @@
     @layer shell {
       .portal-container { display: flex; flex-direction: column; min-height: 100vh; }
       .main-viewport { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-      .top-header, .shell-header-skeleton { height: 60px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--border-subtle); background: var(--bg-surface); position: sticky; top: 0; z-index: 40; }
+      .top-header, .shell-header-skeleton { height: 56px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--border-subtle); background: var(--bg-surface); position: sticky; top: 0; z-index: 40; }
       .page-container, .shell-content-skeleton { max-width: 1560px; width: 100%; margin: 0 auto; padding: 20px 24px 48px; }
       @media (max-width: 768px) {
-        .top-header, .shell-header-skeleton { height: calc(56px + env(safe-area-inset-top, 0px)); padding-inline: 12px; }
-        .page-container, .shell-content-skeleton { padding: 14px 14px 76px; }
+        .top-header, .shell-header-skeleton { height: calc(52px + env(safe-area-inset-top, 0px)); padding-inline: 10px; }
+        .page-container, .shell-content-skeleton { padding: 10px 12px 76px; }
       }
     }
 

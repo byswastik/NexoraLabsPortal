@@ -1,5 +1,6 @@
 import { showToast } from './Toast.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { i18n } from '../utils/i18n.js';
 
 export class Reviews {
     constructor(gameId) {
@@ -8,6 +9,7 @@ export class Reviews {
         this.element.className = 'reviews-container';
         this.selectedRating = 5;
         this.reviews = [];
+        this.isFormExpanded = false;
         this.init();
     }
 
@@ -72,41 +74,49 @@ export class Reviews {
         const avgRating = hasReviews
             ? (this.reviews.reduce((a, b) => a + Number(b.rating || 5), 0) / this.reviews.length).toFixed(1)
             : '—';
+        let localReaction = '';
+        try {
+            localReaction = localStorage.getItem(`nexora_rating_${this.gameId}`) || '';
+        } catch (_) {}
+        const showForm = hasReviews || this.isFormExpanded;
 
         this.element.innerHTML = `
             <div class="reviews-card">
                 <div class="rev-header">
-                    <h3>Player Reviews</h3>
+                    <h3>${escapeHtml(i18n.t('reviews.title'))}</h3>
                     <div class="rev-summary">
-                        <span class="rev-score">${avgRating}</span>
-                        <div class="rev-stars-summary">
-                            ${hasReviews ? this.getStarsHtml(Math.round(parseFloat(avgRating))) : '<span class="rev-no-ratings">No ratings yet</span>'}
-                        </div>
-                        <span class="rev-count">(${hasReviews ? `${this.reviews.length} ${this.reviews.length === 1 ? 'review' : 'reviews'}` : 'Be the first to review!'})</span>
+                        ${hasReviews ? `
+                            <span class="rev-score">${avgRating}</span>
+                            <div class="rev-stars-summary">${this.getStarsHtml(Math.round(parseFloat(avgRating)))}</div>
+                            <span class="rev-count">(${escapeHtml(i18n.t('reviews.verified_count', { count: this.reviews.length }))})</span>
+                        ` : `
+                            <div class="rev-quick-reaction" role="group" aria-label="${escapeHtml(i18n.t('reviews.quick_prompt'))}">
+                                <button type="button" class="rev-thumb-chip ${localReaction === 'like' ? 'active' : ''}" data-reaction="like" aria-pressed="${localReaction === 'like' ? 'true' : 'false'}">👍 ${escapeHtml(i18n.t('reviews.thumbs_up'))}</button>
+                                <button type="button" class="rev-thumb-chip ${localReaction === 'dislike' ? 'active' : ''}" data-reaction="dislike" aria-pressed="${localReaction === 'dislike' ? 'true' : 'false'}">👎 ${escapeHtml(i18n.t('reviews.thumbs_down'))}</button>
+                                <button type="button" id="btn-toggle-review-form" class="rev-write-toggle" aria-expanded="${showForm ? 'true' : 'false'}">${escapeHtml(i18n.t('reviews.write_btn'))}</button>
+                            </div>
+                        `}
                     </div>
                 </div>
 
-                <div class="rev-form">
-                    <h4 class="rev-form-title">Leave a Review</h4>
+                <div class="rev-form ${showForm ? '' : 'hidden'}">
+                    <h4 class="rev-form-title">${escapeHtml(i18n.t('reviews.write_btn'))}</h4>
                     <div class="rev-input-stars" id="rev-input-stars" role="radiogroup" aria-label="Game Star Rating">
                         ${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${i === this.selectedRating ? 'true' : 'false'}" aria-label="${i} star${i === 1 ? '' : 's'}" tabindex="${i === this.selectedRating ? '0' : '-1'}" data-val="${i}" class="rev-star-btn ${i <= this.selectedRating ? 'filled' : ''}">★</button>`).join('')}
                     </div>
-                    <textarea id="rev-text" aria-label="Write your game review" maxlength="500" placeholder="Share your gameplay thoughts, tips, or favorite strategies..."></textarea>
+                    <textarea id="rev-text" aria-label="${escapeHtml(i18n.t('reviews.write_btn'))}" maxlength="500" placeholder="${escapeHtml(i18n.t('reviews.placeholder'))}"></textarea>
                     <div class="rev-tags-select" role="group" aria-label="Review tags">
                         <button type="button" class="rev-tag-opt selected" aria-pressed="true">Smooth 60FPS</button>
                         <button type="button" class="rev-tag-opt" aria-pressed="false">Fun Gameplay</button>
                         <button type="button" class="rev-tag-opt" aria-pressed="false">Great Art</button>
                         <button type="button" class="rev-tag-opt" aria-pressed="false">Challenging</button>
                     </div>
-                    <button type="button" id="submit-review" class="btn-cyber">Submit Review ➜</button>
+                    <button type="button" id="submit-review" class="btn-cyber">${escapeHtml(i18n.t('reviews.submit_btn'))}</button>
                 </div>
 
+                ${hasReviews ? `
                 <div class="rev-list">
-                    ${this.reviews.length === 0 ? `
-                        <div class="rev-empty-state">
-                            No player reviews submitted yet. Be the first to share your review!
-                        </div>
-                    ` : this.reviews.map(r => `
+                    ${this.reviews.map(r => `
                         <div class="rev-item">
                             <div class="rev-item-header">
                                 <span class="rev-user">${escapeHtml(r.user || 'Player')}</span>
@@ -119,7 +129,7 @@ export class Reviews {
                             </div>
                         </div>
                     `).join('')}
-                </div>
+                </div>` : ''}
             </div>
         `;
     }
@@ -148,6 +158,28 @@ export class Reviews {
 
     bindEvents() {
         this.element.addEventListener('click', (e) => {
+            const reactionBtn = e.target.closest('.rev-thumb-chip[data-reaction]');
+            if (reactionBtn) {
+                const reaction = reactionBtn.dataset.reaction === 'dislike' ? 'dislike' : 'like';
+                try {
+                    const key = `nexora_rating_${this.gameId}`;
+                    const current = localStorage.getItem(key);
+                    const nextVal = current === reaction ? '' : reaction;
+                    if (nextVal) localStorage.setItem(key, nextVal);
+                    else localStorage.removeItem(key);
+                    window.dispatchEvent(new CustomEvent('nexora_rating_updated', { detail: { gameId: this.gameId, rating: nextVal } }));
+                } catch (_) {}
+                showToast(i18n.t('reviews.voted_thanks'));
+                this.render();
+                return;
+            }
+
+            if (e.target.id === 'btn-toggle-review-form') {
+                this.isFormExpanded = !this.isFormExpanded;
+                this.render();
+                return;
+            }
+
             const starBtn = e.target.closest('#rev-input-stars .rev-star-btn, #rev-input-stars span');
             if (starBtn) {
                 this.selectedRating = parseInt(starBtn.dataset.val, 10);

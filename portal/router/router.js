@@ -10,7 +10,7 @@
 
 import { NotFoundView } from '../pages/NotFound.js';
 import { analytics } from '../utils/analytics.js';
-import { i18n, SUPPORTED_LOCALES, DEFAULT_LOCALE } from '../utils/i18n.js';
+import { i18n, SUPPORTED_LOCALES, DEFAULT_LOCALE, normalizeLocaleCode } from '../utils/i18n.js';
 import { announceRouteChange } from '../utils/a11y.js';
 
 export class Router {
@@ -163,7 +163,7 @@ export class Router {
       e.preventDefault();
 
       // Auto-prefix relative links with active locale if not in default English (DEF-I18N-02)
-      const { locale, cleanPath } = this._decomposeLocalePath(targetUrl.pathname);
+      const { explicitLocale, cleanPath } = this._decomposeLocalePath(targetUrl.pathname);
 
       // View Transitions API shared-element morph tagging (clear old tags first)
       this._pendingCardMorph = false;
@@ -182,7 +182,7 @@ export class Router {
       const activeLocale = typeof i18n !== 'undefined' ? i18n.getLocale() : DEFAULT_LOCALE;
 
       let finalPath = targetUrl.pathname;
-      if (activeLocale !== DEFAULT_LOCALE && locale === DEFAULT_LOCALE) {
+      if (activeLocale !== DEFAULT_LOCALE && explicitLocale === null) {
         finalPath = `/${activeLocale}${cleanPath === '/' ? '' : cleanPath}`;
       }
 
@@ -284,17 +284,20 @@ export class Router {
     const normalized = this._normalizePath(rawPath);
     const segments = normalized.split('/').filter(Boolean);
     const firstSeg = segments[0]?.toLowerCase();
+    const resolvedSeg = normalizeLocaleCode(firstSeg);
 
-    if (firstSeg && SUPPORTED_LOCALES[firstSeg]) {
+    if (firstSeg && resolvedSeg && SUPPORTED_LOCALES[resolvedSeg] && (firstSeg === resolvedSeg || firstSeg === 'pt' || firstSeg.startsWith('pt-'))) {
       const rest = '/' + segments.slice(1).join('/');
       return {
-        locale: firstSeg,
+        locale: resolvedSeg,
+        explicitLocale: resolvedSeg,
         cleanPath: rest === '' ? '/' : rest
       };
     }
 
     return {
       locale: DEFAULT_LOCALE,
+      explicitLocale: null,
       cleanPath: normalized
     };
   }
@@ -361,19 +364,29 @@ export class Router {
     this._activeHistoryKey = historyKey;
 
     const rawPath = typeof window !== 'undefined' ? window.location.pathname : '/';
-    const { locale, cleanPath } = this._decomposeLocalePath(rawPath);
+    const { locale: pathLocale, explicitLocale, cleanPath } = this._decomposeLocalePath(rawPath);
     const path = cleanPath;
 
-    // Synchronize i18n state if route explicitly declares locale (DEF-I18N-02)
-    if (locale && typeof i18n !== 'undefined' && locale !== i18n.getLocale()) {
-      i18n.setLocale(locale);
-    }
-    
     let searchParams;
     try {
       searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
     } catch (_) {
-      searchParams = new URLSearchParams();
+      searchParams = new URLSearchParams('');
+    }
+
+    // Synchronize i18n state ONLY when route path explicitly declares a locale prefix or ?lang= query param;
+    // unprefixed URLs preserve persisted localStorage and navigator.languages detection cleanly.
+    let activeLocale = explicitLocale || (typeof i18n !== 'undefined' ? i18n.getLocale() : pathLocale);
+    if (explicitLocale && typeof i18n !== 'undefined' && explicitLocale !== i18n.getLocale()) {
+      i18n.setLocale(explicitLocale);
+    } else if (!explicitLocale && typeof i18n !== 'undefined') {
+      const queryLang = normalizeLocaleCode(searchParams.get('lang'));
+      if (queryLang) {
+        activeLocale = queryLang;
+        if (queryLang !== i18n.getLocale()) {
+          i18n.setLocale(queryLang);
+        }
+      }
     }
 
     // 1. Record scroll position of active view into LRU cache before transition if not already saved
@@ -383,7 +396,7 @@ export class Router {
 
     // 2. Find matching compiled route (DEF-02-09)
     let matchedRoute = null;
-    let routeParams = { locale };
+    let routeParams = { locale: activeLocale };
 
     for (const route of this.compiledRoutes) {
       const match = path.match(route.regex);
@@ -566,7 +579,7 @@ export class Router {
           detail: {
             path,
             rawPath,
-            locale,
+            locale: activeLocale,
             query: routeParams.query,
             view: matchedRoute.view?.name || 'View'
           }
@@ -705,7 +718,7 @@ export class Router {
   _renderErrorBoundary(err) {
     const title = (typeof i18n !== 'undefined' && i18n.t('error_boundary.title')) || 'Interface Sync Error';
     const desc = (typeof i18n !== 'undefined' && i18n.t('error_boundary.desc')) || 'We encountered a fault while rendering this interface. Your high scores and progress remain secure.';
-    const returnBtn = (typeof i18n !== 'undefined' && i18n.t('error_boundary.return_btn')) || 'Return to Dashboard';
+    const returnBtn = (typeof i18n !== 'undefined' && i18n.t('common.back_to_home')) || 'Return to Home';
     const returnHref = this.localizePath('/');
 
     this.mountNode.innerHTML = `

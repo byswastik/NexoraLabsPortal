@@ -50,12 +50,12 @@ function renderSponsoredGridTile(tile) {
   return `
     <article class="game-card game-card--1x1 game-card--sponsored" data-card-size="1x1" data-tier="1x1">
       <a href="${escapeAttribute(tile.url)}" target="_blank" rel="sponsored noopener noreferrer" class="game-card-link" aria-label="${escapeAttribute(tile.title)} (${escapeAttribute(tile.badge)})">
-        <div class="card-thumb-wrap card-sponsored-surface">
+        <div class="card-thumbnail-wrapper card-sponsored-surface">
           <div class="card-sponsored-badge">${escapeHtml(tile.badge)}</div>
-          <div class="card-bottom-scrim">
-            <h3 class="card-title">${escapeHtml(tile.title)}</h3>
-            <div class="card-meta-row">
-              <span class="card-category-pill">${escapeHtml(tile.tagline)}</span>
+          <div class="card-info-slide card-info-dock">
+            <h3 class="card-info-title">${escapeHtml(tile.title)}</h3>
+            <div class="card-info-meta">
+              <span class="card-genre-pill">${escapeHtml(tile.tagline)}</span>
             </div>
           </div>
         </div>
@@ -97,43 +97,22 @@ export class HomeView {
     const hasRecents = recentGames.length > 0;
     const hasFavs = favoriteGames.length > 0;
 
-    const topShowcaseIds = new Set(gamesToShow.slice(0, 4).map(g => g.id));
-    const defaultTrendingIds = ['retro-blocks', 'laser-path', 'grid-overload', 'quantum-pinball', 'water-sort', 'word-block'];
-    const trendingPool = GAMES_DATABASE.filter(g => !topShowcaseIds.has(g.id));
-    let trendingGames = RecommendationEngine.getTrendingGames(trendingPool.length >= 6 ? trendingPool : GAMES_DATABASE, 6);
-    if (!trendingGames || trendingGames.length === 0) {
-      trendingGames = defaultTrendingIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
-    }
-
-    const recentMarkup = (hasRecents ? recentGames : trendingGames)
-      .map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' }))
-      .join('');
+    const recentMarkup = hasRecents
+      ? recentGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
+      : '';
 
     const favoritesMarkup = hasFavs
       ? favoriteGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
       : '';
 
-    const categories = ['racing', 'action', 'puzzle', 'arcade'];
+    const categories = ['racing', 'action', 'puzzle', 'arcade', '2-player'];
     const catCounts = {
       action: GAMES_DATABASE.filter(g => g.category === 'action').length,
       racing: GAMES_DATABASE.filter(g => g.category === 'racing').length,
       puzzle: GAMES_DATABASE.filter(g => g.category === 'puzzle').length,
-      arcade: GAMES_DATABASE.filter(g => g.category === 'arcade').length
+      arcade: GAMES_DATABASE.filter(g => g.category === 'arcade').length,
+      '2-player': GAMES_DATABASE.filter(g => g.category === '2-player' || (Array.isArray(g.tags) && g.tags.includes('2-player')) || Number(g.players) >= 2).length
     };
-
-    const offlineCachedCount = (() => {
-      let vaultSynced = false;
-      try { vaultSynced = Boolean(localStorage.getItem('nexora_vault_synced_at')); } catch (_) {}
-      if (vaultSynced) return GAMES_DATABASE.length;
-      return GAMES_DATABASE.filter(g => {
-        const gameSrc = g.src || `/games/active/${g.id}/index.html`;
-        try {
-          if (localStorage.getItem(`nexora_cached_${g.id}`) === 'true' ||
-              localStorage.getItem(`nexora_offline_${g.id}`) === 'true') return true;
-        } catch (_) {}
-        return Boolean(Prefetcher.prefetchedUrls && Prefetcher.prefetchedUrls.has(gameSrc));
-      }).length;
-    })();
 
     const filterPillsMarkup = `
       <div class="bento-filter-bar">
@@ -142,28 +121,28 @@ export class HomeView {
             <span>${escapeHtml(i18n.t('home.all_games') || 'All Games')}</span>
             <span class="cat-pill-count">${GAMES_DATABASE.length}</span>
           </button>
-          <button type="button" class="category-pill-tab" data-cat="offline" id="pill-filter-offline" aria-pressed="false">
-            <span>⚡ ${escapeHtml(i18n.getLocale() === 'en' ? 'Play Offline' : i18n.t('home.offline_vault'))}</span>
-            <span class="cat-pill-count${offlineCachedCount > 0 ? '' : ' hidden'}" id="pill-offline-count">${offlineCachedCount}</span>
-          </button>
           ${categories.map(cat => `
             <button type="button" class="category-pill-tab" data-cat="${cat}" aria-pressed="false">
-              <span>${escapeHtml(i18n.t(`common.categories.${cat}`) || cat)}</span>
+              <span>${escapeHtml((cat === '2-player' ? i18n.t('navigation.two_player') : i18n.t(`common.categories.${cat}`)) || cat)}</span>
               <span class="cat-pill-count">${catCounts[cat] || 0}</span>
             </button>
           `).join('')}
         </div>
+        <button type="button" id="home-cmd-palette-btn" class="category-pill-tab home-cmd-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="command-palette-modal" aria-label="${escapeAttribute(i18n.t('header.command_palette_aria'))}">
+          <span>⌘K</span>
+          <span>${escapeHtml(i18n.t('header.search_short'))}</span>
+        </button>
       </div>
     `;
 
-    const shelvesMarkup = `
+    const shelvesMarkup = (hasRecents || hasFavs) ? `
       <div class="discovery-shelves-container">
-        <section class="carousel-shelf" id="shelf-recent" data-shelf="recent">
+        <section class="carousel-shelf${hasRecents ? '' : ' hidden'}" id="shelf-recent" data-shelf="recent">
           <div class="shelf-header">
             <div class="shelf-title">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-              <span id="shelf-recent-title">${hasRecents ? escapeHtml(i18n.t('home.jump_back_in')) : escapeHtml(i18n.t('home.trending_picks'))}</span>
-              <span class="shelf-pill-badge" id="shelf-recent-badge">${hasRecents ? recentGames.length : escapeHtml(i18n.t('home.hot_badge'))}</span>
+              <span id="shelf-recent-title">${escapeHtml(i18n.t('home.jump_back_in'))}</span>
+              <span class="shelf-pill-badge" id="shelf-recent-badge">${recentGames.length}</span>
             </div>
             <div class="shelf-actions">
               <button type="button" class="shelf-nav-btn shelf-prev" data-target="shelf-recent-track" aria-label="Previous">
@@ -200,7 +179,7 @@ export class HomeView {
           </div>
         </section>
       </div>
-    `;
+    ` : '';
 
     const questSummaryText = (() => {
       try {
@@ -252,23 +231,6 @@ export class HomeView {
       </div>
     `;
 
-    const byogDeckStrip = `
-      <section class="glass-panel byog-home-strip" id="home-byog-deck" aria-label="AI Cartridge Deck">
-        <div class="byog-home-strip-head">
-          <div class="byog-home-copy">
-            <span class="byog-home-eyebrow">BYOG AI Cartridge Deck</span>
-            <h2 class="byog-home-title">Drop Any Vibe-Coded <code>.html</code> Game — Play Offline Instantly</h2>
-            <p class="byog-home-desc">Built in Antigravity, Claude, ChatGPT, or Cursor? Air-gapped sandbox with offline Three.js, PixiJS &amp; Rapier pre-wired.</p>
-          </div>
-          <div class="byog-home-actions">
-            <button type="button" id="home-byog-open-btn" class="btn-cyber" aria-haspopup="dialog" aria-expanded="false" aria-controls="cartridge-studio-modal">+ Add AI Game</button>
-            <a href="/cartridge/demo-skyline-cube-runner-3d" data-link class="btn-cyber-outline">Try 3D Demo</a>
-          </div>
-        </div>
-        <div class="byog-home-saved-list hidden" id="home-byog-saved-list" role="list" aria-label="Saved AI Cartridges"></div>
-      </section>
-    `;
-
     return `
       <div class="page-container">
         <h1 class="sr-only">NexoraPlay — Instant Browser Games</h1>
@@ -288,7 +250,6 @@ export class HomeView {
           </div>
         ` : ''}
 
-        ${byogDeckStrip}
         ${shelvesMarkup}
         ${questsBanner}
         ${curatedMarkup}
@@ -318,7 +279,9 @@ export class HomeView {
       e.preventDefault();
       const track = document.getElementById(btn.dataset.target);
       if (!track) return;
-      const scrollAmount = btn.classList.contains('shelf-prev') ? -340 : 340;
+      const isRtl = (typeof document !== 'undefined' && document.documentElement.dir === 'rtl') ||
+        (typeof i18n !== 'undefined' && i18n.isRTL());
+      const scrollAmount = (btn.classList.contains('shelf-prev') ? -340 : 340) * (isRtl ? -1 : 1);
       track.scrollBy({ left: scrollAmount, behavior: 'smooth' });
     };
     document.addEventListener('click', this._shelfNavHandler);
@@ -354,12 +317,19 @@ export class HomeView {
       });
     }
 
-    const byogOpenBtn = document.getElementById('home-byog-open-btn');
-    if (byogOpenBtn) {
-      byogOpenBtn.addEventListener('click', () => {
+    const homeCmdBtn = document.getElementById('home-cmd-palette-btn');
+    if (homeCmdBtn) {
+      homeCmdBtn.addEventListener('click', () => {
+        if (window.commandPalette) window.commandPalette.open();
+        else if (typeof window.openCommandPalette === 'function') window.openCommandPalette();
+      });
+    }
+
+    if (typeof window !== 'undefined' && window.location && window.location.pathname.endsWith('/create')) {
+      setTimeout(() => {
         if (window.cartridgeStudioModal) window.cartridgeStudioModal.open();
         else if (typeof window.openCartridgeStudio === 'function') window.openCartridgeStudio();
-      });
+      }, 60);
     }
 
     this._onCartridgesUpdated = () => this._refreshByogSavedStrip();
@@ -394,64 +364,25 @@ export class HomeView {
       let filtered;
       if (resolvedCat === 'all') {
         filtered = sortedCatalog;
-      } else if (resolvedCat === 'offline') {
-        const vaultSynced = (() => {
-          try { return Boolean(localStorage.getItem('nexora_vault_synced_at')); } catch (_) { return false; }
-        })();
-        filtered = sortedCatalog.filter(g => {
-          const gameSrc = g.src || `/games/active/${g.id}/index.html`;
-          return localStorage.getItem(`nexora_cached_${g.id}`) === 'true' ||
-            localStorage.getItem(`nexora_offline_${g.id}`) === 'true' ||
-            Boolean(Prefetcher.prefetchedUrls && Prefetcher.prefetchedUrls.has(gameSrc)) ||
-            vaultSynced;
-        });
+      } else if (resolvedCat === '2-player') {
+        filtered = sortedCatalog.filter(g =>
+          String(g.category || '').toLowerCase() === '2-player' ||
+          (Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === '2-player')) ||
+          Number(g.players) >= 2
+        );
       } else {
         filtered = sortedCatalog.filter(g => g.category.toLowerCase() === resolvedCat.toLowerCase());
       }
 
       const homeGrid = document.getElementById('home-game-grid');
       if (homeGrid) {
-        if (resolvedCat === 'offline' && filtered.length === 0) {
-          homeGrid.innerHTML = `
-            <div class="empty-shelf-notice glass-panel">
-              <p class="player-section-subhead">Syncing Offline Vault...</p>
-              <p class="controls-touch-summary">Games are cached automatically in the background for offline play.</p>
-            </div>
-          `;
-          if (typeof caches !== 'undefined') {
-            Promise.all(sortedCatalog.map(async (g) => {
-              const url = g.src || `/games/active/${g.id}/index.html`;
-              try {
-                const hit = await caches.match(url);
-                if (hit) {
-                  try { localStorage.setItem(`nexora_cached_${g.id}`, 'true'); } catch (_) {}
-                  return g;
-                }
-              } catch (_) {}
-              return null;
-            })).then((hits) => {
-              const found = hits.filter(Boolean);
-              const badge = document.getElementById('pill-offline-count');
-              if (badge) {
-                badge.textContent = String(found.length);
-                badge.classList.toggle('hidden', found.length === 0);
-              }
-              if (found.length > 0 && document.getElementById('home-game-grid') && document.querySelector('.category-pill-tab.active')?.dataset.cat === 'offline') {
-                applyCategoryFilter('offline', { persist: false });
-              } else if (found.length === 0) {
-                Prefetcher.syncAllGames(GAMES_DATABASE, { force: true });
-              }
-            }).catch(() => {});
-          }
-        } else {
-          const hasSponsored = Boolean(getActiveSponsoredTile());
-          homeGrid.innerHTML = filtered.slice(0, resolvedCat === 'all' ? this.visibleCount : filtered.length)
-            .map((game, idx) => {
-              const cardSize = (resolvedCat === 'all') ? getCardSizeTier(game, hasSponsored) : '1x1';
-              return renderGameCard(game, { staggerIndex: idx, cardSize });
-            }).join('');
-          initGameCards(homeGrid);
-        }
+        const hasSponsored = Boolean(getActiveSponsoredTile());
+        homeGrid.innerHTML = filtered.slice(0, resolvedCat === 'all' ? this.visibleCount : filtered.length)
+          .map((game, idx) => {
+            const cardSize = (resolvedCat === 'all') ? getCardSizeTier(game, hasSponsored) : '1x1';
+            return renderGameCard(game, { staggerIndex: idx, cardSize });
+          }).join('');
+        initGameCards(homeGrid);
       }
 
       const loadMoreWrapper = document.querySelector('.load-more-wrapper');
@@ -569,6 +500,7 @@ export class HomeView {
     const track = document.getElementById('shelf-recent-track');
     const badge = document.getElementById('shelf-recent-badge');
     const titleEl = document.getElementById('shelf-recent-title');
+    const shelf = document.getElementById('shelf-recent');
     if (!track) return;
 
     let recentIds = [];
@@ -576,13 +508,10 @@ export class HomeView {
     const recentGames = recentIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
 
     if (recentGames.length === 0) {
-      const defaultTrendingIds = ['retro-blocks', 'laser-path', 'grid-overload', 'quantum-pinball', 'water-sort', 'word-block'];
-      const trendingGames = defaultTrendingIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
-      if (badge) badge.textContent = i18n.t('home.hot_badge');
-      if (titleEl) titleEl.textContent = i18n.t('home.trending_picks');
-      track.innerHTML = trendingGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('');
-      initGameCards(track);
+      if (shelf) shelf.classList.add('hidden');
+      track.innerHTML = '';
     } else {
+      if (shelf) shelf.classList.remove('hidden');
       if (badge) badge.textContent = recentGames.length;
       if (titleEl) titleEl.textContent = i18n.t('home.jump_back_in');
       track.innerHTML = recentGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('');

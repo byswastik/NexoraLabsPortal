@@ -40,12 +40,77 @@ const PRECACHE_SHARED = [
   '/games/shared/nexora-sdk.js',
   '/games/shared/protocol.js',
   '/games/shared/nexora-engine.js',
+  '/games/shared/nexora-audio.js',
+  '/games/shared/nexora-juice.js',
+  '/games/shared/nexora-touch.js',
   '/games/shared/nexora-game-ui.css',
-  '/games/shared/vendor/matter.min.js'
+  '/games/shared/vendor/matter.min.js',
+  '/vendor/three.module.min.js',
+  '/vendor/GLTFLoader.js',
+  '/vendor/pixi.min.mjs',
+  '/vendor/rapier2d-compat.mjs',
+  '/vendor/rapier3d-compat.mjs'
 ];
 
-// Heavy /vendor/* engines (~4.7 MB) & flagship .glb/.mjs assets are cached on demand or via background Offline Vault sync
-const PRECACHE_GAME_ASSETS = [];
+const PRECACHE_THUMBS = [
+  '/thumbs/cyber-drifter-2099.webp',
+  '/thumbs/cyber-drifter-2099-lg.webp',
+  '/thumbs/cyber-rogue.webp',
+  '/thumbs/cyber-rogue-lg.webp',
+  '/thumbs/draw-to-smash.webp',
+  '/thumbs/draw-to-smash-lg.webp',
+  '/thumbs/glitch-dungeon.webp',
+  '/thumbs/glitch-dungeon-lg.webp',
+  '/thumbs/grid-overload.webp',
+  '/thumbs/grid-overload-lg.webp',
+  '/thumbs/laser-path.webp',
+  '/thumbs/laser-path-lg.webp',
+  '/thumbs/neon-chess.webp',
+  '/thumbs/neon-chess-lg.webp',
+  '/thumbs/neon-drift-3d.webp',
+  '/thumbs/neon-drift-3d-lg.webp',
+  '/thumbs/neon-knight.webp',
+  '/thumbs/neon-knight-lg.webp',
+  '/thumbs/pixel-gridiron.webp',
+  '/thumbs/pixel-gridiron-lg.webp',
+  '/thumbs/quantum-pinball.webp',
+  '/thumbs/quantum-pinball-lg.webp',
+  '/thumbs/retro-blocks.webp',
+  '/thumbs/retro-blocks-lg.webp',
+  '/thumbs/stickman-rope.webp',
+  '/thumbs/stickman-rope-lg.webp',
+  '/thumbs/synthwave-tennis.webp',
+  '/thumbs/synthwave-tennis-lg.webp',
+  '/thumbs/water-sort.webp',
+  '/thumbs/water-sort-lg.webp',
+  '/thumbs/word-block.webp',
+  '/thumbs/word-block-lg.webp'
+];
+
+const PRECACHE_GAME_ASSETS = [
+  '/games/active/cyber-drifter-2099/index.html',
+  '/games/active/cyber-rogue/index.html',
+  '/games/active/draw-to-smash/index.html',
+  '/games/active/draw-to-smash/smash-rapier2d.mjs',
+  '/games/active/glitch-dungeon/index.html',
+  '/games/active/grid-overload/index.html',
+  '/games/active/laser-path/index.html',
+  '/games/active/neon-chess/index.html',
+  '/games/active/neon-drift-3d/index.html',
+  '/games/active/neon-drift-3d/touge-webgl.mjs',
+  '/games/active/neon-drift-3d/assets/ae86-coupe.glb',
+  '/games/active/neon-drift-3d/assets/alpine-props.glb',
+  '/games/active/neon-drift-3d/assets/gt-proto.glb',
+  '/games/active/neon-knight/index.html',
+  '/games/active/neon-knight/aegis-pixi.mjs',
+  '/games/active/pixel-gridiron/index.html',
+  '/games/active/quantum-pinball/index.html',
+  '/games/active/retro-blocks/index.html',
+  '/games/active/stickman-rope/index.html',
+  '/games/active/synthwave-tennis/index.html',
+  '/games/active/water-sort/index.html',
+  '/games/active/word-block/index.html'
+];
 
 // ── 1. Install Lifecycle ────────────────────────────────────────────────
 self.addEventListener('install', (event) => {
@@ -53,7 +118,8 @@ self.addEventListener('install', (event) => {
     Promise.all([
       caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_SHELL)),
       caches.open(SHARED_CACHE).then((cache) => cache.addAll(PRECACHE_SHARED)),
-      caches.open(GAMES_CACHE).then((cache) => cache.addAll(PRECACHE_GAME_ASSETS))
+      caches.open(GAMES_CACHE).then((cache) => cache.addAll(PRECACHE_GAME_ASSETS)),
+      caches.open(THUMBS_CACHE).then((cache) => cache.addAll(PRECACHE_THUMBS))
     ]).then(() => self.skipWaiting())
   );
 });
@@ -346,6 +412,19 @@ self.addEventListener('fetch', (event) => {
                   cachedShell = (await shellCache.match('/')) || (await shellCache.match('/index.html'));
                 }
               }
+            }
+          }
+        }
+
+        // Offline SPA Route Fallback: /category/*, /tag/*, /favorites, /search, /create, /privacy, /terms, /about, /contact, /dmca (localized or unprefixed)
+        if (!cachedShell) {
+          const spaRouteMatch = url.pathname.match(/^\/(?:([a-z]{2}(?:-[a-z]{2})?)\/)?(category\/[^/]+|tag\/[^/]+|favorites|search|create|privacy|terms|about|contact|dmca|)\/?$/i);
+          if (spaRouteMatch) {
+            const localePrefix = spaRouteMatch[1] ? spaRouteMatch[1].toLowerCase() : null;
+            if (localePrefix) {
+              cachedShell = (await shellCache.match(`/${localePrefix}`)) || (await shellCache.match('/')) || (await shellCache.match('/index.html'));
+            } else {
+              cachedShell = (await shellCache.match('/')) || (await shellCache.match('/index.html'));
             }
           }
         }

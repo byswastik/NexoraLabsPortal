@@ -11,6 +11,7 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { announcer } from '../utils/a11y.js';
+import { i18n } from '../utils/i18n.js';
 
 export class SearchView {
   constructor(params = {}, router) {
@@ -38,9 +39,9 @@ export class SearchView {
         <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true">
           <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
         </svg>
-        <h2 class="player-section-subhead">No Games Found</h2>
-        <p class="player-sheet-body">No games matched "${escapeHtml(this.query)}". Try searching by genre, title, or browse the full catalog.</p>
-        <a href="/" data-link class="btn-cyber">Browse All Games</a>
+        <h2 class="player-section-subhead">${escapeHtml(i18n.t('pages.search_empty_title'))}</h2>
+        <p class="player-sheet-body">${escapeHtml(i18n.t('pages.search_empty_desc'))}</p>
+        <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('common.back_to_home'))}</a>
       </div>
     `;
   }
@@ -53,13 +54,15 @@ export class SearchView {
       ? this._renderResultCards(results)
       : this._renderEmptyState();
 
-    const titleText = this.query ? `Search Results: "${escapeHtml(this.query)}"` : 'All Games';
+    const titleText = this.query
+      ? escapeHtml(i18n.t('pages.search_results', { count: matchedGames.length, query: this.query }))
+      : escapeHtml(i18n.t('common.all_games'));
 
     return `
       <div class="page-container">
         <h1 class="section-title">
           <span>${titleText}</span>
-          <span class="section-meta-count">${matchedGames.length} games matching</span>
+          <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: matchedGames.length }))}</span>
         </h1>
 
         <div class="game-grid">

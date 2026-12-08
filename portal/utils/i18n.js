@@ -20,6 +20,23 @@ export const SUPPORTED_LOCALES = {
 
 export const DEFAULT_LOCALE = 'en';
 
+/**
+ * Normalizes any BCP-47 locale tag onto NexoraPlay's 8 canonical locales.
+ * Maps Portuguese ('pt', 'pt-PT', 'pt-BR', etc.) to 'pt-br'.
+ * @param {string} raw
+ * @returns {string|null}
+ */
+export function normalizeLocaleCode(raw) {
+  const clean = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+  if (!clean) return null;
+  if (clean === 'pt' || clean.startsWith('pt-')) return 'pt-br';
+  if (SUPPORTED_LOCALES[clean]) return clean;
+  const prefix = clean.split('-')[0];
+  if (prefix === 'pt') return 'pt-br';
+  if (SUPPORTED_LOCALES[prefix]) return prefix;
+  return null;
+}
+
 export const TRANSLATIONS = {
   en: {
     navigation: {
@@ -2167,6 +2184,1154 @@ export const TRANSLATIONS = {
   }
 };
 
+const EXTENDED_TRANSLATIONS = {
+  en: {
+    navigation: { home: "Home", ai_lab: "AI Lab" },
+    header: { prefs: "Preferences", prefs_aria: "Theme, Language & Audio Preferences", profile: "Profile", daily: "Daily", search_short: "Search", command_palette_aria: "Open quick search and command palette" },
+    mobile_nav: { daily: "Daily", two_player: "2-Player", ai_lab: "AI Lab" },
+    common: {
+      back_to_home: "Return to Home",
+      error_boundary: { return_btn: "Return to Home" },
+      featured_badge: "Featured",
+      fps_badge: "60FPS",
+      offline_badge: "Offline",
+      players_2p: "2P Local",
+      daily_challenge: "Daily Challenge",
+      up_next: "Up Next",
+      search_games: "Search games..."
+    },
+    consent: {
+      modal_intro: "Choose which types of data and storage you permit on NexoraPlay. Essential storage is strictly required to run games and save your progress locally.",
+      essential_title: "Strictly Essential Storage",
+      essential_desc: "Local high scores, game saves, sound mute state, and active theme.",
+      always_active: "ALWAYS ACTIVE",
+      analytics_title: "Performance & Analytics",
+      analytics_desc: "Optional anonymous frame rate and load diagnostics to improve games.",
+      ads_title: "Direct Sponsor & Partner Cards",
+      ads_desc: "NexoraPlay loads zero third-party ad trackers. Toggle optional static sponsor tiles.",
+      reject_all: "Reject All",
+      save_choices: "Save Choices"
+    },
+    footer: {
+      tagline: "Zero ads. Instant play. Crafted HTML5 & WebGL arcade.",
+      privacy: "Privacy",
+      terms: "Terms",
+      about: "About",
+      contact: "Contact",
+      dmca: "DMCA",
+      cookies: "Cookie Settings",
+      offline_vault: "Offline Vault Ready",
+      copyright: "© {year} {site}. Free instant browser games."
+    },
+    pages: {
+      category_title: "{cat} Games",
+      category_subtitle: "Free instant-play {cat} games engineered for smooth 60FPS desktop & mobile play.",
+      category_empty_title: "No games in {cat} yet",
+      category_empty_desc: "Try exploring another category or returning home.",
+      games_count: "{count} Games",
+      tag_title: "#{tag} Games",
+      tag_subtitle: "Curated HTML5 titles tagged #{tag}. Zero installs, zero pop-ups.",
+      tag_empty_title: "No games found for #{tag}",
+      tag_empty_desc: "Browse our full arcade lineup from the home page.",
+      search_title: "Search Arcade",
+      search_placeholder: "Search games, genres, mechanics...",
+      search_results: "{count} results for \"{query}\"",
+      search_empty_title: "No matching games found",
+      search_empty_desc: "Try another keyword or clear your search filter.",
+      search_clear: "Clear Search",
+      favorites_title: "Favorite Games",
+      favorites_subtitle: "Your personal shelf of saved arcade favorites synced locally.",
+      favorites_empty_title: "No Favorites Yet",
+      favorites_empty_desc: "Tap the heart button inside any game to build your personal quick-launch shelf.",
+      explore_games: "Explore Games",
+      not_found_title: "Page Not Found",
+      not_found_desc: "That arcade cabinet wasn't found. Jump right into one of these top playable titles:",
+      recommended_games: "Recommended Arcade Hits",
+      back_home: "Back to Home"
+    },
+    legal: {
+      back_to_arcade: "Back to Home",
+      last_updated: "Last updated: December 2026 • Effective immediately",
+      privacy_title: "Privacy Policy",
+      terms_title: "Terms of Service",
+      about_title: "About NexoraPlay",
+      contact_title: "Contact & Support",
+      dmca_title: "DMCA & Copyright Policy",
+      privacy_tab: "Privacy Policy",
+      terms_tab: "Terms of Service",
+      about_tab: "About Us",
+      contact_tab: "Contact & Support",
+      dmca_tab: "DMCA Notice",
+      manage_cookies: "Manage Privacy Preferences",
+      erase_btn: "Erase My Leaderboard Data (GDPR)",
+      erase_done: "All leaderboard entries linked to this device have been erased.",
+      erase_fail: "Unable to reach leaderboard service right now. Please try again later."
+    },
+    leaderboard: {
+      title: "Global Leaderboard",
+      daily_tab: "Daily Seed ({seed})",
+      all_time_tab: "All-Time",
+      your_rank: "Your Rank",
+      offline_503: "Leaderboard temporarily unavailable (503). Your score is saved locally — tap Retry to sync.",
+      retry_btn: "Retry Sync",
+      empty_title: "Be the First Challenger",
+      empty_desc: "Complete a run to set the opening benchmark on this board.",
+      par_targets: "Arcade Par Targets",
+      bronze: "Bronze",
+      silver: "Silver",
+      gold: "Gold",
+      local_only: "Saved locally",
+      score_submitted: "Score verified on leaderboard!",
+      rank_label: "Rank"
+    },
+    reviews: {
+      title: "Player Reactions",
+      quick_prompt: "Enjoying this game? Leave a quick reaction:",
+      thumbs_up: "Thumbs Up",
+      thumbs_down: "Not For Me",
+      voted_thanks: "Thanks for your reaction!",
+      write_btn: "Write Review",
+      placeholder: "Share what makes this game fun...",
+      submit_btn: "Post Review",
+      empty: "No written reviews yet — cast a quick reaction above!",
+      verified_count: "{count} player reviews"
+    },
+    reset_modal: {
+      title: "Reset Local Arcade Data?",
+      desc: "This permanently clears your local XP, badges, quests, saved progress, and high scores on this browser.",
+      confirm_btn: "Yes, Reset Everything",
+      cancel_btn: "Cancel",
+      done_toast: "Local arcade profile reset cleanly."
+    },
+    pocket_hud: {
+      back: "Back",
+      mute: "Mute",
+      unmute: "Unmute",
+      fullscreen: "Fullscreen",
+      exit_fullscreen: "Exit Fullscreen",
+      reload: "Restart",
+      report_btn: "Report",
+      report_prompt: "Describe why you are reporting this custom cartridge (spam, malicious, inappropriate):",
+      report_sent: "Report submitted to moderation review.",
+      report_failed: "Could not submit report right now.",
+      portrait_mode: "Theater Backdrop",
+      next_up: "Up Next",
+      keyboard_controls: "Keyboard Controls",
+      touch_controls: "Touch Controls"
+    },
+    share: {
+      score_zero_cta: "CHALLENGE A FRIEND",
+      theme_label: "Card Theme",
+      theme_unlocked: "Unlocked at Lv.{lvl}",
+      theme_locked: "Unlock at Lv.{lvl}"
+    }
+  },
+  es: {
+    navigation: { home: "Inicio", ai_lab: "Lab IA" },
+    header: { prefs: "Preferencias", prefs_aria: "Preferencias de Tema, Idioma y Audio", profile: "Perfil", daily: "Diario", search_short: "Buscar", command_palette_aria: "Abrir búsqueda rápida y paleta de comandos" },
+    mobile_nav: { daily: "Diario", two_player: "2 Jugadores", ai_lab: "Lab IA" },
+    common: {
+      back_to_home: "Volver al Inicio",
+      error_boundary: { return_btn: "Volver al Inicio" },
+      featured_badge: "Destacado",
+      fps_badge: "60FPS",
+      offline_badge: "Offline",
+      players_2p: "2J Local",
+      daily_challenge: "Desafío Diario",
+      up_next: "A Continuación",
+      search_games: "Buscar juegos..."
+    },
+    consent: {
+      modal_intro: "Elige qué tipos de datos y almacenamiento permites en NexoraPlay. El almacenamiento esencial es obligatorio para ejecutar juegos y guardar tu progreso local.",
+      essential_title: "Almacenamiento Esencial",
+      essential_desc: "Récords locales, partidas guardadas, estado de silencio y tema visual.",
+      always_active: "SIEMPRE ACTIVO",
+      analytics_title: "Rendimiento y Analítica",
+      analytics_desc: "Diagnósticos anónimos opcionales de FPS y carga para mejorar los juegos.",
+      ads_title: "Tarjetas Directas de Patrocinio",
+      ads_desc: "NexoraPlay no usa rastreadores de anuncios. Activa o desactiva tarjetas estáticas opcionales.",
+      reject_all: "Rechazar Todo",
+      save_choices: "Guardar Opciones"
+    },
+    footer: {
+      tagline: "Sin anuncios invasivos. Juego instantáneo HTML5 y WebGL.",
+      privacy: "Privacidad",
+      terms: "Términos",
+      about: "Acerca de",
+      contact: "Contacto",
+      dmca: "DMCA",
+      cookies: "Ajustes de Cookies",
+      offline_vault: "Bóveda Offline Lista",
+      copyright: "© {year} {site}. Juegos gratuitos instantáneos en navegador."
+    },
+    pages: {
+      category_title: "Juegos de {cat}",
+      category_subtitle: "Juegos gratuitos de {cat} optimizados a 60FPS para escritorio y móvil.",
+      category_empty_title: "Aún no hay juegos en {cat}",
+      category_empty_desc: "Prueba otra categoría o vuelve al inicio.",
+      games_count: "{count} Juegos",
+      tag_title: "Juegos #{tag}",
+      tag_subtitle: "Títulos HTML5 seleccionados con la etiqueta #{tag}. Sin descargas.",
+      tag_empty_title: "No hay juegos para #{tag}",
+      tag_empty_desc: "Explora todo el catálogo desde la página de inicio.",
+      search_title: "Buscar en el Arcade",
+      search_placeholder: "Buscar juegos, géneros, mecánicas...",
+      search_results: "{count} resultados para \"{query}\"",
+      search_empty_title: "No se encontraron juegos",
+      search_empty_desc: "Prueba otra palabra clave o borra el filtro.",
+      search_clear: "Limpiar Búsqueda",
+      favorites_title: "Juegos Favoritos",
+      favorites_subtitle: "Tu colección personal guardada localmente.",
+      favorites_empty_title: "Sin Favoritos Aún",
+      favorites_empty_desc: "Toca el botón de corazón en cualquier juego para guardarlo aquí.",
+      explore_games: "Explorar Juegos",
+      not_found_title: "Página No Encontrada",
+      not_found_desc: "No encontramos esa cabina arcade. Juega ahora a una de estas recomendaciones:",
+      recommended_games: "Recomendados Ahora",
+      back_home: "Volver al Inicio"
+    },
+    legal: {
+      back_to_arcade: "Volver al Inicio",
+      last_updated: "Última actualización: Diciembre 2026 • Vigente de inmediato",
+      privacy_title: "Política de Privacidad",
+      terms_title: "Términos de Servicio",
+      about_title: "Acerca de NexoraPlay",
+      contact_title: "Contacto y Soporte",
+      dmca_title: "Política DMCA y Copyright",
+      privacy_tab: "Privacidad",
+      terms_tab: "Términos",
+      about_tab: "Nosotros",
+      contact_tab: "Contacto",
+      dmca_tab: "Aviso DMCA",
+      manage_cookies: "Gestionar Preferencias de Privacidad",
+      erase_btn: "Borrar Mis Datos de Clasificación (RGPD)",
+      erase_done: "Todas las puntuaciones vinculadas a este dispositivo fueron eliminadas.",
+      erase_fail: "No pudimos conectar con el servidor ahora. Inténtalo más tarde."
+    },
+    leaderboard: {
+      title: "Clasificación Global",
+      daily_tab: "Semilla Diaria ({seed})",
+      all_time_tab: "Histórico",
+      your_rank: "Tu Puesto",
+      offline_503: "Clasificación temporalmente no disponible (503). Tu récord local está seguro — pulsa Reintentar.",
+      retry_btn: "Reintentar",
+      empty_title: "Sé el Primer Retador",
+      empty_desc: "Completa una partida para fijar la primera marca.",
+      par_targets: "Objetivos Arcade",
+      bronze: "Bronce",
+      silver: "Plata",
+      gold: "Oro",
+      local_only: "Guardado localmente",
+      score_submitted: "¡Puntuación verificada en la clasificación!",
+      rank_label: "Rango"
+    },
+    reviews: {
+      title: "Opiniones de Jugadores",
+      quick_prompt: "¿Te gusta este juego? Deja una reacción rápida:",
+      thumbs_up: "Me Gusta",
+      thumbs_down: "No es para mí",
+      voted_thanks: "¡Gracias por tu valoración!",
+      write_btn: "Escribir Reseña",
+      placeholder: "Cuéntanos qué hace divertido este juego...",
+      submit_btn: "Publicar Reseña",
+      empty: "Sin reseñas escritas aún — deja tu reacción rápida arriba.",
+      verified_count: "{count} reseñas"
+    },
+    reset_modal: {
+      title: "¿Restablecer Datos Locales?",
+      desc: "Esto borrará permanentemente tu XP, insignias, misiones, partidas guardadas y récords en este navegador.",
+      confirm_btn: "Sí, Restablecer Todo",
+      cancel_btn: "Cancelar",
+      done_toast: "Perfil arcade local restablecido."
+    },
+    pocket_hud: {
+      back: "Volver",
+      mute: "Silenciar",
+      unmute: "Activar sonido",
+      fullscreen: "Pantalla Completa",
+      exit_fullscreen: "Salir de Pantalla Completa",
+      reload: "Reiniciar",
+      report_btn: "Reportar",
+      report_prompt: "Describe por qué reportas este cartucho (spam, malicioso, inapropiado):",
+      report_sent: "Reporte enviado a moderación.",
+      report_failed: "No se pudo enviar el reporte ahora.",
+      portrait_mode: "Fondo Cine",
+      next_up: "Siguiente",
+      keyboard_controls: "Controles de Teclado",
+      touch_controls: "Controles Táctiles"
+    },
+    share: {
+      score_zero_cta: "RETAR A UN AMIGO",
+      theme_label: "Tema de Tarjeta",
+      theme_unlocked: "Desbloqueado en Nvl.{lvl}",
+      theme_locked: "Desbloquear en Nvl.{lvl}"
+    }
+  },
+  'pt-br': {
+    navigation: { home: "Início", ai_lab: "Lab IA" },
+    header: { prefs: "Preferências", prefs_aria: "Preferências de Tema, Idioma e Áudio", profile: "Perfil", daily: "Diário", search_short: "Buscar", command_palette_aria: "Abrir busca rápida e paleta de comandos" },
+    mobile_nav: { daily: "Diário", two_player: "2 Jogadores", ai_lab: "Lab IA" },
+    common: {
+      back_to_home: "Voltar ao Início",
+      error_boundary: { return_btn: "Voltar ao Início" },
+      featured_badge: "Destaque",
+      fps_badge: "60FPS",
+      offline_badge: "Offline",
+      players_2p: "2J Local",
+      daily_challenge: "Desafio Diário",
+      up_next: "A Seguir",
+      search_games: "Buscar jogos..."
+    },
+    consent: {
+      modal_intro: "Escolha quais tipos de dados e armazenamento você permite no NexoraPlay. O armazenamento essencial é necessário para rodar jogos e salvar seu progresso.",
+      essential_title: "Armazenamento Essencial",
+      essential_desc: "Recordes locais, progresso salvo, estado de áudio e tema ativo.",
+      always_active: "SEMPRE ATIVO",
+      analytics_title: "Desempenho e Analítica",
+      analytics_desc: "Diagnósticos anônimos opcionais de FPS e carregamento.",
+      ads_title: "Cartões Diretos de Patrocínio",
+      ads_desc: "O NexoraPlay não usa rastreadores de anúncios. Ative ou desative cartões estáticos opcionais.",
+      reject_all: "Rejeitar Tudo",
+      save_choices: "Salvar Opções"
+    },
+    footer: {
+      tagline: "Zero anúncios invasivos. Jogo instantâneo HTML5 e WebGL.",
+      privacy: "Privacidade",
+      terms: "Termos",
+      about: "Sobre",
+      contact: "Contato",
+      dmca: "DMCA",
+      cookies: "Preferências de Cookies",
+      offline_vault: "Cofre Offline Pronto",
+      copyright: "© {year} {site}. Jogos grátis instantâneos no navegador."
+    },
+    pages: {
+      category_title: "Jogos de {cat}",
+      category_subtitle: "Jogos grátis de {cat} a 60FPS no computador e celular.",
+      category_empty_title: "Nenhum jogo em {cat} ainda",
+      category_empty_desc: "Explore outra categoria ou volte para o início.",
+      games_count: "{count} Jogos",
+      tag_title: "Jogos #{tag}",
+      tag_subtitle: "Títulos HTML5 selecionados com a tag #{tag}. Sem downloads.",
+      tag_empty_title: "Nenhum jogo encontrado para #{tag}",
+      tag_empty_desc: "Veja todos os jogos na página inicial.",
+      search_title: "Buscar no Arcade",
+      search_placeholder: "Buscar jogos, gêneros, mecânicas...",
+      search_results: "{count} resultados para \"{query}\"",
+      search_empty_title: "Nenhum jogo encontrado",
+      search_empty_desc: "Tente outra palavra ou limpe o filtro.",
+      search_clear: "Limpar Busca",
+      favorites_title: "Jogos Favoritos",
+      favorites_subtitle: "Sua coleção pessoal salva localmente.",
+      favorites_empty_title: "Sem Favoritos Ainda",
+      favorites_empty_desc: "Toque no coração em qualquer jogo para adicioná-lo aqui.",
+      explore_games: "Explorar Jogos",
+      not_found_title: "Página Não Encontrada",
+      not_found_desc: "Essa máquina arcade não foi encontrada. Jogue uma destas recomendações:",
+      recommended_games: "Recomendados Agora",
+      back_home: "Voltar ao Início"
+    },
+    legal: {
+      back_to_arcade: "Voltar ao Início",
+      last_updated: "Última atualização: Dezembro de 2026 • Em vigor",
+      privacy_title: "Política de Privacidade",
+      terms_title: "Termos de Uso",
+      about_title: "Sobre o NexoraPlay",
+      contact_title: "Contato e Suporte",
+      dmca_title: "Política DMCA e Direitos Autorais",
+      privacy_tab: "Privacidade",
+      terms_tab: "Termos",
+      about_tab: "Sobre",
+      contact_tab: "Contato",
+      dmca_tab: "DMCA",
+      manage_cookies: "Gerenciar Preferências de Privacidade",
+      erase_btn: "Apagar Meus Dados do Ranking (LGPD/GDPR)",
+      erase_done: "Todos os recordes vinculados a este dispositivo foram removidos.",
+      erase_fail: "Não foi possível conectar ao servidor agora. Tente novamente mais tarde."
+    },
+    leaderboard: {
+      title: "Ranking Global",
+      daily_tab: "Semente Diária ({seed})",
+      all_time_tab: "Geral",
+      your_rank: "Sua Posição",
+      offline_503: "Ranking temporariamente indisponível (503). Sua pontuação local está salva — toque em Tentar Novamente.",
+      retry_btn: "Tentar Novamente",
+      empty_title: "Seja o Primeiro Desafiante",
+      empty_desc: "Finalize uma partida para registrar a primeira marca.",
+      par_targets: "Metas Arcade",
+      bronze: "Bronze",
+      silver: "Prata",
+      gold: "Ouro",
+      local_only: "Salvo localmente",
+      score_submitted: "Pontuação confirmada no ranking!",
+      rank_label: "Ranque"
+    },
+    reviews: {
+      title: "Reações dos Jogadores",
+      quick_prompt: "Curtindo este jogo? Deixe uma reação rápida:",
+      thumbs_up: "Curti",
+      thumbs_down: "Não é pra mim",
+      voted_thanks: "Obrigado pelo feedback!",
+      write_btn: "Escrever Avaliação",
+      placeholder: "Conte o que torna este jogo divertido...",
+      submit_btn: "Publicar",
+      empty: "Nenhuma avaliação escrita ainda — vote rapidamente acima!",
+      verified_count: "{count} avaliações"
+    },
+    reset_modal: {
+      title: "Redefinir Dados Locais?",
+      desc: "Isso apagará permanentemente seu XP, medalhas, missões, saves e recordes locais neste navegador.",
+      confirm_btn: "Sim, Redefinir Tudo",
+      cancel_btn: "Cancelar",
+      done_toast: "Perfil arcade redefinido."
+    },
+    pocket_hud: {
+      back: "Voltar",
+      mute: "Mudo",
+      unmute: "Ativar som",
+      fullscreen: "Tela Cheia",
+      exit_fullscreen: "Sair da Tela Cheia",
+      reload: "Reiniciar",
+      report_btn: "Denunciar",
+      report_prompt: "Descreva o motivo da denúncia deste cartucho (spam, malicioso, impróprio):",
+      report_sent: "Denúncia enviada para moderação.",
+      report_failed: "Não foi possível enviar a denúncia agora.",
+      portrait_mode: "Modo Teatro",
+      next_up: "Próximo",
+      keyboard_controls: "Controles de Teclado",
+      touch_controls: "Controles por Toque"
+    },
+    share: {
+      score_zero_cta: "DESAFIAR UM AMIGO",
+      theme_label: "Tema do Cartão",
+      theme_unlocked: "Liberado no Nv.{lvl}",
+      theme_locked: "Libera no Nv.{lvl}"
+    }
+  },
+  de: {
+    navigation: { home: "Start", ai_lab: "KI-Labor" },
+    header: { prefs: "Optionen", prefs_aria: "Design-, Sprach- & Audio-Optionen", profile: "Profil", daily: "Täglich", search_short: "Suche", command_palette_aria: "Schnellsuche und Befehlspalette öffnen" },
+    mobile_nav: { daily: "Täglich", two_player: "2 Spieler", ai_lab: "KI-Labor" },
+    common: {
+      back_to_home: "Zurück zur Startseite",
+      error_boundary: { return_btn: "Zurück zur Startseite" },
+      featured_badge: "Empfohlen",
+      fps_badge: "60FPS",
+      offline_badge: "Offline",
+      players_2p: "2S Lokal",
+      daily_challenge: "Tages-Challenge",
+      up_next: "Als Nächstes",
+      search_games: "Spiele suchen..."
+    },
+    consent: {
+      modal_intro: "Wählen Sie aus, welche Speicherarten Sie auf NexoraPlay erlauben. Essenzieller Speicher ist für Spielstände und Audioeinstellungen erforderlich.",
+      essential_title: "Essenzieller Speicher",
+      essential_desc: "Lokale Highscores, Spielstände, Stummschaltung und Farbschema.",
+      always_active: "IMMER AKTIV",
+      analytics_title: "Leistung & Diagnose",
+      analytics_desc: "Optionale anonyme FPS- und Ladezeit-Diagnose zur Fehlerbehebung.",
+      ads_title: "Direkte Partner-Karten",
+      ads_desc: "NexoraPlay lädt keine Werbe-Tracker. Schalten Sie statische Sponsoren-Kacheln um.",
+      reject_all: "Alle Ablehnen",
+      save_choices: "Auswahl Speichern"
+    },
+    footer: {
+      tagline: "Keine nervige Werbung. Sofort spielbare HTML5- & WebGL-Spiele.",
+      privacy: "Datenschutz",
+      terms: "Nutzungsbedingungen",
+      about: "Über uns",
+      contact: "Kontakt",
+      dmca: "DMCA",
+      cookies: "Cookie-Einstellungen",
+      offline_vault: "Offline-Tresor Bereit",
+      copyright: "© {year} {site}. Kostenlose Browserspiele ohne Download."
+    },
+    pages: {
+      category_title: "{cat}-Spiele",
+      category_subtitle: "Kostenlose {cat}-Spiele mit flüssigen 60FPS für Desktop und Mobilgeräte.",
+      category_empty_title: "Noch keine Spiele in {cat}",
+      category_empty_desc: "Entdecken Sie eine andere Kategorie oder kehren Sie zur Startseite zurück.",
+      games_count: "{count} Spiele",
+      tag_title: "#{tag}-Spiele",
+      tag_subtitle: "Ausgewählte HTML5-Titel mit #{tag}. Sofort spielbar.",
+      tag_empty_title: "Keine Spiele für #{tag} gefunden",
+      tag_empty_desc: "Stöbern Sie auf der Startseite durch das gesamte Angebot.",
+      search_title: "Arcade durchsuchen",
+      search_placeholder: "Spiele, Genres, Mechaniken suchen...",
+      search_results: "{count} Treffer für \"{query}\"",
+      search_empty_title: "Keine passenden Spiele gefunden",
+      search_empty_desc: "Versuchen Sie einen anderen Suchbegriff.",
+      search_clear: "Suche Leeren",
+      favorites_title: "Lieblingsspiele",
+      favorites_subtitle: "Ihre lokal gespeicherten Favoriten auf einen Blick.",
+      favorites_empty_title: "Noch keine Favoriten",
+      favorites_empty_desc: "Tippen Sie bei einem Spiel auf das Herz, um es hier zu speichern.",
+      explore_games: "Spiele Entdecken",
+      not_found_title: "Seite nicht gefunden",
+      not_found_desc: "Dieser Automat wurde nicht gefunden. Starten Sie direkt eines dieser Spiele:",
+      recommended_games: "Jetzt Empfohlen",
+      back_home: "Zur Startseite"
+    },
+    legal: {
+      back_to_arcade: "Zur Startseite",
+      last_updated: "Stand: Dezember 2026 • Sofort wirksam",
+      privacy_title: "Datenschutzerklärung",
+      terms_title: "Nutzungsbedingungen",
+      about_title: "Über NexoraPlay",
+      contact_title: "Kontakt & Support",
+      dmca_title: "DMCA & Urheberrecht",
+      privacy_tab: "Datenschutz",
+      terms_tab: "Bedingungen",
+      about_tab: "Über uns",
+      contact_tab: "Kontakt",
+      dmca_tab: "DMCA",
+      manage_cookies: "Datenschutzeinstellungen verwalten",
+      erase_btn: "Meine Bestenlistendaten löschen (DSGVO)",
+      erase_done: "Alle mit diesem Gerät verknüpften Bestenlisteneinträge wurden gelöscht.",
+      erase_fail: "Server derzeit nicht erreichbar. Bitte später erneut versuchen."
+    },
+    leaderboard: {
+      title: "Globale Bestenliste",
+      daily_tab: "Tages-Seed ({seed})",
+      all_time_tab: "Gesamt",
+      your_rank: "Dein Rang",
+      offline_503: "Bestenliste vorübergehend nicht verfügbar (503). Lokal gespeichert — tippe auf Erneut versuchen.",
+      retry_btn: "Erneut versuchen",
+      empty_title: "Setze den ersten Rekord",
+      empty_desc: "Schließe eine Runde ab, um die erste Bestmarke zu setzen.",
+      par_targets: "Arcade-Zielmarken",
+      bronze: "Bronze",
+      silver: "Silber",
+      gold: "Gold",
+      local_only: "Lokal gespeichert",
+      score_submitted: "Punktzahl in der Bestenliste bestätigt!",
+      rank_label: "Rang"
+    },
+    reviews: {
+      title: "Spieler-Reaktionen",
+      quick_prompt: "Gefällt dir dieses Spiel? Kurze Reaktion abgeben:",
+      thumbs_up: "Gefällt mir",
+      thumbs_down: "Nicht meins",
+      voted_thanks: "Danke für dein Feedback!",
+      write_btn: "Bewertung schreiben",
+      placeholder: "Teile mit, was an diesem Spiel Spaß macht...",
+      submit_btn: "Absenden",
+      empty: "Noch keine schriftlichen Bewertungen — stimme oben schnell ab!",
+      verified_count: "{count} Bewertungen"
+    },
+    reset_modal: {
+      title: "Lokale Arcade-Daten zurücksetzen?",
+      desc: "Dadurch werden XP, Abzeichen, Quests, Spielstände und lokale Highscores dauerhaft gelöscht.",
+      confirm_btn: "Ja, alles zurücksetzen",
+      cancel_btn: "Abbrechen",
+      done_toast: "Lokales Profil zurückgesetzt."
+    },
+    pocket_hud: {
+      back: "Zurück",
+      mute: "Stumm",
+      unmute: "Ton an",
+      fullscreen: "Vollbild",
+      exit_fullscreen: "Vollbild beenden",
+      reload: "Neustart",
+      report_btn: "Melden",
+      report_prompt: "Beschreibe den Grund für die Meldung dieser Cartridge (Spam, schädlich, unangemessen):",
+      report_sent: "Meldung an die Moderation gesendet.",
+      report_failed: "Meldung konnte nicht gesendet werden.",
+      portrait_mode: "Kinohintergrund",
+      next_up: "Als Nächstes",
+      keyboard_controls: "Tastatursteuerung",
+      touch_controls: "Touch-Steuerung"
+    },
+    share: {
+      score_zero_cta: "FREUND HERAUSFORDERN",
+      theme_label: "Karten-Design",
+      theme_unlocked: "Freigeschaltet ab Lv.{lvl}",
+      theme_locked: "Freischaltbar ab Lv.{lvl}"
+    }
+  },
+  fr: {
+    navigation: { home: "Accueil", ai_lab: "Lab IA" },
+    header: { prefs: "Préférences", prefs_aria: "Préférences de Thème, Langue et Audio", profile: "Profil", daily: "Quotidien", search_short: "Rechercher", command_palette_aria: "Ouvrir la recherche rapide et palette de commandes" },
+    mobile_nav: { daily: "Quotidien", two_player: "2 Joueurs", ai_lab: "Lab IA" },
+    common: {
+      back_to_home: "Retour à l'Accueil",
+      error_boundary: { return_btn: "Retour à l'Accueil" },
+      featured_badge: "À la une",
+      fps_badge: "60FPS",
+      offline_badge: "Hors ligne",
+      players_2p: "2J Local",
+      daily_challenge: "Défi du Jour",
+      up_next: "À Suivre",
+      search_games: "Rechercher des jeux..."
+    },
+    consent: {
+      modal_intro: "Choisissez les données et le stockage autorisés sur NexoraPlay. Le stockage essentiel est requis pour exécuter les jeux et conserver votre progression.",
+      essential_title: "Stockage Essentiel",
+      essential_desc: "Records locaux, sauvegardes de jeux, état audio et thème actif.",
+      always_active: "TOUJOURS ACTIF",
+      analytics_title: "Performance et Analytique",
+      analytics_desc: "Diagnostics anonymes facultatifs de fluidité et chargement.",
+      ads_title: "Cartes Partenaires Directes",
+      ads_desc: "NexoraPlay n'utilise aucun traceur publicitaire. Activez ou non les cartes statiques.",
+      reject_all: "Tout Refuser",
+      save_choices: "Enregistrer"
+    },
+    footer: {
+      tagline: "Zéro pub intrusive. Jeux instantanés HTML5 & WebGL.",
+      privacy: "Confidentialité",
+      terms: "Conditions",
+      about: "À propos",
+      contact: "Contact",
+      dmca: "DMCA",
+      cookies: "Préférences Cookies",
+      offline_vault: "Coffre Hors-Ligne Prêt",
+      copyright: "© {year} {site}. Jeux gratuits instantanés sur navigateur."
+    },
+    pages: {
+      category_title: "Jeux de {cat}",
+      category_subtitle: "Jeux gratuits de {cat} à 60FPS sur ordinateur et mobile.",
+      category_empty_title: "Aucun jeu dans {cat} pour le moment",
+      category_empty_desc: "Essayez une autre catégorie ou revenez à l'accueil.",
+      games_count: "{count} Jeux",
+      tag_title: "Jeux #{tag}",
+      tag_subtitle: "Titres HTML5 sélectionnés avec le tag #{tag}. Sans installation.",
+      tag_empty_title: "Aucun jeu trouvé pour #{tag}",
+      tag_empty_desc: "Parcourez tout le catalogue depuis la page d'accueil.",
+      search_title: "Rechercher",
+      search_placeholder: "Rechercher jeux, genres, mécaniques...",
+      search_results: "{count} résultats pour « {query} »",
+      search_empty_title: "Aucun jeu correspondant",
+      search_empty_desc: "Essayez un autre mot-clé ou réinitialisez la recherche.",
+      search_clear: "Effacer",
+      favorites_title: "Jeux Favoris",
+      favorites_subtitle: "Votre collection personnelle enregistrée localement.",
+      favorites_empty_title: "Aucun Favori",
+      favorites_empty_desc: "Touchez le cœur sur un jeu pour l'ajouter à votre liste.",
+      explore_games: "Explorer les Jeux",
+      not_found_title: "Page Introuvable",
+      not_found_desc: "Cette borne d'arcade est introuvable. Lancez l'un de ces titres :",
+      recommended_games: "Recommandés pour Vous",
+      back_home: "Retour à l'Accueil"
+    },
+    legal: {
+      back_to_arcade: "Retour à l'Accueil",
+      last_updated: "Mise à jour : Décembre 2026 • Applicable immédiatement",
+      privacy_title: "Politique de Confidentialité",
+      terms_title: "Conditions d'Utilisation",
+      about_title: "À propos de NexoraPlay",
+      contact_title: "Contact & Support",
+      dmca_title: "Politique DMCA & Droits d'Auteur",
+      privacy_tab: "Confidentialité",
+      terms_tab: "Conditions",
+      about_tab: "À propos",
+      contact_tab: "Contact",
+      dmca_tab: "DMCA",
+      manage_cookies: "Gérer la Confidentialité",
+      erase_btn: "Effacer Mes Données de Classement (RGPD)",
+      erase_done: "Tous les scores associés à cet appareil ont été supprimés.",
+      erase_fail: "Service indisponible pour le moment. Réessayez plus tard."
+    },
+    leaderboard: {
+      title: "Classement Mondial",
+      daily_tab: "Graine du Jour ({seed})",
+      all_time_tab: "Général",
+      your_rank: "Votre Rang",
+      offline_503: "Classement temporairement indisponible (503). Score sauvé localement — cliquez sur Réessayer.",
+      retry_btn: "Réessayer",
+      empty_title: "Soyez le Premier Challenger",
+      empty_desc: "Terminez une partie pour établir la première référence.",
+      par_targets: "Objectifs Arcade",
+      bronze: "Bronze",
+      silver: "Argent",
+      gold: "Or",
+      local_only: "Sauvé localement",
+      score_submitted: "Score validé au classement !",
+      rank_label: "Rang"
+    },
+    reviews: {
+      title: "Avis des Joueurs",
+      quick_prompt: "Ce jeu vous plaît ? Donnez un avis rapide :",
+      thumbs_up: "J'aime",
+      thumbs_down: "Pas pour moi",
+      voted_thanks: "Merci pour votre réaction !",
+      write_btn: "Écrire un Avis",
+      placeholder: "Partagez ce qui rend ce jeu amusant...",
+      submit_btn: "Publier",
+      empty: "Pas encore d'avis écrit — votez rapidement ci-dessus !",
+      verified_count: "{count} avis"
+    },
+    reset_modal: {
+      title: "Réinitialiser les Données Locales ?",
+      desc: "Cela supprimera définitivement vos XP, badges, quêtes, sauvegardes et records locaux sur ce navigateur.",
+      confirm_btn: "Oui, Tout Réinitialiser",
+      cancel_btn: "Annuler",
+      done_toast: "Profil arcade local réinitialisé."
+    },
+    pocket_hud: {
+      back: "Retour",
+      mute: "Muet",
+      unmute: "Son activé",
+      fullscreen: "Plein Écran",
+      exit_fullscreen: "Quitter Plein Écran",
+      reload: "Redémarrer",
+      report_btn: "Signaler",
+      report_prompt: "Motif du signalement de cette cartouche (spam, malveillant, inapproprié) :",
+      report_sent: "Signalement transmis à la modération.",
+      report_failed: "Impossible d'envoyer le signalement.",
+      portrait_mode: "Mode Cinéma",
+      next_up: "À Suivre",
+      keyboard_controls: "Commandes Clavier",
+      touch_controls: "Commandes Tactiles"
+    },
+    share: {
+      score_zero_cta: "DÉFIER UN AMI",
+      theme_label: "Thème de Carte",
+      theme_unlocked: "Débloqué au Nv.{lvl}",
+      theme_locked: "Débloquer au Nv.{lvl}"
+    }
+  },
+  tr: {
+    navigation: { home: "Ana Sayfa", ai_lab: "YZ Lab" },
+    header: { prefs: "Tercihler", prefs_aria: "Tema, Dil ve Ses Tercihleri", profile: "Profil", daily: "Günlük", search_short: "Ara", command_palette_aria: "Hızlı arama ve komut paletini aç" },
+    mobile_nav: { daily: "Günlük", two_player: "2 Oyunculu", ai_lab: "YZ Lab" },
+    common: {
+      back_to_home: "Ana Sayfaya Dön",
+      error_boundary: { return_btn: "Ana Sayfaya Dön" },
+      featured_badge: "Öne Çıkan",
+      fps_badge: "60FPS",
+      offline_badge: "Çevrimdışı",
+      players_2p: "2K Yerel",
+      daily_challenge: "Günlük Görev",
+      up_next: "Sıradaki",
+      search_games: "Oyun ara..."
+    },
+    consent: {
+      modal_intro: "NexoraPlay'de hangi veri ve depolama türlerine izin vereceğinizi seçin. Oyunları çalıştırmak ve yerel ilerlemeyi kaydetmek için temel depolama gereklidir.",
+      essential_title: "Temel Depolama",
+      essential_desc: "Yerel yüksek skorlar, kayıtlı oyunlar, ses durumu ve seçili tema.",
+      always_active: "HER ZAMAN AKTİF",
+      analytics_title: "Performans ve Analitik",
+      analytics_desc: "Hataları gidermek için isteğe bağlı anonim FPS ve yükleme tanılama verileri.",
+      ads_title: "Doğrudan Sponsor Kartları",
+      ads_desc: "NexoraPlay sıfır reklam takipçisi içerir. İsteğe bağlı statik sponsor kartlarını yönetin.",
+      reject_all: "Tümünü Reddet",
+      save_choices: "Seçimleri Kaydet"
+    },
+    footer: {
+      tagline: "Reklamsız. Anında oynanan HTML5 ve WebGL oyunlar.",
+      privacy: "Gizlilik",
+      terms: "Koşullar",
+      about: "Hakkında",
+      contact: "İletişim",
+      dmca: "DMCA",
+      cookies: "Çerez Ayarları",
+      offline_vault: "Çevrimdışı Kasa Hazır",
+      copyright: "© {year} {site}. Ücretsiz anlık tarayıcı oyunları."
+    },
+    pages: {
+      category_title: "{cat} Oyunları",
+      category_subtitle: "Masaüstü ve mobilde akıcı 60FPS için tasarlanmış ücretsiz {cat} oyunları.",
+      category_empty_title: "{cat} kategorisinde henüz oyun yok",
+      category_empty_desc: "Başka bir kategori seçin veya ana sayfaya dönün.",
+      games_count: "{count} Oyun",
+      tag_title: "#{tag} Oyunları",
+      tag_subtitle: "#{tag} etiketiyle seçilmiş HTML5 oyunlar. İndirme yok.",
+      tag_empty_title: "#{tag} için oyun bulunamadı",
+      tag_empty_desc: "Ana sayfadan tüm kataloğa göz atın.",
+      search_title: "Oyun Ara",
+      search_placeholder: "Oyun, tür veya mekanik ara...",
+      search_results: "\"{query}\" için {count} sonuç",
+      search_empty_title: "Eşleşen oyun bulunamadı",
+      search_empty_desc: "Farklı bir kelime deneyin veya aramayı temizleyin.",
+      search_clear: "Aramayı Temizle",
+      favorites_title: "Favori Oyunlar",
+      favorites_subtitle: "Yerel olarak kaydedilen kişisel oyun listeniz.",
+      favorites_empty_title: "Henüz Favori Yok",
+      favorites_empty_desc: "Buraya eklemek için herhangi bir oyunda kalp simgesine dokunun.",
+      explore_games: "Oyunları Keşfet",
+      not_found_title: "Sayfa Bulunamadı",
+      not_found_desc: "Bu oyun kabini bulunamadı. Hemen şu önerilerden birini oynayın:",
+      recommended_games: "Şimdi Önerilenler",
+      back_home: "Ana Sayfaya Dön"
+    },
+    legal: {
+      back_to_arcade: "Ana Sayfaya Dön",
+      last_updated: "Son güncelleme: Aralık 2026 • Hemen geçerlidir",
+      privacy_title: "Gizlilik Politikası",
+      terms_title: "Kullanım Koşulları",
+      about_title: "NexoraPlay Hakkında",
+      contact_title: "İletişim ve Destek",
+      dmca_title: "DMCA ve Telif Politikası",
+      privacy_tab: "Gizlilik",
+      terms_tab: "Koşullar",
+      about_tab: "Hakkında",
+      contact_tab: "İletişim",
+      dmca_tab: "DMCA",
+      manage_cookies: "Gizlilik Tercihlerini Yönet",
+      erase_btn: "Liderlik Tablosu Verilerimi Sil (GDPR)",
+      erase_done: "Bu cihaza bağlı tüm liderlik skorları silindi.",
+      erase_fail: "Sunucuya şu an ulaşılamıyor. Lütfen daha sonra tekrar deneyin."
+    },
+    leaderboard: {
+      title: "Küresel Liderlik Tablosu",
+      daily_tab: "Günlük Tohum ({seed})",
+      all_time_tab: "Tüm Zamanlar",
+      your_rank: "Sıran",
+      offline_503: "Liderlik tablosu geçici olarak kapalı (503). Skorun yerel kaydedildi — Yeniden Dene'ye dokun.",
+      retry_btn: "Yeniden Dene",
+      empty_title: "İlk Meydan Okuyan Sen Ol",
+      empty_desc: "İlk skoru belirlemek için bir oyun tamamla.",
+      par_targets: "Arcade Hedefleri",
+      bronze: "Bronz",
+      silver: "Gümüş",
+      gold: "Altın",
+      local_only: "Yerel kaydedildi",
+      score_submitted: "Skor tabloya doğrulandı!",
+      rank_label: "Derece"
+    },
+    reviews: {
+      title: "Oyuncu Tepkileri",
+      quick_prompt: "Bu oyunu beğendin mi? Hızlı tepki bırak:",
+      thumbs_up: "Beğendim",
+      thumbs_down: "Bana göre değil",
+      voted_thanks: "Geri bildirimin için teşekkürler!",
+      write_btn: "Yorum Yaz",
+      placeholder: "Bu oyunu neyin eğlenceli kıldığını paylaş...",
+      submit_btn: "Gönder",
+      empty: "Henüz yazılı yorum yok — yukarıdan hızlıca oyla!",
+      verified_count: "{count} yorum"
+    },
+    reset_modal: {
+      title: "Yerel Veriler Sıfırlansın mı?",
+      desc: "Bu işlem bu tarayıcıdaki yerel XP, rozet, görev, kayıt ve skorlarınızı kalıcı olarak siler.",
+      confirm_btn: "Evet, Hepsini Sıfırla",
+      cancel_btn: "İptal",
+      done_toast: "Yerel profil sıfırlandı."
+    },
+    pocket_hud: {
+      back: "Geri",
+      mute: "Sesi Kapat",
+      unmute: "Sesi Aç",
+      fullscreen: "Tam Ekran",
+      exit_fullscreen: "Tam Ekrandan Çık",
+      reload: "Yeniden Başlat",
+      report_btn: "Bildir",
+      report_prompt: "Bu kartuşu bildirme nedeninizi yazın (spam, zararlı, uygunsuz):",
+      report_sent: "Bildiriminiz incelemeye gönderildi.",
+      report_failed: "Bildirim şu anda gönderilemedi.",
+      portrait_mode: "Sinema Arka Planı",
+      next_up: "Sıradaki",
+      keyboard_controls: "Klavye Kontrolleri",
+      touch_controls: "Dokunmatik Kontroller"
+    },
+    share: {
+      score_zero_cta: "BİR ARKADAŞA MEYDAN OKU",
+      theme_label: "Kart Teması",
+      theme_unlocked: "Sv.{lvl}'de Açıldı",
+      theme_locked: "Sv.{lvl}'de Açılır"
+    }
+  },
+  ar: {
+    navigation: { home: "الرئيسية", ai_lab: "مختبر AI" },
+    header: { prefs: "التفضيلات", prefs_aria: "تفضيلات المظهر واللغة والصوت", profile: "الملف", daily: "اليومي", search_short: "بحث", command_palette_aria: "فتح البحث السريع ولوحة الأوامر" },
+    mobile_nav: { daily: "اليومي", two_player: "لاعبان", ai_lab: "مختبر AI" },
+    common: {
+      back_to_home: "العودة للرئيسية",
+      error_boundary: { return_btn: "العودة للرئيسية" },
+      featured_badge: "مميز",
+      fps_badge: "60 إطار",
+      offline_badge: "بلا إنترنت",
+      players_2p: "لاعبان محلي",
+      daily_challenge: "التحدي اليومي",
+      up_next: "التالي",
+      search_games: "ابحث عن الألعاب..."
+    },
+    consent: {
+      modal_intro: "اختر أنواع البيانات والتخزين التي تسمح بها في NexoraPlay. التخزين الأساسي مطلوب لتشغيل الألعاب وحفظ تقدمك محلياً.",
+      essential_title: "التخزين الأساسي الضروري",
+      essential_desc: "أعلى النقاط المحلية، الحفظ التلقائي، كتم الصوت، والمظهر.",
+      always_active: "مفعل دائماً",
+      analytics_title: "الأداء والتحليلات",
+      analytics_desc: "قياسات اختيارية مجهولة الهوية لمعدل الإطارات وسرعة التحميل.",
+      ads_title: "بطاقات الرعاة المباشرة",
+      ads_desc: "NexoraPlay خالٍ تماماً من متتبعات الإعلانات. تحكم في البطاقات الثابتة الاختيارية.",
+      reject_all: "رفض الكل",
+      save_choices: "حفظ الاختيارات"
+    },
+    footer: {
+      tagline: "بلا إعلانات مزعجة. ألعاب HTML5 وWebGL فورية.",
+      privacy: "الخصوصية",
+      terms: "الشروط",
+      about: "حول المنصة",
+      contact: "تواصل",
+      dmca: "حقوق النشر",
+      cookies: "إعدادات الخصوصية",
+      offline_vault: "الخزنة غير المتصلة جاهزة",
+      copyright: "© {year} {site}. ألعاب متصفح فورية مجانية."
+    },
+    pages: {
+      category_title: "ألعاب {cat}",
+      category_subtitle: "ألعاب {cat} مجانية فورية مصممة للعمل بسلاسة 60 إطار على الكمبيوتر والجوال.",
+      category_empty_title: "لا توجد ألعاب في {cat} بعد",
+      category_empty_desc: "جرّب تصنيفاً آخر أو ارجع للرئيسية.",
+      games_count: "{count} ألعاب",
+      tag_title: "ألعاب #{tag}",
+      tag_subtitle: "ألعاب HTML5 مختارة تحت وسم #{tag} بدون تحميل.",
+      tag_empty_title: "لا توجد ألعاب لوسم #{tag}",
+      tag_empty_desc: "تصفح كافة الألعاب من الصفحة الرئيسية.",
+      search_title: "البحث في الأركيد",
+      search_placeholder: "ابحث بالاسم أو التصنيف أو أسلوب اللعب...",
+      search_results: "{count} نتائج للبحث عن \"{query}\"",
+      search_empty_title: "لم يتم العثور على ألعاب مطابقة",
+      search_empty_desc: "جرّب كلمة بحث أخرى أو امسح الفلتر.",
+      search_clear: "مسح البحث",
+      favorites_title: "الألعاب المفضلة",
+      favorites_subtitle: "مجموعتك الخاصة المحفوظة محلياً للوصول السريع.",
+      favorites_empty_title: "لا توجد مفضلات بعد",
+      favorites_empty_desc: "اضغط على زر القلب في أي لعبة لإضافتها هنا.",
+      explore_games: "استكشف الألعاب",
+      not_found_title: "الصفحة غير موجودة",
+      not_found_desc: "لم نعثر على هذا المسار. يمكنك بدء اللعب فوراً في أحد هذه العناوين:",
+      recommended_games: "مقترحة لك الآن",
+      back_home: "العودة للرئيسية"
+    },
+    legal: {
+      back_to_arcade: "العودة للرئيسية",
+      last_updated: "آخر تحديث: ديسمبر 2026 • ساري المفعول فوراً",
+      privacy_title: "سياسة الخصوصية",
+      terms_title: "شروط الاستخدام",
+      about_title: "حول NexoraPlay",
+      contact_title: "التواصل والدعم",
+      dmca_title: "سياسة DMCA وحقوق النشر",
+      privacy_tab: "الخصوصية",
+      terms_tab: "الشروط",
+      about_tab: "حول المنصة",
+      contact_tab: "تواصل",
+      dmca_tab: "DMCA",
+      manage_cookies: "إدارة تفضيلات الخصوصية",
+      erase_btn: "حذف بياناتي من لوحة الصدارة (GDPR)",
+      erase_done: "تم مسح جميع سجلات الصدارة المرتبطة بهذا الجهاز.",
+      erase_fail: "تعذر الاتصال بالخادم حالياً. حاول لاحقاً."
+    },
+    leaderboard: {
+      title: "لوحة الصدارة العالمية",
+      daily_tab: "تحدي اليوم ({seed})",
+      all_time_tab: "كل الأوقات",
+      your_rank: "ترتيبك",
+      offline_503: "لوحة الصدارة غير متاحة مؤقتاً (503). نتيجتك محفوظة محلياً — اضغط إعادة المحاولة.",
+      retry_btn: "إعادة المحاولة",
+      empty_title: "كن أول المتحدين",
+      empty_desc: "أكمل جولة لتسجيل أول رقم قياسي.",
+      par_targets: "أهداف الأركيد",
+      bronze: "برونزي",
+      silver: "فضي",
+      gold: "ذهبي",
+      local_only: "محفوظ محلياً",
+      score_submitted: "تم توثيق نتيجتك في لوحة الصدارة!",
+      rank_label: "المستوى"
+    },
+    reviews: {
+      title: "تفاعلات اللاعبين",
+      quick_prompt: "هل أعجبتك اللعبة؟ شارك تقييمك السريع:",
+      thumbs_up: "أعجبتني",
+      thumbs_down: "ليست مناسبة لي",
+      voted_thanks: "شكراً لتقييمك!",
+      write_btn: "كتابة مراجعة",
+      placeholder: "شارك ما يميز هذه اللعبة...",
+      submit_btn: "نشر التقييم",
+      empty: "لا توجد مراجعات مكتوبة بعد — شارك تفاعلك السريع أعلاه!",
+      verified_count: "{count} مراجعات"
+    },
+    reset_modal: {
+      title: "إعادة ضبط البيانات المحلية؟",
+      desc: "سيؤدي هذا إلى مسح نقاط الخبرة والشارات والمهمات والتقدم المحفوظ محلياً على هذا المتصفح.",
+      confirm_btn: "نعم، إعادة ضبط الكل",
+      cancel_btn: "إلغاء",
+      done_toast: "تمت إعادة ضبط الملف المحلي."
+    },
+    pocket_hud: {
+      back: "رجوع",
+      mute: "كتم",
+      unmute: "تشغيل الصوت",
+      fullscreen: "ملء الشاشة",
+      exit_fullscreen: "إنهاء ملء الشاشة",
+      reload: "إعادة التشغيل",
+      report_btn: "إبلاغ",
+      report_prompt: "اذكر سبب الإبلاغ عن هذه اللعبة المخصصة (مزعجة، ضارة، غير لائقة):",
+      report_sent: "تم إرسال البلاغ للمراجعة.",
+      report_failed: "تعذر إرسال البلاغ حالياً.",
+      portrait_mode: "خلفية سينمائية",
+      next_up: "التالي",
+      keyboard_controls: "أزرار لوحة المفاتيح",
+      touch_controls: "أدوات اللمس"
+    },
+    share: {
+      score_zero_cta: "تحدَّ صديقاً",
+      theme_label: "تصميم البطاقة",
+      theme_unlocked: "مفتوح عند Lv.{lvl}",
+      theme_locked: "يفتح عند Lv.{lvl}"
+    }
+  },
+  ja: {
+    navigation: { home: "ホーム", ai_lab: "AIラボ" },
+    header: { prefs: "設定", prefs_aria: "テーマ・言語・音声設定", profile: "プロフィール", daily: "デイリー", search_short: "検索", command_palette_aria: "クイック検索・コマンドパレットを開く" },
+    mobile_nav: { daily: "デイリー", two_player: "2人対戦", ai_lab: "AIラボ" },
+    common: {
+      back_to_home: "ホームに戻る",
+      error_boundary: { return_btn: "ホームに戻る" },
+      featured_badge: "注目",
+      fps_badge: "60FPS",
+      offline_badge: "オフライン",
+      players_2p: "2人ローカル",
+      daily_challenge: "デイリー挑戦",
+      up_next: "次のゲーム",
+      search_games: "ゲームを検索..."
+    },
+    consent: {
+      modal_intro: "NexoraPlayで許可するデータとストレージの種類を選択してください。ゲーム実行とローカル記録の保存には必須ストレージが必要です。",
+      essential_title: "必須ストレージ",
+      essential_desc: "ローカルハイスコア、セーブデータ、消音設定、表示テーマ。",
+      always_active: "常時有効",
+      analytics_title: "パフォーマンス・診断",
+      analytics_desc: "不具合修正のための任意の匿名FPS・読み込み診断。",
+      ads_title: "ダイレクトスポンサー枠",
+      ads_desc: "NexoraPlayは広告トラッカーを一切読み込みません。静的スポンサー枠の表示切替。",
+      reject_all: "すべて拒否",
+      save_choices: "設定を保存"
+    },
+    footer: {
+      tagline: "広告なし・即時プレイ。HTML5 & WebGLアーケード。",
+      privacy: "プライバシー",
+      terms: "利用規約",
+      about: "概要",
+      contact: "お問い合わせ",
+      dmca: "DMCA",
+      cookies: "Cookie設定",
+      offline_vault: "オフライン保管庫準備完了",
+      copyright: "© {year} {site}. ダウンロード不要の無料ブラウザゲーム。"
+    },
+    pages: {
+      category_title: "{cat}ゲーム",
+      category_subtitle: "PC・スマホで60FPS快適に遊べる無料{cat}ゲーム。",
+      category_empty_title: "{cat}のゲームはまだありません",
+      category_empty_desc: "別のカテゴリーを選ぶかホームに戻ってください。",
+      games_count: "{count}本",
+      tag_title: "#{tag} ゲーム",
+      tag_subtitle: "#{tag} タグ付きのHTML5タイトル。インストール不要。",
+      tag_empty_title: "#{tag} のゲームが見つかりません",
+      tag_empty_desc: "ホームから全ラインナップをご覧いただけます。",
+      search_title: "ゲーム検索",
+      search_placeholder: "タイトル、ジャンル、操作性で検索...",
+      search_results: "「{query}」の検索結果: {count}件",
+      search_empty_title: "一致するゲームがありません",
+      search_empty_desc: "別のキーワードを試すか検索条件をクリアしてください。",
+      search_clear: "検索をクリア",
+      favorites_title: "お気に入りゲーム",
+      favorites_subtitle: "このブラウザに保存されたお気に入りコレクション。",
+      favorites_empty_title: "お気に入りはまだありません",
+      favorites_empty_desc: "ゲームのハートボタンをタップするとここに追加されます。",
+      explore_games: "ゲームを探す",
+      not_found_title: "ページが見つかりません",
+      not_found_desc: "お探しのページは見つかりませんでした。こちらのおすすめゲームをどうぞ：",
+      recommended_games: "おすすめタイトル",
+      back_home: "ホームに戻る"
+    },
+    legal: {
+      back_to_arcade: "ホームに戻る",
+      last_updated: "最終更新: 2026年12月 • 即時適用",
+      privacy_title: "プライバシーポリシー",
+      terms_title: "利用規約",
+      about_title: "NexoraPlayについて",
+      contact_title: "お問い合わせ・サポート",
+      dmca_title: "DMCA著作権ポリシー",
+      privacy_tab: "プライバシー",
+      terms_tab: "利用規約",
+      about_tab: "概要",
+      contact_tab: "お問い合わせ",
+      dmca_tab: "DMCA",
+      manage_cookies: "プライバシー設定を開く",
+      erase_btn: "ランキングデータを削除 (GDPR)",
+      erase_done: "この端末に紐づくランキング記録をすべて削除しました。",
+      erase_fail: "現在サーバーに接続できません。時間をおいてお試しください。"
+    },
+    leaderboard: {
+      title: "グローバルランキング",
+      daily_tab: "デイリーシード ({seed})",
+      all_time_tab: "通算",
+      your_rank: "あなたの順位",
+      offline_503: "ランキングに一時接続できません (503)。ローカル記録は保存済みです — 再試行してください。",
+      retry_btn: "再試行",
+      empty_title: "最初の挑戦者になろう",
+      empty_desc: "1プレイ完了して最初の記録を残しましょう。",
+      par_targets: "アーケード目標",
+      bronze: "ブロンズ",
+      silver: "シルバー",
+      gold: "ゴールド",
+      local_only: "ローカル保存",
+      score_submitted: "ランキングに登録されました！",
+      rank_label: "ランク"
+    },
+    reviews: {
+      title: "プレイヤーの反応",
+      quick_prompt: "このゲームはどうでしたか？クイック評価:",
+      thumbs_up: "いいね",
+      thumbs_down: "イマイチ",
+      voted_thanks: "評価ありがとうございます！",
+      write_btn: "レビューを書く",
+      placeholder: "ゲームの面白いポイントを共有しよう...",
+      submit_btn: "投稿する",
+      empty: "まだレビューはありません — 上からクイック評価できます！",
+      verified_count: "{count}件のレビュー"
+    },
+    reset_modal: {
+      title: "ローカルデータを初期化しますか？",
+      desc: "このブラウザのXP、バッジ、クエスト、セーブデータ、ハイスコアが完全に削除されます。",
+      confirm_btn: "すべて初期化する",
+      cancel_btn: "キャンセル",
+      done_toast: "ローカルプロフィールを初期化しました。"
+    },
+    pocket_hud: {
+      back: "戻る",
+      mute: "消音",
+      unmute: "音あり",
+      fullscreen: "全画面",
+      exit_fullscreen: "全画面終了",
+      reload: "リスタート",
+      report_btn: "通報",
+      report_prompt: "このカスタムカートリッジを通報する理由を入力してください (スパム・危険・不適切):",
+      report_sent: "モデレーションへ通報を送信しました。",
+      report_failed: "現在通報を送信できません。",
+      portrait_mode: "シアター背景",
+      next_up: "次のゲーム",
+      keyboard_controls: "キーボード操作",
+      touch_controls: "タッチ操作"
+    },
+    share: {
+      score_zero_cta: "友達に挑戦する",
+      theme_label: "カードテーマ",
+      theme_unlocked: "Lv.{lvl}で解放",
+      theme_locked: "Lv.{lvl}で解放"
+    }
+  }
+};
+
+function deepMergeTranslations(target, source) {
+  for (const [k, v] of Object.entries(source)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      if (!target[k] || typeof target[k] !== 'object') target[k] = {};
+      deepMergeTranslations(target[k], v);
+    } else {
+      target[k] = v;
+    }
+  }
+}
+
+for (const loc of Object.keys(EXTENDED_TRANSLATIONS)) {
+  if (TRANSLATIONS[loc]) {
+    deepMergeTranslations(TRANSLATIONS[loc], EXTENDED_TRANSLATIONS[loc]);
+  }
+}
+
 export class NexoraI18n {
   constructor() {
     this.currentLocale = DEFAULT_LOCALE;
@@ -2192,42 +3357,43 @@ export class NexoraI18n {
    */
   _resolveInitialLocale() {
     if (typeof window !== 'undefined') {
-      // 1. URL Path Prefix
+      // 1. URL Path Prefix (/es/, /pt/, /pt-br/, /ar/, etc.)
       const pathParts = window.location.pathname.split('/').filter(Boolean);
-      const firstSeg = pathParts[0]?.toLowerCase();
-      if (firstSeg && SUPPORTED_LOCALES[firstSeg]) {
-        return firstSeg;
+      const pathLocale = normalizeLocaleCode(pathParts[0]);
+      if (pathLocale) {
+        return pathLocale;
       }
 
-      // 2. Local storage preference
+      // 2. Explicit Query Param ?lang= overrides stale storage so direct links always work
       try {
-        const stored = localStorage.getItem('nexora_locale')?.toLowerCase();
-        if (stored && SUPPORTED_LOCALES[stored]) {
+        const params = new URLSearchParams(window.location.search);
+        const queryLocale = normalizeLocaleCode(params.get('lang'));
+        if (queryLocale) {
+          return queryLocale;
+        }
+      } catch (_) {}
+
+      // 3. Local storage preference
+      try {
+        const stored = normalizeLocaleCode(localStorage.getItem('nexora_locale'));
+        if (stored) {
           return stored;
         }
       } catch (_) {}
 
-      // 3. Query Param ?lang=
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const queryLang = params.get('lang')?.toLowerCase();
-        if (queryLang && SUPPORTED_LOCALES[queryLang]) {
-          return queryLang;
-        }
-      } catch (_) {}
-
-      // 4. Hardware Browser Language Sniffing
+      // 4. Hardware Browser Language Sniffing (pt/pt-* -> pt-br)
       const navLangs = navigator.languages || [navigator.language || navigator.userLanguage];
       for (const raw of navLangs) {
-        if (!raw) continue;
-        const normalized = raw.toLowerCase();
-        if (SUPPORTED_LOCALES[normalized]) return normalized;
-        const prefix = normalized.split('-')[0];
-        if (SUPPORTED_LOCALES[prefix]) return prefix;
+        const matched = normalizeLocaleCode(raw);
+        if (matched) return matched;
       }
     }
 
     return DEFAULT_LOCALE;
+  }
+
+  normalizeLocaleCode(raw) {
+    return normalizeLocaleCode(raw);
   }
 
   getLocale() {
@@ -2250,8 +3416,8 @@ export class NexoraI18n {
    * Switches locale dynamically, persists preference, and syncs DOM attributes
    */
   setLocale(localeCode) {
-    const clean = String(localeCode || '').toLowerCase();
-    if (!SUPPORTED_LOCALES[clean] || clean === this.currentLocale) return;
+    const clean = normalizeLocaleCode(localeCode);
+    if (!clean || !SUPPORTED_LOCALES[clean] || clean === this.currentLocale) return;
 
     this.currentLocale = clean;
     try {

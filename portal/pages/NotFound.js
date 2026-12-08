@@ -11,6 +11,8 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { analytics } from '../utils/analytics.js';
+import { RecommendationEngine } from '../utils/recommendationEngine.js';
+import { i18n } from '../utils/i18n.js';
 
 export class NotFoundView {
   constructor(params = {}, router = null) {
@@ -36,8 +38,8 @@ export class NotFoundView {
       if (matches.length > 0) return matches.slice(0, 4);
     }
 
-    // Default to top 4 games
-    return Array.isArray(GAMES_DATABASE) ? GAMES_DATABASE.slice(0, 4) : [];
+    // Default to personalized / trending recommendations from RecommendationEngine
+    return RecommendationEngine.getTrendingGames(Array.isArray(GAMES_DATABASE) ? GAMES_DATABASE : [], 4);
   }
 
   async render() {
@@ -48,19 +50,19 @@ export class NotFoundView {
       <div class="page-container legal-page-container">
         <div class="glass-panel empty-state-panel">
           <div class="player-game-title">404</div>
-          <h1>Page Not Found</h1>
+          <h1>${escapeHtml(i18n.t('pages.not_found_title'))}</h1>
           <p class="player-sheet-body">
-            We couldn't find a game at <code>${escapeHtml(this.attemptedPath)}</code>. Explore our curated browser games below!
+            ${escapeHtml(i18n.t('pages.not_found_desc'))} <code>${escapeHtml(this.attemptedPath)}</code>
           </p>
           <div class="consent-banner-actions">
-            <a href="/" data-link class="btn-cyber">Return to Home</a>
-            <a href="/category/arcade" data-link class="btn-subtle">Explore Catalog</a>
+            <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('pages.back_home'))}</a>
+            <a href="/category/arcade" data-link class="btn-subtle">${escapeHtml(i18n.t('pages.explore_games'))}</a>
           </div>
         </div>
 
         <div class="section-title">
-          <span>Recommended Arcade Hits</span>
-          <span class="section-meta-count">Instant Play</span>
+          <span>${escapeHtml(i18n.t('pages.recommended_games'))}</span>
+          <span class="section-meta-count">${escapeHtml(i18n.t('common.play_now'))}</span>
         </div>
         <div class="game-grid" id="notfound-suggested-grid">
           ${suggestedCardsMarkup}

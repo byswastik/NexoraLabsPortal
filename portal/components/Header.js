@@ -53,25 +53,24 @@ export function renderHeader(searchValue = '', activePath = '/') {
   const installTitle = (typeof i18n !== 'undefined' && i18n.t('header.install_title')) || 'Install NexoraPlay App';
 
   const navLinks = [
-    { href: '/', key: 'navigation.dashboard', label: i18n.t('navigation.dashboard') || 'All Games' },
+    { href: '/', key: 'navigation.home', label: i18n.t('navigation.home') || 'Home' },
     { href: '/category/racing', key: 'navigation.racing', label: i18n.t('navigation.racing') || 'Racing' },
     { href: '/category/action', key: 'navigation.action', label: i18n.t('navigation.action') || 'Action' },
     { href: '/category/puzzle', key: 'navigation.puzzle', label: i18n.t('navigation.puzzle') || 'Puzzle' },
     { href: '/category/arcade', key: 'navigation.arcade', label: i18n.t('navigation.arcade') || 'Arcade' },
-    { href: '/tag/2-player', key: 'navigation.two_player', label: i18n.t('navigation.two_player') || '2-Player' }
+    { href: '/category/2-player', key: 'navigation.two_player', label: i18n.t('navigation.two_player') || '2-Player' }
   ];
 
   const rank = typeof XPManager !== 'undefined' ? XPManager.getCurrentRank() : { level: 1 };
+  const prefsText = (typeof i18n !== 'undefined' && i18n.t('header.prefs')) || 'Preferences';
+  const prefsAria = (typeof i18n !== 'undefined' && i18n.t('header.prefs_aria')) || 'Theme, Language & Audio Preferences';
+  const cmdPaletteAria = (typeof i18n !== 'undefined' && i18n.t('header.command_palette_aria')) || 'Quick search and commands';
+  const dailyText = (typeof i18n !== 'undefined' && i18n.t('header.daily')) || questsText;
+  const aiLabText = (typeof i18n !== 'undefined' && i18n.t('navigation.ai_lab')) || 'AI Lab';
 
   return `
     <header class="top-header">
       <div class="header-left-group">
-        <button type="button" class="mobile-toggle" id="mobile-toggle-btn" aria-label="${escapeAttribute(menuAria)}" aria-expanded="false" aria-controls="sidebar-node">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
-          </svg>
-        </button>
-
         <a href="/" data-link class="brand-logo-link" dir="ltr">
           <img src="/assets/logo-sm.webp" alt="" width="28" height="28" class="brand-logo-img" decoding="async">
           <span class="brand-wordmark">Nexora<span class="brand-wordmark-accent">Play</span></span>
@@ -104,63 +103,73 @@ export function renderHeader(searchValue = '', activePath = '/') {
             aria-label="${escapeAttribute(searchAria)}"
             maxlength="64"
           />
-          <span class="search-hotkey" aria-hidden="true">/</span>
+          <button type="button" id="header-cmd-palette-btn" class="search-hotkey" aria-label="${escapeAttribute(cmdPaletteAria)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="command-palette-modal" title="${escapeAttribute(cmdPaletteAria)}">/</button>
           <div id="header-search-dropdown" class="header-search-dropdown hidden" role="listbox" aria-label="${escapeAttribute(searchSuggestionsAria)}"></div>
         </div>
       </form>
 
       <div class="header-right-section">
-        <button type="button" id="header-byog-btn" class="header-action-btn header-byog-btn" aria-label="${escapeAttribute(byogTitle)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="cartridge-studio-modal" title="${escapeAttribute(byogTitle)}">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-          <span class="byog-label">${escapeHtml(byogText)}</span>
-        </button>
-
-        <button type="button" id="header-mystery-shuffle-btn" class="header-action-btn mystery-shuffle-btn" aria-label="${escapeAttribute(shuffleTitle)}" title="${escapeAttribute(shuffleTitle)}">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
-          <span class="shuffle-label">${escapeHtml(shuffleText)}</span>
-        </button>
-
         <button type="button" id="header-quests-badge" class="header-action-btn header-quests-btn" aria-label="${escapeAttribute(questsTitle)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="daily-quests-modal" title="${escapeAttribute(questsTitle)}">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
-          <span class="quests-label">${escapeHtml(questsText)}</span>
+          <span class="quests-label">${escapeHtml(dailyText)}</span>
           <span id="quests-unclaimed-dot" class="quests-unclaimed-dot${hasUnclaimedQuests ? '' : ' hidden'}" aria-hidden="true"></span>
         </button>
 
-        <!-- Two Master Studio Themes: Sunlit Playground (Light) & Midnight OLED (Dark) -->
-        <div class="theme-switcher-grid" id="header-theme-grid" role="radiogroup" aria-label="${escapeAttribute(themeAria)}">
-          <button type="button" class="theme-dot ${savedTheme === 'sunlit' ? 'active' : ''}" data-theme="sunlit" title="${escapeAttribute(sunlitText)}" role="radio" aria-checked="${savedTheme === 'sunlit' ? 'true' : 'false'}" tabindex="${savedTheme === 'sunlit' ? '0' : '-1'}" aria-label="${escapeAttribute(sunlitText)}">
-            <span aria-hidden="true">☀️</span>
-            <span class="theme-label-text" data-theme-label="sunlit">${escapeHtml(sunlitText)}</span>
-          </button>
-          <button type="button" class="theme-dot ${savedTheme === 'oled' ? 'active' : ''}" data-theme="oled" title="${escapeAttribute(oledText)}" role="radio" aria-checked="${savedTheme === 'oled' ? 'true' : 'false'}" tabindex="${savedTheme === 'oled' ? '0' : '-1'}" aria-label="${escapeAttribute(oledText)}">
-            <span aria-hidden="true">🌙</span>
-            <span class="theme-label-text" data-theme-label="oled">${escapeHtml(oledText)}</span>
-          </button>
-        </div>
-
-        <button type="button" id="header-synth-btn" class="header-action-btn synth-btn-inner ${isSynthPlaying ? 'active' : ''}" aria-label="${escapeAttribute(audioTitle)}" aria-pressed="${isSynthPlaying ? 'true' : 'false'}" title="${escapeAttribute(audioTitle)}">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-          <span class="synth-label">${escapeHtml(audioText)}</span>
-          <span class="synth-status-text" id="header-synth-text">${escapeHtml(isSynthPlaying ? onText : offText)}</span>
+        <button type="button" id="header-byog-btn" class="header-action-btn header-byog-btn" aria-label="${escapeAttribute(byogTitle)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="cartridge-studio-modal" title="${escapeAttribute(byogTitle)}">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          <span class="byog-label">${escapeHtml(aiLabText)}</span>
         </button>
 
-        <div class="header-lang-container">
-          <button type="button" id="header-lang-btn" class="header-action-btn lang-pill" aria-label="${escapeAttribute(selectLangTitle)}" aria-haspopup="menu" aria-expanded="false" aria-controls="header-lang-dropdown" title="${escapeAttribute(selectLangTitle)}">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-            <span class="lang-code-text">${currentLocale.label || currentLocale.code.toUpperCase()}</span>
+        <div class="header-prefs-container">
+          <button type="button" id="header-prefs-btn" class="header-action-btn header-prefs-btn" aria-label="${escapeAttribute(prefsAria)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="header-prefs-popover" title="${escapeAttribute(prefsAria)}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+            <span class="prefs-code-label">${currentLocale.label || currentLocale.code.toUpperCase()}</span>
           </button>
-          <div id="header-lang-dropdown" class="header-lang-dropdown hidden" role="menu" aria-label="${escapeAttribute(selectLangTitle)}">
-            ${Object.values(SUPPORTED_LOCALES).map(loc => `
-              <button type="button" class="lang-dropdown-item ${loc.code === currentLocaleKey ? 'active' : ''}" role="menuitemradio" aria-checked="${loc.code === currentLocaleKey ? 'true' : 'false'}" data-locale="${loc.code}">
-                <span class="lang-flag" aria-hidden="true">${loc.flag}</span>
-                <span class="lang-name">${loc.name}</span>
-                <span class="lang-code">${loc.code.toUpperCase()}</span>
+
+          <div id="header-prefs-popover" class="header-prefs-popover hidden" role="dialog" aria-label="${escapeAttribute(prefsAria)}">
+            <div class="prefs-section">
+              <div class="prefs-section-label">${escapeHtml(themeAria)}</div>
+              <div class="theme-switcher-grid" id="header-theme-grid" role="radiogroup" aria-label="${escapeAttribute(themeAria)}">
+                <button type="button" class="theme-dot ${savedTheme === 'sunlit' ? 'active' : ''}" data-theme="sunlit" title="${escapeAttribute(sunlitText)}" role="radio" aria-checked="${savedTheme === 'sunlit' ? 'true' : 'false'}" tabindex="${savedTheme === 'sunlit' ? '0' : '-1'}" aria-label="${escapeAttribute(sunlitText)}">
+                  <span aria-hidden="true">☀️</span>
+                  <span class="theme-label-text" data-theme-label="sunlit">${escapeHtml(sunlitText)}</span>
+                </button>
+                <button type="button" class="theme-dot ${savedTheme === 'oled' ? 'active' : ''}" data-theme="oled" title="${escapeAttribute(oledText)}" role="radio" aria-checked="${savedTheme === 'oled' ? 'true' : 'false'}" tabindex="${savedTheme === 'oled' ? '0' : '-1'}" aria-label="${escapeAttribute(oledText)}">
+                  <span aria-hidden="true">🌙</span>
+                  <span class="theme-label-text" data-theme-label="oled">${escapeHtml(oledText)}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="prefs-section">
+              <div class="prefs-section-label">${escapeHtml(audioText)}</div>
+              <button type="button" id="header-synth-btn" class="header-action-btn synth-btn-inner ${isSynthPlaying ? 'active' : ''}" aria-label="${escapeAttribute(audioTitle)}" aria-pressed="${isSynthPlaying ? 'true' : 'false'}" title="${escapeAttribute(audioTitle)}">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                <span class="synth-label">${escapeHtml(audioText)}</span>
+                <span class="synth-status-text" id="header-synth-text">${escapeHtml(isSynthPlaying ? onText : offText)}</span>
               </button>
-            `).join('')}
+            </div>
+
+            <div class="prefs-section header-lang-container">
+              <div class="prefs-section-label">${escapeHtml(selectLangTitle)}</div>
+              <button type="button" id="header-lang-btn" class="header-action-btn lang-pill" aria-label="${escapeAttribute(selectLangTitle)}" aria-haspopup="menu" aria-expanded="false" aria-controls="header-lang-dropdown" title="${escapeAttribute(selectLangTitle)}">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                <span class="lang-code-text">${currentLocale.flag} ${currentLocale.name}</span>
+              </button>
+              <div id="header-lang-dropdown" class="header-lang-dropdown hidden" role="menu" aria-label="${escapeAttribute(selectLangTitle)}">
+                ${Object.values(SUPPORTED_LOCALES).map(loc => `
+                  <button type="button" class="lang-dropdown-item ${loc.code === currentLocaleKey ? 'active' : ''}" role="menuitemradio" aria-checked="${loc.code === currentLocaleKey ? 'true' : 'false'}" data-locale="${loc.code}">
+                    <span class="lang-flag" aria-hidden="true">${loc.flag}</span>
+                    <span class="lang-name">${loc.name}</span>
+                    <span class="lang-code">${loc.code.toUpperCase()}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
           </div>
         </div>
 
-        <button type="button" id="header-vault-btn" class="header-action-btn" aria-label="${escapeAttribute(vaultTitle)}" aria-expanded="false" aria-controls="sidebar-node" title="${escapeAttribute(vaultTitle)}">
+        <button type="button" id="header-vault-btn" class="header-action-btn header-profile-btn" aria-label="${escapeAttribute(vaultTitle)}" aria-expanded="false" aria-controls="sidebar-node" title="${escapeAttribute(vaultTitle)}">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
           <span class="vault-lvl-label">${escapeHtml(lvlText)} ${rank.level}</span>
         </button>
@@ -192,6 +201,49 @@ export function initHeader(routerInstance) {
   const mobileToggle = document.getElementById('mobile-toggle-btn');
   const vaultBtn = document.getElementById('header-vault-btn');
   const sidebar = document.getElementById('sidebar-node');
+
+  const cmdPaletteBtn = document.getElementById('header-cmd-palette-btn');
+  if (cmdPaletteBtn) {
+    cmdPaletteBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (window.commandPalette) window.commandPalette.open();
+      else if (typeof window.openCommandPalette === 'function') window.openCommandPalette();
+    });
+  }
+
+  // Preferences Popover (consolidates Theme + Audio + Language cleanly)
+  const prefsBtn = document.getElementById('header-prefs-btn');
+  const prefsPopover = document.getElementById('header-prefs-popover');
+  if (prefsBtn && prefsPopover) {
+    const setPrefsOpen = (open) => {
+      prefsPopover.classList.toggle('hidden', !open);
+      prefsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    prefsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setPrefsOpen(prefsPopover.classList.contains('hidden'));
+    });
+    if (window._nexoraPrefsOutsideHandler) {
+      document.removeEventListener('click', window._nexoraPrefsOutsideHandler);
+    }
+    window._nexoraPrefsOutsideHandler = (e) => {
+      if (!prefsPopover.classList.contains('hidden') && !prefsPopover.contains(e.target) && !prefsBtn.contains(e.target)) {
+        setPrefsOpen(false);
+      }
+    };
+    document.addEventListener('click', window._nexoraPrefsOutsideHandler);
+    if (window._nexoraPrefsEscHandler) {
+      document.removeEventListener('keydown', window._nexoraPrefsEscHandler);
+    }
+    window._nexoraPrefsEscHandler = (e) => {
+      if (e.key === 'Escape' && !prefsPopover.classList.contains('hidden')) {
+        setPrefsOpen(false);
+        prefsBtn.focus();
+      }
+    };
+    document.addEventListener('keydown', window._nexoraPrefsEscHandler);
+  }
 
   // Ambient Synth Toggle
   const synthBtn = document.getElementById('header-synth-btn');
@@ -531,9 +583,8 @@ export function initHeader(routerInstance) {
       if (!sidebar.classList.contains('open')) return;
       sidebar.classList.remove('open');
       if (backdrop) backdrop.classList.remove('open');
-      if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'false');
       if (vaultBtn) vaultBtn.setAttribute('aria-expanded', 'false');
-      const targetBtn = lastDrawerOpener || mobileToggle || vaultBtn;
+      const targetBtn = lastDrawerOpener || vaultBtn;
       if (restoreFocus && targetBtn && typeof targetBtn.focus === 'function') {
         try { targetBtn.focus({ preventScroll: true }); } catch (_) {}
       }
@@ -543,7 +594,6 @@ export function initHeader(routerInstance) {
       lastDrawerOpener = triggerBtn;
       const isOpen = sidebar.classList.toggle('open');
       if (backdrop) backdrop.classList.toggle('open', isOpen);
-      if (mobileToggle) mobileToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       if (vaultBtn) vaultBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       if (isOpen) {
         const firstFocusable = sidebar.querySelector('a[href], button:not([disabled]), input:not([disabled])');
@@ -553,7 +603,6 @@ export function initHeader(routerInstance) {
       }
     };
 
-    if (mobileToggle) mobileToggle.addEventListener('click', (e) => { e.stopPropagation(); toggleDrawer(mobileToggle); });
     if (vaultBtn) vaultBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleDrawer(vaultBtn); });
     if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', () => closeDrawer(true));
     if (backdrop) backdrop.addEventListener('click', () => closeDrawer(true));
@@ -579,7 +628,7 @@ export function initHeader(routerInstance) {
       document.removeEventListener('click', window._nexoraSidebarOutsideClickHandler);
     }
     window._nexoraSidebarOutsideClickHandler = (e) => {
-      const hitTrigger = (mobileToggle && mobileToggle.contains(e.target)) || (vaultBtn && vaultBtn.contains(e.target));
+      const hitTrigger = Boolean(vaultBtn && vaultBtn.contains(e.target));
       if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && !hitTrigger) {
         closeDrawer(false);
       }
@@ -695,8 +744,10 @@ export function initHeader(routerInstance) {
     const loc = SUPPORTED_LOCALES[detail.locale] || SUPPORTED_LOCALES.en;
     if (langBtn) {
       const codeSpan = langBtn.querySelector('.lang-code-text');
-      if (codeSpan) codeSpan.textContent = loc.label || loc.code.toUpperCase();
+      if (codeSpan) codeSpan.textContent = `${loc.flag} ${loc.name}`;
     }
+    const prefsCode = document.querySelector('.prefs-code-label');
+    if (prefsCode) prefsCode.textContent = loc.label || loc.code.toUpperCase();
     if (langDropdown) {
       langDropdown.querySelectorAll('.lang-dropdown-item').forEach(it => {
         const isCurrent = it.getAttribute('data-locale') === detail.locale;
@@ -710,9 +761,9 @@ export function initHeader(routerInstance) {
       if (key) pill.textContent = i18n.t(key) || pill.textContent;
     });
     const byogLabel = document.querySelector('.byog-label');
-    if (byogLabel) byogLabel.textContent = i18n.t('header.byog') || 'AI Game';
+    if (byogLabel) byogLabel.textContent = i18n.t('navigation.ai_lab') || 'AI Lab';
     const questsLabel = document.querySelector('.quests-label');
-    if (questsLabel) questsLabel.textContent = i18n.t('header.quests') || 'Quests';
+    if (questsLabel) questsLabel.textContent = i18n.t('header.daily') || 'Daily';
     const shuffleLabel = document.querySelector('.shuffle-label');
     if (shuffleLabel) shuffleLabel.textContent = i18n.t('header.shuffle') || 'Shuffle';
     const installLabel = document.querySelector('.install-label');

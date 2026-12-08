@@ -134,7 +134,36 @@ export class RecommendationEngine {
       const affinity = this.getUserAffinity();
       const hasAffinity = Object.keys(affinity).some(k => affinity[k] > 0.1);
 
-      // Group games by category and rank within category by rating desc
+      const origIndex = new Map();
+      games.forEach((g, idx) => origIndex.set(g, idx));
+
+      let favSet = new Set();
+      let recentIds = [];
+      try {
+        if (typeof localStorage !== 'undefined') {
+          favSet = new Set(JSON.parse(localStorage.getItem('nexora_favorites') || '[]'));
+          recentIds = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]');
+        }
+      } catch (_) {}
+
+      const getLocalQualityScore = (g) => {
+        let score = g.featured ? 0.35 : 0;
+        if (typeof g.rating === 'number' && g.rating > 0) score += g.rating;
+        if (favSet.has(g.id)) score += 2.0;
+        const recIdx = recentIds.indexOf(g.id);
+        if (recIdx >= 0) score += Math.max(0.25, 1.2 - recIdx * 0.15);
+        try {
+          if (typeof localStorage !== 'undefined') {
+            if (parseInt(localStorage.getItem(`nexora_highscore_${g.id}`) || '0', 10) > 0) score += 0.8;
+            const reaction = localStorage.getItem(`nexora_rating_${g.id}`);
+            if (reaction === 'like') score += 0.6;
+            if (reaction === 'dislike') score -= 3.0;
+          }
+        } catch (_) {}
+        return score;
+      };
+
+      // Group games by category and rank within category by real local signals + featured curation + catalog order
       const categories = new Map();
       games.forEach(g => {
         const cat = String(g.category || '').toLowerCase().trim();
@@ -142,7 +171,11 @@ export class RecommendationEngine {
         categories.get(cat).push(g);
       });
       for (const list of categories.values()) {
-        list.sort((a, b) => ((b.rating || 0) + (b.featured ? 0.2 : 0)) - ((a.rating || 0) + (a.featured ? 0.2 : 0)));
+        list.sort((a, b) => {
+          const diff = getLocalQualityScore(b) - getLocalQualityScore(a);
+          if (Math.abs(diff) > 0.001) return diff;
+          return (origIndex.get(a) ?? 0) - (origIndex.get(b) ?? 0);
+        });
       }
 
       // Rank categories by affinity (or preserve natural category diversity on cold start)
@@ -220,7 +253,7 @@ export class RecommendationEngine {
       const catBonus = (gCat === currentCat && currentCat !== '') ? 0.14 : (sharedMechanics > 0 ? 0.08 : 0);
       const qualityBonus = (typeof g.rating === 'number' && g.rating > 0)
         ? (g.rating - 4.5) * 0.05
-        : (g.featured ? 0.02 : 0);
+        : (g.featured ? 0.04 : 0);
 
       // Forward-arc asymmetry + single-step ring anchor prevents 2-cycles & guarantees zero orphans
       const forwardDist = (curIdx >= 0 && gIdx >= 0) ? ((gIdx - curIdx + totalN) % totalN) : 0;

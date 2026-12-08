@@ -14,6 +14,12 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .home-cmd-trigger {
+    margin-inline-start: auto;
+    flex-shrink: 0;
   }
 
   .category-pill-tab,
@@ -758,6 +764,38 @@
 
   @media (max-width: 1120px) {
     .byog-label {
+      display: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .bento-filter-bar {
+      margin-bottom: 10px;
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+
+    .filter-pills {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+      width: 100%;
+    }
+
+    .filter-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .category-pill-tab {
+      flex: 0 0 auto;
+      height: 34px;
+      padding: 0 12px;
+      font-size: 0.8rem;
+    }
+
+    .home-cmd-trigger {
       display: none;
     }
   }

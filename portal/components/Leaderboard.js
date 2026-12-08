@@ -1,4 +1,31 @@
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { XPManager } from '../utils/xpManager.js';
+import { StorageVault } from '../utils/storageEngine.js';
+import { i18n } from '../utils/i18n.js';
+
+const PAR_THRESHOLDS = {
+  'neon-chess': [1, 3, 10],
+  'glitch-dungeon': [5, 15, 40],
+  'water-sort': [3, 10, 25],
+  'laser-path': [3, 10, 25],
+  'draw-to-smash': [3, 10, 25],
+  'stickman-rope': [5, 15, 35],
+  'synthwave-tennis': [5, 15, 30],
+  'cyber-rogue': [10, 35, 80],
+  'pixel-gridiron': [14, 28, 49],
+  'word-block': [50, 150, 400],
+  'neon-knight': [50, 150, 400],
+  'grid-overload': [50, 150, 350],
+  'retro-blocks': [100, 500, 1500],
+  'cyber-drifter-2099': [100, 350, 900],
+  'neon-drift-3d': [250, 800, 2000],
+  'quantum-pinball': [500, 2000, 6000]
+};
+
+export function getParTargetsForGame(gameId) {
+  const [bronze, silver, gold] = PAR_THRESHOLDS[gameId] || [25, 100, 300];
+  return { bronze, silver, gold };
+}
 
 export class Leaderboard {
     constructor(gameId) {
@@ -7,9 +34,11 @@ export class Leaderboard {
         this.globalScope = 'all';
         this.globalState = {
             status: 'idle',
-            mode: 'local-fallback',
+            mode: 'd1',
+            httpStatus: 200,
             entries: []
         };
+        this.submitError = null;
         this._isDestroyed = false;
         this._fetchController = null;
         this.element = document.createElement('div');
@@ -51,10 +80,10 @@ export class Leaderboard {
         if (myScore >= 1000) return 'Platinum';
         if (myScore >= 500) return 'Gold';
         if (myScore > 0) return 'Silver';
-        return 'Operative';
+        return 'Challenger';
     }
 
-    _submitScoreToEdge(numScore, opts = {}) {
+    async _submitScoreToEdge(numScore, opts = {}) {
         if (typeof fetch !== 'function' || this._isDestroyed) return;
         const safeScore = Math.floor(Number(numScore));
         if (!Number.isFinite(safeScore) || safeScore < 1 || safeScore > 99999999) return;
@@ -62,12 +91,18 @@ export class Leaderboard {
         const rawSeed = typeof opts?.seed === 'string' && opts.seed.trim()
             ? opts.seed.trim().slice(0, 64)
             : new Date().toISOString().slice(0, 10);
+        const deviceId = (typeof opts?.deviceId === 'string' && opts.deviceId.trim())
+            ? opts.deviceId.trim()
+            : await StorageVault.getOrCreateDeviceId().catch(() => '');
         const payload = {
             gameId: this.gameId,
             playerName,
             score: safeScore,
             seed: rawSeed
         };
+        if (deviceId) {
+            payload.deviceId = deviceId;
+        }
         if (Number.isFinite(Number(opts?.durationMs)) && Number(opts.durationMs) > 0) {
             payload.durationMs = Math.floor(Number(opts.durationMs));
         }
@@ -75,22 +110,32 @@ export class Leaderboard {
             payload.runToken = opts.runToken.trim().slice(0, 512);
         }
         try {
-            fetch('/api/scores', {
+            const res = await fetch('/api/scores', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
-            })
-                .then(async (res) => {
-                    if (!res.ok) return;
-                    const ct = res.headers.get('content-type') || '';
-                    if (!ct.includes('application/json')) return;
-                    const data = await res.json();
-                    if (data?.ok && data.saved === 'd1' && !this._isDestroyed) {
-                        this.fetchGlobalLeaderboard(true);
-                    }
-                })
-                .catch(() => {});
-        } catch (_) {}
+            });
+            if (this._isDestroyed) return;
+            if (!res.ok) {
+                this.submitError = { status: res.status, score: safeScore, opts: { ...opts, deviceId } };
+                this.render();
+                return;
+            }
+            const ct = res.headers.get('content-type') || '';
+            if (!ct.includes('application/json')) return;
+            const data = await res.json();
+            this.submitError = null;
+            if (data?.ok && data.saved === 'd1' && !this._isDestroyed) {
+                this.fetchGlobalLeaderboard(true);
+            } else {
+                this.render();
+            }
+        } catch (_) {
+            if (!this._isDestroyed) {
+                this.submitError = { status: 503, score: safeScore, opts: { ...opts, deviceId } };
+                this.render();
+            }
+        }
     }
 
     submitGlobalScore(newScore, opts = {}) {
@@ -139,7 +184,12 @@ export class Leaderboard {
                     if (this._isDestroyed) return;
                     const ct = res.headers.get('content-type') || '';
                     if (!res.ok || !ct.includes('application/json')) {
-                        this.globalState = { status: 'loaded', mode: 'local-fallback', entries: [] };
+                        this.globalState = {
+                            status: 'error',
+                            mode: 'error',
+                            httpStatus: res.status || 503,
+                            entries: []
+                        };
                         if (this.activeTab === 'global') this.render();
                         return;
                     }
@@ -147,7 +197,8 @@ export class Leaderboard {
                     const entries = Array.isArray(payload?.entries) ? payload.entries : [];
                     this.globalState = {
                         status: 'loaded',
-                        mode: payload?.mode === 'd1' ? 'd1' : 'local-fallback',
+                        mode: payload?.mode === 'd1' ? 'd1' : 'error',
+                        httpStatus: 200,
                         entries
                     };
                     if (this.activeTab === 'global') {
@@ -156,7 +207,7 @@ export class Leaderboard {
                 })
                 .catch(() => {
                     if (this._isDestroyed) return;
-                    this.globalState = { status: 'loaded', mode: 'local-fallback', entries: [] };
+                    this.globalState = { status: 'error', mode: 'error', httpStatus: 503, entries: [] };
                     if (this.activeTab === 'global') {
                         this.render();
                     }
@@ -189,6 +240,19 @@ export class Leaderboard {
                 this.globalScope = nextScope;
                 this.fetchGlobalLeaderboard(true);
             }
+            return;
+        }
+        const retryBtn = e.target.closest('[data-action="retry-lb"]');
+        if (retryBtn && this.element.contains(retryBtn)) {
+            this.fetchGlobalLeaderboard(true);
+            return;
+        }
+        const retrySubmitBtn = e.target.closest('[data-action="retry-submit"]');
+        if (retrySubmitBtn && this.element.contains(retrySubmitBtn) && this.submitError) {
+            const { score, opts } = this.submitError;
+            this.submitError = null;
+            this.render();
+            this._submitScoreToEdge(score, opts);
         }
     }
 
@@ -227,15 +291,33 @@ export class Leaderboard {
     }
 
     _renderRecordPanel(myScore, myName, rankBadge) {
+        const xpRank = XPManager.getCurrentRank();
+        const pars = getParTargetsForGame(this.gameId);
+        const parStrip = `
+            <div class="lb-par-targets" aria-label="${escapeHtml(i18n.t('leaderboard.par_targets'))}">
+                <span class="lb-par-heading">${escapeHtml(i18n.t('leaderboard.par_targets'))}:</span>
+                <span class="lb-par-chip lb-par-bronze ${myScore >= pars.bronze ? 'achieved' : ''}">🥉 ${escapeHtml(i18n.t('leaderboard.bronze'))} ${pars.bronze.toLocaleString()}</span>
+                <span class="lb-par-chip lb-par-silver ${myScore >= pars.silver ? 'achieved' : ''}">🥈 ${escapeHtml(i18n.t('leaderboard.silver'))} ${pars.silver.toLocaleString()}</span>
+                <span class="lb-par-chip lb-par-gold ${myScore >= pars.gold ? 'achieved' : ''}">🥇 ${escapeHtml(i18n.t('leaderboard.gold'))} ${pars.gold.toLocaleString()}</span>
+            </div>
+        `;
+        const submitNotice = this.submitError ? `
+            <div class="lb-error-banner" role="alert">
+                <span>${escapeHtml(i18n.t('leaderboard.offline_503'))} (${Number(this.submitError.status) || 503})</span>
+                <button type="button" class="btn-cyber-outline lb-retry-btn" data-action="retry-submit">${escapeHtml(i18n.t('leaderboard.retry_btn'))}</button>
+            </div>
+        ` : '';
+
         if (myScore > 0) {
             return `
+                ${submitNotice}
                 <table class="lb-table">
                     <thead>
                         <tr>
-                            <th>Player</th>
-                            <th>Personal Best</th>
-                            <th>Rank Tier</th>
-                            <th>Status</th>
+                            <th>${escapeHtml(i18n.t('labels.player'))}</th>
+                            <th>${escapeHtml(i18n.t('common.player_controls.personal_record'))}</th>
+                            <th>${escapeHtml(i18n.t('leaderboard.rank_label'))}</th>
+                            <th>XP</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -248,31 +330,35 @@ export class Leaderboard {
                             </td>
                             <td class="lb-score">${myScore.toLocaleString()}</td>
                             <td><span class="lb-badge ${rankBadge.toLowerCase()}">${escapeHtml(rankBadge)}</span></td>
-                            <td class="lb-status">Verified Local</td>
+                            <td class="lb-status"><span class="lb-xp-crest">${escapeHtml(xpRank.perkIcon || '🏅')} Lv.${xpRank.level} ${escapeHtml(xpRank.title)}</span></td>
                         </tr>
                     </tbody>
                 </table>
+                ${parStrip}
             `;
         }
         return `
+            ${submitNotice}
             <div class="lb-empty-state">
-                <div class="lb-empty-icon" aria-hidden="true">🎮</div>
-                <div class="lb-empty-title">No Record Yet</div>
-                <div>Play a round and complete the game to record your personal best!</div>
+                <div class="lb-empty-icon" aria-hidden="true">${escapeHtml(xpRank.perkIcon || '🎮')}</div>
+                <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
+                <div>${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
+                <div class="lb-xp-crest">${escapeHtml(xpRank.perkIcon || '🏅')} Lv.${xpRank.level} ${escapeHtml(xpRank.title)}</div>
             </div>
+            ${parStrip}
         `;
     }
 
     _renderGlobalPanel(myName) {
-        const { status, mode, entries } = this.globalState;
+        const { status, mode, httpStatus, entries } = this.globalState;
         const isAll = this.globalScope !== 'daily';
         const scopeBar = `
             <div class="lb-scope-bar">
                 <div class="lb-scope-group" role="group" aria-label="Leaderboard timeframe">
-                    <button type="button" class="lb-scope-btn ${isAll ? 'active' : ''}" data-scope="all" aria-pressed="${isAll ? 'true' : 'false'}">All-Time</button>
-                    <button type="button" class="lb-scope-btn ${!isAll ? 'active' : ''}" data-scope="daily" aria-pressed="${!isAll ? 'true' : 'false'}">Today (UTC)</button>
+                    <button type="button" class="lb-scope-btn ${isAll ? 'active' : ''}" data-scope="all" aria-pressed="${isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.all_time_tab'))}</button>
+                    <button type="button" class="lb-scope-btn ${!isAll ? 'active' : ''}" data-scope="daily" aria-pressed="${!isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.daily_tab', { seed: new Date().toISOString().slice(0, 10) }))}</button>
                 </div>
-                <span class="lb-mode-pill">${mode === 'd1' ? 'Global Edge D1' : 'Local Mode'}</span>
+                <span class="lb-mode-pill">${status === 'error' ? `HTTP ${httpStatus || 503}` : 'Global Edge D1'}</span>
             </div>
         `;
 
@@ -285,17 +371,23 @@ export class Leaderboard {
             `;
         }
 
+        if (status === 'error') {
+            return `
+                ${scopeBar}
+                <div class="lb-empty-state lb-error-state" role="alert">
+                    <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.offline_503'))}</div>
+                    <button type="button" class="btn-cyber-outline lb-retry-btn" data-action="retry-lb">${escapeHtml(i18n.t('leaderboard.retry_btn'))}</button>
+                </div>
+            `;
+        }
+
         if (entries.length === 0) {
-            const title = mode === 'd1' ? 'No Global Records Yet' : 'Local Leaderboard Active';
-            const message = mode === 'd1'
-                ? 'Be the first player to finish a round and claim #1 on the global board!'
-                : 'Global rankings activate automatically when connected to Cloudflare D1. Your personal bests are safely stored locally.';
             return `
                 ${scopeBar}
                 <div class="lb-empty-state">
                     <div class="lb-empty-icon" aria-hidden="true">🏆</div>
-                    <div class="lb-empty-title">${escapeHtml(title)}</div>
-                    <div class="lb-fallback-note">${escapeHtml(message)}</div>
+                    <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
+                    <div class="lb-fallback-note">${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
                 </div>
             `;
         }

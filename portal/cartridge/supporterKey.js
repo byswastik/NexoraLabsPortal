@@ -5,6 +5,8 @@
  * Verified 100% client-side using WebCrypto SubtleCrypto Ed25519 — zero backend needed.
  */
 
+import { StorageVault } from '../utils/storageEngine.js';
+
 const STORAGE_KEY = 'nexora_gold_supporter_key';
 
 // Official NexoraPlay Ed25519 public key (SPKI DER base64) — public key only; private key never shipped.
@@ -127,24 +129,19 @@ export async function activateSupporterKey(rawKey) {
   if (!result.valid) {
     return result;
   }
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, rawKey.trim());
-    }
-  } catch (_) {}
+  await StorageVault.setSecureSecret(STORAGE_KEY, rawKey.trim()).catch(() => {});
   applySupporterCabinetState(true);
   return result;
 }
 
 /**
- * Reads & re-verifies any stored Gold Supporter Key offline.
+ * Reads & re-verifies any stored Gold Supporter Key offline from IndexedDB (`StorageVault`),
+ * transparently migrating and removing any legacy flat `localStorage` key.
  */
 export async function getSupporterStatus() {
   let saved = '';
   try {
-    if (typeof localStorage !== 'undefined') {
-      saved = localStorage.getItem(STORAGE_KEY) || '';
-    }
+    saved = await StorageVault.getSecureSecret(STORAGE_KEY);
   } catch (_) {}
   if (!saved) {
     applySupporterCabinetState(false);
@@ -159,7 +156,7 @@ export async function getSupporterStatus() {
 }
 
 /**
- * Clears any saved Gold Supporter Key.
+ * Clears any saved Gold Supporter Key from IndexedDB and legacy `localStorage`.
  */
 export function clearSupporterKey() {
   try {
@@ -167,6 +164,7 @@ export function clearSupporterKey() {
       localStorage.removeItem(STORAGE_KEY);
     }
   } catch (_) {}
+  StorageVault.removeSecureSecret(STORAGE_KEY).catch(() => {});
   applySupporterCabinetState(false);
 }
 

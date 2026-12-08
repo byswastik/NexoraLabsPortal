@@ -8,17 +8,17 @@
     :root {
       --bg: #0b0d12;
       --card-bg: #141821;
-      --accent-cobalt: #3b82f6;
-      --accent-sky: #38bdf8;
+      --accent-cobalt: #2563eb;
+      --accent-sky: #7dd3fc;
       --text-high: #f8fafc;
-      --text-med: #94a3b8;
+      --text-med: #cbd5e1;
     }
     body {
       margin: 0;
       padding: 16px;
       background: var(--bg);
       color: var(--text-high);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -98,10 +98,10 @@
       filter: brightness(1.08);
     }
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.12);
       color: var(--text-high);
       box-shadow: none;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
     }
   </style>
 </head>
@@ -236,7 +236,7 @@
       ctx.fillStyle = '#f8fafc';
       ctx.font = '600 14px -apple-system, sans-serif';
       ctx.fillText('Score: ' + score, 16, 26);
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#cbd5e1';
       ctx.fillText('Best: ' + highScore, canvas.width - 90, 26);
 
       if (gameOver) {

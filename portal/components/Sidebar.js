@@ -28,10 +28,10 @@ export function renderSidebar(activePath = '/') {
     }
   } catch (_) {}
   const categories = [
-    { id: 'arcade', name: i18n.t('navigation.arcade'), icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z' },
-    { id: 'action', name: i18n.t('navigation.action'), icon: 'M12 2L2 22h20L12 2zm0 3.99L19.53 19H4.47L12 5.99z' },
-    { id: 'puzzle', name: i18n.t('navigation.puzzle'), icon: 'M3 3v18h18V3H3zm16 16H5V5h14v14z' },
-    { id: 'racing', name: i18n.t('navigation.racing'), icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z' }
+    { id: 'arcade', name: i18n.t('navigation.arcade'), icon: 'M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z' },
+    { id: 'action', name: i18n.t('navigation.action'), icon: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z' },
+    { id: 'puzzle', name: i18n.t('navigation.puzzle'), icon: 'M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z' },
+    { id: 'racing', name: i18n.t('navigation.racing'), icon: 'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6z' }
   ];
 
   const categoryMarkup = categories.map(cat => {
@@ -243,10 +243,10 @@ export function initSidebar() {
 
   if (nameInput) {
     nameInput.addEventListener('change', () => {
-      // Enforce Unicode NFC normalization, control character stripping, and alphanumeric rules (max 15 chars)
+      // Enforce Unicode NFC normalization, control character stripping, and international letter/digit rules (max 15 chars)
       const cleaned = nameInput.value.normalize('NFC').trim()
         .replace(/[\u200B-\u200D\uFEFF\u202A-\u202E\x00-\x1F\x7F-\x9F]/g, '')
-        .replace(/[^a-zA-Z0-9_\-\s]/g, '')
+        .replace(/[^\p{L}\p{N}_\-\s]/gu, '')
         .slice(0, 15);
       const newName = cleaned || 'ArcadeHero';
       nameInput.value = newName;
@@ -330,11 +330,11 @@ export function initSidebar() {
 
       modal.innerHTML = `
         <div class="modal-box">
-          <h3 id="reset-modal-title" class="profile-modal-title">Reset All Game Data?</h3>
-          <p class="player-sheet-body">This will clear your local high scores, achievements, and player progress. This action cannot be undone.</p>
+          <h3 id="reset-modal-title" class="profile-modal-title">${escapeHtml(i18n.t('reset_modal.title'))}</h3>
+          <p class="player-sheet-body">${escapeHtml(i18n.t('reset_modal.desc'))}</p>
           <div class="consent-banner-actions">
-            <button type="button" id="reset-cancel-btn" class="consent-btn-reject">Cancel</button>
-            <button type="button" id="reset-confirm-btn" class="consent-btn-accept">Reset Data</button>
+            <button type="button" id="reset-cancel-btn" class="consent-btn-reject">${escapeHtml(i18n.t('reset_modal.cancel_btn'))}</button>
+            <button type="button" id="reset-confirm-btn" class="consent-btn-accept">${escapeHtml(i18n.t('reset_modal.confirm_btn'))}</button>
           </div>
         </div>
       `;
@@ -476,7 +476,7 @@ export function initSidebar() {
       records.unshift({
         type: 'streak',
         title: `${profile.streak} Day Streak`,
-        detail: `+${profile.streak * 50} Daily XP`
+        detail: `+${25 * Math.min(profile.streak, 7)} Daily XP`
       });
     }
 

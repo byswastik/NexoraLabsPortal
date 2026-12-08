@@ -370,6 +370,110 @@ class NexoraStorageVault {
     await this.pruneOldReviews();
   }
 
+  /**
+   * Stores a sensitive key/token in IndexedDB (`catalog_meta`) with in-memory fallback
+   * and scrubs any legacy flat `localStorage` copy.
+   * @param {string} secretKey
+   * @param {string} value
+   * @returns {Promise<boolean>}
+   */
+  async setSecureSecret(secretKey, value) {
+    if (!secretKey) return false;
+    const str = String(value || '').trim();
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(secretKey);
+      }
+    } catch (_) {}
+    if (!str) {
+      return this.delete('catalog_meta', secretKey);
+    }
+    return this.set('catalog_meta', secretKey, str);
+  }
+
+  /**
+   * Retrieves a sensitive key/token from IndexedDB (`catalog_meta`).
+   * Transparently migrates and deletes any legacy `localStorage` entry on read.
+   * @param {string} secretKey
+   * @returns {Promise<string>}
+   */
+  async getSecureSecret(secretKey) {
+    if (!secretKey) return '';
+    let existing = await this.get('catalog_meta', secretKey);
+    if (typeof existing === 'string' && existing) {
+      try {
+        if (typeof localStorage !== 'undefined' && localStorage.getItem(secretKey)) {
+          localStorage.removeItem(secretKey);
+        }
+      } catch (_) {}
+      return existing;
+    }
+    let legacy = '';
+    try {
+      if (typeof localStorage !== 'undefined') {
+        legacy = (localStorage.getItem(secretKey) || '').trim();
+        if (legacy) {
+          localStorage.removeItem(secretKey);
+        }
+      }
+    } catch (_) {}
+    if (legacy) {
+      await this.set('catalog_meta', secretKey, legacy).catch(() => {});
+      return legacy;
+    }
+    return '';
+  }
+
+  /**
+   * Removes a sensitive key/token from both IndexedDB and legacy `localStorage`.
+   * @param {string} secretKey
+   * @returns {Promise<boolean>}
+   */
+  async removeSecureSecret(secretKey) {
+    if (!secretKey) return false;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(secretKey);
+      }
+    } catch (_) {}
+    return this.delete('catalog_meta', secretKey);
+  }
+
+  /**
+   * Returns a persistent pseudonymous device identifier (`dev_*`) stored in IndexedDB (`catalog_meta`),
+   * matching `/api/run/start` and `/api/scores` `[a-zA-Z0-9_-]{8,64}` constraints without exposing flat `localStorage`.
+   * @returns {Promise<string>}
+   */
+  async getOrCreateDeviceId() {
+    const SECRET_KEY = 'nexora_device_id';
+    const VALID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+    if (this._cachedDeviceId && VALID_RE.test(this._cachedDeviceId)) {
+      return this._cachedDeviceId;
+    }
+    const stored = await this.getSecureSecret(SECRET_KEY);
+    if (stored && VALID_RE.test(stored)) {
+      this._cachedDeviceId = stored;
+      return stored;
+    }
+    let fresh = '';
+    try {
+      if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        fresh = `dev_${b64}`;
+      }
+    } catch (_) {}
+    if (!VALID_RE.test(fresh)) {
+      fresh = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+    this._cachedDeviceId = fresh;
+    await this.setSecureSecret(SECRET_KEY, fresh).catch(() => {});
+    return fresh;
+  }
+
   async pruneOldReviews(maxPerGame = 20) {
     await this.init();
     if (!this.db) return true;

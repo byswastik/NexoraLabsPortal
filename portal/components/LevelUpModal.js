@@ -14,6 +14,8 @@
 import { triggerConfetti } from '../utils/confetti.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { getPortalHostAudioContext, isUiSoundActive } from '../utils/audioSynth.js';
+import { escapeHtml } from '../utils/escapeHtml.js';
+import { SHARE_CARD_THEMES } from '../utils/xpRules.js';
 
 export class LevelUpModal {
   /**
@@ -101,6 +103,12 @@ export class LevelUpModal {
     this.element.setAttribute('aria-labelledby', 'level-up-heading-id');
     this.element.setAttribute('aria-describedby', 'level-up-desc-id');
 
+    const matchedTheme = SHARE_CARD_THEMES.find(t => t.id === this.rank.shareThemeId);
+    const rankTitleSafe = escapeHtml(this.rank.title || 'Grid Runner');
+    const perkTitleSafe = escapeHtml(this.rank.perkTitle || (matchedTheme ? matchedTheme.name : 'Cobalt Studio Share Frame'));
+    const perkIconSafe = escapeHtml(this.rank.perkIcon || '🎨');
+    const safeLevel = Math.max(1, Math.floor(Number(this.rank.level) || 1));
+
     this.element.innerHTML = `
       <div class="level-up-backdrop" aria-hidden="true"></div>
       <div class="level-up-card" role="document">
@@ -110,26 +118,26 @@ export class LevelUpModal {
         <div class="level-up-badge-container" aria-hidden="true">
           <div class="level-up-badge-glow"></div>
           <div class="level-up-badge-hex">
-            <span class="level-up-level-num">${this.rank.level}</span>
+            <span class="level-up-level-num">${safeLevel}</span>
           </div>
         </div>
 
         <h2 class="level-up-heading" id="level-up-heading-id">LEVEL UP!</h2>
-        <h3 class="level-up-title">${this.rank.title}</h3>
-        <p class="level-up-subtitle" id="level-up-desc-id">Awesome streak! You've reached a new player rank: Level ${this.rank.level}.</p>
+        <h3 class="level-up-title">${rankTitleSafe}</h3>
+        <p class="level-up-subtitle" id="level-up-desc-id">Awesome streak! You've reached a new player rank: Level ${safeLevel}.</p>
 
         <div class="level-up-perks-grid">
           <div class="level-up-perk-item">
-            <span class="perk-icon" aria-hidden="true">${this.rank.perkIcon || '🎨'}</span>
-            <span class="perk-text">${this.rank.perkTitle || 'Exclusive Avatar &amp; Badge'}</span>
+            <span class="perk-icon" aria-hidden="true">${perkIconSafe}</span>
+            <span class="perk-text">${perkTitleSafe}</span>
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon" aria-hidden="true">🎖️</span>
-            <span class="perk-text">Title "${this.rank.title}" Displayed on Scores</span>
+            <span class="perk-text">Title "${rankTitleSafe}" Displayed on Scores</span>
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon" aria-hidden="true">🔥</span>
-            <span class="perk-text">Daily Streak Multiplier Active</span>
+            <span class="perk-text">Daily Streak Bonus (+25 XP/day, up to 7d)</span>
           </div>
         </div>
 
