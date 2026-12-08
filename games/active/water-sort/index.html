@@ -200,10 +200,24 @@
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 8px;
-    margin: 14px 0;
-    max-height: 240px;
+    margin: 12px 0;
+    max-height: min(320px, 52vh);
     overflow-y: auto;
     padding: 4px;
+    box-sizing: border-box;
+  }
+  @media (max-width: 440px) {
+    .level-grid { gap: 6px; max-height: min(280px, 48vh); }
+    .level-node { font-size: 12px; min-height: 40px; padding: 8px 0; }
+  }
+  .hud-action-btn.pulse-hint {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+    animation: wsPulseHint 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes wsPulseHint {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
   }
   .level-node {
     background: rgba(255, 255, 255, 0.78);
@@ -253,8 +267,9 @@
     color: #ffffff;
   }
   body.preview-mode #ui-layer,
-  body.preview-mode .modal-overlay {
-    display: none !important;
+  body.preview-mode .modal-overlay,
+  body.preview-mode .modal-overlay.active {
+    display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -340,26 +355,20 @@ let isGraphicsLost = false;
  * Sloshing Harmonics, Full Undo Stack, and Compliant NexoraSDK Integration.
  */
 
-// ── 1. Storage & Persistence ──────────────────────────────────────────
+// ── 1. Storage & Persistence (NexoraSDK Storage Only) ──────────────────
+const _wsMemStore = new Map();
 const store = {
   get(key, fallback) {
     if (window.NexoraSDK && NexoraSDK.storage) {
       try { return NexoraSDK.storage.get(key, fallback); } catch (_) {}
     }
-    try {
-      const item = localStorage.getItem('liquid_lab_' + key);
-      return item !== null ? JSON.parse(item) : fallback;
-    } catch (_) {
-      return fallback;
-    }
+    return _wsMemStore.has(key) ? _wsMemStore.get(key) : fallback;
   },
   set(key, val) {
+    _wsMemStore.set(key, val);
     if (window.NexoraSDK && NexoraSDK.storage) {
       try { NexoraSDK.storage.set(key, val); } catch (_) {}
     }
-    try {
-      localStorage.setItem('liquid_lab_' + key, JSON.stringify(val));
-    } catch (_) {}
   }
 };
 
@@ -395,7 +404,7 @@ const TUBE_CAPACITY = 4; // 4 units per test tube
 
 // ── 3. Web Audio Synthesis ─────────────────────────────────────────────
 let audioCtx = null;
-let isMuted = false;
+let isMuted = Boolean(window.NexoraSDK?.isMuted);
 
 function initAudio() {
   if (!audioCtx) {
@@ -686,8 +695,11 @@ function createSolvableLevel(lvl) {
   let numColors;
   let numEmpty = 2;
 
-  if (lvl <= 2) {
-    numColors = 2;
+  if (lvl <= 1) {
+    numColors = 3;
+    numEmpty = 2;
+  } else if (lvl <= 2) {
+    numColors = 3;
     numEmpty = 1;
   } else if (lvl <= 5) {
     numColors = 3;
@@ -750,12 +762,16 @@ function createSolvableLevel(lvl) {
       candidate[dst].push(candidate[src].pop());
     }
 
-    // 3. Ensure candidate is not already solved
-    let isAlreadySolved = candidate.every(t =>
+    // 3. Ensure candidate is not trivially 2-move solved
+    const isAlreadySolved = candidate.every(t =>
       t.length === 0 || (t.length === TUBE_CAPACITY && t.every(c => c === t[0]))
     );
+    const transitions = candidate.reduce((sum, t) => {
+      for (let i = 1; i < t.length; i++) if (t[i] !== t[i - 1]) sum++;
+      return sum;
+    }, 0);
 
-    if (isAlreadySolved) continue;
+    if (isAlreadySolved || (lvl <= 2 && transitions < 6)) continue;
 
     // 4. Verify with BFS solver
     if (solveLevelBFS(candidate)) {
@@ -778,7 +794,12 @@ function createSolvableLevel(lvl) {
 // ── 5. Game State, Undo Stack & Powerup ────────────────────────────────
 let currentLevel = 1;
 let tubes = [];
+let initialTubes = [];
 let hiddenMasks = [];
+let initialMasks = [];
+let cursorTube = 0;
+let showTubeCursor = false;
+let isDeadlocked = false;
 let levelParMoves = 10;
 let selectedTube = -1;
 let moveHistory = [];
@@ -855,6 +876,7 @@ function updateHud() {
     } else {
       u.classList.add('disabled');
     }
+    u.classList.toggle('pulse-hint', Boolean(isDeadlocked && moveHistory.length > 0 && gameState === 'PLAYING'));
   }
 
   if (p) {
@@ -863,7 +885,29 @@ function updateHud() {
     } else {
       p.classList.add('disabled');
     }
+    p.classList.toggle('pulse-hint', Boolean(isDeadlocked && !hasUsedExtraTube && gameState === 'PLAYING'));
   }
+}
+
+function hasAnyValidPour() {
+  for (let i = 0; i < tubes.length; i++) {
+    const src = tubes[i];
+    if (src.length === 0) continue;
+    const isSrcUniform = src.every(c => c === src[0]);
+    if (src.length === TUBE_CAPACITY && isSrcUniform) continue; // already completed tube
+    const topC = src[src.length - 1];
+    for (let j = 0; j < tubes.length; j++) {
+      if (i === j) continue;
+      const dst = tubes[j];
+      if (dst.length >= TUBE_CAPACITY) continue;
+      if (dst.length === 0) {
+        if (!isSrcUniform) return true; // non-uniform split into empty flask helps
+      } else if (dst[dst.length - 1] === topC) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function startLevel(lvl) {
@@ -874,8 +918,12 @@ function startLevel(lvl) {
     const maskDepth = currentLevel >= 12 ? Math.min(2, t.length - 1) : 1;
     return t.map((_, idx) => idx < maskDepth);
   });
+  initialTubes = tubes.map(t => [...t]);
+  initialMasks = hiddenMasks.map(m => [...m]);
   levelParMoves = Math.max(4, Math.round(tubes.length * 1.9));
   selectedTube = -1;
+  cursorTube = 0;
+  isDeadlocked = false;
   moveHistory = [];
   levelMoves = 0;
   hasUsedExtraTube = false;
@@ -894,7 +942,19 @@ function startLevel(lvl) {
 
 function resetCurrentLevel() {
   if (gameState !== 'PLAYING') return;
-  startLevel(currentLevel);
+  if (initialTubes.length > 0) {
+    tubes = initialTubes.map(t => [...t]);
+    hiddenMasks = initialMasks.map(m => [...m]);
+  } else {
+    tubes = createSolvableLevel(currentLevel);
+  }
+  selectedTube = -1;
+  moveHistory = [];
+  levelMoves = 0;
+  hasUsedExtraTube = false;
+  isDeadlocked = false;
+  activePour = null;
+  updateHud();
   addFloatText(width / 2, height / 2 - 40, 'LEVEL RESET', '#f59e0b');
   playSound('select');
 }
@@ -911,6 +971,7 @@ function undoLastMove() {
     if (hiddenMasks[last.src]) hiddenMasks[last.src].push(false);
   }
   selectedTube = -1;
+  isDeadlocked = !hasAnyValidPour();
   levelMoves = Math.max(0, levelMoves - 1);
   playSound('undo');
   triggerTrauma(0.1);
@@ -924,6 +985,7 @@ function addExtraTubePowerup() {
   tubes.push([]);
   hiddenMasks.push([]);
   selectedTube = -1;
+  isDeadlocked = false;
   triggerTrauma(0.25);
   playSound('tube_complete');
   spawnParticles(width / 2, height / 2, '#38bdf8', 25, 220);
@@ -1015,7 +1077,7 @@ let lastShakeY = 0;
 
 function resize() {
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
     width = m.width;
     height = m.height;
   } else {
@@ -1325,9 +1387,20 @@ function render(dt) {
     }
 
     drawBorosilicateTube(x, y, tubeW, tubeH, tubes[i], isSelected, tiltAngle, hiddenMasks[i]);
+
+    if (showTubeCursor && cursorTube === i && gameState === 'PLAYING') {
+      ctx.save();
+      ctx.strokeStyle = '#0ea5e9';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x + tubeW / 2, y + tubeH + 14, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
-  // 3. Fluid Pouring Stream Parabolic Arc (zero shadowBlur)
+  // 3. Fluid Pouring Stream Parabolic Arc (pure render — particles spawned inside update!)
   if (activePour) {
     const srcCoords = getTubeCoords(activePour.src);
     const dstCoords = getTubeCoords(activePour.dst);
@@ -1359,15 +1432,6 @@ function render(dt) {
     ctx.lineWidth = 1.8;
     ctx.stroke();
     ctx.restore();
-
-    // Effervescent droplet particles along stream
-    spawnParticles(
-      ctrlX + (cosmeticRand() - 0.5) * 10,
-      ctrlY + 15,
-      activePour.color,
-      1,
-      40
-    );
   }
 
   // 4. Particles
@@ -1488,10 +1552,16 @@ function mainLoop(timestamp) {
         highScore = score;
         store.set('highscore', highScore);
       }
+      const won = checkLevelWin();
+      isDeadlocked = !won && !hasAnyValidPour();
       updateHud();
 
+      if (!won && isDeadlocked) {
+        addFloatText(width / 2, height * 0.25, !hasUsedExtraTube ? 'NO MOVES LEFT — UNDO OR +TUBE!' : 'NO MOVES LEFT — UNDO OR RESET!', '#f59e0b');
+      }
+
       // Check Level Victory
-      if (checkLevelWin()) {
+      if (won) {
         gameState = 'WIN';
         triggerTrauma(0.55);
         playSound('win');
@@ -1606,6 +1676,7 @@ function getClickedTubeIndex(clientX, clientY) {
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   initAudio();
+  showTubeCursor = false;
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width, height };
   const localX = (e.clientX - (rect.left || 0)) * (width / (rect.width || width || 1));
   const localY = (e.clientY - (rect.top || 0)) * (height / (rect.height || height || 1));
@@ -1654,6 +1725,33 @@ window.addEventListener('keydown', e => {
   } else if (!e.repeat && e.key.toLowerCase() === 's') {
     toggleColorblindSymbols();
     e.preventDefault();
+  } else if (gameState === 'PLAYING' && !activePour) {
+    if (e.code === 'ArrowLeft') {
+      showTubeCursor = true;
+      cursorTube = (cursorTube - 1 + tubes.length) % tubes.length;
+      e.preventDefault();
+    } else if (e.code === 'ArrowRight') {
+      showTubeCursor = true;
+      cursorTube = (cursorTube + 1) % tubes.length;
+      e.preventDefault();
+    } else if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+      showTubeCursor = true;
+      initAudio();
+      handleTubeClick(cursorTube);
+      e.preventDefault();
+    } else if (e.code === 'Escape') {
+      selectedTube = -1;
+      e.preventDefault();
+    } else if (!e.repeat && /^Digit[0-9]$/.test(e.code)) {
+      const n = e.code === 'Digit0' ? 9 : (parseInt(e.code.slice(5), 10) - 1);
+      if (n >= 0 && n < tubes.length) {
+        showTubeCursor = true;
+        cursorTube = n;
+        initAudio();
+        handleTubeClick(n);
+        e.preventDefault();
+      }
+    }
   }
 });
 
@@ -1708,6 +1806,8 @@ document.getElementById('btn-close-select').addEventListener('click', () => {
 // ── 9. Nexora SDK Integration & Teardown ───────────────────────────────
 if (window.NexoraSDK) {
   NexoraSDK.init?.();
+  isMuted = Boolean(NexoraSDK.isMuted);
+  NexoraSDK.onMuteChange?.(m => { setMute(m); });
   NexoraSDK.onMute(m => { setMute(m); });
   NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
   NexoraSDK.onResume?.(() => { lastTime = null; if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.(); });

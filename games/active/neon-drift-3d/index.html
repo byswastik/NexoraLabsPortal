@@ -29,7 +29,7 @@
     box-shadow: 0 8px 22px rgba(14, 165, 233, 0.38);
   }
   .btn-builder:hover { box-shadow: 0 12px 28px rgba(14, 165, 233, 0.56); }
-  .tb-card { max-width: 720px; width: 95%; padding: 24px 28px; }
+  .tb-card { max-width: 720px; width: 95%; padding: 16px 22px; }
   .tb-preview-wrap {
     background: rgba(10, 15, 28, 0.92);
     border: 1px solid rgba(56, 189, 248, 0.35);
@@ -186,8 +186,8 @@
   .touring-card {
     background: rgba(19, 25, 40, 0.94);
     border: 1.5px solid rgba(251, 146, 60, 0.48); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    border-radius: 24px; padding: 32px 38px; max-width: 580px; width: 92%; text-align: center;
-    max-height: 90vh; overflow-y: auto; touch-action: pan-y !important;
+    border-radius: 24px; padding: 26px 32px; max-width: 580px; width: 92%; text-align: center;
+    max-height: 90vh; overflow-y: auto; touch-action: pan-y;
   }
   @media (prefers-reduced-motion: reduce) {
     .modal-overlay, .btn-race, .touch-btn, #nitro-bar { transition: none !important; }
@@ -258,12 +258,13 @@
     .hud-chip { padding: 4px 8px; border-radius: 8px; gap: 4px; }
     .hud-title { font-size: 0.55rem; }
     .hud-val { font-size: 0.85rem; }
-    /* Position nitro gauge cleanly ABOVE bottom mobile action buttons so DRIFT never overlaps T3 ROCKET */
-    #nitro-container { bottom: 68px; width: 220px; gap: 3px; }
-    .nitro-header { font-size: 0.58rem; }
-    #nitro-bar-container { height: 10px; }
+    /* Position nitro gauge compactly ABOVE bottom corner controls so zero overlap occurs */
+    #nitro-container { bottom: 66px; left: 50%; width: 170px; gap: 3px; }
+    .nitro-header { font-size: 0.55rem; }
+    #nitro-bar-container { height: 9px; }
+    #touch-thumbstick-zone { width: 38%; height: 42%; }
     #mobile-controls { bottom: 8px; right: 8px; gap: 6px; }
-    .touch-btn { width: 48px; height: 48px; border-radius: 12px; font-size: 0.65rem; }
+    .touch-btn { width: 46px; height: 46px; border-radius: 12px; font-size: 0.62rem; }
     .touring-card { padding: 14px 16px; border-radius: 16px; max-height: calc(100vh - 14px); }
     .touring-title { font-size: 1.25rem; margin-bottom: 4px; }
     .touring-subtitle { font-size: 0.76rem; margin-bottom: 10px; line-height: 1.3; }
@@ -501,7 +502,7 @@
 
     function resize() {
       if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-        const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+        const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
         W = m.width;
         H = m.height;
         dpr = m.dpr;
@@ -572,7 +573,7 @@
     }
 
     let audioCtx = null;
-    let isMuted = false;
+    let isMuted = Boolean(window.NexoraSDK?.isMuted);
     let isDestroyed = false;
     let rafId = null;
     let masterGain = null;
@@ -913,6 +914,7 @@
     }
 
     if (window.NexoraSDK) {
+      window.NexoraSDK.onMuteChange?.((muted) => { setMute(!!muted); });
       window.NexoraSDK.onMute?.((muted) => { setMute(!!muted); });
       window.NexoraSDK.onPause?.(() => {
         isGamePaused = true;
@@ -937,26 +939,14 @@
       });
     }
 
-    // ── Safe Storage Wrapper ──────────────────────────────────────────
+    // ── Safe Storage Wrapper (NexoraSDK Storage Only) ─────────────────
     const store = (() => {
-      let mem = {};
-      let hasLS = false;
-      try {
-        const k = '__t';
-        window.localStorage.setItem(k, k);
-        window.localStorage.removeItem(k);
-        hasLS = true;
-      } catch (e) {
-        hasLS = false;
-      }
+      const mem = {};
       return {
         get: (k, fb = null) => {
           if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
             const val = NexoraSDK.storage.get(k, null);
             if (val !== null && val !== undefined) return String(val);
-          }
-          if (hasLS) {
-            try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
           }
           return k in mem ? mem[k] : fb;
         },
@@ -965,9 +955,6 @@
           mem[k] = s;
           if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
             NexoraSDK.storage.set(k, s);
-          }
-          if (hasLS) {
-            try { window.localStorage.setItem(k, s); } catch (e) {}
           }
         }
       };
@@ -2309,11 +2296,57 @@
       if (finalCreditsEl) finalCreditsEl.innerText = '+' + Math.floor(runCredits);
       const goShare = document.getElementById('gameover-share-status');
       if (goShare) goShare.innerText = '';
-      const goModal = document.getElementById('gameover-modal');
-      if (goModal) goModal.classList.add('show');
+      if (goModal) {
+        const goTitle = goModal.querySelector('.touring-title');
+        const goSub = goModal.querySelector('.touring-subtitle');
+        if (goTitle) { goTitle.innerText = 'SPUN OUT'; goTitle.style.color = '#fb7185'; }
+        if (goSub) goSub.innerText = 'Spun out on the downhill mountain pass. Session complete.';
+        goModal.classList.add('show');
+      }
 
       if (window.NexoraSDK) {
         window.NexoraSDK.gameplayStop?.();
+        window.NexoraSDK.gameOver?.({ score: finalDist, gameId: 'neon-drift-3d' });
+      }
+    }
+
+    function triggerFinishLap() {
+      if (isPreviewMode || isGameOver) return;
+      isGameOver = true;
+      crashTimestamp = performance.now();
+      idleBackdropDirty = true;
+      speed = 0;
+      activeNitroTier = 0;
+      runCredits += 500;
+      if (recordedGhostFrames.length >= 2 && recordedGhostFrames.length >= bestGhostFrames.length) {
+        bestGhostFrames = recordedGhostFrames.slice();
+        if (rivalGhostFrames.length < 2) rivalGhostFrames = bestGhostFrames.slice();
+      }
+      if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+      if (tireScreechGain && audioCtx) tireScreechGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+      playTone(523.25, 'triangle', 0.25, 0.22);
+      playTone(783.99, 'triangle', 0.35, 0.22);
+      driftCredits += Math.floor(runCredits);
+      saveEconomy();
+
+      const finalDist = Math.floor(distanceTraveled);
+      const finalScoreEl = document.getElementById('final-score');
+      if (finalScoreEl) finalScoreEl.innerText = finalDist + 'm';
+      const finalCreditsEl = document.getElementById('final-credits');
+      if (finalCreditsEl) finalCreditsEl.innerText = '+' + Math.floor(runCredits);
+      const goShare = document.getElementById('gameover-share-status');
+      if (goShare) goShare.innerText = '';
+      const goModal = document.getElementById('gameover-modal');
+      if (goModal) {
+        const goTitle = goModal.querySelector('.touring-title');
+        const goSub = goModal.querySelector('.touring-subtitle');
+        if (goTitle) { goTitle.innerText = 'PASS COMPLETED!'; goTitle.style.color = '#34d399'; }
+        if (goSub) goSub.innerText = `Crossed the Finish Arch in ${raceElapsedSec.toFixed(1)}s (+500 Clear Bonus)!`;
+        goModal.classList.add('show');
+      }
+      if (window.NexoraSDK) {
+        window.NexoraSDK.gameplayStop?.();
+        window.NexoraSDK.levelComplete?.({ level: 1, score: finalDist });
         window.NexoraSDK.gameOver?.({ score: finalDist, gameId: 'neon-drift-3d' });
       }
     }
@@ -2887,16 +2920,16 @@
 
       playerX += steer * (speed / baseMaxSpeed) * dt * 2.4 * activeCar.steerBonus;
 
-      // Road Curvature Force & Boost Bridge Surge
+      // Stronger switchback centripetal pull demanding authentic counter-steer + chassis clamp sync!
       const currentSegmentIndex = ((Math.floor(position / SEGMENT_LENGTH) % NUM_SEGMENTS) + NUM_SEGMENTS) % NUM_SEGMENTS;
       const currentSegment = segments[currentSegmentIndex];
-      playerX -= currentSegment.curve * (speed / baseMaxSpeed) * dt * 0.016;
+      playerX -= currentSegment.curve * (speed / baseMaxSpeed) * dt * 0.085;
       if (currentSegment && currentSegment.boost) {
         speed = Math.min(baseMaxSpeed * 1.45, speed + 240 * dt);
         nitro = Math.min(maxNitro, nitro + dt * 18);
       }
 
-      // Off-road Grass Penalty + Rapier3D Guardrail Rebound Feel
+      // Off-road Grass Penalty + Hard Road-Edge Clamp aligned to 3D Guardrails (prevents wind-up!)
       if (Math.abs(playerX) > 1.05) {
         speed = Math.max(30, speed - 320 * dt);
         triggerTrauma(0.18);
@@ -2908,10 +2941,16 @@
           if (imp) playerX += imp * dt * 1.4;
         }
       }
+      playerX = Math.max(-1.08, Math.min(1.08, playerX));
 
       position += speed * dt * 50;
       distanceTraveled += speed * dt * 0.28 * driftMultiplier;
       raceElapsedSec += dt;
+
+      if (currentSegment && currentSegment.finish && raceElapsedSec > 3.0) {
+        triggerFinishLap();
+        return;
+      }
 
       // Record 10Hz Ghost Car Replay Frames (zProgress, xOffset, yawAngle, driftFlag)
       ghostSampleAccum += dt;
@@ -3040,8 +3079,8 @@
       const baseSegIdx = Math.floor(modPosition / SEGMENT_LENGTH);
 
       if (webglActive) {
-        // Active Traffic Collision & Near-Miss detection in WebGL mode
-        for (let n = 0; n < 7 && !isGameOver; n++) {
+        // Active Traffic Collision & Near-Miss detection in WebGL mode (tightened n <= 2 physical hitbox!)
+        for (let n = 0; n <= 2 && !isGameOver; n++) {
           const checkIdx = (baseSegIdx + n) % NUM_SEGMENTS;
           let aiCar = segTrafficHeads.get(checkIdx);
           while (aiCar) {
@@ -3136,7 +3175,7 @@
         const p1 = entry.p1;
         const p2 = entry.p2;
         if (p1.y <= 0 || p2.y <= 0 || p1.y <= p2.y || p2.y >= entry.clipY) {
-          if (entry.n < 7) {
+          if (entry.n <= 2) {
             let aiCar = segTrafficHeads.get(entry.segIdx);
             while (aiCar) {
               if (Math.abs(playerX - aiCar.offset) < 0.34) {
@@ -3212,8 +3251,8 @@
           const carY = p1.y;
           renderTrafficCar(aiCar, carX, carY, p1.scale);
 
-          // Near Collision & Near-Miss check
-          if (entry.n < 7) {
+          // Near Collision & Near-Miss check (tight physical n <= 2 hitbox)
+          if (entry.n <= 2) {
             const latDiff = Math.abs(playerX - aiCar.offset);
             if (latDiff < 0.34) {
               triggerCrash();

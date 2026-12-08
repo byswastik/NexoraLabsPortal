@@ -41,11 +41,11 @@
   @media (hover: none) and (pointer: coarse) {
     #touch-controls { display: flex; }
   }
-  .touch-btn-group { display: flex; gap: 14px; pointer-events: auto; }
+  .touch-btn-group { display: flex; gap: 10px; pointer-events: auto; }
   .touch-circle-btn {
-    width: 68px; height: 68px; border-radius: 50%;
+    width: 56px; height: 56px; border-radius: 50%;
     background: rgba(45, 20, 24, 0.82); border: 2px solid rgba(251, 146, 60, 0.65);
-    color: #fef3c7; font-size: 24px; font-weight: 900;
+    color: #fef3c7; font-size: 20px; font-weight: 900;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer; touch-action: manipulation;
     box-shadow: 0 6px 18px rgba(0,0,0,0.45);
@@ -56,10 +56,17 @@
   }
   .btn-drift {
     background: rgba(244, 63, 94, 0.28); border-color: rgba(251, 113, 133, 0.75);
-    font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
   }
   .btn-drift:active, .btn-drift.active {
     background: rgba(244, 63, 94, 0.6);
+  }
+  .btn-nitro {
+    background: rgba(14, 165, 233, 0.26); border-color: rgba(56, 189, 248, 0.8);
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .btn-nitro:active, .btn-nitro.active {
+    background: rgba(14, 165, 233, 0.58);
   }
 
   /* Screens & Modals */
@@ -75,7 +82,7 @@
     padding: 34px 40px; text-align: center;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
     max-width: 560px; width: 92%; max-height: 90vh; overflow-y: auto;
-    touch-action: pan-y !important;
+    touch-action: pan-y;
   }
   .sunset-badge {
     display: inline-block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
@@ -126,8 +133,8 @@
     .glass-card { padding: 14px 18px; border-radius: 16px; max-height: calc(100vh - 16px); }
     .sunset-badge { font-size: 9px; padding: 3px 10px; margin-bottom: 6px; }
     .title { font-size: 20px; margin-bottom: 4px; }
-    .desc-text { font-size: 11px !important; line-height: 1.35 !important; margin-bottom: 8px !important; }
-    .controls-box { font-size: 10px !important; padding: 6px 10px !important; margin-bottom: 8px !important; }
+    .desc-text { font-size: 11px; line-height: 1.35; margin-bottom: 8px; }
+    .controls-box { font-size: 10px; padding: 6px 10px; margin-bottom: 8px; }
     .circuit-picker { gap: 5px; margin-bottom: 8px; }
     .circuit-btn { padding: 5px 4px; font-size: 10px; min-height: 36px; }
     .btn { padding: 10px 24px; font-size: 13px; margin-top: 6px; border-radius: 10px; }
@@ -135,7 +142,7 @@
   }
   @media (max-height: 300px) {
     .glass-card { padding: 10px 14px; }
-    .sunset-badge, .desc-text, .controls-box, .circuit-picker { display: none !important; }
+    .sunset-badge, .desc-text, .controls-box, .circuit-picker { display: none; }
     .title { font-size: 18px; margin-bottom: 6px; }
     .btn { padding: 8px 22px; font-size: 12px; margin-top: 4px; }
   }
@@ -143,7 +150,7 @@
   body.preview-mode #hud,
   body.preview-mode #touch-controls,
   body.preview-mode .screen {
-    display: none !important;
+    display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -158,6 +165,7 @@
     <div class="hud-pill">LAP: <span id="lapEl" class="neon-pink">1 / 3</span></div>
     <div class="hud-pill">TIME: <span id="timeEl" class="neon-cyan">0.00s</span></div>
     <div class="hud-pill">DRIFT: <span id="driftEl" class="neon-gold">0 pts</span></div>
+    <div class="hud-pill">NITRO: <span id="nitroEl" class="neon-cyan">100%</span></div>
     <div class="hud-pill">BEST LAP: <span id="bestEl" class="neon-gold">--.--s</span></div>
   </div>
 </div>
@@ -169,6 +177,7 @@
   </div>
   <div class="touch-btn-group">
     <div class="touch-circle-btn btn-drift" id="btn-drift">DRIFT</div>
+    <div class="touch-circle-btn btn-nitro" id="btn-nitro">NITRO</div>
   </div>
 </div>
 
@@ -187,7 +196,7 @@
     </div>
 
     <div class="controls-box" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,117,140,0.2); border-radius:12px; padding:10px 14px; font-size:12px; color:#ffd700; margin-bottom:14px;">
-      <b>DESKTOP</b>: [A / D] or [← / →] Steer &bull; [SPACE] Drift &bull; [W / ↑] Gas<br>
+      <b>DESKTOP</b>: [W / ↑] Gas &bull; [S / ↓] Brake &bull; [A / D] or [← / →] Steer &bull; [SPACE] Drift &bull; [SHIFT] Nitro Boost<br>
       <b>MOBILE</b>: Auto-Gas active! Use on-screen buttons or tap left/right to drift!
     </div>
 
@@ -208,17 +217,10 @@
 
 <script>
 // ── Safe Persistence Isolation ────────────────────────────────────────
+const gameEventsAc = new AbortController();
+let pendingFinishTimers = [];
 const store = (() => {
-  let mem = {};
-  let hasLS = false;
-  try {
-    const k = '__t';
-    window.localStorage.setItem(k, k);
-    window.localStorage.removeItem(k);
-    hasLS = true;
-  } catch (e) {
-    hasLS = false;
-  }
+  const mem = Object.create(null);
   return {
     get: (k, fb = null) => {
       try {
@@ -227,10 +229,7 @@ const store = (() => {
           if (v !== undefined && v !== null) return v;
         }
       } catch (e) {}
-      if (hasLS) {
-        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
-      }
-      return k in mem ? mem[k] : fb;
+      return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : fb;
     },
     set: (k, v) => {
       const s = String(v);
@@ -238,9 +237,6 @@ const store = (() => {
       try {
         if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set(k, v);
       } catch (e) {}
-      if (hasLS) {
-        try { window.localStorage.setItem(k, s); } catch (e) {}
-      }
     }
   };
 })();
@@ -249,7 +245,7 @@ const store = (() => {
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 let masterGain = null;
-let isMuted = false;
+let isMuted = !!(window.NexoraSDK && window.NexoraSDK.isMuted);
 let engineOsc = null;
 let engineSubOsc = null;
 let engineFilter = null;
@@ -453,6 +449,9 @@ window.addEventListener("message", (e) => {
     if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   } else if (type === 'NEXORA_DESTROY_GAME') {
     gameState = 'DESTROYED';
+    gameEventsAc.abort();
+    for (const tid of pendingFinishTimers) clearTimeout(tid);
+    pendingFinishTimers = [];
     if (engine) engine.stop();
     if (animFrame) cancelAnimationFrame(animFrame);
     try { if (engineOsc) engineOsc.stop(); } catch (_) {}
@@ -475,6 +474,7 @@ window.addEventListener("message", (e) => {
       try { trackCanvas.width = 0; trackCanvas.height = 0; } catch (_) {}
       trackCanvas = null;
     }
+    skidCtx = null;
     if (skidCanvas) {
       try { skidCanvas.width = 0; skidCanvas.height = 0; } catch (_) {}
       skidCanvas = null;
@@ -482,7 +482,7 @@ window.addEventListener("message", (e) => {
   } else if (type === 'NEXORA_RESTART_GAME') {
     startGame();
   }
-});
+}, { signal: gameEventsAc.signal });
 
 // ── Canvas Setup ──────────────────────────────────────────────────────
 const canvas = document.getElementById('gameCanvas');
@@ -494,9 +494,9 @@ function resize() {
   const w = window.innerWidth || 800;
   const h = window.innerHeight || 600;
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: w, height: h });
-    width = m.logicalWidth;
-    height = m.logicalHeight;
+    const m = NexoraSDK.setupCanvas(canvas, { context: ctx, width: w, height: h, preserveCssSize: true });
+    width = m.logicalWidth || m.cssWidth || w;
+    height = m.logicalHeight || m.cssHeight || h;
   } else {
     const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
     const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, isMobile ? 2.5 : 3.0));
@@ -512,7 +512,7 @@ function resize() {
     canvas.style.height = h + 'px';
     ctx.setTransform(tw / w, 0, 0, th / h, 0, 0);
   }
-  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
     document.getElementById('touch-controls').style.display = 'flex';
   }
 }
@@ -523,7 +523,7 @@ let _cd2099ResizeRaf = 0;
 window.addEventListener('resize', () => {
   if (_cd2099ResizeRaf) cancelAnimationFrame(_cd2099ResizeRaf);
   _cd2099ResizeRaf = requestAnimationFrame(resize);
-});
+}, { signal: gameEventsAc.signal });
 canvas.addEventListener('contextlost', (e) => {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
   isGraphicsLost = true;
@@ -581,42 +581,59 @@ const CIRCUITS = {
 };
 
 const TRACK_WIDTH = 138;
+const TRACK_BUCKET_CELL = 160;
 let selectedCircuitId = 'canyon';
 let TRACK_CONTROL_POINTS = CIRCUITS.canyon.pts;
 let TRACK_WAYPOINTS = [];
+let TRACK_BUCKETS = new Map();
 let TURBO_PADS = [];
-
-function sampleClosedCatmullRom(pts, stepsPerSeg = 12) {
-  const out = [];
-  const n = pts.length;
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i - 1 + n) % n];
-    const p1 = pts[i];
-    const p2 = pts[(i + 1) % n];
-    const p3 = pts[(i + 2) % n];
-    for (let s = 0; s < stepsPerSeg; s++) {
-      const t = s / stepsPerSeg;
-      const t2 = t * t;
-      const t3 = t2 * t;
-      const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
-      const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
-      out.push({ x, y });
-    }
-  }
-  return out;
-}
 
 function buildCircuitGeometry() {
   const cfg = CIRCUITS[selectedCircuitId] || CIRCUITS.canyon;
   TRACK_CONTROL_POINTS = cfg.pts;
   TRACK_WAYPOINTS = sampleClosedCatmullRom(TRACK_CONTROL_POINTS, 10);
   const n = TRACK_WAYPOINTS.length;
+  TRACK_BUCKETS = new Map();
+  for (let i = 0; i < n; i++) {
+    const cx = Math.floor(TRACK_WAYPOINTS[i].x / TRACK_BUCKET_CELL);
+    const cy = Math.floor(TRACK_WAYPOINTS[i].y / TRACK_BUCKET_CELL);
+    const key = cx + ',' + cy;
+    let bucket = TRACK_BUCKETS.get(key);
+    if (!bucket) { bucket = []; TRACK_BUCKETS.set(key, bucket); }
+    bucket.push(i);
+  }
   TURBO_PADS = [0.22, 0.54, 0.84].map((frac) => {
     const idx = Math.floor(n * frac) % n;
     const pA = TRACK_WAYPOINTS[idx];
     const pB = TRACK_WAYPOINTS[(idx + 1) % n];
     return { x: pA.x, y: pA.y, angle: Math.atan2(pB.y - pA.y, pB.x - pA.x), wpIdx: idx };
   });
+}
+
+function findNearestTrackWaypoint(x, y) {
+  const cx = Math.floor(x / TRACK_BUCKET_CELL);
+  const cy = Math.floor(y / TRACK_BUCKET_CELL);
+  let minD2 = Infinity;
+  let best = TRACK_WAYPOINTS[0];
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const bucket = TRACK_BUCKETS.get((cx + dx) + ',' + (cy + dy));
+      if (!bucket) continue;
+      for (let b = 0; b < bucket.length; b++) {
+        const wp = TRACK_WAYPOINTS[bucket[b]];
+        const d2 = (x - wp.x) * (x - wp.x) + (y - wp.y) * (y - wp.y);
+        if (d2 < minD2) { minD2 = d2; best = wp; }
+      }
+    }
+  }
+  if (!Number.isFinite(minD2)) {
+    for (let i = 0; i < TRACK_WAYPOINTS.length; i++) {
+      const wp = TRACK_WAYPOINTS[i];
+      const d2 = (x - wp.x) * (x - wp.x) + (y - wp.y) * (y - wp.y);
+      if (d2 < minD2) { minD2 = d2; best = wp; }
+    }
+  }
+  return { dist: Math.sqrt(minD2), wp: best };
 }
 buildCircuitGeometry();
 
@@ -780,15 +797,18 @@ document.querySelectorAll('.circuit-btn').forEach((btn) => {
   btn.addEventListener('click', () => selectCircuit(btn.dataset.circuit));
 });
 
-// Persistent Skidmark Canvas Buffer
+// Persistent Skidmark Canvas Buffer (cached 2D context outside 120Hz loop)
 let skidCanvas = null;
+let skidCtx = null;
 function resetSkidBuffer() {
+  skidCtx = null;
   if (skidCanvas) {
     try { skidCanvas.width = 0; skidCanvas.height = 0; } catch (_) {}
   }
   skidCanvas = document.createElement('canvas');
   skidCanvas.width = 1700;
   skidCanvas.height = 1350;
+  skidCtx = skidCanvas.getContext('2d');
 }
 resetSkidBuffer();
 
@@ -797,18 +817,22 @@ let gameState = 'START';
 let animFrame = null;
 let engine = null;
 let lapElapsed = 0;
+let nitroCharge = 100;
 
 let car = {
   x: TRACK_WAYPOINTS[0].x,
   y: TRACK_WAYPOINTS[0].y + 10,
   prevX: TRACK_WAYPOINTS[0].x,
   prevY: TRACK_WAYPOINTS[0].y + 10,
+  vx: 0,
+  vy: 0,
   angle: 0,
   prevAngle: 0,
   speed: 0,
   driftAngle: 0,
   prevDriftAngle: 0,
   isDrifting: false,
+  isNitro: false,
   boostTimer: 0,
   subScore: 0
 };
@@ -836,8 +860,8 @@ function _hydrateBestLap() {
 if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
   NexoraSDK.storage.onStateLoaded(_hydrateBestLap);
 }
-window.addEventListener('nexora:state:hydrated', _hydrateBestLap);
-window.addEventListener('nexora:state_hydrated', _hydrateBestLap);
+window.addEventListener('nexora:state:hydrated', _hydrateBestLap, { signal: gameEventsAc.signal });
+window.addEventListener('nexora:state_hydrated', _hydrateBestLap, { signal: gameEventsAc.signal });
 
 // Particles & Juice
 let screenTrauma = 0;
@@ -898,6 +922,7 @@ const input = {
   left: false,
   right: false,
   drift: false,
+  nitro: false,
   accel: false,
   brake: false
 };
@@ -915,28 +940,31 @@ window.addEventListener('keydown', (e) => {
   if (['arrowright', 'd'].includes(k)) input.right = true;
   if (['arrowup', 'w'].includes(k)) input.accel = true;
   if (['arrowdown', 's'].includes(k)) input.brake = true;
-  if ([' ', 'shift'].includes(k)) input.drift = true;
-});
+  if (e.code === 'Space' || k === ' ') input.drift = true;
+  if (e.key === 'Shift') input.nitro = true;
+}, { signal: gameEventsAc.signal });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
   if (['arrowleft', 'a'].includes(k)) input.left = false;
   if (['arrowright', 'd'].includes(k)) input.right = false;
   if (['arrowup', 'w'].includes(k)) input.accel = false;
   if (['arrowdown', 's'].includes(k)) input.brake = false;
-  if ([' ', 'shift'].includes(k)) input.drift = false;
-});
+  if (e.code === 'Space' || k === ' ') input.drift = false;
+  if (e.key === 'Shift') input.nitro = false;
+}, { signal: gameEventsAc.signal });
 
 // Touch button bindings
 function bindTouch(elId, key) {
   const el = document.getElementById(elId);
   if (!el) return;
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); input[key] = true; el.classList.add('active'); });
-  el.addEventListener('pointerup', () => { input[key] = false; el.classList.remove('active'); });
-  el.addEventListener('pointercancel', () => { input[key] = false; el.classList.remove('active'); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); input[key] = true; el.classList.add('active'); }, { signal: gameEventsAc.signal });
+  el.addEventListener('pointerup', () => { input[key] = false; el.classList.remove('active'); }, { signal: gameEventsAc.signal });
+  el.addEventListener('pointercancel', () => { input[key] = false; el.classList.remove('active'); }, { signal: gameEventsAc.signal });
 }
 bindTouch('btn-left', 'left');
 bindTouch('btn-right', 'right');
 bindTouch('btn-drift', 'drift');
+bindTouch('btn-nitro', 'nitro');
 
 document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('restartBtn').addEventListener('click', startGame);
@@ -954,14 +982,18 @@ function startGame() {
   car.y = p0.y;
   car.prevX = p0.x;
   car.prevY = p0.y;
+  car.vx = 0;
+  car.vy = 0;
   car.angle = initAngle;
   car.prevAngle = initAngle;
   car.speed = 0;
   car.driftAngle = 0;
   car.prevDriftAngle = 0;
   car.isDrifting = false;
+  car.isNitro = false;
   car.boostTimer = 0;
   car.subScore = 0;
+  nitroCharge = 100;
 
   currentLap = 1;
   currentWaypointIdx = 1;
@@ -984,6 +1016,7 @@ function startGame() {
   document.getElementById('posEl').innerText = '1st / 4';
   document.getElementById('lapEl').innerText = `1 / ${TOTAL_LAPS}`;
   document.getElementById('driftEl').innerText = '0 pts';
+  document.getElementById('nitroEl').innerText = '100%';
 
   if (engine) engine.stop();
   engine = new NexoraEngine({
@@ -1020,8 +1053,8 @@ function _rebaseEngineClock() {
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) _rebaseEngineClock();
-});
-window.addEventListener('nexora:resume', _rebaseEngineClock);
+}, { signal: gameEventsAc.signal });
+window.addEventListener('nexora:resume', _rebaseEngineClock, { signal: gameEventsAc.signal });
 
 // ── Fixed-Timestep 120Hz Physics Simulation ─────────────────────────────
 const DRAG_LAMBDA = -Math.log(0.985) * 60; // ~0.90678 continuous drag rate
@@ -1074,79 +1107,92 @@ function fixedStepPhysics(dt) {
   padCooldown = Math.max(0, padCooldown - dt);
   document.getElementById('timeEl').innerText = lapElapsed.toFixed(2) + 's';
 
-  // Nearest track waypoint & surface classification (tarmac vs FIA rumble curb vs gravel shoulder)
-  let minTrackDist = Infinity;
-  let nearestWP = TRACK_WAYPOINTS[currentWaypointIdx];
-  for (let i = 0; i < TRACK_WAYPOINTS.length; i++) {
-    const d = Math.hypot(car.x - TRACK_WAYPOINTS[i].x, car.y - TRACK_WAYPOINTS[i].y);
-    if (d < minTrackDist) {
-      minTrackDist = d;
-      nearestWP = TRACK_WAYPOINTS[i];
-    }
-  }
+  // Cached spatial-grid nearest waypoint & surface lookup (zero O(N) loop per tick)
+  const { dist: minTrackDist, wp: nearestWP } = findNearestTrackWaypoint(car.x, car.y);
   const onRumbleCurb = minTrackDist >= TRACK_WIDTH * 0.48 && minTrackDist <= TRACK_WIDTH * 0.72;
   const offRoad = minTrackDist > TRACK_WIDTH * 0.74;
 
-  // Mobile Auto-Gas or Desktop Key Accel
-  const isMobile = ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-  const wantsAccel = input.accel || isMobile || (!input.brake && !input.drift);
+  // Touch-coarse mobile uses assistive auto-throttle unless braking; desktop uses real [W/↑] throttle
+  const isTouchOnly = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const wantsNitro = input.nitro && nitroCharge > 2;
+  car.isNitro = wantsNitro;
+  if (wantsNitro) {
+    nitroCharge = Math.max(0, nitroCharge - 38 * dt);
+  } else {
+    nitroCharge = Math.min(100, nitroCharge + 4 * dt);
+  }
+  const wantsAccel = input.accel || wantsNitro || (isTouchOnly && !input.brake);
   const wantsBrake = input.brake;
 
-  const maxSpeed = (car.boostTimer > 0 ? 540 : 420) * (offRoad ? 0.72 : 1.0);
-  const accelRate = car.boostTimer > 0 ? 640 : 480;
+  const isBoostActive = car.boostTimer > 0 || wantsNitro;
+  const maxSpeed = (isBoostActive ? 560 : 420) * (offRoad ? 0.72 : 1.0);
+  const accelRate = isBoostActive ? 720 : 480;
+
+  // Genuine velocity vs heading slip-angle drift mechanics
+  const hx = Math.cos(car.angle), hy = Math.sin(car.angle);
+  const rx = -hy, ry = hx;
+  let fwdVel = car.vx * hx + car.vy * hy;
+  let latVel = car.vx * rx + car.vy * ry;
 
   if (wantsAccel) {
-    car.speed = Math.min(maxSpeed, car.speed + accelRate * dt);
+    fwdVel = Math.min(maxSpeed, fwdVel + accelRate * dt);
   } else if (wantsBrake) {
-    car.speed = Math.max(0, car.speed - 600 * dt);
+    fwdVel = Math.max(-110, fwdVel - 600 * dt);
   } else {
-    car.speed = NexoraEngine.drag(car.speed, DRAG_LAMBDA, dt);
+    fwdVel = NexoraEngine.drag(fwdVel, DRAG_LAMBDA, dt);
   }
-  if (car.speed > maxSpeed) {
-    car.speed = NexoraEngine.expDamp(car.speed, maxSpeed, 6.0, dt);
-  }
+  if (fwdVel > maxSpeed) fwdVel = NexoraEngine.expDamp(fwdVel, maxSpeed, 6.0, dt);
 
-  // Steering & Drift Physics
-  const steerSpeed = 3.6;
+  const steerSpeed = (input.drift ? 4.3 : 3.4) * Math.min(1.0, Math.abs(fwdVel) / 140 + 0.35);
   if (input.left) car.angle -= steerSpeed * dt;
   if (input.right) car.angle += steerSpeed * dt;
 
-  // Handbrake Drift Mechanics
-  car.isDrifting = (input.drift || (Math.abs(input.left ? 1 : (input.right ? 1 : 0)) > 0 && car.speed > 240));
-  if (car.isDrifting && car.speed > 120) {
-    const driftDir = input.left ? -1 : (input.right ? 1 : (car.driftAngle > 0 ? 1 : -1));
-    car.driftAngle = NexoraEngine.expDamp(car.driftAngle, driftDir * 0.5, 6.0, dt);
-    car.subScore = (car.subScore || 0) + 180 * dt;
+  // Slip relaxation: drift loosens lateral grip so tail genuinely swings wider than nose heading
+  const latGrip = input.drift ? 2.4 : 9.2;
+  latVel = NexoraEngine.expDamp(latVel, 0, latGrip, dt);
+  const nhx = Math.cos(car.angle), nhy = Math.sin(car.angle);
+  const nrx = -nhy, nry = nhx;
+  car.vx = nhx * fwdVel + nrx * latVel;
+  car.vy = nhy * fwdVel + nry * latVel;
+  car.speed = Math.hypot(car.vx, car.vy);
+
+  const velHeading = car.speed > 20 ? Math.atan2(car.vy, car.vx) : car.angle;
+  let slipAngle = velHeading - car.angle;
+  while (slipAngle > Math.PI) slipAngle -= Math.PI * 2;
+  while (slipAngle < -Math.PI) slipAngle += Math.PI * 2;
+  car.driftAngle = slipAngle;
+  car.isDrifting = (input.drift || Math.abs(slipAngle) > 0.14) && car.speed > 125;
+
+  if (car.isDrifting) {
+    const slipBonus = Math.min(2.2, Math.max(0.45, Math.abs(slipAngle) * 3.2));
+    nitroCharge = Math.min(100, nitroCharge + 18 * slipBonus * dt);
+    car.subScore = (car.subScore || 0) + 185 * slipBonus * dt;
     const earned = Math.floor(car.subScore);
     if (earned > 0) {
       driftScore += earned;
       car.subScore -= earned;
       document.getElementById('driftEl').innerText = driftScore + ' pts';
     }
-    playDriftSqueal(true, Math.min(1.2, Math.abs(car.driftAngle) * 2.1));
+    playDriftSqueal(true, Math.min(1.2, Math.abs(slipAngle) * 2.4));
 
-    // Spawn Warm Sunset Tire Smoke & Bake Twin Skid Marks
-    spawnParticle(car.x - Math.cos(car.angle) * 14, car.y - Math.sin(car.angle) * 14, 'rgba(253, 224, 180, 0.48)', 2.4, 5.5);
-    if (skidCanvas) {
-      const sCtx = skidCanvas.getContext('2d');
-      const driftEffAngle = car.angle + car.driftAngle;
-      const perpX = -Math.sin(driftEffAngle) * 7;
-      const perpY = Math.cos(driftEffAngle) * 7;
-      sCtx.fillStyle = 'rgba(10, 8, 12, 0.16)';
-      sCtx.beginPath();
-      sCtx.arc(car.x + perpX, car.y + perpY, 2.5, 0, Math.PI * 2);
-      sCtx.arc(car.x - perpX, car.y - perpY, 2.5, 0, Math.PI * 2);
-      sCtx.fill();
+    // Spawn Warm Sunset Tire Smoke & Bake Twin Skid Marks via cached skidCtx
+    spawnParticle(car.x - nhx * 14, car.y - nhy * 14, 'rgba(253, 224, 180, 0.48)', 2.4, 5.5);
+    if (skidCtx) {
+      const perpX = nrx * 7;
+      const perpY = nry * 7;
+      skidCtx.fillStyle = 'rgba(10, 8, 12, 0.18)';
+      skidCtx.beginPath();
+      skidCtx.arc(car.x - nhx * 11 + perpX, car.y - nhy * 11 + perpY, 2.5, 0, Math.PI * 2);
+      skidCtx.arc(car.x - nhx * 11 - perpX, car.y - nhy * 11 - perpY, 2.5, 0, Math.PI * 2);
+      skidCtx.fill();
     }
   } else {
-    car.driftAngle = NexoraEngine.drag(car.driftAngle, 8.0, dt);
     playDriftSqueal(false, 0);
   }
+  document.getElementById('nitroEl').innerText = Math.round(nitroCharge) + '%';
 
-  // Motion Vector
-  const effectiveAngle = car.angle + car.driftAngle;
-  car.x += Math.cos(effectiveAngle) * car.speed * dt;
-  car.y += Math.sin(effectiveAngle) * car.speed * dt;
+  car.x += car.vx * dt;
+  car.y += car.vy * dt;
 
   // Soft outer barrier containment so player never drives off the canyon buffer
   if (minTrackDist > TRACK_WIDTH * 1.45) {
@@ -1288,8 +1334,8 @@ function finishRace() {
   playDriftSqueal(false, 0);
   if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.02);
   playSynth(523.25, 'sine', 0.3, 0.2);
-  setTimeout(() => playSynth(659.25, 'sine', 0.3, 0.2), 150);
-  setTimeout(() => playSynth(783.99, 'triangle', 0.5, 0.3), 300);
+  pendingFinishTimers.push(setTimeout(() => { if (gameState !== 'DESTROYED') playSynth(659.25, 'sine', 0.3, 0.2); }, 150));
+  pendingFinishTimers.push(setTimeout(() => { if (gameState !== 'DESTROYED') playSynth(783.99, 'triangle', 0.5, 0.3); }, 300));
 
   const finalSum = lapTimes.reduce((a, b) => a + b, 0);
   const badgeLabel = playerPosRank === 1 ? '1ST PLACE CHAMPION' : `FINISHED ${formatRank(playerPosRank).toUpperCase()}`;
@@ -1399,7 +1445,7 @@ function render(alpha = 1, frameDt = 1/60) {
   if (gameState === 'DESTROYED' || isGraphicsLost) return;
   const visualX = NexoraEngine.lerp(car.prevX ?? car.x, car.x, alpha);
   const visualY = NexoraEngine.lerp(car.prevY ?? car.y, car.y, alpha);
-  const visualAngle = NexoraEngine.lerpAngle((car.prevAngle ?? car.angle) + (car.prevDriftAngle ?? car.driftAngle), car.angle + car.driftAngle, alpha);
+  const visualAngle = NexoraEngine.lerpAngle(car.prevAngle ?? car.angle, car.angle, alpha);
 
   ctx.fillStyle = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).groundA;
   ctx.fillRect(0, 0, width, height);
@@ -1447,9 +1493,9 @@ function render(alpha = 1, frameDt = 1/60) {
     drawRallyCar(rx, ry, ra, 0, r.body, r.stripe, false, r.boostTimer > 0);
   }
 
-  // 5. Render Player Sculpted Rally Drift Car (zero shadowBlur)
+  // 5. Render Player Sculpted Rally Drift Car (nose faces visualAngle cleanly while sliding!)
   const steerVisual = (input.right ? 0.38 : (input.left ? -0.38 : 0)) - car.driftAngle * 0.45;
-  drawRallyCar(visualX, visualY, visualAngle, steerVisual, '#e11d48', '#fef3c7', input.brake || car.isDrifting, car.boostTimer > 0);
+  drawRallyCar(visualX, visualY, visualAngle, steerVisual, '#e11d48', '#fef3c7', input.brake || car.isDrifting, car.boostTimer > 0 || car.isNitro);
 
   // 5. Render Floating Scores in World Coordinates (zero shadowBlur)
   for (const fs of floatingScores) {

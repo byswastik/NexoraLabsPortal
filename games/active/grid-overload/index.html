@@ -161,31 +161,30 @@
     padding: 5px 12px; border-radius: 8px; font-size: 0.75rem; color: #e2e8f0;
   }
   @media (max-height: 520px), (max-width: 520px) {
-    #hud-header { padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
-    #hud-header > div { gap: 6px !important; }
-    .hud-badge { padding: 4px 8px; gap: 6px; border-radius: 10px; }
-    .hud-title { font-size: 0.54rem; letter-spacing: 0.06em; }
-    .hud-val { font-size: 0.82rem !important; }
-    .hp-track { width: 58px; height: 9px; }
-    #weapons-tray { position: static; margin: 2px 10px 0; }
+    #hud-header { padding: 6px 8px; gap: 4px; flex-wrap: nowrap; }
+    .hud-badge { padding: 4px 7px; gap: 5px; border-radius: 9px; }
+    .hud-title { font-size: 0.5rem; letter-spacing: 0.05em; }
+    .hud-val { font-size: 0.78rem; }
+    .hp-track { width: 50px; height: 8px; }
+    #weapons-tray { position: static; margin: 2px 8px 0; }
     .glass-card { padding: 14px 18px; border-radius: 16px; max-height: calc(100vh - 12px); overflow-y: auto; }
     .swarm-title { font-size: 1.35rem; margin-bottom: 2px; }
-    .swarm-edition { font-size: 0.72rem !important; margin-bottom: 6px !important; }
+    .swarm-edition { font-size: 0.72rem; margin-bottom: 6px; }
     .swarm-sub { font-size: 0.76rem; margin-bottom: 8px; line-height: 1.35; }
     .badge-row { gap: 4px; margin-bottom: 8px; }
     .f-badge { padding: 3px 8px; font-size: 0.68rem; }
-    .controls-footer { font-size: 0.7rem !important; margin-bottom: 6px !important; }
+    .controls-footer { font-size: 0.7rem; margin-bottom: 6px; }
     .btn-swarm { padding: 10px 24px; min-height: 44px; font-size: 0.85rem; margin-top: 4px; border-radius: 10px; }
   }
   @media (max-height: 300px) {
     .glass-card { padding: 10px 14px; }
-    .swarm-edition, .swarm-sub, .badge-row, .controls-footer { display: none !important; }
+    .swarm-edition, .swarm-sub, .badge-row, .controls-footer { display: none; }
     .swarm-title { font-size: 1.2rem; margin-bottom: 8px; }
     .btn-swarm { padding: 8px 22px; font-size: 0.8rem; }
   }
   body.preview-mode #hud-layer,
   body.preview-mode .screen-overlay {
-    display: none !important;
+    display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -293,52 +292,56 @@
   let W = window.innerWidth, H = window.innerHeight;
 
   function resizeCanvas() {
+    const wrap = document.getElementById('game-wrapper');
+    const rect = wrap ? wrap.getBoundingClientRect() : canvas.getBoundingClientRect();
+    const cssW = Math.max(1, Math.round(rect.width || window.innerWidth));
+    const cssH = Math.max(1, Math.round(rect.height || window.innerHeight));
     if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-      const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
-      W = m.width;
-      H = m.height;
+      const m = NexoraSDK.setupCanvas(canvas, { context: ctx, width: cssW, height: cssH, preserveCssSize: true });
+      W = m.cssWidth || m.width || cssW;
+      H = m.cssHeight || m.height || cssH;
     } else {
       const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
-      W = window.innerWidth;
-      H = window.innerHeight;
+      W = cssW;
+      H = cssH;
       const targetW = Math.max(1, Math.round(W * dpr));
       const targetH = Math.max(1, Math.round(H * dpr));
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
-        canvas.style.width = W + 'px';
-        canvas.style.height = H + 'px';
       }
       ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
     }
   }
+  const gameEventsAc = new AbortController();
+  let lastHurtSfxAt = 0;
+  let gameOverSfxTimer = null;
+
   if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
-    NexoraSDK.observeResize(canvas, () => resizeCanvas(), { target: document.body });
+    NexoraSDK.observeResize(canvas, () => resizeCanvas(), { target: document.getElementById('game-wrapper') || document.body });
   } else {
     let _goResizeRaf = 0;
     window.addEventListener('resize', () => {
       if (_goResizeRaf) cancelAnimationFrame(_goResizeRaf);
       _goResizeRaf = requestAnimationFrame(resizeCanvas);
-    }, { passive: true });
+    }, { passive: true, signal: gameEventsAc.signal });
   }
   resizeCanvas();
 
-  // ── Safe Persistence (NexoraSDK.storage with try/catch fallback) ───
+  // ── Safe Persistence (NexoraSDK.storage + in-memory fallback) ───────
+  const memStore = Object.create(null);
   const Storage = {
     get(key, fallback) {
       if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.get === 'function') {
         try { return window.NexoraSDK.storage.get(key, fallback); } catch(e){}
       }
-      try {
-        const val = localStorage.getItem('GO_' + key);
-        return val ? JSON.parse(val) : fallback;
-      } catch(e) { return fallback; }
+      return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : fallback;
     },
     set(key, val) {
+      memStore[key] = val;
       if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.set === 'function') {
-        try { window.NexoraSDK.storage.set(key, val); return; } catch(e){}
+        try { window.NexoraSDK.storage.set(key, val); } catch(e){}
       }
-      try { localStorage.setItem('GO_' + key, JSON.stringify(val)); } catch(e){}
     }
   };
 
@@ -350,12 +353,12 @@
   if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
     NexoraSDK.storage.onStateLoaded(_hydrateHighScore);
   }
-  window.addEventListener('nexora:state:hydrated', _hydrateHighScore);
-  window.addEventListener('nexora:state_hydrated', _hydrateHighScore);
+  window.addEventListener('nexora:state:hydrated', _hydrateHighScore, { signal: gameEventsAc.signal });
+  window.addEventListener('nexora:state_hydrated', _hydrateHighScore, { signal: gameEventsAc.signal });
 
   // ── Strict Procedural Web Audio Synthesizer ───────────────────────
   let audioCtx = null;
-  let isMuted = false;
+  let isMuted = !!(window.NexoraSDK && window.NexoraSDK.isMuted);
   let masterGain = null;
   let xpStreak = 0;
 
@@ -486,11 +489,15 @@
       playTone(95, 'triangle', 0.28, 0.12, 24, 420);
     },
     hurt() {
+      const nowMs = performance.now();
+      if (nowMs - lastHurtSfxAt < 380) return;
+      lastHurtSfxAt = nowMs;
       playTone(230, 'sawtooth', 0.15, 0.08, 85, 720);
     },
     gameOver() {
       playTone(320, 'sawtooth', 0.42, 0.13, 60, 820);
-      setTimeout(() => playTone(140, 'triangle', 0.62, 0.15, 32, 540), 220);
+      if (gameOverSfxTimer) clearTimeout(gameOverSfxTimer);
+      gameOverSfxTimer = setTimeout(() => { if (!__nexoraDestroyed) playTone(140, 'triangle', 0.62, 0.15, 32, 540); }, 220);
     }
   };
 
@@ -545,6 +552,8 @@
       startGame();
     } else if (type === 'NEXORA_DESTROY_GAME') {
       __nexoraDestroyed = true;
+      gameEventsAc.abort();
+      if (gameOverSfxTimer) clearTimeout(gameOverSfxTimer);
       releaseRenderCaches();
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
       gameState = 'DESTROYED';
@@ -556,9 +565,8 @@
         try { Promise.resolve(audioCtx.close()).catch(() => {}); } catch(err){}
         audioCtx = null;
       }
-      canvas.width = 0; canvas.height = 0;
     }
-  });
+  }, { signal: gameEventsAc.signal });
 
   // ── Juice Suite: Trauma-Squared Camera Shake & Particle Pools ──────
   let screenTrauma = 0;
@@ -732,16 +740,25 @@
   };
 
   const keys = {};
+  let currentLevelChoices = [];
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
+    if (gameState === 'LEVELUP' && !e.repeat && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+      const idx = Number(e.code.slice(5)) - 1;
+      if (currentLevelChoices[idx]) {
+        e.preventDefault();
+        selectUpgrade(currentLevelChoices[idx]);
+      }
+      return;
+    }
     if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
       if (gameState === 'START' || (gameState === 'GAMEOVER' && performance.now() - gameOverAt > 120)) {
         e.preventDefault();
         startGame();
       }
     }
-  });
-  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  }, { signal: gameEventsAc.signal });
+  window.addEventListener('keyup', e => { keys[e.code] = false; }, { signal: gameEventsAc.signal });
 
   // Touch & Pointer Listeners
   window.addEventListener('pointerdown', (e) => {
@@ -756,7 +773,7 @@
     joystick.curX = e.clientX;
     joystick.curY = e.clientY;
     joystick.dx = 0; joystick.dy = 0;
-  });
+  }, { signal: gameEventsAc.signal });
 
   window.addEventListener('pointermove', (e) => {
     if (!joystick.active || e.pointerId !== joystick.touchId) return;
@@ -828,9 +845,12 @@
 
       this.orbitalAngle = 0;
       this.facingX = 1;
+      this.facingY = 0;
+      this.invulnTimer = 0;
     }
 
     update(dt) {
+      if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
       // 1. Calculate input vector
       let moveX = 0, moveY = 0;
       if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
@@ -849,7 +869,13 @@
         moveY = joystick.dy;
       }
 
-      if (moveX !== 0) this.facingX = Math.sign(moveX);
+      if (moveX !== 0 || moveY !== 0) {
+        const fLen = Math.hypot(moveX, moveY);
+        if (fLen > 1e-4) {
+          this.facingX = moveX / fLen;
+          this.facingY = moveY / fLen;
+        }
+      }
 
       // Smooth Movement with World Bounds
       const currentSpeed = this.speed * (1 + this.passives.boots * 0.12);
@@ -1047,8 +1073,11 @@
         ctx.restore();
       }
       // Sculpted Bioluminescent Reef Bathysphere / Submersible
-      const angle = Math.atan2(this.facingY, this.facingX);
+      const angle = Math.atan2(this.facingY || 0, this.facingX || 1);
       ctx.save();
+      if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 18) % 2 === 0) {
+        ctx.globalAlpha = 0.52;
+      }
       ctx.rotate(angle);
       // Twin hydro-stabilizer fins & brass hull rim
       ctx.fillStyle = '#0f766e';
@@ -1254,10 +1283,13 @@
         this.y += (dy / dist) * this.speed * dt;
       }
 
-      // Damage player on contact
-      if (dist < this.radius + player.radius) {
-        player.hp -= this.damage * dt;
-        addTrauma(0.04);
+      // Damage player on contact with 0.4s i-frames & audio buzzsaw cooldown
+      if (dist < this.radius + player.radius && player.invulnTimer <= 0) {
+        const hitDmg = Math.max(6, Math.round(this.damage * 0.55));
+        player.hp = Math.max(0, player.hp - hitDmg);
+        player.invulnTimer = 0.4;
+        addTrauma(0.22);
+        emitParticles(player.x, player.y, '#ff4757', 8, 120);
         SoundSys.hurt();
         updateHUD();
         if (player.hp <= 0) {
@@ -1273,6 +1305,15 @@
 
       ctx.save();
       ctx.translate(this.x, this.y);
+
+      if (this.isElite) {
+        const pulseR = this.radius + 10 + Math.sin(performance.now() * 0.009) * 5;
+        ctx.strokeStyle = 'rgba(255, 71, 87, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Bioluminescent Outer Carapace (cached glow sprite replaces per-enemy shadowBlur)
       const eGlow = window.NexoraSDK && NexoraSDK.graphics && NexoraSDK.graphics.getGlowSprite
@@ -1552,12 +1593,22 @@
       }
     });
 
-    const picked = available.sort(() => 0.5 - Math.random()).slice(0, 3);
+    let picked = available.sort(() => 0.5 - Math.random()).slice(0, 3);
+    if (picked.length === 0) {
+      picked = [
+        { id: 'overdrive_hull', name: 'Abyssal Hull Overclock', icon: '🛡️', type: 'overdrive', desc: '+30 Max HP & Full Pressure Hull Repair.' },
+        { id: 'overdrive_haste', name: 'Turbine Overdrive', icon: '⚡', type: 'overdrive', desc: '+10% Thrust Speed & +40% Pickup Magnet.' },
+        { id: 'overdrive_score', name: 'Biomass Surge', icon: '💎', type: 'overdrive', desc: '+500 Score & Vacuum All Pearls on Map.' }
+      ];
+    }
+    currentLevelChoices = picked;
 
-    picked.forEach(choice => {
+    picked.forEach((choice, idx) => {
       const card = document.createElement('div');
       card.className = 'upgradeCard' + (choice.isEvo ? ' evolution-card' : '');
-      const lvlText = choice.isEvo ? '★ LEGENDARY EVOLUTION ★' : (choice.curLvl === 0 ? 'NEW WEAPON' : `LEVEL ${choice.nextLvl}`);
+      const lvlText = choice.isEvo
+        ? '★ LEGENDARY EVOLUTION ★'
+        : (choice.type === 'overdrive' ? `[${idx + 1}] ENDLESS OVERDRIVE` : (choice.curLvl === 0 ? `[${idx + 1}] NEW WEAPON` : `[${idx + 1}] LEVEL ${choice.nextLvl}`));
 
       card.innerHTML = `
         <div class="card-icon">${choice.icon}</div>
@@ -1580,6 +1631,18 @@
       if (choice.id === 'boomerang_evo') player.weapons.boomerang.evolved = true;
       if (choice.id === 'scythe_evo') player.weapons.scythe.evolved = true;
       if (choice.id === 'garlic_evo') player.weapons.garlic.evolved = true;
+    } else if (choice.type === 'overdrive') {
+      SoundSys.levelup();
+      if (choice.id === 'overdrive_hull') {
+        player.maxHp += 30;
+        player.hp = player.maxHp;
+      } else if (choice.id === 'overdrive_haste') {
+        player.speed += 20;
+        player.magnetRadius += 35;
+      } else {
+        player.score += 500;
+        gems.forEach(g => { g.magnetized = true; });
+      }
     } else if (choice.type === 'weapon') {
       player.weapons[choice.id].level++;
       SoundSys.levelup();
@@ -1775,7 +1838,7 @@
       const g = gems[i];
       const dist = Math.hypot(player.x - g.x, player.y - g.y);
 
-      if (dist < pickupRadius || g.magnetized) {
+      if (dist > 1e-4 && (dist < pickupRadius || g.magnetized)) {
         const pullSpeed = (pickupRadius - dist + 350);
         g.x += ((player.x - g.x) / dist) * pullSpeed * dt;
         g.y += ((player.y - g.y) / dist) * pullSpeed * dt;
@@ -2061,6 +2124,11 @@
     hitStopTimer = 0;
     screenTrauma = 0;
     xpStreak = 0;
+    relicShrines = [];
+    nextMiniBossAt = 30;
+    nextShrineAt = 18;
+    _lastEventRunCheck = 0;
+    lastHurtSfxAt = 0;
 
     document.getElementById('startScreen').classList.add('hidden');
     document.getElementById('gameOverScreen').classList.add('hidden');
@@ -2085,8 +2153,8 @@
   }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) _rebaseLoopClock();
-  });
-  window.addEventListener('nexora:resume', _rebaseLoopClock);
+  }, { signal: gameEventsAc.signal });
+  window.addEventListener('nexora:resume', _rebaseLoopClock, { signal: gameEventsAc.signal });
   function loop(currentTime) {
       if (isGraphicsLost || __nexoraDestroyed) return;
     if (gameState === 'DESTROYED') return;

@@ -28,6 +28,9 @@
     box-shadow: 0 12px 42px rgba(10, 6, 3, 0.55);
     touch-action: none;
   }
+  @media (max-width: 640px) and (orientation: portrait) {
+    canvas { aspect-ratio: 4/5; }
+  }
 
   /* Top Tactical HUD */
   #hud {
@@ -95,7 +98,17 @@
   }
   .ability-btn.on-cooldown {
     opacity: 0.45; filter: grayscale(0.8); cursor: not-allowed;
-    border-color: #555; transform: none !important;
+    border-color: #555; transform: none;
+  }
+  .ability-btn.on-cooldown:hover {
+    transform: none; border-color: #555;
+  }
+  .modal-edition {
+    font-size: 0.9rem; font-weight: 800; color: #fbbf24;
+    letter-spacing: 0.1em; margin-bottom: 10px;
+  }
+  .controls-footer {
+    font-size: 0.78rem; color: #cbd5e1; margin: 10px 0;
   }
   .ability-icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
   .ability-label { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; white-space: nowrap; }
@@ -204,24 +217,25 @@
   @media (max-height: 560px), (max-width: 520px) {
     .modal-card { padding: 14px 16px; border-radius: 14px; max-height: calc(100vh - 14px); overflow-y: auto; }
     .modal-title { font-size: 1.3rem; margin-bottom: 4px; }
-    .modal-edition { font-size: 0.7rem !important; margin-bottom: 6px !important; }
+    .modal-card .modal-edition { font-size: 0.7rem; margin-bottom: 6px; }
     .modal-sub { font-size: 0.74rem; margin-bottom: 8px; line-height: 1.35; }
     .guide-badges { gap: 4px; margin: 6px 0; }
     .guide-chip { padding: 3px 8px; font-size: 0.68rem; }
-    .controls-footer { font-size: 0.68rem !important; margin: 6px 0 !important; }
+    .modal-card .controls-footer { font-size: 0.68rem; margin: 6px 0; }
     .btn-gold { padding: 10px 24px; font-size: 0.85rem; }
   }
   @media (max-height: 300px) {
     .modal-card { padding: 10px 14px; }
-    .modal-edition, .modal-sub, .guide-badges, .controls-footer { display: none !important; }
+    .modal-card .modal-edition, .modal-card .modal-sub, .modal-card .guide-badges, .modal-card .controls-footer { display: none; }
     .modal-title { font-size: 1.2rem; margin-bottom: 8px; }
     .btn-gold { padding: 8px 22px; font-size: 0.8rem; }
   }
   body.preview-mode #hud,
   body.preview-mode #action-bar,
   body.preview-mode #mobile-dpad,
-  body.preview-mode .modal-overlay {
-    display: none !important;
+  body.preview-mode .modal-overlay,
+  body.preview-mode .modal-overlay.active {
+    display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -303,17 +317,17 @@
   <div id="menuModal" class="modal-overlay">
     <div class="modal-card">
       <h1 class="modal-title">Shield &amp; Hex</h1>
-      <div class="modal-edition" style="font-size:0.9rem; font-weight:800; color:#fbbf24; letter-spacing:0.1em; margin-bottom:10px;">TURN-BASED ARENA ROGUELIKE</div>
+      <div class="modal-edition">TURN-BASED HEX ARENA ROGUELIKE</div>
       <div class="modal-sub">
-        Command a Bronze Vanguard across sunlit marble colosseum flagstones. Outmaneuver rival legions, bash foes into lava fissures, leap across chasms, and strike with bronze &amp; spear.
+        Command a Bronze Vanguard across sunlit hex marble flagstones. Outmaneuver rival legions, bash foes into lava fissures (1 Energy), leap across hexes, and strike with bronze &amp; spear.
       </div>
       <div class="guide-badges">
-        <div class="guide-chip"><b>Shield Bash [1]:</b> Knock into Lava</div>
-        <div class="guide-chip"><b>Leap Slam [2]:</b> Vault &amp; Stun</div>
-        <div class="guide-chip"><b>Spear Throw [3]:</b> Ranged Pierce</div>
-        <div class="guide-chip"><b>Altars:</b> Divine Blessings</div>
+        <div class="guide-chip"><b>Shield Bash [1]:</b> Knock into Lava (1 Energy)</div>
+        <div class="guide-chip"><b>Leap Slam [2]:</b> Vault &amp; Stun (1 Energy)</div>
+        <div class="guide-chip"><b>Spear Throw [3]:</b> Ranged Pierce (1 Energy)</div>
+        <div class="guide-chip"><b>Wait [Space] / Kills:</b> +1 Energy</div>
       </div>
-      <div class="controls-footer" style="font-size:0.78rem; color:#cbd5e1; margin:10px 0;">Controls: WASD / Arrows / Click Tile to Move • 1/2/3 Abilities • Space Wait</div>
+      <div class="controls-footer">Controls: WASD / Arrows / Click Adjacent Hex • 1/2/3 Skills • Space Wait (+1 Energy)</div>
       <button class="btn-gold" onclick="startGame()">Descend to Floor 1</button>
     </div>
   </div>
@@ -378,13 +392,25 @@
   function releaseRenderCaches() {
     if (arenaCacheCanvas) { arenaCacheCanvas.width = 0; arenaCacheCanvas.height = 0; arenaCacheCanvas = null; }
   }
-// ── Canvas & Resolution ─────────────────────────────────────────────
+// ── Canvas & Dynamic Responsive Portrait / Landscape Resolution ───────
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
-  const GW = 960, GH = 540;
+  let GW = 960, GH = 540;
   let lastShakeX = 0, lastShakeY = 0;
 
+  function computeLogicalSize() {
+    const isPortraitMobile = window.innerWidth <= 640 && window.innerHeight > window.innerWidth * 1.05;
+    const nextW = isPortraitMobile ? 640 : 960;
+    const nextH = isPortraitMobile ? 800 : 540;
+    if (nextW !== GW || nextH !== GH) {
+      GW = nextW;
+      GH = nextH;
+      releaseRenderCaches();
+    }
+  }
+
   function resize() {
+    computeLogicalSize();
     const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
     const cssW = rect && rect.width > 0 ? rect.width : GW;
     const cssH = rect && rect.height > 0 ? rect.height : GH;
@@ -407,6 +433,9 @@
       ctx.setTransform(targetW / GW, 0, 0, targetH / GH, 0, 0);
     }
   }
+  const _crAbortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : { signal: undefined, abort() {} };
+  const _crSigOpts = _crAbortCtrl.signal ? { signal: _crAbortCtrl.signal } : false;
+
   if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
     NexoraSDK.observeResize(canvas, () => resize(), { target: canvas, preserveCssSize: true, logicalWidth: GW, logicalHeight: GH });
   } else {
@@ -414,26 +443,24 @@
     window.addEventListener('resize', () => {
       if (_crResizeRaf) cancelAnimationFrame(_crResizeRaf);
       _crResizeRaf = requestAnimationFrame(resize);
-    }, { passive: true });
+    }, { passive: true, signal: _crAbortCtrl.signal });
   }
   resize();
 
-  // ── Safe Persistence ────────────────────────────────────────────────
+  // ── Safe Persistence (NexoraSDK Storage Only) ────────────────────────
+  const _crMemStore = new Map();
   const Storage = {
     get(key, fallback) {
       if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.get === 'function') {
         try { return window.NexoraSDK.storage.get(key, fallback); } catch(e){}
       }
-      try {
-        const val = localStorage.getItem('DH_' + key);
-        return val ? JSON.parse(val) : fallback;
-      } catch(e) { return fallback; }
+      return _crMemStore.has(key) ? _crMemStore.get(key) : fallback;
     },
     set(key, val) {
+      _crMemStore.set(key, val);
       if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.set === 'function') {
-        try { window.NexoraSDK.storage.set(key, val); return; } catch(e){}
+        try { window.NexoraSDK.storage.set(key, val); } catch(e){}
       }
-      try { localStorage.setItem('DH_' + key, JSON.stringify(val)); } catch(e){}
     }
   };
 
@@ -450,7 +477,7 @@
 
   // ── Procedural Web Audio Engine ────────────────────────────────────
   let audioCtx = null;
-  let isMuted = false;
+  let isMuted = Boolean(window.NexoraSDK?.isMuted);
   let masterGain = null;
 
   function initAudio() {
@@ -481,6 +508,10 @@
     isMuted = !!m;
     if (masterGain && audioCtx) {
       masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime, 0.05);
+    }
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+      else if (!isMuted && audioCtx.state === 'suspended' && !isPaused) audioCtx.resume().catch(() => {});
     }
   }
 
@@ -624,8 +655,23 @@
   }
   let gameOverAt = 0;
 
+  function destroyShieldHex() {
+    if (__nexoraDestroyed) return;
+    __nexoraDestroyed = true;
+    releaseRenderCaches();
+    try { _crAbortCtrl.abort(); } catch (_) {}
+    if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+    gameState = 'DESTROYED';
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch (err) {}
+    }
+  }
+
   if (window.NexoraSDK) {
     window.NexoraSDK.init?.();
+    isMuted = Boolean(window.NexoraSDK.isMuted);
+    window.NexoraSDK.onMuteChange?.((m) => { setMute(!!m); });
     window.NexoraSDK.onMute?.((m) => { setMute(!!m); });
     window.NexoraSDK.onPause?.(() => { isPaused = true; window.NexoraSDK?.gameplayStop?.(); });
     window.NexoraSDK.onResume?.(() => {
@@ -633,6 +679,7 @@
       if (gameState === 'PLAY') window.NexoraSDK?.gameplayStart?.();
     });
     window.NexoraSDK.onRestart?.(() => { startGame(); });
+    window.NexoraSDK.onDestroy?.(destroyShieldHex);
   }
 
   window.addEventListener('message', (e) => {
@@ -641,7 +688,7 @@
     const payload = e.data.payload || {};
 
     if (type === 'NEXORA_SDK_MUTE_TOGGLE' || type === 'NEXORA_SET_MUTE') {
-      setMute(!!payload.isMuted);
+      setMute(!!(payload.isMuted ?? e.data.muted ?? e.data.isMuted));
     } else if (type === 'NEXORA_PAUSE_GAME') {
       isPaused = true;
       window.NexoraSDK?.gameplayStop?.();
@@ -651,21 +698,14 @@
     } else if (type === 'NEXORA_RESTART_GAME') {
       startGame();
     } else if (type === 'NEXORA_DESTROY_GAME') {
-      __nexoraDestroyed = true;
-      releaseRenderCaches();
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-      gameState = 'DESTROYED';
-      if (rafId) cancelAnimationFrame(rafId);
-      if (audioCtx && audioCtx.state !== 'closed') {
-        try { audioCtx.close(); } catch(err){}
-      }
-      canvas.width = 0; canvas.height = 0;
+      destroyShieldHex();
     }
-  });
+  }, _crSigOpts);
 
   // ── Screen Shake & Spring Physics (Trauma-Squared) ─────────────────
   let screenTrauma = 0;
   function addTrauma(amt) {
+    if (window.NexoraSDK?.prefersReducedMotion) return;
     screenTrauma = Math.min(1.0, screenTrauma + amt);
   }
 
@@ -761,24 +801,103 @@
     f.init(x, y, text, color);
   }
 
-  // ── Grid & Colosseum Geometry (clears bottom #action-bar cleanly!) ─
+  // ── Pointy-Top Axial Hexagon Grid & Colosseum Geometry ──────────────
   const COLS = 11, ROWS = 7;
-  const TILE_W = 66, TILE_H = 52;
-  const GRID_X = (GW - (COLS * TILE_W)) / 2;
-  const GRID_Y = 72;
+  const SQRT3 = Math.sqrt(3);
+
+  function getHexMetrics() {
+    const isPortrait = GH > GW;
+    const hexR = isPortrait ? 28 : 34;
+    const hexW = SQRT3 * hexR;
+    const rowStep = hexR * 1.5;
+    const totalW = COLS * hexW + hexW * 0.5;
+    const totalH = (ROWS - 1) * rowStep + hexR * 2;
+    const gridX = (GW - totalW) / 2 + hexW * 0.5;
+    const gridY = (isPortrait ? 130 : 88) + Math.max(0, ((GH - (isPortrait ? 310 : 170)) - totalH) / 2) + hexR;
+    return { hexR, hexW, rowStep, gridX, gridY, totalW, totalH };
+  }
+
+  function drawHexPath(targetCtx, cx, cy, r) {
+    targetCtx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 6 + (i * Math.PI) / 3; // Pointy-top vertex up
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) targetCtx.moveTo(px, py);
+      else targetCtx.lineTo(px, py);
+    }
+    targetCtx.closePath();
+  }
 
   function tileToPx(c, r) {
+    const { hexW, rowStep, gridX, gridY } = getHexMetrics();
     return {
-      x: GRID_X + c * TILE_W + TILE_W / 2,
-      y: GRID_Y + r * TILE_H + TILE_H / 2
+      x: gridX + c * hexW + (r & 1 ? hexW * 0.5 : 0),
+      y: gridY + r * rowStep
     };
   }
 
   function pxToTile(px, py) {
-    const c = Math.floor((px - GRID_X) / TILE_W);
-    const r = Math.floor((py - GRID_Y) / TILE_H);
-    if (c >= 0 && c < COLS && r >= 0 && r < ROWS) return { c, r };
-    return null;
+    const { hexR } = getHexMetrics();
+    let best = null;
+    let bestDist = hexR * 0.98;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const pt = tileToPx(c, r);
+        const d = Math.hypot(px - pt.x, py - pt.y);
+        if (d <= bestDist) {
+          bestDist = d;
+          best = { c, r };
+        }
+      }
+    }
+    return best;
+  }
+
+  function offsetToCube(c, r) {
+    const x = c - ((r - (r & 1)) >> 1);
+    const z = r;
+    return { x, y: -x - z, z };
+  }
+
+  function hexDistance(c1, r1, c2, r2) {
+    const a = offsetToCube(c1, r1);
+    const b = offsetToCube(c2, r2);
+    return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z));
+  }
+
+  function hexNeighbors(c, r) {
+    const dirs = (r & 1)
+      ? [[1, 0], [-1, 0], [1, -1], [0, -1], [1, 1], [0, 1]]
+      : [[1, 0], [-1, 0], [0, -1], [-1, -1], [0, 1], [-1, 1]];
+    const out = [];
+    for (const [dc, dr] of dirs) {
+      const nc = c + dc, nr = r + dr;
+      if (nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS) out.push({ c: nc, r: nr });
+    }
+    return out;
+  }
+
+  function hasLineOfSight(c1, r1, c2, r2) {
+    const p1 = tileToPx(c1, r1);
+    const p2 = tileToPx(c2, r2);
+    const steps = 16;
+    const { hexR } = getHexMetrics();
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const sx = p1.x + (p2.x - p1.x) * t;
+      const sy = p1.y + (p2.y - p1.y) * t;
+      for (let rr = 0; rr < ROWS; rr++) {
+        for (let cc = 0; cc < COLS; cc++) {
+          if ((cc === c1 && rr === r1) || (cc === c2 && rr === r2)) continue;
+          if (grid[rr][cc].type === 1) {
+            const wp = tileToPx(cc, rr);
+            if (Math.hypot(sx - wp.x, sy - wp.y) < hexR * 0.72) return false;
+          }
+        }
+      }
+    }
+    return true;
   }
 
   // Tile Types: 0: Floor, 1: Wall/Pillar, 2: Lava Fissure, 3: Altar, 4: Chest, 5: Portal
@@ -961,35 +1080,19 @@
       if (e.hp <= 0 || e.stunned) continue;
 
       if (e.type === 'archer') {
-        // Line-of-sight check to player along row or col
-        if (e.r === player.r) {
-          const step = Math.sign(player.c - e.c);
-          let clear = true;
-          for (let c = e.c + step; c !== player.c; c += step) {
-            if (grid[e.r][c].type === 1) { clear = false; break; }
-          }
-          if (clear) {
-            telegraphs.push({ type: 'laser', startC: e.c, startR: e.r, targetC: player.c, targetR: player.r });
-            e.actionIntent = { type: 'shoot', targetC: player.c, targetR: player.r };
-          }
-        } else if (e.c === player.c) {
-          const step = Math.sign(player.r - e.r);
-          let clear = true;
-          for (let r = e.r + step; r !== player.r; r += step) {
-            if (grid[r][e.c].type === 1) { clear = false; break; }
-          }
-          if (clear) {
-            telegraphs.push({ type: 'laser', startC: e.c, startR: e.r, targetC: player.c, targetR: player.r });
-            e.actionIntent = { type: 'shoot', targetC: player.c, targetR: player.r };
-          }
+        if (hasLineOfSight(e.c, e.r, player.c, player.r) && (e.r === player.r || hexDistance(e.c, e.r, player.c, player.r) <= 5 && (Math.abs(offsetToCube(e.c, e.r).x - offsetToCube(player.c, player.r).x) === 0 || Math.abs(offsetToCube(e.c, e.r).y - offsetToCube(player.c, player.r).y) === 0 || Math.abs(offsetToCube(e.c, e.r).z - offsetToCube(player.c, player.r).z) === 0))) {
+          telegraphs.push({ type: 'laser', startC: e.c, startR: e.r, targetC: player.c, targetR: player.r });
+          e.actionIntent = { type: 'shoot', targetC: player.c, targetR: player.r };
         }
       } else if (e.type === 'mage') {
-        // Targets player's current tile with a 1-turn fire pillar telegraph
-        telegraphs.push({ type: 'fire_circle', targetC: player.c, targetR: player.r });
-        e.actionIntent = { type: 'spell', targetC: player.c, targetR: player.r };
-      } else if (e.type === 'footman' || e.type === 'brute') {
-        // If adjacent to player, telegraphs strike
-        if (Math.abs(e.c - player.c) + Math.abs(e.r - player.r) === 1) {
+        // Pyromancer requires range <= 4 hexes and clear line of sight (never map-wide infinite sniping)
+        const dMage = hexDistance(e.c, e.r, player.c, player.r);
+        if (dMage <= 4 && hasLineOfSight(e.c, e.r, player.c, player.r)) {
+          telegraphs.push({ type: 'fire_circle', targetC: player.c, targetR: player.r });
+          e.actionIntent = { type: 'spell', targetC: player.c, targetR: player.r };
+        }
+      } else if (e.type === 'footman' || e.type === 'brute' || e.type === 'boss') {
+        if (hexDistance(e.c, e.r, player.c, player.r) === 1) {
           telegraphs.push({ type: 'melee_threat', targetC: player.c, targetR: player.r });
           e.actionIntent = { type: 'strike', targetC: player.c, targetR: player.r };
         }
@@ -999,8 +1102,11 @@
 
   // ── Tactical Actions: Turn Resolution Engine ────────────────────────
   function executeTurn() {
-    // 1. Process Enemy Attacks from previous telegraphs
+    if (gameState !== 'PLAY' || player.hp <= 0) return;
+
+    // 1. Process Enemy Attacks from previous telegraphs (abort immediately if player falls)
     for (const e of enemies) {
+      if (gameState !== 'PLAY' || player.hp <= 0) return;
       if (e.hp <= 0 || e.stunned) {
         e.stunned = false;
         continue;
@@ -1008,29 +1114,28 @@
 
       if (e.actionIntent) {
         if (e.actionIntent.type === 'shoot') {
-          // If player is still in the line of fire
-          if ((e.actionIntent.targetC === player.c && e.actionIntent.targetR === player.r) ||
-              (e.r === player.r && Math.sign(player.c - e.c) === Math.sign(e.actionIntent.targetC - e.c)) ||
-              (e.c === player.c && Math.sign(player.r - e.r) === Math.sign(e.actionIntent.targetR - e.r))) {
+          if (e.actionIntent.targetC === player.c && e.actionIntent.targetR === player.r) {
             damagePlayer(1, `${e.name}'s piercing arrow`);
+            if (gameState !== 'PLAY' || player.hp <= 0) return;
             const ppx = tileToPx(player.c, player.r);
             emitParticles(ppx.x, ppx.y, '#2ecc71', 14, 160);
           }
         } else if (e.actionIntent.type === 'spell') {
           if (e.actionIntent.targetC === player.c && e.actionIntent.targetR === player.r) {
             damagePlayer(2, `${e.name}'s molten flame pillar`);
+            if (gameState !== 'PLAY' || player.hp <= 0) return;
             const ppx = tileToPx(player.c, player.r);
             emitParticles(ppx.x, ppx.y, '#9b59b6', 24, 200);
           }
-          // Turn targeted tile into temporary burning lava
           if (grid[e.actionIntent.targetR][e.actionIntent.targetC].type === 0) {
             grid[e.actionIntent.targetR][e.actionIntent.targetC].type = 2;
-            grid[e.actionIntent.targetR][e.actionIntent.targetC].lavaTimer = 2; // reverts in 2 turns
+            grid[e.actionIntent.targetR][e.actionIntent.targetC].lavaTimer = 2;
           }
         } else if (e.actionIntent.type === 'strike') {
-          if (Math.abs(e.c - player.c) + Math.abs(e.r - player.r) === 1) {
+          if (hexDistance(e.c, e.r, player.c, player.r) === 1) {
             const dmg = (e.type === 'brute' || e.type === 'boss') ? 2 : 1;
             damagePlayer(dmg, `${e.name}'s brutal melee strike`);
+            if (gameState !== 'PLAY' || player.hp <= 0) return;
             const ppx = tileToPx(player.c, player.r);
             emitParticles(ppx.x, ppx.y, '#e74c3c', 16, 170);
           }
@@ -1039,49 +1144,57 @@
       e.actionIntent = null;
     }
 
-    // 2. Enemy Movement & Positioning AI
+    if (gameState !== 'PLAY' || player.hp <= 0) return;
+
+    // 2. Hex Enemy Movement & Positioning AI
     for (const e of enemies) {
       if (e.hp <= 0 || e.stunned) continue;
 
-      const dist = Math.abs(player.c - e.c) + Math.abs(player.r - e.r);
+      const dist = hexDistance(e.c, e.r, player.c, player.r);
+      const neighbors = hexNeighbors(e.c, e.r).filter(nb => isPassableForEnemy(nb.c, nb.r));
+      if (neighbors.length === 0) continue;
 
-      // Footman / Brute: Advances toward player
       if (e.type === 'footman' || e.type === 'brute' || e.type === 'boss') {
         if (dist > 1) {
-          const dc = Math.sign(player.c - e.c);
-          const dr = Math.sign(player.r - e.r);
-          let targetC = e.c, targetR = e.r;
-
-          // Try moving horizontally or vertically toward player
-          if (Math.abs(player.c - e.c) >= Math.abs(player.r - e.r) && dc !== 0) {
-            if (isPassableForEnemy(e.c + dc, e.r)) targetC = e.c + dc;
-            else if (dr !== 0 && isPassableForEnemy(e.c, e.r + dr)) targetR = e.r + dr;
-          } else if (dr !== 0) {
-            if (isPassableForEnemy(e.c, e.r + dr)) targetR = e.r + dr;
-            else if (dc !== 0 && isPassableForEnemy(e.c + dc, e.r)) targetC = e.c + dc;
-          }
-
-          if (targetC !== e.c || targetR !== e.r) {
-            e.c = targetC; e.r = targetR;
+          neighbors.sort((a, b) => {
+            const la = grid[a.r][a.c].type === 2 ? 4 : 0;
+            const lb = grid[b.r][b.c].type === 2 ? 4 : 0;
+            return (hexDistance(a.c, a.r, player.c, player.r) + la) - (hexDistance(b.c, b.r, player.c, player.r) + lb);
+          });
+          const best = neighbors[0];
+          if (hexDistance(best.c, best.r, player.c, player.r) <= dist) {
+            e.c = best.c; e.r = best.r;
             e.spring.trigger(0.3);
           }
         }
       } else if (e.type === 'archer') {
-        // Archer tries to keep 3 tiles distance and align on row or col
         if (dist < 2) {
-          // Back up away from player
-          const dc = Math.sign(e.c - player.c);
-          const dr = Math.sign(e.r - player.r);
-          if (dc !== 0 && isPassableForEnemy(e.c + dc, e.r)) e.c += dc;
-          else if (dr !== 0 && isPassableForEnemy(e.c, e.r + dr)) e.r += dr;
+          neighbors.sort((a, b) => hexDistance(b.c, b.r, player.c, player.r) - hexDistance(a.c, a.r, player.c, player.r));
+          e.c = neighbors[0].c; e.r = neighbors[0].r;
           e.spring.trigger(0.2);
         }
+      } else if (e.type === 'mage' && (dist > 4 || !hasLineOfSight(e.c, e.r, player.c, player.r))) {
+        neighbors.sort((a, b) => hexDistance(a.c, a.r, player.c, player.r) - hexDistance(b.c, b.r, player.c, player.r));
+        e.c = neighbors[0].c; e.r = neighbors[0].r;
+        e.spring.trigger(0.2);
+      }
+
+      // Environmental Hazard Check for Enemies standing on Lava!
+      if (grid[e.r][e.c].type === 2) {
+        e.hp -= 1;
+        e.spring.trigger(-0.35);
+        SoundSys.lavaSplash();
+        const ep = tileToPx(e.c, e.r);
+        emitParticles(ep.x, ep.y, '#e67e22', 14, 160);
+        spawnScore(ep.x, ep.y, 'LAVA -1', '#f97316');
+        if (e.hp <= 0) killEnemy(e);
       }
     }
 
     // 3. Environmental Hazard Check for Player (Lava)
     if (grid[player.r][player.c].type === 2) {
       damagePlayer(1, 'Molten lava fissure');
+      if (gameState !== 'PLAY' || player.hp <= 0) return;
       SoundSys.lavaSplash();
       const ppx = tileToPx(player.c, player.r);
       emitParticles(ppx.x, ppx.y, '#e67e22', 20, 180);
@@ -1110,13 +1223,20 @@
       spawnScore(tileToPx(player.c, player.r).x, tileToPx(player.c, player.r).y, 'SPEAR RETURNED!', '#00e5ff');
     }
 
-    // Update Action Button Cooldown Styles
-    updateActionBarUI();
+    // Update Action Button Cooldown & Energy Styles
+    updateHUD();
 
-    // Check Floor Completion (Portal reachable and all enemies defeated or reached exit)
+    // Check Floor Completion (Floor 10 gates exit until Obsidian Overlord is slain!)
     if (grid[player.r][player.c].type === 5) {
-      completeFloor();
-      return;
+      const bossAlive = enemies.some(e => e.type === 'boss' && e.hp > 0);
+      if (bossAlive) {
+        const ep = tileToPx(player.c, player.r);
+        spawnScore(ep.x, ep.y - 16, 'SLAY BOSS FIRST!', '#f43f5e');
+        SoundSys.hurt();
+      } else {
+        completeFloor();
+        return;
+      }
     }
 
     // Refresh enemy action telegraphs for the next turn
@@ -1216,10 +1336,10 @@
       emitParticles(pPos.x, pPos.y, primaryEnemy.color, 16, 180);
       spawnScore(pPos.x, pPos.y, `-${dmg} THRUST`, '#ffd700');
 
-      // Sweeping Cleave Blessing: hits adjacent enemies too
+      // Sweeping Cleave Blessing: hits hex-adjacent enemies too
       if (player.blessings.has('cleave')) {
         for (const e of enemies) {
-          if (e !== primaryEnemy && e.hp > 0 && Math.abs(e.c - player.c) <= 1 && Math.abs(e.r - player.r) <= 1) {
+          if (e !== primaryEnemy && e.hp > 0 && hexDistance(e.c, e.r, player.c, player.r) === 1) {
             e.hp -= 1;
             e.spring.trigger(0.3);
             const ePos = tileToPx(e.c, e.r);
@@ -1243,18 +1363,18 @@
     updateHUD();
   }
 
-  // ── Tactical Ability: Shield Bash ──────────────────────────────────
+  // ── Tactical Ability: Shield Bash (Costs 1 Energy) ─────────────────
   function activateAbility(name) {
     if (gameState !== 'PLAY') return;
 
     if (name === 'bash') {
-      if (player.shieldBashCooldown > 0) return;
+      if (player.shieldBashCooldown > 0 || player.energy < 1) return;
       selectedAbility = (selectedAbility === 'bash') ? null : 'bash';
     } else if (name === 'leap') {
-      if (player.leapCooldown > 0) return;
+      if (player.leapCooldown > 0 || player.energy < 1) return;
       selectedAbility = (selectedAbility === 'leap') ? null : 'leap';
     } else if (name === 'throw') {
-      if (!player.spearEquipped || player.spearCooldown > 0) return;
+      if (!player.spearEquipped || player.spearCooldown > 0 || player.energy < 1) return;
       selectedAbility = (selectedAbility === 'throw') ? null : 'throw';
     }
 
@@ -1262,15 +1382,24 @@
   }
 
   function executeShieldBash(targetEnemy) {
+    player.energy = Math.max(0, player.energy - 1);
     player.shieldBashCooldown = 3;
     selectedAbility = null;
     SoundSys.shieldBash();
     addTrauma(0.45);
 
-    const dc = targetEnemy.c - player.c;
-    const dr = targetEnemy.r - player.r;
-    const destC = targetEnemy.c + dc;
-    const destR = targetEnemy.r + dr;
+    const pFrom = tileToPx(player.c, player.r);
+    const eFrom = tileToPx(targetEnemy.c, targetEnemy.r);
+    const kbDir = hexNeighbors(targetEnemy.c, targetEnemy.r)
+      .concat([{ c: -1, r: -1 }])
+      .map(n => {
+        const np = tileToPx(n.c, n.r);
+        const dot = (np.x - eFrom.x) * (eFrom.x - pFrom.x) + (np.y - eFrom.y) * (eFrom.y - pFrom.y);
+        return { n, dot };
+      })
+      .sort((a, b) => b.dot - a.dot)[0]?.n;
+    const destC = kbDir && kbDir.c >= 0 ? kbDir.c : -1;
+    const destR = kbDir && kbDir.r >= 0 ? kbDir.r : -1;
 
     // Check Destination
     if (destC < 0 || destC >= COLS || destR < 0 || destR >= ROWS || grid[destR][destC].type === 1) {
@@ -1312,8 +1441,9 @@
     executeTurn();
   }
 
-  // ── Tactical Ability: Leap Slam ────────────────────────────────────
+  // ── Tactical Ability: Leap Slam (Costs 1 Energy) ───────────────────
   function executeLeap(destC, destR) {
+    player.energy = Math.max(0, player.energy - 1);
     player.leapCooldown = 4;
     selectedAbility = null;
     SoundSys.leap();
@@ -1325,10 +1455,10 @@
     const pos = tileToPx(destC, destR);
     emitParticles(pos.x, pos.y, '#ffd700', 30, 240);
 
-    // Titan Leap Blessing deals 2 damage to all adjacent enemies
+    // Titan Leap Blessing deals 2 damage to all hex-adjacent enemies
     const leapDmg = player.blessings.has('quake_leap') ? 2 : 1;
     for (const e of enemies) {
-      if (e.hp > 0 && Math.abs(e.c - destC) <= 1 && Math.abs(e.r - destR) <= 1) {
+      if (e.hp > 0 && hexDistance(e.c, e.r, destC, destR) <= 1) {
         e.hp -= leapDmg;
         e.stunned = true;
         e.spring.trigger(0.4);
@@ -1342,8 +1472,9 @@
     executeTurn();
   }
 
-  // ── Tactical Ability: Spear Throw ──────────────────────────────────
+  // ── Tactical Ability: Spear Throw (Costs 1 Energy) ─────────────────
   function executeSpearThrow(targetC, targetR) {
+    player.energy = Math.max(0, player.energy - 1);
     player.spearEquipped = false;
     player.spearCooldown = 2;
     player.thrownSpear = { c: targetC, r: targetR };
@@ -1370,13 +1501,17 @@
   function playerWaitTurn() {
     if (gameState !== 'PLAY') return;
     selectedAbility = null;
+    if (player.energy < player.maxEnergy) player.energy++;
     SoundSys.step();
-    spawnScore(tileToPx(player.c, player.r).x, tileToPx(player.c, player.r).y, 'STEADY GUARD', '#95a5a6');
+    const wp = tileToPx(player.c, player.r);
+    spawnScore(wp.x, wp.y, '+1 ENERGY GUARD', '#38bdf8');
+    updateHUD();
     executeTurn();
   }
 
   function killEnemy(e) {
     e.hp = 0;
+    if (player.energy < player.maxEnergy) player.energy++;
     const pts = e.type === 'boss' ? 500 : (e.type === 'brute' ? 120 : 60);
     score += pts;
     const pos = tileToPx(e.c, e.r);
@@ -1445,24 +1580,31 @@
     document.getElementById('victoryModal').classList.add('hidden');
     floorNumber++;
     score += 200;
-    // Restore 1 HP upon floor descent
     if (player.hp < player.maxHp) player.hp++;
+    player.energy = player.maxEnergy;
     generateFloor(floorNumber);
     gameState = 'PLAY';
     window.NexoraSDK?.gameplayStart?.();
     updateHUD();
   };
 
-  // ── Altar Blessing System ──────────────────────────────────────────
+  // ── Altar Blessing System (Safe 7th+ Altar Restoration Fallback) ────
   function openAltar() {
     SoundSys.altar();
     gameState = 'ALTAR';
     const container = document.getElementById('altar-choices');
     container.innerHTML = '';
 
-    // Pick 3 random blessings not yet owned
     const available = ALL_BLESSINGS.filter(b => !player.blessings.has(b.id));
-    const choices = available.sort(() => 0.5 - Math.random()).slice(0, 3);
+    let choices = available.sort(() => 0.5 - Math.random()).slice(0, 3);
+    if (choices.length === 0) {
+      choices = [{
+        id: 'olympian_restoration',
+        name: 'Olympian Restoration',
+        svg: '<svg viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="#34d399" stroke-width="2"><path d="M14 4v20M4 14h20" stroke-linecap="round"/></svg>',
+        desc: 'All blessings mastered! Restore +2 HP, full Energy & +300 Valor.'
+      }];
+    }
 
     choices.forEach(b => {
       const card = document.createElement('div');
@@ -1480,10 +1622,16 @@
   }
 
   function chooseBlessing(id) {
-    player.blessings.add(id);
-    if (id === 'armor') {
-      player.maxHp += 2;
-      player.hp = player.maxHp;
+    if (id === 'olympian_restoration') {
+      player.hp = Math.min(player.maxHp, player.hp + 2);
+      player.energy = player.maxEnergy;
+      score += 300;
+    } else {
+      player.blessings.add(id);
+      if (id === 'armor') {
+        player.maxHp += 2;
+        player.hp = player.maxHp;
+      }
     }
     SoundSys.heal();
     document.getElementById('altarModal').classList.add('hidden');
@@ -1497,6 +1645,13 @@
     document.getElementById('floor-disp').innerText = `Floor ${floorNumber}`;
     document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
     document.getElementById('hp-text').innerText = `${player.hp}/${player.maxHp}`;
+    const pipsEl = document.getElementById('energy-pips');
+    if (pipsEl) {
+      const pips = pipsEl.querySelectorAll('.pip');
+      pips.forEach((pip, idx) => {
+        pip.classList.toggle('active', idx < player.energy);
+      });
+    }
     updateActionBarUI();
   }
 
@@ -1505,9 +1660,9 @@
     const leapBtn = document.getElementById('btn-leap');
     const throwBtn = document.getElementById('btn-throw');
 
-    bashBtn.className = 'ability-btn' + (selectedAbility === 'bash' ? ' active' : '') + (player.shieldBashCooldown > 0 ? ' on-cooldown' : '');
-    leapBtn.className = 'ability-btn' + (selectedAbility === 'leap' ? ' active' : '') + (player.leapCooldown > 0 ? ' on-cooldown' : '');
-    throwBtn.className = 'ability-btn' + (selectedAbility === 'throw' ? ' active' : '') + (!player.spearEquipped || player.spearCooldown > 0 ? ' on-cooldown' : '');
+    bashBtn.className = 'ability-btn' + (selectedAbility === 'bash' ? ' active' : '') + ((player.shieldBashCooldown > 0 || player.energy < 1) ? ' on-cooldown' : '');
+    leapBtn.className = 'ability-btn' + (selectedAbility === 'leap' ? ' active' : '') + ((player.leapCooldown > 0 || player.energy < 1) ? ' on-cooldown' : '');
+    throwBtn.className = 'ability-btn' + (selectedAbility === 'throw' ? ' active' : '') + ((!player.spearEquipped || player.spearCooldown > 0 || player.energy < 1) ? ' on-cooldown' : '');
   }
 
   // ── Input Handling (Desktop Keyboard & Mouse + Mobile Touch) ────────
@@ -1534,6 +1689,10 @@
         return;
       }
     }
+    if (gameState === 'ALTAR') {
+      if (e.code === 'Escape') chooseBlessing('olympian_restoration');
+      return;
+    }
 
     if (gameState !== 'PLAY') return;
 
@@ -1546,13 +1705,13 @@
     else if (e.code === 'Digit3' || e.code === 'KeyR') activateAbility('throw');
     else if (e.code === 'Space' || e.code === 'Period' || e.code === 'Numpad5') playerWaitTurn();
     else if (e.code === 'Escape') { selectedAbility = null; updateActionBarUI(); }
-  });
+  }, _crSigOpts);
 
   window.mobileDirection = function(dc, dr) {
     tryMoveOrThrust(dc, dr);
   };
 
-  // Mouse & Touch Tile Selection
+  // Mouse & Touch Hex Tile Selection
   canvas.addEventListener('pointerdown', (e) => {
     initAudio();
     if (gameState !== 'PLAY') return;
@@ -1571,35 +1730,32 @@
     const tile = pxToTile(mouseX, mouseY);
     if (!tile) return;
 
-    // Handle Selected Abilities on clicked tile
+    const dHex = hexDistance(player.c, player.r, tile.c, tile.r);
+
+    // Handle Selected Abilities on clicked hex tile
     if (selectedAbility === 'bash') {
       const enemy = enemies.find(en => en.hp > 0 && en.c === tile.c && en.r === tile.r);
-      if (enemy && Math.abs(enemy.c - player.c) + Math.abs(enemy.r - player.r) === 1) {
+      if (enemy && dHex === 1) {
         executeShieldBash(enemy);
         return;
       }
     } else if (selectedAbility === 'leap') {
-      // Leap within 2-3 tiles range, tile must be empty or lava
-      const dist = Math.abs(tile.c - player.c) + Math.abs(tile.r - player.r);
-      if (dist >= 2 && dist <= 3 && grid[tile.r][tile.c].type !== 1 && !enemies.some(en => en.hp > 0 && en.c === tile.c && en.r === tile.r)) {
+      if (dHex >= 2 && dHex <= 3 && grid[tile.r][tile.c].type !== 1 && !enemies.some(en => en.hp > 0 && en.c === tile.c && en.r === tile.r)) {
         executeLeap(tile.c, tile.r);
         return;
       }
     } else if (selectedAbility === 'throw') {
-      // Straight line up to 4 tiles
-      if ((tile.c === player.c || tile.r === player.r) && (Math.abs(tile.c - player.c) + Math.abs(tile.r - player.r) <= 4)) {
+      if (dHex >= 1 && dHex <= 4 && hasLineOfSight(player.c, player.r, tile.c, tile.r)) {
         executeSpearThrow(tile.c, tile.r);
         return;
       }
     }
 
-    // Direct movement / melee thrust on adjacent tile click
-    const dc = tile.c - player.c;
-    const dr = tile.r - player.r;
-    if (Math.abs(dc) + Math.abs(dr) === 1) {
-      tryMoveOrThrust(dc, dr);
+    // Direct movement / melee thrust on any of the 6 adjacent hex neighbors
+    if (dHex === 1) {
+      tryMoveOrThrust(tile.c - player.c, tile.r - player.r);
     }
-  });
+  }, _crSigOpts);
 
   window.startGame = function() {
     if (!IS_PREVIEW) initAudio();
@@ -1611,6 +1767,7 @@
 
     score = 0; comboStreak = 0; floorNumber = 1;
     player.hp = 5; player.maxHp = 5;
+    player.energy = player.maxEnergy;
     player.blessings.clear();
     player.shieldBashCooldown = 0; player.leapCooldown = 0; player.spearCooldown = 0;
 
@@ -1626,9 +1783,10 @@
     off.width = GW;
     off.height = GH;
     const oc = off.getContext('2d');
+    const { hexR, gridX, gridY, totalW, totalH, hexW } = getHexMetrics();
 
     // Sunlit warm sandstone & travertine colosseum courtyard
-    const bgGrad = oc.createRadialGradient(GW * 0.5, GH * 0.44, 60, GW * 0.5, GH * 0.5, GW * 0.72);
+    const bgGrad = oc.createRadialGradient(GW * 0.5, GH * 0.44, 60, GW * 0.5, GH * 0.5, Math.max(GW, GH) * 0.72);
     bgGrad.addColorStop(0, '#4f402e');
     bgGrad.addColorStop(0.55, '#3b2e21');
     bgGrad.addColorStop(1, '#261d15');
@@ -1642,55 +1800,40 @@
       oc.fillRect(x, GH - 48, 36, 42);
     }
 
-    // Sandstone colosseum arena border & bevel curb
-    const bw = COLS * TILE_W, bh = ROWS * TILE_H;
+    // Sandstone colosseum arena frame around hex board
+    const frameX = gridX - hexW * 0.5 - 12;
+    const frameY = gridY - hexR - 12;
+    const frameW = totalW + 24;
+    const frameH = totalH + 24;
     oc.fillStyle = 'rgba(15, 10, 5, 0.38)';
-    oc.fillRect(GRID_X - 14, GRID_Y - 10, bw + 34, bh + 30);
-
-    oc.fillStyle = '#786248';
-    oc.fillRect(GRID_X - 16, GRID_Y - 16, bw + 32, bh + 32);
+    oc.fillRect(frameX + 4, frameY + 6, frameW, frameH);
+    oc.fillStyle = '#5c4b37';
+    oc.fillRect(frameX, frameY, frameW, frameH);
     oc.strokeStyle = '#d4a017';
     oc.lineWidth = 2.5;
-    oc.strokeRect(GRID_X - 16, GRID_Y - 16, bw + 32, bh + 32);
+    oc.strokeRect(frameX, frameY, frameW, frameH);
 
-    // Sunlit travertine & sandstone checkerboard slabs with chiseled bevels & mineral veins
+    // Genuine Pointy-Top Axial Hexagon Travertine & Limestone Flagstones
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        const x = GRID_X + c * TILE_W;
-        const y = GRID_Y + r * TILE_H;
-        const isOdd = (c + r) % 2 === 1;
-        oc.fillStyle = isOdd ? '#d9cbb3' : '#e6dac4';
-        oc.fillRect(x + 1, y + 1, TILE_W - 2, TILE_H - 2);
-        // Subtle travertine mineral vein accent (cached once)
-        if ((r * 5 + c * 3) % 4 === 0) {
-          oc.strokeStyle = isOdd ? 'rgba(130, 108, 80, 0.16)' : 'rgba(155, 132, 102, 0.14)';
-          oc.lineWidth = 1;
-          oc.beginPath();
-          oc.moveTo(x + 8, y + TILE_H - 12);
-          oc.lineTo(x + TILE_W * 0.55, y + TILE_H * 0.48);
-          oc.lineTo(x + TILE_W - 10, y + 12);
-          oc.stroke();
-        }
-        // Chiseled sunlit top-left bevel & bottom-right stone edge + corner notch
-        oc.fillStyle = 'rgba(255, 250, 240, 0.48)';
-        oc.fillRect(x + 1, y + 1, TILE_W - 2, 2);
-        oc.fillRect(x + 1, y + 1, 2, TILE_H - 2);
-        oc.fillStyle = 'rgba(92, 74, 52, 0.38)';
-        oc.fillRect(x + 1, y + TILE_H - 3, TILE_W - 2, 2);
-        oc.fillRect(x + TILE_W - 3, y + 1, 2, TILE_H - 2);
-        oc.fillStyle = 'rgba(54, 40, 26, 0.22)';
-        oc.fillRect(x + 2, y + 2, 3, 3);
+        const pt = tileToPx(c, r);
+        const shadeIdx = (c + r * 2) % 3;
+        oc.fillStyle = shadeIdx === 0 ? '#e6dac4' : (shadeIdx === 1 ? '#dccfb6' : '#d2c2a7');
+        drawHexPath(oc, pt.x, pt.y, hexR - 1.5);
+        oc.fill();
+        oc.strokeStyle = 'rgba(92, 74, 52, 0.52)';
+        oc.lineWidth = 1.6;
+        oc.stroke();
+        // Subtle sunlit inner hex bevel rim
+        oc.strokeStyle = 'rgba(255, 250, 240, 0.35)';
+        oc.lineWidth = 1;
+        drawHexPath(oc, pt.x, pt.y, hexR - 4);
+        oc.stroke();
       }
     }
 
     // Bronze Greco-Roman corner medallions
-    const corners = [
-      [GRID_X - 16, GRID_Y - 16],
-      [GRID_X + bw + 16, GRID_Y - 16],
-      [GRID_X - 16, GRID_Y + bh + 16],
-      [GRID_X + bw + 16, GRID_Y + bh + 16]
-    ];
-    corners.forEach(([cx, cy]) => {
+    [[frameX, frameY], [frameX + frameW, frameY], [frameX, frameY + frameH], [frameX + frameW, frameY + frameH]].forEach(([cx, cy]) => {
       oc.fillStyle = '#b45309';
       oc.beginPath(); oc.arc(cx, cy, 7, 0, Math.PI * 2); oc.fill();
       oc.fillStyle = '#fbbf24';
@@ -1706,8 +1849,8 @@
     ctx.clearRect(0, 0, GW, GH);
 
     ctx.save();
-    // Trauma-Squared Camera Shake Matrix (tracked for inverse pointer unprojection)
-    if (screenTrauma > 0) {
+    const reduceMotion = Boolean(window.NexoraSDK?.prefersReducedMotion);
+    if (screenTrauma > 0 && !reduceMotion) {
       const shakeMag = screenTrauma * screenTrauma * 22;
       lastShakeX = (cosmeticRand() - 0.5) * shakeMag;
       lastShakeY = (cosmeticRand() - 0.5) * shakeMag;
@@ -1720,134 +1863,139 @@
       NexoraSDK.juice.setShakeTransform(lastShakeX, lastShakeY);
     }
 
-    // 1. Cached Sunlit Marble & Sandstone Colosseum Backdrop
+    // 1. Cached Sunlit Marble & Hex Colosseum Backdrop
     ctx.drawImage(getArenaCache(), 0, 0);
 
     const nowTime = performance.now() * 0.003;
+    const { hexR } = getHexMetrics();
 
-    // 2. Render Dynamic Tile Hazards & Interactive Architecture
+    // 2. Render Dynamic Hex Tile Hazards & Interactive Architecture
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        const x = GRID_X + c * TILE_W;
-        const y = GRID_Y + r * TILE_H;
-        const cx = x + TILE_W * 0.5;
-        const cy = y + TILE_H * 0.5;
+        const pt = tileToPx(c, r);
+        const cx = pt.x, cy = pt.y;
         const cell = grid[r][c];
 
         if (cell.type === 1) {
-          // Carved Fluted Granite Doric Pillar
+          // Carved Fluted Granite Doric Pillar inside Hex Tile
           ctx.fillStyle = 'rgba(42, 32, 20, 0.38)';
-          ctx.fillRect(x + 9, y + 10, TILE_W - 14, TILE_H - 12);
+          drawHexPath(ctx, cx + 2, cy + 3, hexR - 5);
+          ctx.fill();
           ctx.fillStyle = '#8b8070';
-          ctx.fillRect(x + 8, y + 6, TILE_W - 16, TILE_H - 12);
+          drawHexPath(ctx, cx, cy, hexR - 6);
+          ctx.fill();
           ctx.fillStyle = '#b9ad99';
-          ctx.fillRect(x + 11, y + 8, TILE_W - 22, TILE_H - 18);
+          drawHexPath(ctx, cx, cy - 2, hexR - 11);
+          ctx.fill();
           ctx.strokeStyle = '#5c5244';
           ctx.lineWidth = 1.5;
-          ctx.strokeRect(x + 8, y + 6, TILE_W - 16, TILE_H - 12);
+          drawHexPath(ctx, cx, cy, hexR - 6);
+          ctx.stroke();
           ctx.fillStyle = '#d4a017';
-          ctx.fillRect(cx - 10, cy - 3, 20, 5);
+          ctx.fillRect(cx - 9, cy - 3, 18, 4);
         } else if (cell.type === 2) {
-          // Bubbling Molten Magma Fissure with glowing ember rim shimmer
+          // Bubbling Molten Magma Hex Fissure
           const lavaPulse = Math.sin(nowTime * 4 + c * 2 + r * 3) * 0.2 + 0.8;
-          ctx.fillStyle = `rgba(249, 115, 22, ${0.22 * lavaPulse})`;
-          ctx.fillRect(x - 1, y - 1, TILE_W + 2, TILE_H + 2);
           ctx.fillStyle = '#450a0a';
-          ctx.fillRect(x + 2, y + 2, TILE_W - 4, TILE_H - 4);
-          ctx.strokeStyle = `rgba(251, 146, 60, ${0.65 * lavaPulse})`;
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(x + 3, y + 3, TILE_W - 6, TILE_H - 6);
+          drawHexPath(ctx, cx, cy, hexR - 2);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(251, 146, 60, ${0.75 * lavaPulse})`;
+          ctx.lineWidth = 2;
+          drawHexPath(ctx, cx, cy, hexR - 3);
+          ctx.stroke();
           ctx.fillStyle = `rgba(234, 88, 12, ${lavaPulse})`;
-          ctx.fillRect(x + 7, y + 6, TILE_W - 14, TILE_H - 12);
+          drawHexPath(ctx, cx, cy, hexR - 8);
+          ctx.fill();
           ctx.fillStyle = '#fde047';
           ctx.beginPath();
-          ctx.arc(cx + Math.sin(nowTime * 5 + c) * 6, cy, 7 * lavaPulse, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
-          ctx.beginPath();
-          ctx.arc(cx - 7 + Math.cos(nowTime * 4 + r) * 3, cy - 6, 2.2, 0, Math.PI * 2);
+          ctx.arc(cx + Math.sin(nowTime * 5 + c) * 5, cy, 6 * lavaPulse, 0, Math.PI * 2);
           ctx.fill();
         } else if (cell.type === 3) {
-          // Bespoke Vector Marble Doric Altar & Sapphire Brazier
-          ctx.fillStyle = 'rgba(14, 165, 233, 0.18)';
-          ctx.fillRect(x + 3, y + 3, TILE_W - 6, TILE_H - 6);
+          // Marble Doric Altar & Sapphire Brazier
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.2)';
+          drawHexPath(ctx, cx, cy, hexR - 3);
+          ctx.fill();
           ctx.fillStyle = '#f8fafc';
           ctx.strokeStyle = '#0284c7';
           ctx.lineWidth = 1.5;
-          ctx.fillRect(cx - 16, cy + 4, 32, 8);
-          ctx.strokeRect(cx - 16, cy + 4, 32, 8);
+          ctx.fillRect(cx - 14, cy + 4, 28, 7);
+          ctx.strokeRect(cx - 14, cy + 4, 28, 7);
           ctx.fillStyle = '#e2e8f0';
-          ctx.fillRect(cx - 11, cy - 6, 22, 10);
-          ctx.strokeRect(cx - 11, cy - 6, 22, 10);
+          ctx.fillRect(cx - 10, cy - 5, 20, 9);
+          ctx.strokeRect(cx - 10, cy - 5, 20, 9);
           const fPulse = Math.sin(nowTime * 5) * 2;
           ctx.fillStyle = '#38bdf8';
           ctx.beginPath();
-          ctx.arc(cx, cy - 11, 6 + fPulse * 0.3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#e0f2fe';
-          ctx.beginPath();
-          ctx.arc(cx, cy - 12, 3, 0, Math.PI * 2);
+          ctx.arc(cx, cy - 10, 5.5 + fPulse * 0.3, 0, Math.PI * 2);
           ctx.fill();
         } else if (cell.type === 4) {
-          // Banded Oak & Gold War Chest (Vector)
-          ctx.fillStyle = 'rgba(42, 32, 20, 0.3)';
-          ctx.beginPath();
-          ctx.ellipse(cx, cy + 12, 16, 5, 0, 0, Math.PI * 2);
-          ctx.fill();
+          // Banded Oak & Gold War Chest
           ctx.fillStyle = '#78350f';
           ctx.strokeStyle = '#fbbf24';
           ctx.lineWidth = 1.8;
-          ctx.fillRect(cx - 14, cy - 8, 28, 18);
-          ctx.strokeRect(cx - 14, cy - 8, 28, 18);
-          ctx.fillStyle = '#92400e';
-          ctx.fillRect(cx - 15, cy - 11, 30, 6);
-          ctx.strokeRect(cx - 15, cy - 11, 30, 6);
+          ctx.fillRect(cx - 13, cy - 7, 26, 16);
+          ctx.strokeRect(cx - 13, cy - 7, 26, 16);
           ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(cx - 3, cy - 4, 6, 6);
+          ctx.fillRect(cx - 3, cy - 3, 6, 5);
         } else if (cell.type === 5) {
-          // Carved Emerald Spiral Descent Stairwell (Vector)
+          // Carved Emerald Hex Descent Portal
           const portalPulse = Math.sin(nowTime * 6) * 0.25 + 0.75;
           ctx.fillStyle = '#064e3b';
-          ctx.fillRect(x + 4, y + 4, TILE_W - 8, TILE_H - 8);
+          drawHexPath(ctx, cx, cy, hexR - 3);
+          ctx.fill();
           ctx.strokeStyle = '#34d399';
           ctx.lineWidth = 2.5;
-          ctx.strokeRect(x + 6, y + 6, TILE_W - 12, TILE_H - 12);
+          drawHexPath(ctx, cx, cy, hexR - 4);
+          ctx.stroke();
           for (let ring = 0; ring < 3; ring++) {
             ctx.strokeStyle = ring === 0 ? '#a7f3d0' : '#10b981';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.arc(cx, cy, (14 - ring * 4) * (0.9 + portalPulse * 0.1), nowTime * (ring % 2 ? -1 : 1), nowTime * (ring % 2 ? -1 : 1) + Math.PI * 1.4);
+            ctx.arc(cx, cy, (13 - ring * 3.8) * (0.9 + portalPulse * 0.1), nowTime * (ring % 2 ? -1 : 1), nowTime * (ring % 2 ? -1 : 1) + Math.PI * 1.4);
             ctx.stroke();
           }
         }
       }
     }
 
-    // 3. Render Ability Targeting Guides
+    // 3. Render Hex Ability Targeting Guides
     if (selectedAbility === 'bash') {
-      // Highlight adjacent enemies
       enemies.forEach(e => {
-        if (e.hp > 0 && Math.abs(e.c - player.c) + Math.abs(e.r - player.r) === 1) {
+        if (e.hp > 0 && hexDistance(e.c, e.r, player.c, player.r) === 1) {
           const pos = tileToPx(e.c, e.r);
           ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 3;
-          ctx.strokeRect(pos.x - TILE_W/2 + 3, pos.y - TILE_H/2 + 3, TILE_W - 6, TILE_H - 6);
+          drawHexPath(ctx, pos.x, pos.y, hexR - 3);
+          ctx.stroke();
         }
       });
     } else if (selectedAbility === 'leap') {
-      // Highlight valid landing tiles 2-3 range
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const dist = Math.abs(c - player.c) + Math.abs(r - player.r);
+          const dist = hexDistance(c, r, player.c, player.r);
           if (dist >= 2 && dist <= 3 && grid[r][c].type !== 1 && !enemies.some(en => en.hp > 0 && en.c === c && en.r === r)) {
             const pos = tileToPx(c, r);
-            ctx.fillStyle = 'rgba(255, 215, 0, 0.25)';
-            ctx.fillRect(pos.x - TILE_W/2 + 2, pos.y - TILE_H/2 + 2, TILE_W - 4, TILE_H - 4);
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.28)';
+            drawHexPath(ctx, pos.x, pos.y, hexR - 3);
+            ctx.fill();
+          }
+        }
+      }
+    } else if (selectedAbility === 'throw') {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const dist = hexDistance(c, r, player.c, player.r);
+          if (dist >= 1 && dist <= 4 && hasLineOfSight(player.c, player.r, c, r)) {
+            const pos = tileToPx(c, r);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            ctx.lineWidth = 1.5;
+            drawHexPath(ctx, pos.x, pos.y, hexR - 4);
+            ctx.stroke();
           }
         }
       }
     }
 
-    // 4. Render Enemy Telegraphs (Archer laser beams & Mage circles)
+    // 4. Render Enemy Telegraphs (Archer laser beams, Mage circles, Melee Hex alerts)
     telegraphs.forEach(t => {
       if (t.type === 'laser') {
         const p1 = tileToPx(t.startC, t.startR);
@@ -1861,14 +2009,15 @@
         const p = tileToPx(t.targetC, t.targetR);
         ctx.strokeStyle = '#e74c3c';
         ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.x, p.y, hexR * 0.65, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = 'rgba(231, 76, 60, 0.25)';
         ctx.fill();
       } else if (t.type === 'melee_threat') {
         const p = tileToPx(t.targetC, t.targetR);
         ctx.strokeStyle = '#e74c3c';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(p.x - TILE_W/2 + 6, p.y - TILE_H/2 + 6, TILE_W - 12, TILE_H - 12);
+        ctx.lineWidth = 2.5;
+        drawHexPath(ctx, p.x, p.y, hexR - 5);
+        ctx.stroke();
       }
     });
 

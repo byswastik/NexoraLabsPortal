@@ -192,11 +192,12 @@
     text-align: left;
   }
   @media (max-width: 520px), (max-height: 450px) {
-    #ui-hud { top: 6px; }
-    .hud-scoreboard { padding: 4px 12px; gap: 8px; }
-    .player-tag { font-size: 10px; }
-    .score-digit { font-size: 15px; }
-    .rally-counter { font-size: 9px; }
+    #ui-hud { top: 4px; width: 96%; }
+    .hud-scoreboard { padding: 3px 10px; gap: 6px; }
+    .player-tag { font-size: 9px; }
+    .score-digit { font-size: 13px; }
+    .rally-counter { font-size: 8px; }
+    .deskmate-badge { font-size: 9px; padding: 2px 8px; margin-top: 3px; }
     .modal-overlay { padding: 8px; }
     .court-box { padding: 10px 14px; border-radius: 14px; max-height: calc(100vh - 12px); overflow-y: auto; }
     .court-title { font-size: 20px; margin-bottom: 2px; }
@@ -225,8 +226,9 @@
   }
   .deskmate-badge.visible { display: inline-block; }
   body.preview-mode #ui-hud,
-  body.preview-mode .modal-overlay {
-    display: none !important;
+  body.preview-mode .modal-overlay,
+  body.preview-mode .modal-overlay.active {
+    display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -266,8 +268,8 @@
       </div>
 
       <div class="controls-guide" id="guide-text">
-        <strong>P1 (Near):</strong> [A/D] Move Left/Right &bull; [W/S] Topspin / Slice &bull; Mouse / Touch Drag<br>
-        <strong>Solo AI:</strong> Parabolic 3D ball physics with net clearance, spin curving, and smash kill-shots.
+        <strong>P1 (Near):</strong> [A/D] Move Left/Right &bull; [W] Topspin &bull; [S] Slice &bull; [Q] High Lob &bull; Mouse / Touch<br>
+        <strong>Match Rules:</strong> Singles sideline Out-calls, altitude window returns, and net-clearing parabolic smashes.
       </div>
 
       <button class="court-btn" id="btn-start">SERVE BALL</button>
@@ -315,25 +317,19 @@ function resetChallengeSeedIfPresent() {
  */
 
 // ── 1. Safe Persistence ───────────────────────────────────────────────
+const _stMemStore = new Map();
 const store = {
   get(key, fallback) {
     if (window.NexoraSDK && NexoraSDK.storage) {
       try { return NexoraSDK.storage.get(key, fallback); } catch (_) {}
     }
-    try {
-      const item = localStorage.getItem('retro_tennis_' + key);
-      return item !== null ? JSON.parse(item) : fallback;
-    } catch (_) {
-      return fallback;
-    }
+    return _stMemStore.has(key) ? _stMemStore.get(key) : fallback;
   },
   set(key, val) {
+    _stMemStore.set(key, val);
     if (window.NexoraSDK && NexoraSDK.storage) {
       try { NexoraSDK.storage.set(key, val); } catch (_) {}
     }
-    try {
-      localStorage.setItem('retro_tennis_' + key, JSON.stringify(val));
-    } catch (_) {}
   }
 };
 
@@ -348,7 +344,7 @@ let lastShakeX = 0, lastShakeY = 0;
 
 function resize() {
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
     width = m.width;
     height = m.height;
   } else {
@@ -418,10 +414,25 @@ function screenZValid(sx, sy) {
   return sx >= -200 && sx <= width + 200 && sy >= -200 && sy <= height + 200;
 }
 
-// ── 3. Web Audio Synthesis (Racket Pops, Bounces, Crowd Cheers) ────────
+// ── 3. Web Audio Synthesis (Racket Pops, Bounces, Cached Crowd Cheers) ─
 let audioCtx = null;
 let masterGain = null;
-let isMuted = false;
+let _cheerNoiseBuf = null;
+let _cheerNoiseCtx = null;
+let isMuted = Boolean(window.NexoraSDK?.isMuted);
+
+function getCheerNoiseBuffer(ctx) {
+  if (_cheerNoiseBuf && _cheerNoiseCtx === ctx) return _cheerNoiseBuf;
+  _cheerNoiseCtx = ctx;
+  const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * 0.8));
+  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const out = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    out[i] = cosmeticRand() * 2 - 1;
+  }
+  _cheerNoiseBuf = noiseBuffer;
+  return noiseBuffer;
+}
 
 function initAudio() {
   if (!audioCtx) {
@@ -456,6 +467,10 @@ function setMute(muted) {
   isMuted = !!muted;
   if (masterGain && audioCtx) {
     masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.04);
+  }
+  if (audioCtx) {
+    if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+    else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   }
   if (window.NexoraSDK && NexoraSDK.audio && NexoraSDK.audio.setMuted) {
     NexoraSDK.audio.setMuted(isMuted);
@@ -541,16 +556,9 @@ function playSound(type, extra = 0) {
       osc.start(t);
       osc.stop(t + 0.18);
     } else if (type === 'cheer') {
-      // Procedural stadium crowd roar (bandpassed noise)
-      const bufferSize = audioCtx.sampleRate * 0.8;
-      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const out = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        out[i] = cosmeticRand() * 2 - 1;
-      }
-
+      // Cached procedural stadium crowd roar (zero per-point buffer allocation)
       const noise = audioCtx.createBufferSource();
-      noise.buffer = noiseBuffer;
+      noise.buffer = getCheerNoiseBuffer(audioCtx);
 
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'bandpass';
@@ -583,7 +591,9 @@ const COURT_SURFACES = {
 };
 let gameState = 'START';    // 'START' | 'PLAYING' | 'POINT_OVER' | 'GAMEOVER'
 let roundState = 'LIVE';    // 'LIVE' | 'POINT_OVER' (prevents 60Hz multi-point spam during serve pause)
-let serveDelayTimer = 0;
+let lastPointWinner = 'p1';
+let aiAimOffset = 0;
+let aiReactPos = 0;
 let nextServeTowardsP2 = true;
 
 let p1Score = 0;
@@ -969,12 +979,14 @@ function updatePhysics(dt) {
   if (keys['KeyD']) player1.x += player1.speed * dt;
   player1.x = Math.max(-TRAMLINE_X - 40, Math.min(TRAMLINE_X + 40, player1.x));
 
-  // Player 1 Spin modifier
-  if (keys['KeyW']) player1.spin = 1.0;  // Topspin
-  else if (keys['KeyS']) player1.spin = -1.0; // Slice
+  // Player 1 Spin & Shot Style modifier (Topspin W, Slice S, High Lob Q)
+  const isLob = Boolean(keys['KeyQ']);
+  if (keys['KeyW']) player1.spin = 1.0;       // Heavy Topspin
+  else if (keys['KeyS']) player1.spin = -1.0; // Defensive Slice
+  else if (isLob) player1.spin = -0.35;       // High Clearing Lob
   else player1.spin = 0;
 
-  // 2. Player 2 Movement (AI or Local Player 2)
+  // 2. Player 2 Movement (Human-curve AI or Local Player 2)
   if (gameMode === '2p') {
     if (keys['ArrowLeft']) player2.x -= player2.speed * dt;
     if (keys['ArrowRight']) player2.x += player2.speed * dt;
@@ -984,26 +996,27 @@ function updatePhysics(dt) {
     else if (keys['ArrowDown']) player2.spin = -1.0;
     else player2.spin = 0;
   } else {
-    // Solo AI Logic (Novice vs Pro)
-    const aiTargetX = ball.x + (gameMode === 'ai_novice' ? Math.sin(ball.z * 0.01) * 35 : 0);
-    const aiSpeed = gameMode === 'ai_novice' ? 380 : 490;
+    // Realistic human-reaction AI curve (finite speed + subtle misread offset)
+    const isPro = gameMode === 'ai_pro';
+    const rawTarget = ball.vz > 0
+      ? (ball.x + (isPro ? aiAimOffset * 0.42 : Math.sin(ball.z * 0.01) * 42 + aiAimOffset))
+      : 0;
+    aiReactPos += (rawTarget - aiReactPos) * Math.min(1, dt * (isPro ? 6.5 : 4.2));
+    const aiSpeed = isPro ? 430 : 350;
 
-    if (ball.vz > 0) { // Ball heading toward AI
-      if (player2.x < aiTargetX - 12) player2.x += aiSpeed * dt;
-      else if (player2.x > aiTargetX + 12) player2.x -= aiSpeed * dt;
+    if (ball.vz > 0) {
+      if (player2.x < aiReactPos - 14) player2.x += aiSpeed * dt;
+      else if (player2.x > aiReactPos + 14) player2.x -= aiSpeed * dt;
     } else {
-      // Re-center
-      if (player2.x < -10) player2.x += aiSpeed * 0.6 * dt;
-      else if (player2.x > 10) player2.x -= aiSpeed * 0.6 * dt;
+      if (player2.x < -12) player2.x += aiSpeed * 0.55 * dt;
+      else if (player2.x > 12) player2.x -= aiSpeed * 0.55 * dt;
     }
     player2.x = Math.max(-TRAMLINE_X - 20, Math.min(TRAMLINE_X + 20, player2.x));
-    player2.spin = gameMode === 'ai_pro' && Math.random() < 0.4 ? 1.0 : 0;
+    player2.spin = isPro && Math.sin(ball.z * 0.02) > 0.25 ? 0.85 : 0;
   }
 
   // 3. 3D Ball Kinematics & Parabolic Gravity
   ball.vy -= GRAVITY * dt;
-
-  // Magnus effect from spin: Topspin accelerates downward, backspin provides lift
   ball.vy -= ball.spin * 320 * dt;
 
   ball.x += ball.vx * dt;
@@ -1014,18 +1027,29 @@ function updatePhysics(dt) {
   trails.push({ x: ball.x, y: ball.y, z: ball.z });
   if (trails.length > 18) trails.shift();
 
-  // Court Sidewall Bounds
+  // Outer Stadium Wall Clamp ONLY after out-call or bounce >= 1
   if (ball.x > COURT_WIDTH / 2 || ball.x < -COURT_WIDTH / 2) {
-    ball.vx *= -0.85;
+    ball.vx *= -0.75;
     ball.x = Math.max(-COURT_WIDTH / 2, Math.min(COURT_WIDTH / 2, ball.x));
     playSound('bounce');
     addTrauma(0.1);
   }
 
-  // Ground Bounce ($y \le 0$, modulated by Hardcourt / Clay / Grass restitution)
+  // Ground Bounce ($y \le 0$) with Singles Sideline Out-Of-Bounds Check on 1st Bounce
   const surf = COURT_SURFACES[courtSurface] || COURT_SURFACES.hard;
   if (ball.y <= 0) {
     ball.y = 0;
+    if (ball.bounces === 0 && Math.abs(ball.x) > TRAMLINE_X + 26) {
+      // First bounce landed outside singles court! Receiver wins the point!
+      const p1Won = lastPointWinner === 'p2';
+      playSound('bounce');
+      addTrauma(0.16);
+      const bp = project(ball.x, 0, ball.z);
+      spawnParticles(bp.x, bp.y, '#ef4444', 12, 140);
+      addPopup(p1Won ? 'OUT! POINT P1' : 'OUT! POINT P2', width / 2, height * 0.42, '#ef4444');
+      awardPoint(p1Won);
+      return;
+    }
     ball.vy = -ball.vy * surf.bounce;
     ball.vz *= (0.99 + (surf.pace - 1) * 0.04);
     ball.bounces++;
@@ -1049,8 +1073,7 @@ function updatePhysics(dt) {
   // Net Collision at $Z = NET_Z$
   if ((ball.z - ball.vz * dt < NET_Z && ball.z >= NET_Z) || (ball.z - ball.vz * dt > NET_Z && ball.z <= NET_Z)) {
     if (ball.y < NET_HEIGHT) {
-      // Net fault!
-      const pointToP1 = ball.vz < 0; // If ball came from P2 and hit net, P1 wins
+      const pointToP1 = ball.vz < 0;
       ball.vz *= -0.35;
       ball.vy = Math.min(ball.vy, 40);
       playSound('hit');
@@ -1064,20 +1087,26 @@ function updatePhysics(dt) {
     }
   }
 
-  // Smash Opportunity Check (Ball pops high above 170 units)
-  ball.isSmashEligible = (ball.y > 170 && Math.abs(ball.z - player1.z) < 320 && ball.vz < 0);
+  // Smash Opportunity Check (Ball high above 160 units in P1 smash window)
+  ball.isSmashEligible = (ball.y > 160 && ball.y <= 255 && Math.abs(ball.z - player1.z) < 320 && ball.vz < 0);
 
-  // 4. Racket Collisions (P1 and P2)
-  // Player 1 Return (Near Court: $Z \approx player1.z$)
-  if (ball.vz < 0 && ball.z <= player1.z + 40 && ball.z >= player1.z - 60) {
+  // 4. 3D Racket Collisions (Enforce Altitude Y Window!)
+  // Player 1 Return (Near Court: $Z \approx player1.z$, $0 \le ball.y \le 255$)
+  if (ball.vz < 0 && ball.z <= player1.z + 44 && ball.z >= player1.z - 64 && ball.y <= 255) {
     const dx = ball.x - player1.x;
     if (Math.abs(dx) <= player1.width / 2 + ball.radius) {
-      // Successful Return!
       player1.swingTimer = 0.24;
+      lastPointWinner = 'p1';
+      aiAimOffset = (cosmeticRand() - 0.5) * 85;
       const isSmash = ball.isSmashEligible;
+      const timingAngle = Math.max(-1.2, Math.min(1.2, (ball.z - player1.z) / 52));
       if (isSmash) {
-        ball.vz = Math.min(MAX_BALL_VZ, Math.abs(ball.vz) * 1.3);
-        ball.vy = -40; // Downward spike
+        ball.vz = Math.min(MAX_BALL_VZ, Math.abs(ball.vz) * 1.28 + 140);
+        // Compute ballistic vy that clears NET_HEIGHT + 22 cleanly over NET_Z from current (z, y)!
+        const tNet = Math.max(0.08, (NET_Z - ball.z) / ball.vz);
+        const effG = GRAVITY + 320;
+        const neededVy = ((NET_HEIGHT + 24) - ball.y + 0.5 * effG * tNet * tNet) / tNet;
+        ball.vy = Math.max(neededVy, -60);
         smashCount++;
         playSound('smash');
         addTrauma(0.35);
@@ -1085,14 +1114,18 @@ function updatePhysics(dt) {
         addPopup('SMASH KILL!', pp.x, pp.y - 40, '#facc15');
         spawnParticles(pp.x, pp.y, '#facc15', 24, 250);
       } else {
-        // Controlled rally acceleration (modulated by court surface pace)
         ball.vz = Math.min(MAX_BALL_VZ, Math.abs(ball.vz) * (1.025 * (0.95 + surf.pace * 0.05)));
-        ball.vy = 220 + (player1.spin > 0 ? -40 : 60);
+        if (isLob) {
+          ball.vy = 475;
+          ball.vz *= 0.78;
+        } else {
+          ball.vy = 225 + (player1.spin > 0 ? -35 : 65);
+        }
         playSound('hit', rallyCount);
         addTrauma(0.14);
       }
 
-      ball.vx = Math.max(-MAX_BALL_VX, Math.min(MAX_BALL_VX, ball.vx + dx * 2.2));
+      ball.vx = Math.max(-MAX_BALL_VX, Math.min(MAX_BALL_VX, ball.vx * 0.35 + dx * 2.4 + timingAngle * 95));
       ball.spin = player1.spin;
       ball.bounces = 0;
       rallyCount++;
@@ -1104,15 +1137,15 @@ function updatePhysics(dt) {
     }
   }
 
-  // Player 2 Return (Far Court: $Z \approx player2.z$)
-  if (ball.vz > 0 && ball.z >= player2.z - 40 && ball.z <= player2.z + 60) {
+  // Player 2 Return (Far Court: $Z \approx player2.z$, $0 \le ball.y \le 240$)
+  if (ball.vz > 0 && ball.z >= player2.z - 44 && ball.z <= player2.z + 64 && ball.y <= 240) {
     const dx = ball.x - player2.x;
     if (Math.abs(dx) <= player2.width / 2 + ball.radius) {
-      // Successful AI or P2 Return!
       player2.swingTimer = 0.24;
+      lastPointWinner = 'p2';
       ball.vz = -Math.min(MAX_BALL_VZ, Math.abs(ball.vz) * 1.025);
-      ball.vy = 200 + (player2.spin > 0 ? -30 : 50);
-      ball.vx = Math.max(-MAX_BALL_VX, Math.min(MAX_BALL_VX, ball.vx + dx * 2.0));
+      ball.vy = 215 + (player2.spin > 0 ? -30 : 50);
+      ball.vx = Math.max(-MAX_BALL_VX, Math.min(MAX_BALL_VX, ball.vx * 0.35 + dx * 2.1));
       ball.spin = player2.spin;
       ball.bounces = 0;
       rallyCount++;
@@ -1544,6 +1577,7 @@ window.addEventListener('nexora:resume', () => { lastFrameTime = null; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lastFrameTime = null; });
 
 function mainLoop(timestamp) {
+  if (isGraphicsLost || __nexoraDestroyed) return;
   rafId = requestAnimationFrame(mainLoop);
   if (lastFrameTime === null) lastFrameTime = timestamp;
   const rawDt = (timestamp - lastFrameTime) / 1000;
@@ -1578,8 +1612,21 @@ function mainLoop(timestamp) {
 }
 
 // ── 9. Nexora SDK Integration & Teardown ───────────────────────────────
+function destroySynthwaveTennis() {
+  if (__nexoraDestroyed) return;
+  __nexoraDestroyed = true;
+  gameState = 'GAMEOVER';
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  if (audioCtx && audioCtx.state !== 'closed') {
+    try { audioCtx.close(); } catch (_) {}
+  }
+  if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+}
+
 if (window.NexoraSDK) {
   NexoraSDK.init?.();
+  isMuted = Boolean(NexoraSDK.isMuted);
+  NexoraSDK.onMuteChange?.(m => { setMute(m); });
   NexoraSDK.onMute(m => { setMute(m); });
   NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
   NexoraSDK.onResume?.(() => {
@@ -1588,22 +1635,13 @@ if (window.NexoraSDK) {
   });
   NexoraSDK.onRestart?.(() => { startMatch(); });
   NexoraSDK.onChallenge?.(() => { if (gameState === 'PLAYING') startMatch(); });
-  NexoraSDK.onDestroy(() => {
-      __nexoraDestroyed = true;
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    gameState = 'GAMEOVER';
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { audioCtx.close(); } catch (_) {}
-    }
-    if (canvas) { canvas.width = 0; canvas.height = 0; }
-  });
+  NexoraSDK.onDestroy(destroySynthwaveTennis);
 }
 
 window.addEventListener('message', e => {
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
-    const muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    const muted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? e.data?.payload?.muted);
     setMute(muted);
   } else if (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME') {
     window.NexoraSDK?.gameplayStop?.();
@@ -1611,14 +1649,7 @@ window.addEventListener('message', e => {
     lastFrameTime = null;
     if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-      __nexoraDestroyed = true;
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    gameState = 'GAMEOVER';
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { audioCtx.close(); } catch (_) {}
-    }
-    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    destroySynthwaveTennis();
   }
 });
 

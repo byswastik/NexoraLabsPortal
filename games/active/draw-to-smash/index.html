@@ -11,17 +11,27 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #dfd3ba;
+    background-color: #d5c7ab;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     color: #1e293b;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #stage-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #dfd3ba;
   }
   #gameCanvas {
     display: block;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
     touch-action: none;
   }
   #ui-container {
@@ -133,6 +143,14 @@
   }
   .hud-btn:active {
     transform: translateY(1px);
+  }
+  .hud-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    transform: none;
+    background: #efe7d6;
+    color: #64748b;
+    border-color: rgba(120, 88, 48, 0.18);
   }
 
   /* Modal Screen Overlay */
@@ -314,6 +332,8 @@
   .pb-card {
     max-width: 680px;
     width: 95%;
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
     padding: 14px 18px;
   }
   .pb-card .modal-title {
@@ -435,20 +455,33 @@
   .shared-puzzle-pill.show {
     display: inline-block;
   }
+  @media (max-width: 560px) and (orientation: portrait) {
+    #stage-shell {
+      width: 100vw;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      max-height: 100vh;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(45, 32, 16, 0.25);
+    }
+  }
   @media (max-width: 560px) {
     .pb-palette { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .pb-action-row { grid-template-columns: 1fr; }
     #pb-canvas { height: 200px; }
   }
   @media (max-height: 440px), (max-width: 520px) {
-    .hud-header { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
-    .level-title { font-size: 13px; }
-    .level-name { font-size: 11px; }
-    .ink-meter-box { width: 106px; }
-    .hud-stats { gap: 5px; flex-wrap: wrap; }
-    .hud-badge { padding: 4px 8px; font-size: 11px; }
+    .hud-header { flex-wrap: nowrap; gap: 6px; padding: 6px 8px; }
+    .level-info { min-width: 0; }
+    .level-title { font-size: 12px; white-space: nowrap; }
+    .level-name { display: none; }
+    .ink-meter-box { width: 88px; flex-shrink: 0; }
+    .ink-label { font-size: 9.5px; gap: 3px; letter-spacing: 0.4px; }
+    .hud-stats { gap: 4px; flex-wrap: nowrap; min-width: 0; }
+    .hud-badge { display: none; }
     .hud-actions { gap: 4px; }
-    .hud-btn { padding: 6px 8px; min-height: 44px; font-size: 10.5px; gap: 3px; }
+    .hud-btn { padding: 4px 6px; min-width: 44px; min-height: 44px; font-size: 14px; gap: 0; }
+    .hud-btn .btn-label { display: none; }
     .modal-overlay { padding: 10px; }
     .modal-card { padding: 18px 18px; border-radius: 16px; max-height: calc(100vh - 16px); overflow-y: auto; }
     .modal-title { font-size: 21px; margin-bottom: 4px; }
@@ -475,6 +508,7 @@
 </head>
 <body>
 
+<div id="stage-shell">
 <canvas id="gameCanvas"></canvas>
 
 <div id="ui-container">
@@ -500,13 +534,14 @@
       <div class="hud-badge hud-score">SCORE: <span id="scoreUI">0</span></div>
       <div class="hud-badge hud-stars">⭐ <span id="hud-total-stars">0</span>/45</div>
       <div class="hud-actions">
-        <button class="hud-btn" id="puzzle-builder-btn" title="Custom Puzzle Builder">🛠️ BUILDER</button>
-        <button class="hud-btn" id="btn-undo" title="Undo Last Drawing">↺ UNDO</button>
-        <button class="hud-btn" id="btn-retry" title="Reset Level">↻ RETRY</button>
-        <button class="hud-btn" id="btn-levels" title="Level Map">🗺️ LEVELS</button>
+        <button class="hud-btn" id="puzzle-builder-btn" title="Custom Puzzle Builder" aria-label="Custom Puzzle Builder">🛠️<span class="btn-label"> BUILDER</span></button>
+        <button class="hud-btn" id="btn-undo" title="Undo Last Drawing" aria-label="Undo Last Drawing">↺<span class="btn-label"> UNDO</span></button>
+        <button class="hud-btn" id="btn-retry" title="Reset Level" aria-label="Reset Level">↻<span class="btn-label"> RETRY</span></button>
+        <button class="hud-btn" id="btn-levels" title="Level Map" aria-label="Level Map">🗺️<span class="btn-label"> LEVELS</span></button>
       </div>
     </div>
   </div>
+</div>
 </div>
 
 <!-- Modal Start / Welcome Screen -->
@@ -644,13 +679,24 @@ function releaseRenderCaches() {
 }
 
 // --- 1. Nexora SDK Handshake & Persistence ---
-let isMuted = false;
+let isMuted = !!(window.NexoraSDK && window.NexoraSDK.isMuted);
 let isDestroyed = false;
 let rafId = null;
 let framePacer = null;
 let levelGraceTimer = 0;
 let rapierBootSettled = !!window.__NEXORA_DISABLE_RAPIER;
 let readyEmitted = false;
+const gameEventsAc = new AbortController();
+let pendingTimeouts = [];
+
+function scheduleTimeout(fn, ms) {
+  const id = setTimeout(() => {
+    pendingTimeouts = pendingTimeouts.filter((t) => t !== id);
+    if (!isDestroyed && !__nexoraDestroyed) fn();
+  }, ms);
+  pendingTimeouts.push(id);
+  return id;
+}
 
 function emitGameReadyOnce() {
   if (readyEmitted || !rapierBootSettled || isDestroyed) return;
@@ -661,26 +707,14 @@ function emitGameReadyOnce() {
 }
 
 const store = (() => {
-  let mem = {};
-  let hasLS = false;
-  try {
-    const k = '__t';
-    window.localStorage.setItem(k, k);
-    window.localStorage.removeItem(k);
-    hasLS = true;
-  } catch (e) {
-    hasLS = false;
-  }
+  const mem = Object.create(null);
   return {
     get: (k, fb = null) => {
       if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
         const val = NexoraSDK.storage.get(k, null);
         if (val !== null) return val;
       }
-      if (hasLS) {
-        try { const v = window.localStorage.getItem(k); return v !== null ? v : fb; } catch (e) {}
-      }
-      return k in mem ? mem[k] : fb;
+      return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : fb;
     },
     set: (k, v) => {
       const s = String(v);
@@ -688,20 +722,26 @@ const store = (() => {
       if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
         NexoraSDK.storage.set(k, v);
       }
-      if (hasLS) {
-        try { window.localStorage.setItem(k, s); } catch (e) {}
-      }
     }
   };
 })();
 
+function syncUndoState() {
+  const btn = document.getElementById('btn-undo');
+  if (!btn) return;
+  btn.disabled = gameState !== 'PLAYING' || drawnBodies.length === 0;
+}
+
 function teardownGame() {
   __nexoraDestroyed = true;
+  isDestroyed = true;
+  gameEventsAc.abort();
+  for (const id of pendingTimeouts) clearTimeout(id);
+  pendingTimeouts = [];
   if (window.__smashRapier2D && typeof window.__smashRapier2D.destroy === 'function') {
     try { window.__smashRapier2D.destroy(); } catch (err) {}
   }
   if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
-  isDestroyed = true;
   if (framePacer) framePacer.stop();
   if (rafId) cancelAnimationFrame(rafId);
   if (audioCtx && audioCtx.state !== 'closed') {
@@ -728,7 +768,7 @@ if (window.NexoraSDK) {
   window.addEventListener('message', (e) => {
     if (!e.data) return;
     if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') teardownGame();
-  });
+  }, { signal: gameEventsAc.signal });
 }
 
 // --- 2. Procedural Web Audio Engine ---
@@ -1071,20 +1111,35 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, dpr = 1;
 
+function getStagePoint(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0 && W > 0 && H > 0) {
+    return {
+      x: (clientX - rect.left) * (W / rect.width),
+      y: (clientY - rect.top) * (H / rect.height)
+    };
+  }
+  if (window.NexoraSDK && typeof window.NexoraSDK.unprojectPoint === 'function') {
+    return window.NexoraSDK.unprojectPoint(clientX, clientY);
+  }
+  return { x: clientX, y: clientY };
+}
+
 function resize() {
   const prevW = W;
   const dims = (window.NexoraSDK && typeof window.NexoraSDK.setupCanvas === 'function')
-    ? window.NexoraSDK.setupCanvas(canvas, { context: ctx })
+    ? window.NexoraSDK.setupCanvas(canvas, { context: ctx, preserveCssSize: true })
     : null;
   if (dims) {
     W = dims.cssWidth;
     H = dims.cssHeight;
     dpr = dims.dpr;
   } else {
+    const rect = canvas.getBoundingClientRect();
     const isMobile = typeof window !== 'undefined' && (window.innerWidth <= 900 || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0));
     dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 2.5 : 3);
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = Math.max(1, Math.round(rect.width || window.innerWidth));
+    H = Math.max(1, Math.round(rect.height || window.innerHeight));
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(canvas.width / Math.max(1, W), 0, 0, canvas.height / Math.max(1, H), 0, 0);
@@ -1103,7 +1158,7 @@ function resize() {
 if (window.NexoraSDK && typeof window.NexoraSDK.observeResize === 'function') {
   window.NexoraSDK.observeResize(canvas, resize);
 } else {
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize, { signal: gameEventsAc.signal });
 }
 
 // --- 5. Handcrafted 15 Level Designs ---
@@ -1131,8 +1186,8 @@ _hydrateProgression();
 if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
   NexoraSDK.storage.onStateLoaded(_hydrateProgression);
 }
-window.addEventListener('nexora:state:hydrated', _hydrateProgression);
-window.addEventListener('nexora:state_hydrated', _hydrateProgression);
+window.addEventListener('nexora:state:hydrated', _hydrateProgression, { signal: gameEventsAc.signal });
+window.addEventListener('nexora:state_hydrated', _hydrateProgression, { signal: gameEventsAc.signal });
 
 // Physics entity collections
 let eggs = [];
@@ -1219,63 +1274,64 @@ function syncCurrentSceneToRapier() {
   }
 }
 
-// Level Definitions
+// Level Definitions (proportionally fit desktop + mobile 4/5 viewports)
+const levelScale = (w) => Math.min(1, Math.max(0.45, w / 680));
 const LEVEL_DEFS = [
   {
     name: "The First Drop",
     budget: 900,
     setup: (w, h) => {
-      // 1 Egg resting flush atop a central stone plinth (top = h * 0.75 - 12; egg r = 26 -> y = h * 0.75 - 39)
-      const plinth = Bodies.rectangle(w * 0.5, h * 0.75, 160, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc));
+      const plinth = Bodies.rectangle(w * 0.5, h * 0.75, Math.round(160 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
       staticObstacles.push(plinth);
-      spawnEgg(w * 0.5, h * 0.75 - 39, { size: 26 });
+      spawnEgg(w * 0.5, h * 0.75 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Twin Mischief",
     budget: 1100,
     setup: (w, h) => {
-      // 2 Eggs on twin pillars
-      const p1 = Bodies.rectangle(w * 0.35, h * 0.72, 120, 24, { isStatic: true, label: 'stone', friction: 0.85 });
-      const p2 = Bodies.rectangle(w * 0.65, h * 0.72, 120, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const sc = levelScale(w), r = Math.round(24 * Math.max(0.8, sc));
+      const p1 = Bodies.rectangle(w * 0.34, h * 0.72, Math.round(120 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const p2 = Bodies.rectangle(w * 0.66, h * 0.72, Math.round(120 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
       staticObstacles.push(p1, p2);
-      spawnEgg(w * 0.35, h * 0.72 - 37, { size: 24 });
-      spawnEgg(w * 0.65, h * 0.72 - 37, { size: 24 });
+      spawnEgg(w * 0.34, h * 0.72 - 12 - r - 1, { size: r });
+      spawnEgg(w * 0.66, h * 0.72 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Under the Roof",
     budget: 1200,
     setup: (w, h) => {
-      // Slanted roof protecting an egg beneath
-      const base = Bodies.rectangle(w * 0.5, h * 0.8, 220, 24, { isStatic: true, label: 'stone', friction: 0.85 });
-      const roof = Bodies.rectangle(w * 0.5, h * 0.55, 240, 20, { isStatic: true, angle: -0.22, label: 'wood' });
+      const sc = levelScale(w), r = Math.round(25 * Math.max(0.8, sc));
+      const base = Bodies.rectangle(w * 0.5, h * 0.8, Math.round(220 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const roof = Bodies.rectangle(w * 0.5, h * 0.55, Math.round(240 * sc), 20, { isStatic: true, angle: -0.22, label: 'wood' });
       staticObstacles.push(base, roof);
-      spawnEgg(w * 0.48, h * 0.8 - 38, { size: 25 });
+      spawnEgg(w * 0.48, h * 0.8 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Boulder Bowling",
     budget: 1000,
     setup: (w, h) => {
-      // Incline with a rolling boulder ready to be nudged down into the egg pit
-      const ramp = Bodies.rectangle(w * 0.3, h * 0.45, 320, 24, { isStatic: true, angle: 0.32, label: 'stone' });
-      const pitFloor = Bodies.rectangle(w * 0.7, h * 0.8, 260, 24, { isStatic: true, label: 'stone', friction: 0.85 });
-      const pitWall = Bodies.rectangle(w * 0.85, h * 0.7, 24, 160, { isStatic: true, label: 'stone' });
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc)), br = Math.round(32 * Math.max(0.75, sc));
+      // Incline with a rolling boulder frozen cleanly until first ink drop
+      const ramp = Bodies.rectangle(w * 0.3, h * 0.45, Math.round(300 * sc), 24, { isStatic: true, angle: 0.32, label: 'stone' });
+      const pitFloor = Bodies.rectangle(w * 0.7, h * 0.8, Math.round(250 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const pitWall = Bodies.rectangle(w * 0.86, h * 0.7, 24, Math.round(150 * Math.max(0.8, sc)), { isStatic: true, label: 'stone' });
       staticObstacles.push(ramp, pitFloor, pitWall);
 
-      // Heavy granite boulder
-      spawnBoulder(w * 0.22, h * 0.32, 34);
-      spawnEgg(w * 0.72, h * 0.8 - 39, { size: 26 });
+      spawnBoulder(w * 0.22, h * 0.32, br);
+      spawnEgg(w * 0.72, h * 0.8 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "See-Saw Catapult",
     budget: 1100,
     setup: (w, h) => {
-      // Fulcrum and rotating plank
-      const fulcrum = Bodies.polygon(w * 0.5, h * 0.75, 3, 35, { isStatic: true, label: 'stone' });
-      const plank = Bodies.rectangle(w * 0.5, h * 0.72, 380, 20, {
+      const sc = levelScale(w), r = Math.round(25 * Math.max(0.8, sc));
+      const fulcrum = Bodies.polygon(w * 0.5, h * 0.75, 3, Math.round(34 * Math.max(0.8, sc)), { isStatic: true, label: 'stone' });
+      const plank = Bodies.rectangle(w * 0.5, h * 0.72, Math.round(360 * sc), 20, {
         isStatic: false,
         density: 0.02,
         label: 'plank'
@@ -1290,20 +1346,22 @@ const LEVEL_DEFS = [
       dynamicProps.push(plank);
       staticObstacles.push(fulcrum);
 
-      spawnEgg(w * 0.65, h * 0.72 - 36, { size: 25 });
+      spawnEgg(w * 0.65, h * 0.72 - 10 - r - 1, { size: r });
     }
   },
   {
     name: "The Spiked Pendulum",
     budget: 1200,
     setup: (w, h) => {
-      // Overhead anchor with rope constraint holding a heavy swinging boulder
-      const anchor = { x: w * 0.5, y: h * 0.2 };
-      const bob = Bodies.circle(w * 0.28, h * 0.25, 32, {
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc)), br = Math.round(30 * Math.max(0.78, sc));
+      // Overhead anchor frozen cleanly during PLANNING; egg rests inside stone trench floor
+      const anchor = { x: w * 0.5, y: Math.max(92, h * 0.22) };
+      const bob = Bodies.circle(w * 0.26, Math.max(122, h * 0.28), br, {
         density: 0.05,
         restitution: 0.6,
         label: 'boulder'
       });
+      bob.radius = br;
       const rope = Constraint.create({
         pointA: anchor,
         bodyB: bob,
@@ -1313,23 +1371,25 @@ const LEVEL_DEFS = [
       Composite.add(engine.world, [bob, rope]);
       dynamicProps.push(bob);
 
-      const trenchL = Bodies.rectangle(w * 0.4, h * 0.78, 120, 24, { isStatic: true, label: 'stone' });
-      const trenchR = Bodies.rectangle(w * 0.6, h * 0.78, 120, 24, { isStatic: true, label: 'stone' });
-      staticObstacles.push(trenchL, trenchR);
+      const trenchFloor = Bodies.rectangle(w * 0.5, h * 0.87, Math.round(230 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const trenchL = Bodies.rectangle(w * 0.5 - Math.round(105 * sc), h * 0.78, Math.round(90 * sc), 22, { isStatic: true, label: 'stone' });
+      const trenchR = Bodies.rectangle(w * 0.5 + Math.round(105 * sc), h * 0.78, Math.round(90 * sc), 22, { isStatic: true, label: 'stone' });
+      staticObstacles.push(trenchFloor, trenchL, trenchR);
 
-      spawnEgg(w * 0.5, h * 0.85, { size: 26 });
+      spawnEgg(w * 0.5, h * 0.87 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Wooden Cage Slat",
     budget: 1300,
     setup: (w, h) => {
-      const floor = Bodies.rectangle(w * 0.5, h * 0.8, 340, 24, { isStatic: true, label: 'stone', friction: 0.85 });
-      const roof = Bodies.rectangle(w * 0.5, h * 0.56, 340, 24, { isStatic: true, label: 'stone' });
+      const sc = levelScale(w), r = Math.round(24 * Math.max(0.8, sc));
+      const floor = Bodies.rectangle(w * 0.5, h * 0.8, Math.round(340 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const roof = Bodies.rectangle(w * 0.5, h * 0.56, Math.round(340 * sc), 24, { isStatic: true, label: 'stone' });
       staticObstacles.push(floor, roof);
 
       for (let i = -2; i <= 2; i++) {
-        const slat = Bodies.rectangle(w * 0.5 + i * 50, h * 0.68, 14, 100, {
+        const slat = Bodies.rectangle(w * 0.5 + i * Math.round(50 * sc), h * 0.68, 14, 100, {
           isStatic: false,
           density: 0.015,
           label: 'slat'
@@ -1337,59 +1397,64 @@ const LEVEL_DEFS = [
         Composite.add(engine.world, slat);
         dynamicProps.push(slat);
       }
-      spawnEgg(w * 0.45, h * 0.8 - 37, { size: 24 });
-      spawnEgg(w * 0.55, h * 0.8 - 37, { size: 24 });
+      spawnEgg(w * 0.44, h * 0.8 - 12 - r - 1, { size: r });
+      spawnEgg(w * 0.56, h * 0.8 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Trampoline Launch",
     budget: 1200,
     setup: (w, h) => {
-      spawnTrampoline(w * 0.65, h * 0.82, 220, 24);
-      const alcove = Bodies.rectangle(w * 0.25, h * 0.42, 160, 24, { isStatic: true, label: 'stone', friction: 0.85 });
-      const alcoveWall = Bodies.rectangle(w * 0.16, h * 0.32, 24, 140, { isStatic: true, label: 'stone' });
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc));
+      spawnTrampoline(w * 0.66, h * 0.82, Math.round(210 * sc), 24);
+      const alcove = Bodies.rectangle(w * 0.25, h * 0.42, Math.round(160 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const alcoveWall = Bodies.rectangle(w * 0.14, h * 0.32, 24, 140, { isStatic: true, label: 'stone' });
       staticObstacles.push(alcove, alcoveWall);
 
-      spawnEgg(w * 0.25, h * 0.42 - 39, { size: 26 });
+      spawnEgg(w * 0.25, h * 0.42 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "TNT Blast Zone",
     budget: 1100,
     setup: (w, h) => {
-      const floor = Bodies.rectangle(w * 0.5, h * 0.82, 420, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const sc = levelScale(w), r = Math.round(24 * Math.max(0.8, sc));
+      const floor = Bodies.rectangle(w * 0.5, h * 0.82, Math.round(400 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
       const wall = Bodies.rectangle(w * 0.5, h * 0.7, 24, 160, { isStatic: true, label: 'stone' });
       staticObstacles.push(floor, wall);
 
-      spawnBarrel(w * 0.38, h * 0.82 - 33, 32);
-      spawnEgg(w * 0.62, h * 0.82 - 37, { size: 24 });
-      spawnEgg(w * 0.75, h * 0.82 - 37, { size: 24 });
+      spawnBarrel(w * 0.36, h * 0.82 - 33, 30);
+      spawnEgg(w * 0.62, h * 0.82 - 12 - r - 1, { size: r });
+      spawnEgg(w * 0.76, h * 0.82 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Spike Hazard Cavern",
     budget: 1300,
     setup: (w, h) => {
-      const needle = Bodies.rectangle(w * 0.5, h * 0.65, 36, 180, { isStatic: true, label: 'stone', friction: 0.85 });
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc));
+      const needle = Bodies.rectangle(w * 0.5, h * 0.65, Math.round(36 * Math.max(0.85, sc)), 180, { isStatic: true, label: 'stone', friction: 0.85 });
       staticObstacles.push(needle);
 
-      for (let x = w * 0.2; x <= w * 0.8; x += 40) {
-        if (Math.abs(x - w * 0.5) > 40) {
-          spawnSpike(x, h * 0.85, 30);
+      const step = Math.max(32, Math.round(42 * sc));
+      for (let x = w * 0.18; x <= w * 0.82; x += step) {
+        if (Math.abs(x - w * 0.5) > 40 * sc) {
+          spawnSpike(x, h * 0.85, Math.round(28 * Math.max(0.75, sc)));
         }
       }
-      spawnEgg(w * 0.5, h * 0.65 - 117, { size: 26 });
+      spawnEgg(w * 0.5, h * 0.65 - 90 - r - 1, { size: r });
     }
   },
   {
     name: "Domino Cascade",
     budget: 1200,
     setup: (w, h) => {
-      const floor = Bodies.rectangle(w * 0.5, h * 0.8, 500, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const sc = levelScale(w), r = Math.round(25 * Math.max(0.8, sc));
+      const floor = Bodies.rectangle(w * 0.5, h * 0.8, Math.round(460 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
       staticObstacles.push(floor);
 
       for (let i = 0; i < 4; i++) {
-        const dom = Bodies.rectangle(w * 0.32 + i * 55, h * 0.8 - 58, 16, 90, {
+        const dom = Bodies.rectangle(w * 0.28 + i * Math.round(52 * sc), h * 0.8 - 58, 16, 90, {
           isStatic: false,
           density: 0.02,
           friction: 0.6,
@@ -1398,78 +1463,80 @@ const LEVEL_DEFS = [
         Composite.add(engine.world, dom);
         dynamicProps.push(dom);
       }
-      spawnEgg(w * 0.62, h * 0.8 - 38, { size: 25 });
-      spawnEgg(w * 0.72, h * 0.8 - 38, { size: 25 });
+      spawnEgg(w * 0.63, h * 0.8 - 12 - r - 1, { size: r });
+      spawnEgg(w * 0.74, h * 0.8 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Portal Wormhole",
     budget: 1100,
     setup: (w, h) => {
-      spawnPortalPair(w * 0.7, h * 0.35, w * 0.3, h * 0.55);
-
-      const bunker = Bodies.rectangle(w * 0.3, h * 0.8, 180, 24, { isStatic: true, label: 'stone', friction: 0.85 });
-      const bunkerRoof = Bodies.rectangle(w * 0.3, h * 0.64, 180, 20, { isStatic: true, label: 'stone' });
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc));
+      // Exit portal sits safely underneath protective bunkerRoof so teleported weight drops cleanly onto the egg
+      const bunker = Bodies.rectangle(w * 0.3, h * 0.84, Math.round(180 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const bunkerRoof = Bodies.rectangle(w * 0.3, h * 0.48, Math.round(190 * sc), 20, { isStatic: true, label: 'stone' });
       staticObstacles.push(bunker, bunkerRoof);
 
-      spawnEgg(w * 0.3, h * 0.8 - 39, { size: 26 });
+      spawnPortalPair(w * 0.72, Math.max(110, h * 0.34), w * 0.3, h * 0.62);
+      spawnEgg(w * 0.3, h * 0.84 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Double Trouble & TNT",
     budget: 1400,
     setup: (w, h) => {
-      const t1 = Bodies.rectangle(w * 0.35, h * 0.55, 200, 24, { isStatic: true, label: 'stone', friction: 0.85 });
-      const t2 = Bodies.rectangle(w * 0.65, h * 0.78, 260, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const sc = levelScale(w), r = Math.round(24 * Math.max(0.8, sc));
+      const t1 = Bodies.rectangle(w * 0.34, h * 0.55, Math.round(200 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const t2 = Bodies.rectangle(w * 0.66, h * 0.78, Math.round(250 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
       staticObstacles.push(t1, t2);
 
-      spawnBarrel(w * 0.32, h * 0.55 - 31, 28);
-      spawnEgg(w * 0.42, h * 0.55 - 37, { size: 24 });
+      spawnBarrel(w * 0.30, h * 0.55 - 31, 28);
+      spawnEgg(w * 0.42, h * 0.55 - 12 - r - 1, { size: r });
 
-      spawnBarrel(w * 0.6, h * 0.78 - 31, 28);
-      spawnEgg(w * 0.7, h * 0.78 - 37, { size: 24 });
-      spawnEgg(w * 0.78, h * 0.78 - 37, { size: 24 });
+      spawnBarrel(w * 0.58, h * 0.78 - 31, 28);
+      spawnEgg(w * 0.69, h * 0.78 - 12 - r - 1, { size: r });
+      spawnEgg(w * 0.79, h * 0.78 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Pendulum & Trampoline",
     budget: 1300,
     setup: (w, h) => {
-      const bob = Bodies.circle(w * 0.25, h * 0.25, 30, { density: 0.04, label: 'boulder' });
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc)), br = Math.round(30 * Math.max(0.78, sc));
+      const bob = Bodies.circle(w * 0.24, Math.max(120, h * 0.26), br, { density: 0.04, label: 'boulder' });
+      bob.radius = br;
       const rope = Constraint.create({
-        pointA: { x: w * 0.4, y: h * 0.15 },
+        pointA: { x: w * 0.4, y: Math.max(92, h * 0.16) },
         bodyB: bob,
         stiffness: 0.95
       });
       Composite.add(engine.world, [bob, rope]);
       dynamicProps.push(bob);
 
-      spawnTrampoline(w * 0.5, h * 0.75, 180, 24);
-      const shelter = Bodies.rectangle(w * 0.75, h * 0.5, 160, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      spawnTrampoline(w * 0.5, h * 0.75, Math.round(180 * sc), 24);
+      const shelter = Bodies.rectangle(w * 0.75, h * 0.5, Math.round(160 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
       staticObstacles.push(shelter);
 
-      spawnEgg(w * 0.75, h * 0.5 - 39, { size: 26 });
+      spawnEgg(w * 0.75, h * 0.5 - 12 - r - 1, { size: r });
     }
   },
   {
     name: "Citadel of the Egg King",
     budget: 1600,
     setup: (w, h) => {
-      const mainKeep = Bodies.rectangle(w * 0.5, h * 0.8, 300, 28, { isStatic: true, label: 'stone', friction: 0.85 });
-      const towerL = Bodies.rectangle(w * 0.3, h * 0.65, 32, 200, { isStatic: true, label: 'stone', friction: 0.85 });
-      const towerR = Bodies.rectangle(w * 0.7, h * 0.65, 32, 200, { isStatic: true, label: 'stone', friction: 0.85 });
-      const battlement = Bodies.rectangle(w * 0.5, h * 0.54, 280, 20, { isStatic: true, label: 'stone' });
+      const sc = levelScale(w), rGuard = Math.round(22 * Math.max(0.8, sc)), rKing = Math.round(36 * Math.max(0.78, sc));
+      const mainKeep = Bodies.rectangle(w * 0.5, h * 0.8, Math.round(300 * sc), 28, { isStatic: true, label: 'stone', friction: 0.85 });
+      const towerL = Bodies.rectangle(w * 0.28, h * 0.65, Math.round(32 * Math.max(0.8, sc)), 200, { isStatic: true, label: 'stone', friction: 0.85 });
+      const towerR = Bodies.rectangle(w * 0.72, h * 0.65, Math.round(32 * Math.max(0.8, sc)), 200, { isStatic: true, label: 'stone', friction: 0.85 });
+      const battlement = Bodies.rectangle(w * 0.5, h * 0.54, Math.round(280 * sc), 20, { isStatic: true, label: 'wood' });
       staticObstacles.push(mainKeep, towerL, towerR, battlement);
 
-      spawnBarrel(w * 0.42, h * 0.8 - 35, 32);
-      spawnBarrel(w * 0.58, h * 0.8 - 35, 32);
+      spawnBarrel(w * 0.41, h * 0.8 - 35, 30);
+      spawnBarrel(w * 0.59, h * 0.8 - 35, 30);
 
-      // Giant Boss Egg resting flush on mainKeep (top = h*0.8 - 14; r=38 -> y = h*0.8 - 53)
-      spawnEgg(w * 0.5, h * 0.8 - 53, { size: 38, isKing: true, hp: 2 });
-
-      // Guard eggs resting flush on towers (tower top = h*0.65 - 100; r=22 -> y = h*0.65 - 123)
-      spawnEgg(w * 0.3, h * 0.65 - 123, { size: 22 });
-      spawnEgg(w * 0.7, h * 0.65 - 123, { size: 22 });
+      spawnEgg(w * 0.5, h * 0.8 - 14 - rKing - 1, { size: rKing, isKing: true, hp: 2 });
+      spawnEgg(w * 0.28, h * 0.65 - 100 - rGuard - 1, { size: rGuard });
+      spawnEgg(w * 0.72, h * 0.65 - 100 - rGuard - 1, { size: rGuard });
     }
   }
 ];
@@ -1674,6 +1741,7 @@ function createLevel(idx, keepStartState = false) {
   updateStarTotalBadge();
 
   gameState = keepStartState ? 'START' : 'PLAYING';
+  syncUndoState();
   if (!keepStartState && window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
     window.NexoraSDK.gameplayStart();
   }
@@ -1753,6 +1821,7 @@ function loadCustomPuzzle(puzzleObj, keepStartState = false) {
   updateStarTotalBadge();
 
   gameState = keepStartState ? 'START' : 'PLAYING';
+  syncUndoState();
   if (!keepStartState && window.NexoraSDK && typeof window.NexoraSDK.gameplayStart === 'function') {
     window.NexoraSDK.gameplayStart();
   }
@@ -2005,26 +2074,65 @@ function handleRapierCollisions(collisions) {
 
 // --- 7. Interactive Drawing System ---
 let currentPath = [];
+let currentStrokeLen = 0;
 let isPointerDown = false;
+let kbCursor = { active: false, x: 0, y: 0, drawing: false };
+
+function ensureKbCursorInit() {
+  if (!kbCursor.active) {
+    kbCursor.x = Math.round(W * 0.5);
+    kbCursor.y = Math.round(Math.max(105, H * 0.25));
+  }
+}
+
+function stampInkShape(kind) {
+  if (gameState !== 'PLAYING' || inkRemaining < 40) return;
+  ensureKbCursorInit();
+  const cx = Math.max(48, Math.min(W - 48, kbCursor.x));
+  const cy = Math.max(92, Math.min(H - 64, kbCursor.y));
+  const span = Math.min(84, Math.max(44, inkRemaining * 0.25));
+  let pts;
+  if (kind === 'bar') {
+    pts = [{ x: cx - span, y: cy }, { x: cx + span, y: cy }];
+  } else if (kind === 'wedge') {
+    pts = [{ x: cx - span * 0.7, y: cy - 30 }, { x: cx + span * 0.7, y: cy + 30 }, { x: cx - span * 0.7, y: cy + 30 }, { x: cx - span * 0.7, y: cy - 30 }];
+  } else {
+    const hs = Math.min(44, span * 0.5);
+    pts = [
+      { x: cx - hs, y: cy - hs },
+      { x: cx + hs, y: cy - hs },
+      { x: cx + hs, y: cy + hs },
+      { x: cx - hs, y: cy + hs },
+      { x: cx - hs, y: cy - hs }
+    ];
+  }
+  let cost = 0;
+  for (let i = 1; i < pts.length; i++) cost += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  if (cost > inkRemaining) return;
+  inkRemaining = Math.max(0, inkRemaining - cost);
+  updateInkMeter();
+  currentPath = pts;
+  currentStrokeLen = cost;
+  playSound('sketch');
+  finalizeStroke();
+}
 
 window.addEventListener('pointerdown', (e) => {
   if (gameState !== 'PLAYING') return;
   if (e.target.closest('#ui-container') || e.target.closest('.modal-overlay')) return;
   if (inkRemaining <= 10) return;
 
-  const pt = (window.NexoraSDK && typeof window.NexoraSDK.unprojectPoint === 'function')
-    ? window.NexoraSDK.unprojectPoint(e.clientX, e.clientY)
-    : { x: e.clientX, y: e.clientY };
+  kbCursor.active = false;
+  const pt = getStagePoint(e.clientX, e.clientY);
   isPointerDown = true;
   currentPath = [{ x: pt.x, y: pt.y }];
+  currentStrokeLen = 0;
   playSound('sketch');
-});
+}, { signal: gameEventsAc.signal });
 
 window.addEventListener('pointermove', (e) => {
   if (!isPointerDown || gameState !== 'PLAYING') return;
-  const pt = (window.NexoraSDK && typeof window.NexoraSDK.unprojectPoint === 'function')
-    ? window.NexoraSDK.unprojectPoint(e.clientX, e.clientY)
-    : { x: e.clientX, y: e.clientY };
+  const pt = getStagePoint(e.clientX, e.clientY);
   const last = currentPath[currentPath.length - 1];
   const dist = Math.hypot(pt.x - last.x, pt.y - last.y);
 
@@ -2034,23 +2142,24 @@ window.addEventListener('pointermove', (e) => {
       return;
     }
     inkRemaining = Math.max(0, inkRemaining - dist);
+    currentStrokeLen += dist;
     updateInkMeter();
     currentPath.push({ x: pt.x, y: pt.y });
 
     if (currentPath.length % 4 === 0) playSound('sketch');
   }
-});
+}, { signal: gameEventsAc.signal });
 
 window.addEventListener('pointerup', () => {
   if (isPointerDown) {
     finalizeStroke();
   }
-});
+}, { signal: gameEventsAc.signal });
 window.addEventListener('pointercancel', () => {
   if (isPointerDown) {
     finalizeStroke();
   }
-});
+}, { signal: gameEventsAc.signal });
 
 // Ramer-Douglas-Peucker simplification algorithm
 function rdp(points, epsilon) {
@@ -2121,24 +2230,25 @@ function finalizeStroke() {
     }
 
     gameState = 'SIMULATING';
+    syncUndoState();
   }
   currentPath = [];
+  currentStrokeLen = 0;
 }
 
-// Undo Button
+// Undo Button (disabled during active simulation so drops stay deterministic)
 document.getElementById('btn-undo').addEventListener('click', () => {
-  if (drawnBodies.length > 0) {
-    const last = drawnBodies.pop();
-    Composite.remove(engine.world, last);
-    const rapier = getActiveRapier();
-    if (rapier && last.__rapierId) {
-      rapier.removeBody(last.__rapierId);
-      rapierBodyMap.delete(last.__rapierId);
-    }
-    // Refund 60% of ink
-    inkRemaining = Math.min(maxInkBudget, inkRemaining + maxInkBudget * 0.35);
-    updateInkMeter();
+  if (gameState !== 'PLAYING' || drawnBodies.length === 0) return;
+  const last = drawnBodies.pop();
+  Composite.remove(engine.world, last);
+  const rapier = getActiveRapier();
+  if (rapier && last.__rapierId) {
+    rapier.removeBody(last.__rapierId);
+    rapierBodyMap.delete(last.__rapierId);
   }
+  inkRemaining = Math.min(maxInkBudget, inkRemaining + maxInkBudget * 0.35);
+  updateInkMeter();
+  syncUndoState();
 });
 
 // Retry Button
@@ -2177,14 +2287,18 @@ function checkSimulationState(dt) {
     return;
   }
 
-  // Simulation timeout or settling
+  // Simulation timeout or settling (include rolling boulders, pendulums, dominos, eggs!)
   let allSleepingOrSlow = true;
-  drawnBodies.forEach(b => {
-    const spd = Math.hypot(b.velocity.x, b.velocity.y);
-    if (spd > 0.35) allSleepingOrSlow = false;
-  });
+  const bodiesToMonitor = [drawnBodies, dynamicProps.filter(p => !p.shattered && !p.detonated), eggs.filter(e => !e.shattered)];
+  for (const grp of bodiesToMonitor) {
+    for (const b of grp) {
+      const spd = Math.hypot(b.velocity.x, b.velocity.y);
+      if (spd > 0.35) { allSleepingOrSlow = false; break; }
+    }
+    if (!allSleepingOrSlow) break;
+  }
 
-  if (simulationTimer > 6.0 || (simulationTimer > 2.0 && allSleepingOrSlow)) {
+  if (simulationTimer > 7.5 || (simulationTimer > 2.2 && allSleepingOrSlow)) {
     // Eggs survived!
     handleFailure();
   }
@@ -2192,6 +2306,7 @@ function checkSimulationState(dt) {
 
 function handleVictory() {
   gameState = 'VICTORY';
+  syncUndoState();
   simulationTimer = 0;
   addTrauma(0.3);
 
@@ -2213,7 +2328,7 @@ function handleVictory() {
 
   // Play Star Chimes
   for (let s = 1; s <= stars; s++) {
-    setTimeout(() => playSound('star', s), s * 220);
+    scheduleTimeout(() => playSound('star', s), s * 220);
   }
 
   // Reporting
@@ -2252,6 +2367,7 @@ function handleVictory() {
 
 function handleFailure() {
   gameState = 'FAILED';
+  syncUndoState();
   failAt = performance.now();
   simulationTimer = 0;
   playSound('fail');
@@ -2378,7 +2494,8 @@ framePacer = new NexoraEngine({
   fixedUpdate: (fixedDt) => {
     if (isDestroyed) return;
     if (levelGraceTimer > 0) levelGraceTimer = Math.max(0, levelGraceTimer - fixedDt);
-    if (gameState !== 'START' && gameState !== 'LEVEL_SELECT' && gameState !== 'BUILDER') {
+    // Freeze dynamic props (boulders, pendulums, cages) cleanly until first ink stroke drops
+    if (gameState === 'SIMULATING') {
       const rapier = getActiveRapier();
       if (rapier) {
         const res = rapier.step(fixedDt);
@@ -2447,13 +2564,13 @@ framePacer = new NexoraEngine({
     // Render Mischievous Bad Eggs with Alpha Interpolation
     drawBadEggs(ctx, now, alpha, dt);
 
-    // Render Active Sketch Ink Trail (Zero shadowBlur)
-    if (isPointerDown && currentPath.length > 1) {
+    // Render Active Sketch Ink Trail + Translucent Ink Weight Halo
+    if ((isPointerDown || kbCursor.drawing) && currentPath.length > 1) {
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(29, 78, 216, 0.28)';
-      ctx.lineWidth = 15;
+      ctx.strokeStyle = 'rgba(37, 99, 235, 0.24)';
+      ctx.lineWidth = 20;
       ctx.beginPath();
       ctx.moveTo(currentPath[0].x, currentPath[0].y);
       for (let i = 1; i < currentPath.length; i++) {
@@ -2462,7 +2579,38 @@ framePacer = new NexoraEngine({
       ctx.stroke();
 
       ctx.strokeStyle = '#1e3a8a';
-      ctx.lineWidth = 9;
+      ctx.lineWidth = 10;
+      ctx.stroke();
+
+      const tip = currentPath[currentPath.length - 1];
+      const inkLeftPct = Math.max(0, Math.round((inkRemaining / Math.max(1, maxInkBudget)) * 100));
+      const badgeX = Math.max(54, Math.min(W - 54, tip.x + 18));
+      const badgeY = Math.max(78, tip.y - 22);
+      ctx.fillStyle = 'rgba(253, 249, 239, 0.92)';
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(badgeX - 36, badgeY - 12, 72, 22, 11) : ctx.rect(badgeX - 36, badgeY - 12, 72, 22);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = inkLeftPct >= 30 ? '#1e3a8a' : '#b91c1c';
+      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`-${Math.round(currentStrokeLen)} · ${inkLeftPct}%`, badgeX, badgeY - 1);
+      ctx.restore();
+    }
+
+    // Accessible Keyboard Drafting Reticle (arrows + Space/1/2/3)
+    if (kbCursor.active && gameState === 'PLAYING') {
+      ctx.save();
+      ctx.translate(kbCursor.x, kbCursor.y);
+      ctx.strokeStyle = kbCursor.drawing ? '#1d4ed8' : '#b45309';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
+      ctx.moveTo(0, -16); ctx.lineTo(0, 16);
       ctx.stroke();
       ctx.restore();
     }
@@ -2854,8 +3002,10 @@ document.getElementById('btn-next-level').addEventListener('click', () => {
   if (activeCustomPuzzle) {
     activeCustomPuzzle = null;
     createLevel(0);
-  } else {
+  } else if (currentLevelIdx + 1 < LEVEL_DEFS.length) {
     createLevel(currentLevelIdx + 1);
+  } else {
+    openLevelSelect();
   }
 });
 
@@ -3370,15 +3520,62 @@ framePacer.start();
 })();
 
 window.addEventListener('keydown', (e) => {
-  if (e.repeat) return;
   const k = e.key.toLowerCase();
+  if (gameState === 'PLAYING') {
+    if (k === '1' && !e.repeat) { e.preventDefault(); stampInkShape('bar'); return; }
+    if (k === '2' && !e.repeat) { e.preventDefault(); stampInkShape('block'); return; }
+    if (k === '3' && !e.repeat) { e.preventDefault(); stampInkShape('wedge'); return; }
+    const step = e.shiftKey ? 32 : 16;
+    let dx = 0, dy = 0;
+    if (e.key === 'ArrowLeft' || k === 'a') dx = -step;
+    else if (e.key === 'ArrowRight' || k === 'd') dx = step;
+    else if (e.key === 'ArrowUp' || k === 'w') dy = -step;
+    else if (e.key === 'ArrowDown' || k === 's') dy = step;
+    if (dx !== 0 || dy !== 0) {
+      e.preventDefault();
+      ensureKbCursorInit();
+      kbCursor.active = true;
+      kbCursor.x = Math.max(24, Math.min(W - 24, kbCursor.x + dx));
+      kbCursor.y = Math.max(84, Math.min(H - 24, kbCursor.y + dy));
+      if (kbCursor.drawing && inkRemaining > 0) {
+        const last = currentPath[currentPath.length - 1];
+        const dist = last ? Math.hypot(kbCursor.x - last.x, kbCursor.y - last.y) : 0;
+        if (dist > 0) {
+          inkRemaining = Math.max(0, inkRemaining - dist);
+          currentStrokeLen += dist;
+          updateInkMeter();
+          currentPath.push({ x: kbCursor.x, y: kbCursor.y });
+          playSound('sketch');
+        }
+      }
+      return;
+    }
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+      e.preventDefault();
+      ensureKbCursorInit();
+      kbCursor.active = true;
+      if (!kbCursor.drawing) {
+        if (inkRemaining > 10) {
+          kbCursor.drawing = true;
+          currentPath = [{ x: kbCursor.x, y: kbCursor.y }];
+          currentStrokeLen = 0;
+          playSound('sketch');
+        }
+      } else {
+        kbCursor.drawing = false;
+        finalizeStroke();
+      }
+      return;
+    }
+  }
+  if (e.repeat) return;
   if (gameState === 'FAILED' && (k === ' ' || k === 'enter' || k === 'r') && (performance.now() - failAt) >= 150) {
     e.preventDefault();
     document.getElementById('modal-fail')?.classList.add('hidden');
     if (activeCustomPuzzle) loadCustomPuzzle(activeCustomPuzzle);
     else createLevel(currentLevelIdx);
   }
-});
+}, { signal: gameEventsAc.signal });
 
 // CPU Rapier2D WASM Physics Upgrade (runs independently of WebGL)
 if (!window.__NEXORA_DISABLE_RAPIER) {
@@ -3413,8 +3610,8 @@ function _rebaseEngineClock() {
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) _rebaseEngineClock();
-});
-window.addEventListener('nexora:resume', _rebaseEngineClock);
+}, { signal: gameEventsAc.signal });
+window.addEventListener('nexora:resume', _rebaseEngineClock, { signal: gameEventsAc.signal });
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
       if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {

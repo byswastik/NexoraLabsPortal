@@ -229,8 +229,14 @@
   body.preview-mode #toolbox-dock,
   body.preview-mode #level-banner,
   body.preview-mode #component-actions,
-  body.preview-mode .modal-overlay {
-    display: none !important;
+  body.preview-mode .modal-overlay,
+  body.preview-mode .modal-overlay.active {
+    display: none;
+  }
+  .tool-item.armed {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.22);
+    transform: translateY(-2px);
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -362,16 +368,12 @@ let isGraphicsLost = false;
 let highScore = 0;
 try {
   highScore = Number(window.NexoraSDK?.storage?.get('laser_path_highscore', 0)) || 0;
-} catch(e) {
-  try {
-    highScore = Number(localStorage.getItem('laser_path_highscore')) || 0;
-  } catch(err) {}
-}
+} catch(e) {}
 
 // --- Procedural Web Audio API ---
 let audioCtx = null;
 let audioDest = null;
-let isMuted = false;
+let isMuted = Boolean(window.NexoraSDK?.isMuted);
 
 function getAudioContext() {
   if (!audioCtx) {
@@ -541,11 +543,37 @@ function notifyGameReadyOnce() {
   window.NexoraSDK?.gameReady?.();
 }
 
+const _lpAbortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : { signal: undefined, abort() {} };
+const _lpSigOpts = _lpAbortCtrl.signal ? { signal: _lpAbortCtrl.signal } : false;
+
+function destroyLaserPath() {
+  if (__nexoraDestroyed) return;
+  __nexoraDestroyed = true;
+  isDestroyed = true;
+  isLaserActive = false;
+  try { _lpAbortCtrl.abort(); } catch (_) {}
+  if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+  if (rafId) cancelAnimationFrame(rafId);
+  if (audioCtx && audioCtx.state !== 'closed') {
+    try { const p = audioCtx.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (e) {}
+  }
+}
+
 if (window.NexoraSDK) {
   NexoraSDK.init?.();
-  NexoraSDK.onMute?.((m) => { isMuted = m; });
+  isMuted = Boolean(NexoraSDK.isMuted);
+  const _onLpMute = (m) => {
+    isMuted = !!m;
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+  };
+  NexoraSDK.onMuteChange?.(_onLpMute);
+  NexoraSDK.onMute?.(_onLpMute);
   NexoraSDK.onPause?.(() => {
     isLaserActive = false;
+    syncLaserToggleUI?.();
     window.NexoraSDK?.gameplayStop?.();
   });
   NexoraSDK.onResume?.(() => {
@@ -562,38 +590,30 @@ if (window.NexoraSDK) {
     window.NexoraSDK?.gameplayStart?.();
   });
   NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); score = 0; loadLevel(0); window.NexoraSDK?.gameplayStart?.(); });
-  NexoraSDK.onDestroy?.(() => {
-      __nexoraDestroyed = true;
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    isDestroyed = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { const p = audioCtx.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch(e){}
-    }
-  });
+  NexoraSDK.onDestroy?.(destroyLaserPath);
 }
 window.addEventListener('message', (e) => {
   if (!e.data || typeof e.data !== 'object') return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
-    isMuted = !!e.data.isMuted;
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.isMuted ?? e.data?.muted);
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
   } else if (e.data.type === 'NEXORA_PAUSE_GAME') {
     isLaserActive = false;
+    syncLaserToggleUI?.();
     window.NexoraSDK?.gameplayStop?.();
   } else if (e.data.type === 'NEXORA_RESUME_GAME') {
     lastTime = null;
     window.NexoraSDK?.gameplayStart?.();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
-      __nexoraDestroyed = true;
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    isDestroyed = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { const p = audioCtx.close(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch(e){}
-    }
+    destroyLaserPath();
   }
-});
+}, _lpSigOpts);
 
-// --- Canvas & Rendering Setup ---
+// --- Canvas & Aspect-Independent Virtual Bench Coordinates ---
+const VW = 1000, VH = 600;
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let cw = 0, ch = 0;
@@ -601,9 +621,22 @@ let isDestroyed = false;
 let rafId = null;
 let lastShakeX = 0, lastShakeY = 0;
 
+function getStageViewport() {
+  const safeCw = Math.max(320, cw || window.innerWidth || 800);
+  const safeCh = Math.max(240, ch || window.innerHeight || 600);
+  const topPad = safeCw < 540 ? 96 : 84;
+  const botPad = safeCw < 540 ? 86 : 84;
+  const availH = Math.max(140, safeCh - topPad - botPad);
+  const availW = Math.max(200, safeCw - 24);
+  const scale = Math.min(availW / VW, availH / VH);
+  const ox = (safeCw - VW * scale) / 2;
+  const oy = topPad + (availH - VH * scale) / 2;
+  return { scale, ox, oy };
+}
+
 function resizeCanvas() {
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
     cw = m.width;
     ch = m.height;
   } else {
@@ -620,6 +653,7 @@ function resizeCanvas() {
     }
     ctx.setTransform(targetW / cw, 0, 0, targetH / ch, 0, 0);
   }
+  if (selectedComponent) showActionMenu(selectedComponent);
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resizeCanvas(), { target: document.body });
@@ -683,8 +717,11 @@ let isEndlessMode = false;
 let endlessRound = 1;
 let currentLevelPar = 2;
 let score = 0;
-let isLaserActive = true;
+let isLaserActive = false;
 let levelCompleteTriggered = false;
+let armedToolType = null;
+let armedToolColor = null;
+let hintPulseTime = 0;
 
 // Optical Components on Board
 let emitters = [];
@@ -746,15 +783,15 @@ const LEVELS = [
   // 4
   {
     name: "Filter Isolation",
-    desc: "Pass the white beam through chromatic color filters to illuminate matching crystals.",
-    emitters: [{ x: 0.15, y: 0.35, angle: 0, color: 'white' }],
+    desc: "Disperse the white beam with the prism, then purify Red and Green rays cleanly with chromatic filters.",
+    emitters: [{ x: 0.14, y: 0.5, angle: 0, color: 'white' }],
     targets: [
-      { x: 0.85, y: 0.35, color: 'red', charge: 0, required: 1.0 },
-      { x: 0.85, y: 0.7, color: 'green', charge: 0, required: 1.0 }
+      { x: 0.85, y: 0.30, color: 'red', charge: 0, required: 1.0 },
+      { x: 0.85, y: 0.72, color: 'green', charge: 0, required: 1.0 }
     ],
-    walls: [{ x1: 0.5, y1: 0.5, x2: 0.9, y2: 0.5 }],
+    walls: [{ x1: 0.55, y1: 0.5, x2: 0.92, y2: 0.5 }],
     fixed: [],
-    inventory: { mirror: 2, prism: 0, 'filter-red': 1, 'filter-green': 1, 'filter-blue': 0, portal: 0 }
+    inventory: { mirror: 2, prism: 1, 'filter-red': 1, 'filter-green': 1, 'filter-blue': 0, portal: 0 }
   },
   // 5
   {
@@ -999,33 +1036,40 @@ function loadLevel(idx, endless = isEndlessMode) {
   currentLevelPar = lvl.par || Math.max(1, Math.min(totalInv, lvl.targets.length + (lvl.walls.length > 0 ? 1 : 0)));
   levelCompleteTriggered = false;
 
-  // Clone emitters & scale coordinates
+  // Clone emitters & scale coordinates in aspect-locked virtual bench [VW x VH]
+  isLaserActive = Boolean(IS_PREVIEW);
+  syncLaserToggleUI();
   emitters = lvl.emitters.map(e => ({
-    x: e.x * cw, y: e.y * ch,
+    x: e.x * VW, y: e.y * VH,
     angle: e.angle,
     color: e.color
   }));
 
   // Targets
   targets = lvl.targets.map(t => ({
-    x: t.x * cw, y: t.y * ch,
+    x: t.x * VW, y: t.y * VH,
     color: t.color,
-    radius: Math.min(cw, ch) * 0.04,
+    radius: 26,
     charge: 0,
     required: t.required,
-    glowAnim: 0
+    glowAnim: 0,
+    hitThisFrame: false,
+    hasChimed: false
   }));
 
   // Walls
   walls = lvl.walls.map(w => ({
-    x1: w.x1 * cw, y1: w.y1 * ch,
-    x2: w.x2 * cw, y2: w.y2 * ch
+    x1: w.x1 * VW, y1: w.y1 * VH,
+    x2: w.x2 * VW, y2: w.y2 * VH
   }));
 
   // Clean placed components
   components = [];
   selectedComponent = null;
   hoveredComponent = null;
+  armedToolType = null;
+  armedToolColor = null;
+  document.querySelectorAll('.tool-item.armed').forEach(el => el.classList.remove('armed'));
   hideActionMenu();
 
   // Reset inventory
@@ -1040,7 +1084,7 @@ function loadLevel(idx, endless = isEndlessMode) {
     ? `ENDLESS OPTICS #${endlessRound} (PAR ${currentLevelPar})`
     : `STAGE ${currentLevelIdx + 1}: ${lvl.name.toUpperCase()} • PAR ${currentLevelPar}`;
 
-  addFloatText(cw * 0.5, ch * 0.45, isEndlessMode ? `ENDLESS #${endlessRound}` : `STAGE ${currentLevelIdx + 1}`, '#fde68a');
+  addFloatText(VW * 0.5, VH * 0.45, isEndlessMode ? `ENDLESS #${endlessRound}` : `STAGE ${currentLevelIdx + 1}`, '#fde68a');
 }
 
 function updateInventoryUI() {
@@ -1098,7 +1142,14 @@ let activeRays = [];
 
 function traceOptics(dt) {
   activeRays = [];
-  if (!isLaserActive) return;
+  for (const t of targets) t.hitThisFrame = false;
+  if (!isLaserActive) {
+    for (const t of targets) {
+      t.charge = Math.max(0, t.charge - dt * 0.65);
+      if (t.charge < t.required) t.hasChimed = false;
+    }
+    return;
+  }
 
   // Ray Queue: { ox, oy, dx, dy, color, intensity, depth }
   const queue = [];
@@ -1115,7 +1166,7 @@ function traceOptics(dt) {
   }
 
   const MAX_DEPTH = 32;
-  const MAX_DIST = Math.max(cw, ch) * 2.5;
+  const MAX_DIST = VW * 2.5;
 
   while (queue.length > 0) {
     const ray = queue.shift();
@@ -1126,12 +1177,12 @@ function traceOptics(dt) {
     let hitObj = null;
     let minDist = MAX_DIST;
 
-    // Check Boundary Walls
+    // Check Boundary Walls in Virtual Bench Coordinates [0..VW] x [0..VH]
     const bounds = [
-      { x1: 0, y1: 0, x2: cw, y2: 0 },
-      { x1: cw, y1: 0, x2: cw, y2: ch },
-      { x1: cw, y1: ch, x2: 0, y2: ch },
-      { x1: 0, y1: ch, x2: 0, y2: 0 }
+      { x1: 0, y1: 0, x2: VW, y2: 0 },
+      { x1: VW, y1: 0, x2: VW, y2: VH },
+      { x1: VW, y1: VH, x2: 0, y2: VH },
+      { x1: 0, y1: VH, x2: 0, y2: 0 }
     ];
     for (const b of bounds) {
       const hit = lineIntersect(ray.ox, ray.oy, ray.ox + ray.dx * MAX_DIST, ray.oy + ray.dy * MAX_DIST, b.x1, b.y1, b.x2, b.y2);
@@ -1360,6 +1411,7 @@ function traceOptics(dt) {
       // Resonates target if color matches!
       const matches = (ray.color === hitObj.color) || (hitObj.color === 'white');
       if (matches) {
+        hitObj.hitThisFrame = true;
         hitObj.charge = Math.min(hitObj.required, hitObj.charge + dt * 0.85);
         hitObj.glowAnim += dt * 4;
         spawnParticles(endX, endY, 2, ray.color, 55);
@@ -1375,6 +1427,14 @@ function traceOptics(dt) {
       }
     }
   }
+
+  // Decay crystal charge cleanly when laser moves off target
+  for (const t of targets) {
+    if (!t.hitThisFrame && t.charge > 0) {
+      t.charge = Math.max(0, t.charge - dt * 0.65);
+      if (t.charge < t.required) t.hasChimed = false;
+    }
+  }
 }
 
 // --- Interaction Handling (Drag, Drop, Select, Rotate) ---
@@ -1384,7 +1444,38 @@ let draggedComponent = null;
 let dragOffset = { x: 0, y: 0 };
 let isRotating = false;
 
-// Inventory touch/pointer start
+function nextPortalPairId() {
+  for (let pid = 1; pid <= 16; pid++) {
+    const countForId = components.filter(c => c.type === 'portal' && c.portalId === pid).length;
+    if (countForId < 2) return pid;
+  }
+  return 1;
+}
+
+function placeComponentAt(type, filterColor, vx, vy) {
+  const invKey = filterColor ? `filter-${filterColor}` : type;
+  if ((inventory[invKey] || 0) <= 0) return null;
+  inventory[invKey]--;
+  updateInventoryUI();
+
+  const newComp = {
+    type,
+    filterColor: filterColor || null,
+    x: Math.max(28, Math.min(VW - 28, vx)),
+    y: Math.max(28, Math.min(VH - 28, vy)),
+    angle: 0,
+    size: 56,
+    portalId: type === 'portal' ? nextPortalPairId() : 1
+  };
+  components.push(newComp);
+  selectedComponent = newComp;
+  showActionMenu(newComp);
+  playSound('snap');
+  spawnParticles(newComp.x, newComp.y, 8, '#38bdf8', 60);
+  return newComp;
+}
+
+// Inventory touch/pointer start (supports both drag-to-bench and tap-to-place!)
 document.querySelectorAll('.tool-item').forEach(el => {
   el.addEventListener('pointerdown', (e) => {
     const type = el.dataset.type;
@@ -1394,6 +1485,10 @@ document.querySelectorAll('.tool-item').forEach(el => {
 
     draggedToolType = type;
     draggedToolColor = color;
+    armedToolType = type;
+    armedToolColor = color;
+    document.querySelectorAll('.tool-item.armed').forEach(item => item.classList.remove('armed'));
+    el.classList.add('armed');
     e.preventDefault();
   });
 });
@@ -1402,10 +1497,11 @@ function unprojectPointer(clientX, clientY) {
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: cw, height: ch };
   const rawX = (clientX - (rect.left || 0)) * (cw / (rect.width || cw || 1));
   const rawY = (clientY - (rect.top || 0)) * (ch / (rect.height || ch || 1));
-  if (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function') {
-    return NexoraSDK.unprojectPoint(rawX, rawY);
-  }
-  return { x: rawX - lastShakeX, y: rawY - lastShakeY };
+  const unp = (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function')
+    ? NexoraSDK.unprojectPoint(rawX, rawY)
+    : { x: rawX - lastShakeX, y: rawY - lastShakeY };
+  const { scale, ox, oy } = getStageViewport();
+  return { x: (unp.x - ox) / scale, y: (unp.y - oy) / scale };
 }
 
 window.addEventListener('pointerdown', (e) => {
@@ -1413,9 +1509,20 @@ window.addEventListener('pointerdown', (e) => {
   const mx = pt.x;
   const my = pt.y;
 
-  // If clicking on floating action buttons, do nothing
-  if (e.target.closest('#component-actions') || e.target.closest('#hud-dock') || e.target.closest('#toolbox-dock')) {
+  if (e.target.closest('#component-actions') || e.target.closest('#hud-dock') || e.target.closest('#toolbox-dock') || e.target.closest('.modal-overlay')) {
     return;
+  }
+
+  // Check if grabbing selected component's smooth circular rotation dial handle
+  if (selectedComponent) {
+    const dialDist = selectedComponent.size * 0.85;
+    const kx = selectedComponent.x + Math.cos(selectedComponent.angle) * dialDist;
+    const ky = selectedComponent.y + Math.sin(selectedComponent.angle) * dialDist;
+    if (Math.hypot(kx - mx, ky - my) < 22) {
+      isRotating = true;
+      playSound('rotate');
+      return;
+    }
   }
 
   // Check if clicked an existing component
@@ -1436,26 +1543,34 @@ window.addEventListener('pointerdown', (e) => {
     dragOffset.y = clicked.y - my;
     showActionMenu(clicked);
     playSound('snap');
-  } else {
-    // If not dragging from toolbox, deselect
-    if (!draggedToolType) {
-      selectedComponent = null;
-      hideActionMenu();
+  } else if (armedToolType && !draggedToolType && mx >= 0 && mx <= VW && my >= 0 && my <= VH) {
+    placeComponentAt(armedToolType, armedToolColor, mx, my);
+    const leftInv = inventory[armedToolColor ? `filter-${armedToolColor}` : armedToolType] || 0;
+    if (leftInv <= 0) {
+      armedToolType = null;
+      armedToolColor = null;
+      document.querySelectorAll('.tool-item.armed').forEach(item => item.classList.remove('armed'));
     }
+  } else if (!draggedToolType) {
+    selectedComponent = null;
+    hideActionMenu();
   }
-});
+}, _lpSigOpts);
 
 window.addEventListener('pointermove', (e) => {
   const pt = unprojectPointer(e.clientX, e.clientY);
   const mx = pt.x;
   const my = pt.y;
 
-  if (draggedComponent) {
-    draggedComponent.x = Math.max(30, Math.min(cw - 30, mx + dragOffset.x));
-    draggedComponent.y = Math.max(80, Math.min(ch - 100, my + dragOffset.y));
+  if (isRotating && selectedComponent) {
+    selectedComponent.angle = Math.atan2(my - selectedComponent.y, mx - selectedComponent.x);
+    showActionMenu(selectedComponent);
+  } else if (draggedComponent) {
+    draggedComponent.x = Math.max(28, Math.min(VW - 28, mx + dragOffset.x));
+    draggedComponent.y = Math.max(28, Math.min(VH - 28, my + dragOffset.y));
     showActionMenu(draggedComponent);
   }
-});
+}, _lpSigOpts);
 
 window.addEventListener('pointerup', (e) => {
   const pt = unprojectPointer(e.clientX, e.clientY);
@@ -1463,42 +1578,19 @@ window.addEventListener('pointerup', (e) => {
   const my = pt.y;
 
   if (draggedToolType) {
-    // Drop component onto bench if inside playable area
-    if (my > 90 && my < ch - 90 && mx > 40 && mx < cw - 40) {
-      const invKey = draggedToolColor ? `filter-${draggedToolColor}` : draggedToolType;
-      if (inventory[invKey] > 0) {
-        inventory[invKey]--;
-        updateInventoryUI();
-
-        const compSize = Math.min(cw, ch) * 0.08;
-        const newComp = {
-          type: draggedToolType,
-          filterColor: draggedToolColor,
-          x: mx, y: my,
-          angle: 0,
-          size: compSize,
-          portalId: 1
-        };
-
-        // If portal, assign portal pair id
-        if (draggedToolType === 'portal') {
-          const portalCount = components.filter(c => c.type === 'portal').length;
-          newComp.portalId = Math.floor(portalCount / 2) + 1;
-        }
-
-        components.push(newComp);
-        selectedComponent = newComp;
-        showActionMenu(newComp);
-        playSound('snap');
-        spawnParticles(mx, my, 8, '#38bdf8', 60);
-      }
+    if (mx >= 0 && mx <= VW && my >= 0 && my <= VH) {
+      placeComponentAt(draggedToolType, draggedToolColor, mx, my);
+      armedToolType = null;
+      armedToolColor = null;
+      document.querySelectorAll('.tool-item.armed').forEach(item => item.classList.remove('armed'));
     }
     draggedToolType = null;
     draggedToolColor = null;
   }
 
+  isRotating = false;
   draggedComponent = null;
-});
+}, _lpSigOpts);
 
 // Floating Action Menu
 const actionMenu = document.getElementById('component-actions');
@@ -1507,9 +1599,10 @@ const rotRightBtn = document.getElementById('rotateRightBtn');
 const delBtn = document.getElementById('deleteBtn');
 
 function showActionMenu(comp) {
+  const { scale, ox, oy } = getStageViewport();
   actionMenu.style.display = 'flex';
-  actionMenu.style.left = `${comp.x}px`;
-  actionMenu.style.top = `${comp.y - comp.size * 0.85}px`;
+  actionMenu.style.left = `${ox + comp.x * scale}px`;
+  actionMenu.style.top = `${oy + (comp.y - comp.size * 0.95) * scale}px`;
 }
 
 function hideActionMenu() {
@@ -1551,16 +1644,20 @@ delBtn.addEventListener('click', () => {
 
 // HUD Buttons
 const laserBtn = document.getElementById('laserToggleBtn');
-laserBtn.addEventListener('click', () => {
-  isLaserActive = !isLaserActive;
+function syncLaserToggleUI() {
+  if (!laserBtn) return;
   if (isLaserActive) {
     laserBtn.classList.add('active-sim');
     laserBtn.innerText = '⚡ BEAM ONLINE';
-    playSound('laser');
   } else {
     laserBtn.classList.remove('active-sim');
     laserBtn.innerText = '⚡ FIRE LASER';
   }
+}
+laserBtn.addEventListener('click', () => {
+  isLaserActive = !isLaserActive;
+  syncLaserToggleUI();
+  if (isLaserActive) playSound('laser');
 });
 
 document.getElementById('resetLevelBtn').addEventListener('click', () => {
@@ -1917,15 +2014,24 @@ function drawComponents() {
 
     const isSelected = (comp === selectedComponent);
 
-    // Selection Halo
+    // Selection Halo + Smooth Drag-Dial Rotation Knob
     if (isSelected) {
+      const dialR = comp.size * 0.85;
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
-      ctx.arc(0, 0, comp.size * 0.78, 0, Math.PI * 2);
+      ctx.arc(0, 0, dialR, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+      // Rotation drag dial handle at +X axis (rotates with component!)
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(dialR, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
 
     if (comp.type === 'mirror') {
@@ -2140,8 +2246,9 @@ function gameLoop(time) {
     screenTrauma = Math.max(0, screenTrauma - dt * 1.5);
   }
 
-  // Camera Shake (tracked for inverse pointer unprojection)
-  const shakeMagnitude = screenTrauma * screenTrauma * 14;
+  // Camera Shake (skipped when prefers-reduced-motion active)
+  const reduceShake = Boolean(window.NexoraSDK?.prefersReducedMotion);
+  const shakeMagnitude = reduceShake ? 0 : screenTrauma * screenTrauma * 14;
   const shakeX = shakeMagnitude > 0 ? (cosmeticRand() - 0.5) * 2 * shakeMagnitude : 0;
   const shakeY = shakeMagnitude > 0 ? (cosmeticRand() - 0.5) * 2 * shakeMagnitude : 0;
   lastShakeX = shakeX;
@@ -2160,14 +2267,40 @@ function gameLoop(time) {
   ctx.translate(shakeX, shakeY);
 
   drawGrid();
+
+  // Transform into aspect-independent optical bench space [VW x VH]
+  const { scale, ox, oy } = getStageViewport();
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(scale, scale);
+
+  // Subtle Bench Chamber Border
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, VW, VH);
+
   drawWalls();
   drawRays();
   drawEmitters();
   drawTargets();
   drawComponents();
+  // Subtle Stage 1 Hint Pulse when beam active or awaiting placement
+  if (!IS_PREVIEW && currentLevelIdx === 0 && !isEndlessMode && components.length === 0) {
+    hintPulseTime += dt * 3;
+    const hAlpha = 0.25 + 0.25 * Math.sin(hintPulseTime);
+    ctx.save();
+    ctx.strokeStyle = `rgba(251, 191, 36, ${hAlpha})`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.arc(600, 300, 30 + Math.sin(hintPulseTime) * 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   drawParticles(dt);
   drawFloatingTexts(dt);
 
+  ctx.restore();
   ctx.restore();
 
   // Target resonance count update
@@ -2183,17 +2316,17 @@ loadLevel(0);
 if (IS_PREVIEW) {
   document.body.classList.add('preview-mode');
   document.getElementById('startModal')?.classList.remove('active');
-  const compSize = Math.min(cw, ch) * 0.08;
   components.push({
     type: 'mirror',
     filterColor: null,
-    x: cw * 0.30,
-    y: ch * 0.5,
+    x: VW * 0.30,
+    y: VH * 0.5,
     angle: Math.PI * 0.31,
-    size: compSize,
+    size: 56,
     portalId: 1
   });
   isLaserActive = true;
+  syncLaserToggleUI();
 }
 rafId = requestAnimationFrame(gameLoop);
 

@@ -17,16 +17,33 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #1b1714;
+    background: #14100d;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     color: #f1e8d6;
     touch-action: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  #dungeon-stage {
+    position: relative;
+    width: 100%;
+    max-width: min(100vw, 144vh);
+    aspect-ratio: 16 / 10;
+    max-height: 100vh;
+    background: #1b1714;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+    flex-shrink: 1;
   }
   canvas {
     display: block;
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     touch-action: none;
   }
   #ui {
@@ -154,15 +171,15 @@
     font-family: 'JetBrains Mono', monospace;
   }
   #touchControls {
-    position: absolute;
-    bottom: 18px;
-    left: 0;
+    position: relative;
     width: 100%;
+    max-width: min(100vw, 144vh);
     display: none;
     justify-content: space-between;
-    padding: 0 20px;
+    padding: 10px 18px;
     z-index: 40;
     pointer-events: auto;
+    flex-shrink: 0;
   }
   .tBtn {
     width: 62px;
@@ -200,29 +217,31 @@
     transition: opacity 0.12s;
   }
   @media (max-height: 460px), (max-width: 520px) {
-    #hud { top: 6px; left: 8px; right: 8px; padding: 6px 10px; font-size: 11px; gap: 4px 8px; }
-    .hud-badge b { font-size: 12px; }
+    #hud { top: 6px; left: 8px; right: 8px; padding: 5px 10px; font-size: 10.5px; gap: 4px 8px; }
+    .hud-badge b { font-size: 11px; }
     .dungeon-card { padding: 14px 18px; border-radius: 14px; max-height: calc(100vh - 14px); overflow-y: auto; }
     .dungeon-title { font-size: 1.35rem; margin-bottom: 2px; }
-    .dungeon-edition { font-size: 0.75rem !important; margin-bottom: 4px !important; }
+    .dungeon-edition { font-size: 0.75rem; margin-bottom: 4px; }
     .dungeon-sub { font-size: 0.74rem; margin-bottom: 8px; line-height: 1.3; }
-    .controls-footer { font-size: 0.7rem !important; margin-bottom: 8px !important; }
+    .controls-footer { font-size: 0.7rem; margin-bottom: 8px; }
     .btn-action { padding: 10px 22px; font-size: 0.85rem; margin-top: 4px; }
+    .tBtn { width: 54px; height: 54px; font-size: 20px; }
   }
   @media (max-height: 290px) {
     .dungeon-card { padding: 10px 14px; }
-    .dungeon-edition, .dungeon-sub, .controls-footer { display: none !important; }
+    .dungeon-edition, .dungeon-sub, .controls-footer { display: none; }
     .dungeon-title { font-size: 1.2rem; margin-bottom: 6px; }
   }
   body.preview-mode #hud,
   body.preview-mode #touchControls,
   body.preview-mode #ui {
-    display: none !important;
+    display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
 <body>
+<div id="dungeon-stage">
 <canvas id="gc"></canvas>
 <div id="scanlines"></div>
 <div id="hud" style="display:none">
@@ -262,6 +281,7 @@
       <button class="btn-action" onclick="window.gameInstance && window.gameInstance.startGame()">DELVE AGAIN</button>
     </div>
   </div>
+</div>
 </div>
 
 <div id="touchControls">
@@ -310,7 +330,8 @@ const touchEl = document.getElementById('touchControls');
 
 let W = 0, H = 0, GW = 640, GH = 400, scale = 1, offX = 0, offY = 0;
 let state = 'title'; // 'title', 'play', 'gameover', 'destroyed'
-let isMuted = false;
+let isMuted = !!(window.NexoraSDK && window.NexoraSDK.isMuted);
+const gameEventsAc = new AbortController();
 let deaths = 0;
 let currentRoom = 0;
 const TOTAL_ROOMS = 15;
@@ -323,22 +344,20 @@ let squishDeathTimer = 0;
 let deathPos = { x: 0, y: 0 };
 let invertedControls = false;
 
-// ── Persistence Engine (NexoraSDK.storage + safe fallback) ─────────
+// ── Persistence Engine (NexoraSDK.storage + in-memory fallback) ────
+const memStore = Object.create(null);
 const Storage = {
   get(key, fallback) {
     if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.get === 'function') {
       try { return window.NexoraSDK.storage.get(key, fallback); } catch(e){}
     }
-    try {
-      const val = localStorage.getItem('TRICK_DUNGEON_' + key);
-      return val ? JSON.parse(val) : fallback;
-    } catch(e) { return fallback; }
+    return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : fallback;
   },
   set(key, val) {
+    memStore[key] = val;
     if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.set === 'function') {
-      try { window.NexoraSDK.storage.set(key, val); return; } catch(e){}
+      try { window.NexoraSDK.storage.set(key, val); } catch(e){}
     }
-    try { localStorage.setItem('TRICK_DUNGEON_' + key, JSON.stringify(val)); } catch(e){}
   }
 };
 
@@ -600,41 +619,43 @@ const squash = {
 
 // ── Screen Resize & Fitting ─────────────────────────────────────────
 function resize() {
+  const stageEl = document.getElementById('dungeon-stage');
+  const rect = stageEl ? stageEl.getBoundingClientRect() : C.getBoundingClientRect();
+  const cssW = Math.max(1, Math.round(rect.width || window.innerWidth));
+  const cssH = Math.max(1, Math.round(rect.height || window.innerHeight));
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(C, { width: window.innerWidth, height: window.innerHeight });
-    W = m.width;
-    H = m.height;
+    const m = NexoraSDK.setupCanvas(C, { context: X, width: cssW, height: cssH, preserveCssSize: true });
+    W = m.cssWidth || m.width || cssW;
+    H = m.cssHeight || m.height || cssH;
   } else {
     const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = cssW;
+    H = cssH;
     const targetW = Math.max(1, Math.round(W * dpr));
     const targetH = Math.max(1, Math.round(H * dpr));
     if (C.width !== targetW || C.height !== targetH) {
       C.width = targetW;
       C.height = targetH;
-      C.style.width = W + 'px';
-      C.style.height = H + 'px';
     }
     X.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
   }
-  scale = Math.min(W / GW, H / GH) * 0.94;
+  scale = Math.min(W / GW, H / GH);
   offX = (W - GW * scale) / 2;
   offY = (H - GH * scale) / 2;
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
-  NexoraSDK.observeResize(C, () => resize(), { target: document.body });
+  NexoraSDK.observeResize(C, () => resize(), { target: document.getElementById('dungeon-stage') || document.body });
 } else {
   let _gdResizeRaf = 0;
   window.addEventListener('resize', () => {
     if (_gdResizeRaf) cancelAnimationFrame(_gdResizeRaf);
     _gdResizeRaf = requestAnimationFrame(resize);
-  }, { passive: true });
+  }, { passive: true, signal: gameEventsAc.signal });
 }
 resize();
 
 const isTouchDevice = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && (typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: coarse)').matches : true);
-if (isTouchDevice) touchEl.style.display = 'flex';
+if (touchEl) touchEl.style.display = 'none';
 
 // ── Dual Controls: Keyboard & Virtual Mobile Buttons ───────────────
 const keys = {};
@@ -683,8 +704,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'r' || e.key === 'R') {
     if (state === 'play' && player && player.alive) die();
   }
-});
-document.addEventListener('keyup', e => { keys[e.key] = false; });
+}, { signal: gameEventsAc.signal });
+document.addEventListener('keyup', e => { keys[e.key] = false; }, { signal: gameEventsAc.signal });
 
 // ── Nexora SDK Handshake & Protocol Messaging ──────────────────────
 const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');
@@ -729,6 +750,7 @@ window.addEventListener('message', e => {
   }
   if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
       __nexoraDestroyed = true;
+      gameEventsAc.abort();
       releaseRenderCaches();
       if (typeof C !== 'undefined' && C) { C.width = 0; C.height = 0; }
     state = 'destroyed';
@@ -737,9 +759,8 @@ window.addEventListener('message', e => {
     if (audioCtx && audioCtx.state !== 'closed') {
       try { audioCtx.close(); } catch(err){}
     }
-    C.width = 0; C.height = 0;
   }
-});
+}, { signal: gameEventsAc.signal });
 
 // ── Game Data Structures ───────────────────────────────────────────
 let player = null;
@@ -779,6 +800,7 @@ function loadRoom(n) {
     switchPressed: false,
     trollLaugh: false,
     darkness: false,
+    gravFlipped: false,
     crushCycle: 0
   };
 
@@ -793,12 +815,17 @@ function loadRoom(n) {
 
   // Room Wall Torches
   torches.push({ x: 84, y: 128, flameTime: cosmeticRand() * 10 });
+  torches.push({ x: GW * 0.5, y: 112, flameTime: cosmeticRand() * 10 });
   torches.push({ x: GW - 84, y: 128, flameTime: cosmeticRand() * 10 });
 
   switch (n) {
-    // Room 1: Intro / Warmup - Fair jump, introduces controls
+    // Room 1: Intro / Warmup - Sculpted plinth & archway warmup
     case 0:
-      platforms = [fl, wl, wr, ceil];
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 245, y: GH - 56, w: 110, h: 14, type: 'static' },
+        { x: 405, y: GH - 96, w: 92, h: 14, type: 'static' }
+      ];
       door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
       break;
 
@@ -808,9 +835,10 @@ function loadRoom(n) {
         { x: 0, y: GH - 20, w: 200, h: 20, type: 'static' },
         { x: 200, y: GH - 20, w: 200, h: 20, type: 'crumble', timer: 0, dropped: false, vy: 0, oy: GH - 20 },
         { x: 400, y: GH - 20, w: 240, h: 20, type: 'static' },
+        { x: 110, y: GH - 72, w: 68, h: 12, type: 'static' },
+        { x: 425, y: GH - 72, w: 68, h: 12, type: 'static' },
         wl, wr, ceil
       ];
-      // Spikes deep in pit
       for (let i = 0; i < 7; i++) {
         spikes.push({ x: 205 + i * 27, y: GH - 2, w: 22, h: 18, active: true, type: 'floor' });
       }
@@ -818,7 +846,11 @@ function loadRoom(n) {
 
     // Room 3: "Look Up" - Ceiling spikes drop when you run underneath
     case 2:
-      platforms = [fl, wl, wr, ceil];
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 140, y: GH - 66, w: 64, h: 12, type: 'static' },
+        { x: 350, y: GH - 66, w: 64, h: 12, type: 'static' }
+      ];
       for (let i = 0; i < 4; i++) {
         spikes.push({
           x: 220 + i * 65, y: 16, w: 24, h: 22,
@@ -830,7 +862,10 @@ function loadRoom(n) {
 
     // Room 4: "Shy Door" - Door runs away when you approach within 110px!
     case 3:
-      platforms = [fl, wl, wr, ceil];
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 250, y: GH - 64, w: 80, h: 12, type: 'static' }
+      ];
       door = { x: 420, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
       roomFlags.doorTargetX = 420;
       break;
@@ -852,16 +887,18 @@ function loadRoom(n) {
     // Room 6: "Inversion Zone" - Stepping past x=250 flips gravity!
     case 5:
       platforms = [
-        { x: 0, y: GH - 20, w: 250, h: 20, type: 'static' },
-        { x: 340, y: 30, w: 300, h: 20, type: 'static' },
+        { x: 0, y: GH - 20, w: 260, h: 20, type: 'static' },
+        { x: 340, y: 16, w: 300, h: 24, type: 'static' },
         wl, wr,
         { x: 0, y: 0, w: GW, h: 16, type: 'static' }
       ];
       for (let i = 0; i < 5; i++) {
         spikes.push({ x: 300 + i * 40, y: GH - 20, w: 28, h: 20, active: true, type: 'floor' });
-        spikes.push({ x: 120 + i * 35, y: 16, w: 24, h: 20, active: true, type: 'ceiling' });
       }
-      door = { x: 550, y: 50, w: 26, h: 44, glow: 0, locked: false };
+      for (let i = 0; i < 4; i++) {
+        spikes.push({ x: 96 + i * 32, y: 16, w: 22, h: 20, active: true, type: 'ceiling' });
+      }
+      door = { x: 550, y: 40, w: 26, h: 44, glow: 0, locked: false };
       break;
 
     // Room 7: "The Bamboozle" - Obvious fake door teleports you to start; real door is hidden!
@@ -903,12 +940,12 @@ function loadRoom(n) {
       door = { x: 560, y: GH - 214, w: 26, h: 44, glow: 0, locked: false };
       break;
 
-    // Room 10: "The Herding" - FIXED ESCAPE PUZZLE! Door runs into reachable alcove, solved by herding or switch
+    // Room 10: "The Herding" - Reachable alcove ledge (52px jump height) OR switch locks door below
     case 9:
       platforms = [
         { x: 0, y: GH - 20, w: 220, h: 20, type: 'static' },
         { x: 340, y: GH - 20, w: 300, h: 20, type: 'static' },
-        { x: 420, y: GH - 100, w: 140, h: 16, type: 'static' },
+        { x: 420, y: GH - 72, w: 140, h: 16, type: 'static' },
         wl, wr, ceil
       ];
       // Switch traps the door so it can't run away!
@@ -1033,6 +1070,7 @@ function completeRoom() {
 
   if (currentRoom >= TOTAL_ROOMS) {
     state = 'gameover';
+    if (touchEl) touchEl.style.display = 'none';
     gameOverAt = performance.now();
     hud.style.display = 'none';
     goScr.classList.add('active');
@@ -1142,6 +1180,19 @@ function update(dt) {
     }
   } else {
     player.runCycle = 0;
+  }
+
+  // ── Room 6: Gravity Inversion past x=250 ────────────────────────
+  if (currentRoom === 5) {
+    const wantFlip = (player.x + player.w * 0.5) >= 250;
+    if (wantFlip && !roomFlags.gravFlipped) {
+      roomFlags.gravFlipped = true;
+      sfxTrap();
+      addTrauma(0.28);
+      spawnScore(player.x, player.y - 18, 'GRAVITY FLIPPED!', '#a855f7');
+    } else if (!wantFlip && roomFlags.gravFlipped) {
+      roomFlags.gravFlipped = false;
+    }
   }
 
   // Gravity
@@ -1281,9 +1332,10 @@ function update(dt) {
 
       if (btn.id === 'gate') {
         roomFlags.switchPressed = true;
-        // Lock door into reachable position
+        // Lock door into ground-level reachable position
         door.locked = true;
         door.x = 480;
+        door.y = GH - 64;
       }
       if (btn.id === 'lockDoor') {
         roomFlags.switchPressed = true;
@@ -1332,12 +1384,12 @@ function update(dt) {
     }
   }
   if (currentRoom === 9 && !door.locked) {
-    // Room 10: Door runs toward right alcove if player approaches
+    // Room 10: Door retreats atop reachable alcove ledge (GH - 72 - 44 = GH - 116)
     const dist = Math.hypot((player.x + player.w / 2) - (door.x + door.w / 2), (player.y + player.h / 2) - (door.y + door.h / 2));
     if (dist < 100 && roomFlags.doorMoved < 2) {
       roomFlags.doorMoved++;
       door.x = 480;
-      door.y = GH - 144; // safely resting on alcove ledge
+      door.y = GH - 116;
       sfxTrap();
       addTrauma(0.2);
       spawnScore(door.x, door.y - 18, 'ALCOVE RETREAT!', '#f39c12');
@@ -1792,8 +1844,8 @@ function _rebaseLoopClock() {
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) _rebaseLoopClock();
-});
-window.addEventListener('nexora:resume', _rebaseLoopClock);
+}, { signal: gameEventsAc.signal });
+window.addEventListener('nexora:resume', _rebaseLoopClock, { signal: gameEventsAc.signal });
 
 function loop(t) {
       if (isGraphicsLost || __nexoraDestroyed) return;
@@ -1822,8 +1874,10 @@ function startGame() {
   cleanStreak = 0;
   speedrunTimer = 0;
   hud.style.display = 'flex';
+  if (touchEl) touchEl.style.display = isTouchDevice ? 'flex' : 'none';
   titleScr.classList.remove('active');
   goScr.classList.remove('active');
+  resize();
   loadRoom(currentRoom);
   if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
 }

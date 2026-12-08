@@ -136,7 +136,7 @@
 
   /* History Log Drawer */
   .bottom-hud {
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; box-sizing: border-box;
     background: rgba(26, 16, 11, 0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 220, 180, 0.15); border-radius: 12px;
     padding: 6px 14px; max-width: 620px; width: 100%; margin: 0 auto;
@@ -145,6 +145,10 @@
   .history-text {
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     max-width: 70%; font-family: monospace; font-size: 12px; color: #f5ede0;
+  }
+  @media (max-width: 560px) {
+    .bottom-hud { padding: 5px 10px; }
+    .deskmate-badge { white-space: normal; font-size: 9px; line-height: 1.25; flex: 1 1 100%; }
   }
 
   /* Modals */
@@ -201,8 +205,9 @@
   body.preview-mode #ui-container,
   body.preview-mode .hud-panel,
   body.preview-mode .bottom-hud,
-  body.preview-mode .modal-overlay {
-    display: none !important;
+  body.preview-mode .modal-overlay,
+  body.preview-mode .modal-overlay.active {
+    display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -404,42 +409,65 @@ function notifyGameReadyOnce() {
 }
 let gameOverAt = 0;
 
+const _chessAbortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : { signal: undefined, abort() {} };
+const _chessSigOpts = _chessAbortCtrl.signal ? { signal: _chessAbortCtrl.signal } : false;
+let aiTimeoutId = null;
+let aiWorker = null;
+let aiWorkerUrl = null;
+let aiSearchEpoch = 0;
+
+function destroyChessGame() {
+  if (__nexoraDestroyed) return;
+  __nexoraDestroyed = true;
+  isDestroyed = true;
+  aiSearchEpoch++;
+  if (aiTimeoutId) { clearTimeout(aiTimeoutId); aiTimeoutId = null; }
+  if (aiWorker) { try { aiWorker.terminate(); } catch (_) {} aiWorker = null; }
+  if (aiWorkerUrl) { try { URL.revokeObjectURL(aiWorkerUrl); } catch (_) {} aiWorkerUrl = null; }
+  try { _chessAbortCtrl.abort(); } catch (_) {}
+  if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+  if (rafId) cancelAnimationFrame(rafId);
+  if (audioCtx && audioCtx.state !== 'closed') {
+    try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  }
+}
+
 if (window.NexoraSDK) {
   NexoraSDK.init?.();
-  NexoraSDK.onMute?.((m) => { isMuted = !!m; });
+  isMuted = Boolean(NexoraSDK.isMuted);
+  const _onChessMute = (m) => {
+    isMuted = !!m;
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+  };
+  NexoraSDK.onMuteChange?.(_onChessMute);
+  NexoraSDK.onMute?.(_onChessMute);
   NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
   NexoraSDK.onResume?.(() => {
     if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   });
   NexoraSDK.onRestart?.(() => { resetGame(); });
-  NexoraSDK.onDestroy?.(() => {
-    __nexoraDestroyed = true;
-    if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    isDestroyed = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
-    }
-  });
+  NexoraSDK.onDestroy?.(destroyChessGame);
 }
 
 window.addEventListener('message', e => {
   if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
-    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
+    const nextM = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? e.data?.payload?.muted);
+    isMuted = nextM;
+    if (audioCtx) {
+      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
   } else if (e.data && (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME')) {
     window.NexoraSDK?.gameplayStop?.();
   } else if (e.data && (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME')) {
     if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
   } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
-      __nexoraDestroyed = true;
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    isDestroyed = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
-    }
+    destroyChessGame();
   }
-});
+}, _chessSigOpts);
 
 // --- Chess Constants & PST Heuristics ---
 const EMPTY = 0, PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
@@ -548,33 +576,75 @@ let highScore = 0;
 let pendingPromoMove = null;
 let gameState = 'PLAYING';
 
+const _sq = s => (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97);
 const CHESS_PUZZLES = [
-  {
-    name: 'Back-Rank Strike',
-    pieces: [[62, WHITE|KING], [59, WHITE|ROOK], [53, WHITE|PAWN], [54, WHITE|PAWN], [55, WHITE|PAWN], [6, BLACK|KING], [13, BLACK|PAWN], [14, BLACK|PAWN], [15, BLACK|PAWN]],
-    from: 59, to: 3
-  },
-  {
-    name: 'Royal Battery',
-    pieces: [[62, WHITE|KING], [31, WHITE|QUEEN], [43, WHITE|BISHOP], [53, WHITE|PAWN], [54, WHITE|PAWN], [6, BLACK|KING], [5, BLACK|ROOK], [13, BLACK|PAWN], [14, BLACK|PAWN], [15, BLACK|PAWN]],
-    from: 31, to: 15
-  },
-  {
-    name: 'Smothered Leap',
-    pieces: [[62, WHITE|KING], [30, WHITE|KNIGHT], [54, WHITE|PAWN], [7, BLACK|KING], [6, BLACK|ROOK], [14, BLACK|PAWN], [15, BLACK|PAWN]],
-    from: 30, to: 13
-  },
-  {
-    name: 'Corner Sweep',
-    pieces: [[62, WHITE|KING], [32, WHITE|QUEEN], [54, WHITE|PAWN], [7, BLACK|KING], [14, BLACK|PAWN], [15, BLACK|PAWN]],
-    from: 32, to: 0
-  },
-  {
-    name: 'Twin Rook Ladder',
-    pieces: [[62, WHITE|KING], [21, WHITE|ROOK], [12, WHITE|ROOK], [7, BLACK|KING]],
-    from: 21, to: 5
-  }
+  { name: 'Back-Rank Strike', pieces: [[_sq('g1'), WHITE|KING], [_sq('d1'), WHITE|ROOK], [_sq('f2'), WHITE|PAWN], [_sq('g2'), WHITE|PAWN], [_sq('h2'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('d1'), to: _sq('d8') },
+  { name: 'Royal Battery', pieces: [[_sq('g1'), WHITE|KING], [_sq('h5'), WHITE|QUEEN], [_sq('d3'), WHITE|BISHOP], [_sq('f2'), WHITE|PAWN], [_sq('g2'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('h5'), to: _sq('h7') },
+  { name: 'Smothered Leap', pieces: [[_sq('g1'), WHITE|KING], [_sq('g5'), WHITE|KNIGHT], [_sq('g2'), WHITE|PAWN], [_sq('h8'), BLACK|KING], [_sq('g8'), BLACK|ROOK], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('g5'), to: _sq('f7') },
+  { name: 'Corner Sweep', pieces: [[_sq('g1'), WHITE|KING], [_sq('a5'), WHITE|QUEEN], [_sq('g2'), WHITE|PAWN], [_sq('h8'), BLACK|KING], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('a5'), to: _sq('a8') },
+  { name: 'Twin Rook Ladder', pieces: [[_sq('g1'), WHITE|KING], [_sq('f6'), WHITE|ROOK], [_sq('e7'), WHITE|ROOK], [_sq('h8'), BLACK|KING]], from: _sq('f6'), to: _sq('f8') },
+  { name: 'Arabian Mate', pieces: [[_sq('a1'), WHITE|KING], [_sq('c7'), WHITE|ROOK], [_sq('f6'), WHITE|KNIGHT], [_sq('h8'), BLACK|KING]], from: _sq('c7'), to: _sq('h7') },
+  { name: 'Epaulette Finish', pieces: [[_sq('e1'), WHITE|KING], [_sq('e4'), WHITE|QUEEN], [_sq('e8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('f8'), BLACK|ROOK]], from: _sq('e4'), to: _sq('e6') },
+  { name: "Anastasia's Grip", pieces: [[_sq('a1'), WHITE|KING], [_sq('e7'), WHITE|KNIGHT], [_sq('h4'), WHITE|ROOK], [_sq('h7'), BLACK|KING], [_sq('g7'), BLACK|PAWN]], from: _sq('h4'), to: _sq('h5') },
+  { name: 'Opera Corner', pieces: [[_sq('c1'), WHITE|KING], [_sq('d1'), WHITE|ROOK], [_sq('g5'), WHITE|BISHOP], [_sq('c6'), WHITE|PAWN], [_sq('e8'), BLACK|KING], [_sq('f8'), BLACK|BISHOP], [_sq('f7'), BLACK|PAWN]], from: _sq('d1'), to: _sq('d8') },
+  { name: "Lolli's Wedge", pieces: [[_sq('g1'), WHITE|KING], [_sq('h6'), WHITE|QUEEN], [_sq('f6'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('h6'), to: _sq('g7') },
+  { name: "Damiano's Line", pieces: [[_sq('g1'), WHITE|KING], [_sq('h6'), WHITE|QUEEN], [_sq('g6'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN]], from: _sq('h6'), to: _sq('h7') },
+  { name: "Boden's Crossfire", pieces: [[_sq('g1'), WHITE|KING], [_sq('f1'), WHITE|BISHOP], [_sq('f4'), WHITE|BISHOP], [_sq('c8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('d7'), BLACK|PAWN]], from: _sq('f1'), to: _sq('a6') },
+  { name: 'Swallowtail Mate', pieces: [[_sq('e1'), WHITE|KING], [_sq('e4'), WHITE|QUEEN], [_sq('h4'), WHITE|BISHOP], [_sq('e8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('f8'), BLACK|ROOK]], from: _sq('e4'), to: _sq('e7') },
+  { name: 'Blind Swine Finish', pieces: [[_sq('g1'), WHITE|KING], [_sq('b7'), WHITE|ROOK], [_sq('c7'), WHITE|ROOK], [_sq('h8'), BLACK|KING], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('b7'), to: _sq('b8') },
+  { name: 'Dovetail Squeeze', pieces: [[_sq('g1'), WHITE|KING], [_sq('d3'), WHITE|QUEEN], [_sq('h5'), WHITE|PAWN], [_sq('e5'), WHITE|PAWN], [_sq('g7'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h8'), BLACK|ROOK], [_sq('f7'), BLACK|KNIGHT], [_sq('h7'), BLACK|KNIGHT], [_sq('h6'), BLACK|KNIGHT]], from: _sq('d3'), to: _sq('g6') },
+  { name: 'Hook Mate', pieces: [[_sq('a1'), WHITE|KING], [_sq('e7'), WHITE|ROOK], [_sq('f5'), WHITE|KNIGHT], [_sq('g4'), WHITE|PAWN], [_sq('g7'), BLACK|KING], [_sq('g8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('e7'), to: _sq('g7') },
+  { name: 'Bishop & Knight Corner', pieces: [[_sq('c2'), WHITE|KING], [_sq('d5'), WHITE|BISHOP], [_sq('b6'), WHITE|KNIGHT], [_sq('a8'), BLACK|KING], [_sq('a7'), BLACK|PAWN], [_sq('b8'), BLACK|ROOK]], from: _sq('d5'), to: _sq('e4') },
+  { name: 'Greco Corner Check', pieces: [[_sq('h1'), WHITE|KING], [_sq('e4'), WHITE|QUEEN], [_sq('d3'), WHITE|BISHOP], [_sq('h8'), BLACK|KING], [_sq('g8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('h6'), WHITE|PAWN]], from: _sq('e4'), to: _sq('h7') },
+  { name: 'King-Edge File Mate', pieces: [[_sq('f7'), WHITE|KING], [_sq('a1'), WHITE|ROOK], [_sq('h8'), BLACK|KING]], from: _sq('a1'), to: _sq('h1') },
+  { name: 'Rook Corridor', pieces: [[_sq('a1'), WHITE|KING], [_sq('c4'), WHITE|ROOK], [_sq('f5'), WHITE|BISHOP], [_sq('a8'), BLACK|KING], [_sq('b7'), BLACK|PAWN], [_sq('a7'), BLACK|PAWN]], from: _sq('c4'), to: _sq('c8') },
+  { name: 'Pawn Promotion Mate', pieces: [[_sq('g1'), WHITE|KING], [_sq('b7'), WHITE|PAWN], [_sq('a2'), WHITE|ROOK], [_sq('d8'), BLACK|KING], [_sq('d7'), BLACK|PAWN], [_sq('e7'), BLACK|PAWN]], from: _sq('b7'), to: _sq('b8') },
+  { name: 'Knight Smother Box', pieces: [[_sq('e1'), WHITE|KING], [_sq('d5'), WHITE|KNIGHT], [_sq('a8'), BLACK|KING], [_sq('b8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('b7'), BLACK|PAWN]], from: _sq('d5'), to: _sq('c7') },
+  { name: 'Battery g7 Finish', pieces: [[_sq('g1'), WHITE|KING], [_sq('d4'), WHITE|QUEEN], [_sq('f5'), WHITE|KNIGHT], [_sq('h8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('d4'), to: _sq('g7') },
+  { name: 'Diagonal Pin Mate', pieces: [[_sq('g1'), WHITE|KING], [_sq('c4'), WHITE|QUEEN], [_sq('f6'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('c4'), to: _sq('g8') },
+  { name: 'Two-Bishop Squeeze', pieces: [[_sq('g6'), WHITE|KING], [_sq('e6'), WHITE|BISHOP], [_sq('d2'), WHITE|BISHOP], [_sq('h8'), BLACK|KING]], from: _sq('d2'), to: _sq('c3') },
+  { name: 'Knight & Rook Net', pieces: [[_sq('g1'), WHITE|KING], [_sq('f6'), WHITE|KNIGHT], [_sq('g3'), WHITE|ROOK], [_sq('h8'), BLACK|KING], [_sq('h7'), BLACK|PAWN]], from: _sq('g3'), to: _sq('g8') },
+  { name: 'Central Queenside Mate', pieces: [[_sq('e1'), WHITE|KING], [_sq('d5'), WHITE|QUEEN], [_sq('b6'), WHITE|PAWN], [_sq('c8'), BLACK|KING], [_sq('b8'), BLACK|ROOK], [_sq('d8'), BLACK|ROOK]], from: _sq('d5'), to: _sq('c6') },
+  { name: 'Royal Diagonal', pieces: [[_sq('f1'), WHITE|KING], [_sq('d4'), WHITE|QUEEN], [_sq('b2'), WHITE|BISHOP], [_sq('h8'), BLACK|KING], [_sq('f8'), BLACK|KNIGHT], [_sq('h7'), BLACK|PAWN]], from: _sq('d4'), to: _sq('g7') }
 ];
+
+let halfMoveClock = 0;
+let positionCounts = Object.create(null);
+let keyMConfirmUntil = 0;
+
+function getPositionKey(b, turn, cRights, epSq) {
+  return b.join(',') + '|' + turn + '|' +
+    (cRights.white.k ? 'K' : '') + (cRights.white.q ? 'Q' : '') +
+    (cRights.black.k ? 'k' : '') + (cRights.black.q ? 'q' : '') +
+    '|' + (epSq === null ? '-' : epSq);
+}
+
+function recordCurrentPosition() {
+  const key = getPositionKey(board, currentTurn, castlingRights, enPassantSquare);
+  positionCounts[key] = (positionCounts[key] || 0) + 1;
+  return positionCounts[key];
+}
+
+function isInsufficientMaterial(b) {
+  const whiteMinors = [];
+  const blackMinors = [];
+  for (let i = 0; i < 64; i++) {
+    const p = b[i];
+    if (!p) continue;
+    const t = p & 7;
+    if (t === KING) continue;
+    if (t === PAWN || t === ROOK || t === QUEEN) return false;
+    const isLight = ((Math.floor(i / 8) + (i % 8)) & 1) === 0;
+    if (p & WHITE) whiteMinors.push({ t, isLight });
+    else blackMinors.push({ t, isLight });
+  }
+  if (whiteMinors.length === 0 && blackMinors.length === 0) return true;
+  if (whiteMinors.length + blackMinors.length === 1) return true;
+  if (whiteMinors.length === 1 && blackMinors.length === 1 &&
+      whiteMinors[0].t === BISHOP && blackMinors[0].t === BISHOP &&
+      whiteMinors[0].isLight === blackMinors[0].isLight) return true;
+  return false;
+}
 
 function loadChessPuzzle(idx) {
   puzzleIndex = ((idx % CHESS_PUZZLES.length) + CHESS_PUZZLES.length) % CHESS_PUZZLES.length;
@@ -591,6 +661,9 @@ function loadChessPuzzle(idx) {
   capturedByBlack = [];
   castlingRights = { white: { k: false, q: false }, black: { k: false, q: false } };
   enPassantSquare = null;
+  halfMoveClock = 0;
+  positionCounts = Object.create(null);
+  recordCurrentPosition();
   gameState = 'PLAYING';
   document.getElementById('gameOverModal').classList.remove('active');
   updateTurnHud();
@@ -606,9 +679,7 @@ let enPassantSquare = null;
 
 try {
   if (window.NexoraSDK && NexoraSDK.storage) {
-    highScore = NexoraSDK.storage.get('neon_chess_best', 0);
-  } else {
-    try { highScore = Number(localStorage.getItem('neon_chess_best')) || 0; } catch(_) {}
+    highScore = Number(NexoraSDK.storage.get('neon_chess_best', 0)) || 0;
   }
 } catch (_) {}
 
@@ -742,14 +813,14 @@ function getLegalMovesForPosition(b, color, cRights, epSq) {
       const sideRights = color === WHITE ? cRights.white : cRights.black;
       const baseRank = color === WHITE ? 7 : 0;
       if (r === baseRank && c === 4 && !isKingInCheck(b, color)) {
-        // Kingside O-O
-        if (sideRights.k && b[baseRank * 8 + 5] === 0 && b[baseRank * 8 + 6] === 0) {
+        // Kingside O-O (verify corner rook presence!)
+        if (sideRights.k && b[baseRank * 8 + 7] === (color | ROOK) && b[baseRank * 8 + 5] === 0 && b[baseRank * 8 + 6] === 0) {
           if (!isSquareAttacked(b, baseRank * 8 + 5, opp) && !isSquareAttacked(b, baseRank * 8 + 6, opp)) {
             pseudoMoves.push({ from: i, to: baseRank * 8 + 6, isCastle: 'K', rookFrom: baseRank * 8 + 7, rookTo: baseRank * 8 + 5 });
           }
         }
-        // Queenside O-O-O
-        if (sideRights.q && b[baseRank * 8 + 1] === 0 && b[baseRank * 8 + 2] === 0 && b[baseRank * 8 + 3] === 0) {
+        // Queenside O-O-O (verify corner rook presence!)
+        if (sideRights.q && b[baseRank * 8] === (color | ROOK) && b[baseRank * 8 + 1] === 0 && b[baseRank * 8 + 2] === 0 && b[baseRank * 8 + 3] === 0) {
           if (!isSquareAttacked(b, baseRank * 8 + 2, opp) && !isSquareAttacked(b, baseRank * 8 + 3, opp)) {
             pseudoMoves.push({ from: i, to: baseRank * 8 + 2, isCastle: 'Q', rookFrom: baseRank * 8, rookTo: baseRank * 8 + 3 });
           }
@@ -815,6 +886,11 @@ function updateState(cRights, m, piece) {
     if (m.from === 0) nextRights.black.q = false;
     if (m.from === 7) nextRights.black.k = false;
   }
+  // Revoke castling if an unmoved corner rook is captured
+  if (m.to === 56) nextRights.white.q = false;
+  if (m.to === 63) nextRights.white.k = false;
+  if (m.to === 0) nextRights.black.q = false;
+  if (m.to === 7) nextRights.black.k = false;
   let nextEp = null;
   if (m.isDoublePawn) {
     nextEp = Math.floor((m.from + m.to) / 2);
@@ -822,7 +898,8 @@ function updateState(cRights, m, piece) {
   return { castling: nextRights, enPassant: nextEp };
 }
 
-// --- Minimax AI Engine ---
+// --- Minimax AI Engine with Quiescence + Transposition Table (Inline Blob Web Worker + Sync Fallback) ---
+const TT_MAP = new Map();
 function evaluateBoard(b) {
   let sc = 0;
   for (let i = 0; i < 64; i++) {
@@ -838,7 +915,32 @@ function evaluateBoard(b) {
   return sc;
 }
 
+function quiescenceChess(b, alpha, beta, color, cRights, epSq, qDepth) {
+  const raw = evaluateBoard(b);
+  const standPat = color === WHITE ? raw : -raw;
+  if (qDepth <= 0) return standPat;
+  if (standPat >= beta) return beta;
+  if (standPat > alpha) alpha = standPat;
+
+  const opp = color === WHITE ? BLACK : WHITE;
+  const moves = getLegalMovesForPosition(b, color, cRights, epSq).filter(m => b[m.to] !== 0 || m.promo);
+  moves.sort((a, bM) => ((b[bM.to] & 7) - (b[a.to] & 7)));
+  for (const m of moves) {
+    const p = b[m.from];
+    const nextB = executeMove(b, m);
+    const nextS = updateState(cRights, m, p);
+    const sc = -quiescenceChess(nextB, -beta, -alpha, opp, nextS.castling, nextS.enPassant, qDepth - 1);
+    if (sc >= beta) return beta;
+    if (sc > alpha) alpha = sc;
+  }
+  return alpha;
+}
+
 function negamaxChess(b, depth, alpha, beta, color, cRights, epSq) {
+  const ttKey = getPositionKey(b, color, cRights, epSq) + ':' + depth;
+  const ttEntry = TT_MAP.get(ttKey);
+  if (ttEntry && ttEntry.flag === 0) return ttEntry.val;
+
   const opp = color === WHITE ? BLACK : WHITE;
   const moves = getLegalMovesForPosition(b, color, cRights, epSq);
   if (moves.length === 0) {
@@ -846,12 +948,10 @@ function negamaxChess(b, depth, alpha, beta, color, cRights, epSq) {
     return 0; // Stalemate
   }
   if (depth === 0) {
-    const raw = evaluateBoard(b);
-    return color === WHITE ? raw : -raw;
+    return quiescenceChess(b, alpha, beta, color, cRights, epSq, 3);
   }
 
-  // Captures first for optimal alpha-beta cutoffs
-  moves.sort((a, bM) => (b[bM.to] !== 0 ? 10 : 0) - (b[a.to] !== 0 ? 10 : 0));
+  moves.sort((a, bM) => (b[bM.to] !== 0 ? (b[bM.to] & 7) * 10 : 0) - (b[a.to] !== 0 ? (b[a.to] & 7) * 10 : 0));
 
   for (const m of moves) {
     const p = b[m.from];
@@ -861,38 +961,76 @@ function negamaxChess(b, depth, alpha, beta, color, cRights, epSq) {
     if (sc >= beta) return beta;
     if (sc > alpha) alpha = sc;
   }
+  if (TT_MAP.size > 12000) TT_MAP.clear();
+  TT_MAP.set(ttKey, { val: alpha, flag: 0 });
   return alpha;
 }
 
-function chooseAIMove() {
-  const moves = getLegalMovesForPosition(board, BLACK, castlingRights, enPassantSquare);
+function chooseAIMoveSync(b, cRights, epSq, difficulty) {
+  const moves = getLegalMovesForPosition(b, BLACK, cRights, epSq);
   if (moves.length === 0) return null;
-
-  if (aiDifficulty === 'Novice') {
-    // 40% random move, 60% capture or high score
-    if (Math.random() < 0.4) {
-      return moves[Math.floor(Math.random() * moves.length)];
-    }
+  if (difficulty === 'Novice' && Math.random() < 0.4) {
+    return moves[Math.floor(Math.random() * moves.length)];
   }
-
-  const depth = aiDifficulty === 'Novice' ? 1 : (aiDifficulty === 'Intermediate' ? 2 : 3);
+  const depth = difficulty === 'Novice' ? 1 : (difficulty === 'Intermediate' ? 2 : 3);
   let bestScore = -Infinity;
   let bestMoves = [];
-
   for (const m of moves) {
-    const p = board[m.from];
-    const nextB = executeMove(board, m);
-    const nextS = updateState(castlingRights, m, p);
+    const p = b[m.from];
+    const nextB = executeMove(b, m);
+    const nextS = updateState(cRights, m, p);
     const sc = -negamaxChess(nextB, depth - 1, -Infinity, Infinity, WHITE, nextS.castling, nextS.enPassant);
-    if (sc > bestScore) {
-      bestScore = sc;
-      bestMoves = [m];
-    } else if (sc === bestScore) {
-      bestMoves.push(m);
-    }
+    if (sc > bestScore) { bestScore = sc; bestMoves = [m]; }
+    else if (sc === bestScore) bestMoves.push(m);
   }
-
   return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+}
+
+function getOrCreateAIWorker() {
+  if (aiWorker) return aiWorker;
+  if (typeof Worker !== 'function' || typeof Blob !== 'function' || typeof URL?.createObjectURL !== 'function') return null;
+  try {
+    const workerSrc = [
+      `const EMPTY=${EMPTY},PAWN=${PAWN},KNIGHT=${KNIGHT},BISHOP=${BISHOP},ROOK=${ROOK},QUEEN=${QUEEN},KING=${KING};`,
+      `const WHITE=${WHITE},BLACK=${BLACK};`,
+      `const PIECE_VALS=${JSON.stringify(PIECE_VALS)};`,
+      `const PST=${JSON.stringify(PST)};`,
+      `const KNIGHT_JUMPS=${JSON.stringify(KNIGHT_JUMPS)},KING_STEPS=${JSON.stringify(KING_STEPS)},ORTHO_DIRS=${JSON.stringify(ORTHO_DIRS)},DIAG_DIRS=${JSON.stringify(DIAG_DIRS)};`,
+      `const TT_MAP=new Map();`,
+      getPositionKey.toString(),
+      isSquareAttacked.toString(),
+      findKingSquare.toString(),
+      isKingInCheck.toString(),
+      getLegalMovesForPosition.toString(),
+      executeMove.toString(),
+      updateState.toString().replace(/function\s+/, 'function '),
+      evaluateBoard.toString(),
+      quiescenceChess.toString(),
+      negamaxChess.toString(),
+      chooseAIMoveSync.toString(),
+      `self.onmessage=function(e){const d=e.data||{};const mv=chooseAIMoveSync(d.board,d.cRights,d.epSq,d.difficulty);self.postMessage({epoch:d.epoch,move:mv});};`
+    ].join('\n');
+    const blob = new Blob([workerSrc], { type: 'application/javascript' });
+    aiWorkerUrl = URL.createObjectURL(blob);
+    aiWorker = new Worker(aiWorkerUrl);
+    aiWorker.onmessage = (e) => {
+      const { epoch, move } = e.data || {};
+      if (__nexoraDestroyed || epoch !== aiSearchEpoch || gameState !== 'PLAYING' || !vsAI || currentTurn !== BLACK) return;
+      applyAIMoveResult(move);
+    };
+    aiWorker.onerror = () => {
+      if (aiWorker) { try { aiWorker.terminate(); } catch (_) {} aiWorker = null; }
+      if (__nexoraDestroyed || gameState !== 'PLAYING' || !vsAI || currentTurn !== BLACK) return;
+      applyAIMoveResult(chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty));
+    };
+    return aiWorker;
+  } catch (_) {
+    return null;
+  }
+}
+
+function chooseAIMove() {
+  return chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty);
 }
 
 // Convert board index to algebraic notation (e.g. 52 -> e2)
@@ -922,7 +1060,7 @@ let lastShakeX = 0, lastShakeY = 0;
 
 function resize() {
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight });
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
     width = m.width;
     height = m.height;
   } else {
@@ -1547,12 +1685,24 @@ function drawCapturedTrays(c, bx, by, bSize, cSize) {
 // --- Player Input, Keyboard & Dual-Gamepad Cursor Navigation (DEF-38-09) ---
 let cursorSquare = 52;   // e2 default for White / P1
 let p2CursorSquare = 12; // e7 default for Black / P2
-canvas.addEventListener('pointerdown', handleBoardPointerDown);
+canvas.addEventListener('pointerdown', handleBoardPointerDown, _chessSigOpts);
 
 window.addEventListener('keydown', (e) => {
   const k = typeof e.key === 'string' ? e.key.toLowerCase() : '';
   if (k === 'm' || e.code === 'KeyM') {
-    document.getElementById('modeBtn')?.click();
+    if (!e.repeat) {
+      const now = performance.now();
+      if (moveHistory.length > 0 && gameState === 'PLAYING' && now > keyMConfirmUntil) {
+        keyMConfirmUntil = now + 2500;
+        const sub = document.getElementById('statusSub');
+        if (sub) sub.innerText = 'Press M again to switch mode & reset';
+        spawnFloatingScore(width / 2, height * 0.18, 'PRESS M AGAIN TO SWITCH MODE', '#f5c542');
+        e.preventDefault();
+        return;
+      }
+      keyMConfirmUntil = 0;
+      document.getElementById('modeBtn')?.click();
+    }
     e.preventDefault();
     return;
   }
@@ -1709,9 +1859,12 @@ function executePlayerMove(m) {
   lastMove = m;
   selectedSquare = -1;
   legalMoves = [];
+  if ((p & 7) === PAWN || captured !== 0) halfMoveClock = 0;
+  else halfMoveClock++;
 
   // Switch turns
   currentTurn = currentTurn === WHITE ? BLACK : WHITE;
+  recordCurrentPosition();
 
   if (puzzleMode) {
     const nextMoves = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare);
@@ -1727,7 +1880,6 @@ function executePlayerMove(m) {
         highScore = score;
         try {
           if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('neon_chess_best', highScore);
-          else localStorage.setItem('neon_chess_best', String(highScore));
         } catch (_) {}
       }
       updateScoreHud();
@@ -1751,15 +1903,32 @@ function executePlayerMove(m) {
 
   if (gameState === 'PLAYING' && vsAI && currentTurn === BLACK) {
     updateTurnHud();
-    setTimeout(triggerAIMove, 260);
+    if (aiTimeoutId) clearTimeout(aiTimeoutId);
+    aiTimeoutId = setTimeout(triggerAIMove, 220);
   } else {
     updateTurnHud();
   }
 }
 
 function triggerAIMove() {
-  if (gameState !== 'PLAYING') return;
-  const aiMove = chooseAIMove();
+  if (gameState !== 'PLAYING' || __nexoraDestroyed) return;
+  const epoch = ++aiSearchEpoch;
+  const worker = getOrCreateAIWorker();
+  if (worker) {
+    worker.postMessage({
+      epoch,
+      board: [...board],
+      cRights: { white: { ...castlingRights.white }, black: { ...castlingRights.black } },
+      epSq: enPassantSquare,
+      difficulty: aiDifficulty
+    });
+    return;
+  }
+  applyAIMoveResult(chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty));
+}
+
+function applyAIMoveResult(aiMove) {
+  if (gameState !== 'PLAYING' || __nexoraDestroyed) return;
   if (!aiMove) {
     checkGameEndState();
     return;
@@ -1793,8 +1962,11 @@ function triggerAIMove() {
   castlingRights = nextS.castling;
   enPassantSquare = nextS.enPassant;
   lastMove = aiMove;
+  if ((p & 7) === PAWN || captured !== 0) halfMoveClock = 0;
+  else halfMoveClock++;
 
   currentTurn = WHITE;
+  recordCurrentPosition();
   checkGameEndState();
   updateTurnHud();
 }
@@ -1816,6 +1988,19 @@ function checkGameEndState() {
     } else {
       endGame('STALEMATE DRAW!', false, true);
     }
+    return;
+  }
+
+  const posKey = getPositionKey(board, currentTurn, castlingRights, enPassantSquare);
+  if (halfMoveClock >= 100) {
+    gameState = 'GAMEOVER';
+    endGame('DRAW BY 50-MOVE RULE!', false, true);
+  } else if ((positionCounts[posKey] || 0) >= 3) {
+    gameState = 'GAMEOVER';
+    endGame('DRAW BY THREEFOLD REPETITION!', false, true);
+  } else if (isInsufficientMaterial(board)) {
+    gameState = 'GAMEOVER';
+    endGame('DRAW — INSUFFICIENT MATERIAL!', false, true);
   }
 }
 
@@ -1842,7 +2027,6 @@ function endGame(title, isWhiteWin, isStalemate = false) {
     highScore = score;
     try {
       if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('neon_chess_best', highScore);
-      else localStorage.setItem('neon_chess_best', String(highScore));
     } catch (_) {}
   }
 
@@ -1973,6 +2157,9 @@ document.getElementById('flipBtn').addEventListener('click', () => {
 
 function resetGame() {
   resetChallengeSeedIfPresent();
+  aiSearchEpoch++;
+  keyMConfirmUntil = 0;
+  if (aiTimeoutId) { clearTimeout(aiTimeoutId); aiTimeoutId = null; }
   if (puzzleMode) {
     puzzleTimer = 120;
     puzzlesSolved = 0;
@@ -1990,6 +2177,9 @@ function resetGame() {
   capturedByBlack = [];
   castlingRights = { white: { k: true, q: true }, black: { k: true, q: true } };
   enPassantSquare = null;
+  halfMoveClock = 0;
+  positionCounts = Object.create(null);
+  recordCurrentPosition();
   score = 0;
   gameState = 'PLAYING';
   document.getElementById('gameOverModal').classList.remove('active');

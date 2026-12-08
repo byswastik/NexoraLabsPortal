@@ -109,7 +109,7 @@
     .screen { padding: 14px 18px; max-width: calc(100vw - 20px); max-height: calc(100vh - 14px); overflow-y: auto; }
     .cabinet-kicker { font-size: 9px; padding: 2px 8px; margin-bottom: 6px; }
     h1 { font-size: 22px; margin-bottom: 6px; }
-    .screen p { font-size: 12px !important; margin: 4px 0 12px 0 !important; }
+    .screen p { font-size: 12px; margin: 4px 0 12px 0; }
     button { padding: 10px 22px; min-height: 44px; font-size: 14px; }
     .hud-pill { font-size: 12px; padding: 5px 10px; top: 8px; }
     #scoreDisplay { left: 10px; }
@@ -122,8 +122,9 @@
     button { padding: 7px 20px; min-height: 36px; font-size: 12.5px; }
   }
   body.preview-mode #ui,
-  body.preview-mode .hud-pill {
-    display: none !important;
+  body.preview-mode .hud-pill,
+  body.preview-mode #ui .screen.active {
+    display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
@@ -141,7 +142,7 @@
   <div id="startScreen" class="screen active">
     <div class="cabinet-kicker">Arcade Pinball Cabinet</div>
     <h1>GRAND PINBALL</h1>
-    <p>Hold &amp; release <strong>SPACE / DOWN</strong> (or tap) to charge the spring plunger Skill-Shot! Use <strong>A/D</strong> or Left/Right taps for flippers, drop <strong>P-I-N</strong> targets for <strong>2X–5X</strong> &amp; <strong>2-Ball Multiball</strong>.</p>
+    <p>Hold &amp; release <strong>SPACE / DOWN</strong> (or tap shooter lane) to charge the Skill-Shot! Use <strong>A/D</strong> or Left/Right for flippers, <strong>W / SHIFT</strong> to nudge, and clear <strong>P-I-N</strong> targets for <strong>2-Ball Multiball</strong>.</p>
     <button id="startBtn">LAUNCH BALL</button>
   </div>
   <div id="gameOverScreen" class="screen">
@@ -157,11 +158,16 @@
 let isGraphicsLost = false;
     let __nexoraDestroyed = false;
 // --- Nexora SDK & Storage ---
-let muted = false;
+let muted = Boolean(window.NexoraSDK && window.NexoraSDK.isMuted);
 let isGameRunning = false;
 let gameLoopId = null;
 let engine = null;
 let highScore = 0;
+let nudgeCooldownAt = 0;
+let tiltWarnings = 0;
+let tiltLockedUntil = 0;
+let _qpNoiseBuf = null;
+let _qpNoiseCtx = null;
 try { if (window.NexoraSDK && NexoraSDK.storage) highScore = NexoraSDK.storage.get('quantum_pinball_hi', 0); } catch(e){}
 function _hydrateBestScore() {
     try {
@@ -218,9 +224,21 @@ function notifyGameReadyOnce() {
 }
 let gameOverAt = 0;
 
+function _syncPinballMute(m) {
+    muted = Boolean(m);
+    if (audioCtx) {
+        if (muted && audioCtx.state === 'running' && typeof audioCtx.suspend === 'function') {
+            audioCtx.suspend().catch(() => {});
+        } else if (!muted && audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            audioCtx.resume().catch(() => {});
+        }
+    }
+}
 if (window.NexoraSDK) {
     NexoraSDK.init?.();
-    NexoraSDK.onMute((m) => { muted = m; });
+    _syncPinballMute(Boolean(NexoraSDK.isMuted));
+    if (typeof NexoraSDK.onMuteChange === 'function') NexoraSDK.onMuteChange(_syncPinballMute);
+    else if (typeof NexoraSDK.onMute === 'function') NexoraSDK.onMute(_syncPinballMute);
     NexoraSDK.onPause(() => {
         isGameRunning = false;
         if (engine) engine.pause();
@@ -240,6 +258,13 @@ if (window.NexoraSDK) {
     NexoraSDK.onRestart?.(() => { startGame(); });
     NexoraSDK.onDestroy(() => {
       __nexoraDestroyed = true;
+      releaseRenderCaches();
+      if (_qpResizeRaf) cancelAnimationFrame(_qpResizeRaf);
+      document.removeEventListener('visibilitychange', _onVisChange);
+      window.removeEventListener('keydown', _onKeyDown);
+      window.removeEventListener('keyup', _onKeyUp);
+      window.removeEventListener('nexora:resume', _rebaseEngineClock);
+      window.removeEventListener('message', _onPinballMsg);
       if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
         isGameRunning = false;
         if (engine) engine.stop();
@@ -281,12 +306,11 @@ function playSound(type) {
         if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.35);
     }
 
-    if (muted) return;
+    if (muted || (window.NexoraSDK && NexoraSDK.isMuted)) return;
     try {
         const now = ctx.currentTime;
         const bus = _pinballAudioBus || ctx.destination;
 
-        let _qpNoiseBuf = null, _qpNoiseCtx = null;
         const getPinballNoiseBuf = () => {
             if (_qpNoiseBuf && _qpNoiseCtx === ctx) return _qpNoiseBuf;
             _qpNoiseCtx = ctx;
@@ -407,7 +431,7 @@ function resize() {
     const w = window.innerWidth || 800;
     const h = window.innerHeight || 600;
     if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-        const m = NexoraSDK.setupCanvas(canvas, { width: w, height: h });
+        const m = NexoraSDK.setupCanvas(canvas, { width: w, height: h, preserveCssSize: true });
         width = m.logicalWidth;
         height = m.logicalHeight;
     } else {
@@ -511,21 +535,21 @@ let lines = [
     { x1: boardW, y1: 115, x2: boardW, y2: boardH }, // Right shooter wall
     { x1: boardW - 42, y1: 142, x2: boardW - 42, y2: boardH - 20 }, // Shooter divider
     { x1: boardW - 42, y1: boardH - 20, x2: boardW, y2: boardH - 20 }, // Shooter floor
-    // Left & Right Funnels feeding flippers at cx = 179
-    { x1: 0, y1: boardH - 154, x2: 135, y2: boardH - 52 },
-    { x1: boardW - 42, y1: boardH - 154, x2: 223, y2: boardH - 52 },
+    // Left & Right Funnels feeding non-overlapping flippers cleanly (cx = 179, rest drain = 32px)
+    { x1: 0, y1: boardH - 154, x2: 114, y2: boardH - 52 },
+    { x1: boardW - 42, y1: boardH - 154, x2: 244, y2: boardH - 52 },
     // Left Slingshot (active bouncy front diagonal + back posts)
-    { x1: 38, y1: 400, x2: 106, y2: 492, isSling: true, flash: 0 },
+    { x1: 38, y1: 400, x2: 98, y2: 492, isSling: true, flash: 0 },
     { x1: 38, y1: 400, x2: 38, y2: 468 },
-    { x1: 38, y1: 468, x2: 106, y2: 492 },
+    { x1: 38, y1: 468, x2: 98, y2: 492 },
     // Right Slingshot
-    { x1: 320, y1: 400, x2: 252, y2: 492, isSling: true, flash: 0 },
+    { x1: 320, y1: 400, x2: 260, y2: 492, isSling: true, flash: 0 },
     { x1: 320, y1: 400, x2: 320, y2: 468 },
-    { x1: 320, y1: 468, x2: 252, y2: 492 }
+    { x1: 320, y1: 468, x2: 260, y2: 492 }
 ];
 
-let flipperL = { x: 135, y: boardH - 52, len: 68, baseAngle: 0.34, maxAngle: -0.48, currentAngle: 0.34, isUp: false, sign: -1 };
-let flipperR = { x: 223, y: boardH - 52, len: 68, baseAngle: Math.PI - 0.34, maxAngle: Math.PI + 0.48, currentAngle: Math.PI - 0.34, isUp: false, sign: 1 };
+let flipperL = { x: 114, y: boardH - 52, len: 52, baseAngle: 0.34, maxAngle: -0.48, currentAngle: 0.34, isUp: false, sign: -1 };
+let flipperR = { x: 244, y: boardH - 52, len: 52, baseAngle: Math.PI - 0.34, maxAngle: Math.PI + 0.48, currentAngle: Math.PI - 0.34, isUp: false, sign: 1 };
 const initFlipperLine = (f) => ({
     x1: f.x, y1: f.y,
     x2: f.x + Math.cos(f.currentAngle) * f.len,
@@ -541,18 +565,44 @@ let leftInput = false;
 let rightInput = false;
 
 function pressLeft(){
+    if (performance.now() < tiltLockedUntil) return;
     leftInput = true;
     if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('flipL');
 }
 function releaseLeft(){ leftInput = false; }
 function pressRight(){
+    if (performance.now() < tiltLockedUntil) return;
     rightInput = true;
     if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.bufferInput('flipR');
-    if (isBallInPlunger()) plungerCharging = true;
 }
 function releaseRight(){
     rightInput = false;
-    if (plungerCharging) releasePlunger();
+}
+function nudgeTable(dirX = 0) {
+    if (!isGameRunning) return;
+    const now = performance.now();
+    if (now < tiltLockedUntil || now - nudgeCooldownAt < 520) return;
+    nudgeCooldownAt = now;
+    tiltWarnings = (now - (nudgeTable._lastWarn || 0) < 3800) ? tiltWarnings + 1 : 1;
+    nudgeTable._lastWarn = now;
+    if (tiltWarnings >= 4) {
+        tiltLockedUntil = now + 2200;
+        leftInput = false;
+        rightInput = false;
+        const sp = toScreen(boardW * 0.45, boardH * 0.55);
+        spawnPinballPopup(sp.x, sp.y, 'TILT LOCK!', '#ef4444');
+        playSound('lose');
+        return;
+    }
+    const pushX = dirX !== 0 ? dirX * 140 : (Math.random() < 0.5 ? -120 : 120);
+    balls.forEach(b => {
+        b.vx += pushX;
+        b.vy -= 130;
+    });
+    if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.addTrauma(0.28);
+    playSound('wall');
+    const sp = toScreen(boardW * 0.45, boardH * 0.62);
+    spawnPinballPopup(sp.x, sp.y, tiltWarnings >= 3 ? 'DANGER TILT!' : 'NUDGE!', '#fbbf24');
 }
 function isBallInPlunger() {
     return isGameRunning && balls.some(b => b.x > boardW - 40 && b.y > boardH - 120 && Math.abs(b.vy) < 60);
@@ -577,7 +627,7 @@ function releasePlunger() {
     plungerCompress = 0;
 }
 
-window.addEventListener('keydown', e => {
+function _onKeyDown(e) {
     if (!isGameRunning && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
         if (uiStart.classList.contains('active') || (uiOver.classList.contains('active') && performance.now() - gameOverAt > 120)) {
             e.preventDefault();
@@ -585,19 +635,24 @@ window.addEventListener('keydown', e => {
             return;
         }
     }
-    if (e.key === 'ArrowLeft' || e.key === 'KeyA' || e.key === 'a' || e.key === 'A') pressLeft();
-    if (e.key === 'ArrowRight' || e.key === 'KeyD' || e.key === 'd' || e.key === 'D') pressRight();
-    if (e.code === 'Space' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+    if (e.key === 'ArrowLeft' || e.code === 'KeyA' || e.key === 'a' || e.key === 'A') pressLeft();
+    if (e.key === 'ArrowRight' || e.code === 'KeyD' || e.key === 'd' || e.key === 'D') pressRight();
+    if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyW' || e.key === 'ArrowUp')) {
+        nudgeTable(e.code === 'ShiftLeft' ? -1 : (e.code === 'ShiftRight' ? 1 : 0));
+    }
+    if (e.code === 'Space' || e.key === 'ArrowDown' || e.code === 'KeyS' || e.key === 's' || e.key === 'S') {
         if (isGameRunning && isBallInPlunger()) { plungerCharging = true; e.preventDefault(); }
     }
-});
-window.addEventListener('keyup', e => {
-    if (e.key === 'ArrowLeft' || e.key === 'KeyA' || e.key === 'a' || e.key === 'A') releaseLeft();
-    if (e.key === 'ArrowRight' || e.key === 'KeyD' || e.key === 'd' || e.key === 'D') releaseRight();
-    if (e.code === 'Space' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+}
+function _onKeyUp(e) {
+    if (e.key === 'ArrowLeft' || e.code === 'KeyA' || e.key === 'a' || e.key === 'A') releaseLeft();
+    if (e.key === 'ArrowRight' || e.code === 'KeyD' || e.key === 'd' || e.key === 'D') releaseRight();
+    if (e.code === 'Space' || e.key === 'ArrowDown' || e.code === 'KeyS' || e.key === 's' || e.key === 'S') {
         if (plungerCharging) releasePlunger();
     }
-});
+}
+window.addEventListener('keydown', _onKeyDown);
+window.addEventListener('keyup', _onKeyUp);
 
 const leftZone = document.getElementById('leftZone');
 const rightZone = document.getElementById('rightZone');
@@ -608,11 +663,24 @@ leftZone.addEventListener('mouseleave', releaseLeft);
 leftZone.addEventListener('touchstart', e => { e.preventDefault(); pressLeft(); }, {passive:false});
 leftZone.addEventListener('touchend', e => { e.preventDefault(); releaseLeft(); }, {passive:false});
 
-rightZone.addEventListener('mousedown', pressRight);
-rightZone.addEventListener('mouseup', releaseRight);
-rightZone.addEventListener('mouseleave', releaseRight);
-rightZone.addEventListener('touchstart', e => { e.preventDefault(); pressRight(); }, {passive:false});
-rightZone.addEventListener('touchend', e => { e.preventDefault(); releaseRight(); }, {passive:false});
+function _bindRightZonePlungerOrFlipper(ev, isDown) {
+    const pt = ev?.changedTouches ? ev.changedTouches[0] : ev;
+    const rect = canvas.getBoundingClientRect();
+    const lx = rect.width > 0 ? ((pt.clientX - rect.left) / rect.width) * width : width;
+    const bx = (lx - offsetX) / (scaleX || 1);
+    if (isDown) {
+        if (bx > boardW - 44 && isBallInPlunger()) plungerCharging = true;
+        else pressRight();
+    } else {
+        if (plungerCharging) releasePlunger();
+        releaseRight();
+    }
+}
+rightZone.addEventListener('mousedown', e => _bindRightZonePlungerOrFlipper(e, true));
+rightZone.addEventListener('mouseup', e => _bindRightZonePlungerOrFlipper(e, false));
+rightZone.addEventListener('mouseleave', () => { if (plungerCharging) releasePlunger(); releaseRight(); });
+rightZone.addEventListener('touchstart', e => { e.preventDefault(); _bindRightZonePlungerOrFlipper(e, true); }, {passive:false});
+rightZone.addEventListener('touchend', e => { e.preventDefault(); _bindRightZonePlungerOrFlipper(e, false); }, {passive:false});
 
 // --- UI Logic ---
 const uiStart = document.getElementById('startScreen');
@@ -679,9 +747,10 @@ function _rebaseEngineClock() {
         engine.accumulator = 0;
     }
 }
-document.addEventListener('visibilitychange', () => {
+function _onVisChange() {
     if (!document.hidden) _rebaseEngineClock();
-});
+}
+document.addEventListener('visibilitychange', _onVisChange);
 window.addEventListener('nexora:resume', _rebaseEngineClock);
 
 function launchBall(autoPulse = false) {
@@ -1509,10 +1578,12 @@ if (IS_PREVIEW) {
           if (!__nexoraDestroyed && typeof engine !== 'undefined' && engine && typeof engine.start === 'function') { engine.start(); }
         }, false);
       }
-      window.addEventListener('message', (e) => {
+function _onPinballMsg(e) {
         if (!e.data) return;
         const msgType = typeof e.data === 'string' ? e.data : e.data.type;
-        if (msgType === 'NEXORA_DESTROY_GAME') {
+        if (msgType === 'NEXORA_SDK_MUTE_TOGGLE') {
+          _syncPinballMute(Boolean(e.data?.payload?.isMuted ?? e.data?.isMuted ?? e.data?.payload?.muted ?? e.data?.muted));
+        } else if (msgType === 'NEXORA_DESTROY_GAME') {
           __nexoraDestroyed = true;
           if (typeof isGameRunning !== 'undefined') isGameRunning = false;
           releaseRenderCaches();
@@ -1522,7 +1593,8 @@ if (IS_PREVIEW) {
           }
           if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
         }
-      });
+      }
+      window.addEventListener('message', _onPinballMsg);
 </script>
 </body>
 </html>

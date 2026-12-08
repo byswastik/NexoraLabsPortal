@@ -287,10 +287,11 @@
     font-size: 18px;
   }
   @media (max-width: 560px), (max-height: 440px) {
-    #hud { top: 6px; left: 8px; right: 8px; gap: 4px; }
-    .hud-chip { padding: 4px 10px; border-radius: 10px; }
-    .hud-title { font-size: 0.56rem; }
-    .hud-val { font-size: 0.92rem; }
+    #hud { top: 4px; left: 6px; right: 6px; gap: 3px; flex-wrap: nowrap; }
+    .hud-chip { padding: 3px 6px; border-radius: 8px; gap: 4px; }
+    .hud-title { font-size: 0.46rem; }
+    .hud-val { font-size: 0.72rem; }
+    .gauntlet-date-val { font-size: 0.65rem; }
     .quest-card { padding: 14px 18px; border-radius: 16px; max-height: calc(100vh - 12px); overflow-y: auto; touch-action: pan-y; }
     .quest-title { font-size: 20px; }
     .quest-sub { font-size: 0.74rem; margin-bottom: 10px; line-height: 1.3; }
@@ -322,11 +323,25 @@
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body>
+  <canvas id="gameCanvas"></canvas>
+
   <!-- Top Glass HUD -->
   <div id="hud">
     <div class="hud-chip">
       <div>
-        <div class="hud-title">Knight Glory</div>
+        <div class="hud-title">Knight HP</div>
+        <div class="hud-val" id="hudHp" style="color: #2ecc71;">100</div>
+      </div>
+    </div>
+    <div class="hud-chip">
+      <div>
+        <div class="hud-title">Gate</div>
+        <div class="hud-val" id="hudGate" style="color: #fb923c;">3/3</div>
+      </div>
+    </div>
+    <div class="hud-chip">
+      <div>
+        <div class="hud-title">Glory</div>
         <div class="hud-val" id="hudScore">0</div>
       </div>
     </div>
@@ -338,13 +353,13 @@
     </div>
     <div class="hud-chip gauntlet-chip" id="hudGauntletChip">
       <div>
-        <div class="hud-title" id="hudGauntletLabel">UTC Gauntlet</div>
+        <div class="hud-title" id="hudGauntletLabel">Gauntlet</div>
         <div class="gauntlet-date-val" id="hudGauntletDate">----</div>
       </div>
     </div>
     <div class="hud-chip">
       <div>
-        <div class="hud-title">Record</div>
+        <div class="hud-title">Best</div>
         <div class="hud-val" id="hudHigh" style="color: #f1c40f;">0</div>
       </div>
     </div>
@@ -366,7 +381,7 @@
       <div class="control-grid">
         <div class="control-pill"><b>[A]/[D]</b> Move / Sprint</div>
         <div class="control-pill"><b>[W]/[Space]</b> Double Jump</div>
-        <div class="control-pill"><b>[J]/[Z]</b> 3-Hit Slash Combo</div>
+        <div class="control-pill"><b>[J]/[Z]/Click</b> 3-Hit Slash Combo</div>
         <div class="control-pill"><b>[K]/[X]/[Shift]</b> Dash Dodge (i-frames)</div>
         <div class="control-pill"><b>[L]/[C]</b> Parry / Deflect Arrows</div>
         <div class="control-pill"><b>[S] in Air</b> Downward Air Plunge</div>
@@ -403,7 +418,7 @@
           </div>
         </div>
       </div>
-      <button class="btn-quest" onclick="window.knightGame && window.knightGame.startQuest()">PLAY AGAIN</button>
+      <button class="btn-quest" onclick="window.knightGame && window.knightGame.retryRun()">PLAY AGAIN</button>
       <div style="margin-top: 10px; font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.06em;">PRESS SPACE OR TAP FOR INSTANT RETRY</div>
     </div>
   </div>
@@ -421,8 +436,6 @@
       <div class="mBtn action" id="mbParry">🛡️</div>
     </div>
   </div>
-
-  <canvas id="gameCanvas"></canvas>
 
 <script>
 (() => {
@@ -446,6 +459,8 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const hudScore = document.getElementById('hudScore');
 const hudWave = document.getElementById('hudWave');
+const hudHp = document.getElementById('hudHp');
+const hudGate = document.getElementById('hudGate');
 const hudHigh = document.getElementById('hudHigh');
 const hudGauntletChip = document.getElementById('hudGauntletChip');
 const hudGauntletLabel = document.getElementById('hudGauntletLabel');
@@ -467,7 +482,7 @@ function resize() {
   const w = window.innerWidth || 800;
   const h = window.innerHeight || 600;
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: w, height: h });
+    const m = NexoraSDK.setupCanvas(canvas, { width: w, height: h, preserveCssSize: true });
     cw = m.logicalWidth;
     ch = m.logicalHeight;
   } else {
@@ -503,23 +518,21 @@ resize();
 const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 if (isTouchDevice) mobileControls.style.display = 'flex';
 
-// ── Persistence Engine (NexoraSDK.storage + safe fallback) ─────────
+// ── Persistence Engine (NexoraSDK Storage Only) ─────────────────────
 const GAME_ID = 'neon-knight';
+const _nkMemStore = new Map();
 const Storage = {
   get(key, fallback) {
     if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.get === 'function') {
       try { return window.NexoraSDK.storage.get(key, fallback); } catch(e){}
     }
-    try {
-      const val = localStorage.getItem('AEGIS_' + key);
-      return val ? JSON.parse(val) : fallback;
-    } catch(e) { return fallback; }
+    return _nkMemStore.has(key) ? _nkMemStore.get(key) : fallback;
   },
   set(key, val) {
+    _nkMemStore.set(key, val);
     if (window.NexoraSDK && window.NexoraSDK.storage && typeof window.NexoraSDK.storage.set === 'function') {
       try { window.NexoraSDK.storage.set(key, val); return; } catch(e){}
     }
-    try { localStorage.setItem('AEGIS_' + key, JSON.stringify(val)); } catch(e){}
   }
 };
 
@@ -539,7 +552,7 @@ window.addEventListener('nexora:state:hydrated', _hydrateHighScore);
 window.addEventListener('nexora:state_hydrated', _hydrateHighScore);
 
 // ── Procedural Web Audio API Soundscape ────────────────────────────
-let isMuted = false;
+let isMuted = Boolean(window.NexoraSDK?.isMuted);
 let audioCtx = null;
 let _audioBus = null, _audioBusCtx = null;
 
@@ -858,26 +871,28 @@ function teardownGame() {
 }
 
 if (window.NexoraSDK) {
+  window.NexoraSDK.onMuteChange?.((muted) => { isMuted = !!muted; });
   window.NexoraSDK.onMute?.((muted) => { isMuted = !!muted; });
   window.NexoraSDK.onRestart?.(() => { initAudio(); startQuest(); });
   window.NexoraSDK.onDestroy?.(teardownGame);
-} else {
-  window.addEventListener('message', (e) => {
-    if (!e.data) return;
-    if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
-      isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
-    } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
-      initAudio(); startQuest();
-    } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-      teardownGame();
-    }
-  });
 }
+
+window.addEventListener('message', (e) => {
+  if (!e.data) return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
+  } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+    initAudio(); startQuest();
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+    teardownGame();
+  }
+});
 
 // ── Juice & Game Feel Suite ────────────────────────────────────────
 let screenTrauma = 0;
 let hitStopTimer = 0;
 function triggerScreenShake(amt) {
+  if (window.NexoraSDK?.prefersReducedMotion) return;
   screenTrauma = Math.min(1.0, screenTrauma + amt);
 }
 
@@ -986,9 +1001,17 @@ function addGhostTrail(x, y, facing, action) {
 groundY = ch - 90;
 let score = 0;
 let wave = 1;
+let castleHp = 3;
 let killStreak = 0;
 let streakTimer = 0;
 let bgScroll = 0;
+
+function getPlatforms() {
+  return [
+    { x: Math.round(cw * 0.22), y: groundY - 122, w: Math.min(160, Math.round(cw * 0.24)) },
+    { x: Math.round(cw * 0.56), y: groundY - 148, w: Math.min(160, Math.round(cw * 0.24)) }
+  ];
+}
 
 const player = {
   x: 140,
@@ -1130,7 +1153,7 @@ window.addEventListener('keydown', e => {
 
   if (gameState === 'GAMEOVER' && !e.repeat && (k === ' ' || k === 'enter' || k === 'r') && (performance.now() - gameOverAt) >= 150) {
     e.preventDefault();
-    startQuest();
+    retryRun();
     return;
   }
 
@@ -1163,9 +1186,24 @@ window.addEventListener('keydown', e => {
 gameOverModal.addEventListener('pointerdown', e => {
   if (e.target.closest('button, a')) return;
   if (gameState === 'GAMEOVER' && (performance.now() - gameOverAt) >= 150) {
-    startQuest();
+    retryRun();
   }
 });
+
+// Advertised Left-Click / Canvas-Tap Slash & Right-Click Parry!
+canvas.addEventListener('pointerdown', e => {
+  if (gameState !== 'PLAYING' || e.pointerType === 'touch') return;
+  initAudio();
+  if (e.button === 2) {
+    triggerParry();
+  } else if (e.button === 0) {
+    const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, width: cw };
+    const cx = (e.clientX - (rect.left || 0)) * (cw / (rect.width || cw || 1));
+    player.facing = cx >= (player.x + player.width / 2) ? 1 : -1;
+    triggerAttack();
+  }
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 window.addEventListener('keyup', e => {
   keys[e.key.toLowerCase()] = false;
@@ -1271,7 +1309,8 @@ function triggerAttack() {
     h: slashHeight,
     damage: player.comboStep === 3 ? 70 : (player.comboStep === 2 ? 38 : 26),
     step: player.comboStep,
-    life: 0.14
+    life: 0.14,
+    hitEnemies: new Set()
   };
 
   if (window.__aegisPixi && window.__aegisPixi.ready) {
@@ -1413,9 +1452,18 @@ function startDailyGauntlet(dateOverride) {
   startQuest();
 }
 
+function retryRun() {
+  if (isDailyGauntlet) {
+    startDailyGauntlet(currentSeed || getDailyGauntletDate());
+  } else {
+    startQuest();
+  }
+}
+
 function startQuest() {
   score = 0;
   wave = 1;
+  castleHp = 3;
   killStreak = 0;
   streakTimer = 0;
   screenTrauma = 0;
@@ -1454,6 +1502,8 @@ function startQuest() {
 
   hudScore.innerText = '0';
   hudWave.innerText = '1';
+  if (hudHp) hudHp.innerText = String(player.hp);
+  if (hudGate) hudGate.innerText = `${castleHp}/3`;
   hudHigh.innerText = highScore;
 
   startModal.classList.remove('show');
@@ -1564,6 +1614,31 @@ function update(dt) {
   player.x += player.vx * dt;
   player.y += player.vy * dt;
 
+  // Elevated Rampart Platforms (one-way pass-through from below; hold S to drop)
+  const dropThrough = Boolean(keys['s'] || keys['arrowdown']);
+  const platforms = getPlatforms();
+  let onPlatform = false;
+  if (!dropThrough && player.vy >= 0) {
+    const feetPrev = prevPY + player.height;
+    const feetNow = player.y + player.height;
+    for (const pl of platforms) {
+      if (player.x + player.width > pl.x + 4 && player.x < pl.x + pl.w - 4 &&
+          feetPrev <= pl.y + 8 && feetNow >= pl.y) {
+        player.y = pl.y - player.height;
+        player.vy = 0;
+        if (!player.grounded) {
+          player.grounded = true;
+          player.jumpsRemaining = 2;
+        }
+        onPlatform = true;
+        break;
+      }
+    }
+  }
+  if (!onPlatform && player.y < groundY - player.height && player.grounded && !player.isDashing) {
+    player.grounded = false;
+  }
+
   // Ground collision
   if (player.y >= groundY - player.height) {
     player.y = groundY - player.height;
@@ -1616,10 +1691,13 @@ function update(dt) {
     cur.y = NexoraEngine.expDamp(cur.y, targetY, CAPE_LAMBDA, dt);
   }
 
-  // ── Player Attack Hit-Testing ─────────────────────────────────────
+  // ── Player Attack Hit-Testing (1 hit per enemy per swing!) ────────
   if (player.slashBox) {
+    if (!player.slashBox.hitEnemies) player.slashBox.hitEnemies = new Set();
     for (const en of enemies) {
+      if (player.slashBox.hitEnemies.has(en.id)) continue;
       if (rectOverlap(player.slashBox, en)) {
+        player.slashBox.hitEnemies.add(en.id);
         // Check shield block
         if (en.hasShield && player.slashBox.step < 3) {
           playSound('shieldBlock');
@@ -1795,9 +1873,18 @@ function update(dt) {
       continue;
     }
 
-    // Out of bounds cleanup
-    if (en.x < -100) {
+    // Gate Breach Penalty if enemy slips past left castle rampart!
+    if (en.x < -40) {
+      castleHp = Math.max(0, castleHp - 1);
+      if (hudGate) hudGate.innerText = `${castleHp}/3`;
+      playSound('hurt');
+      triggerScreenShake(0.45);
+      addFloatText(Math.min(cw * 0.4, 180), groundY - 70, 'BREACH! -1 GATE', '#ef4444', true);
       enemies.splice(i, 1);
+      if (castleHp <= 0) {
+        gameOver();
+        return;
+      }
     }
   }
 
@@ -1855,11 +1942,19 @@ function update(dt) {
     }
   }
 
-  // Check wave clear
+  // Check wave clear + Shrine Heal & Gate Restore between waves
   if (enemies.length === 0 && !activeBoss) {
     wave++;
     hudWave.innerText = wave;
-    addFloatText(cw / 2, ch * 0.45, `WAVE ${wave} COMMENCING`, '#38bdf8', true);
+    if (player.hp < player.maxHp) {
+      player.hp = Math.min(player.maxHp, player.hp + 25);
+      if (hudHp) hudHp.innerText = String(player.hp);
+    }
+    if (castleHp < 3 && wave % 2 === 1) {
+      castleHp++;
+      if (hudGate) hudGate.innerText = `${castleHp}/3`;
+    }
+    addFloatText(cw / 2, ch * 0.45, `WAVE ${wave} • SHRINE HEAL +25 HP`, '#34d399', true);
     spawnWaveEnemies();
   }
 
@@ -1893,7 +1988,8 @@ function handlePlayerIncomingHit(enemy, dmg) {
 }
 
 function takeDamage(dmg) {
-  player.hp -= dmg;
+  player.hp = Math.max(0, player.hp - dmg);
+  if (hudHp) hudHp.innerText = String(player.hp);
   player.iFrameTimer = 0.6; // Invulnerable grace window
   playSound('hit');
   triggerScreenShake(0.4);
@@ -2072,6 +2168,25 @@ function draw(alpha = 1, frameDt = 1/60) {
     ctx.roundRect(g.x + 4, g.y + 4, player.width - 8, player.height - 6, 8);
     ctx.fill();
     ctx.restore();
+    // Crisp Overhead Enemy Health Bar (for injured or elite/shielded enemies)
+    if (en.maxHp > 0 && en.type !== 'gatekeeper') {
+      const er = Math.max(0, Math.min(1, en.hp / en.maxHp));
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.82)';
+      ctx.fillRect(ex - 2, ey - 10, en.width + 4, 5);
+      ctx.fillStyle = er > 0.45 ? '#ef4444' : '#f59e0b';
+      ctx.fillRect(ex - 1, ey - 9, (en.width + 2) * er, 3);
+    }
+  }
+
+  // Render Elevated Stone Rampart Battlements
+  for (const pl of getPlatforms()) {
+    ctx.fillStyle = '#3b2b42';
+    ctx.fillRect(pl.x, pl.y, pl.w, 12);
+    ctx.fillStyle = '#644a6e';
+    ctx.fillRect(pl.x - 2, pl.y - 3, pl.w + 4, 5);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pl.x, pl.y, pl.w, 12);
   }
 
   // 4. Articulated Armored Knight Sprite (zero shadowBlur)
@@ -2079,6 +2194,14 @@ function draw(alpha = 1, frameDt = 1/60) {
     const px = NexoraEngine.lerp(player.prevRenderX ?? player.x, player.x, alpha);
     const py = NexoraEngine.lerp(player.prevRenderY ?? player.y, player.y, alpha);
     const dir = player.facing || 1;
+    // Crisp Overhead Knight Health Bar
+    if (gameState === 'PLAYING') {
+      const hpRatio = Math.max(0, Math.min(1, player.hp / player.maxHp));
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.85)';
+      ctx.fillRect(px - 6, py - 14, player.width + 12, 6);
+      ctx.fillStyle = hpRatio > 0.5 ? '#2ecc71' : (hpRatio > 0.25 ? '#f59e0b' : '#ef4444');
+      ctx.fillRect(px - 5, py - 13, (player.width + 10) * hpRatio, 4);
+    }
     ctx.save();
     ctx.translate(px, py);
 
@@ -2192,6 +2315,14 @@ function draw(alpha = 1, frameDt = 1/60) {
     }
 
     ctx.restore();
+    // Crisp Overhead Enemy Health Bar (for injured or elite/shielded enemies)
+    if (en.maxHp > 0 && en.type !== 'gatekeeper') {
+      const er = Math.max(0, Math.min(1, en.hp / en.maxHp));
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.82)';
+      ctx.fillRect(ex - 2, ey - 10, en.width + 4, 5);
+      ctx.fillStyle = er > 0.45 ? '#ef4444' : '#f59e0b';
+      ctx.fillRect(ex - 1, ey - 9, (en.width + 2) * er, 3);
+    }
   }
 
   // 5. Crescent Steel Slash Arc (zero shadowBlur)
@@ -2210,6 +2341,14 @@ function draw(alpha = 1, frameDt = 1/60) {
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(arcX, arcY, arcR, startA, endA); ctx.stroke();
     ctx.restore();
+    // Crisp Overhead Enemy Health Bar (for injured or elite/shielded enemies)
+    if (en.maxHp > 0 && en.type !== 'gatekeeper') {
+      const er = Math.max(0, Math.min(1, en.hp / en.maxHp));
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.82)';
+      ctx.fillRect(ex - 2, ey - 10, en.width + 4, 5);
+      ctx.fillStyle = er > 0.45 ? '#ef4444' : '#f59e0b';
+      ctx.fillRect(ex - 1, ey - 9, (en.width + 2) * er, 3);
+    }
   }
 
   // 6. Articulated Rampart Enemies (zero shadowBlur)
@@ -2369,6 +2508,14 @@ function draw(alpha = 1, frameDt = 1/60) {
     }
 
     ctx.restore();
+    // Crisp Overhead Enemy Health Bar (for injured or elite/shielded enemies)
+    if (en.maxHp > 0 && en.type !== 'gatekeeper') {
+      const er = Math.max(0, Math.min(1, en.hp / en.maxHp));
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.82)';
+      ctx.fillRect(ex - 2, ey - 10, en.width + 4, 5);
+      ctx.fillStyle = er > 0.45 ? '#ef4444' : '#f59e0b';
+      ctx.fillRect(ex - 1, ey - 9, (en.width + 2) * er, 3);
+    }
   }
 
   // 7. Projectiles (Arrows & Shockwaves, zero shadowBlur)
@@ -2407,6 +2554,7 @@ function draw(alpha = 1, frameDt = 1/60) {
 // ── Main Game Loop (NexoraEngine 120Hz Fixed-Timestep) ─────────────
 window.knightGame = {
   startQuest,
+  retryRun,
   startDailyGauntlet,
   getDailySeed: getDailyGauntletDate,
   getState: () => ({
