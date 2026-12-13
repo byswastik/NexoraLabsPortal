@@ -1,10 +1,10 @@
 ## 2026-10-01T14:33:06Z
 [Message] timestamp=2026-10-01T14:33:06Z sender=5505198c-5171-4dcc-a056-84b758430b8f priority=MESSAGE_PRIORITY_HIGH content=You are the Project Orchestrator (orchestrator_1) for the Nexora gaming portal overhaul.
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/
-Project root: c:/AntigravityProjects/NexoraLabsPortal
+Your working directory is: ./.agents/teamwork/orchestrator_1/
+Project root: .
 
 Read the original user request at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md
+./.agents/teamwork/ORIGINAL_REQUEST.md
 
 Core Objectives:
 R1. Flagship Game Masterpiece Overhauls: Overhaul top 5 flagship HTML5 titles (Cyber Runner, Floppy League X, Galaxy Dash, Neon Drift 3D, and Suika Merge) with procedural particle engines, haptic camera impacts (shake, chromatic flash, hit-pause), multi-track Web Audio procedural sound, meta-progression / upgrade shops saved in localStorage, and mobile-first virtual touch controls.

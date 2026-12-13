@@ -6,7 +6,7 @@ Map and analyze all 50 catalog games in `games/active/` and shared utilities in 
 ## 🔒 My Identity
 - Archetype: Teamwork explorer
 - Roles: Read-only investigation, code & architecture analysis, synthesis
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r1
+- Working directory: ./.agents/teamwork/teamwork_preview_explorer_survey_r1
 - Original parent: e6a8f3ad-4581-4858-961c-9e810c1aa2a8
 - Milestone: Survey R1 (Game Engine & Catalog Polish)
 

@@ -21,7 +21,7 @@
    - `npm run build`: Ran successfully with exit code 0.
      - Result: `✓ built in 514ms`, pre-rendered 54 routes. Total process wall-clock time ~1.57s on Windows PowerShell (`Measure-Command`).
      - Compiler warning observed:
-       `(!) C:/AntigravityProjects/NexoraLabsPortal/portal/components/Toast.js is dynamically imported by ... but also statically imported by C:/AntigravityProjects/NexoraLabsPortal/portal/components/DailyQuestsModal.js, C:/AntigravityProjects/NexoraLabsPortal/portal/components/Reviews.js, C:/AntigravityProjects/NexoraLabsPortal/portal/components/ShareCardModal.js, dynamic import will not move module into another chunk.`
+       `(!) ./portal/components/Toast.js is dynamically imported by ... but also statically imported by ./portal/components/DailyQuestsModal.js, ./portal/components/Reviews.js, ./portal/components/ShareCardModal.js, dynamic import will not move module into another chunk.`
 
 2. **Retention Loops & Next Game Loop (R4)**:
    - `portal/pages/GamePlayer.js:927-930`: Catches `NEXORA_GAME_OVER` and calls `this.triggerAdIntermission()`.
@@ -107,4 +107,4 @@ To independently verify the survey findings and ensure zero regressions:
    *Expected Result*: Build completes in `< 1.5s`, generating static routes in `dist/`.
 
 3. **Inspect Implementation Blueprints**:
-   - Review `survey_report.md` in this directory (`c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r4_r5/survey_report.md`) for exact code proposals and architectural diagrams.
+   - Review `survey_report.md` in this directory (`./.agents/teamwork/teamwork_preview_explorer_survey_r4_r5/survey_report.md`) for exact code proposals and architectural diagrams.

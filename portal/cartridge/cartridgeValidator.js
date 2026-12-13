@@ -652,32 +652,61 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
  */
 export async function resolveBlobImportMapHtml(compiledHtml, portalOrigin) {
   const createdUrls = [];
-  if (typeof fetch !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+  if (typeof fetch !== 'function') {
     return { html: compiledHtml, blobUrls: createdUrls };
   }
   const importMap = buildCartridgeImportMap(portalOrigin);
-  const blobImports = { ...importMap.imports };
+  const neededSpecifiers = new Set();
+  for (const specifier of Object.keys(importMap.imports)) {
+    const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const importRefRe = new RegExp(`['"]${escaped}['"]`);
+    if (importRefRe.test(compiledHtml)) {
+      neededSpecifiers.add(specifier);
+    }
+  }
+  if (neededSpecifiers.has('three/addons/loaders/GLTFLoader.js')) {
+    neededSpecifiers.add('three');
+  }
+  if (neededSpecifiers.size === 0) {
+    return { html: compiledHtml, blobUrls: createdUrls };
+  }
+
+  // Fetch local /vendor/ sources in the parent (where Service Worker offline cache works),
+  // then inject an inline bootstrapper so the opaque 'null'-origin iframe creates its OWN
+  // same-origin `blob:null/...` URLs (Chromium blocks cross-origin parent `blob:http://...`).
+  const inlinedSources = {};
   await Promise.all(
-    Object.entries(importMap.imports).map(async ([specifier, targetUrl]) => {
+    Array.from(neededSpecifiers).map(async (specifier) => {
+      const targetUrl = importMap.imports[specifier];
+      if (!targetUrl) return;
       try {
         const res = await fetch(targetUrl, { credentials: 'same-origin' });
         if (res && res.ok) {
-          const text = await res.text();
-          const mime = targetUrl.endsWith('.css') ? 'text/css' : 'application/javascript';
-          const blobUrl = URL.createObjectURL(new Blob([text], { type: mime }));
-          blobImports[specifier] = blobUrl;
-          createdUrls.push(blobUrl);
+          let text = await res.text();
+          if (specifier === 'three/addons/loaders/GLTFLoader.js') {
+            text = text.replace(/from\s*["']\.\/three\.module\.min\.js["']/g, 'from"three"');
+          }
+          inlinedSources[specifier] = text;
         }
       } catch (_) {}
     })
   );
-  if (createdUrls.length === 0) {
+
+  if (Object.keys(inlinedSources).length === 0) {
     return { html: compiledHtml, blobUrls: createdUrls };
   }
-  const originalJson = JSON.stringify(importMap, null, 2).replace(/</g, '\\u003c');
-  const blobJson = JSON.stringify({ imports: blobImports }, null, 2).replace(/</g, '\\u003c');
-  const patchedHtml = compiledHtml.includes(originalJson)
-    ? compiledHtml.replace(originalJson, blobJson)
+
+  const staticImports = {};
+  for (const [k, v] of Object.entries(importMap.imports)) {
+    if (!inlinedSources[k]) staticImports[k] = v;
+  }
+  const sourcesJson = JSON.stringify(inlinedSources).replace(/</g, '\\u003c');
+  const staticJson = JSON.stringify(staticImports).replace(/</g, '\\u003c');
+  const bootstrapTag = `<script>(function(){var s=${sourcesJson};var m=${staticJson};for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)){m[k]=URL.createObjectURL(new Blob([s[k]],{type:'application/javascript'}));}}document.write('<scr'+'ipt type="importmap">'+JSON.stringify({imports:m}).replace(/</g,'\\\\u003c')+'</scr'+'ipt>');})();</script>`;
+
+  const importMapTagRe = /<script\b[^>]*type=["']importmap["'][^>]*>[\s\S]*?<\/script>/i;
+  const patchedHtml = importMapTagRe.test(compiledHtml)
+    ? compiledHtml.replace(importMapTagRe, bootstrapTag)
     : compiledHtml;
   return { html: patchedHtml, blobUrls: createdUrls };
 }

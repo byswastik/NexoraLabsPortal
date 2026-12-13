@@ -3,7 +3,7 @@
 **Author**: E2E Test Writer  
 **Status**: COMPLETE & PASSING (100% Success Rate)  
 **Date**: 2026-10-01  
-**Project**: Nexora Gaming Portal (`c:/AntigravityProjects/NexoraLabsPortal`)  
+**Project**: Nexora Gaming Portal (`.`)
 **Specification**: `TEST_INFRA.md` & `ORIGINAL_REQUEST.md §R4`  
 
 ---

@@ -6,7 +6,7 @@ Harden the entire 50-game catalog in `games/active/` to guarantee zero memory le
 ## 🔒 My Identity
 - Archetype: worker
 - Roles: implementer, qa, specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m4
+- Working directory: ./.agents/teamwork/teamwork_preview_worker_m4
 - Original parent: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Milestone: M4 (Catalog Game Teardown & Lifecycle Hardening)
 

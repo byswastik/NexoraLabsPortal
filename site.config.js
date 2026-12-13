@@ -3,6 +3,10 @@
  * Single source of truth for site URLs, metadata, brand identity, and legal contacts.
  */
 
+// Both Vite and the Node SEO generator publish this value.
+const publicContact = (import.meta.env?.VITE_PUBLIC_CONTACT_EMAIL ||
+  (typeof process !== 'undefined' && process.env?.VITE_PUBLIC_CONTACT_EMAIL) || '').trim();
+
 export const SITE_CONFIG = {
   name: 'NexoraPlay',
   shortName: 'NexoraPlay',
@@ -14,10 +18,10 @@ export const SITE_CONFIG = {
   version: '2.0.0',
   catalogCount: 16,
   emails: {
-    contact: 'byswastik@gmail.com',
-    privacy: 'byswastik@gmail.com',
-    legal: 'byswastik@gmail.com',
-    dmca: 'byswastik@gmail.com'
+    contact: publicContact,
+    privacy: publicContact,
+    legal: publicContact,
+    dmca: publicContact
   },
   social: {
     twitter: '@NexoraPlay'

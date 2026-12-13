@@ -22,5 +22,5 @@ Status: Completed - Survey Report and Handoff Report published
 - [x] Updated BRIEFING.md
 
 ## Deliverables
-- `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/survey_report.md`
-- `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/handoff.md`
+- `./.agents/teamwork/teamwork_preview_explorer_survey_1/survey_report.md`
+- `./.agents/teamwork/teamwork_preview_explorer_survey_1/handoff.md`

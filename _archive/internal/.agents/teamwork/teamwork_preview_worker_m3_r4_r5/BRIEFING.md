@@ -6,7 +6,7 @@ Implement Habit-Forming Retention Loops, All-Ages Accessibility & Edge Monetizat
 ## 🔒 My Identity
 - Archetype: worker
 - Roles: implementer, qa, specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m3_r4_r5
+- Working directory: ./.agents/teamwork/teamwork_preview_worker_m3_r4_r5
 - Original parent: e6a8f3ad-4581-4858-961c-9e810c1aa2a8
 - Milestone: M3 (R4 & R5)
 

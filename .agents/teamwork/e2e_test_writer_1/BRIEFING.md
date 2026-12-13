@@ -6,7 +6,7 @@ Establish the E2E Game Feel Verification Suite and publish TEST_INFRA.md and TES
 ## 🔒 My Identity
 - Archetype: teamwork_preview_test_writer
 - Roles: specialist, qa
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\e2e_test_writer_1
+- Working directory: ./.agents/teamwork\e2e_test_writer_1
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: Milestone 2 & 3 Verification / Game Feel Test Infrastructure
 
@@ -24,8 +24,8 @@ Establish the E2E Game Feel Verification Suite and publish TEST_INFRA.md and TES
 ## Task Summary
 - **What to build**: Comprehensive 4-tier `TEST_INFRA.md`, automated 50-game verification runner `scripts/test-game-feel.js` with structured scorecards, and `TEST_READY.md` cataloging all test coverage and status.
 - **Success criteria**: Clean execution of `node scripts/test-game-feel.js`, accurate verification of game feel rules, passing `npm test`, actionable gap reporting.
-- **Interface contracts**: c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md
-- **Code layout**: c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md § Code Layout
+- **Interface contracts**: ./PROJECT.md
+- **Code layout**: ./PROJECT.md § Code Layout
 
 ## Key Decisions Made
 - Architected test infrastructure following the 4-tier methodology (Tier 1: Feature Coverage, Tier 2: Boundary/Corner, Tier 3: Cross-Feature, Tier 4: Real-World Scenarios) covering R1-R6.
@@ -34,9 +34,9 @@ Establish the E2E Game Feel Verification Suite and publish TEST_INFRA.md and TES
 - Published `TEST_INFRA.md` and `TEST_READY.md`.
 
 ## Artifact Index
-- `c:\AntigravityProjects\NexoraLabsPortal\TEST_INFRA.md` — Authoritative 4-tier test architecture and verification blueprint
-- `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md` — Test execution readiness scorecard and inventory
-- `c:\AntigravityProjects\NexoraLabsPortal\scripts\test-game-feel.js` — Automated Game Feel static/AST & heuristic test suite for all 50 catalog games
+- `./TEST_INFRA.md` — Authoritative 4-tier test architecture and verification blueprint
+- `./TEST_READY.md` — Test execution readiness scorecard and inventory
+- `./scripts/test-game-feel.js` — Automated Game Feel static/AST & heuristic test suite for all 50 catalog games
 
 ## Loaded Skills
 - None

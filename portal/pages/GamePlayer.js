@@ -54,8 +54,8 @@ function computeDailySeed4(gameId = 'nx') {
 }
 
 const SAFE_STATE_KEY_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
-const SAFE_STATE_STR_RE = /^[A-Za-z0-9_.:/# ,+-]{0,160}$/;
-const DANGEROUS_SCHEME_RE = /^(?:javascript|vbscript|data)\s*:/i;
+const SAFE_STATE_STR_RE = /^[A-Za-z0-9_.:/#%, +-]{0,160}$/;
+const DANGEROUS_SCHEME_RE = /^(?:javascript|vbscript|data)\s*(?::|%3a)/i;
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function sanitizeInitialStateValue(val, depth = 0) {
@@ -981,9 +981,7 @@ export class GamePlayerView {
     if (this.iframeElement && loadingOverlay) {
       this.iframeLoadHandler = () => {
         // Send initial mute state and optional Challenge display metadata to the newly booted game frame.
-        // DEF-23-13: Child iframe uses sandbox="allow-scripts allow-pointer-lock" without allow-same-origin,
-        // so its origin is opaque 'null'. targetOrigin='*' is required to cross the opaque boundary, while
-        // event.source + 128-bit sessionNonce authenticate directionality and payloads carry public display data only.
+        // Bundled games retain their origin. Keep wildcard messages limited to public display data.
         try {
           const cw = this.iframeElement?.contentWindow;
           if (cw) {

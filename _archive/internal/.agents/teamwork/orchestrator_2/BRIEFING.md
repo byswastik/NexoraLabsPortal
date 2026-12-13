@@ -6,13 +6,13 @@ Transform Nexora into a commercial-grade browser gaming empire surpassing Poki.c
 ## 🔒 My Identity
 - Archetype: orchestrator
 - Roles: orchestrator, user_liaison, human_reporter, successor
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_2
+- Working directory: ./.agents/teamwork/orchestrator_2
 - Original parent: parent (Sentinel)
 - Original parent conversation ID: 980d40cb-5ea7-4671-ba41-e37fc8c92666
 
 ## 🔒 My Workflow
 - **Pattern**: Project Pattern (Major Overhaul)
-- **Scope document**: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_2/PROJECT.md
+- **Scope document**: ./.agents/teamwork/orchestrator_2/PROJECT.md
 1. **Decompose**: Decomposed into 4 milestones (M1: Catalog Engine & Teardown, M2: Masonry Grid & Aesthetics, M3: Retention Loops & A11y, M4: E2E Verification & Adversarial Hardening)
 2. **Dispatch & Execute**: Direct iteration loop or delegate to sub-orchestrators/workers with Reviewer, Challenger, Auditor verification
 3. **On failure**: Retry -> Replace -> Skip -> Redistribute -> Redesign
@@ -68,7 +68,7 @@ Transform Nexora into a commercial-grade browser gaming empire surpassing Poki.c
 - Safety timer: none
 
 ## Artifact Index
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md — Authoritative requirements
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_2/PROJECT.md — Master project blueprint
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_2/TEST_INFRA.md — E2E test infrastructure blueprint
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2_r2_r3/handoff.md — M2 completion handoff
+- ./.agents/teamwork/ORIGINAL_REQUEST.md — Authoritative requirements
+- ./.agents/teamwork/orchestrator_2/PROJECT.md — Master project blueprint
+- ./.agents/teamwork/orchestrator_2/TEST_INFRA.md — E2E test infrastructure blueprint
+- ./.agents/teamwork/teamwork_preview_worker_m2_r2_r3/handoff.md — M2 completion handoff

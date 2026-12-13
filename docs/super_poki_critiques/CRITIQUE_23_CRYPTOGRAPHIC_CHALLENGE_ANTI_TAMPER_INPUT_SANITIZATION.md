@@ -363,7 +363,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-01: Hardcoded Platform Key Seed & Client-Side Symmetric Oracle
 - **Severity**: **P0 (Critical Vulnerability / Security Invariant Violation)**
-- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:12-13, 78-82, 129-133`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/cryptoVerify.js#L12-L13)
+- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:12-13, 78-82, 129-133`](../../portal/utils/cryptoVerify.js#L12-L13)
 - **Root Cause Analysis**: The Web Crypto HMAC-SHA256 signing engine imports a symmetric master key from a static string constant:
   ```javascript
   const PLATFORM_KEY_SEED = 'nexora_core_protocol_v3_platform_entropy_2026';
@@ -392,7 +392,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-02: BitPack-32 Pseudo-Seal Illusion & FNV-1a Murmur3 Trivial Forgery
 - **Severity**: **P0 (Critical Vulnerability / Zero Authentication)**
-- **Exact File & Line Range**: [`portal/components/ShareCardModal.js:19-33, 102-103, 123-125`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ShareCardModal.js#L19-L33) & [`portal/pages/GamePlayer.js:530-534, 555-558`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L530-L534)
+- **Exact File & Line Range**: [`portal/components/ShareCardModal.js:19-33, 102-103, 123-125`](../../portal/components/ShareCardModal.js#L19-L33) & [`portal/pages/GamePlayer.js:530-534, 555-558`](../../portal/pages/GamePlayer.js#L530-L534)
 - **Root Cause Analysis**: The BitPack binary token format (`?c=...`) claims to be cryptographically sealed, but `computeAttestationSeal` is a plain polynomial 32-bit FNV-1a hash with Murmur3 avalanche mixing using a static, hardcoded salt:
   `const KEY_SALT = [0x6e, 0x65, 0x78, 0x6f, 0x72, 0x61, 0x5f, 0x70, 0x6c, 0x61, 0x74, 0x66, 0x6f, 0x72, 0x6d];`
   Worse, `GamePlayer.js:531` explicitly skips `verifyChallengeStatus()` when `c.version === 3`:
@@ -418,7 +418,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-03: Temporal TTL Validation Bypass via Zero Timestamp & Negative Clock Skew
 - **Severity**: **P0 (Integrity Bypass / Lifetime Token Immortality)**
-- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:168-174`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/cryptoVerify.js#L168-L174) & [`portal/components/ShareCardModal.js:138-143`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ShareCardModal.js#L138-L143)
+- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:168-174`](../../portal/utils/cryptoVerify.js#L168-L174) & [`portal/components/ShareCardModal.js:138-143`](../../portal/components/ShareCardModal.js#L138-L143)
 - **Root Cause Analysis**: Both verifiers enforce expiration with:
   `if (tsNum > 0 && (now - tsNum > EXPIRATION_WINDOW_MS))`
   - Case 1 (`tsNum <= 0`): If `timestamp` is omitted or passed as 0, `tsNum > 0` evaluates to `false`. The expiration logic is bypassed entirely.
@@ -430,7 +430,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-04: The Core Paradox: Absence of Proof-of-Gameplay Re-Simulation
 - **Severity**: **P0 (Architectural Flaw / Fundamental Anti-Cheat Defeat)**
-- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:1890-1945`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1890-L1945) & [`games/shared/nexora-sdk.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js)
+- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:1890-1945`](../../portal/pages/GamePlayer.js#L1890-L1945) & [`games/shared/nexora-sdk.js`](../../games/shared/nexora-sdk.js)
 - **Root Cause Analysis**: The entire challenge anti-tamper subsystem is built around signing the *output score* rather than verifying the *gameplay trajectory*. In client-side gaming, signing the output score is fundamentally incapable of preventing cheating because a modified client can simply call the output scoring API.
 - **Concrete Impact**: Even if the HMAC key were protected by WebAssembly or hardware modules, players can use Cheat Engine, DevTools breakpoints, or modified iframe code to inflate score variables before the `NEXORA_HIGHSCORE` postMessage is dispatched. The portal blindly accepts the postMessage, signs it with `signScore`, and seals it into localStorage.
 - **Failing Scenario**: A player sets a breakpoint in `cyber-drifter-2099` when crashing, sets `this.score = 500000`, and lets the game submit. The portal generates a certified high score and a signed challenge link.
@@ -439,7 +439,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-05: HMAC-SHA256 Entropy Truncation to 64 Bits (16 Hex Characters)
 - **Severity**: **P1 (High Security Degradation / Cryptographic Weakness)**
-- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:133, 232`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/cryptoVerify.js#L133)
+- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:133, 232`](../../portal/utils/cryptoVerify.js#L133)
 - **Root Cause Analysis**: The Web Crypto signature is sliced to 16 hex characters (`.slice(0, 16)`), discarding 192 bits of the 256-bit HMAC-SHA256 output.
 - **Concrete Impact**: Reduces the authentication tag to only 64 bits. Under the Birthday Paradox, the collision search space is $2^{32} \approx 4.29 \times 10^9$ hashes. On modern multi-threaded WebAssembly or GPU hardware, an adversary can brute-force a matching 16-hex tag for arbitrary parameters within seconds.
 - **Failing Scenario**: Offline birthday search against a target challenge payload finds a 64-bit truncated tag match after evaluating $\approx 4 \times 10^9$ inputs.
@@ -448,7 +448,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-06: Infinite Challenge Replay Vulnerability & Absence of Nonce Deduplication
 - **Severity**: **P1 (High Game Economy & Retention Defect)**
-- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:113-121`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/cryptoVerify.js#L113-L121) & [`portal/components/ShareCardModal.js:188-198`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ShareCardModal.js#L188-L198)
+- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:113-121`](../../portal/utils/cryptoVerify.js#L113-L121) & [`portal/components/ShareCardModal.js:188-198`](../../portal/components/ShareCardModal.js#L188-L198)
 - **Root Cause Analysis**: Challenge tokens lack a unique random nonce ($N \ge 128 \text{ bits}$) and the portal maintains no consumed-challenge ledger in IndexedDB or localStorage.
 - **Concrete Impact**: Any valid challenge link can be replayed an infinite number of times. If a player shares an easy challenge (e.g. 100 points), multiple users (or the same user in incognito/cleared tabs) can repeatedly "beat" the challenge to farm platform XP (`window.addPlayerXp(XP_AWARDS.NEW_PERSONAL_BEST)`) and climb the global operative ranks artificially.
 
@@ -456,7 +456,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-07: Client Salt Plaintext Storage & Trivial High Score Spoofing
 - **Severity**: **P1 (High Anti-Tamper Defect)**
-- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:37-55, 221-238`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/cryptoVerify.js#L37-L55) & [`portal/pages/GamePlayer.js:1480-1499, 1934-1941`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1480-L1499)
+- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:37-55, 221-238`](../../portal/utils/cryptoVerify.js#L37-L55) & [`portal/pages/GamePlayer.js:1480-1499, 1934-1941`](../../portal/pages/GamePlayer.js#L1480-L1499)
 - **Root Cause Analysis**:
   1. The salt used to seal local high scores is stored in plaintext in `localStorage.getItem('nexora_client_salt_v2')`.
   2. The function `signScore()` is exported directly to the global/module scope.
@@ -467,7 +467,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-08: BitPack Multi-Byte UTF-8 Character Truncation & Mojibake
 - **Severity**: **P1 (High Internationalization & Data Integrity Defect)**
-- **Exact File & Line Range**: [`portal/components/ShareCardModal.js:97-100, 144-147`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ShareCardModal.js#L97-L100)
+- **Exact File & Line Range**: [`portal/components/ShareCardModal.js:97-100, 144-147`](../../portal/components/ShareCardModal.js#L97-L100)
 - **Root Cause Analysis**: In `encodeBitPackToken`, the challenger name is sliced by characters `slice(0, 9)` but written into a fixed 9-byte buffer. Multi-byte UTF-8 sequences (Arabic, CJK, Cyrillic, emojis) require 2 to 4 bytes per character. Truncating at byte 9 splits multi-byte code units in half.
 - **Concrete Impact**: On decode, `TextDecoder` encounters an orphan lead byte and emits Unicode replacement character `\uFFFD` (``), causing ugly, broken text for global players.
 - **Failing Scenario**: Encode player name `"🚀 Apex"`. `TextEncoder` produces `[0xF0, 0x9F, 0x9A, 0x80, 0x20, 0x41, 0x70, 0x65, 0x78]` (9 bytes). But for `"🚀🚀"` (8 bytes), adding a third emoji `"🚀🚀🚀"` requires 12 bytes. Slicing at byte 9 cuts the 3rd emoji after 1 byte. Decoded output: `"🚀🚀"`.
@@ -476,7 +476,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-09: `GAME_ID_LOOKUP` Catalog Truncation & Silent Misattribution
 - **Severity**: **P1 (Catalog Scalability & Routing Defect)**
-- **Exact File & Line Range**: [`portal/components/ShareCardModal.js:6-17, 78-79, 127-130`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ShareCardModal.js#L6-L17)
+- **Exact File & Line Range**: [`portal/components/ShareCardModal.js:6-17, 78-79, 127-130`](../../portal/components/ShareCardModal.js#L6-L17)
 - **Root Cause Analysis**: `GAME_ID_LOOKUP` is a hardcoded static array of exactly 50 game slugs. Any game not present in this list causes `indexOf` to return `-1`, which line 79 silently clamps to `0` (`cyber-drifter-2099`).
 - **Concrete Impact**: Creating a BitPack challenge link for any game added beyond the initial 50 causes the recipient's browser to map the challenge to `cyber-drifter-2099`. When loaded on the actual game page, line 130 detects the mismatch and drops the challenge completely.
 
@@ -484,7 +484,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-10: Asynchronous Verification Race Condition & Stale View DOM Mutation
 - **Severity**: **P1 (UI Integrity & State Corruption Defect)**
-- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:528-566`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L528-L566)
+- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:528-566`](../../portal/pages/GamePlayer.js#L528-L566)
 - **Root Cause Analysis**: In `GamePlayer.init()`, `verifyChallengeStatus()` is invoked asynchronously without an `AbortController` or cancellation token. If the player immediately navigates back to Home or to another game before the promise resolves, the `.then()` callback executes on an unmounted view and mutates DOM elements (`challenge-status-badge`) via `document.getElementById()`.
 - **Concrete Impact**: Can mutate unrelated elements or throw runtime errors if the user returns to the game player with a different challenge, creating a race condition where stale verification results overwrite active state.
 
@@ -492,7 +492,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-11: Non-Cryptographic Murmur3/FNV Fallback in Insecure/Restricted Contexts
 - **Severity**: **P2 (Medium Security Degradation)**
-- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:96-108, 135, 234`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/cryptoVerify.js#L96-L108)
+- **Exact File & Line Range**: [`portal/utils/cryptoVerify.js:96-108, 135, 234`](../../portal/utils/cryptoVerify.js#L96-L108)
 - **Root Cause Analysis**: If `crypto.subtle` is unavailable (such as in non-HTTPS local testing or legacy web views), `cryptoVerify.js` falls back to `fallbackHmac()`, which implements a 64-bit Murmur3/FNV polynomial mixer.
 - **Concrete Impact**: Murmur3 and FNV are non-cryptographic hash functions with known linear differential properties and trivial preimage/collision algorithms.
 
@@ -500,7 +500,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-12: Context-Insensitive HTML Entity Escaping Corrupting URI Delimiters
 - **Severity**: **P2 (Input Sanitization & Usability Defect)**
-- **Exact File & Line Range**: [`portal/utils/escapeHtml.js:13-14, 24`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/escapeHtml.js#L13-L14)
+- **Exact File & Line Range**: [`portal/utils/escapeHtml.js:13-14, 24`](../../portal/utils/escapeHtml.js#L13-L14)
 - **Root Cause Analysis**: `HTML_ENTITY_MAP` explicitly maps `/` to `&#x2F;` and `=` to `&#x3D;`. While useful in certain unquoted attribute contexts, applying `escapeHtml` to URL query strings or paths corrupts functional URL delimiters into HTML entities.
 - **Concrete Impact**: If a challenge URL is passed through `escapeHtml()` before being inserted into an `href` or clipboard buffer, the URL becomes `https:&#x2F;&#x2F;nexoraplay.com&#x2F;game&#x2F;...&#x3D;token`, breaking link navigation in messaging clients and QR code generators.
 
@@ -508,7 +508,7 @@ The BitPack-32 format encodes the `gameId` as a 16-bit index (`view.setUint16(1,
 
 #### DEF-23-13: PostMessage Scope Defect (Target Origin Wildcard `*`)
 - **Severity**: **P2 (Cross-Origin Message Security Defect)**
-- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:627-634, 1572-1577`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L627-L634)
+- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:627-634, 1572-1577`](../../portal/pages/GamePlayer.js#L627-L634)
 - **Root Cause Analysis**: When broadcasting `PORTAL_TO_GAME.CHALLENGE_INIT` containing the seed, target score, and challenger name to the game iframe, `postMessage(payload, '*')` uses the wildcard target origin `'*'`.
 - **Concrete Impact**: According to OWASP ASVS v4.0 Section 5.1.4, postMessage dispatches to nested iframes must specify the exact target origin (`window.location.origin`). Wildcard target origins expose internal challenge session nonces and seeds to any malicious frame if the iframe redirects to an external origin.
 

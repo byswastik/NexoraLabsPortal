@@ -58,7 +58,7 @@ Earlier assessments of NexoraPlay awarded high marks based on superficial surfac
 | **2. Reliability & Crash Triage** | **1.8 / 10** | 9.7 / 10 | 8.8 / 10 | Crash reports strip stack traces due to parameter mismatch; watchdog timers leak across router views; portal shell has 0 global error boundaries. |
 | **3. Hardware Observability (GPU/WebGL)** | **2.2 / 10** | 9.5 / 10 | 8.4 / 10 | WebGL queries dead context after eviction returning 'Unknown'; strong Set references leak scratch canvases; context loss has no unrecoverable timeout fallback. |
 | **4. Performance & Measurement Honesty** | **2.0 / 10** | 9.6 / 10 | 8.6 / 10 | Zero `PerformanceObserver` instances; Core Web Vitals (INP/LCP/CLS) completely missing; dead diagnostic variables in GamePlayer; no frame jank tracking. |
-| **5. Privacy & Regulatory Rigor (GDPR/ePrivacy)** | **3.0 / 10** | 9.9 / 10 | 9.2 / 10 | Unconditional write to `sessionStorage` before consent violates ePrivacy Art. 5(3); Windows file paths (`C:\Users\...`) pass unredacted through weak PII scrubbers. |
+| **5. Privacy & Regulatory Rigor (GDPR/ePrivacy)** | **3.0 / 10** | 9.9 / 10 | 9.2 / 10 | Unconditional write to `sessionStorage` before consent violates ePrivacy Art. 5(3); Windows file paths (`<home>`) pass unredacted through weak PII scrubbers. |
 | **OVERALL COMPOSITE SCORE** | **2.10 / 10** | **9.70 / 10** | **8.80 / 10** | **CRITICAL ARCHITECTURAL REFACTOR REQUIRED.** The observability system is largely cosmetic. In production, engineering is completely blind to game failures. |
 
 ---
@@ -433,7 +433,7 @@ _getOrCreateSessionToken() {
        .replace(/file:\/\/\/[^\s]+/g, '[LOCAL_FILE]');
    }
    ```
-   - **Windows Local Path Leak**: The regex only matches `file:///`. On Windows machines running Vite development, preview, or hybrid desktop wrappers, stack traces contain local paths formatted as `C:\Users\username\AppData\Local\...` or `at Object.render (C:\Users\JohnDoe\...)`. The regex completely ignores these, transmitting the developer's or user's local operating system username in plain text.
+   - **Windows Local Path Leak**: The regex only matches `file:///`. On Windows machines running Vite development, preview, or hybrid desktop wrappers, stack traces contain local paths formatted as `<local-artifacts>/AppData\Local\...` or `at Object.render (<local-artifacts>/...)`. The regex completely ignores these, transmitting the developer's or user's local operating system username in plain text.
    - **Omitted Sensitive Parameters**: Query string redaction checks only `token|key|auth|session|seed`. It completely overlooks common sensitive parameters such as `password=`, `secret=`, `api_key=`, `bearer=`, `id_token=`, and `signature=`.
    - **IPv4 Leak**: IP addresses appearing in error messages or URLs (e.g. `http://192.168.1.50:5173`) are not scrubbed.
 
@@ -471,7 +471,7 @@ An exhaustive search of the codebase reveals **zero instances of `PerformanceObs
 | **P1-OBS-10** | **P1** | `portal/utils/analytics.js:221-242` | `flushOfflineQueue()` wipes `localStorage` before network request resolves. | Offline queue permanently deleted on 404 or network drop mid-flight. |
 | **P1-OBS-11** | **P1** | `portal/router/router.js:371-374` | Route rendering failures caught and logged to console without telemetry report. | Dynamic import and view boot crashes completely hidden from engineering. |
 | **P2-OBS-12** | **P2** | `games/shared/nexora-sdk.js:2635-2664` | `_setupErrorBoundaries()` lacks rate limiting or fingerprint deduplication. | 60 postMessages/sec flood main thread and network when RAF loop crashes. |
-| **P2-OBS-13** | **P2** | `portal/utils/analytics.js:85-91` | Incomplete PII scrub: Windows paths `C:\Users\...` and IPs pass unredacted. | Personal username exposure in stack traces under GDPR. |
+| **P2-OBS-13** | **P2** | `portal/utils/analytics.js:85-91` | Incomplete PII scrub: Windows paths `<home>` and IPs pass unredacted. | Personal username exposure in stack traces under GDPR. |
 | **P2-OBS-14** | **P2** | `portal/pages/GamePlayer.js:55-58, 2016` | Dead diagnostic variables (`diagTime`, `diagFrames`, `diagActive`). | Vestigial code clutter; gives false appearance of performance tracking. |
 | **P2-OBS-15** | **P2** | `games/shared/protocol.js:37-38, 60-61` | Protocol defines `PERF_METRICS` & `HEARTBEAT` with zero implementation. | Dead protocol constants; unimplemented protocol theater. |
 | **P2-OBS-16** | **P2** | `portal/pages/NotFound.js:117` | `404_page_view` tracked without `isOperational = true`. | Broken URLs and 404 links dropped when user has not accepted marketing cookies. |

@@ -4,7 +4,7 @@
 **Milestone**: M1 (Flagship Games Masterpiece Overhauls)  
 **Date**: 2026-10-01  
 **Project**: Nexora Labs Gaming Portal  
-**Working Directory**: `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m1/`  
+**Working Directory**: `./.agents/teamwork/teamwork_preview_worker_m1/`
 **Associated Deliverables**: `changes.md` in this directory  
 
 ---

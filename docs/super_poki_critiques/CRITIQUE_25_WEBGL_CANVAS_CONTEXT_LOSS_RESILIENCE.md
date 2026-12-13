@@ -210,7 +210,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-01: Catalog-Wide Canvas 2D `contextlost` & `contextrestored` Absence Across 49/50 Active Games
 - **Severity**: P0 (Catalog-Wide Crash on High-DPI Mobile & Chromebook Memory Pressure)
-- **File & Line Range**: Catalog-wide across 49 active games (e.g. [games/active/synthwave-tennis/index.html:277-290](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/synthwave-tennis/index.html#L277-L290), [games/active/draw-to-smash/index.html:780-800](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/draw-to-smash/index.html#L780-L800), [games/active/cyber-drift/index.html:180-195](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cyber-drift/index.html#L180-L195))
+- **File & Line Range**: Catalog-wide across 49 active games (e.g. [games/active/synthwave-tennis/index.html:277-290](../../games/active/synthwave-tennis/index.html#L277-L290), [games/active/draw-to-smash/index.html:780-800](../../games/active/draw-to-smash/index.html#L780-L800), [games/active/cyber-drift/index.html:180-195](../../games/active/cyber-drift/index.html#L180-L195))
 - **Root Cause Analysis**:
   49 out of 50 active games in `games/active/` allocate a Canvas 2D context via `canvas.getContext('2d')`, but register zero listeners for `contextlost` or `contextrestored`. Under the W3C HTML Living Standard (§ 4.12.5.1), when the browser compositor evicts backing stores under VRAM pressure or tab backgrounding, it dispatches `contextlost`. Because `event.preventDefault()` is not called, the browser permanently marks the context as dead (`ctx.isContextLost() === true`). All subsequent drawing calls are discarded as silent no-ops.
 - **Concrete Impact**:
@@ -222,7 +222,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-02: `GPUContextManager` Dead-Code Reality — 0 Out of 50 Active Games Import or Bind It
 - **Severity**: P0 (Architectural Dead-Code Illusion)
-- **File & Line Range**: [games/shared/nexora-engine.js:21-162](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-engine.js#L21-L162), [games/shared/nexora-engine.js:194-200](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-engine.js#L194-L200)
+- **File & Line Range**: [games/shared/nexora-engine.js:21-162](../../games/shared/nexora-engine.js#L21-L162), [games/shared/nexora-engine.js:194-200](../../games/shared/nexora-engine.js#L194-L200)
 - **Root Cause Analysis**:
   `games/shared/nexora-engine.js` implements a `GPUContextManager` class with resource registration and context event trapping. However, empirical codebase scanning shows that **0 out of 50 active games import `nexora-engine.js`**. Not a single active game instantiates `GPUContextManager` or registers its canvas with it.
 - **Concrete Impact**:
@@ -234,7 +234,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-03: Iframe Unmount/Reload VRAM Leak via Preempted Asynchronous Navigation & Router DOM Replacement
 - **Severity**: P0 (Systemic Mobile Browser Tab Crash / OOM)
-- **File & Line Range**: [portal/pages/GamePlayer.js:2004-2138](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L2004-L2138), [portal/router/router.js:382-395](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/router/router.js#L382-L395)
+- **File & Line Range**: [portal/pages/GamePlayer.js:2004-2138](../../portal/pages/GamePlayer.js#L2004-L2138), [portal/router/router.js:382-395](../../portal/router/router.js#L382-L395)
 - **Root Cause Analysis**:
   In `GamePlayer.js:2119`, `unmount()` attempts direct cross-origin access `cw.NexoraSDK.destroy()`, which throws a `SecurityError` because the iframe sandbox lacks `allow-same-origin`. It falls back to `cw.postMessage`, but sets a 50ms `setTimeout` to navigate `src = 'about:blank'`. However, `router.js:386-395` calls `unmount()` synchronously and immediately replaces the innerHTML of `#app-root` on the very same tick! The iframe container is ripped from the DOM instantly. Detaching an iframe terminates its browsing context and purges its task queue before the child window can execute `destroy()`.
 - **Concrete Impact**:
@@ -246,7 +246,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-04: Cargo-Culted `webglcontextlost` Listeners on Canvas 2D Surfaces in `cosmic-swarm` and `cyber-runner`
 - **Severity**: P1 (Mismatched Event Type / Zero Error Recovery)
-- **File & Line Range**: [games/active/cosmic-swarm/index.html:242, 265](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L242-L265), [games/active/cyber-runner/index.html:250, 272](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cyber-runner/index.html#L250-L272)
+- **File & Line Range**: [games/active/cosmic-swarm/index.html:242, 265](../../games/active/cosmic-swarm/index.html#L242-L265), [games/active/cyber-runner/index.html:250, 272](../../games/active/cyber-runner/index.html#L250-L272)
 - **Root Cause Analysis**:
   Both `cosmic-swarm` (line 242) and `cyber-runner` (line 250) initialize their canvases with `canvas.getContext('2d', { alpha: false })`. However, lines 265 and 272 attach `canvas.addEventListener('webglcontextlost', (e) => { if (e && e.preventDefault) e.preventDefault(); })`. Under the W3C HTML Living Standard, a 2D canvas context never fires `webglcontextlost`; it only fires `contextlost`. The listener is completely inert and will never be invoked. Furthermore, neither game listens for `contextlost` or `contextrestored`.
 - **Concrete Impact**:
@@ -258,7 +258,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-05: Offscreen Canvas Glow Sprite Cache Invalidation & Permanent Visual Artifacts
 - **Severity**: P1 (Visual Corruption / Invisible Hitboxes)
-- **File & Line Range**: [games/active/cosmic-swarm/index.html:268-285](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L268-L285), [games/active/cyber-runner/index.html:572-578](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cyber-runner/index.html#L572-L578)
+- **File & Line Range**: [games/active/cosmic-swarm/index.html:268-285](../../games/active/cosmic-swarm/index.html#L268-L285), [games/active/cyber-runner/index.html:572-578](../../games/active/cyber-runner/index.html#L572-L578)
 - **Root Cause Analysis**:
   `cosmic-swarm` pre-renders radial glow gradients onto offscreen `<canvas>` elements and caches them in `glowCache`. When the browser GPU process crashes or hardware context is lost, all GPU-backed offscreen textures are invalidated. Neither game has an offscreen cache invalidation or re-baking hook upon context restoration.
 - **Concrete Impact**:
@@ -270,7 +270,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-06: Deceptive UI Theatre: Host Displays "✅ Graphics restored." While Child Canvas Is Black Void
 - **Severity**: P1 (Violates `GEMINI.md` Rule 4: Absolute Honesty)
-- **File & Line Range**: [portal/pages/GamePlayer.js:1550-1556](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1550-L1556)
+- **File & Line Range**: [portal/pages/GamePlayer.js:1550-1556](../../portal/pages/GamePlayer.js#L1550-L1556)
 - **Root Cause Analysis**:
   In `GamePlayer.js:1550-1556`, receiving `NEXORA_WEBGL_CONTEXT_RESTORED` or `NEXORA_GPU_CONTEXT_RESTORED` triggers `showToast('✅ Graphics restored.')`. But in 49/50 catalog games, no resource rebuild was performed; shaders, buffers, High-DPI scaling matrices, and sprite caches are wiped out. The host displays a triumphant toast claiming graphics are restored while the player is staring at a frozen black screen.
 - **Concrete Impact**:
@@ -282,7 +282,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-07: Duplicate Method Declaration and Dead Code `_teardownIframeRuntimeAsync()` in `GamePlayer.js`
 - **Severity**: P1 (Architectural Decay & Method Shadowing)
-- **File & Line Range**: [portal/pages/GamePlayer.js:108-119](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L108-L119), [portal/pages/GamePlayer.js:125-155](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L125-L155), [portal/pages/GamePlayer.js:1240-1263](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1240-L1263)
+- **File & Line Range**: [portal/pages/GamePlayer.js:108-119](../../portal/pages/GamePlayer.js#L108-L119), [portal/pages/GamePlayer.js:125-155](../../portal/pages/GamePlayer.js#L125-L155), [portal/pages/GamePlayer.js:1240-1263](../../portal/pages/GamePlayer.js#L1240-L1263)
 - **Root Cause Analysis**:
   `_teardownIframeRuntime` is declared twice in `GamePlayer.js`. The first declaration (line 108) is a synchronous method. The second declaration (line 1240) returns a Promise with a 50ms setTimeout. The second declaration completely shadows and overwrites the first. Meanwhile, line 125 defines `_teardownIframeRuntimeAsync()`, which actually implements the 150ms ACK handshake, but is NEVER called anywhere in the file!
 - **Concrete Impact**:
@@ -294,7 +294,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-08: Flyweight Hover Canvas Context Loss Blindness on Portal Home
 - **Severity**: P2 (Broken Catalog UI on Portal Home)
-- **File & Line Range**: [portal/components/GameCard.js:167-206, 1174-1216, 1284-1292](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/GameCard.js#L167-L1292)
+- **File & Line Range**: [portal/components/GameCard.js:167-206, 1174-1216, 1284-1292](../../portal/components/GameCard.js#L167-L1292)
 - **Root Cause Analysis**:
   `FlyweightHoverController` creates a singleton `<canvas>` that dynamically attaches to hovered cards to preview micro-gameplay. It never attaches `contextlost` or `contextrestored` listeners.
 - **Concrete Impact**:
@@ -306,7 +306,7 @@ Across the 50 games in `games/active/`:
 
 ### DEF-GPU-09: Flawed String-Matching & Mock-Testing Illusion in `scripts/test-gpu-resilience.js`
 - **Severity**: P2 (Violates `GEMINI.md` Rule 1 and Rule 2)
-- **File & Line Range**: [scripts/test-gpu-resilience.js:88-167](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-gpu-resilience.js#L88-L167)
+- **File & Line Range**: [scripts/test-gpu-resilience.js:88-167](../../scripts/test-gpu-resilience.js#L88-L167)
 - **Root Cause Analysis**:
   Tests 5, 6, and 7 do not execute code—they run naive `fs.readFileSync().includes(...)` string checks. Test 4 tests `NexoraEngine` in complete isolation from the 50 active games.
 - **Concrete Impact**:

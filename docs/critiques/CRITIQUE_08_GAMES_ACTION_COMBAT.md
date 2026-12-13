@@ -10,7 +10,7 @@
 > 5. `games/active/grapple-node/index.html` (*Acrobat Swing / Grapple Node*)
 > 6. `games/active/grid-overload/index.html` (*Swarm Survivor: Bioluminescent Overload / Grid Overload*)
 > 
-> **Repository Context**: NexoraPlay Web Gaming Platform (`c:\AntigravityProjects\NexoraLabsPortal`)  
+> **Repository Context**: NexoraPlay Web Gaming Platform (`.`)
 > **Evaluation Standards**: Zero-Handwaving Discipline, Anti-Illusion Directive (GEMINI.md Invariants 1–11), High-Precision V8 & Blink Profiling.
 
 ---

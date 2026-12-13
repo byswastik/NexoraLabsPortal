@@ -1032,4 +1032,4 @@ export function initWindowControlsOverlay() {
 
 ---
 *Report authored and certified by Principal PWA Systems Architect & Senior Browser Engine Specialist.*  
-*NexoraPlay Engineering Repository: `c:\AntigravityProjects\NexoraLabsPortal`*
+*NexoraPlay Engineering Repository: `.`*

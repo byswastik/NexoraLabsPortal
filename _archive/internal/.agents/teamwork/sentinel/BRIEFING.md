@@ -5,7 +5,7 @@ Oversee the commercial-grade transformation of Nexora into a browser gaming empi
 
 ## 🔒 My Identity
 - Archetype: sentinel
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/sentinel
+- Working directory: ./.agents/teamwork/sentinel
 - Orchestrator: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Orchestrator (orchestrator_2): e6a8f3ad-4581-4858-961c-9e810c1aa2a8
 - Victory Auditor: [to be spawned on victory claim]
@@ -34,6 +34,6 @@ Oversee the commercial-grade transformation of Nexora into a browser gaming empi
 - **Retry count**: 0
 
 ## Artifact Index
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md — Authoritative user requirements
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/sentinel/BRIEFING.md — Sentinel state & index
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_2/ — Active orchestrator workspace
+- ./.agents/teamwork/ORIGINAL_REQUEST.md — Authoritative user requirements
+- ./.agents/teamwork/sentinel/BRIEFING.md — Sentinel state & index
+- ./.agents/teamwork/orchestrator_2/ — Active orchestrator workspace

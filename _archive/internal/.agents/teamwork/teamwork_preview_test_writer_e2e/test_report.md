@@ -2,7 +2,7 @@
 
 **Agent**: `teamwork_preview_test_writer_e2e`  
 **Date**: 2026-10-01  
-**Target Project**: Nexora Gaming Portal (`c:/AntigravityProjects/NexoraLabsPortal`)  
+**Target Project**: Nexora Gaming Portal (`.`)
 **Specification**: `TEST_INFRA.md`, `PROJECT.md`, `ORIGINAL_REQUEST.md §R4`  
 
 ---
@@ -18,7 +18,7 @@ Running `node scripts/test-e2e.js` executes **284 automated check assertions** a
 ## 2. Test Suites & Deliverables
 
 ### Deliverable 1: Automated QA Test Runner (`scripts/test-e2e.js`)
-- **Path**: `c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js`
+- **Path**: `./scripts/test-e2e.js`
 - **Execution Command**: `node scripts/test-e2e.js`
 - **Implementation Highlights**:
   - Zero external dependencies. Works on standard Node 18+ runtime.
@@ -28,7 +28,7 @@ Running `node scripts/test-e2e.js` executes **284 automated check assertions** a
   - Benchmarks 60fps frame delta stability ($16.66\text{ms} \pm$ jitter) and simulated touch responsiveness ($375\times 667$ and $1920\times 1080$).
 
 ### Deliverable 2: Playwright Specification (`tests/games-qa.spec.js`)
-- **Path**: `c:/AntigravityProjects/NexoraLabsPortal/tests/games-qa.spec.js`
+- **Path**: `./tests/games-qa.spec.js`
 - **Execution Command**: `npx playwright test tests/games-qa.spec.js`
 - **Implementation Highlights**:
   - Live iframe boot testing across all 50 catalog games.
@@ -39,7 +39,7 @@ Running `node scripts/test-e2e.js` executes **284 automated check assertions** a
   - Tests portal shell UX features (Theater Mode, Cinema Lights-Out, AdContainer zero-CLS, Share modal).
 
 ### Deliverable 3: In-Portal Zero-Dependency Test Dashboard (`public/test-runner.html`)
-- **Path**: `c:/AntigravityProjects/NexoraLabsPortal/public/test-runner.html`
+- **Path**: `./public/test-runner.html`
 - **Access URL**: `/test-runner.html` on Cloudflare Pages or local dev server.
 - **Implementation Highlights**:
   - Modern Cyberpunk themed visual interface matching Nexora design language.
@@ -48,7 +48,7 @@ Running `node scripts/test-e2e.js` executes **284 automated check assertions** a
   - Features real-time progress bar, search/category filtering, and one-click JSON audit report export.
 
 ### Deliverable 4: Project Test Readiness Summary (`TEST_READY.md`)
-- **Path**: `c:/AntigravityProjects/NexoraLabsPortal/TEST_READY.md`
+- **Path**: `./TEST_READY.md`
 - Complete overview of test architecture, execution commands, tier breakdown, and verification details.
 
 ---

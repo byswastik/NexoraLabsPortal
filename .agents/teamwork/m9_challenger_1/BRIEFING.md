@@ -6,7 +6,7 @@ Conduct adversarial stress testing and edge-case validation across 50 games for 
 ## 🔒 My Identity
 - Archetype: EMPIRICAL CHALLENGER
 - Roles: critic, specialist
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_challenger_1
+- Working directory: ./.agents/teamwork\m9_challenger_1
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: M9 - Adversarial Verification
 - Instance: 1 of 1

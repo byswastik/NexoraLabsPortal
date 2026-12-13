@@ -94,7 +94,7 @@ To understand why NexoraPlay struggles to retain casual web players compared to 
 
 | Metric / Dimension | Poki / CrazyGames Viral Benchmarks (*Crossy Road*, *Retro Bowl*, *Smash Karts*, *Monkey Mart*) | NexoraPlay Active Catalog (Current Reality) |
 | :--- | :--- | :--- |
-| **First 15 Seconds (Onboarding)** | **100% Non-Verbal**. An animated finger or ghost hand demonstrates the swipe. A 6-year-old child plays immediately without reading a single word. | **Wall of Text Modals**. Displays a dark glassmorphic box with 4 paragraphs of instructions and buttons like `INITIALIZE DEFENSE` or `ENGAGE SLINGSHOT`. |
+| **First 15 Seconds (Onboarding)** | **100% Non-Verbal**. An animated finger or ghost hand demonstrates the swipe. Players should be able to start without reading instructions. | **Wall of Text Modals**. Displays a dark glassmorphic box with 4 paragraphs of instructions and buttons like `INITIALIZE DEFENSE` or `ENGAGE SLINGSHOT`. |
 | **Visual World-Building** | Rich, tactile, tangible materials: sunlight through autumn leaves, worn leather pigskin footballs, pastel market fruit crates, bouncy voxel vehicle springs. | Void-black backgrounds (`#030612`, `#060914`) with glowing 2px cyan (`#00f3ff`) and magenta (`#ff007f`) vector lines and artificial blur filters. |
 | **Acoustic Texture (Foley)** | Organic acoustic recordings: tactile wood clacks, rubber tire chirps, juicy fruit squishes, metallic coin drops, stadium crowd roar. | Pure mathematical Web Audio oscillators: 440Hz sine chirps, abrasive square waves, and static white-noise explosions. |
 | **Input Integrity** | Every advertised key responds instantly with input buffering and coyote time. | 4 games advertise keys (`Space`, `Shift`) with zero event listeners in source code. |

@@ -6,7 +6,7 @@ Review all 50 catalog games and shared engines for quality, completeness, adhere
 ## 🔒 My Identity
 - Archetype: teamwork_preview_reviewer
 - Roles: reviewer, critic
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_reviewer_1
+- Working directory: ./.agents/teamwork\m9_reviewer_1
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: M9 (Final Verification & Hardening)
 - Instance: 1 of 1
@@ -38,10 +38,10 @@ Review all 50 catalog games and shared engines for quality, completeness, adhere
 - Issued verdict: **APPROVE**.
 
 ## Artifact Index
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_reviewer_1\BRIEFING.md` — Persistent agent memory
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_reviewer_1\DISPATCH.md` — Dispatch log
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_reviewer_1\progress.md` — Liveness and status heartbeat
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_reviewer_1\handoff.md` — Final review report and verdict
+- `./.agents/teamwork\m9_reviewer_1\BRIEFING.md` — Persistent agent memory
+- `./.agents/teamwork\m9_reviewer_1\DISPATCH.md` — Dispatch log
+- `./.agents/teamwork\m9_reviewer_1\progress.md` — Liveness and status heartbeat
+- `./.agents/teamwork\m9_reviewer_1\handoff.md` — Final review report and verdict
 
 ## Review Checklist
 - **Items reviewed**: All 50 active game files, shared engines (`nexora-sdk.js`, `nexora-audio.js`, `nexora-juice.js`, `nexora-touch.js`), and test suites.

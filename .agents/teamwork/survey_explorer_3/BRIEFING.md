@@ -6,7 +6,7 @@ Investigate test suites, verification harnesses, and acceptance test scripts acr
 ## 🔒 My Identity
 - Archetype: teamwork_preview_explorer
 - Roles: Test Harness & Verification Explorer
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3
+- Working directory: ./.agents/teamwork\survey_explorer_3
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: Survey & Discovery
 
@@ -45,8 +45,8 @@ Investigate test suites, verification harnesses, and acceptance test scripts acr
 - Updating `progress.md`.
 
 ## Artifact Index
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3\DISPATCH.md` — Dispatch log
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3\BRIEFING.md` — Persistent memory
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3\progress.md` — Liveness heartbeat
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3\analysis.md` — Detailed analysis
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3\handoff.md` — 5-component handoff report
+- `./.agents/teamwork\survey_explorer_3\DISPATCH.md` — Dispatch log
+- `./.agents/teamwork\survey_explorer_3\BRIEFING.md` — Persistent memory
+- `./.agents/teamwork\survey_explorer_3\progress.md` — Liveness heartbeat
+- `./.agents/teamwork\survey_explorer_3\analysis.md` — Detailed analysis
+- `./.agents/teamwork\survey_explorer_3\handoff.md` — 5-component handoff report

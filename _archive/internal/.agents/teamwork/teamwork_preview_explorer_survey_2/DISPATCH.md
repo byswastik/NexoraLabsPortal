@@ -1,11 +1,11 @@
 ## 2026-10-01T14:34:08Z
 You are Explorer 2 (Portal Shell & UI Architecture Specialist).
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_2/
-Project root: c:/AntigravityProjects/NexoraLabsPortal
+Your working directory is: ./.agents/teamwork/teamwork_preview_explorer_survey_2/
+Project root: .
 
 MANDATORY FIRST STEP:
 Read ORIGINAL_REQUEST.md at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md
+./.agents/teamwork/ORIGINAL_REQUEST.md
 
 Your Task:
 Perform an in-depth survey of the Nexora portal shell, frontend architecture, and user experience:
@@ -22,6 +22,6 @@ Scope Boundaries:
 - Produce evidence-based findings citing exact file paths and line numbers.
 
 Outputs:
-- Write comprehensive survey to: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_2/survey_report.md
-- Write standard handoff to: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_2/handoff.md
+- Write comprehensive survey to: ./.agents/teamwork/teamwork_preview_explorer_survey_2/survey_report.md
+- Write standard handoff to: ./.agents/teamwork/teamwork_preview_explorer_survey_2/handoff.md
 - Send completion message to parent when done.

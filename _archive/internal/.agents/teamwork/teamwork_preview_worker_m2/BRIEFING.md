@@ -6,7 +6,7 @@ Implement Poki-level commercial polish for the Nexora portal shell: animated car
 ## 🔒 My Identity
 - Archetype: Worker
 - Roles: implementer, qa, specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2/
+- Working directory: ./.agents/teamwork/teamwork_preview_worker_m2/
 - Original parent: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Milestone: M2 - Poki-Level Portal Experience & HUD
 

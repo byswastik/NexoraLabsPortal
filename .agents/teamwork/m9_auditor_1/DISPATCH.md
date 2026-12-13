@@ -3,14 +3,14 @@
 ## Identity
 - Type: teamwork_preview_auditor
 - Role: Forensic Integrity Auditor
-- Working Directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1
+- Working Directory: ./.agents/teamwork\m9_auditor_1
 - Parent: Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f)
 
 ## Required Reading
 Before conducting audit, read:
-1. `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md` (mandatory)
-2. `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md`
-3. `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md`
+1. `./.agents/teamwork\ORIGINAL_REQUEST.md` (mandatory)
+2. `./PROJECT.md`
+3. `./TEST_READY.md`
 
 ## Audit Objective
 Conduct an independent, thorough forensic integrity verification of all 50 games in `games/active/` and the shared runtime in `games/shared/`.
@@ -22,18 +22,18 @@ Verify that:
 5. **Universal Mobile Touch & 16:9 Canvas**: Verify dual keyboard/touch controls, responsive scaling, and absence of horizontal scroll bleed.
 6. **Test Suite Execution**: Run `node scripts/test-game-feel.js --strict` and `npm test` to verify 100% passing results.
 
-Deliver a structured verdict (`CLEAN` or `INTEGRITY VIOLATION`) in `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1\handoff.md`.
+Deliver a structured verdict (`CLEAN` or `INTEGRITY VIOLATION`) in `./.agents/teamwork\m9_auditor_1\handoff.md`.
 Update `progress.md` and send a message back with your verdict.
 
 ## 2026-10-18T08:21:48Z
-Your working directory is: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1
+Your working directory is: ./.agents/teamwork\m9_auditor_1
 Your parent is Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f).
 
 First, read:
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md
-- c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1\DISPATCH.md
-- c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md
+- ./.agents/teamwork\ORIGINAL_REQUEST.md
+- ./PROJECT.md
+- ./.agents/teamwork\m9_auditor_1\DISPATCH.md
+- ./TEST_READY.md
 
 Conduct a rigorous forensic integrity audit across all 50 catalog games in `games/active/` and the shared runtime in `games/shared/`:
 1. Verify no cheating or dummy facades: confirm genuine particle loops, camera shake, squash & stretch spring math, floating score popups, and Web Audio synthesizers.
@@ -41,5 +41,5 @@ Conduct a rigorous forensic integrity audit across all 50 catalog games in `game
 3. Verify safe persistence with in-memory fallback in sandboxed iframes without `localStorage` crashes.
 4. Run `node scripts/test-game-feel.js --strict` and `npm test` to verify 100% success.
 
-Deliver a structured verdict (CLEAN or INTEGRITY VIOLATION) in `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1\handoff.md`.
+Deliver a structured verdict (CLEAN or INTEGRITY VIOLATION) in `./.agents/teamwork\m9_auditor_1\handoff.md`.
 Update `progress.md` and message me back with your verdict.

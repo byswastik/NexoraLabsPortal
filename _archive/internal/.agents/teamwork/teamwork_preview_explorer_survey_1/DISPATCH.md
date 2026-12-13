@@ -3,12 +3,12 @@ From: 81dc6ff6-bbad-4147-9ad1-9e48504498dc (parent)
 Priority: MESSAGE_PRIORITY_HIGH
 
 You are Explorer 1 (Flagship Games Specialist).
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/
-Project root: c:/AntigravityProjects/NexoraLabsPortal
+Your working directory is: ./.agents/teamwork/teamwork_preview_explorer_survey_1/
+Project root: .
 
 MANDATORY FIRST STEP:
 Read ORIGINAL_REQUEST.md at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md
+./.agents/teamwork/ORIGINAL_REQUEST.md
 
 Your Task:
 Perform an in-depth survey of the 5 flagship HTML5 titles:
@@ -32,6 +32,6 @@ Scope Boundaries:
 - Produce evidence-based findings citing exact file paths and line numbers.
 
 Outputs:
-- Write comprehensive survey to: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/survey_report.md
-- Write standard handoff to: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/handoff.md
+- Write comprehensive survey to: ./.agents/teamwork/teamwork_preview_explorer_survey_1/survey_report.md
+- Write standard handoff to: ./.agents/teamwork/teamwork_preview_explorer_survey_1/handoff.md
 - Send completion message to parent when done.

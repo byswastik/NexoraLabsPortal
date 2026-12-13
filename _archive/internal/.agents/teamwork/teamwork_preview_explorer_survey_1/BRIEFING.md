@@ -6,7 +6,7 @@ Perform comprehensive, evidence-based architectural and code-level survey of the
 ## 🔒 My Identity
 - Archetype: explorer
 - Roles: flagship games specialist, investigator, synthesis
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/
+- Working directory: ./.agents/teamwork/teamwork_preview_explorer_survey_1/
 - Original parent: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Milestone: Flagship Games In-Depth Architecture Survey
 

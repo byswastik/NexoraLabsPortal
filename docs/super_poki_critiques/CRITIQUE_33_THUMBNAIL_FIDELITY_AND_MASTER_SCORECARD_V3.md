@@ -143,7 +143,7 @@ flowchart TD
 ## 4. Remediation Blueprints (Stage B Execution Plan)
 
 1. **HTTP Active-Gameplay Recapture (`.webp` `400x300` + `-lg.webp` `1200x630` at WebP `q=0.90`)**:
-   - Launch a local static HTTP server bound to `127.0.0.1:0` in a scratch Playwright Chromium harness (`C:\Users\swast\.gemini\antigravity\brain\cb7320be-7c9c-47c5-9ae4-668271b746e5\scratch\`).
+   - Launch a local static HTTP server bound to `127.0.0.1:0` in a scratch Playwright Chromium harness (`<local-artifacts>/`).
    - For each of the 15 defective titles (`quantum-flapper`, `neon-knight`, `shadow-tag`, `neon-snake`, `retro-blocks`, `plasma-assault`, `void-ping`, `draw-to-smash`, `neon-strike-force`, `grid-shooter`, `cyber-rogue`, `neon-racer`, `neon-fusion`, `glitch-typing`, `grid-connect-4`, plus `stickman-rope` if improved):
      - Boot fresh pages at **both** `1200x630` and `400x300` (avoiding viewport-resize blanking!).
      - Inspect each game's real Start button/modal and input bindings, click Start/Play, dismiss modals cleanly without hiding the game canvas, and dispatch **authentic gameplay inputs** (flaps, lane steers, laser shots, Connect-4 column drops, tetromino hard-drops, stickman swings, typing characters, stealth movement, drawing strokes, paddle rallies) over `1.2s–2.5s` so active entities, obstacles, projectiles, and scores fill the frame.

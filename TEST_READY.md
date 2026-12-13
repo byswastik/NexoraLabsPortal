@@ -1,3 +1,5 @@
+> Historical project snapshot. See [README](README.md) for the current catalog and verification commands.
+
 # TEST READY: Automated Verification Suite & Game Feel Test Harness
 
 **Project**: NexoraPlay 50-Game Catalog S-Tier Transformation  

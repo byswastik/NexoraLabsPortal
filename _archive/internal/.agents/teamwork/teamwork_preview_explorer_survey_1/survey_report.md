@@ -3,8 +3,8 @@
 **Author**: Explorer 1 (Flagship Games Specialist)  
 **Date**: 2026-10-01  
 **Project**: Nexora Labs Gaming Portal  
-**Project Root**: `c:/AntigravityProjects/NexoraLabsPortal`  
-**Working Directory**: `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/`
+**Project Root**: `.`
+**Working Directory**: `./.agents/teamwork/teamwork_preview_explorer_survey_1/`
 
 ---
 

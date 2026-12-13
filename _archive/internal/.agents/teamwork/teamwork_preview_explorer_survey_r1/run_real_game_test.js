@@ -3,7 +3,7 @@ import path from 'path';
 import vm from 'vm';
 import { performance } from 'perf_hooks';
 
-const rootDir = 'c:/AntigravityProjects/NexoraLabsPortal';
+const rootDir = '.';
 const gamesDir = path.join(rootDir, 'games', 'active');
 const dbPath = path.join(rootDir, 'portal', 'metadata', 'games-db.js');
 

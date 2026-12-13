@@ -11,7 +11,7 @@ export const GAMES_DATABASE = [
     "category": "racing",
     "creator": "NexoraPlay",
     "description": "Arcade-style pseudo-3D mountain downhill pass racer. Power slide through misty hairpin switchbacks, dodge guardrails, and master counter-steering on Japanese touge roads.",
-    "howToPlay": "Race down mountain switchbacks in 3D. Controls: Steer with A/D or Left/Right arrows, Accelerate with W/Up, Brake with S/Down, hold Shift or Z to initiate drift, and press Space for 3-tier Nitro Overdrive. Pro Tip: Initiate your drift before turning into the apex to prevent understeer into the guardrail.",
+    "howToPlay": "Race down mountain switchbacks in 3D. Controls: Steer with A/D or Left/Right Arrows, Accelerate with W/Up, Brake with S/Down, hold Shift or Z to swing into corners, and press Space for 3-tier Nitro Overdrive. Choose between Touring, Touge Sprint, and Grand Prix modes or craft custom circuits in the Tour Builder. Pro Tip: Initiate your drift before turning into the apex to stay clear of the guardrails.",
     "thumbnail": "/thumbs/neon-drift-3d.webp",
     "screenshots": [
       "/thumbs/neon-drift-3d.webp"
@@ -29,7 +29,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -79,8 +79,8 @@ export const GAMES_DATABASE = [
     "title": "Aegis Rampart",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Defend towering gothic castle ramparts under a moonlit sky. Slay soaring gargoyles, leap across spiked battlements, and unleash crushing sword shockwaves against enemy hordes.",
-    "howToPlay": "Battle castle invaders across high ramparts. Controls: Move with A/D or Arrow Keys, Jump with W, Up Arrow, or Space, Sword Attack with J, Z, or Left Click, Dash with K, X, or Shift, and Parry with L or C. Pro Tip: Dash through enemy projectile barrages to trigger invulnerability frames.",
+    "description": "Defend towering gothic castle ramparts under a moonlit sky. Leap onto stone battlements, guard the Castle Gate, slay soaring gargoyles, and unleash sword shockwaves against enemy hordes.",
+    "howToPlay": "Battle castle invaders and guard the left Castle Gate across rampart waves. Controls: Move with A/D or Arrow Keys, Jump with W/Up/Space, Drop through battlements with S/Down, Sword Attack with J, Z, or Left Click, Dash with K, X, or Shift, and Shield Parry with L or C, or Right Click. Pro Tip: Dash through projectile barrages for i-frames and heal at the between-wave Shrine.",
     "thumbnail": "/thumbs/neon-knight.webp",
     "screenshots": [
       "/thumbs/neon-knight.webp"
@@ -98,7 +98,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -118,7 +118,7 @@ export const GAMES_DATABASE = [
             "A",
             "D"
           ],
-          "label": "Move Left / Right"
+          "label": "Move Left / Right (S Drops from Ledge)"
         },
         {
           "keys": [
@@ -130,7 +130,8 @@ export const GAMES_DATABASE = [
         {
           "keys": [
             "J",
-            "Z"
+            "Z",
+            "Click"
           ],
           "label": "Sword Attack"
         },
@@ -144,13 +145,14 @@ export const GAMES_DATABASE = [
         {
           "keys": [
             "L",
-            "C"
+            "C",
+            "Right-Click"
           ],
           "label": "Shield Parry"
         }
       ],
-      "touch": "Virtual D-Pad + Jump / Attack Buttons",
-      "summary": "Move with A/D or Left/Right. Jump with Space/W, strike with J/Z or Click, dash with K/Shift, and parry with L/C."
+      "touch": "Virtual D-Pad + Jump / Sword / Dash / Parry Buttons",
+      "summary": "Move with A/D (S drops down), jump with Space/W, slash with J/Z/Left-Click, dash with K/Shift, and parry with L/C/Right-Click."
     }
   },
   {
@@ -158,8 +160,8 @@ export const GAMES_DATABASE = [
     "title": "Draw & Smash",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Notebook doodle physics puzzle on blue graph paper. Sketch custom stone shapes and weights with graphite pencil; once drawn, gravity drops your sketch to smash evil cartoon eggs nestled in platforms.",
-    "howToPlay": "Sketch physics shapes to crack all eggs on the board. Controls: Click and drag or draw on screen to sketch a stone shape. Release cursor to let physics gravity drop your object. Pro Tip: Draw tall L-shapes or heavy wedges to pivot over obstacles and roll down slopes!",
+    "description": "Sunlit architect's sketchbook physics puzzle on warm drafting vellum. Sketch heavy graphite shapes; once released, gravity drops your creation to shatter sneaky bad eggs across 15 contraption stages.",
+    "howToPlay": "Sketch physics shapes to crack every bad egg on the vellum blueprint. Controls: Click and drag (or use Arrow keys + Space/Enter, or 1/2/3 preset shapes) to draw heavy shapes. World hazards freeze in position until your ink drops. Earn 3 stars by spending minimal ink or share custom stages via the Builder!",
     "thumbnail": "/thumbs/draw-to-smash.webp",
     "screenshots": [
       "/thumbs/draw-to-smash.webp"
@@ -177,7 +179,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -185,19 +187,33 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "Mouse",
-        "Click",
-        "Drag"
+        "Arrows",
+        "Space",
+        "1-3"
       ],
       "keybindings": [
         {
           "keys": [
             "Mouse"
           ],
-          "label": "Draw Physics Rigid Lines / Hammers"
+          "label": "Sketch Ink Shapes & Contraptions"
+        },
+        {
+          "keys": [
+            "Arrows",
+            "Space"
+          ],
+          "label": "Move Stylus Reticle & Draw"
+        },
+        {
+          "keys": [
+            "1-3"
+          ],
+          "label": "Stamp Bar / Block / Wedge Ink Preset"
         }
       ],
-      "touch": "Draw Freehand Shapes with Finger",
-      "summary": "Draw custom physics shapes in mid-air. Once released, gravity drops them to crush targets."
+      "touch": "Draw Freehand Ink Shapes on Blueprint",
+      "summary": "Draw physics shapes in mid-air via mouse, touch, or keyboard reticle; release to drop and smash every egg."
     }
   },
   {
@@ -206,7 +222,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "Classic 8-bit arcade football action on emerald stadium turf. Read defensive coverage, bullet passes to wide receivers on slant routes, and juke past linebackers for touchdowns.",
-    "howToPlay": "Drive down the field and score touchdowns. Controls: Press Space or Enter to snap, click and drag back from quarterback to aim pass trajectory, and release to throw. Juke defenders left/right with A/D or Left/Right Arrows and trigger spin moves with Space. Press 1-3 pre-snap to pick plays. Pro Tip: Lead your receivers into open space on crossing routes!",
+    "howToPlay": "Drive down the field and score touchdowns across 4 drives. Controls: Choose Slant (1), Post (2), Out (3), or Fly (4) routes and press Space to snap. Tap or drag anywhere on the field to aim a pass (long drags loft a high touch-pass lob, or press 1/2 in pocket to quick-pass). Steer runners with A/D, Arrows, thumb drag, or L/R buttons, Space to spin-break tackles, and Shift/F for a Diving Surge!",
     "thumbnail": "/thumbs/pixel-gridiron.webp",
     "screenshots": [
       "/thumbs/pixel-gridiron.webp"
@@ -224,7 +240,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -234,7 +250,8 @@ export const GAMES_DATABASE = [
         "A/D",
         "Arrows",
         "Space",
-        "1-3"
+        "Shift",
+        "1-4"
       ],
       "keybindings": [
         {
@@ -244,23 +261,31 @@ export const GAMES_DATABASE = [
             "Left",
             "Right"
           ],
-          "label": "Juke Left / Right"
+          "label": "Juke Runner Left / Right"
         },
         {
           "keys": [
             "Space"
           ],
-          "label": "Snap / Spin / Kick"
+          "label": "Snap / Spin / Field Goal Kick"
         },
         {
           "keys": [
-            "1-3"
+            "Shift",
+            "F"
           ],
-          "label": "Select Play Route"
+          "label": "Diving Forward Surge"
+        },
+        {
+          "keys": [
+            "1-3",
+            "4"
+          ],
+          "label": "Select Playbook Route / Quick Pass"
         }
       ],
-      "touch": "Drag Back to Aim Pass, Drag Left/Right to Juke",
-      "summary": "Drag back to throw passes, juke defenders with A/D or Left/Right Arrows, and press Space to snap, spin, or kick."
+      "touch": "Tap or Drag Downfield to Throw, L/R/Spin/Dive & Thumb Steer to Juke",
+      "summary": "Tap or drag downfield to aim passes, juke with A/D or touch buttons, Space to snap/spin/kick, and Shift for a Diving Surge."
     }
   },
   {
@@ -268,8 +293,8 @@ export const GAMES_DATABASE = [
     "title": "Zen Chess Masters",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Tabletop chess masterclass in a serene Scandinavian studio. Move hand-carved birch and dark walnut pieces on a clean linen board against adaptive multi-tier AI.",
-    "howToPlay": "Play chess against computer opponents. Controls: Click a piece to view valid move highlights, then click the destination square. Pro Tip: Control the center four squares early to unlock your knights and bishops.",
+    "description": "Tabletop chess masterclass in a serene Scandinavian studio. Challenge an adaptive Web-Worker AI, duel locally in 2-Player Desk-Mate, or solve 28 verified Mate-in-1 tactical puzzles with full USCF/FIDE rules.",
+    "howToPlay": "Play full-rule chess against computer opponents, 2P Desk-Mate, or solve tactical puzzles. Controls: Click a piece (or use Arrow keys + Space/Enter) to highlight valid moves, then select the destination square. Press U to undo, F to flip the board, and R for rematch (press M twice during an active game to switch modes).",
     "thumbnail": "/thumbs/neon-chess.webp",
     "screenshots": [
       "/thumbs/neon-chess.webp"
@@ -289,7 +314,8 @@ export const GAMES_DATABASE = [
         "label": "White (Ivory)",
         "keys": [
           "Mouse",
-          "Touch"
+          "Arrows",
+          "Space"
         ],
         "touchZone": "board"
       },
@@ -297,7 +323,8 @@ export const GAMES_DATABASE = [
         "label": "Black (Walnut)",
         "keys": [
           "Mouse",
-          "Touch"
+          "Arrows",
+          "Space"
         ],
         "touchZone": "board"
       }
@@ -310,7 +337,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -318,18 +345,35 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "Mouse",
-        "Click"
+        "Arrows",
+        "Space",
+        "U",
+        "F"
       ],
       "keybindings": [
         {
           "keys": [
-            "Click"
+            "Click",
+            "Space"
           ],
           "label": "Select Piece & Target Square"
+        },
+        {
+          "keys": [
+            "Arrows"
+          ],
+          "label": "Move Board Cursor"
+        },
+        {
+          "keys": [
+            "U",
+            "F"
+          ],
+          "label": "Undo Move / Flip Board"
         }
       ],
       "touch": "Tap Piece to Select, Tap Destination to Move",
-      "summary": "Click or tap pieces to view legal moves and select target square."
+      "summary": "Click, tap, or navigate with Arrows + Space to view legal moves, castle, promote, and master AI or 2P Desk-Mate matches."
     }
   },
   {
@@ -338,7 +382,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "NexoraPlay",
     "description": "Tabletop arcade block puzzle powered by authentic 7-bag SRS rotation. Drop, rotate, and hard-drop falling blocks to clear multiple lines and chain back-to-back quad clears.",
-    "howToPlay": "Stack and clear falling geometric blocks. Controls: Move with Left/Right arrows or A/D, Soft Drop with Down/S, Hard Drop with Space, Rotate with Up/W/X (or Z counter-clockwise), and Hold Piece with C or Shift. Pro Tip: Set up a 4-line well on the right side for maximum points!",
+    "howToPlay": "Stack and clear falling geometric blocks with SRS 3-corner T-Spins. Controls: Move with Left/Right arrows or A/D, Soft Drop with Down/S, Hard Drop with Space, Rotate Clockwise with Up/W/X (or Z counter-clockwise), and Hold Piece with C or Shift. Pro Tip: Tuck T-pieces into overhangs for bonus T-Spin multipliers!",
     "thumbnail": "/thumbs/retro-blocks.webp",
     "screenshots": [
       "/thumbs/retro-blocks.webp"
@@ -356,7 +400,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -407,8 +451,8 @@ export const GAMES_DATABASE = [
     "title": "Prism Logic",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Optical glass puzzle lab. Drag and position reflective mirrors and prisms to refract pure laser beams into target energy cores across intricate optical circuits.",
-    "howToPlay": "Route laser beams into destination prisms. Controls: Click and drag mirrors with Mouse or Touch to redirect the beam at 90-degree angles. Pro Tip: Trace the beam path backward from targets to deduce mirror angles.",
+    "description": "Optical glass puzzle lab. Place mirrors, RGB splitters, filters, and wormhole portals across 8 chromatic circuit levels, then fire pure laser beams into matching optical receiver cores.",
+    "howToPlay": "Align optics before firing! Select a Mirror, Prism, Splitter, or Portal from the bench tray and click, tap, or drag onto an open grid cell to place it. Click/drag an optical node (or press R) to rotate its angle, press Space or click Fire Laser to test the live beam path, and charge every receiver core to solve the stage.",
     "thumbnail": "/thumbs/laser-path.webp",
     "screenshots": [
       "/thumbs/laser-path.webp"
@@ -426,7 +470,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -434,24 +478,31 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "Mouse",
-        "Click"
+        "Space",
+        "R"
       ],
       "keybindings": [
         {
           "keys": [
             "Mouse"
           ],
-          "label": "Drag & Rotate Mirrors"
+          "label": "Place, Drag & Rotate Optical Nodes"
         },
         {
           "keys": [
-            "Click"
+            "R"
           ],
-          "label": "Select Prism Slot"
+          "label": "Rotate Selected Mirror / Prism 45°"
+        },
+        {
+          "keys": [
+            "Space"
+          ],
+          "label": "Toggle / Fire Laser Emitter"
         }
       ],
-      "touch": "Touch & Drag Mirror Nodes",
-      "summary": "Drag reflective mirrors to bend laser beams into target cores."
+      "touch": "Tap Part -> Tap Tile to Place, Drag / Spin Dial to Rotate",
+      "summary": "Place mirrors, prisms, splitters, and portals via drag or tap-to-place, press R to rotate 45°, and Space to fire the laser."
     }
   },
   {
@@ -459,8 +510,8 @@ export const GAMES_DATABASE = [
     "title": "Hex Phalanx",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Turn-based tactical hex-grid dungeon crawler. Command a bronze-armored warrior on a hexagonal grid, chaining spear thrusts, shield bashes, and leaping strikes past mythical beasts.",
-    "howToPlay": "Navigate turn-based hex tactical dungeons. Controls: Click adjacent hex tiles to move or strike with your spear. Use number keys or action buttons for special leap and shield abilities. Pro Tip: Line up enemies along straight hex axes to impale multiple foes with a single lunge.",
+    "description": "Turn-based tactical hex-grid dungeon crawler. Command a bronze-armored warrior across axial sandstone hexagons, chaining spear thrusts, shield bashes, and heroic leaps past mythical beasts to defeat the Obsidian Overlord.",
+    "howToPlay": "Navigate turn-based hex tactical dungeons down to Floor 10's Obsidian Overlord. Controls: Tap/click adjacent hex tiles (or use WASD/Arrows) to move or strike beasts with your bronze spear. Spend Energy pips on 1/Q Shield Bash, 2/E Spear Lunge, or 3/R Heroic Leap, and press Space to Wait Turn (+1 Energy). Pro Tip: Knock foes into volcanic lava hexes or defeat the Floor 10 Boss to unlock victory!",
     "thumbnail": "/thumbs/cyber-rogue.webp",
     "screenshots": [
       "/thumbs/cyber-rogue.webp"
@@ -478,7 +529,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -487,7 +538,8 @@ export const GAMES_DATABASE = [
       "keyboard": [
         "WASD",
         "Arrows",
-        "Space"
+        "Space",
+        "1-3"
       ],
       "keybindings": [
         {
@@ -497,17 +549,25 @@ export const GAMES_DATABASE = [
             "S",
             "D"
           ],
-          "label": "Turn-Based Movement"
+          "label": "Turn-Based Hex Movement"
         },
         {
           "keys": [
             "Space"
           ],
-          "label": "Wait / Skip Turn"
+          "label": "Wait / Skip Turn (+1 Energy)"
+        },
+        {
+          "keys": [
+            "1",
+            "2",
+            "3"
+          ],
+          "label": "Shield Bash / Spear Lunge / Heroic Leap"
         }
       ],
-      "touch": "Tap Adjacent Tile to Move or Attack",
-      "summary": "Move in grid steps with WASD. Walk into rogue drones to strike them."
+      "touch": "Tap Adjacent Hex Tile to Move or Attack, Action Pills for Skills",
+      "summary": "Move along axial hex tiles with WASD/Arrows or taps, strike mythical beasts, spend Energy on 1-3 phalanx skills, and press Space to wait."
     }
   },
   {
@@ -516,7 +576,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "Deceptive retro dungeon trap platformer built on razor-sharp timing. Survive shifting floor spikes, collapsing stone bridges, fake exit doors, and hilarious surprise booby traps.",
-    "howToPlay": "Reach the dungeon exit door alive. Controls: Move with A/D or Left/Right arrows, Jump with Space, W, or Up Arrow. Pro Tip: Never trust an innocent-looking floor tile—expect platforms to crumble, invert, or vanish!",
+    "howToPlay": "Reach the dungeon exit door alive across 15 cursed crypt chambers. Controls: Move with A/D or Left/Right Arrows, Jump with Space, W, or Up Arrow, and press R for instant quick retry. Watch for crumbling bridges, flipping gravity past x=250 in Room 6, and sneaky shy doors!",
     "thumbnail": "/thumbs/glitch-dungeon.webp",
     "screenshots": [
       "/thumbs/glitch-dungeon.webp"
@@ -528,13 +588,13 @@ export const GAMES_DATABASE = [
     ],
     "src": "/games/active/glitch-dungeon/index.html",
     "mobile": true,
-    "orientation": "any",
-    "aspectRatio": "16 / 9",
+    "orientation": "landscape",
+    "aspectRatio": "16 / 10",
     "supportsVirtualPad": false,
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -543,7 +603,8 @@ export const GAMES_DATABASE = [
       "keyboard": [
         "WASD",
         "Arrows",
-        "Space"
+        "Space",
+        "R"
       ],
       "keybindings": [
         {
@@ -567,8 +628,8 @@ export const GAMES_DATABASE = [
           "label": "Quick Retry Room"
         }
       ],
-      "touch": "On-Screen Left / Right / Jump Buttons",
-      "summary": "Move with A/D or Left/Right arrows, jump across deceptive traps with Space, W, or Up Arrow."
+      "touch": "Docked Below-Stage Left / Right / Jump Buttons",
+      "summary": "Move with A/D or Left/Right arrows, jump traps with Space/W/Up, and press R to retry."
     }
   },
   {
@@ -576,8 +637,8 @@ export const GAMES_DATABASE = [
     "title": "Swarm Survivor",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Sunlit coral-reef bathysphere survival. Glide across sandy ocean floors past jellyfish, crabs, and manta bosses, vacuum up pearlescent XP orbs, and evolve deep-sea gear to withstand massive swarms.",
-    "howToPlay": "Survive ever-growing deep-sea swarms. Controls: Move with WASD, Arrow keys, or Touch joystick. Firing is automatic. Pro Tip: Circle tightly around dense swarms to concentrate weapon damage.",
+    "description": "Sunlit coral-reef bathysphere survival. Glide across sandy ocean floors past jellyfish, crabs, and Leviathan bosses, vacuum up pearlescent XP orbs, and evolve deep-sea weapons to withstand relentless swarms.",
+    "howToPlay": "Survive ever-growing deep-sea swarms. Controls: Move with WASD, Arrow keys, or Touch drag virtual joystick. Firing is automatic as weapons track nearby enemies! Press 1/2/3 on Level-Up to evolve deep-sea gear or trigger Endless Overdrive.",
     "thumbnail": "/thumbs/grid-overload.webp",
     "screenshots": [
       "/thumbs/grid-overload.webp"
@@ -595,7 +656,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -603,9 +664,8 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "WASD",
-        "Mouse",
-        "Click",
-        "Space"
+        "Arrows",
+        "1-3"
       ],
       "keybindings": [
         {
@@ -615,23 +675,19 @@ export const GAMES_DATABASE = [
             "S",
             "D"
           ],
-          "label": "Twin-Stick Movement"
+          "label": "Steer Bathysphere (Auto-Fire Active)"
         },
         {
           "keys": [
-            "Click"
+            "1",
+            "2",
+            "3"
           ],
-          "label": "Aim & Fire Weapons"
-        },
-        {
-          "keys": [
-            "Space"
-          ],
-          "label": "Dash / Dodge"
+          "label": "Select Mutation / Evolution Upgrade"
         }
       ],
-      "touch": "Dual Virtual Thumbsticks (Move & Aim)",
-      "summary": "Move with WASD. Aim and shoot with Mouse Cursor. Dash with Spacebar."
+      "touch": "Drag Anywhere for Virtual Steering Joystick",
+      "summary": "Steer with WASD, Arrows, or Touch Joystick. Weapons auto-fire and lock onto swarms."
     }
   },
   {
@@ -640,7 +696,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "Sunlit clay stadium tennis court. Slice volleys, hit parabolic lobs, and time topspin winners in single-player or 2-Player local Desk-Mate matches.",
-    "howToPlay": "Play fast-paced arcade tennis. Controls: Player 1 moves left/right with A/D (or Mouse/Touch drag) and sets Topspin/Slice with W/S; in 2P Desk-Mate mode, Player 2 moves with Left/Right Arrows and spins with Up/Down Arrows. Press Space or Enter to start/rematch. Pro Tip: Apply topspin on deep shots to curve fast winners past your opponent.",
+    "howToPlay": "Play fast-paced arcade tennis. Controls: Player 1 moves left/right with A/D (or Mouse/Touch drag), sets Topspin/Slice with W/S, and lobs with Q; in 2P Desk-Mate mode, Player 2 moves with Left/Right Arrows and spins with Up/Down Arrows. Press Space or Enter to serve or rematch.",
     "thumbnail": "/thumbs/synthwave-tennis.webp",
     "screenshots": [
       "/thumbs/synthwave-tennis.webp"
@@ -659,7 +715,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -703,8 +759,8 @@ export const GAMES_DATABASE = [
     "title": "Sunset Micro-Drift",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "Cruise along golden California coastal highways at twilight. Drift through sweeping turns, catch slipstream speed boosts, and beat your best lap times under blazing sunset skies.",
-    "howToPlay": "Navigate sunset coastal highway turns. Controls: Steer with Left/Right or A/D, Accelerate with Up/W, Brake with Down/S, Space to drift. Pro Tip: Tap drift right as you enter sharp turns to build nitro without clipping roadside barriers.",
+    "description": "Cruise across 3 selectable sunset coastal circuits (Canyon Loops, Alpine Switchbacks, Harbor Chicane). Hold drifts with slip-angle car physics to recharge your Nitro meter and outrun rival rally cars.",
+    "howToPlay": "Race rivals across winding coastal loops. Controls: Steer with Left/Right or A/D, Throttle with Up/W, Brake with Down/S, hold Space to kick the rear out into a slip-angle drift (charges Nitro!), and hold Shift to trigger Nitro Boost. Pro Tip: Hit apex turbo pads and chain wide drifts without clipping off-road gravel.",
     "thumbnail": "/thumbs/cyber-drifter-2099.webp",
     "screenshots": [
       "/thumbs/cyber-drifter-2099.webp"
@@ -722,7 +778,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -757,7 +813,7 @@ export const GAMES_DATABASE = [
           "label": "Nitro Boost"
         }
       ],
-      "touch": "Virtual Steering Wheel + Drift Button",
+      "touch": "Steer Left / Right Buttons + Drift & Nitro Buttons",
       "summary": "Steer with WASD or Arrow Keys. Drift on curves with Space and Boost with Shift."
     }
   },
@@ -767,7 +823,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "Retro cobalt-enamel and brushed-brass arcade pinball cabinet with flipper impulse reflection, pop bumpers, ruby drop targets, A/B/C rollover lamps, and mechanical chime audio.",
-    "howToPlay": "Keep the pinball in play and rack up bumper scores. Controls: Left Flipper with A or Left Arrow; Right Flipper with D or Right Arrow. Ball launches automatically. Pro Tip: Cradle the ball on your flipper to aim deliberate shots up the multiplier ramps!",
+    "howToPlay": "Launch the brass plunger and keep the steel ball soaring across bumper orbits! Controls: Hold Space, Down Arrow, or S (or drag down on the plunger lane) to pull back and launch the ball. Flip Left with A / Left Arrow / left-screen tap and Right with D / Right Arrow / right-screen tap. Nudge the table carefully with Shift or N (4 strikes triggers TILT!).",
     "thumbnail": "/thumbs/quantum-pinball.webp",
     "screenshots": [
       "/thumbs/quantum-pinball.webp"
@@ -785,7 +841,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -793,9 +849,19 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "WASD",
-        "Arrows"
+        "Arrows",
+        "Space",
+        "Shift"
       ],
       "keybindings": [
+        {
+          "keys": [
+            "Space",
+            "S",
+            "Down"
+          ],
+          "label": "Pull & Launch Plunger"
+        },
         {
           "keys": [
             "A",
@@ -809,10 +875,17 @@ export const GAMES_DATABASE = [
             "Right"
           ],
           "label": "Right Flipper"
+        },
+        {
+          "keys": [
+            "Shift",
+            "N"
+          ],
+          "label": "Nudge Table (Max 3 Before Tilt)"
         }
       ],
-      "touch": "Left / Right Screen Tap Zones",
-      "summary": "Tap left side for left flipper, right side for right flipper."
+      "touch": "Left / Right Screen Zones to Flip, Drag Plunger Lane to Launch",
+      "summary": "Hold Space/S/Down to pull plunger, tap/press A/Left & D/Right to flip, and Shift/N to nudge."
     }
   },
   {
@@ -820,8 +893,8 @@ export const GAMES_DATABASE = [
     "title": "Grapple Wire",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Madbox Stickman Hook style pendulum acrobat physics game in an industrial shipyard. Fire steel cables to yellow gantry cranes, swing past hazard girders, and bounce off trampoline safety nets.",
-    "howToPlay": "Swing across construction crane anchors. Controls: Click, Tap, or hold Spacebar to hook onto nearest gantry anchor, release to launch forward. Pro Tip: Release at the lowest point of your swing arc to convert pendulum momentum into maximum horizontal speed.",
+    "description": "Golden canyon twilight pendulum acrobatics. Fire braided tether wires onto cliff stone anchors, ride soaring thermal updrafts, chain multi-ring speed combos, avoid spinning saws, and unlock 10 hero cloaks.",
+    "howToPlay": "Swing across golden canyon arches and perform aerial flips! Controls: Hold Click, Touch, Space, W, or Up Arrow to grapple the nearest cliff anchor ring and swing on tension physics; release to vault into ballistic flight. Hit golden Wind Rings in succession for combo speed multipliers and visit the Skin Wardrobe to equip unlocked cloaks.",
     "thumbnail": "/thumbs/stickman-rope.webp",
     "screenshots": [
       "/thumbs/stickman-rope.webp"
@@ -839,7 +912,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -848,19 +921,21 @@ export const GAMES_DATABASE = [
       "keyboard": [
         "Mouse",
         "Click",
-        "Space"
+        "Space",
+        "W"
       ],
       "keybindings": [
         {
           "keys": [
             "Click",
-            "Space"
+            "Space",
+            "W"
           ],
-          "label": "Hold to Grapple & Swing, Release to Fly"
+          "label": "Hold to Grapple & Swing Canyon Pillars, Release to Launch"
         }
       ],
-      "touch": "Touch & Hold to Grapple Anchor, Release to Launch",
-      "summary": "Click and hold to grapple nearest glowing anchor. Release to launch forward."
+      "touch": "Touch & Hold to Grapple Anchor, Release to Soar & Flip",
+      "summary": "Hold Click, Touch, or Space to latch onto glowing canyon anchors and swing; release at the arc peak to fly."
     }
   },
   {
@@ -869,7 +944,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "NexoraPlay",
     "description": "Modern apothecary liquid sorting puzzle. Transfer vibrant watercolor inks between glass test tubes until every vial is filled with a single pure color solution.",
-    "howToPlay": "Sort watercolor inks into matching vials. Controls: Click or tap a test tube to pick it up, then click another tube to pour. You can only pour if the receiving tube has room and matching top color. Pro Tip: Keep at least one empty test tube reserved as temporary overflow buffer.",
+    "howToPlay": "Sort watercolor inks into matching vials across handcrafted levels (including Blindfold Mystery stages!). Controls: Click or tap a test tube (or use Left/Right Arrows + Space/Enter, or keys 1-9/0) to select and pour matching liquid segments. Press Z/U to Undo or R to reset the exact starting layout.",
     "thumbnail": "/thumbs/water-sort.webp",
     "screenshots": [
       "/thumbs/water-sort.webp"
@@ -887,7 +962,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -895,14 +970,33 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "Mouse",
-        "Click"
+        "Arrows",
+        "Space",
+        "1-9",
+        "Z"
       ],
       "keybindings": [
         {
           "keys": [
-            "Click"
+            "Click",
+            "Space"
           ],
-          "label": "Select Source Tube, Then Destination Tube"
+          "label": "Select Source Tube & Pour into Target Tube"
+        },
+        {
+          "keys": [
+            "Arrows",
+            "1-9"
+          ],
+          "label": "Select Tube Cursor / Quick Slot"
+        },
+        {
+          "keys": [
+            "Z",
+            "U",
+            "R"
+          ],
+          "label": "Undo Move / Reset Exact Deal"
         }
       ],
       "touch": "Tap Source Tube, Then Tap Target Tube to Pour",
@@ -915,7 +1009,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "NexoraPlay",
     "description": "Vintage Scrabble tabletop word puzzle with polished maple letter tiles and brass point values. Trace continuous paths across adjacent letter blocks to spell verified English dictionary words.",
-    "howToPlay": "Spell words by connecting adjacent letter tiles. Controls: Click and drag (or touch and drag) across neighboring letter tiles horizontally, vertically, or diagonally. Release to submit word. Pro Tip: Look for common prefixes like RE-, UN-, and suffixes like -ING or -ED to chain longer words.",
+    "howToPlay": "Spell words by connecting adjacent maple letter tiles in Puzzle, Timed Blitz, or Endless mode! Controls: Click and drag across neighboring letters, tap adjacent tiles one-by-one (double-tap last tile or tap SUBMIT to submit), or navigate with Arrow keys + Space/Enter. Use Shuffle carefully (costs 1 Move in Puzzle mode).",
     "thumbnail": "/thumbs/word-block.webp",
     "screenshots": [
       "/thumbs/word-block.webp"
@@ -933,7 +1027,7 @@ export const GAMES_DATABASE = [
     "kidSafe": true,
     "ageRating": "Everyone",
     "releaseDate": "2024-03-01",
-    "updatedAt": "2025-02-15",
+    "updatedAt": "2026-12-08",
     "languages": [
       "en"
     ],
@@ -941,18 +1035,27 @@ export const GAMES_DATABASE = [
     "controls": {
       "keyboard": [
         "Mouse",
-        "Click",
-        "Drag"
+        "Arrows",
+        "Space",
+        "Enter"
       ],
       "keybindings": [
         {
           "keys": [
             "Mouse"
           ],
-          "label": "Drag Across Adjacent Letters"
+          "label": "Drag or Tap Adjacent Letter Tiles"
+        },
+        {
+          "keys": [
+            "Arrows",
+            "Space",
+            "Enter"
+          ],
+          "label": "Navigate Grid, Chain Letters & Submit Word"
         }
       ],
-      "touch": "Trace Finger Across Connected Letter Cubes",
+      "touch": "Drag or Tap Connected Letter Tiles, Tap Last Tile / Submit to Score",
       "summary": "Trace across letters to form words. Valid words dissolve, shifting the grid."
     }
   }

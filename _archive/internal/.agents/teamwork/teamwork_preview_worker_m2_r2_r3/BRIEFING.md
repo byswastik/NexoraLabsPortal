@@ -6,7 +6,7 @@ Implement Dynamic Masonry Grid, Frictionless Discovery & Cyber-Juicy Aesthetics 
 ## 🔒 My Identity
 - Archetype: worker
 - Roles: implementer, qa, specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2_r2_r3
+- Working directory: ./.agents/teamwork/teamwork_preview_worker_m2_r2_r3
 - Original parent: e6a8f3ad-4581-4858-961c-9e810c1aa2a8
 - Milestone: M2 (R2 & R3)
 

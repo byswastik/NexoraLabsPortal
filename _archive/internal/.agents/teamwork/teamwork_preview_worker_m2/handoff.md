@@ -1,7 +1,7 @@
 # Handoff Report: Milestone M2 (Poki-Level Portal Experience & HUD)
 
 **Agent**: Worker M2 (Poki-Level Portal Experience & HUD Specialist)  
-**Working Directory**: `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2/`  
+**Working Directory**: `./.agents/teamwork/teamwork_preview_worker_m2/`
 **Recipient**: Parent Orchestrator (`81dc6ff6-bbad-4147-9ad1-9e48504498dc`)  
 **Date**: 2026-10-01  
 **Handoff Type**: Hard (Task Complete)  
@@ -120,7 +120,7 @@ Milestone M2 is **100% complete**:
 
 ## 5. Verification Method
 
-To independently verify this work, execute the following commands in PowerShell from the project root (`c:\AntigravityProjects\NexoraLabsPortal`):
+To independently verify this work, execute the following commands in PowerShell from the project root (`.`):
 
 1. **Verify Production Build Speed (< 1.5s)**:
    ```powershell

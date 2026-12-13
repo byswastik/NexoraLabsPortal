@@ -3,27 +3,27 @@
 ## Identity
 - Type: teamwork_preview_worker
 - Role: Kinetic & Physics Arcade Swarm Specialist
-- Working Directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m5_worker
+- Working Directory: ./.agents/teamwork\m5_worker
 - Parent: Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f)
 
 ## Required Reading
 Before editing code, read:
-1. `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md` (mandatory)
-2. `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md`
-3. `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md`
+1. `./.agents/teamwork\ORIGINAL_REQUEST.md` (mandatory)
+2. `./PROJECT.md`
+3. `./TEST_READY.md`
 
 ## Mandatory Integrity Warning
 DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_preview_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
 
 ## Exclusive File Ownership
 You exclusively own and edit these 7 game files:
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\orbit-dash\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\quantum-pinball\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\shatter-crush\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\singularity-io\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\stickman-rope\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\synthwave-tennis\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\void-ping\index.html`
+- `./games/active/orbit-dash/index.html`
+- `./games/active/quantum-pinball/index.html`
+- `./games/active/shatter-crush/index.html`
+- `./games/active/singularity-io/index.html`
+- `./games/active/stickman-rope/index.html`
+- `./games/active/synthwave-tennis/index.html`
+- `./games/active/void-ping/index.html`
 
 ## Upgrades Required per Game:
 1. **Game Feel Suite**:
@@ -51,18 +51,18 @@ You exclusively own and edit these 7 game files:
 ## Verification
 - Run `node scripts/test-game-feel.js` and verify that all 7 of your games pass 100% of game-feel checks.
 - Run `npm test` (`node scripts/test-codebase.js`, `node scripts/test-games-qa.js`) to guarantee 100% pass rate.
-- Deliver `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m5_worker\handoff.md` and send completion message.
+- Deliver `./.agents/teamwork\m5_worker\handoff.md` and send completion message.
 
 
 ## 2026-10-18T07:47:02Z
-Your working directory is: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m5_worker
+Your working directory is: ./.agents/teamwork\m5_worker
 Your parent is Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f).
 
 First, read:
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md
-- c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m5_worker\DISPATCH.md
-- c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md
+- ./.agents/teamwork\ORIGINAL_REQUEST.md
+- ./PROJECT.md
+- ./.agents/teamwork\m5_worker\DISPATCH.md
+- ./TEST_READY.md
 
 MANDATORY INTEGRITY WARNING:
 DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_preview_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.

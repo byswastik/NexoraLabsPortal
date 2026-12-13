@@ -438,7 +438,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-01: Game SDK Permanently Destroys Audio & Canvas on `pagehide` Bypassing bfcache Restoration
 - **Severity**: P0 (Catastrophic UX Failure)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\games\shared\nexora-sdk.js:2375-2378`, `3391-3430`
+- **File & Line Range**: `./games/shared/nexora-sdk.js:2375-2378`, `3391-3430`
 - **Code Snippet**:
   ```javascript
   // games/shared/nexora-sdk.js:2375-2378
@@ -460,7 +460,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-02: Dead Event Blind Spot: Zero Portal Views or Components Listen to `nexora:bfcache_restore`
 - **Severity**: P0 (Functional Disconnect)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\router\router.js:184-195`, `portal/pages/GamePlayer.js:1-2141`
+- **File & Line Range**: `./portal/router/router.js:184-195`, `portal/pages/GamePlayer.js:1-2141`
 - **Code Snippet**:
   ```javascript
   // portal/router/router.js:184-195
@@ -490,7 +490,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-03: Infinite History Redirect Trap on Shortcut URL Actions
 - **Severity**: P0 (Navigation Deadlock)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\pages\Home.js:640-646`
+- **File & Line Range**: `./portal/pages/Home.js:640-646`
 - **Code Snippet**:
   ```javascript
   // portal/pages/Home.js:640-646
@@ -516,7 +516,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-04: View Transition Out-of-Order DOM Swapping Race Condition
 - **Severity**: P0 (Visual Clobbering / Desynchronization)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\router\router.js:376-435`
+- **File & Line Range**: `./portal/router/router.js:376-435`
 - **Code Snippet**:
   ```javascript
   // portal/router/router.js:396-434
@@ -551,7 +551,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-05: Prototype Pollution & Parameter Shadowing in Query Parameter Parser
 - **Severity**: P1 (Security & Data Integrity)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\router\router.js:338-348`
+- **File & Line Range**: `./portal/router/router.js:338-348`
 - **Code Snippet**:
   ```javascript
   // portal/router/router.js:338-348
@@ -573,7 +573,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-06: Unclosed IndexedDB Database Connection Prevents bfcache
 - **Severity**: P1 (bfcache Eviction)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\utils\storageEngine.js:13-64`, `portal/router/router.js:197-199`
+- **File & Line Range**: `./portal/utils/storageEngine.js:13-64`, `portal/router/router.js:197-199`
 - **Code Snippet**:
   ```javascript
   // portal/utils/storageEngine.js:28-50
@@ -596,7 +596,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-07: History State Wiping via `replaceState(null, ...)` Destroys Scroll Restoration Key
 - **Severity**: P1 (State Degradation)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\pages\GamePlayer.js:42`, `portal/components/Header.js:367`, `portal/components/CommandPalette.js:259`
+- **File & Line Range**: `./portal/pages/GamePlayer.js:42`, `portal/components/Header.js:367`, `portal/components/CommandPalette.js:259`
 - **Code Snippet**:
   ```javascript
   // portal/pages/GamePlayer.js:42
@@ -619,7 +619,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-08: Homepage Scroll Position Snaps Due to Dynamic Pagination Reset
 - **Severity**: P1 (UX Breakage)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\pages\Home.js:100`, `261`, `portal/router/router.js:410-419`
+- **File & Line Range**: `./portal/pages/Home.js:100`, `261`, `portal/router/router.js:410-419`
 - **Code Snippet**:
   ```javascript
   // portal/pages/Home.js:100, 261
@@ -639,7 +639,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-09: Deep-Link Deterministic `?seed=` Parameter Ignored on Direct Navigation
 - **Severity**: P1 (Core Platform Invariant Violation)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\pages\GamePlayer.js:70-75`
+- **File & Line Range**: `./portal/pages/GamePlayer.js:70-75`
 - **Code Snippet**:
   ```javascript
   // portal/pages/GamePlayer.js:70-72
@@ -662,7 +662,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-10: Running SynthDrone AudioContext & Interval Timer Prevents WebKit Page Cache
 - **Severity**: P2 (Resource Eviction)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\main.js:66-158`, `204-208`
+- **File & Line Range**: `./portal/main.js:66-158`, `204-208`
 - **Root Cause**: `window.synthDrone` starts oscillators (`osc1`, `osc2`, `lfo`) and an active interval (`arpInterval = setInterval(...)`). While `visibilitychange` suspends the audio context when the tab is hidden, `synthDrone` does not implement a `pagehide` listener. An active AudioContext connected to `destination` with running oscillators can disqualify documents from WebKit’s Page Cache.
 - **Failing Scenario**: Enable ambient synth in portal header. Navigate to external link. WebKit Page Cache dumps the document due to running audio node graphs.
 
@@ -670,7 +670,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-11: Missing `Permissions-Policy: unload=()` in `public/_headers` Allows Third-Party Ad Iframes to Bust bfcache
 - **Severity**: P2 (Edge Configuration)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\public\_headers:10`
+- **File & Line Range**: `./public/_headers:10`
 - **Root Cause**: Google AdSense and third-party advertising scripts frequently attach legacy `window.addEventListener('unload')` handlers. Chromium flags `UnloadHandlerExistsInSubFrame` or `UnloadHandlerExistsInMainFrame` as an actionable bfcache blocker.
 - **Impact**: Even if NexoraPlay code contains zero `unload` listeners, external ad mediation scripts inject `unload` handlers that permanently bust bfcache.
 - **Remediation**: Add `Permissions-Policy: unload=()` to `public/_headers` line 10, disabling the unload event platform-wide.
@@ -679,7 +679,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-12: Unconditional Duplicate History Push on Active Link Clicks
 - **Severity**: P2 (History Bloat)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\router\router.js:204-221`
+- **File & Line Range**: `./portal/router/router.js:204-221`
 - **Root Cause**: `navigateTo(urlPath)` does not verify whether `urlPath` is equivalent to the current URL (`window.location.pathname + window.location.search`).
 - **Impact**: Clicking on the current game card, drawer, or category link repeatedly pushes identical entries into the history stack, forcing the user to hit "Back" multiple times to leave the page.
 
@@ -687,7 +687,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-13: Delayed 50ms `about:blank` Iframe Blanking Runs Detached Scripts During Game-to-Game Navigation
 - **Severity**: P2 (VRAM / CPU Contention)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\pages\GamePlayer.js:2130-2137`
+- **File & Line Range**: `./portal/pages/GamePlayer.js:2130-2137`
 - **Root Cause**: When navigating directly from `/game/slug-1` to `/game/slug-2`, `GamePlayer.unmount()` defers setting `frameToClean.src = 'about:blank'` inside a 50ms `setTimeout`. Meanwhile, `router.js` synchronously mounts the new game iframe.
 - **Impact**: Two game engines run simultaneously in memory for 50ms+. On low-end mobile devices, this spikes GPU fill-rate and exhausts iOS Safari’s 4-context hardware audio limit.
 
@@ -695,7 +695,7 @@ The router treated scroll restoration purely as a viewport coordinate issue, ign
 
 #### DEF-ROUT-14: Uncaught `AudioContext.resume()` Promise Rejection in `pageshow` on iOS Safari
 - **Severity**: P3 (Audio Desynchronization)
-- **File & Line Range**: `c:\AntigravityProjects\NexoraLabsPortal\portal\router\router.js:186-188`
+- **File & Line Range**: `./portal/router/router.js:186-188`
 - **Root Cause**: WebKit on iOS strictly requires a user interaction gesture (touch/pointer) to transition an `AudioContext` from `suspended` to `running`. Calling `.resume()` inside `pageshow` rejects immediately. Swallowing the error with `.catch(() => {})` leaves portal UI audio muted until page reload.
 
 ---

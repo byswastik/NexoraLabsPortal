@@ -3,7 +3,7 @@
 **Author**: Explorer 1 (Flagship Games Specialist)  
 **Date**: 2026-10-01  
 **Project**: Nexora Labs Gaming Portal  
-**Working Directory**: `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/`  
+**Working Directory**: `./.agents/teamwork/teamwork_preview_explorer_survey_1/`
 **Primary Deliverable**: `survey_report.md` in this directory  
 
 ---
@@ -132,4 +132,4 @@
 
 4. **Verify Report Deliverables**:
    Inspect full survey report at:
-   `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/survey_report.md`
+   `./.agents/teamwork/teamwork_preview_explorer_survey_1/survey_report.md`

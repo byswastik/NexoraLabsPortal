@@ -6,7 +6,7 @@ Upgrade 6 Action & Combat catalog games in NexoraPlay to S-tier Poki-grade arcad
 ## 🔒 My Identity
 - Archetype: teamwork_preview_worker
 - Roles: implementer, qa, specialist
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m2_worker
+- Working directory: ./.agents/teamwork\m2_worker
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: M2 (Action & Combat Swarm)
 
@@ -27,8 +27,8 @@ Upgrade 6 Action & Combat catalog games in NexoraPlay to S-tier Poki-grade arcad
 ## Task Summary
 - **What to build**: Upgrade 6 Action & Combat games (`cyber-rogue`, `cyber-runner`, `galaxy-dash`, `glitch-dungeon`, `grapple-node`, `grid-overload`) to S-tier arcade feel.
 - **Success criteria**: 100% pass on all 7 game feel criteria for all 6 M2 games in `scripts/test-game-feel.js`, and 100% pass on all suites in `npm test`.
-- **Interface contracts**: `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md`
-- **Code layout**: `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md`
+- **Interface contracts**: `./PROJECT.md`
+- **Code layout**: `./PROJECT.md`
 
 ## Key Decisions Made
 - Implemented trauma-squared camera shake ($M = T^2 \cdot M_{\max}$) across all active game canvases with translational bounds.

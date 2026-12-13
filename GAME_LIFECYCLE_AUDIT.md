@@ -1,7 +1,7 @@
 # NEXORAPLAY: LIVE GAME EXECUTION & VIEWPORT SANDBOX LIFECYCLE AUDIT
 
 **Auditor**: Principal Web Gaming Systems Architect & Browser Engine Performance Specialist  
-**Target Workspace**: `c:\AntigravityProjects\NexoraLabsPortal`  
+**Target Workspace**: `.`
 **Audit Scope**: Live Game Execution, Iframe Sandbox Lifecycle, Input/Focus Trapping, Web Audio Autoplay & Background Discipline, V8/GPU Memory Teardown, Touch Gesture Decoupling, and Deterministic Challenge Link Robustness across:
 - `portal/pages/GamePlayer.js`
 - `portal/router/router.js`

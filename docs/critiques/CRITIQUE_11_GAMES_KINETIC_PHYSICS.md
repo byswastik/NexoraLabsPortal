@@ -40,14 +40,14 @@ Physics engines depend on how differential equations of motion ($\mathbf{a} = \f
    $$\mathbf{x}_{t+\Delta t} = \mathbf{x}_t + \mathbf{v}_{t+\Delta t} \Delta t$$
    By evaluating position with the *new* velocity, phase space area is preserved (symplectic property). Energy oscillates within a bounded envelope rather than exploding.
 3. **Current Codebase Reality:**
-   - In `stickman-rope` ([index.html#L522-L568](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/stickman-rope/index.html#L522-L568)), the rope simulation uses an Explicit Euler penalty spring:
+   - In `stickman-rope` ([index.html#L522-L568](../../games/active/stickman-rope/index.html#L522-L568)), the rope simulation uses an Explicit Euler penalty spring:
      ```javascript
      const springForce = stretch * 38;
      player.vx -= nx * springForce * dt * 60;
      player.vy -= ny * springForce * dt * 60;
      ```
      Notice the hardcoded `dt * 60` multiplier! If a frame drop occurs and $\Delta t = 0.05\text{s}$, `dt * 60 = 3.0`. The effective spring stiffness triples in a single frame. Because Explicit Euler has a strict numerical stability ceiling ($\Delta t < \sqrt{2m/k}$), this artificial amplification triggers explosive instability, catapulting the stickman into the stratosphere.
-   - In `quantum-pinball` ([index.html#L482-L499](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-pinball/index.html#L482-L499)), an 8-step sub-stepping loop is implemented:
+   - In `quantum-pinball` ([index.html#L482-L499](../../games/active/quantum-pinball/index.html#L482-L499)), an 8-step sub-stepping loop is implemented:
      ```javascript
      ball.vy += gravity * dt;
      // ...
@@ -73,18 +73,18 @@ Overlap Check:     Ball.x < Paddle.x? NO. Ball.x > Paddle.right? YES. Result: NO
 ```
 
 #### Forensic Breakdown across Titles:
-- **`void-ping` ([index.html#L227-L257](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/void-ping/index.html#L227-L257)):**
+- **`void-ping` ([index.html#L227-L257](../../games/active/void-ping/index.html#L227-L257)):**
   - Paddle thickness: $p.w = 10\text{ px}$.
   - Collision condition: `ball.x - ball.r < p.x + p.w && ball.x > p.x && ball.y > p.y && ball.y < p.y + p.h`.
   - With ball radius $r = 8$, the ball must be inside the interval $x \in (30, 48)$ (an 18px window).
   - When the ball collects a speed powerup (`ball.vx *= 1.5`, reaching velocities of 18–25 px/frame under `dtScale`), the ball advances $25\text{ px}$ in a single step.
   - If `ball.x` was at $52$, the next step places it at $27$. At $27$, `ball.x > 30` is **false**. The ball skips the paddle entirely, crosses $x=0$, and awards a point to the opponent!
-- **`shatter-crush` ([index.html#L301-L317](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/shatter-crush/index.html#L301-L317)):**
+- **`shatter-crush` ([index.html#L301-L317](../../games/active/shatter-crush/index.html#L301-L317)):**
   - Paddle height: $15\text{ px}$.
   - Ball speed: $400 + \text{level} \times 50\text{ px/s}$ (up to $650\text{ px/s}$ at level 5).
   - At 30 FPS or during background tab throttling ($\Delta t = 0.033\text{s} - 0.05\text{s}$), the ball moves $22 - 33\text{ px}$ per frame downwards.
   - The ball tunnels through the $15\text{ px}$ paddle without triggering the discrete overlap check, plummeting to the screen bottom and ending the run unfairly.
-- **`synthwave-tennis` ([index.html#L295-L318](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/synthwave-tennis/index.html#L295-L318)):**
+- **`synthwave-tennis` ([index.html#L295-L318](../../games/active/synthwave-tennis/index.html#L295-L318)):**
   - In this pseudo-3D engine, the player paddle resides on the plane $Z = 0$.
   - The ball moves along $Z$ with velocity $v_z \le 1100$. At $\Delta t = 0.05\text{s}$, $\Delta z = 55\text{ units}$.
   - The code tests: `if (ball.vz < 0 && ball.z <= playerZ) { if (Math.abs(ball.x - playerX) < paddleWidth / 2 + ball.radius) ... }`.
@@ -98,7 +98,7 @@ A pinball simulation stands or falls on flipper feel. Realistic flippers provide
 2. **Static Trap / Cradle:** When held up, the flipper becomes an inclined ramp that absorbs normal momentum and cradles the ball at the pivot with Coulomb friction.
 
 #### Forensic Flaws in `quantum-pinball`:
-1. **The Inverted Impulse Bug ([index.html#L416-L425](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-pinball/index.html#L416-L425)):**
+1. **The Inverted Impulse Bug ([index.html#L416-L425](../../games/active/quantum-pinball/index.html#L416-L425)):**
    ```javascript
    let angularVel = l.angularVel || 0;
    let flipperPower = Math.abs(angularVel) * proj * 11;
@@ -107,10 +107,10 @@ A pinball simulation stands or falls on flipper feel. Realistic flippers provide
    ```
    Notice `Math.abs(angularVel)`. When the player *releases* the flipper, the flipper drops back to resting position at speed `7` rad/s. `angularVel` is negative. Taking `Math.abs(angularVel)` treats this downward rotation as a positive upward kick! If the ball contacts a dropping flipper, it is catapulted upward with maximum force instead of being gently dragged down.
 2. **The Cradle Impossibility:**
-   - In `lines` collision resolution ([#L412-L414](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-pinball/index.html#L412-L414)), only normal velocity is modified (`b.vx = b.vx - 1.5*dot*nx`). Tangential friction is **zero**.
+   - In `lines` collision resolution ([#L412-L414](../../games/active/quantum-pinball/index.html#L412-L414)), only normal velocity is modified (`b.vx = b.vx - 1.5*dot*nx`). Tangential friction is **zero**.
    - When the flipper is held up (`currentAngle = maxAngle = -0.5`), the flipper slopes upward towards the center. Gravity pulls the ball downward towards the pivot $(f.x, f.y)$.
    - At the pivot, the funnel segment meets the flipper segment. Because there is zero tangential damping and both segments resolve normal overlaps independently, the ball bounces violently back and forth between the funnel and flipper endpoint, jittering continuously. It is physically impossible to cradle the ball.
-3. **Decoupled Flipper Sub-stepping ([#L460-L499](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-pinball/index.html#L460-L499)):**
+3. **Decoupled Flipper Sub-stepping ([#L460-L499](../../games/active/quantum-pinball/index.html#L460-L499)):**
    - The flipper angle and position are updated **once** at the frame level: `f.currentAngle += f.angularVel * dtTotal`.
    - Then the inner loop executes 8 sub-steps with the flipper line held **static**.
    - If the ball is contacting the flipper during that frame, `flipperPower` is applied repeatedly across all 8 sub-steps, multiplying the launch energy up to 8-fold and shooting the ball out of bounds.
@@ -121,7 +121,7 @@ A pinball simulation stands or falls on flipper feel. Realistic flippers provide
 In real physics, an inextensible rope or cable is a **holonomic equality constraint**:
 $$C(\mathbf{x}_1, \mathbf{x}_2) = \|\mathbf{x}_1 - \mathbf{x}_2\| - L = 0$$
 
-In `stickman-rope`, this is modeled as an unconstrained explicit Euler penalty spring with a heuristic velocity projection ([#L518-L531](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/stickman-rope/index.html#L518-L531)):
+In `stickman-rope`, this is modeled as an unconstrained explicit Euler penalty spring with a heuristic velocity projection ([#L518-L531](../../games/active/stickman-rope/index.html#L518-L531)):
 ```javascript
 if (currentDist > rope.length) {
   const stretch = currentDist - rope.length;
@@ -141,7 +141,7 @@ if (currentDist > rope.length) {
 #### Why This Fails:
 1. **Rubbery Slack & Elastic Rubber-Banding:** Because $k = 38$ is too soft to act as a cable, attaching the hook causes the stickman to drop 60–100px below the anchor point before spring force overcomes gravity ($m g = 860$). The rope stretches like an elastic bungee cord rather than swinging smoothly as a rigid pendulum.
 2. **Incomplete Radial Velocity Damping:** Multiplying `velRadial` by `0.92` leaves $8\%$ of radial kinetic energy intact on every frame. As a result, the player exhibits high-frequency radial jitter along the cable axis.
-3. **Unbounded Trampoline Energy Inflation ([#L577](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/stickman-rope/index.html#L577)):**
+3. **Unbounded Trampoline Energy Inflation ([#L577](../../games/active/stickman-rope/index.html#L577)):**
    ```javascript
    player.vy = -Math.max(680, Math.abs(player.vy) * 1.35); // Super Launch
    player.vx = Math.max(520, player.vx * 1.15);
@@ -160,7 +160,7 @@ $$\mathbf{F}_{12} = -G \frac{m_1 m_2}{(r^2 + \epsilon^2)^{3/2}} \mathbf{r}$$
 Where $\epsilon > 0$ represents the effective core radius of the gravitational well.
 
 #### Forensic Inspection:
-1. **`singularity-io` ([index.html#L267-L289](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/singularity-io/index.html#L267-L289)):**
+1. **`singularity-io` ([index.html#L267-L289](../../games/active/singularity-io/index.html#L267-L289)):**
    Despite being titled "Neon Hole / Singularity", the game contains **zero gravitational physics**. There is no force vector, no acceleration field, no orbital capture, and no accretion vortex. Objects are completely static until a hole's radius exceeds the object's size and Euclidean distance is $< 0.8 \times \text{radius}$:
    ```javascript
    let dx = o.x - h.x, dy = o.y - h.y;
@@ -170,8 +170,8 @@ Where $\epsilon > 0$ represents the effective core radius of the gravitational w
        // ...
    ```
    This is an instantaneous circle-slicing mechanic. There is no physical well.
-2. **`orbit-dash` ([index.html#L36-L382](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/orbit-dash/index.html#L36-L382)):**
-   Similarly, "Orbit Dash" contains no gravitational mechanics or centripetal orbital dynamics. The player is locked to two discrete boolean radii: `orbit = 0` (inner radius) or `orbit = 1` (outer radius). Switching orbits (`player.orbit = player.orbit === 0 ? 1 : 0`, [#L172](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/orbit-dash/index.html#L172)) **instantly teleports the player across space** with zero transition time and zero conservation of angular momentum ($L = m r^2 \omega$). By Kepler's 2nd Law, expanding the orbit should decrease angular velocity $\omega$; in `orbit-dash`, the player maintains identical $\omega$ across both radii.
+2. **`orbit-dash` ([index.html#L36-L382](../../games/active/orbit-dash/index.html#L36-L382)):**
+   Similarly, "Orbit Dash" contains no gravitational mechanics or centripetal orbital dynamics. The player is locked to two discrete boolean radii: `orbit = 0` (inner radius) or `orbit = 1` (outer radius). Switching orbits (`player.orbit = player.orbit === 0 ? 1 : 0`, [#L172](../../games/active/orbit-dash/index.html#L172)) **instantly teleports the player across space** with zero transition time and zero conservation of angular momentum ($L = m r^2 \omega$). By Kepler's 2nd Law, expanding the orbit should decrease angular velocity $\omega$; in `orbit-dash`, the player maintains identical $\omega$ across both radii.
 
 ---
 
@@ -209,7 +209,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-01 [P0] — High-Speed Paddle Tunneling in `void-ping`
 - **Severity:** P0 (Critical Game-Breaking Bug)
-- **Exact Location:** [`games/active/void-ping/index.html#L227-L257`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/void-ping/index.html#L227-L257)
+- **Exact Location:** [`games/active/void-ping/index.html#L227-L257`](../../games/active/void-ping/index.html#L227-L257)
 - **Root Cause Analysis:** The paddle has a fixed width of $10\text{px}$ ($p.w = 10$). Collision is checked via discrete point-in-box testing:
   ```javascript
   if(ball.x - ball.r < p.x + p.w && ball.x > p.x && ball.y > p.y && ball.y < p.y + p.h)
@@ -226,7 +226,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-02 [P0] — Division by Zero & Bumper Momentum Explosion in `quantum-pinball`
 - **Severity:** P0 (Engine Crash / Ball Catapult)
-- **Exact Location:** [`games/active/quantum-pinball/index.html#L332-L364`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-pinball/index.html#L332-L364)
+- **Exact Location:** [`games/active/quantum-pinball/index.html#L332-L364`](../../games/active/quantum-pinball/index.html#L332-L364)
 - **Root Cause Analysis:**
   ```javascript
   let dx = b.x - c.x;
@@ -253,7 +253,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-03 [P0] — Explicit Euler Penalty Spring Divergence in `stickman-rope`
 - **Severity:** P0 (Numerical Instability / Player Launch into Void)
-- **Exact Location:** [`games/active/stickman-rope/index.html#L518-L531`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/stickman-rope/index.html#L518-L531)
+- **Exact Location:** [`games/active/stickman-rope/index.html#L518-L531`](../../games/active/stickman-rope/index.html#L518-L531)
 - **Root Cause Analysis:**
   ```javascript
   const stretch = currentDist - rope.length;
@@ -269,7 +269,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-04 [P1] — Inverted Flipper Angular Impulse in `quantum-pinball`
 - **Severity:** P1 (Severe Mechanical Defect / Non-Physical Feel)
-- **Exact Location:** [`games/active/quantum-pinball/index.html#L416-L425, L460-L476`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-pinball/index.html#L416-L425)
+- **Exact Location:** [`games/active/quantum-pinball/index.html#L416-L425, L460-L476`](../../games/active/quantum-pinball/index.html#L416-L425)
 - **Root Cause Analysis:**
   ```javascript
   let angularVel = l.angularVel || 0;
@@ -284,10 +284,10 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-05 [P1] — Paddle Tunneling & Corner Trapping in `shatter-crush`
 - **Severity:** P1 (Premature Game Over / Collision Lockup)
-- **Exact Location:** [`games/active/shatter-crush/index.html#L301-L352`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/shatter-crush/index.html#L301-L352)
+- **Exact Location:** [`games/active/shatter-crush/index.html#L301-L352`](../../games/active/shatter-crush/index.html#L301-L352)
 - **Root Cause Analysis:**
   1. Discrete paddle collision: `paddle.height = 15`. At ball speed $> 500\text{ px/s}$ and $\Delta t \ge 0.033\text{s}$, the vertical step $\Delta y \ge 16.5\text{ px}$, causing the ball to pass completely through the paddle.
-  2. In brick collision ([#L348-L350](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/shatter-crush/index.html#L348-L350)), when a corner collision occurs:
+  2. In brick collision ([#L348-L350](../../games/active/shatter-crush/index.html#L348-L350)), when a corner collision occurs:
      ```javascript
      if(Math.abs(distX) > Math.abs(distY)) ball.vx *= -1;
      else ball.vy *= -1;
@@ -300,7 +300,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-06 [P1] — Non-Swept Parallax Aliasing in `synthwave-tennis`
 - **Severity:** P1 (Unfair Gameplay / Temporal Aliasing)
-- **Exact Location:** [`games/active/synthwave-tennis/index.html#L295-L318`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/synthwave-tennis/index.html#L295-L318)
+- **Exact Location:** [`games/active/synthwave-tennis/index.html#L295-L318`](../../games/active/synthwave-tennis/index.html#L295-L318)
 - **Root Cause Analysis:** The engine evaluates collision when `ball.z <= playerZ` ($Z \le 0$). At high speeds ($v_z = 1100$), `ball.z` steps from $+25$ to $-30$ in a single frame. The code tests whether `Math.abs(ball.x - playerX) < paddleWidth/2 + ball.radius` using `ball.x` at $Z = -30$. Because the ball travels with nonzero $v_x$, its $X$ coordinate at $Z = -30$ is shifted by up to $25\text{ px}$ from where it actually intersected the paddle plane ($Z = 0$).
 - **Concrete Impact:** Clean returns that hit the center of the paddle on the 3D court are flagged as misses if the ball drifts outward after piercing $Z=0$.
 
@@ -308,7 +308,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-07 [P1] — Unbounded Trampoline Energy Inflation in `stickman-rope`
 - **Severity:** P1 (Exponential Velocity Explosion)
-- **Exact Location:** [`games/active/stickman-rope/index.html#L577`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/stickman-rope/index.html#L577)
+- **Exact Location:** [`games/active/stickman-rope/index.html#L577`](../../games/active/stickman-rope/index.html#L577)
 - **Root Cause Analysis:**
   ```javascript
   player.vy = -Math.max(680, Math.abs(player.vy) * 1.35);
@@ -321,7 +321,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-08 [P1] — Angular Tunneling across Fast Obstacle Arcs in `orbit-dash`
 - **Severity:** P1 (Collision Bypass under High Speed)
-- **Exact Location:** [`games/active/orbit-dash/index.html#L346-L355`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/orbit-dash/index.html#L346-L355)
+- **Exact Location:** [`games/active/orbit-dash/index.html#L346-L355`](../../games/active/orbit-dash/index.html#L346-L355)
 - **Root Cause Analysis:** Obstacles are defined by angular arc segments $[\theta_{start}, \theta_{start} + \text{arcLen}]$. Collision tests:
   ```javascript
   const pAngle = ((player.angle % TAU) + TAU) % TAU;
@@ -329,14 +329,14 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
   if(start < end){ hit = pAngle >= start && pAngle <= end }
   ```
   The test only checks whether the player's instantaneous angle at the end of the frame lies within the arc.
-  Relative angular velocity: $\Delta \omega = (2.5 + \text{ob.speed}) \cdot \text{speedMul}$. At `speedMul = 4.0` and `ob.speed = 2.2`, $\Delta \omega = 18.8\text{ rad/s}$. In a $50\text{ms}$ frame drop ($\Delta t = 0.05$), the player jumps $\Delta \theta = 0.94\text{ rad}$. Because obstacle `arcLen` is generated as `rand(0.3, 0.7)` ([#L118](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/orbit-dash/index.html#L118)), the player completely leaps over the obstacle arc in a single step.
+  Relative angular velocity: $\Delta \omega = (2.5 + \text{ob.speed}) \cdot \text{speedMul}$. At `speedMul = 4.0` and `ob.speed = 2.2`, $\Delta \omega = 18.8\text{ rad/s}$. In a $50\text{ms}$ frame drop ($\Delta t = 0.05$), the player jumps $\Delta \theta = 0.94\text{ rad}$. Because obstacle `arcLen` is generated as `rand(0.3, 0.7)` ([#L118](../../games/active/orbit-dash/index.html#L118)), the player completely leaps over the obstacle arc in a single step.
 - **Concrete Impact:** The player passes straight through hazardous red obstacles without taking damage during high-speed play.
 
 ---
 
 ### DEF-11-09 [P2] — Complete Absence of Gravitational Field in `singularity-io`
 - **Severity:** P2 (Thematic & Architectural Deception)
-- **Exact Location:** [`games/active/singularity-io/index.html#L267-L289`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/singularity-io/index.html#L267-L289)
+- **Exact Location:** [`games/active/singularity-io/index.html#L267-L289`](../../games/active/singularity-io/index.html#L267-L289)
 - **Root Cause Analysis:** Despite advertising a gravitational black hole mechanic, the code implements pure boolean distance clipping without force vectors, acceleration, or velocity influence on surrounding objects. Objects remain completely stationary until deleted.
 - **Concrete Impact:** Gameplay feels stiff and lifeless; there is no accretion disc, no swirling vortex, and no gravitational slingshotting.
 
@@ -344,7 +344,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-10 [P2] — Instantaneous Radial Teleportation in `orbit-dash`
 - **Severity:** P2 (Violates Physical Invariants / Visual Pop)
-- **Exact Location:** [`games/active/orbit-dash/index.html#L172`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/orbit-dash/index.html#L172)
+- **Exact Location:** [`games/active/orbit-dash/index.html#L172`](../../games/active/orbit-dash/index.html#L172)
 - **Root Cause Analysis:** Switching orbits simply toggles `player.orbit = player.orbit === 0 ? 1 : 0`. The position is immediately rendered at the new radius on the next frame with zero radial velocity $v_r$ or interpolation curve.
 - **Concrete Impact:** Jarring visual pop and complete disregard for angular momentum conservation.
 
@@ -364,7 +364,7 @@ Because Matter.js was dropped into `games/shared/vendor/` without an idiomatic a
 
 ### DEF-11-12 [P3] — Stagnant Obstacle Allocation Leak in `orbit-dash`
 - **Severity:** P3 (Code Smell / Memory Leak)
-- **Exact Location:** [`games/active/orbit-dash/index.html#L389`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/orbit-dash/index.html#L389)
+- **Exact Location:** [`games/active/orbit-dash/index.html#L389`](../../games/active/orbit-dash/index.html#L389)
 - **Root Cause Analysis:**
   ```javascript
   obstacles = obstacles.filter(() => obstacles.length <= 12 || Math.random() > 0.001);
@@ -460,7 +460,7 @@ Where:
 ## 5. Concrete, Drop-In Remediation / Code Diffs
 
 ### 5.1 Remediation 1: Swept Continuous Collision Detection in `void-ping`
-**Target File:** [`games/active/void-ping/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/void-ping/index.html)  
+**Target File:** [`games/active/void-ping/index.html`](../../games/active/void-ping/index.html)
 **Replaces Lines:** `226–260`
 
 ```javascript
@@ -554,7 +554,7 @@ Where:
 ---
 
 ### 5.2 Remediation 2: Epsilon Softening & Direction-Gated Bumpers in `quantum-pinball`
-**Target File:** [`games/active/quantum-pinball/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-pinball/index.html)  
+**Target File:** [`games/active/quantum-pinball/index.html`](../../games/active/quantum-pinball/index.html)
 **Replaces Lines:** `332–364`
 
 ```javascript
@@ -650,7 +650,7 @@ function resolveCircleCollision(b, c) {
 ---
 
 ### 5.3 Remediation 3: Proper Flipper Momentum Transfer & Cradle Damping
-**Target File:** [`games/active/quantum-pinball/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-pinball/index.html)  
+**Target File:** [`games/active/quantum-pinball/index.html`](../../games/active/quantum-pinball/index.html)
 **Replaces Lines:** `416–428`
 
 ```javascript
@@ -703,7 +703,7 @@ function resolveCircleCollision(b, c) {
 ---
 
 ### 5.4 Remediation 4: Verlet Distance Constraint & Trampoline Cap in `stickman-rope`
-**Target File:** [`games/active/stickman-rope/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/stickman-rope/index.html)  
+**Target File:** [`games/active/stickman-rope/index.html`](../../games/active/stickman-rope/index.html)
 **Replaces Lines:** `518–536` and `577–578`
 
 ```javascript

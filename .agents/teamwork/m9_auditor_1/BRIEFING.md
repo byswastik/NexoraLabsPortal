@@ -6,7 +6,7 @@ Conduct a rigorous forensic integrity audit across all 50 catalog games in games
 ## 🔒 My Identity
 - Archetype: forensic_auditor
 - Roles: critic, specialist, auditor
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1
+- Working directory: ./.agents/teamwork\m9_auditor_1
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Target: Milestone 9 Final Verification & Forensic Audit Gate
 
@@ -56,7 +56,7 @@ Conduct a rigorous forensic integrity audit across all 50 catalog games in games
 - None specified in dispatch
 
 ## Artifact Index
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1\DISPATCH.md` — Dispatch log
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1\BRIEFING.md` — Auditor state & situational awareness
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1\progress.md` — Liveness & heartbeat
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_auditor_1\handoff.md` — Final forensic audit verdict report
+- `./.agents/teamwork\m9_auditor_1\DISPATCH.md` — Dispatch log
+- `./.agents/teamwork\m9_auditor_1\BRIEFING.md` — Auditor state & situational awareness
+- `./.agents/teamwork\m9_auditor_1\progress.md` — Liveness & heartbeat
+- `./.agents/teamwork\m9_auditor_1\handoff.md` — Final forensic audit verdict report

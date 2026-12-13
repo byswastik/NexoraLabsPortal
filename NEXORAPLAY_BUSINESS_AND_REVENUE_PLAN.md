@@ -1,6 +1,6 @@
 # NexoraPlay: Master Business, Monetization & Regulatory Blueprint
 **Project**: NexoraPlay (`nexoraplay.com` / Cloudflare Pages)  
-**Author & Founder**: 16-Year-Old Solo Founder (India)  
+**Scope**: Low-overhead operation of a browser arcade.
 **Document Status**: Living Operational Document (Updated with each completed milestone)  
 **License**: Proprietary Commercial (`"private": true`, `"license": "UNLICENSED"`)  
 **Hosting Overhead**: **$0.00 / month** (Cloudflare Pages edge deployment)
@@ -16,7 +16,7 @@ NexoraPlay is an ultra-fast, lightweight browser gaming portal featuring **50 cu
 | Metric / Feature | Poki / CrazyGames | NexoraPlay |
 |---|---|---|
 | **Boot Speed** | 15 MB – 80 MB bloated Unity/Construct engines | **< 150ms** instant boot (< 50 KB per game) |
-| **School Chromebook Access** | Blocked on 95% of school Wi-Fi networks | **100% School-Safe & Unblocked** |
+| **Managed devices** | Access depends on network policy | Test low-power Chromebooks where permitted |
 | **Video Pre-Roll Friction** | 15–30s unskippable video ads | **0 video ads** (instant gameplay) |
 | **Server & Bandwidth Cost** | Heavy AWS/GCP server infrastructure costs | **$0.00/month** (Cloudflare Pages edge network) |
 | **PWA / Offline Access** | Broken without live ad servers | **100% Offline Vault** (~260 KB gzipped precached) |
@@ -25,7 +25,7 @@ NexoraPlay is an ultra-fast, lightweight browser gaming portal featuring **50 cu
 
 ## 2. Core Monetization Strategy ($0 Cost, Family-Safe, No Shady Ads)
 
-All sketchy ad networks (A-Ads, Monetag, Adsterra) have been completely purged from the codebase. The platform monetizes exclusively through high-trust, brand-safe, zero-cost avenues that do not require 18+ KYC ad network approval.
+These proposals require provider review before activation.
 
 ```mermaid
 flowchart TD
@@ -36,7 +36,7 @@ flowchart TD
     PlayFree --> Stream3[3. Indie Steam Spotlight: Sponsored Demos]
     PlayFree --> Stream4[4. B2B Game Licensing: Coolmath & CrazyGames]
 
-    Stream1 --> Payout[Direct Payout to Parent-Assisted PayPal / Bank]
+    Stream1 --> Payout[Verified payout account]
     Stream2 --> Payout
     Stream3 --> Payout
     Stream4 --> Payout
@@ -44,7 +44,7 @@ flowchart TD
 
 ### 2.1 The 4 Active Revenue Streams
 
-#### Stream 1: Zero-KYC Gaming Affiliate Partnerships
+#### Stream 1: Gaming Affiliate Partnerships
 - **Primary Partner**: **Opera GX Gaming Browser Affiliate Program**.
 - **Model**: Cost-Per-Install (CPI). Free for players to download.
 - **Payout Rate**: Typically **$0.50 to $1.80+ per valid desktop install** (US, UK, Western Europe).
@@ -53,7 +53,7 @@ flowchart TD
 
 #### Stream 2: "Nexora Supporter Pass" & Micro-Tips
 - **International Players**: Powered by **Ko-fi** (`ko-fi.com/nexoraplay`), taking 0% platform fee on direct tips and routing to PayPal.
-- **Domestic Indian Players**: Direct **UPI QR Code / VPA** button (*"Support with ₹29 / ₹49 via UPI"*). Instant bank settlement with 0% fee.
+- **Players in supported UPI markets**: Direct **UPI QR Code / VPA** button (*"Support with ₹29 / ₹49 via UPI"*). Instant bank settlement with 0% fee.
 - **Digital Perks (Zero Server Cost)**:
   - Unlocked client-side via `localStorage`.
   - Perks: *Founder's Golden CRT Scanline Border*, *Exclusive Solar Pop Portal Theme*, and glowing *Founder Badge*.
@@ -73,26 +73,12 @@ flowchart TD
 
 ---
 
-## 3. India Regulatory, Banking & Tax Playbook
+## 3. Payment eligibility and reporting
 
-Operating from India as a 16-year-old creator requires navigating RBI and FEMA foreign remittance rules.
+Verify provider age limits, identity checks, account ownership, any required guardian authorization, taxes and reporting obligations before activation. Keep payouts disabled until eligibility is confirmed.
 
-### 3.1 RBI & Inward Remittance Rules
-1. **Auto-Withdrawal Requirement**:
-   - Under RBI rules, PayPal India cannot hold foreign currency balances.
-   - All incoming foreign payments are **automatically converted from USD to INR and swept into the linked Indian bank account within 24 to 48 hours**.
-2. **Mandatory RBI Purpose Code**:
-   - In PayPal Settings, the Purpose Code must be set to:
-     - **`P0802`** — *Software and IT consultancy / Game development*
-     - Or **`P1007`** — *Digital information services / Online advertising*
-3. **e-FIRA (Foreign Inward Remittance Advice)**:
-   - Every automatic withdrawal generates a digital e-FIRA statement confirming the funds are legitimate digital export earnings.
+For cross-border payments, confirm remittance documentation, settlement rules and applicable purpose codes with the provider. Retain records outside the repository.
 
-### 3.2 Account Architecture for a 16-Year-Old Founder
-- **Setup**: Partner with a parent or legal guardian to hold the verified PayPal India account using their PAN and Indian bank account (SBI, HDFC, ICICI, Axis).
-- **Tax Law (Section 64(1A) Talent Exception)**:
-  - While minor income is typically clubbed with parents' income, the Indian Income Tax Act provides a specific exemption: **Income earned through personal technical skill, coding talent, or specialized knowledge is NOT clubbed with parents**.
-  - With earnings under the basic tax threshold (₹3,00,000 / ₹7,00,000), **annual income tax is ₹0**.
 
 ---
 
@@ -118,9 +104,9 @@ Operating from India as a 16-year-old creator requires navigating RBI and FEMA f
 - [ ] Verify offline PWA caching on real mobile and Chromebook devices.
 
 ### Phase 3: Revenue & Supporter Setup (UPCOMING ⏳)
-- [ ] Have parent verify a PayPal India account with RBI Purpose Code `P0802`.
+- [ ] Confirm account eligibility and applicable reporting requirements.
 - [ ] Set up free Ko-fi page (`ko-fi.com/nexoraplay`) connected to PayPal.
-- [ ] Generate domestic Indian UPI QR code for ₹29 micro-supporter donations.
+- [ ] Generate regional UPI QR code for ₹29 micro-supporter donations.
 - [ ] Apply to Opera GX Affiliate / Creator Program.
 
 ### Phase 4: Scaling, Indie Spotlights & Licensing (FUTURE 🚀)
@@ -137,9 +123,9 @@ Operating from India as a 16-year-old creator requires navigating RBI and FEMA f
 | Date | Milestone / Action Taken | Status | Notes / Outcomes |
 |---|---|:---:|---|
 | **2026-10-17** | Master Architecture & Track 1/2 complete | ✅ Done | 50 games verified, 0-CLS affiliates, A-Ads purged |
-| **2026-10-17** | Business & Revenue Plan documented | ✅ Done | Clean zero-cost roadmap & India regulatory playbook codified |
+| **2026-10-17** | Business & Revenue Plan documented | ✅ Done | Clean zero-cost roadmap & eligibility review codified |
 | *Pending* | Cloudflare Pages deployment | ⏳ Ready | Run `npm run build` and connect repo or upload `dist/` |
-| *Pending* | Ko-fi & PayPal Setup | ⏳ Queued | Parent-assisted setup with Purpose Code `P0802` |
+| *Pending* | Payment setup | Queued | Verify provider requirements |
 | *Pending* | First 100 Players milestone | ⏳ Queued | Organic distribution via challenge links & Discord |
 
 ---

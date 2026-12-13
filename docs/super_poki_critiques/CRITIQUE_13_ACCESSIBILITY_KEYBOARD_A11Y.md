@@ -3,7 +3,7 @@
 > **Audit Context**: Round 2 / Wave 9 Comprehensive Technical & Architectural Critique  
 > **Target Subsystems**: `portal/utils/a11y.js`, `portal/pages/GamePlayer.js`, `portal/components/NextGameDrawer.js`, `portal/components/GameCard.js`, `portal/components/Header.js`, `portal/components/Sidebar.js`, `portal/components/Toast.js`, `portal/components/ConsentBanner.js`, `portal/components/CommandPalette.js`, `portal/components/Reviews.js`, `portal/router/router.js`, `portal/styles/main.css`, `tests/test-domain25-a11y.js`  
 > **Auditor**: Principal Web Accessibility Specialist, Browser Engine & Assistive Technology Engineer, WCAG 2.2 AAA Lead Auditor  
-> **Repository Path**: `c:\AntigravityProjects\NexoraLabsPortal`  
+> **Repository Path**: `.`
 > **Status**: **FAILED — MULTIPLE CRITICAL P0/P1 REGRESSIONS, FATAL BIDIRECTIONAL KEYBOARD TRAP, AND ARIA CONTRADICTIONS**
 
 ---

@@ -6,7 +6,7 @@ Survey Nexora portal shell, frontend architecture, and UX for animated previews,
 ## 🔒 My Identity
 - Archetype: explorer
 - Roles: Portal Shell & UI Architecture Specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_2
+- Working directory: ./.agents/teamwork/teamwork_preview_explorer_survey_2
 - Original parent: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Milestone: milestone_1_survey
 

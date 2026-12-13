@@ -1,7 +1,7 @@
 # BRUTAL 24: Mobile Touch Playability & Portrait Ergonomics Audit
 
 **Auditor:** `game-critic-d` (Forensic Phase 1 — Visually Verified via 21 Live `390x844` Playwright Captures)  
-**Visual Evidence Directory:** `C:\Users\swast\.gemini\antigravity\brain\cb7320be-7c9c-47c5-9ae4-668271b746e5\scratch\mobile_shots\` (19 standalone games + 2 portal `GamePlayer` frames inspected via `read_file`)  
+**Visual Evidence Directory:** `<local-artifacts>/mobile_shots\` (19 standalone games + 2 portal `GamePlayer` frames inspected via `read_file`)
 **Overall Mobile Ergonomics Score:** **3.6 / 10**
 
 ---

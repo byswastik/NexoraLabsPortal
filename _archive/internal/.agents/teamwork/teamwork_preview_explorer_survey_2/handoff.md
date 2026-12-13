@@ -1,7 +1,7 @@
 # Handoff Report: Nexora Portal Shell & UI Architecture Survey
 
 **Agent**: Explorer 2 (Portal Shell & UI Architecture Specialist)  
-**Directory**: `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_2/`  
+**Directory**: `./.agents/teamwork/teamwork_preview_explorer_survey_2/`
 **Recipient**: Parent Orchestrator (`81dc6ff6-bbad-4147-9ad1-9e48504498dc`)  
 **Date**: 2026-10-01  
 **Handoff Type**: Hard (Task Complete)

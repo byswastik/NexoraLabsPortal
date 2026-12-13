@@ -6,13 +6,13 @@ Deliver commercial-grade browser gaming ecosystem overhaul for NexoraLabsPortal 
 ## 🔒 My Identity
 - Archetype: orchestrator
 - Roles: orchestrator, user_liaison, human_reporter, successor
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/
+- Working directory: ./.agents/teamwork/orchestrator_1/
 - Original parent: parent
 - Original parent conversation ID: 5505198c-5171-4dcc-a056-84b758430b8f
 
 ## 🔒 My Workflow
 - **Pattern**: Project
-- **Scope document**: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/PROJECT.md
+- **Scope document**: ./.agents/teamwork/orchestrator_1/PROJECT.md
 1. **Decompose**: Survey codebase via 3 Explorers, create PROJECT.md (Architecture, Feature Inventory, Milestones, Interface Contracts, Code Layout) and TEST_INFRA.md.
 2. **Dispatch & Execute**:
    - Dual Track: E2E Testing Track (`teamwork_preview_test_writer_e2e`) completed: `TEST_READY.md` published, 284/284 checks passing.
@@ -88,18 +88,18 @@ Deliver commercial-grade browser gaming ecosystem overhaul for NexoraLabsPortal 
 - On context truncation: run `manage_task(Action="list")` — re-create if missing
 
 ## Artifact Index
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md — User request
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/DISPATCH.md — Parent dispatch log
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/BRIEFING.md — Persistent state
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/progress.md — Progress tracking & liveness
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/PROJECT.md — Master Project Specification
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/TEST_INFRA.md — E2E Testing Infrastructure
-- c:/AntigravityProjects/NexoraLabsPortal/TEST_READY.md — E2E Test Suite Readiness Signal
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m1/changes.md — Worker M1 changes
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m1/handoff.md — Worker M1 handoff
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2/changes.md — Worker M2 changes
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2/handoff.md — Worker M2 handoff
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m3/changes.md — Worker M3 changes
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m3/handoff.md — Worker M3 handoff
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_test_writer_e2e/test_report.md — E2E Test Writer Report
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_test_writer_e2e/handoff.md — E2E Test Writer Handoff
+- ./.agents/teamwork/ORIGINAL_REQUEST.md — User request
+- ./.agents/teamwork/orchestrator_1/DISPATCH.md — Parent dispatch log
+- ./.agents/teamwork/orchestrator_1/BRIEFING.md — Persistent state
+- ./.agents/teamwork/orchestrator_1/progress.md — Progress tracking & liveness
+- ./.agents/teamwork/orchestrator_1/PROJECT.md — Master Project Specification
+- ./.agents/teamwork/orchestrator_1/TEST_INFRA.md — E2E Testing Infrastructure
+- ./TEST_READY.md — E2E Test Suite Readiness Signal
+- ./.agents/teamwork/teamwork_preview_worker_m1/changes.md — Worker M1 changes
+- ./.agents/teamwork/teamwork_preview_worker_m1/handoff.md — Worker M1 handoff
+- ./.agents/teamwork/teamwork_preview_worker_m2/changes.md — Worker M2 changes
+- ./.agents/teamwork/teamwork_preview_worker_m2/handoff.md — Worker M2 handoff
+- ./.agents/teamwork/teamwork_preview_worker_m3/changes.md — Worker M3 changes
+- ./.agents/teamwork/teamwork_preview_worker_m3/handoff.md — Worker M3 handoff
+- ./.agents/teamwork/teamwork_preview_test_writer_e2e/test_report.md — E2E Test Writer Report
+- ./.agents/teamwork/teamwork_preview_test_writer_e2e/handoff.md — E2E Test Writer Handoff

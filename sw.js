@@ -40,16 +40,12 @@ const PRECACHE_SHARED = [
   '/games/shared/nexora-sdk.js',
   '/games/shared/protocol.js',
   '/games/shared/nexora-engine.js',
-  '/games/shared/nexora-audio.js',
-  '/games/shared/nexora-juice.js',
-  '/games/shared/nexora-touch.js',
   '/games/shared/nexora-game-ui.css',
   '/games/shared/vendor/matter.min.js',
   '/vendor/three.module.min.js',
   '/vendor/GLTFLoader.js',
   '/vendor/pixi.min.mjs',
-  '/vendor/rapier2d-compat.mjs',
-  '/vendor/rapier3d-compat.mjs'
+  '/vendor/rapier2d-compat.mjs'
 ];
 
 const PRECACHE_THUMBS = [

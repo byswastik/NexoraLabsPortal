@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const rootDir = 'c:/AntigravityProjects/NexoraLabsPortal';
+const rootDir = '.';
 const gamesDir = path.join(rootDir, 'games', 'active');
 const dbPath = path.join(rootDir, 'portal', 'metadata', 'games-db.js');
 

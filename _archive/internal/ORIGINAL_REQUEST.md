@@ -4,7 +4,7 @@
 
 Transform Nexora into a commercial-grade browser gaming ecosystem featuring AAA-feel HTML5 games with juicy particle VFX, procedural multi-channel audio, deep upgrade loops, animated portal hover previews, and zero-KYC student monetization (A-ADS + Monetag + Opera GX) on Cloudflare Pages.
 
-Working directory: c:/AntigravityProjects/NexoraLabsPortal
+Working directory: .
 
 ## Requirements
 
@@ -55,7 +55,7 @@ Build an automated QA test suite that verifies:
 
 Transform Nexora into a commercial-grade browser gaming empire that surpasses Poki.com across all 5 key sectors: AAA game depth and catalog polish, Poki-style dynamic weighted masonry grid discovery, a unified Cyber-Juicy aesthetic with bouncy jelly spring physics, habit-forming psychological retention loops with automated next-game countdowns, and universal all-ages accessibility on free Cloudflare Pages subdomains.
 
-Working directory: c:/AntigravityProjects/NexoraLabsPortal
+Working directory: .
 Integrity mode: development
 
 ## Requirements

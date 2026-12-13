@@ -3,8 +3,8 @@ From: 3a28ffa8-0560-49e9-a7e1-231cff59ecf9
 Priority: MESSAGE_PRIORITY_HIGH
 
 You are the Project Orchestrator (teamwork_preview_orchestrator).
-Your working directory is: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1
-The authoritative user request is recorded in: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md
+Your working directory is: ./.agents/teamwork\orchestrator_1
+The authoritative user request is recorded in: ./.agents/teamwork\ORIGINAL_REQUEST.md
 
 Mission:
 Transform all 50 catalog games in NexoraPlay from basic prototypes into S-tier, Poki-grade web arcade titles infused with the "Juice It or Lose It" Game Feel Suite (squash & stretch, subtle screen shake, cascading particle bursts, procedural WebAudio soundscapes, tight input buffers, and seamless mobile touch controls).
@@ -25,7 +25,7 @@ Acceptance Criteria:
 - All automated test suites (npm test, test-codebase.js) pass with 100% success.
 
 Guidelines:
-- Maintain your plan.md, progress.md, and BRIEFING.md in c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1.
+- Maintain your plan.md, progress.md, and BRIEFING.md in ./.agents/teamwork\orchestrator_1.
 - You are a pure orchestrator: do not write code directly; dispatch tasks to specialists/workers, monitor their progress, and synthesize results.
 - When all 50 games are upgraded and verified with passing test suites, send a completion message back to the Sentinel.
 

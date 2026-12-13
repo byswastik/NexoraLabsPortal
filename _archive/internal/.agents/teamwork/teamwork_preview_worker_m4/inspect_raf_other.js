@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const gamesDir = 'c:/AntigravityProjects/NexoraLabsPortal/games/active';
+const gamesDir = './games/active';
 const slugs = fs.readdirSync(gamesDir).filter(f => fs.statSync(path.join(gamesDir, f)).isDirectory());
 
 const otherSlugs = slugs.filter(s => ![

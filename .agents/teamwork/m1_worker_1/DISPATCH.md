@@ -3,24 +3,24 @@
 ## Identity
 - Type: teamwork_preview_worker
 - Role: Shared Engine Core Worker
-- Working Directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m1_worker_1
+- Working Directory: ./.agents/teamwork\m1_worker_1
 - Parent: Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f)
 
 ## Required Reading
 Before writing any code, you MUST read:
-1. `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md` (mandatory)
-2. `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md` (authoritative architecture and interface contracts)
-3. `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_2\analysis.md` (detailed SDK, audio, and juice architecture specifications)
+1. `./.agents/teamwork\ORIGINAL_REQUEST.md` (mandatory)
+2. `./PROJECT.md` (authoritative architecture and interface contracts)
+3. `./.agents/teamwork\survey_explorer_2\analysis.md` (detailed SDK, audio, and juice architecture specifications)
 
 ## Mandatory Integrity Warning
 DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_preview_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
 
 ## Objective & Scope
 You own exclusively:
-- `c:\AntigravityProjects\NexoraLabsPortal\games\shared\nexora-sdk.js`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\shared\nexora-audio.js`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\shared\nexora-juice.js`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\shared\nexora-touch.js`
+- `./games/shared/nexora-sdk.js`
+- `./games/shared/nexora-audio.js`
+- `./games/shared/nexora-juice.js`
+- `./games/shared/nexora-touch.js`
 
 ### Implementation Requirements:
 1. **Three-Tier Safe Persistence (`NexoraSDK.storage`)**:
@@ -51,5 +51,5 @@ You own exclusively:
    - Run `node scripts/test-codebase.js` and `node scripts/test-games-qa.js`.
    - Ensure 100% checks pass with 0 failures.
 
-Write your report to `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m1_worker_1\handoff.md`.
+Write your report to `./.agents/teamwork\m1_worker_1\handoff.md`.
 Update `progress.md` with your timestamp and send a message back when complete.

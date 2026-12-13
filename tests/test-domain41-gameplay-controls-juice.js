@@ -124,7 +124,7 @@ check('cyber-rogue (Digit1-3) and pixel-gridiron (1-3) keydown handlers activate
   // cyber-rogue ability hotkeys
   {
     const { combined } = readGameScript('cyber-rogue');
-    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*\(e\)\s*=>\s*\{[\s\S]*?Escape[\s\S]*?\}\);/);
+    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*\(e\)\s*=>\s*\{[\s\S]*?Escape[\s\S]*?\}(?:,\s*\{[^}]*\})?\);/);
     assert(keyListenerMatch, 'cyber-rogue must define window keydown listener');
     const activated = [];
     const sandbox = {
@@ -155,7 +155,7 @@ check('cyber-rogue (Digit1-3) and pixel-gridiron (1-3) keydown handlers activate
   // pixel-gridiron play route hotkeys 1-3 & Space snap
   {
     const { combined } = readGameScript('pixel-gridiron');
-    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*e\s*=>\s*\{[\s\S]*?selectPlay\('fly'\);[\s\S]*?\}\);/);
+    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*e\s*=>\s*\{[\s\S]*?selectPlay\('fly'\);[\s\S]*?\}(?:,\s*\{[^}]*\})?\);/);
     assert(keyListenerMatch, 'pixel-gridiron must define window keydown listener');
     const selectedPlays = [];
     let snapped = 0;

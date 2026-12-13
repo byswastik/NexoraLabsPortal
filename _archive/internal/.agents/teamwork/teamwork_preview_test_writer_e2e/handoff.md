@@ -2,7 +2,7 @@
 
 **Author**: E2E Test Writer (`teamwork_preview_test_writer_e2e`)  
 **Date**: 2026-10-01  
-**Project**: Nexora Gaming Portal (`c:/AntigravityProjects/NexoraLabsPortal`)  
+**Project**: Nexora Gaming Portal (`.`)
 **Type**: Hard Handoff (Task Complete)  
 
 ---
@@ -10,7 +10,7 @@
 ## 1. Observation
 
 1. **Test Infrastructure Requirements**:
-   `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/TEST_INFRA.md` specifies a 4-tier opaque-box test framework:
+   `./.agents/teamwork/orchestrator_1/TEST_INFRA.md` specifies a 4-tier opaque-box test framework:
    - Tier 1: Feature Coverage ($\ge 5$ test cases per feature for 20 features = $\ge 100$ tests)
    - Tier 2: Boundary & Corner Cases ($\ge 5$ tests per feature for 20 features = $\ge 100$ tests)
    - Tier 3: Cross-Feature Interactions ($\ge 20$ pairwise tests)
@@ -84,6 +84,6 @@ To independently reproduce and verify:
    ```
    **Expected**: 284/284 checks pass with exit code 0 in `< 0.5s`.
 2. Inspect project readiness document:
-   - Check `c:/AntigravityProjects/NexoraLabsPortal/TEST_READY.md`.
+   - Check `./TEST_READY.md`.
 3. Verify in-portal dashboard:
-   - Inspect `c:/AntigravityProjects/NexoraLabsPortal/public/test-runner.html` or open in browser.
+   - Inspect `./public/test-runner.html` or open in browser.

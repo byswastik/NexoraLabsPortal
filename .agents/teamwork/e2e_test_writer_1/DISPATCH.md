@@ -3,20 +3,20 @@
 ## Identity
 - Type: teamwork_preview_test_writer
 - Role: E2E Game Feel Test Suite Writer
-- Working Directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\e2e_test_writer_1
+- Working Directory: ./.agents/teamwork\e2e_test_writer_1
 - Parent: Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f)
 
 ## Required Reading
 Before writing any test code, you MUST read:
-1. `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md` (mandatory)
-2. `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md` (authoritative architecture and feature inventory)
-3. `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3\analysis.md` (detailed test harness and gap audit findings)
+1. `./.agents/teamwork\ORIGINAL_REQUEST.md` (mandatory)
+2. `./PROJECT.md` (authoritative architecture and feature inventory)
+3. `./.agents/teamwork\survey_explorer_3\analysis.md` (detailed test harness and gap audit findings)
 
 ## Objective & Scope
 You own exclusively:
-- `c:\AntigravityProjects\NexoraLabsPortal\TEST_INFRA.md`
-- `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md`
-- `c:\AntigravityProjects\NexoraLabsPortal\scripts\test-game-feel.js`
+- `./TEST_INFRA.md`
+- `./TEST_READY.md`
+- `./scripts/test-game-feel.js`
 
 ### Implementation Requirements:
 1. **Create `TEST_INFRA.md`**: Follow the template in Project Pattern:
@@ -43,25 +43,25 @@ You own exclusively:
    - Run `node scripts/test-game-feel.js` and verify it runs cleanly without crashing.
    - Run `npm test` to ensure existing suites remain 100% green.
 
-Write your report to `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\e2e_test_writer_1\handoff.md`.
+Write your report to `./.agents/teamwork\e2e_test_writer_1\handoff.md`.
 Update `progress.md` with your timestamp and send a message back when complete.
 
 
 ## 2026-10-18T07:35:47Z
-Your working directory is: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\e2e_test_writer_1
+Your working directory is: ./.agents/teamwork\e2e_test_writer_1
 Your parent is Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f).
 
 First, read:
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md
-- c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\e2e_test_writer_1\DISPATCH.md
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3\analysis.md
+- ./.agents/teamwork\ORIGINAL_REQUEST.md
+- ./PROJECT.md
+- ./.agents/teamwork\e2e_test_writer_1\DISPATCH.md
+- ./.agents/teamwork\survey_explorer_3\analysis.md
 
 Scope & Ownership:
 Exclusively create and own:
-- `c:\AntigravityProjects\NexoraLabsPortal\TEST_INFRA.md`
-- `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md`
-- `c:\AntigravityProjects\NexoraLabsPortal\scripts\test-game-feel.js`
+- `./TEST_INFRA.md`
+- `./TEST_READY.md`
+- `./scripts/test-game-feel.js`
 
 Implement:
 1. Create `TEST_INFRA.md` following the template in Project Pattern: 4-tier methodology (Tier 1: Feature Coverage, Tier 2: Boundary/Corner, Tier 3: Cross-Feature, Tier 4: Real-World Scenarios) covering R1-R6.
@@ -77,4 +77,4 @@ Implement:
 4. Publish `TEST_READY.md` summarizing the test runner and feature checklists.
 
 Verify by running `node scripts/test-game-feel.js` and `npm test`.
-Write your report to `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\e2e_test_writer_1\handoff.md`, update `progress.md`, and message me back when complete.
+Write your report to `./.agents/teamwork\e2e_test_writer_1\handoff.md`, update `progress.md`, and message me back when complete.

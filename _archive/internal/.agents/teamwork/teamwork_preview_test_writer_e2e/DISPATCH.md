@@ -1,17 +1,17 @@
 ## 2026-10-01T14:46:07Z
 You are the E2E Test Writer for the E2E Testing Track.
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_test_writer_e2e/
-Project root: c:/AntigravityProjects/NexoraLabsPortal
+Your working directory is: ./.agents/teamwork/teamwork_preview_test_writer_e2e/
+Project root: .
 
 MANDATORY FIRST STEP:
 Read ORIGINAL_REQUEST.md at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md
+./.agents/teamwork/ORIGINAL_REQUEST.md
 Read PROJECT.md at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/PROJECT.md
+./.agents/teamwork/orchestrator_1/PROJECT.md
 Read TEST_INFRA.md at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/TEST_INFRA.md
+./.agents/teamwork/orchestrator_1/TEST_INFRA.md
 Read Explorer 3 Survey Report at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_3/survey_report.md
+./.agents/teamwork/teamwork_preview_explorer_survey_3/survey_report.md
 
 Your Scope & Tasks:
 Build the complete automated QA test suite and cross-device audit framework according to TEST_INFRA.md:
@@ -31,7 +31,7 @@ Build the complete automated QA test suite and cross-device audit framework acco
    - A modern cyber-styled interactive HTML page that runs directly in the browser on Cloudflare Pages.
    - Runs live iframe mounting, tests for console exceptions, measures frame rates, checks AudioContext state after unmount, and renders a live pass/fail dashboard with detailed logs.
 4. When complete and passing:
-   - Write `TEST_READY.md` at project root (`c:/AntigravityProjects/NexoraLabsPortal/TEST_READY.md`) with test runner command, tier breakdown, and coverage summary.
+   - Write `TEST_READY.md` at project root (`./TEST_READY.md`) with test runner command, tier breakdown, and coverage summary.
 
 Write Ownership:
 You exclusively own:

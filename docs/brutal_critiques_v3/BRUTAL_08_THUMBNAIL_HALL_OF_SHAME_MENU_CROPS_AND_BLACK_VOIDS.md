@@ -1,9 +1,9 @@
 # BRUTAL CRITIQUE 08: Thumbnail Hall of Shame — Start-Menu Crops, Black Voids & `[object Object]`
 
 **Scope**: All **50** active thumbnails in `public/thumbs/*.webp` mapped against `portal/metadata/games-db.js`.  
-**Inspection Method**: Generated 2 full-catalog 5×5 contact sheets (25 games per sheet, zero UI overlays) via scratch Playwright script `C:\Users\swast\.gemini\antigravity\brain\cb7320be-7c9c-47c5-9ae4-668271b746e5\scratch\thumb_sheet.mjs` (`127.0.0.1:0` HTTP server) and visually inspected **every single tile** via `read_file` on:
-- `C:\Users\swast\.gemini\antigravity\brain\cb7320be-7c9c-47c5-9ae4-668271b746e5\scratch\thumbs_sheet_1.png` (Games `#01`–`#25`)
-- `C:\Users\swast\.gemini\antigravity\brain\cb7320be-7c9c-47c5-9ae4-668271b746e5\scratch\thumbs_sheet_2.png` (Games `#26`–`#50`)
+**Inspection Method**: Generated 2 full-catalog 5×5 contact sheets (25 games per sheet, zero UI overlays) via scratch Playwright script `<local-artifacts>/thumb_sheet.mjs` (`127.0.0.1:0` HTTP server) and visually inspected **every single tile** via `read_file` on:
+- `<local-artifacts>/thumbs_sheet_1.png` (Games `#01`–`#25`)
+- `<local-artifacts>/thumbs_sheet_2.png` (Games `#26`–`#50`)
 
 **Verdict**: **2.2 / 10** — Over **75% of the catalog thumbnails fail basic storefront quality**. Instead of bespoke active-gameplay key art, the catalog is plagued by **13 cropped start-screen modals** (including **6 with completely mismatched legacy titles**), **14 near-empty black voids**, **1 literal `[object Object]` rendering bug**, and **16+ HUD-overlap/dev-debug captures**.
 

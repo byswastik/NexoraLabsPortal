@@ -3,13 +3,13 @@
 ## 1. Executive Summary & Assessment Scorecard
 
 This critique presents an exhaustive, forensic architectural analysis of the **Catalog Shooters & Aerial Arcade Swarm** domain within NexoraPlay, encompassing seven active arcade titles:
-- [`games/active/cosmic-swarm/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html) (Vertical Space Shmup)
-- [`games/active/grid-shooter/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/grid-shooter/index.html) (Twin-Stick Arena Blaster / "Vortex Blaster")
-- [`games/active/neon-knight/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-knight/index.html) (Side-Scrolling Aerial Runner / "Aegis Blade")
-- [`games/active/neon-strike-force/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-strike-force/index.html) (High-Altitude Stratosphere Dogfight / "Sky Striker")
-- [`games/active/plasma-assault/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/plasma-assault/index.html) (Classic Vertical Plasma Arcade)
-- [`games/active/quantum-flapper/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html) (Sub-Atomic Flapper with Slipstream Multipliers)
-- [`games/active/shadow-tag/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/shadow-tag/index.html) (Stealth Aerial Maze Chaser)
+- [`games/active/cosmic-swarm/index.html`](../../games/active/cosmic-swarm/index.html) (Vertical Space Shmup)
+- [`games/active/grid-shooter/index.html`](../../games/active/grid-shooter/index.html) (Twin-Stick Arena Blaster / "Vortex Blaster")
+- [`games/active/neon-knight/index.html`](../../games/active/neon-knight/index.html) (Side-Scrolling Aerial Runner / "Aegis Blade")
+- [`games/active/neon-strike-force/index.html`](../../games/active/neon-strike-force/index.html) (High-Altitude Stratosphere Dogfight / "Sky Striker")
+- [`games/active/plasma-assault/index.html`](../../games/active/plasma-assault/index.html) (Classic Vertical Plasma Arcade)
+- [`games/active/quantum-flapper/index.html`](../../games/active/quantum-flapper/index.html) (Sub-Atomic Flapper with Slipstream Multipliers)
+- [`games/active/shadow-tag/index.html`](../../games/active/shadow-tag/index.html) (Stealth Aerial Maze Chaser)
 
 ### Domain Assessment Scorecard
 
@@ -33,7 +33,7 @@ Shooter, shmup, and bullet-hell engines are defined by how cleanly they manage h
 #### The Reality: Naive Dynamic Allocation and `Array.prototype.splice`
 Across 6 of the 7 audited titles (`cosmic-swarm`, `grid-shooter`, `neon-knight`, `neon-strike-force`, `plasma-assault`, and `shadow-tag`), projectiles and particles are allocated on the fly using object literals and destroyed via `splice(i, 1)`.
 
-Consider [`games/active/cosmic-swarm/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L415-L426):
+Consider [`games/active/cosmic-swarm/index.html`](../../games/active/cosmic-swarm/index.html#L415-L426):
 ```javascript
 // Auto-fire in cosmic-swarm: allocates 1 to 5 objects every 0.12s
 bullets.push({x: player.x, y: player.y - player.size, vx: 0, vy: pSpeed, isPlayer: true, color: '#00f3ff'});
@@ -42,7 +42,7 @@ if (player.weaponLevel >= 2) {
     bullets.push({x: player.x + 12, y: player.y, vx: 80, vy: pSpeed, isPlayer: true, color: '#00f3ff'});
 }
 ```
-And boss radial curtain spawning at [`cosmic-swarm/index.html:453-459`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L453-L459):
+And boss radial curtain spawning at [`cosmic-swarm/index.html:453-459`](../../games/active/cosmic-swarm/index.html#L453-L459):
 ```javascript
 for(let a=0; a<Math.PI; a+=Math.PI/5) {
     bullets.push({
@@ -52,17 +52,17 @@ for(let a=0; a<Math.PI; a+=Math.PI/5) {
     });
 }
 ```
-When these bullets leave the viewport or impact an enemy ([`cosmic-swarm/index.html:594`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L594)):
+When these bullets leave the viewport or impact an enemy ([`cosmic-swarm/index.html:594`](../../games/active/cosmic-swarm/index.html#L594)):
 ```javascript
 bullets.splice(i, 1);
 ```
 
 #### The Engine Impact (V8 Heap & Scavenger GC Pauses)
-1. **Memory Allocation Rate**: In `cosmic-swarm`, player fires up to 5 bullets every 120ms (41 bullets/sec). A boss fires 5–10 bullets/sec. Normal enemies fire 3–6 bullets/sec. Particle bursts add 15–50 particle objects per destroyed enemy ([`cosmic-swarm/index.html:338`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L338)). During a heavy boss wave, the allocation rate exceeds **350–500 JS objects/second**.
+1. **Memory Allocation Rate**: In `cosmic-swarm`, player fires up to 5 bullets every 120ms (41 bullets/sec). A boss fires 5–10 bullets/sec. Normal enemies fire 3–6 bullets/sec. Particle bursts add 15–50 particle objects per destroyed enemy ([`cosmic-swarm/index.html:338`](../../games/active/cosmic-swarm/index.html#L338)). During a heavy boss wave, the allocation rate exceeds **350–500 JS objects/second**.
 2. **Scavenge GC Stalls**: In V8's New Space (Nursery), rapid allocation of short-lived objects triggers minor GC (Scavenger) sweeps every 150–300ms. On typical school Chromebooks (Intel Celeron N4020, 4GB RAM), each Scavenger pause takes **4ms to 14ms**. Because the frame budget at 60 FPS is 16.6ms, an 11ms GC pause causes an instant, noticeable dropped frame (micro-stutter), ruining bullet-hell dodging precision.
 3. **Array Memory Reallocation via `splice()`**: In V8, JS Arrays are backed by contiguous `FixedArray` storage. Calling `.splice(i, 1)` on an array of 80 bullets forces memory shifting of all subsequent indices `(i+1...N)` by 1 slot. Repeating this multiple times within a reverse loop degrades to an $O(K \times N)$ memory shuffle per frame.
 
-*Exception*: Only [`games/active/quantum-flapper/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L457-L464) implements an object pool, and it only does so for particles (`const MAX_PARTICLES = 300; const particlePool = [];`), while its pipes and floating text popups still rely on dynamic `push`/`splice`.
+*Exception*: Only [`games/active/quantum-flapper/index.html`](../../games/active/quantum-flapper/index.html#L457-L464) implements an object pool, and it only does so for particles (`const MAX_PARTICLES = 300; const particlePool = [];`), while its pipes and floating text popups still rely on dynamic `push`/`splice`.
 
 ---
 
@@ -73,7 +73,7 @@ Browser Canvas 2D contexts (`CanvasRenderingContext2D`) in Chromium and WebKit a
 #### The Forensic Culprit: `ctx.shadowBlur` State Churn
 Across all active catalog shooters, neon glows are achieved by setting `ctx.shadowBlur` and `ctx.shadowColor` immediately before individual drawing calls.
 
-Consider [`games/active/cosmic-swarm/index.html:654-661`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L654-L661):
+Consider [`games/active/cosmic-swarm/index.html:654-661`](../../games/active/cosmic-swarm/index.html#L654-L661):
 ```javascript
 const drawNeon = (drawFunc, color, blur = 15) => {
     ctx.shadowBlur = blur;
@@ -84,7 +84,7 @@ const drawNeon = (drawFunc, color, blur = 15) => {
     ctx.shadowBlur = 0;
 };
 ```
-This helper is invoked in tight loops for **every bullet** ([line 726](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L726)), **every enemy** ([line 693](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L693)), **every powerup** ([line 742](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L742)), and **every particle** ([line 758](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L758)):
+This helper is invoked in tight loops for **every bullet** ([line 726](../../games/active/cosmic-swarm/index.html#L726)), **every enemy** ([line 693](../../games/active/cosmic-swarm/index.html#L693)), **every powerup** ([line 742](../../games/active/cosmic-swarm/index.html#L742)), and **every particle** ([line 758](../../games/active/cosmic-swarm/index.html#L758)):
 ```javascript
 particles.forEach(p => {
     drawNeon(() => {
@@ -103,7 +103,7 @@ particles.forEach(p => {
 3. With 60 bullets, 15 enemies, and 50 particles active, the engine executes **125 separate offscreen Gaussian blur passes per frame**. On integrated Intel Iris or mobile Mali GPUs, this causes the GPU rasterizer thread to stall, dropping frame rates from 60 FPS down to **12–18 FPS**.
 
 #### Repeated Context `save()` and `restore()` Thrashing
-In [`games/active/neon-strike-force/index.html:619-639`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-strike-force/index.html#L619-L639) and [`642-696`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-strike-force/index.html#L642-L696):
+In [`games/active/neon-strike-force/index.html:619-639`](../../games/active/neon-strike-force/index.html#L619-L639) and [`642-696`](../../games/active/neon-strike-force/index.html#L642-L696):
 Every single bullet and enemy executes an isolated `ctx.save()` and `ctx.restore()` to apply rotation. For 60 bullets and 25 enemies, that represents **170 state stack pushes and pops per frame**. The transformation matrix stack allocation in V8 and the associated state cache invalidations in Skia add avoidable CPU overhead.
 
 ---
@@ -128,7 +128,7 @@ Every single bullet and enemy executes an isolated `ctx.save()` and `ctx.restore
 
 ### 2.4 Flapper Physics Forensic Analysis in `quantum-flapper`
 
-[`games/active/quantum-flapper/index.html`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html) is an advanced spin on the classic Flappy genre, introducing Near-Miss Slipstream multipliers, a meta-progression drone lab, and procedural audio. However, several core physics issues degrade its feel.
+[`games/active/quantum-flapper/index.html`](../../games/active/quantum-flapper/index.html) is an advanced spin on the classic Flappy genre, introducing Near-Miss Slipstream multipliers, a meta-progression drone lab, and procedural audio. However, several core physics issues degrade its feel.
 
 ```
        CONDUIT TOP CEILING
@@ -154,13 +154,13 @@ Every single bullet and enemy executes an isolated `ctx.save()` and `ctx.restore
 ```
 
 #### 1. Gravity and Jump Impulse Tuning
-- **Gravity Parameter**: `drone.gravity = 1400` px/s² ([line 514](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L514)).
-- **Jump Impulse**: `drone.jump = -440` px/s ([line 515](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L515)).
-- **Impulse Model**: In `flap()` ([line 533](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L533)), `drone.vy = drone.jump;`. It directly assigns velocity rather than adding to it (`drone.vy += drone.jump`). Direct assignment is the correct arcade design choice (preventing double-taps from rocketing into the ceiling).
+- **Gravity Parameter**: `drone.gravity = 1400` px/s² ([line 514](../../games/active/quantum-flapper/index.html#L514)).
+- **Jump Impulse**: `drone.jump = -440` px/s ([line 515](../../games/active/quantum-flapper/index.html#L515)).
+- **Impulse Model**: In `flap()` ([line 533](../../games/active/quantum-flapper/index.html#L533)), `drone.vy = drone.jump;`. It directly assigns velocity rather than adding to it (`drone.vy += drone.jump`). Direct assignment is the correct arcade design choice (preventing double-taps from rocketing into the ceiling).
 - **The Defect: Uncapped Terminal Velocity**: There is no clamp on `drone.vy`. When falling freely, `drone.vy` reaches $1400 \times 1.2\text{s} = 1680$ px/s. At 1680 px/s, during a 30 FPS frame drop ($\Delta t = 0.033\text{s}$), the drone moves **55.4 pixels in a single frame**. Because `drone.radius = 16`, the drone can completely tunnel through thin collision zones or ceiling/floor checks before the discrete collision test executes.
 
 #### 2. Pipe Collision Box Arithmetic & Corner "Phantom Hit" Artifact
-In [`quantum-flapper/index.html:663-690`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L663-L690):
+In [`quantum-flapper/index.html:663-690`](../../games/active/quantum-flapper/index.html#L663-L690):
 ```javascript
 const inXRange = (drone.x + drone.radius > p.x && drone.x - drone.radius < p.x + p.width);
 if (inXRange) {
@@ -177,7 +177,7 @@ If $x - p.x = 14$ and $y - p.topHeight = -14$, then $d = \sqrt{14^2 + 14^2} = 19
 Since $19.8\text{px} > 16\text{px}$ (the drone's radius), the drone's visual chassis is **3.8 pixels away in clear air**. Yet because both $x + r > p.x$ and $y - r < p.topHeight$ are true, `inXRange` and the $Y$ check both evaluate to `true`! The player dies in mid-air without touching the pylon corner! This is the classic "phantom hitbox" defect that causes immense player frustration in unrefined flapper games.
 
 #### 3. Touch Event Handling & Multi-Tap Debouncing
-In [`quantum-flapper/index.html:545-553`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L545-L553):
+In [`quantum-flapper/index.html:545-553`](../../games/active/quantum-flapper/index.html#L545-L553):
 ```javascript
 window.addEventListener('mousedown', (e) => {
     if (e.target.closest('.modal-overlay') || e.target.closest('button')) return;
@@ -196,7 +196,7 @@ window.addEventListener('touchstart', e => {
 
 ### 2.5 High Score, Telemetry & NexoraSDK Integration Forensic
 
-According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/docs/sdk-protocol.md)) and [`GEMINI.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/GEMINI.md), all catalog games MUST adhere to standard telemetry, lifecycle, and storage contracts:
+According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.md`](../sdk-protocol.md)) and [`GEMINI.md`](../../GEMINI.md), all catalog games MUST adhere to standard telemetry, lifecycle, and storage contracts:
 - Call `NexoraSDK.reportScore(score)` upon scoring / game over.
 - Call `NexoraSDK.gameOver({ score, xp, gameId })`.
 - Listen for `NEXORA_SDK_MUTE_TOGGLE` and decouple game mute from ambient audio.
@@ -206,13 +206,13 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 
 | Title | Calls `NexoraSDK.reportScore`? | Calls `NexoraSDK.gameOver`? | High Score Displayed in HUD? | Persistent High Score Storage | Cleans Up Audio on Destroy? |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`cosmic-swarm`** | **YES** ([L309](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L309)) | **YES** ([L312](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L312)) | Start screen only | **YES** (`NexoraSDK.storage`) | **YES** (`audioCtx.close()`) |
+| **`cosmic-swarm`** | **YES** ([L309](../../games/active/cosmic-swarm/index.html#L309)) | **YES** ([L312](../../games/active/cosmic-swarm/index.html#L312)) | Start screen only | **YES** (`NexoraSDK.storage`) | **YES** (`audioCtx.close()`) |
 | **`grid-shooter`** | **BROKEN** (Game loop stripped) | **BROKEN** (Game over unreachable) | In HUD & Modal | **PARTIAL** (In dead code) | **YES** |
-| **`neon-knight`** | **NO** (Only raw postMessage [L461](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-knight/index.html#L461)) | **NO** (Only raw postMessage [L460](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-knight/index.html#L460)) | **YES** ([L89](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-knight/index.html#L89)) | **YES** (`NexoraSDK.storage`) | **YES** |
-| **`neon-strike-force`** | **NO** (Bypassed entirely) | **YES** ([L365](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-strike-force/index.html#L365)) | **NO** | **NO** (Score wiped on refresh) | **NO** (Does not close `audioCtx`) |
-| **`plasma-assault`** | **NO** (Only raw postMessage [L251](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/plasma-assault/index.html#L251)) | **NO** (Only raw postMessage [L252](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/plasma-assault/index.html#L252)) | **NO** | **NO** (Score wiped on refresh) | **YES** |
-| **`quantum-flapper`** | **NO** (Only raw postMessage [L940](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L940)) | **NO** (Only raw postMessage [L948](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L948)) | In Modal only | **NO** (Saves shards, but drops score!) | **YES** |
-| **`shadow-tag`** | **NO** (Only raw postMessage [L306](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/shadow-tag/index.html#L306)) | **NO** (Only raw postMessage [L315](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/shadow-tag/index.html#L315)) | In Over screen only | **NO** (Score wiped on refresh) | **YES** |
+| **`neon-knight`** | **NO** (Only raw postMessage [L461](../../games/active/neon-knight/index.html#L461)) | **NO** (Only raw postMessage [L460](../../games/active/neon-knight/index.html#L460)) | **YES** ([L89](../../games/active/neon-knight/index.html#L89)) | **YES** (`NexoraSDK.storage`) | **YES** |
+| **`neon-strike-force`** | **NO** (Bypassed entirely) | **YES** ([L365](../../games/active/neon-strike-force/index.html#L365)) | **NO** | **NO** (Score wiped on refresh) | **NO** (Does not close `audioCtx`) |
+| **`plasma-assault`** | **NO** (Only raw postMessage [L251](../../games/active/plasma-assault/index.html#L251)) | **NO** (Only raw postMessage [L252](../../games/active/plasma-assault/index.html#L252)) | **NO** | **NO** (Score wiped on refresh) | **YES** |
+| **`quantum-flapper`** | **NO** (Only raw postMessage [L940](../../games/active/quantum-flapper/index.html#L940)) | **NO** (Only raw postMessage [L948](../../games/active/quantum-flapper/index.html#L948)) | In Modal only | **NO** (Saves shards, but drops score!) | **YES** |
+| **`shadow-tag`** | **NO** (Only raw postMessage [L306](../../games/active/shadow-tag/index.html#L306)) | **NO** (Only raw postMessage [L315](../../games/active/shadow-tag/index.html#L315)) | In Over screen only | **NO** (Score wiped on refresh) | **YES** |
 
 **Forensic Finding**: 5 of the 7 titles fail to utilize the unified `NexoraSDK.reportScore` and `NexoraSDK.gameOver` functions, sending unstandardized, redundant `postMessage` payloads with differing parameter names (`finalScore` vs `score`, missing `xp` or `gameId`). 4 of 7 titles fail to persist high scores locally, violating GEMINI.md Invariant 6.
 
@@ -221,12 +221,12 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ## 3. Granular Defects, Code Smells & Failure Modes
 
 ### Defect S-01 (P0 — CRITICAL): Complete Removal of Gameplay Simulation & Render Pipeline in `grid-shooter`
-- **File & Line Range**: [`games/active/grid-shooter/index.html:278-397`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/grid-shooter/index.html#L278-L397)
+- **File & Line Range**: [`games/active/grid-shooter/index.html:278-397`](../../games/active/grid-shooter/index.html#L278-L397)
 - **Root Cause Analysis**: Git commit `95083cbb9d571ae6a88e93e5eade10f330b4d719` ("feat(catalog): eradicate AI slop naming and execute bespoke artistic overhaul across catalog") truncated lines 320–450 of the original file. The developer replaced the entire 130-line gameplay simulation block with just the code for drawing the starfighter.
 - **Concrete Impact**:
-  - `fire()` (defined at [line 228](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/grid-shooter/index.html#L228)) is NEVER called. Player cannot shoot.
+  - `fire()` (defined at [line 228](../../games/active/grid-shooter/index.html#L228)) is NEVER called. Player cannot shoot.
   - `bullets` are never updated or drawn.
-  - `enemies` spawn offscreen via [line 295](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/grid-shooter/index.html#L295), but are never moved, never checked for collision with bullets or player, and never drawn.
+  - `enemies` spawn offscreen via [line 295](../../games/active/grid-shooter/index.html#L295), but are never moved, never checked for collision with bullets or player, and never drawn.
   - `player.x` and `player.y` are never updated from `keys` or `jMove`.
   - The canvas background is never cleared (`ctx.fillRect(0,0,W,H)` was deleted).
 - **Failing Scenario**: Loading `games/active/grid-shooter/index.html` renders a static starfighter in the center of a blank screen. Touching or pressing keys does nothing. The game is 100% frozen and dead on arrival.
@@ -234,7 +234,7 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ---
 
 ### Defect S-02 (P0 — CRITICAL): Fatal Unhandled `ReferenceError: comboTimer is not defined` in `neon-knight`
-- **File & Line Range**: [`games/active/neon-knight/index.html:475-478`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-knight/index.html#L475-L478)
+- **File & Line Range**: [`games/active/neon-knight/index.html:475-478`](../../games/active/neon-knight/index.html#L475-L478)
 - **Root Cause Analysis**:
   In `update(dt)`:
   ```javascript
@@ -250,7 +250,7 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ---
 
 ### Defect S-03 (P0 — CRITICAL): Canvas Transform Matrix Degeneration via `NaN` in `neon-knight`
-- **File & Line Range**: [`games/active/neon-knight/index.html:275, 599-600, 740`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-knight/index.html#L275)
+- **File & Line Range**: [`games/active/neon-knight/index.html:275, 599-600, 740`](../../games/active/neon-knight/index.html#L275)
 - **Root Cause Analysis**:
   At line 275:
   ```javascript
@@ -273,7 +273,7 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ---
 
 ### Defect S-04 (P1 — HIGH): Zero Mobile Movement Controls in `neon-strike-force`
-- **File & Line Range**: [`games/active/neon-strike-force/index.html:310-313, 410-424`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-strike-force/index.html#L310-L313)
+- **File & Line Range**: [`games/active/neon-strike-force/index.html:310-313, 410-424`](../../games/active/neon-strike-force/index.html#L310-L313)
 - **Root Cause Analysis**:
   Player movement logic at lines 410–424 is strictly wired to keyboard input (`keys.w`, `keys.a`, `keys.s`, `keys.d`, `keys.ArrowUp`, etc.).
   The touch event listener at line 310 only updates `targetX` and `targetY` for aiming/firing:
@@ -292,7 +292,7 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ---
 
 ### Defect S-05 (P1 — HIGH): Frame-Rate Dependent Particle Simulation in `plasma-assault`
-- **File & Line Range**: [`games/active/plasma-assault/index.html:289-294`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/plasma-assault/index.html#L289-L294)
+- **File & Line Range**: [`games/active/plasma-assault/index.html:289-294`](../../games/active/plasma-assault/index.html#L289-L294)
 - **Root Cause Analysis**:
   In `loop()`:
   ```javascript
@@ -312,7 +312,7 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ---
 
 ### Defect S-06 (P1 — HIGH): Ergonomic Thumb Occlusion on Mobile in `plasma-assault`
-- **File & Line Range**: [`games/active/plasma-assault/index.html:140-146`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/plasma-assault/index.html#L140-L146)
+- **File & Line Range**: [`games/active/plasma-assault/index.html:140-146`](../../games/active/plasma-assault/index.html#L140-L146)
 - **Root Cause Analysis**:
   ```javascript
   window.addEventListener('touchmove', e => {
@@ -330,7 +330,7 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ---
 
 ### Defect S-07 (P1 — HIGH): Pylon Corner Hitbox Distortion & Tunneling in `quantum-flapper`
-- **File & Line Range**: [`games/active/quantum-flapper/index.html:623-625, 663, 688-707`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/quantum-flapper/index.html#L663)
+- **File & Line Range**: [`games/active/quantum-flapper/index.html:623-625, 663, 688-707`](../../games/active/quantum-flapper/index.html#L663)
 - **Root Cause Analysis**:
   1. Terminal velocity is uncapped (`drone.vy += drone.gravity * dt;`). During frame drops, downward displacement exceeds 55px/frame, permitting tunneling through pylon endpoints.
   2. Bounding box vs. AABB check treats the circular drone as a sharp square.
@@ -340,7 +340,7 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ---
 
 ### Defect S-08 (P1 — HIGH): $O(N)$ Array Queue Deletion and Garbage Path Cloning in `shadow-tag` BFS
-- **File & Line Range**: [`games/active/shadow-tag/index.html:103-117, 236-244`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/shadow-tag/index.html#L103-L117)
+- **File & Line Range**: [`games/active/shadow-tag/index.html:103-117, 236-244`](../../games/active/shadow-tag/index.html#L103-L117)
 - **Root Cause Analysis**:
   ```javascript
   function bfs(sr,sc,er,ec){
@@ -364,7 +364,7 @@ According to the **NexoraPlay SDK Protocol Specification** ([`docs/sdk-protocol.
 ---
 
 ### Defect S-09 (P2 — MEDIUM): Bare Lifeless Prototype Graphics in `plasma-assault`
-- **File & Line Range**: [`games/active/plasma-assault/index.html:322-358`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/plasma-assault/index.html#L322-L358)
+- **File & Line Range**: [`games/active/plasma-assault/index.html:322-358`](../../games/active/plasma-assault/index.html#L322-L358)
 - **Root Cause Analysis**:
   The player ship is rendered as a plain flat cyan circle:
   ```javascript

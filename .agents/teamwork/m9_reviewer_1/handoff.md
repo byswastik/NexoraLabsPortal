@@ -1,7 +1,7 @@
 # M9 Final QA Review & Adversarial Critic Report
 
 - **Author**: M9 QA Reviewer & Adversarial Critic (`m9_reviewer_1`)
-- **Working Directory**: `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_reviewer_1`
+- **Working Directory**: `./.agents/teamwork\m9_reviewer_1`
 - **Date**: 2026-10-18
 - **Verdict**: **APPROVE**
 

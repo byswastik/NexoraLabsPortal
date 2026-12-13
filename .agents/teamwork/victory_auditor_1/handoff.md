@@ -2,9 +2,9 @@
 
 **Author**: Independent Post-Victory Auditor (`teamwork_preview_victory_auditor`)  
 **Parent / Caller**: Sentinel (`3a28ffa8-0560-49e9-a7e1-231cff59ecf9`)  
-**Audit Directory**: `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\victory_auditor_1`  
+**Audit Directory**: `./.agents/teamwork\victory_auditor_1`
 **Target**: Full 50-Game Catalog Transformation in NexoraPlay (`games/active/*/index.html` & `games/shared/*`)  
-**Authoritative Request**: `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md`  
+**Authoritative Request**: `./.agents/teamwork\ORIGINAL_REQUEST.md`
 **Integrity Mode**: Development (with strict empirical verification)  
 **Date**: 2026-10-18T08:43:00Z  
 

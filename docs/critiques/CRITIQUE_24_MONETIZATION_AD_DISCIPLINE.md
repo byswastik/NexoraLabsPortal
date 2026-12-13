@@ -2,17 +2,17 @@
 
 **Author:** Principal Systems Architect, Browser Engine Specialist & AdTech Infrastructure Critic  
 **Date:** October 20, 2026  
-**Target Repository:** `c:\AntigravityProjects\NexoraLabsPortal`  
+**Target Repository:** `.`
 **Target Files Audited:**
-- [`portal/components/AdContainer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js)
-- [`portal/config/monetization.config.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js)
-- [`scripts/test-monetization.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js)
-- [`scripts/test-e2e.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js)
-- [`portal/pages/GamePlayer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js)
-- [`public/_headers`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers)
-- [`public/ads.txt`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/ads.txt)
-- [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md)
-- [`docs/monetization-guide.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/docs/monetization-guide.md)
+- [`portal/components/AdContainer.js`](../../portal/components/AdContainer.js)
+- [`portal/config/monetization.config.js`](../../portal/config/monetization.config.js)
+- [`scripts/test-monetization.js`](../../scripts/test-monetization.js)
+- [`scripts/test-e2e.js`](../../scripts/test-e2e.js)
+- [`portal/pages/GamePlayer.js`](../../portal/pages/GamePlayer.js)
+- [`public/_headers`](../../public/_headers)
+- [`public/ads.txt`](../../public/ads.txt)
+- [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](../../NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md)
+- [`docs/monetization-guide.md`](../monetization-guide.md)
 
 ---
 
@@ -23,12 +23,12 @@ NexoraPlay's business plan promises a student-safe, ultra-fast gaming portal ope
 
 However, an unforgiving line-by-line forensic analysis reveals that **the monetization subsystem is currently in a state of severe architectural contradiction, featuring critical logic defects, dead execution branches, Content Security Policy (CSP) runtime collisions, and test suite illusions**:
 
-1. **The Boolean Absorption Blunder**: In [`portal/components/AdContainer.js:427`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L427), the dual-probe adblock calculation relies on `domBlocked || (networkBlocked && domBlocked)`. By the absorption law of Boolean algebra ($A \lor (B \land A) \equiv A$), this reduces strictly to `domBlocked`. The entire Network Canary Fetch Probe is mathematically discarded! Users on DNS-level blockers (Pi-hole, NextDNS, Brave Shields) are misclassified, resulting in broken iframe errors rather than fallback banners.
-2. **The "Adblocker Active" Short-Circuit**: In [`portal/components/AdContainer.js:345-348`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L345-L348), `detectAdBlock()` short-circuits if `networks?.aads?.enabled` is falsy, setting `cachedAdBlockStatus = true` and returning `true`. Because A-ADS is intentionally disabled for school/student safety, **the dual-probe never executes in production**, and the application falsely reports that 100% of all visitors are running adblockers.
-3. **CSP `frame-src 'self'` Fatal Conflict**: [`public/_headers:11`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers#L11) declares `frame-src 'self';`. Yet [`AdContainer.js:602, 659`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L602) hardcodes `iframe src="https://ad.a-ads.com/..."`. Modern browser engines immediately block this as a violent CSP violation, and because CSP blocks do not trigger standard `iframe.onerror` handlers, fallback banners fail to render.
-4. **Mobile Layout Specificity Clash**: [`portal/pages/GamePlayer.js:371, 376`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L371-L376) hardcodes inline `height: 114px` and `height: 90px`. This inline specificity (1,0,0,0) completely overrides the CSS class media query in [`AdContainer.js:56-62`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L56-L62) (`height: 50px`), leaving 64px of dead vertical space on mobile screens.
-5. **Self-Testing Mock & String-Inclusion Illusions**: [`scripts/test-monetization.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js) and [`scripts/test-e2e.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js) assert "100% SUCCESS" through superficial `source.includes()` checks without rendering a single DOM node, executing a probe, or measuring a layout shift.
-6. **Documentation Theatre in Revenue Plan**: [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md) documents Ko-fi micro-tips, domestic UPI QR codes, and client-side perks ("Founder's Golden CRT Scanline Border"), but not a single line of code exists in the repository implementing these streams.
+1. **The Boolean Absorption Blunder**: In [`portal/components/AdContainer.js:427`](../../portal/components/AdContainer.js#L427), the dual-probe adblock calculation relies on `domBlocked || (networkBlocked && domBlocked)`. By the absorption law of Boolean algebra ($A \lor (B \land A) \equiv A$), this reduces strictly to `domBlocked`. The entire Network Canary Fetch Probe is mathematically discarded! Users on DNS-level blockers (Pi-hole, NextDNS, Brave Shields) are misclassified, resulting in broken iframe errors rather than fallback banners.
+2. **The "Adblocker Active" Short-Circuit**: In [`portal/components/AdContainer.js:345-348`](../../portal/components/AdContainer.js#L345-L348), `detectAdBlock()` short-circuits if `networks?.aads?.enabled` is falsy, setting `cachedAdBlockStatus = true` and returning `true`. Because A-ADS is intentionally disabled for school/student safety, **the dual-probe never executes in production**, and the application falsely reports that 100% of all visitors are running adblockers.
+3. **CSP `frame-src 'self'` Fatal Conflict**: [`public/_headers:11`](../../public/_headers#L11) declares `frame-src 'self';`. Yet [`AdContainer.js:602, 659`](../../portal/components/AdContainer.js#L602) hardcodes `iframe src="https://ad.a-ads.com/..."`. Modern browser engines immediately block this as a violent CSP violation, and because CSP blocks do not trigger standard `iframe.onerror` handlers, fallback banners fail to render.
+4. **Mobile Layout Specificity Clash**: [`portal/pages/GamePlayer.js:371, 376`](../../portal/pages/GamePlayer.js#L371-L376) hardcodes inline `height: 114px` and `height: 90px`. This inline specificity (1,0,0,0) completely overrides the CSS class media query in [`AdContainer.js:56-62`](../../portal/components/AdContainer.js#L56-L62) (`height: 50px`), leaving 64px of dead vertical space on mobile screens.
+5. **Self-Testing Mock & String-Inclusion Illusions**: [`scripts/test-monetization.js`](../../scripts/test-monetization.js) and [`scripts/test-e2e.js`](../../scripts/test-e2e.js) assert "100% SUCCESS" through superficial `source.includes()` checks without rendering a single DOM node, executing a probe, or measuring a layout shift.
+6. **Documentation Theatre in Revenue Plan**: [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](../../NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md) documents Ko-fi micro-tips, domestic UPI QR codes, and client-side perks ("Founder's Golden CRT Scanline Border"), but not a single line of code exists in the repository implementing these streams.
 
 ### 1.2 Assessment Scorecard
 
@@ -47,11 +47,11 @@ However, an unforgiving line-by-line forensic analysis reveals that **the moneti
 
 ### 2.1 The Monetization Subsystem Anatomy
 The monetization architecture is split across five disparate locations:
-1. **Config Layer** ([`portal/config/monetization.config.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js)): Declares master toggles, network definitions (A-ADS), affiliate tracking parameters (Opera GX, Nexora Supporter), adblock timing thresholds, and zone flags.
-2. **Ad Envelope & Probe Engine** ([`portal/components/AdContainer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js)): Contains dynamic CSS injection (`injectZeroClsStyles`), asynchronous adblock detection (`detectAdBlock`), affiliate micro-banner generators, and DOM mounters (`mountBannerAd`, `mountIntermissionAd`).
-3. **Integration Layer** ([`portal/pages/GamePlayer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js)): Renders the static HTML scaffolding for `#aads-banner-container` and mounts the banner ad on page load.
-4. **Edge Security & Delivery** ([`public/_headers`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers) & [`public/ads.txt`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/ads.txt)): Defines Cloudflare Pages edge headers (CSP, nosniff) and IAB authorized digital seller records.
-5. **Validation Layer** ([`scripts/test-monetization.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js)): Headless Node script intended to verify architectural compliance.
+1. **Config Layer** ([`portal/config/monetization.config.js`](../../portal/config/monetization.config.js)): Declares master toggles, network definitions (A-ADS), affiliate tracking parameters (Opera GX, Nexora Supporter), adblock timing thresholds, and zone flags.
+2. **Ad Envelope & Probe Engine** ([`portal/components/AdContainer.js`](../../portal/components/AdContainer.js)): Contains dynamic CSS injection (`injectZeroClsStyles`), asynchronous adblock detection (`detectAdBlock`), affiliate micro-banner generators, and DOM mounters (`mountBannerAd`, `mountIntermissionAd`).
+3. **Integration Layer** ([`portal/pages/GamePlayer.js`](../../portal/pages/GamePlayer.js)): Renders the static HTML scaffolding for `#aads-banner-container` and mounts the banner ad on page load.
+4. **Edge Security & Delivery** ([`public/_headers`](../../public/_headers) & [`public/ads.txt`](../../public/ads.txt)): Defines Cloudflare Pages edge headers (CSP, nosniff) and IAB authorized digital seller records.
+5. **Validation Layer** ([`scripts/test-monetization.js`](../../scripts/test-monetization.js)): Headless Node script intended to verify architectural compliance.
 
 ```
 +---------------------------------------------------------------------------------------------------+
@@ -117,7 +117,7 @@ Where:
 A score below **0.10** is required for Google's "Good" threshold. When ad slots dynamically resize, collapse from failure, or expand upon script execution, the entire page content below the game shifts downward or upward, instantly propelling the CLS score into the "Poor" zone (>0.25).
 
 #### 2.2.2 The Containment Implementation
-[`AdContainer.js:46`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L46) applies:
+[`AdContainer.js:46`](../../portal/components/AdContainer.js#L46) applies:
 ```css
 .ad-zone-leaderboard {
   width: 100%;
@@ -142,12 +142,12 @@ A score below **0.10** is required for Google's "Good" threshold. When ad slots 
 #### 2.2.3 The Mobile Specificity Clash
 While the desktop container adheres to 728x90 containment, the mobile implementation is fatally compromised by an inline CSS specificity clash.
 
-In [`portal/pages/GamePlayer.js:371, 376`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L371-L376):
+In [`portal/pages/GamePlayer.js:371, 376`](../../portal/pages/GamePlayer.js#L371-L376):
 ```html
 <div class="ad-cyber-frame" id="aads-banner-container" style="height: 114px; max-height: 120px; min-height: 90px; width: 100%; box-sizing: border-box; padding: 6px 12px;">
   <div id="aads-banner-slot" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 90px;">
 ```
-In [`portal/components/AdContainer.js:55-62`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L55-L62):
+In [`portal/components/AdContainer.js:55-62`](../../portal/components/AdContainer.js#L55-L62):
 ```css
 @media (max-width: 767px) {
   .ad-zone-leaderboard {
@@ -180,7 +180,7 @@ A dual-probe adblock detection system operates on two orthogonal vectors:
 2. **DOM Element Bait Probe**: Injects a hidden DOM element with class names and IDs that match common ad-blocking cosmetic filter rules (e.g. `EasyList`, `uBlock Origin filters`). Cosmetic filters apply CSS rules such as `.adsbox { display: none !important; }` or collapse elements with `visibility: hidden; height: 0;`.
 
 #### 2.3.2 Forensic Flaw 1: The Short-Circuit Bypass
-In [`portal/components/AdContainer.js:345-348`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L345-L348):
+In [`portal/components/AdContainer.js:345-348`](../../portal/components/AdContainer.js#L345-L348):
 ```javascript
 // If monetization is globally disabled or ad networks are off, fallback to supporter/affiliate badge
 if (!MONETIZATION_CONFIG.enabled || !MONETIZATION_CONFIG.networks?.aads?.enabled) {
@@ -194,7 +194,7 @@ This check conflates **platform configuration** with **client-side adblocker sta
 - The platform reports that 100% of users have adblockers installed. Analytics, telemetries, and debugging tools receive false data.
 
 #### 2.3.3 Forensic Flaw 2: The Boolean Absorption Blunder
-In [`portal/components/AdContainer.js:427`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L427):
+In [`portal/components/AdContainer.js:427`](../../portal/components/AdContainer.js#L427):
 ```javascript
 // Ground truth: DOM bait is reliable; require DOM bait confirmation to avoid false positives (P1-20)
 const isBlocked = domBlocked || (networkBlocked && domBlocked);
@@ -222,7 +222,7 @@ Consider a user browsing with Pi-hole, AdGuard Home, NextDNS, or Brave Browser (
 7. The Opera GX / Supporter fallback banner is **never rendered**.
 
 #### 2.3.4 Forensic Flaw 3: Offline PWA False Positives
-In [`portal/components/AdContainer.js:365-378`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L365-L378):
+In [`portal/components/AdContainer.js:365-378`](../../portal/components/AdContainer.js#L365-L378):
 ```javascript
 const canaryUrl = 'https://ad.a-ads.com/favicon.ico';
 fetch(canaryUrl, {
@@ -247,7 +247,7 @@ When a student plays NexoraPlay offline (e.g. airplane mode or school bus with n
 ### 2.4 The CSP & Iframe Sandbox Conundrum
 
 #### 2.4.1 The Edge Policy
-[`public/_headers:11`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers#L11) defines the production Content Security Policy:
+[`public/_headers:11`](../../public/_headers#L11) defines the production Content Security Policy:
 ```http
 Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src 'self'; connect-src 'self' https:; worker-src 'self' blob:;
 ```
@@ -256,7 +256,7 @@ $$\text{frame-src 'self';}$$
 Under W3C CSP Level 2 and Level 3 specifications, `frame-src` governs valid origins for `<frame>` and `<iframe>` elements. Setting `frame-src 'self'` mandates that **only same-origin documents may be framed**.
 
 #### 2.4.2 The AdContainer Implementation
-In [`portal/components/AdContainer.js:600-609`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L600-L609):
+In [`portal/components/AdContainer.js:600-609`](../../portal/components/AdContainer.js#L600-L609):
 ```html
 <iframe
   data-aa="${bannerId}"
@@ -275,7 +275,7 @@ because it violates the following Content Security Policy directive: "frame-src 
 ```
 
 #### 2.4.3 Why the Secondary Fallback Guard Fails
-In [`portal/components/AdContainer.js:612-617`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L612-L617):
+In [`portal/components/AdContainer.js:612-617`](../../portal/components/AdContainer.js#L612-L617):
 ```javascript
 const iframe = container.querySelector('iframe');
 if (iframe) {
@@ -302,7 +302,7 @@ Modern browser gaming platforms (Poki, CrazyGames, GameDistribution) adhere to G
 | **Ad Placement API Integration** | Global `adBreak()` and `adReward()` handler initialized via `googleads.g.doubleclick.net` | Zero AFG code exists. Only raw `<iframe>` markup for A-ADS. | ❌ NON-EXISTENT |
 | **Audio Discipline & Ducking** | In-game `AudioContext` and ambient synth muted during ad break; restored upon ad completion | No audio lifecycle hooks in `AdContainer.js`. Ads clash with game audio. | ❌ NON-EXISTENT |
 | **Game Loop Freezing** | Game canvas RAF paused on `beforeAd` and resumed on `afterAd` | No game engine pause/resume orchestration during ads. | ❌ NON-EXISTENT |
-| **Frequency Capping** | Minimum 120s–180s between full-screen interstitials (Google spam policy) | [`monetization.config.js:62`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js#L62) sets `cooldownRounds: 1` (fires every round, e.g. 5s in Flappy Bird). | ❌ POLICY VIOLATION |
+| **Frequency Capping** | Minimum 120s–180s between full-screen interstitials (Google spam policy) | [`monetization.config.js:62`](../../portal/config/monetization.config.js#L62) sets `cooldownRounds: 1` (fires every round, e.g. 5s in Flappy Bird). | ❌ POLICY VIOLATION |
 | **COPPA Child-Directed Tagging** | Mandatory `tag_for_child_directed_treatment: 1` (`TFCD=true`) for kid-safe games | No COPPA tagging or audience classification. | ❌ ILLEGAL UNDER FTC |
 | **Pre-roll Constraints** | Must not block first gameplay interaction on instant-play portals | AdContainer does not support pre-roll, but lacks any state machine for rewarded ads. | ⚠️ UNPREPARED |
 
@@ -313,7 +313,7 @@ Modern browser gaming platforms (Poki, CrazyGames, GameDistribution) adhere to G
 GEMINI.md Invariant #2 dictates:
 > "Zero Padded Tests & Zero Self-Testing Mocks: Never write tests that test their own inline mock classes instead of actual project source files. Every test in scripts/ and tests/ must execute real AST parsing, DOM node verification, or live sandboxed iframe execution."
 
-Inspect [`scripts/test-monetization.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js):
+Inspect [`scripts/test-monetization.js`](../../scripts/test-monetization.js):
 ```javascript
 // Lines 104-111:
 const adContainerContent = fs.readFileSync(adContainerPath, 'utf8');
@@ -325,7 +325,7 @@ assert(adContainerContent.includes('detectAdBlock'), 'detectAdBlock function exi
 assert(adContainerContent.includes('fetch(') || adContainerContent.includes('canaryUrl'), 'Probe 1: Network canary fetch present');
 assert(adContainerContent.includes('document.createElement') && adContainerContent.includes('bait'), 'Probe 2: DOM element bait probe present');
 ```
-Inspect [`scripts/test-e2e.js:925-928`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js#L925-L928):
+Inspect [`scripts/test-e2e.js:925-928`](../../scripts/test-e2e.js#L925-L928):
 ```javascript
 runner.assert(playerSource.includes('opera.pxf.io') || playerSource.includes('Opera GX') || playerSource.includes('opera'), 'F16.1: GamePlayer defines Opera GX affiliate tracking link');
 runner.assert(playerSource.includes('adblock') || playerSource.includes('isBlocked') || playerSource.includes('fallback') || adContainerSource.includes('fallback'), 'F16.3: Adblock detection trigger integrates graceful fallback replacement');
@@ -340,7 +340,7 @@ runner.assert(playerSource.includes('adblock') || playerSource.includes('isBlock
 
 ### 2.7 Business & Revenue Plan Reality Check: Fact vs Fiction
 
-An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md) against actual codebase implementations reveals extreme divergences:
+An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](../../NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md) against actual codebase implementations reveals extreme divergences:
 
 | Documented Revenue Stream | Plan Description | Actual Codebase Reality | Status |
 |---|---|---|:---:|
@@ -357,18 +357,18 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 | Defect ID | Severity | File & Line Range | Category | Description |
 |---|:---:|---|---|---|
-| **DEF-MON-01** | **P0** | [`public/_headers:11`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers#L11) & [`portal/components/AdContainer.js:600-609, 656-666`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L600-L609) | Security / CSP | CSP `frame-src 'self'` blocks external ad iframes; `onerror` fails to fire. |
-| **DEF-MON-02** | **P0** | [`portal/components/AdContainer.js:427`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L427) | Algorithmic Logic | Boolean absorption bug `$D \lor (N \land D) \equiv D$` completely discards Network Canary probe. |
-| **DEF-MON-03** | **P0** | [`portal/components/AdContainer.js:345-348`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L345-L348) | Architecture / State | Hardcoded `aads.enabled` short-circuit forces `adBlockStatus = true` for all users in production. |
-| **DEF-MON-04** | **P1** | [`portal/pages/GamePlayer.js:371, 376`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L371-L376) & [`portal/components/AdContainer.js:55-62`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L55-L62) | Layout / CLS | Inline CSS specificity overrides mobile `@media` queries; locks mobile container to 114px height. |
-| **DEF-MON-05** | **P1** | [`portal/components/AdContainer.js:633-679, 723-728`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L633-L679) & [`portal/pages/GamePlayer.js:16, 1143-1156, 1334`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L16) | Dead Code / AdTech | `mountIntermissionAd` is imported but never called; `#aads-intermission-ad-container` was deleted from DOM. |
-| **DEF-MON-06** | **P1** | [`portal/config/monetization.config.js:11-20`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js#L11-L20) & [`portal/components/AdContainer.js:602`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L602) | Compliance / COPPA | Crypto network (A-ADS) lacks COPPA `TFCD` child-directed tagging; risks adult/gambling creative leakage. |
-| **DEF-MON-07** | **P1** | [`portal/components/AdContainer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js) & [`portal/config/monetization.config.js:59-64`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js#L59-L64) | Audio & Game Feel | Zero WebAudio ducking or game loop pausing during ad breaks; clashes with active synth soundscape. |
-| **DEF-MON-08** | **P2** | [`scripts/test-monetization.js:40-131`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js#L40-L131) & [`scripts/test-e2e.js:920-928`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js#L920-L928) | Test Engineering | Superficial `source.includes()` checks create false green checkmark illusion; zero DOM or CLS execution. |
-| **DEF-MON-09** | **P2** | [`portal/components/AdContainer.js:510`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L510) | UX / Reliability | Supporter banner uses inline `onclick` with undefined `window.showToast` and disruptive `alert()`. |
-| **DEF-MON-10** | **P2** | [`portal/components/AdContainer.js:577, 643`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L577) vs [`portal/components/ConsentBanner.js:45`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ConsentBanner.js#L45) | Consent / State | `AdContainer` fails to listen for `nexora:consent-updated`; permanently stuck in pre-consent fallback state. |
-| **DEF-MON-11** | **P3** | [`portal/components/AdContainer.js:80-99`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L80-L99) | Layout Stability | Skyscraper 160x600 media query toggle at 1280px causes horizontal canvas displacement on desktop resize. |
-| **DEF-MON-12** | **P3** | [`portal/pages/GamePlayer.js:1334`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1334) | Hygiene | Zombie DOM lookup for deleted `#nexora-intermission` during game destruction lifecycle. |
+| **DEF-MON-01** | **P0** | [`public/_headers:11`](../../public/_headers#L11) & [`portal/components/AdContainer.js:600-609, 656-666`](../../portal/components/AdContainer.js#L600-L609) | Security / CSP | CSP `frame-src 'self'` blocks external ad iframes; `onerror` fails to fire. |
+| **DEF-MON-02** | **P0** | [`portal/components/AdContainer.js:427`](../../portal/components/AdContainer.js#L427) | Algorithmic Logic | Boolean absorption bug `$D \lor (N \land D) \equiv D$` completely discards Network Canary probe. |
+| **DEF-MON-03** | **P0** | [`portal/components/AdContainer.js:345-348`](../../portal/components/AdContainer.js#L345-L348) | Architecture / State | Hardcoded `aads.enabled` short-circuit forces `adBlockStatus = true` for all users in production. |
+| **DEF-MON-04** | **P1** | [`portal/pages/GamePlayer.js:371, 376`](../../portal/pages/GamePlayer.js#L371-L376) & [`portal/components/AdContainer.js:55-62`](../../portal/components/AdContainer.js#L55-L62) | Layout / CLS | Inline CSS specificity overrides mobile `@media` queries; locks mobile container to 114px height. |
+| **DEF-MON-05** | **P1** | [`portal/components/AdContainer.js:633-679, 723-728`](../../portal/components/AdContainer.js#L633-L679) & [`portal/pages/GamePlayer.js:16, 1143-1156, 1334`](../../portal/pages/GamePlayer.js#L16) | Dead Code / AdTech | `mountIntermissionAd` is imported but never called; `#aads-intermission-ad-container` was deleted from DOM. |
+| **DEF-MON-06** | **P1** | [`portal/config/monetization.config.js:11-20`](../../portal/config/monetization.config.js#L11-L20) & [`portal/components/AdContainer.js:602`](../../portal/components/AdContainer.js#L602) | Compliance / COPPA | Crypto network (A-ADS) lacks COPPA `TFCD` child-directed tagging; risks adult/gambling creative leakage. |
+| **DEF-MON-07** | **P1** | [`portal/components/AdContainer.js`](../../portal/components/AdContainer.js) & [`portal/config/monetization.config.js:59-64`](../../portal/config/monetization.config.js#L59-L64) | Audio & Game Feel | Zero WebAudio ducking or game loop pausing during ad breaks; clashes with active synth soundscape. |
+| **DEF-MON-08** | **P2** | [`scripts/test-monetization.js:40-131`](../../scripts/test-monetization.js#L40-L131) & [`scripts/test-e2e.js:920-928`](../../scripts/test-e2e.js#L920-L928) | Test Engineering | Superficial `source.includes()` checks create false green checkmark illusion; zero DOM or CLS execution. |
+| **DEF-MON-09** | **P2** | [`portal/components/AdContainer.js:510`](../../portal/components/AdContainer.js#L510) | UX / Reliability | Supporter banner uses inline `onclick` with undefined `window.showToast` and disruptive `alert()`. |
+| **DEF-MON-10** | **P2** | [`portal/components/AdContainer.js:577, 643`](../../portal/components/AdContainer.js#L577) vs [`portal/components/ConsentBanner.js:45`](../../portal/components/ConsentBanner.js#L45) | Consent / State | `AdContainer` fails to listen for `nexora:consent-updated`; permanently stuck in pre-consent fallback state. |
+| **DEF-MON-11** | **P3** | [`portal/components/AdContainer.js:80-99`](../../portal/components/AdContainer.js#L80-L99) | Layout Stability | Skyscraper 160x600 media query toggle at 1280px causes horizontal canvas displacement on desktop resize. |
+| **DEF-MON-12** | **P3** | [`portal/pages/GamePlayer.js:1334`](../../portal/pages/GamePlayer.js#L1334) | Hygiene | Zombie DOM lookup for deleted `#nexora-intermission` during game destruction lifecycle. |
 
 ---
 
@@ -376,7 +376,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-01: CSP `frame-src 'self'` Blocks Ad Network Iframes & Secondary Guard Fails
 - **Severity**: **P0 (Critical / Showstopper)**
-- **Exact File & Line Range**: [`public/_headers:11`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers#L11), [`portal/components/AdContainer.js:600-609, 656-666`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L600-L609)
+- **Exact File & Line Range**: [`public/_headers:11`](../../public/_headers#L11), [`portal/components/AdContainer.js:600-609, 656-666`](../../portal/components/AdContainer.js#L600-L609)
 - **Root Cause Analysis**: The HTTP response header `Content-Security-Policy` limits framing to `frame-src 'self'`. Meanwhile, `AdContainer.js` injects `https://ad.a-ads.com/...`. When a browser blocks an iframe navigation via CSP, it does not trigger the host element's `onerror` event.
 - **Concrete Impact**: If an operator enables `aads.enabled = true`, the browser engine immediately terminates the request. The fallback affiliate banner is NOT displayed. The player is left with an unsightly broken frame.
 - **Failing Scenario**:
@@ -390,7 +390,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-02: Boolean Absorption Bug Discards Network Canary Adblock Probe
 - **Severity**: **P0 (Critical / Core Algorithmic Defect)**
-- **Exact File & Line Range**: [`portal/components/AdContainer.js:427`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L427)
+- **Exact File & Line Range**: [`portal/components/AdContainer.js:427`](../../portal/components/AdContainer.js#L427)
 - **Root Cause Analysis**: The expression `const isBlocked = domBlocked || (networkBlocked && domBlocked);` represents the Boolean identity $A \lor (B \land A) \equiv A$. The variable `networkBlocked` is completely absorbed and discarded.
 - **Concrete Impact**: Users protected by network-level ad blockers (Pi-hole, NextDNS, AdGuard DNS, Brave Shields in standard mode) do not trigger cosmetic CSS rules (`domBlocked = false`). Despite `networkBlocked` returning `true`, `isBlocked` evaluates to `false`. NexoraPlay attempts to render ad iframes that fail via `ERR_NAME_NOT_RESOLVED`, bypassing the kid-safe affiliate fallback micro-banner.
 - **Failing Scenario**:
@@ -404,7 +404,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-03: Hardcoded Configuration Short-Circuit Forces `adBlockStatus = true`
 - **Severity**: **P0 (Critical / State Corruption)**
-- **Exact File & Line Range**: [`portal/components/AdContainer.js:345-348`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L345-L348)
+- **Exact File & Line Range**: [`portal/components/AdContainer.js:345-348`](../../portal/components/AdContainer.js#L345-L348)
 - **Root Cause Analysis**:
   ```javascript
   if (!MONETIZATION_CONFIG.enabled || !MONETIZATION_CONFIG.networks?.aads?.enabled) {
@@ -423,7 +423,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-04: Inline CSS Specificity Overrides Mobile `@media` Envelope
 - **Severity**: **P1 (High / Layout & CLS Degradation)**
-- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:371, 376`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L371-L376), [`portal/components/AdContainer.js:55-62`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L55-L62)
+- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:371, 376`](../../portal/pages/GamePlayer.js#L371-L376), [`portal/components/AdContainer.js:55-62`](../../portal/components/AdContainer.js#L55-L62)
 - **Root Cause Analysis**: Inline style `style="height: 114px; max-height: 120px; min-height: 90px;"` has specificity $(1,0,0,0)$, preventing class selector `.ad-zone-leaderboard` (`height: 50px`) from taking effect at `<768px`.
 - **Concrete Impact**: On mobile devices, the banner container refuses to resize to 50px, forcing a 114px height that wastes 64px of vertical viewport space. Any asynchronous modification of inline styles triggers a sudden 64px vertical layout shift.
 - **Failing Scenario**:
@@ -435,7 +435,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-05: Broken Intermission Ad Integration & Dead Execution Branches
 - **Severity**: **P1 (High / Architectural Disconnect)**
-- **Exact File & Line Range**: [`portal/components/AdContainer.js:633-679, 723-728`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L633-L679), [`portal/pages/GamePlayer.js:16, 1143-1156`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L16)
+- **Exact File & Line Range**: [`portal/components/AdContainer.js:633-679, 723-728`](../../portal/components/AdContainer.js#L633-L679), [`portal/pages/GamePlayer.js:16, 1143-1156`](../../portal/pages/GamePlayer.js#L16)
 - **Root Cause Analysis**: When `NextGameDrawer` replaced the old `triggerAdIntermission()` function, `#aads-intermission-ad-container` was removed from the DOM. However, `AdContainer.js` still contains 50 lines of dead code attempting to bind to that ID, and `monetization.config.js:54` still sets `intermissionGameOver: true`.
 - **Concrete Impact**: Intermission monetization is dead. Configuration toggles for intermission countdowns and cooldown rounds do nothing.
 - **Failing Scenario**:
@@ -447,7 +447,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-06: Remnant Crypto Ad Network Configurations Violate COPPA & Student Safety
 - **Severity**: **P1 (High / Legal & Policy Compliance)**
-- **Exact File & Line Range**: [`portal/config/monetization.config.js:11-20`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js#L11-L20), [`portal/components/AdContainer.js:602`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L602)
+- **Exact File & Line Range**: [`portal/config/monetization.config.js:11-20`](../../portal/config/monetization.config.js#L11-L20), [`portal/components/AdContainer.js:602`](../../portal/components/AdContainer.js#L602)
 - **Root Cause Analysis**: The codebase retains configurations and templates for A-ADS (`a-ads.com`), a decentralized Bitcoin ad network that does not support COPPA compliance, age gating, or child-directed advertising flags.
 - **Concrete Impact**: If accidentally enabled, underage players are exposed to predatory crypto schemes, NFT gambling, or adult content, violating US FTC COPPA regulations ($50,120 fine per violation) and UK Age Appropriate Design Code.
 - **Failing Scenario**:
@@ -458,7 +458,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-07: Missing Audio Ducking & Game Loop Synchronization
 - **Severity**: **P1 (High / UX & Game Feel)**
-- **Exact File & Line Range**: [`portal/components/AdContainer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js), [`portal/config/monetization.config.js:59-64`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js#L59-L64)
+- **Exact File & Line Range**: [`portal/components/AdContainer.js`](../../portal/components/AdContainer.js), [`portal/config/monetization.config.js:59-64`](../../portal/config/monetization.config.js#L59-L64)
 - **Root Cause Analysis**: The ad container has no connection to the WebAudio API or portal ambient soundscape. Google AFG guidelines mandate automatic muting of game audio during ad breaks.
 - **Concrete Impact**: If rich-media video or animated ads play, their audio clashes with the portal's synth soundscape and in-game canvas sound effects.
 - **Failing Scenario**:
@@ -469,7 +469,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-08: Self-Testing String-Inclusion Checks in Test Suite
 - **Severity**: **P2 (Medium / Test Integrity)**
-- **Exact File & Line Range**: [`scripts/test-monetization.js:40-131`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js#L40-L131), [`scripts/test-e2e.js:920-928`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js#L920-L928)
+- **Exact File & Line Range**: [`scripts/test-monetization.js:40-131`](../../scripts/test-monetization.js#L40-L131), [`scripts/test-e2e.js:920-928`](../../scripts/test-e2e.js#L920-L928)
 - **Root Cause Analysis**: Tests rely entirely on `string.includes()` on raw source files without executing runtime code or asserting real DOM bounding boxes.
 - **Concrete Impact**: Conceals all P0 and P1 bugs behind a false "100% SUCCESS" banner, directly violating GEMINI.md Invariant #2.
 - **Failing Scenario**:
@@ -480,7 +480,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-09: Inline Event Handler with Undefined `window.showToast` & Blocking `alert()`
 - **Severity**: **P2 (Medium / Runtime Exception & UX)**
-- **Exact File & Line Range**: [`portal/components/AdContainer.js:510`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L510)
+- **Exact File & Line Range**: [`portal/components/AdContainer.js:510`](../../portal/components/AdContainer.js#L510)
 - **Root Cause Analysis**: The Supporter micro-banner markup contains an inline string handler calling `window.showToast()`. `showToast` is an ES module export and is never attached to `window`.
 - **Concrete Impact**: When players click the Supporter micro-banner, no visual confirmation appears. If clipboard access is blocked, a synchronous, blocking browser `alert()` halts the browser engine thread.
 - **Failing Scenario**:
@@ -491,7 +491,7 @@ An audit of [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityPr
 
 #### DEF-MON-10: Consent State Desynchronization
 - **Severity**: **P2 (Medium / GDPR & Consent Compliance)**
-- **Exact File & Line Range**: [`portal/components/AdContainer.js:577, 643`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L577), [`portal/components/ConsentBanner.js:45`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ConsentBanner.js#L45)
+- **Exact File & Line Range**: [`portal/components/AdContainer.js:577, 643`](../../portal/components/AdContainer.js#L577), [`portal/components/ConsentBanner.js:45`](../../portal/components/ConsentBanner.js#L45)
 - **Root Cause Analysis**: `AdContainer` checks `window.NexoraConsent.hasConsent('advertising')` only during initial mounting. It does not subscribe to the `nexora:consent-updated` event dispatched by `ConsentManager`.
 - **Concrete Impact**: On first visit, consent is pending, so `hasConsent()` returns `false` and fallback banners mount. When the player clicks "Accept All", `AdContainer` never reacts.
 - **Failing Scenario**:
@@ -619,7 +619,7 @@ stateDiagram-v2
 ## 5. Concrete, Drop-In Remediation / Code Diffs
 
 ### 5.1 Remediation 1: Production-Ready `portal/components/AdContainer.js`
-Replace [`portal/components/AdContainer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js) with this clean, mathematically sound, zero-CLS implementation:
+Replace [`portal/components/AdContainer.js`](../../portal/components/AdContainer.js) with this clean, mathematically sound, zero-CLS implementation:
 
 ```javascript
 /**
@@ -1108,7 +1108,7 @@ export default {
 ---
 
 ### 5.2 Remediation 2: Cleaned Configuration `portal/config/monetization.config.js`
-Purge all remnants of crypto networks from [`portal/config/monetization.config.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js):
+Purge all remnants of crypto networks from [`portal/config/monetization.config.js`](../../portal/config/monetization.config.js):
 
 ```javascript
 /**
@@ -1179,7 +1179,7 @@ export default MONETIZATION_CONFIG;
 ---
 
 ### 5.3 Remediation 3: Strip Inline Specificity in `portal/pages/GamePlayer.js`
-In [`portal/pages/GamePlayer.js:370-377`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L370-L377), replace the hardcoded inline styles with the unified zero-CLS class:
+In [`portal/pages/GamePlayer.js:370-377`](../../portal/pages/GamePlayer.js#L370-L377), replace the hardcoded inline styles with the unified zero-CLS class:
 
 ```diff
 - <!-- Sponsored Cyber Envelope (Responsive Leaderboard: 728x90 Desktop, 320x50 Mobile) -->
@@ -1220,7 +1220,7 @@ And remove the zombie cleanup line in `GamePlayer.js:1334`:
 ---
 
 ### 5.4 Remediation 4: Real DOM & AST Verification Suite in `scripts/test-monetization.js`
-Replace [`scripts/test-monetization.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js) with a test suite that parses the AST, calculates Boolean logic, and verifies real DOM rendering under JSDOM or synthetic DOM environments:
+Replace [`scripts/test-monetization.js`](../../scripts/test-monetization.js) with a test suite that parses the AST, calculates Boolean logic, and verifies real DOM rendering under JSDOM or synthetic DOM environments:
 
 ```javascript
 /**
@@ -1341,7 +1341,7 @@ runRealMonetizationTests().catch(err => {
 ```
 
 ### Phase 1: Foundation Hardening & Zero-CLS Seal (Immediate)
-- Deploy drop-in remediations for [`portal/components/AdContainer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js) and [`portal/pages/GamePlayer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js).
+- Deploy drop-in remediations for [`portal/components/AdContainer.js`](../../portal/components/AdContainer.js) and [`portal/pages/GamePlayer.js`](../../portal/pages/GamePlayer.js).
 - Eliminate all inline height constraints to guarantee 0.000 CLS on mobile viewports.
 - Seal the dual-probe adblock detection engine ($D \lor N$) with offline PWA protection.
 

@@ -23,6 +23,11 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=3600, stale-while-revalidate=86400
 
+/vendor/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+  Cloudflare-CDN-Cache-Control: max-age=86400, stale-while-revalidate=86400
+
 # Tier 1: HTML Entry Points & SPA Routes (Zero third-party ad-tech domains)
 /
   Cache-Control: public, max-age=0, must-revalidate

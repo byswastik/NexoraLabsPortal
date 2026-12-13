@@ -392,8 +392,10 @@ await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifie
     assert(fsLayout.btnWidth > 0 && fsLayout.btnHeight > 0, '#ctrl-fs-btn must be visible with non-zero dimensions on mobile');
     assert.strictEqual(fsLayout.belowStage, true, '#ctrl-fs-btn must sit cleanly below game stage without overlapping HUD');
 
-    // Part B: Verify real sandboxed iframe (origin="null") Frame-0 state + mute via frame locator
+    // Part B: Verify Split-Trust sandboxed iframe (allow-scripts allow-pointer-lock allow-same-origin for curated /games/active/*)
+    // still hydrates Frame-0 state + mute cleanly before postMessage without touching parent cookies/dom
     const frameElement = await page.locator('#nexora-game-frame').elementHandle();
+    const frameSandboxAttr = await frameElement.getAttribute('sandbox');
     const frame = await frameElement.contentFrame();
     await frame.waitForFunction(() => Boolean(window.NexoraSDK), { timeout: 10000 });
     const frameZeroState = await frame.evaluate(() => ({
@@ -405,7 +407,8 @@ await checkAsync('DEF-30-01..04: Real Chromium 390x844 mobile GamePlayer verifie
       isHydrated: window.NexoraSDK.storage._isHydrated
     }));
 
-    assert.strictEqual(frameZeroState.origin, 'null', 'Game iframe must run under opaque sandbox origin="null"');
+    assert.strictEqual(frameSandboxAttr, 'allow-scripts allow-pointer-lock allow-same-origin', 'Curated first-party game iframe uses Split-Trust sandbox attributes');
+    assert.strictEqual(frameZeroState.origin, baseUrl, 'Curated first-party game iframe resolves portal same-origin under Split-Trust');
     assert.strictEqual(frameZeroState.isMuted, true, 'Sandboxed Frame-0 NexoraSDK.isMuted must be true');
     assert.strictEqual(frameZeroState.audioMuted, true, 'Sandboxed Frame-0 NexoraAudio.isMuted must be true');
     assert.strictEqual(frameZeroState.isHydrated, true, 'Sandboxed Frame-0 storage must be hydrated immediately');

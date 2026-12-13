@@ -348,7 +348,7 @@ Forensic analysis of the test file reveals that it verifies illusions rather tha
 
 #### DEF-26-01: The Phantom Hreflang SEO Disaster
 - **Severity**: **P0 (Catastrophic SEO / Search Penalty)**
-- **Exact File & Line Range**: [`scripts/generate-seo.js#L38-L45`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/generate-seo.js#L38-L45), [`scripts/generate-seo.js#L414-L427`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/generate-seo.js#L414-L427), [`scripts/generate-seo.js#L432-L854`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/generate-seo.js#L432-L854)
+- **Exact File & Line Range**: [`scripts/generate-seo.js#L38-L45`](../../scripts/generate-seo.js#L38-L45), [`scripts/generate-seo.js#L414-L427`](../../scripts/generate-seo.js#L414-L427), [`scripts/generate-seo.js#L432-L854`](../../scripts/generate-seo.js#L432-L854)
 - **Root Cause**: `generateSitemap()` and `applyMetaReplacements()` construct 8 reciprocal `hreflang` links for all 50 games, 4 categories, 5 legal pages, and tags. However, `generatePreRenderedRoutes()` only writes static HTML files to `dist/game/...`, `dist/category/...`, etc. It never creates localized subdirectories (`dist/es/...`, `dist/ar/...`, etc.).
 - **Concrete Impact**: 476 advertised URLs do not exist on the filesystem. When crawled by Googlebot, they result in HTTP 404 errors or Soft-404 duplicate homepages. Google Search Console drops hreflang clusters and deprioritizes the domain in global search results.
 - **Failing Scenario**: Googlebot crawls `https://nexoraplay.com/es/game/cyber-drifter-2099` as advertised in `sitemap.xml`. The server returns HTTP 404 Not Found. Googlebot drops the Spanish index entry and penalizes the English source page for invalid bidirectional hreflang tagging.
@@ -357,7 +357,7 @@ Forensic analysis of the test file reveals that it verifies illusions rather tha
 
 #### DEF-26-02: 100% English Hardcoded Games Database
 - **Severity**: **P0 (Core Catalog Localization Void)**
-- **Exact File & Line Range**: [`portal/metadata/games-db.js#L7-L2824`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/metadata/games-db.js#L7-L2824)
+- **Exact File & Line Range**: [`portal/metadata/games-db.js#L7-L2824`](../../portal/metadata/games-db.js#L7-L2824)
 - **Root Cause**: All 50 game objects declare strictly English strings for `title`, `description`, `howToPlay`, `controls.summary`, and `controls.touch`. Every game explicitly specifies `"languages": ["en"]`. `i18n.js` has zero translations for game catalog metadata.
 - **Concrete Impact**: When an international player switches to Spanish, Japanese, or Arabic, 90% of the screen content (game titles, game cards, game how-to-play instructions, control diagrams) remains English.
 - **Failing Scenario**: A Japanese user navigates to `/ja/game/cyber-drifter-2099`. The UI displays an English title, English description, English keybindings, and English instructions. The user cannot understand how to play the game and bounces within 4 seconds.
@@ -366,7 +366,7 @@ Forensic analysis of the test file reveals that it verifies illusions rather tha
 
 #### DEF-26-03: Canvas 2D Text Rendering Failure in Arabic & CJK
 - **Severity**: **P0 (In-Game Unplayable Text in Non-Latin Locales)**
-- **Exact File & Line Range**: [`games/active/cyber-drifter-2099/index.html#L747-L750`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cyber-drifter-2099/index.html#L747-L750), [`games/active/cosmic-swarm/index.html#L1425-L1429`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/cosmic-swarm/index.html#L1425-L1429) (and across all 50 active games)
+- **Exact File & Line Range**: [`games/active/cyber-drifter-2099/index.html#L747-L750`](../../games/active/cyber-drifter-2099/index.html#L747-L750), [`games/active/cosmic-swarm/index.html#L1425-L1429`](../../games/active/cosmic-swarm/index.html#L1425-L1429) (and across all 50 active games)
 - **Root Cause**: Games render text directly using `ctx.fillText()` with Latin monospace fonts (`"Inter", monospace`, `"Courier New", monospace`). The HTML5 Canvas 2D context lacks an internal HarfBuzz OpenType text shaping engine and does not execute the Unicode Bidirectional Algorithm.
 - **Concrete Impact**: Arabic text renders as disconnected, isolated characters drawn backwards (LTR). CJK characters suffer font fallback vertical clipping or render as missing tofu boxes (`□`).
 - **Failing Scenario**: An Arabic player triggers a high score in `cyber-drifter-2099`. The canvas attempts to render floating text: instead of shaped Arabic `"نقاط مضاعفة"`, it draws disconnected characters backwards: `"ة ف ع ا ض م   ط ا ق ن"`.
@@ -375,7 +375,7 @@ Forensic analysis of the test file reveals that it verifies illusions rather tha
 
 #### DEF-26-04: Inversion of Media Play Button in RTL
 - **Severity**: **P1 (Ergonomic & Usability Violation)**
-- **Exact File & Line Range**: [`portal/styles/main.css#L6227-L6233`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css#L6227-L6233)
+- **Exact File & Line Range**: [`portal/styles/main.css#L6227-L6233`](../../portal/styles/main.css#L6227-L6233)
 - **Root Cause**: A blanket RTL icon flip rule includes `.btn-carousel-play svg`:
   ```css
   [dir="rtl"] .icon-directional,
@@ -394,10 +394,10 @@ Forensic analysis of the test file reveals that it verifies illusions rather tha
 #### DEF-26-05 through DEF-26-08: Complete Component Translation Omission
 - **Severity**: **P1 (Platform UI Untranslated)**
 - **Exact File & Line Range**: 
-  - [`portal/components/Sidebar.js#L23-L177`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/Sidebar.js#L23-L177)
-  - [`portal/components/Footer.js#L8-L92`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/Footer.js#L8-L92)
-  - [`portal/components/MobileNav.js#L18-L50`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/MobileNav.js#L18-L50)
-  - [`portal/pages/Home.js#L67-L412`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/Home.js#L67-L412)
+  - [`portal/components/Sidebar.js#L23-L177`](../../portal/components/Sidebar.js#L23-L177)
+  - [`portal/components/Footer.js#L8-L92`](../../portal/components/Footer.js#L8-L92)
+  - [`portal/components/MobileNav.js#L18-L50`](../../portal/components/MobileNav.js#L18-L50)
+  - [`portal/pages/Home.js#L67-L412`](../../portal/pages/Home.js#L67-L412)
 - **Root Cause**: None of these components import `i18n` or invoke `t()`. All strings are raw English template literals.
 - **Concrete Impact**: When any non-English language is chosen, the sidebar, footer, mobile navigation, and homepage remain 85-100% in English.
 - **Failing Scenario**: A German user selects "Deutsch". The header shows "DE", but the sidebar shows "Dashboard", "My Collection", "HIGH SCORES", and the footer shows "Explore Catalog", "Privacy Policy".
@@ -406,7 +406,7 @@ Forensic analysis of the test file reveals that it verifies illusions rather tha
 
 #### DEF-26-10: CLDR Pluralization Violation in Arabic & Slavic Languages
 - **Severity**: **P1 (Grammatical Corruption)**
-- **Exact File & Line Range**: [`portal/utils/i18n.js#L1215-L1235`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/i18n.js#L1215-L1235)
+- **Exact File & Line Range**: [`portal/utils/i18n.js#L1215-L1235`](../../portal/utils/i18n.js#L1215-L1235)
 - **Root Cause**: The string pluralization branch implements a binary check:
   `if (rule !== 'one') val = pluralKeyVal;`
   In all foreign language dictionaries, plurals are defined as flat strings (`shields` and `shields_plural`), failing to support CLDR's 6 plural categories.
@@ -417,7 +417,7 @@ Forensic analysis of the test file reveals that it verifies illusions rather tha
 
 #### DEF-26-11: Physical CSS Layout Declarations Breaking RTL
 - **Severity**: **P2 (Visual Layout Defect)**
-- **Exact File & Line Range**: [`portal/styles/main.css#L435`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css#L435), [`portal/styles/main.css#L845`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css#L845), [`portal/styles/main.css#L884`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css#L884)
+- **Exact File & Line Range**: [`portal/styles/main.css#L435`](../../portal/styles/main.css#L435), [`portal/styles/main.css#L845`](../../portal/styles/main.css#L845), [`portal/styles/main.css#L884`](../../portal/styles/main.css#L884)
 - **Root Cause**: `main.css` retains 92 physical CSS declarations (`left:`, `right:`, `margin-left:`) instead of modern CSS Logical Properties (`inset-inline-start`, `margin-inline-start`).
 - **Concrete Impact**: Search input magnifying glass icon is pinned to `left: 14px` while text starts at the right in RTL; game card badges and quick action docks fail to mirror.
 - **Failing Scenario**: In RTL mode on desktop, typing in the search bar results in text starting on the right, but the search icon sits alone on the left with an empty 48px gap on the right.

@@ -3,14 +3,14 @@
 ## Identity
 - Type: teamwork_preview_challenger
 - Role: Adversarial Verification Challenger
-- Working Directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_challenger_1
+- Working Directory: ./.agents/teamwork\m9_challenger_1
 - Parent: Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f)
 
 ## Required Reading
 Before conducting challenges, read:
-1. `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md` (mandatory)
-2. `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md`
-3. `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md`
+1. `./.agents/teamwork\ORIGINAL_REQUEST.md` (mandatory)
+2. `./PROJECT.md`
+3. `./TEST_READY.md`
 
 ## Challenge Objective
 Conduct adversarial stress testing and edge case exploration across the 50 games:
@@ -23,23 +23,23 @@ Conduct adversarial stress testing and edge case exploration across the 50 games
 3. **Automated Verification**:
    - Run `node scripts/test-game-feel.js --strict` and `npm test`.
 
-Deliver your structured verdict (`APPROVE` or `REJECT`) in `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_challenger_1\handoff.md`.
+Deliver your structured verdict (`APPROVE` or `REJECT`) in `./.agents/teamwork\m9_challenger_1\handoff.md`.
 Update `progress.md` and message me back with your verdict.
 
 ## 2026-10-18T08:21:48Z
-Your working directory is: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_challenger_1
+Your working directory is: ./.agents/teamwork\m9_challenger_1
 Your parent is Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f).
 
 First, read:
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md
-- c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_challenger_1\DISPATCH.md
-- c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md
+- ./.agents/teamwork\ORIGINAL_REQUEST.md
+- ./PROJECT.md
+- ./.agents/teamwork\m9_challenger_1\DISPATCH.md
+- ./TEST_READY.md
 
 Conduct adversarial stress testing and edge-case validation across the 50 games:
 1. Test sandboxed iframe storage fallback when localStorage throws SecurityError.
 2. Test rapid input buffering, high particle bursts, and AudioContext destruction cleanup.
 3. Run `node scripts/test-game-feel.js --strict` and `npm test`.
 
-Deliver your structured verdict (APPROVE or REJECT) in `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m9_challenger_1\handoff.md`.
+Deliver your structured verdict (APPROVE or REJECT) in `./.agents/teamwork\m9_challenger_1\handoff.md`.
 Update `progress.md` and message me back with your verdict.

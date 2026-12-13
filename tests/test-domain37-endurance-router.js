@@ -134,15 +134,18 @@ async function run() {
 
       await frame.evaluate(() => window.NexoraSDK?.gameOver(500));
       await new Promise(r => setTimeout(r, 350));
-      const drawerOpen = await page.evaluate(() => Boolean(document.getElementById('nexora-next-game-drawer')?.classList.contains('slide-in')));
-      assert.strictEqual(drawerOpen, true, `${id} NextGameDrawer did not appear`);
-
+      // Rule 5 Invariant: GAME_OVER never hijacks viewport with an auto-popup NextGameDrawer or forced scroll jump
+      const postGameOver = await page.evaluate(() => ({
+        drawerOpen: Boolean(document.getElementById('nexora-next-game-drawer')?.classList.contains('slide-in')),
+        vpScroll: document.querySelector('.main-viewport')?.scrollTop || 0,
+        staysOnGame: window.location.pathname.includes('/game/')
+      }));
+      assert.strictEqual(postGameOver.drawerOpen, false, `${id} GAME_OVER must not auto-open NextGameDrawer (Rule 5)`);
+      assert.strictEqual(postGameOver.vpScroll, 0, `${id} GAME_OVER must preserve viewport scrollTop=0`);
+      assert.strictEqual(postGameOver.staysOnGame, true, `${id} GAME_OVER must keep player on game route`);
       await page.mouse.click(navMetrics.frameRect.left + navMetrics.frameRect.width / 2, navMetrics.frameRect.top + 80);
-      await page.waitForFunction(() => !document.getElementById('nexora-next-game-drawer'), { timeout: 2000 });
-      const drawerStillOpen = await page.evaluate(() => Boolean(document.getElementById('nexora-next-game-drawer')));
-      assert.strictEqual(drawerStillOpen, false, `${id} NextGameDrawer did not dismiss on canvas tap`);
     }
-    console.log('✔ [PASS] DEF-37-02: Portrait games stay anchored at scrollTop=0 & NextGameDrawer dismisses cleanly');
+    console.log('✔ [PASS] DEF-37-02: Portrait games stay anchored at scrollTop=0 & honor Rule 5 non-disruption on GAME_OVER');
 
     // 3. DEF-37-03: Mobile 390x844 (356px iframe) zero HUD overflow across 5 active games
     await page.setViewportSize({ width: 390, height: 844 });

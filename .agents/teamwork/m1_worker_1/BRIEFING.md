@@ -6,7 +6,7 @@ Implement Milestone 1 Shared Runtime Core: Upgrade `games/shared/nexora-sdk.js`,
 ## 🔒 My Identity
 - Archetype: teamwork_preview_worker
 - Roles: implementer, qa, specialist
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m1_worker_1
+- Working directory: ./.agents/teamwork\m1_worker_1
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: M1 (Shared Runtime & Test Foundation)
 

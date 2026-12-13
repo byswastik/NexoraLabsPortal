@@ -57,3 +57,17 @@ ads/secrets/
 # local agent scratch & handoff templates
 docs/scratch/
 HANDOFF.md
+
+# Local edge variables, signing material and database sidecars
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite3
+*.sqlite-*
+*.db-*
+*.sqlite3-*
+*.sql.gz
+*.dump

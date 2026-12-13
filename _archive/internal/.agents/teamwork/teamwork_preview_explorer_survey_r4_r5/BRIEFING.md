@@ -6,7 +6,7 @@ Investigate R4 (Retention Loops), R5 (Accessibility, Monetization, Build Speed),
 ## 🔒 My Identity
 - Archetype: explorer
 - Roles: survey, analysis, test suite audit
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r4_r5
+- Working directory: ./.agents/teamwork/teamwork_preview_explorer_survey_r4_r5
 - Original parent: e6a8f3ad-4581-4858-961c-9e810c1aa2a8
 - Milestone: survey_r4_r5_and_tests
 

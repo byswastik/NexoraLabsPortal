@@ -1,7 +1,7 @@
 # Domain 6: "Juice It or Lose It" Game Feel Suite & Physics Juice — Comprehensive Technical & Architectural Critique
 
 > **Domain Specialist:** World-Class Game Feel, Screen Shake, and Particle Engine Specialist ("Juice Architect")  
-> **Workspace Context:** `c:\AntigravityProjects\NexoraLabsPortal`  
+> **Workspace Context:** `.`
 > **Target Files Audited:**
 > - `games/shared/nexora-juice.js`
 > - `games/shared/nexora-sdk.js` (juice integration, embedded fallback `NativeJuiceEngine`, storage, audio, touch)
@@ -338,7 +338,7 @@ bufferInput(action) {
 
 #### [DEF-06-01] P0 — Heap Allocation Storm Inside `burst()` Spawner
 - **Severity**: P0 (Performance / Engine Integrity)
-- **File & Lines**: [games/shared/nexora-juice.js:306-316](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-juice.js#L306-L316) (and [games/shared/nexora-sdk.js:803-813](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L803-L813))
+- **File & Lines**: [games/shared/nexora-juice.js:306-316](../../games/shared/nexora-juice.js#L306-L316) (and [games/shared/nexora-sdk.js:803-813](../../games/shared/nexora-sdk.js#L803-L813))
 - **Root Cause Analysis**:
   ```javascript
   this.spawn(x, y, {
@@ -362,7 +362,7 @@ bufferInput(action) {
 
 #### [DEF-06-02] P0 — Infinite-Bandwidth White Noise Screen Shake
 - **Severity**: P0 (UX / Visual Quality)
-- **File & Lines**: [games/shared/nexora-juice.js:396-402](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-juice.js#L396-L402) (and [games/shared/nexora-sdk.js:889-895](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L889-L895))
+- **File & Lines**: [games/shared/nexora-juice.js:396-402](../../games/shared/nexora-juice.js#L396-L402) (and [games/shared/nexora-sdk.js:889-895](../../games/shared/nexora-sdk.js#L889-L895))
 - **Root Cause Analysis**:
   `currentShakeX = (Math.random() * 2 - 1) * maxOffset * shake`.
   Independent random numbers generated each frame have zero autocorrelation ($R_{xx}(\tau) = \delta(\tau)$). The power spectrum is uniform across all frequencies. There is no physical harmonic decay, spring frequency, or low-pass filtering.
@@ -375,7 +375,7 @@ bufferInput(action) {
 
 #### [DEF-06-03] P1 — Default Pivot `(0, 0)` Causes Viewport Angular Shearing
 - **Severity**: P1 (Visual Quality / Polish)
-- **File & Lines**: [games/shared/nexora-juice.js:404-412](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-juice.js#L404-L412)
+- **File & Lines**: [games/shared/nexora-juice.js:404-412](../../games/shared/nexora-juice.js#L404-L412)
 - **Root Cause Analysis**:
   `applyCamera(ctx, centerX = 0, centerY = 0)`.
   When called without arguments, `ctx.rotate(s.angle)` rotates around $(0, 0)$. The tangential velocity vector $\vec{v} = \vec{\omega} \times \vec{r}$ scales linearly with distance from the top-left origin.
@@ -388,7 +388,7 @@ bufferInput(action) {
 
 #### [DEF-06-05] P0 — Severe DirectWrite/FreeType Font-Cache Thrashing in `FloatingScore.draw`
 - **Severity**: P0 (Performance / Engine Bottleneck)
-- **File & Lines**: [games/shared/nexora-juice.js:147-163](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-juice.js#L147-L163)
+- **File & Lines**: [games/shared/nexora-juice.js:147-163](../../games/shared/nexora-juice.js#L147-L163)
 - **Root Cause Analysis**:
   ```javascript
   ctx.font = `bold ${Math.round(this.baseSize * this.scale)}px 'Outfit', -apple-system, sans-serif`;
@@ -403,7 +403,7 @@ bufferInput(action) {
 
 #### [DEF-06-06] P1 — 500 Context Stack Push/Pops Per Frame via Per-Particle `save/restore`
 - **Severity**: P1 (Compositor Performance)
-- **File & Lines**: [games/shared/nexora-juice.js:65-97, 532-540](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-juice.js#L65-L97)
+- **File & Lines**: [games/shared/nexora-juice.js:65-97, 532-540](../../games/shared/nexora-juice.js#L65-L97)
 - **Root Cause Analysis**:
   `Particle.draw(ctx)` wraps every individual particle in `ctx.save()` and `ctx.restore()`.
   Calling `save()` pushes a full state snapshot (transform matrix, clip region, strokeStyle, fillStyle, globalAlpha, globalCompositeOperation, shadowBlur, etc.) onto the canvas state stack.
@@ -416,7 +416,7 @@ bufferInput(action) {
 
 #### [DEF-06-08] P1 — Disney Animation Principle Violation: Squash & Stretch Destroys Volume
 - **Severity**: P1 (Animation Physics / Game Feel)
-- **File & Lines**: [games/shared/nexora-juice.js:188-200](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-juice.js#L188-L200)
+- **File & Lines**: [games/shared/nexora-juice.js:188-200](../../games/shared/nexora-juice.js#L188-L200)
 - **Root Cause Analysis**:
   `scaleX = 1 + amount; scaleY = 1 - amount;`
   Area $A = (1 + a)(1 - a) = 1 - a^2$. The transformation is strictly non-volume-preserving.
@@ -429,7 +429,7 @@ bufferInput(action) {
 
 #### [DEF-06-10] P1 — Clock Desynchronization: Hit-Stop Freezes $\Delta t$ But Not Input Buffering
 - **Severity**: P1 (Player Agency / Controls)
-- **File & Lines**: [games/shared/nexora-juice.js:441-447, 451-498](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-juice.js#L441-L447)
+- **File & Lines**: [games/shared/nexora-juice.js:441-447, 451-498](../../games/shared/nexora-juice.js#L441-L447)
 - **Root Cause Analysis**:
   Hit-stop holds the game simulation clock by returning `dt = 0`. However, `bufferInput()` and `startCoyote()` store raw timestamps from `performance.now()`.
 - **Concrete Impact**:
@@ -441,7 +441,7 @@ bufferInput(action) {
 
 #### [DEF-06-14] P1 — Deceptive Compliance Testing in `test-game-feel.js`
 - **Severity**: P1 (Engineering Integrity / QA Guardrail Violation)
-- **File & Lines**: [scripts/test-game-feel.js:189-200, 426-430](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-game-feel.js#L189-L200)
+- **File & Lines**: [scripts/test-game-feel.js:189-200, 426-430](../../scripts/test-game-feel.js#L189-L200)
 - **Root Cause Analysis**:
   Tier 1 automated checks evaluate games via naive regex string matching (e.g. `/(?:particlePool|NexoraSDK\.juice\.burst)/.test(html)`).
   Tier 3 tests pass literal hardcoded boolean `true`:

@@ -2,7 +2,7 @@
 
 > **Auditor**: Principal Systems Architect, Browser Engine Specialist & Game Economy Critic  
 > **Target Subsystem**: Progression Systems, Leveling Curves, Daily Quests, Login Streaks, Achievements & Economy Anti-Exploit  
-> **Workspace**: `C:\AntigravityProjects\NexoraLabsPortal`  
+> **Workspace**: `.`
 > **Target Files Audited**:
 > - `portal/utils/xpManager.js`
 > - `portal/utils/xpRules.js`
@@ -375,7 +375,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ## 3. Granular Defects, Code Smells & Failure Modes
 
 ### DEF-19-01 [P0]: Unauthenticated Global Window Injection `window.addPlayerXp`
-- **File & Line**: [`portal/utils/xpManager.js:228-231`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpManager.js#L228-L231)
+- **File & Line**: [`portal/utils/xpManager.js:228-231`](../../portal/utils/xpManager.js#L228-L231)
 - **Root Cause**: Attaching an un-namespaced, unauthenticated mutation function directly to `window.addPlayerXp` for iframe postMessage bridging.
 - **Concrete Impact**: Complete compromise of platform economy and progression. A single line in Chrome DevTools (`window.addPlayerXp(100000)`) gives any user maximum rank, badges, and bragging rights without playing a game.
 - **Failing Scenario**: Open any game on NexoraPlay, press F12, type `window.addPlayerXp(50000)` into the console, and press Enter. The account immediately jumps to Level 10 ("Nexora Core Legend").
@@ -383,7 +383,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-02 [P0]: Zero Daily XP Ceiling & PostMessage Flooding Vulnerability
-- **File & Line**: [`portal/utils/xpManager.js:62-78`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpManager.js#L62-L78), [`portal/utils/xpRules.js:14-18, 67-71`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpRules.js#L14-L18), [`portal/pages/GamePlayer.js:1164-1171`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1164-L1171)
+- **File & Line**: [`portal/utils/xpManager.js:62-78`](../../portal/utils/xpManager.js#L62-L78), [`portal/utils/xpRules.js:14-18, 67-71`](../../portal/utils/xpRules.js#L14-L18), [`portal/pages/GamePlayer.js:1164-1171`](../../portal/pages/GamePlayer.js#L1164-L1171)
 - **Root Cause**: `clampGameXp` clamps individual message payload to 50 XP, but `XPManager.addXP()` contains no daily ceiling, no sliding window rate limiter, and no message frequency validation.
 - **Concrete Impact**: An iframe game or modified client can dispatch 2,000 postMessage events in 15ms. The portal processes all 2,000 events, awarding 100,000+ XP in a single frame.
 - **Failing Scenario**: A game script executes `while(true) window.parent.postMessage({type:'NEXORA_GAME_XP', xp:50}, '*')`. The browser main thread lags, processes hundreds of messages, and inflates the player's level to maximum within seconds.
@@ -391,7 +391,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-03 [P0]: Unsigned, Plaintext LocalStorage State Susceptible to Direct Manipulation
-- **File & Line**: [`portal/utils/xpManager.js:24-34`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpManager.js#L24-L34), [`portal/utils/questManager.js:88-99`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/questManager.js#L88-L99)
+- **File & Line**: [`portal/utils/xpManager.js:24-34`](../../portal/utils/xpManager.js#L24-L34), [`portal/utils/questManager.js:88-99`](../../portal/utils/questManager.js#L88-L99)
 - **Root Cause**: Core player state (`nexora_player_xp`, `nexora_badges`, `nexora_daily_quests`, `nexora_login_streak`) is stored as raw, unsigned numbers and strings with zero checksum or hash verification.
 - **Concrete Impact**: Zero barrier to client-side tampering. Furthermore, in Safari private browsing or when storage quota is exceeded, `localStorage.setItem` throws an unhandled `QuotaExceededError`, terminating script execution and breaking the UI.
 - **Failing Scenario**: In DevTools Application tab, change `nexora_player_xp` from `120` to `49999`. Refresh page. The user is now Level 9 with zero validation or discrepancy detection.
@@ -399,7 +399,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-04 [P1]: Timezone & Reset Desync: UTC Quests vs. Local Time Streaks
-- **File & Line**: [`portal/utils/questManager.js:12-14`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/questManager.js#L12-L14) vs [`portal/utils/xpManager.js:86-97`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpManager.js#L86-L97)
+- **File & Line**: [`portal/utils/questManager.js:12-14`](../../portal/utils/questManager.js#L12-L14) vs [`portal/utils/xpManager.js:86-97`](../../portal/utils/xpManager.js#L86-L97)
 - **Root Cause**: `questManager.js` defines today as `new Date().toISOString().split('T')[0]` (UTC), while `xpManager.js` defines today as `new Date().toDateString()` (local system timezone).
 - **Concrete Impact**: Players outside UTC experience mid-session quest resets or desynchronized login streak rewards. In PST/PDT (UTC-7), quests reset at 5:00 PM while streaks reset at midnight. In JST (UTC+9), streaks advance at midnight while quests remain locked until 9:00 AM.
 - **Failing Scenario**: A user in California plays from 4:45 PM to 5:15 PM PDT. At 5:00 PM, their active daily quest progress is wiped clean while their streak remains unchanged, confusing the user and destroying progress towards "Play 5 minutes".
@@ -407,7 +407,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-05 [P1]: Artificial 10-Level Hard Cap with Terminal Progression Plateau
-- **File & Line**: [`portal/utils/xpManager.js:10-21, 196-225`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpManager.js#L10-L21)
+- **File & Line**: [`portal/utils/xpManager.js:10-21, 196-225`](../../portal/utils/xpManager.js#L10-L21)
 - **Root Cause**: Hardcoding levels as a 10-element array without a mathematical curve function.
 - **Concrete Impact**: Long-term player retention dies after ~17 days of active play. Any XP earned beyond 50,000 XP is discarded.
 - **Failing Scenario**: Player achieves 50,000 XP. `XPManager.getXP()` returns 50,150. Sidebar progress bar is stuck at 100%. Completing quests awards toast alerts "+200 XP", but rank and progress bar never change.
@@ -415,7 +415,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-06 [P1]: International Date Line Travel & Timezone Shift Wipes 30+ Day Streaks
-- **File & Line**: [`portal/utils/xpManager.js:85-115`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpManager.js#L85-L115)
+- **File & Line**: [`portal/utils/xpManager.js:85-115`](../../portal/utils/xpManager.js#L85-L115)
 - **Root Cause**: Evaluating streaks using strict string matching against `yesterday.toDateString()` and `twoDaysAgo.toDateString()`.
 - **Concrete Impact**: Legitimate players traveling across the Pacific or between timezones have their streaks completely erased or their only streak freeze consumed.
 - **Failing Scenario**: Player with a 45-day streak flies from Auckland (Tuesday morning) to Hawaii (Monday afternoon). `lastLogin` ("Tue Oct 20") is in the future relative to `today` ("Mon Oct 19"). All equality checks fail; `streak` is reset to 1.
@@ -423,7 +423,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-07 [P1]: Deceptive Hollow Perks Violating GEMINI.md Invariant 4
-- **File & Line**: [`portal/components/LevelUpModal.js:99-112`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/LevelUpModal.js#L99-L112)
+- **File & Line**: [`portal/components/LevelUpModal.js:99-112`](../../portal/components/LevelUpModal.js#L99-L112)
 - **Root Cause**: Hardcoded marketing copy promising "Profile Frame & Theme Perks" and "Daily Streak Multiplier Active" across all rank advances without any backing code.
 - **Concrete Impact**: Severe violation of GEMINI.md Invariant 4 ("Never award hollow, nonexistent level-up perks"). Players look for profile frames or theme unlocks, find nothing, and realize the rewards are fake.
 - **Failing Scenario**: Player reaches Level 2, sees "🎨 Profile Frame & Theme Perks Unlocked", goes to Profile to equip the frame, and discovers no frames exist in the portal.
@@ -431,7 +431,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-08 [P1]: Unmuted, Leaking Web Audio AudioContext in Level-Up Celebration
-- **File & Line**: [`portal/components/LevelUpModal.js:42-68`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/LevelUpModal.js#L42-L68)
+- **File & Line**: [`portal/components/LevelUpModal.js:42-68`](../../portal/components/LevelUpModal.js#L42-L68)
 - **Root Cause**: Instantiating an ad-hoc `new AudioCtx()` inside `playFanfareSound()` without checking `nexora_game_muted` or `nexora_ui_sound`.
 - **Concrete Impact**: Blasts audio when the portal is muted. Creates and destroys unmanaged Web Audio contexts, risking browser audio hardware thread exhaustion.
 - **Failing Scenario**: Player mutes portal sound, plays at night. They level up. The modal appears and blasts an 880Hz A-major arpeggio at full volume.
@@ -439,7 +439,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-09 [P2]: Orphaned & Ghost Badges: Registry Desynchronization
-- **File & Line**: [`portal/utils/xpManager.js:178, 186`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpManager.js#L178) vs [`portal/utils/achievements.js:10-59`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/achievements.js#L10-L59)
+- **File & Line**: [`portal/utils/xpManager.js:178, 186`](../../portal/utils/xpManager.js#L178) vs [`portal/utils/achievements.js:10-59`](../../portal/utils/achievements.js#L10-L59)
 - **Root Cause**: `XPManager` awards badges (`STREAK_14`, `RANK_1` through `RANK_10`) that were never registered in `ACHIEVEMENTS_REGISTRY`.
 - **Concrete Impact**: Badges are unlocked in localStorage but never appear in the player's achievement matrix.
 - **Failing Scenario**: Player achieves 14-day streak, gets toast "🏆 BADGE UNLOCKED: 14-Day Arcade Legend!". Player opens Profile modal; the 14-day badge is nowhere to be seen.
@@ -447,7 +447,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-10 [P2]: Redundant Double-Render & Un-namespaced Particle Spawning
-- **File & Line**: [`portal/components/DailyQuestsModal.js:101-105, 118-131`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/DailyQuestsModal.js#L101-L105)
+- **File & Line**: [`portal/components/DailyQuestsModal.js:101-105, 118-131`](../../portal/components/DailyQuestsModal.js#L101-L105)
 - **Root Cause**: `claimReward` emits `nexora_quests_updated`, which triggers an immediate synchronous `this.render()`. Then, line 104 schedules a redundant `setTimeout(() => this.render(), 200)`. `createParticles` appends 15 unmanaged `div`s directly to `document.body`.
 - **Concrete Impact**: Double DOM reflow on every claim; lingering DOM nodes on `document.body` if modal closes before 1 second expires.
 - **Failing Scenario**: User rapidly clicks "Claim" on 3 quests. The modal DOM re-renders 6 times in 600ms, causing visual flashing and dropped frames.
@@ -455,7 +455,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-11 [P2]: Monotonous Static Daily Quests with Impossible Low-Score Requirements
-- **File & Line**: [`portal/utils/questManager.js:16-58, 137`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/questManager.js#L16-L58)
+- **File & Line**: [`portal/utils/questManager.js:16-58, 137`](../../portal/utils/questManager.js#L16-L58)
 - **Root Cause**: Exactly the same 4 quests every single day; hardcoded filter `score < 50` in `recordScore`.
 - **Concrete Impact**: Daily quest boredom; forces players to change their visual theme every day; impossible to complete `score_50` in games with low integer scoring systems (e.g. Chess, Solitaire, 2048 move-count).
 - **Failing Scenario**: A player wins 3 games of Chess and solves 2 Sudoku boards. Their score is recorded as 1 or 10. `QuestManager.recordScore()` rejects the score because `score < 50`. The quest remains uncompleted.
@@ -463,7 +463,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-12 [P2]: Unchecked AFK Heartbeat XP Farming & Short-Session Playtime Loss
-- **File & Line**: [`portal/pages/GamePlayer.js:706-731`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L706-L731)
+- **File & Line**: [`portal/pages/GamePlayer.js:706-731`](../../portal/pages/GamePlayer.js#L706-L731)
 - **Root Cause**: Awarding playtime XP solely on a 60-second `setInterval` with only `!document.hidden` check, resetting on game teardown.
 - **Concrete Impact**: Users can farm 600 XP/day by leaving a game open on a title screen while AFK. Users playing multiple 45-second quick sessions lose 100% of their playtime progress.
 - **Failing Scenario**: Player plays 5 different arcade games for 50 seconds each (total 4 minutes 10 seconds). Each time they navigate, `GamePlayer` tears down the interval. `minsToday` remains 0. The Daily Playtime quest records 0 minutes.
@@ -471,7 +471,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-13 [P2]: First-Time High Score Profile Initialization Race Bug
-- **File & Line**: [`portal/pages/GamePlayer.js:1254-1264`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1254-L1264), [`portal/utils/achievements.js:117-122`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/achievements.js#L117-L122)
+- **File & Line**: [`portal/pages/GamePlayer.js:1254-1264`](../../portal/pages/GamePlayer.js#L1254-L1264), [`portal/utils/achievements.js:117-122`](../../portal/utils/achievements.js#L117-L122)
 - **Root Cause**: `GamePlayer.js` only updates `profile.highScores` if `localStorage.getItem('nexora_user_profile')` already exists.
 - **Concrete Impact**: First-time players who set a high score before opening the Profile modal never have their score recorded in `profile.highScores`, permanently blocking the `HIGH_SCORER` achievement.
 - **Failing Scenario**: Brand new player plays Laser Beam, sets high score of 450. `nexora_highscore_laser-beam` is saved, but `nexora_user_profile` was null. `HIGH_SCORER` achievement is never unlocked.
@@ -479,7 +479,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-14 [P3]: Focus Loss and Inaccessible Modals on Dynamic State Updates
-- **File & Line**: [`portal/components/DailyQuestsModal.js:46-67, 104`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/DailyQuestsModal.js#L46-L67), [`portal/components/LevelUpModal.js:143-154`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/LevelUpModal.js#L143-L154)
+- **File & Line**: [`portal/components/DailyQuestsModal.js:46-67, 104`](../../portal/components/DailyQuestsModal.js#L46-L67), [`portal/components/LevelUpModal.js:143-154`](../../portal/components/LevelUpModal.js#L143-L154)
 - **Root Cause**: Rebuilding innerHTML on quest claim destroys the active button element, dumping keyboard focus to `document.body`. `LevelUpModal` lacks a focus trap.
 - **Concrete Impact**: Screen readers and keyboard navigation are lost upon claiming a reward, violating WCAG 2.1 Level AA.
 - **Failing Scenario**: Keyboard user tabs to "Claim +150 XP" and hits Enter. The DOM re-renders, the button disappears, and focus is dumped to `<body>`. Pressing Tab starts navigation from the top of the webpage.
@@ -487,7 +487,7 @@ export const ACHIEVEMENTS_REGISTRY = [
 ---
 
 ### DEF-19-15 [P3]: AI Sci-Fi Slop Jargon in Titles and Badges Violating Invariant 8
-- **File & Line**: [`portal/main.js:362, 370`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/main.js#L362), [`portal/utils/xpManager.js:11-20`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/xpManager.js#L11-L20)
+- **File & Line**: [`portal/main.js:362, 370`](../../portal/main.js#L362), [`portal/utils/xpManager.js:11-20`](../../portal/utils/xpManager.js#L11-L20)
 - **Root Cause**: Overuse of generic AI sci-fi tropes: "Select Avatar Matrix", "Matrix Achievements & Badges", "Data Phantom", "Digital Deity".
 - **Concrete Impact**: Contradicts GEMINI.md Invariant 8 ("Zero AI Slop & Distinct Thematic Identities").
 - **Failing Scenario**: Casual soccer or chess players are confronted with "Select Avatar Matrix" and "Matrix Achievements", breaking genre immersion.

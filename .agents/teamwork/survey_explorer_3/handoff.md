@@ -2,7 +2,7 @@
 
 **Sender**: `survey_explorer_3` (Test Harness & Verification Explorer)  
 **Recipient**: Orchestrator 1 (`e0f2a8c2-360e-4c42-90be-f1d2114d895f`)  
-**Working Directory**: `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_3`  
+**Working Directory**: `./.agents/teamwork\survey_explorer_3`
 **Handoff Type**: Hard (Task Complete)  
 
 ---
@@ -10,7 +10,7 @@
 ## 1. Observation
 
 1. **`package.json` Test Scripts**:
-   - Lines 11–12 in `c:\AntigravityProjects\NexoraLabsPortal\package.json`:
+   - Lines 11–12 in `./package.json`:
      ```json
      "test": "node scripts/test-codebase.js && node scripts/test-games-qa.js && node scripts/test-monetization.js && node scripts/test-e2e.js",
      "test:browser": "playwright test"

@@ -2,7 +2,7 @@
 
 **Author**: Explorer 3 (Monetization & Test Suite Specialist)  
 **Date**: 2026-10-01  
-**Project**: NexoraLabsPortal (`c:/AntigravityProjects/NexoraLabsPortal`)  
+**Project**: NexoraLabsPortal (`.`)
 **Scope**: In-depth survey of monetization architecture (ad zones, CSP, Cloudflare headers, multi-network containers, adblock fallback, student config) and automated QA test runner (game inventory, test framework gaps, iframe runner, memory purge, 60fps benchmarks).
 
 ---

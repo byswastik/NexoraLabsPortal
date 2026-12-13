@@ -6,7 +6,7 @@ Investigate Nexora SDK lifecycle, safe persistence, Web Audio procedural synthes
 ## 🔒 My Identity
 - Archetype: teamwork_preview_explorer
 - Roles: SDK & Audio/Juice Pipeline Explorer
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_2
+- Working directory: ./.agents/teamwork\survey_explorer_2
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: catalog_survey_and_pipeline_investigation
 
@@ -41,7 +41,7 @@ Investigate Nexora SDK lifecycle, safe persistence, Web Audio procedural synthes
 - Recommending unifying these subsystems into `nexora-sdk.js` to avoid modifying script tags across 50 games.
 
 ## Artifact Index
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_2\BRIEFING.md` — Persistent working memory
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_2\progress.md` — Liveness heartbeat
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_2\analysis.md` — Comprehensive analysis report
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_2\handoff.md` — 5-component handoff report
+- `./.agents/teamwork\survey_explorer_2\BRIEFING.md` — Persistent working memory
+- `./.agents/teamwork\survey_explorer_2\progress.md` — Liveness heartbeat
+- `./.agents/teamwork\survey_explorer_2\analysis.md` — Comprehensive analysis report
+- `./.agents/teamwork\survey_explorer_2\handoff.md` — 5-component handoff report

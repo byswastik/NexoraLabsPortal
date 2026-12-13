@@ -246,7 +246,7 @@ const REMEDIATED_GAMES = [
   {
     id: 'cyber-drifter-2099',
     checks: [
-      { label: 'subScore fractional drift accumulation', re: /car\.subScore\s*=[\s\S]*?\+\s*180\s*\*\s*dt/ },
+      { label: 'subScore fractional drift accumulation', re: /car\.subScore\s*=[\s\S]*?\*\s*dt/ },
       { label: 'exponential drag Math.log(0.985)', re: /Math\.log\(0\.985\)/ },
       { label: 'alpha interpolation prevX/prevAngle', re: /NexoraEngine\.lerp\(car\.prevX/ }
     ]

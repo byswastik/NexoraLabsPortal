@@ -6,7 +6,7 @@ Implement student-friendly, zero-KYC monetization architecture on Cloudflare Pag
 ## 🔒 My Identity
 - Archetype: worker
 - Roles: implementer, qa, specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m3
+- Working directory: ./.agents/teamwork/teamwork_preview_worker_m3
 - Original parent: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Milestone: M3 (Student-Friendly Zero-KYC Cloudflare Monetization)
 
@@ -74,5 +74,5 @@ Implement student-friendly, zero-KYC monetization architecture on Cloudflare Pag
 - **Tests added/modified**: `scripts/test-monetization.js` added (50 automated assertions)
 
 ## Loaded Skills
-- **Source**: C:\Users\swast\.gemini\config\plugins\modern-web-guidance-plugin\skills\modern-web-guidance\SKILL.md
+- **Source**: <local-artifacts>/.gemini\config\plugins\modern-web-guidance-plugin\skills\modern-web-guidance\SKILL.md
 - **Core methodology**: Modern web guidelines for CSS layout containment, zero-CLS aspect ratios, and CSP security headers.

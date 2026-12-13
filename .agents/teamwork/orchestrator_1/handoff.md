@@ -4,7 +4,7 @@
 **Parent**: Sentinel (`3a28ffa8-0560-49e9-a7e1-231cff59ecf9`)  
 **Date**: 2026-10-18T08:35:00Z  
 **Verdict**: **COMPLETE & VERIFIED (PASS)**  
-**Working Directory**: `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1`  
+**Working Directory**: `./.agents/teamwork\orchestrator_1`
 
 ---
 
@@ -111,11 +111,11 @@ npm run test:browser
 
 ## 8. Artifact Index
 
-- `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md` — Authoritative project architecture, 55-feature inventory, and milestone status table.
-- `c:\AntigravityProjects\NexoraLabsPortal\TEST_INFRA.md` — 4-tier E2E testing methodology.
-- `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md` — Test runner index and feature checklist.
-- `c:\AntigravityProjects\NexoraLabsPortal\scripts\test-game-feel.js` — Automated 7-dimension game feel acceptance test runner.
-- `c:\AntigravityProjects\NexoraLabsPortal\scripts\test-adversarial-challenger.js` — Adversarial stress test harness.
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1\GATE_STATUS.md` — Milestone M9 Gate Status (PASS).
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1\BRIEFING.md` — Persistent orchestrator state.
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1\progress.md` — Liveness and iteration status log.
+- `./PROJECT.md` — Authoritative project architecture, 55-feature inventory, and milestone status table.
+- `./TEST_INFRA.md` — 4-tier E2E testing methodology.
+- `./TEST_READY.md` — Test runner index and feature checklist.
+- `./scripts/test-game-feel.js` — Automated 7-dimension game feel acceptance test runner.
+- `./scripts/test-adversarial-challenger.js` — Adversarial stress test harness.
+- `./.agents/teamwork\orchestrator_1\GATE_STATUS.md` — Milestone M9 Gate Status (PASS).
+- `./.agents/teamwork\orchestrator_1\BRIEFING.md` — Persistent orchestrator state.
+- `./.agents/teamwork\orchestrator_1\progress.md` — Liveness and iteration status log.

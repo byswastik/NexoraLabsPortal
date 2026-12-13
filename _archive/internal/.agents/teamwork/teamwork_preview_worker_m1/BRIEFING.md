@@ -6,7 +6,7 @@ Deliver commercial AAA-grade overhauls for the top 5 flagship HTML5 titles (Cybe
 ## 🔒 My Identity
 - Archetype: Worker M1 (Flagship Games Masterpiece Overhauls)
 - Roles: implementer, qa, specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m1/
+- Working directory: ./.agents/teamwork/teamwork_preview_worker_m1/
 - Original parent: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Milestone: M1 (Flagship Games Masterpiece Overhauls)
 

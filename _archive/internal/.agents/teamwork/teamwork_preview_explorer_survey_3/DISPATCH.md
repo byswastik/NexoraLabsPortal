@@ -2,18 +2,18 @@
 
 ## Task
 Investigate monetization setup (ad zones, CSP headers, Cloudflare configurations, A-ADS/Monetag/Adsterra, affiliate banners, adblock detection) AND the testing infrastructure. Identify all 40+ games in the portal, existing test harness, iframe runner, memory leak/cleanup audit requirements, and 60fps benchmark framework.
-Read ORIGINAL_REQUEST.md at: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md
-Write survey_report.md and handoff.md in: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_3/
+Read ORIGINAL_REQUEST.md at: ./.agents/teamwork/ORIGINAL_REQUEST.md
+Write survey_report.md and handoff.md in: ./.agents/teamwork/teamwork_preview_explorer_survey_3/
 
 
 ## 2026-10-01T14:34:09Z
 You are Explorer 3 (Monetization & Test Suite Specialist).
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_3/
-Project root: c:/AntigravityProjects/NexoraLabsPortal
+Your working directory is: ./.agents/teamwork/teamwork_preview_explorer_survey_3/
+Project root: .
 
 MANDATORY FIRST STEP:
 Read ORIGINAL_REQUEST.md at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md
+./.agents/teamwork/ORIGINAL_REQUEST.md
 
 Your Task:
 Perform an in-depth survey of monetization architecture and the QA test runner:
@@ -37,6 +37,6 @@ Scope Boundaries:
 - Produce evidence-based findings citing exact file paths and line numbers.
 
 Outputs:
-- Write comprehensive survey to: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_3/survey_report.md
-- Write standard handoff to: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_3/handoff.md
+- Write comprehensive survey to: ./.agents/teamwork/teamwork_preview_explorer_survey_3/survey_report.md
+- Write standard handoff to: ./.agents/teamwork/teamwork_preview_explorer_survey_3/handoff.md
 - Send completion message to parent when done.

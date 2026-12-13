@@ -1,7 +1,7 @@
 # Nexora SDK, Web Audio & "Juice It or Lose It" Game Feel Architecture Analysis
 
 **Prepared by**: Survey Explorer 2 (SDK & Audio/Juice Pipeline Explorer)  
-**Target Platform**: NexoraPlay Web Arcade (`c:\AntigravityProjects\NexoraLabsPortal`)  
+**Target Platform**: NexoraPlay Web Arcade (`.`)
 **Scope**: 50 Active Catalog Games (`games/active/*`), Shared Engines (`games/shared/*`), Portal Sandbox & Message Routing (`portal/pages/GamePlayer.js`), Storage Security, Procedural Synthesis, and 60fps Game Feel Suite.  
 **Date**: 2026-10-18  
 

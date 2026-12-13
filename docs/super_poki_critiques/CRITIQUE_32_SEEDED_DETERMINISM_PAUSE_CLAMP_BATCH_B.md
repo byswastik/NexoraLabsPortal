@@ -253,7 +253,7 @@ flowchart TD
    - Preserved `idleBackdropDirty`/`segPool` in `neon-drift-3d` and `bgCacheCanvas`/`ensureOrbSprites`/`releaseRenderCaches()` in `neon-drops` with zero `shadowBlur` or full-screen `backdrop-filter` regressions.
 
 ### Observed Verification Results (After Final Edit)
-- `node C:\Users\swast\.gemini\antigravity\brain\7b77c03b-2fd8-425b-ae9f-d5af52f7d31b\scratch\static_verify.cjs`: **0 issues** across all 25 games; `neon-drift-3d` (`idleBackdropDirty: true`, `segPool: true`, `noShadowBlur: true`) and `neon-drops` (`bgCacheCanvas: true`, `ensureOrbSprites: true`, `releaseRenderCaches: true`, `noBackdropFilter: true`, `noShadowBlur: true`) verified.
+- `node <local-artifacts>/static_verify.cjs`: **0 issues** across all 25 games; `neon-drift-3d` (`idleBackdropDirty: true`, `segPool: true`, `noShadowBlur: true`) and `neon-drops` (`bgCacheCanvas: true`, `ensureOrbSprites: true`, `releaseRenderCaches: true`, `noBackdropFilter: true`, `noShadowBlur: true`) verified.
 - `node scripts/test-adversarial-challenger.js`: **102 / 102 checks passed** (0 failed).
 - `node scripts/test-gpu-resilience.js`: **54 / 54 checks passed** (0 failed).
 - `node scripts/test-domain22-framepacing.js`: **27 / 27 passed** (0 failed).

@@ -1,7 +1,7 @@
 # BRUTAL 22: Procedural Sprites, Silhouettes & Lighting Craft Audit
 
 **Auditor:** `game-critic-d` (Forensic Phase 1 — Visually Verified via Live Playwright `1280x720` Captures)  
-**Visual Evidence Directory:** `C:\Users\swast\.gemini\antigravity\brain\cb7320be-7c9c-47c5-9ae4-668271b746e5\scratch\desktop_shots\` (19 live active-gameplay PNGs inspected via `read_file`)  
+**Visual Evidence Directory:** `<local-artifacts>/desktop_shots\` (19 live active-gameplay PNGs inspected via `read_file`)
 **Overall Art & Lighting Score:** **3.8 / 10**
 
 ---

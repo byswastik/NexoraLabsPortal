@@ -209,7 +209,7 @@ async function testDatabase() {
         'Float32Array', 'Float64Array', 'Int8Array', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array',
         'ArrayBuffer', 'DataView', 'Path2D', 'URL', 'URLSearchParams', 'RegExp', 'Option', 'ImageData',
         'Array', 'Object', 'Function', 'Boolean', 'Number', 'String', 'Symbol', 'Error', 'TypeError',
-        'RangeError', 'IntersectionObserver', 'ResizeObserver', 'MutationObserver', 'Event', 'CustomEvent'
+        'RangeError', 'IntersectionObserver', 'ResizeObserver', 'MutationObserver', 'Event', 'CustomEvent', 'AbortController'
       ]);
 
       const combinedClean = cleanedBlocks.join('\n');

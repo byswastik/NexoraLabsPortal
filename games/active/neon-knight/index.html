@@ -2168,14 +2168,6 @@ function draw(alpha = 1, frameDt = 1/60) {
     ctx.roundRect(g.x + 4, g.y + 4, player.width - 8, player.height - 6, 8);
     ctx.fill();
     ctx.restore();
-    // Crisp Overhead Enemy Health Bar (for injured or elite/shielded enemies)
-    if (en.maxHp > 0 && en.type !== 'gatekeeper') {
-      const er = Math.max(0, Math.min(1, en.hp / en.maxHp));
-      ctx.fillStyle = 'rgba(10, 14, 24, 0.82)';
-      ctx.fillRect(ex - 2, ey - 10, en.width + 4, 5);
-      ctx.fillStyle = er > 0.45 ? '#ef4444' : '#f59e0b';
-      ctx.fillRect(ex - 1, ey - 9, (en.width + 2) * er, 3);
-    }
   }
 
   // Render Elevated Stone Rampart Battlements
@@ -2315,14 +2307,6 @@ function draw(alpha = 1, frameDt = 1/60) {
     }
 
     ctx.restore();
-    // Crisp Overhead Enemy Health Bar (for injured or elite/shielded enemies)
-    if (en.maxHp > 0 && en.type !== 'gatekeeper') {
-      const er = Math.max(0, Math.min(1, en.hp / en.maxHp));
-      ctx.fillStyle = 'rgba(10, 14, 24, 0.82)';
-      ctx.fillRect(ex - 2, ey - 10, en.width + 4, 5);
-      ctx.fillStyle = er > 0.45 ? '#ef4444' : '#f59e0b';
-      ctx.fillRect(ex - 1, ey - 9, (en.width + 2) * er, 3);
-    }
   }
 
   // 5. Crescent Steel Slash Arc (zero shadowBlur)
@@ -2341,14 +2325,6 @@ function draw(alpha = 1, frameDt = 1/60) {
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(arcX, arcY, arcR, startA, endA); ctx.stroke();
     ctx.restore();
-    // Crisp Overhead Enemy Health Bar (for injured or elite/shielded enemies)
-    if (en.maxHp > 0 && en.type !== 'gatekeeper') {
-      const er = Math.max(0, Math.min(1, en.hp / en.maxHp));
-      ctx.fillStyle = 'rgba(10, 14, 24, 0.82)';
-      ctx.fillRect(ex - 2, ey - 10, en.width + 4, 5);
-      ctx.fillStyle = er > 0.45 ? '#ef4444' : '#f59e0b';
-      ctx.fillRect(ex - 1, ey - 9, (en.width + 2) * er, 3);
-    }
   }
 
   // 6. Articulated Rampart Enemies (zero shadowBlur)

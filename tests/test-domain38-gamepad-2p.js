@@ -173,17 +173,19 @@ async function run() {
     assert.strictEqual(slot1HudExited, true, 'Slot 1 B press must exit Couch HUD mode');
     assert.ok(rxOnExit.includes('NEXORA_RESUME_GAME'), `Couch HUD exit must send NEXORA_RESUME_GAME, got ${JSON.stringify(rxOnExit)}`);
 
-    // Trigger NEXORA_GAME_OVER while Slot 1 connected -> NextGameDrawer must auto-focus #drawer-play-now-btn
+    // Trigger NEXORA_GAME_OVER while Slot 1 connected -> Rule 5 guarantees zero forced drawer/redirect hijack
     await frame.evaluate(() => window.NexoraSDK?.gameOver(800));
     await new Promise(r => setTimeout(r, 350));
     const goFocus = await page.evaluate(() => ({
-      hudActive: document.body.classList.contains('gamepad-mode-active'),
-      focusedId: document.querySelector('.gamepad-focused')?.id || null,
+      drawerAutoOpened: Boolean(document.getElementById('nexora-next-game-drawer')?.classList.contains('slide-in')),
+      staysOnGame: window.location.pathname.includes('/game/'),
+      frameExists: Boolean(document.getElementById('nexora-game-frame'))
     }));
-    assert.strictEqual(goFocus.hudActive, true, 'NEXORA_GAME_OVER with active gamepad must enter Couch HUD');
-    assert.strictEqual(goFocus.focusedId, 'drawer-play-now-btn', 'NextGameDrawer #drawer-play-now-btn must be focused');
+    assert.strictEqual(goFocus.drawerAutoOpened, false, 'NEXORA_GAME_OVER must not hijack player with auto-open NextGameDrawer');
+    assert.strictEqual(goFocus.staysOnGame, true, 'NEXORA_GAME_OVER must keep player in-game');
+    assert.strictEqual(goFocus.frameExists, true, 'Game iframe remains mounted on GAME_OVER');
     await page.evaluate(() => window.__disconnectPad(1));
-    console.log('✔ [PASS] DEF-38-01, DEF-38-02, DEF-38-04: Slot 1 Couch HUD, PAUSE/RESUME_GAME & NextGameDrawer auto-focus verified');
+    console.log('✔ [PASS] DEF-38-01, DEF-38-02, DEF-38-04: Slot 1 Couch HUD, PAUSE/RESUME_GAME & Rule 5 GAME_OVER non-hijack verified');
 
     // 3. DEF-38-06: synthwave-tennis 2P Split-Touchscreen Isolation + KeyM 2P toggle
     await page.goto(`${baseUrl}/games/active/synthwave-tennis/index.html`, { waitUntil: 'domcontentloaded' });

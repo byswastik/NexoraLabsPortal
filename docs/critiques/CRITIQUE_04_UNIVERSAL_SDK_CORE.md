@@ -3,11 +3,11 @@
 > **Auditor**: World-Class SDK Architect, Browser Engine Specialist & Senior Game Feel/UX Critic  
 > **Domain**: Domain 4 — Universal SDK Core Architecture & Safety (`games/shared/nexora-sdk.js`, `games/shared/protocol.js`, `docs/sdk-protocol.md`)  
 > **Target Files**:
-> - [`games/shared/nexora-sdk.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js)
-> - [`games/shared/protocol.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/protocol.js)
-> - [`docs/sdk-protocol.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/docs/sdk-protocol.md)
-> - [`portal/pages/GamePlayer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js)
-> - [`PROJECT.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/PROJECT.md)
+> - [`games/shared/nexora-sdk.js`](../../games/shared/nexora-sdk.js)
+> - [`games/shared/protocol.js`](../../games/shared/protocol.js)
+> - [`docs/sdk-protocol.md`](../sdk-protocol.md)
+> - [`portal/pages/GamePlayer.js`](../../portal/pages/GamePlayer.js)
+> - [`PROJECT.md`](../../PROJECT.md)
 > **Evaluation Date**: October 2026
 
 ---
@@ -41,7 +41,7 @@ However, an unforgiving forensic audit of `games/shared/nexora-sdk.js`, `games/s
 ## 2. In-Depth Architectural & Forensic Analysis
 
 ### 2.1 SDK Initialization, Window Scope & Namespace Hardening
-In [`games/shared/nexora-sdk.js:29`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L29), the library wraps itself in an IIFE passing `typeof window !== 'undefined' ? window : globalThis`. At lines 2089–2094, the singleton instance is mounted to the global object:
+In [`games/shared/nexora-sdk.js:29`](../../games/shared/nexora-sdk.js#L29), the library wraps itself in an IIFE passing `typeof window !== 'undefined' ? window : globalThis`. At lines 2089–2094, the singleton instance is mounted to the global object:
 
 ```javascript
 // games/shared/nexora-sdk.js:2089-2094
@@ -66,7 +66,7 @@ Object.defineProperty(global, 'NexoraSDK', {
 ```
 
 #### Forensic Race Condition: Eager Constructor Handshake
-In [`games/shared/nexora-sdk.js:1536-1538`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1536-L1538), the `NexoraSDKClient` constructor eagerly transmits lifecycle signals immediately upon script evaluation:
+In [`games/shared/nexora-sdk.js:1536-1538`](../../games/shared/nexora-sdk.js#L1536-L1538), the `NexoraSDKClient` constructor eagerly transmits lifecycle signals immediately upon script evaluation:
 
 ```javascript
 // Constructor execution: lines 1536-1538
@@ -74,7 +74,7 @@ this.notifyReady();
 this.requestLoadState();
 ```
 
-At this moment, the game's actual script tag has not yet executed. The SDK relies on `_detectGameId()` ([lines 1709–1719](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1709-L1719)) to parse `window.location.pathname`. If a game is hosted at a route where pathname does not strictly follow `/active/<slug>` (such as `blob:`, local test harnesses, or custom build artifacts), `_detectGameId()` defaults to `'nexora-game'`. When the game developer subsequently calls:
+At this moment, the game's actual script tag has not yet executed. The SDK relies on `_detectGameId()` ([lines 1709–1719](../../games/shared/nexora-sdk.js#L1709-L1719)) to parse `window.location.pathname`. If a game is hosted at a route where pathname does not strictly follow `/active/<slug>` (such as `blob:`, local test harnesses, or custom build artifacts), `_detectGameId()` defaults to `'nexora-game'`. When the game developer subsequently calls:
 
 ```javascript
 NexoraSDK.init({ gameId: 'cyber-runner' });
@@ -87,7 +87,7 @@ The initial `NEXORA_SDK_READY` and `NEXORA_LOAD_STATE` messages have **already b
 ### 2.2 Message Validation, Origin Boundaries & Cross-Context Threat Model
 
 #### Inbound Message Processing: Complete Absence of Boundary Verification
-In [`games/shared/nexora-sdk.js:1724-1758`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1724-L1758), the postMessage listener is initialized:
+In [`games/shared/nexora-sdk.js:1724-1758`](../../games/shared/nexora-sdk.js#L1724-L1758), the postMessage listener is initialized:
 
 ```javascript
 // games/shared/nexora-sdk.js:1724-1730
@@ -143,7 +143,7 @@ When a game HTML file is launched directly in a browser (e.g. `file:///c:/.../ga
    ```
    When opened via `file:///`, the browser attempts to load `file:///games/shared/nexora-sdk.js`, which does not exist, throwing a net::ERR_FILE_NOT_FOUND error and causing the game to crash immediately upon referencing `NexoraSDK`.
 2. **Autonomous GameId Resolution Fallback**:  
-   In `_detectGameId()` ([lines 1709–1719](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1709-L1719)):
+   In `_detectGameId()` ([lines 1709–1719](../../games/shared/nexora-sdk.js#L1709-L1719)):
    ```javascript
    const parts = window.location.pathname.split('/').filter(Boolean);
    const idx = parts.indexOf('active');
@@ -155,7 +155,7 @@ When a game HTML file is launched directly in a browser (e.g. `file:///c:/.../ga
 ---
 
 ### 2.4 Storage Wrapper Contract: Three-Tier Fallback Mechanics
-`NexoraStorageEngine` ([lines 1333–1451](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1333-L1451)) implements a 3-tier strategy designed to prevent `SecurityError` crashes:
+`NexoraStorageEngine` ([lines 1333–1451](../../games/shared/nexora-sdk.js#L1333-L1451)) implements a 3-tier strategy designed to prevent `SecurityError` crashes:
 1. Tier 1: In-memory JavaScript object cache (`this.memStore`).
 2. Tier 2: Synchronous `localStorage` persistence (guarded by `_probeLocalStorage()`).
 3. Tier 3: Asynchronous `postMessage` proxy to the portal (`NEXORA_SAVE_STATE`).
@@ -203,7 +203,7 @@ flowchart TD
 
 ### Defect SDK-01 (P0): Inbound `postMessage` Origin Blindness & Unverified Execution
 - **Severity**: P0 (Security Vulnerability / Remote Integrity Compromise)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1721-1758`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1721-L1758)
+- **File & Lines**: [`games/shared/nexora-sdk.js:1721-1758`](../../games/shared/nexora-sdk.js#L1721-L1758)
 - **Root Cause**: `_initPostMessageListener()` registers a listener on `window` without validating `e.origin` against trusted portal origins or verifying `e.source === window.parent`.
 - **Concrete Impact**: Any malicious script running in an embedded iframe, popup, or cross-origin frame in the same browsing context can dispatch commands to the game. It can execute `NEXORA_DESTROY_GAME` to destroy the AudioContext, `NEXORA_PAUSE_GAME` to freeze user input, or `NEXORA_STATE_LOADED` with malicious payloads.
 - **Failing Scenario**: An ad tag running in a sandboxed frame executes:
@@ -216,7 +216,7 @@ flowchart TD
 
 ### Defect SDK-02 (P0): Wildcard Target Origin (`'*'`) on All Outbound Messages
 - **Severity**: P0 (Security / Information Disclosure)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1395-1400`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1395-L1400), [`1416-1421`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1416-L1421), [`1700`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1700), [`1791-1796`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1791-L1796), [`1902-1904`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1902-L1904), [`1915-1917`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1915-L1917), [`1923-1926`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1923-L1926), [`1931-1934`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1931-L1934), [`1940-1944`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1940-L1944), [`1953-1957`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1953-L1957), [`1968-1974`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1968-L1974), [`1984-1987`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1984-L1987), [`1998-2002`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1998-L2002)
+- **File & Lines**: [`games/shared/nexora-sdk.js:1395-1400`](../../games/shared/nexora-sdk.js#L1395-L1400), [`1416-1421`](../../games/shared/nexora-sdk.js#L1416-L1421), [`1700`](../../games/shared/nexora-sdk.js#L1700), [`1791-1796`](../../games/shared/nexora-sdk.js#L1791-L1796), [`1902-1904`](../../games/shared/nexora-sdk.js#L1902-L1904), [`1915-1917`](../../games/shared/nexora-sdk.js#L1915-L1917), [`1923-1926`](../../games/shared/nexora-sdk.js#L1923-L1926), [`1931-1934`](../../games/shared/nexora-sdk.js#L1931-L1934), [`1940-1944`](../../games/shared/nexora-sdk.js#L1940-L1944), [`1953-1957`](../../games/shared/nexora-sdk.js#L1953-L1957), [`1968-1974`](../../games/shared/nexora-sdk.js#L1968-L1974), [`1984-1987`](../../games/shared/nexora-sdk.js#L1984-L1987), [`1998-2002`](../../games/shared/nexora-sdk.js#L1998-L2002)
 - **Root Cause**: Hardcoded targetOrigin `'*'` across 14 independent `window.parent.postMessage()` invocations.
 - **Concrete Impact**: When games are framed by unauthorized third-party platforms (e.g. content scrapers, unauthorized mirrors), sensitive telemetry, complete user progress objects, and base64 canvas screenshots are leaked directly to the hosting origin.
 - **Failing Scenario**: An attacker embeds NexoraPlay's `cyber-runner` on `evil-site.com`. When the player achieves a high score, `evil-site.com` listens to `window.addEventListener('message')` and steals the user's high score, play history, and canvas snapshot.
@@ -225,8 +225,8 @@ flowchart TD
 
 ### Defect SDK-03 (P0): Unadjusted Timestamp Spikes in `requestAnimationFrame` Hook
 - **Severity**: P0 (Engine Crash / Fatal Physics Glitch)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1616-1652`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1616-L1652), [`1860-1897`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1860-L1897)
-- **Root Cause**: When paused, `pausedRafQueue` holds pending callbacks. When resumed ([lines 1886–1895](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1886-L1895)), the SDK dispatches them using native `requestAnimationFrame`, passing the current unadjusted high-resolution timestamp `ts`. Although `totalPausedDuration` is accumulated at line 1876, it is **never subtracted from `ts`**.
+- **File & Lines**: [`games/shared/nexora-sdk.js:1616-1652`](../../games/shared/nexora-sdk.js#L1616-L1652), [`1860-1897`](../../games/shared/nexora-sdk.js#L1860-L1897)
+- **Root Cause**: When paused, `pausedRafQueue` holds pending callbacks. When resumed ([lines 1886–1895](../../games/shared/nexora-sdk.js#L1886-L1895)), the SDK dispatches them using native `requestAnimationFrame`, passing the current unadjusted high-resolution timestamp `ts`. Although `totalPausedDuration` is accumulated at line 1876, it is **never subtracted from `ts`**.
 - **Concrete Impact**: Delta time calculation `const dt = (ts - lastTs) / 1000` evaluates to the entire duration the tab was backgrounded or paused (e.g. 45.0 seconds). Games experience massive collision tunneling, characters teleport outside boundary walls, physics engines generate `Infinity` velocities, and particle loops hang the main thread attempting to iterate 45 seconds of simulation steps.
 - **Failing Scenario**: In `cyber-runner`, the player presses pause, switches to a work spreadsheet for 5 minutes, and unpauses. `ts` is 300,000ms ahead. The player's collision check calculates `dx = speed * dt = 800 * 300 = 240,000px`. The runner passes through 50 obstacles in a single frame, registers instant death, or triggers infinite score accumulation.
 
@@ -234,7 +234,7 @@ flowchart TD
 
 ### Defect SDK-04 (P0): Ghost Resource Purge: Canvases and WebGL Contexts Never Registered
 - **Severity**: P0 (GPU Memory Leak / Mobile Browser OOM)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1813-1822`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1813-L1822), [`2061-2080`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L2061-L2080)
+- **File & Lines**: [`games/shared/nexora-sdk.js:1813-1822`](../../games/shared/nexora-sdk.js#L1813-L1822), [`2061-2080`](../../games/shared/nexora-sdk.js#L2061-L2080)
 - **Root Cause**: `this.canvases` and `this.glContexts` are populated exclusively through `registerCanvas(canvas)` and `registerWebGL(gl)`. Zero out of the 50 games in `games/active/` call either method. The SDK does not hook `canvas.getContext` nor does `destroy()` query `document.querySelectorAll('canvas')`.
 - **Concrete Impact**: During game unmount or soft reload (`reloadGame()`), `this.canvases.forEach(...)` and `this.glContexts.forEach(...)` execute over empty sets. 2D backing stores and WebGL textures are left in GPU memory. On iOS Safari (WebKit), accumulating un-purged canvas allocations rapidly triggers the WebProcess memory limit, causing the tab to crash with "A problem repeatedly occurred with this webpage".
 - **Failing Scenario**: A player tests 8 different games in the portal. Each game allocates a $1920 \times 1080$ canvas at DPR 2 ($3840 \times 2160 \times 4 \approx 33\text{ MB}$ per canvas). Because `destroy()` purges nothing, 264 MB of GPU backing store remains allocated, causing iOS Safari to crash.
@@ -243,7 +243,7 @@ flowchart TD
 
 ### Defect SDK-05 (P1): Shotgun Message Quad-Blast on `gameOver` and `levelComplete`
 - **Severity**: P1 (Race Condition / UI Thrashing / Telemetry Corruption)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1937-1945`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1937-L1945), [`1960-1975`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1960-L1975), [`1977-1988`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1977-L1988), [`portal/pages/GamePlayer.js:1133-1163`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1133-L1163)
+- **File & Lines**: [`games/shared/nexora-sdk.js:1937-1945`](../../games/shared/nexora-sdk.js#L1937-L1945), [`1960-1975`](../../games/shared/nexora-sdk.js#L1960-L1975), [`1977-1988`](../../games/shared/nexora-sdk.js#L1977-L1988), [`portal/pages/GamePlayer.js:1133-1163`](../../portal/pages/GamePlayer.js#L1133-L1163)
 - **Root Cause**: Calling `reportGameOver(score)` initiates an uncontrolled chain of 4 postMessages:
   1. `reportScore()` posts `NEXORA_HIGHSCORE`.
   2. `reportScore()` posts `NEXORA_SUBMIT_SCORE`.
@@ -256,7 +256,7 @@ flowchart TD
 
 ### Defect SDK-06 (P1): Ignored `NEXORA_GAMEPAD_INPUT` Protocol Messages
 - **Severity**: P1 (Hardware Integration Failure / Non-Functional Feature)
-- **File & Lines**: [`games/shared/protocol.js:42`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/protocol.js#L42), [`docs/sdk-protocol.md:36`](file:///c:/AntigravityProjects/NexoraLabsPortal/docs/sdk-protocol.md#L36), [`portal/pages/GamePlayer.js:765-768`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L765-L768), [`games/shared/nexora-sdk.js:1721-1758`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1721-L1758)
+- **File & Lines**: [`games/shared/protocol.js:42`](../../games/shared/protocol.js#L42), [`docs/sdk-protocol.md:36`](../sdk-protocol.md#L36), [`portal/pages/GamePlayer.js:765-768`](../../portal/pages/GamePlayer.js#L765-L768), [`games/shared/nexora-sdk.js:1721-1758`](../../games/shared/nexora-sdk.js#L1721-L1758)
 - **Root Cause**: `GamePlayer.js` includes an event-driven RAF loop that polls physical controllers and posts `NEXORA_GAMEPAD_INPUT` envelopes (`{ up, down, left, right, action, pause }`). However, `nexora-sdk.js:1724-1758` contains **no handler** for `NEXORA_GAMEPAD_INPUT`.
 - **Concrete Impact**: Physical gamepads (Xbox, PlayStation, 8BitDo) are completely non-functional through the SDK across all 50 catalog games. The feature is documented in `docs/sdk-protocol.md` and active in the portal, but dead on arrival in the SDK runtime.
 - **Failing Scenario**: A user plugs in an Xbox controller and presses 'A' (action). `GamePlayer.js` emits `{ type: 'NEXORA_GAMEPAD_INPUT', payload: { action: true } }`. The SDK's message switch statement ignores it, falling through to `default: break;`.
@@ -265,7 +265,7 @@ flowchart TD
 
 ### Defect SDK-07 (P1): Prototype Collision & Prototype Pollution in `NexoraStorageEngine`
 - **Severity**: P1 (State Corruption / Security)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1336`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1336), [`1361-1363`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1361-L1363), [`1426-1440`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1426-L1440)
+- **File & Lines**: [`games/shared/nexora-sdk.js:1336`](../../games/shared/nexora-sdk.js#L1336), [`1361-1363`](../../games/shared/nexora-sdk.js#L1361-L1363), [`1426-1440`](../../games/shared/nexora-sdk.js#L1426-L1440)
 - **Root Cause**: `this.memStore` is instantiated as `{}` (inheriting from `Object.prototype`). `get(key)` uses `key in this.memStore`. `hydrate(incomingState)` uses `Object.assign(this.memStore, incomingState)`.
 - **Concrete Impact**:
   1. `get('toString')` or `get('constructor')` evaluates to true and returns native functions instead of the provided fallback value.
@@ -276,7 +276,7 @@ flowchart TD
 
 ### Defect SDK-08 (P1): Heavy Heap Allocations in Procedural Web Audio Engine
 - **Severity**: P1 (Performance / V8 GC Jitter)
-- **File & Lines**: [`games/shared/nexora-sdk.js:196-202`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L196-L202), [`492-505`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L492-L505)
+- **File & Lines**: [`games/shared/nexora-sdk.js:196-202`](../../games/shared/nexora-sdk.js#L196-L202), [`492-505`](../../games/shared/nexora-sdk.js#L492-L505)
 - **Root Cause**: `playExplosion()` dynamically creates a new `AudioBuffer` and fills a `Float32Array` of up to 40,800 elements (~163 KB) on **every explosion**. In the BGM sequencer, `_scheduleStep()` allocates a new `AudioBuffer` and `Float32Array` on every 16th-note hi-hat hit (~8 times per second).
 - **Concrete Impact**: In fast-paced shooters (`cosmic-swarm`, `plasma-assault`), 10 explosions per second allocate 1.6 MB of transient typed array buffers per second. This triggers frequent V8 Young Generation (Scavenge) garbage collection passes, causing 8–15ms frame drops.
 - **Failing Scenario**: In `cosmic-swarm`, an EMP bomb destroys 15 enemies simultaneously. 15 simultaneous buffer allocations total ~2.4 MB on the V8 heap. A garbage collection pause halts the main thread, causing the canvas frame rate to drop from 60fps to 35fps.
@@ -285,7 +285,7 @@ flowchart TD
 
 ### Defect SDK-09 (P2): Canvas Context Text Cache Thrashing in `FloatingScore`
 - **Severity**: P2 (Rendering Performance / Layout Thrashing)
-- **File & Lines**: [`games/shared/nexora-sdk.js:663`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L663)
+- **File & Lines**: [`games/shared/nexora-sdk.js:663`](../../games/shared/nexora-sdk.js#L663)
 - **Root Cause**: In `FloatingScore.draw(ctx)`, the engine re-assigns `ctx.font` every frame:
   ```javascript
   ctx.font = `bold ${Math.round(this.baseSize * this.scale)}px 'Outfit', -apple-system, sans-serif`;
@@ -297,7 +297,7 @@ flowchart TD
 
 ### Defect SDK-10 (P2): Window-Level Touch Hijacking Across Non-Game UI Elements
 - **Severity**: P2 (Ergonomics / Touch Bubbling)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1088-1115`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1088-L1115), [`1181-1184`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1181-L1184)
+- **File & Lines**: [`games/shared/nexora-sdk.js:1088-1115`](../../games/shared/nexora-sdk.js#L1088-L1115), [`1181-1184`](../../games/shared/nexora-sdk.js#L1181-L1184)
 - **Root Cause**: `NexoraTouchController` binds `touchstart`, `touchmove`, `touchend` to `window` with `{ passive: true }`. It does not verify whether the touch target is the game canvas or an HTML button/modal.
 - **Concrete Impact**: Tapping an HTML button in an in-game pause menu, shop modal, or tutorial overlay spawns the virtual joystick beneath the tap point and passes directional vectors to the game underneath.
 - **Failing Scenario**: In `cyber-runner`, the player opens the "UPGRADE STATION" modal and taps "BUY SPEED". The tap registers on the HTML button, but simultaneously creates a thumbstick on `window`, causing the player character underneath to jump or slide into an obstacle.
@@ -306,7 +306,7 @@ flowchart TD
 
 ### Defect SDK-11 (P2): Global PRNG Hijacking of `Math.random`
 - **Severity**: P2 (Runtime Contamination)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1488-1490`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1488-L1490), [`1560-1565`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1560-L1565)
+- **File & Lines**: [`games/shared/nexora-sdk.js:1488-1490`](../../games/shared/nexora-sdk.js#L1488-L1490), [`1560-1565`](../../games/shared/nexora-sdk.js#L1560-L1565)
 - **Root Cause**: Whenever an explicit seed is present, the SDK permanently re-assigns `Math.random = () => this._prng()`.
 - **Concrete Impact**: Overriding `Math.random` globally corrupts any third-party script, analytics generator, UUID creator, or audio dithering algorithm that expects non-deterministic floating-point randomness.
 - **Failing Scenario**: An analytics library creates a random session ID using `Math.random()`. Because all players accessing a daily challenge share the exact same seed, every player generates the identical session token, corrupting user telemetry.
@@ -315,7 +315,7 @@ flowchart TD
 
 ### Defect SDK-12 (P3): In-Game Modal Keyboard Scroll Locking
 - **Severity**: P3 (Keyboard Accessibility)
-- **File & Lines**: [`games/shared/nexora-sdk.js:1671-1691`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1671-L1691)
+- **File & Lines**: [`games/shared/nexora-sdk.js:1671-1691`](../../games/shared/nexora-sdk.js#L1671-L1691)
 - **Root Cause**: `_initKeyboardGuard()` calls `e.preventDefault()` for all keys in `SCROLL_KEYS` (`ArrowDown`, `PageDown`, etc.) unless the target is an `INPUT`, `TEXTAREA`, or `SELECT`.
 - **Concrete Impact**: If a game renders a scrollable HTML modal (e.g. an in-game terms modal, credits list, or shop item list with `overflow-y: scroll`), users cannot scroll the content using arrow keys or PageUp/PageDown.
 - **Failing Scenario**: A player opens the rules modal in `neon-chess` and attempts to scroll through piece movements with the down arrow. The key event is trapped and prevented from scrolling the dialog.
@@ -324,7 +324,7 @@ flowchart TD
 
 ### Defect SDK-13 (P3): Triple Protocol Version Inconsistency
 - **Severity**: P3 (Documentation & Schema Integrity)
-- **File & Lines**: [`docs/sdk-protocol.md:1`](file:///c:/AntigravityProjects/NexoraLabsPortal/docs/sdk-protocol.md#L1), [`games/shared/protocol.js:6`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/protocol.js#L6), [`games/shared/nexora-sdk.js:1459`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L1459)
+- **File & Lines**: [`docs/sdk-protocol.md:1`](../sdk-protocol.md#L1), [`games/shared/protocol.js:6`](../../games/shared/protocol.js#L6), [`games/shared/nexora-sdk.js:1459`](../../games/shared/nexora-sdk.js#L1459)
 - **Root Cause**: The protocol specification states `"1.0.0"`. `protocol.js` defines `PROTOCOL_VERSION = '2.0.0'`. `nexora-sdk.js` initializes `this.version = '2.1.0'`.
 - **Concrete Impact**: Developer confusion, contract validation failures in CI, and schema drift between platform documentation and runtime execution.
 

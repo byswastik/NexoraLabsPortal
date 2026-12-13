@@ -10,9 +10,9 @@
 ## 1. Observation
 
 1. **Assigned Scope & Exclusive Ownership**:
-   - `c:\AntigravityProjects\NexoraLabsPortal\TEST_INFRA.md` (new file created)
-   - `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md` (new file created)
-   - `c:\AntigravityProjects\NexoraLabsPortal\scripts\test-game-feel.js` (new file created)
+   - `./TEST_INFRA.md` (new file created)
+   - `./TEST_READY.md` (new file created)
+   - `./scripts/test-game-feel.js` (new file created)
 2. **Verification Execution Baseline**:
    - Running `npm test` yielded 100% PASS across 1,636 checks in ~0.13s–2.5s:
      - `scripts/test-codebase.js`: 900 / 900 passed

@@ -38,6 +38,6 @@ All 6 user requirements (R1 Swarm Partitioning, R2 Game Feel Suite, R3 Procedura
 - Adversarial Stress Suite: `node scripts/test-adversarial-challenger.js` (102 checks)
 - Real Browser Suite: `npm run test:browser` (114 Playwright tests)
 - Full Audit Artifacts:
-  - `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\victory_auditor_1\handoff.md`
-  - `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1\GATE_STATUS.md`
-  - `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md`
+  - `./.agents/teamwork\victory_auditor_1\handoff.md`
+  - `./.agents/teamwork\orchestrator_1\GATE_STATUS.md`
+  - `./PROJECT.md`

@@ -52,9 +52,9 @@ await runCheck('DEF-36-02: Header.js, Sidebar.js and MobileNav.js render Arabic 
     i18n.setLocale('ar');
     const headerHtml = renderHeader('', '/');
     assert(headerHtml.includes('class="brand-logo-link" dir="ltr"'), 'Header brand wordmark must isolate dir="ltr" in RTL');
-    assert(headerHtml.includes('لوحة التحكم'), 'Header must render localized Arabic Dashboard/Home label');
-    assert(headerHtml.includes('عشوائي'), 'Header must render localized Arabic Shuffle label');
-    assert(!headerHtml.includes('>Dashboard<'), 'Arabic header must not render untranslated English Dashboard');
+    assert(headerHtml.includes('الرئيسية'), 'Header must render localized Arabic Home label');
+    assert(headerHtml.includes('مختبر AI'), 'Header must render localized Arabic AI Lab label');
+    assert(!headerHtml.includes('>Home<'), 'Arabic header must not render untranslated English Home');
 
     const sidebarHtml = renderSidebar('/');
     assert(sidebarHtml.includes('dir="ltr"'), 'Sidebar brand wordmark must isolate dir="ltr" to prevent PLAY NEXORA reversal');
@@ -63,8 +63,10 @@ await runCheck('DEF-36-02: Header.js, Sidebar.js and MobileNav.js render Arabic 
     assert(!sidebarHtml.includes('>Dashboard<'), 'Arabic sidebar must not render untranslated English Dashboard');
 
     const mobileHtml = renderMobileNav('/');
-    assert(mobileHtml.includes('الرئيسية'), 'MobileNav must render localized Arabic Home label');
-    assert(mobileHtml.includes('عشوائي'), 'MobileNav must render localized Arabic Shuffle label');
+    assert(mobileHtml.includes('آركيد'), 'MobileNav must render localized Arabic Arcade label');
+    assert(mobileHtml.includes('لاعبان'), 'MobileNav must render localized Arabic 2-Player label');
+    assert(mobileHtml.includes('اليومي'), 'MobileNav must render localized Arabic Daily label');
+    assert(mobileHtml.includes('مختبر AI'), 'MobileNav must render localized Arabic AI Lab label');
     assert(!mobileHtml.includes('>Shuffle<'), 'Arabic MobileNav must not render untranslated English Shuffle');
   } finally {
     i18n.setLocale(prev);
@@ -182,11 +184,27 @@ await runCheck('DEF-36-04: single sw.js falls back /game/<slug> to cached "/" wh
     assert.strictEqual(await gameResp.text(), 'cached:/',
       `${rel}: offline navigation to /game/<slug> must fall back to cached "/" SPA shell before /offline.html`);
 
-    // 3. Navigating offline to uncached '/ar/game/neon-drift-3d' (when /ar and game uncached) MUST serve '/offline.html', NOT English '/'
-    let uncachedRespP;
+    // 3. Offline '/ar/game/neon-drift-3d' works via precached GAMES_CACHE + '/' SPA fallback,
+    //    whereas uncached '/ar/game/uncached-slug-xyz' (when /ar and game are uncached) MUST serve '/offline.html'
+    let cachedLocaleGameP;
     listeners.fetch({
       request: {
         url: 'https://nexoraplay.com/ar/game/neon-drift-3d',
+        method: 'GET',
+        mode: 'navigate',
+        headers: { get: () => 'text/html' }
+      },
+      respondWith: (p) => { cachedLocaleGameP = p; },
+      waitUntil: () => {}
+    });
+    const cachedLocaleGameResp = await cachedLocaleGameP;
+    assert.strictEqual(await cachedLocaleGameResp.text(), 'cached:/',
+      `${rel}: offline navigation to precached /ar/game/neon-drift-3d falls back to cached "/" SPA shell`);
+
+    let uncachedRespP;
+    listeners.fetch({
+      request: {
+        url: 'https://nexoraplay.com/ar/game/uncached-slug-xyz',
         method: 'GET',
         mode: 'navigate',
         headers: { get: () => 'text/html' }

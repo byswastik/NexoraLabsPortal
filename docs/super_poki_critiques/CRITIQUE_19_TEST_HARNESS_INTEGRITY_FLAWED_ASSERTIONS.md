@@ -183,7 +183,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ### P0 Defects (Critical Test Integrity & Assertion Tautologies)
 
 #### DEF-TEST-19-01: Circular Tautological Assertions in Cross-Feature Interactions
-- **File & Lines**: [`scripts/test-e2e.js:1034-1080`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js#L1034-L1080)
+- **File & Lines**: [`scripts/test-e2e.js:1034-1080`](../../scripts/test-e2e.js#L1034-L1080)
 - **Root Cause**: Tests T3.12, T3.14, T3.15, T3.16, T3.19, and T3.20 define local literal variables inside the test block and assert that they equal themselves or each other, invoking zero application or game code.
 - **Code Citation**:
   ```javascript
@@ -208,7 +208,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-02: Fabricated Frame Stability Telemetry via `Math.sin` Padded Math
-- **File & Lines**: [`scripts/test-e2e.js:595-623`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js#L595-L623)
+- **File & Lines**: [`scripts/test-e2e.js:595-623`](../../scripts/test-e2e.js#L595-L623)
 - **Root Cause**: Test suite F20 ("60fps Frame Stability Benchmarks") does not sample requestAnimationFrame timestamps from any running game. Instead, it generates an array of numbers using a mathematical sine function: `for (let i = 0; i < 180; i++) simulatedDeltas.push(16.66 + Math.sin(i * 0.4) * 1.2);`.
 - **Code Citation**:
   ```javascript
@@ -228,7 +228,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-03: Self-Testing Mock Test Smell on Ghost API (`consumeInput`)
-- **File & Lines**: [`scripts/test-game-feel.js:627-645`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-game-feel.js#L627-L645)
+- **File & Lines**: [`scripts/test-game-feel.js:627-645`](../../scripts/test-game-feel.js#L627-L645)
 - **Root Cause**: Test T3.08 instantiates `new globalThis.NexoraJuiceEngine()` and calls methods `bufferInput('jump')`, `hasInput('jump', 150)`, `consumeInput('jump', 150)`, `startCoyote('jump', 100)`, and `consumeCoyote('jump', 100)`.
 - **Code Citation**:
   ```javascript
@@ -251,7 +251,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-04: Self-Testing Inline Function for 16:9 Aspect Containment
-- **File & Lines**: [`scripts/test-game-feel.js:675-711`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-game-feel.js#L675-L711)
+- **File & Lines**: [`scripts/test-game-feel.js:675-711`](../../scripts/test-game-feel.js#L675-L711)
 - **Root Cause**: Test T3.10 defines an internal function `compute16to9Containment(viewportW, viewportH)` on lines 675–691. It executes this local function on `(2560, 1080)`, `(390, 844)`, and `(1920, 1080)`, asserts that its own arithmetic matches 16/9, and checks `sdkSource.includes('touch-action')`.
 - **Code Citation**:
   ```javascript
@@ -270,7 +270,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-05: Permissive Mock DOM Auto-Fabrication Masks Missing DOM Elements
-- **File & Lines**: [`scripts/headless-sandbox.js:498-533`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/headless-sandbox.js#L498-L533)
+- **File & Lines**: [`scripts/headless-sandbox.js:498-533`](../../scripts/headless-sandbox.js#L498-L533)
 - **Root Cause**: `mockDocument.getElementById` and `mockDocument.querySelector` synthesize dummy elements (`createElement('div')` or `createElement('canvas')`) and register them in `elementRegistry` whenever an unknown selector is requested.
 - **Code Citation**:
   ```javascript
@@ -292,7 +292,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-06: Pseudo-Mutation Testing Anti-Pattern via Hand-Crafted Inline Lambdas
-- **File & Lines**: [`scripts/test-mutation-integrity.js:20-112`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-mutation-integrity.js#L20-L112)
+- **File & Lines**: [`scripts/test-mutation-integrity.js:20-112`](../../scripts/test-mutation-integrity.js#L20-L112)
 - **Root Cause**: The script claims to be an "Automated AST Mutation Integrity Verification Engine". However, it does not execute the test harness (`test-e2e.js`, `test-game-feel.js`, `test-codebase.js`) against the mutated code. Instead, each mutation specification contains a private, inline `testFn` written specifically to check that exact mutant.
 - **Code Citation**:
   ```javascript
@@ -312,7 +312,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ### P1 Defects (Regex Compliance Theatre & Assertion Quality Gaps)
 
 #### DEF-TEST-19-07: Superficial Regex Pattern Matching Theatre in Catalog QA Suite
-- **File & Lines**: [`scripts/test-games-qa.js:67-96`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-games-qa.js#L67-L96)
+- **File & Lines**: [`scripts/test-games-qa.js:67-96`](../../scripts/test-games-qa.js#L67-L96)
 - **Root Cause**: The QA audit evaluates 50 games exclusively by running `String.prototype.includes()` and simple regular expressions over the raw file content of `index.html`.
 - **Code Citation**:
   ```javascript
@@ -343,7 +343,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-08: Markdown Documentation Parsing Counted as E2E Feature Tests
-- **File & Lines**: [`scripts/test-e2e.js:486-506`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js#L486-L506)
+- **File & Lines**: [`scripts/test-e2e.js:486-506`](../../scripts/test-e2e.js#L486-L506)
 - **Root Cause**: Suite F15 ("Zero-KYC Multi-Network Ad Containers") verifies five "E2E features" by checking whether a markdown documentation file (`docs/monetization-guide.md`) contains specific words.
 - **Code Citation**:
   ```javascript
@@ -365,7 +365,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-09: Keyword-Presence Regex Heuristics Masquerading as Physics Audits
-- **File & Lines**: [`scripts/test-e2e.js:287-333`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js#L287-L333) and [`scripts/test-game-feel.js:227-260`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-game-feel.js#L227-L260)
+- **File & Lines**: [`scripts/test-e2e.js:287-333`](../../scripts/test-e2e.js#L287-L333) and [`scripts/test-game-feel.js:227-260`](../../scripts/test-game-feel.js#L227-L260)
 - **Root Cause**: Tests F2, F3, F4, and F5 in `test-e2e.js` claim to audit physics kinematics, road curvature, and orb collisions by checking for common variable names in static text.
 - **Code Citation**:
   ```javascript
@@ -386,7 +386,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-10: Simulated Prune Loop in Domain 2 Router Test Harness
-- **File & Lines**: [`tests/test-router-domain2.js:208-220`](file:///c:/AntigravityProjects/NexoraLabsPortal/tests/test-router-domain2.js#L208-L220)
+- **File & Lines**: [`tests/test-router-domain2.js:208-220`](../../tests/test-router-domain2.js#L208-L220)
 - **Root Cause**: Instead of calling `router._saveCurrentScroll()` or simulating route transitions that trigger LRU cache eviction, the test author wrote an explicit `while` loop inside the test file to prune `router.scrollCache`, and then asserted that the test's own loop worked.
 - **Code Citation**:
   ```javascript
@@ -409,7 +409,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-11: Invariant-Violating Touch Test in Playwright Suite
-- **File & Lines**: [`tests/games-qa.spec.js:98-121`](file:///c:/AntigravityProjects/NexoraLabsPortal/tests/games-qa.spec.js#L98-L121)
+- **File & Lines**: [`tests/games-qa.spec.js:98-121`](../../tests/games-qa.spec.js#L98-L121)
 - **Root Cause**: Test 3 dispatches a simulated `TouchEvent` to `document.getElementById('touch-thumbstick-zone') || document.body`, and expects `evt.defaultPrevented` to be `true`.
 - **Code Citation**:
   ```javascript
@@ -428,7 +428,7 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ---
 
 #### DEF-TEST-19-12: Silent Exception Swallowing During Sandbox Script Execution
-- **File & Lines**: [`scripts/test-e2e.js:1109, 1294, 1300`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js#L1109) and [`scripts/test-game-feel.js:198, 201`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-game-feel.js#L198)
+- **File & Lines**: [`scripts/test-e2e.js:1109, 1294, 1300`](../../scripts/test-e2e.js#L1109) and [`scripts/test-game-feel.js:198, 201`](../../scripts/test-game-feel.js#L198)
 - **Root Cause**: Critical initialization scripts (`nexora-sdk.js`, `matter.min.js`, and game script blocks) are wrapped in `try { ... } catch (_) {}` without logging, rethrowing, or asserting.
 - **Code Citation**:
   ```javascript
@@ -448,22 +448,22 @@ Software testing research (Van Deursen et al., Meszaros *xUnit Test Patterns*, S
 ### P2 & P3 Defects (Mock Gaps & Test Smells)
 
 #### DEF-TEST-19-13 [P2]: Malformed `querySelectorAll` in Headless Sandbox
-- **File & Lines**: [`scripts/headless-sandbox.js:533`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/headless-sandbox.js#L533)
+- **File & Lines**: [`scripts/headless-sandbox.js:533`](../../scripts/headless-sandbox.js#L533)
 - **Root Cause**: `querySelectorAll: (sel) => [mockDocument.querySelector(sel)]`.
 - **Concrete Impact**: `mockDocument.querySelector(sel)` always returns an element (auto-fabricated `div`). Therefore, `querySelectorAll` always returns an array of length 1, never an empty array `[]`. Any game logic testing `if (document.querySelectorAll('.active-bullets').length === 0)` will receive `1` and fail to execute its branch.
 
 #### DEF-TEST-19-14 [P2]: Accumulator Clamp Mutation Blindness in `nexora-engine.js`
-- **File & Lines**: [`games/shared/nexora-engine.js:309-311`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-engine.js#L309-L311) and [`scripts/test-game-feel.js:528-536`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-game-feel.js#L528-L536)
+- **File & Lines**: [`games/shared/nexora-engine.js:309-311`](../../games/shared/nexora-engine.js#L309-L311) and [`scripts/test-game-feel.js:528-536`](../../scripts/test-game-feel.js#L528-L536)
 - **Root Cause**: In `test-game-feel.js` (T3.04), the spiral-of-death test asserts `lagTicks === 12`. However, line 332 of `nexora-engine.js` already caps `stepsTaken < this.maxSubSteps` (12).
 - **Concrete Impact**: If line 309 (`if (frameDelta > this.maxAccumulator) frameDelta = this.maxAccumulator;`) is completely deleted, `lagTicks` still equals 12 because `maxSubSteps` truncates the loop. The mutation survives completely undetected.
 
 #### DEF-TEST-19-15 [P2]: Incomplete Class Whitelist in Codebase Syntax Checker
-- **File & Lines**: [`scripts/test-codebase.js:129-141`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-codebase.js#L129-L141)
+- **File & Lines**: [`scripts/test-codebase.js:129-141`](../../scripts/test-codebase.js#L129-L141)
 - **Root Cause**: `standardGlobals` whitelists arbitrary identifiers: `'AC'`, `'AudioContextClass'`, `'AudioCtxClass'`, `'Popup'`.
 - **Concrete Impact**: If a game instantiates `new AC()` or `new Popup()` without defining it, the syntax auditor considers it a valid standard global and does not fail.
 
 #### DEF-TEST-19-16 [P2]: Widespread String Scraping in Domain Tests
-- **File & Lines**: [`tests/test-domain7-touch.js:30-60`](file:///c:/AntigravityProjects/NexoraLabsPortal/tests/test-domain7-touch.js#L30-L60) and [`tests/test-domain22-offline-vault.js:8-36`](file:///c:/AntigravityProjects/NexoraLabsPortal/tests/test-domain22-offline-vault.js#L8-L36)
+- **File & Lines**: [`tests/test-domain7-touch.js:30-60`](../../tests/test-domain7-touch.js#L30-L60) and [`tests/test-domain22-offline-vault.js:8-36`](../../tests/test-domain22-offline-vault.js#L8-L36)
 - **Root Cause**: Tests read JavaScript source files as strings using `fs.readFileSync` and assert `.includes('stickPointerId')` or `.includes('ignoreSearch: true')`.
 - **Concrete Impact**: Zero runtime behavior is verified. Commented-out lines or renamed methods satisfy the test suite.
 

@@ -6,7 +6,7 @@ Create games/shared/ modular utilities (nexora-sdk.js, nexora-juice.js, nexora-a
 ## 🔒 My Identity
 - Archetype: worker
 - Roles: implementer, qa, specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m1_r1
+- Working directory: ./.agents/teamwork/teamwork_preview_worker_m1_r1
 - Original parent: e6a8f3ad-4581-4858-961c-9e810c1aa2a8
 - Milestone: M1_R1
 

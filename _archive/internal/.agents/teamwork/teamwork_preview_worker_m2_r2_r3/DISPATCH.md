@@ -1,13 +1,13 @@
 ## 2026-10-03T09:59:56Z
 You are Worker M2: Dynamic Masonry Grid, Frictionless Discovery & Cyber-Juicy Aesthetics (R2 & R3).
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2_r2_r3
-Project directory: c:/AntigravityProjects/NexoraLabsPortal
-Authoritative requirements: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md (read this FIRST before anything else, especially Follow-up 2026-10-03T09:38:00Z §R2 & §R3).
+Your working directory is: ./.agents/teamwork/teamwork_preview_worker_m2_r2_r3
+Project directory: .
+Authoritative requirements: ./.agents/teamwork/ORIGINAL_REQUEST.md (read this FIRST before anything else, especially Follow-up 2026-10-03T09:38:00Z §R2 & §R3).
 
 Prior work & survey references:
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_2/PROJECT.md
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r2_r3/survey_report.md
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r2_r3/handoff.md
+- ./.agents/teamwork/orchestrator_2/PROJECT.md
+- ./.agents/teamwork/teamwork_preview_explorer_survey_r2_r3/survey_report.md
+- ./.agents/teamwork/teamwork_preview_explorer_survey_r2_r3/handoff.md
 
 FILE WRITE OWNERSHIP:
 You EXCLUSIVELY own and may modify:

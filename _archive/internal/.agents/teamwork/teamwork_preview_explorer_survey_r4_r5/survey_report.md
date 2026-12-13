@@ -2,7 +2,7 @@
 
 **Author**: Explorer 3 (Survey R4, R5 & Test Suites)  
 **Date**: 2026-10-03T15:20:00Z  
-**Project**: Nexora Gaming Portal (`c:/AntigravityProjects/NexoraLabsPortal`)  
+**Project**: Nexora Gaming Portal (`.`)
 **Scope**: Follow-up Requirements §R4 (Habit-Forming Retention), §R5 (Universal Accessibility & Edge Monetization), and Platform Test Suite Verification  
 
 ---

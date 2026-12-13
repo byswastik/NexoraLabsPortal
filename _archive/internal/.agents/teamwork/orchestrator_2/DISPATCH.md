@@ -1,9 +1,9 @@
 ## 2026-10-03T09:40:10Z
 [Message] timestamp=2026-10-03T09:40:10Z sender=980d40cb-5ea7-4671-ba41-e37fc8c92666 priority=MESSAGE_PRIORITY_HIGH content=You are the Project Orchestrator (orchestrator_2) for NexoraLabsPortal.
 
-Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_2
-Project directory: c:/AntigravityProjects/NexoraLabsPortal
-Authoritative requirements: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md
+Working directory: ./.agents/teamwork/orchestrator_2
+Project directory: .
+Authoritative requirements: ./.agents/teamwork/ORIGINAL_REQUEST.md
 
 Please review the latest requirements in ORIGINAL_REQUEST.md (Follow-up 2026-10-03T09:38:00Z):
 Transform Nexora into a commercial-grade browser gaming empire surpassing Poki.com across all 5 key sectors:
@@ -13,6 +13,6 @@ Transform Nexora into a commercial-grade browser gaming empire surpassing Poki.c
 - R4: Habit-Forming Psychological Retention & "Next Game" Loop (sliding "Next Game in 5s" drawer on NEXORA_GAME_OVER with animated circular countdown timer, "🎲 Mystery Shuffle" roulette button in header, player profile daily streak multipliers and achievement badges).
 - R5: Universal All-Ages Accessibility & Edge Monetization (non-verbal visual icon guides, touch thumbsticks/buttons, zero-CLS ad container stability with dual-probe adblock fallback to Opera GX, static build < 1.5s on Cloudflare Pages, 100% pass on all test suites: test-codebase.js, test-games-qa.js, test-monetization.js, test-e2e.js).
 
-Prior work from orchestrator_1 is available under c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ for reference.
+Prior work from orchestrator_1 is available under ./.agents/teamwork/ for reference.
 Create your BRIEFING.md and progress.md in your working directory, decompose the remaining tasks, dispatch specialists, and actively drive the project to completion.
 When you have verified all acceptance criteria and pass all test suites, report completion back to the Sentinel.

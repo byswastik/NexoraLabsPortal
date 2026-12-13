@@ -6,7 +6,7 @@ Upgrade all 8 games in the M8 Strategy, Math & Board Puzzle Swarm to S-tier Poki
 ## 🔒 My Identity
 - Archetype: teamwork_preview_worker
 - Roles: implementer, qa, specialist
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m8_worker
+- Working directory: ./.agents/teamwork\m8_worker
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: M8: Strategy, Math & Board Puzzle Swarm
 

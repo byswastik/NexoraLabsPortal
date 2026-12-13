@@ -6,7 +6,7 @@ Upgrade all 7 Kinetic & Physics Arcade games (M5 Swarm) to S-tier Poki-grade arc
 ## 🔒 My Identity
 - Archetype: teamwork_preview_worker
 - Roles: implementer, qa, specialist
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m5_worker
+- Working directory: ./.agents/teamwork\m5_worker
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: M5 Kinetic & Physics Arcade Swarm
 

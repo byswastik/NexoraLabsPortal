@@ -987,6 +987,14 @@ export class HeadlessSandbox {
       Date,
       JSON,
       URLSearchParams,
+      AbortController: class AbortController {
+        constructor() {
+          this.signal = { aborted: false, addEventListener() {}, removeEventListener() {} };
+        }
+        abort() {
+          this.signal.aborted = true;
+        }
+      },
       parseInt,
       parseFloat,
       isNaN,

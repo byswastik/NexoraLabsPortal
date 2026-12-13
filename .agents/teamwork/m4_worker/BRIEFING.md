@@ -6,7 +6,7 @@ Upgrade all 7 M4 Speed & Racing Swarm titles to S-tier Poki-grade arcade game fe
 ## 🔒 My Identity
 - Archetype: teamwork_preview_worker
 - Roles: implementer, qa, specialist
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m4_worker
+- Working directory: ./.agents/teamwork\m4_worker
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: M4: Speed & Racing Swarm
 

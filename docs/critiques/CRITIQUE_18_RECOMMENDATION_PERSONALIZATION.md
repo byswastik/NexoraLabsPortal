@@ -83,7 +83,7 @@ Hybrid Multi-Armed Bandit + MMR Re-Ranking      Cosine-Jaccard Vector Similarity
 ### 2.2 Recommender Heuristics & Mathematical Breakdown
 
 #### The Similarity Formulation Defect
-In [`portal/utils/recommendationEngine.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L77-L95), `getRelatedGames()` computes candidate similarity via:
+In [`portal/utils/recommendationEngine.js`](../../portal/utils/recommendationEngine.js#L77-L95), `getRelatedGames()` computes candidate similarity via:
 
 $$\text{Score}(g) = 3 \cdot \sum_{t \in T_{\text{candidate}}} \mathbf{1}(t \in T_{\text{current}}) + 2 \cdot \mathbf{1}(C_{\text{candidate}} = C_{\text{current}})$$
 
@@ -105,7 +105,7 @@ This raw summation formulation suffers from three fatal mathematical flaws:
 ### 2.3 Browser Engine Dynamics & Iframe Context Boundaries
 
 #### The Canvas Tap Dismissal Breakdown (Invariant 5)
-[`portal/pages/GamePlayer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L667-L676) contains the following click listener:
+[`portal/pages/GamePlayer.js`](../../portal/pages/GamePlayer.js#L667-L676) contains the following click listener:
 
 ```javascript
 // GamePlayer.js:667-676
@@ -135,7 +135,7 @@ The only way the parent receives canvas interaction is either:
 
 ### 2.4 Concurrency & Teardown Race Conditions in `NextGameDrawer.js`
 
-In [`portal/components/NextGameDrawer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L209-L273), the navigation and destruction lifecycle is plagued by unmanaged timer handles:
+In [`portal/components/NextGameDrawer.js`](../../portal/components/NextGameDrawer.js#L209-L273), the navigation and destruction lifecycle is plagued by unmanaged timer handles:
 
 ```javascript
 // NextGameDrawer.js:209-222
@@ -208,18 +208,18 @@ destroy() {
 
 | ID | Severity | File & Exact Line Range | Flaw Description |
 | :--- | :---: | :--- | :--- |
-| **DEF-18-01** | **P0** | [`portal/components/NextGameDrawer.js:43-59`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L43-L59) | Deterministic 2-game ping-pong loop; completely bypasses `getRelatedGames()`. |
-| **DEF-18-02** | **P0** | [`portal/pages/GamePlayer.js:667-676`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L667-L676) | Canvas click auto-dismissal fails due to cross-iframe event containment. |
-| **DEF-18-03** | **P1** | [`portal/components/NextGameDrawer.js:209-250`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L209-L250) | Unmanaged `setTimeout` in `dismiss()` causes ghost router navigation after teardown. |
-| **DEF-18-04** | **P1** | [`portal/utils/recommendationEngine.js:77-95`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L77-L95) | Unnormalized tag overlap sum creates "Kitchen Sink" bias; zero IDF weighting. |
-| **DEF-18-05** | **P1** | [`portal/utils/recommendationEngine.js:11-46`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L11-L46) | Infinite affinity inflation without recency decay ($\lambda = 0$); category monoculture clumping. |
-| **DEF-18-06** | **P1** | [`portal/pages/Home.js:288-334`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/Home.js#L288-L334) | Cold-start dead zone: zero shelves rendered when recents and favorites are empty (Invariant 10). |
-| **DEF-18-07** | **P2** | [`portal/utils/recommendationEngine.js:54-67`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L54-L67) | Unused $O(N^2)$ `getTrendingGames()` simulates fake shifts via string hash (Invariant 4). |
-| **DEF-18-08** | **P2** | [`portal/components/NextGameDrawer.js:198-206`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L198-L206) | Drawer `Escape` key handler collides with `GamePlayer.js` fullscreen/cinema handlers. |
-| **DEF-18-09** | **P2** | [`portal/components/NextGameDrawer.js:143-162`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L143-L162) | Global unscoped `document.getElementById` and 20 FPS `setInterval` layout thrashing. |
-| **DEF-18-10** | **P2** | [`portal/styles/main.css:4702-4714`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css#L4702-L4714) | Missing `env(safe-area-inset-bottom)` causes action button collision with iOS home bar. |
-| **DEF-18-11** | **P3** | [`portal/components/NextGameDrawer.js:94`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L94) | Countdown circle center label hardcoded to static string `"NEXT"` without numeric seconds. |
-| **DEF-18-12** | **P3** | [`portal/utils/analytics.js:1-96`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/analytics.js#L1-L96) | Zero telemetry tracking for recommendation impressions, clicks, dismissals, or CTR. |
+| **DEF-18-01** | **P0** | [`portal/components/NextGameDrawer.js:43-59`](../../portal/components/NextGameDrawer.js#L43-L59) | Deterministic 2-game ping-pong loop; completely bypasses `getRelatedGames()`. |
+| **DEF-18-02** | **P0** | [`portal/pages/GamePlayer.js:667-676`](../../portal/pages/GamePlayer.js#L667-L676) | Canvas click auto-dismissal fails due to cross-iframe event containment. |
+| **DEF-18-03** | **P1** | [`portal/components/NextGameDrawer.js:209-250`](../../portal/components/NextGameDrawer.js#L209-L250) | Unmanaged `setTimeout` in `dismiss()` causes ghost router navigation after teardown. |
+| **DEF-18-04** | **P1** | [`portal/utils/recommendationEngine.js:77-95`](../../portal/utils/recommendationEngine.js#L77-L95) | Unnormalized tag overlap sum creates "Kitchen Sink" bias; zero IDF weighting. |
+| **DEF-18-05** | **P1** | [`portal/utils/recommendationEngine.js:11-46`](../../portal/utils/recommendationEngine.js#L11-L46) | Infinite affinity inflation without recency decay ($\lambda = 0$); category monoculture clumping. |
+| **DEF-18-06** | **P1** | [`portal/pages/Home.js:288-334`](../../portal/pages/Home.js#L288-L334) | Cold-start dead zone: zero shelves rendered when recents and favorites are empty (Invariant 10). |
+| **DEF-18-07** | **P2** | [`portal/utils/recommendationEngine.js:54-67`](../../portal/utils/recommendationEngine.js#L54-L67) | Unused $O(N^2)$ `getTrendingGames()` simulates fake shifts via string hash (Invariant 4). |
+| **DEF-18-08** | **P2** | [`portal/components/NextGameDrawer.js:198-206`](../../portal/components/NextGameDrawer.js#L198-L206) | Drawer `Escape` key handler collides with `GamePlayer.js` fullscreen/cinema handlers. |
+| **DEF-18-09** | **P2** | [`portal/components/NextGameDrawer.js:143-162`](../../portal/components/NextGameDrawer.js#L143-L162) | Global unscoped `document.getElementById` and 20 FPS `setInterval` layout thrashing. |
+| **DEF-18-10** | **P2** | [`portal/styles/main.css:4702-4714`](../../portal/styles/main.css#L4702-L4714) | Missing `env(safe-area-inset-bottom)` causes action button collision with iOS home bar. |
+| **DEF-18-11** | **P3** | [`portal/components/NextGameDrawer.js:94`](../../portal/components/NextGameDrawer.js#L94) | Countdown circle center label hardcoded to static string `"NEXT"` without numeric seconds. |
+| **DEF-18-12** | **P3** | [`portal/utils/analytics.js:1-96`](../../portal/utils/analytics.js#L1-L96) | Zero telemetry tracking for recommendation impressions, clicks, dismissals, or CTR. |
 
 ---
 
@@ -227,7 +227,7 @@ destroy() {
 
 #### DEF-18-01: Deterministic 2-Game Recommendation Loop & Bypassed Similarity Engine
 - **Severity**: **P0 (Critical Architecture / Player UX)**
-- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:43-59`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L43-L59)
+- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:43-59`](../../portal/components/NextGameDrawer.js#L43-L59)
 - **Root Cause**:
   ```javascript
   // NextGameDrawer.js:48-55
@@ -243,7 +243,7 @@ destroy() {
 
 #### DEF-18-02: Broken Canvas Tap Auto-Dismissal Due to Cross-Iframe Event Containment
 - **Severity**: **P0 (Invariant Violation / Critical Player Retention)**
-- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:667-676`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L667-L676)
+- **Exact File & Line Range**: [`portal/pages/GamePlayer.js:667-676`](../../portal/pages/GamePlayer.js#L667-L676)
 - **Root Cause**:
   ```javascript
   // GamePlayer.js:667-676
@@ -266,7 +266,7 @@ destroy() {
 
 #### DEF-18-03: Unmanaged `setTimeout` in `dismiss()` Leading to Ghost Router Navigation
 - **Severity**: **P1 (High Severity Concurrency Defect)**
-- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:209-250`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L209-L250), [`portal/components/NextGameDrawer.js:259-273`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L259-L273)
+- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:209-250`](../../portal/components/NextGameDrawer.js#L209-L250), [`portal/components/NextGameDrawer.js:259-273`](../../portal/components/NextGameDrawer.js#L259-L273)
 - **Root Cause**:
   `navigate()` calls `this.dismiss(callback)`. Inside `dismiss()`:
   ```javascript
@@ -286,7 +286,7 @@ destroy() {
 
 #### DEF-18-04: Unnormalized Tag Overlap Metric ("Kitchen Sink" Tag Inflation Bias)
 - **Severity**: **P1 (Recommender Quality Defect)**
-- **Exact File & Line Range**: [`portal/utils/recommendationEngine.js:77-95`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L77-L95)
+- **Exact File & Line Range**: [`portal/utils/recommendationEngine.js:77-95`](../../portal/utils/recommendationEngine.js#L77-L95)
 - **Root Cause**:
   ```javascript
   // recommendationEngine.js:84-90
@@ -305,7 +305,7 @@ destroy() {
 
 #### DEF-18-05: Infinite Affinity Inflation Without Recency Decay & Category Monoculture
 - **Severity**: **P1 (Algorithmic / Retention Defect)**
-- **Exact File & Line Range**: [`portal/utils/recommendationEngine.js:11-46`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L11-L46)
+- **Exact File & Line Range**: [`portal/utils/recommendationEngine.js:11-46`](../../portal/utils/recommendationEngine.js#L11-L46)
 - **Root Cause**:
   ```javascript
   // recommendationEngine.js:17
@@ -329,7 +329,7 @@ destroy() {
 
 #### DEF-18-06: Cold-Start Dead Zone (Zero Shelves on Clean Landing)
 - **Severity**: **P1 (Invariant Violation / Visual Quality)**
-- **Exact File & Line Range**: [`portal/pages/Home.js:288-334`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/Home.js#L288-L334)
+- **Exact File & Line Range**: [`portal/pages/Home.js:288-334`](../../portal/pages/Home.js#L288-L334)
 - **Root Cause**:
   ```javascript
   // Home.js:288
@@ -343,7 +343,7 @@ destroy() {
 
 #### DEF-18-07: Unused $O(N^2)$ `getTrendingGames()` Simulating Fake Shifts Via String Hash
 - **Severity**: **P2 (Code Quality / Invariant Violation)**
-- **Exact File & Line Range**: [`portal/utils/recommendationEngine.js:54-67`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L54-L67)
+- **Exact File & Line Range**: [`portal/utils/recommendationEngine.js:54-67`](../../portal/utils/recommendationEngine.js#L54-L67)
 - **Root Cause**:
   ```javascript
   // recommendationEngine.js:58-65
@@ -364,7 +364,7 @@ destroy() {
 
 #### DEF-18-08: Keyboard `Escape` Collision Between Drawer and Viewport Modes
 - **Severity**: **P2 (Ergonomic / UX Bug)**
-- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:198-206`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L198-L206), [`portal/pages/GamePlayer.js:642-654`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L642-L654)
+- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:198-206`](../../portal/components/NextGameDrawer.js#L198-L206), [`portal/pages/GamePlayer.js:642-654`](../../portal/pages/GamePlayer.js#L642-L654)
 - **Root Cause**:
   `NextGameDrawer` registers a `keydown` listener on `window` for `Escape` to dismiss the drawer. Concurrently, `GamePlayer.js` registers a `keydown` listener on `document` for `Escape` to exit Fullscreen, Cinema Lights-Out, and Pseudo-Fullscreen modes.
   `NextGameDrawer` fails to call `e.stopImmediatePropagation()`.
@@ -375,7 +375,7 @@ destroy() {
 
 #### DEF-18-09: Global Unscoped DOM Queries & 20 FPS `setInterval` Layout Thrashing
 - **Severity**: **P2 (Performance / DOM Hygiene)**
-- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:143-162`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L143-L162), [`portal/components/NextGameDrawer.js:172-174`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L172-L174)
+- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:143-162`](../../portal/components/NextGameDrawer.js#L143-L162), [`portal/components/NextGameDrawer.js:172-174`](../../portal/components/NextGameDrawer.js#L172-L174)
 - **Root Cause**:
   `NextGameDrawer` uses `document.getElementById('drawer-timer-circle')`, `document.getElementById('drawer-play-now-btn')`, etc. If multiple drawers or teardowns occur, queries hit detached or wrong elements.
   Furthermore, `startAutoHideTimer()` runs `setInterval(..., 50)`, waking the main thread 20 times per second to mutate `circle.style.strokeDashoffset`, causing micro-stutters.
@@ -385,7 +385,7 @@ destroy() {
 
 #### DEF-18-10: Missing `env(safe-area-inset-bottom)` Causes iOS Home Bar Collision
 - **Severity**: **P2 (Mobile Ergonomics)**
-- **Exact File & Line Range**: [`portal/styles/main.css:4702-4714`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css#L4702-L4714)
+- **Exact File & Line Range**: [`portal/styles/main.css:4702-4714`](../../portal/styles/main.css#L4702-L4714)
 - **Root Cause**:
   `.next-game-drawer-dock` uses fixed padding: `padding: 0 16px 16px;`. Modern iOS devices require `padding-bottom: max(16px, env(safe-area-inset-bottom));` to clear the system home swipe indicator.
 - **Concrete Impact**: The "KEEP PLAYING" and "TRY THIS GAME" buttons sit directly beneath the iOS home indicator bar. Attempting to tap the buttons frequently triggers the iOS app switcher or minimizes the browser.
@@ -394,7 +394,7 @@ destroy() {
 
 #### DEF-18-11: Countdown Circle Center Label Hardcoded to Static String `"NEXT"`
 - **Severity**: **P3 (UI Polish / Visual Clarity)**
-- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:94`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L94), [`portal/components/NextGameDrawer.js:140-169`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L140-L169)
+- **Exact File & Line Range**: [`portal/components/NextGameDrawer.js:94`](../../portal/components/NextGameDrawer.js#L94), [`portal/components/NextGameDrawer.js:140-169`](../../portal/components/NextGameDrawer.js#L140-L169)
 - **Root Cause**:
   The SVG countdown label is rendered as `<span class="countdown-number-label" id="drawer-timer-sec">NEXT</span>`. The timer function `startAutoHideTimer()` never updates the text content to reflect the remaining seconds (`8s`, `7s`, ...).
 - **Concrete Impact**: Players see a circle depleting with static text `"NEXT"`, providing zero numeric indication of how much time remains before auto-dismissal.
@@ -403,7 +403,7 @@ destroy() {
 
 #### DEF-18-12: Zero Telemetry Tracking for Recommendation Funnel
 - **Severity**: **P3 (Observability / Analytics)**
-- **Exact File & Line Range**: [`portal/utils/analytics.js:1-96`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/analytics.js#L1-L96), [`portal/components/NextGameDrawer.js:176-196`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L176-L196)
+- **Exact File & Line Range**: [`portal/utils/analytics.js:1-96`](../../portal/utils/analytics.js#L1-L96), [`portal/components/NextGameDrawer.js:176-196`](../../portal/components/NextGameDrawer.js#L176-L196)
 - **Root Cause**:
   Neither `NextGameDrawer` nor `recommendationEngine.js` integrates with `analytics.js`. There are no events for `recommendation_impression`, `recommendation_click`, `drawer_dismiss_auto`, or `drawer_dismiss_manual`.
 - **Concrete Impact**: Platform architects cannot measure recommendation conversion, click-through rate (CTR), or optimal auto-dismiss timing.

@@ -679,6 +679,6 @@ Strategy and puzzle games are prime candidates for school Chromebooks and airpla
 
 ### Audit Sign-Off
 **Report Author:** Principal Systems Architect & Senior Browser Engine Specialist  
-**Workspace:** `c:\AntigravityProjects\NexoraLabsPortal`  
+**Workspace:** `.`
 **Target Output Artifact:** `docs/critiques/CRITIQUE_14_GAMES_STRATEGY_BOARD.md`  
 **Readiness Status:** Remediation diffs prepared. Proceed with implementation of P0/P1 fixes.

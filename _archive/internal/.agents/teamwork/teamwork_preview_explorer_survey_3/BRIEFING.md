@@ -6,7 +6,7 @@ Survey monetization architecture (ad zones, CSP, adblock detection, affiliate co
 ## 🔒 My Identity
 - Archetype: explorer
 - Roles: Monetization & Test Suite Specialist
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_3/
+- Working directory: ./.agents/teamwork/teamwork_preview_explorer_survey_3/
 - Original parent: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Milestone: Survey & Investigation
 

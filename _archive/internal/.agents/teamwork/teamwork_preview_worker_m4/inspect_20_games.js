@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const gamesDir = 'c:/AntigravityProjects/NexoraLabsPortal/games/active';
+const gamesDir = './games/active';
 const missing20 = [
   'cyber-drifter-2099', 'cyber-rogue',
   'drive-protocol',     'dual-circuit',

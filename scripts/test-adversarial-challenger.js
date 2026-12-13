@@ -253,6 +253,14 @@ function createHostileSandbox(options = {}) {
     },
     AudioContext: MockAudioContext,
     webkitAudioContext: MockAudioContext,
+    AbortController: class AbortController {
+      constructor() {
+        this.signal = { aborted: false, addEventListener() {}, removeEventListener() {} };
+      }
+      abort() {
+        this.signal.aborted = true;
+      }
+    },
     addEventListener: (type, handler) => {
       if (!listeners.has(type)) listeners.set(type, new Set());
       listeners.get(type).add(handler);

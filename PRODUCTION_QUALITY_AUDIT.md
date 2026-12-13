@@ -1,7 +1,7 @@
 # NEXORAPLAY: PRODUCTION QUALITY, VISUAL POLISH & POKI PARITY AUDIT
 
 **Auditor**: Argon (Principal Software Architect & Lead Product Designer)  
-**Target Workspace**: `c:\AntigravityProjects\NexoraLabsPortal`  
+**Target Workspace**: `.`
 **Audit Basis**: Live source-code forensics (`portal/styles/main.css`, `portal/pages/*`, `portal/components/*`, `portal/utils/*`, `scripts/generate-thumbnails.js`) + visual inspection of all 13 real-browser Playwright PNG screenshots (`visual-audit-results/01-homepage-neon-cyan.png` through `13-platform-info-about.png`).
 
 ---

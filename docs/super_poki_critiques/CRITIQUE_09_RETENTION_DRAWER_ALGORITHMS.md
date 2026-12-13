@@ -40,12 +40,12 @@ The audit revealed an alarming reality: **Previous claims of algorithmic sophist
 ```
 
 #### Top Empirical Discoveries:
-1. **The Fraudulent "Softmax $T=0.35$" Implementation**: In [`portal/components/NextGameDrawer.js:82-92`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L82-L92), the codebase comments claim: `// Temperature-controlled softmax sampling over candidates (T=0.35)`. In reality, the code executes `weights = candidates.map((_, i) => Math.exp(-i / 0.8))`. It completely discards the actual game similarity scores! It computes a static geometric decay over array indices ($i \in [0, 7]$). This formula assigns $71.4\%$ selection probability to Candidate 0 and $20.4\%$ to Candidate 1, regardless of whether Candidate 1's similarity is $0.99$ or $0.02$. The temperature parameter $T=0.35$ is non-existent in the math.
-2. **The 15 Two-Cycle Ping-Pong Traps Persist (60% Catalog Lockout)**: In [`portal/components/NextGameDrawer.js:59-71`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L59-L71), deduplication relies on `sessionStorage['nexora_session_played_games']`. However, this storage key is **ONLY written when the user explicitly clicks the "Play Next Game" button** (line 344). If a user arrives via Home, search, the side-rail, related cards, or direct URL, `nexora_session_played_games` is empty. Furthermore, if a user dies, re-plays the current game, and dies again, deduplication is never updated. Line 69 also contains a fatal condition: `if (unplayed.length >= 2) candidates = unplayed;`—if there is only 1 unplayed candidate in the top 8, the condition evaluates to `false` and the system recommends an already-played game anyway. Exactly 30 games (60% of the platform) remain locked in symmetrical $A \leftrightarrow B$ ping-pong cycles.
+1. **The Fraudulent "Softmax $T=0.35$" Implementation**: In [`portal/components/NextGameDrawer.js:82-92`](../../portal/components/NextGameDrawer.js#L82-L92), the codebase comments claim: `// Temperature-controlled softmax sampling over candidates (T=0.35)`. In reality, the code executes `weights = candidates.map((_, i) => Math.exp(-i / 0.8))`. It completely discards the actual game similarity scores! It computes a static geometric decay over array indices ($i \in [0, 7]$). This formula assigns $71.4\%$ selection probability to Candidate 0 and $20.4\%$ to Candidate 1, regardless of whether Candidate 1's similarity is $0.99$ or $0.02$. The temperature parameter $T=0.35$ is non-existent in the math.
+2. **The 15 Two-Cycle Ping-Pong Traps Persist (60% Catalog Lockout)**: In [`portal/components/NextGameDrawer.js:59-71`](../../portal/components/NextGameDrawer.js#L59-L71), deduplication relies on `sessionStorage['nexora_session_played_games']`. However, this storage key is **ONLY written when the user explicitly clicks the "Play Next Game" button** (line 344). If a user arrives via Home, search, the side-rail, related cards, or direct URL, `nexora_session_played_games` is empty. Furthermore, if a user dies, re-plays the current game, and dies again, deduplication is never updated. Line 69 also contains a fatal condition: `if (unplayed.length >= 2) candidates = unplayed;`—if there is only 1 unplayed candidate in the top 8, the condition evaluates to `false` and the system recommends an already-played game anyway. Exactly 30 games (60% of the platform) remain locked in symmetrical $A \leftrightarrow B$ ping-pong cycles.
 3. **18 Orphan Titles (36% Catalog Invisibility)**: Because `RecommendationEngine.getRelatedGames()` awards a massive $+0.35$ category bonus that dwarfs tag similarity, 18 fully playable titles (including flagships `cyber-runner`, `cyber-drifter-2099`, `neon-drift-3d`, `plasma-assault`, `void-ping`, and `tower-defense-neon`) have an in-degree of 0 in the top recommendation graph. They are never recommended from any game in the catalog.
-4. **Accessibility Dead End & False Modal Isolation (`aria-modal="true"`)**: In [`portal/components/NextGameDrawer.js:120-122`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L120-L122), the container declares `role="dialog"` and `aria-modal="true"`. However, in `GamePlayer.js`, the drawer is instantiated with zero options, so `options.autoFocus` is falsy. Focus is NOT moved inside the drawer, but screen readers are instructed that the entire background (including the active game) is inert! Screen reader users are locked in an accessibility dead zone. Furthermore, `this.escapeHandler` is declared as `null` and cleaned up, but **NEVER attached to any event listener**, rendering the `Escape` key completely inoperative.
-5. **Trending Shelf Annihilation on Cold Start**: In [`portal/pages/Home.js:286-295, 716-744`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/Home.js#L286-L295), Shelf 1 dynamically toggles between `recentGames` and `trendingGames`. On cold start, `RecommendationEngine.getTrendingGames()` assigns `score = (games.length - idx) * 0.5`, which simply slices the first 6 games of `GAMES_DATABASE` in static array order. The moment a user plays a single game, `hasRecents` flips to `true`, and the trending shelf is **permanently destroyed from the page**, cutting off catalog discovery for all returning players.
-6. **Universal Deceptive "★ 4.8" Star Rating Theatre**: In [`portal/components/GameCard.js:65, 140`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/GameCard.js#L65-L140), code reads `const rating = game.rating ? Number(game.rating).toFixed(1) : '4.8';`. Exactly 0 out of 50 games in `GAMES_DATABASE` define a `rating` field. Every game card on the platform renders a fraudulent yellow star with "4.8", directly violating GEMINI.md Invariant 4 ("Zero Deceptive UI Theatre").
+4. **Accessibility Dead End & False Modal Isolation (`aria-modal="true"`)**: In [`portal/components/NextGameDrawer.js:120-122`](../../portal/components/NextGameDrawer.js#L120-L122), the container declares `role="dialog"` and `aria-modal="true"`. However, in `GamePlayer.js`, the drawer is instantiated with zero options, so `options.autoFocus` is falsy. Focus is NOT moved inside the drawer, but screen readers are instructed that the entire background (including the active game) is inert! Screen reader users are locked in an accessibility dead zone. Furthermore, `this.escapeHandler` is declared as `null` and cleaned up, but **NEVER attached to any event listener**, rendering the `Escape` key completely inoperative.
+5. **Trending Shelf Annihilation on Cold Start**: In [`portal/pages/Home.js:286-295, 716-744`](../../portal/pages/Home.js#L286-L295), Shelf 1 dynamically toggles between `recentGames` and `trendingGames`. On cold start, `RecommendationEngine.getTrendingGames()` assigns `score = (games.length - idx) * 0.5`, which simply slices the first 6 games of `GAMES_DATABASE` in static array order. The moment a user plays a single game, `hasRecents` flips to `true`, and the trending shelf is **permanently destroyed from the page**, cutting off catalog discovery for all returning players.
+6. **Universal Deceptive "★ 4.8" Star Rating Theatre**: In [`portal/components/GameCard.js:65, 140`](../../portal/components/GameCard.js#L65-L140), code reads `const rating = game.rating ? Number(game.rating).toFixed(1) : '4.8';`. Exactly 0 out of 50 games in `GAMES_DATABASE` define a `rating` field. Every game card on the platform renders a fraudulent yellow star with "4.8", directly violating GEMINI.md Invariant 4 ("Zero Deceptive UI Theatre").
 7. **Write-Only Telemetry & Dead Egress Feedback Loop**: Drawer impressions and clicks tracked via `analytics.track()` default to `isOperational = false`. When users do not consent, events are dropped silently. When they do consent, events are POSTed to `/api/telemetry`, which returns a 404/network error on this static client portal. The events are saved to an offline queue in `localStorage`, but `RecommendationEngine` never reads them. There is zero calculation of click-through rates (CTR) or transition updating. The recommender is 100% open-loop.
 
 ---
@@ -109,7 +109,7 @@ flowchart TD
 
 The Wave 1 critique and master index claimed the implementation of **Softmax Temperature Sampling ($T = 0.35$)**. Let us analyze what was actually written in production:
 
-#### The Production Code ([`portal/components/NextGameDrawer.js:82-92`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L82-L92)):
+#### The Production Code ([`portal/components/NextGameDrawer.js:82-92`](../../portal/components/NextGameDrawer.js#L82-L92)):
 ```javascript
 // Temperature-controlled softmax sampling over candidates (T=0.35)
 if (candidates.length > 0) {
@@ -131,7 +131,7 @@ $$P(k) = \frac{\exp\left(\frac{s_k}{\tau}\right)}{\sum_{j=1}^K \exp\left(\frac{s
 
 Notice what `NextGameDrawer.js` did:
 1. **Utility/Similarity Scores Completely Missing**: The function uses `(_, i) => Math.exp(-i / 0.8)`. The input is $i \in \{0, 1, 2, \dots, 7\}$ (the integer array slot), **NOT $s_k$**!
-2. **Similarity Discarded Upstream**: In [`portal/utils/recommendationEngine.js:244`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L244), `getRelatedGames()` computes scores, sorts by score, and then executes:
+2. **Similarity Discarded Upstream**: In [`portal/utils/recommendationEngine.js:244`](../../portal/utils/recommendationEngine.js#L244), `getRelatedGames()` computes scores, sorts by score, and then executes:
    ```javascript
    return scored.slice(0, limit).map(s => s.game)...
    ```
@@ -209,7 +209,7 @@ Simulating `selectNextGame()` across all 50 games in `GAMES_DATABASE` reveals:
 
 ### 2.4 Cold-Start Breakdown & Shelf Annihilation
 
-In [`portal/pages/Home.js:286-295, 716-744`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/Home.js#L286-L295):
+In [`portal/pages/Home.js:286-295, 716-744`](../../portal/pages/Home.js#L286-L295):
 
 ```javascript
 // Cold start shelf rendering in Home.js
@@ -239,7 +239,7 @@ const recentMarkup = (hasRecents ? recentGames : trendingGames).map(...)
 ### 2.5 Lifecycle, Focus Hijacking & Accessibility Trap
 
 #### The Accessibility Black Hole:
-In [`portal/components/NextGameDrawer.js:120-122`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L120-L122):
+In [`portal/components/NextGameDrawer.js:120-122`](../../portal/components/NextGameDrawer.js#L120-L122):
 ```javascript
 this.element.setAttribute('role', 'dialog');
 this.element.setAttribute('aria-modal', 'true');
@@ -292,7 +292,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ## 3. Granular Defects, Mathematical Flaws & UX Anti-Patterns
 
 ### DEF-09-01 [P0] — Fraudulent "Softmax T=0.35" Implementation Discards Similarity Scores
-- **File & Line Range**: [`portal/components/NextGameDrawer.js:82-92`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L82-L92) & [`portal/utils/recommendationEngine.js:239-244`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L239-L244)
+- **File & Line Range**: [`portal/components/NextGameDrawer.js:82-92`](../../portal/components/NextGameDrawer.js#L82-L92) & [`portal/utils/recommendationEngine.js:239-244`](../../portal/utils/recommendationEngine.js#L239-L244)
 - **Root Cause**: The comment claims `Temperature-controlled softmax sampling over candidates (T=0.35)`. The code actually executes `weights = candidates.map((_, i) => Math.exp(-i / 0.8))`. This is a rank-decay geometric progression over array indices, completely ignoring real similarity scores. Furthermore, `RecommendationEngine.getRelatedGames()` strips similarity scores before returning (`.map(s => s.game)`).
 - **Concrete Impact**: Candidate 0 receives 71.4% probability and Candidate 1 receives 20.4%, creating an uncalibrated popularity echo-chamber that allocates 91.8% of all impressions to the top 2 slots.
 - **Failing Scenario**: A player completes a game of `neon-chess`. The candidates returned are `grid-connect-4` (similarity 0.82) and `hex-defense` (similarity 0.81). `grid-connect-4` is sampled 71.4% of the time despite `hex-defense` having virtually identical similarity.
@@ -300,7 +300,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-02 [P0] — Deduplication Failure Re-engages Closed 2-Cycle Ping-Pong Loops
-- **File & Line Range**: [`portal/components/NextGameDrawer.js:59-71, 340-346`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L59-L71), [`portal/pages/GamePlayer.js:667-679`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L667-L679)
+- **File & Line Range**: [`portal/components/NextGameDrawer.js:59-71, 340-346`](../../portal/components/NextGameDrawer.js#L59-L71), [`portal/pages/GamePlayer.js:667-679`](../../portal/pages/GamePlayer.js#L667-L679)
 - **Root Cause**: Deduplication reads `sessionStorage['nexora_session_played_games']`, which is only updated if the user clicks `#drawer-play-now-btn`. Replaying a game, navigating from Home, or using the side-rail leaves this array empty. Additionally, line 69 specifies `if (unplayed.length >= 2) candidates = unplayed;`. If only 1 unplayed candidate exists, the filter is discarded and already-played games are recommended.
 - **Concrete Impact**: 15 closed 2-cycle loops (30 games, 60% of catalog) perpetually lock players into alternating between 2 titles. 18 titles remain orphaned with zero in-degree.
 - **Failing Scenario**: Player starts on `neon-chess`, dies, and dismisses drawer. Replays `neon-chess` and dies again. Drawer checks `sessionStorage`, finds empty array, and recommends `grid-connect-4` again. Player clicks `grid-connect-4`, dies in `grid-connect-4`, and the drawer immediately recommends `neon-chess`.
@@ -308,7 +308,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-03 [P0] — Cold-Start Shelf Annihilation & Deterministic Ordering
-- **File & Line Range**: [`portal/pages/Home.js:286-295, 716-744`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/Home.js#L286-L295), [`portal/utils/recommendationEngine.js:271-295`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L271-L295)
+- **File & Line Range**: [`portal/pages/Home.js:286-295, 716-744`](../../portal/pages/Home.js#L286-L295), [`portal/utils/recommendationEngine.js:271-295`](../../portal/utils/recommendationEngine.js#L271-L295)
 - **Root Cause**: On a fresh client, `RecommendationEngine.getTrendingGames()` assigns `score = (games.length - idx) * 0.5`, returning the exact static array order of `GAMES_DATABASE`. Furthermore, in `Home.js`, `recentMarkup = (hasRecents ? recentGames : trendingGames)` conditionally destroys the trending shelf as soon as a single game is recorded in `recentGames`.
 - **Concrete Impact**: Returning users lose all access to trending recommendations on Home, replaced by a single sparse card.
 - **Failing Scenario**: First-time user opens NexoraPlay Home $\rightarrow$ sees first 6 games of `GAMES_DATABASE` as "Trending". Plays 1 round of `cosmic-swarm` $\rightarrow$ navigates back to Home. The "Trending" shelf is permanently gone, replaced by a lonely 1-item "JUMP BACK IN" row.
@@ -316,7 +316,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-04 [P0] — Screen Reader Isolation via Unfocused `aria-modal="true"`
-- **File & Line Range**: [`portal/components/NextGameDrawer.js:120-122, 262-279`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L120-L122)
+- **File & Line Range**: [`portal/components/NextGameDrawer.js:120-122, 262-279`](../../portal/components/NextGameDrawer.js#L120-L122)
 - **Root Cause**: The drawer element sets `role="dialog"` and `aria-modal="true"`. However, because `GamePlayer.js` does not pass `options.autoFocus: true`, focus is not shifted into the drawer. The browser accessibility tree isolates the entire document outside the dialog as inert while focus remains stranded outside. Furthermore, `this.escapeHandler` is declared as `null` and never attached.
 - **Concrete Impact**: WCAG 2.1 AA failure. Assistive technology users cannot interact with the game canvas or dismiss the drawer.
 - **Failing Scenario**: Visually impaired user playing with a screen reader dies in a game. `NextGameDrawer` renders. The screen reader announces the dialog but cannot focus any controls. Pressing `Escape` does nothing. The user is trapped.
@@ -324,7 +324,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-05 [P1] — Category Bonus Dominates Tag Jaccard Similarity by Over $3\times$
-- **File & Line Range**: [`portal/utils/recommendationEngine.js:216-240`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L216-L240)
+- **File & Line Range**: [`portal/utils/recommendationEngine.js:216-240`](../../portal/utils/recommendationEngine.js#L216-L240)
 - **Root Cause**: `score = (jaccard * 0.65) + catBonus - recencyPenalty`. For casual games with 3 tags, weighted Jaccard is typically $0.15$ to $0.25$, yielding an effective tag score of $0.098$ to $0.162$. The static category bonus `catBonus = 0.35` is larger than the tag score by over $200\%$.
 - **Concrete Impact**: Distorts content-based matching; cross-category titles that share rare, high-IDF tags (e.g., `glitch-typing` in arcade and `word-block` in puzzle) can never recommend each other.
 - **Failing Scenario**: User finishes `glitch-typing` (word game). Rather than recommending `word-block` (the platform's only other word game), the engine recommends `neon-snake` simply because both share the coarse category `'arcade'`.
@@ -332,7 +332,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-06 [P1] — Write-Only Telemetry Pipeline and Dead Egress Target
-- **File & Line Range**: [`portal/components/NextGameDrawer.js:183-186, 237-240, 252`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L183-L186), [`portal/utils/analytics.js:121-127, 196-205`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/analytics.js#L121-L127)
+- **File & Line Range**: [`portal/components/NextGameDrawer.js:183-186, 237-240, 252`](../../portal/components/NextGameDrawer.js#L183-L186), [`portal/utils/analytics.js:121-127, 196-205`](../../portal/utils/analytics.js#L121-L127)
 - **Root Cause**: Drawer impressions and clicks default to `isOperational = false`, dropping events for users without explicit cookie consent. When consent exists, events are POSTed to `/api/telemetry` which 404s on static hosting. `RecommendationEngine` never reads the offline queue or tracks CTR.
 - **Concrete Impact**: Zero reinforcement learning or Bayesian parameter updating; platform conversion metrics remain unmonitored.
 - **Failing Scenario**: 1,000 players dismiss the recommendation for `neon-racer` on `cyber-drift`. The engine never updates its weights and continues surfacing `neon-racer` with 71.4% probability.
@@ -340,7 +340,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-07 [P1] — Unchecked Countdown Timer Ticking During Hover Causing Click Misfires
-- **File & Line Range**: [`portal/components/NextGameDrawer.js:189-225`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L189-L225)
+- **File & Line Range**: [`portal/components/NextGameDrawer.js:189-225`](../../portal/components/NextGameDrawer.js#L189-L225)
 - **Root Cause**: `startAutoHideTimer()` runs an unrestricted `requestAnimationFrame` loop without `pointerenter` or `pointerleave` listeners. The timer continues running even when the user is actively hovering over drawer action buttons.
 - **Concrete Impact**: Causes abrupt layout shifts and misclicks when the drawer auto-dismisses under an active cursor.
 - **Failing Scenario**: Player hovers mouse over "▶ Play Next Game" at 7.8 seconds into the 8-second countdown. As they click at 8.01s, `dismiss()` executes, the drawer slides out, and the click hits the underlying canvas.
@@ -348,7 +348,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-08 [P1] — Unreachable Recency Penalty Branch (`recentIndex === 0`)
-- **File & Line Range**: [`portal/utils/recommendationEngine.js:206, 235-236`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L206)
+- **File & Line Range**: [`portal/utils/recommendationEngine.js:206, 235-236`](../../portal/utils/recommendationEngine.js#L206)
 - **Root Cause**: `candidates` strictly excludes `currentId`. In `GamePlayer.js:671`, `recentGames.unshift(this.game.id)` ensures that `recentIds[0]` is always `currentId`. Therefore, for all items in `candidates`, `recentIndex === 0` is mathematically impossible. For all other played games, a flat penalty of `0.3` is applied without continuous time decay.
 - **Concrete Impact**: Dead code branch; inability to distinguish games played 1 minute ago from games played 7 days ago.
 - **Failing Scenario**: Player played Game X 30 seconds ago and Game Y 4 days ago. Both receive an identical `0.3` penalty.
@@ -356,7 +356,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-09 [P2] — Unstyled Side-Rail on Viewports < 1280px & Duplicate DOM Cards
-- **File & Line Range**: [`portal/pages/GamePlayer.js:187-190, 416-425`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L187-L190), [`portal/styles/main.css:4828-4872`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css#L4828-L4872)
+- **File & Line Range**: [`portal/pages/GamePlayer.js:187-190, 416-425`](../../portal/pages/GamePlayer.js#L187-L190), [`portal/styles/main.css:4828-4872`](../../portal/styles/main.css#L4828-L4872)
 - **Root Cause**: CSS for `.player-side-rail` is wrapped inside `@media (min-width: 1280px)` without a base fallback. Below 1280px, it defaults to `display: block`, dropping down below the player. Furthermore, `sideRailGames` simply duplicates the first 4 cards of `relatedGames`.
 - **Concrete Impact**: Broken responsive layout on tablets and laptops; duplicate card elements rendered in the DOM.
 - **Failing Scenario**: User on a 13" laptop (1280x800 with Windows 125% scaling = 1024px effective) sees the 4 side-rail cards stacked awkwardly below the iframe, immediately followed by the exact same 4 cards in the related carousel.
@@ -364,7 +364,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-10 [P2] — Language Locale Prefix Stripping on Next-Game Navigation
-- **File & Line Range**: [`portal/components/NextGameDrawer.js:348-356`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L348-L356)
+- **File & Line Range**: [`portal/components/NextGameDrawer.js:348-356`](../../portal/components/NextGameDrawer.js#L348-L356)
 - **Root Cause**: `navigate()` hardcodes `const targetUrl = '/game/' + this.nextGame.id;` without routing through `router.localizePath()`.
 - **Concrete Impact**: Ejects international players from their localized language context back to English URLs.
 - **Failing Scenario**: Spanish player at `/es/game/neon-chess` clicks "▶ Play Next Game" and is routed to `/game/grid-connect-4` instead of `/es/game/grid-connect-4`.
@@ -372,7 +372,7 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-11 [P2] — Persistent Deceptive "★ 4.8" Ratings (GEMINI.md Rule 4 Violation)
-- **File & Line Range**: [`portal/components/GameCard.js:65, 140`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/GameCard.js#L65-L140)
+- **File & Line Range**: [`portal/components/GameCard.js:65, 140`](../../portal/components/GameCard.js#L65-L140)
 - **Root Cause**: `const rating = game.rating ? Number(game.rating).toFixed(1) : '4.8';`. Zero games in `GAMES_DATABASE` specify a `rating`. Every game card renders a fake "★ 4.8".
 - **Concrete Impact**: Severe violation of GEMINI.md Invariant 4 ("Zero Deceptive UI Theatre & Absolute Honesty").
 - **Failing Scenario**: User audits platform cards and discovers that all 50 games display an identical, unbacked 4.8 star rating.
@@ -380,21 +380,21 @@ analytics.track('drawer_cancel_click', { gameId: this.nextGame?.id });
 ---
 
 ### DEF-09-12 [P2] — Array Mutation & $O(N^2)$ Shifting in Affinity Interleaving
-- **File & Line Range**: [`portal/utils/recommendationEngine.js:150-169`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/utils/recommendationEngine.js#L150-L169)
+- **File & Line Range**: [`portal/utils/recommendationEngine.js:150-169`](../../portal/utils/recommendationEngine.js#L150-L169)
 - **Root Cause**: `pool.weight` is clamped between 1 and 2 (`Math.min(2, Math.max(1, ...))`), flattening category affinity differentials. Within the while loop, `pool.items.shift()` causes $O(N)$ re-indexing inside an $O(N)$ loop.
 - **Concrete Impact**: Inefficient $O(N^2)$ catalog shuffling; loss of nuanced user preference personalization.
 
 ---
 
 ### DEF-09-13 [P3] — Visual Jitter on Mobile Pull-Down Dismissal
-- **File & Line Range**: [`portal/components/NextGameDrawer.js:310-325`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/NextGameDrawer.js#L310-L325)
+- **File & Line Range**: [`portal/components/NextGameDrawer.js:310-325`](../../portal/components/NextGameDrawer.js#L310-L325)
 - **Root Cause**: `touchEndHandler` resets `inner.style.transform = ''` synchronously before `this.dismiss()` starts the slide-out animation, causing the pulled element to jump upward by 45px before exiting.
 - **Concrete Impact**: Unpolished, jerky gesture feedback on iOS Safari and Android Chrome.
 
 ---
 
 ### DEF-09-14 [P3] — Total Absence of Exit-Intent Interception
-- **File & Line Range**: [`portal/pages/GamePlayer.js:860-910`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L860-L910)
+- **File & Line Range**: [`portal/pages/GamePlayer.js:860-910`](../../portal/pages/GamePlayer.js#L860-L910)
 - **Root Cause**: No event listener checks for `mouseleave` at `e.clientY <= 0` or tab-switching via `document.visibilityState === 'hidden'`.
 - **Concrete Impact**: 100% loss of abandoning traffic without attempting to surface an alternative low-stress title.
 

@@ -1,16 +1,16 @@
 ## 2026-10-03T09:42:37Z
 You are Explorer 2 (Survey R2 & R3: Dynamic Masonry Grid, Discovery, Aesthetics & Spring Interactions).
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r2_r3
-Project directory: c:/AntigravityProjects/NexoraLabsPortal
-Authoritative requirements: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md (read this FIRST before anything else, especially Follow-up 2026-10-03T09:38:00Z §R2 & §R3).
+Your working directory is: ./.agents/teamwork/teamwork_preview_explorer_survey_r2_r3
+Project directory: .
+Authoritative requirements: ./.agents/teamwork/ORIGINAL_REQUEST.md (read this FIRST before anything else, especially Follow-up 2026-10-03T09:38:00Z §R2 & §R3).
 
 Prior work reference:
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/PROJECT.md
-- c:/AntigravityProjects/NexoraLabsPortal/portal/
-- c:/AntigravityProjects/NexoraLabsPortal/portal/pages/Home.js
-- c:/AntigravityProjects/NexoraLabsPortal/portal/components/GameCard.js
-- c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css
-- c:/AntigravityProjects/NexoraLabsPortal/portal/metadata/games-db.js
+- ./.agents/teamwork/orchestrator_1/PROJECT.md
+- ./portal/
+- ./portal/pages/Home.js
+- ./portal/components/GameCard.js
+- ./portal/styles/main.css
+- ./portal/metadata/games-db.js
 
 Your Mission:
 Investigate the Portal UI, styles, components, and discovery mechanics against R2 & R3:

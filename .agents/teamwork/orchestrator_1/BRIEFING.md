@@ -6,13 +6,13 @@ Transform all 50 catalog games in NexoraPlay into S-tier web arcade titles with 
 ## 🔒 My Identity
 - Archetype: teamwork_preview_orchestrator
 - Roles: orchestrator, user_liaison, human_reporter, successor
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1
+- Working directory: ./.agents/teamwork\orchestrator_1
 - Original parent: Sentinel
 - Original parent conversation ID: 3a28ffa8-0560-49e9-a7e1-231cff59ecf9
 
 ## 🔒 My Workflow
 - **Pattern**: Project Pattern (Dual Track: Implementation + E2E Testing)
-- **Scope document**: c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md
+- **Scope document**: ./PROJECT.md
 1. **Decompose**: Decomposed into 9 Milestones (M1 Shared Foundation, M2–M8 50-Game Catalog Swarm, M9 Final Verification).
 2. **Dispatch & Execute**:
    - Phase 0 Survey: Completed by 3 Explorers.
@@ -82,10 +82,10 @@ Transform all 50 catalog games in NexoraPlay into S-tier web arcade titles with 
 - On context truncation: run `manage_task(Action="list")` — re-create if missing
 
 ## Artifact Index
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md — Authoritative user requirements
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1\DISPATCH.md — Incoming dispatch message
-- c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md — Global project architecture & 55-feature inventory
-- c:\AntigravityProjects\NexoraLabsPortal\TEST_INFRA.md — 4-tier E2E testing methodology
-- c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md — Automated verification readiness index
-- c:\AntigravityProjects\NexoraLabsPortal\scripts\test-game-feel.js — Game feel verification runner
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\orchestrator_1\GATE_STATUS.md — M9 Gate Status
+- ./.agents/teamwork\ORIGINAL_REQUEST.md — Authoritative user requirements
+- ./.agents/teamwork\orchestrator_1\DISPATCH.md — Incoming dispatch message
+- ./PROJECT.md — Global project architecture & 55-feature inventory
+- ./TEST_INFRA.md — 4-tier E2E testing methodology
+- ./TEST_READY.md — Automated verification readiness index
+- ./scripts/test-game-feel.js — Game feel verification runner
+- ./.agents/teamwork\orchestrator_1\GATE_STATUS.md — M9 Gate Status

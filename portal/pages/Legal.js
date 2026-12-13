@@ -9,6 +9,12 @@ import { SITE_CONFIG } from '../../site.config.js';
 import { i18n } from '../utils/i18n.js';
 import { StorageVault } from '../utils/storageEngine.js';
 
+function contactLink(role, suffix = '') {
+  const address = SITE_CONFIG.emails?.[role];
+  if (!address) return 'Contact address unavailable';
+  return `<a href="${escapeAttribute('mailto:' + address)}">${escapeHtml(address)}${suffix}</a>`;
+}
+
 export class LegalView {
   constructor(params = {}, router = null) {
     this.params = params;
@@ -90,8 +96,6 @@ export class LegalView {
 
   renderPrivacyPolicy() {
     const siteHost = escapeHtml(SITE_CONFIG.url.replace(/^https?:\/\//i, ''));
-    const privacyEmail = escapeHtml(SITE_CONFIG.emails?.privacy || 'byswastik@gmail.com');
-    const privacyHref = escapeAttribute(`mailto:${SITE_CONFIG.emails?.privacy || 'byswastik@gmail.com'}`);
 
     return `
       <section>
@@ -116,7 +120,7 @@ export class LegalView {
         </ul>
 
         <h2>4. Split-Trust Sandboxing &amp; Air-Gapped Custom Games</h2>
-        <p>First-party curated games run in isolated same-origin sandboxed iframes (<code>sandbox="allow-scripts allow-pointer-lock allow-same-origin"</code>) strictly restricted to local storage proxies, while untrusted BYOG custom cartridges run inside opaque <code>sandbox="allow-scripts allow-pointer-lock"</code> (null-origin) iframes with Content Security Policy <code>connect-src blob: data: &lt;origin&gt;/vendor/</code> so bundled local engines load offline with zero external network egress.</p>
+        <p>First-party curated games run in same-origin sandboxed iframes (<code>sandbox="allow-scripts allow-pointer-lock allow-same-origin"</code>) and can access same-origin storage. Untrusted BYOG custom cartridges run inside opaque <code>sandbox="allow-scripts allow-pointer-lock"</code> (null-origin) iframes with Content Security Policy <code>connect-src blob: data: &lt;origin&gt;/vendor/</code> to limit network connections.</p>
 
         <h2>5. Zero Third-Party Ad Networks &amp; Privacy Standards (GDPR / CCPA / COPPA)</h2>
         <p><strong>NexoraPlay loads zero programmatic third-party ad networks</strong> (no Google AdSense, no behavioral ad trackers, and no pop-unders). Optional diagnostics and sponsor slots default to OFF unless you explicitly opt in. We do not knowingly collect personal identifiable information from children under 13.</p>
@@ -128,7 +132,7 @@ export class LegalView {
           <button type="button" class="btn-cyber" id="legal-gdpr-delete-btn">${escapeHtml(i18n.t('legal.erase_btn'))}</button>
         </div>
         <p id="legal-gdpr-status" class="legal-status-msg" role="status" aria-live="polite"></p>
-        <p>For manual deletion requests targeting a shared <code>/c/&lt;id&gt;</code> cartridge, email <a href="${privacyHref}">${privacyEmail}</a>.</p>
+        <p>For manual deletion requests targeting a shared <code>/c/&lt;id&gt;</code> cartridge, use the privacy contact below.<br>${contactLink('privacy')}.</p>
       </section>
     `;
   }
@@ -184,10 +188,6 @@ export class LegalView {
   }
 
   renderContact() {
-    const contactEmail = escapeHtml(SITE_CONFIG.emails?.contact || 'byswastik@gmail.com');
-    const contactHref = escapeAttribute(`mailto:${SITE_CONFIG.emails?.contact || 'byswastik@gmail.com'}`);
-    const dmcaEmail = escapeHtml(SITE_CONFIG.emails?.dmca || 'byswastik@gmail.com');
-    const dmcaHref = escapeAttribute(`mailto:${SITE_CONFIG.emails?.dmca || 'byswastik@gmail.com'}`);
 
     return `
       <section>
@@ -198,19 +198,19 @@ export class LegalView {
           <div class="legal-contact-card">
             <div class="legal-contact-title">General Support &amp; Feedback</div>
             <p class="legal-contact-desc">Questions, bug reports, or Gold Supporter Key support.</p>
-            <a href="${contactHref}">${contactEmail} &rarr;</a>
+            ${contactLink('contact', ' &rarr;')}
           </div>
 
           <div class="legal-contact-card">
             <div class="legal-contact-title">Creator Syndication &amp; Sponsors</div>
             <p class="legal-contact-desc">Direct sponsorship inquiries or licensing questions.</p>
-            <a href="${contactHref}">${contactEmail} &rarr;</a>
+            ${contactLink('contact', ' &rarr;')}
           </div>
 
           <div class="legal-contact-card">
             <div class="legal-contact-title">DMCA &amp; Takedown Notices</div>
             <p class="legal-contact-desc">Fast takedowns within 48 hours of verified notice.</p>
-            <a href="${dmcaHref}">${dmcaEmail} &rarr;</a>
+            ${contactLink('dmca', ' &rarr;')}
           </div>
         </div>
       </section>
@@ -219,8 +219,6 @@ export class LegalView {
 
   renderDmca() {
     const siteUrl = escapeHtml(SITE_CONFIG.url);
-    const dmcaEmail = escapeHtml(SITE_CONFIG.emails?.dmca || 'byswastik@gmail.com');
-    const dmcaHref = escapeAttribute(`mailto:${SITE_CONFIG.emails?.dmca || 'byswastik@gmail.com'}`);
 
     return `
       <section>
@@ -239,7 +237,7 @@ export class LegalView {
         <div class="legal-dmca-box">
           <div class="legal-dmca-title">Designated Copyright Agent Contact:</div>
           <div>NexoraPlay Operations</div>
-          <div>Email: <a href="${dmcaHref}">${dmcaEmail}</a></div>
+          <div>Email: ${contactLink('dmca')}</div>
           <div>Subject Line: "DMCA Takedown Notice"</div>
         </div>
       </section>

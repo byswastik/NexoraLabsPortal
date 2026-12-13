@@ -581,7 +581,7 @@ console.log('✔ offline.html and public/offline.html DOM & script verification 
 
     const beforeEscapeCount = (docListeners.get('keydown') || new Set()).size;
     assert(beforeEscapeCount >= 1, 'Prompt must register document Escape keydown listener');
-    doc.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
+    doc.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {}, stopPropagation() {} });
     const afterEscapeCount = (docListeners.get('keydown') || new Set()).size;
     assert.strictEqual(afterEscapeCount, beforeEscapeCount - 1, 'Escape dismissal must unregister keydown listener');
     assert(parseInt(ls.getItem('nexora_pwa_snooze_until') || '0', 10) > Date.now() + 2 * 86400000,

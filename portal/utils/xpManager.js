@@ -284,6 +284,11 @@ export class XPManager {
     return +(1.0 + Math.min(Math.max(0, streak - 1), 5) * 0.1).toFixed(2);
   }
 
+  static getLevel() {
+    const xp = this.getXP();
+    return getLevelFromCumulativeXp(xp);
+  }
+
   static getCurrentRank() {
     const xp = this.getXP();
     const level = getLevelFromCumulativeXp(xp);

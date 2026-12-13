@@ -90,12 +90,16 @@ try {
     });
     await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
     await page.waitForFunction(() => document.styleSheets.length >= 2, { timeout: 10000 });
+    await page.click('#header-prefs-btn');
     await page.waitForSelector('.theme-dot');
 
     // Check theme-adapted :focus-visible outline across both master themes (Sunlit & Midnight OLED)
     const themes = ['sunlit', 'oled'];
     const outlines = {};
     for (const t of themes) {
+      if (await page.$eval('#header-prefs-popover', el => el.classList.contains('hidden'))) {
+        await page.click('#header-prefs-btn');
+      }
       await page.click(`.theme-dot[data-theme="${t}"]`);
       await page.focus('#header-quests-badge');
       await page.keyboard.press('Tab');
@@ -112,6 +116,9 @@ try {
     assert.notStrictEqual(outlines.sunlit.color, outlines.oled.color, 'Sunlit and OLED focus rings use distinct high-contrast colors');
 
     // Language dropdown Tab closes menu & updates aria-expanded
+    if (await page.$eval('#header-prefs-popover', el => el.classList.contains('hidden'))) {
+      await page.click('#header-prefs-btn');
+    }
     await page.focus('#header-lang-btn');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(80);
@@ -125,10 +132,10 @@ try {
     assert.strictEqual(langAfterTab.expanded, 'false', 'Tab out of lang menu resets aria-expanded="false"');
     assert.strictEqual(langAfterTab.display, 'none', 'Tab out of lang menu hides dropdown');
 
-    // Tablet sidebar drawer (850x800) moves focus inside sidebar & Escape closes + restores
+    // Tablet vault drawer (850x800) moves focus inside sidebar & Escape closes + restores
     await page.setViewportSize({ width: 850, height: 800 });
-    await page.waitForSelector('#mobile-toggle-btn', { state: 'visible' });
-    await page.click('#mobile-toggle-btn');
+    await page.waitForSelector('#header-vault-btn', { state: 'visible' });
+    await page.click('#header-vault-btn');
     await page.waitForTimeout(100);
     const sidebarOpened = await page.evaluate(() => ({
       isOpen: document.getElementById('sidebar-node')?.classList.contains('open'),
@@ -140,12 +147,12 @@ try {
     await page.waitForTimeout(100);
     const sidebarClosed = await page.evaluate(() => ({
       isOpen: document.getElementById('sidebar-node')?.classList.contains('open'),
-      expanded: document.getElementById('mobile-toggle-btn')?.getAttribute('aria-expanded'),
+      expanded: document.getElementById('header-vault-btn')?.getAttribute('aria-expanded'),
       activeId: document.activeElement?.id
     }));
     assert.strictEqual(sidebarClosed.isOpen, false, 'Escape closes tablet sidebar');
     assert.strictEqual(sidebarClosed.expanded, 'false', 'Escape resets aria-expanded="false"');
-    assert.strictEqual(sidebarClosed.activeId, 'mobile-toggle-btn', 'Escape restores focus to #mobile-toggle-btn');
+    assert.strictEqual(sidebarClosed.activeId, 'header-vault-btn', 'Escape restores focus to #header-vault-btn');
 
     // RTL /ar/ header & Bento grid layout integrity (no overlap, dir="ltr" brand isolation)
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -262,6 +269,9 @@ try {
       window.synthDrone.start = () => { window.synthDrone.isPlaying = true; };
       window.synthDrone.stop = () => { window.synthDrone.isPlaying = false; };
     });
+    if (await page.$eval('#header-prefs-popover', el => el.classList.contains('hidden'))) {
+      await page.click('#header-prefs-btn');
+    }
     await page.click('#header-synth-btn');
     const synthPressed = await page.getAttribute('#header-synth-btn', 'aria-pressed');
     assert.strictEqual(synthPressed, 'true', 'Synth button must read synthDrone.isPlaying instead of stale localStorage');

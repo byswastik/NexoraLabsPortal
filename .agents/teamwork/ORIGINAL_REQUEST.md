@@ -4,7 +4,7 @@
 
 Use a very large team of agents. Transform all 50 catalog games in NexoraPlay from basic prototypes into S-tier, Poki-grade web arcade titles infused with the "Juice It or Lose It" Game Feel Suite (squash & stretch, subtle screen shake, cascading particle bursts, procedural WebAudio soundscapes, tight input buffers, and seamless mobile touch controls).
 
-Working directory: c:/AntigravityProjects/NexoraLabsPortal
+Working directory: .
 Integrity mode: development
 
 ## Requirements

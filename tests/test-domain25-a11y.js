@@ -606,6 +606,7 @@ try {
       localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
     });
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.click('#header-prefs-btn');
     await page.waitForSelector('.theme-switcher-grid .theme-dot');
 
     // A) Theme Radiogroup Arrow navigation across 2 Master Themes (sunlit / oled) + contrast outline check (DEF-13-04, DEF-13-12)
@@ -644,6 +645,7 @@ try {
     assert.strictEqual(sunlitState.rovingZeroCount, 1, 'Theme radiogroup maintains single roving tabindex="0" after wrap');
 
     // Focus a game card link via keyboard Tab and inspect computed focus outline color in theme-sunlit
+    await page.keyboard.press('Escape'); // Close preferences popover before interacting with home cards
     await page.keyboard.press('Tab'); // Move focus first to establish :focus-visible modality
     await page.focus('#home-game-grid .game-card:first-child a.game-card-link');
     const cardFocusColor = await page.evaluate(() => {
@@ -806,9 +808,9 @@ try {
     assert.strictEqual(initialMobileCurrent.count, 1, 'Active mobile bottom navigation tab announces aria-current="page"');
     assert.strictEqual(initialMobileCurrent.href, '/', 'Mobile nav marks Home as aria-current="page" on /');
 
-    await page.click('.mobile-bottom-nav a[href="/category/arcade"]');
+    await page.click('.mobile-bottom-nav a[href="/category/2-player"]');
     await page.waitForFunction(() =>
-      document.querySelector('.mobile-bottom-nav a[href="/category/arcade"]')?.getAttribute('aria-current') === 'page'
+      document.querySelector('.mobile-bottom-nav a[href="/category/2-player"]')?.getAttribute('aria-current') === 'page'
     );
     const updatedMobileCurrentCount = await page.evaluate(() =>
       document.querySelectorAll('.mobile-bottom-nav [aria-current="page"]').length

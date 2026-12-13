@@ -3,26 +3,26 @@
 ## Identity
 - Type: teamwork_preview_worker
 - Role: Action & Combat Swarm Specialist
-- Working Directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m2_worker
+- Working Directory: ./.agents/teamwork\m2_worker
 - Parent: Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f)
 
 ## Required Reading
 Before editing code, read:
-1. `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\ORIGINAL_REQUEST.md` (mandatory)
-2. `c:\AntigravityProjects\NexoraLabsPortal\PROJECT.md`
-3. `c:\AntigravityProjects\NexoraLabsPortal\TEST_READY.md`
+1. `./.agents/teamwork\ORIGINAL_REQUEST.md` (mandatory)
+2. `./PROJECT.md`
+3. `./TEST_READY.md`
 
 ## Mandatory Integrity Warning
 DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_preview_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
 
 ## Exclusive File Ownership
 You exclusively own and edit these 6 game files:
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\cyber-rogue\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\cyber-runner\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\galaxy-dash\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\glitch-dungeon\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\grapple-node\index.html`
-- `c:\AntigravityProjects\NexoraLabsPortal\games\active\grid-overload\index.html`
+- `./games/active/cyber-rogue/index.html`
+- `./games/active/cyber-runner/index.html`
+- `./games/active/galaxy-dash/index.html`
+- `./games/active/glitch-dungeon/index.html`
+- `./games/active/grapple-node/index.html`
+- `./games/active/grid-overload/index.html`
 
 ## Upgrades Required per Game:
 1. **Game Feel Suite**:
@@ -50,11 +50,11 @@ You exclusively own and edit these 6 game files:
 ## Verification
 - Run `node scripts/test-game-feel.js` and verify that all 6 of your games pass 100% of game-feel checks.
 - Run `npm test` (`node scripts/test-codebase.js`, `node scripts/test-games-qa.js`) to guarantee 100% pass rate.
-- Deliver `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m2_worker\handoff.md` and send completion message.
+- Deliver `./.agents/teamwork\m2_worker\handoff.md` and send completion message.
 
 
 ## 2026-10-18T07:47:02Z
-Your working directory is: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\m2_worker
+Your working directory is: ./.agents/teamwork\m2_worker
 Your parent is Orchestrator 1 (conversation ID: e0f2a8c2-360e-4c42-90be-f1d2114d895f).
 
 Scope & Ownership (6 games):

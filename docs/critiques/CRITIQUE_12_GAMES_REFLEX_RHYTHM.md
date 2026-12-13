@@ -46,7 +46,7 @@ Rhythm gaming in the browser presents an asynchronous time-domain challenge:
    $$\Delta t_{\text{display}} = t_{\text{V8\_RAF\_exec}} + t_{\text{GPU\_raster}} + t_{\text{DWM\_compositor}} + t_{\text{display\_scanout}} \approx 16.6\text{ms} - 33.3\text{ms}$$
 
 #### Forensic Reality in `rhythm-tap`:
-In [rhythm-tap/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/rhythm-tap/index.html#L229-L272):
+In [rhythm-tap/index.html](../../games/active/rhythm-tap/index.html#L229-L272):
 ```javascript
 // Schedule notes based on raw audioCtx.currentTime
 while (nextBeatTime < audioCtx.currentTime + lookahead) {
@@ -73,7 +73,7 @@ else if (minDiff < 0.1) { text = 'GREAT'; ... }
 - **The Verdict**: A rhythmically flawless tap is evaluated as "GOOD" or flat-out "MISS" (`diff > 0.20s`). The player loses 10 HP and their combo is wiped out solely due to uncompensated hardware output latency!
 
 #### Forensic Reality in `neon-pulse`:
-In [neon-pulse/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-pulse/index.html#L420-L424):
+In [neon-pulse/index.html](../../games/active/neon-pulse/index.html#L420-L424):
 ```javascript
 // Inside requestAnimationFrame update(dt):
 const halfBeatIndex = Math.floor(nowTime / (CROCHET * 0.5));
@@ -95,7 +95,7 @@ osc.start(now); osc.stop(now + 0.18);
 
 ### 2.2 Typing Ergonomics & Mobile Layout Shift (`glitch-typing`)
 
-In [glitch-typing/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/glitch-typing/index.html):
+In [glitch-typing/index.html](../../games/active/glitch-typing/index.html):
 
 #### The Mobile Double-Firing Tap Defect:
 Lines 580–597 register:
@@ -136,7 +136,7 @@ Lines 494–528 strictly mandate that once `targetWord` is assigned, all keyboar
 
 ### 2.3 Grid Coordinate Quantization & Head Collisions (`neon-snake`)
 
-In [neon-snake/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-snake/index.html#L304-L360):
+In [neon-snake/index.html](../../games/active/neon-snake/index.html#L304-L360):
 
 #### Frame-Rate-Dependent Snake Density:
 ```javascript
@@ -181,7 +181,7 @@ for(let i=26; i<snake.length; i++) {
 
 ### 2.4 Territory Polygon Flood-Fill (`grid-claim` & `territory-io`)
 
-In [grid-claim/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/grid-claim/index.html#L348-L391) and [territory-io/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/territory-io/index.html#L414-L463):
+In [grid-claim/index.html](../../games/active/grid-claim/index.html#L348-L391) and [territory-io/index.html](../../games/active/territory-io/index.html#L414-L463):
 
 #### Memory Thrashing via TypedArray Allocation:
 In `grid-claim`:
@@ -220,7 +220,7 @@ for (let i = 0; i < MAP_TILES; i++) {
 
 ### 2.5 Juice, Audio Escalation & Ergonomics (`pixel-gridiron`)
 
-In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/pixel-gridiron/index.html):
+In [pixel-gridiron/index.html](../../games/active/pixel-gridiron/index.html):
 - **Pointer Polling Over-Sensitivity**: Lines 230–246 directly mutate the ball carrier's position `runner.x += (e.clientX - runner.x) * 0.2` on every `pointermove`. On $1000\text{ Hz}$ gaming mice, this moves the player multiple times per frame, instantly warping the runner across the turf.
 - **Missing Desktop Keyboard Support**: No support for `ArrowLeft`, `ArrowRight`, `A`, `D`, or `Space` to throw. Desktop players are forced to awkwardly click and drag with a mouse.
 - **Audio Feedback Flatline**: Single static sine beeps (`playSound(300, 'sine', 0.1)`) without combo pitch elevation, missing procedural crowd cheers or tackle impacts.
@@ -255,7 +255,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-01: Dual `pointerdown` + `touchstart` Registration (`glitch-typing`)
 - **Severity**: **P0 (Critical Blocker)**
-- **File & Lines**: [`games/active/glitch-typing/index.html#L580-L597`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/glitch-typing/index.html#L580-L597)
+- **File & Lines**: [`games/active/glitch-typing/index.html#L580-L597`](../../games/active/glitch-typing/index.html#L580-L597)
 - **Root Cause**:
   ```javascript
   const pressHandler = (e) => {
@@ -278,7 +278,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-02: Frame-Rate-Dependent Snake Density & Instant 120Hz/144Hz Suicide (`neon-snake`)
 - **Severity**: **P0 (Critical Blocker)**
-- **File & Lines**: [`games/active/neon-snake/index.html#L317-L360`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-snake/index.html#L317-L360)
+- **File & Lines**: [`games/active/neon-snake/index.html#L317-L360`](../../games/active/neon-snake/index.html#L317-L360)
 - **Root Cause**:
   Snake position history is recorded per-frame rather than per-distance. The collision check skips 26 segments:
   ```javascript
@@ -300,7 +300,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-03: Double-Hit Phantom MISS and Instant Death (`rhythm-tap`)
 - **Severity**: **P0 (Critical Blocker)**
-- **File & Lines**: [`games/active/rhythm-tap/index.html#L348-L368`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/rhythm-tap/index.html#L348-L368)
+- **File & Lines**: [`games/active/rhythm-tap/index.html#L348-L368`](../../games/active/rhythm-tap/index.html#L348-L368)
 - **Root Cause**:
   ```javascript
   canvas.addEventListener('pointerdown', e => {
@@ -326,7 +326,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-04: Complete Absence of Audio Latency Synchronization (`rhythm-tap` & `neon-pulse`)
 - **Severity**: **P0 (Critical Blocker)**
-- **File & Lines**: [`games/active/rhythm-tap/index.html#L256-L272`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/rhythm-tap/index.html#L256-L272), [`games/active/neon-pulse/index.html#L311-L325`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-pulse/index.html#L311-L325)
+- **File & Lines**: [`games/active/rhythm-tap/index.html#L256-L272`](../../games/active/rhythm-tap/index.html#L256-L272), [`games/active/neon-pulse/index.html#L311-L325`](../../games/active/neon-pulse/index.html#L311-L325)
 - **Root Cause**:
   Note hit detection compares touch timestamp to `audioCtx.currentTime` with zero latency offset:
   ```javascript
@@ -340,7 +340,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-05: Procedural Beat Scheduled in RAF Instead of WebAudio Timeline (`neon-pulse`)
 - **Severity**: **P0 (Critical Blocker)**
-- **File & Lines**: [`games/active/neon-pulse/index.html#L420-L424`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-pulse/index.html#L420-L424), [`#L230-L256`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-pulse/index.html#L230-L256)
+- **File & Lines**: [`games/active/neon-pulse/index.html#L420-L424`](../../games/active/neon-pulse/index.html#L420-L424), [`#L230-L256`](../../games/active/neon-pulse/index.html#L230-L256)
 - **Root Cause**:
   Audio synthesis is invoked synchronously on the main thread during visual RAF ticks:
   ```javascript
@@ -357,7 +357,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-06: Tablet / iPad Breakpoint Virtual Keyboard Black Hole (`glitch-typing`)
 - **Severity**: **P1 (High)**
-- **File & Lines**: [`games/active/glitch-typing/index.html#L109`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/glitch-typing/index.html#L109), [`#L411`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/glitch-typing/index.html#L411), [`#L649`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/glitch-typing/index.html#L649)
+- **File & Lines**: [`games/active/glitch-typing/index.html#L109`](../../games/active/glitch-typing/index.html#L109), [`#L411`](../../games/active/glitch-typing/index.html#L411), [`#L649`](../../games/active/glitch-typing/index.html#L649)
 - **Root Cause**: `@media (min-width: 768px)` forces `#keyboard { display: none !important; }`. `isMobile` is set via `window.innerWidth < 768`. Standard iPads have screen widths of 768px to 1024px.
 - **Impact**: Tablets without physical keyboards display neither the on-screen keyboard nor a native software keyboard, rendering the game completely unplayable.
 - **Failing Scenario**: User launches `glitch-typing` on an iPad in portrait mode. No keyboard appears. User cannot type any letters and fails immediately.
@@ -366,7 +366,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-07: Target Lock Deadlock with No Backspace or Target Switch (`glitch-typing`)
 - **Severity**: **P1 (High)**
-- **File & Lines**: [`games/active/glitch-typing/index.html#L486-L528`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/glitch-typing/index.html#L486-L528)
+- **File & Lines**: [`games/active/glitch-typing/index.html#L486-L528`](../../games/active/glitch-typing/index.html#L486-L528)
 - **Root Cause**: Once `targetWord` is set, all input is locked to that word. Keys like Backspace and Escape are ignored.
 - **Impact**: Players cannot abort a partially typed word to address immediate threats near the baseline.
 - **Failing Scenario**: Player starts typing a 10-letter word at the top of the screen. A 3-letter word nears the bottom. The player cannot switch targets to defend their shield and takes unavoidable damage.
@@ -375,7 +375,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-08: Frozen `TARGET_Y` Constant Ignores Window Resize (`rhythm-tap`)
 - **Severity**: **P1 (High)**
-- **File & Lines**: [`games/active/rhythm-tap/index.html#L140`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/rhythm-tap/index.html#L140), [`#L29-L32`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/rhythm-tap/index.html#L29-L32)
+- **File & Lines**: [`games/active/rhythm-tap/index.html#L140`](../../games/active/rhythm-tap/index.html#L140), [`#L29-L32`](../../games/active/rhythm-tap/index.html#L29-L32)
 - **Root Cause**: `const TARGET_Y = ch - 150;` is declared as an immutable constant at script initialization. While `ch` is updated in the `resize` listener, `TARGET_Y` is never recalculated.
 - **Impact**: Resizing the window or rotating mobile device leaves the receptor line floating at the old coordinate space.
 
@@ -383,7 +383,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-09: Direct Audio Destination Connections Bypass SDK Mute (`rhythm-tap`)
 - **Severity**: **P1 (High)**
-- **File & Lines**: [`games/active/rhythm-tap/index.html#L78, 95, 112`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/rhythm-tap/index.html#L78)
+- **File & Lines**: [`games/active/rhythm-tap/index.html#L78, 95, 112`](../../games/active/rhythm-tap/index.html#L78)
 - **Root Cause**: Sound synthesis nodes connect directly to `audioCtx.destination` without checking `isMuted`.
 - **Impact**: Muting the portal audio fails to silence the game's kick drum and hit sound effects.
 
@@ -391,7 +391,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-10: Lane Coordinate Mismatch on Narrow Mobile Viewports (`rhythm-tap`)
 - **Severity**: **P1 (High)**
-- **File & Lines**: [`games/active/rhythm-tap/index.html#L320-L330`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/rhythm-tap/index.html#L320-L330) vs [`#L430-L446`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/rhythm-tap/index.html#L430-L446)
+- **File & Lines**: [`games/active/rhythm-tap/index.html#L320-L330`](../../games/active/rhythm-tap/index.html#L320-L330) vs [`#L430-L446`](../../games/active/rhythm-tap/index.html#L430-L446)
 - **Root Cause**: For `cw <= 400`, `getLaneFromX` uses full-width quadrants, whereas `draw()` renders lanes centered around `cw / 2` with a fixed 400px span.
 - **Impact**: Visual notes and touch detection areas are misaligned on devices with viewports under 400px wide.
 
@@ -399,7 +399,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-11: 180-Degree Input Rejection Blocks Valid Rapid Corner Turns (`grid-claim`)
 - **Severity**: **P1 (High)**
-- **File & Lines**: [`games/active/grid-claim/index.html#L504-L513`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/grid-claim/index.html#L504-L513)
+- **File & Lines**: [`games/active/grid-claim/index.html#L504-L513`](../../games/active/grid-claim/index.html#L504-L513)
 - **Root Cause**: Direction validation checks only the current step velocity `player.vx`/`player.vy`, rejecting the second input of a rapid two-step turn sequence.
 - **Impact**: Rapid U-turns or corner navigations drop the second keypress, causing the player to crash into walls or enemy trails.
 
@@ -407,7 +407,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-12: TypedArray Heap Allocations on Every Capture (`grid-claim` & `territory-io`)
 - **Severity**: **P1 (High)**
-- **File & Lines**: [`games/active/grid-claim/index.html#L348-L350`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/grid-claim/index.html#L348-L350), [`games/active/territory-io/index.html#L414-L417`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/territory-io/index.html#L414-L417)
+- **File & Lines**: [`games/active/grid-claim/index.html#L348-L350`](../../games/active/grid-claim/index.html#L348-L350), [`games/active/territory-io/index.html#L414-L417`](../../games/active/territory-io/index.html#L414-L417)
 - **Root Cause**: `new Uint8Array(...)` and `new Int32Array(...)` are instantiated inside the capture routine on the main thread instead of reusing static buffers.
 - **Impact**: Generates memory garbage and triggers frequent Garbage Collection pauses during gameplay.
 
@@ -415,7 +415,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-13: Brute-Force $O(N \times M)$ Tail Collision Scan (`territory-io`)
 - **Severity**: **P1 (High)**
-- **File & Lines**: [`games/active/territory-io/index.html#L608-L614`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/territory-io/index.html#L608-L614)
+- **File & Lines**: [`games/active/territory-io/index.html#L608-L614`](../../games/active/territory-io/index.html#L608-L614)
 - **Root Cause**: Iterates over all bot trails with `Math.hypot` every frame instead of checking spatial grid coordinates in `trailGrid`.
 - **Impact**: Unnecessary CPU utilization and frame drops on mobile devices during multi-agent encounters.
 
@@ -423,7 +423,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-14: Unthrottled Pointermove Mutates Player Position (`pixel-gridiron`)
 - **Severity**: **P2 (Medium)**
-- **File & Lines**: [`games/active/pixel-gridiron/index.html#L240-L247`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/pixel-gridiron/index.html#L240-L247)
+- **File & Lines**: [`games/active/pixel-gridiron/index.html#L240-L247`](../../games/active/pixel-gridiron/index.html#L240-L247)
 - **Root Cause**: Runner position is mutated directly inside `pointermove` event handlers without frame throttling.
 - **Impact**: High-polling mice teleport the player across the screen within a single frame.
 
@@ -431,7 +431,7 @@ In [pixel-gridiron/index.html](file:///c:/AntigravityProjects/NexoraLabsPortal/g
 
 #### DEF-12-15: Missing `touchcancel` Handler Causes Stuck Controls (`neon-snake`)
 - **Severity**: **P2 (Medium)**
-- **File & Lines**: [`games/active/neon-snake/index.html#L238-L256`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/active/neon-snake/index.html#L238-L256)
+- **File & Lines**: [`games/active/neon-snake/index.html#L238-L256`](../../games/active/neon-snake/index.html#L238-L256)
 - **Root Cause**: `touchTurn` is set on `touchstart` but `touchcancel` is not observed.
 - **Impact**: System gestures or incoming notifications leave the snake turning in an endless death loop.
 

@@ -6,7 +6,7 @@ Independently audit and verify the claimed completion of transforming all 50 cat
 ## 🔒 My Identity
 - Archetype: victory_auditor
 - Roles: critic, specialist, auditor, victory_verifier
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\victory_auditor_1
+- Working directory: ./.agents/teamwork\victory_auditor_1
 - Original parent: 3a28ffa8-0560-49e9-a7e1-231cff59ecf9
 - Target: full project (all 50 catalog games and shared suite)
 
@@ -42,10 +42,10 @@ Independently audit and verify the claimed completion of transforming all 50 cat
 - Reconstructed commit and agent timestamp timeline confirming genuine iterative progression.
 
 ## Artifact Index
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\victory_auditor_1\DISPATCH.md — Dispatch instructions log
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\victory_auditor_1\BRIEFING.md — Situational awareness and identity
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\victory_auditor_1\progress.md — Liveness heartbeat and audit progression
-- c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\victory_auditor_1\handoff.md — Final structured Victory Audit Report
+- ./.agents/teamwork\victory_auditor_1\DISPATCH.md — Dispatch instructions log
+- ./.agents/teamwork\victory_auditor_1\BRIEFING.md — Situational awareness and identity
+- ./.agents/teamwork\victory_auditor_1\progress.md — Liveness heartbeat and audit progression
+- ./.agents/teamwork\victory_auditor_1\handoff.md — Final structured Victory Audit Report
 
 ## Attack Surface
 - **Hypotheses tested**:

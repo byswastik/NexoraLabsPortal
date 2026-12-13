@@ -634,6 +634,9 @@ function getStageViewport() {
   return { scale, ox, oy };
 }
 
+let selectedComponent = null;
+let hoveredComponent = null;
+
 function resizeCanvas() {
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
     const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
@@ -653,7 +656,7 @@ function resizeCanvas() {
     }
     ctx.setTransform(targetW / cw, 0, 0, targetH / ch, 0, 0);
   }
-  if (selectedComponent) showActionMenu(selectedComponent);
+  if (typeof selectedComponent !== 'undefined' && selectedComponent) showActionMenu(selectedComponent);
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resizeCanvas(), { target: document.body });
@@ -728,8 +731,6 @@ let emitters = [];
 let targets = [];
 let walls = [];
 let components = []; // Mirrors, Prisms, Filters, Portals
-let selectedComponent = null;
-let hoveredComponent = null;
 
 // Inventory
 let inventory = {

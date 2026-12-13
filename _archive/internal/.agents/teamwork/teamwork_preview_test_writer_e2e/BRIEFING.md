@@ -6,7 +6,7 @@ Build the complete automated QA test suite and cross-device audit framework for 
 ## 🔒 My Identity
 - Archetype: test_writer
 - Roles: specialist, qa
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_test_writer_e2e
+- Working directory: ./.agents/teamwork/teamwork_preview_test_writer_e2e
 - Original parent: 81dc6ff6-bbad-4147-9ad1-9e48504498dc
 - Milestone: E2E Testing Track
 

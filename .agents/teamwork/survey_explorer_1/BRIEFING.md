@@ -6,7 +6,7 @@ Survey all 50 catalog games in `games/active/`, analyze their architecture, mech
 ## 🔒 My Identity
 - Archetype: teamwork_preview_explorer
 - Roles: Catalog Architecture Explorer, Synthesizer
-- Working directory: c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1
+- Working directory: ./.agents/teamwork\survey_explorer_1
 - Original parent: e0f2a8c2-360e-4c42-90be-f1d2114d895f
 - Milestone: Catalog Architecture & Gap Survey
 
@@ -31,8 +31,8 @@ Survey all 50 catalog games in `games/active/`, analyze their architecture, mech
 - Recommended 8-worker parallel swarm allocation grouped by genre archetype (Racing, Shooters, Platformers, Physics Puzzles, Merge Puzzles, Grid Strategy, Rhythm/Typing, Simulation/Reflex).
 
 ## Artifact Index
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1\analysis.md` — Detailed survey & gap report (397 lines)
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1\handoff.md` — 5-component handoff report
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1\progress.md` — Heartbeat and progress tracking
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1\raw_survey.json` — Machine-readable raw survey telemetry
-- `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1\catalog_summary.json` — Structured catalog summary
+- `./.agents/teamwork\survey_explorer_1\analysis.md` — Detailed survey & gap report (397 lines)
+- `./.agents/teamwork\survey_explorer_1\handoff.md` — 5-component handoff report
+- `./.agents/teamwork\survey_explorer_1\progress.md` — Heartbeat and progress tracking
+- `./.agents/teamwork\survey_explorer_1\raw_survey.json` — Machine-readable raw survey telemetry
+- `./.agents/teamwork\survey_explorer_1\catalog_summary.json` — Structured catalog summary

@@ -3,7 +3,7 @@
 **Agent:** survey_explorer_1 (teamwork_preview_explorer)  
 **Parent:** Orchestrator 1 (`e0f2a8c2-360e-4c42-90be-f1d2114d895f`)  
 **Handoff Type:** Hard (Task Complete)  
-**Deliverable File:** `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1\analysis.md`  
+**Deliverable File:** `./.agents/teamwork\survey_explorer_1\analysis.md`
 
 ---
 
@@ -93,7 +93,7 @@
 
 ## 4. Conclusion
 
-1. The entire 50-game catalog is fully inventoried, categorized, and audited in `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1\analysis.md`.
+1. The entire 50-game catalog is fully inventoried, categorized, and audited in `./.agents/teamwork\survey_explorer_1\analysis.md`.
 2. The core obstacle preventing the games from feeling S-tier is the disconnect from the shared `nexora-audio.js`, `nexora-juice.js`, and `nexora-touch.js` libraries.
 3. Upgrading all 50 games is completely feasible via an 8-worker parallel swarm using the standardized implementation pattern outlined in Section 6 of `analysis.md`.
 
@@ -123,4 +123,4 @@ To independently verify all findings in this survey:
    *Expected:* Total suite checks completed with 0 bugs / failures.
 
 4. **Inspect Detailed Survey Artifact:**
-   Open and inspect `c:\AntigravityProjects\NexoraLabsPortal\.agents\teamwork\survey_explorer_1\analysis.md`.
+   Open and inspect `./.agents/teamwork\survey_explorer_1\analysis.md`.

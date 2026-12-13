@@ -1,18 +1,18 @@
 ## 2026-10-03T09:42:37Z
 You are Explorer 3 (Survey R4, R5 & Test Suites: Retention Loops, Accessibility, Monetization & Test Pass).
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r4_r5
-Project directory: c:/AntigravityProjects/NexoraLabsPortal
-Authoritative requirements: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md (read this FIRST before anything else, especially Follow-up 2026-10-03T09:38:00Z §R4 & §R5).
+Your working directory is: ./.agents/teamwork/teamwork_preview_explorer_survey_r4_r5
+Project directory: .
+Authoritative requirements: ./.agents/teamwork/ORIGINAL_REQUEST.md (read this FIRST before anything else, especially Follow-up 2026-10-03T09:38:00Z §R4 & §R5).
 
 Prior work reference:
-- c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js
-- c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js
-- c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js
-- c:/AntigravityProjects/NexoraLabsPortal/scripts/test-codebase.js
-- c:/AntigravityProjects/NexoraLabsPortal/scripts/test-games-qa.js
-- c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js
-- c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js
-- c:/AntigravityProjects/NexoraLabsPortal/TEST_READY.md
+- ./portal/pages/GamePlayer.js
+- ./portal/components/AdContainer.js
+- ./portal/config/monetization.config.js
+- ./scripts/test-codebase.js
+- ./scripts/test-games-qa.js
+- ./scripts/test-monetization.js
+- ./scripts/test-e2e.js
+- ./TEST_READY.md
 
 Your Mission:
 Investigate Retention (R4), Accessibility & Monetization (R5), and existing Test Suites:

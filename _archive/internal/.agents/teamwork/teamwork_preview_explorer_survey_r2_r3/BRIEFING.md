@@ -6,7 +6,7 @@ Survey Portal UI, styles, components, and discovery mechanics against Requiremen
 ## 🔒 My Identity
 - Archetype: explorer
 - Roles: [investigation, synthesis]
-- Working directory: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r2_r3
+- Working directory: ./.agents/teamwork/teamwork_preview_explorer_survey_r2_r3
 - Original parent: e6a8f3ad-4581-4858-961c-9e810c1aa2a8
 - Milestone: survey_r2_r3
 

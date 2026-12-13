@@ -226,10 +226,14 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
 
     // Wait briefly for IntersectionObserver Prefetcher fetches on initial viewport cards
     await page.waitForTimeout(350);
-    await page.click('#pill-filter-offline');
+    await page.click('.category-pill-tab[data-cat="puzzle"]');
     await page.waitForTimeout(150);
-    const offlineCount = await page.$$eval('#home-game-grid .game-card', els => els.length);
-    assert(offlineCount >= 1, `PLAY OFFLINE must show >= 1 prefetched game after initial load (got ${offlineCount})`);
+    const puzzleCount = await page.$$eval('#home-game-grid .game-card', els => els.length);
+    assert(puzzleCount >= 4, `Puzzle category filter must show >= 4 games (got ${puzzleCount})`);
+    await page.click('#header-vault-btn');
+    await page.waitForSelector('#sidebar-node.open');
+    await page.keyboard.press('Escape');
+    await page.click('.category-pill-tab[data-cat="all"]');
 
     // 4b. Home category pill persistence across game launch + goBack()
     await page.click('.category-pill-tab[data-cat="action"]');

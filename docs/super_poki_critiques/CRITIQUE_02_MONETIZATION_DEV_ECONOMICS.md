@@ -1,7 +1,7 @@
 # Super Poki Critique 02: Monetization Architecture, Ad Mediation UX & Developer Economics
 
 **Domain 02 — Round 2 / Wave 9 Comprehensive Technical & Architectural Critique**  
-**Target Repository:** `c:\AntigravityProjects\NexoraLabsPortal`  
+**Target Repository:** `.`
 **Auditor:** World-Class AdTech Architect, Browser Engine Specialist & Senior Gaming Monetization Auditor  
 **Date:** November 9, 2026  
 **Status:** FORENSIC AUDIT COMPLETE — CRITICAL VULNERABILITIES IDENTIFIED  
@@ -18,16 +18,16 @@ Web gaming portals currently operate under two diametrically opposed commercial 
 
 NexoraPlay was conceived to disrupt this paradigm through an ethical, edge-native architecture: **zero pre-roll video ads**, **sub-150ms instant boot times**, **rigid zero-Cumulative Layout Shift (CLS) banner envelopes**, **opt-in rewarded breaks**, and a **75% developer / 25% platform revenue split** accessible to student developers via direct UPI, PayPal, and Stripe rails.
 
-However, an uncompromising, line-by-line forensic autopsy of the current NexoraPlay codebase demonstrates that **NexoraPlay's monetization subsystem is fundamentally an architectural illusion**. The platform's automated test suites ([`scripts/test-monetization.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-monetization.js) and [`scripts/test-e2e.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/scripts/test-e2e.js)) report "100% SUCCESS" across 55 assertions, yet these checkmarks are sustained entirely by superficial string matching and naive regex validations.
+However, an uncompromising, line-by-line forensic autopsy of the current NexoraPlay codebase demonstrates that **NexoraPlay's monetization subsystem is fundamentally an architectural illusion**. The platform's automated test suites ([`scripts/test-monetization.js`](../../scripts/test-monetization.js) and [`scripts/test-e2e.js`](../../scripts/test-e2e.js)) report "100% SUCCESS" across 55 assertions, yet these checkmarks are sustained entirely by superficial string matching and naive regex validations.
 
 Underneath the green checkmarks lie catastrophic architectural defects:
-- **Audio Bleed & Background Game Execution During Breaks:** When games call `commercialBreak()` or `rewardedBreak()` via [`games/shared/poki-sdk-compat.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/poki-sdk-compat.js) or [`games/shared/nexora-sdk.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js), **neither the game loop (`requestAnimationFrame`) nor the audio engine (`AudioContext`) is suspended**. In `poki-sdk-compat.js:62-74`, the standard Poki SDK v2 `onStart` callback is discarded without being called. In [`portal/pages/GamePlayer.js:1684-1731`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1684-L1731), the portal never dispatches `PORTAL_TO_GAME.PAUSE_GAME`. Gameplay continues running in the background for 800ms to 1200ms (and up to 30 seconds during real ads), causing unavoidable player deaths, lost progress, and overlapping audio cacophony.
-- **The 3-Second Rewarded Ad Starvation Bug:** In [`games/shared/nexora-sdk.js:3384-3387`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L3384-L3387), `rewardedBreak()` hardcodes a 3000ms timeout that rejects with `resolve(false)`. Any industry-standard 15-to-30-second rewarded video ad will be prematurely aborted by the client SDK at second 3. When the player finishes watching the ad at second 30, the promise has already settled with `false`. **The player receives zero reward after watching a full ad**, producing maximum player churn.
+- **Audio Bleed & Background Game Execution During Breaks:** When games call `commercialBreak()` or `rewardedBreak()` via [`games/shared/poki-sdk-compat.js`](../../games/shared/poki-sdk-compat.js) or [`games/shared/nexora-sdk.js`](../../games/shared/nexora-sdk.js), **neither the game loop (`requestAnimationFrame`) nor the audio engine (`AudioContext`) is suspended**. In `poki-sdk-compat.js:62-74`, the standard Poki SDK v2 `onStart` callback is discarded without being called. In [`portal/pages/GamePlayer.js:1684-1731`](../../portal/pages/GamePlayer.js#L1684-L1731), the portal never dispatches `PORTAL_TO_GAME.PAUSE_GAME`. Gameplay continues running in the background for 800ms to 1200ms (and up to 30 seconds during real ads), causing unavoidable player deaths, lost progress, and overlapping audio cacophony.
+- **The 3-Second Rewarded Ad Starvation Bug:** In [`games/shared/nexora-sdk.js:3384-3387`](../../games/shared/nexora-sdk.js#L3384-L3387), `rewardedBreak()` hardcodes a 3000ms timeout that rejects with `resolve(false)`. Any industry-standard 15-to-30-second rewarded video ad will be prematurely aborted by the client SDK at second 3. When the player finishes watching the ad at second 30, the promise has already settled with `false`. **The player receives zero reward after watching a full ad**, producing maximum player churn.
 - **Silent Message Drop via Missing Cryptographic Nonce:** When games boot inside `GamePlayer.js`, the iframe is assigned a cryptographically generated `sessionNonce`. In `nexora-sdk.js:2722`, all incoming messages are dropped if `raw.nonce !== this.sessionNonce`. However, in `GamePlayer.js:1698-1725`, every single `PORTAL_TO_GAME.RESUME_GAME` postMessage is dispatched **without the `nonce` attribute**! The message is silently dropped by the child SDK. If the game had paused, it remains permanently frozen.
-- **Phantom Programmatic Ad Mediation & CSP Lockout:** In [`portal/config/monetization.config.js:20-25`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js#L20-L25), `googleAfg` is configured as a phantom object. In [`public/_headers:12`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers#L12), the Content Security Policy restricts `script-src` to `'self' https://pagead2.googlesyndication.com` and omits `media-src` entirely. As a consequence, Google IMA SDK (`imasdk.googleapis.com`), DoubleClick video delivery, Prebid.js, and Google Video streaming CDNs are completely blocked. Enabling Google AFG results in instant CSP errors and zero impressions.
+- **Phantom Programmatic Ad Mediation & CSP Lockout:** In [`portal/config/monetization.config.js:20-25`](../../portal/config/monetization.config.js#L20-L25), `googleAfg` is configured as a phantom object. In [`public/_headers:12`](../../public/_headers#L12), the Content Security Policy restricts `script-src` to `'self' https://pagead2.googlesyndication.com` and omits `media-src` entirely. As a consequence, Google IMA SDK (`imasdk.googleapis.com`), DoubleClick video delivery, Prebid.js, and Google Video streaming CDNs are completely blocked. Enabling Google AFG results in instant CSP errors and zero impressions.
 - **Nonexistent RewardedBreakModal & Fake UI Theatre:** `portal/components/RewardedBreakModal.js` does not exist in the codebase. When a game invokes a rewarded break, `GamePlayer.js:1708` triggers `showToast('🏆 Bonus Reward Unlocked!')` and immediately awards the prize after 1200ms. No video is requested, no sponsor creative is rendered, and no revenue is generated. It gives away free in-game currency while earning $0.00.
-- **Hollow Developer Economics & Unsynced Client Ledger:** In `GamePlayer.js:944-956`, per-game playtime minutes are logged exclusively into the player's local browser `localStorage['nexora_dev_ledger']`. There is zero server sync, zero backend API, zero developer portal, and all 50 games in [`portal/metadata/games-db.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/metadata/games-db.js) are hardcoded with `"creator": "NexoraPlay"`. The claimed "75% Developer Revshare via UPI/PayPal" is completely fictitious.
-- **Zero IAB TCF v2.2 Compliance:** [`portal/components/ConsentBanner.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ConsentBanner.js) is a home-brewed 3-toggle modal that does not implement the IAB TCF v2.2 CMP interface (`window.__tcfapi`). Since January 2024, Google AdSense and European ad exchanges mandate a Google-certified TCF v2.2 CMP. In the EU and UK, NexoraPlay will suffer **100% ad fill starvation or near-zero unpersonalized eCPMs (<$0.10)**.
+- **Hollow Developer Economics & Unsynced Client Ledger:** In `GamePlayer.js:944-956`, per-game playtime minutes are logged exclusively into the player's local browser `localStorage['nexora_dev_ledger']`. There is zero server sync, zero backend API, zero developer portal, and all 50 games in [`portal/metadata/games-db.js`](../../portal/metadata/games-db.js) are hardcoded with `"creator": "NexoraPlay"`. The claimed "75% Developer Revshare via UPI/PayPal" is completely fictitious.
+- **Zero IAB TCF v2.2 Compliance:** [`portal/components/ConsentBanner.js`](../../portal/components/ConsentBanner.js) is a home-brewed 3-toggle modal that does not implement the IAB TCF v2.2 CMP interface (`window.__tcfapi`). Since January 2024, Google AdSense and European ad exchanges mandate a Google-certified TCF v2.2 CMP. In the EU and UK, NexoraPlay will suffer **100% ad fill starvation or near-zero unpersonalized eCPMs (<$0.10)**.
 
 ### 1.2 Poki & CrazyGames Comparative Scorecard
 
@@ -66,7 +66,7 @@ Underneath the green checkmarks lie catastrophic architectural defects:
 
 ### 2.1 The Monetization Execution Flow: Documented Myth vs. Forensic Reality
 
-The official documentation in [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md) and [`docs/monetization-guide.md`](file:///c:/AntigravityProjects/NexoraLabsPortal/docs/monetization-guide.md) promises a high-integrity, developer-friendly monetization lifecycle:
+The official documentation in [`NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md`](../../NEXORAPLAY_BUSINESS_AND_REVENUE_PLAN.md) and [`docs/monetization-guide.md`](../monetization-guide.md) promises a high-integrity, developer-friendly monetization lifecycle:
 
 ```
 [DOCUMENTED DESIGN INTENT]
@@ -78,7 +78,7 @@ Player Clicks Game ──> Sub-150ms Instant Boot ──> 0 Pre-Rolls ──> Se
                            └──> Per-Minute Playtime & Ad Clicks ──> Verifiable Dev Ledger ──> UPI / PayPal Payout
 ```
 
-However, executing an AST walkthrough and message trace across [`portal/pages/GamePlayer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js), [`games/shared/nexora-sdk.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js), [`games/shared/poki-sdk-compat.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/poki-sdk-compat.js), and [`portal/components/AdContainer.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js) uncovers the true runtime execution graph:
+However, executing an AST walkthrough and message trace across [`portal/pages/GamePlayer.js`](../../portal/pages/GamePlayer.js), [`games/shared/nexora-sdk.js`](../../games/shared/nexora-sdk.js), [`games/shared/poki-sdk-compat.js`](../../games/shared/poki-sdk-compat.js), and [`portal/components/AdContainer.js`](../../portal/components/AdContainer.js) uncovers the true runtime execution graph:
 
 ```
 [ACTUAL RUNTIME FORENSIC TRACE]
@@ -142,7 +142,7 @@ In web game ad mediation, the single most critical invariant is **Atomic Executi
 3. Player input event dispatchers must be decoupled so that taps on the ad container cannot trigger in-game attacks or jumps.
 
 **The Current Code Failure:**
-In [`games/shared/poki-sdk-compat.js:62-74`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/poki-sdk-compat.js#L62-L74):
+In [`games/shared/poki-sdk-compat.js:62-74`](../../games/shared/poki-sdk-compat.js#L62-L74):
 ```javascript
     commercialBreak: function() {
       if (typeof window !== 'undefined' && window.NexoraSDK && typeof window.NexoraSDK.commercialBreak === 'function') {
@@ -177,7 +177,7 @@ PokiSDK.commercialBreak(() => {
 ```
 Because `poki-sdk-compat.js` declares `commercialBreak: function()` without parameters, `arguments[0]` is ignored and never called. The game's internal pause callback is never executed.
 
-Furthermore, in [`games/shared/nexora-sdk.js:3355-3389`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L3355-L3389):
+Furthermore, in [`games/shared/nexora-sdk.js:3355-3389`](../../games/shared/nexora-sdk.js#L3355-L3389):
 ```javascript
     commercialBreak() {
       return new Promise((resolve) => {
@@ -197,11 +197,11 @@ Furthermore, in [`games/shared/nexora-sdk.js:3355-3389`](file:///c:/AntigravityP
     }
 ```
 `NexoraSDK` itself possesses full pause infrastructure:
-- `this.setPause(true)` holds the RAF loop and buffers timestamps ([`nexora-sdk.js:3172-3217`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L3172-L3217)).
-- `this.audio.setPause(true)` calls `this.ctx.suspend()` ([`nexora-sdk.js:285-295`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L285-L295)).
+- `this.setPause(true)` holds the RAF loop and buffers timestamps ([`nexora-sdk.js:3172-3217`](../../games/shared/nexora-sdk.js#L3172-L3217)).
+- `this.audio.setPause(true)` calls `this.ctx.suspend()` ([`nexora-sdk.js:285-295`](../../games/shared/nexora-sdk.js#L285-L295)).
 
 Yet, **`commercialBreak()` and `rewardedBreak()` never invoke `this.setPause(true)` or `this.audio.setPause(true)`**!
-And in [`portal/pages/GamePlayer.js:1684-1731`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1684-L1731), the portal never dispatches `PORTAL_TO_GAME.PAUSE_GAME` upon receiving a break request.
+And in [`portal/pages/GamePlayer.js:1684-1731`](../../portal/pages/GamePlayer.js#L1684-L1731), the portal never dispatches `PORTAL_TO_GAME.PAUSE_GAME` upon receiving a break request.
 
 **Concrete Engine Consequence:**
 In any real-time canvas game (e.g. `shadow-tag`, `retro-blocks`, `cyber-runner`), while the ad break runs:
@@ -212,7 +212,7 @@ In any real-time canvas game (e.g. `shadow-tag`, `retro-blocks`, `cyber-runner`)
 ---
 
 #### B. The 3-Second Rewarded Ad Premature Timeout (Player Starvation)
-In [`games/shared/nexora-sdk.js:3373-3388`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L3373-L3388):
+In [`games/shared/nexora-sdk.js:3373-3388`](../../games/shared/nexora-sdk.js#L3373-L3388):
 ```javascript
     rewardedBreak() {
       return new Promise((resolve) => {
@@ -250,17 +250,17 @@ In [`games/shared/nexora-sdk.js:3373-3388`](file:///c:/AntigravityProjects/Nexor
 
 #### C. The Missing Nonce Security & Protocol Rejection Flaw
 To guard against Cross-Site Scripting (XSS) and unauthorized iframe hijacking, Domain 14 introduced a per-session cryptographic nonce:
-In [`portal/pages/GamePlayer.js:51-102`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L51-L102):
+In [`portal/pages/GamePlayer.js:51-102`](../../portal/pages/GamePlayer.js#L51-L102):
 ```javascript
 this.sessionNonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('');
 ...
 return `${this.game.src}${sep}...&nonce=${this.sessionNonce}`;
 ```
-In [`games/shared/nexora-sdk.js:2431`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L2431):
+In [`games/shared/nexora-sdk.js:2431`](../../games/shared/nexora-sdk.js#L2431):
 ```javascript
 this.sessionNonce = urlNonce;
 ```
-And in [`games/shared/nexora-sdk.js:2722-2724`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L2722-L2724):
+And in [`games/shared/nexora-sdk.js:2722-2724`](../../games/shared/nexora-sdk.js#L2722-L2724):
 ```javascript
 // 3. Validate Nonce if sessionNonce is active
 if (this.sessionNonce && (!raw.nonce || raw.nonce !== this.sessionNonce)) {
@@ -299,7 +299,7 @@ If the game engine had entered an internal pause state awaiting the official unp
 ---
 
 #### D. Content Security Policy (CSP) Programmatic Ad Blockade
-In [`public/_headers:12`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers#L12), the production CSP is specified as:
+In [`public/_headers:12`](../../public/_headers#L12), the production CSP is specified as:
 ```http
 Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://pagead2.googlesyndication.com https://opera.pxf.io; frame-src 'self' https://googleads.g.doubleclick.net; connect-src 'self' https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
 ```
@@ -322,7 +322,7 @@ Therefore, the configuration `MONETIZATION_CONFIG.networks.googleAfg.enabled = t
 ---
 
 #### E. The Phantom Developer Economics Engine & Client-Side Ledger
-In [`portal/config/monetization.config.js:50-56`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js#L50-L56):
+In [`portal/config/monetization.config.js:50-56`](../../portal/config/monetization.config.js#L50-L56):
 ```javascript
   economics: {
     developerSharePercent: 75,         // 75% developer / 25% platform split
@@ -331,7 +331,7 @@ In [`portal/config/monetization.config.js:50-56`](file:///c:/AntigravityProjects
     supportedPayoutRails: ['paypal', 'upi', 'stripe_express']
   },
 ```
-In [`portal/pages/GamePlayer.js:944-956`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L944-L956):
+In [`portal/pages/GamePlayer.js:944-956`](../../portal/pages/GamePlayer.js#L944-L956):
 ```javascript
       // Per-Game Playtime & Developer Revshare Attribution (DEF-MON-05)
       try {
@@ -349,7 +349,7 @@ In [`portal/pages/GamePlayer.js:944-956`](file:///c:/AntigravityProjects/NexoraL
 ```
 **Forensic Dissection of the "Economics" Subsystem:**
 1. **The Ledger is Isolated to the User's Browser:** The playtime tracking code writes to the *player's personal browser* `localStorage`. A player playing `word-block` increments their own local counter. That counter is never transmitted anywhere. There are zero Cloudflare Workers, zero serverless functions, zero databases, and zero API calls to sync this data.
-2. **100% Creator Monoculture:** Across all 50 catalog titles in [`portal/metadata/games-db.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/metadata/games-db.js), `"creator"` is statically defined as `"NexoraPlay"`. There is not a single student or indie developer identified in the database.
+2. **100% Creator Monoculture:** Across all 50 catalog titles in [`portal/metadata/games-db.js`](../../portal/metadata/games-db.js), `"creator"` is statically defined as `"NexoraPlay"`. There is not a single student or indie developer identified in the database.
 3. **Affiliate Attribution Dead-End:** In `AdContainer.js:391-395`, the Opera GX affiliate link appends `subId1=${gameId}&subId2=${creatorId}`. Even if a desktop player clicks this link and installs Opera GX, the affiliate bounty ($1.50–$2.20 per desktop install) is paid directly to Nexora's master Impact Radius account. Nexora possesses no payout pipeline, no smart contracts, no Stripe Express Connect account, and no UPI merchant gateway to route funds to game developers.
 
 The developer revshare model is entirely non-functional.
@@ -368,7 +368,7 @@ Under Google's EU User Consent Policy:
 - The CMP must generate a cryptographically encoded **TC String** (e.g. `CP1234...`) storing granular consent across the IAB Global Vendor List (GVL), covering 11 TCF purposes, 3 special features, and hundreds of registered ad vendors.
 
 **The Current Code Failure:**
-[`portal/components/ConsentBanner.js`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ConsentBanner.js) provides a basic custom modal storing:
+[`portal/components/ConsentBanner.js`](../../portal/components/ConsentBanner.js) provides a basic custom modal storing:
 ```json
 {
   "version": 1,
@@ -394,7 +394,7 @@ When Google AFG or header bidding libraries load in the EU/UK:
 ---
 
 #### G. Adblock Detection & Dual-Probe Layout Thrashing
-In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L236-L358):
+In [`portal/components/AdContainer.js:236-358`](../../portal/components/AdContainer.js#L236-L358):
 ```javascript
   probePromise = (async () => {
     // --- PROBE 1: Network Canary Probe ---
@@ -465,7 +465,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-01: PokiSDK Compatibility Shim Discards `onStart` Callback
 - **Severity:** P0 (Fatal Engine & Game Feel Defect)
-- **File & Line Range:** [`games/shared/poki-sdk-compat.js:62-74`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/poki-sdk-compat.js#L62-L74)
+- **File & Line Range:** [`games/shared/poki-sdk-compat.js:62-74`](../../games/shared/poki-sdk-compat.js#L62-L74)
 - **Root Cause Analysis:** In the official Poki SDK v2 specification, `PokiSDK.commercialBreak(onStart)` and `PokiSDK.rewardedBreak(onStart)` accept a lifecycle callback function that games invoke to immediately stop game physics, pause animations, and mute audio. `poki-sdk-compat.js` defines both functions with empty parameter lists `commercialBreak: function() { ... }` and `rewardedBreak: function() { ... }`, discarding any passed callback.
 - **Concrete Impact:** The game never receives the signal that an ad has started. Game physics, timers, animations, and sound effects continue executing in the background.
 - **Failing Scenario / Reproduction:**
@@ -477,8 +477,8 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-02: `NexoraSDK` Break Methods Fail to Suspend Game Loop & AudioContext
 - **Severity:** P0 (Fatal Engine Integrity Defect)
-- **File & Line Range:** [`games/shared/nexora-sdk.js:3355-3389`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L3355-L3389)
-- **Root Cause Analysis:** While `NexoraSDK` implements comprehensive pause and mute methods (`this.setPause(true)` and `this.audio.setPause(true)`), neither `commercialBreak()` nor `rewardedBreak()` calls these methods before posting messages to the parent portal. In addition, [`portal/pages/GamePlayer.js:1684-1731`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1684-L1731) never dispatches `PORTAL_TO_GAME.PAUSE_GAME` back to the child iframe during breaks.
+- **File & Line Range:** [`games/shared/nexora-sdk.js:3355-3389`](../../games/shared/nexora-sdk.js#L3355-L3389)
+- **Root Cause Analysis:** While `NexoraSDK` implements comprehensive pause and mute methods (`this.setPause(true)` and `this.audio.setPause(true)`), neither `commercialBreak()` nor `rewardedBreak()` calls these methods before posting messages to the parent portal. In addition, [`portal/pages/GamePlayer.js:1684-1731`](../../portal/pages/GamePlayer.js#L1684-L1731) never dispatches `PORTAL_TO_GAME.PAUSE_GAME` back to the child iframe during breaks.
 - **Concrete Impact:** The game loop runs unimpeded at 60 FPS throughout the entire duration of the break. Taps intended for the ad break can leak through to underlying canvas elements, and the player can suffer in-game damage or game over while viewing ads.
 - **Failing Scenario / Reproduction:**
   1. Launch an action title like `cyber-runner` or `shadow-tag`.
@@ -490,7 +490,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-03: RewardedBreak 3-Second Hard Timeout Starves 15–30s Video Ads
 - **Severity:** P0 (Revenue & Retention Killer)
-- **File & Line Range:** [`games/shared/nexora-sdk.js:3373-3388`](file:///c:/AntigravityProjects/NexoraLabsPortal/games/shared/nexora-sdk.js#L3373-L3388)
+- **File & Line Range:** [`games/shared/nexora-sdk.js:3373-3388`](../../games/shared/nexora-sdk.js#L3373-L3388)
 - **Root Cause Analysis:** `rewardedBreak()` contains a safety fallback:
   ```javascript
   setTimeout(() => {
@@ -511,7 +511,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-04: Omission of `sessionNonce` in `PORTAL_TO_GAME.RESUME_GAME` PostMessages
 - **Severity:** P0 (Security & Synchronization Defect)
-- **File & Line Range:** [`portal/pages/GamePlayer.js:1698-1725`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L1698-L1725)
+- **File & Line Range:** [`portal/pages/GamePlayer.js:1698-1725`](../../portal/pages/GamePlayer.js#L1698-L1725)
 - **Root Cause Analysis:** When `GamePlayer.js` boots the sandboxed game iframe, it injects a session nonce in the URL (`&nonce=${this.sessionNonce}`). In `nexora-sdk.js:2722`, incoming messages are rejected if `this.sessionNonce` is active and `raw.nonce !== this.sessionNonce`. However, the three `postMessage` calls handling break completions in `GamePlayer.js` fail to include `nonce: this.sessionNonce`.
 - **Concrete Impact:** The SDK's central message router rejects the message. If the game relied on the SDK router to clear `this.isPaused`, the game remains permanently paused after the break concludes.
 - **Failing Scenario / Reproduction:**
@@ -525,7 +525,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-05: CSP Blocks Google IMA SDK, DoubleClick & Video Streaming CDNs
 - **Severity:** P0 (Monetization Blocker)
-- **File & Line Range:** [`public/_headers:12`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/_headers#L12)
+- **File & Line Range:** [`public/_headers:12`](../../public/_headers#L12)
 - **Root Cause Analysis:** The Content Security Policy in `_headers` specifies:
   `script-src 'self' https://pagead2.googlesyndication.com;`
   and omits `media-src`.
@@ -552,7 +552,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-07: Developer Revenue Ledger Stored in Client LocalStorage
 - **Severity:** P1 (Hollow Business Model)
-- **File & Line Range:** [`portal/pages/GamePlayer.js:944-956`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L944-L956)
+- **File & Line Range:** [`portal/pages/GamePlayer.js:944-956`](../../portal/pages/GamePlayer.js#L944-L956)
 - **Root Cause Analysis:** Per-game playtime is written to `localStorage.setItem('nexora_dev_ledger', ...)` on the user's browser. There is no API route, worker, or backend integration to transmit this data. All 50 games in `portal/metadata/games-db.js` have `"creator": "NexoraPlay"`.
 - **Concrete Impact:** No developer revenue can be attributed, calculated, or paid out. The platform's advertised "75% Developer Revshare" is an unimplemented concept.
 - **Failing Scenario / Reproduction:**
@@ -565,7 +565,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-08: Non-Compliant Consent Banner Blocks Programmatic Monetization in EU/UK
 - **Severity:** P1 (Regulatory & Revenue Penalty)
-- **File & Line Range:** [`portal/components/ConsentBanner.js:1-360`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/ConsentBanner.js#L1-L360)
+- **File & Line Range:** [`portal/components/ConsentBanner.js:1-360`](../../portal/components/ConsentBanner.js#L1-L360)
 - **Root Cause Analysis:** `ConsentBanner.js` implements a simple custom consent dialog. It does not implement the IAB TCF v2.2 specification, does not register `window.__tcfapi`, and does not produce a valid TC String.
 - **Concrete Impact:** Google AdSense and European ad exchanges mandate a Google-certified CMP under the EU User Consent Policy. Traffic from the EEA and UK will receive zero ad fill or minimal unpersonalized revenue, reducing European monetization by up to 90%.
 - **Failing Scenario / Reproduction:**
@@ -588,7 +588,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-10: Lack of Initial Session Cooldown Allows Immediate Breaks
 - **Severity:** P2 (User Experience & Retention Defect)
-- **File & Line Range:** [`portal/pages/GamePlayer.js:60, 1690-1693`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/pages/GamePlayer.js#L60)
+- **File & Line Range:** [`portal/pages/GamePlayer.js:60, 1690-1693`](../../portal/pages/GamePlayer.js#L60)
 - **Root Cause Analysis:** `this.lastBreakTimestamp` is initialized to `0`. When a game requests a break, `(now - this.lastBreakTimestamp) >= 180000` evaluates to `true` on the very first attempt, even if the player booted the game only 5 seconds ago.
 - **Concrete Impact:** If a player dies early on level 1, they are immediately served a commercial break, violating the standard policy of enforcing a 120–180 second buffer from the start of a session. This drives high initial bounce rates.
 - **Failing Scenario / Reproduction:**
@@ -600,7 +600,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-11: AdContainer Event Listener Accumulation & Missing Cleanup
 - **Severity:** P2 (Memory Hygiene Defect)
-- **File & Line Range:** [`portal/components/AdContainer.js:453-478, 566-589`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/components/AdContainer.js#L453-L478)
+- **File & Line Range:** [`portal/components/AdContainer.js:453-478, 566-589`](../../portal/components/AdContainer.js#L453-L478)
 - **Root Cause Analysis:** `initMonetization()` adds a global listener `window.addEventListener('nexora:consent-updated')` that is never removed. `bindSupporterEvents()` binds event listeners to button DOM nodes on every render. The `AdContainer` class provides no `destroy()` or `unmount()` lifecycle methods.
 - **Concrete Impact:** Repeatedly navigating between games and pages leaks DOM references and event listeners, increasing memory pressure on long sessions.
 - **Failing Scenario / Reproduction:**
@@ -612,7 +612,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-12: Empty `ads.txt` Prevents Programmatic Buyer Bidding
 - **Severity:** P2 (AdTech Standard Defect)
-- **File & Line Range:** [`public/ads.txt:1-10`](file:///c:/AntigravityProjects/NexoraLabsPortal/public/ads.txt#L1-L10)
+- **File & Line Range:** [`public/ads.txt:1-10`](../../public/ads.txt#L1-L10)
 - **Root Cause Analysis:** `public/ads.txt` contains only comments and zero authorized digital seller records.
 - **Concrete Impact:** Supply-side programmatic buyers (Google DV360, The Trade Desk) crawl `ads.txt` to verify domain authenticity. An empty `ads.txt` causes automated DSP bidding algorithms to reject all programmatic bid requests on the domain.
 - **Failing Scenario / Reproduction:**
@@ -623,7 +623,7 @@ In [`portal/components/AdContainer.js:236-358`](file:///c:/AntigravityProjects/N
 
 #### DEF-MON-13: Phantom A-ADS Publisher Constants Preserved in Config
 - **Severity:** P3 (Code Hygiene & Misleading Config)
-- **File & Line Range:** [`portal/config/monetization.config.js:12-14`](file:///c:/AntigravityProjects/NexoraLabsPortal/portal/config/monetization.config.js#L12-L14)
+- **File & Line Range:** [`portal/config/monetization.config.js:12-14`](../../portal/config/monetization.config.js#L12-L14)
 - **Root Cause Analysis:** `AADS_PUBLISHER_ID: 2642598` and `AADS_INTERSTITIAL_ID: 2642599` are maintained in `monetization.config.js` solely to satisfy legacy assertions in `test-e2e.js`, despite A-ADS being officially decommissioned from the platform.
 - **Concrete Impact:** Confuses developers and misrepresents the ad networks active on the platform.
 

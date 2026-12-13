@@ -39,7 +39,7 @@ Built as a highly efficient, single-page application using vanilla ES Modules. I
 ### Game Layer (Iframe)
 Dedicated environment containing the Phaser/HTML5 games.
 * Kept entirely independent of the Portal Layer's memory heap.
-* Standardized iframe sandbox rules (`sandbox="allow-scripts allow-pointer-lock"`).
+* Bundled games use allow-scripts, allow-pointer-lock and allow-same-origin. Same-origin games can access the host DOM. User cartridges use a separate opaque-origin frame in CartridgePlay.js.
 * Communicates simple lifecycle events (e.g. game-over, score, initialization) using standardized `window.postMessage` payloads.
 
 ---

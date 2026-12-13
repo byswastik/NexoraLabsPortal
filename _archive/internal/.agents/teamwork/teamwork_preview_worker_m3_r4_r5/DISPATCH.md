@@ -1,14 +1,14 @@
 ## 2026-10-03T10:19:39Z
 You are Worker M3: Habit-Forming Retention Loops, All-Ages Accessibility & Edge Monetization (R4 & R5).
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m3_r4_r5
-Project directory: c:/AntigravityProjects/NexoraLabsPortal
-Authoritative requirements: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md (read this FIRST before anything else, especially Follow-up 2026-10-03T09:38:00Z §R4 & §R5).
+Your working directory is: ./.agents/teamwork/teamwork_preview_worker_m3_r4_r5
+Project directory: .
+Authoritative requirements: ./.agents/teamwork/ORIGINAL_REQUEST.md (read this FIRST before anything else, especially Follow-up 2026-10-03T09:38:00Z §R4 & §R5).
 
 Prior work & survey references:
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_2/PROJECT.md
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r4_r5/survey_report.md
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_r4_r5/handoff.md
-- c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2_r2_r3/handoff.md (confetti.js and fuzzySearch.js already created and available in portal/utils/)
+- ./.agents/teamwork/orchestrator_2/PROJECT.md
+- ./.agents/teamwork/teamwork_preview_explorer_survey_r4_r5/survey_report.md
+- ./.agents/teamwork/teamwork_preview_explorer_survey_r4_r5/handoff.md
+- ./.agents/teamwork/teamwork_preview_worker_m2_r2_r3/handoff.md (confetti.js and fuzzySearch.js already created and available in portal/utils/)
 
 FILE WRITE OWNERSHIP:
 You EXCLUSIVELY own and may modify:

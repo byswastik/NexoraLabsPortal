@@ -20,13 +20,13 @@ Task complete. All features implemented, verified, documented, and ready for han
 12. [x] Document handoff and changes, notify parent.
 
 ## Completed Artifacts
-- `c:/AntigravityProjects/NexoraLabsPortal/portal/utils/fuzzySearch.js`
-- `c:/AntigravityProjects/NexoraLabsPortal/portal/utils/confetti.js`
-- `c:/AntigravityProjects/NexoraLabsPortal/portal/styles/main.css`
-- `c:/AntigravityProjects/NexoraLabsPortal/portal/components/GameCard.js`
-- `c:/AntigravityProjects/NexoraLabsPortal/portal/pages/Home.js`
-- `c:/AntigravityProjects/NexoraLabsPortal/portal/components/Header.js`
-- `c:/AntigravityProjects/NexoraLabsPortal/portal/components/CommandPalette.js`
-- `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2_r2_r3/changes.md`
-- `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2_r2_r3/handoff.md`
-- `c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m2_r2_r3/BRIEFING.md`
+- `./portal/utils/fuzzySearch.js`
+- `./portal/utils/confetti.js`
+- `./portal/styles/main.css`
+- `./portal/components/GameCard.js`
+- `./portal/pages/Home.js`
+- `./portal/components/Header.js`
+- `./portal/components/CommandPalette.js`
+- `./.agents/teamwork/teamwork_preview_worker_m2_r2_r3/changes.md`
+- `./.agents/teamwork/teamwork_preview_worker_m2_r2_r3/handoff.md`
+- `./.agents/teamwork/teamwork_preview_worker_m2_r2_r3/BRIEFING.md`

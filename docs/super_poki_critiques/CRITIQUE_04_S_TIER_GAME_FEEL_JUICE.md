@@ -1,7 +1,7 @@
 # CRITIQUE 04: S-Tier Game Feel Engine, Physical Juice, Trauma Shake & Input Buffering vs Poki.com & CrazyGames
 
 > **Domain Specialist:** Principal Systems Architect, Browser Engine Specialist, and Senior Game Feel & UX Critic (author of "Juice It or Lose It" Engineering Standards)  
-> **Workspace Target:** `c:\AntigravityProjects\NexoraLabsPortal`  
+> **Workspace Target:** `.`
 > **Target Critique File:** `docs/super_poki_critiques/CRITIQUE_04_S_TIER_GAME_FEEL_JUICE.md`  
 > **Audited Subsystems:**
 > - `games/shared/nexora-juice.js` (Core game feel, particle pool, harmonic shake, squash/stretch, input buffer, coyote timer)

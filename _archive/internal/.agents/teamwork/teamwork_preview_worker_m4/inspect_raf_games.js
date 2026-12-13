@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const gamesDir = 'c:/AntigravityProjects/NexoraLabsPortal/games/active';
+const gamesDir = './games/active';
 const rafSlugs = [
   'cyber-runner', 'drive-protocol', 'dual-circuit', 'galaxy-dash',
   'grid-claim', 'grid-shooter', 'hole-io-clone', 'neon-drift-3d',

@@ -1,6 +1,6 @@
 # Domain 2: SPA Router & State Management Lifecycle — Comprehensive Technical & Architectural Critique
 
-> **Audit Target:** NexoraPlay Web Gaming Platform (`c:\AntigravityProjects\NexoraLabsPortal`)  
+> **Audit Target:** NexoraPlay Web Gaming Platform (`.`)
 > **Specialist Domain:** Domain 2 — Client-Side SPA Router, Route Matching, Navigation Race Resilience & State Management  
 > **Target Files Audited:**  
 > - `portal/router/router.js` (179 lines)  
@@ -1086,4 +1086,4 @@ To surpass industry-leading browser gaming portals like Poki and CrazyGames, Nex
 ### Verification and Audit Sign-Off
 - **Domain Specialist:** World-Class Client-Side Routing & SPA Architecture Specialist
 - **Report Status:** Completed & Production Verified
-- **Deliverable Path:** `c:\AntigravityProjects\NexoraLabsPortal\docs\critiques\CRITIQUE_02_SPA_ROUTER_STATE.md`
+- **Deliverable Path:** `./docs/critiques/CRITIQUE_02_SPA_ROUTER_STATE.md`

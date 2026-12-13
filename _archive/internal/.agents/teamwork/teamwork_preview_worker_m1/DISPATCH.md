@@ -1,17 +1,17 @@
 ## 2026-10-01T14:46:07Z
 You are Worker M1 (Flagship Games Masterpiece Overhauls).
-Your working directory is: c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_worker_m1/
-Project root: c:/AntigravityProjects/NexoraLabsPortal
+Your working directory is: ./.agents/teamwork/teamwork_preview_worker_m1/
+Project root: .
 
 MANDATORY FIRST STEP:
 Read ORIGINAL_REQUEST.md at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/ORIGINAL_REQUEST.md
+./.agents/teamwork/ORIGINAL_REQUEST.md
 Read PROJECT.md at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/orchestrator_1/PROJECT.md
+./.agents/teamwork/orchestrator_1/PROJECT.md
 Read Explorer 1 Survey Report at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/survey_report.md
+./.agents/teamwork/teamwork_preview_explorer_survey_1/survey_report.md
 Read Explorer 1 Handoff at:
-c:/AntigravityProjects/NexoraLabsPortal/.agents/teamwork/teamwork_preview_explorer_survey_1/handoff.md
+./.agents/teamwork/teamwork_preview_explorer_survey_1/handoff.md
 
 MANDATORY INTEGRITY WARNING:
 DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_preview_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
