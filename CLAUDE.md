@@ -6,6 +6,16 @@ Engineering guardrails (visual checks, release criteria) live in GEMINI.md and a
 
 @GEMINI.md
 
+## Shared with Antigravity and Codex
+
+Antigravity and Codex also work on this project. Before starting any task:
+
+- Read `AGENTS.md` if it exists. It holds the instructions shared by every agent, and they apply to you too.
+- Read `HANDOFF.md` if it exists. It records the cross-agent handoff state.
+- Run `git status --short` and review uncommitted changes. They may be another agent's unfinished work, so preserve them.
+
+When you stop, update `HANDOFF.md` with what was done and what is next. Put rules every agent must follow in `AGENTS.md`, not only in this file.
+
 ## Commands
 
 ```powershell
