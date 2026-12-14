@@ -51,7 +51,8 @@ async function renderErrorShell(context, reqUrl, status, heading, message) {
   if (status === 404 && context?.env?.ASSETS && typeof context.env.ASSETS.fetch === 'function') {
     try {
       const notFoundAsset = await context.env.ASSETS.fetch(
-        new Request(new URL('/404.html', reqUrl.origin).toString(), { method: 'GET' })
+        // Pages serves /404.html as a redirect to /404, so ask for the pretty URL directly.
+        new Request(new URL('/404', reqUrl.origin).toString(), { method: 'GET' })
       );
       if (notFoundAsset && notFoundAsset.ok) {
         const html = await notFoundAsset.text();
@@ -161,7 +162,8 @@ export async function onRequestGet(context) {
     );
   }
 
-  const shellUrl = new URL('/index.html', reqUrl.origin);
+  // Pages answers /index.html with a 308 redirect to /, which would be rewritten and served as the page.
+  const shellUrl = new URL('/', reqUrl.origin);
   let assetRes = null;
   if (env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
     assetRes = await env.ASSETS.fetch(new Request(shellUrl.toString(), { method: 'GET' }));
@@ -170,6 +172,15 @@ export async function onRequestGet(context) {
       status: 500,
       headers: buildSecurityHeaders('no-store')
     });
+  }
+  if (!assetRes || !assetRes.ok) {
+    return renderErrorShell(
+      context,
+      reqUrl,
+      502,
+      'Cartridge Unavailable',
+      'This shared cartridge could not be loaded right now. Please try again shortly.'
+    );
   }
 
   const cleanTitle = String(row.title || 'Untitled AI Cartridge').trim().slice(0, 80);
@@ -202,9 +213,12 @@ export async function onRequestGet(context) {
       })
       .on('head', {
         element(el) {
-          if (!sawRobotsMeta) {
-            el.append('<meta name="robots" content="noindex, nofollow">', { html: true });
-          }
+          // Decide at </head>, after any existing robots meta has been seen, so it is never duplicated.
+          el.onEndTag(endTag => {
+            if (!sawRobotsMeta) {
+              endTag.before('<meta name="robots" content="noindex, nofollow">', { html: true });
+            }
+          });
         }
       })
       .on('meta[name="description"]', {
