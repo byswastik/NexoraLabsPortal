@@ -796,7 +796,7 @@ try {
     assert.strictEqual(threeState.ready.renderer, 'webgl');
     assert.ok(threeState.ready.width > 0 && threeState.ready.height > 0);
     assert.ok(threeState.flagshipsCount >= 4);
-    assert.strictEqual(pageErrors.length, 0);
+    assert.strictEqual(pageErrors.length, 0, `Uncaught page errors: ${JSON.stringify(pageErrors)}`);
     assert.strictEqual(externalRequests.length, 0);
 
     await context.close();
