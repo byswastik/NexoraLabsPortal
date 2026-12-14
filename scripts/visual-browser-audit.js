@@ -126,6 +126,16 @@ async function installApiFixtures(context) {
   });
 }
 
+// For agents that can read CI logs but not download artifacts: with NEXORA_AUDIT_INLINE=1 the
+// listed screenshots are re-captured as small JPEGs and printed as base64 between markers.
+async function printInlinePreview(page, name) {
+  if (process.env.NEXORA_AUDIT_INLINE !== '1') return;
+  const buf = await page.screenshot({ type: 'jpeg', quality: 55 });
+  console.log(`=====INLINE-JPEG ${name} BEGIN=====`);
+  console.log(buf.toString('base64'));
+  console.log(`=====INLINE-JPEG ${name} END=====`);
+}
+
 async function runVisualAudit() {
   console.log('====================================================');
   console.log('  NEXORA PLAY v2.0: REAL-BROWSER VISUAL AUDIT       ');
@@ -182,6 +192,9 @@ async function runVisualAudit() {
     console.log('[STEP 1] Booting Homepage (Sunlit Playground 1440x900)...');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#home-game-grid .game-card', { timeout: 10000 });
+    // The "fresh from creators" row fills in after the gallery request; wait so later hovers
+    // don't race the layout shift it causes.
+    await page.waitForSelector('#home-fresh-track .ugc-card', { timeout: 10000 });
     await page.waitForTimeout(700);
     assert.strictEqual(
       await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
@@ -191,6 +204,7 @@ async function runVisualAudit() {
     await page.screenshot({ path: path.join(screenshotsDir, '01-homepage-sunlit.png') });
     capturedCount++;
     console.log('  ✔ Captured 01-homepage-sunlit.png');
+    await printInlinePreview(page, '01-homepage-sunlit');
 
     // 2. Scroll down to Bento catalog
     await page.evaluate(() => {
@@ -426,12 +440,14 @@ async function runVisualAudit() {
     await page.screenshot({ path: path.join(screenshotsDir, '19-private-game-publish-nudge.png'), fullPage: true });
     capturedCount++;
     console.log('  ✔ Captured 19-private-game-publish-nudge.png');
+    await printInlinePreview(page, '19-private-game-publish-nudge');
     await page.click('#cartridge-publish-btn');
     await page.waitForSelector('.creator-sheet', { timeout: 5000 });
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(screenshotsDir, '20-publish-sheet.png') });
     capturedCount++;
     console.log('  ✔ Captured 20-publish-sheet.png');
+    await printInlinePreview(page, '20-publish-sheet');
     await page.keyboard.press('Escape');
 
     await page.goto(`${baseUrl}/explore`, { waitUntil: 'networkidle' });
@@ -440,6 +456,7 @@ async function runVisualAudit() {
     await page.screenshot({ path: path.join(screenshotsDir, '21-explore-gallery.png') });
     capturedCount++;
     console.log('  ✔ Captured 21-explore-gallery.png');
+    await printInlinePreview(page, '21-explore-gallery');
 
     await page.goto(`${baseUrl}/g/${FIXTURE_GAMES[0].id}`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#creator-board-list .creator-board-row', { timeout: 10000 });
@@ -447,6 +464,7 @@ async function runVisualAudit() {
     await page.screenshot({ path: path.join(screenshotsDir, '22-creator-game-page.png'), fullPage: true });
     capturedCount++;
     console.log('  ✔ Captured 22-creator-game-page.png');
+    await printInlinePreview(page, '22-creator-game-page');
 
     await switchTheme(page, 'oled');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
@@ -455,6 +473,7 @@ async function runVisualAudit() {
     await page.screenshot({ path: path.join(screenshotsDir, '23-home-hero-oled.png') });
     capturedCount++;
     console.log('  ✔ Captured 23-home-hero-oled.png');
+    await printInlinePreview(page, '23-home-hero-oled');
     await switchTheme(page, 'sunlit');
 
     await desktopContext.close();
@@ -533,6 +552,7 @@ async function runVisualAudit() {
     await mobilePage.screenshot({ path: path.join(screenshotsDir, '24-mobile-creator-game.png'), fullPage: true });
     capturedCount++;
     console.log('  ✔ Captured 24-mobile-creator-game.png');
+    await printInlinePreview(mobilePage, '24-mobile-creator-game');
 
     await mobileContext.close();
 
