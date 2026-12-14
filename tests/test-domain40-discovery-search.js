@@ -263,7 +263,8 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
 
     // 4d. /search?q=puzle matches puzzle games & typo queries /search?q=swrm + /search?q=grnd render fuzzy <mark class="fuzzy-match"> highlights cleanly
     await spaNav('/search?q=puzle');
-    await page.waitForFunction(() => document.querySelector('.section-title')?.textContent?.includes('Search Results'));
+    // The heading reads '{count} results for "{query}"' (pages.search_results), like the checks below.
+    await page.waitForFunction(() => document.querySelector('.section-title')?.textContent?.includes('puzle'));
     const searchCount = await page.$$eval('.game-grid .game-card', els => els.length);
     assert(searchCount >= 5, `/search?q=puzle must match puzzle games (got ${searchCount})`);
 
