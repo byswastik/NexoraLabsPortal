@@ -127,6 +127,9 @@ export class HomeView {
               <span class="cat-pill-count">${catCounts[cat] || 0}</span>
             </button>
           `).join('')}
+          <button type="button" id="pill-filter-offline" class="category-pill-tab" data-cat="offline" aria-pressed="false">
+            <span>${escapeHtml(i18n.t('home.offline_vault') || 'Offline Vault')}</span>
+          </button>
         </div>
         <button type="button" id="home-cmd-palette-btn" class="category-pill-tab home-cmd-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="command-palette-modal" aria-label="${escapeAttribute(i18n.t('header.command_palette_aria'))}">
           <span>⌘K</span>
@@ -370,6 +373,11 @@ export class HomeView {
           (Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === '2-player')) ||
           Number(g.players) >= 2
         );
+      } else if (resolvedCat === 'offline') {
+        // Games the service worker has stored for offline play (set by the prefetcher and the player).
+        filtered = sortedCatalog.filter(g => {
+          try { return localStorage.getItem(`nexora_cached_${g.id}`) === 'true'; } catch (_) { return false; }
+        });
       } else {
         filtered = sortedCatalog.filter(g => g.category.toLowerCase() === resolvedCat.toLowerCase());
       }
@@ -377,6 +385,16 @@ export class HomeView {
       const homeGrid = document.getElementById('home-game-grid');
       if (homeGrid) {
         const hasSponsored = Boolean(getActiveSponsoredTile());
+        if (resolvedCat === 'offline' && filtered.length === 0) {
+          homeGrid.innerHTML = `
+            <div class="glass-panel empty-state-panel">
+              <h2 class="player-section-subhead">Syncing Offline Vault</h2>
+              <p class="player-sheet-body">Games you open are saved here for offline play. Open a game once while online to add it.</p>
+            </div>
+          `;
+          document.querySelector('.load-more-wrapper')?.classList.toggle('hidden', true);
+          return;
+        }
         homeGrid.innerHTML = filtered.slice(0, resolvedCat === 'all' ? this.visibleCount : filtered.length)
           .map((game, idx) => {
             const cardSize = (resolvedCat === 'all') ? getCardSizeTier(game, hasSponsored) : '1x1';
