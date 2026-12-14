@@ -87,6 +87,9 @@ export class HomeView {
     try {
       recentGameIds = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]');
       favoriteGameIds = JSON.parse(localStorage.getItem('nexora_favorites') || '[]');
+      // A stored value that is valid JSON but not a list ("null", "{}") would crash the home page.
+      if (!Array.isArray(recentGameIds)) recentGameIds = [];
+      if (!Array.isArray(favoriteGameIds)) favoriteGameIds = [];
     } catch (_) {
       recentGameIds = [];
       favoriteGameIds = [];
@@ -501,6 +504,7 @@ export class HomeView {
 
     let favIds = [];
     try { favIds = JSON.parse(localStorage.getItem('nexora_favorites') || '[]'); } catch (_) {}
+    if (!Array.isArray(favIds)) favIds = [];
     const favGames = favIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
     if (badge) badge.textContent = favGames.length;
 

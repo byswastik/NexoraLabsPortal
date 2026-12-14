@@ -178,6 +178,8 @@ export class Leaderboard {
         try {
             fetch(query, {
                 method: 'GET',
+                // A forced refresh (after a new score or a tab switch) must not reuse the browser's cached copy.
+                cache: force ? 'no-cache' : 'default',
                 signal: this._fetchController ? this._fetchController.signal : undefined
             })
                 .then(async (res) => {

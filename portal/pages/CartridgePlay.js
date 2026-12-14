@@ -72,6 +72,7 @@ export class CartridgePlayView {
     this.params = params || {};
     this.router = router;
     this.cartridge = null;
+    this.cartridgeId = null;
     this.compiled = null;
     this.loadError = null;
     this.isSavedLocally = false;
@@ -87,6 +88,8 @@ export class CartridgePlayView {
 
   async _resolveCartridge() {
     const id = String(this.params.id || '').trim();
+    // Only cartridges served by the edge (/api/cart/:id) can be reported; set below when one loads.
+    this.cartridgeId = null;
     const hash = typeof window !== 'undefined' ? String(window.location.hash || '') : '';
 
     // 1. Direct Tier 1 #cart=... hash link
@@ -125,6 +128,7 @@ export class CartridgePlayView {
     if (id && id !== 'shared') {
       const remote = await fetchRemoteCartridge(id);
       if (remote.valid) {
+        this.cartridgeId = id;
         return { cartridge: remote, savedLocally: false };
       }
       return { error: remote.error || `Cartridge "${id}" could not be found.` };

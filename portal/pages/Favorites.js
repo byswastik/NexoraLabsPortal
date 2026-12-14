@@ -28,7 +28,8 @@ export class FavoritesView {
   getFavoriteIds() {
     try {
       const favs = localStorage.getItem('nexora_favorites');
-      return favs ? JSON.parse(favs) : [];
+      const parsed = favs ? JSON.parse(favs) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch (e) {
       return [];
     }

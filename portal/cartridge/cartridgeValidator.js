@@ -656,11 +656,15 @@ export async function resolveBlobImportMapHtml(compiledHtml, portalOrigin) {
     return { html: compiledHtml, blobUrls: createdUrls };
   }
   const importMap = buildCartridgeImportMap(portalOrigin);
+  const importMapTagRe = /<script\b[^>]*type=["']importmap["'][^>]*>[\s\S]*?<\/script>/i;
+  // The compiled document's own import map names every specifier, so look for imports outside it;
+  // otherwise every vendor library (several MB) is fetched and inlined into every cartridge.
+  const htmlWithoutImportMap = compiledHtml.replace(importMapTagRe, '');
   const neededSpecifiers = new Set();
   for (const specifier of Object.keys(importMap.imports)) {
     const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const importRefRe = new RegExp(`['"]${escaped}['"]`);
-    if (importRefRe.test(compiledHtml)) {
+    if (importRefRe.test(htmlWithoutImportMap)) {
       neededSpecifiers.add(specifier);
     }
   }
@@ -704,7 +708,6 @@ export async function resolveBlobImportMapHtml(compiledHtml, portalOrigin) {
   const staticJson = JSON.stringify(staticImports).replace(/</g, '\\u003c');
   const bootstrapTag = `<script>(function(){var s=${sourcesJson};var m=${staticJson};for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)){m[k]=URL.createObjectURL(new Blob([s[k]],{type:'application/javascript'}));}}document.write('<scr'+'ipt type="importmap">'+JSON.stringify({imports:m}).replace(/</g,'\\\\u003c')+'</scr'+'ipt>');})();</script>`;
 
-  const importMapTagRe = /<script\b[^>]*type=["']importmap["'][^>]*>[\s\S]*?<\/script>/i;
   const patchedHtml = importMapTagRe.test(compiledHtml)
     ? compiledHtml.replace(importMapTagRe, bootstrapTag)
     : compiledHtml;
