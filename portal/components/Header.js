@@ -54,6 +54,7 @@ export function renderHeader(searchValue = '', activePath = '/') {
 
   const navLinks = [
     { href: '/', key: 'navigation.home', label: i18n.t('navigation.home') || 'Home' },
+    { href: '/explore', key: 'navigation.made_with_ai', label: i18n.t('navigation.made_with_ai') || 'Made with AI' },
     { href: '/category/racing', key: 'navigation.racing', label: i18n.t('navigation.racing') || 'Racing' },
     { href: '/category/action', key: 'navigation.action', label: i18n.t('navigation.action') || 'Action' },
     { href: '/category/puzzle', key: 'navigation.puzzle', label: i18n.t('navigation.puzzle') || 'Puzzle' },

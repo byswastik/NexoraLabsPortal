@@ -58,6 +58,10 @@ jobs:
 
       - name: Real-Browser Visual Audit (screenshots)
         if: always()
+        # On pull requests the key screenshots are also printed to the log as small base64 JPEGs,
+        # so reviewers and agents that cannot download artifacts can still look at them.
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: npm run build && node scripts/visual-browser-audit.js
 
       - name: Upload Visual Audit Screenshots
