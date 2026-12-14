@@ -708,8 +708,10 @@ export async function resolveBlobImportMapHtml(compiledHtml, portalOrigin) {
   const staticJson = JSON.stringify(staticImports).replace(/</g, '\\u003c');
   const bootstrapTag = `<script>(function(){var s=${sourcesJson};var m=${staticJson};for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)){m[k]=URL.createObjectURL(new Blob([s[k]],{type:'application/javascript'}));}}document.write('<scr'+'ipt type="importmap">'+JSON.stringify({imports:m}).replace(/</g,'\\\\u003c')+'</scr'+'ipt>');})();</script>`;
 
+  // Use a replacer function: the inlined library sources contain `$'`, `$&` and similar sequences,
+  // which a plain replacement string would expand and so corrupt the bootstrap script.
   const patchedHtml = importMapTagRe.test(compiledHtml)
-    ? compiledHtml.replace(importMapTagRe, bootstrapTag)
+    ? compiledHtml.replace(importMapTagRe, () => bootstrapTag)
     : compiledHtml;
   return { html: patchedHtml, blobUrls: createdUrls };
 }
