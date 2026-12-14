@@ -51,7 +51,7 @@ function sanitizeMetaText(raw, fallback, maxLen = 80) {
   return cleaned ? cleaned.slice(0, maxLen) : fallback;
 }
 
-async function compressPayloadBytes(rawUtf8Bytes) {
+export async function compressPayloadBytes(rawUtf8Bytes) {
   if (typeof CompressionStream !== 'function') return rawUtf8Bytes;
   try {
     const cs = new CompressionStream('deflate-raw');
@@ -75,7 +75,7 @@ async function compressPayloadBytes(rawUtf8Bytes) {
   return rawUtf8Bytes;
 }
 
-async function decompressPayloadBytes(rawBytes) {
+export async function decompressPayloadBytes(rawBytes) {
   if (
     rawBytes.byteLength > 4 &&
     rawBytes[0] === MAGIC_NXZ1[0] &&
@@ -163,7 +163,7 @@ function findMatchingClosingTagEnd(html, tagName, searchStart) {
  * Rejects <base>, <meta refresh/CSP>, external <script src>, external <link>, and external <form action>.
  * Strips <iframe...>, <object...>, <embed...>, and external/unsafe <img src="http..."> before writing to D1.
  */
-export function validateEdgeCartridgeHtml(rawHtml) {
+export function validateEdgeCartridgeHtml(rawHtml, maxBytes = MAX_EDGE_PAYLOAD_BYTES) {
   if (typeof rawHtml !== 'string') {
     return { valid: false, error: 'HTML payload must be a string.' };
   }
@@ -172,8 +172,8 @@ export function validateEdgeCartridgeHtml(rawHtml) {
     return { valid: false, error: 'Cartridge HTML cannot be empty.' };
   }
   const initialByteSize = new TextEncoder().encode(rawHtml).byteLength;
-  if (initialByteSize > MAX_EDGE_PAYLOAD_BYTES) {
-    return { valid: false, error: `Cartridge exceeds maximum 64 KB edge limit (${initialByteSize} bytes).` };
+  if (initialByteSize > maxBytes) {
+    return { valid: false, error: `Cartridge exceeds maximum ${Math.round(maxBytes / 1024)} KB edge limit (${initialByteSize} bytes).` };
   }
   if (!/<(?:!doctype\s+html|html|head|body|canvas|script|div|svg)\b/i.test(trimmed)) {
     return { valid: false, error: 'Payload does not appear to be a valid HTML5 game cartridge.' };

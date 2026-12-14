@@ -87,3 +87,8 @@
 /tr/create                       /index.html                        200
 /ar/create                       /index.html                        200
 /ja/create                       /index.html                        200
+
+# Creator games: gallery, "my games" and moderation are client-side pages.
+/explore                         /index.html                        200
+/me                              /index.html                        200
+/admin                           /index.html                        200
