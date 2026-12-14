@@ -60,7 +60,9 @@ export const GAME_SCORE_CEILINGS = Object.freeze(
 );
 
 export const GAME_MAX_PPS = Object.freeze(
-  Object.entries(catalogLimits.games || {}).map(([id, cfg]) => [id, Number(cfg.maxPps) || DEFAULT_MAX_PPS])
+  Object.fromEntries(
+    Object.entries(catalogLimits.games || {}).map(([id, cfg]) => [id, Number(cfg.maxPps) || DEFAULT_MAX_PPS])
+  )
 );
 
 export function sanitizePlayerName(raw) {
@@ -310,7 +312,10 @@ export async function onRequestPost(context) {
   const durationMs = Math.floor(rawDuration);
 
   // Per-game maximum points-per-second enforcement
-  const maxPpsForGame = GAME_MAX_PPS[gameId] || DEFAULT_MAX_PPS;
+  // GAME_MAX_PPS used to be an array of pairs, so every game silently got DEFAULT_MAX_PPS. The per-game
+  // ceilings below the default (neon-drift-3d at 200, for example) were never enforced or checked against
+  // real play, so for now they only raise the ceiling; lowering one needs tuning against real runs first.
+  const maxPpsForGame = Math.max(GAME_MAX_PPS[gameId] || DEFAULT_MAX_PPS, DEFAULT_MAX_PPS);
   const actualPps = score / (durationMs / 1000);
   if (actualPps > maxPpsForGame) {
     return jsonResponse(
@@ -418,6 +423,9 @@ export async function onRequestPost(context) {
   }
 
   const createdAt = Date.now();
+  // The daily leaderboard is read by UTC date (see leaderboard.js), so daily bests are keyed by
+  // that date rather than by the client's run seed, which can be any string.
+  const dailyKey = new Date(createdAt).toISOString().slice(0, 10);
 
   if (verifiedRun) {
     if (db) {
@@ -484,7 +492,7 @@ export async function onRequestPost(context) {
           .bind(gameId, deviceId, playerName, score, seed, createdAt)
       ];
 
-      if (seed) {
+      {
         stmts.push(
           db
             .prepare(
@@ -496,7 +504,7 @@ export async function onRequestPost(context) {
               'achieved_at = excluded.achieved_at ' +
               'WHERE excluded.score > best_daily_scores.score'
             )
-            .bind(gameId, seed, deviceId, playerName, score, createdAt)
+            .bind(gameId, dailyKey, deviceId, playerName, score, createdAt)
         );
       }
 
@@ -510,11 +518,13 @@ export async function onRequestPost(context) {
       saved = 'd1';
 
       if (Math.random() < 0.05) {
-        pruneExpiredScoreData(db, createdAt).catch(() => {});
+        // Keep the isolate alive until the prune finishes instead of letting it be cut off after the response.
+        const prune = pruneExpiredScoreData(db, createdAt).catch(() => {});
+        if (typeof context?.waitUntil === 'function') context.waitUntil(prune);
       }
 
       const reqOrigin = new URL(req.url).origin;
-      await invalidateLeaderboardCachesIfRanked(db, env, reqOrigin, gameId, seed, deviceId);
+      await invalidateLeaderboardCachesIfRanked(db, env, reqOrigin, gameId, dailyKey, deviceId);
     } catch (err) {
       console.error(JSON.stringify({
         level: 'error',
@@ -537,11 +547,11 @@ export async function onRequestPost(context) {
     if (!prevBest || score > prevBest.score) {
       fallbackBestScores.set(bestKey, { game_id: gameId, device_id: deviceId, player_name: playerName, score, seed, achieved_at: createdAt });
     }
-    if (seed) {
-      const dailyKey = `${gameId}:${seed}:${deviceId}`;
-      const prevDaily = fallbackBestDailyScores.get(dailyKey);
+    {
+      const fallbackDailyKey = `${gameId}:${dailyKey}:${deviceId}`;
+      const prevDaily = fallbackBestDailyScores.get(fallbackDailyKey);
       if (!prevDaily || score > prevDaily.score) {
-        fallbackBestDailyScores.set(dailyKey, { game_id: gameId, seed, device_id: deviceId, player_name: playerName, score, achieved_at: createdAt });
+        fallbackBestDailyScores.set(fallbackDailyKey, { game_id: gameId, seed: dailyKey, device_id: deviceId, player_name: playerName, score, achieved_at: createdAt });
       }
     }
   }
