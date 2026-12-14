@@ -852,9 +852,11 @@ window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'module',
 
     await page.goto(`${baseUrl}/cartridge/lib-probe-classic`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__libReports && window.__libReports.classic, null, { timeout: 15000 });
+    // Each page.goto reloads the portal and the init script resets __libReports, so keep each report.
+    const classicReport = await page.evaluate(() => window.__libReports.classic);
     await page.goto(`${baseUrl}/cartridge/lib-probe-module`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__libReports && window.__libReports.module, null, { timeout: 15000 });
-    const reports = await page.evaluate(() => window.__libReports);
+    const reports = { classic: classicReport, module: await page.evaluate(() => window.__libReports.module) };
 
     assert.ok(/^3\./.test(reports.classic.phaser), `Phaser loaded: ${reports.classic.phaser}`);
     assert.strictEqual(reports.classic.matter, true);
