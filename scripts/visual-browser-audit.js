@@ -17,6 +17,9 @@
  *   - Mobile Touch (390x844, hasTouch: true):
  *       11-mobile-home.png (asserts 0 .webm preview requests)
  *       12-mobile-gameplayer.png (/game/neon-drift-3d)
+ *       24-mobile-creator-game.png (/g/:id with daily board, API from fixtures)
+ *   - Creator flow (desktop, API from fixtures): 19-private-game-publish-nudge, 20-publish-sheet,
+ *       21-explore-gallery, 22-creator-game-page, 23-home-hero-oled
  *
  * Exits with code 1 on any console error, uncaught pageerror, HTTP 404, broken image,
  * failed video hover playback, or unexpected mobile .webm download.
@@ -28,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
+import zlib from 'node:zlib';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,6 +69,61 @@ async function switchTheme(page, theme) {
   if (await page.locator('#header-prefs-popover').isVisible()) {
     await page.keyboard.press('Escape');
   }
+}
+
+
+// The preview server has no Cloudflare Functions, so the creator-games API is answered from
+// fixtures here. These exist only to render the gallery, game page and board for screenshots.
+const FIXTURE_GAME_HTML = `<!DOCTYPE html><html><head><title>Fixture Hopper</title></head><body style="margin:0;background:#0b1020">
+<canvas id="c" width="480" height="270"></canvas>
+<script>const c=document.getElementById('c').getContext('2d');let t=0;(function f(){t++;c.fillStyle='#0b1020';c.fillRect(0,0,480,270);c.fillStyle='#60a5fa';c.fillRect(40+(t%400),180-Math.abs(Math.sin(t/12))*80,24,24);requestAnimationFrame(f);})();</script>
+</body></html>`;
+const FIXTURE_TOOLS = ['claude', 'gemini', 'chatgpt', 'cursor', 'antigravity', 'grok'];
+const FIXTURE_TITLES = ['Fixture Hopper', 'Orbit Garden', 'Pocket Dungeon', 'Neon Kite', 'Brick Tide', 'Moss Runner'];
+function fixtureGame(i) {
+  return {
+    id: `fixture0${i}aa`.slice(0, 10),
+    title: FIXTURE_TITLES[i],
+    author: `Tester ${i + 1}`,
+    tool: FIXTURE_TOOLS[i],
+    description: 'Audit fixture used only for screenshots.',
+    creatorId: 'fixturecreat',
+    byteSize: FIXTURE_GAME_HTML.length,
+    build: 'fixturebuild',
+    hasScores: i % 2 === 0,
+    visibility: 'listed',
+    plays: 120 - i * 17,
+    likes: 30 - i * 4,
+    version: 1,
+    createdAt: Date.UTC(2026, 11, 10 + i),
+    updatedAt: Date.UTC(2026, 11, 10 + i),
+    listedAt: Date.UTC(2026, 11, 10 + i),
+    url: `/g/fixture0${i}aa`.slice(0, 13)
+  };
+}
+const FIXTURE_GAMES = FIXTURE_TITLES.map((_, i) => fixtureGame(i));
+
+async function installApiFixtures(context) {
+  const payload = Buffer.concat([Buffer.from('NXZ1'), zlib.deflateRawSync(Buffer.from(FIXTURE_GAME_HTML))]);
+  await context.route('**/api/**', async (route) => {
+    const url = new URL(route.request().url());
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    const parts = url.pathname.split('/').filter(Boolean); // api, games, :id, :action
+    if (parts[1] === 'games' && parts.length === 2) return json({ ok: true, hasMore: false, games: FIXTURE_GAMES });
+    if (parts[1] === 'games' && parts[2]) {
+      const game = FIXTURE_GAMES.find(g => g.id === parts[2]);
+      if (!game) return json({ ok: false, error: 'Not found' }, 404);
+      if (!parts[3]) return json({ ok: true, game });
+      if (parts[3] === 'payload') return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: payload });
+      if (parts[3] === 'board') {
+        return json({ ok: true, day: '2026-12-14', scores: [
+          { rank: 1, name: 'Ria', score: 4820 }, { rank: 2, name: 'Kabir', score: 3910 }, { rank: 3, name: 'Tester 2', score: 2275 }
+        ] });
+      }
+      return json({ ok: true });
+    }
+    return json({ ok: false, error: 'Not available in preview' }, 503);
+  });
 }
 
 async function runVisualAudit() {
@@ -115,6 +174,7 @@ async function runVisualAudit() {
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 1
     });
+    await installApiFixtures(desktopContext);
     const page = await desktopContext.newPage();
     attachErrorListeners(page, 'desktop');
 
@@ -352,6 +412,51 @@ async function runVisualAudit() {
     capturedCount++;
     console.log('  ✔ Captured 17-byog-cartridge-desktop.png');
 
+    // 12f. Bring-your-own-game flow: paste code on the home page, land on the private play page,
+    // open the publish sheet. Then the gallery and a published game page with its daily board.
+    console.log('[STEP 10f] Capturing paste-to-play and publish sheet...');
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#byog-hero', { timeout: 10000 });
+    await page.click('#byog-hero-paste-toggle');
+    await page.fill('#byog-hero-paste-text', FIXTURE_GAME_HTML);
+    await page.click('#byog-hero-paste button[type="submit"]');
+    await page.waitForURL(/\/cartridge\//, { timeout: 10000 });
+    await page.waitForSelector('#cartridge-publish-btn', { timeout: 10000 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: path.join(screenshotsDir, '19-private-game-publish-nudge.png'), fullPage: true });
+    capturedCount++;
+    console.log('  ✔ Captured 19-private-game-publish-nudge.png');
+    await page.click('#cartridge-publish-btn');
+    await page.waitForSelector('.creator-sheet', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(screenshotsDir, '20-publish-sheet.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 20-publish-sheet.png');
+    await page.keyboard.press('Escape');
+
+    await page.goto(`${baseUrl}/explore`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.ugc-card .ugc-card-link', { timeout: 10000 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(screenshotsDir, '21-explore-gallery.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 21-explore-gallery.png');
+
+    await page.goto(`${baseUrl}/g/${FIXTURE_GAMES[0].id}`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#creator-board-list .creator-board-row', { timeout: 10000 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: path.join(screenshotsDir, '22-creator-game-page.png'), fullPage: true });
+    capturedCount++;
+    console.log('  ✔ Captured 22-creator-game-page.png');
+
+    await switchTheme(page, 'oled');
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#home-fresh-track .ugc-card', { timeout: 10000 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(screenshotsDir, '23-home-hero-oled.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 23-home-hero-oled.png');
+    await switchTheme(page, 'sunlit');
+
     await desktopContext.close();
 
     // =========================================================================
@@ -364,6 +469,7 @@ async function runVisualAudit() {
       isMobile: true,
       deviceScaleFactor: 2
     });
+    await installApiFixtures(mobileContext);
     const mobilePage = await mobileContext.newPage();
     attachErrorListeners(mobilePage, 'mobile');
 
@@ -420,6 +526,13 @@ async function runVisualAudit() {
     await mobilePage.screenshot({ path: path.join(screenshotsDir, '18-byog-cartridge-mobile.png') });
     capturedCount++;
     console.log('  ✔ Captured 18-byog-cartridge-mobile.png');
+
+    await mobilePage.goto(`${baseUrl}/g/${FIXTURE_GAMES[0].id}`, { waitUntil: 'networkidle' });
+    await mobilePage.waitForSelector('#creator-board-list .creator-board-row', { timeout: 10000 });
+    await mobilePage.waitForTimeout(600);
+    await mobilePage.screenshot({ path: path.join(screenshotsDir, '24-mobile-creator-game.png'), fullPage: true });
+    capturedCount++;
+    console.log('  ✔ Captured 24-mobile-creator-game.png');
 
     await mobileContext.close();
 

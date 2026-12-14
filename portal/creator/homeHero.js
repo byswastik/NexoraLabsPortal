@@ -203,7 +203,14 @@ export function initHomeHero(router) {
 
 /** Fills "Fresh from creators" with the newest gallery games; stays hidden when there are none. */
 export async function loadFreshStrip() {
-  const res = await listGames({ sort: 'new' });
+  if (typeof document === 'undefined') return;
+  let res;
+  try {
+    res = await listGames({ sort: 'new' });
+  } catch (_) {
+    return;
+  }
+  if (typeof document === 'undefined') return;
   const strip = document.getElementById('home-fresh-strip');
   const track = document.getElementById('home-fresh-track');
   if (!strip || !track || !res.ok || !Array.isArray(res.games) || res.games.length === 0) return;
