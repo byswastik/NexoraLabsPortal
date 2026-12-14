@@ -612,6 +612,8 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    margin-top: 16px;
+    padding: 20px 22px;
   }
 
   .creator-challenge-banner {
@@ -648,17 +650,6 @@
     gap: 8px 12px;
     font-size: 0.9rem;
     color: var(--text-secondary);
-  }
-
-  .creator-tool-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--accent-primary);
-    background: var(--accent-primary-soft);
-    border-radius: var(--radius-pill);
   }
 
   .creator-maker-link,
@@ -832,6 +823,10 @@
     .creator-panel-grid {
       grid-template-columns: minmax(0, 1fr);
     }
+
+    .creator-game-panel {
+      padding: 16px;
+    }
   }
 
   /* ── Gallery, my games, creator pages, review queue ──────────────────── */
@@ -864,6 +859,13 @@
     margin: 0;
     max-width: 60ch;
     color: var(--text-secondary);
+  }
+
+  .creator-page-head > .btn-cyber,
+  .creator-page-head > .btn-cyber-outline,
+  .creator-profile-head > .btn-cyber-outline {
+    align-self: flex-start;
+    margin-top: 6px;
   }
 
   .creator-filter-bar {

@@ -2213,7 +2213,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Save Choices"
     },
     footer: {
-      tagline: "Zero ads. Instant play. Crafted HTML5 & WebGL arcade.",
+      tagline: "A home for the games you make with AI. Free, no account.",
       privacy: "Privacy",
       terms: "Terms",
       about: "About",

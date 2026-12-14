@@ -124,7 +124,7 @@ export class GameDetailsSheet {
           <input type="checkbox" name="requestListing" ${wantsListing ? 'checked' : ''}>
           <span>
             <strong>Show it in the public gallery</strong>
-            <span class="creator-check-sub">A person checks each game before it appears there. Your link works straight away either way.${isEdit && listingNote ? ` Right now: ${escapeHtml(listingNote)}` : ''}</span>
+            <span class="creator-check-sub">Games that players report can be taken down. Your link works straight away either way.${isEdit && listingNote ? ` Right now: ${escapeHtml(listingNote)}` : ''}</span>
           </span>
         </label>
 
