@@ -110,6 +110,12 @@ async function installApiFixtures(context) {
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     const parts = url.pathname.split('/').filter(Boolean); // api, games, :id, :action
     if (parts[1] === 'games' && parts.length === 2) return json({ ok: true, hasMore: false, games: FIXTURE_GAMES });
+    if (parts[1] === 'games' && parts[2] === 'mine') return json({ ok: true, games: [] });
+    if (parts[1] === 'creators' && parts[2]) {
+      const games = FIXTURE_GAMES.filter(g => g.creatorId === parts[2]);
+      if (!games.length) return json({ ok: false, error: 'Creator not found.' }, 404);
+      return json({ ok: true, creatorId: parts[2], name: games[0].author, totalPlays: games.reduce((n, g) => n + g.plays, 0), games });
+    }
     if (parts[1] === 'games' && parts[2]) {
       const game = FIXTURE_GAMES.find(g => g.id === parts[2]);
       if (!game) return json({ ok: false, error: 'Not found' }, 404);
@@ -122,7 +128,9 @@ async function installApiFixtures(context) {
       }
       return json({ ok: true });
     }
-    return json({ ok: false, error: 'Not available in preview' }, 503);
+    // Everything else (scores, runs, cartridge shares) is not part of the creator fixtures:
+    // let it reach the preview server exactly as it did before the fixtures existed.
+    return route.continue();
   });
 }
 
