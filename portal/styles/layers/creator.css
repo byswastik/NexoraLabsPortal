@@ -861,6 +861,13 @@
     color: var(--text-secondary);
   }
 
+  .creator-page-head > .btn-cyber,
+  .creator-page-head > .btn-cyber-outline,
+  .creator-profile-head > .btn-cyber-outline {
+    align-self: flex-start;
+    margin-top: 6px;
+  }
+
   .creator-filter-bar {
     display: flex;
     flex-wrap: wrap;

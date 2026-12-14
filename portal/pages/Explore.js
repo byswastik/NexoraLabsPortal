@@ -27,7 +27,7 @@ export class ExploreView {
       <div class="page-container creator-page">
         <header class="creator-page-head">
           <h1>Games people made with AI</h1>
-          <p>Every game here was made by someone with Claude, ChatGPT, Gemini, Cursor or another AI tool, and checked by a person before it was listed.</p>
+          <p>Every game here was made by someone with Claude, ChatGPT, Gemini, Cursor or another AI tool. Players can report anything that breaks the rules.</p>
           <a class="btn-cyber" href="/" data-link>Add your game</a>
         </header>
 
