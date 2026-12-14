@@ -1,7 +1,7 @@
 # Nexora Game SDK & postMessage Protocol Specification (v2.0.0)
 
 ## Overview
-All HTML5 canvas games hosted on NexoraPlay execute inside isolated `<iframe>` sandboxes (`sandbox="allow-scripts allow-pointer-lock"`, with Permissions Policy `allow="fullscreen; gamepad; autoplay"`). Communication between the host portal and the game client runtime occurs strictly through asynchronous, bidirectional `postMessage` envelopes.
+All HTML5 canvas games hosted on NexoraPlay execute inside `<iframe>` sandboxes (bundled games: `sandbox="allow-scripts allow-pointer-lock allow-same-origin"`; user cartridges: `sandbox="allow-scripts allow-pointer-lock"` with an opaque origin), with Permissions Policy `allow="fullscreen; gamepad; autoplay"`. Communication between the host portal and the game client runtime occurs strictly through asynchronous, bidirectional `postMessage` envelopes.
 
 This document serves as the authoritative protocol specification for developing, integrating, and submitting games to NexoraPlay.
 
