@@ -54,6 +54,19 @@ async function collectBrokenImages(page, label) {
   return broken.map(src => `${label}: ${src}`);
 }
 
+// Theme dots live in the header preferences popover, so open it before clicking one.
+async function switchTheme(page, theme) {
+  const dot = page.locator(`.theme-dot[data-theme="${theme}"]`);
+  if (!(await dot.isVisible())) {
+    await page.click('#header-prefs-btn');
+    await dot.waitFor({ state: 'visible', timeout: 5000 });
+  }
+  await dot.click();
+  if (await page.locator('#header-prefs-popover').isVisible()) {
+    await page.keyboard.press('Escape');
+  }
+}
+
 async function runVisualAudit() {
   console.log('====================================================');
   console.log('  NEXORA PLAY v2.0: REAL-BROWSER VISUAL AUDIT       ');
@@ -184,7 +197,7 @@ async function runVisualAudit() {
 
     // 5. Switch to Midnight OLED -> capture -> switch back to Sunlit
     console.log('[STEP 3] Testing Midnight OLED theme switch...');
-    await page.click('.theme-dot[data-theme="oled"]');
+    await switchTheme(page, 'oled');
     await page.waitForTimeout(450);
     assert.strictEqual(
       await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
@@ -195,7 +208,7 @@ async function runVisualAudit() {
     capturedCount++;
     console.log('  ✔ Captured 03-homepage-midnight-oled.png');
 
-    await page.click('.theme-dot[data-theme="sunlit"]');
+    await switchTheme(page, 'sunlit');
     await page.waitForTimeout(350);
 
     // 6. Search 'drift' dropdown
