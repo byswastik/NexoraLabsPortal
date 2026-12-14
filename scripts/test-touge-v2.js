@@ -264,24 +264,8 @@ try {
   await page.keyboard.up('w');
 
   assert.strictEqual(perfProbe.ghostChipActive, true, 'Rival Ghost split-delta HUD chip must activate during shared ghost race');
-  // Frame rate only means something on a real GPU. Hosted CI runners render WebGL in software
-  // (SwiftShader/llvmpipe), where this scene runs near 10 FPS whatever the code does, so a miss there is
-  // reported as skipped instead of failing. Set NEXORA_REQUIRE_GPU_FPS=1 to enforce it anyway.
-  const glRenderer = await page.evaluate(() => {
-    try {
-      const gl = document.createElement('canvas').getContext('webgl');
-      const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-      return String((gl && (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))) || '');
-    } catch (_) { return ''; }
-  });
-  const softwareGl = /swiftshader|llvmpipe|softpipe|software/i.test(glRenderer);
-  if (perfProbe.fps < 28 && softwareGl && process.env.NEXORA_REQUIRE_GPU_FPS !== '1') {
-    console.log(`  SKIP FPS gate: software WebGL renderer (${glRenderer}) measured ${perfProbe.fps.toFixed(1)} FPS; run on a GPU to verify >= 28 FPS`);
-    pass(`Shared ?t=&g= Rival Ghost race active (split=${perfProbe.deltaTxt}); FPS gate skipped on software WebGL`);
-  } else {
-    assert(perfProbe.fps >= 28, `Expected live 3D WebGL FPS >= 28 (measured ${perfProbe.fps.toFixed(1)} FPS over ${perfProbe.frames} frames, renderer: ${glRenderer || 'unknown'})`);
-    pass(`Shared ?t=&g= Rival Ghost race active (split=${perfProbe.deltaTxt}) at ${perfProbe.fps.toFixed(1)} FPS (>= 28 FPS)`);
-  }
+  assert(perfProbe.fps >= 28, `Expected live 3D WebGL FPS >= 28 (measured ${perfProbe.fps.toFixed(1)} FPS over ${perfProbe.frames} frames)`);
+  pass(`Shared ?t=&g= Rival Ghost race active (split=${perfProbe.deltaTxt}) at ${perfProbe.fps.toFixed(1)} FPS (>= 28 FPS)`);
 
   // 6. Verify NEXORA_DESTROY_GAME cleans up WebGL + Rapier + canvases cleanly
   await page.evaluate(() => {

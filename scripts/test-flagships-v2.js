@@ -175,22 +175,8 @@ try {
     }
     await page.keyboard.up('d');
 
-    // A miss on a software WebGL renderer (hosted CI) is reported as skipped, as in test-touge-v2.js.
-    // Set NEXORA_REQUIRE_GPU_FPS=1 to enforce the gate anyway.
-    const glRenderer = await page.evaluate(() => {
-      try {
-        const gl = document.createElement('canvas').getContext('webgl');
-        const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-        return String((gl && (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))) || '');
-      } catch (_) { return ''; }
-    });
-    const softwareGl = /swiftshader|llvmpipe|softpipe|software/i.test(glRenderer);
-    if (fpsProbe.fps < 28 && softwareGl && process.env.NEXORA_REQUIRE_GPU_FPS !== '1') {
-      console.log(`  SKIP FPS gate: software WebGL renderer (${glRenderer}) measured ${fpsProbe.fps.toFixed(1)} FPS; run on a GPU to verify >= 28 FPS`);
-    } else {
-      assert(fpsProbe.fps >= 28, `Aegis Rampart v2 expected >= 28 FPS on WebGL (got ${fpsProbe.fps.toFixed(1)} FPS over ${fpsProbe.frames} frames, renderer: ${glRenderer || 'unknown'})`);
-      pass(`Aegis Rampart v2 live PixiJS WebGL gameplay running at ${fpsProbe.fps.toFixed(1)} FPS (>= 28 FPS)`);
-    }
+    assert(fpsProbe.fps >= 28, `Aegis Rampart v2 expected >= 28 FPS on WebGL (got ${fpsProbe.fps.toFixed(1)} FPS over ${fpsProbe.frames} frames)`);
+    pass(`Aegis Rampart v2 live PixiJS WebGL gameplay running at ${fpsProbe.fps.toFixed(1)} FPS (>= 28 FPS)`);
 
     // Verify NEXORA_DESTROY_GAME disposes PixiJS and zeroes gameCanvas cleanly
     await page.evaluate(() => {
