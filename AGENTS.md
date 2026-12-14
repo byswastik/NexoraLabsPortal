@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Before starting, run git pull. When done, commit and push.
+
 NexoraPlay: a desktop + mobile browser arcade portal. Vite-built vanilla JS portal hosting bundled HTML5 games in sandboxed iframes, plus user-imported HTML "cartridges". Online sharing, moderation and leaderboards run on Cloudflare Pages Functions + D1.
 
 Engineering guardrails (visual checks, release criteria) live in `GEMINI.md` and apply to every agent. Read it before changing anything.
