@@ -240,13 +240,39 @@ async function runVisualAudit() {
     console.log('[STEP 2] Verifying real .webm video hover preview on neon-drift-3d...');
     const heroCardSelector = '#home-game-grid .game-card[data-game-id="neon-drift-3d"]';
     await page.waitForSelector(heroCardSelector, { timeout: 5000 });
+    // The creator hero and fresh row push the catalog below the fold. Center the card and let
+    // lazy thumbnails settle first, so the scroll Playwright does on hover can't slide the card
+    // out from under the pointer (which fires pointerleave and stops the preview).
+    await page.evaluate((sel) => {
+      document.querySelector(sel)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }, heroCardSelector);
+    await page.waitForTimeout(500);
+    await page.mouse.move(2, 2);
     await page.locator(heroCardSelector).first().hover();
     await page.waitForTimeout(550);
-    await page.waitForFunction(() => {
-      const card = document.querySelector('#home-game-grid .game-card[data-game-id="neon-drift-3d"]');
-      const vid = card?.querySelector('video.card-hover-video');
-      return Boolean(vid && vid.readyState >= 2 && vid.currentTime > 0);
-    }, null, { timeout: 4000 });
+    try {
+      await page.waitForFunction(() => {
+        const card = document.querySelector('#home-game-grid .game-card[data-game-id="neon-drift-3d"]');
+        const vid = card?.querySelector('video.card-hover-video');
+        return Boolean(vid && vid.readyState >= 2 && vid.currentTime > 0);
+      }, null, { timeout: 4000 });
+    } catch (err) {
+      const debug = await page.evaluate((sel) => {
+        const card = document.querySelector(sel);
+        const r = card?.getBoundingClientRect();
+        const anyVid = document.querySelector('video.card-hover-video');
+        return {
+          cardRect: r ? [Math.round(r.top), Math.round(r.left), Math.round(r.width), Math.round(r.height)] : null,
+          viewport: [window.innerWidth, window.innerHeight],
+          hoverMedia: window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+          videoParent: anyVid?.parentElement?.closest('[data-game-id]')?.getAttribute('data-game-id') || null,
+          videoState: anyVid ? [anyVid.readyState, anyVid.currentTime, anyVid.paused, anyVid.error?.code || 0] : null,
+          hovered: document.querySelector('.game-card:hover')?.getAttribute('data-game-id') || null
+        };
+      }, heroCardSelector);
+      console.log('  hover preview debug:', JSON.stringify(debug));
+      throw err;
+    }
 
     const videoState = await page.evaluate(() => {
       const vid = document.querySelector('#home-game-grid .game-card[data-game-id="neon-drift-3d"] video.card-hover-video');
