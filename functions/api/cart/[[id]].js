@@ -12,6 +12,7 @@
  *                           (300s TTL, zero `stale-while-revalidate`, immediately purged on quarantine).
  */
 
+import { normalizeCdnLibraries } from '../../../shared/cdn-libraries.js';
 import catalogLimits from '../../../shared/catalog-limits.json' with { type: 'json' };
 import {
   checkAndIncrementRateLimit,
@@ -171,6 +172,8 @@ export function validateEdgeCartridgeHtml(rawHtml, maxBytes = MAX_EDGE_PAYLOAD_B
   if (!trimmed) {
     return { valid: false, error: 'Cartridge HTML cannot be empty.' };
   }
+  // Same library swap as the browser validator, so a game posted straight to the API matches.
+  rawHtml = normalizeCdnLibraries(rawHtml).html;
   const initialByteSize = new TextEncoder().encode(rawHtml).byteLength;
   if (initialByteSize > maxBytes) {
     return { valid: false, error: `Cartridge exceeds maximum ${Math.round(maxBytes / 1024)} KB edge limit (${initialByteSize} bytes).` };

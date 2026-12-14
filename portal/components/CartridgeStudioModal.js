@@ -210,7 +210,7 @@ export class CartridgeStudioModal {
             <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
           </div>
           <div class="byog-dropzone-title">Drop any <code>.html</code>, <code>.nxcart</code>, or <code>.nxvault</code> file here</div>
-          <div class="byog-dropzone-sub">Up to 512 KB • Built in Antigravity, Claude, ChatGPT, or Cursor • Instant offline play</div>
+          <div class="byog-dropzone-sub">Up to 512 KB • Made with any AI tool • Plays offline</div>
           <input type="file" id="byog-file-input" class="sr-only" accept=".html,.htm,.nxcart,.nxvault,text/html,application/json">
         </div>
 
@@ -219,7 +219,7 @@ export class CartridgeStudioModal {
             Play 3D Demo Cartridge
           </button>
           <button type="button" id="byog-copy-prompt-btn" class="btn-cyber-outline">
-            Copy Antigravity Prompt
+            Copy a starter prompt
           </button>
           <button type="button" id="byog-browse-file-btn" class="btn-cyber-outline">
             Browse File
@@ -389,8 +389,8 @@ export class CartridgeStudioModal {
       if (e.target.closest('#byog-copy-prompt-btn')) {
         const ok = await copyTextSafe(ANTIGRAVITY_STARTER_PROMPT);
         if (ok) {
-          this._setStatus('Copied Antigravity Starter Prompt! Paste it into Antigravity, Claude, or Cursor.', 'success');
-          showToast('Antigravity Starter Prompt copied');
+          this._setStatus('Prompt copied. Paste it into your AI tool and add your idea at the end.', 'success');
+          showToast('Starter prompt copied');
         } else {
           this._setStatus('Clipboard permission blocked. Try again from a user gesture.', 'error');
         }
