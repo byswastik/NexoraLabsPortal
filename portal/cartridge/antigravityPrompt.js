@@ -1,33 +1,19 @@
 /**
  * NexoraPlay Antigravity Starter Prompt & Built-In Playable 3D Demo Cartridge
  *
- * - Provides the 1-click "Copy Antigravity Starter Prompt" for vibe-coders in Antigravity,
- *   Claude, ChatGPT, and Cursor.
+ * - Re-exports the tool-neutral starter prompt (portal/creator/starterPrompt.js) for the Studio.
  * - Ships a real, playable, zero-CDN Three.js WebGL cartridge ("Skyline Cube Runner 3D")
  *   demonstrating offline `import * as THREE from 'three'` resolved via NexoraPlay's
  *   injected local `/vendor/three.module.min.js` importmap inside an air-gapped 'null'-origin iframe.
  */
 
+import { STARTER_PROMPT } from '../creator/starterPrompt.js';
+
 export const DEMO_CARTRIDGE_ID = 'demo-skyline-cube-runner-3d';
 
-export const ANTIGRAVITY_STARTER_PROMPT = `Build a single-file HTML5 arcade or 3D WebGL game (index.html, under 60 KB) designed for NexoraPlay's Zero-Ops AI Cartridge Deck:
-
-1. OFFLINE-FIRST IMPORTS (Zero external CDNs):
-   - You MAY use bare ES module imports that NexoraPlay pre-wires offline via local importmap:
-     * import * as THREE from 'three';
-     * import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-     * import * as PIXI from 'pixi.js';
-     * import RAPIER from '@dimforge/rapier3d-compat';
-   - Do NOT fetch remote scripts, remote fonts, remote images, or external APIs (strict air-gapped CSP blocks all external network calls).
-
-2. GAME FEEL & CONTROLS:
-   - Responsive full-viewport <canvas> with CSS touch-action: none; user-select: none;
-   - Support BOTH keyboard (Arrow keys / WASD + Space) AND mobile touch tap/swipe.
-   - Add squash-and-stretch physics, camera trauma shake, particle bursts, and synthesized Web Audio SFX (created on first user gesture).
-   - Call window.NexoraCartridge?.reportScore(score) when a run ends or a high score updates.
-
-3. CLEAN ARCADE POLISH:
-   - Include a clear <title>My Game Name</title>, crisp instant-restart button ("TRY AGAIN"), and readable HUD overlay.`;
+// One tool-neutral prompt for every entry point (home page, Cartridge Studio). The old name stays
+// exported so existing imports keep working.
+export const ANTIGRAVITY_STARTER_PROMPT = STARTER_PROMPT;
 
 export const DEMO_THREEJS_CARTRIDGE_HTML = `<!DOCTYPE html>
 <html lang="en">

@@ -803,6 +803,71 @@ try {
   });
 
   // ---------------------------------------------------------------------------
+  // 5b. CDN links to common game libraries load NexoraPlay's own copies inside the sandbox
+  // ---------------------------------------------------------------------------
+  await runCheck('CDN game libraries: Phaser, p5, Matter, Howler, three.js and OrbitControls links load local copies with 0 external requests', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    const externalRequests = [];
+    const pageErrors = [];
+    page.on('pageerror', err => pageErrors.push(err.message));
+    page.on('request', req => {
+      if (isExternalUrl(req.url(), baseUrl)) externalRequests.push(req.url());
+    });
+    await page.addInitScript(() => {
+      if (window.top !== window) return;
+      localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
+      window.__libReports = {};
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'LIB_PROBE') window.__libReports[e.data.payload.kind] = e.data.payload;
+      });
+    });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#header-byog-btn');
+
+    const classicHtml = `<!DOCTYPE html><html><head><title>Classic Libs</title>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/howler@2.2.3/dist/howler.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
+</head><body><script>
+window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'classic',
+  phaser: typeof Phaser !== 'undefined' && String(Phaser.VERSION || ''),
+  matter: typeof Matter !== 'undefined' && typeof Matter.Engine.create === 'function',
+  howler: typeof Howl === 'function',
+  p5: typeof p5 === 'function' } }, '*');
+</script></body></html>`;
+    const moduleHtml = `<!DOCTYPE html><html><head><title>Module Libs</title></head><body><script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'module',
+  revision: THREE.REVISION, orbit: typeof OrbitControls === 'function' } }, '*');
+</script></body></html>`;
+
+    await page.evaluate(async ({ classicHtml, moduleHtml }) => {
+      const { saveCartridge } = await import('/portal/cartridge/cartridgeVault.js');
+      await saveCartridge({ id: 'lib-probe-classic', title: 'Classic Libs', html: classicHtml });
+      await saveCartridge({ id: 'lib-probe-module', title: 'Module Libs', html: moduleHtml });
+    }, { classicHtml, moduleHtml });
+
+    await page.goto(`${baseUrl}/cartridge/lib-probe-classic`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__libReports && window.__libReports.classic, null, { timeout: 15000 });
+    await page.goto(`${baseUrl}/cartridge/lib-probe-module`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__libReports && window.__libReports.module, null, { timeout: 15000 });
+    const reports = await page.evaluate(() => window.__libReports);
+
+    assert.ok(/^3\./.test(reports.classic.phaser), `Phaser loaded: ${reports.classic.phaser}`);
+    assert.strictEqual(reports.classic.matter, true);
+    assert.strictEqual(reports.classic.howler, true);
+    assert.strictEqual(reports.classic.p5, true);
+    assert.ok(Number(reports.module.revision) >= 160, `three.js loaded: ${reports.module.revision}`);
+    assert.strictEqual(reports.module.orbit, true);
+    assert.strictEqual(externalRequests.length, 0, `External requests: ${externalRequests.join(', ')}`);
+    assert.strictEqual(pageErrors.length, 0, `Uncaught page errors: ${JSON.stringify(pageErrors)}`);
+    await context.close();
+  });
+
+  // ---------------------------------------------------------------------------
   // 6. Tier 1 `#cart=` URL Share Round-Trip, `.nxvault` Export/Restore, Gold Key & Modal FocusTrap
   // ---------------------------------------------------------------------------
   await runCheck('Tier 1 #cart= < 1800-char URL share round-trip, .nxvault export/restore, Gold Key & CartridgeStudioModal FocusTrap + Escape restore', async () => {

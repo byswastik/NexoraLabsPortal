@@ -13,6 +13,8 @@
  *  - Implements Tier 1 (< 1,800-char #cart=<deflate-base64url>) & Tier 2 (/api/cart) share protocol.
  */
 
+import { normalizeCdnLibraries } from '../../shared/cdn-libraries.js';
+
 export const MAX_CARTRIDGE_BYTES = 512 * 1024;
 export const TIER1_HASH_MAX_CHARS = 1800;
 export const TIER2_PAYLOAD_MAX_BYTES = 64 * 1024;
@@ -316,6 +318,11 @@ export function validateCartridgeHtml(rawHtml, options = {}) {
     return { valid: false, error: 'Cartridge HTML file is empty.', byteSize: 0, warnings: [] };
   }
 
+  // AI tools often load Phaser, p5, three.js and friends from a CDN, which the sandbox blocks.
+  // Point the well-known files at NexoraPlay's own copies before anything else looks at the game.
+  const libraries = normalizeCdnLibraries(rawHtml);
+  rawHtml = libraries.html;
+
   const byteSize = getUtf8ByteLength(rawHtml);
   if (byteSize > MAX_CARTRIDGE_BYTES) {
     return {
@@ -330,13 +337,15 @@ export function validateCartridgeHtml(rawHtml, options = {}) {
   const fallbackTitle = options.fallbackTitle || 'Untitled AI Cartridge';
   const title = extractCartridgeTitle(scanned.sanitizedHtml, fallbackTitle);
 
+  const libraryNotes = libraries.swapped.map(name => `Using NexoraPlay's built-in copy of ${name} instead of the CDN link.`);
   return {
     valid: true,
     error: null,
     sanitizedHtml: scanned.sanitizedHtml,
     title,
     byteSize,
-    warnings: scanned.warnings
+    librariesSwapped: libraries.swapped,
+    warnings: [...libraryNotes, ...scanned.warnings]
   };
 }
 
@@ -371,6 +380,7 @@ export function buildCartridgeImportMap(portalOrigin) {
     imports: {
       three: `${origin}/vendor/three.module.min.js`,
       'three/addons/loaders/GLTFLoader.js': `${origin}/vendor/GLTFLoader.js`,
+      'three/addons/controls/OrbitControls.js': `${origin}/vendor/OrbitControls.js`,
       'pixi.js': `${origin}/vendor/pixi.min.mjs`,
       '@dimforge/rapier3d-compat': `${origin}/vendor/rapier3d-compat.mjs`,
       '@dimforge/rapier2d-compat': `${origin}/vendor/rapier2d-compat.mjs`
@@ -641,7 +651,9 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     warnings: validation.warnings,
     csp: cspContent,
     importMap,
-    compiledHtml: doc
+    // Built-in classic libraries (see shared/cdn-libraries.js) load from the portal's /vendor/ folder,
+    // which the cartridge CSP allows; spell out the origin so the path never depends on the host page.
+    compiledHtml: doc.replace(/(["'])\/vendor\/classic\//g, (_m, q) => `${q}${portalOrigin}/vendor/classic/`)
   };
 }
 
@@ -668,7 +680,8 @@ export async function resolveBlobImportMapHtml(compiledHtml, portalOrigin) {
       neededSpecifiers.add(specifier);
     }
   }
-  if (neededSpecifiers.has('three/addons/loaders/GLTFLoader.js')) {
+  // three.js add-ons import 'three' themselves, so the core has to come along.
+  if (Array.from(neededSpecifiers).some(spec => spec.startsWith('three/addons/'))) {
     neededSpecifiers.add('three');
   }
   if (neededSpecifiers.size === 0) {
