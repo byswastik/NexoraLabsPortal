@@ -766,6 +766,7 @@ if (window.NexoraSDK) {
   window.NexoraSDK.onDestroy?.(teardownGame);
 } else {
   window.addEventListener('message', (e) => {
+    if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
     if (!e.data) return;
     if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') teardownGame();
   }, { signal: gameEventsAc.signal });

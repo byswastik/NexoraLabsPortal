@@ -508,11 +508,15 @@ function resize() {
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
 }
-let _nkResizeRaf = 0;
-window.addEventListener('resize', () => {
-  if (_nkResizeRaf) cancelAnimationFrame(_nkResizeRaf);
-  _nkResizeRaf = requestAnimationFrame(resize);
-});
+// The SDK's observeResize already handles resizes; a second rAF request here would replace the
+// paused game loop in the SDK's single-flight rAF queue, so only listen when the SDK is absent.
+if (!(window.NexoraSDK && typeof NexoraSDK.observeResize === 'function')) {
+  let _nkResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_nkResizeRaf) cancelAnimationFrame(_nkResizeRaf);
+    _nkResizeRaf = requestAnimationFrame(resize);
+  });
+}
 resize();
 
 const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -878,11 +882,13 @@ if (window.NexoraSDK) {
 }
 
 window.addEventListener('message', (e) => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
   } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
-    initAudio(); startQuest();
+    // The SDK already runs onRestart for this message; only restart here when it is absent.
+    if (!(window.NexoraSDK && typeof window.NexoraSDK.onRestart === 'function')) { initAudio(); startQuest(); }
   } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
     teardownGame();
   }

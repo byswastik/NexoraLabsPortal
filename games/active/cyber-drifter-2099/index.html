@@ -437,6 +437,7 @@ if (window.NexoraSDK) {
 }
 
 window.addEventListener("message", (e) => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
   if (!e.data) return;
   const type = e.data.type || e.data;
   const payload = e.data.payload || {};
@@ -480,7 +481,8 @@ window.addEventListener("message", (e) => {
       skidCanvas = null;
     }
   } else if (type === 'NEXORA_RESTART_GAME') {
-    startGame();
+    // The SDK already runs onRestart for this message; only restart here when it is absent.
+    if (!(window.NexoraSDK && typeof window.NexoraSDK.onRestart === 'function')) startGame();
   }
 }, { signal: gameEventsAc.signal });
 
@@ -519,11 +521,15 @@ function resize() {
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
 }
-let _cd2099ResizeRaf = 0;
-window.addEventListener('resize', () => {
-  if (_cd2099ResizeRaf) cancelAnimationFrame(_cd2099ResizeRaf);
-  _cd2099ResizeRaf = requestAnimationFrame(resize);
-}, { signal: gameEventsAc.signal });
+// The SDK's observeResize already handles resizes; a second rAF request here would replace the
+// paused game loop in the SDK's single-flight rAF queue, so only listen when the SDK is absent.
+if (!(window.NexoraSDK && typeof NexoraSDK.observeResize === 'function')) {
+  let _cd2099ResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_cd2099ResizeRaf) cancelAnimationFrame(_cd2099ResizeRaf);
+    _cd2099ResizeRaf = requestAnimationFrame(resize);
+  }, { signal: gameEventsAc.signal });
+}
 canvas.addEventListener('contextlost', (e) => {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
   isGraphicsLost = true;

@@ -453,6 +453,7 @@ if (window.NexoraSDK) {
 }
 
 window.addEventListener('message', e => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
   if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
     const nextM = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? e.data?.payload?.muted);
     isMuted = nextM;

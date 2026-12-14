@@ -593,6 +593,7 @@ if (window.NexoraSDK) {
   NexoraSDK.onDestroy?.(destroyLaserPath);
 }
 window.addEventListener('message', (e) => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
   if (!e.data || typeof e.data !== 'object') return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.isMuted ?? e.data?.muted);

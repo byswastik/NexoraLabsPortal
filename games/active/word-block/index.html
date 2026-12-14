@@ -455,6 +455,7 @@ const _wbAbortController = typeof AbortController !== 'undefined' ? new AbortCon
 const _wbListenerOpts = _wbAbortController.signal ? { signal: _wbAbortController.signal } : false;
 
 window.addEventListener('message', e => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
   if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
     const nextMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? e.data?.payload?.muted);
     isMuted = nextMuted;

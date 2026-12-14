@@ -531,6 +531,7 @@
   }
 
   window.addEventListener('message', (e) => {
+    if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
     if (!e.data) return;
     const type = e.data.type || e.data;
     const payload = e.data.payload || {};
@@ -549,7 +550,8 @@
         window.NexoraSDK?.gameplayStart?.();
       }
     } else if (type === 'NEXORA_RESTART_GAME') {
-      startGame();
+      // The SDK already runs onRestart for this message; only restart here when it is absent.
+      if (!(window.NexoraSDK && typeof window.NexoraSDK.onRestart === 'function')) startGame();
     } else if (type === 'NEXORA_DESTROY_GAME') {
       __nexoraDestroyed = true;
       gameEventsAc.abort();
