@@ -3,7 +3,8 @@
  *
  * Security & Experience Invariants:
  *  - Executes untrusted HTML strictly inside `<iframe id="nexora-cartridge-frame"
- *    sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer">` ('null' origin).
+ *    sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer">` ('null' origin),
+ *    loaded through /games/shared/cartridge-host.html so the portal's CSP does not block it.
  *  - Displays permanent "Air-Gapped Sandbox — Offline Safe (Never enter passwords)" header pill.
  *  - Injects local offline `/vendor/` importmap + strict CSP + PostMessage touch/gamepad/mute bridge.
  *  - Provides 1-click Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 .nxcart fallback),
@@ -35,6 +36,9 @@ import {
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
+
+// Same-site host page for cartridges (served with the /games/* CSP, see public/_headers).
+const CARTRIDGE_HOST_URL = '/games/shared/cartridge-host.html';
 
 const FLAGSHIP_TRENDING_IDS = [
   'neon-drift-3d',
@@ -334,21 +338,33 @@ export class CartridgePlayView {
     const stageContainer = document.getElementById('cartridge-viewport-frame');
     this._blobImportUrls = [];
 
+    // The cartridge runs in /games/shared/cartridge-host.html rather than a srcdoc frame: a srcdoc
+    // document inherits this page's CSP (script-src 'self'), which blocks the cartridge's inline
+    // scripts in production. The host page gets the /games/* policy, stays in the same opaque-origin
+    // sandbox, and asks for the document once it has loaded (NEXORA_CARTRIDGE_HOST_READY below).
+    this._pendingCartridgeHtml = null;
+    this._hostLoadCount = (this._hostLoadCount || 0);
     const loadIntoFrame = async () => {
       if (!iframe) return;
       const origin = (typeof window !== 'undefined' && window.location && window.location.origin !== 'null')
         ? window.location.origin
         : 'https://nexoraplay.pages.dev';
+      let html;
       try {
         const resolved = await resolveBlobImportMapHtml(this.compiled.compiledHtml, origin);
         if (Array.isArray(this._blobImportUrls)) {
           this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
         }
         this._blobImportUrls = resolved.blobUrls || [];
-        iframe.srcdoc = resolved.html;
+        html = resolved.html;
       } catch (_) {
-        iframe.srcdoc = this.compiled.compiledHtml;
+        html = this.compiled.compiledHtml;
       }
+      if (!iframe.isConnected) return;
+      this._pendingCartridgeHtml = html;
+      // A new query each time makes Restart load a fresh host document.
+      this._hostLoadCount += 1;
+      iframe.src = `${CARTRIDGE_HOST_URL}?run=${this._hostLoadCount}`;
     };
     loadIntoFrame();
 
@@ -365,6 +381,14 @@ export class CartridgePlayView {
       if (!iframe || event.source !== iframe.contentWindow) return;
       const data = event.data;
       if (!data || typeof data !== 'object') return;
+      if (data.type === 'NEXORA_CARTRIDGE_HOST_READY') {
+        if (typeof this._pendingCartridgeHtml === 'string') {
+          const html = this._pendingCartridgeHtml;
+          this._pendingCartridgeHtml = null;
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html });
+        }
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_READY') {
         if (this.isMuted) {
           postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
@@ -644,7 +668,7 @@ export class CartridgePlayView {
         iframe.contentWindow?.postMessage({ type: 'NEXORA_CARTRIDGE_DESTROY' }, '*');
       } catch (_) {}
       try {
-        iframe.srcdoc = '';
+        this._pendingCartridgeHtml = null;
         iframe.src = 'about:blank';
       } catch (_) {}
     }

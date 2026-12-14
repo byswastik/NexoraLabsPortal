@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <title>NexoraPlay Cartridge</title>
+  <!--
+    Host page for user cartridges. The portal pages send `script-src 'self'`, and a srcdoc iframe
+    inherits its parent's CSP, so cartridges with inline scripts could not run there. This page is
+    served under the /games/* policy instead. It stays in an opaque-origin sandbox (no
+    allow-same-origin), waits for the portal to send the compiled cartridge, then replaces itself.
+  -->
+  <script src="/games/shared/cartridge-host.js"></script>
+</head>
+<body></body>
+</html>
