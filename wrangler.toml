@@ -15,7 +15,9 @@ compatibility_date = "2025-11-01"
 #   4. Configure mandatory fail-closed edge secrets (endpoints return HTTP 503 if unset in prod):
 #        npx wrangler pages secret put RUN_HMAC_SECRET
 #        npx wrangler pages secret put RATE_LIMIT_SALT
-#   5. (Recommended anti-abuse) Bind Cloudflare Turnstile secret for /api/scores, /api/cart, /api/cart/report:
+#   5. Do NOT bind TURNSTILE_SECRET_KEY yet. The edge checks Turnstile on /api/scores, /api/cart and
+#      /api/cart/report when it is set, but the portal does not render a Turnstile widget or send a token,
+#      so every score and cartridge share would be rejected. Add the client widget first, then:
 #        npx wrangler pages secret put TURNSTILE_SECRET_KEY
 #
 # Local Miniflare dev (uses localhost dev fallback secrets unless RUN_HMAC_SECRET/RATE_LIMIT_SALT are set):

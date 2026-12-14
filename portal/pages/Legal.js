@@ -260,11 +260,13 @@ export class LegalView {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ deviceId })
           });
-          await StorageVault.removeSecureSecret('nexora_device_id');
-          StorageVault._cachedDeviceId = null;
           if (!res.ok) {
             throw new Error(`HTTP ${res.status}`);
           }
+          // Forget the device id only once the server has erased its rows; dropping it first would leave
+          // the old scores orphaned with no way to retry the erase.
+          await StorageVault.removeSecureSecret('nexora_device_id');
+          StorageVault._cachedDeviceId = null;
           if (statusEl) statusEl.textContent = i18n.t('legal.erase_done');
         } catch (_) {
           if (statusEl) statusEl.textContent = i18n.t('legal.erase_fail');

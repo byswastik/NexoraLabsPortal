@@ -18,15 +18,9 @@
   Cloudflare-CDN-Cache-Control: max-age=3600, stale-while-revalidate=86400
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://nexoraplay.pages.dev;
 
+# Pages joins the values of every matching rule, so shared files only add CORS here; caching comes from /games/*.
 /games/shared/*
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-  Cloudflare-CDN-Cache-Control: max-age=3600, stale-while-revalidate=86400
-
-/vendor/*
-  Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
-  Cloudflare-CDN-Cache-Control: max-age=86400, stale-while-revalidate=86400
 
 # Tier 1: HTML Entry Points & SPA Routes (Zero third-party ad-tech domains)
 /
@@ -189,7 +183,10 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=3600, stale-while-revalidate=86400
 
+# Logos are not content-hashed, so drop the immutable header that /assets/* adds before setting a shorter one.
 /assets/logos/*
+  ! Cache-Control
+  ! Cloudflare-CDN-Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=86400, public
 
