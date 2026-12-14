@@ -1,0 +1,235 @@
+/**
+ * Shared helpers for creator games (`/api/games`, `/g/:id`, `/u/:creatorId`).
+ *
+ * Runs in Cloudflare Pages Functions and in Node tests. No paid services:
+ * everything lives in the free D1 database and the free edge cache.
+ *
+ * Ownership model (no accounts, no passwords):
+ *  - The browser makes a random secret "creator key" once and keeps it in localStorage.
+ *  - The server stores only sha256(key) and a public creator id derived from it.
+ *  - Edit, delete and "my games" require the key. Losing the key means losing edit rights,
+ *    which is why the portal offers a key backup file.
+ */
+
+import { base64UrlToBytes, bytesToBase64Url, sha256Base64Url, stripControlAndMarkup, containsBlockedName } from './edge-security.js';
+
+export const MAX_GAME_HTML_BYTES = 512 * 1024;
+/** Raw (uncompressed) HTML the server will compress itself. Bigger games must be sent compressed. */
+export const MAX_SERVER_COMPRESS_BYTES = 128 * 1024;
+/** JSON request ceiling: base64url of a compressed game plus metadata. */
+export const MAX_GAME_REQUEST_BYTES = Math.ceil((MAX_GAME_HTML_BYTES * 4) / 3) + 8 * 1024;
+
+export const GAME_ID_LENGTH = 10;
+export const CREATOR_ID_LENGTH = 12;
+export const GAME_ID_RE = /^[A-Za-z0-9_-]{10}$/;
+export const CREATOR_ID_RE = /^[A-Za-z0-9_-]{12}$/;
+export const CREATOR_KEY_RE = /^[A-Za-z0-9_-]{32,64}$/;
+export const DEVICE_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+export const GAME_TOOLS = Object.freeze([
+  'claude',
+  'chatgpt',
+  'gemini',
+  'cursor',
+  'antigravity',
+  'grok',
+  'copilot',
+  'other'
+]);
+
+export const MAX_PUBLISHES_PER_HOUR = 10;
+export const MAX_UPDATES_PER_HOUR = 30;
+export const MAX_SCORE_POSTS_PER_HOUR = 30;
+export const MAX_REPORTS_PER_HOUR = 15;
+export const MAX_LIKES_PER_HOUR = 60;
+export const REPORT_DELIST_THRESHOLD = 3;
+export const MAX_GAMES_TOTAL = 40000;
+export const MAX_GAMES_PER_CREATOR = 200;
+export const MAX_GAME_SCORE = 1_000_000_000;
+
+/** Plays are counted exactly up to this number, then sampled 1 in 10 to save free-tier writes. */
+export const EXACT_PLAY_COUNT_LIMIT = 1000;
+export const PLAY_SAMPLE_RATE = 10;
+
+export const GALLERY_CACHE_SECONDS = 60;
+export const GAME_META_CACHE_SECONDS = 60;
+export const GAME_PAYLOAD_CACHE_SECONDS = 86400;
+export const BOARD_CACHE_SECONDS = 20;
+
+const MAGIC_NXZ1 = [0x4e, 0x58, 0x5a, 0x31];
+
+export function cleanText(raw, maxLen, fallback = '') {
+  if (typeof raw !== 'string') return fallback;
+  const cleaned = stripControlAndMarkup(raw).replace(/\s+/g, ' ').trim().slice(0, maxLen);
+  return cleaned || fallback;
+}
+
+export function cleanName(raw, fallback = 'Anonymous') {
+  const cleaned = cleanText(raw, 40, '');
+  if (!cleaned) return fallback;
+  if (containsBlockedName(cleaned)) return fallback;
+  return cleaned;
+}
+
+export function cleanTool(raw) {
+  const t = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return GAME_TOOLS.includes(t) ? t : 'other';
+}
+
+export function randomId(length) {
+  const bytes = new Uint8Array(Math.ceil((length * 3) / 4) + 2);
+  crypto.getRandomValues(bytes);
+  return bytesToBase64Url(bytes).slice(0, length);
+}
+
+export function utcDay(nowMs = Date.now()) {
+  return new Date(nowMs).toISOString().slice(0, 10);
+}
+
+/** Returns { keyHash, creatorId } for a valid creator key, or null. */
+export async function deriveCreatorIdentity(rawKey) {
+  if (typeof rawKey !== 'string' || !CREATOR_KEY_RE.test(rawKey)) return null;
+  const keyHash = await sha256Base64Url(`nexora-creator-key:${rawKey}`, 43);
+  const creatorId = (await sha256Base64Url(`nexora-creator-id:${rawKey}`, CREATOR_ID_LENGTH));
+  return { keyHash, creatorId };
+}
+
+/** Constant-time string compare for secrets of known format. */
+export function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  let diff = a.length ^ b.length;
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+export function hasNxzMagic(bytes) {
+  return bytes.byteLength > 4 && MAGIC_NXZ1.every((b, i) => bytes[i] === b);
+}
+
+/**
+ * Inflates an NXZ1 (or raw deflate) payload, refusing to produce more than `maxBytes`.
+ * Guards against decompression bombs. Returns { ok, html } or { ok:false, error }.
+ */
+export async function inflateLimited(bytes, maxBytes = MAX_GAME_HTML_BYTES) {
+  if (typeof DecompressionStream !== 'function') {
+    return { ok: false, error: 'Decompression is not available on this server.' };
+  }
+  const body = hasNxzMagic(bytes) ? bytes.subarray(4) : bytes;
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter();
+  const reader = ds.readable.getReader();
+  const writeDone = writer.write(body).then(() => writer.close()).catch(() => {});
+  const chunks = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, tooLarge: true, error: `Game is larger than ${Math.round(maxBytes / 1024)} KB once unpacked.` };
+      }
+      chunks.push(value);
+    }
+  } catch (_) {
+    return { ok: false, error: 'Compressed game data is corrupted.' };
+  }
+  await writeDone;
+  const merged = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    merged.set(c, off);
+    off += c.byteLength;
+  }
+  try {
+    return { ok: true, html: new TextDecoder('utf-8', { fatal: true }).decode(merged), byteSize: total };
+  } catch (_) {
+    return { ok: false, error: 'Game must be UTF-8 text.' };
+  }
+}
+
+export async function deflateToNxz(utf8Bytes) {
+  const cs = new CompressionStream('deflate-raw');
+  const writer = cs.writable.getWriter();
+  const [buf] = await Promise.all([
+    new Response(cs.readable).arrayBuffer(),
+    writer.write(utf8Bytes),
+    writer.close()
+  ]);
+  const compressed = new Uint8Array(buf);
+  const out = new Uint8Array(4 + compressed.byteLength);
+  out.set(MAGIC_NXZ1, 0);
+  out.set(compressed, 4);
+  return out;
+}
+
+export function decodePayloadField(raw) {
+  if (typeof raw !== 'string' || !/^[A-Za-z0-9_-]+$/.test(raw)) return null;
+  try {
+    return base64UrlToBytes(raw);
+  } catch (_) {
+    return null;
+  }
+}
+
+export function toUint8(payload) {
+  if (payload instanceof Uint8Array) return payload;
+  if (payload instanceof ArrayBuffer) return new Uint8Array(payload);
+  if (ArrayBuffer.isView(payload)) return new Uint8Array(payload.buffer, payload.byteOffset, payload.byteLength);
+  if (Array.isArray(payload)) return new Uint8Array(payload);
+  if (typeof payload === 'string') return new TextEncoder().encode(payload);
+  return new Uint8Array(0);
+}
+
+/** Public JSON shape of a game row. Never includes the payload or the key hash. */
+export function publicGame(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    author: row.author,
+    tool: row.tool,
+    description: row.description || '',
+    creatorId: row.creator_id,
+    byteSize: Number(row.byte_size) || 0,
+    build: row.build_hash,
+    hasScores: Number(row.has_scores) === 1,
+    visibility: row.visibility,
+    plays: Number(row.plays) || 0,
+    likes: Number(row.likes) || 0,
+    version: Number(row.version) || 1,
+    createdAt: Number(row.created_at) || 0,
+    updatedAt: Number(row.updated_at) || 0,
+    listedAt: row.listed_at ? Number(row.listed_at) : null,
+    url: `/g/${row.id}`
+  };
+}
+
+export const PUBLIC_GAME_COLUMNS =
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at';
+
+export function gameCacheUrls(origin, id) {
+  const e = encodeURIComponent(id);
+  return {
+    meta: `${origin}/api/games/${e}`,
+    board: `${origin}/api/games/${e}/board`
+  };
+}
+
+export function galleryCacheUrls(origin) {
+  const urls = [];
+  for (const sort of ['new', 'popular']) {
+    for (const tool of ['', ...GAME_TOOLS]) {
+      urls.push(`${origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}`);
+    }
+  }
+  return urls;
+}
+
+export function payloadCacheUrl(origin, id, build) {
+  return `${origin}/api/games/${encodeURIComponent(id)}/payload?b=${encodeURIComponent(build)}`;
+}

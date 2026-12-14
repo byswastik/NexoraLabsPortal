@@ -109,7 +109,8 @@ function createSqliteD1Adapter() {
     'migrations/0001_cartridges_and_scores.sql',
     'migrations/0002_scores_indexes_and_integrity.sql',
     'migrations/0003_best_scores_and_moderation.sql',
-    'migrations/0004_review_queue_and_indexes.sql'
+    'migrations/0004_review_queue_and_indexes.sql',
+    'migrations/0005_games_and_creators.sql'
   ];
   for (const rel of migrationFiles) {
     sqlite.exec(fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8'));
@@ -1204,7 +1205,8 @@ try {
       'migrations/0001_cartridges_and_scores.sql',
       'migrations/0002_scores_indexes_and_integrity.sql',
       'migrations/0003_best_scores_and_moderation.sql',
-      'migrations/0004_review_queue_and_indexes.sql'
+      'migrations/0004_review_queue_and_indexes.sql',
+    'migrations/0005_games_and_creators.sql'
     ];
     for (const rel of migrations) {
       sqlite.exec(fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8'));

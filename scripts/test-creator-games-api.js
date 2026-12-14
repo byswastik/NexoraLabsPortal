@@ -1,0 +1,436 @@
+/**
+ * Creator games API suite: `/api/games/*`, `/api/creators/:id`, `/api/admin/*`.
+ *
+ * Runs the real Pages Function handlers against a real SQLite database built from every
+ * migration file, with an in-memory edge cache. No network, no browser.
+ */
+
+import assert from 'node:assert/strict';
+import { onRequest as gamesRoute, __resetGamesStateForTests } from '../functions/api/games/[[path]].js';
+import { onRequestGet as creatorGet } from '../functions/api/creators/[[id]].js';
+import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
+import { onRequestGet as gamePageGet } from '../functions/g/[[id]].js';
+import { onRequestGet as creatorPageGet } from '../functions/u/[[id]].js';
+import { bytesToBase64Url } from '../shared/edge-security.js';
+import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT } from '../shared/games-core.js';
+import { createEdgeCache, createSqliteD1 } from './lib/edge-test-harness.js';
+
+const ORIGIN = 'https://nexoraplay.pages.dev';
+const ADMIN_TOKEN = 'admin-token-for-tests-0123456789abcdef';
+const KEY_A = 'creatorKeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+const KEY_B = 'creatorKeyBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+
+let db;
+let cache;
+let env;
+let ipCounter = 10;
+
+function freshEnv(extra = {}) {
+  db = createSqliteD1();
+  cache = createEdgeCache();
+  env = {
+    DB: db,
+    EDGE_CACHE: cache,
+    RATE_LIMIT_SALT: 'test-salt-creator-games',
+    RUN_HMAC_SECRET: 'test-run-secret-creator-games',
+    ADMIN_TOKEN,
+    ...extra
+  };
+  __resetGamesStateForTests();
+}
+
+function nextIp() {
+  ipCounter++;
+  return `203.0.113.${ipCounter % 250}`;
+}
+
+function ctx(method, pathParts, body, { ip = '198.51.100.7', origin = ORIGIN, headers = {}, query = '' } = {}) {
+  const url = `${ORIGIN}/api/games${pathParts.length ? '/' + pathParts.join('/') : ''}${query}`;
+  const init = {
+    method,
+    headers: { 'CF-Connecting-IP': ip, ...(origin ? { Origin: origin } : {}), ...headers }
+  };
+  if (body !== undefined) {
+    init.headers['Content-Type'] = 'application/json';
+    init.body = typeof body === 'string' ? body : JSON.stringify(body);
+  }
+  return { request: new Request(url, init), env, params: { path: pathParts }, waitUntil() {} };
+}
+
+async function call(method, pathParts, body, opts) {
+  const res = await gamesRoute(ctx(method, pathParts, body, opts));
+  const type = res.headers.get('Content-Type') || '';
+  const json = type.includes('json') ? await res.json() : null;
+  return { res, json };
+}
+
+async function adminCall(method, pathParts, body, { token = ADMIN_TOKEN, query = '' } = {}) {
+  const init = {
+    method,
+    headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.9', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+  };
+  if (body !== undefined) {
+    init.headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+  const res = await adminRoute({
+    request: new Request(`${ORIGIN}/api/admin/${pathParts.join('/')}${query}`, init),
+    env,
+    params: { path: pathParts },
+    waitUntil() {}
+  });
+  return { res, json: await res.json() };
+}
+
+async function deflate(text) {
+  const cs = new CompressionStream('deflate-raw');
+  const w = cs.writable.getWriter();
+  const [buf] = await Promise.all([new Response(cs.readable).arrayBuffer(), w.write(new TextEncoder().encode(text)), w.close()]);
+  const out = new Uint8Array(buf.byteLength + 4);
+  out.set([0x4e, 0x58, 0x5a, 0x31], 0);
+  out.set(new Uint8Array(buf), 4);
+  return out;
+}
+
+async function inflate(bytes) {
+  const ds = new DecompressionStream('deflate-raw');
+  const w = ds.writable.getWriter();
+  const [buf] = await Promise.all([new Response(ds.readable).arrayBuffer(), w.write(bytes.subarray(4)), w.close()]);
+  return new TextDecoder().decode(buf);
+}
+
+const GAME_HTML = '<!doctype html><html><head><title>Comet Hop</title></head><body><canvas id="c"></canvas><script>let s=0;setInterval(()=>{s++;window.NexoraCartridge&&window.NexoraCartridge.reportScore(s)},500)</script></body></html>';
+
+async function publish(extra = {}, opts = {}) {
+  return call('POST', [], { creatorKey: KEY_A, title: 'Comet Hop', author: 'Sas', tool: 'claude', html: GAME_HTML, ...extra }, { ip: nextIp(), ...opts });
+}
+
+let passed = 0;
+async function check(name, fn) {
+  try {
+    await fn();
+    passed++;
+    console.log(`✔ [PASS] ${name}`);
+  } catch (err) {
+    console.error(`✖ [FAIL] ${name}`);
+    console.error(err);
+    process.exit(1);
+  }
+}
+
+console.log('==============================================================');
+console.log('  NEXORA: CREATOR GAMES API (publish, edit, gallery, boards)  ');
+console.log('==============================================================\n');
+
+await check('creator key derives a stable public id and a hash, and rejects short keys', async () => {
+  const a1 = await deriveCreatorIdentity(KEY_A);
+  const a2 = await deriveCreatorIdentity(KEY_A);
+  const b = await deriveCreatorIdentity(KEY_B);
+  assert.deepEqual(a1, a2);
+  assert.notEqual(a1.creatorId, b.creatorId);
+  assert.equal(a1.creatorId.length, 12);
+  assert.ok(!a1.keyHash.includes(KEY_A));
+  assert.equal(await deriveCreatorIdentity('short'), null);
+});
+
+await check('publish stores an unlisted game with tool, title and compressed payload; key is never returned', async () => {
+  freshEnv();
+  const { res, json } = await publish();
+  assert.equal(res.status, 201);
+  assert.equal(json.game.title, 'Comet Hop');
+  assert.equal(json.game.tool, 'claude');
+  assert.equal(json.game.visibility, 'unlisted');
+  assert.match(json.game.id, /^[A-Za-z0-9_-]{10}$/);
+  assert.ok(!JSON.stringify(json).includes(KEY_A));
+  const row = db.sqlite.prepare('SELECT payload, creator_key_hash FROM games WHERE id = ?').get(json.game.id);
+  assert.deepEqual(Array.from(row.payload.slice(0, 4)), [0x4e, 0x58, 0x5a, 0x31]);
+  assert.ok(!row.creator_key_hash.includes(KEY_A));
+});
+
+await check('publish accepts a 300 KB game sent compressed (above the old 64 KB share cap)', async () => {
+  freshEnv();
+  const filler = Array.from({ length: 9000 }, (_, i) => `const v${i}=${i}*Math.random();`).join('\n');
+  const big = `<!doctype html><html><head><title>Big</title></head><body><canvas></canvas><script>${filler}</script></body></html>`;
+  const size = new TextEncoder().encode(big).byteLength;
+  assert.ok(size > 250 * 1024 && size < MAX_GAME_HTML_BYTES, `size ${size}`);
+  const payload = bytesToBase64Url(await deflate(big));
+  const { res, json } = await call('POST', [], { creatorKey: KEY_A, payload, tool: 'gemini' }, { ip: nextIp() });
+  assert.equal(res.status, 201, JSON.stringify(json));
+  assert.equal(json.game.byteSize, size);
+  assert.equal(json.game.title, 'Big');
+  const p = await gamesRoute(ctx('GET', [json.game.id, 'payload'], undefined, { query: `?b=${json.game.build}` }));
+  assert.equal(p.status, 200);
+  assert.match(p.headers.get('Cache-Control'), /immutable/);
+  assert.equal(await inflate(new Uint8Array(await p.arrayBuffer())), big);
+});
+
+await check('publish refuses games over 512 KB, compressed bombs, raw uploads over 128 KB and external scripts', async () => {
+  freshEnv();
+  const bomb = bytesToBase64Url(await deflate('<div>' + 'a'.repeat(MAX_GAME_HTML_BYTES + 10) + '</div>'));
+  let r = await call('POST', [], { creatorKey: KEY_A, payload: bomb }, { ip: nextIp() });
+  assert.equal(r.res.status, 413);
+  r = await call('POST', [], { creatorKey: KEY_A, html: '<div>' + 'b'.repeat(140 * 1024) + '</div>' }, { ip: nextIp() });
+  assert.equal(r.res.status, 413);
+  r = await call('POST', [], { creatorKey: KEY_A, html: '<html><body><script src="https://evil.example/x.js"></script></body></html>' }, { ip: nextIp() });
+  assert.equal(r.res.status, 400);
+  r = await call('POST', [], { creatorKey: KEY_A, payload: 'not-deflate-data' }, { ip: nextIp() });
+  assert.equal(r.res.status, 400);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM games').get().n, 0);
+});
+
+await check('publish needs a creator key, a same-site origin and the rate-limit secret in production', async () => {
+  freshEnv();
+  let r = await call('POST', [], { html: GAME_HTML }, { ip: nextIp() });
+  assert.equal(r.res.status, 401);
+  r = await publish({}, { origin: 'https://evil.example' });
+  assert.equal(r.res.status, 403);
+  env.RATE_LIMIT_SALT = '';
+  r = await publish();
+  assert.equal(r.res.status, 503);
+});
+
+await check('publish is limited to 10 per hour per address', async () => {
+  freshEnv();
+  for (let i = 0; i < 10; i++) {
+    const r = await publish({ title: `G${i}` }, { ip: '198.51.100.50' });
+    assert.equal(r.res.status, 201);
+  }
+  const r = await publish({ title: 'G11' }, { ip: '198.51.100.50' });
+  assert.equal(r.res.status, 429);
+});
+
+await check('owner edits details and the file (version goes up), other keys get 403', async () => {
+  freshEnv();
+  const { json } = await publish();
+  const id = json.game.id;
+  let r = await call('PUT', [id], { creatorKey: KEY_B, title: 'Stolen' }, { ip: nextIp() });
+  assert.equal(r.res.status, 403);
+  r = await call('PUT', [id], { creatorKey: KEY_A, title: 'Comet Hop 2', description: 'Now with <b>moons</b>' }, { ip: nextIp() });
+  assert.equal(r.res.status, 200);
+  assert.equal(r.json.game.title, 'Comet Hop 2');
+  assert.equal(r.json.game.description, 'Now with moons');
+  assert.equal(r.json.game.version, 1);
+  r = await call('PUT', [id], { creatorKey: KEY_A, html: GAME_HTML.replace('s++', 's+=2') }, { ip: nextIp() });
+  assert.equal(r.json.game.version, 2);
+  assert.notEqual(r.json.game.build, json.game.build);
+  const meta = await call('GET', [id]);
+  assert.equal(meta.json.game.version, 2);
+});
+
+await check('"my games" lists only the caller\'s games, including unlisted ones', async () => {
+  freshEnv();
+  await publish({ title: 'Mine 1' });
+  await publish({ title: 'Mine 2', requestListing: true });
+  await call('POST', [], { creatorKey: KEY_B, html: GAME_HTML, title: 'Theirs' }, { ip: nextIp() });
+  const r = await call('POST', ['mine'], { creatorKey: KEY_A });
+  assert.equal(r.res.status, 200);
+  assert.deepEqual(r.json.games.map(g => g.title).sort(), ['Mine 1', 'Mine 2']);
+  assert.ok(r.json.games.some(g => g.visibility === 'pending'));
+});
+
+await check('gallery shows only approved games; approval by a moderator lists it and refreshes the cache', async () => {
+  freshEnv();
+  const pending = (await publish({ title: 'Wants In', requestListing: true })).json.game;
+  await publish({ title: 'Private' });
+  let g = await call('GET', [], undefined, { query: '?sort=new' });
+  assert.equal(g.json.games.length, 0);
+  assert.equal(g.res.headers.get('X-Cache'), 'MISS');
+  g = await call('GET', [], undefined, { query: '?sort=new' });
+  assert.equal(g.res.headers.get('X-Cache'), 'HIT');
+
+  const queue = await adminCall('GET', ['games'], undefined, { query: '?state=pending' });
+  assert.deepEqual(queue.json.games.map(x => x.title), ['Wants In']);
+  const ok = await adminCall('POST', ['games', pending.id], { action: 'approve' });
+  assert.equal(ok.json.game.visibility, 'listed');
+
+  g = await call('GET', [], undefined, { query: '?sort=new' });
+  assert.deepEqual(g.json.games.map(x => x.title), ['Wants In']);
+  const byTool = await call('GET', [], undefined, { query: '?sort=popular&tool=gemini' });
+  assert.equal(byTool.json.games.length, 0);
+});
+
+await check('AUTO_APPROVE_LISTINGS=true lists games straight away', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const r = await publish({ requestListing: true });
+  assert.equal(r.json.game.visibility, 'listed');
+  const g = await call('GET', []);
+  assert.equal(g.json.games.length, 1);
+});
+
+await check('admin endpoints refuse a missing or wrong token', async () => {
+  freshEnv();
+  assert.equal((await adminCall('GET', ['games'], undefined, { token: '' })).res.status, 401);
+  assert.equal((await adminCall('GET', ['games'], undefined, { token: 'wrong-token-wrong-token-wrong' })).res.status, 401);
+  env.ADMIN_TOKEN = '';
+  assert.equal((await adminCall('GET', ['games'], undefined, { token: '' })).res.status, 401);
+});
+
+await check('plays count exactly, ignore repeats from one address, and are sampled after 1,000', async () => {
+  freshEnv();
+  const id = (await publish()).json.game.id;
+  await call('POST', [id, 'play'], {}, { ip: '198.51.100.70' });
+  await call('POST', [id, 'play'], {}, { ip: '198.51.100.70' });
+  await call('POST', [id, 'play'], {}, { ip: '198.51.100.71' });
+  assert.equal(db.sqlite.prepare('SELECT plays FROM games WHERE id = ?').get(id).plays, 2);
+  db.sqlite.prepare('UPDATE games SET plays = ? WHERE id = ?').run(EXACT_PLAY_COUNT_LIMIT, id);
+  const origRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    await call('POST', [id, 'play'], {}, { ip: '198.51.100.72' });
+    assert.equal(db.sqlite.prepare('SELECT plays FROM games WHERE id = ?').get(id).plays, EXACT_PLAY_COUNT_LIMIT);
+    Math.random = () => 0.01;
+    await call('POST', [id, 'play'], {}, { ip: '198.51.100.73' });
+    assert.equal(db.sqlite.prepare('SELECT plays FROM games WHERE id = ?').get(id).plays, EXACT_PLAY_COUNT_LIMIT + 10);
+  } finally {
+    Math.random = origRandom;
+  }
+});
+
+await check('likes count once per device and address', async () => {
+  freshEnv();
+  const id = (await publish()).json.game.id;
+  let r = await call('POST', [id, 'like'], { deviceId: 'device-aaaa-1111' }, { ip: '198.51.100.80' });
+  assert.equal(r.json.likes, 1);
+  r = await call('POST', [id, 'like'], { deviceId: 'device-aaaa-1111' }, { ip: '198.51.100.80' });
+  assert.equal(r.json.added, false);
+  assert.equal(r.json.likes, 1);
+  r = await call('POST', [id, 'like'], { deviceId: 'device-bbbb-2222' }, { ip: '198.51.100.81' });
+  assert.equal(r.json.likes, 2);
+  r = await call('POST', [id, 'like'], { deviceId: 'x' }, { ip: '198.51.100.81' });
+  assert.equal(r.res.status, 400);
+});
+
+await check('three reports take a listed game out of the gallery for review but keep it playable; nothing is deleted', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const id = (await publish({ requestListing: true })).json.game.id;
+  for (const ip of ['198.51.100.91', '198.51.100.92']) {
+    await call('POST', [id, 'report'], { reason: 'spam' }, { ip });
+  }
+  const dup = await call('POST', [id, 'report'], { reason: 'spam' }, { ip: '198.51.100.92' });
+  assert.equal(dup.json.duplicate, true);
+  assert.equal((await call('GET', [])).json.games.length, 1);
+  const third = await call('POST', [id, 'report'], { reason: 'not a game' }, { ip: '198.51.100.93' });
+  assert.equal(third.json.sentToReview, true);
+  assert.equal((await call('GET', [])).json.games.length, 0);
+  const meta = await call('GET', [id]);
+  assert.equal(meta.res.status, 200);
+  assert.equal(meta.json.game.visibility, 'pending');
+  const reported = await adminCall('GET', ['games'], undefined, { query: '?state=reported' });
+  assert.equal(reported.json.games[0].reports, 3);
+  assert.ok(reported.json.games[0].reasons.includes('not a game'));
+  await adminCall('POST', ['games', id], { action: 'approve' });
+  assert.equal((await call('GET', [])).json.games.length, 1);
+});
+
+await check('moderator removal hides the game and its file', async () => {
+  freshEnv();
+  const id = (await publish()).json.game.id;
+  await adminCall('POST', ['games', id], { action: 'remove' });
+  assert.equal((await call('GET', [id])).res.status, 404);
+  const p = await gamesRoute(ctx('GET', [id, 'payload']));
+  assert.equal(p.status, 404);
+  assert.equal(db.sqlite.prepare('SELECT length(payload) AS n FROM games WHERE id = ?').get(id).n, 0);
+});
+
+await check('daily board keeps each device\'s best score and only works for games that report scores', async () => {
+  freshEnv();
+  const noScores = (await publish()).json.game.id;
+  let r = await call('POST', [noScores, 'score'], { score: 10, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  assert.equal(r.res.status, 404);
+
+  const id = (await publish({ hasScores: true })).json.game.id;
+  await call('POST', [id, 'score'], { score: 120, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  const low = await call('POST', [id, 'score'], { score: 50, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  assert.equal(low.json.improved, false);
+  await call('POST', [id, 'score'], { score: 300, deviceId: 'device-bbbb-2222', name: 'Ben' }, { ip: nextIp() });
+  r = await call('POST', [id, 'score'], { score: 1.5, deviceId: 'device-bbbb-2222', name: 'Ben' }, { ip: nextIp() });
+  assert.equal(r.res.status, 400);
+  const board = await call('GET', [id, 'board']);
+  assert.deepEqual(board.json.scores.map(s => [s.name, s.score]), [['Ben', 300], ['Ana', 120]]);
+  await call('POST', [id, 'score'], { score: 900, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  const again = await call('GET', [id, 'board']);
+  assert.equal(again.json.scores[0].score, 900, 'board cache is refreshed after a better score');
+});
+
+await check('creator page lists only gallery games and the creator name', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const listed = (await publish({ title: 'Public One', requestListing: true })).json;
+  await publish({ title: 'Secret One' });
+  const res = await creatorGet({
+    request: new Request(`${ORIGIN}/api/creators/${listed.creatorId}`),
+    env,
+    params: { id: listed.creatorId },
+    waitUntil() {}
+  });
+  const json = await res.json();
+  assert.equal(json.name, 'Sas');
+  assert.deepEqual(json.games.map(g => g.title), ['Public One']);
+  const missing = await creatorGet({ request: new Request(`${ORIGIN}/api/creators/zzzzzzzzzzzz`), env, params: { id: 'zzzzzzzzzzzz' } });
+  assert.equal(missing.status, 404);
+});
+
+await check('owner delete removes the game, its likes, reports and scores; others cannot delete', async () => {
+  freshEnv();
+  const id = (await publish({ hasScores: true })).json.game.id;
+  await call('POST', [id, 'like'], { deviceId: 'device-aaaa-1111' }, { ip: nextIp() });
+  await call('POST', [id, 'report'], { reason: 'x' }, { ip: nextIp() });
+  await call('POST', [id, 'score'], { score: 5, deviceId: 'device-aaaa-1111' }, { ip: nextIp() });
+  assert.equal((await call('DELETE', [id], { creatorKey: KEY_B })).res.status, 403);
+  assert.equal((await call('DELETE', [id], { creatorKey: KEY_A })).res.status, 200);
+  for (const [table, col, val] of [['games', 'id', id], ['game_likes', 'game_id', id], ['game_reports', 'game_id', id], ['best_daily_scores', 'game_id', `u:${id}`]]) {
+    assert.equal(db.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${col} = ?`).get(val).n, 0, table);
+  }
+  assert.equal(db.sqlite.prepare("SELECT val FROM meta_counters WHERE key = 'games_total'").get().val, 0);
+});
+
+await check('unknown routes and bad ids return 404 without touching the database', async () => {
+  freshEnv();
+  const before = db.queries.length;
+  assert.equal((await call('GET', ['bad!id'])).res.status, 404);
+  assert.equal((await call('GET', ['abcdefghij', 'nope'])).res.status, 404);
+  assert.equal(db.queries.length, before);
+});
+
+await check('no database bound answers 503 instead of pretending to save', async () => {
+  freshEnv();
+  delete env.DB;
+  const r = await publish();
+  assert.equal(r.res.status, 503);
+});
+
+const SHELL = '<!doctype html><html><head><title>NexoraPlay</title><meta name="description" content="x"><meta property="og:title" content="x"><meta property="og:url" content="x"><link rel="canonical" href="x"><meta name="robots" content="index, follow"></head><body><div id="app"></div></body></html>';
+const ASSETS = { fetch: async (req) => new URL(req.url).pathname === '/' ? new Response(SHELL, { status: 200 }) : new Response('<h1>404</h1>', { status: 200 }) };
+
+await check('game page shell carries the game title for link previews; unlisted games are not indexed', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  env.ASSETS = ASSETS;
+  const unlisted = (await publish({ title: 'Quiet <Game>', description: 'A "quiet" one' })).json.game.id;
+  const listed = (await publish({ title: 'Loud Game', requestListing: true })).json.game.id;
+  const page = async id => gamePageGet({ request: new Request(`${ORIGIN}/g/${id}`), env, params: { id }, waitUntil() {} });
+  let res = await page(unlisted);
+  let html = await res.text();
+  assert.equal(res.status, 200);
+  assert.match(html, /<title>Quiet by Sas \| Made with Claude \| NexoraPlay<\/title>/);
+  assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+  assert.match(html, /og:url" content="https:\/\/nexoraplay.pages.dev\/g\//);
+  assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+  res = await page(listed);
+  html = await res.text();
+  assert.match(html, /<meta name="robots" content="index, follow"/);
+  res = await page('zzzzzzzzzz');
+  assert.equal(res.status, 404);
+  res = await page('../etc');
+  assert.equal(res.status, 404);
+});
+
+await check('creator page shell names the creator and is only indexed when they have gallery games', async () => {
+  freshEnv();
+  env.ASSETS = ASSETS;
+  const { creatorId } = (await publish()).json;
+  const res = await creatorPageGet({ request: new Request(`${ORIGIN}/u/${creatorId}`), env, params: { id: creatorId }, waitUntil() {} });
+  const html = await res.text();
+  assert.match(html, /<title>Sas's games \| NexoraPlay<\/title>/);
+  assert.match(html, /noindex, nofollow/);
+});
+
+console.log(`\nSUMMARY: ${passed} creator games API checks passed.`);
