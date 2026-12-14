@@ -1,55 +1,110 @@
-# Nexora Deployment Guide
+# Going live on Cloudflare (free plan)
 
-This document details the configuration, build pipelines, and optimization settings required to distribute Nexora over Cloudflare edge networks.
+NexoraPlay runs on Cloudflare Pages (the website), Pages Functions (the small APIs for publishing,
+the gallery and leaderboards) and D1 (the database). All three fit Cloudflare's free plan:
+no card is needed. Only you can do steps 1 and 3, because they open an account and connect it to
+your GitHub. Everything else is one command.
 
----
+You need: your laptop with this repo checked out and Node.js 22, about 20 minutes, and an email
+address you are happy to show publicly on the site for support, privacy and takedown requests.
 
-## 1. Cloudflare Pages Architecture
+## 1. Make a free Cloudflare account
 
-Nexora is designed as a 100% static application, making it fully compatible with **Cloudflare Pages** for global, low-latency distribution with zero server costs.
+1. Open https://dash.cloudflare.com/sign-up and sign up with your email.
+2. Confirm the email Cloudflare sends you.
+3. When it asks about a plan or a domain, skip it. You do not need a domain: the site will live at
+   `nexoraplay.pages.dev`.
 
-### Build Configuration Settings (Cloudflare Dashboard)
-* **Framework Preset**: `None` (Static HTML/JS)
-* **Build Command**: `npm run build`
-* **Build Output Directory**: `dist`
-* **Root Directory**: `/` (Repository root)
-* **Node.js Version**: `18+` or `20+`
+## 2. Create the database (one command)
 
----
+In a terminal, in the repo folder:
 
-## 2. Advanced Performance Optimization
-
-To deliver instant loading speeds matching or exceeding Poki:
-
-### Static Asset Caching
-We configure custom headers using a `_headers` file located in the root of our production bundle (`dist/_headers`):
-
-```text
-# Cache all static images, icons, and sounds for 1 year
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-
-# Cache compiled javascript and css files
-/assets/js/*
-  Cache-Control: public, max-age=31536000, immutable
-/assets/css/*
-  Cache-Control: public, max-age=31536000, immutable
-
-# Never cache page indexes and dynamic sitemaps to prevent outdated routing
-/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-/sitemap.xml
-  Cache-Control: no-cache, no-store, must-revalidate
+```sh
+git pull
+npx wrangler login
+npm run setup:cloudflare
 ```
 
----
+- `wrangler login` opens your browser. Sign in to Cloudflare and press **Allow**.
+- The setup command creates the free database, writes its id into `wrangler.toml`, fills in the
+  tables, and asks **Commit and push wrangler.toml to main now?** Type `y`.
+- It then says the Pages project does not exist yet. That is expected: do step 3, then come back.
 
-## 3. SPA Fallback Routing
+## 3. Connect the site to GitHub (in the Cloudflare dashboard)
 
-To support clean browser paths (e.g. `/game/galaxy-dash`) under a Single Page Application router, Cloudflare Pages must serve `index.html` for any unmatched paths.
+1. In the dashboard, open **Workers & Pages** in the left menu.
+2. Press **Create application**, then the link at the bottom to continue to **Pages**, then
+   **Import an existing Git repository**.
+3. Choose **GitHub**, sign in if asked, and let Cloudflare see the `NexoraLabsPortal` repository
+   (you can allow only that one repository).
+4. Pick `byswastik/NexoraLabsPortal` and press **Begin setup**.
+5. Fill in:
 
-* **Configuration**: Create a `_redirects` file in the build output directory (`dist/_redirects`):
-  ```text
-  /*    /index.html   200
-  ```
-  This instructs the Cloudflare Edge server to route all dynamic paths straight to the root shell, enabling the Javascript SPA router to capture and render pages correctly.
+   | Setting | Value |
+   | --- | --- |
+   | Project name | `nexoraplay` |
+   | Production branch | `main` |
+   | Framework preset | None |
+   | Build command | `npm run build` |
+   | Build output directory | `dist` |
+
+6. Press **Save and Deploy** and wait for the first build to finish (a few minutes).
+
+If `nexoraplay` is already taken by someone else, use another name, then change
+`name` in `wrangler.toml`, `url` in `site.config.js` and the `nexoraplay.pages.dev` links in
+`index.html` to match, and run `npm run setup:cloudflare` with that name set in `PROJECT` at the top
+of `scripts/setup-cloudflare.js`. Or ask Claude to do the renaming for you.
+
+## 4. Finish the setup (same command again)
+
+```sh
+npm run setup:cloudflare
+```
+
+It now finds the project, asks once for your public contact email, and sets four secrets:
+two random keys that sign scores, a random admin password, and the contact email. Nothing is shown
+on screen. Your admin password is saved in `.secrets/nexora-admin-token.txt` on your laptop; it is
+never committed.
+
+Then, in the dashboard: open the `nexoraplay` project, go to **Deployments**, and press
+**Retry deployment** on the newest one, so the site is rebuilt with the secrets.
+
+## 5. Check it works
+
+Open https://nexoraplay.pages.dev and:
+
+1. Drop any game HTML file (or paste one) on the home page. It should open and play.
+2. Press **Publish and get a link**, give it a title, tick **Show it in the public gallery**, and
+   press **Publish**. You get a link `/g/...`.
+3. Open that link in a private window: the game page loads, plays, and shows a daily board.
+4. Open `/explore`: your game is in the gallery.
+5. Open `/admin`, paste the password from `.secrets/nexora-admin-token.txt`, and you can see,
+   hide or remove games.
+
+If a step fails, the API answers "503": a secret is missing. Run `npm run setup:cloudflare` again
+and retry the deployment.
+
+## What happens after this
+
+- Every push to `main` rebuilds and publishes the site by itself. Pushes to other branches and pull
+  requests get their own preview link, which does not touch the live site.
+- The free plan allows 500 builds a month, 100,000 API requests a day and 5 GB of database. That
+  covers thousands of players a day. Past a daily limit the APIs stop answering until the next day;
+  nothing is ever charged unless you add a card and upgrade yourself.
+- Listings go public at once and are hidden automatically after 3 player reports. To review every
+  listing yourself first, set `AUTO_APPROVE_LISTINGS = "false"` in `wrangler.toml` and push.
+- Do not set `TURNSTILE_SECRET_KEY` yet: the site has no bot-check widget, so every score would be
+  refused.
+
+## For developers
+
+| What | Where |
+| --- | --- |
+| Static headers, CSP and caching | `public/_headers` |
+| SPA rewrites and old-slug redirects | `public/_redirects` |
+| Paths that run Functions | `public/_routes.json` (`/api/*`, `/c/*`, `/g/*`, `/u/*`) |
+| D1 schema | `migrations/0001` to `0005` (apply with `npx wrangler d1 migrations apply nexoraplay-db --remote`) |
+| Secrets the Functions read | `RUN_HMAC_SECRET`, `RATE_LIMIT_SALT`, `ADMIN_TOKEN` (24+ characters) |
+| Build-time public value | `VITE_PUBLIC_CONTACT_EMAIL` |
+| Plain setting | `AUTO_APPROVE_LISTINGS` in `wrangler.toml` `[vars]` |
+| Local run with the APIs | `npm run build && npx wrangler d1 migrations apply nexoraplay-db --local && npx wrangler pages dev dist` |

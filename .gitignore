@@ -71,3 +71,6 @@ HANDOFF.md
 *.sqlite3-*
 *.sql.gz
 *.dump
+playthrough-results/
+.wrangler-playthrough/
+.wrangler/

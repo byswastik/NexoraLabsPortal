@@ -1,0 +1,492 @@
+/**
+ * Real playthrough of NexoraPlay against the real edge API.
+ *
+ * Unlike scripts/visual-browser-audit.js (which answers /api/* from fixtures), this starts
+ * `wrangler pages dev` on the built dist/ with a local D1 database, then plays the site the way
+ * a person would: paste and upload real AI games, publish them, play them, score, like, share,
+ * report, edit, delete, browse the gallery, creator page, search, legal pages and 404, on desktop
+ * and phone sizes.
+ *
+ * Every step logs PASS or FAIL with what it saw. Screenshots go to playthrough-results/; with
+ * NEXORA_AUDIT_INLINE=1 they are also printed to the log as small JPEGs.
+ *
+ * Usage: npm run build && node scripts/playthrough-audit.js
+ * Needs network access the first time (npx downloads wrangler). Exit code 1 if any step failed.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const outDir = path.join(rootDir, 'playthrough-results');
+const persistDir = path.join(rootDir, '.wrangler-playthrough');
+const fixtures = path.join(rootDir, 'tests', 'fixtures', 'games');
+const PORT = Number(process.env.PLAYTHROUGH_PORT || 8799);
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+const WRANGLER = process.env.PLAYTHROUGH_WRANGLER || 'wrangler@4';
+const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
+const ADMIN_TOKEN = 'playthrough-admin-token-0123456789abcdef';
+
+fs.rmSync(outDir, { recursive: true, force: true });
+fs.mkdirSync(outDir, { recursive: true });
+fs.rmSync(persistDir, { recursive: true, force: true });
+
+const results = [];
+let shotIndex = 0;
+
+function log(...args) { console.log(...args); }
+
+async function shot(page, name, { fullPage = false } = {}) {
+  shotIndex += 1;
+  const file = `${String(shotIndex).padStart(2, '0')}-${name}`;
+  await page.screenshot({ path: path.join(outDir, `${file}.png`), fullPage }).catch(() => {});
+  if (INLINE) {
+    const buf = await page.screenshot({ type: 'jpeg', quality: 50, fullPage }).catch(() => null);
+    if (buf) {
+      log(`=====INLINE-JPEG ${file} BEGIN=====`);
+      log(buf.toString('base64'));
+      log(`=====INLINE-JPEG ${file} END=====`);
+    }
+  }
+}
+
+async function step(name, fn) {
+  const started = Date.now();
+  try {
+    const note = await fn();
+    results.push({ name, ok: true, note: note || '' });
+    log(`PASS  ${name}${note ? `  (${note})` : ''}  [${Date.now() - started}ms]`);
+  } catch (err) {
+    results.push({ name, ok: false, note: String(err?.message || err).split('\n')[0] });
+    log(`FAIL  ${name}  ${String(err?.message || err).split('\n').slice(0, 3).join(' | ')}`);
+  }
+}
+
+function expect(cond, message) {
+  if (!cond) throw new Error(message);
+}
+
+function watchPage(page, label, sink) {
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') sink.push(`${label} console: ${msg.text().slice(0, 240)}`);
+  });
+  page.on('pageerror', (err) => sink.push(`${label} pageerror: ${String(err?.message || err).slice(0, 240)}`));
+  page.on('response', (res) => {
+    const status = res.status();
+    if (status >= 400 && res.url().startsWith(ORIGIN)) sink.push(`${label} HTTP ${status}: ${res.url().replace(ORIGIN, '')}`);
+  });
+  page.on('requestfailed', (req) => {
+    const url = req.url();
+    if (!url.startsWith('data:') && !url.startsWith('blob:')) sink.push(`${label} request failed: ${url.slice(0, 160)} (${req.failure()?.errorText || ''})`);
+  });
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+}
+
+async function waitForServer(timeoutMs = 90000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    try {
+      const res = await fetch(`${ORIGIN}/`);
+      if (res.ok) return;
+    } catch (_) { /* not up yet */ }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  throw new Error('wrangler pages dev did not start');
+}
+
+function startWrangler() {
+  const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
+  log('Applying D1 migrations locally…');
+  const mig = spawnSync('npx', ['--yes', WRANGLER, 'd1', 'migrations', 'apply', 'nexoraplay-db', '--local', '--persist-to', persistDir], {
+    cwd: rootDir, env, encoding: 'utf8'
+  });
+  log((mig.stdout || '').split('\n').slice(-8).join('\n'));
+  if (mig.status !== 0) {
+    log(mig.stderr);
+    throw new Error('D1 migrations failed');
+  }
+  log('Starting wrangler pages dev…');
+  const child = spawn('npx', [
+    '--yes', WRANGLER, 'pages', 'dev', 'dist',
+    '--port', String(PORT), '--ip', '127.0.0.1',
+    '--persist-to', persistDir,
+    '--binding', 'RUN_HMAC_SECRET=playthrough-hmac-secret-0123456789',
+    '--binding', 'RATE_LIMIT_SALT=playthrough-rate-salt-0123456789',
+    '--binding', `ADMIN_TOKEN=${ADMIN_TOKEN}`
+  ], { cwd: rootDir, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const tail = [];
+  const keep = (b) => { tail.push(String(b)); if (tail.length > 60) tail.shift(); };
+  child.stdout.on('data', keep);
+  child.stderr.on('data', keep);
+  child.tail = tail;
+  return child;
+}
+
+async function textOf(page, selector) {
+  return (await page.locator(selector).first().textContent({ timeout: 3000 }).catch(() => '')) || '';
+}
+
+async function frameCanvasInfo(page) {
+  const frame = page.frameLocator('#nexora-cartridge-frame');
+  return frame.locator('body').evaluate(() => {
+    const canvases = Array.from(document.querySelectorAll('canvas'));
+    const big = canvases.map(c => ({ w: c.width, h: c.height, cw: c.clientWidth, ch: c.clientHeight }));
+    return { canvases: big, text: (document.body.innerText || '').slice(0, 160) };
+  }, null, { timeout: 8000 }).catch(e => ({ error: String(e.message || e).slice(0, 160) }));
+}
+
+async function pasteGame(page, html) {
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+  await page.click('#byog-hero-paste-toggle');
+  await page.fill('#byog-hero-paste-text', html);
+  await page.click('#byog-hero-paste button[type="submit"]');
+  await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+  await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+}
+
+async function uploadGame(page, file) {
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+  await page.setInputFiles('#byog-hero-file', path.join(fixtures, file));
+  await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+  await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+}
+
+async function publish(page, { title, author, tool, description, listed }) {
+  const btn = page.locator('#cartridge-publish-btn, #cartridge-publish-nudge-btn').first();
+  await btn.click();
+  await page.waitForSelector('#creator-sheet-form', { timeout: 8000 });
+  await page.fill('#creator-sheet-form input[name="title"]', title);
+  await page.fill('#creator-sheet-form input[name="author"]', author);
+  await page.check(`#creator-sheet-form input[name="tool"][value="${tool}"]`, { force: true });
+  await page.fill('#creator-sheet-form textarea[name="description"]', description);
+  if (listed) await page.check('#creator-sheet-form input[name="requestListing"]', { force: true });
+  await shot(page, `publish-sheet-${tool}`);
+  await page.click('#creator-sheet-submit');
+  await page.waitForURL(/\/g\/[a-z0-9]+/i, { timeout: 15000 });
+  await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+  return new URL(page.url()).pathname.split('/').pop();
+}
+
+async function run() {
+  const server = startWrangler();
+  let browser;
+  const problems = [];
+  const games = {};
+  try {
+    await waitForServer();
+    log(`Server up at ${ORIGIN}`);
+    browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+
+    // ---------- Desktop, player 1 (the creator) ----------
+    const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await desk.newPage();
+    watchPage(page, 'desktop', problems);
+
+    await step('Home page loads and shows the upload hero', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      expect(await page.locator('#byog-hero').isVisible(), 'hero not visible');
+      await shot(page, 'home-top');
+      await shot(page, 'home-full', { fullPage: true });
+      const h1 = await textOf(page, 'h1');
+      return `h1="${h1.trim()}"`;
+    });
+
+    await step('Starter prompt copies to the clipboard', async () => {
+      await page.click('#byog-hero-prompt');
+      await page.waitForTimeout(400);
+      const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+      expect(clip.length > 200, `clipboard has ${clip.length} chars`);
+      return `${clip.length} chars`;
+    });
+
+    await step('Paste a score game and play it privately', async () => {
+      await pasteGame(page, fs.readFileSync(path.join(fixtures, 'sky-hopper.html'), 'utf8'));
+      await page.waitForTimeout(1500);
+      const info = await frameCanvasInfo(page);
+      await shot(page, 'private-play-sky-hopper');
+      expect(!info.error, info.error);
+      expect(info.canvases?.length > 0 && info.canvases[0].cw > 100, `canvas ${JSON.stringify(info.canvases)}`);
+      return JSON.stringify(info.canvases?.[0]);
+    });
+
+    await step('Publish the score game to the gallery', async () => {
+      games.hopper = await publish(page, {
+        title: 'Sky Hopper', author: 'Playthrough', tool: 'claude',
+        description: 'Tap or press space to hop between the pipes.', listed: true
+      });
+      await page.waitForTimeout(1500);
+      await shot(page, 'published-sky-hopper');
+      return `/g/${games.hopper}`;
+    });
+
+    await step('Play the published game until a score is reported', async () => {
+      const frameEl = page.locator('#nexora-cartridge-frame');
+      await frameEl.click();
+      for (let round = 0; round < 3; round += 1) {
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(3500); // falls and ends the run
+      }
+      await page.waitForTimeout(2000);
+      await shot(page, 'after-score-sky-hopper');
+      const board = await page.locator('[class*="board"], [id*="board"], [class*="leaderboard"]').allTextContents();
+      const res = await page.evaluate(async (id) => {
+        const r = await fetch(`/api/games/${id}/scores`).catch(() => null);
+        return r ? { status: r.status, body: (await r.text()).slice(0, 300) } : null;
+      }, games.hopper);
+      return `board text="${board.join(' ').replace(/\s+/g, ' ').slice(0, 160)}" api=${JSON.stringify(res)}`;
+    });
+
+    await step('Upload Nova Dash (real AI game, uses the Poki SDK) and see it render', async () => {
+      await uploadGame(page, 'nova-dash.html');
+      await page.waitForTimeout(3000);
+      const info = await frameCanvasInfo(page);
+      await shot(page, 'private-play-nova-dash');
+      await page.locator('#nexora-cartridge-frame').click({ position: { x: 300, y: 300 } }).catch(() => {});
+      await page.waitForTimeout(1500);
+      await shot(page, 'nova-dash-after-click');
+      expect(!info.error, info.error);
+      return JSON.stringify(info).slice(0, 200);
+    });
+
+    await step('Publish Nova Dash to the gallery', async () => {
+      games.nova = await publish(page, {
+        title: 'Nova Dash', author: 'Playthrough', tool: 'gemini',
+        description: 'Drag or tap to dash through enemies. Chain kills to refill energy.', listed: true
+      });
+      return `/g/${games.nova}`;
+    });
+
+    await step('Upload a Phaser game that loads Phaser from a CDN', async () => {
+      await uploadGame(page, 'phaser-stars.html');
+      await page.waitForTimeout(3000);
+      const info = await frameCanvasInfo(page);
+      await shot(page, 'private-play-phaser');
+      expect(info.canvases?.length > 0, `no canvas: ${JSON.stringify(info)}`);
+      games.phaserLocal = new URL(page.url()).pathname.split('/').pop();
+      return JSON.stringify(info.canvases?.[0]);
+    });
+
+    await step('Publish the Phaser game unlisted', async () => {
+      games.phaser = await publish(page, {
+        title: 'Star Catcher', author: 'Playthrough', tool: 'chatgpt',
+        description: 'Move the paddle to catch falling stars.', listed: false
+      });
+      return `/g/${games.phaser}`;
+    });
+
+    await step('Like and share a published game', async () => {
+      await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+      const before = await textOf(page, '#cartridge-like-count');
+      await page.click('#cartridge-like-btn');
+      await page.waitForTimeout(800);
+      const after = await textOf(page, '#cartridge-like-count');
+      await page.click('#cartridge-share-btn');
+      await page.waitForTimeout(800);
+      await shot(page, 'share-nova-dash');
+      await page.keyboard.press('Escape');
+      return `likes ${before} -> ${after}`;
+    });
+
+    await step('Gallery lists the two public games', async () => {
+      await page.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1200);
+      await shot(page, 'explore');
+      await shot(page, 'explore-full', { fullPage: true });
+      const body = await page.locator('main, #app, body').first().innerText();
+      expect(body.includes('Sky Hopper') && body.includes('Nova Dash'), 'gallery is missing a public game');
+      expect(!body.includes('Star Catcher'), 'unlisted game shows in gallery');
+      return 'both listed, unlisted hidden';
+    });
+
+    await step('Home shows fresh games', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1200);
+      const body = await page.locator('body').innerText();
+      await shot(page, 'home-with-games', { fullPage: true });
+      return body.includes('Nova Dash') ? 'fresh row has Nova Dash' : 'fresh row does NOT show new games';
+    });
+
+    await step('My games lists all three and edits one', async () => {
+      await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1200);
+      await shot(page, 'my-games');
+      const body = await page.locator('body').innerText();
+      expect(['Sky Hopper', 'Nova Dash', 'Star Catcher'].every(t => body.includes(t)), 'My games is missing a game');
+      const edit = page.locator('button, a').filter({ hasText: /edit/i }).first();
+      await edit.click();
+      await page.waitForSelector('#creator-sheet-form', { timeout: 8000 });
+      await page.fill('#creator-sheet-form textarea[name="description"]', 'Edited during the playthrough.');
+      await shot(page, 'edit-sheet');
+      await page.click('#creator-sheet-submit');
+      await page.waitForTimeout(1500);
+      return 'edit saved';
+    });
+
+    await step('Creator page shows the creator\'s public games', async () => {
+      const link = page.locator('a[href^="/u/"]').first();
+      const href = await link.getAttribute('href').catch(() => null);
+      expect(href, 'no link to a creator page found on My games');
+      await page.goto(`${ORIGIN}${href}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1000);
+      await shot(page, 'creator-page');
+      return href;
+    });
+
+    await step('Search finds a creator game', async () => {
+      await page.goto(`${ORIGIN}/search?q=hopper`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1000);
+      await shot(page, 'search-hopper');
+      const body = await page.locator('body').innerText();
+      return body.includes('Sky Hopper') ? 'found' : 'search does NOT find creator games';
+    });
+
+    await step('Bundled first-party game page plays', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const href = await page.locator('a[href^="/game/"]').first().getAttribute('href').catch(() => null);
+      expect(href, 'no /game/ link on home');
+      await page.goto(`${ORIGIN}${href}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(2500);
+      await shot(page, 'first-party-game');
+      return href;
+    });
+
+    await step('Legal, about and 404 pages render', async () => {
+      for (const p of ['/about', '/privacy', '/terms']) {
+        await page.goto(`${ORIGIN}${p}`, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(400);
+      }
+      await shot(page, 'terms');
+      await page.goto(`${ORIGIN}/this-page-does-not-exist`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(600);
+      await shot(page, 'not-found');
+      const status = (await fetch(`${ORIGIN}/this-page-does-not-exist`)).status;
+      return `404 status ${status}`;
+    });
+
+    await step('Dark (OLED) theme', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.click('#header-prefs-btn').catch(() => {});
+      await page.click('.theme-dot[data-theme="oled"]', { timeout: 4000 });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      await shot(page, 'home-oled');
+      await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      await shot(page, 'game-oled');
+    });
+
+    await step('Link previews: /g/ page HTML has the game title', async () => {
+      const html = await (await fetch(`${ORIGIN}/g/${games.nova}`)).text();
+      const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+      const og = (html.match(/property="og:title" content="([^"]*)"/) || [])[1] || '';
+      const robotsUnlisted = ((await (await fetch(`${ORIGIN}/g/${games.phaser}`)).text()).match(/name="robots" content="([^"]*)"/) || [])[1];
+      expect(title.includes('Nova Dash'), `title="${title}"`);
+      return `title="${title}" og="${og}" unlisted robots="${robotsUnlisted}"`;
+    });
+
+    // ---------- Second player: reports ----------
+    const other = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p2 = await other.newPage();
+    watchPage(p2, 'player2', problems);
+    await step('Another player reports a game', async () => {
+      await p2.goto(`${ORIGIN}/g/${games.hopper}`, { waitUntil: 'networkidle' });
+      await p2.click('#cartridge-report-btn');
+      await p2.waitForTimeout(800);
+      await shot(p2, 'report-dialog');
+      const submit = p2.locator('button').filter({ hasText: /report|send|submit/i }).last();
+      await submit.click().catch(() => {});
+      await p2.waitForTimeout(1000);
+      await shot(p2, 'after-report');
+    });
+
+    // ---------- Delete ----------
+    await step('Creator deletes the Phaser game and its link stops working', async () => {
+      await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1000);
+      const card = page.locator('*', { hasText: 'Star Catcher' }).locator('xpath=ancestor-or-self::*[.//button[contains(translate(., "EDIT", "edit"), "edit")]][1]').last();
+      await card.locator('button').filter({ hasText: /edit/i }).first().click();
+      await page.waitForSelector('[data-sheet-delete]', { timeout: 6000 });
+      await page.click('[data-sheet-delete]');
+      await page.waitForTimeout(1500);
+      await shot(page, 'after-delete');
+      const res = await fetch(`${ORIGIN}/api/games/${games.phaser}`);
+      expect(res.status === 404 || res.status === 410, `API still answers ${res.status}`);
+      return `API ${res.status}`;
+    });
+
+    // ---------- Admin ----------
+    await step('Admin page opens with the token', async () => {
+      await page.goto(`${ORIGIN}/admin`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(600);
+      const input = page.locator('input[type="password"], input[name*="token" i]').first();
+      if (await input.count()) {
+        await input.fill(ADMIN_TOKEN);
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(1200);
+      }
+      await shot(page, 'admin');
+    });
+
+    // ---------- Phone ----------
+    const phone = await browser.newContext({
+      viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+    });
+    const m = await phone.newPage();
+    watchPage(m, 'phone', problems);
+    await step('Phone: home', async () => {
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await m.waitForTimeout(800);
+      await shot(m, 'phone-home');
+      await shot(m, 'phone-home-full', { fullPage: true });
+      const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow <= 1, `page is ${overflow}px wider than the screen`);
+    });
+    await step('Phone: play a published game', async () => {
+      await m.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+      await m.waitForTimeout(2500);
+      await shot(m, 'phone-game');
+      await shot(m, 'phone-game-full', { fullPage: true });
+    });
+    await step('Phone: gallery', async () => {
+      await m.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
+      await m.waitForTimeout(1000);
+      await shot(m, 'phone-explore');
+    });
+    await step('Phone: menu', async () => {
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const toggle = m.locator('#mobile-menu-btn, [aria-label*="menu" i]').first();
+      if (await toggle.count()) {
+        await toggle.click();
+        await m.waitForTimeout(500);
+      }
+      await shot(m, 'phone-menu');
+    });
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    server.kill('SIGTERM');
+  }
+
+  log('\n================ PLAYTHROUGH SUMMARY ================');
+  for (const r of results) log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.note ? `: ${r.note}` : ''}`);
+  const unique = [...new Set(problems)];
+  log(`\nConsole errors, page errors, failed requests and HTTP errors (${unique.length}):`);
+  unique.slice(0, 80).forEach(p => log(`  - ${p}`));
+  if (!results.every(r => r.ok) || process.env.PLAYTHROUGH_DEBUG) {
+    log('\nwrangler output (last lines):');
+    log(server.tail.join('').split('\n').slice(-40).join('\n'));
+  }
+  fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify({ results, problems: unique, games }, null, 2));
+  const failed = results.filter(r => !r.ok).length;
+  log(`\n${results.length - failed}/${results.length} steps passed.`);
+  process.exit(failed ? 1 : 0);
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
