@@ -7,7 +7,7 @@
  */
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
-import { toolLabel, getBoard } from './gamesApi.js';
+import { getBoard } from './gamesApi.js';
 import { getPlayerName } from './creatorIdentity.js';
 
 export function formatCount(n) {
@@ -45,10 +45,6 @@ export function buildChallengeUrl(origin, gameId, score, name) {
   return url.toString();
 }
 
-export function renderToolBadge(tool) {
-  return `<span class="creator-tool-badge" data-tool="${escapeAttribute(tool)}">Made with ${escapeHtml(toolLabel(tool))}</span>`;
-}
-
 export function renderCreatorPanel(game, { challenge = null } = {}) {
   const published = game.createdAt ? new Date(game.createdAt) : null;
   const dateText = published ? published.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
@@ -63,9 +59,7 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
       <div class="creator-panel-grid">
         <div class="creator-panel-about">
           <div class="creator-panel-meta">
-            ${renderToolBadge(game.tool)}
-            <a class="creator-maker-link" href="/u/${encodeURIComponent(game.creatorId)}" data-link>by ${escapeHtml(game.author)}</a>
-            ${dateText ? `<span class="creator-panel-date">${escapeHtml(dateText)}</span>` : ''}
+            ${dateText ? `<span class="creator-panel-date">Published ${escapeHtml(dateText)}</span>` : ''}
           </div>
           ${game.description ? `<p class="creator-panel-desc">${escapeHtml(game.description)}</p>` : ''}
           <dl class="creator-panel-stats">
