@@ -783,6 +783,12 @@ try {
 
     // F) Reviews Star Radiogroup (DEF-13-13) on GamePlayer via SPA navigation
     await page.click('#home-game-grid .game-card:first-child a.game-card-link');
+    await page.waitForSelector('#rev-input-stars .rev-star-btn', { state: 'attached' });
+    // With no reviews yet the form starts collapsed behind the "Write a review" toggle.
+    if (await page.locator('#btn-toggle-review-form').count()) {
+      const formHidden = await page.evaluate(() => document.querySelector('.rev-form')?.classList.contains('hidden'));
+      if (formHidden) await page.click('#btn-toggle-review-form');
+    }
     await page.waitForSelector('#rev-input-stars .rev-star-btn');
     await page.focus('#rev-input-stars .rev-star-btn[data-val="5"]');
     await page.keyboard.press('ArrowLeft');
