@@ -24,6 +24,13 @@ const NAV_ITEMS = [
     icon: '<svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>'
   },
   {
+    id: 'gallery',
+    labelKey: 'mobile_nav.gallery',
+    path: '/explore',
+    matchPaths: ['/explore', '/g/', '/u/', '/me'],
+    icon: '<svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>'
+  },
+  {
     id: 'two_player',
     labelKey: 'mobile_nav.two_player',
     path: '/category/2-player',

@@ -95,6 +95,11 @@ const ROUTES = [
   { path: '/game/:id', loader: () => import('./pages/GamePlayer.js').then(m => m.GamePlayerView) },
   { path: '/cartridge/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/c/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
+  { path: '/g/:gameId', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
+  { path: '/explore', loader: () => import('./pages/Explore.js').then(m => m.ExploreView) },
+  { path: '/me', loader: () => import('./pages/MyGames.js').then(m => m.MyGamesView) },
+  { path: '/u/:creatorId', loader: () => import('./pages/CreatorProfile.js').then(m => m.CreatorProfileView) },
+  { path: '/admin', loader: () => import('./pages/Admin.js').then(m => m.AdminView) },
   { path: '/category/:id', loader: () => import('./pages/Category.js').then(m => m.CategoryView) },
   { path: '/tag/:tag', loader: () => import('./pages/Tag.js').then(m => m.TagView) },
   { path: '/search', loader: () => import('./pages/Search.js').then(m => m.SearchView) },
@@ -147,6 +152,7 @@ window.addEventListener('nexora:route', (e) => {
   const isGameRoute = (e.detail?.path || '').startsWith('/game/') ||
     (e.detail?.path || '').startsWith('/cartridge/') ||
     (e.detail?.path || '').startsWith('/c/') ||
+    (e.detail?.path || '').startsWith('/g/') ||
     (typeof window !== 'undefined' && (window.location.hash || window.location.pathname || '').includes('/game/')) ||
     hasGameIframe;
   if (isGameRoute) {
@@ -468,7 +474,7 @@ function initLayout() {
  */
 function syncGamePageBodyClass(pathname = typeof window !== 'undefined' ? window.location.pathname : '/') {
   if (typeof document === 'undefined' || !document.body) return;
-  const isGameRoute = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:game|cartridge|c)\/[^/]+/i.test(pathname || '/');
+  const isGameRoute = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:game|cartridge|c|g)\/[^/]+/i.test(pathname || '/');
   document.body.classList.toggle('on-game-page', isGameRoute);
 }
 

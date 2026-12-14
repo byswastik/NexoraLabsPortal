@@ -1,0 +1,23 @@
+/**
+ * A prompt anyone can paste into any AI tool (Claude, ChatGPT, Gemini, Cursor, Antigravity…)
+ * to get a game that runs well on NexoraPlay. Kept plain: no brand voice, no tool favouritism.
+ * The library list must match what the sandbox serves offline (see buildCartridgeImportMap and
+ * the classic-script vendor folder).
+ */
+
+export const STARTER_PROMPT = `Make me a browser game as ONE self-contained index.html file.
+
+Rules so it runs on NexoraPlay:
+- Everything in one file: HTML, CSS and JavaScript inline. Keep it under 500 KB.
+- No network: no fetch, no external images, fonts or sounds. Draw with canvas or SVG and make sound with the Web Audio API after the first tap or key press.
+- If you need a library, use one of these and nothing else:
+  - three.js as an ES module: import * as THREE from 'three'; (OrbitControls: 'three/addons/controls/OrbitControls.js', GLTFLoader: 'three/addons/loaders/GLTFLoader.js')
+  - PixiJS: import * as PIXI from 'pixi.js';
+  - Rapier physics: import RAPIER from '@dimforge/rapier3d-compat'; (or '@dimforge/rapier2d-compat')
+  - Phaser 3, p5.js, Matter.js or Howler.js from cdn.jsdelivr.net (NexoraPlay swaps these for local copies)
+- Fill the whole window and handle resizing. Support keyboard (arrows or WASD, space) and touch.
+- Put the game's name in <title>.
+- Show a clear start screen, a score, and a quick restart.
+- Whenever the score changes, call: window.NexoraCartridge?.reportScore(score) (a whole number). This powers the daily score board.
+
+The game I want: `;

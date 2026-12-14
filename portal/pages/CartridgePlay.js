@@ -36,6 +36,17 @@ import {
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
+import { getGame, getGameHtml, countPlay, likeGame, reportGame, submitScore, toolLabel } from '../creator/gamesApi.js';
+import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
+import { ScoreTracker } from '../creator/scoreTracker.js';
+import {
+  renderCreatorPanel,
+  refreshBoard,
+  readChallenge,
+  buildChallengeUrl,
+  formatCount,
+  formatScore
+} from '../creator/creatorGamePanel.js';
 
 // Same-site host page for cartridges (served with the /games/* CSP, see public/_headers).
 const CARTRIDGE_HOST_URL = '/games/shared/cartridge-host.html';
@@ -88,9 +99,40 @@ export class CartridgePlayView {
     this._onGamepadDisconnected = null;
     this._thumbTimer = null;
     this._lastPadState = {};
+    // Set when the page shows a published creator game (`/g/:id`).
+    this.creatorGame = null;
+    this.scoreTracker = null;
+  }
+
+  async _resolveCreatorGame(gameId) {
+    const meta = await getGame(gameId);
+    if (!meta.ok || !meta.game) {
+      return { error: meta.status === 404 ? 'This game was removed or the link is wrong.' : meta.error };
+    }
+    const file = await getGameHtml(gameId, meta.game.build);
+    if (!file.ok) return { error: file.error || 'This game could not load.' };
+    this.creatorGame = meta.game;
+    return {
+      cartridge: {
+        id: `g-${meta.game.id}`,
+        title: meta.game.title,
+        author: meta.game.author,
+        html: file.html,
+        byteSize: meta.game.byteSize,
+        source: 'creator-game'
+      },
+      savedLocally: false
+    };
   }
 
   async _resolveCartridge() {
+    this.creatorGame = null;
+    const gameId = String(this.params.gameId || '').trim();
+    if (gameId) {
+      if (!/^[A-Za-z0-9_-]{10}$/.test(gameId)) return { error: 'This game link is not valid.' };
+      return this._resolveCreatorGame(gameId);
+    }
+
     const id = String(this.params.id || '').trim();
     // Only cartridges served by the edge (/api/cart/:id) can be reported; set below when one loads.
     this.cartridgeId = null;
@@ -207,6 +249,11 @@ export class CartridgePlayView {
     const safeTitle = escapeHtml(this.cartridge.title);
     const safeAuthor = escapeHtml(this.cartridge.author || 'AI Creator');
     const kb = Math.max(1, Math.round((this.compiled.byteSize || 0) / 1024));
+    const game = this.creatorGame;
+    const isOwner = Boolean(game && getCreatorId() && getCreatorId() === game.creatorId);
+    const liked = Boolean(game && hasLiked(game.id));
+    const canPublish = !game && this.isSavedLocally && this.cartridge.id !== DEMO_CARTRIDGE_ID;
+    this.challenge = game && game.hasScores ? readChallenge() : null;
 
     return `
       <div class="page-container player-wrapper cartridge-player-wrapper">
@@ -252,14 +299,32 @@ export class CartridgePlayView {
             <div class="control-bar-header">
               <div class="player-title-row">
                 <h1 class="player-game-title">${safeTitle}</h1>
-                <span class="player-category-chip">AI Cartridge</span>
+                <span class="player-category-chip">${game ? escapeHtml(`Made with ${toolLabel(game.tool)}`) : 'AI Cartridge'}</span>
                 <span class="player-category-chip">${kb} KB</span>
               </div>
-              <span class="cartridge-author-label">by ${safeAuthor}</span>
+              ${game
+                ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>by ${safeAuthor}</a>`
+                : `<span class="cartridge-author-label">by ${safeAuthor}</span>`}
             </div>
 
             <div class="control-group">
-              ${!this.isSavedLocally ? `
+              ${canPublish ? `
+                <button type="button" id="cartridge-publish-btn" class="control-btn control-btn--primary">
+                  Publish
+                </button>
+              ` : ''}
+              ${isOwner ? `
+                <button type="button" id="cartridge-edit-btn" class="control-btn control-btn--primary">
+                  Edit
+                </button>
+              ` : ''}
+              ${game ? `
+                <button type="button" id="cartridge-like-btn" class="control-btn" aria-pressed="${liked ? 'true' : 'false'}">
+                  <span>${liked ? 'Liked' : 'Like'}</span>
+                  <span class="control-btn-count" id="cartridge-like-count">${escapeHtml(formatCount(game.likes))}</span>
+                </button>
+              ` : ''}
+              ${!this.isSavedLocally && !game ? `
                 <button type="button" id="cartridge-save-btn" class="control-btn control-btn--primary">
                   Save to Vault
                 </button>
@@ -267,9 +332,11 @@ export class CartridgePlayView {
               <button type="button" id="cartridge-share-btn" class="control-btn">
                 Share
               </button>
-              <button type="button" id="cartridge-export-btn" class="control-btn">
-                .nxcart
-              </button>
+              ${game ? '' : `
+                <button type="button" id="cartridge-export-btn" class="control-btn">
+                  .nxcart
+                </button>
+              `}
               <button type="button" id="cartridge-touch-btn" class="control-btn" aria-pressed="false">
                 Touch Pad
               </button>
@@ -282,7 +349,7 @@ export class CartridgePlayView {
               <button type="button" id="cartridge-fullscreen-btn" class="control-btn">
                 Fullscreen
               </button>
-              ${this.cartridgeId && this.cartridgeId !== DEMO_CARTRIDGE_ID ? `
+              ${(this.cartridgeId && this.cartridgeId !== DEMO_CARTRIDGE_ID) || (game && !isOwner) ? `
                 <button type="button" id="cartridge-report-btn" class="control-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.report_btn'))}">
                   ${escapeHtml(i18n.t('pocket_hud.report_btn'))}
                 </button>
@@ -293,6 +360,17 @@ export class CartridgePlayView {
             </div>
           </div>
         </div>
+
+        ${game ? renderCreatorPanel(game, { challenge: this.challenge }) : ''}
+        ${canPublish ? `
+          <section class="glass-panel creator-publish-nudge">
+            <div>
+              <h2 class="player-section-subhead">Only you can see this game right now</h2>
+              <p class="player-sheet-body">It lives in this browser. Publish it to get a link anyone can play, with an optional daily score board.</p>
+            </div>
+            <button type="button" class="btn-cyber" id="cartridge-publish-nudge-btn">Publish and get a link</button>
+          </section>
+        ` : ''}
 
         <section class="glass-panel related-section-card">
           <div class="controls-card-header">
@@ -329,10 +407,18 @@ export class CartridgePlayView {
       return;
     }
 
-    updatePageSEO(
-      `${this.cartridge.title} | BYOG AI Cartridge Deck — NexoraPlay`,
-      `Play ${this.cartridge.title} inside NexoraPlay's offline Air-Gapped AI Cartridge Sandbox.`
-    );
+    const game = this.creatorGame;
+    if (game) {
+      updatePageSEO(
+        `${game.title} by ${game.author} | Made with ${toolLabel(game.tool)} | NexoraPlay`,
+        game.description || `Play ${game.title}, a browser game ${game.author} made with ${toolLabel(game.tool)}. No download.`
+      );
+    } else {
+      updatePageSEO(
+        `${this.cartridge.title} | BYOG AI Cartridge Deck — NexoraPlay`,
+        `Play ${this.cartridge.title} inside NexoraPlay's offline Air-Gapped AI Cartridge Sandbox.`
+      );
+    }
 
     const iframe = document.getElementById('nexora-cartridge-frame');
     const stageContainer = document.getElementById('cartridge-viewport-frame');
@@ -389,7 +475,15 @@ export class CartridgePlayView {
         }
         return;
       }
+      if (data.type === 'NEXORA_CARTRIDGE_SCORE') {
+        if (this.scoreTracker) this.scoreTracker.report(data.payload?.score);
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_READY') {
+        if (game && !this._playCounted) {
+          this._playCounted = true;
+          countPlay(game.id).catch(() => {});
+        }
         if (this.isMuted) {
           postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
         }
@@ -404,6 +498,9 @@ export class CartridgePlayView {
       }
     };
     window.addEventListener('message', this._messageHandler);
+
+    if (game) this._initCreatorGame(game);
+    this._initPublishButtons();
 
     // Save to local IndexedDB Vault
     const saveBtn = document.getElementById('cartridge-save-btn');
@@ -432,6 +529,12 @@ export class CartridgePlayView {
     const shareBtn = document.getElementById('cartridge-share-btn');
     if (shareBtn) {
       shareBtn.addEventListener('click', async () => {
+        if (game) {
+          const link = `${window.location.origin}/g/${encodeURIComponent(game.id)}`;
+          const copied = await copyText(link);
+          showToast(copied ? 'Link copied' : link);
+          return;
+        }
         const res = await buildCartridgeShareLink(this.cartridge, {
           portalOrigin: window.location.origin
         });
@@ -489,6 +592,7 @@ export class CartridgePlayView {
     const restartBtn = document.getElementById('cartridge-restart-btn');
     if (restartBtn) {
       restartBtn.addEventListener('click', () => {
+        if (this.scoreTracker) this.scoreTracker.newRun();
         postToCartridge({ type: 'NEXORA_CARTRIDGE_DESTROY' });
         loadIntoFrame();
         showToast('Cartridge restarted');
@@ -513,7 +617,27 @@ export class CartridgePlayView {
 
     // Report Abuse -> POST /api/cart/report
     const reportBtn = document.getElementById('cartridge-report-btn');
-    if (reportBtn && this.cartridgeId) {
+    if (reportBtn && game) {
+      reportBtn.addEventListener('click', async () => {
+        if (hasReported(game.id)) {
+          showToast('You already reported this game. Thank you.');
+          return;
+        }
+        const reasonInput = typeof window.prompt === 'function'
+          ? window.prompt('What is wrong with this game? A person will review it.', '')
+          : '';
+        if (reasonInput === null) return;
+        reportBtn.disabled = true;
+        const res = await reportGame(game.id, String(reasonInput || 'No reason given').trim() || 'No reason given');
+        reportBtn.disabled = false;
+        if (res.ok) {
+          markReported(game.id);
+          showToast('Thanks. A person will look at it.');
+        } else {
+          showToast(res.error);
+        }
+      });
+    } else if (reportBtn && this.cartridgeId) {
       reportBtn.addEventListener('click', async () => {
         const promptText = i18n.t('pocket_hud.report_prompt');
         const reasonInput = (typeof window !== 'undefined' && typeof window.prompt === 'function')
@@ -640,7 +764,134 @@ export class CartridgePlayView {
     }
   }
 
+  _initCreatorGame(game) {
+    const likeBtn = document.getElementById('cartridge-like-btn');
+    if (likeBtn) {
+      likeBtn.addEventListener('click', async () => {
+        if (hasLiked(game.id)) return;
+        likeBtn.disabled = true;
+        const res = await likeGame(game.id);
+        likeBtn.disabled = false;
+        if (!res.ok) {
+          showToast(res.error);
+          return;
+        }
+        markLiked(game.id);
+        likeBtn.setAttribute('aria-pressed', 'true');
+        const label = likeBtn.querySelector('span');
+        if (label) label.textContent = 'Liked';
+        const text = formatCount(res.likes);
+        const count = document.getElementById('cartridge-like-count');
+        if (count) count.textContent = text;
+        const stat = document.getElementById('creator-stat-likes');
+        if (stat) stat.textContent = text;
+      });
+    }
+
+    const editBtn = document.getElementById('cartridge-edit-btn');
+    if (editBtn) {
+      editBtn.addEventListener('click', async () => {
+        const { GameDetailsSheet } = await import('../creator/GameDetailsSheet.js');
+        const result = await new GameDetailsSheet().open({ mode: 'edit', game });
+        if (!result) return;
+        if (result.action === 'deleted') {
+          showToast('Game deleted');
+          if (this.router?.navigateTo) this.router.navigateTo('/me');
+          else window.location.href = '/me';
+          return;
+        }
+        showToast('Changes saved');
+        if (this.router?.navigateTo) this.router.navigateTo(`/g/${encodeURIComponent(game.id)}`, { replace: true });
+        else window.location.reload();
+      });
+    }
+
+    if (!game.hasScores) return;
+
+    const runBestEl = () => document.getElementById('creator-run-best');
+    const challengeBtn = document.getElementById('creator-challenge-btn');
+    this.scoreTracker = new ScoreTracker({
+      gameId: game.id,
+      submit: (score, opts) => submitScore(game.id, { score, name: getPlayerName() }, opts),
+      onRunBest: (score) => {
+        const el = runBestEl();
+        if (el) el.textContent = formatScore(score);
+        if (challengeBtn) challengeBtn.disabled = false;
+        if (this.challenge && score > this.challenge.beat && !this._beatAnnounced) {
+          this._beatAnnounced = true;
+          showToast(`You beat ${this.challenge.by}!`);
+        }
+      },
+      onSubmitted: () => refreshBoard(game.id)
+    });
+    refreshBoard(game.id);
+
+    if (challengeBtn) {
+      challengeBtn.addEventListener('click', async () => {
+        const score = this.scoreTracker?.runBest || 0;
+        if (!score) return;
+        const url = buildChallengeUrl(window.location.origin, game.id, score, getPlayerName());
+        const text = `I scored ${formatScore(score)} in ${game.title}. Beat that: ${url}`;
+        if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
+          navigator.share({ title: game.title, text, url }).catch(() => {});
+          return;
+        }
+        const copied = await copyText(text);
+        showToast(copied ? 'Challenge copied. Paste it to a friend.' : url);
+      });
+    }
+
+    const nameInput = document.getElementById('creator-player-name');
+    if (nameInput) {
+      nameInput.addEventListener('change', () => {
+        nameInput.value = setPlayerName(nameInput.value);
+      });
+    }
+
+    this._onVisibility = () => {
+      if (document.visibilityState === 'hidden') this.scoreTracker?.flush({ keepalive: true });
+    };
+    document.addEventListener('visibilitychange', this._onVisibility);
+  }
+
+  _initPublishButtons() {
+    const open = async () => {
+      const { GameDetailsSheet, saveKeyBackupFile } = await import('../creator/GameDetailsSheet.js');
+      const { peekCreatorKey } = await import('../creator/creatorIdentity.js');
+      const firstTime = !peekCreatorKey();
+      const result = await new GameDetailsSheet().open({
+        mode: 'publish',
+        html: this.cartridge.html,
+        title: this.cartridge.title
+      });
+      if (!result || result.action !== 'published' || !result.game) return;
+      const link = `${window.location.origin}/g/${encodeURIComponent(result.game.id)}`;
+      const copied = await copyText(link);
+      showToast(copied ? 'Published. Link copied.' : 'Published.');
+      if (firstTime) {
+        setTimeout(() => {
+          const keep = typeof window.confirm === 'function' && window.confirm(
+            'Save a backup of your creator key? You need it to edit or delete your games from another browser, or if this browser\'s data is cleared.'
+          );
+          if (keep) saveKeyBackupFile();
+        }, 400);
+      }
+      if (this.router?.navigateTo) this.router.navigateTo(`/g/${encodeURIComponent(result.game.id)}`);
+      else window.location.href = `/g/${encodeURIComponent(result.game.id)}`;
+    };
+    document.getElementById('cartridge-publish-btn')?.addEventListener('click', open);
+    document.getElementById('cartridge-publish-nudge-btn')?.addEventListener('click', open);
+  }
+
   unmount() {
+    if (this.scoreTracker) {
+      this.scoreTracker.destroy();
+      this.scoreTracker = null;
+    }
+    if (this._onVisibility) {
+      document.removeEventListener('visibilitychange', this._onVisibility);
+      this._onVisibility = null;
+    }
     clearTimeout(this._thumbTimer);
     if (Array.isArray(this._blobImportUrls)) {
       this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });

@@ -1,0 +1,238 @@
+/**
+ * Browser client for creator games (`/api/games`, `/api/creators`, `/api/admin`).
+ *
+ * Game files travel compressed: the browser deflates the HTML (NXZ1 = "NXZ1" magic + raw deflate),
+ * the server inflates it with a size cap, validates it and stores the same bytes. Downloads come
+ * back compressed and are inflated here, so a 400 KB game costs about 100 KB on the wire.
+ *
+ * Every call resolves to { ok:true, ...data } or { ok:false, status, error } and never throws.
+ */
+
+import { getOrCreateCreatorKey, peekCreatorKey, rememberCreatorId, getDeviceId } from './creatorIdentity.js';
+
+export const GAME_TOOLS = Object.freeze([
+  { id: 'claude', label: 'Claude' },
+  { id: 'chatgpt', label: 'ChatGPT' },
+  { id: 'gemini', label: 'Gemini' },
+  { id: 'cursor', label: 'Cursor' },
+  { id: 'antigravity', label: 'Antigravity' },
+  { id: 'grok', label: 'Grok' },
+  { id: 'copilot', label: 'Copilot' },
+  { id: 'other', label: 'Another tool' }
+]);
+
+export const MAX_GAME_HTML_BYTES = 512 * 1024;
+const MAGIC = [0x4e, 0x58, 0x5a, 0x31];
+
+export function toolLabel(id) {
+  return (GAME_TOOLS.find(t => t.id === id) || GAME_TOOLS[GAME_TOOLS.length - 1]).label;
+}
+
+export function canCompress() {
+  return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+}
+
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+export async function compressHtml(html) {
+  const utf8 = new TextEncoder().encode(String(html || ''));
+  const cs = new CompressionStream('deflate-raw');
+  const writer = cs.writable.getWriter();
+  const [buf] = await Promise.all([
+    new Response(cs.readable).arrayBuffer(),
+    writer.write(utf8),
+    writer.close()
+  ]);
+  const body = new Uint8Array(buf);
+  const out = new Uint8Array(4 + body.byteLength);
+  out.set(MAGIC, 0);
+  out.set(body, 4);
+  return { payload: bytesToBase64Url(out), rawBytes: utf8.byteLength, packedBytes: out.byteLength };
+}
+
+export async function decompressPayload(buffer, maxBytes = MAX_GAME_HTML_BYTES) {
+  let bytes = new Uint8Array(buffer);
+  if (bytes.byteLength > 4 && MAGIC.every((b, i) => bytes[i] === b)) bytes = bytes.subarray(4);
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter();
+  writer.write(bytes).then(() => writer.close()).catch(() => {});
+  const reader = ds.readable.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new Error('Game file is larger than allowed.');
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    all.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder('utf-8').decode(all);
+}
+
+async function request(path, { method = 'GET', body, keepalive = false, headers = {} } = {}) {
+  try {
+    const res = await fetch(path, {
+      method,
+      keepalive,
+      headers: body !== undefined ? { 'Content-Type': 'application/json', ...headers } : headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    let data = null;
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      data = await res.json().catch(() => null);
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        error: (data && typeof data.error === 'string' && data.error) || friendlyStatus(res.status)
+      };
+    }
+    return { ok: true, status: res.status, ...(data || {}) };
+  } catch (_) {
+    return { ok: false, status: 0, error: 'You seem to be offline. Check your connection and try again.' };
+  }
+}
+
+function friendlyStatus(status) {
+  if (status === 404) return 'Not found.';
+  if (status === 429) return 'Too many tries. Please wait a while and try again.';
+  if (status === 413) return 'This game file is too large.';
+  if (status >= 500) return 'The server could not do that right now. Please try again soon.';
+  return 'Something went wrong. Please try again.';
+}
+
+const enc = encodeURIComponent;
+
+/* ---------------------------------------------------------------- reading */
+
+export function listGames({ sort = 'new', tool = '', page = 1 } = {}) {
+  const q = new URLSearchParams();
+  q.set('sort', sort === 'popular' ? 'popular' : 'new');
+  if (tool) q.set('tool', tool);
+  if (page > 1) q.set('page', String(page));
+  return request(`/api/games?${q.toString()}`);
+}
+
+export function getGame(id) {
+  return request(`/api/games/${enc(id)}`);
+}
+
+/** Downloads and unpacks the game file. Resolves to { ok, html } or { ok:false, error }. */
+export async function getGameHtml(id, build) {
+  try {
+    const res = await fetch(`/api/games/${enc(id)}/payload${build ? `?b=${enc(build)}` : ''}`);
+    if (!res.ok) return { ok: false, status: res.status, error: friendlyStatus(res.status) };
+    const html = await decompressPayload(await res.arrayBuffer());
+    return { ok: true, html };
+  } catch (err) {
+    return { ok: false, status: 0, error: err?.message || 'Unable to load this game.' };
+  }
+}
+
+export function getBoard(id) {
+  return request(`/api/games/${enc(id)}/board`);
+}
+
+export function getCreator(creatorId) {
+  return request(`/api/creators/${enc(creatorId)}`);
+}
+
+/* ---------------------------------------------------------------- creator actions */
+
+export async function publishGame({ html, title, author, tool, description, hasScores, requestListing }) {
+  const { payload } = await compressHtml(html);
+  const res = await request('/api/games', {
+    method: 'POST',
+    body: {
+      creatorKey: getOrCreateCreatorKey(),
+      payload,
+      title,
+      author,
+      tool,
+      description,
+      hasScores: Boolean(hasScores),
+      requestListing: Boolean(requestListing)
+    }
+  });
+  if (res.ok && res.creatorId) rememberCreatorId(res.creatorId);
+  return res;
+}
+
+export async function updateGame(id, changes = {}) {
+  const key = peekCreatorKey();
+  if (!key) return { ok: false, status: 401, error: 'This browser has no creator key for that game.' };
+  const body = { creatorKey: key };
+  for (const field of ['title', 'author', 'tool', 'description', 'hasScores', 'requestListing']) {
+    if (changes[field] !== undefined) body[field] = changes[field];
+  }
+  if (typeof changes.html === 'string') body.payload = (await compressHtml(changes.html)).payload;
+  return request(`/api/games/${enc(id)}`, { method: 'PUT', body });
+}
+
+export function deleteGame(id) {
+  const key = peekCreatorKey();
+  if (!key) return Promise.resolve({ ok: false, status: 401, error: 'This browser has no creator key for that game.' });
+  return request(`/api/games/${enc(id)}`, { method: 'DELETE', body: { creatorKey: key } });
+}
+
+export async function listMyGames() {
+  const key = peekCreatorKey();
+  if (!key) return { ok: true, games: [], creatorId: null };
+  const res = await request('/api/games/mine', { method: 'POST', body: { creatorKey: key } });
+  if (res.ok && res.creatorId) rememberCreatorId(res.creatorId);
+  return res;
+}
+
+/* ---------------------------------------------------------------- player actions */
+
+export function countPlay(id) {
+  return request(`/api/games/${enc(id)}/play`, { method: 'POST', body: {}, keepalive: true });
+}
+
+export async function likeGame(id) {
+  return request(`/api/games/${enc(id)}/like`, { method: 'POST', body: { deviceId: await getDeviceId() } });
+}
+
+export function reportGame(id, reason) {
+  return request(`/api/games/${enc(id)}/report`, { method: 'POST', body: { reason: String(reason || '').slice(0, 200) } });
+}
+
+export async function submitScore(id, { score, name }, { keepalive = false } = {}) {
+  return request(`/api/games/${enc(id)}/score`, {
+    method: 'POST',
+    keepalive,
+    body: { score, name, deviceId: await getDeviceId() }
+  });
+}
+
+/* ---------------------------------------------------------------- admin */
+
+export function adminList(token, state = 'pending') {
+  return request(`/api/admin/games?state=${enc(state)}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function adminAction(token, id, action) {
+  return request(`/api/admin/games/${enc(id)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: { action }
+  });
+}

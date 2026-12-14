@@ -11,8 +11,8 @@ import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Prefetcher } from '../utils/prefetcher.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
-import { QuestManager } from '../utils/questManager.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
+import { renderHomeHero, initHomeHero, loadFreshStrip } from '../creator/homeHero.js';
 
 const FLAGSHIP_HERO_IDS = new Set([
   'neon-drift-3d',
@@ -187,59 +187,22 @@ export class HomeView {
       </div>
     ` : '';
 
-    const questSummaryText = (() => {
-      try {
-        const quests = QuestManager.getQuests();
-        if (Array.isArray(quests) && quests.length > 0) {
-          const doneCount = quests.filter(q => q.claimed || q.progress >= q.target).length;
-          const activeCount = quests.length - doneCount;
-          const claimableCount = quests.filter(q => !q.claimed && q.progress >= q.target).length;
-          const totalPoolXp = quests.reduce((sum, q) => sum + (Number(q.reward) || 0), 0);
-          const readySuffix = claimableCount > 0 ? ` • ${claimableCount} Ready to Claim` : ` • +${totalPoolXp} XP Pool`;
-          return `${activeCount} / ${quests.length} Quests Active${doneCount > 0 ? ` (${doneCount} Done)` : ''}${readySuffix}`;
-        }
-      } catch (_) {}
-      return i18n.t('home.quests_banner_desc');
-    })();
-
-    const questsBanner = `
-      <div class="glass-panel quests-banner">
-        <div>
-          <div class="playlist-card-head"><strong>${escapeHtml(i18n.t('home.quests_banner_title'))}</strong></div>
-          <p class="controls-touch-summary">${escapeHtml(questSummaryText)}</p>
-        </div>
-        <button type="button" id="home-open-quests-btn" class="btn-cyber" aria-haspopup="dialog" aria-expanded="false" aria-controls="daily-quests-modal">${escapeHtml(i18n.t('home.open_quests'))}</button>
-      </div>
-    `;
-
-    const curatedMarkup = `
-      <div class="section-title">
-        <span class="section-title-group">
-          ${escapeHtml(i18n.t('home.curated_playlists') || 'Curated Collections')}
-        </span>
-      </div>
-      <div class="curated-playlists">
-        <div class="glass-panel playlist-card">
-          <h4>Racing &amp; Time Trials</h4>
-          <p>Mountain hairpins, circuit drifts, and instant ghost challenges.</p>
-          <a href="/category/racing" data-link class="btn-cyber-3d">Explore Racing</a>
-        </div>
-        <div class="glass-panel playlist-card">
-          <h4>Tactics &amp; Brain Teasers</h4>
-          <p>Physics contraptions, chess masters, optical prisms, and block logic.</p>
-          <a href="/category/puzzle" data-link class="btn-cyber-3d">Explore Puzzles</a>
-        </div>
-        <div class="glass-panel playlist-card">
-          <h4>Desk-Mate 2-Player Duels</h4>
-          <p>Share one keyboard or screen with a friend—zero latency, instant rematch.</p>
-          <a href="/tag/2-player" data-link class="btn-cyber-3d">Play 2-Player</a>
-        </div>
-      </div>
-    `;
-
     return `
       <div class="page-container">
-        <h1 class="sr-only">NexoraPlay — Instant Browser Games</h1>
+        ${renderHomeHero()}
+
+        <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
+          <div class="section-title">
+            <h2 class="section-title-group" id="home-fresh-title">Fresh from creators</h2>
+            <a href="/explore" data-link class="player-tag">See all</a>
+          </div>
+          <div class="ugc-row" id="home-fresh-track"></div>
+        </section>
+
+        <div class="section-title home-starter-title">
+          <h2 class="section-title-group">Starter games</h2>
+          <span class="section-meta-count">Made by the NexoraPlay team</span>
+        </div>
 
         ${filterPillsMarkup}
 
@@ -257,8 +220,6 @@ export class HomeView {
         ` : ''}
 
         ${shelvesMarkup}
-        ${questsBanner}
-        ${curatedMarkup}
       </div>
     `;
   }
@@ -299,9 +260,12 @@ export class HomeView {
 
     this._bindLoadMore();
 
+    this._heroCleanup = initHomeHero(this.router);
+    loadFreshStrip();
+
     updatePageSEO(
-      'NexoraPlay | Play Free HTML5 Games Online (Instant Play)',
-      'Play studio-crafted HTML5 & 3D web games instantly with zero downloads, zero pop-ups, and full offline play.',
+      'NexoraPlay | A home for games you made with AI',
+      'Made a game with Claude, ChatGPT, Gemini or Cursor? Drop the HTML file, play it safely, and publish it with a link, likes and a daily score board. Free, no account.',
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -314,14 +278,6 @@ export class HomeView {
         }
       }
     );
-
-    const questsBtn = document.getElementById('home-open-quests-btn');
-    if (questsBtn) {
-      questsBtn.addEventListener('click', () => {
-        if (window.dailyQuestsModal) window.dailyQuestsModal.open();
-        else if (typeof window.openDailyQuests === 'function') window.openDailyQuests();
-      });
-    }
 
     const homeCmdBtn = document.getElementById('home-cmd-palette-btn');
     if (homeCmdBtn) {
@@ -566,6 +522,10 @@ export class HomeView {
   }
 
   unmount() {
+    if (typeof this._heroCleanup === 'function') {
+      this._heroCleanup();
+      this._heroCleanup = null;
+    }
     VideoHoverController.detach();
     if (this._shelfNavHandler) {
       document.removeEventListener('click', this._shelfNavHandler);
