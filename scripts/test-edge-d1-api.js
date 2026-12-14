@@ -596,7 +596,11 @@ try {
     assert.strictEqual(scoresRows.length, 2);
     assert.strictEqual(scoresRows[1].device_id, 'dev_driftace_001');
     assert.strictEqual(bestRows.length, 2);
-    assert.strictEqual(dailyRows.length, 1);
+    // Daily bests are keyed by the UTC date the score arrived, which is what GET /api/leaderboard?scope=daily reads,
+    // so both accepted runs land on today's board whatever seed the client sent.
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    assert.strictEqual(dailyRows.length, 2);
+    assert.ok(dailyRows.every(r => r.seed === todayUtc), 'best_daily_scores rows are keyed by the UTC date');
   });
 
   await runCheck('Stateless POST /api/run/start issues 0 D1 writes/reads, enforces jti replay strictly on /api/scores, and prunes >30d scores', async () => {

@@ -865,11 +865,12 @@ if (window.NexoraSDK) {
     }
   });
   window.NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
-  window.NexoraSDK.onRestart?.(() => { restartGame(); });
+  window.NexoraSDK.onRestart?.(() => { initAudio(); restartGame(); });
   window.NexoraSDK.onDestroy?.(teardownPixelGridiron);
 }
 
 window.addEventListener('message', e => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? !isMuted);
@@ -885,7 +886,8 @@ window.addEventListener('message', e => {
     lastTime = null;
     if (!isGameOver) window.NexoraSDK?.gameplayStart?.();
   }
-  if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+  if ((e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') && !(window.NexoraSDK && typeof window.NexoraSDK.onRestart === 'function')) {
+    // The SDK already runs onRestart for this message; only restart here when it is absent.
     initAudio();
     restartGame();
   }

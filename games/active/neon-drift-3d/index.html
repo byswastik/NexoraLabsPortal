@@ -933,6 +933,7 @@
       window.NexoraSDK.onChallenge?.(() => { if (!isGameOver) window.startGame?.(); });
     } else {
       window.addEventListener('message', (e) => {
+        if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
         if (!e.data) return;
         const type = typeof e.data === 'string' ? e.data : (e.data.type || '');
         if (type === 'NEXORA_DESTROY_GAME') teardownGame();
@@ -2296,6 +2297,7 @@
       if (finalCreditsEl) finalCreditsEl.innerText = '+' + Math.floor(runCredits);
       const goShare = document.getElementById('gameover-share-status');
       if (goShare) goShare.innerText = '';
+      const goModal = document.getElementById('gameover-modal');
       if (goModal) {
         const goTitle = goModal.querySelector('.touring-title');
         const goSub = goModal.querySelector('.touring-subtitle');

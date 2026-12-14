@@ -56,10 +56,16 @@ async function compressPayloadBytes(rawUtf8Bytes) {
   try {
     const cs = new CompressionStream('deflate-raw');
     const writer = cs.writable.getWriter();
-    writer.write(rawUtf8Bytes);
-    writer.close();
-    const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
-    if (compressed.byteLength + 4 < rawUtf8Bytes.byteLength) {
+    const [compressedBuf] = await Promise.all([
+      new Response(cs.readable).arrayBuffer(),
+      writer.write(rawUtf8Bytes),
+      writer.close()
+    ]);
+    const compressed = new Uint8Array(compressedBuf);
+    // Raw bytes that happen to start with the magic must be stored compressed, or a read would
+    // mistake them for a compressed payload.
+    const startsWithMagic = rawUtf8Bytes.byteLength >= 4 && MAGIC_NXZ1.every((b, i) => rawUtf8Bytes[i] === b);
+    if (startsWithMagic || compressed.byteLength + 4 < rawUtf8Bytes.byteLength) {
       const out = new Uint8Array(4 + compressed.byteLength);
       out.set(MAGIC_NXZ1, 0);
       out.set(compressed, 4);
@@ -82,9 +88,12 @@ async function decompressPayloadBytes(rawBytes) {
     }
     const ds = new DecompressionStream('deflate-raw');
     const writer = ds.writable.getWriter();
-    writer.write(rawBytes.subarray(4));
-    writer.close();
-    const inflated = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    const [inflatedBuf] = await Promise.all([
+      new Response(ds.readable).arrayBuffer(),
+      writer.write(rawBytes.subarray(4)),
+      writer.close()
+    ]);
+    const inflated = new Uint8Array(inflatedBuf);
     return new TextDecoder().decode(inflated);
   }
   return new TextDecoder().decode(rawBytes);

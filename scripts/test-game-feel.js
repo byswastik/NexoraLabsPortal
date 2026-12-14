@@ -705,7 +705,8 @@ async function run() {
     const sdkRaw = fs.readFileSync(path.join(rootDir, 'games/shared/nexora-sdk.js'), 'utf-8');
 
     const hasDesktopAspectCss = /\.iframe-container\s*\{[^}]*aspect-ratio:\s*var\(--game-aspect,\s*16\s*\/\s*9\)/s.test(mainCss);
-    const hasPortraitAspectCss = /\.iframe-container\.portrait-mode\s*\{[^}]*max-width:\s*460px/s.test(mainCss) && gamePlayerSrc.includes("'9 / 16'");
+    // Portrait games keep the full-height container and size the iframe itself to the game aspect.
+    const hasPortraitAspectCss = /\.iframe-container\.portrait-mode\s*>\s*\.game-iframe\s*\{[^}]*aspect-ratio:\s*var\(--game-aspect,\s*9\s*\/\s*16\)/s.test(mainCss) && gamePlayerSrc.includes("'9 / 16'");
     const hasMobileContainmentCss = /@media\s*\(max-width:\s*768px\)[\s\S]*?\.iframe-container\s*\{[^}]*max-height:\s*(?:68vh|70dvh)/s.test(mainCss);
     const playerSetsAspectVar = gamePlayerSrc.includes("setProperty('--game-aspect', gameAspect)");
 

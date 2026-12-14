@@ -460,6 +460,18 @@ export class Router {
         path,
         route: matchedRoute?.path || 'unknown'
       });
+      // Tear down the view that is still mounted (a game iframe, timers, listeners) before its DOM is
+      // replaced by the error card, or it keeps running in the background.
+      if (this.currentView) {
+        const prev = this.currentView;
+        this.currentView = null;
+        try {
+          if (typeof prev.unmountAsync === 'function') prev.unmountAsync()?.catch?.(() => {});
+          else if (typeof prev.unmount === 'function') prev.unmount();
+        } catch (unmountErr) {
+          console.error('[Router] Error unmounting view before error boundary:', unmountErr);
+        }
+      }
       this._renderErrorBoundary(err);
       return;
     }

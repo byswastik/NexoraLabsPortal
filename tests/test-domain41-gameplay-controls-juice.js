@@ -124,7 +124,7 @@ check('cyber-rogue (Digit1-3) and pixel-gridiron (1-3) keydown handlers activate
   // cyber-rogue ability hotkeys
   {
     const { combined } = readGameScript('cyber-rogue');
-    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*\(e\)\s*=>\s*\{[\s\S]*?Escape[\s\S]*?\}(?:,\s*\{[^}]*\})?\);/);
+    const keyListenerMatch = combined.match(/window\.addEventListener\('keydown',\s*\(e\)\s*=>\s*\{[\s\S]*?Escape[\s\S]*?\}(?:,\s*[\w$]+|,\s*\{[^}]*\})?\);/);
     assert(keyListenerMatch, 'cyber-rogue must define window keydown listener');
     const activated = [];
     const sandbox = {
@@ -136,6 +136,8 @@ check('cyber-rogue (Digit1-3) and pixel-gridiron (1-3) keydown handlers activate
       playerWaitTurn() {},
       updateActionBarUI() {},
       activateAbility(name) { activated.push(name); sandbox.selectedAbility = name; },
+      _crSigOpts: false,
+      performance: { now: () => 0 },
       window: {
         addEventListener: (ev, fn) => { if (ev === 'keydown') sandbox._onKeyDown = fn; }
       }
@@ -167,6 +169,7 @@ check('cyber-rogue (Digit1-3) and pixel-gridiron (1-3) keydown handlers activate
       lockKick() {},
       triggerSpin() {},
       selectPlay(p) { selectedPlays.push(p); },
+      gameEventsAc: { signal: undefined },
       window: {
         addEventListener: (ev, fn) => { if (ev === 'keydown') sandbox._onKeyDown = fn; }
       }
@@ -175,10 +178,10 @@ check('cyber-rogue (Digit1-3) and pixel-gridiron (1-3) keydown handlers activate
     vm.runInContext(keyListenerMatch[0], sandbox);
     assert(typeof sandbox._onKeyDown === 'function', 'pixel-gridiron keydown listener registered');
 
-    for (const k of ['1', '2', '3']) {
+    for (const k of ['1', '2', '3', '4']) {
       sandbox._onKeyDown({ key: k, preventDefault() {} });
     }
-    assert.deepStrictEqual(selectedPlays, ['slant', 'post', 'fly'], 'pixel-gridiron keys 1/2/3 select slant, post, fly');
+    assert.deepStrictEqual(selectedPlays, ['slant', 'post', 'out', 'fly'], 'pixel-gridiron keys 1/2/3/4 select slant, post, out, fly');
     let prevented = false;
     sandbox._onKeyDown({ key: ' ', preventDefault() { prevented = true; } });
     assert.strictEqual(snapped, 1, 'pixel-gridiron Space snaps ball in presnap');

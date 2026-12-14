@@ -650,6 +650,7 @@ await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADE
   const origDoc = globalThis.document;
   const origWinAdd = globalThis.window.addEventListener;
   const origWinRemove = globalThis.window.removeEventListener;
+  let addedNavigatorStub = false;
   const addedWinListeners = [];
 
   try {
@@ -701,6 +702,11 @@ await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADE
       'toggleMute() must still post NEXORA_SDK_MUTE_TOGGLE even when localStorage throws'
     );
 
+    // Node 20 (used in CI) has no global navigator; Node 21+ does. init() reads navigator.getGamepads.
+    if (typeof globalThis.navigator === 'undefined') {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node' }, configurable: true, writable: true });
+      addedNavigatorStub = true;
+    }
     const gpInit = new GamePlayerView({ id: 'neon-drift-3d', title: 'Touge Legends 3D', category: 'racing', src: '/games/active/neon-drift-3d/index.html' }, { navigateTo: () => {} });
     gpInit.init();
     assert.strictEqual(gpInit.isMounting, false, 'init() must finish cleanly when localStorage throws');
@@ -708,6 +714,7 @@ await checkAsync('P0-03 / P1-04 / P2-04: GamePlayerView emits single STATE_LOADE
     if (gpInit.playtimeHeartbeat) clearInterval(gpInit.playtimeHeartbeat);
     if (gpInit.mountWatchdogTimer) clearTimeout(gpInit.mountWatchdogTimer);
   } finally {
+    if (addedNavigatorStub) delete globalThis.navigator;
     globalThis.localStorage = origStorage;
     globalThis.window.localStorage = origStorage;
     globalThis.document = origDoc;

@@ -1195,9 +1195,13 @@ async function runE2ESuite() {
 
     // Test 20: F15 (Ad Containers) + F18 (50 Games Boot) — verify actual iframe sandbox & CSP isolation (comment-stripped)
     const gamePlayerClean = stripJsComments(gamePlayerSrc);
-    const hasStrictIframeSandbox = /sandbox=["']allow-scripts allow-pointer-lock["']/.test(gamePlayerClean) && !/sandbox=["'][^"']*allow-same-origin/i.test(gamePlayerClean);
+    // Split trust (docs/architecture.md): bundled first-party games get allow-same-origin, user cartridges never do.
+    const cartridgePlayClean = stripJsComments(fs.readFileSync(path.join(rootDir, 'portal/pages/CartridgePlay.js'), 'utf-8'));
+    const hasStrictIframeSandbox = /sandbox=["']allow-scripts allow-pointer-lock allow-same-origin["']/.test(gamePlayerClean)
+      && /sandbox=["']allow-scripts allow-pointer-lock["']/.test(cartridgePlayClean)
+      && !/sandbox=["'][^"']*allow-same-origin/i.test(cartridgePlayClean);
     const hasGamesCsp = headersSrc.includes('/games/*') && headersSrc.includes('Content-Security-Policy:') && headersSrc.includes("object-src 'none'");
-    runner.assert(hasStrictIframeSandbox && hasGamesCsp, 'T3.20: [F15 + F18] GamePlayer enforces opaque-origin sandbox="allow-scripts allow-pointer-lock" and _headers enforces /games/* CSP');
+    runner.assert(hasStrictIframeSandbox && hasGamesCsp, 'T3.20: [F15 + F18] Cartridges run in an opaque-origin sandbox, bundled games use the documented sandbox, and _headers enforces /games/* CSP');
   }
 
   // =========================================================================

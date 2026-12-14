@@ -195,7 +195,16 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
         for (const entry of list.getEntries()) {
           if (!entry.hadRecentInput) {
             window.__cwvTest.cls += entry.value;
-            window.__cwvTest.shifts.push({ value: entry.value, startTime: entry.startTime });
+            const describe = (n) => {
+              if (!n || !n.tagName) return '?';
+              const cls = typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
+              return n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + cls;
+            };
+            window.__cwvTest.shifts.push({
+              value: Number(entry.value.toFixed(4)),
+              startTime: Math.round(entry.startTime),
+              sources: (entry.sources || []).map(src => describe(src.node))
+            });
           }
         }
       }).observe({ type: 'layout-shift', buffered: true });
@@ -275,13 +284,14 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
 
       const probe = await page.evaluate(() => ({
         cls: Number(window.__cwvTest.cls.toFixed(6)),
+        shifts: JSON.stringify(window.__cwvTest.shifts),
         hasOnGamePage: document.body.classList.contains('on-game-page'),
         bannerVisible: !!document.getElementById('nexora-consent-banner')
       }));
 
       assert.ok(probe.hasOnGamePage, 'body.on-game-page must be active on /game/neon-drift-3d');
       assert.strictEqual(probe.bannerVisible, false, 'Cold visit to /game/neon-drift-3d must NOT auto-pop #nexora-consent-banner');
-      assert.ok(probe.cls <= 0.02, `Cold /game/neon-drift-3d (${vp.width}x${vp.height}) CLS (${probe.cls}) must be <= 0.02`);
+      assert.ok(probe.cls <= 0.02, `Cold /game/neon-drift-3d (${vp.width}x${vp.height}) CLS (${probe.cls}) must be <= 0.02. Shifts: ${probe.shifts}`);
       assert.ok(!loadedJs.some(f => f.startsWith('view-home.')), `/game/neon-drift-3d (${vp.width}x${vp.height}) must NOT download view-home chunk`);
 
       await ctx.close();

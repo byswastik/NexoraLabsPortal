@@ -949,6 +949,7 @@ function resetCurrentLevel() {
     tubes = createSolvableLevel(currentLevel);
   }
   selectedTube = -1;
+  cursorTube = Math.max(0, Math.min(cursorTube, tubes.length - 1));
   moveHistory = [];
   levelMoves = 0;
   hasUsedExtraTube = false;
@@ -1524,7 +1525,7 @@ function mainLoop(timestamp) {
         hiddenMasks[srcIndex][srcTopIdx] = false;
         unmaskedIdx = srcTopIdx;
         playSound('unseal');
-        const srcCoords = getTubeCoords(srcIndex);
+        const srcCoords = getTubeLayout().getTubeCoords(srcIndex);
         spawnParticles(srcCoords.x + 24, srcCoords.y + 40, tubes[srcIndex][srcTopIdx], 12, 140);
         addFloatText(srcCoords.x + 24, srcCoords.y - 12, 'UNSEALED!', '#fde68a');
       }
@@ -1826,6 +1827,7 @@ if (window.NexoraSDK) {
 }
 
 window.addEventListener('message', e => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     const muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);

@@ -107,7 +107,10 @@ export class GamePlayerView {
       try {
         const search = window.location.search || '';
         const currentState = window.history.state || {};
-        window.history.replaceState(currentState, '', `/game/${this.game.id}${search}`);
+        // Keep the locale prefix (/es/game/...) so a reload does not switch the page language.
+        const cleanPath = `/game/${this.game.id}`;
+        const localizedPath = typeof router?.localizePath === 'function' ? router.localizePath(cleanPath) : cleanPath;
+        window.history.replaceState(currentState, '', `${localizedPath}${search}`);
       } catch (_) {}
     }
     this.iframeElement = null;
@@ -2054,6 +2057,17 @@ export class GamePlayerView {
     analytics.trackGameRestart(this.game.id);
     const loadingOverlay = document.getElementById('player-loading-overlay');
     if (loadingOverlay) {
+      // The boot watchdog replaces the spinner with a timeout card; put the spinner back for the retry.
+      if (loadingOverlay.querySelector('.player-timeout-card')) {
+        loadingOverlay.innerHTML = `
+          <div class="player-loading-inner">
+            <div class="player-loading-spinner"></div>
+            <div class="player-loading-label">
+              ${escapeHtml(i18n.t('player.loading_game', { title: this.game.title }))}
+            </div>
+          </div>
+        `;
+      }
       loadingOverlay.classList.remove('hidden');
     }
 
@@ -3173,7 +3187,9 @@ export class GamePlayerView {
           const portalShareUrl = `${baseOrigin}/game/${encodeURIComponent(this.game.id)}${normalizedQuery}`;
           try {
             if (typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
-              window.history.replaceState(window.history.state || {}, '', `/game/${encodeURIComponent(this.game.id)}${normalizedQuery}`);
+              const cleanPath = `/game/${encodeURIComponent(this.game.id)}`;
+              const localizedPath = typeof this.router?.localizePath === 'function' ? this.router.localizePath(cleanPath) : cleanPath;
+              window.history.replaceState(window.history.state || {}, '', `${localizedPath}${normalizedQuery}`);
             }
           } catch (_) {}
           const replyToFrame = (copied) => {

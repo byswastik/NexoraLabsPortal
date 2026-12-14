@@ -398,10 +398,15 @@ for (const filePath of ['offline.html', 'public/offline.html']) {
   assert(homeAnchors.length > 0 && homeAnchors.every(a => /target=["']_top["']/i.test(a)),
     `${filePath} root links must include target="_top" to avoid nested iframe inception`);
 
+  // The page is served under the portal CSP (script-src 'self'), so its arcade script lives in
+  // public/offline.js rather than inline. Inline bodies, if any, are still syntax-checked.
   const scriptBodies = [...offlineHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(m => m[1].trim())
     .filter(Boolean);
-  assert(scriptBodies.length > 0, `${filePath} must include interactive inline offline arcade script`);
+  const externalScripts = [...offlineHtml.matchAll(/<script\b[^>]*\bsrc=["']\/([^"']+)["'][^>]*>/gi)]
+    .map(m => fs.readFileSync(path.join('public', m[1]), 'utf8'));
+  scriptBodies.push(...externalScripts);
+  assert(scriptBodies.length > 0, `${filePath} must include the interactive offline arcade script`);
   for (const code of scriptBodies) {
     new vm.Script(code, { filename: filePath });
   }

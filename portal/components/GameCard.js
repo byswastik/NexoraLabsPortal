@@ -531,6 +531,7 @@ export function initGameCards(containerEl) {
       let favs = [];
       try {
         favs = JSON.parse(localStorage.getItem('nexora_favorites') || '[]');
+        if (!Array.isArray(favs)) favs = [];
       } catch (_) {
         favs = [];
       }
@@ -539,7 +540,11 @@ export function initGameCards(containerEl) {
       if (isNowFav) favs.push(gameId);
       else favs = favs.filter(id => id !== gameId);
 
-      localStorage.setItem('nexora_favorites', JSON.stringify(favs));
+      try {
+        localStorage.setItem('nexora_favorites', JSON.stringify(favs));
+      } catch (_) {
+        // Storage full or blocked (private mode): keep the toggle for this page view.
+      }
       btn.classList.toggle('active', isNowFav);
       btn.title = isNowFav ? 'Remove from Favorites' : 'Add to Favorites';
       btn.setAttribute('aria-pressed', isNowFav ? 'true' : 'false');

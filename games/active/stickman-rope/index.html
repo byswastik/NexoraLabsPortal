@@ -642,11 +642,12 @@ if (window.NexoraSDK) {
     }
   });
   window.NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
-  window.NexoraSDK.onRestart?.(() => { resetGame(); });
+  window.NexoraSDK.onRestart?.(() => { initAudio(); resetGame(); });
   window.NexoraSDK.onDestroy?.(destroyStickmanRope);
 }
 
 window.addEventListener("message", (e) => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
   if (!e.data) return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
     isMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
@@ -659,7 +660,8 @@ window.addEventListener("message", (e) => {
   } else if (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME') {
     lastTime = null;
     if (gameState === 'PLAY') window.NexoraSDK?.gameplayStart?.();
-  } else if (e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') {
+  } else if ((e.data.type === 'NEXORA_RESTART_GAME' || e.data === 'NEXORA_RESTART_GAME') && !(window.NexoraSDK && typeof window.NexoraSDK.onRestart === 'function')) {
+    // The SDK already runs onRestart for this message; only restart here when it is absent.
     initAudio();
     resetGame();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {

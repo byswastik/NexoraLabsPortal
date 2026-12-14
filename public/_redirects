@@ -77,3 +77,13 @@
 /tr/legal/*                      /index.html                        200
 /ar/legal/*                      /index.html                        200
 /ja/legal/*                      /index.html                        200
+
+# /create has no pre-rendered page, so a direct load or refresh needs the SPA shell too.
+/create                          /index.html                        200
+/es/create                       /index.html                        200
+/pt-br/create                    /index.html                        200
+/de/create                       /index.html                        200
+/fr/create                       /index.html                        200
+/tr/create                       /index.html                        200
+/ar/create                       /index.html                        200
+/ja/create                       /index.html                        200

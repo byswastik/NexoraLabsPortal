@@ -769,7 +769,15 @@ function boot() {
   }
 
   // 6. Service Worker Registration, Controller Change Handling & Offline Vault Sync
-  if ('serviceWorker' in navigator) {
+  // Skip it under the Vite dev server: the worker serves /portal/* and /assets/* cache-first, so edits
+  // would not show up, and remove a worker left over from an earlier dev session.
+  const isViteDev = import.meta.env?.DEV === true;
+  if (isViteDev && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations?.()
+      .then((regs) => regs.forEach((r) => r.unregister()))
+      .catch(() => {});
+  }
+  if (!isViteDev && 'serviceWorker' in navigator) {
     const initServiceWorker = () => {
       navigator.serviceWorker.register('/sw.js')
         .then((reg) => {

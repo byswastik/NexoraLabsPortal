@@ -471,11 +471,15 @@ function resize() {
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
     NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
 }
+// The SDK's observeResize already handles resizes; a second rAF request here would replace the
+// paused game loop in the SDK's single-flight rAF queue, so only listen when the SDK is absent.
 let _qpResizeRaf = 0;
-window.addEventListener('resize', () => {
-    if (_qpResizeRaf) cancelAnimationFrame(_qpResizeRaf);
-    _qpResizeRaf = requestAnimationFrame(resize);
-});
+if (!(window.NexoraSDK && typeof NexoraSDK.observeResize === 'function')) {
+    window.addEventListener('resize', () => {
+        if (_qpResizeRaf) cancelAnimationFrame(_qpResizeRaf);
+        _qpResizeRaf = requestAnimationFrame(resize);
+    });
+}
 
 // --- Game Physics Logic ---
 function createPinball(x = boardW - 21, y = boardH - 54, vx = 0, vy = 0, isBonus = false) {
@@ -1579,6 +1583,7 @@ if (IS_PREVIEW) {
         }, false);
       }
 function _onPinballMsg(e) {
+        if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
         if (!e.data) return;
         const msgType = typeof e.data === 'string' ? e.data : e.data.type;
         if (msgType === 'NEXORA_SDK_MUTE_TOGGLE') {

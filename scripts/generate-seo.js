@@ -339,6 +339,14 @@ function wrapInPortalShell(innerHtml, currentPath = '/', locale = 'en') {
   `;
 }
 
+function addBodyClass(htmlString, className) {
+  if (/<body\s+class="/i.test(htmlString)) {
+    return htmlString.replace(/<body(\s+class=")([^"]*)(")/i, (m, pre, cls, post) =>
+      cls.split(/\s+/).includes(className) ? m : `<body${pre}${cls ? `${cls} ` : ''}${className}${post}`);
+  }
+  return htmlString.replace(/<body(?=[\s>])/i, `<body class="${className}"`);
+}
+
 function replaceAppMount(htmlString, replacement) {
   if (htmlString.includes('<div id="app"></div>')) {
     return htmlString.replace('<div id="app"></div>', `<div id="app">${replacement}</div>`);
@@ -900,6 +908,9 @@ async function generatePreRenderedRoutes() {
       }, loc);
       html = injectDynamicSchema(html, schema);
       html = replaceAppMount(html, wrapInPortalShell(gameContent, routePath, loc));
+      // main.js sets body.on-game-page on boot, which hides the mobile header. Without it in the
+      // static HTML the header paints first and then disappears, shifting the page (DEF-39-01).
+      html = addBodyClass(html, 'on-game-page');
 
       const gameDir = isEn ? path.join(distDir, 'game', game.id) : path.join(distDir, loc, 'game', game.id);
       if (!fs.existsSync(gameDir)) fs.mkdirSync(gameDir, { recursive: true });

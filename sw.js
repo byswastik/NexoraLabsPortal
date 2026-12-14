@@ -20,6 +20,7 @@ const PRECACHE_SHELL = [
   '/',
   '/index.html',
   '/offline.html',
+  '/offline.js',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/assets/logo-sm.webp',
@@ -154,7 +155,22 @@ self.addEventListener('activate', (event) => {
 });
 
 // ── 3. Helper: Safe Storage Put & Isolated Thumbnail Trimmer ───────────
+// Cloudflare Pages answers /index.html, /offline.html and /games/<slug>/index.html with a redirect to
+// the pretty URL, so fetch() and cache.addAll() store a response marked `redirected`. Browsers refuse
+// such a response for a navigation (including a game iframe), which breaks the page on a cache hit.
+// Re-wrap it as a plain response before storing or serving it.
+async function stripRedirect(response) {
+  if (!response || !response.redirected) return response;
+  const body = await response.blob();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers
+  });
+}
+
 async function safeCachePut(cacheName, request, response) {
+  response = await stripRedirect(response);
   try {
     const cache = await caches.open(cacheName);
     await cache.put(request, response);
@@ -241,7 +257,9 @@ self.addEventListener('message', (event) => {
               console.warn(`[SW] Failed to fetch vault url: ${url}`, fetchErr);
             }
             const isShared = url.includes('/games/shared/') || url.includes('/vendor/');
-            const slug = url.split('/').slice(-2, -1)[0] || url;
+            // The game slug is the folder under /games/active/, also for nested files such as assets/*.glb.
+            const slugMatch = String(url).match(/\/games\/active\/([^/?#]+)\//);
+            const slug = slugMatch ? slugMatch[1] : (url.split('/').slice(-2, -1)[0] || url);
             if (!isShared) {
               reportProgress(slug, success);
             } else {
@@ -322,12 +340,16 @@ self.addEventListener('fetch', (event) => {
           cached = await shared.match(req, { ignoreSearch: true });
         }
 
+        cached = await stripRedirect(cached);
+
         // 3. Background Revalidation with event.waitUntil Process Lock
         const networkFetch = fetch(req)
           .then(async (networkRes) => {
             if (networkRes && networkRes.status === 200) {
               const targetCache = (url.pathname.startsWith('/games/shared/') || url.pathname.startsWith('/vendor/')) ? SHARED_CACHE : GAMES_CACHE;
-              await safeCachePut(targetCache, req, networkRes.clone());
+              // Store under the path alone: games load with a per-session ?nonce, and keying on it
+              // would add a new copy of the game to the cache on every play.
+              await safeCachePut(targetCache, url.origin + url.pathname, networkRes.clone());
             }
             return networkRes;
           })
@@ -367,7 +389,7 @@ self.addEventListener('fetch', (event) => {
               return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
             }
             // Return structured offline fallback if game page completely missing
-            return caches.match('/offline.html');
+            return stripRedirect(await caches.match('/offline.html'));
           });
 
         // Hold Service Worker process alive until background fetch completes
@@ -387,7 +409,7 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         const shellCache = await caches.open(SHELL_CACHE);
         // 1. Check exact cached route in active SHELL_CACHE first
-        let cachedShell = await shellCache.match(req);
+        let cachedShell = await shellCache.match(req, { ignoreSearch: true });
         if (!cachedShell && (url.pathname === '/' || url.pathname === '/index.html')) {
           cachedShell = (await shellCache.match('/')) || (await shellCache.match('/index.html'));
         }
@@ -444,7 +466,8 @@ self.addEventListener('fetch', (event) => {
             const networkRes = await Promise.race([networkFetch, timeoutPromise]);
             clearTimeout(timeoutId);
             if (networkRes && networkRes.status === 200) {
-              await safeCachePut(SHELL_CACHE, req, networkRes.clone());
+              // Key by path so ?filter=…, ?utm_… and similar do not each add a copy of the shell.
+              await safeCachePut(SHELL_CACHE, url.origin + url.pathname, networkRes.clone());
             }
             return networkRes;
           } catch (_) {
@@ -452,6 +475,8 @@ self.addEventListener('fetch', (event) => {
             return null;
           }
         })();
+
+        cachedShell = await stripRedirect(cachedShell);
 
         // If cached shell exists, return immediately! Revalidate silently in background.
         if (cachedShell) {
@@ -462,7 +487,7 @@ self.addEventListener('fetch', (event) => {
         // If cold cache, wait for network or fall back to offline page
         const networkRes = await fetchPromise;
         if (networkRes) return networkRes;
-        return (await shellCache.match('/offline.html')) || (await caches.match('/offline.html')) || new Response('Offline', { status: 503 });
+        return (await stripRedirect((await shellCache.match('/offline.html')) || (await caches.match('/offline.html')))) || new Response('Offline', { status: 503 });
       })()
     );
     return;
