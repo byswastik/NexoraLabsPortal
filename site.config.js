@@ -11,7 +11,7 @@ export const SITE_CONFIG = {
   name: 'NexoraPlay',
   shortName: 'NexoraPlay',
   url: 'https://nexoraplay.pages.dev',
-  description: 'Play studio-crafted HTML5 & 3D web games instantly with zero downloads, zero pop-ups, and full offline play.',
+  description: 'A home for the games you make with AI. Play offline, share a link, compete on a daily board.',
   themeColor: '#f4f6fb',
   backgroundColor: '#f4f6fb',
   author: 'NexoraPlay',

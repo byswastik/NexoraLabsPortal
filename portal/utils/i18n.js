@@ -261,8 +261,8 @@ export const TRANSLATIONS = {
       close_aria: "Close privacy preferences"
     },
     seo: {
-      home_title: "{site} | Play Free HTML5 Games Online (Instant Play)",
-      home_desc: "Play studio-crafted HTML5 games instantly with no downloads and no pop-ups. Fast, mobile-friendly browser gaming.",
+      home_title: "{site} | A home for the games you make with AI",
+      home_desc: "Give the games you make with AI a home. Drop in one HTML file, play it offline, share a link and race friends on a daily board.",
       category_title: "Free {cat} Games Online (Instant Play) | {site}",
       category_desc: "Explore the best collection of free online {cat} games on {site}. Instant loading, high-FPS canvas graphics, and no downloads required.",
       tag_title: "Free {tag} Online (Instant Play) | {site}",
