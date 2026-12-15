@@ -41,7 +41,7 @@ import { getGame, getGameHtml, countPlay, likeGame, listGames, reportGame, start
 import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
-import { mountSponsorSlot } from '../components/SponsorSlot.js';
+import { mountSponsorSlot, hasLiveBanner } from '../components/SponsorSlot.js';
 import {
   renderCreatorPanel,
   refreshBoard,
@@ -84,6 +84,18 @@ async function copyText(text) {
     return false;
   }
 }
+
+const ICON = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONS = {
+  share: ICON('M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z'),
+  download: ICON('M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z'),
+  pad: ICON('M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'),
+  sound: ICON('M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z'),
+  restart: ICON('M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'),
+  flag: ICON('M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z'),
+  plus: ICON('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'),
+  fullscreen: ICON('M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z')
+};
 
 export class CartridgePlayView {
   constructor(params, router) {
@@ -324,9 +336,9 @@ export class CartridgePlayView {
                 </button>
               ` : ''}
               ${game ? `
-                <button type="button" id="cartridge-like-btn" class="control-btn" aria-pressed="${liked ? 'true' : 'false'}">
+                <button type="button" id="cartridge-like-btn" class="control-btn control-btn--like" aria-pressed="${liked ? 'true' : 'false'}">
                   <span>${liked ? 'Liked' : 'Like'}</span>
-                  <span class="control-btn-count" id="cartridge-like-count">${escapeHtml(formatCount(game.likes))}</span>
+                  <span class="control-btn-count" id="cartridge-like-count">${Number(game.likes) > 0 ? escapeHtml(formatCount(game.likes)) : ''}</span>
                 </button>
               ` : ''}
               ${!this.isSavedLocally && !game ? `
@@ -335,39 +347,40 @@ export class CartridgePlayView {
                 </button>
               ` : ''}
               <button type="button" id="cartridge-share-btn" class="control-btn">
-                Share
+                ${ICONS.share}<span>Share</span>
               </button>
+              <span class="control-group-divider" aria-hidden="true"></span>
               ${game ? '' : `
-                <button type="button" id="cartridge-export-btn" class="control-btn">
-                  .nxcart
+                <button type="button" id="cartridge-export-btn" class="control-btn control-btn--icon" title="Download as .nxcart">
+                  ${ICONS.download}<span class="sr-only">Download as .nxcart</span>
                 </button>
               `}
-              <button type="button" id="cartridge-touch-btn" class="control-btn" aria-pressed="false">
-                Touch Pad
+              <button type="button" id="cartridge-touch-btn" class="control-btn control-btn--icon" aria-pressed="false" title="Touch pad">
+                ${ICONS.pad}<span class="sr-only">Touch Pad</span>
               </button>
-              <button type="button" id="cartridge-mute-btn" class="control-btn" aria-pressed="${this.isMuted ? 'true' : 'false'}">
-                <span>${this.isMuted ? 'Unmute' : 'Mute'}</span>
+              <button type="button" id="cartridge-mute-btn" class="control-btn control-btn--icon" aria-pressed="${this.isMuted ? 'true' : 'false'}" title="Sound">
+                <span class="sr-only">${this.isMuted ? 'Unmute' : 'Mute'}</span>${ICONS.sound}
               </button>
-              <button type="button" id="cartridge-restart-btn" class="control-btn">
-                Restart
-              </button>
-              <button type="button" id="cartridge-fullscreen-btn" class="control-btn">
-                Fullscreen
+              <button type="button" id="cartridge-restart-btn" class="control-btn control-btn--icon" title="Restart">
+                ${ICONS.restart}<span class="sr-only">Restart</span>
               </button>
               ${(this.cartridgeId && this.cartridgeId !== DEMO_CARTRIDGE_ID) || (game && !isOwner) ? `
-                <button type="button" id="cartridge-report-btn" class="control-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.report_btn'))}">
-                  ${escapeHtml(i18n.t('pocket_hud.report_btn'))}
+                <button type="button" id="cartridge-report-btn" class="control-btn control-btn--icon" title="${escapeAttribute(i18n.t('pocket_hud.report_btn'))}">
+                  ${ICONS.flag}<span class="sr-only">${escapeHtml(i18n.t('pocket_hud.report_btn'))}</span>
                 </button>
               ` : ''}
-              <button type="button" id="cartridge-studio-switch-btn" class="control-btn">
-                + Studio
+              <button type="button" id="cartridge-studio-switch-btn" class="control-btn control-btn--icon" title="Open the Studio">
+                ${ICONS.plus}<span class="sr-only">Open the Studio</span>
+              </button>
+              <button type="button" id="cartridge-fullscreen-btn" class="control-btn control-btn--icon control-btn--fs" title="Fullscreen">
+                ${ICONS.fullscreen}<span class="sr-only">Fullscreen</span>
               </button>
             </div>
           </div>
         </div>
 
         ${game ? renderCreatorPanel(game, { challenge: this.challenge }) : ''}
-        ${game ? `
+        ${game && hasLiveBanner('game-below') ? `
         <div class="player-ad-wrap">
           <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="Sponsor"></div>
         </div>` : ''}

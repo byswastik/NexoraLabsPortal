@@ -64,6 +64,60 @@ function renderSponsoredGridTile(tile) {
   `;
 }
 
+// The first screen: one big featured game and three more beside it, so the page opens on games.
+const FEATURED = [
+  { id: 'neon-drift-3d', line: 'Drift a classic coupe down misty mountain hairpins. Start the slide early and save nitro for the straights.' },
+  { id: 'neon-knight', line: 'Hold the castle wall against waves of skeletons and bats.' },
+  { id: 'draw-to-smash', line: 'Draw one line and let it fall on the egg.' },
+  { id: 'pixel-gridiron', line: 'Call the play, then run it in a fast pixel football match.' }
+];
+
+function categoryLabel(game) {
+  const key = String(game.category || '').toLowerCase();
+  return i18n.t(`common.categories.${key}`) || game.category;
+}
+
+function renderFeatureSection() {
+  const picks = FEATURED.map(f => ({ ...f, game: GAMES_DATABASE.find(g => g.id === f.id) })).filter(f => f.game);
+  if (!picks.length) return '';
+  const [main, ...side] = picks;
+  const g = main.game;
+  const bigThumb = String(g.thumbnail || '').replace(/\.webp$/, '-lg.webp');
+  return `
+    <section class="home-feature" aria-labelledby="home-feature-title">
+      <a class="home-feature-main" href="/game/${escapeAttribute(g.id)}" data-link aria-label="Play ${escapeAttribute(g.title)}">
+        <img class="home-feature-img" src="${escapeAttribute(bigThumb)}" alt="" width="800" height="600" fetchpriority="high" decoding="async">
+        <span class="home-feature-scrim" aria-hidden="true"></span>
+        <span class="home-feature-copy">
+          <span class="home-feature-kicker">Featured · ${escapeHtml(categoryLabel(g))}</span>
+          <span class="home-feature-title" id="home-feature-title">${escapeHtml(g.title)}</span>
+          <span class="home-feature-line">${escapeHtml(main.line)}</span>
+          <span class="home-play-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            Play now
+          </span>
+        </span>
+      </a>
+      <ul class="home-feature-side" aria-label="More featured games">
+        ${side.map(f => `
+          <li>
+            <a class="home-feature-tile" href="/game/${escapeAttribute(f.game.id)}" data-link>
+              <img class="home-feature-tile-img" src="${escapeAttribute(f.game.thumbnail)}" alt="" width="400" height="300" loading="eager" decoding="async">
+              <span class="home-feature-tile-copy">
+                <span class="home-feature-tile-title">${escapeHtml(f.game.title)}</span>
+                <span class="home-feature-tile-line">${escapeHtml(f.line)}</span>
+                <span class="home-feature-tile-cat">${escapeHtml(categoryLabel(f.game))}</span>
+              </span>
+              <span class="home-feature-tile-play" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              </span>
+            </a>
+          </li>`).join('')}
+      </ul>
+    </section>
+  `;
+}
+
 export class HomeView {
   constructor(params, router) {
     this.params = params;
@@ -188,20 +242,17 @@ export class HomeView {
     ` : '';
 
     return `
-      <div class="page-container">
-        ${renderHomeHero()}
+      <div class="page-container home-page">
+        <div class="home-intro">
+          <h1 class="home-intro-title">Free games, right in your browser</h1>
+          <p class="home-intro-sub">No download and no account. Play ours, or give the game your AI made a home.</p>
+        </div>
 
-        <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
-          <div class="section-title">
-            <h2 class="section-title-group" id="home-fresh-title">Fresh from creators</h2>
-            <a href="/explore" data-link class="player-tag">See all</a>
-          </div>
-          <div class="ugc-row" id="home-fresh-track"></div>
-        </section>
+        ${renderFeatureSection()}
 
         <div class="section-title home-starter-title">
-          <h2 class="section-title-group">Starter games</h2>
-          <span class="section-meta-count">Made by the NexoraPlay team</span>
+          <h2 class="section-title-group">All games</h2>
+          <span class="section-meta-count">${GAMES_DATABASE.length} games, free to play</span>
         </div>
 
         ${filterPillsMarkup}
@@ -220,6 +271,16 @@ export class HomeView {
         ` : ''}
 
         ${shelvesMarkup}
+
+        <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
+          <div class="section-title">
+            <h2 class="section-title-group" id="home-fresh-title">Made with AI by players</h2>
+            <a href="/explore" data-link class="player-tag">See all</a>
+          </div>
+          <div class="ugc-row" id="home-fresh-track"></div>
+        </section>
+
+        ${renderHomeHero()}
       </div>
     `;
   }
@@ -264,8 +325,8 @@ export class HomeView {
     loadFreshStrip();
 
     updatePageSEO(
-      'NexoraPlay | A home for games you made with AI',
-      'Made a game with Claude, ChatGPT, Gemini or Cursor? Drop the HTML file, play it safely, and publish it with a link, likes and a daily score board. Free, no account.',
+      'NexoraPlay | Free browser games, and a home for games you made with AI',
+      'Play free browser games with no download: racing, puzzle, action and 2-player games. Made a game with Claude, ChatGPT or Gemini? Drop the HTML file and get a link to share.',
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',

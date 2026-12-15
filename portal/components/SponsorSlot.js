@@ -111,6 +111,16 @@ export function trackSponsorElement(el, { rand = Math.random } = {}) {
   io.observe(el);
 }
 
+/**
+ * True when a real sponsor or affiliate is booked for `placement`. Player pages show a banner only
+ * then: the house banner that sells the slot stays on /advertise, so players never see a
+ * "your banner here" placeholder under a game.
+ */
+export function hasLiveBanner(placement) {
+  const c = pickCampaign(placement);
+  return Boolean(c && c.kind !== 'house' && campaignHref(c, placement));
+}
+
 /** Puts the right banner for `placement` into `container` and starts counting. */
 export function mountSponsorSlot(container, placement, { variant = 'banner', isMobile } = {}) {
   if (!container) return null;

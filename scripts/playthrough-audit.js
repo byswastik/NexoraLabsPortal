@@ -357,18 +357,16 @@ async function run() {
       return href;
     });
 
-    await step('Sponsor banner sits under a published game, labelled and counted', async () => {
+    await step('No placeholder ad under a published game when no sponsor is booked', async () => {
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);
-      const banner = page.locator('#cartridge-sponsor-slot [data-sponsor-id]');
-      await banner.scrollIntoViewIfNeeded({ timeout: 6000 });
+      const slots = await page.locator('#cartridge-sponsor-slot').count();
+      const house = await page.locator('[data-sponsor-id="house-advertise"]').count();
+      await page.evaluate(() => window.scrollTo(0, 600));
       await page.waitForTimeout(400);
       await shot(page, 'game-sponsor-banner');
-      const href = await banner.getAttribute('href');
-      const text = await banner.innerText();
-      expect(href, 'no sponsor banner under the game');
-      const stats = await (await fetch(`${ORIGIN}/api/sponsor/stats`)).json().catch(() => ({}));
-      return `href=${href} text="${text.replace(/\s+/g, ' ').slice(0, 80)}" stats views=${stats.bannerViews} clicks=${stats.bannerClicks}`;
+      expect(house === 0, 'the "your banner here" placeholder shows to players under a game');
+      return `sponsor slots=${slots} placeholder=${house}`;
     });
 
     await step('Advertise page and tool landing pages render', async () => {

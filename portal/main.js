@@ -173,16 +173,17 @@ function applySavedTheme() {
     savedTheme = localStorage.getItem('nexora_theme');
   } catch (_) {}
 
-  const normalized = (savedTheme === 'oled' || ['matrix', 'cyberpunk', 'synthwave', 'oceanic', 'frost'].includes(savedTheme))
-    ? 'oled'
-    : 'sunlit';
+  // Night Arcade (oled) is the default; Sunlit only when the player picked it.
+  const normalized = (savedTheme === 'sunlit' || savedTheme === 'hyperpop' || savedTheme === 'cyan')
+    ? 'sunlit'
+    : 'oled';
 
   document.documentElement.setAttribute('data-theme', normalized);
   document.body.setAttribute('data-theme', normalized);
   document.body.classList.forEach(cls => { if (cls.startsWith('theme-')) document.body.classList.remove(cls); });
   document.body.classList.add(`theme-${normalized}`);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0b0d12' : '#f4f6fb');
+  if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0a0912' : '#f4f6fb');
 }
 
 

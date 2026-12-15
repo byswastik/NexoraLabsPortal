@@ -10,7 +10,7 @@
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from './Toast.js';
-import { mountSponsorSlot } from './SponsorSlot.js';
+import { mountSponsorSlot, hasLiveBanner } from './SponsorSlot.js';
 
 export { MONETIZATION_CONFIG };
 
@@ -223,6 +223,16 @@ export function bindSupporterEvents(container) {
       copyAction();
     }
   });
+}
+
+/**
+ * True when the slot under a game has something real to show: a direct partner or a booked
+ * sponsor or affiliate. With nothing booked the page leaves the slot out entirely.
+ */
+export function hasBannerToShow() {
+  const slot = MONETIZATION_CONFIG.partnerSlot || {};
+  if (MONETIZATION_CONFIG.enabled && slot.enabled && /^https:\/\//i.test(String(slot.url || '').trim())) return true;
+  return hasLiveBanner('game-below');
 }
 
 /**

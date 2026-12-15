@@ -37,6 +37,11 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
     rejected: 'Not in gallery',
     unlisted: 'Link only'
   }[game.visibility] || '';
+  // A brand-new game shows no "0 plays · 0 likes": only counts that have started.
+  const statsText = [
+    Number(game.plays) > 0 ? countLabel(game.plays, 'play') : '',
+    Number(game.likes) > 0 ? countLabel(game.likes, 'like') : ''
+  ].filter(Boolean).join(' · ');
   return `
     <article class="ugc-card" data-game-id="${escapeAttribute(game.id)}">
       <a class="ugc-card-link" href="/g/${encodeURIComponent(game.id)}" data-link aria-label="${escapeAttribute(`${game.title} by ${game.author}, made with ${toolLabel(game.tool)}`)}">
@@ -51,7 +56,7 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
           <h3 class="ugc-card-title">${escapeHtml(game.title)}</h3>
           <div class="ugc-card-meta">
             <span class="ugc-card-author">${escapeHtml(game.author)}</span>
-            <span class="ugc-card-stats">${escapeHtml(countLabel(game.plays, 'play'))} · ${escapeHtml(countLabel(game.likes, 'like'))}</span>
+            ${statsText ? `<span class="ugc-card-stats">${escapeHtml(statsText)}</span>` : ''}
           </div>
           ${showState && stateLabel ? `<span class="ugc-card-state" data-state="${escapeAttribute(game.visibility)}">${escapeHtml(stateLabel)}</span>` : ''}
         </div>

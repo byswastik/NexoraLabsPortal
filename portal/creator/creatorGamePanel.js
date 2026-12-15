@@ -60,12 +60,9 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
         <div class="creator-panel-about">
           <div class="creator-panel-meta">
             ${dateText ? `<span class="creator-panel-date">Published ${escapeHtml(dateText)}</span>` : ''}
+            ${Number(game.plays) > 0 ? `<span class="creator-panel-plays">${escapeHtml(formatCount(game.plays))} ${Number(game.plays) === 1 ? 'play' : 'plays'}</span>` : ''}
           </div>
           ${game.description ? `<p class="creator-panel-desc">${escapeHtml(game.description)}</p>` : ''}
-          <dl class="creator-panel-stats">
-            <div><dt>Plays</dt><dd id="creator-stat-plays">${escapeHtml(formatCount(game.plays))}</dd></div>
-            <div><dt>Likes</dt><dd id="creator-stat-likes">${escapeHtml(formatCount(game.likes))}</dd></div>
-          </dl>
           ${game.visibility !== 'listed' ? `
             <p class="creator-panel-note">${game.visibility === 'pending'
               ? 'Waiting for review before it appears in the gallery. Anyone with the link can play it now.'

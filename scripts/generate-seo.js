@@ -395,7 +395,7 @@ function applyMetaReplacements(html, { title, desc, canonical, image = null, rob
   const dir = isRtl ? 'rtl' : 'ltr';
 
   let updated = html
-    .replace(/<html(\s+[^>]*)?>/i, `<html lang="${locale}" dir="${dir}" data-theme="sunlit">`)
+    .replace(/<html(\s+[^>]*)?>/i, `<html lang="${locale}" dir="${dir}" data-theme="oled">`)
     .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
     .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
     .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${canonical}">`)

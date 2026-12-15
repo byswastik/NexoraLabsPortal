@@ -8,15 +8,13 @@ import { i18n, SUPPORTED_LOCALES } from '../utils/i18n.js';
 import { announcer } from '../utils/a11y.js';
 
 export function normalizeThemeName(rawTheme) {
-  if (!rawTheme || rawTheme === 'sunlit' || rawTheme === 'hyperpop') return 'sunlit';
-  if (rawTheme === 'oled' || ['cyan', 'matrix', 'cyberpunk', 'synthwave', 'oceanic', 'frost'].includes(rawTheme)) {
-    return rawTheme === 'oled' ? 'oled' : (rawTheme === 'cyan' ? 'sunlit' : 'oled');
-  }
-  return 'sunlit';
+  // Night Arcade (oled) is the default look; Sunlit is the light option a player can pick.
+  if (rawTheme === 'sunlit' || rawTheme === 'hyperpop' || rawTheme === 'cyan') return 'sunlit';
+  return 'oled';
 }
 
 export function renderHeader(searchValue = '', activePath = '/') {
-  let savedTheme = 'sunlit';
+  let savedTheme = 'oled';
   try {
     if (typeof localStorage !== 'undefined') {
       savedTheme = normalizeThemeName(localStorage.getItem('nexora_theme'));
@@ -277,10 +275,10 @@ export function initHeader(routerInstance) {
     document.documentElement.setAttribute('data-theme', normalized);
     document.body.setAttribute('data-theme', normalized);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0b0d12' : '#f4f6fb');
+    if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0a0912' : '#f4f6fb');
   };
 
-  let initialTheme = 'sunlit';
+  let initialTheme = 'oled';
   try {
     initialTheme = normalizeThemeName(localStorage.getItem('nexora_theme'));
   } catch (_) {}

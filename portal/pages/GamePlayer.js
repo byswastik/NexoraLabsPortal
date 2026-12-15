@@ -13,7 +13,7 @@ import { Reviews } from '../components/Reviews.js';
 import { ShareCardModal } from '../components/ShareCardModal.js';
 import { TouchController } from '../components/TouchController.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
-import { mountBannerAd } from '../components/AdContainer.js';
+import { mountBannerAd, hasBannerToShow } from '../components/AdContainer.js';
 import { showToast } from '../components/Toast.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
@@ -732,15 +732,15 @@ export class GamePlayerView {
               </div>
 
               <div class="control-group">
-                <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" id="volume-icon" width="15" height="15" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.mute'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-reload-btn" title="${escapeAttribute(i18n.t('hud.reload'))}" aria-label="${escapeAttribute(i18n.t('hud.reload'))}">
+                <button class="control-btn control-btn--icon" id="ctrl-reload-btn" title="${escapeAttribute(i18n.t('hud.reload'))}" aria-label="${escapeAttribute(i18n.t('hud.reload'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-                  ${escapeHtml(i18n.t('hud.reload'))}
+                  <span>${escapeHtml(i18n.t('hud.reload'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-speedrun-btn" title="${escapeAttribute(i18n.t('hud.timer'))}" aria-label="${escapeAttribute(i18n.t('hud.timer'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-speedrun-btn" title="${escapeAttribute(i18n.t('hud.timer'))}" aria-label="${escapeAttribute(i18n.t('hud.timer'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.timer'))}</span>
                 </button>
@@ -748,17 +748,18 @@ export class GamePlayerView {
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.fullscreen'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.theater'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" id="cinema-icon" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.lights_out'))}</span>
                 </button>
                 ${this.game.supportsVirtualPad ? `
-                <button class="control-btn" id="ctrl-touch-btn" title="${escapeAttribute(i18n.t('player.touch_hud'))}" aria-label="${escapeAttribute(i18n.t('player.touch_hud'))}">
-                  ${escapeHtml(i18n.t('player.touch_hud'))}
+                <button class="control-btn control-btn--icon" id="ctrl-touch-btn" title="${escapeAttribute(i18n.t('player.touch_hud'))}" aria-label="${escapeAttribute(i18n.t('player.touch_hud'))}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+                  <span>${escapeHtml(i18n.t('player.touch_hud'))}</span>
                 </button>
                 ` : ''}
                 <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="${escapeAttribute(i18n.t('hud.share'))}">
@@ -781,12 +782,13 @@ export class GamePlayerView {
           </aside>
         </div>
 
-        <!-- Sponsor banner: a labelled link, never video or a third-party ad script -->
-        <div class="player-ad-wrap">
+        <!-- Sponsor banner: a labelled link, never video or a third-party ad script. Left out
+             when nothing is booked, so players never see a placeholder ad. -->
+        ${hasBannerToShow() ? `<div class="player-ad-wrap">
           <div id="nexora-banner-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" data-game-id="${this.game ? escapeHtml(this.game.id) : 'portal'}" data-creator-id="${this.game ? escapeHtml(this.game.creator || '') : ''}" role="region" aria-label="Sponsor">
             <!-- Mounted dynamically with contain: layout size by mountBannerAd() -->
           </div>
-        </div>
+        </div>` : ''}
 
         <!-- Graphical Controls Diagram -->
         ${controlsMarkup}

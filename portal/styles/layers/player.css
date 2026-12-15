@@ -372,6 +372,52 @@
     color: var(--accent-primary);
   }
 
+  /* Icon-only tools: the words stay for screen readers, the bar stays one calm row. */
+  .control-bar .control-btn--icon {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .control-btn--icon > span:not(.control-btn-count) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .control-bar .control-btn--icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .control-group-divider {
+    width: 1px;
+    height: 22px;
+    margin: 0 4px;
+    background: rgba(127, 127, 160, 0.3);
+  }
+
+  .control-bar .control-btn--like[aria-pressed="true"] {
+    color: var(--accent-coral);
+    border-color: var(--accent-coral);
+  }
+
+  html[data-theme="oled"] .control-bar .control-btn--primary {
+    background: var(--accent-primary);
+    border-color: transparent;
+    color: #ffffff;
+  }
+
+  html[data-theme="oled"] .control-bar .control-btn--fs {
+    background: var(--accent-play);
+    border-color: transparent;
+    color: var(--on-play);
+  }
+
   /* ── Quick Play Side Rail ────────────────────────────────────────────── */
   .player-side-rail {
     background: var(--bg-surface);

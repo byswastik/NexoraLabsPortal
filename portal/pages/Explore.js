@@ -164,7 +164,10 @@ export class ExploreView {
       // that it never crowds them out.
       if (cards.length > SPONSOR_TILE_AFTER) {
         if (this._sponsor === undefined) this._sponsor = pickCampaign('gallery-tile');
-        const tile = renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' });
+        // The house "advertise here" tile stays off the gallery: only a booked sponsor shows.
+        const tile = this._sponsor && this._sponsor.kind !== 'house'
+          ? renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' })
+          : '';
         if (tile) cards.splice(SPONSOR_TILE_AFTER, 0, `<div class="ugc-card sponsor-tile-wrap">${tile}</div>`);
       }
       target.innerHTML = `<div class="ugc-grid">${cards.join('')}</div>`;

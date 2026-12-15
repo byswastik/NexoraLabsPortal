@@ -1,5 +1,5 @@
 /**
- * The home page's first screen: "Your AI made a game. Give it a home."
+ * The home page's "Made a game with AI?" band, below the games.
  *
  * Three ways in, all ending on the game's private play page (`/cartridge/:id`), where the
  * Publish button lives: drop or choose a file, paste the code, or copy a starter prompt to take
@@ -23,8 +23,8 @@ export function renderHomeHero() {
     <section class="byog-hero" id="byog-hero" aria-labelledby="byog-hero-title">
       <div class="byog-hero-copy">
         <p class="byog-hero-eyebrow">For games made with ${escapeHtml(TOOL_NAMES.slice(0, 4).join(', '))} and other AI tools</p>
-        <h1 class="byog-hero-title" id="byog-hero-title">Your AI made a game.<span class="byog-hero-title-break"> Give it a home.</span></h1>
-        <p class="byog-hero-sub">Drop the HTML file to play it in a locked-down sandbox. Publish it to get a link with plays, likes and a daily score board. Free, no account.</p>
+        <h2 class="byog-hero-title" id="byog-hero-title">Made a game with AI? Give it a home.</h2>
+        <p class="byog-hero-sub">Drop the HTML file to play it in a locked-down sandbox, then publish it for a link with plays, likes and a daily score board. Free, no account.</p>
         <div class="byog-hero-actions">
           <button type="button" class="btn-cyber" id="byog-hero-pick">Choose a file</button>
           <button type="button" class="btn-cyber-outline" id="byog-hero-paste-toggle" aria-expanded="false" aria-controls="byog-hero-paste">Paste code</button>
@@ -35,9 +35,9 @@ export function renderHomeHero() {
 
       <div class="byog-hero-drop" id="byog-hero-drop" tabindex="0" role="button" aria-describedby="byog-hero-drop-sub">
         <span class="byog-hero-drop-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM9.5 18 6 14.5l1.41-1.41 2.09 2.08 5.09-5.08L16 11.5 9.5 18z"/></svg>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
         </span>
-        <span class="byog-hero-drop-title">Drop your game's .html file here</span>
+        <span class="byog-hero-drop-title">Drop the .html file here</span>
         <span class="byog-hero-drop-sub" id="byog-hero-drop-sub">One file, up to 512 KB</span>
       </div>
 

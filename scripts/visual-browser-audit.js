@@ -3,10 +3,10 @@
  *
  * Strictly executes against the built production preview (`dist/`) in headless Chromium:
  *   - Desktop (1440x900, pointer: fine, hover: hover):
- *       01-homepage-sunlit.png
- *       01b-bento-catalog-sunlit.png
+ *       01-homepage-night.png
+ *       01b-bento-catalog-night.png
  *       02-card-video-hover.png (asserts real .card-hover-video readyState >= 2 && currentTime > 0)
- *       03-homepage-midnight-oled.png
+ *       03-homepage-day.png
  *       04-search-dropdown.png
  *       05-command-palette.png (Control+k)
  *       06-daily-quests.png
@@ -199,8 +199,8 @@ async function runVisualAudit() {
     const page = await desktopContext.newPage();
     attachErrorListeners(page, 'desktop');
 
-    // 1. Boot Homepage (Sunlit Playground)
-    console.log('[STEP 1] Booting Homepage (Sunlit Playground 1440x900)...');
+    // 1. Boot Homepage (Night theme is the default)
+    console.log('[STEP 1] Booting Homepage (Night theme 1440x900)...');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#home-game-grid .game-card', { timeout: 10000 });
     // The "fresh from creators" row fills in after the gallery request; wait so later hovers
@@ -209,13 +209,13 @@ async function runVisualAudit() {
     await page.waitForTimeout(700);
     assert.strictEqual(
       await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
-      'sunlit',
-      'Default desktop theme must be sunlit'
+      'oled',
+      'Default desktop theme must be the Night theme (oled)'
     );
-    await page.screenshot({ path: path.join(screenshotsDir, '01-homepage-sunlit.png') });
+    await page.screenshot({ path: path.join(screenshotsDir, '01-homepage-night.png') });
     capturedCount++;
-    console.log('  ✔ Captured 01-homepage-sunlit.png');
-    await printInlinePreview(page, '01-homepage-sunlit');
+    console.log('  ✔ Captured 01-homepage-night.png');
+    await printInlinePreview(page, '01-homepage-night');
 
     // 2. Scroll down to Bento catalog
     await page.evaluate(() => {
@@ -227,9 +227,10 @@ async function runVisualAudit() {
       }
     });
     await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(screenshotsDir, '01b-bento-catalog-sunlit.png') });
+    await page.screenshot({ path: path.join(screenshotsDir, '01b-bento-catalog-night.png') });
     capturedCount++;
-    console.log('  ✔ Captured 01b-bento-catalog-sunlit.png');
+    console.log('  ✔ Captured 01b-bento-catalog-night.png');
+    await printInlinePreview(page, '01b-bento-catalog-night');
     brokenImages.push(...await collectBrokenImages(page, 'desktop-home'));
 
     await page.evaluate(() => {
@@ -306,20 +307,21 @@ async function runVisualAudit() {
     await page.mouse.move(10, 10);
     await page.waitForTimeout(250);
 
-    // 5. Switch to Midnight OLED -> capture -> switch back to Sunlit
-    console.log('[STEP 3] Testing Midnight OLED theme switch...');
-    await switchTheme(page, 'oled');
+    // 5. Switch to the Day (sunlit) theme -> capture -> switch back to Night
+    console.log('[STEP 3] Testing Day theme switch...');
+    await switchTheme(page, 'sunlit');
     await page.waitForTimeout(450);
     assert.strictEqual(
       await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
-      'oled',
-      'Clicking OLED theme dot must apply data-theme="oled"'
+      'sunlit',
+      'Clicking the Day theme dot must apply data-theme="sunlit"'
     );
-    await page.screenshot({ path: path.join(screenshotsDir, '03-homepage-midnight-oled.png') });
+    await page.screenshot({ path: path.join(screenshotsDir, '03-homepage-day.png') });
     capturedCount++;
-    console.log('  ✔ Captured 03-homepage-midnight-oled.png');
+    console.log('  ✔ Captured 03-homepage-day.png');
+    await printInlinePreview(page, '03-homepage-day');
 
-    await switchTheme(page, 'sunlit');
+    await switchTheme(page, 'oled');
     await page.waitForTimeout(350);
 
     // 6. Search 'drift' dropdown

@@ -1465,4 +1465,18 @@
       justify-content: center;
     }
   }
+
+  /* ── Night Arcade backdrop: two soft lights behind the page ──────────── */
+  html[data-theme="oled"] .portal-container {
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(1100px 560px at 10% -10%, rgba(139, 123, 255, 0.16), transparent 62%),
+      radial-gradient(820px 460px at 100% -4%, rgba(255, 107, 139, 0.08), transparent 60%);
+    background-repeat: no-repeat;
+  }
+
+  html[data-theme="oled"] .top-header {
+    background: rgba(10, 9, 18, 0.78);
+    backdrop-filter: blur(14px) saturate(1.3);
+  }
 }
