@@ -6,7 +6,7 @@
  */
 
 import { jsonResponse, matchEdgeCache, putEdgeCache } from '../../../shared/edge-security.js';
-import { CREATOR_ID_RE, GALLERY_CACHE_SECONDS, PUBLIC_GAME_COLUMNS, publicGame } from '../../../shared/games-core.js';
+import { BROWSER_NO_STORE_COPY, CREATOR_ID_RE, GALLERY_CACHE_SECONDS, PUBLIC_GAME_COLUMNS, forBrowser, publicGame } from '../../../shared/games-core.js';
 
 export async function onRequestGet(context) {
   const { request: req, env } = context;
@@ -19,7 +19,7 @@ export async function onRequestGet(context) {
   const origin = new URL(req.url).origin;
   const cacheKey = `${origin}/api/creators/${creatorId}`;
   const cached = await matchEdgeCache(env, cacheKey);
-  if (cached) return cached;
+  if (cached) return forBrowser(cached);
 
   const res = await db
     .prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE creator_id = ? AND status = 'active' ORDER BY updated_at DESC LIMIT 200`)
@@ -37,5 +37,5 @@ export async function onRequestGet(context) {
   };
   const cc = `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cc }));
-  return jsonResponse(body, 200, { 'Cache-Control': cc });
+  return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY });
 }

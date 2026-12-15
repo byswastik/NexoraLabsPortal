@@ -5,7 +5,7 @@
  *  - Executes untrusted HTML strictly inside `<iframe id="nexora-cartridge-frame"
  *    sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer">` ('null' origin),
  *    loaded through /games/shared/cartridge-host.html so the portal's CSP does not block it.
- *  - Displays permanent "Air-Gapped Sandbox — Offline Safe (Never enter passwords)" header pill.
+ *  - Displays a permanent "Sandboxed game: never type a password here" pill.
  *  - Injects local offline `/vendor/` importmap + strict CSP + PostMessage touch/gamepad/mute bridge.
  *  - Provides 1-click Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 .nxcart fallback),
  *    Save to Vault, Mute, Restart, Touch Controls, and Fullscreen.
@@ -268,7 +268,7 @@ export class CartridgePlayView {
 
           <div class="cartridge-sandbox-pill" id="cartridge-sandbox-pill" role="status">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
-            <span>Air-Gapped Sandbox — Offline Safe (Never enter passwords)</span>
+            <span>Sandboxed game: never type a password here</span>
           </div>
         </div>
 
@@ -279,7 +279,7 @@ export class CartridgePlayView {
               class="game-iframe"
               sandbox="allow-scripts allow-pointer-lock"
               referrerpolicy="no-referrer"
-              title="${escapeAttribute(this.cartridge.title)} — Air-Gapped AI Cartridge"
+              title="${escapeAttribute(this.cartridge.title)}, game"
             ></iframe>
 
             <div class="cartridge-touch-overlay hidden" id="cartridge-touch-overlay" aria-label="Virtual Touch Controls">
@@ -422,8 +422,8 @@ export class CartridgePlayView {
       );
     } else {
       updatePageSEO(
-        `${this.cartridge.title} | BYOG AI Cartridge Deck — NexoraPlay`,
-        `Play ${this.cartridge.title} inside NexoraPlay's offline Air-Gapped AI Cartridge Sandbox.`
+        `${this.cartridge.title}: play your AI game | NexoraPlay`,
+        `Play ${this.cartridge.title} in NexoraPlay's locked-down sandbox. It runs in your browser and never sees your accounts.`
       );
     }
 

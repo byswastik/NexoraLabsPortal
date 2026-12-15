@@ -571,8 +571,19 @@ console.log('✔ offline.html and public/offline.html DOM & script verification 
     const migratedUntil = parseInt(ls.getItem('nexora_pwa_snooze_until') || '0', 10);
     assert(migratedUntil > Date.now() + 6 * 86400000, 'Migrated snooze must span ~7 days');
 
-    // Clear snooze & trigger real beforeinstallprompt + Escape dismissal cleanup
+    // A first-time visitor came to play: no install prompt before the third visit.
     ls.removeItem('nexora_pwa_snooze_until');
+    ls.setItem('nexora_session_count', '1');
+    win.dispatchEvent({
+      type: 'beforeinstallprompt',
+      preventDefault: () => {},
+      prompt: () => {},
+      userChoice: Promise.resolve({ outcome: 'dismissed' })
+    });
+    assert.strictEqual(doc.getElementById('pwa-install-modal'), null, 'beforeinstallprompt must not mount the install modal on a first visit');
+
+    // Third visit: clear snooze & trigger real beforeinstallprompt + Escape dismissal cleanup
+    ls.setItem('nexora_session_count', '3');
     let beforePromptPrevented = false;
     win.dispatchEvent({
       type: 'beforeinstallprompt',

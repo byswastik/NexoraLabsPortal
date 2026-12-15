@@ -95,8 +95,9 @@ export async function onRequest(context) {
       await db.prepare('DELETE FROM game_reports WHERE game_id = ?').bind(id).run();
     }
     const origin = new URL(req.url).origin;
-    await purgeEdgeCacheUrls(env, [...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin)]);
     const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
+    const creatorUrl = row?.creator_id ? [`${origin}/api/creators/${encodeURIComponent(row.creator_id)}`] : [];
+    await purgeEdgeCacheUrls(env, [...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin), ...creatorUrl]);
     return jsonResponse({ ok: Number(res?.meta?.changes || 0) > 0, action, game: publicGame(row) });
   }
 

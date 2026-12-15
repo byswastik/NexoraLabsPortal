@@ -501,7 +501,7 @@ export class GamePlayerView {
             <div class="quick-play-title">${rgTitle}</div>
             <div class="quick-play-meta">
               <span class="quick-play-cat">${rgCat}</span>
-              <span class="quick-play-rating">${escapeHtml(honestMeta.badge)}</span>
+              ${honestMeta.badge ? `<span class="quick-play-rating">${escapeHtml(honestMeta.badge)}</span>` : ''}
             </div>
           </div>
         </a>
@@ -3495,10 +3495,7 @@ export class GamePlayerView {
     if ((Array.isArray(gameObj.tags) && gameObj.tags.includes('2-player')) || Number(gameObj.players) >= 2) {
       return { badge: '2P', ariaSuffix: ', 2-Player' };
     }
-    if (gameObj.featured || ['neon-drift-3d', 'neon-knight', 'draw-to-smash', 'grid-overload', 'cyber-drifter-2099'].includes(gameObj.id)) {
-      return { badge: '60FPS', ariaSuffix: ', 60FPS arcade' };
-    }
-    return { badge: 'OFFLINE', ariaSuffix: ', Offline ready' };
+    return { badge: '', ariaSuffix: '' };
   }
 
   async _requestRunToken() {

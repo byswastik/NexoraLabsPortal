@@ -40,6 +40,8 @@ import {
   DEVICE_ID_RE,
   EXACT_PLAY_COUNT_LIMIT,
   GALLERY_CACHE_SECONDS,
+  BROWSER_NO_STORE_COPY,
+  forBrowser,
   GAME_ID_LENGTH,
   GAME_ID_RE,
   GAME_META_CACHE_SECONDS,
@@ -138,9 +140,10 @@ async function rateLimit(db, req, env, scope, maxPerHour) {
   }
 }
 
-async function purgeGame(env, origin, id, { gallery = false } = {}) {
+async function purgeGame(env, origin, id, { gallery = false, creatorId = '' } = {}) {
   const urls = Object.values(gameCacheUrls(origin, id));
   if (gallery) urls.push(...galleryCacheUrls(origin));
+  if (creatorId) urls.push(`${origin}/api/creators/${encodeURIComponent(creatorId)}`);
   await purgeEdgeCacheUrls(env, urls);
 }
 
@@ -276,9 +279,7 @@ async function handleGallery(context) {
   // over approved games only, and each is capped at one page.
   const cached = q ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
-    const h = new Headers(cached.headers);
-    h.set('X-Cache', 'HIT');
-    return new Response(cached.body, { status: cached.status, headers: h });
+    return forBrowser(cached, { 'X-Cache': 'HIT' });
   }
 
   const order = sort === 'popular' ? 'plays DESC, likes DESC, listed_at DESC' : 'listed_at DESC';
@@ -317,7 +318,7 @@ async function handleGallery(context) {
   if (q) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
   const cacheControl = `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cacheControl }));
-  return jsonResponse(body, 200, { 'Cache-Control': cacheControl, 'X-Cache': 'MISS' });
+  return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
 }
 
 /* ------------------------------------------------------------------ publish */
@@ -392,7 +393,8 @@ async function handlePublish(context) {
   await saveCoverIfValid(db, id, parsed.cover, now);
 
   if (visibility === 'listed') {
-    await purgeEdgeCacheUrls(env, galleryCacheUrls(new URL(req.url).origin));
+    const origin = new URL(req.url).origin;
+    await purgeEdgeCacheUrls(env, [...galleryCacheUrls(origin), `${origin}/api/creators/${encodeURIComponent(identity.creatorId)}`]);
   }
 
   const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
@@ -432,16 +434,14 @@ async function handleGetGame(context, id) {
   const { meta: cacheKey } = gameCacheUrls(origin, id);
   const cached = await matchEdgeCache(env, cacheKey);
   if (cached) {
-    const h = new Headers(cached.headers);
-    h.set('X-Cache', 'HIT');
-    return new Response(cached.body, { status: cached.status, headers: h });
+    return forBrowser(cached, { 'X-Cache': 'HIT' });
   }
   const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   if (!row || row.status !== 'active') return jsonResponse({ error: 'Game not found.' }, 404);
   const body = { ok: true, game: publicGame(row) };
   const cc = `public, max-age=${GAME_META_CACHE_SECONDS}, s-maxage=${GAME_META_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cc }));
-  return jsonResponse(body, 200, { 'Cache-Control': cc, 'X-Cache': 'MISS' });
+  return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
 }
 
 async function handlePayload(context, id) {
@@ -554,7 +554,7 @@ async function handleUpdate(context, id) {
   }
   await saveCoverIfValid(db, id, parsed.cover, now);
 
-  await purgeGame(env, new URL(req.url).origin, id, { gallery: true });
+  await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
   const fresh = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   return jsonResponse({ ok: true, game: publicGame(fresh) });
 }
@@ -579,7 +579,7 @@ async function handleDelete(context, id) {
   } catch (_) {
     return jsonResponse({ error: 'Unable to delete the game.' }, 503);
   }
-  await purgeGame(env, new URL(req.url).origin, id, { gallery: true });
+  await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
   return jsonResponse({ ok: true, deleted: id });
 }
 
@@ -656,7 +656,7 @@ async function handleReport(context, id) {
   const { parsed, error: bodyErr } = await readJson(req, SMALL_BODY_BYTES);
   if (bodyErr) return bodyErr;
 
-  const game = await db.prepare("SELECT id, visibility FROM games WHERE id = ? AND status = 'active'").bind(id).first();
+  const game = await db.prepare("SELECT id, visibility, creator_id FROM games WHERE id = ? AND status = 'active'").bind(id).first();
   if (!game) return jsonResponse({ error: 'Game not found.' }, 404);
   const limited = await rateLimit(db, req, env, 'game-report', MAX_REPORTS_PER_HOUR);
   if (limited) return limited;
@@ -679,7 +679,7 @@ async function handleReport(context, id) {
     .prepare(`UPDATE games SET report_count = ?${delist ? ", visibility = 'pending'" : ''} WHERE id = ?`)
     .bind(reports, id)
     .run();
-  if (delist) await purgeGame(env, new URL(req.url).origin, id, { gallery: true });
+  if (delist) await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: game.creator_id || '' });
   return jsonResponse({ ok: true, reports, sentToReview: reports >= REPORT_DELIST_THRESHOLD });
 }
 
@@ -693,7 +693,7 @@ async function handleBoard(context, id) {
   const day = utcDay();
   const cacheKey = `${gameCacheUrls(origin, id).board}?day=${day}`;
   const cached = await matchEdgeCache(env, cacheKey);
-  if (cached) return cached;
+  if (cached) return forBrowser(cached);
   const res = await db
     .prepare('SELECT player_name, score, achieved_at FROM best_daily_scores WHERE game_id = ? AND seed = ? ORDER BY score DESC, achieved_at ASC LIMIT 10')
     .bind(`u:${id}`, day)
@@ -705,7 +705,7 @@ async function handleBoard(context, id) {
   };
   const cc = `public, max-age=${BOARD_CACHE_SECONDS}, s-maxage=${BOARD_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cc }));
-  return jsonResponse(body, 200, { 'Cache-Control': cc });
+  return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY });
 }
 
 async function handleScore(context, id) {

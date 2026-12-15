@@ -195,7 +195,7 @@ export class CartridgeStudioModal {
         </div>
 
         <div class="byog-safety-strip">
-          <span class="byog-safety-pill">Air-Gapped Sandbox — Offline Safe</span>
+          <span class="byog-safety-pill">Runs in a locked sandbox</span>
           <span class="byog-safety-copy">Runs in a zero-network <code>null</code>-origin sandbox with offline Three.js, PixiJS v8 &amp; Rapier pre-wired.</span>
         </div>
 
@@ -347,7 +347,7 @@ export class CartridgeStudioModal {
         source: 'html-drop'
       });
       await this.refreshData();
-      showToast(`Loaded "${saved.title}" into Air-Gapped Deck`);
+      showToast(`Loaded "${saved.title}"`);
       this._launchCartridge(saved.id);
     } catch (err) {
       this._setStatus(err?.message || 'Failed to import cartridge.', 'error');

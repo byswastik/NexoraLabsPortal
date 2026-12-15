@@ -234,7 +234,7 @@ async function run() {
       await shot(page, 'after-score-sky-hopper');
       const board = await page.locator('[class*="board"], [id*="board"], [class*="leaderboard"]').allTextContents();
       const res = await page.evaluate(async (id) => {
-        const r = await fetch(`/api/games/${id}/scores`).catch(() => null);
+        const r = await fetch(`/api/games/${id}/board`).catch(() => null);
         return r ? { status: r.status, body: (await r.text()).slice(0, 300) } : null;
       }, games.hopper);
       return `board text="${board.join(' ').replace(/\s+/g, ' ').slice(0, 160)}" api=${JSON.stringify(res)}`;
@@ -282,8 +282,9 @@ async function run() {
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       const before = await textOf(page, '#cartridge-like-count');
       await page.click('#cartridge-like-btn');
-      await page.waitForTimeout(800);
+      await page.waitForFunction((b) => (document.querySelector('#cartridge-like-count')?.textContent || '').trim() !== b, (before || '').trim(), { timeout: 5000 }).catch(() => {});
       const after = await textOf(page, '#cartridge-like-count');
+      expect(after !== before, 'like count did not change on screen');
       await page.click('#cartridge-share-btn');
       await page.waitForTimeout(800);
       await shot(page, 'share-nova-dash');
@@ -316,8 +317,10 @@ async function run() {
       await shot(page, 'my-games');
       const body = await page.locator('body').innerText();
       expect(['Sky Hopper', 'Nova Dash', 'Star Catcher'].every(t => body.includes(t)), 'My games is missing a game');
-      const edit = page.locator('button, a').filter({ hasText: /edit/i }).first();
-      await edit.click();
+      // My games lists the games; Edit sits on each game's own page.
+      await page.locator('a[href^="/g/"]').filter({ hasText: 'Sky Hopper' }).first().click();
+      await page.waitForSelector('#cartridge-edit-btn', { timeout: 10000 });
+      await page.click('#cartridge-edit-btn');
       await page.waitForSelector('#creator-sheet-form', { timeout: 8000 });
       await page.fill('#creator-sheet-form textarea[name="description"]', 'Edited during the playthrough.');
       await shot(page, 'edit-sheet');
@@ -436,9 +439,11 @@ async function run() {
     await step('Creator deletes the Phaser game and its link stops working', async () => {
       await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1000);
-      const card = page.locator('*', { hasText: 'Star Catcher' }).locator('xpath=ancestor-or-self::*[.//button[contains(translate(., "EDIT", "edit"), "edit")]][1]').last();
-      await card.locator('button').filter({ hasText: /edit/i }).first().click();
+      await page.locator('a[href^="/g/"]').filter({ hasText: 'Star Catcher' }).first().click();
+      await page.waitForSelector('#cartridge-edit-btn', { timeout: 10000 });
+      await page.click('#cartridge-edit-btn');
       await page.waitForSelector('[data-sheet-delete]', { timeout: 6000 });
+      page.once('dialog', (d) => d.accept());
       await page.click('[data-sheet-delete]');
       await page.waitForTimeout(1500);
       await shot(page, 'after-delete');

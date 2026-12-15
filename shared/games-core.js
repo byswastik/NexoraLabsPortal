@@ -58,6 +58,22 @@ export const GAME_META_CACHE_SECONDS = 60;
 export const GAME_PAYLOAD_CACHE_SECONDS = 86400;
 export const BOARD_CACHE_SECONDS = 20;
 
+/**
+ * Lists, game details and boards change when someone publishes, likes, edits or scores, and the
+ * edge copy is purged then. Browsers must not keep their own copy, or a creator would not see
+ * their own new game or like. So the edge keeps `s-maxage`, and the browser always asks again
+ * (cheap: the edge answers).
+ */
+export const BROWSER_NO_STORE_COPY = 'no-cache';
+
+/** Returns `res` with headers telling the browser to ask again each time. */
+export function forBrowser(res, extra = {}) {
+  const h = new Headers(res.headers);
+  h.set('Cache-Control', BROWSER_NO_STORE_COPY);
+  for (const [k, v] of Object.entries(extra)) h.set(k, v);
+  return new Response(res.body, { status: res.status, headers: h });
+}
+
 const MAGIC_NXZ1 = [0x4e, 0x58, 0x5a, 0x31];
 
 export function cleanText(raw, maxLen, fallback = '') {
