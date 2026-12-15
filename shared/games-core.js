@@ -11,7 +11,7 @@
  *    which is why the portal offers a key backup file.
  */
 
-import { base64UrlToBytes, bytesToBase64Url, sha256Base64Url, stripControlAndMarkup, containsBlockedName } from './edge-security.js';
+import { base64UrlToBytes, bytesToBase64Url, sha256Base64Url, stripControlAndMarkup, containsBlockedName, hmacSha256Base64Url, verifyHmacSha256Base64Url } from './edge-security.js';
 
 export const MAX_GAME_HTML_BYTES = 512 * 1024;
 /** Raw (uncompressed) HTML the server will compress itself. Bigger games must be sent compressed. */
@@ -48,6 +48,43 @@ export const REPORT_DELIST_THRESHOLD = 3;
 export const MAX_GAMES_TOTAL = 40000;
 export const MAX_GAMES_PER_CREATOR = 200;
 export const MAX_GAME_SCORE = 1_000_000_000;
+
+/*
+ * Run tickets for user-game scores.
+ *
+ * A score is only taken with a ticket the server signed when the run started. The ticket binds
+ * the game, the device and the start time, so a script can't post a score for a game it never
+ * opened, can't reuse another device's run, and can't post the moment it opens the page. It needs
+ * no database write. Scores still come from code the creator wrote, so this raises the cost of
+ * cheating; it can't make a browser game impossible to cheat.
+ */
+export const MAX_RUN_TICKETS_PER_HOUR = 120;
+export const MIN_RUN_MS = 3000;
+export const MAX_RUN_MS = 6 * 60 * 60 * 1000;
+const RUN_TICKET_RE = /^v1\.([A-Za-z0-9_-]{4,40})\.([A-Za-z0-9_-]{8,64})\.(\d{13})\.([A-Za-z0-9_-]{40,64})$/;
+
+function runTicketMessage(gameId, deviceId, issuedAt) {
+  return `ugc-run|${gameId}|${deviceId}|${issuedAt}`;
+}
+
+export async function signRunTicket(secret, gameId, deviceId, issuedAt) {
+  const sig = await hmacSha256Base64Url(secret, runTicketMessage(gameId, deviceId, issuedAt));
+  return `v1.${gameId}.${deviceId}.${issuedAt}.${sig}`;
+}
+
+/** Returns '' when the ticket is good for this game, device and moment, otherwise the reason. */
+export async function checkRunTicket(secret, ticket, gameId, deviceId, now = Date.now()) {
+  const m = typeof ticket === 'string' ? RUN_TICKET_RE.exec(ticket) : null;
+  if (!m) return 'Start a run before sending a score.';
+  const [, tGame, tDevice, tIssued, sig] = m;
+  if (tGame !== gameId || tDevice !== deviceId) return 'This run belongs to another game or device.';
+  const ok = await verifyHmacSha256Base64Url(secret, runTicketMessage(tGame, tDevice, tIssued), sig);
+  if (!ok) return 'This run ticket is not valid.';
+  const age = now - Number(tIssued);
+  if (age < MIN_RUN_MS) return 'That run was too short to count.';
+  if (age > MAX_RUN_MS) return 'This run is too old. Start a new one.';
+  return '';
+}
 
 /** Plays are counted exactly up to this number, then sampled 1 in 10 to save free-tier writes. */
 export const EXACT_PLAY_COUNT_LIMIT = 1000;

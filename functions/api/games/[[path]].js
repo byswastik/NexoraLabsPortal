@@ -12,7 +12,8 @@
  *  POST   /api/games/:id/like                       like once per device
  *  POST   /api/games/:id/report                     report; 3 reports take it out of the gallery for review
  *  GET    /api/games/:id/board                      today's top scores (UTC day)
- *  POST   /api/games/:id/score                      submit a score reported by the game
+ *  POST   /api/games/:id/run                        signed run ticket (needed to send a score)
+ *  POST   /api/games/:id/score                      submit a score reported by the game, with its run ticket
  *
  * Free-tier rules: every read that can be cached is cached at the edge, plays are sampled once a
  * game is popular, and the server never compresses big files (the browser sends them compressed).
@@ -23,6 +24,7 @@ import {
   corsHeadersForOrigin,
   enforceEdgeSecrets,
   getClientIp,
+  getRunHmacSecret,
   hashClientIp,
   isAllowedOrigin,
   jsonResponse,
@@ -57,6 +59,9 @@ import {
   MAX_PUBLISHES_PER_HOUR,
   MAX_REPORTS_PER_HOUR,
   MAX_SCORE_POSTS_PER_HOUR,
+  MAX_RUN_TICKETS_PER_HOUR,
+  checkRunTicket,
+  signRunTicket,
   MAX_SERVER_COMPRESS_BYTES,
   MAX_UPDATES_PER_HOUR,
   PLAY_SAMPLE_RATE,
@@ -708,9 +713,30 @@ async function handleBoard(context, id) {
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY });
 }
 
+async function handleRun(context, id) {
+  const { request: req, env } = context;
+  const guard = guardMutation(req, env) || enforceEdgeSecrets(req, env, { runHmac: true });
+  if (guard) return guard;
+  const { db, error } = dbOrError(env);
+  if (error) return error;
+  const { parsed, error: bodyErr } = await readJson(req, SMALL_BODY_BYTES);
+  if (bodyErr) return bodyErr;
+  const deviceId = typeof parsed.deviceId === 'string' ? parsed.deviceId.trim() : '';
+  if (!DEVICE_ID_RE.test(deviceId)) return jsonResponse({ error: 'Invalid deviceId.' }, 400);
+
+  const game = await db.prepare("SELECT id FROM games WHERE id = ? AND status = 'active' AND has_scores = 1").bind(id).first();
+  if (!game) return jsonResponse({ error: 'This game has no score board.' }, 404);
+  const limited = await rateLimit(db, req, env, 'game-run', MAX_RUN_TICKETS_PER_HOUR);
+  if (limited) return limited;
+
+  const issuedAt = Date.now();
+  const ticket = await signRunTicket(getRunHmacSecret(env, req), id, deviceId, issuedAt);
+  return jsonResponse({ ok: true, ticket, issuedAt });
+}
+
 async function handleScore(context, id) {
   const { request: req, env } = context;
-  const guard = guardMutation(req, env);
+  const guard = guardMutation(req, env) || enforceEdgeSecrets(req, env, { runHmac: true });
   if (guard) return guard;
   const { db, error } = dbOrError(env);
   if (error) return error;
@@ -724,6 +750,8 @@ async function handleScore(context, id) {
   const deviceId = typeof parsed.deviceId === 'string' ? parsed.deviceId.trim() : '';
   if (!DEVICE_ID_RE.test(deviceId)) return jsonResponse({ error: 'Invalid deviceId.' }, 400);
   const name = cleanName(parsed.name, 'Player').slice(0, 24);
+  const ticketProblem = await checkRunTicket(getRunHmacSecret(env, req), parsed.ticket, id, deviceId);
+  if (ticketProblem) return jsonResponse({ error: ticketProblem }, 403);
 
   const game = await db.prepare("SELECT id FROM games WHERE id = ? AND status = 'active' AND has_scores = 1").bind(id).first();
   if (!game) return jsonResponse({ error: 'This game has no score board.' }, 404);
@@ -796,6 +824,7 @@ export async function onRequest(context) {
         if (action === 'play') return await handlePlay(context, id);
         if (action === 'like') return await handleLike(context, id);
         if (action === 'report') return await handleReport(context, id);
+        if (action === 'run') return await handleRun(context, id);
         if (action === 'score') return await handleScore(context, id);
       }
     }

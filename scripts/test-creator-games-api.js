@@ -15,7 +15,7 @@ import { onRequestGet as madeWithGet } from '../functions/made-with/[[tool]].js'
 import { onRequestGet as exploreGet } from '../functions/explore/index.js';
 import { onRequestGet as sitemapGet } from '../functions/sitemap-games.xml.js';
 import { bytesToBase64Url } from '../shared/edge-security.js';
-import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT } from '../shared/games-core.js';
+import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT, signRunTicket } from '../shared/games-core.js';
 import { createEdgeCache, createSqliteD1 } from './lib/edge-test-harness.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
@@ -335,24 +335,56 @@ await check('moderator removal hides the game and its file', async () => {
   assert.equal(db.sqlite.prepare('SELECT length(payload) AS n FROM games WHERE id = ?').get(id).n, 0);
 });
 
+// A run that started ten seconds ago, signed with the test secret, so score checks don't wait.
+async function ticketFor(id, deviceId, ageMs = 10000) {
+  return signRunTicket(env.RUN_HMAC_SECRET, id, deviceId, Date.now() - ageMs);
+}
+async function postScore(id, body, ageMs) {
+  return call('POST', [id, 'score'], { ...body, ticket: await ticketFor(id, body.deviceId, ageMs) }, { ip: nextIp() });
+}
+
 await check('daily board keeps each device\'s best score and only works for games that report scores', async () => {
   freshEnv();
   const noScores = (await publish()).json.game.id;
-  let r = await call('POST', [noScores, 'score'], { score: 10, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  let r = await postScore(noScores, { score: 10, deviceId: 'device-aaaa-1111', name: 'Ana' });
   assert.equal(r.res.status, 404);
 
   const id = (await publish({ hasScores: true })).json.game.id;
-  await call('POST', [id, 'score'], { score: 120, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
-  const low = await call('POST', [id, 'score'], { score: 50, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  await postScore(id, { score: 120, deviceId: 'device-aaaa-1111', name: 'Ana' });
+  const low = await postScore(id, { score: 50, deviceId: 'device-aaaa-1111', name: 'Ana' });
   assert.equal(low.json.improved, false);
-  await call('POST', [id, 'score'], { score: 300, deviceId: 'device-bbbb-2222', name: 'Ben' }, { ip: nextIp() });
-  r = await call('POST', [id, 'score'], { score: 1.5, deviceId: 'device-bbbb-2222', name: 'Ben' }, { ip: nextIp() });
+  await postScore(id, { score: 300, deviceId: 'device-bbbb-2222', name: 'Ben' });
+  r = await postScore(id, { score: 1.5, deviceId: 'device-bbbb-2222', name: 'Ben' });
   assert.equal(r.res.status, 400);
   const board = await call('GET', [id, 'board']);
   assert.deepEqual(board.json.scores.map(s => [s.name, s.score]), [['Ben', 300], ['Ana', 120]]);
-  await call('POST', [id, 'score'], { score: 900, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  await postScore(id, { score: 900, deviceId: 'device-aaaa-1111', name: 'Ana' });
   const again = await call('GET', [id, 'board']);
   assert.equal(again.json.scores[0].score, 900, 'board cache is refreshed after a better score');
+});
+
+await check('scores need a run ticket the server signed for this game, device and a real run', async () => {
+  freshEnv();
+  const id = (await publish({ hasScores: true })).json.game.id;
+  const other = (await publish({ hasScores: true })).json.game.id;
+  const dev = 'device-cccc-3333';
+  const start = await call('POST', [id, 'run'], { deviceId: dev }, { ip: nextIp() });
+  assert.equal(start.res.status, 200);
+  assert.match(start.json.ticket, /^v1\./);
+  const tooSoon = await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: start.json.ticket }, { ip: nextIp() });
+  assert.equal(tooSoon.res.status, 403, 'a score the instant the run starts is refused');
+  const none = await call('POST', [id, 'score'], { score: 5, deviceId: dev }, { ip: nextIp() });
+  assert.equal(none.res.status, 403, 'no ticket, no score');
+  const otherGame = await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: await ticketFor(other, dev) }, { ip: nextIp() });
+  assert.equal(otherGame.res.status, 403, 'a ticket from another game is refused');
+  const otherDevice = await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: await ticketFor(id, 'device-dddd-4444') }, { ip: nextIp() });
+  assert.equal(otherDevice.res.status, 403, 'a ticket from another device is refused');
+  const forged = (await ticketFor(id, dev)).slice(0, -4) + 'AAAA';
+  assert.equal((await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: forged }, { ip: nextIp() })).res.status, 403, 'a tampered ticket is refused');
+  assert.equal((await postScore(id, { score: 5, deviceId: dev }, 7 * 3600 * 1000)).res.status, 403, 'a run older than six hours is refused');
+  assert.equal((await postScore(id, { score: 5, deviceId: dev })).res.status, 200, 'a real run is taken');
+  const noBoard = (await publish()).json.game.id;
+  assert.equal((await call('POST', [noBoard, 'run'], { deviceId: dev }, { ip: nextIp() })).res.status, 404, 'no tickets for games without a board');
 });
 
 await check('creator page lists only gallery games and the creator name', async () => {
@@ -377,7 +409,7 @@ await check('owner delete removes the game, its likes, reports and scores; other
   const id = (await publish({ hasScores: true })).json.game.id;
   await call('POST', [id, 'like'], { deviceId: 'device-aaaa-1111' }, { ip: nextIp() });
   await call('POST', [id, 'report'], { reason: 'x' }, { ip: nextIp() });
-  await call('POST', [id, 'score'], { score: 5, deviceId: 'device-aaaa-1111' }, { ip: nextIp() });
+  await postScore(id, { score: 5, deviceId: 'device-aaaa-1111' });
   assert.equal((await call('DELETE', [id], { creatorKey: KEY_B })).res.status, 403);
   assert.equal((await call('DELETE', [id], { creatorKey: KEY_A })).res.status, 200);
   for (const [table, col, val] of [['games', 'id', id], ['game_likes', 'game_id', id], ['game_reports', 'game_id', id], ['best_daily_scores', 'game_id', `u:${id}`]]) {

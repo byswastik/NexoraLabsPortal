@@ -218,11 +218,16 @@ export function reportGame(id, reason) {
   return request(`/api/games/${enc(id)}/report`, { method: 'POST', body: { reason: String(reason || '').slice(0, 200) } });
 }
 
-export async function submitScore(id, { score, name }, { keepalive = false } = {}) {
+/** Asks the server for a signed run ticket; a score is only accepted with one. */
+export async function startRun(id) {
+  return request(`/api/games/${enc(id)}/run`, { method: 'POST', body: { deviceId: await getDeviceId() } });
+}
+
+export async function submitScore(id, { score, name, ticket }, { keepalive = false } = {}) {
   return request(`/api/games/${enc(id)}/score`, {
     method: 'POST',
     keepalive,
-    body: { score, name, deviceId: await getDeviceId() }
+    body: { score, name, ticket, deviceId: await getDeviceId() }
   });
 }
 

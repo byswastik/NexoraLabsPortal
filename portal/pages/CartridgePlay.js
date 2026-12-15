@@ -36,7 +36,7 @@ import {
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
-import { getGame, getGameHtml, countPlay, likeGame, reportGame, submitScore, toolLabel } from '../creator/gamesApi.js';
+import { getGame, getGameHtml, countPlay, likeGame, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
 import { mountSponsorSlot } from '../components/SponsorSlot.js';
@@ -827,9 +827,22 @@ export class CartridgePlayView {
 
     const runBestEl = () => document.getElementById('creator-run-best');
     const challengeBtn = document.getElementById('creator-challenge-btn');
+    // The server only takes a score with a ticket it signed when this run started.
+    let ticket = null;
+    let ticketAt = 0;
+    const freshTicket = async () => {
+      if (ticket && Date.now() - ticketAt < 5 * 60 * 60 * 1000) return ticket;
+      const res = await startRun(game.id).catch(() => null);
+      if (res?.ok && typeof res.ticket === 'string') {
+        ticket = res.ticket;
+        ticketAt = Date.now();
+      }
+      return ticket;
+    };
+    freshTicket();
     this.scoreTracker = new ScoreTracker({
       gameId: game.id,
-      submit: (score, opts) => submitScore(game.id, { score, name: getPlayerName() }, opts),
+      submit: async (score, opts) => submitScore(game.id, { score, name: getPlayerName(), ticket: await freshTicket() }, opts),
       onRunBest: (score) => {
         const el = runBestEl();
         if (el) el.textContent = formatScore(score);
