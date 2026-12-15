@@ -96,7 +96,7 @@ const MUTATION_SPECS = [
 
 function createIsolatedWorkspace() {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nexora-mut-'));
-  const copyDirs = ['portal', 'games', 'scripts', 'tests', 'public', 'docs'];
+  const copyDirs = ['portal', 'shared', 'games', 'scripts', 'tests', 'public', 'docs'];
   const copyFiles = ['package.json', 'index.html', 'offline.html', 'site.config.js', 'sw.js', 'vite.config.js'];
 
   for (const d of copyDirs) {
