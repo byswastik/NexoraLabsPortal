@@ -17,7 +17,8 @@
     "test:mutation": "node scripts/test-mutation-integrity.js",
     "test:strict": "npm run test && npm run test:mutation && npm run test:browser",
     "test:release": "npm test && npm run test:mutation && npm run test:browser && node scripts/visual-browser-audit.js",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:playthrough": "node scripts/playthrough-audit.js"
   },
   "keywords": [
     "gaming",

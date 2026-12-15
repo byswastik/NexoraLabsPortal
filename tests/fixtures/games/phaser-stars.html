@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Star Catcher</title>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+<style>html,body{margin:0;background:#111}</style></head><body>
+<script>
+// A typical AI-made Phaser game that loads Phaser from a CDN.
+new Phaser.Game({type:Phaser.AUTO,width:640,height:400,backgroundColor:'#1d1240',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+ scene:{create(){this.score=0;this.txt=this.add.text(16,16,'Stars 0',{fontSize:'24px',color:'#ffe08a'});
+  this.p=this.add.rectangle(320,370,80,16,0x8be9fd);this.input.on('pointermove',q=>this.p.x=q.x);
+  this.time.addEvent({delay:600,loop:true,callback:()=>{const s=this.add.star(Phaser.Math.Between(20,620),0,5,6,12,0xffd166);s.v=2+Math.random()*3;(this.stars=this.stars||[]).push(s)}})},
+ update(){for(const s of this.stars||[]){if(!s.active)continue;s.y+=s.v;if(Math.abs(s.x-this.p.x)<44&&Math.abs(s.y-370)<14){s.destroy();this.score++;this.txt.setText('Stars '+this.score)}else if(s.y>420)s.destroy()}}}});
+</script></body></html>

@@ -73,6 +73,47 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Plays the whole site the way a person would, against the real edge API (wrangler pages dev
+  # with a local D1 database): paste and upload real AI games, publish, play, score, like, share,
+  # report, edit, delete, gallery, creator page, search, phone sizes. Screenshots are uploaded.
+  playthrough:
+    name: Real playthrough (real API, desktop and phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Play the site
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/playthrough-audit.js
+
+      - name: Upload Playthrough Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playthrough-screenshots
+          path: playthrough-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Frame-rate gates need a real GPU. GitHub's hosted runners have none, so this
   # job is expected to fail there. It is kept (not skipped) so the gates still
   # run on any machine with a GPU, and so their results stay visible.
