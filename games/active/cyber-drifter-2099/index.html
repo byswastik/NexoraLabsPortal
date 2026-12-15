@@ -41,7 +41,9 @@
     align-items: start; gap: 10px;
     transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
   }
-  body.on-title .hud, body.on-title .nitro-gauge { opacity: 0; transform: translateY(-14px); }
+  body.on-title .hud { opacity: 0; transform: translateY(-14px); }
+  /* Keep the gauge's own centring while it is hidden on the title screen. */
+  body.on-title .nitro-gauge { opacity: 0; transform: translate(-50%, -14px); }
   .hud-panel {
     background: rgba(29, 11, 26, 0.66);
     border: 1px solid rgba(255, 209, 102, 0.24); border-radius: 14px;
@@ -326,6 +328,7 @@
     .hud-time { justify-self: end; padding: 4px 12px 6px; }
     .hud-drift { min-width: 0; padding: 4px 10px 6px; }
     .hud-num { font-size: 22px; }
+    .nitro-track { width: min(200px, 40vw); }
     .best-num { font-size: 18px; }
     .pos-num { font-size: 36px; }
     .title-screen {
