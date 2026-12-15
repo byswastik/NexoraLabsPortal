@@ -12,6 +12,8 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { announcer } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
+import { listGames } from '../creator/gamesApi.js';
+import { renderCreatorGrid } from '../creator/creatorCards.js';
 
 export class SearchView {
   constructor(params = {}, router) {
@@ -68,6 +70,11 @@ export class SearchView {
         <div class="game-grid">
           ${cardsMarkup}
         </div>
+
+        <section class="search-creator-results hidden" id="search-creator-results" aria-live="polite">
+          <h2 class="section-title"><span>Games people made with AI</span></h2>
+          <div id="search-creator-grid"></div>
+        </section>
       </div>
     `;
   }
@@ -79,6 +86,7 @@ export class SearchView {
     }
 
     initGameCards(document.querySelector('.game-grid'));
+    this._loadCreatorResults();
 
     const searchTitle = this.query ? `Search: "${this.query}" | ${SITE_CONFIG.name}` : `Search Free Games Online | ${SITE_CONFIG.name}`;
     const searchDesc = this.query 
@@ -99,7 +107,31 @@ export class SearchView {
     }
   }
 
+  /** Asks the gallery for approved creator games whose name or maker matches the query. */
+  async _loadCreatorResults() {
+    const token = (this._creatorToken = (this._creatorToken || 0) + 1);
+    const section = document.getElementById('search-creator-results');
+    const grid = document.getElementById('search-creator-grid');
+    if (!section || !grid) return;
+    if (this.query.length < 2) {
+      section.classList.add('hidden');
+      return;
+    }
+    const res = await listGames({ sort: 'popular', q: this.query });
+    if (token !== this._creatorToken) return;
+    const games = res.ok && Array.isArray(res.games) ? res.games : [];
+    if (games.length === 0) {
+      section.classList.add('hidden');
+      grid.innerHTML = '';
+      return;
+    }
+    grid.innerHTML = renderCreatorGrid(games);
+    section.classList.remove('hidden');
+  }
+
   unmount() {
+    this._creatorToken = (this._creatorToken || 0) + 1;
+    clearTimeout(this._creatorSearchTimer);
     if (typeof document !== 'undefined') {
       const robotsMeta = document.querySelector('meta[name="robots"]');
       if (robotsMeta) {
@@ -146,6 +178,8 @@ export class SearchView {
       // Re-attach stagger + tilt animations for newly rendered cards
       initGameCards(grid);
     }
+    clearTimeout(this._creatorSearchTimer);
+    this._creatorSearchTimer = setTimeout(() => this._loadCreatorResults(), 250);
 
     announcer.announce(
       this.query

@@ -1,7 +1,7 @@
 /**
  * Cloudflare Pages Function: `/api/games/*` — creator games.
  *
- *  GET    /api/games?sort=new|popular&tool=&page=   public gallery (approved games only)
+ *  GET    /api/games?sort=new|popular&tool=&page=&q=   public gallery (approved games only; q searches names and makers)
  *  POST   /api/games                                publish a game (creator key required)
  *  POST   /api/games/mine                           list the caller's own games (creator key)
  *  GET    /api/games/:id                            game details
@@ -47,6 +47,7 @@ import {
   GAME_TOOLS,
   MAX_GAME_HTML_BYTES,
   MAX_GAME_REQUEST_BYTES,
+  parseCoverDataUrl,
   MAX_GAME_SCORE,
   MAX_GAMES_PER_CREATOR,
   MAX_GAMES_TOTAL,
@@ -193,6 +194,25 @@ async function prepareGameFile(parsed) {
   return { ok: true, html: check.html, byteSize: utf8.byteLength, stored, buildHash };
 }
 
+/** Saves a cover from the request if it is a real small picture; returns true when one was saved. */
+async function saveCoverIfValid(db, id, rawCover, now) {
+  const cover = parseCoverDataUrl(rawCover);
+  if (!cover) return false;
+  try {
+    await db
+      .prepare(
+        'INSERT INTO game_covers (game_id, mime, bytes, updated_at) VALUES (?, ?, ?, ?) ' +
+        'ON CONFLICT(game_id) DO UPDATE SET mime = excluded.mime, bytes = excluded.bytes, updated_at = excluded.updated_at'
+      )
+      .bind(id, cover.mime, cover.bytes, now)
+      .run();
+    await db.prepare('UPDATE games SET cover_version = cover_version + 1 WHERE id = ?').bind(id).run();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function prefixMagic(raw) {
   const out = new Uint8Array(raw.byteLength + 4);
   out.set([0x4e, 0x58, 0x5a, 0x31], 0);
@@ -243,9 +263,18 @@ async function handleGallery(context) {
   const toolRaw = (url.searchParams.get('tool') || '').toLowerCase();
   const tool = GAME_TOOLS.includes(toolRaw) ? toolRaw : '';
   const page = Math.min(MAX_PAGE, Math.max(0, Math.floor(Number(url.searchParams.get('page')) || 0)));
+  // A search word: letters, digits and spaces only, so LIKE wildcards and odd input never reach SQL.
+  const q = String(url.searchParams.get('q') || '')
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N} ]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 48);
   const cacheKey = `${url.origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}${page ? `&page=${page}` : ''}`;
 
-  const cached = await matchEdgeCache(env, cacheKey);
+  // Searches are not edge cached: the key space is unbounded. They are cheap indexed reads
+  // over approved games only, and each is capped at one page.
+  const cached = q ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
     const h = new Headers(cached.headers);
     h.set('X-Cache', 'HIT');
@@ -253,8 +282,18 @@ async function handleGallery(context) {
   }
 
   const order = sort === 'popular' ? 'plays DESC, likes DESC, listed_at DESC' : 'listed_at DESC';
-  const where = tool ? "visibility = 'listed' AND status = 'active' AND tool = ?" : "visibility = 'listed' AND status = 'active'";
-  const binds = tool ? [tool, PAGE_SIZE + 1, page * PAGE_SIZE] : [PAGE_SIZE + 1, page * PAGE_SIZE];
+  const clauses = ["visibility = 'listed'", "status = 'active'"];
+  const filterBinds = [];
+  if (tool) {
+    clauses.push('tool = ?');
+    filterBinds.push(tool);
+  }
+  if (q) {
+    clauses.push('(title LIKE ? OR author LIKE ?)');
+    filterBinds.push(`%${q}%`, `%${q}%`);
+  }
+  const where = clauses.join(' AND ');
+  const binds = [...filterBinds, PAGE_SIZE + 1, page * PAGE_SIZE];
   let rows = [];
   try {
     const res = await db
@@ -270,10 +309,12 @@ async function handleGallery(context) {
     ok: true,
     sort,
     tool: tool || null,
+    q: q || null,
     page,
     hasMore: rows.length > PAGE_SIZE,
     games: rows.slice(0, PAGE_SIZE).map(publicGame)
   };
+  if (q) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
   const cacheControl = `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cacheControl }));
   return jsonResponse(body, 200, { 'Cache-Control': cacheControl, 'X-Cache': 'MISS' });
@@ -348,6 +389,7 @@ async function handlePublish(context) {
     }
   }
   if (!id) return jsonResponse({ error: 'Unable to save the game. Please try again.' }, 503);
+  await saveCoverIfValid(db, id, parsed.cover, now);
 
   if (visibility === 'listed') {
     await purgeEdgeCacheUrls(env, galleryCacheUrls(new URL(req.url).origin));
@@ -433,6 +475,35 @@ async function handlePayload(context, id) {
   return res;
 }
 
+async function handleCover(context, id) {
+  const { request: req, env } = context;
+  const { db, error } = dbOrError(env);
+  if (error) return error;
+  const url = new URL(req.url);
+  const cacheKey = `${url.origin}/api/games/${encodeURIComponent(id)}/cover?v=${encodeURIComponent(url.searchParams.get('v') || '')}`;
+  const cached = await matchEdgeCache(env, cacheKey);
+  if (cached) return cached;
+  const row = await db
+    .prepare('SELECT c.mime, c.bytes, g.status, g.cover_version FROM game_covers c JOIN games g ON g.id = c.game_id WHERE c.game_id = ?')
+    .bind(id)
+    .first();
+  if (!row || row.status !== 'active') return jsonResponse({ error: 'No cover.' }, 404);
+  const versioned = url.searchParams.get('v') === String(row.cover_version);
+  const res = new Response(toUint8(row.bytes), {
+    status: 200,
+    headers: {
+      'Content-Type': ['image/webp', 'image/jpeg', 'image/png'].includes(row.mime) ? row.mime : 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': versioned
+        ? `public, max-age=${GAME_PAYLOAD_CACHE_SECONDS}, s-maxage=${GAME_PAYLOAD_CACHE_SECONDS}, immutable`
+        : 'public, max-age=300'
+    }
+  });
+  if (versioned) await putEdgeCache(context, cacheKey, res.clone());
+  return res;
+}
+
 async function handleUpdate(context, id) {
   const { request: req, env } = context;
   const guard = guardMutation(req, env);
@@ -481,6 +552,7 @@ async function handleUpdate(context, id) {
   } catch (_) {
     return jsonResponse({ error: 'Unable to save the game.' }, 503);
   }
+  await saveCoverIfValid(db, id, parsed.cover, now);
 
   await purgeGame(env, new URL(req.url).origin, id, { gallery: true });
   const fresh = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
@@ -718,6 +790,7 @@ export async function onRequest(context) {
     if (parts.length === 2) {
       const action = parts[1];
       if (action === 'payload' && method === 'GET') return await handlePayload(context, id);
+      if (action === 'cover' && method === 'GET') return await handleCover(context, id);
       if (action === 'board' && method === 'GET') return await handleBoard(context, id);
       if (method === 'POST') {
         if (action === 'play') return await handlePlay(context, id);

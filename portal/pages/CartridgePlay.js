@@ -98,6 +98,8 @@ export class CartridgePlayView {
     this._onGamepadConnected = null;
     this._onGamepadDisconnected = null;
     this._thumbTimer = null;
+    this._thumbTimerLate = null;
+    this._latestCover = '';
     this._lastPadState = {};
     // Set when the page shows a published creator game (`/g/:id`).
     this.creatorGame = null;
@@ -487,14 +489,23 @@ export class CartridgePlayView {
         if (this.isMuted) {
           postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
         }
-        if (this.isSavedLocally && this.cartridge?.id && !this.cartridge.thumbnail) {
-          clearTimeout(this._thumbTimer);
-          this._thumbTimer = setTimeout(() => {
-            postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
-          }, 900);
+        // Take a picture a moment in, once the game has drawn something, and again a few
+        // seconds later when play is under way. The latest one becomes the cover on publish.
+        clearTimeout(this._thumbTimer);
+        clearTimeout(this._thumbTimerLate);
+        this._thumbTimer = setTimeout(() => {
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
+        }, 900);
+        this._thumbTimerLate = setTimeout(() => {
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
+        }, 4500);
+      } else if (data.type === 'NEXORA_CARTRIDGE_THUMB' && typeof data.payload?.dataUrl === 'string') {
+        const dataUrl = data.payload.dataUrl;
+        if (!/^data:image\/(?:webp|jpeg|png);base64,/.test(dataUrl) || dataUrl.length > 140000) return;
+        this._latestCover = dataUrl;
+        if (this.isSavedLocally && this.cartridge?.id) {
+          updateCartridgeThumbnail(this.cartridge.id, dataUrl).catch(() => {});
         }
-      } else if (data.type === 'NEXORA_CARTRIDGE_THUMB' && data.payload?.dataUrl && this.isSavedLocally && this.cartridge?.id) {
-        updateCartridgeThumbnail(this.cartridge.id, data.payload.dataUrl).catch(() => {});
       }
     };
     window.addEventListener('message', this._messageHandler);
@@ -792,7 +803,7 @@ export class CartridgePlayView {
     if (editBtn) {
       editBtn.addEventListener('click', async () => {
         const { GameDetailsSheet } = await import('../creator/GameDetailsSheet.js');
-        const result = await new GameDetailsSheet().open({ mode: 'edit', game });
+        const result = await new GameDetailsSheet().open({ mode: 'edit', game, cover: this._latestCover || '' });
         if (!result) return;
         if (result.action === 'deleted') {
           showToast('Game deleted');
@@ -862,7 +873,8 @@ export class CartridgePlayView {
       const result = await new GameDetailsSheet().open({
         mode: 'publish',
         html: this.cartridge.html,
-        title: this.cartridge.title
+        title: this.cartridge.title,
+        cover: this._latestCover || ''
       });
       if (!result || result.action !== 'published' || !result.game) return;
       const link = `${window.location.origin}/g/${encodeURIComponent(result.game.id)}`;
@@ -893,6 +905,7 @@ export class CartridgePlayView {
       this._onVisibility = null;
     }
     clearTimeout(this._thumbTimer);
+    clearTimeout(this._thumbTimerLate);
     if (Array.isArray(this._blobImportUrls)) {
       this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
       this._blobImportUrls = [];

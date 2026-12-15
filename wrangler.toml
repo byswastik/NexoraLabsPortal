@@ -18,7 +18,7 @@ AUTO_APPROVE_LISTINGS = "true"
 #   1. Create D1 database:
 #        npx wrangler d1 create nexoraplay-db
 #   2. Replace the placeholder database_id below with the real D1 UUID
-#   3. Apply all SQL migrations (0001..0005) remotely (use `-- DOWN` SQL comments to roll back):
+#   3. Apply all SQL migrations (0001..0006) remotely (use `-- DOWN` SQL comments to roll back):
 #        npx wrangler d1 migrations apply nexoraplay-db --remote
 #   4. Configure the fail-closed edge secrets (endpoints return HTTP 503 if unset in prod):
 #        npx wrangler pages secret put RUN_HMAC_SECRET --project-name nexoraplay

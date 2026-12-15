@@ -123,10 +123,11 @@ const enc = encodeURIComponent;
 
 /* ---------------------------------------------------------------- reading */
 
-export function listGames({ sort = 'new', tool = '', page = 1 } = {}) {
+export function listGames({ sort = 'new', tool = '', page = 1, q: search = '' } = {}) {
   const q = new URLSearchParams();
   q.set('sort', sort === 'popular' ? 'popular' : 'new');
   if (tool) q.set('tool', tool);
+  if (search) q.set('q', String(search).slice(0, 48));
   if (page > 1) q.set('page', String(page));
   return request(`/api/games?${q.toString()}`);
 }
@@ -157,7 +158,7 @@ export function getCreator(creatorId) {
 
 /* ---------------------------------------------------------------- creator actions */
 
-export async function publishGame({ html, title, author, tool, description, hasScores, requestListing }) {
+export async function publishGame({ html, title, author, tool, description, hasScores, requestListing, cover }) {
   const { payload } = await compressHtml(html);
   const res = await request('/api/games', {
     method: 'POST',
@@ -169,7 +170,8 @@ export async function publishGame({ html, title, author, tool, description, hasS
       tool,
       description,
       hasScores: Boolean(hasScores),
-      requestListing: Boolean(requestListing)
+      requestListing: Boolean(requestListing),
+      ...(typeof cover === 'string' && cover ? { cover } : {})
     }
   });
   if (res.ok && res.creatorId) rememberCreatorId(res.creatorId);
@@ -183,6 +185,7 @@ export async function updateGame(id, changes = {}) {
   for (const field of ['title', 'author', 'tool', 'description', 'hasScores', 'requestListing']) {
     if (changes[field] !== undefined) body[field] = changes[field];
   }
+  if (typeof changes.cover === 'string' && changes.cover) body.cover = changes.cover;
   if (typeof changes.html === 'string') body.payload = (await compressHtml(changes.html)).payload;
   return request(`/api/games/${enc(id)}`, { method: 'PUT', body });
 }

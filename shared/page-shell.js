@@ -47,30 +47,65 @@ export async function notFoundShell(context, message = 'This page could not be f
 }
 
 /** Replaces head meta in the shell HTML. Works without HTMLRewriter (tests, local preview). */
-export function applyMeta(html, { title, description, url, robots }) {
+export function applyMeta(html, { title, description, url, robots, image, jsonLd, prerender, ogType }) {
   const t = escapeHtmlAttr(title);
   const d = escapeHtmlAttr(description);
   const u = escapeHtmlAttr(url);
   const r = escapeHtmlAttr(robots);
   let out = html
-    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${t}</title>`)
-    .replace(/<meta\s+name="description"\s+content="[^"]*"/i, `<meta name="description" content="${d}"`)
-    .replace(/<meta\s+property="og:title"\s+content="[^"]*"/i, `<meta property="og:title" content="${t}"`)
-    .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"/i, `<meta name="twitter:title" content="${t}"`)
-    .replace(/<meta\s+property="og:description"\s+content="[^"]*"/i, `<meta property="og:description" content="${d}"`)
-    .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"/i, `<meta name="twitter:description" content="${d}"`)
-    .replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, `<meta property="og:url" content="${u}"`)
-    .replace(/<meta\s+name="twitter:url"\s+content="[^"]*"/i, `<meta name="twitter:url" content="${u}"`)
-    .replace(/<link\s+rel="canonical"\s+href="[^"]*"/i, `<link rel="canonical" href="${u}"`);
+    .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${t}</title>`)
+    .replace(/<meta\s+name="description"\s+content="[^"]*"/i, () => `<meta name="description" content="${d}"`)
+    .replace(/<meta\s+property="og:title"\s+content="[^"]*"/i, () => `<meta property="og:title" content="${t}"`)
+    .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"/i, () => `<meta name="twitter:title" content="${t}"`)
+    .replace(/<meta\s+property="og:description"\s+content="[^"]*"/i, () => `<meta property="og:description" content="${d}"`)
+    .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"/i, () => `<meta name="twitter:description" content="${d}"`)
+    .replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, () => `<meta property="og:url" content="${u}"`)
+    .replace(/<meta\s+name="twitter:url"\s+content="[^"]*"/i, () => `<meta name="twitter:url" content="${u}"`)
+    .replace(/<link\s+rel="canonical"\s+href="[^"]*"/i, () => `<link rel="canonical" href="${u}"`);
+  if (image) {
+    const img = escapeHtmlAttr(image);
+    out = out
+      .replace(/<meta\s+property="og:image"\s+content="[^"]*"/i, () => `<meta property="og:image" content="${img}"`)
+      .replace(/<meta\s+name="twitter:image"\s+content="[^"]*"/i, () => `<meta name="twitter:image" content="${img}"`);
+  }
+  if (ogType) {
+    out = out.replace(/<meta\s+property="og:type"\s+content="[^"]*"/i, () => `<meta property="og:type" content="${escapeHtmlAttr(ogType)}"`);
+  }
+  if (jsonLd) {
+    // JSON in a script tag: escape "<" so no value can close the tag early.
+    const json = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+    out = out.replace(
+      /<script type="application\/ld\+json" id="seo-schema-dynamic"><\/script>/i,
+      () => `<script type="application/ld+json" id="seo-schema-dynamic">${json}</script>`
+    );
+  }
+  // Real text for crawlers and link checkers that do not run scripts. The app replaces it with
+  // the full page as soon as it starts. The built shell is the prerendered home page, so its
+  // home content is always swapped out here: a game or maker page must never carry the home
+  // page's headings and game list (duplicate content), even when it has no text of its own.
+  const body = prerender || '';
+  if (/<div id="app-viewport-mount"[^>]*>[\s\S]*?<\/div>\s*<div id="portal-footer-mount"/i.test(out)) {
+    out = out.replace(
+      /(<div id="app-viewport-mount"[^>]*>)[\s\S]*?(<\/div>\s*<div id="portal-footer-mount")/i,
+      (_, open, close) => `${open}<div class="page-container shell-prerender">${body}</div>${close}`
+    );
+  } else if (body) {
+    out = out.replace(
+      /<main class="shell-content-skeleton">[\s\S]*?<\/main>/i,
+      () => `<main class="shell-content-skeleton shell-prerender">${body}</main>`
+    );
+  }
+  // The home page's nav marks Home as the current page; on any other page it is not.
+  out = out.replace(/(class="header-nav-pill active") aria-current="page"/, () => 'class="header-nav-pill"');
   if (/<meta\s+name="robots"\s+content="[^"]*"/i.test(out)) {
-    out = out.replace(/<meta\s+name="robots"\s+content="[^"]*"/i, `<meta name="robots" content="${r}"`);
+    out = out.replace(/<meta\s+name="robots"\s+content="[^"]*"/i, () => `<meta name="robots" content="${r}"`);
   } else {
-    out = out.replace(/<\/head>/i, `  <meta name="robots" content="${r}">\n</head>`);
+    out = out.replace(/<\/head>/i, () => `  <meta name="robots" content="${r}">\n</head>`);
   }
   return out;
 }
 
-export async function serveShell(context, { cacheKey, cacheControl, title, description, robots }) {
+export async function serveShell(context, { cacheKey, cacheControl, title, description, robots, image, jsonLd, prerender, ogType }) {
   const reqUrl = new URL(context.request.url);
   const env = context?.env || {};
   const cached = await matchEdgeCache(env, cacheKey);
@@ -89,7 +124,11 @@ export async function serveShell(context, { cacheKey, cacheControl, title, descr
     title,
     description,
     url: `${reqUrl.origin}${reqUrl.pathname}`,
-    robots
+    robots,
+    image: image || `${reqUrl.origin}/assets/logos/og-image.png`,
+    jsonLd,
+    prerender,
+    ogType
   });
   const res = new Response(html, { status: 200, headers: headersFor(cacheControl, robots) });
   await putEdgeCache(context, cacheKey, res);

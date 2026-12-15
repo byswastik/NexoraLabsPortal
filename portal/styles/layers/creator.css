@@ -286,13 +286,44 @@
     background-image: repeating-radial-gradient(circle at 80% 120%, transparent 0 12px, var(--cover-line) 12px 14px);
   }
 
-  .ugc-cover-initial {
+  .ugc-cover--picture {
+    background-color: var(--bg-surface-alt);
+    background-image: none;
+    overflow: hidden;
+  }
+
+  .ugc-cover-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 280ms ease;
+  }
+
+  .ugc-card-link:hover .ugc-cover-img {
+    transform: scale(1.04);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ugc-cover-img { transition: none; }
+    .ugc-card-link:hover .ugc-cover-img { transform: none; }
+  }
+
+  .ugc-cover-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    max-width: 86%;
+    text-align: center;
     font-family: var(--font-display);
     word-spacing: 0.08em;
-    font-size: 3rem;
+    font-size: clamp(1.25rem, 2.2vw, 1.7rem);
     font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.04em;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   .ugc-cover-tool,
@@ -404,6 +435,24 @@
   }
 
   /* ── Publish / edit sheet ────────────────────────────────────────────── */
+  .creator-sheet-cover {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-medium);
+  }
+
+  .creator-sheet-cover img {
+    width: 120px;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    border: var(--border-subtle);
+  }
+
   .creator-sheet {
     width: min(96vw, 560px);
     max-height: calc(100dvh - 36px);

@@ -73,4 +73,5 @@ HANDOFF.md
 *.dump
 playthrough-results/
 .wrangler-playthrough/
+.wrangler-pt/
 .wrangler/

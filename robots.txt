@@ -9,6 +9,9 @@ Disallow: /favorites
 Disallow: /c/
 Disallow: /cartridge/
 Disallow: /_archive/
+Disallow: /me
+Disallow: /admin
 
-# Sitemap index
+# Sitemap index (the second one is built live from the gallery: AI games, makers, tool pages)
 Sitemap: https://nexoraplay.pages.dev/sitemap.xml
+Sitemap: https://nexoraplay.pages.dev/sitemap-games.xml

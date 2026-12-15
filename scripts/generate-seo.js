@@ -153,9 +153,12 @@ Disallow: /favorites
 Disallow: /c/
 Disallow: /cartridge/
 Disallow: /_archive/
+Disallow: /me
+Disallow: /admin
 
-# Sitemap index
+# Sitemap index (the second one is built live from the gallery: AI games, makers, tool pages)
 Sitemap: ${domain}/sitemap.xml
+Sitemap: ${domain}/sitemap-games.xml
 `;
 
   fs.writeFileSync(path.join(rootDir, 'robots.txt'), content, 'utf8');

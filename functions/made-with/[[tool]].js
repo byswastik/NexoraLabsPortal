@@ -1,0 +1,100 @@
+/**
+ * Cloudflare Pages Function: `/made-with/:tool` — landing page for games made with one AI tool
+ * ("games made with Claude", "ChatGPT games", ...). These are the searches people actually type,
+ * so each page carries its own title, description, CollectionPage structured data and a plain-HTML
+ * list of the most played approved games for crawlers that do not run scripts. The SPA view at the
+ * same address shows the same heading and words.
+ */
+
+import { GALLERY_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
+import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { TOOL_PAGES, toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
+
+const LIST_SIZE = 30;
+
+export async function onRequestGet(context) {
+  const raw = context?.params?.tool;
+  const id = (Array.isArray(raw) ? (raw.length === 1 ? String(raw[0]) : '') : String(raw || '')).toLowerCase();
+  if (!toolPage(id)) return notFoundShell(context, 'There is no page for that tool.');
+  return serveGalleryPage(context, id);
+}
+
+const ALL_TOOLS_PAGE = Object.freeze({
+  name: 'AI',
+  intro: 'Every game here was made by someone with Claude, ChatGPT, Gemini, Cursor or another AI tool. Play any of them free in your browser, with no download and no account.'
+});
+
+/**
+ * Serves the gallery shell with its own words and a plain-HTML list of the most played approved
+ * games: for one tool (`/made-with/:tool`) or for every tool (`/explore`, when `id` is empty).
+ */
+export async function serveGalleryPage(context, id) {
+  const page = id ? toolPage(id) : ALL_TOOLS_PAGE;
+  const origin = new URL(context.request.url).origin;
+  const pageUrl = id ? `${origin}/made-with/${id}` : `${origin}/explore`;
+  let games = [];
+  const db = context?.env?.DB;
+  if (db) {
+    try {
+      const res = await db
+        .prepare(`SELECT id, title, author, plays, cover_version FROM games WHERE visibility = 'listed' AND status = 'active'${id ? ' AND tool = ?' : ''} ORDER BY plays DESC, listed_at DESC LIMIT ?`)
+        .bind(...(id ? [id, LIST_SIZE] : [LIST_SIZE]))
+        .all();
+      games = res?.results || [];
+    } catch (_) {
+      games = [];
+    }
+  }
+
+  const heading = id ? toolPageHeading(id) : 'Games people made with AI';
+  const description = games.length
+    ? `${page.intro} ${games.length >= LIST_SIZE ? `${LIST_SIZE}+` : games.length} game${games.length === 1 ? '' : 's'} so far.`
+    : page.intro;
+  const firstCover = games.map(coverUrlFor).find(Boolean);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: heading,
+    url: pageUrl,
+    description: page.intro,
+    isPartOf: { '@type': 'WebSite', name: 'NexoraPlay', url: origin },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: games.length,
+      itemListElement: games.map((g, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${origin}/g/${g.id}`,
+        name: g.title
+      }))
+    }
+  };
+
+  const e = escapeHtmlAttr;
+  const others = Object.keys(TOOL_PAGES).filter(t => t !== id);
+  const othersHeading = id ? 'Games made with other AI tools' : 'Games by AI tool';
+  const prerender = `
+    <article class="prerender-page">
+      <h1>${e(heading)}</h1>
+      <p>${e(page.intro)}</p>
+      ${games.length
+        ? `<ol>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)} · ${Number(g.plays) || 0} plays</li>`).join('')}</ol>`
+        : `<p>No games ${id ? `from ${e(page.name)} ` : ''}in the gallery yet. <a href="/">Add yours</a>.</p>`}
+      <h2>${e(othersHeading)}</h2>
+      <ul>${others.map(t => `<li><a href="/made-with/${e(t)}">${e(toolPageHeading(t))}</a></li>`).join('')}</ul>
+      ${id ? '<p><a href="/explore">Browse every AI game</a></p>' : ''}
+    </article>`;
+
+  return serveShell(context, {
+    cacheKey: pageUrl,
+    cacheControl: `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`,
+    title: id ? toolPageTitle(id) : 'Games made with AI: play free browser games by creators | NexoraPlay',
+    description,
+    robots: games.length || !id ? 'index, follow, max-image-preview:large' : 'noindex, follow',
+    image: firstCover ? `${origin}${firstCover}` : undefined,
+    ogType: 'website',
+    jsonLd,
+    prerender
+  });
+}

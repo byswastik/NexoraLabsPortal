@@ -17,7 +17,9 @@ export const MAX_GAME_HTML_BYTES = 512 * 1024;
 /** Raw (uncompressed) HTML the server will compress itself. Bigger games must be sent compressed. */
 export const MAX_SERVER_COMPRESS_BYTES = 128 * 1024;
 /** JSON request ceiling: base64url of a compressed game plus metadata. */
-export const MAX_GAME_REQUEST_BYTES = Math.ceil((MAX_GAME_HTML_BYTES * 4) / 3) + 8 * 1024;
+/** Largest cover picture, after base64 decoding. The browser sends a 480 px wide frame. */
+export const MAX_COVER_BYTES = 96 * 1024;
+export const MAX_GAME_REQUEST_BYTES = Math.ceil((MAX_GAME_HTML_BYTES * 4) / 3) + Math.ceil((MAX_COVER_BYTES * 4) / 3) + 8 * 1024;
 
 export const GAME_ID_LENGTH = 10;
 export const CREATOR_ID_LENGTH = 12;
@@ -186,6 +188,37 @@ export function toUint8(payload) {
 }
 
 /** Public JSON shape of a game row. Never includes the payload or the key hash. */
+/**
+ * Reads a `data:image/...;base64,...` cover from a request. Returns { mime, bytes } only when the
+ * bytes really are a WebP, JPEG or PNG (checked by their first bytes, not the label) and small
+ * enough; anything else returns null so a bad cover never blocks publishing.
+ */
+export function parseCoverDataUrl(raw) {
+  if (typeof raw !== 'string' || raw.length > Math.ceil((MAX_COVER_BYTES * 4) / 3) + 40) return null;
+  const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(raw);
+  if (!m) return null;
+  let bytes;
+  try {
+    bytes = base64UrlToBytes(m[2].replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+  } catch (_) {
+    return null;
+  }
+  if (!bytes || bytes.byteLength < 64 || bytes.byteLength > MAX_COVER_BYTES) return null;
+  const b = bytes;
+  const isWebp = b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+    b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+  const isJpeg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  const isPng = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  const mime = isWebp ? 'image/webp' : isJpeg ? 'image/jpeg' : isPng ? 'image/png' : '';
+  if (!mime) return null;
+  return { mime, bytes };
+}
+
+export function coverUrlFor(row) {
+  const v = Number(row?.cover_version) || 0;
+  return v > 0 ? `/api/games/${encodeURIComponent(row.id)}/cover?v=${v}` : null;
+}
+
 export function publicGame(row) {
   if (!row) return null;
   return {
@@ -205,12 +238,13 @@ export function publicGame(row) {
     createdAt: Number(row.created_at) || 0,
     updatedAt: Number(row.updated_at) || 0,
     listedAt: row.listed_at ? Number(row.listed_at) : null,
+    cover: coverUrlFor(row),
     url: `/g/${row.id}`
   };
 }
 
 export const PUBLIC_GAME_COLUMNS =
-  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at';
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version';
 
 export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);
