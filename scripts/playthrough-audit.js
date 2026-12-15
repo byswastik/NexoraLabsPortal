@@ -443,7 +443,6 @@ async function run() {
       await page.waitForSelector('#cartridge-edit-btn', { timeout: 10000 });
       await page.click('#cartridge-edit-btn');
       await page.waitForSelector('[data-sheet-delete]', { timeout: 6000 });
-      page.once('dialog', (d) => d.accept());
       await page.click('[data-sheet-delete]');
       await page.waitForTimeout(1500);
       await shot(page, 'after-delete');
