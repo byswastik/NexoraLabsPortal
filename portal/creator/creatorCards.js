@@ -23,6 +23,11 @@ function safeCoverUrl(cover) {
   return /^\/api\/games\/[A-Za-z0-9_-]+\/cover\?v=\d+$/.test(url) ? url : '';
 }
 
+function countLabel(n, word) {
+  const num = Number(n) || 0;
+  return `${formatCount(num)} ${word}${num === 1 ? '' : 's'}`;
+}
+
 export function renderCreatorGameCard(game, { showState = false } = {}) {
   const { hue, pattern } = coverSeed(game.id);
   const coverUrl = safeCoverUrl(game.cover);
@@ -46,7 +51,7 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
           <h3 class="ugc-card-title">${escapeHtml(game.title)}</h3>
           <div class="ugc-card-meta">
             <span class="ugc-card-author">${escapeHtml(game.author)}</span>
-            <span class="ugc-card-stats">${escapeHtml(formatCount(game.plays))} plays · ${escapeHtml(formatCount(game.likes))} likes</span>
+            <span class="ugc-card-stats">${escapeHtml(countLabel(game.plays, 'play'))} · ${escapeHtml(countLabel(game.likes, 'like'))}</span>
           </div>
           ${showState && stateLabel ? `<span class="ugc-card-state" data-state="${escapeAttribute(game.visibility)}">${escapeHtml(stateLabel)}</span>` : ''}
         </div>
