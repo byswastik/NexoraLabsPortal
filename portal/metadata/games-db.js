@@ -1009,7 +1009,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "NexoraPlay",
     "description": "Vintage Scrabble tabletop word puzzle with polished maple letter tiles and brass point values. Trace continuous paths across adjacent letter blocks to spell verified English dictionary words.",
-    "howToPlay": "Spell words by connecting adjacent maple letter tiles in Puzzle, Timed Blitz, or Endless mode! Controls: Click and drag across neighboring letters, tap adjacent tiles one-by-one (double-tap last tile or tap SUBMIT to submit), or navigate with Arrow keys + Space/Enter. Use Shuffle carefully (costs 1 Move in Puzzle mode).",
+    "howToPlay": "Spell words by linking letter tiles that touch. Drag across neighbouring letters, or tap them one by one and tap the word strip to play it. Keyboard: arrow keys to move, Space to pick a letter, Enter to play the word. Play against a move limit or a 60-second clock; Shuffle costs one move.",
     "thumbnail": "/thumbs/word-block.webp",
     "screenshots": [
       "/thumbs/word-block.webp"
