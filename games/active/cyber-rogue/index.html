@@ -370,7 +370,8 @@
     .result-num { font-size: 28px; }
     .result-box { min-width: 0; flex: 1; }
   }
-  @media (max-width: 380px) {
+  /* Phones up to 400px wide (most phones, including 390px ones) get the compact pad and HUD. */
+  @media (max-width: 400px) {
     .hud-label { font-size: 13px; }
     .hp-bar-track { display: none; }
     #mobile-dpad { width: 168px; height: 168px; }
@@ -378,7 +379,9 @@
     .dpad-up, .dpad-down { left: 56px; }
     .dpad-left, .dpad-right { top: 56px; }
     .dpad-wait { top: 56px; left: 56px; }
-    body.touch .ability-btn { width: 84px; }
+    body.touch .ability-btn, .ability-btn { width: 80px; }
+    #action-bar, body.touch #action-bar { gap: 8px; }
+    .hud-chip { padding: 5px 8px 6px; }
   }
   @media (max-height: 520px) {
     .hud-chip { min-height: 46px; padding: 4px 10px 5px; }
