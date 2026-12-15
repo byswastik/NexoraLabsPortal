@@ -6,6 +6,23 @@
 <title>Cipher Blocks</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
+  :root {
+    --ink: #2a170c;
+    --ink-soft: #7a4f2e;
+    --paper: #f8ead0;
+    --paper-2: #efd9b2;
+    --maple: #f1d6a3;
+    --maple-edge: #a8743d;
+    --walnut: #4a2814;
+    --walnut-dark: #2a1409;
+    --vermilion: #d2452b;
+    --vermilion-dark: #8e2412;
+    --mustard: #f2b632;
+    --sat: env(safe-area-inset-top, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+  }
   * {
     margin: 0; padding: 0; box-sizing: border-box;
     user-select: none; -webkit-user-select: none;
@@ -14,9 +31,9 @@
   body, html {
     width: 100%; height: 100%; overflow: hidden;
     touch-action: none;
-    background: radial-gradient(circle at 50% 35%, #3b2619 0%, #24160e 60%, #140c07 100%);
+    background: linear-gradient(180deg, #b4502c 0%, #7a2a16 60%, #4a170b 100%);
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-    color: #f7ede2;
+    color: var(--ink);
   }
   canvas {
     touch-action: none;
@@ -26,216 +43,433 @@
     width: 100%;
     height: 100%;
   }
-  #ui-container {
-    position: absolute; inset: 0; pointer-events: none;
-    display: flex; flex-direction: column; justify-content: space-between;
-    padding: 12px 18px; z-index: 10;
-  }
-  .hud-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    background: rgba(44, 28, 18, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(217, 169, 98, 0.35); border-radius: 16px;
-    padding: 10px 18px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
-    pointer-events: auto; max-width: 720px; width: 100%; margin: 0 auto;
-  }
-  .hud-stats-group {
-    display: flex; flex-direction: column; gap: 2px;
-  }
-  .hud-main-stat {
-    font-size: 14px; font-weight: 700; color: #fdf0d5; letter-spacing: 0.02em;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .hud-sub-stat {
-    font-size: 11px; font-weight: 600; color: #e6c28b; text-transform: uppercase; letter-spacing: 0.05em;
-  }
-  .gold-val { color: #f5c542; font-weight: 800; }
-  .hud-controls {
-    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
-  }
-  .wood-btn {
-    min-height: 44px; padding: 8px 16px; border-radius: 9999px; font-size: 12.5px; font-weight: 800;
-    cursor: pointer; font-family: inherit; transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .wood-btn.primary {
-    background: linear-gradient(135deg, #d99b52, #a9692d);
-    border: 1px solid rgba(255, 240, 210, 0.35); color: #fff;
-    box-shadow: 0 4px 14px rgba(169, 105, 45, 0.35);
-  }
-  .wood-btn.primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(169, 105, 45, 0.5);
-    background: linear-gradient(135deg, #e5ab63, #b87537);
-  }
-  .wood-btn.secondary {
-    background: rgba(255, 245, 230, 0.1);
-    border: 1px solid rgba(255, 225, 185, 0.28); color: #f5ede0;
-  }
-  .wood-btn.secondary:hover {
-    background: rgba(255, 245, 230, 0.18);
-  }
-  .wood-btn:active { transform: translateY(1px); }
+  button { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; cursor: pointer; border: 0; }
+  button:focus { outline: none; }
+  button:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
+  svg { display: block; }
 
-  @media (max-width: 560px), (max-height: 450px) {
-    #ui-container { padding: 8px 10px; }
-    .hud-bar {
-      padding: 8px 10px;
-      border-radius: 14px;
-      flex-wrap: wrap;
-      gap: 6px;
-      justify-content: center;
-    }
-    .hud-main-stat {
-      font-size: 12px;
-      gap: 5px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .hud-sub-stat {
-      font-size: 10px;
-      text-align: center;
-    }
-    .wood-btn {
-      min-height: 44px;
-      padding: 8px 12px;
-      font-size: 11px;
-    }
-    .hud-controls {
-      gap: 6px;
-      justify-content: center;
-    }
-    .bottom-preview-bar {
-      padding: 8px 14px;
-    }
-    .spelled-word-text {
-      font-size: 15px;
-    }
-    .word-val-badge {
-      font-size: 12px;
-    }
+  /* ── HUD (paper tickets on the workbench) ── */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: stretch; gap: 10px;
+    max-width: 680px; margin: 0 auto;
+    padding: calc(10px + var(--sat)) calc(12px + var(--sar)) 8px calc(12px + var(--sal));
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1), visibility 0s linear 0s;
   }
+  #hud > * { pointer-events: auto; }
+  .hud-btn, .tray-btn {
+    flex: 0 0 auto; width: 56px; height: 56px; border-radius: 16px;
+    display: grid; place-items: center; color: var(--ink);
+    background: linear-gradient(160deg, #fbecc9 0%, #efd19b 60%, #e0b877 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 0 rgba(150, 95, 40, 0.3), 0 5px 0 var(--maple-edge), 0 10px 18px rgba(30, 8, 0, 0.4);
+    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+  }
+  .hud-btn svg { width: 24px; height: 24px; }
+  .hud-btn:active, .tray-btn:active, .tray-btn.is-pressed {
+    transform: translateY(4px);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -2px 0 rgba(150, 95, 40, 0.3), 0 1px 0 var(--maple-edge), 0 3px 8px rgba(30, 8, 0, 0.35);
+  }
+  .hud-card {
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+    border-radius: 16px; padding: 7px 14px 8px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 0 rgba(120, 70, 30, 0.55), 0 10px 20px rgba(30, 8, 0, 0.3);
+    display: flex; flex-direction: column; justify-content: center; min-width: 0;
+  }
+  .hud-score { flex: 1 1 auto; gap: 5px; }
+  .hud-score-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .hud-col { display: flex; flex-direction: column; min-width: 0; }
+  .hud-label { font-size: 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.1; white-space: nowrap; }
+  .hud-num {
+    font-size: 30px; font-weight: 800; line-height: 1; color: var(--ink);
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+    display: inline-block; transform-origin: 30% 70%;
+  }
+  .hud-num.pop { animation: numPop 0.42s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  .hud-goal { display: flex; flex-direction: column; align-items: flex-end; text-align: right; min-width: 0; }
+  .hud-goal-val { font-size: 15px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hud-meter { height: 8px; border-radius: 99px; background: #dcc294; box-shadow: inset 0 1px 2px rgba(80, 40, 10, 0.35); overflow: hidden; }
+  .hud-meter-fill {
+    display: block; height: 100%; width: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--vermilion) 0%, #e8792f 55%, var(--mustard) 100%);
+    transform-origin: 0 50%; transform: scaleX(var(--p, 0));
+    transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+  .hud-meter.is-timed .hud-meter-fill { background: linear-gradient(90deg, #2f7fb5, #5fb0d8); transition: transform 0.95s linear; }
+  .hud-meter.is-low .hud-meter-fill { background: linear-gradient(90deg, var(--vermilion-dark), var(--vermilion)); }
+  .hud-moves { flex: 0 0 auto; min-width: 84px; align-items: center; text-align: center; }
+  .hud-moves.is-low .hud-num { color: var(--vermilion); }
+  .hud-moves.is-low { animation: lowPulse 0.9s ease-in-out infinite alternate; }
 
-  /* Bottom Word Preview Pill */
+  /* ── Bottom tray: shuffle + current word ── */
+  #tray {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: flex; align-items: stretch; gap: 10px;
+    max-width: 680px; margin: 0 auto;
+    padding: 8px calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal));
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1), visibility 0s linear 0s;
+  }
+  #tray > * { pointer-events: auto; }
+  .tray-btn { width: auto; height: 60px; padding: 0 16px; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
+  .tray-btn svg { width: 22px; height: 22px; }
+  .tray-btn[disabled] { opacity: 0.55; cursor: default; }
   .bottom-preview-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    background: rgba(40, 25, 16, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(217, 169, 98, 0.32); border-radius: 16px;
-    padding: 10px 18px; max-width: 720px; width: 100%; margin: 0 auto;
-    pointer-events: auto;
+    flex: 1 1 auto; min-width: 0; min-height: 60px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 8px 10px 8px 16px; border-radius: 16px;
+    background: linear-gradient(180deg, #3d2011 0%, #2c160a 100%);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 220, 170, 0.12), 0 1px 0 rgba(255, 220, 170, 0.18);
+    color: var(--paper);
+    transition: box-shadow 0.2s ease, background 0.2s ease, transform 0.08s ease-out;
   }
   .spelled-word-text {
-    font-size: 18px; font-weight: 800; letter-spacing: 0.12em; color: #fdf0d5;
-    min-height: 24px; display: flex; align-items: center; gap: 8px;
+    font-size: 26px; font-weight: 800; letter-spacing: 0.14em; color: var(--paper);
+    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: color 0.15s ease;
   }
+  .spelled-word-text.is-placeholder { font-size: 15px; font-weight: 600; letter-spacing: 0; color: rgba(248, 234, 208, 0.72); white-space: normal; line-height: 1.25; }
+  .spelled-word-text.is-valid { color: var(--mustard); }
+  .spelled-word-text.is-draft { color: var(--paper); }
+  .spelled-word-text.is-bad { color: #ff8a6e; animation: wordShake 0.36s ease; }
   .word-val-badge {
-    font-size: 13px; font-weight: 700; color: #f5c542; letter-spacing: normal;
+    flex: 0 0 auto; font-size: 14px; font-weight: 700; color: rgba(248, 234, 208, 0.72);
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .word-val-badge:empty { display: none; }
+  .word-val-badge.is-score {
+    font-size: 17px; font-weight: 800; color: var(--ink); background: var(--mustard);
+    padding: 9px 14px; border-radius: 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 0 #a8741a;
+  }
+  .bottom-preview-bar.can-submit {
+    cursor: pointer;
+    background: linear-gradient(180deg, #4a2814 0%, #351a0b 100%);
+    box-shadow: inset 0 0 0 2px var(--mustard), 0 0 22px rgba(242, 182, 50, 0.35);
+  }
+  .bottom-preview-bar.can-submit:active { transform: translateY(2px); }
+
+  body.state-title #hud { opacity: 0; transform: translateY(-16px); visibility: hidden; transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s; }
+  body.state-title #tray { opacity: 0; transform: translateY(16px); visibility: hidden; transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s; }
+
+  /* ── Title screen: the board stays alive behind the logo ── */
+  .title-screen {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: calc(18px + var(--sat)) calc(16px + var(--sar)) calc(18px + var(--sab)) calc(16px + var(--sal));
+    background: linear-gradient(180deg, rgba(58, 16, 6, 0.6) 0%, rgba(58, 16, 6, 0) 26%, rgba(58, 16, 6, 0) 68%, rgba(40, 10, 4, 0.7) 100%);
+    pointer-events: none;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  .title-screen.active { opacity: 1; visibility: visible; transition: opacity 0.3s ease, visibility 0s linear 0s; }
+  .title-screen.active .title-top > *, .title-screen.active .title-actions > *, .title-screen.active .title-corner > * { pointer-events: auto; }
+  .title-top { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .logo { display: flex; flex-direction: column; align-items: center; gap: 10px; --t: clamp(42px, 11.5vw, 68px); }
+  .logo-row { display: flex; gap: clamp(4px, 1.2vw, 8px); }
+  .logo-tile {
+    width: var(--t); height: var(--t); border-radius: calc(var(--t) * 0.17);
+    display: grid; place-items: center;
+    font-size: calc(var(--t) * 0.62); font-weight: 800; line-height: 1; color: var(--ink);
+    background: linear-gradient(160deg, #fdf0d2 0%, #f1d6a3 58%, #e2bb7c 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), inset 0 -3px 0 rgba(150, 95, 40, 0.3), 0 calc(var(--t) * 0.1) 0 var(--maple-edge), 0 calc(var(--t) * 0.2) calc(var(--t) * 0.28) rgba(30, 8, 0, 0.5);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+    animation: tileDrop 0.7s cubic-bezier(0.2, 1.5, 0.45, 1) both;
+    --r: 0deg;
+  }
+  .logo-row.ink .logo-tile {
+    color: #f6c453;
+    background: linear-gradient(160deg, #573219 0%, #381b0c 58%, #24110a 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 220, 170, 0.22), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 calc(var(--t) * 0.1) 0 #140803, 0 calc(var(--t) * 0.2) calc(var(--t) * 0.28) rgba(20, 4, 0, 0.55);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  }
+  .logo-tile:nth-child(1) { --r: -4deg; animation-delay: 0.05s; }
+  .logo-tile:nth-child(2) { --r: 2deg; animation-delay: 0.11s; }
+  .logo-tile:nth-child(3) { --r: -1deg; animation-delay: 0.17s; }
+  .logo-tile:nth-child(4) { --r: 3deg; animation-delay: 0.23s; }
+  .logo-tile:nth-child(5) { --r: -2deg; animation-delay: 0.29s; }
+  .logo-tile:nth-child(6) { --r: 2.5deg; animation-delay: 0.35s; }
+  .logo-row.ink .logo-tile:nth-child(1) { --r: 3deg; animation-delay: 0.42s; }
+  .logo-row.ink .logo-tile:nth-child(2) { --r: -2deg; animation-delay: 0.48s; }
+  .logo-row.ink .logo-tile:nth-child(3) { --r: 1deg; animation-delay: 0.54s; }
+  .logo-row.ink .logo-tile:nth-child(4) { --r: -3deg; animation-delay: 0.6s; }
+  .logo-row.ink .logo-tile:nth-child(5) { --r: 2deg; animation-delay: 0.66s; }
+  .logo-row.ink .logo-tile:nth-child(6) { --r: -1.5deg; animation-delay: 0.72s; }
+  .tagline { font-size: 17px; font-weight: 600; color: #fbe9cf; text-shadow: 0 2px 8px rgba(40, 10, 0, 0.7); max-width: 22em; line-height: 1.35; }
+  .title-actions { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .title-sub { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .title-best { font-size: 15px; font-weight: 700; color: #fbe9cf; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgba(40, 10, 0, 0.7); }
+  .title-best:empty { display: none; }
+  .title-corner { position: absolute; top: calc(14px + var(--sat)); right: calc(14px + var(--sar)); }
+  .icon-btn { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: var(--paper); background: rgba(42, 20, 9, 0.7); box-shadow: inset 0 0 0 1px rgba(248, 234, 208, 0.25); }
+  .icon-btn svg { width: 24px; height: 24px; }
+  .icon-btn .ico-off { display: none; }
+  .icon-btn.is-off .ico-on { display: none; }
+  .icon-btn.is-off .ico-off { display: block; }
+
+  /* ── Buttons ── */
+  .btn-primary {
+    min-height: 60px; padding: 0 34px; border-radius: 18px;
+    font-size: 21px; font-weight: 800; color: #fff6e6; letter-spacing: 0.01em;
+    background: linear-gradient(180deg, #e35a3c 0%, var(--vermilion) 55%, #b9361f 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 210, 180, 0.5), 0 6px 0 var(--vermilion-dark), 0 14px 26px rgba(30, 6, 0, 0.45);
+    text-shadow: 0 -1px 0 rgba(90, 15, 0, 0.5);
+    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, filter 0.15s ease;
+  }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-primary:active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255, 210, 180, 0.4), 0 1px 0 var(--vermilion-dark), 0 4px 10px rgba(30, 6, 0, 0.4); }
+  .btn-play { min-height: 72px; min-width: 240px; font-size: 28px; border-radius: 22px; animation: playBreath 2.4s ease-in-out 1s infinite; }
+  .btn-secondary {
+    min-height: 56px; padding: 0 22px; border-radius: 16px;
+    font-size: 17px; font-weight: 700; color: var(--ink);
+    background: linear-gradient(160deg, #fbecc9 0%, #efd19b 60%, #e0b877 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 4px 0 var(--maple-edge), 0 8px 14px rgba(30, 8, 0, 0.25);
+    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+  }
+  .btn-secondary:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 1px 0 var(--maple-edge), 0 3px 6px rgba(30, 8, 0, 0.25); }
+  .btn-ghost {
+    min-height: 48px; padding: 0 20px; border-radius: 999px;
+    font-size: 15px; font-weight: 700; color: var(--paper);
+    background: rgba(42, 20, 9, 0.72); box-shadow: inset 0 0 0 1px rgba(248, 234, 208, 0.3);
+    transition: transform 0.08s ease-out, background 0.15s ease;
+  }
+  .btn-ghost:hover { background: rgba(60, 28, 12, 0.85); }
+  .btn-ghost:active { transform: translateY(2px); }
+
+  /* ── Sheets: pause, level cleared, game over ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
+    background: rgba(40, 12, 4, 0.5);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .modal-overlay.active { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.25s ease, visibility 0s linear 0s; }
+  .sheet {
+    position: relative; width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center;
+    padding: 30px 24px 24px; border-radius: 22px;
+    background: linear-gradient(180deg, #fbf0da 0%, var(--paper) 40%, var(--paper-2) 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.8), 0 8px 0 #b48a54, 0 26px 60px rgba(20, 4, 0, 0.6);
+    transform: translateY(24px) scale(0.94) rotate(-0.6deg);
+    transition: transform 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  .modal-overlay.active .sheet { transform: translateY(0) scale(1) rotate(-0.6deg); }
+  .sheet-ribbon {
+    align-self: center; margin: -6px 0 2px;
+    padding: 7px 18px; border-radius: 10px;
+    font-size: 15px; font-weight: 800; color: #fff6e6;
+    background: var(--vermilion); box-shadow: 0 4px 0 var(--vermilion-dark);
+  }
+  .sheet-title { font-size: 32px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+  .sheet-sub { font-size: 15px; font-weight: 600; color: var(--ink-soft); line-height: 1.4; }
+  .result-row { display: flex; gap: 10px; margin: 4px 0; }
+  .result { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 14px; background: rgba(168, 116, 61, 0.14); box-shadow: inset 0 1px 3px rgba(90, 50, 20, 0.2); }
+  .result-label { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+  .result-val { font-size: 34px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .result-val.gold { color: #b5361f; }
+  .newbest {
+    align-self: center; display: none;
+    padding: 7px 16px; border-radius: 999px;
+    font-size: 17px; font-weight: 800; color: var(--ink);
+    background: var(--mustard); box-shadow: 0 3px 0 #a8741a;
+  }
+  .newbest.show { display: block; animation: bestStamp 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  .sheet .btn-primary { width: 100%; margin-top: 4px; }
+  .sheet .btn-secondary { width: 100%; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row > * { flex: 1; }
+
+  /* ── Keyframes ── */
+  @keyframes tileDrop {
+    0% { transform: translateY(-140px) rotate(calc(var(--r) * 5)); opacity: 0; }
+    60% { opacity: 1; }
+    100% { transform: translateY(0) rotate(var(--r)); opacity: 1; }
+  }
+  @keyframes numPop { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 100% { transform: scale(1); } }
+  @keyframes lowPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+  @keyframes wordShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+  @keyframes playBreath { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+  @keyframes bestStamp { 0% { transform: scale(2.2) rotate(-12deg); opacity: 0; } 100% { transform: scale(1) rotate(-3deg); opacity: 1; } }
+
+  /* ── Phone portrait ── */
+  @media (max-width: 480px) {
+    #hud { gap: 8px; padding-left: calc(10px + var(--sal)); padding-right: calc(10px + var(--sar)); }
+    .hud-card { padding: 6px 11px 7px; }
+    .hud-num { font-size: 27px; }
+    .hud-moves { min-width: 72px; }
+    #tray { gap: 8px; padding-left: calc(10px + var(--sal)); padding-right: calc(10px + var(--sar)); }
+    .tray-btn { padding: 0 13px; font-size: 15px; }
+    .spelled-word-text { font-size: 22px; }
+    .sheet { padding: 28px 18px 20px; }
+    .sheet-title { font-size: 28px; }
+    .btn-play { min-width: 220px; }
+  }
+  @media (max-width: 360px) {
+    .tray-btn span { display: none; }
+    .tray-btn { width: 60px; padding: 0; justify-content: center; }
   }
 
-  /* Modals */
-  .modal-overlay {
-    position: fixed; inset: 0; background: rgba(18, 10, 6, 0.78);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    display: flex; align-items: center; justify-content: center;
-    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0.25s ease;
-    z-index: 100; padding: 20px;
+  /* ── Phone landscape: HUD and tray become side columns ── */
+  @media (orientation: landscape) and (max-height: 520px) {
+    #hud {
+      right: auto; bottom: 0; width: calc(170px + var(--sal)); margin: 0;
+      flex-direction: column; justify-content: center; align-items: stretch; gap: 10px;
+      padding: calc(10px + var(--sat)) 8px calc(10px + var(--sab)) calc(10px + var(--sal));
+    }
+    .hud-btn { align-self: flex-start; }
+    .hud-score { flex: 0 0 auto; }
+    .hud-score-top { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .hud-goal { align-items: flex-start; text-align: left; }
+    .hud-moves { align-items: flex-start; text-align: left; }
+    #tray {
+      left: auto; top: 0; width: calc(200px + var(--sar)); margin: 0;
+      flex-direction: column; justify-content: center; gap: 10px;
+      padding: calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) 8px;
+    }
+    .tray-btn { order: 2; justify-content: center; }
+    .bottom-preview-bar { flex: 0 0 auto; flex-direction: column; align-items: stretch; min-height: 96px; padding: 10px 12px; }
+    .spelled-word-text { font-size: 22px; white-space: normal; overflow-wrap: anywhere; }
+    .word-val-badge { align-self: flex-start; }
+    .title-screen {
+      align-items: flex-start; justify-content: center; gap: 18px;
+      width: 50%; right: auto;
+      background: linear-gradient(90deg, rgba(58, 16, 6, 0.72) 0%, rgba(58, 16, 6, 0.35) 75%, rgba(58, 16, 6, 0) 100%);
+    }
+    .title-screen .title-top, .title-screen .title-actions { align-self: center; }
+    .title-corner { left: calc(14px + var(--sal)); right: auto; }
+    .logo { --t: clamp(34px, 9vh, 50px); gap: 7px; }
+    .tagline { font-size: 15px; }
+    .btn-play { min-height: 64px; font-size: 24px; min-width: 200px; }
+    .sheet { max-width: 520px; padding: 22px 20px 18px; gap: 8px; }
+    .sheet-title { font-size: 24px; }
+    .result-val { font-size: 28px; }
   }
-  .modal-overlay.active { opacity: 1; visibility: visible; pointer-events: auto; }
-  .modal-card {
-    background: linear-gradient(145deg, rgba(56, 36, 25, 0.97), rgba(34, 21, 14, 0.98));
-    border: 1px solid rgba(217, 169, 98, 0.42); border-radius: 22px;
-    padding: 32px 38px; text-align: center; max-width: 440px; width: 100%;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+
+  /* Touch: every control at least 56px */
+  @media (pointer: coarse) {
+    .btn-ghost { min-height: 56px; }
+    .icon-btn { width: 56px; height: 56px; }
   }
-  .modal-title {
-    font-size: 26px; font-weight: 900; color: #fdf0d5; margin-bottom: 10px;
-  }
-  .modal-desc {
-    font-size: 14px; color: #e6c28b; margin-bottom: 20px; line-height: 1.48;
-  }
-  @media (max-height: 450px) {
-    #ui-container { padding: 6px 8px; }
-    .hud-bar { padding: 6px 10px; }
-    .bottom-preview-bar { padding: 6px 10px; }
-    .modal-card { padding: 14px 16px; max-height: calc(100vh - 12px); overflow-y: auto; }
-    .modal-title { font-size: 18px; margin-bottom: 4px; }
-    .modal-desc { font-size: 11px; margin-bottom: 10px; }
-  }
-  body.preview-mode #ui-container,
+
+  body.preview-mode #hud,
+  body.preview-mode #tray,
+  body.preview-mode .title-screen,
   body.preview-mode .modal-overlay,
   body.preview-mode .modal-overlay.active {
     display: none;
   }
-  .spelled-word-text.is-placeholder {
-    opacity: 0.72;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .spelled-word-text.is-valid { color: #f5c542; }
-  .spelled-word-text.is-draft { color: #fdf0d5; }
-  .bottom-preview-bar.can-submit {
-    cursor: pointer;
-    border-color: rgba(245, 197, 66, 0.72);
-    box-shadow: 0 8px 24px rgba(245, 197, 66, 0.22);
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo-tile, .btn-play, .hud-num.pop, .hud-moves.is-low, .spelled-word-text.is-bad, .newbest.show { animation: none; }
+    .sheet, .modal-overlay.active .sheet { transform: none; transition: none; }
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
-<body>
+<body class="state-title">
 <canvas id="wordCanvas"></canvas>
 
-<div id="ui-container">
-  <div class="hud-bar">
-    <div class="hud-stats-group">
-      <div class="hud-main-stat">
-        <span style="color:#f5c542;font-size:11px;letter-spacing:0.06em;">CIPHER BLOCKS</span>
-        <span style="opacity:0.4;">|</span>
-        <span id="statPrimaryLabel">SCORE:</span> <span class="gold-val" id="scoreEl">0</span>
-        <span style="margin: 0 4px; opacity:0.4;">|</span>
-        <span id="statGoalLabel">TARGET:</span> <span class="gold-val" id="goalEl">400</span>
+<div id="hud" class="hud-bar">
+  <button class="hud-btn" id="pauseBtn" aria-label="Pause">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+  </button>
+  <div class="hud-card hud-score">
+    <div class="hud-score-top">
+      <div class="hud-col">
+        <span class="hud-label" id="statPrimaryLabel">Score</span>
+        <span class="hud-num" id="scoreEl">0</span>
       </div>
-      <div class="hud-sub-stat" id="subStatEl">LEVEL 1 • 15 MOVES LEFT</div>
+      <div class="hud-goal">
+        <span class="hud-label" id="subStatEl">Level 1</span>
+        <span class="hud-goal-val" id="goalEl">Goal 400</span>
+      </div>
     </div>
-    <div class="hud-controls">
-      <button class="wood-btn secondary" id="modeBtn">Puzzle Mode</button>
-      <button class="wood-btn secondary" id="shuffleBtn">Shuffle</button>
-      <button class="wood-btn primary" id="resetBtn">Restart</button>
-    </div>
+    <div class="hud-meter" id="goalMeter"><span class="hud-meter-fill" id="goalFill"></span></div>
   </div>
+  <div class="hud-card hud-moves" id="movesCard">
+    <span class="hud-label" id="statGoalLabel">Moves</span>
+    <span class="hud-num" id="movesEl">15</span>
+  </div>
+</div>
 
-  <div class="bottom-preview-bar">
-    <div class="spelled-word-text" id="previewWord">
-      <span style="opacity: 0.72; font-size:14px; font-weight:600;">Drag across letters to spell</span>
-    </div>
+<div id="tray">
+  <button class="tray-btn" id="shuffleBtn" aria-label="Shuffle the letters">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+    <span>Shuffle</span>
+  </button>
+  <div class="bottom-preview-bar" id="wordBar" role="button" aria-label="Play the word">
+    <div class="spelled-word-text is-placeholder" id="previewWord">Drag across letters to spell a word</div>
     <div id="wordBonusBadge" class="word-val-badge"></div>
   </div>
 </div>
 
-<!-- Start Screen Modal -->
-<div class="modal-overlay active" id="startModal">
-  <div class="modal-card">
-    <h1 class="modal-title" style="color: #f5c542;">CIPHER BLOCKS</h1>
-    <div class="modal-desc">
-      Drag or tap adjacent ivory letter tiles (or use Arrow keys + Space / Enter) to spell English words, thaw Frozen 2x ice gems, and clear target scores!
+<!-- Title screen: the board keeps playing behind it -->
+<div class="title-screen active" id="startModal">
+  <div class="title-top" id="titleTop">
+    <h1 class="logo" aria-label="Cipher Blocks">
+      <span class="logo-row" aria-hidden="true"><span class="logo-tile">C</span><span class="logo-tile">I</span><span class="logo-tile">P</span><span class="logo-tile">H</span><span class="logo-tile">E</span><span class="logo-tile">R</span></span>
+      <span class="logo-row ink" aria-hidden="true"><span class="logo-tile">B</span><span class="logo-tile">L</span><span class="logo-tile">O</span><span class="logo-tile">C</span><span class="logo-tile">K</span><span class="logo-tile">S</span></span>
+    </h1>
+    <p class="tagline">Link touching letters to spell words.</p>
+  </div>
+  <div class="title-actions" id="titleActions">
+    <button class="btn-primary btn-play" id="startGameBtn">Play</button>
+    <div class="title-sub">
+      <button class="btn-ghost" id="modeBtn" aria-label="Switch game mode">Mode: Moves</button>
+      <span class="title-best" id="titleBest"></span>
     </div>
-    <button class="wood-btn primary" id="startGameBtn" style="padding: 12px 40px; font-size: 15px;">PLAY</button>
+  </div>
+  <div class="title-corner">
+    <button class="icon-btn" id="muteBtn" aria-label="Sound on or off">
+      <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
+    </button>
   </div>
 </div>
 
-<!-- Level Complete Modal (NEVER GAMEOVER ON LEVEL WIN!) -->
+<!-- Pause -->
+<div class="modal-overlay" id="pauseModal">
+  <div class="sheet">
+    <h2 class="sheet-title">Paused</h2>
+    <button class="btn-primary" id="resumeBtn">Resume</button>
+    <button class="btn-secondary" id="resetBtn">Restart</button>
+    <div class="btn-row">
+      <button class="btn-secondary" id="soundBtn">Sound: On</button>
+      <button class="btn-secondary" id="menuBtn">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Level cleared -->
 <div class="modal-overlay" id="levelCompleteModal">
-  <div class="modal-card">
-    <div class="modal-title" style="color: #f5c542;">LEVEL COMPLETE!</div>
-    <div class="modal-desc" id="lcDesc">You mastered the board with exceptional vocabulary!</div>
-    <button class="wood-btn primary" id="nextLevelBtn" style="padding: 12px 36px; font-size: 15px;">NEXT LEVEL</button>
+  <div class="sheet">
+    <div class="sheet-ribbon" id="lcRibbon">Level 1</div>
+    <h2 class="sheet-title" id="lcTitle">Level cleared</h2>
+    <p class="sheet-sub" id="lcDesc">You reached the goal.</p>
+    <div class="result-row">
+      <div class="result"><span class="result-label">Score</span><span class="result-val" id="lcScore">0</span></div>
+      <div class="result"><span class="result-label">Best</span><span class="result-val gold" id="lcBest">0</span></div>
+    </div>
+    <div class="newbest" id="lcNewBest">New best!</div>
+    <button class="btn-primary" id="nextLevelBtn">Next level</button>
   </div>
 </div>
 
-<!-- Game Over Modal (Timeout or Out of Moves) -->
+<!-- Out of moves or out of time -->
 <div class="modal-overlay" id="gameOverModal">
-  <div class="modal-card">
-    <div class="modal-title" id="goTitle">TIME EXPIRED!</div>
-    <div class="modal-desc" id="goDesc">The clock ran out on your vocabulary rush.</div>
-    <button class="wood-btn primary" id="playAgainBtn" style="padding: 12px 36px; font-size: 15px;">TRY AGAIN</button>
+  <div class="sheet">
+    <div class="sheet-ribbon" id="goRibbon">Moves</div>
+    <h2 class="sheet-title" id="goTitle">Out of moves</h2>
+    <p class="sheet-sub" id="goDesc">So close.</p>
+    <div class="result-row">
+      <div class="result"><span class="result-label">Score</span><span class="result-val" id="goScore">0</span></div>
+      <div class="result"><span class="result-label">Best</span><span class="result-val gold" id="goBest">0</span></div>
+    </div>
+    <div class="newbest" id="goNewBest">New best!</div>
+    <button class="btn-primary" id="playAgainBtn">Play again</button>
+    <button class="btn-secondary" id="goMenuBtn">Menu</button>
   </div>
 </div>
 
@@ -247,34 +481,67 @@ let isGraphicsLost = false;
 const DICT_RAW = "ABILITY ABLE ABOARD ABOARDS ABOUT ABOVE ABUSE ABUSES ACCEPT ACCEPTS ACCORD ACCORDS ACCOUNT ACE ACES ACID ACIDS ACRE ACRES ACROSS ACT ACTION ACTIONS ACTIVE ACTOR ACTORS ACTS ACTUAL ACTUALS ACUTE ACUTES ADAPT ADAPTS ADD ADDED ADDS ADMIT ADMITS ADOPT ADOPTS ADULT ADULTS ADVICE ADVICES ADVISE ADVISES AFFAIR AFFAIRS AFFECT AFFECTS AFFORD AFFORDS AFRAID AFTER AGAIN AGAINST AGE AGED AGENCIES AGENCY AGENDA AGENDAS AGENT AGENTS AGES AGILE AGILES AGO AGREE AGREES AHEAD AHEADS AID AIDE AIDES AIDS AIM AIMS AIR AIRPORT AIRS ALARM ALARMS ALBUM ALBUMS ALERT ALERTS ALIEN ALIENS ALIGN ALIGNS ALIKE ALIKES ALIVE ALL ALLEY ALLEYS ALLIES ALLOW ALLOWS ALLS ALLY ALMOST ALMS ALOE ALOES ALONE ALONG ALOOF ALOOFS ALOUD ALOUDS ALPHA ALPHAS ALREADY ALSO ALTER ALTERS ALTO ALTOS ALWAYS AMAZED AMBER AMBERS AMID AMIDS AMMO AMONG AMOUNT AMOUNTS AMPERE AMPERES AMPLE AMPLES AMUSE AMUSES ANCHOR ANCHORS ANCIENT AND ANEW ANEWS ANGEL ANGELS ANGER ANGLE ANGLES ANGRY ANIMAL ANIMALS ANIME ANIMES ANKLE ANKLES ANNEX ANNOUNCE ANNUAL ANNUALS ANOTHER ANSWER ANSWERS ANT ANTENNA ANTIC ANTICS ANTS ANY ANYBODY ANYHOW ANYHOWS ANYMORE ANYONE ANYONES ANYWAY APART APARTS APE APES APOLOGY APPEAL APPEALS APPEAR APPEARS APPLE APPLES APPLIES APPLY APPROVE APRIL APRILS APRON APRONS ARC ARCH ARCHER ARCHERS ARCHES ARCS ARCTIC ARCTICS AREA AREAS ARENA ARENAS ARGUE ARGUES ARGUMENT ARISE ARISES ARM ARMIES ARMOR ARMORS ARMS ARMY AROMA AROMAS AROUND ARRANGE ARRAY ARRAYS ARREST ARRESTS ARRIVE ARRIVES ARROW ARROWS ART ARTICLE ARTIST ARTISTS ARTS ASH ASHES ASIDE ASIDES ASK ASKED ASKING ASKS ASLEEP ASLEEPS ASPECT ASPECTS ASPIRE ASPIRES ASSAULT ASSERT ASSERTS ASSESS ASSET ASSETS ASSIGN ASSIGNS ASSIST ASSISTS ASSUME ASSUMES ASSURE ASSURES ASTONISH ATHLETE ATOM ATOMIC ATOMICS ATOMS ATTACH ATTACHES ATTACK ATTACKS ATTAIN ATTAINS ATTEMPT ATTEND ATTENDS ATTRACT AUCTION AUDIENCE AUDIO AUDIOS AUDIT AUDITS AUGUST AUGUSTS AUNT AUNTS AUTHOR AUTHORS AUTO AUTOS AUTUMN AUTUMNS AVAIL AVAILS AVENUE AVENUES AVERAGE AVID AVIDS AVOID AVOIDS AWAIT AWAITS AWAKE AWAKEN AWAKENS AWAKES AWARD AWARDS AWARE AWAY AWE AWES AWFUL AXE AXES AXIS BABE BABES BABIES BABY BACK BACKS BACKWARD BACON BACONS BAD BADGE BADGES BADLY BAG BAGEL BAGELS BAGS BAIL BAILS BAKE BAKED BAKER BAKERS BAKES BAKING BALANCE BALCONIES BALD BALDS BALL BALLOON BALLOT BALLOTS BALLS BALMY BAMBOO BAMBOOS BAN BANANA BANANAS BAND BANDIT BANDITS BANDS BANE BANES BANG BANGS BANK BANKER BANKERS BANKS BANNER BANNERS BANS BAR BARE BARES BARGAIN BARK BARKS BARN BARNS BARREL BARRELS BARRIER BARS BASE BASES BASIC BASICS BASIN BASINS BASIS BASKET BASKETS BASS BAT BATCH BATCHES BATH BATHE BATHES BATHS BATS BATTERIES BATTERY BATTLE BATTLES BAY BAYS BEACH BEACHES BEACON BEACONS BEAD BEADS BEAK BEAKS BEAM BEAMS BEAN BEANS BEAR BEARD BEARDS BEARS BEAST BEASTS BEAT BEATS BEAUTIES BEAUTY BECOME BECOMES BED BEE BEEF BEEFS BEER BEERS BEES BEET BEETS BEFORE BEG BEGIN BEGINS BEGS BEHALF BEHALFS BEHAVE BEHAVES BEHIND BEING BELIEF BELIEFS BELIEVE BELL BELLIES BELLS BELLY BELONG BELONGS BELOW BELT BELTS BENCH BENCHES BEND BENDS BENEATH BENEFIT BERRIES BERRY BESIDE BESIDES BEST BESTS BET BETA BETAS BETS BETTER BETTERS BETWEEN BEYOND BIAS BICYCLE BID BIDS BIG BIKE BIKES BILL BILLION BILLS BIN BIND BINDS BINS BIRD BIRDS BIRTH BIRTHS BISHOP BISHOPS BIT BITE BITES BITS BITTER BLACK BLACKS BLADE BLADES BLAME BLAMES BLAND BLANDS BLANK BLANKET BLANKS BLAST BLASTS BLAZE BLAZES BLEED BLEND BLENDS BLESS BLIND BLINDS BLINK BLINKS BLISS BLOCK BLOCKS BLOND BLONDE BLONDES BLONDS BLOOD BLOOM BLOOMS BLOSSOM BLOW BLOWN BLOWNS BLOWS BLUE BLUES BLUFF BLUFFS BLUNT BLUNTS BLUR BLURS BLUSH BLUSHES BOAR BOARD BOARDS BOARS BOAST BOASTS BOAT BOATS BOB BOBS BODIES BODY BOIL BOILS BOLD BOLT BOLTS BOMB BOMBS BOND BONDS BONE BONES BONUS BOOK BOOKS BOOM BOOMS BOOST BOOSTS BOOT BOOTH BOOTHS BOOTS BORDER BORDERS BORE BOREDOM BORES BORN BORNS BORROW BORROWS BOSOM BOSOMS BOSS BOTH BOTHER BOTHERS BOTTLE BOTTLES BOTTOM BOTTOMS BOUNCE BOUNCES BOUND BOUNDARY BOUNDS BOW BOWL BOWLS BOWS BOX BOXER BOXERS BOXES BOXING BOY BOYS BRAIN BRAINS BRAKE BRAKES BRANCH BRANCHES BRAND BRANDS BRASS BRAVE BREAD BREADS BREAK BREAKS BREAST BREASTS BREATH BREATHE BREATHS BREED BREEZE BREEZES BRICK BRICKS BRIDE BRIDES BRIDGE BRIDGES BRIEF BRIGHT BRIGHTEN BRIGHTS BRING BRISK BRISKS BROAD BROADEN BROKE BROKEN BROKENS BRONZE BRONZES BROOD BROODS BROOK BROOKS BROOM BROOMS BROTH BROTHER BROTHS BROWN BROWNS BRUNT BRUNTS BRUSH BRUSHES BRUTAL BRUTALS BUBBLE BUBBLES BUCKET BUCKETS BUD BUDGET BUDGETS BUDS BUFFALO BUG BUGS BUILD BUILDER BUILDING BUILDS BUILT BULB BULBS BULK BULKS BULL BULLET BULLETS BULLS BUMP BUMPS BUN BUNCH BUNCHES BUNDLE BUNDLES BUNS BURDEN BURDENS BUREAU BUREAUS BURIES BURN BURNS BURST BURSTS BURY BUS BUSH BUSHES BUSINESS BUSY BUT BUTTER BUTTON BUTTONS BUY BUYER BUYERS BUYS BYE BYES BYTE BYTES CAB CABIN CABINET CABINS CABLE CABLES CABS CAFE CAFES CAGE CAGES CAKE CAKES CALCIUM CALENDAR CALL CALLED CALLING CALLS CALM CALMS CAMEL CAMELS CAMERA CAMERAS CAMP CAMPAIGN CAMPS CAMPUS CAN CANAL CANALS CANCEL CANCELS CANCER CANCERS CANDID CANDIDS CANDIES CANDLE CANDLES CANDY CANE CANES CANNON CANNONS CANNOT CANOE CANOES CANS CANVAS CANYON CANYONS CAP CAPABLE CAPACITY CAPE CAPER CAPERS CAPES CAPITAL CAPS CAPTAIN CAPTURE CAR CARAT CARATS CARBON CARBONS CARD CARDS CARE CAREER CAREERS CAREFUL CARES CARGO CAROL CAROLS CARPET CARPETS CARRIAGE CARRIER CARRIES CARROT CARROTS CARRY CARS CART CARTS CARVE CARVES CASE CASES CASH CASHES CASSETTE CAST CASTLE CASTLES CASTS CASUAL CASUALS CAT CATALOG CATCH CATCHES CATEGORY CATER CATERS CATS CATTLE CATTLES CAUSE CAUSES CAUTION CAVE CAVES CEASE CEASES CEDAR CEDARS CEILING CELL CELLAR CELLARS CELLO CELLOS CELLS CEMENT CEMENTS CENSUS CENT CENTER CENTERS CENTRAL CENTS CENTURIES CENTURY CEREMONY CERTAIN CHAIN CHAINS CHAIR CHAIRS CHALK CHALKS CHAMBER CHAMP CHAMPION CHAMPS CHANCE CHANCES CHANGE CHANGES CHANNEL CHANT CHANTS CHAOS CHAPEL CHAPELS CHAPTER CHARGE CHARGES CHARITY CHARM CHARMS CHART CHARTS CHASE CHASES CHAT CHATS CHEAP CHEAT CHEATS CHECK CHECKS CHEEK CHEEKS CHEER CHEERS CHEESE CHEESES CHEF CHEFS CHEMICAL CHERRIES CHERRY CHESS CHEST CHESTS CHEW CHEWS CHICK CHICKEN CHICKS CHIEF CHIEFS CHILD CHILDREN CHILDS CHILL CHILLS CHIME CHIMES CHIN CHINA CHINAS CHINS CHIP CHIPS CHIRP CHIRPS CHOICE CHOICES CHOKE CHOKES CHOOSE CHOOSES CHOP CHOPS CHORD CHORDS CHORE CHORES CHORUS CHOSEN CHRONIC CHUCK CHUCKS CHUNK CHUNKS CHURCH CHURCHES CIDER CIDERS CIGAR CIGARS CINEMA CINEMAS CIRCLE CIRCLES CIRCUIT CIRCULAR CIRCUS CITE CITES CITIES CITIZEN CITY CIVIC CIVICS CIVIL CIVILS CLAIM CLAIMS CLAMP CLAMPS CLAN CLANG CLANGS CLANK CLANKS CLANS CLAP CLAPS CLARIFY CLARITY CLASH CLASHES CLASP CLASPS CLASS CLASSIC CLASSIFY CLAUSE CLAUSES CLAW CLAWS CLAY CLAYS CLEAN CLEANS CLEANSE CLEAR CLEARS CLERGY CLERK CLERKS CLEVER CLICK CLICKS CLIENT CLIENTS CLIFF CLIFFS CLIMATE CLIMB CLIMBS CLING CLINIC CLINICS CLIP CLIPS CLOAK CLOAKS CLOCK CLOCKS CLONE CLONES CLOSE CLOSED CLOSER CLOSERS CLOSES CLOSET CLOSETS CLOSING CLOTH CLOTHE CLOTHES CLOTHING CLOTHS CLOUD CLOUDS CLOVE CLOVES CLOWN CLOWNS CLUB CLUBS CLUE CLUES CLUMP CLUMPS CLUSTER CLUTCH CLUTCHES COACH COACHES COAL COALS COAST COASTS COAT COATS COBRA COBRAS COCOA COCOAS CODE CODES COFFEE COFFIN COFFINS COIN COINS COLD COLLAR COLLARS COLLECT COLLEGE COLON COLONEL COLONIES COLONS COLONY COLOR COLORS COLT COLTS COLUMN COLUMNS COMB COMBAT COMBATS COMBINE COMBS COME COMEDIES COMEDY COMES COMET COMETS COMFORT COMIC COMICAL COMICS COMING COMMA COMMAND COMMAS COMMENT COMMERCE COMMIT COMMITS COMMON COMPACT COMPANIES COMPANY COMPARE COMPEL COMPELS COMPETE COMPLAIN COMPLETE COMPLEX COMPLIES COMPLY COMPOSE COMPOUND COMPUTE COMPUTER CONCEAL CONCEDE CONCEIT CONCEIVE CONCEPT CONCERN CONCERT CONCLUDE CONCRETE CONDEMN CONDUCT CONE CONES CONFER CONFERS CONFESS CONFIDE CONFINE CONFIRM CONFLICT CONFORM CONFRONT CONFUSE CONGRESS CONNECT CONQUER CONSENT CONSERVE CONSIDER CONSIST CONSOLE CONSTANT CONSULT CONSUME CONTACT CONTAIN CONTEMPT CONTEND CONTENT CONTEST CONTEXT CONTINUE CONTRACT CONTRARY CONTRAST CONTROL CONVENE CONVERSE CONVERT CONVEY CONVEYS CONVICT CONVINCE COOK COOKS COOL COOLS COPE COPES COPIES COPPER COPY CORAL CORALS CORD CORDS CORE CORES CORK CORKS CORN CORNER CORNERS CORRECT CORRIDOR CORRUPT COST COSTLY COSTS COSTUME COTTAGE COTTON COUCH COUGH COUGHS COUNCIL COUNSEL COUNT COUNTER COUNTIES COUNTRIES COUNTRY COUNTS COUNTY COUPE COUPES COUPLE COUPLES COURAGE COURSE COURSES COURT COURTS COUSIN COUSINS COVE COVER COVERS COVES COVET COVETS COW COWS COZIES CRAB CRABS CRACK CRACKS CRADLE CRADLES CRAFT CRAFTS CRAM CRAMS CRANE CRANES CRANK CRANKS CRASH CRASHES CRATE CRATER CRATERS CRATES CRAVE CRAVES CRAWL CRAWLS CRAZY CREAM CREAMS CREATE CREATES CREATION CREATURE CREDIT CREDITS CREED CREEK CREEKS CREEP CREEPS CREST CRESTS CREW CREWS CRICKET CRIES CRIME CRIMES CRIMINAL CRISIS CRISP CRISPS CRITIC CRITICAL CRITICS CROP CROPS CROSS CROW CROWD CROWDS CROWN CROWNS CROWS CRUCIAL CRUDE CRUDES CRUEL CRUISE CRUISES CRUMB CRUMBS CRUSH CRUSHES CRUST CRUSTS CRY CRYSTAL CUBE CUBES CUBIC CUBICS CUCUMBER CUFF CUFFS CULT CULTS CULTURE CUP CUPBOARD CUPS CURE CURES CURIOUS CURL CURLS CURRENT CURRIES CURRY CURSE CURSES CURTAIN CURVE CURVES CUSHION CUSTOM CUSTOMER CUSTOMS CUT CUTE CUTES CUTS CYCLE CYCLES CYLINDER DAD DADS DAILY DAIRIES DAIRY DAISIES DAISY DAM DAMAGE DAMAGES DAMP DAMS DANCE DANCED DANCES DANCING DANDY DANGER DANGERS DARE DARES DARK DARKEN DARKENS DARKNESS DARLING DART DARTS DASH DASHES DATA DATE DATED DATES DAUGHTER DAWN DAWNS DAY DAYLIGHT DAYS DEAD DEADLY DEAF DEAFS DEAL DEALER DEALERS DEALS DEALT DEAN DEANS DEAR DEARS DEATH DEATHS DEBATE DEBATES DEBIT DEBITS DEBT DEBTS DEBUG DEBUGS DEBUT DEBUTS DECADE DECADES DECAL DECALS DECAY DECAYS DECEIVE DECEMBER DECENCY DECENT DECENTS DECIDE DECIDES DECISION DECISIVE DECK DECKS DECLARE DECLINE DECOR DECORATE DECORS DECOY DECOYS DECREASE DECREE DECREES DEDICATE DEED DEEM DEEMS DEEP DEEPEN DEEPENS DEER DEFEAT DEFEATS DEFECT DEFECTS DEFENCE DEFEND DEFENDS DEFENSE DEFICIT DEFINE DEFINES DEFINITE DEFY DEGREE DEGREES DELAY DELAYS DELEGATE DELICATE DELIGHT DELIVER DELIVERY DELTA DELTAS DEMAND DEMANDS DEMOCRAT DEMON DEMONS DEN DENIAL DENIALS DENIES DENS DENSE DENSITY DENTIST DENY DEPART DEPARTS DEPEND DEPENDS DEPICT DEPICTS DEPOSIT DEPOT DEPOTS DEPTH DEPTHS DEPUTIES DEPUTY DERBY DERIVE DERIVES DESCRIBE DESERT DESERTS DESERVE DESIGN DESIGNS DESIRE DESIRES DESK DESKS DESPAIR DESPISE DESPITE DESTINY DESTROY DETACH DETACHES DETAIL DETAILS DETAIN DETAINS DETECT DETECTS DETER DETERS DEVELOP DEVICE DEVICES DEVIL DEVILS DEVISE DEVISES DEVOTE DEVOTES DEW DEWS DIAL DIALOGUE DIALS DIAMOND DIARIES DIARY DICE DICES DICTATE DID DIE DIES DIET DIETS DIFFER DIFFERS DIG DIGEST DIGESTS DIGIT DIGITAL DIGITS DIGNITY DIGS DILEMMA DIM DIMINISH DIMS DINER DINERS DINING DINNER DINNERS DIP DIPLOMAT DIPS DIRECT DIRECTOR DIRECTS DIRT DIRTIES DIRTS DIRTY DISAGREE DISASTER DISC DISCLOSE DISCO DISCOS DISCOUNT DISCOVER DISCS DISCUSS DISEASE DISGUST DISH DISHES DISK DISKS DISMISS DISORDER DISPATCH DISPENSE DISPLAY DISPOSAL DISPUTE DISTANCE DISTANT DISTINCT DISTORT DISTRICT DISTURB DITCH DITCHES DIVE DIVER DIVERS DIVERSE DIVES DIVIDE DIVIDES DIVINE DIVINES DIVISION DIVORCE DIZZIES DIZZY DOCK DOCKS DOCTOR DOCTORS DOCTRINE DOCUMENT DODGE DODGES DOG DOGS DOING DOLL DOLLAR DOLLARS DOLLS DOMAIN DOMAINS DOME DOMES DOMESTIC DOMINANT DONATE DONATES DONKEY DONKEYS DONOR DONORS DONUT DONUTS DOOM DOOMS DOOR DOORS DOORWAY DOSE DOSES DOT DOTS DOUBLE DOUBLES DOUBT DOUBTS DOUGH DOUGHS DOWN DOWNS DRAB DRABS DRAFT DRAFTS DRAG DRAGON DRAGONS DRAGS DRAIN DRAINS DRAKE DRAKES DRAMA DRAMAS DRAMATIC DRANK DRAPE DRAPES DRAW DRAWER DRAWERS DRAWING DRAWN DRAWNS DRAWS DREAD DREADS DREAM DREAMS DRESS DREW DRIED DRIES DRIFT DRIFTS DRILL DRILLS DRINK DRINKS DRIP DRIPS DRIVE DRIVEN DRIVER DRIVERS DRIVES DRONE DRONES DROOP DROOPS DROP DROPS DROUGHT DROWN DROWNS DRUG DRUGS DRUM DRUMS DRUNK DRUNKS DRY DRYLY DUAL DUALS DUCHY DUCK DUCKS DUCT DUCTS DUE DUEL DUELS DUES DUG DUKE DUKES DULL DUMB DUMMY DUMP DUMPS DUNE DUNES DURING DUSK DUSKS DUSKY DUST DUSTS DUSTY DUTIES DUTY DWARF DWARFS DWELL DWELLS DYING DYNAMIC EACH EAGER EAGLE EAGLES EAR EARL EARLS EARLY EARN EARNEST EARNS EARS EARTH EARTHS EASE EASEL EASELS EASES EASILY EAST EASTERN EASTS EASY EAT EATEN EATING EATS EBONY ECHO ECHOES ECONOMIC ECONOMY EDGE EDGES EDIBLE EDIT EDITION EDITOR EDITORS EDITS EDUCATE EFFECT EFFECTS EFFORT EFFORTS EGG EGGS EGO EGOS EIGHT EIGHTS EITHER ELASTIC ELBOW ELBOWS ELDER ELDERLY ELDERS ELECT ELECTION ELECTRIC ELECTRON ELECTS ELEMENT ELEVATE ELEVATOR ELEVEN ELEVENS ELF ELFS ELIGIBLE ELITE ELITES ELM ELMS ELSE EMBARK EMBARKS EMBASSY EMBER EMBERS EMBRACE EMERGE EMERGES EMISSION EMIT EMITS EMOTION EMPEROR EMPHASIS EMPIRE EMPIRES EMPLOY EMPLOYEE EMPLOYER EMPLOYS EMPTY ENABLE ENACT ENACTS END ENDED ENDLESS ENDORSE ENDS ENDURE ENDURES ENEMIES ENEMY ENERGY ENFORCE ENGAGE ENGAGES ENGINE ENGINEER ENGINES ENGLISH ENHANCE ENJOY ENJOYS ENORMOUS ENOUGH ENQUIRE ENRICH ENROLL ENROLLS ENSURE ENSURES ENTER ENTERS ENTIRE ENTIRES ENTITLE ENTITY ENTRANCE ENTRIES ENTRY ENVELOPE ENVIES ENVY EPIC EPICS EPISODE EQUAL EQUALITY EQUALS EQUATE EQUATES EQUATOR EQUIP EQUIPS EQUITY ERA ERAS ERASE ERASER ERASERS ERASES ERECT ERECTS ERROR ERRORS ERUPT ERUPTS ESCAPE ESCAPES ESCORT ESCORTS ESSAY ESSAYS ESSENCE ESTATE ESTATES ESTEEM ESTEEMS ESTIMATE ETERNAL ETHICAL ETHICS EVACUATE EVADE EVADES EVALUATE EVE EVEN EVENING EVENS EVENT EVENTS EVENTUAL EVER EVERY EVERYDAY EVERYONE EVES EVIDENCE EVIDENT EVIL EVOLVE EVOLVES EXACT EXALT EXALTS EXAM EXAMINE EXAMPLE EXAMS EXCEED EXCEL EXCELS EXCEPT EXCEPTS EXCESS EXCHANGE EXCITE EXCITES EXCLAIM EXCLUDE EXCUSE EXCUSES EXECUTE EXEMPT EXEMPTS EXERCISE EXERT EXERTS EXHAUST EXHIBIT EXILE EXILES EXIST EXISTS EXIT EXITS EXPAND EXPANDS EXPANSE EXPECT EXPECTS EXPEND EXPENDS EXPENSE EXPERT EXPERTS EXPLAIN EXPLICIT EXPLODE EXPLOIT EXPLORE EXPO EXPORT EXPORTS EXPOS EXPOSE EXPOSES EXPOSURE EXPRESS EXTEND EXTENDS EXTENT EXTENTS EXTERNAL EXTRA EXTRACT EXTRAS EXTREME EYE EYEBROW EYES EYESIGHT FABLE FABLES FABRIC FABRICS FACE FACES FACET FACETS FACIAL FACIALS FACILITY FACT FACTOR FACTORIES FACTORS FACTORY FACTS FACULTY FADE FADES FAIL FAILED FAILS FAILURE FAINT FAINTS FAIR FAIRLY FAIRY FAITH FAITHFUL FALL FALLEN FALLS FALSE FAME FAMILIAR FAMILIES FAMILY FAMINE FAMINES FAMOUS FAN FANCY FANG FANGS FANS FAR FARE FARES FAREWELL FARM FARMER FARMERS FARMS FASHION FAST FASTEN FASTENS FASTS FAT FATAL FATALS FATE FATES FATHER FATHERS FATIGUE FATS FAULT FAULTS FAVOR FAVORITE FAVORS FAWN FAWNS FEAR FEARS FEAST FEASTS FEAT FEATHER FEATS FEATURE FEBRUARY FED FEDERAL FEE FEEBLE FEEBLES FEED FEEL FEELING FEELS FEES FEET FEETS FEIGN FEIGNS FELL FELLOW FELLOWS FELT FEMALE FEMALES FENCE FENCES FERN FERNS FERRY FERTILE FEST FESTIVAL FESTS FETCH FEUD FEUDS FEVER FEVERS FEW FIBER FIBERS FICTION FIELD FIELDS FIEND FIENDS FIERCE FIERY FIFTEEN FIFTH FIFTHS FIFTY FIG FIGHT FIGHTS FIGS FIGURE FIGURES FILE FILES FILL FILLS FILM FILMS FILTER FILTERS FIN FINAL FINALLY FINANCE FINCH FIND FINDING FINDS FINE FINES FINGER FINGERS FINISH FINS FIR FIRE FIREMAN FIRES FIREWORK FIRM FIRMS FIRS FIRST FIRSTS FISH FISHY FIST FISTS FIT FITNESS FITS FIVE FIVES FIX FIXED FIXES FLAG FLAGS FLAIR FLAIRS FLAKE FLAKES FLAME FLAMES FLANK FLANKS FLAP FLAPS FLARE FLARES FLASH FLASHES FLASK FLASKS FLAT FLATS FLATTER FLAVOR FLAVORS FLAW FLAWS FLEA FLEAS FLED FLEE FLEES FLEET FLEETS FLESH FLEW FLEX FLEXIBLE FLICK FLICKS FLIES FLIGHT FLIGHTS FLING FLINT FLINTS FLIP FLIPS FLIT FLITS FLOAT FLOATS FLOCK FLOCKS FLOOD FLOODS FLOOR FLOORS FLORA FLORAS FLOSS FLOUR FLOUT FLOUTS FLOW FLOWER FLOWERS FLOWN FLOWNS FLOWS FLUID FLUIDS FLUSH FLUTE FLUTES FLUX FLY FLYING FOAL FOALS FOAM FOAMS FOCAL FOCALS FOCUS FOG FOGGY FOIL FOILS FOLD FOLDS FOLK FOLKS FOLLOW FOLLOWER FOLLOWS FOND FONDS FONT FONTS FOOD FOOL FOOLISH FOOLS FOOT FOOTBALL FOOTS FOOTSTEP FOR FORBID FORBIDS FORCE FORCES FORD FORDS FORE FORECAST FOREHEAD FOREIGN FORES FOREST FORESTS FOREVER FORGE FORGES FORGET FORGETS FORGIVE FORGO FORGOS FORGOTTEN FORK FORKS FORM FORMAL FORMAT FORMATS FORMER FORMS FORMULA FORT FORTH FORTHS FORTRESS FORTS FORTUNE FORTY FORUM FORUMS FORWARD FOSTER FOSTERS FOUL FOULS FOUND FOUNTAIN FOUR FOURS FOURTEEN FOURTH FOURTHS FOWL FOWLS FOX FOXES FOYER FOYERS FRACTION FRACTURE FRAGILE FRAGMENT FRAIL FRAILS FRAME FRAMES FRANC FRANCE FRANCES FRANCS FRANK FRANKS FRAUD FRAUDS FREAK FREAKS FREE FREEDOM FREES FREEZE FREEZES FREIGHT FRENCH FREQUENT FRESH FRIAR FRIARS FRICTION FRIDAY FRIDAYS FRIED FRIEND FRIENDLY FRIENDS FRIES FRIGHT FRIGHTEN FRIGHTS FROG FROGS FROM FRONT FRONTIER FRONTS FROST FROSTS FROTH FROTHS FROWN FROWNS FROZE FROZEN FRUIT FRUITS FRY FUDGE FUDGES FUEL FUELS FULFILL FULL FULLY FUMBLE FUMBLES FUME FUMES FUN FUNCTION FUND FUNDS FUNERAL FUNNY FUR FURNACE FURNISH FURS FURTHER FURY FUSE FUSES FUSION FUSIONS FUTURE FUTURES GAIN GAINS GALA GALAS GALAXY GALE GALES GALLERIES GAME GAMES GAMMA GAMMAS GANG GANGS GAP GAPS GARDEN GARDENS GARE GARES GARLIC GARLICS GAS GATE GATES GATHER GATHERS GAUGE GAUGES GAUNT GAUNTS GAVE GAY GAYS GAZE GAZES GEAR GEARS GEESE GEESES GEL GELS GEM GEMS GENDER GENDERS GENE GENES GENIE GENIES GENRE GENRES GENTLE GET GETS GHOST GHOSTS GIANT GIANTS GIFT GIFTS GILL GILLS GIN GINS GIRL GIRLS GIVE GIVEN GIVENS GIVES GIVING GLAD GLADE GLADES GLANCE GLANCES GLAND GLANDS GLARE GLARES GLASS GLASSES GLAZE GLAZES GLEAM GLEAMS GLEAN GLEANS GLEN GLENS GLIDE GLIDES GLINT GLINTS GLO GLOAT GLOATS GLOBAL GLOBALS GLOBE GLOBES GLOOM GLOOMS GLORIES GLORY GLOS GLOVE GLOVES GLOW GLOWS GLUE GLUED GLUES GNOME GNOMES GOAL GOALS GOAT GOATS GOD GODS GOING GOLD GOLDEN GOLF GONE GOOD GOODS GOOSE GOOSES GORGE GORGES GOT GOTS GOWN GOWNS GRAB GRABS GRACE GRACES GRAD GRADE GRADES GRADS GRAIN GRAINS GRAM GRAMS GRAND GRANDS GRANT GRANTS GRAPE GRAPES GRAPH GRAPHS GRASP GRASPS GRASS GRASSES GRATE GRATES GRAVE GRAVES GRAVY GRAY GRAYS GREAT GREATS GREED GREEK GREEKS GREEN GREENS GREET GREETS GREW GRID GRIDS GRIEF GRIEFS GRILL GRILLS GRIM GRIME GRIMES GRIMS GRIN GRIND GRINDS GRINS GRIP GRIPS GRIT GRITS GROAN GROANS GROIN GROINS GROOM GROOMS GROSS GROUND GROUNDS GROUP GROUPS GROVE GROVES GROW GROWL GROWLS GROWN GROWNS GROWS GROWTH GROWTHS GUARD GUARDS GUESS GUESSES GUEST GUESTS GUIDE GUIDES GUILD GUILDS GUILT GUILTS GUILTY GUISE GUISES GULCH GULF GULFS GULLY GUM GUMS GUN GUNS GURU GURUS GUT GUTS GUY GUYS GYM GYMS HABIT HABITS HAD HAIKU HAIKUS HAIL HAILS HAIR HALE HALES HALF HALFS HALL HALLS HALO HALOS HALT HALTS HALVE HALVES HAM HAMMER HAMMERS HAMS HAND HANDS HANDY HANG HANGS HAPPEN HAPPENS HAPPY HARD HARDLY HARDS HARDY HARE HARES HARM HAS HASTE HASTES HASTY HAT HATCH HATE HATER HATERS HATES HATS HAVE HAVEN HAVENS HAVOC HAVOCS HAWK HAWKS HAY HAZE HAZES HEAD HEADS HEAL HEALS HEALTH HEAP HEAPS HEAR HEARS HEART HEARTS HEAT HEATS HEAVEN HEAVY HEDGE HEDGES HEED HEEL HEELS HEFTY HEIGHT HEIGHTS HEIR HEIRS HELD HELLO HELLOS HELM HELMET HELMETS HELMS HELP HELPED HELPING HELPS HEN HENCE HENCES HENS HER HERB HERBS HERD HERDS HERE HERO HEROES HEROIC HEROICS HERON HERONS HERS HEX HID HIDDEN HIDDENS HIDE HIDES HIGH HIGHS HIKE HIKES HILL HILLS HIM HIMS HINGE HINGES HINT HINTS HIP HIPS HIRE HIRES HIS HIT HITS HIVE HIVES HOARD HOARDS HOBBIES HOBBY HOG HOGS HOIST HOISTS HOLD HOLDER HOLDERS HOLDS HOLE HOLES HOLLY HOLY HOME HOMER HOMERS HOMES HONEST HONEY HONOR HOOD HOODS HOOK HOOKS HOOP HOOPS HOP HOPE HOPES HOPS HORDE HORDES HORN HORNS HORROR HORRORS HORSE HORSES HOSE HOSES HOST HOSTS HOT HOTEL HOTELS HOUND HOUNDS HOUR HOURS HOUSE HOUSES HOVER HOVERS HOW HUB HUBS HUG HUGE HUGS HULL HULLS HUM HUMAN HUMANS HUMID HUMIDS HUMOR HUMORS HUMS HUNCH HUNGER HUNT HUNTER HUNTERS HUNTS HURRIES HURRY HURT HURTS HUT HUTS HYMN HYMNS HYPER HYPERS ICE ICING ICON ICONS ICY IDEA IDEAL IDEALS IDEAS IDIOM IDIOMS IDLE IDLER IDLERS IDLES IDOL IDOLS IGLOO IGLOOS ILL IMAGE IMAGES IMBUE IMBUES IMPACT IMPACTS IMPEL IMPELS IMPORT IMPORTS INCH INCOME INCUR INCURS INDEED INDEX INDIE INDIES INDUSTRIES INEPT INEPTS INERT INERTS INFANT INFANTS INFER INFERS INFO INFORM INFORMS INFOS INGOT INGOTS INJURIES INK INKS INLAY INLAYS INN INNER INNS INPUT INPUTS INSECT INSECTS INSET INSETS INSIDE INSIDES INTEND INTENDS INTER INTERS INTO INTRO INTROS INVEST INVESTS ION IONIC IONICS IONS IRATE IRATES IRIS IRON IRONY ISLAND ISLANDS ISLE ISLES ISLET ISLETS ISSUE ISSUES ITCHY ITEM ITEMS ITS ITSELF JACK JACKET JACKETS JACKS JADE JADES JAIL JAILS JAM JAMS JAR JARS JAW JAWS JAY JAYS JAZZ JEAN JEANS JEEP JEEPS JELLY JEST JESTS JET JETS JEWEL JEWELS JIG JIGS JOB JOBS JOG JOGS JOIN JOINS JOKE JOKES JOLT JOLTS JOULE JOULES JOUST JOUSTS JOY JOYS JUDGE JUDGES JUG JUGS JUICE JUICY JUMBO JUMBOS JUMP JUMPED JUMPING JUMPS JUNGLE JUNGLES JUNIOR JUNIORS JUNTO JUNTOS JUROR JURORS JURY JUST KAPUT KAPUTS KARMA KARMAS KAYAK KAYAKS KEBAB KEBABS KEEN KEEP KEEPING KEEPS KELP KELPS KEPT KERNEL KERNELS KEY KEYS KICK KICKS KID KIDNEY KIDNEYS KIDS KILL KILLER KILLERS KILLS KILN KILNS KIN KIND KINDS KING KINS KISS KISSES KIT KITE KITES KITS KNACK KNACKS KNAVE KNAVES KNEE KNEEL KNEELS KNEES KNEW KNIFE KNIFES KNIGHT KNIGHTS KNIT KNITS KNOB KNOBS KNOCK KNOCKS KNOLL KNOLLS KNOT KNOTS KNOW KNOWN KNOWNS KNOWS KOALA KOALAS LAB LABEL LABELS LABOR LABS LACE LACES LACK LACKS LAD LADDER LADDERS LADIES LADS LADY LAG LAGS LAID LAKE LAKES LAMB LAMBS LAMP LAMPS LANCE LANCES LAND LANDS LANE LANES LAP LAPS LAPTOP LAPTOPS LASER LASERS LASHES LAST LASTS LATCH LATE LATER LATERS LATHE LATHES LATIN LATINS LATTER LATTERS LAUGH LAUGHS LAVA LAVAS LAW LAWN LAWNS LAWS LAWYER LAWYERS LAY LAYER LAYERS LAYS LEACH LEAD LEADER LEADERS LEADS LEAF LEAFS LEAFY LEAGUE LEAGUES LEAK LEAKS LEAKY LEAN LEANT LEANTS LEAP LEAPS LEARN LEARNS LEASE LEASES LEASH LEAST LEASTS LEAVE LEAVES LED LEDGE LEDGES LEECH LEFT LEG LEGACY LEGAL LEGS LEMON LEMONS LEMUR LEMURS LEND LENDS LENGTH LENGTHS LENS LENT LESS LESSON LESSONS LEST LESTS LET LETS LETTER LETTERS LEVEL LEVELS LEVER LEVERS LEVY LIBRARIES LID LIDS LIE LIES LIFE LIFES LIFT LIFTS LIGHT LIGHTS LIKE LIKELY LIKEN LIKENS LIKES LILAC LILACS LIMB LIMBS LIME LIMES LIMIT LIMITS LIMP LIMPS LINE LINEN LINENS LINER LINERS LINES LINGO LINGOS LINK LINKS LION LIONS LIP LIPID LIPIDS LIPS LIQUID LIQUIDS LISP LISPS LIST LISTEN LISTENS LISTS LIT LITER LITERS LITHE LITHES LITTLE LIVE LIVED LIVER LIVERS LIVES LIVING LOAD LOADS LOAF LOAFS LOAM LOAMS LOAN LOANS LOCAL LOCALS LOCATE LOCATES LOCK LOCKS LOCUS LODGE LODGES LOFT LOFTS LOFTY LOG LOGIC LOGO LOGOS LOGS LONDON LONDONS LONE LONELY LONER LONERS LONG LONGS LOOK LOOKED LOOKING LOOKS LOOM LOOMS LOOP LOOPS LOOSE LORD LORDS LORRY LOSE LOSER LOSERS LOSES LOSING LOSS LOST LOT LOTS LOUD LOVE LOVED LOVELY LOVER LOVERS LOVES LOVING LOW LOWER LOWERS LOWS LOYAL LOYALS LUCID LUCIDS LUCK LUCKY LUMEN LUMENS LUMP LUMPS LUNAR LUNARS LUNCH LUNG LUNGE LUNGES LUNGS LURE LURES LURK LURKS LUSH LUSTY LUTE LUTES LYRIC LYRICS MACAW MACAWS MACHO MACHOS MACRO MACROS MAD MADE MAGIC MAGMA MAGMAS MAGNET MAGNETS MAID MAIDS MAIL MAILS MAIN MAINS MAJOR MAJORS MAKE MAKER MAKERS MAKES MAKING MALE MALES MALL MALLS MALT MALTS MAN MANAGE MANAGES MANE MANES MANGO MANGOS MANIA MANIAS MANNER MANNERS MANOR MANORS MANS MANUAL MANUALS MANY MAP MAPLE MAPLES MAPS MARBLE MARBLES MARCH MARE MARES MARGIN MARGINS MARK MARKET MARKETS MARKS MARRIES MARRY MARSH MASK MASKS MASON MASONS MASS MAST MASTER MASTERS MASTS MAT MATCH MATCHES MATE MATES MATH MATHS MATRIX MATS MATTER MATTERS MATURE MATURES MAXIM MAXIMS MAY MAYOR MAYORS MAZE MAZES MEAD MEADS MEAL MEALS MEALY MEAN MEANS MEANT MEAT MEDAL MEDALS MEDIA MEDIAS MEDIC MEDICS MEDIUM MEDIUMS MEEK MEEKS MEET MEETS MELODIES MELON MELONS MELT MELTS MEMBER MEMBERS MEMO MEMORIES MEMORY MEMOS MEN MEND MENDS MENS MENTAL MENTALS MENU MENUS MERCY MERE MERES MERGE MERGES MERIT MERITS MERRY MESH MESS MET METAL METALS METER METERS METHOD METHODS METRO METROS MICE MICRO MICROS MID MIDDLE MIDDLES MIDS MIDST MIDSTS MIGHT MILD MILDS MILE MILES MILK MILL MILLS MIND MINDS MINE MINER MINERS MINES MINING MINOR MINORS MINT MINTS MINTY MINUS MINUTE MINUTES MIRROR MIRRORS MIRTH MIRTHS MISER MISERS MISS MISSES MIST MISTS MITE MITES MIX MIXES MOAN MOANS MOAT MOATS MOBILE MOBILES MOCK MOCKS MODE MODEL MODELS MODEM MODEMS MODERN MODERNS MODES MODEST MODESTS MODULE MODULES MOIST MOISTS MOLAR MOLARS MOLD MOLDS MOLE MOLES MOLT MOLTS MOM MOMENT MOMENTS MOMS MONEY MONK MONKEY MONKEYS MONKS MONTH MONTHS MOOD MOODS MOON MOONS MOOR MOORS MOOSE MOOSES MOP MOPS MORAL MORALS MORE MORTAL MORTALS MOSQUE MOSQUES MOSS MOST MOTEL MOTELS MOTH MOTHER MOTHERS MOTHS MOTION MOTIONS MOTOR MOTORS MOTTO MOTTOS MOUNT MOUNTS MOURN MOURNS MOUSE MOUSES MOUTH MOUTHS MOVE MOVED MOVES MOVIE MOVIES MOVING MUCH MUD MUDD MUDDS MUDDY MUG MUGS MULCH MULE MULES MURAL MURALS MUSE MUSES MUSEUM MUSEUMS MUSH MUSIC MUST MUSTY MUTE MUTES MYSELF MYSTERIES NAIL NAILS NAIVE NAIVES NAME NAMES NANNY NASAL NASALS NASTY NATAL NATALS NATION NATIONS NATIVE NATIVES NATURE NAVAL NAVALS NAVEL NAVELS NAVY NEAR NEARBY NEARS NEAT NEATS NECK NECKS NEED NEEDLE NEEDLES NEEDY NEIGH NEIGHS NELSON NELSONS NEON NEONS NEPHEW NEPHEWS NERVE NERVES NEST NESTS NET NETS NEVER NEW NEWER NEWERS NEWS NEWT NEWTS NEXT NEXTS NICE NICK NICKS NIGHT NIGHTS NIL NILS NINE NINES NINJA NINJAS NINTH NINTHS NOBLE NOBLES NOD NODE NODES NODS NOISY NOMAD NOMADS NONE NOOK NOOKS NOON NOONS NOR NORM NORMAL NORMS NORTH NORTHS NOSE NOSES NOT NOTCH NOTE NOTES NOTICE NOTICES NOTION NOTIONS NOUN NOUNS NOVA NOVAS NOVEL NOVELS NOW NUDGE NUDGES NUMBER NUMBERS NURSE NURSES NUT NUTS NUTTY NYMPH NYMPHS OAK OAKS OAR OARS OASIS OATH OATHS OBEY OBEYS OBJECT OBJECTS OBTAIN OBTAINS OCCUR OCCURS OCEAN OCEANS OCTAL OCTALS OCTET OCTETS ODD ODDLY ODDS ODOR ODORS OFF OFFER OFFERS OFFICE OFFICES OFFSET OFFSETS OFT OFTEN OFTS OGRE OGRES OIL OILS OILY OKAY OKAYS OLD OLIVE OLIVES OMEGA OMEGAS OMEN OMENS OMIT OMITS ONCE ONE ONES ONION ONIONS ONLINE ONLINES ONLY ONSET ONSETS ONTO ONTOS ONUS ONYX OPEN OPENED OPENING OPENS OPERA OPERAS OPT OPTIC OPTICS OPTION OPTIONS OPTS OPUS ORAL ORANGE ORANGES ORB ORBIT ORBITS ORBS ORCA ORCAS ORDER ORDERS ORE ORES ORGAN ORGANS ORIGIN ORIGINS OTHER OTHERS OTTER OTTERS OUGHT OUGHTS OUNCE OUNCES OUR OUT OUTDO OUTDOS OUTER OUTLET OUTLETS OUTPUT OUTPUTS OVAL OVALS OVARY OVEN OVENS OVER OVERT OVERTS OWE OWED OWES OWING OWL OWLS OWN OWNS OXEN OXIDE OXIDES OXYGEN OZONE OZONES PACE PACER PACERS PACES PACK PACKET PACKETS PACKS PACT PACTS PAD PADS PAGE PAGES PAID PAIL PAILS PAIN PAINS PAINT PAINTS PAIR PAIRS PAL PALACE PALACES PALE PALES PALM PALMS PALS PALSY PAN PANDA PANDAS PANE PANEL PANELS PANES PANG PANGS PANIC PANICS PANS PANSY PANT PANTS PAPER PAPERS PAR PARENT PARENTS PARER PARERS PARISH PARRY PARS PARTIES PARTY PASSES PASTA PASTAS PASTE PASTES PAT PATCH PATCHES PATENT PATENTS PATHWAY PATIO PATIOS PATROL PATROLS PATRON PATRONS PATS PAUSE PAUSES PAW PAWS PAY PAYS PEA PEACE PEACH PEACHES PEAK PEAKS PEAL PEALS PEAR PEARL PEARLS PEARS PEAS PEAT PEATS PECK PECKS PEDAL PEDALS PEEK PEEKS PEEL PEELS PEER PEERS PEG PEGS PELT PELTS PEN PENAL PENALS PEND PENDS PENNIES PENNY PENS PEOPLE PEOPLES PEPPER PEPPERS PERCH PERIL PERILS PERIOD PERIODS PERK PERKS PERMIT PERMITS PERSON PERSONS PEST PESTS PET PETAL PETALS PETS PHASE PHASES PHONE PHONES PHOTO PHOTOS PHRASE PHRASES PIANO PIANOS PICKET PICKETS PIE PIERCE PIERCES PIES PIG PIGS PILLOW PILLOWS PILOT PILOTS PIN PINCH PINCHES PINEY PINEYS PINS PINT PINTO PINTOS PINTS PIPE PIPER PIPERS PIPES PIRATE PIRATES PIT PITCH PITCHES PITIES PITS PITY PIVOT PIVOTS PIXEL PIXELS PIXIE PIXIES PLACE PLACES PLAID PLAIDS PLAIN PLAINS PLAN PLANE PLANES PLANET PLANETS PLANK PLANKS PLANS PLANT PLANTS PLAT PLATE PLATES PLATS PLAY PLAYED PLAYER PLAYERS PLAYING PLAYS PLAZA PLAZAS PLEA PLEAD PLEADS PLEAS PLEASE PLEASES PLEAT PLEATS PLENTY PLOT PLOTS PLOW PLOWS PLUCK PLUCKS PLUG PLUGS PLUM PLUMB PLUMBS PLUME PLUMES PLUMP PLUMPS PLUMS PLUS PLUSH PLY POCKET POCKETS POD PODS POEM POEMS POET POETRY POETS POINT POINTS POISE POISES POKE POKER POKERS POKES POLAR POLARS POLE POLES POLICE POLICIES POLICY POLISH POLL POLLS POLO POLOS POND PONDER PONDERS PONDS PONY POOL POOLS POOR POP POPE POPES POPPY POPS PORCH PORK PORKS PORT PORTS POSE POSES POST POSTS POT POTATO POTATOES POTS POUND POUNDS POUR POURS POWDER POWDERS POWER POWERS PRANK PRANKS PRAWN PRAWNS PRAY PRAYS PREFER PREFERS PRESSES PRETTY PRICE PRICES PRICK PRICKS PRIDE PRIME PRIMES PRINCE PRINCES PRISM PRISMS PRISON PRISONS PRIVY PRIZE PRIZES PRO PROBE PROBES PROD PRODS PROFIT PROFITS PROMPT PROMPTS PRONE PRONES PROOF PROP PROPER PROPS PROS PROSE PROSES PROUD PROUDY PROVE PROVES PROWL PROWLS PRUNE PRUNES PRY PSALM PSALMS PUB PUBLIC PUBS PUFF PUFFS PULL PULLS PULP PULPS PULSE PULSES PUMP PUMPS PUN PUNCH PUNCHES PUNK PUNKS PUNS PUP PUPIL PUPILS PUPPY PUPS PURE PURGE PURGES PURSE PURSES PURSUE PURSUES PUSH PUSHES PUT PUTS PUZZLE PUZZLES QUACK QUACKS QUAFF QUAFFS QUAIL QUAILS QUAKE QUAKES QUALM QUALMS QUARK QUARKS QUART QUARTS QUASH QUASI QUASIS QUEEN QUEENS QUEER QUEERS QUELL QUELLS QUERIES QUERY QUEST QUESTS QUEUE QUEUES QUICK QUIET QUIETS QUILL QUILLS QUILT QUILTS QUIRK QUIRKS QUITE QUIZ QUOTA QUOTAS QUOTE QUOTES RABBI RABBIS RABID RABIDS RACE RACER RACERS RACES RACK RACKS RADAR RADARS RADIAL RADIALS RADII RADIIS RADIO RADIOS RADIUS RAFT RAFTS RAG RAGE RAGES RAGS RAID RAIDS RAIL RAILS RAILWAY RAIN RAINS RAINY RAISE RAISES RAKE RAKES RALLY RAM RAMEN RAMENS RAMP RAMPS RAMS RAN RANCH RANDOM RANDOMS RANG RANGE RANGES RANK RANKS RAP RAPID RAPIDS RAPS RARE RASH RASHES RATE RATES RATING RATINGS RATIO RATIOS RAVE RAVES RAW RAY RAYS RAZOR RAZORS REACH REACHES REACT REACTS READ READING READS READY REAL REALM REALMS REAP REAPS REAR REARS REASON REASONS REBEL REBELS RECAP RECAPS RECIPE RECIPES RECORD RECORDS RECUR RECURS RED REDS REDUCE REDUCES REED REEF REEFS REEL REELS REFORM REFORMS REFUGE REFUGES REGAL REGALS REGARD REGARDS REGIME REGIMES REGION REGIONS REGRET REGRETS REIGN REIGNS RELAX RELIC RELICS RELIEF RELIEFS RELY REMAIN REMAINS REMEDY REMOTE REMOTES REMOVE REMOVES RENDER RENDERS RENT RENTS REPAIR REPAIRS REPAY REPAYS REPEAT REPEATS REPEL REPELS REPLAY REPLAYS REPLIES REPORT REPORTS RESCUE RESCUES RESIGN RESIGNS RESIN RESINS RESORT RESORTS REST RESTS RESULT RESULTS RETAIL RETAILS RETAIN RETAINS RETRO RETROS RETURN RETURNS REVEAL REVEALS REVIEW REVIEWS REWARD REWARDS RHYTHM RHYTHMS RIB RIBBON RIBBONS RIBS RICE RICH RID RIDDEN RIDDLE RIDDLES RIDE RIDER RIDERS RIDES RIDGE RIDGES RIDS RIFE RIFES RIFLE RIFLES RIFT RIFTS RIG RIGHT RIGHTS RIGID RIGOR RIGORS RIGS RIM RIMS RING RINK RINKS RINSE RINSES RIOT RIOTS RIP RIPE RIPEN RIPENS RIPES RIPS RISE RISEN RISENS RISER RISERS RISES RISK RISKS RISKY RIVAL RIVALS RIVER RIVERS ROAD ROADS ROAM ROAMS ROAR ROARS ROAST ROASTS ROB ROBE ROBES ROBIN ROBINS ROBOT ROBOTS ROBS ROCK ROCKET ROCKETS ROCKS ROCKY ROD RODE RODEO RODEOS RODS ROE ROES ROGUE ROGUES ROLE ROLES ROLL ROLLS ROOF ROOFS ROOM ROOMS ROOST ROOSTS ROOT ROOTS ROPE ROPES ROSE ROSTER ROSTERS ROT ROTARY ROTE ROTES ROTOR ROTORS ROTS ROUGE ROUGES ROUGH ROUND ROUNDS ROUSE ROUSES ROUT ROUTE ROUTER ROUTERS ROUTES ROUTS ROVE ROVER ROVERS ROVES ROW ROWER ROWERS ROWS ROYAL ROYALS RUB RUBE RUBES RUBS RUBY RUDE RUG RUGS RUIN RUINS RULE RULER RULERS RULES RUMOR RUMORS RUN RUNNER RUNNERS RUNNING RUNS RURAL RUSH RUSHES RUST RUSTS RUSTY RUT RUTH RUTHS RUTS RYE RYES SABER SABERS SACRED SAD SADDLE SADDLES SADLY SAFE SAFES SAFETY SAG SAGE SAGES SAGS SAID SAIL SAILOR SAILORS SAILS SAINT SAINTS SALAD SALADS SALARIES SALE SALES SALON SALONS SALSA SALSAS SALT SALTY SAME SAMES SAMPLE SAMPLES SAND SANDS SANDY SANG SANK SAP SAPS SAT SATIN SATINS SAUCE SAUCES SAUNA SAUNAS SAVAGE SAVAGES SAVE SAVES SAVOR SAVORS SAW SAWS SAY SAYS SCALE SCALES SCALP SCALPS SCANT SCANTS SCARE SCARES SCARF SCARFS SCARY SCENE SCENES SCENT SCENTS SCHEME SCHEMES SCHOOL SCHOOLS SCION SCIONS SCOFF SCOFFS SCOLD SCOLDS SCONE SCONES SCOOP SCOOPS SCOPE SCOPES SCORE SCORED SCORES SCORING SCORN SCORNS SCOUR SCOURS SCOUT SCOUTS SCOWL SCOWLS SCRAP SCRAPS SCRATCHES SCREEN SCREENS SCREW SCREWS SCRIPT SCRIPTS SCRUB SCRUBS SCUBA SCUBAS SEA SEAL SEALS SEAM SEAMS SEAR SEARCH SEARCHES SEARS SEAS SEASON SEASONS SEAT SEATS SECOND SECONDS SECRET SECRETS SECTOR SECTORS SECURE SECURES SEDAN SEDANS SEDGE SEDGES SEE SEED SEEING SEEK SEEKER SEEKERS SEEKS SEEM SEEMS SEEN SEES SEIZE SEIZES SELF SELFS SELL SELLER SELLERS SELLS SEND SENDS SENIOR SENIORS SENSE SENSES SENT SEPT SEPTS SERIES SERMON SERMONS SERUM SERUMS SERVE SERVES SET SETS SETTLE SETTLES SETUP SETUPS SEVEN SEVENS SEVER SEVERE SEVERES SEVERS SEW SEWS SHACK SHACKS SHADE SHADES SHADOW SHADOWS SHADY SHAFT SHAFTS SHAKE SHAKES SHAKY SHALE SHALES SHALL SHAME SHANK SHANKS SHAPE SHAPES SHARE SHARES SHARK SHARKS SHARP SHAVE SHAVES SHAWL SHAWLS SHE SHEAR SHEARS SHED SHEEN SHEENS SHEEP SHEER SHEET SHEETS SHELF SHELFS SHELL SHELLS SHIELD SHIELDS SHIFT SHIFTS SHINE SHINES SHINY SHIP SHIPS SHIRE SHIRES SHIRK SHIRKS SHIRT SHIRTS SHOAL SHOALS SHOCK SHOCKS SHOE SHOES SHOOT SHOOTS SHOP SHOPS SHORE SHORES SHORT SHORTS SHOT SHOTS SHOUT SHOUTS SHOVE SHOVES SHOW SHOWED SHOWING SHOWN SHOWNS SHOWS SHOWY SHRUB SHRUBS SHRUG SHRUGS SHUN SHUNS SHUSH SHUT SHUTS SHY SHYLY SICK SIDE SIDES SIEGE SIEGES SIEVE SIEVES SIFT SIFTS SIGH SIGHS SIGHT SIGHTS SIGMA SIGMAS SIGN SIGNAL SIGNALS SIGNS SILENT SILK SILLY SILT SILTS SILVER SIMPLE SIN SINCE SING SINGING SINGLE SINGLES SINK SINKS SINS SIP SIPS SIR SIRE SIREN SIRENS SIRES SIRS SISTER SISTERS SIT SITE SITES SITS SITTING SIX SIXTH SIXTHS SIXTY SIZE SIZES SKATE SKATES SKETCH SKEW SKEWS SKI SKID SKIDS SKILL SKILLS SKIM SKIMP SKIMPS SKIMS SKIN SKINS SKIP SKIPS SKIRT SKIRTS SKIS SKIT SKITS SKULL SKULLS SKY SLAB SLABS SLACK SLACKS SLAIN SLAINS SLAM SLAMS SLANG SLAP SLAPS SLASH SLAT SLATE SLATES SLATS SLED SLEEK SLEEKS SLEEP SLEEPING SLEEPS SLEET SLEETS SLEEVE SLEEVES SLEPT SLICE SLICES SLICK SLICKS SLID SLIDE SLIDER SLIDERS SLIDES SLIM SLIME SLIMES SLIMS SLIMY SLING SLINK SLINKS SLIP SLIPS SLIT SLITS SLOPE SLOPES SLOTH SLOTHS SLOW SLOWS SLUG SLUGS SLUM SLUMP SLUMPS SLUMS SLY SMACK SMACKS SMALL SMART SMARTS SMASH SMASHES SMEAR SMEARS SMELL SMELLS SMELT SMELTS SMILE SMILES SMIRK SMIRKS SMITE SMITES SMITH SMITHS SMOKE SMOKES SMOKY SMOOTH SMOOTHS SNACK SNACKS SNAIL SNAILS SNAKE SNAKES SNAKY SNAP SNAPS SNARE SNARES SNARL SNARLS SNEAK SNEAKS SNEER SNEERS SNIDE SNIDES SNIFF SNIFFS SNIPE SNIPES SNOOP SNOOPS SNORE SNORES SNORT SNORTS SNOUT SNOUTS SNOW SNOWS SNOWY SNUFF SNUFFS SNUG SNUGS SOAP SOAR SOARS SOB SOBER SOBERS SOBS SOCCER SOCIAL SOCIALS SOCK SOCKET SOCKETS SOCKS SODA SODAS SODIUM SODIUMS SOFA SOFAS SOFT SOFTLY SOIL SOLACE SOLACES SOLAR SOLARS SOLD SOLDIER SOLE SOLELY SOLES SOLID SOLIDS SOLO SOLOS SOLVE SOLVES SOME SON SONAR SONARS SONG SONGS SONIC SONICS SONS SOON SOOT SOOTS SORE SORES SORRY SORT SORTS SOUL SOULS SOUND SOUNDS SOUP SOUR SOURCE SOURCES SOURS SOUTH SOUTHS SOW SOWS SOY SOYS SPACE SPACES SPADE SPADES SPAN SPANK SPANKS SPANS SPAR SPARE SPARES SPARK SPARKS SPARS SPASM SPASMS SPAT SPATS SPAWN SPAWNS SPEAK SPEAKS SPEAR SPEARS SPECK SPECKS SPEECH SPEED SPELL SPELLED SPELLING SPELLS SPELT SPELTS SPEND SPENDS SPENT SPHERE SPHERES SPICE SPICES SPICY SPIDER SPIDERS SPIKE SPIKES SPIKY SPILL SPILLS SPIN SPINE SPINES SPINS SPINY SPIRE SPIRES SPIRIT SPIRITS SPIT SPITE SPITES SPITS SPLASHES SPLAT SPLATS SPLIT SPLITS SPOIL SPOILS SPOKE SPOKEN SPOOF SPOOFS SPOOK SPOOKS SPOOL SPOOLS SPOON SPOONS SPORE SPORES SPORT SPORTS SPOT SPOTS SPOUT SPOUTS SPRAY SPRAYS SPREAD SPREADS SPREE SPREES SPRIG SPRIGS SPRING SPUR SPURS SPURT SPURTS SPY SQUAD SQUADS SQUARE SQUARES SQUAT SQUATS SQUID SQUIDS STABLE STABLES STACK STACKS STAFF STAFFS STAGE STAGES STAGY STAID STAIDS STAIN STAINS STAIR STAIRS STAKE STAKES STALE STALES STALK STALKS STALL STALLS STAMP STAMPS STAND STANDING STANDS STANK STANKS STAR STARE STARES STARK STARKS STARS START STARTED STARTING STARTS STASH STATE STATES STATIC STATICS STATUE STATUES STATUS STAVE STAVES STAY STAYS STEAD STEADS STEADY STEAK STEAKS STEAL STEALS STEAM STEED STEEL STEEP STEEPS STEER STEERS STEIN STEINS STEM STEMS STEP STEPS STEREO STEREOS STERN STERNS STEW STEWS STICK STICKS STICKY STIFF STIFFS STILL STILLS STILT STILTS STING STINK STINKS STINT STINTS STIR STIRS STOCK STOCKS STOIC STOICS STOKE STOKES STOLE STOLEN STOLENS STOMP STOMPS STONE STONES STONY STOOD STOOL STOOLS STOOP STOOPS STOP STOPS STORE STORES STORIES STORK STORKS STORM STORMS STORY STOUT STOUTS STOVE STOVES STRAIN STRAINS STRAP STRAPS STRAW STRAWS STRAY STRAYS STREAM STREAMS STREET STREETS STRESS STRETCHES STRICT STRIKE STRIKES STRING STRIP STRIPS STROKE STROKES STRONG STRUT STRUTS STUCK STUDIES STUDIO STUDIOS STUDY STUFF STUMP STUMPS STUNG STUNT STUNTS STYLE STYLES SUB SUBMIT SUBMITS SUBS SUBWAY SUBWAYS SUCH SUDDEN SUE SUES SUFFER SUFFERS SUGAR SUIT SUITE SUITES SUITS SULKY SUM SUMMER SUMMERS SUMMIT SUMMITS SUMS SUN SUNG SUNNY SUNS SUNSET SUNSETS SUPER SUPERB SUPERBS SUPPER SUPPERS SUPPLIES SUPPLY SURE SURGE SURGES SUSHI SUSHIS SWAMP SWAMPS SWAN SWANS SWAP SWAPS SWARM SWARMS SWAY SWAYS SWEAT SWEEP SWEEPS SWEET SWEETS SWELL SWELLS SWEPT SWIFT SWIFTS SWIM SWIMS SWINE SWINES SWING SWIRL SWIRLS SWISH SWITCH SWITCHES SWOON SWOONS SWOOP SWOOPS SWORD SWORDS SWORE SWORN SWORNS SYMBOL SYMBOLS SYNOD SYNODS SYSTEM SYSTEMS TAB TABLE TABLES TABLET TABLETS TABOO TABOOS TABS TACIT TACITS TACK TACKLE TACKLES TACKS TACT TACTS TAG TAGS TAIL TAILS TAKE TAKEN TAKENS TAKER TAKERS TAKES TAKING TALE TALENT TALENTS TALES TALK TALKS TALL TALON TALONS TAME TAMER TAMERS TAMES TAN TANGO TANGOS TANGY TANK TANKS TANS TAP TAPE TAPER TAPERS TAPES TAPIR TAPIRS TAPS TAR TARDY TARGET TARGETS TARIFF TARIFFS TAROT TAROTS TARS TASK TASKS TASTE TASTES TASTY TAUNT TAUNTS TAVERN TAVERNS TAWNY TAX TAXES TAXI TAXIS TEA TEACH TEACHES TEAM TEAMS TEAR TEARS TEARY TEASE TEASES TECH TEDDY TEETH TEETHS TELL TELLING TELLS TEMPLE TEMPLES TEMPO TEMPOS TEMPT TEMPTS TEN TENANT TENANTS TEND TENDER TENDERS TENDS TENNIS TENOR TENORS TENS TENSE TENSES TENT TENTH TENTHS TENTS TEPID TEPIDS TERM TERMS TERRITORIES TERROR TERRORS TERSE TERSES TEST TESTS TEXT TEXTS THAN THANK THANKS THAT THAW THAWS THE THEE THEES THEFT THEFTS THEIR THEM THEME THEMES THEN THEORIES THERE THESE THEY THICK THIEF THIEFS THIGH THIGHS THIN THING THINK THINKING THINKS THINS THIRD THIRDS THIS THORN THORNS THOSE THOU THOUS THREE THREES THREW THROB THROBS THROW THROWN THROWS THUD THUDS THUG THUGS THUMB THUMBS THUMP THUMPS THYME THYMES TIARA TIARAS TICK TICKS TIDAL TIDALS TIDE TIDES TIDY TIE TIED TIER TIERS TIES TIGER TIGERS TIGHT TILE TILES TILL TILLS TILT TILTS TIMBER TIME TIMED TIMER TIMERS TIMES TIMID TIMIDS TIMING TIN TINS TINY TIP TIPS TIPSY TIRED TISSUE TISSUES TITLE TITLES TOAD TOADS TOAST TOASTS TODAY TOE TOES TOKEN TOKENS TOLL TOLLS TOMATOES TOMB TOMBS TON TONAL TONALS TONE TONES TONGUE TONGUES TONIC TONICS TONS TOO TOOK TOOL TOOLS TOOTH TOOTHS TOP TOPAZ TOPIC TOPICS TOPS TORCH TORE TORN TORNS TORSO TORSOS TOSS TOTAL TOTALS TOTEM TOTEMS TOUCH TOUCHES TOUGH TOUR TOURS TOW TOWARD TOWEL TOWELS TOWER TOWERS TOWN TOWNS TOWS TOXIC TOXICS TOY TOYS TRACE TRACES TRACK TRACKS TRACT TRACTS TRADE TRADER TRADERS TRADES TRAGIC TRAGICS TRAIL TRAILS TRAIN TRAINS TRAIT TRAITS TRAMP TRAMPS TRAP TRAPS TRASH TRASHES TRAVEL TRAVELS TRAWL TRAWLS TRAY TRAYS TREAD TREADS TREAT TREATS TREATY TREE TREES TREK TREKS TRENCH TREND TRENDS TRIAD TRIADS TRIAL TRIALS TRIBAL TRIBALS TRIBE TRIBES TRICK TRICKS TRIED TRIM TRIMS TRIO TRIOS TRIP TRIPE TRIPES TRIPS TRITE TRITES TROLL TROLLS TROOP TROOPS TROPE TROPES TROPIC TROPICS TROUT TROUTS TROVE TROVES TRUCE TRUCES TRUCK TRUCKS TRUE TRULY TRUMP TRUMPS TRUNK TRUNKS TRUSS TRUST TRUTH TRY TRYING TRYST TRYSTS TUB TUBE TUBER TUBERS TUBES TUBS TUCK TUCKS TUFT TUFTS TUG TUGS TULIP TULIPS TUMOR TUMORS TUNE TUNES TUNIC TUNICS TUNNEL TUNNELS TURBO TURBOS TURF TURFS TURKEY TURKEYS TURN TURNS TUTOR TUTORS TWANG TWANGS TWEAK TWEAKS TWEED TWEET TWEETS TWELVE TWELVES TWENTY TWICE TWICES TWIG TWIGS TWILL TWILLS TWIN TWINE TWINES TWINS TWIRL TWIRLS TWIST TWISTS TWO TWOS TYPE TYPES UDDER UDDERS ULTRA ULTRAS UNABLE UNCLE UNCLES UNDER UNDUE UNDUES UNFIT UNFITS UNIFY UNION UNIONS UNIQUE UNIT UNITE UNITED UNITES UNITS UNITY UNTIE UNTIES UNTIL UPDATE UPDATES UPON UPPER UPSET UPSETS UPWARD UPWARDS URBAN URGE URGENT URGES URN URNS USAGE USAGES USE USED USER USERS USES USHER USHERS USING USUAL UTTER UTTERS VACANT VACANTS VAGUE VAIN VALE VALES VALET VALETS VALID VALLEY VALLEYS VALOR VALORS VALUE VALUED VALUES VALVE VALVES VAN VANS VAPOR VAPORS VARY VASE VASES VAST VAT VATS VAULT VAULTS VAUNT VAUNTS VECTOR VECTORS VEGAN VEGANS VEIL VEILS VEIN VEINS VELVET VELVETS VENOM VENOMS VENT VENTS VENUE VENUES VERB VERBS VERGE VERGES VERIFY VERSE VERSES VERSO VERSOS VERY VESSEL VESSELS VEST VESTS VET VETO VETS VIA VIAS VICAR VICARS VICTIM VICTIMS VICTOR VICTORIES VICTORS VIDEO VIDEOS VIEW VIEWS VIGIL VIGILS VIGOR VIGORS VILLA VILLAS VINE VINES VINYL VINYLS VIOL VIOLA VIOLAS VIOLIN VIOLINS VIOLS VIPER VIPERS VIRAL VIRALS VIRTUE VIRTUES VIRUS VISION VISIONS VISIT VISITS VISOR VISORS VISTA VISTAS VISUAL VITAL VIVID VIVIDS VIXEN VIXENS VOCAL VOCALS VODKA VODKAS VOGUE VOGUES VOICE VOICES VOID VOIDS VOLT VOLTS VOLUME VOLUMES VOMIT VOMITS VOTE VOTER VOTERS VOTES VOUCH VOW VOWEL VOWELS VOWS VYING WACKY WADE WADES WAFER WAFERS WAGE WAGER WAGERS WAGES WAGON WAGONS WAIST WAISTS WAIT WAITED WAITING WAITS WAIVE WAIVES WAKE WAKES WAKING WALK WALKED WALKER WALKERS WALKING WALKS WALL WALLET WALLETS WALLS WALNUT WALNUTS WALTZ WAND WANDER WANDERS WANDS WANT WANTS WAR WARD WARDS WARM WARMS WARMTH WARN WARNS WARP WARPS WARS WAS WASH WASHES WASP WASPS WASTE WASTES WATCH WATCHES WATER WATERS WAVE WAVER WAVERS WAVES WAVY WAX WAY WAYS WEAK WEALTH WEALTHS WEAPON WEAPONS WEAR WEARS WEARY WEAVE WEAVES WEB WEBS WEDGE WEDGES WEE WEED WEEDY WEEK WEEKLY WEEKS WEEP WEEPS WEES WEIGH WEIGHS WEIGHT WEIGHTS WEIRD WELCH WELD WELDS WELL WELLS WENT WENTS WEPT WEST WESTS WET WETS WHALE WHALES WHAT WHEAT WHEEL WHEELS WHELP WHELPS WHEN WHERE WHICH WHIFF WHIFFS WHILE WHILES WHIM WHIMS WHINE WHINES WHINY WHIP WHIPS WHIRL WHIRLS WHISK WHISKS WHITE WHITES WHO WHOLE WHOLES WHOOP WHOOPS WHOSE WHOSES WHY WIDE WIDEN WIDENS WIDER WIDERS WIDOW WIDOWS WIDTH WIDTHS WIELD WIELDS WIFE WIFES WIG WIGS WILD WILDS WILL WILLY WIN WIND WINDOW WINDOWS WINDS WINDY WINE WINES WING WINK WINKS WINNER WINNERS WINNING WINS WINTER WINTERS WIPE WIPER WIPERS WIPES WIRE WIRED WIRES WISDOM WISE WISER WISERS WISES WISH WISHES WITCH WITH WITTY WIZARD WIZARDS WOK WOKEN WOKENS WOKS WOLF WOLFS WOLVES WOMAN WOMANS WOMB WOMBS WOMEN WOMENS WON WONDER WONDERS WOO WOOD WOODEN WOODENS WOODS WOODY WOOER WOOERS WOOL WOOLY WOOS WORD WORDS WORDY WORE WORK WORKED WORKER WORKERS WORKING WORKS WORLD WORLDS WORM WORMS WORN WORNS WORRIES WORRY WORSE WORSES WORST WORTH WORTHS WOULD WOUND WOUNDS WOVEN WOVENS WOW WOWS WRACK WRACKS WRAP WRAPS WRATH WRATHS WREAK WREAKS WRECK WRECKS WREN WRENS WREST WRESTS WRIGHT WRIGHTS WRING WRIST WRISTS WRITE WRITER WRITERS WRITES WRITING WRITTEN WRONG WRONGS WROTE WRUNG WRUNGS YACHT YACHTS YAK YAKS YAM YAMS YAP YAPS YARD YARDS YARN YARNS YAW YAWN YAWNS YAWS YEA YEAR YEARN YEARNS YEARS YEAS YEAST YEASTS YELL YELLOW YELLOWS YELLS YES YET YEW YEWS YIELD YIELDS YOGA YOGAS YOKE YOKES YOLK YOLKS YOU YOUNG YOUR YOURS YOUTH YOUTHS ZAP ZAPS ZEAL ZEALS ZEBRA ZEBRAS ZEN ZENS ZERO ZEROS ZESTY ZINC ZINCS ZIP ZIPS ZONAL ZONALS ZONE ZONES ZOO ZOOM ZOOMS ZOOS";
 const DICTIONARY = new Set(DICT_RAW.split(" "));
 
-// Scrabble Point Values
+// Scrabble point values
 const LETTER_POINTS = {
   A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 5, L: 1, M: 3,
   N: 1, O: 1, P: 3, Q: 10, R: 1, S: 1, T: 1, U: 1, V: 4, W: 4, X: 8, Y: 4, Z: 10
 };
 
-// High-frequency balanced alphabet for high density of valid playable words
+// High-frequency balanced alphabet for a high density of playable words
 const LETTER_BAG = "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ";
 
-// Procedural Web Audio Engine
+// Bonus tags shown on tiles (internal codes stay DL / DW / TW)
+const MULT_TAGS = { DL: '2L', DW: '2W', TW: '3W' };
+const MULT_COLORS = { DL: '#2f7fb5', DW: '#8e3b6b', TW: '#c8362a' };
+
+// ── Storage (NexoraSDK storage, in-memory fallback) ──
+const _wbMem = new Map();
+const store = {
+  get(key, fallback) {
+    if (window.NexoraSDK && NexoraSDK.storage) {
+      try {
+        const v = NexoraSDK.storage.get(key, fallback);
+        return v === undefined || v === null ? fallback : v;
+      } catch (_) {}
+    }
+    return _wbMem.has(key) ? _wbMem.get(key) : fallback;
+  },
+  set(key, val) {
+    _wbMem.set(key, val);
+    if (window.NexoraSDK && NexoraSDK.storage) {
+      try { NexoraSDK.storage.set(key, val); } catch (_) {}
+    }
+  }
+};
+
+let userMuted = store.get('word_block_sound_off', false) === true;
+let hintDone = store.get('word_block_hint_done', false) === true;
+
+// ── Procedural Web Audio: wooden tiles, marimba, ice ──
 let audioCtx = null;
-let isMuted = false;
+let sdkMuted = Boolean(window.NexoraSDK && window.NexoraSDK.isMuted);
+let isMuted = sdkMuted || userMuted;
+let isPaused = false;
+let autoPaused = false;
 let isDestroyed = false;
-let _audioBus = null, _audioBusCtx = null;
+let _audioBus = null, _audioBusCtx = null, _masterGain = null;
 
 function getAudioBus(ctx) {
   if (!ctx) return null;
   if (_audioBus && _audioBusCtx === ctx) return _audioBus;
   _audioBusCtx = ctx;
+  _masterGain = ctx.createGain();
+  _masterGain.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, ctx.currentTime);
   if (typeof ctx.createDynamicsCompressor === 'function') {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.setValueAtTime(-12, ctx.currentTime);
     comp.ratio.setValueAtTime(4, ctx.currentTime);
+    _masterGain.connect(comp);
     comp.connect(ctx.destination);
-    _audioBus = comp;
   } else {
-    _audioBus = ctx.destination;
+    _masterGain.connect(ctx.destination);
   }
+  _audioBus = _masterGain;
   return _audioBus;
 }
 
@@ -290,7 +557,47 @@ function getAudioContext() {
       }
     } catch (_) {}
   }
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isPaused) {
+    audioCtx.resume().catch(() => {});
+  }
   return audioCtx;
+}
+
+function updateSoundUI() {
+  const b = document.getElementById('soundBtn');
+  if (b) b.textContent = userMuted ? 'Sound: Off' : 'Sound: On';
+  const m = document.getElementById('muteBtn');
+  if (m) m.classList.toggle('is-off', userMuted);
+}
+
+function applyMute() {
+  isMuted = sdkMuted || userMuted;
+  if (audioCtx && _masterGain && audioCtx.state !== 'closed') {
+    try { _masterGain.gain.setTargetAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime, 0.03); } catch (_) {}
+  }
+  if (audioCtx && audioCtx.state !== 'closed') {
+    if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+    else if (!isMuted && !isPaused && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  updateSoundUI();
+}
+
+// Portal mute (NEXORA_SDK_MUTE_TOGGLE / NexoraSDK.onMute)
+function setMute(muted) {
+  sdkMuted = !!muted;
+  if (window.NexoraSDK && NexoraSDK.audio && typeof NexoraSDK.audio.setMuted === 'function') {
+    try { NexoraSDK.audio.setMuted(sdkMuted); } catch (_) {}
+  }
+  applyMute();
+}
+
+// In-game sound toggle, remembered between visits
+function toggleUserMute() {
+  userMuted = !userMuted;
+  store.set('word_block_sound_off', userMuted);
+  getAudioContext();
+  applyMute();
+  if (!userMuted) playWordSound('ui');
 }
 
 let _wbNoiseBuf = null, _wbNoiseCtx = null;
@@ -305,110 +612,131 @@ function getWoodNoiseBuffer(ctx) {
   return buf;
 }
 
-const WOOD_PENTATONIC = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+function sfxTone(ctx, bus, type, f0, f1, t, dur, vol, lowpassHz) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  let filt = null;
+  osc.type = type;
+  osc.frequency.setValueAtTime(f0, t);
+  if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(vol, t + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if (lowpassHz) {
+    filt = ctx.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(lowpassHz, t);
+    osc.connect(filt); filt.connect(gain);
+  } else {
+    osc.connect(gain);
+  }
+  gain.connect(bus);
+  osc.onended = () => { try { osc.disconnect(); if (filt) filt.disconnect(); gain.disconnect(); } catch (_) {} };
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
 
+function sfxNoise(ctx, bus, t, dur, vol, filterType, freq, q) {
+  const nBuf = getWoodNoiseBuffer(ctx);
+  if (!nBuf) return;
+  const src = ctx.createBufferSource();
+  src.buffer = nBuf;
+  const filt = ctx.createBiquadFilter();
+  filt.type = filterType;
+  filt.frequency.setValueAtTime(freq, t);
+  filt.Q.setValueAtTime(q || 1, t);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(vol, t + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(filt); filt.connect(gain); gain.connect(bus);
+  src.onended = () => { try { src.disconnect(); filt.disconnect(); gain.disconnect(); } catch (_) {} };
+  src.start(t); src.stop(t + Math.min(0.118, dur + 0.01));
+}
+
+const WOOD_PENTATONIC = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
 const MARIMBA_ROOTS = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+let _lastLandSound = 0, _lastTickSound = 0;
 
 function playWordSound(type, step = 0) {
-  if (isMuted) return;
+  if (isMuted || isDestroyed) return;
   const ctx = getAudioContext();
   if (!ctx || ctx.state === 'closed') return;
-  if (ctx.state === 'suspended' && !isMuted) ctx.resume().catch(() => {});
   const now = ctx.currentTime;
   const bus = getAudioBus(ctx);
+  if (!bus) return;
 
   if (type === 'drag') {
-    // Crisp damped wooden letter-tile clack ascending pentatonic scale
-    const nBuf = getWoodNoiseBuffer(ctx);
-    if (nBuf) {
-      const src = ctx.createBufferSource();
-      src.buffer = nBuf;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass'; bp.frequency.setValueAtTime(1050, now); bp.Q.setValueAtTime(2.6, now);
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.0001, now);
-      ng.gain.linearRampToValueAtTime(0.08, now + 0.002);
-      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
-      src.connect(bp); bp.connect(ng); ng.connect(bus);
-      src.onended = () => { try { src.disconnect(); bp.disconnect(); ng.disconnect(); } catch(_){} };
-      src.start(now); src.stop(now + 0.035);
-    }
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    // Wooden block knock, pitch climbs with the word length
     const freq = WOOD_PENTATONIC[Math.min(WOOD_PENTATONIC.length - 1, Math.max(0, step))];
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.11, now + 0.003);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-    osc.connect(gain); gain.connect(bus);
-    osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
-    osc.start(now); osc.stop(now + 0.08);
+    sfxNoise(ctx, bus, now, 0.035, 0.09, 'bandpass', 1500 + step * 90, 2.4);
+    sfxTone(ctx, bus, 'triangle', freq, freq * 0.985, now, 0.09, 0.1);
+    sfxTone(ctx, bus, 'sine', 190, 120, now, 0.06, 0.07);
+  } else if (type === 'undo') {
+    sfxNoise(ctx, bus, now, 0.03, 0.06, 'bandpass', 900, 2);
+    sfxTone(ctx, bus, 'triangle', 262, 220, now, 0.07, 0.06);
   } else if (type === 'valid') {
-    // Ascending wooden marimba chord progression keyed to streak
+    // Marimba arpeggio that climbs with the streak, over a soft wooden thump
     const root = MARIMBA_ROOTS[Math.max(0, step - 1) % MARIMBA_ROOTS.length];
+    sfxTone(ctx, bus, 'sine', 150, 70, now, 0.16, 0.12);
+    sfxNoise(ctx, bus, now, 0.09, 0.05, 'highpass', 2400, 0.8);
     [root, root * 1.25, root * 1.5, root * 2.0].forEach((f, idx) => {
-      const t = now + idx * 0.042;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(f, t);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.14, t + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
-      osc.connect(gain); gain.connect(bus);
-      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
-      osc.start(t); osc.stop(t + 0.35);
+      const t = now + 0.03 + idx * 0.045;
+      sfxTone(ctx, bus, idx % 2 === 0 ? 'triangle' : 'sine', f, f, t, 0.36, 0.12);
+      sfxTone(ctx, bus, 'sine', f * 4, f * 4, t, 0.12, 0.02);
     });
+  } else if (type === 'score') {
+    const t = performance.now();
+    if (t - _lastTickSound < 55) return;
+    _lastTickSound = t;
+    sfxTone(ctx, bus, 'sine', 1320 + step * 6, 1320 + step * 6, now, 0.035, 0.025);
+  } else if (type === 'land') {
+    const t = performance.now();
+    if (t - _lastLandSound < 45) return;
+    _lastLandSound = t;
+    sfxNoise(ctx, bus, now, 0.045, 0.06, 'lowpass', 700, 0.9);
+    sfxTone(ctx, bus, 'sine', 150, 95, now, 0.07, 0.06);
   } else if (type === 'thaw') {
-    // Crystalline frost-gem thaw chime
+    // Crystalline ice crack and chime
+    sfxNoise(ctx, bus, now, 0.09, 0.06, 'highpass', 3800, 0.7);
     [1046.50, 1318.51, 1567.98].forEach((f, idx) => {
-      const t = now + idx * 0.035;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, t);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.09, t + 0.003);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-      osc.connect(gain); gain.connect(bus);
-      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
-      osc.start(t); osc.stop(t + 0.26);
+      sfxTone(ctx, bus, 'sine', f, f, now + 0.02 + idx * 0.035, 0.26, 0.07);
     });
   } else if (type === 'invalid') {
-    // Muted wooden double-thud (no harsh sawtooth buzz)
+    // Muted wooden double thud
     [0, 0.07].forEach((offset, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(i === 0 ? 165 : 130, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(85, now + offset + 0.08);
-      gain.gain.setValueAtTime(0.0001, now + offset);
-      gain.gain.linearRampToValueAtTime(0.13, now + offset + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.09);
-      osc.connect(gain); gain.connect(bus);
-      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
-      osc.start(now + offset); osc.stop(now + offset + 0.095);
+      sfxTone(ctx, bus, 'triangle', i === 0 ? 165 : 130, 85, now + offset, 0.09, 0.12);
     });
+    sfxNoise(ctx, bus, now, 0.05, 0.05, 'lowpass', 500, 0.8);
+  } else if (type === 'shuffle') {
+    // A handful of tiles rattling in the tray
+    for (let i = 0; i < 8; i++) {
+      const t = now + i * 0.034 + cosmeticRand() * 0.018;
+      sfxNoise(ctx, bus, t, 0.03, 0.05 + cosmeticRand() * 0.03, 'bandpass', 900 + cosmeticRand() * 900, 2.2);
+    }
+    sfxTone(ctx, bus, 'triangle', 392, 523.25, now + 0.24, 0.12, 0.06);
   } else if (type === 'levelWin') {
-    // Regal victory fanfare
     [440, 554.37, 659.25, 880, 1108.73].forEach((f, idx) => {
-      const t = now + idx * 0.08;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, t);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.25, t + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-      osc.connect(gain); gain.connect(bus);
-      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch(_){} };
-      osc.start(t); osc.stop(t + 0.45);
+      sfxTone(ctx, bus, 'triangle', f, f, now + idx * 0.08, 0.45, 0.14);
     });
+    [440, 554.37, 659.25].forEach(f => sfxTone(ctx, bus, 'sine', f, f, now + 0.42, 0.8, 0.06));
+  } else if (type === 'gameOver') {
+    [392, 329.63, 261.63].forEach((f, idx) => {
+      sfxTone(ctx, bus, 'triangle', f, f * 0.98, now + idx * 0.16, 0.32, 0.11, 1800);
+    });
+  } else if (type === 'newBest') {
+    [1046.50, 1318.51, 1567.98, 2093.0, 2637.0].forEach((f, idx) => {
+      sfxTone(ctx, bus, 'sine', f, f, now + 0.1 + idx * 0.06, 0.3, 0.06);
+    });
+  } else if (type === 'ui') {
+    sfxNoise(ctx, bus, now, 0.02, 0.04, 'bandpass', 2200, 2);
+    sfxTone(ctx, bus, 'triangle', 660, 620, now, 0.05, 0.06);
+  } else if (type === 'tick') {
+    sfxNoise(ctx, bus, now, 0.02, 0.06, 'bandpass', 2600, 3);
+    sfxTone(ctx, bus, 'sine', 1800, 1800, now, 0.03, 0.025);
   }
 }
 
-// --- SDK Handshake & Lifecycle ---
+// ── SDK handshake ──
 const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');
 let gameReadySent = false;
 function notifyGameReadyOnce() {
@@ -418,26 +746,6 @@ function notifyGameReadyOnce() {
 }
 let gameOverAt = 0;
 
-if (window.NexoraSDK) {
-  NexoraSDK.init?.();
-  isMuted = Boolean(NexoraSDK.isMuted);
-  const _onMuteUpdate = (m) => {
-    isMuted = !!m;
-    if (audioCtx) {
-      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
-      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    }
-  };
-  NexoraSDK.onMuteChange?.(_onMuteUpdate);
-  NexoraSDK.onMute?.(_onMuteUpdate);
-  NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
-  NexoraSDK.onResume?.(() => {
-    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
-  });
-  NexoraSDK.onRestart?.(() => { startNewGame(); });
-  NexoraSDK.onDestroy?.(() => { destroyWordBlock(); });
-}
-
 function destroyWordBlock() {
   if (__nexoraDestroyed) return;
   __nexoraDestroyed = true;
@@ -446,6 +754,8 @@ function destroyWordBlock() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   try { _wbAbortController.abort(); } catch (_) {}
   if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+  for (const c of [bgCache, trayCache]) { if (c) { c.width = 0; c.height = 0; } }
+  bgCache = null; trayCache = null;
   if (audioCtx && audioCtx.state !== 'closed') {
     try { audioCtx.close(); } catch (_) {}
   }
@@ -454,25 +764,7 @@ function destroyWordBlock() {
 const _wbAbortController = typeof AbortController !== 'undefined' ? new AbortController() : { signal: undefined, abort() {} };
 const _wbListenerOpts = _wbAbortController.signal ? { signal: _wbAbortController.signal } : false;
 
-window.addEventListener('message', e => {
-  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
-  if (e.data && (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE')) {
-    const nextMuted = !!(e.data?.payload?.isMuted ?? e.data?.muted ?? e.data?.payload?.muted);
-    isMuted = nextMuted;
-    if (audioCtx) {
-      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
-      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    }
-  } else if (e.data && (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME')) {
-    window.NexoraSDK?.gameplayStop?.();
-  } else if (e.data && (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME')) {
-    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
-  } else if (e.data && (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME')) {
-    destroyWordBlock();
-  }
-}, _wbListenerOpts);
-
-// --- Game Engine State ---
+// ── Game state ──
 const ROWS = 6;
 const COLS = 6;
 let grid = [];
@@ -487,21 +779,33 @@ let shuffleCooldownUntil = 0;
 let bestWordFound = '';
 let wordsFoundCount = 0;
 let score = 0;
-let highScore = 0;
+let displayScore = 0;
+let scoreCountDelay = 0;
 let comboStreak = 0;
-let gameMode = 'PUZZLE'; // 'PUZZLE' or 'TIMED'
+let gameMode = store.get('word_block_mode', 'PUZZLE') === 'TIMED' ? 'TIMED' : 'PUZZLE'; // 'PUZZLE' (moves) or 'TIMED'
 let puzzleLevel = 1;
 let movesRemaining = 15;
 let targetScore = 400;
+let levelStartScore = 0;
 let timeRemaining = 60;
 let timerInterval = null;
-let gameState = 'PLAYING';
+let gameState = 'START';
+let bestAtRunStart = 0;
+let celebratedBest = false;
+let inputMode = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'touch' : 'mouse';
+let tileSerial = 0;
 
-try {
-  if (window.NexoraSDK && NexoraSDK.storage) {
-    highScore = Number(NexoraSDK.storage.get('word_block_best', 0)) || 0;
+let highScore = Number(store.get('word_block_best', 0)) || 0;
+let timedBest = Number(store.get('word_block_best_timed', 0)) || 0;
+function bestForMode() { return gameMode === 'TIMED' ? timedBest : highScore; }
+function saveBestIfBeaten() {
+  if (gameMode === 'TIMED') {
+    if (score > timedBest) { timedBest = score; store.set('word_block_best_timed', timedBest); }
+  } else if (score > highScore) {
+    highScore = score;
+    store.set('word_block_best', highScore);
   }
-} catch (_) {}
+}
 
 const VOWEL_SET = new Set(['A', 'E', 'I', 'O', 'U']);
 const VOWEL_POOL = ['A', 'E', 'E', 'I', 'O', 'U', 'A', 'E', 'I', 'O'];
@@ -512,19 +816,41 @@ function rng() {
     : Math.random();
 }
 
-function randomLetter() {
-  return LETTER_BAG[Math.floor(rng() * LETTER_BAG.length)];
+function cosmeticRand() {
+  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
+    ? window.NexoraSDK.cosmeticRandom()
+    : Math.random();
 }
 
-function randomMultiplier() {
-  const r = rng();
-  if (r < 0.08) return 'DL'; // Double Letter
-  if (r < 0.12) return 'DW'; // Double Word
-  if (r < 0.14) return 'TW'; // Triple Word
+function randomLetter(rand = rng) {
+  return LETTER_BAG[Math.floor(rand() * LETTER_BAG.length)];
+}
+
+function randomMultiplier(rand = rng) {
+  const r = rand();
+  if (r < 0.08) return 'DL'; // Double letter
+  if (r < 0.12) return 'DW'; // Double word
+  if (r < 0.14) return 'TW'; // Triple word
   return null;
 }
 
-function ensureVowelBalance(targetTiles = null) {
+function makeTile(char, mult, frozen, row, startY) {
+  return {
+    id: ++tileSerial,
+    char, mult, frozen,
+    currentY: startY,
+    targetY: row,
+    vy: 0,
+    scale: 1,
+    press: 0,
+    pop: 0,
+    squash: 0,
+    wobble: 0,
+    grain: tileSerial % 3
+  };
+}
+
+function ensureVowelBalance(targetTiles = null, rand = rng) {
   let vowelCount = 0;
   const candidates = [];
   for (let r = 0; r < ROWS; r++) {
@@ -540,50 +866,105 @@ function ensureVowelBalance(targetTiles = null) {
   }
   const minVowels = 11;
   while (vowelCount < minVowels && candidates.length > 0) {
-    const idx = Math.floor(rng() * candidates.length);
+    const idx = Math.floor(rand() * candidates.length);
     const tile = candidates.splice(idx, 1)[0];
-    tile.char = VOWEL_POOL[Math.floor(rng() * VOWEL_POOL.length)];
+    tile.char = VOWEL_POOL[Math.floor(rand() * VOWEL_POOL.length)];
     vowelCount++;
   }
 }
 
-function initializeGrid() {
+function initializeGrid(rand = rng) {
   grid = [];
   let frozenCount = 0;
   for (let r = 0; r < ROWS; r++) {
     const row = [];
     for (let c = 0; c < COLS; c++) {
-      const mult = randomMultiplier();
-      const shouldFreeze = !mult && frozenCount < 3 && rng() < 0.09;
+      const mult = randomMultiplier(rand);
+      const shouldFreeze = !mult && frozenCount < 3 && rand() < 0.09;
       if (shouldFreeze) frozenCount++;
-      row.push({
-        char: randomLetter(),
-        mult,
-        frozen: shouldFreeze,
-        currentY: r,
-        targetY: r,
-        scale: 1
-      });
+      // Tiles drop in column by column from above the tray
+      const tile = makeTile(randomLetter(rand), mult, shouldFreeze, r, r - ROWS - 0.6 - c * 0.35 - (ROWS - r) * 0.12);
+      row.push(tile);
     }
     grid.push(row);
   }
-  ensureVowelBalance();
+  ensureVowelBalance(null, rand);
+  hintPath = null;
 }
 
-// Particle & Juice Systems
+// ── Word finder (used by the first-play hint and the title-screen demo) ──
+let PREFIXES = null;
+function getPrefixes() {
+  if (PREFIXES) return PREFIXES;
+  PREFIXES = new Set();
+  for (const w of DICTIONARY) {
+    for (let i = 1; i < w.length; i++) PREFIXES.add(w.slice(0, i));
+  }
+  return PREFIXES;
+}
+
+const NEIGHBOURS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+function findWordPath(minLen = 3, maxLen = 6, rand = cosmeticRand) {
+  const pre = getPrefixes();
+  const starts = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) starts.push(r * COLS + c);
+  for (let i = starts.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = starts[i]; starts[i] = starts[j]; starts[j] = tmp;
+  }
+  const visited = new Uint8Array(ROWS * COLS);
+  const path = [];
+  let found = null;
+  let budget = 40000;
+  function dfs(r, c, str) {
+    if (found || budget-- <= 0) return;
+    const t = grid[r]?.[c];
+    if (!t || t.currentY !== t.targetY && Math.abs(t.currentY - t.targetY) > 0.05) return;
+    const s = str + t.char;
+    const isWord = s.length >= minLen && DICTIONARY.has(s);
+    if (!isWord && !pre.has(s)) return;
+    visited[r * COLS + c] = 1;
+    path.push({ r, c });
+    if (isWord) {
+      found = path.slice();
+    } else if (s.length < maxLen) {
+      for (const [dr, dc] of NEIGHBOURS) {
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || visited[nr * COLS + nc]) continue;
+        dfs(nr, nc, s);
+        if (found) break;
+      }
+    }
+    path.pop();
+    visited[r * COLS + c] = 0;
+  }
+  for (const idx of starts) {
+    dfs(Math.floor(idx / COLS), idx % COLS, '');
+    if (found) break;
+  }
+  return found;
+}
+
+// ── Particles & juice ──
 const particles = [];
 const floatingScores = [];
+const ghosts = [];
 let screenTrauma = 0;
+let hitStop = 0;
+let flashAlpha = 0;
+const MAX_PARTICLES = 420;
+const reduceMotionQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+function prefersReducedMotion() {
+  return Boolean(window.NexoraSDK?.prefersReducedMotion || (reduceMotionQuery && reduceMotionQuery.matches));
+}
 
 function addTrauma(amount) {
-  if (window.NexoraSDK?.prefersReducedMotion) return;
+  if (prefersReducedMotion()) return;
   screenTrauma = Math.min(1.0, screenTrauma + amount);
 }
 
-function cosmeticRand() {
-  return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
-    ? window.NexoraSDK.cosmeticRandom()
-    : Math.random();
+function addHitStop(sec) {
+  hitStop = Math.max(hitStop, sec);
 }
 
 function resetChallengeSeedIfPresent() {
@@ -595,48 +976,87 @@ function resetChallengeSeedIfPresent() {
   } catch (_) {}
 }
 
-function spawnSparks(x, y, color, count = 12) {
-  for (let i = 0; i < count; i++) {
-    const angle = cosmeticRand() * Math.PI * 2;
-    const spd = 30 + cosmeticRand() * 120;
-    particles.push({
-      x, y,
-      vx: Math.cos(angle) * spd,
-      vy: Math.sin(angle) * spd,
-      color,
-      alpha: 1,
-      size: 2 + cosmeticRand() * 3,
-      life: 0.4 + cosmeticRand() * 0.3
-    });
-  }
-}
-
-function spawnFloatingText(x, y, text, color = '#f5c542') {
-  floatingScores.push({
-    x, y, text, color,
-    vy: -40,
-    alpha: 1,
-    life: 1.2
+// kind: 'spark' | 'chip' (wood chip) | 'shard' (ice) | 'confetti' | 'dust'
+function spawnParticle(kind, x, y, vx, vy, color, size, life) {
+  if (particles.length >= MAX_PARTICLES) return;
+  particles.push({
+    kind, x, y, vx, vy, color, size, life, maxLife: life, alpha: 1,
+    rot: cosmeticRand() * Math.PI * 2, vr: (cosmeticRand() - 0.5) * 14
   });
 }
 
-// Canvas & Geometry
+function spawnSparks(x, y, color, count = 12) {
+  const reduce = prefersReducedMotion();
+  const n = reduce ? Math.ceil(count / 2) : count;
+  for (let i = 0; i < n; i++) {
+    const angle = cosmeticRand() * Math.PI * 2;
+    const spd = 40 + cosmeticRand() * 160;
+    spawnParticle('spark', x, y, Math.cos(angle) * spd, Math.sin(angle) * spd - 30, color, 1.6 + cosmeticRand() * 2.4, 0.35 + cosmeticRand() * 0.35);
+  }
+}
+
+function spawnChips(x, y, count, palette) {
+  const n = prefersReducedMotion() ? Math.ceil(count / 2) : count;
+  for (let i = 0; i < n; i++) {
+    const angle = -Math.PI / 2 + (cosmeticRand() - 0.5) * 2.6;
+    const spd = 120 + cosmeticRand() * 220;
+    const color = palette[Math.floor(cosmeticRand() * palette.length)];
+    spawnParticle('chip', x, y, Math.cos(angle) * spd, Math.sin(angle) * spd, color, 2.5 + cosmeticRand() * 3.5, 0.6 + cosmeticRand() * 0.5);
+  }
+}
+
+function spawnShards(x, y, count) {
+  for (let i = 0; i < count; i++) {
+    const angle = cosmeticRand() * Math.PI * 2;
+    const spd = 80 + cosmeticRand() * 200;
+    spawnParticle('shard', x, y, Math.cos(angle) * spd, Math.sin(angle) * spd - 60, cosmeticRand() < 0.5 ? '#e8f8ff' : '#9fdcf5', 3 + cosmeticRand() * 4, 0.55 + cosmeticRand() * 0.4);
+  }
+}
+
+function spawnDust(x, y, count) {
+  for (let i = 0; i < count; i++) {
+    const dir = i % 2 === 0 ? -1 : 1;
+    spawnParticle('dust', x, y, dir * (30 + cosmeticRand() * 50), -10 - cosmeticRand() * 20, 'rgba(255, 236, 205, 0.55)', 3 + cosmeticRand() * 3, 0.35 + cosmeticRand() * 0.2);
+  }
+}
+
+const CONFETTI_COLORS = ['#f2b632', '#d2452b', '#f8ead0', '#2f7fb5', '#8e3b6b', '#f1d6a3'];
+function spawnConfetti(count) {
+  const n = prefersReducedMotion() ? Math.ceil(count / 3) : count;
+  for (let i = 0; i < n; i++) {
+    const x = width * (0.1 + cosmeticRand() * 0.8);
+    spawnParticle('confetti', x, -20 - cosmeticRand() * height * 0.3, (cosmeticRand() - 0.5) * 120, 60 + cosmeticRand() * 160,
+      CONFETTI_COLORS[Math.floor(cosmeticRand() * CONFETTI_COLORS.length)], 5 + cosmeticRand() * 6, 2.2 + cosmeticRand() * 1.4);
+  }
+}
+
+function spawnFloatingText(x, y, text, color = '#f2b632', size = 22) {
+  floatingScores.push({
+    x, y, text, color, size,
+    vy: -46,
+    alpha: 1,
+    age: 0,
+    life: 1.25
+  });
+}
+
+// ── Canvas & layout ──
 const canvas = document.getElementById('wordCanvas');
 const ctx = canvas.getContext('2d');
-let width = 0, height = 0;
+let width = 0, height = 0, dpr = 1;
 let lastShakeX = 0, lastShakeY = 0;
 
 function resize() {
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true, maxDpr: 2 });
     width = m.width;
     height = m.height;
   } else {
-    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    const cap = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
     width = window.innerWidth;
     height = window.innerHeight;
-    const targetW = Math.max(1, Math.round(width * dpr));
-    const targetH = Math.max(1, Math.round(height * dpr));
+    const targetW = Math.max(1, Math.round(width * cap));
+    const targetH = Math.max(1, Math.round(height * cap));
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
@@ -645,102 +1065,560 @@ function resize() {
     }
     ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
   }
+  dpr = width > 0 ? Math.max(1, Math.min(2, (canvas.width || width) / width)) : 1;
+  bgKey = '';
+  measureLayout(true);
 }
-if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
-  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
-} else {
-  let _wbResizeRaf = 0;
-  window.addEventListener('resize', () => {
-    if (_wbResizeRaf) cancelAnimationFrame(_wbResizeRaf);
-    _wbResizeRaf = requestAnimationFrame(resize);
-  }, { passive: true });
-}
-resize();
 
+function isSideLayout() {
+  try {
+    if (typeof window.matchMedia === 'function') return window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
+  } catch (_) {}
+  return width > height && height <= 520;
+}
+
+// Layout box of an element, ignoring CSS transforms (so slide-in transitions do not move the board)
+function boxOf(id) {
+  let el = document.getElementById(id);
+  if (!el) return null;
+  const w = el.offsetWidth, h = el.offsetHeight;
+  if (!(w > 0) || !(h > 0)) return null;
+  let left = 0, top = 0, guard = 0;
+  while (el && guard++ < 12) {
+    left += el.offsetLeft || 0;
+    top += el.offsetTop || 0;
+    el = el.offsetParent;
+  }
+  return { left, top, right: left + w, bottom: top + h, width: w, height: h };
+}
+
+const layoutRegion = { x: 0, y: 0, w: 1, h: 1 };
+let sideLayout = false;
+let _hudBottom = 96;
+function measureLayout(snap) {
+  let x0 = 10, y0 = 10, x1 = width - 10, y1 = height - 10;
+  if (!document.body.classList.contains('preview-mode')) {
+    const side = isSideLayout();
+    sideLayout = side;
+    // Each measurement is sanity-checked, so a missing or odd layout never pushes the board off screen
+    if (gameState === 'START') {
+      if (side) {
+        const t = boxOf('startModal');
+        x0 = t && t.right < width * 0.75 ? t.right : width * 0.5;
+      } else {
+        const top = boxOf('titleTop'), act = boxOf('titleActions');
+        y0 = top && top.bottom < height * 0.5 ? top.bottom + 6 : height * 0.28;
+        y1 = act && act.top > height * 0.5 ? act.top - 10 : height * 0.8;
+      }
+    } else if (side) {
+      const hud = boxOf('hud'), tray = boxOf('tray');
+      x0 = hud && hud.right < width * 0.4 ? hud.right : Math.min(180, width * 0.25);
+      x1 = tray && tray.left > width * 0.6 ? tray.left : width - Math.min(210, width * 0.25);
+    } else {
+      const hud = boxOf('hud'), tray = boxOf('tray');
+      y0 = hud && hud.bottom < height * 0.4 ? hud.bottom + 4 : Math.min(96, height * 0.15);
+      y1 = tray && tray.top > height * 0.6 ? tray.top - 4 : height - Math.min(84, height * 0.14);
+      _hudBottom = y0;
+    }
+  }
+  layoutRegion.x = x0;
+  layoutRegion.y = y0;
+  layoutRegion.w = Math.max(120, x1 - x0);
+  layoutRegion.h = Math.max(140, y1 - y0);
+  computeTargetMetrics();
+  if (snap || !boardReady) {
+    boardM.cellSize = boardTarget.cellSize;
+    boardM.offsetX = boardTarget.offsetX;
+    boardM.offsetY = boardTarget.offsetY;
+    boardReady = width > 0;
+  }
+  syncBoardDerived();
+}
+
+// Board metrics glide between the title layout and the play layout
+const boardTarget = { cellSize: 40, offsetX: 0, offsetY: 0 };
+const boardM = { cellSize: 40, boardW: 240, boardH: 240, offsetX: 0, offsetY: 0, pad: 10 };
+let boardReady = false;
+function computeTargetMetrics() {
+  const R = layoutRegion;
+  // A frame of 0.25 cells on each side plus the tiles' depth
+  const cell = Math.max(18, Math.min(R.w * 0.97 / (COLS + 0.6), R.h * 0.96 / (ROWS + 0.75), 84));
+  boardTarget.cellSize = cell;
+  boardTarget.offsetX = R.x + (R.w - cell * COLS) / 2;
+  boardTarget.offsetY = R.y + (R.h - cell * ROWS) / 2 - cell * 0.04;
+}
+function syncBoardDerived() {
+  boardM.boardW = boardM.cellSize * COLS;
+  boardM.boardH = boardM.cellSize * ROWS;
+  boardM.pad = boardM.cellSize * 0.25;
+}
 function getBoardMetrics() {
-  const topReserve = width < 560 ? 112 : 84;
-  const bottomReserve = width < 560 ? 74 : 68;
-  const availH = Math.max(220, height - topReserve - bottomReserve);
-  const cellSize = Math.min((width * 0.9) / COLS, (availH * 0.92) / ROWS, 70);
-  const boardW = cellSize * COLS;
-  const boardH = cellSize * ROWS;
-  const offsetX = (width - boardW) / 2;
-  const offsetY = topReserve + (availH - boardH) / 2;
-  return { cellSize, boardW, boardH, offsetX, offsetY };
+  return boardM;
+}
+function easeBoard(dt) {
+  const k = 1 - Math.exp(-dt * 9);
+  boardM.cellSize += (boardTarget.cellSize - boardM.cellSize) * k;
+  boardM.offsetX += (boardTarget.offsetX - boardM.offsetX) * k;
+  boardM.offsetY += (boardTarget.offsetY - boardM.offsetY) * k;
+  syncBoardDerived();
 }
 
-let deskCacheCanvas = null, deskCacheW = 0, deskCacheH = 0;
-function getDeskBackground() {
-  const w = Math.max(1, Math.round(width));
-  const h = Math.max(1, Math.round(height));
-  if (deskCacheCanvas && deskCacheW === w && deskCacheH === h) return deskCacheCanvas;
-  deskCacheW = w;
-  deskCacheH = h;
-  const off = document.createElement('canvas');
-  off.width = w;
-  off.height = h;
-  const octx = off.getContext('2d');
-
-  // Warm Espresso & Walnut Tabletop Gradient with Overhead Reading-Lamp Glow
-  const deskGrad = octx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-  deskGrad.addColorStop(0, '#4d3221');
-  deskGrad.addColorStop(0.55, '#2e1c12');
-  deskGrad.addColorStop(1, '#190f09');
-  octx.fillStyle = deskGrad;
-  octx.fillRect(0, 0, w, h);
-
-  // Subtle Natural Wood-Grain Horizontal Striations
-  octx.strokeStyle = 'rgba(217, 169, 98, 0.045)';
-  octx.lineWidth = 1.5;
-  for (let y = 18; y < h; y += 26) {
-    octx.beginPath();
-    octx.moveTo(0, y);
-    octx.bezierCurveTo(w * 0.3, y + Math.sin(y * 0.08) * 5, w * 0.7, y - Math.cos(y * 0.06) * 5, w, y);
-    octx.stroke();
-  }
-
-  // Green Baize Writing-Desk Mat Under Board Area
-  const { boardW, boardH, offsetX, offsetY } = getBoardMetrics();
-  const matPad = Math.min(w * 0.08, 42);
-  const mx = Math.max(12, offsetX - matPad);
-  const my = Math.max(12, offsetY - 26);
-  const mw = Math.min(w - 24, boardW + matPad * 2);
-  const mh = Math.min(h - 24, boardH + 52);
-
-  octx.fillStyle = 'rgba(10, 5, 2, 0.35)';
-  if (octx.roundRect) {
-    octx.beginPath();
-    octx.roundRect(mx + 4, my + 8, mw, mh, 24);
-    octx.fill();
-  }
-
-  const baizeGrad = octx.createLinearGradient(mx, my, mx, my + mh);
-  baizeGrad.addColorStop(0, '#1e4231');
-  baizeGrad.addColorStop(1, '#152e22');
-  octx.fillStyle = baizeGrad;
-  octx.strokeStyle = 'rgba(217, 169, 98, 0.42)';
-  octx.lineWidth = 2;
-  if (octx.roundRect) {
-    octx.beginPath();
-    octx.roundRect(mx, my, mw, mh, 22);
-    octx.fill();
-    octx.stroke();
-  }
-
-  deskCacheCanvas = off;
-  return deskCacheCanvas;
+// ── Art: cached backdrop, type-case tray and tile sprites ──
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+}
+function rr(c, x, y, w, h, r) {
+  c.beginPath();
+  if (c.roundRect) c.roundRect(x, y, w, h, r);
+  else c.rect(x, y, w, h);
+}
+// Small deterministic generator so the cached art is identical every visit
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-// Main Game Loop
+let bgCache = null, bgKey = '';
+function getBackdrop() {
+  const key = width + 'x' + height + '@' + dpr;
+  if (bgCache && bgKey === key) return bgCache;
+  bgKey = key;
+  if (!bgCache) bgCache = makeCanvas(width * dpr, height * dpr);
+  else { bgCache.width = Math.max(1, Math.round(width * dpr)); bgCache.height = Math.max(1, Math.round(height * dpr)); }
+  const o = bgCache.getContext('2d');
+  if (!o) return bgCache;
+  o.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = width, h = height;
+
+  // Warm vermilion print-shop wall
+  const base = o.createLinearGradient(0, 0, 0, h);
+  base.addColorStop(0, '#c45d34');
+  base.addColorStop(0.55, '#97381d');
+  base.addColorStop(1, '#561b0d');
+  o.fillStyle = base;
+  o.fillRect(0, 0, w, h);
+
+  // Oversized type-specimen letters, pressed faintly into the wall
+  const rand = seeded(1729);
+  const glyphs = ['A', '&', 'Q', 'g', 'R', '?', 'e', 'K'];
+  const big = Math.min(w, h);
+  o.textAlign = 'center';
+  o.textBaseline = 'middle';
+  for (let i = 0; i < 9; i++) {
+    const gx = rand() * w, gy = rand() * h;
+    const size = big * (0.32 + rand() * 0.38);
+    o.save();
+    o.translate(gx, gy);
+    o.rotate((rand() - 0.5) * 0.5);
+    o.font = '900 ' + Math.round(size) + 'px Georgia, "Times New Roman", serif';
+    o.fillStyle = i % 3 === 0 ? 'rgba(255, 214, 170, 0.06)' : 'rgba(60, 12, 2, 0.16)';
+    o.fillText(glyphs[i % glyphs.length], 0, 0);
+    o.restore();
+  }
+
+  // Paper fibre speckle
+  const dots = Math.min(2600, Math.round(w * h / 420));
+  for (let i = 0; i < dots; i++) {
+    o.fillStyle = rand() < 0.5 ? 'rgba(255, 228, 196, 0.07)' : 'rgba(40, 6, 0, 0.09)';
+    o.fillRect(rand() * w, rand() * h, 1 + rand() * 1.4, 1 + rand() * 1.4);
+  }
+
+  // Reading-lamp glow
+  const lamp = o.createRadialGradient(w * 0.5, h * 0.38, 10, w * 0.5, h * 0.45, Math.max(w, h) * 0.7);
+  lamp.addColorStop(0, 'rgba(255, 216, 150, 0.34)');
+  lamp.addColorStop(0.45, 'rgba(255, 190, 120, 0.1)');
+  lamp.addColorStop(1, 'rgba(255, 190, 120, 0)');
+  o.fillStyle = lamp;
+  o.fillRect(0, 0, w, h);
+
+  // Vignette
+  const vig = o.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+  vig.addColorStop(0, 'rgba(20, 4, 0, 0)');
+  vig.addColorStop(1, 'rgba(20, 4, 0, 0.55)');
+  o.fillStyle = vig;
+  o.fillRect(0, 0, w, h);
+  return bgCache;
+}
+
+// Printer's type case: walnut frame, brass corners, one recessed compartment per tile.
+// Rendered once at a reference cell size and scaled, so the board can glide smoothly.
+const REF_CELL = 84;
+let trayCache = null, trayDpr = 0;
+function getTray() {
+  if (trayCache && trayDpr === dpr) return trayCache;
+  trayDpr = dpr;
+  const cell = REF_CELL, pad = cell * 0.25, m = cell * 0.5;
+  const W = cell * COLS + pad * 2, H = cell * ROWS + pad * 2;
+  trayCache = makeCanvas((W + m * 2) * dpr, (H + m * 2) * dpr);
+  const o = trayCache.getContext('2d');
+  if (!o) return trayCache;
+  o.setTransform(dpr, 0, 0, dpr, 0, 0);
+  o.translate(m, m);
+  const R = cell * 0.26;
+
+  // Soft contact shadow
+  o.save();
+  o.shadowColor = 'rgba(25, 5, 0, 0.6)';
+  o.shadowBlur = cell * 0.45;
+  o.shadowOffsetY = cell * 0.16;
+  o.fillStyle = '#3e2111';
+  rr(o, 0, 0, W, H, R);
+  o.fill();
+  o.restore();
+
+  // Walnut frame
+  const frame = o.createLinearGradient(0, 0, 0, H);
+  frame.addColorStop(0, '#7a4524');
+  frame.addColorStop(0.5, '#5a321a');
+  frame.addColorStop(1, '#3e2111');
+  o.fillStyle = frame;
+  rr(o, 0, 0, W, H, R);
+  o.fill();
+  // Wood grain on the frame
+  const rand = seeded(42);
+  o.save();
+  rr(o, 0, 0, W, H, R);
+  o.clip();
+  o.lineWidth = 1.2;
+  for (let i = 0; i < 26; i++) {
+    const y = rand() * H;
+    o.strokeStyle = rand() < 0.5 ? 'rgba(255, 210, 160, 0.07)' : 'rgba(30, 10, 0, 0.18)';
+    o.beginPath();
+    o.moveTo(0, y);
+    o.bezierCurveTo(W * 0.3, y + (rand() - 0.5) * 14, W * 0.7, y + (rand() - 0.5) * 14, W, y + (rand() - 0.5) * 8);
+    o.stroke();
+  }
+  o.restore();
+  // Bevel highlight and lower lip
+  o.strokeStyle = 'rgba(255, 214, 160, 0.35)';
+  o.lineWidth = 2;
+  rr(o, 1, 1, W - 2, H - 2, R);
+  o.stroke();
+
+  // Inner well
+  const wx = pad * 0.55, wy = pad * 0.55, ww = W - pad * 1.1, wh = H - pad * 1.1;
+  const well = o.createLinearGradient(0, wy, 0, wy + wh);
+  well.addColorStop(0, '#1a0b04');
+  well.addColorStop(1, '#2a140a');
+  o.fillStyle = well;
+  rr(o, wx, wy, ww, wh, R * 0.6);
+  o.fill();
+
+  // Compartments
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const x = pad + c * cell + cell * 0.05, y = pad + r * cell + cell * 0.05, s = cell * 0.9;
+      const g = o.createLinearGradient(0, y, 0, y + s);
+      g.addColorStop(0, '#1c0c05');
+      g.addColorStop(1, '#3a1d0e');
+      o.fillStyle = g;
+      rr(o, x, y, s, s, cell * 0.14);
+      o.fill();
+      o.strokeStyle = 'rgba(255, 200, 140, 0.08)';
+      o.lineWidth = 1;
+      o.beginPath();
+      o.moveTo(x + cell * 0.12, y + s - 0.5);
+      o.lineTo(x + s - cell * 0.12, y + s - 0.5);
+      o.stroke();
+    }
+  }
+
+  // Brass corner plates with rivets
+  const corners = [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]];
+  for (const [cx, cy, sx, sy] of corners) {
+    o.save();
+    o.translate(cx, cy);
+    o.scale(sx, sy);
+    const brass = o.createLinearGradient(0, 0, cell * 0.5, cell * 0.5);
+    brass.addColorStop(0, '#f7d58a');
+    brass.addColorStop(0.5, '#c8963c');
+    brass.addColorStop(1, '#8a5d1c');
+    o.fillStyle = brass;
+    o.beginPath();
+    o.moveTo(R * 0.55, 0);
+    o.lineTo(cell * 0.62, 0);
+    o.lineTo(0, cell * 0.62);
+    o.lineTo(0, R * 0.55);
+    o.quadraticCurveTo(0, 0, R * 0.55, 0);
+    o.closePath();
+    o.fill();
+    o.strokeStyle = 'rgba(90, 50, 10, 0.6)';
+    o.lineWidth = 1;
+    o.stroke();
+    o.fillStyle = '#fbe6b0';
+    o.beginPath();
+    o.arc(cell * 0.17, cell * 0.17, cell * 0.04, 0, Math.PI * 2);
+    o.fill();
+    o.restore();
+  }
+  trayCache.__m = m;
+  trayCache.__w = W + m * 2;
+  trayCache.__h = H + m * 2;
+  return trayCache;
+}
+
+// Tile sprites: top face per material and side band per material
+const TILE_REF = 96;
+const tileSprites = {};
+let tileSpriteDpr = 0;
+const TILE_MATERIALS = {
+  maple: { top: ['#fff4da', '#f4dcaa', '#e7c085'], side: ['#c58e52', '#9a6430'], edge: 'rgba(120, 70, 25, 0.45)', grain: 'rgba(150, 95, 40, 0.16)' },
+  gold: { top: ['#fff3c4', '#ffd45e', '#f2a92a'], side: ['#c97f14', '#94560a'], edge: 'rgba(140, 80, 0, 0.55)', grain: 'rgba(170, 100, 0, 0.12)' },
+  ice: { top: ['#f3fbff', '#c6ecfb', '#8fd0ee'], side: ['#5aa6cc', '#3b7ea3'], edge: 'rgba(40, 110, 150, 0.6)', grain: null },
+  bad: { top: ['#ffe1d6', '#f7a58f', '#e06a4f'], side: ['#b4472e', '#7e2a17'], edge: 'rgba(120, 30, 10, 0.55)', grain: null }
+};
+
+function buildTileSprite(material, variant) {
+  const mat = TILE_MATERIALS[material];
+  const s = TILE_REF;
+  const c = makeCanvas(s * dpr, s * dpr);
+  const o = c.getContext('2d');
+  if (!o) return c;
+  o.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = s * 0.16;
+  const g = o.createLinearGradient(0, 0, s * 0.35, s);
+  g.addColorStop(0, mat.top[0]);
+  g.addColorStop(0.55, mat.top[1]);
+  g.addColorStop(1, mat.top[2]);
+  o.fillStyle = g;
+  rr(o, 0, 0, s, s, r);
+  o.fill();
+  o.save();
+  rr(o, 0, 0, s, s, r);
+  o.clip();
+  if (mat.grain) {
+    // Maple grain, three variants so the board does not look stamped
+    const rand = seeded(97 + variant * 31);
+    o.lineWidth = 1.1;
+    o.strokeStyle = mat.grain;
+    for (let i = 0; i < 7; i++) {
+      const y = rand() * s;
+      const bend = (rand() - 0.5) * s * 0.22;
+      o.beginPath();
+      o.moveTo(-4, y);
+      o.bezierCurveTo(s * 0.3, y + bend, s * 0.65, y - bend, s + 4, y + bend * 0.4);
+      o.stroke();
+    }
+    o.fillStyle = 'rgba(150, 95, 40, 0.12)';
+    o.beginPath();
+    o.ellipse(s * (0.2 + rand() * 0.6), s * (0.2 + rand() * 0.6), s * 0.05, s * 0.025, rand() * 3, 0, Math.PI * 2);
+    o.fill();
+  } else if (material === 'ice') {
+    // Frost streaks and a glassy highlight
+    const rand = seeded(5);
+    o.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    o.lineWidth = 1.4;
+    for (let i = 0; i < 4; i++) {
+      const x = rand() * s, y = rand() * s;
+      o.beginPath();
+      o.moveTo(x, y);
+      o.lineTo(x + (rand() - 0.5) * s * 0.4, y + (rand() - 0.5) * s * 0.4);
+      o.stroke();
+    }
+    o.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    o.beginPath();
+    o.moveTo(0, s * 0.62);
+    o.lineTo(s * 0.62, 0);
+    o.lineTo(s * 0.86, 0);
+    o.lineTo(0, s * 0.86);
+    o.closePath();
+    o.fill();
+  }
+  // Bevel: bright top-left rim, darker bottom-right rim
+  const hl = o.createLinearGradient(0, 0, 0, s * 0.22);
+  hl.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
+  hl.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  o.fillStyle = hl;
+  o.fillRect(0, 0, s, s * 0.22);
+  const lo = o.createLinearGradient(0, s * 0.8, 0, s);
+  lo.addColorStop(0, 'rgba(90, 45, 10, 0)');
+  lo.addColorStop(1, 'rgba(90, 45, 10, 0.22)');
+  o.fillStyle = lo;
+  o.fillRect(0, s * 0.8, s, s * 0.2);
+  o.restore();
+  o.strokeStyle = mat.edge;
+  o.lineWidth = 1.5;
+  rr(o, 0.75, 0.75, s - 1.5, s - 1.5, r);
+  o.stroke();
+  return c;
+}
+
+function buildSideSprite(material) {
+  const mat = TILE_MATERIALS[material];
+  const s = TILE_REF;
+  const c = makeCanvas(s * dpr, s * dpr);
+  const o = c.getContext('2d');
+  if (!o) return c;
+  o.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = o.createLinearGradient(0, s * 0.6, 0, s);
+  g.addColorStop(0, mat.side[0]);
+  g.addColorStop(1, mat.side[1]);
+  o.fillStyle = g;
+  rr(o, 0, 0, s, s, s * 0.16);
+  o.fill();
+  return c;
+}
+
+function buildShadowSprite() {
+  const s = TILE_REF, m = s * 0.3;
+  const c = makeCanvas((s + m * 2) * dpr, (s + m * 2) * dpr);
+  const o = c.getContext('2d');
+  if (!o) return c;
+  o.setTransform(dpr, 0, 0, dpr, 0, 0);
+  o.shadowColor = 'rgba(10, 3, 0, 0.75)';
+  o.shadowBlur = s * 0.16;
+  o.shadowOffsetX = 0;
+  o.shadowOffsetY = 0;
+  o.fillStyle = 'rgba(10, 3, 0, 0.6)';
+  rr(o, m, m, s, s, s * 0.16);
+  o.fill();
+  c.__m = m;
+  return c;
+}
+
+function getSprite(name) {
+  if (tileSpriteDpr !== dpr) {
+    for (const k in tileSprites) { const c = tileSprites[k]; if (c) { c.width = 0; c.height = 0; } delete tileSprites[k]; }
+    tileSpriteDpr = dpr;
+  }
+  let sp = tileSprites[name];
+  if (sp) return sp;
+  if (name === 'shadow') sp = buildShadowSprite();
+  else if (name.startsWith('side-')) sp = buildSideSprite(name.slice(5));
+  else {
+    const parts = name.split('-');
+    sp = buildTileSprite(parts[0], Number(parts[1]) || 0);
+  }
+  tileSprites[name] = sp;
+  return sp;
+}
+
+// Ambient dust motes drifting through the lamp light
+const motes = [];
+for (let i = 0; i < 22; i++) {
+  motes.push({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.012, vy: -0.004 - Math.random() * 0.01, r: 0.6 + Math.random() * 1.6, ph: Math.random() * 6.28 });
+}
+
+// ── Main loop ──
 let lastTime = null;
 let animPulse = 0;
 let rafId = null;
+let hintPath = null;
+let hintAlpha = 0;
+let hintClock = 0;
+let relayoutClock = 0;
+let lastInvalid = null;
 
-window.addEventListener('nexora:resume', () => { lastTime = null; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
-if (window.NexoraSDK) {
-  window.NexoraSDK.onResume?.(() => { lastTime = null; });
-  window.NexoraSDK.onChallenge?.(() => { startNewGame(); });
+window.addEventListener('nexora:resume', () => { lastTime = null; }, _wbListenerOpts);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; }, _wbListenerOpts);
+
+function easeOutBack(t) {
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+function updateWorld(dt) {
+  // Tiles: gravity fall with a wooden squash on landing, press, pop and wobble
+  const sel = selectionMask();
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const tile = grid[r]?.[c];
+      if (!tile) continue;
+      if (tile.currentY < tile.targetY) {
+        tile.vy += 46 * dt;
+        tile.currentY += tile.vy * dt;
+        if (tile.currentY >= tile.targetY) {
+          tile.currentY = tile.targetY;
+          if (tile.vy > 3) {
+            tile.squash = Math.min(1, tile.vy / 14);
+            if (gameState !== 'START') playWordSound('land');
+            if (tile.vy > 7 && !prefersReducedMotion()) {
+              const { cellSize, offsetX, offsetY } = boardM;
+              spawnDust(offsetX + c * cellSize + cellSize / 2, offsetY + (r + 1) * cellSize - cellSize * 0.06, 2);
+            }
+          }
+          tile.vy = 0;
+        }
+      } else if (tile.currentY > tile.targetY) {
+        tile.currentY = tile.targetY;
+        tile.vy = 0;
+      }
+      const wantPress = sel[r * COLS + c] ? 1 : 0;
+      tile.press += (wantPress - tile.press) * Math.min(1, dt * 26);
+      if (tile.pop > 0) tile.pop = Math.max(0, tile.pop - dt * 5.5);
+      if (tile.squash > 0) tile.squash = Math.max(0, tile.squash - dt * 6);
+      if (tile.wobble > 0) tile.wobble = Math.max(0, tile.wobble - dt);
+      if (tile.scale < 1) tile.scale = Math.min(1, tile.scale + 5 * dt);
+    }
+  }
+
+  // Particles (swap-remove, no per-frame allocation)
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    if (p.kind === 'chip' || p.kind === 'shard') { p.vy += 620 * dt; p.vx *= 1 - dt * 0.8; }
+    else if (p.kind === 'confetti') { p.vy = Math.min(p.vy + 90 * dt, 170); p.vx += Math.sin(p.rot * 2) * 40 * dt; }
+    else if (p.kind === 'spark') { p.vy += 120 * dt; p.vx *= 1 - dt * 2; p.vy *= 1 - dt * 2; }
+    else if (p.kind === 'dust') { p.vx *= 1 - dt * 4; p.vy *= 1 - dt * 3; p.size += dt * 14; }
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.rot += p.vr * dt;
+    p.life -= dt;
+    p.alpha = Math.max(0, Math.min(1, p.life / Math.min(0.4, p.maxLife)));
+    if (p.life <= 0) {
+      particles[i] = particles[particles.length - 1];
+      particles.pop();
+    }
+  }
+
+  // Floating score labels
+  for (let i = floatingScores.length - 1; i >= 0; i--) {
+    const fs = floatingScores[i];
+    fs.age += dt;
+    fs.y += fs.vy * dt;
+    fs.vy *= 1 - dt * 1.6;
+    fs.life -= dt;
+    fs.alpha = Math.max(0, Math.min(1, fs.life / 0.45));
+    if (fs.life <= 0) floatingScores.splice(i, 1);
+  }
+
+  // Cleared tiles flying to the score
+  for (let i = ghosts.length - 1; i >= 0; i--) {
+    const g = ghosts[i];
+    if (g.delay > 0) { g.delay -= dt; continue; }
+    g.t += dt / g.dur;
+    if (g.flash > 0) g.flash = Math.max(0, g.flash - dt * 4);
+    if (g.t >= 1) {
+      if (g.toScore) {
+        spawnSparks(g.tx, g.ty, '#f2b632', 3);
+      }
+      ghosts.splice(i, 1);
+    }
+  }
+
+  for (const m of motes) {
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+    m.ph += dt * 1.3;
+    if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
+    if (m.x < -0.05) m.x = 1.05;
+    if (m.x > 1.05) m.x = -0.05;
+  }
+}
+
+const _selMask = new Uint8Array(ROWS * COLS);
+function selectionMask() {
+  _selMask.fill(0);
+  for (const p of selectedPath) _selMask[p.r * COLS + p.c] = 1;
+  return _selMask;
+}
+
+function tileCenterY(tile, r, cellSize, offsetY) {
+  const y = tile ? tile.currentY : r;
+  const depth = cellSize * 0.1;
+  return offsetY + y * cellSize + cellSize / 2 + (tile ? depth * 0.62 * tile.press : 0);
 }
 
 function gameLoop(now) {
@@ -754,52 +1632,45 @@ function gameLoop(now) {
   lastTime = now;
   animPulse += dt * 4;
 
-  if (screenTrauma > 0) {
-    screenTrauma = Math.max(0, screenTrauma - dt * 2.5);
-  }
+  relayoutClock += dt;
+  if (relayoutClock > 0.5) { relayoutClock = 0; measureLayout(false); }
+  easeBoard(dt);
 
-  // Animate tile falling smooth physics
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const tile = grid[r][c];
-      if (tile) {
-        tile.currentY += (tile.targetY - tile.currentY) * 12 * dt;
-        if (tile.scale < 1) tile.scale = Math.min(1, tile.scale + 6 * dt);
-      }
-    }
-  }
+  // Hit-stop: freeze the world for a few frames on impacts, keep drawing
+  let simDt = isPaused ? 0 : dt;
+  if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt); simDt = 0; }
+  if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
+  if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 3);
 
-  // Update particles
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.life -= dt;
-    p.alpha = Math.max(0, p.life);
-    if (p.life <= 0) particles.splice(i, 1);
+  if (simDt > 0) {
+    updateWorld(simDt);
+    if (gameState === 'START' && !IS_PREVIEW) updateDemo(simDt);
+    updateHint(simDt);
   }
+  if (!isPaused) updateScoreCounter(dt);
 
-  // Update floating scores
-  for (let i = floatingScores.length - 1; i >= 0; i--) {
-    const fs = floatingScores[i];
-    fs.y += fs.vy * dt;
-    fs.life -= dt;
-    fs.alpha = Math.max(0, fs.life);
-    if (fs.life <= 0) floatingScores.splice(i, 1);
-  }
+  render();
+  notifyGameReadyOnce();
+}
 
-  // Clear & Screen Trauma (pre-cached walnut + baize desk, zero shadowBlur)
+function render() {
   ctx.save();
-  const deskBg = getDeskBackground();
-  if (deskBg) {
-    ctx.drawImage(deskBg, 0, 0, width, height);
-  } else {
-    ctx.fillStyle = '#24160e';
-    ctx.fillRect(0, 0, width, height);
+  const bg = getBackdrop();
+  if (bg && bg.width > 1) ctx.drawImage(bg, 0, 0, width, height);
+  else { ctx.fillStyle = '#97381d'; ctx.fillRect(0, 0, width, height); }
+
+  // Dust motes in the lamp light
+  ctx.fillStyle = 'rgba(255, 232, 190, 0.5)';
+  for (const m of motes) {
+    ctx.globalAlpha = 0.25 + 0.35 * Math.sin(m.ph) * Math.sin(m.ph);
+    ctx.beginPath();
+    ctx.arc(m.x * width, m.y * height, m.r, 0, Math.PI * 2);
+    ctx.fill();
   }
+  ctx.globalAlpha = 1;
 
   if (screenTrauma > 0.01) {
-    const shake = screenTrauma * screenTrauma * 12;
+    const shake = screenTrauma * screenTrauma * 14;
     lastShakeX = (cosmeticRand() - 0.5) * shake;
     lastShakeY = (cosmeticRand() - 0.5) * shake;
     ctx.translate(lastShakeX, lastShakeY);
@@ -811,217 +1682,302 @@ function gameLoop(now) {
     NexoraSDK.juice.setShakeTransform(lastShakeX, lastShakeY);
   }
 
-  const { cellSize, boardW, boardH, offsetX, offsetY } = getBoardMetrics();
+  const { cellSize, boardW, boardH, offsetX, offsetY, pad } = boardM;
+  const k = cellSize / REF_CELL;
 
-  // Draw Maple & Brass Board Tray (zero shadowBlur)
-  const pad = 12;
-  const boardR = 18;
+  // Type-case tray
+  const tray = getTray();
+  if (tray && tray.__w) {
+    const m = tray.__m * k;
+    ctx.drawImage(tray, offsetX - pad - m, offsetY - pad - m, tray.__w * k, tray.__h * k);
+  }
+
+  // Tiles, clipped at the top edge so new tiles slide out from under the frame
+  const tilePad = cellSize * 0.05;
+  const tSize = cellSize - tilePad * 2;
+  const depth = cellSize * 0.1;
+  const sel = selectionMask();
+  const invalidOn = lastInvalid && lastInvalid.t > 0;
   ctx.save();
-  ctx.fillStyle = 'rgba(8, 4, 2, 0.45)';
-  if (ctx.roundRect) {
-    ctx.beginPath();
-    ctx.roundRect(offsetX - pad + 3, offsetY - pad + 8, boardW + pad * 2, boardH + pad * 2, boardR);
-    ctx.fill();
+  ctx.beginPath();
+  ctx.rect(offsetX - pad, offsetY - cellSize * 0.1, boardW + pad * 2, boardH + pad + cellSize * 0.4);
+  ctx.clip();
+
+  const shadow = getSprite('shadow');
+  // Pass 1: shadows, sides, faces and bonus tags
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const tile = grid[r]?.[c];
+      if (!tile) continue;
+      const isSel = sel[r * COLS + c] === 1;
+      drawTileBody(tile, offsetX + c * cellSize + tilePad, offsetY + tile.currentY * cellSize + tilePad, tSize, depth, isSel, shadow, invalidOn && isSel);
+    }
   }
-  const trayGrad = ctx.createLinearGradient(offsetX, offsetY, offsetX + boardW, offsetY + boardH);
-  trayGrad.addColorStop(0, '#5a3924');
-  trayGrad.addColorStop(0.5, '#3e2517');
-  trayGrad.addColorStop(1, '#28170d');
-  ctx.fillStyle = trayGrad;
-  if (ctx.roundRect) {
-    ctx.beginPath();
-    ctx.roundRect(offsetX - pad, offsetY - pad, boardW + pad * 2, boardH + pad * 2, boardR);
-    ctx.fill();
-  } else {
-    ctx.fillRect(offsetX - pad, offsetY - pad, boardW + pad * 2, boardH + pad * 2);
+
+  // Selection thread, over the faces but under the letters
+  if (selectedPath.length > 0) drawPath(cellSize, offsetX, offsetY, tSize);
+
+  // Pass 2: letters and point values
+  const letterFont = '800 ' + Math.round(tSize * 0.54) + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  const ptsFont = '800 ' + Math.max(13, Math.round(tSize * 0.24)) + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const tile = grid[r]?.[c];
+      if (!tile) continue;
+      drawTileGlyph(tile, offsetX + c * cellSize + tilePad, offsetY + tile.currentY * cellSize + tilePad, tSize, depth, letterFont, ptsFont, sel[r * COLS + c] === 1);
+    }
   }
-  ctx.strokeStyle = 'rgba(229, 179, 108, 0.5)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
   ctx.restore();
 
-  // Draw Connecting Path Trail Spline (layered glow, zero shadowBlur)
-  if (selectedPath.length > 1) {
+  // Keyboard cursor
+  if (showCursor && gameState === 'PLAYING' && grid[cursorPos.r]?.[cursorPos.c]) {
+    const tile = grid[cursorPos.r][cursorPos.c];
+    const tx = offsetX + cursorPos.c * cellSize + tilePad;
+    const ty = offsetY + tile.currentY * cellSize + tilePad + depth * 0.62 * tile.press;
+    const pulse = 0.5 + 0.5 * Math.sin(animPulse * 2);
     ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    for (let i = 0; i < selectedPath.length; i++) {
-      const p = selectedPath[i];
-      const tile = grid[p.r][p.c];
-      const cx = offsetX + p.c * cellSize + cellSize / 2;
-      const cy = offsetY + (tile ? tile.currentY : p.r) * cellSize + cellSize / 2;
-      if (i === 0) ctx.moveTo(cx, cy);
-      else ctx.lineTo(cx, cy);
-    }
-    ctx.strokeStyle = 'rgba(245, 197, 66, 0.35)';
-    ctx.lineWidth = cellSize * 0.28;
+    ctx.strokeStyle = '#2a170c';
+    ctx.lineWidth = 5;
+    rr(ctx, tx - 4, ty - 4, tSize + 8, tSize + 8, tSize * 0.2);
     ctx.stroke();
-    ctx.strokeStyle = '#f5c542';
-    ctx.lineWidth = cellSize * 0.16;
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = cellSize * 0.06;
+    ctx.strokeStyle = 'rgba(242, 182, 50, ' + (0.75 + pulse * 0.25) + ')';
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.restore();
   }
 
-  // Draw Letter Tiles (zero shadowBlur in 36-tile loop!)
-  const tilePad = 3;
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const tile = grid[r][c];
-      if (!tile) continue;
+  drawHint(cellSize, offsetX, offsetY, tSize);
 
-      const tx = offsetX + c * cellSize + tilePad;
-      const ty = offsetY + tile.currentY * cellSize + tilePad;
-      const tSize = cellSize - tilePad * 2;
-      const isSelected = selectedPath.some(p => p.r === r && p.c === c);
+  // Cleared tiles flying away
+  for (const g of ghosts) drawGhost(g);
 
+  // Particles
+  for (const p of particles) {
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    if (p.kind === 'spark' || p.kind === 'dust') {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.kind === 'shard') {
       ctx.save();
-      if (tile.scale < 1) {
-        ctx.translate(tx + tSize / 2, ty + tSize / 2);
-        ctx.scale(tile.scale, tile.scale);
-        ctx.translate(-(tx + tSize / 2), -(ty + tSize / 2));
-      }
-
-      // Fast layered soft tile shadow (zero Gaussian blur)
-      ctx.fillStyle = isSelected ? 'rgba(15, 8, 3, 0.42)' : 'rgba(15, 8, 3, 0.32)';
-      if (ctx.roundRect) {
-        ctx.beginPath();
-        ctx.roundRect(tx + 1.5, ty + (isSelected ? 4 : 3), tSize, tSize, 8);
-        ctx.fill();
-      } else {
-        ctx.fillRect(tx + 1.5, ty + 3, tSize, tSize);
-      }
-
-      // Letterpress Ivory Wooden Tile Material (or Glacier Frost 2x Tile)
-      const tileGrad = ctx.createLinearGradient(tx, ty, tx + tSize, ty + tSize);
-      if (isSelected) {
-        tileGrad.addColorStop(0, '#fef3c7');
-        tileGrad.addColorStop(1, '#f59e0b');
-      } else if (tile.frozen) {
-        tileGrad.addColorStop(0, '#e0f2fe');
-        tileGrad.addColorStop(0.65, '#bae6fd');
-        tileGrad.addColorStop(1, '#7dd3fc');
-      } else {
-        tileGrad.addColorStop(0, '#fffcf7');
-        tileGrad.addColorStop(0.7, '#f5ecdf');
-        tileGrad.addColorStop(1, '#e1d1bc');
-      }
-      ctx.fillStyle = tileGrad;
-      if (ctx.roundRect) {
-        ctx.beginPath();
-        ctx.roundRect(tx, ty, tSize, tSize, 8);
-        ctx.fill();
-      } else {
-        ctx.fillRect(tx, ty, tSize, tSize);
-      }
-
-      // Subtle Tile Bevel & Rim
-      ctx.strokeStyle = isSelected ? '#ffffff' : (tile.frozen ? '#38bdf8' : 'rgba(110, 74, 44, 0.42)');
-      ctx.lineWidth = isSelected || tile.frozen ? 2.2 : 1.2;
-      ctx.stroke();
-
-      // Multiplier or Frozen 2x Ice Badge
-      if (tile.frozen) {
-        ctx.fillStyle = '#0284c7';
-        ctx.beginPath();
-        ctx.roundRect ? ctx.roundRect(tx + 3, ty + 3, 21, 13, 4) : ctx.rect(tx + 3, ty + 3, 21, 13);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = '800 8px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('2x', tx + 13.5, ty + 9.5);
-      } else if (tile.mult) {
-        const badgeColor = tile.mult === 'TW' ? '#dc2626' : (tile.mult === 'DW' ? '#d97706' : '#0284c7');
-        ctx.fillStyle = badgeColor;
-        ctx.beginPath();
-        ctx.arc(tx + 11, ty + 11, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = '800 8px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(tile.mult, tx + 11, ty + 11);
-      }
-
-      // Letter Glyphs
-      ctx.fillStyle = isSelected ? '#1f150e' : '#2c1e15';
-      ctx.font = '800 ' + Math.floor(tSize * 0.52) + 'px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(tile.char, tx + tSize / 2, ty + tSize / 2 + 1);
-
-      // Point Subscript
-      const pts = LETTER_POINTS[tile.char] || 1;
-      ctx.fillStyle = isSelected ? '#4a3828' : '#735a44';
-      ctx.font = '700 ' + Math.floor(tSize * 0.22) + 'px system-ui, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(String(pts), tx + tSize - 4, ty + tSize - 3);
-
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.beginPath();
+      ctx.moveTo(0, -p.size);
+      ctx.lineTo(p.size * 0.6, p.size * 0.7);
+      ctx.lineTo(-p.size * 0.6, p.size * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      const flat = p.kind === 'confetti' ? Math.abs(Math.cos(p.rot * 1.7)) : 0.6;
+      ctx.fillRect(-p.size / 2, -p.size * flat / 2, p.size, Math.max(1, p.size * flat));
       ctx.restore();
     }
   }
+  ctx.globalAlpha = 1;
 
-  // Draw Keyboard Cursor Focus Reticle (only active when Arrow keys used)
-  if (showCursor && gameState === 'PLAYING' && grid[cursorPos.r]?.[cursorPos.c]) {
-    const tx = offsetX + cursorPos.c * cellSize + tilePad;
-    const ty = offsetY + cursorPos.r * cellSize + tilePad;
-    const tSize = cellSize - tilePad * 2;
-    ctx.save();
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([6, 4]);
-    if (ctx.roundRect) {
-      ctx.beginPath();
-      ctx.roundRect(tx - 2, ty - 2, tSize + 4, tSize + 4, 10);
-      ctx.stroke();
-    } else {
-      ctx.strokeRect(tx - 2, ty - 2, tSize + 4, tSize + 4);
-    }
-    ctx.restore();
-  }
-
-  // Draw Sparks
-  for (const p of particles) {
-    ctx.save();
-    ctx.globalAlpha = p.alpha;
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Draw Floating Score Texts (zero shadowBlur)
+  // Floating score labels with an overshoot pop-in
   for (const fs of floatingScores) {
+    const sc = fs.age < 0.25 ? 0.4 + 0.6 * easeOutBack(fs.age / 0.25) : 1;
     ctx.save();
     ctx.globalAlpha = fs.alpha;
-    ctx.font = '800 17px system-ui, sans-serif';
+    ctx.translate(fs.x, fs.y);
+    ctx.scale(sc, sc);
+    ctx.font = '800 ' + fs.size + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(20, 10, 4, 0.88)';
-    ctx.lineWidth = 3.5;
-    ctx.strokeText(fs.text, fs.x, fs.y);
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(42, 23, 12, 0.92)';
+    ctx.lineWidth = 5;
+    ctx.strokeText(fs.text, 0, 0);
     ctx.fillStyle = fs.color;
-    ctx.fillText(fs.text, fs.x, fs.y);
+    ctx.fillText(fs.text, 0, 0);
     ctx.restore();
   }
 
+  if (flashAlpha > 0.01) {
+    ctx.fillStyle = 'rgba(255, 236, 200, ' + (flashAlpha * 0.35) + ')';
+    ctx.fillRect(-20, -20, width + 40, height + 40);
+  }
   ctx.restore();
-  notifyGameReadyOnce();
 }
 
-// --- Word Interaction Engine ---
-function getGridPosFromCoords(x, y) {
-  const { cellSize, offsetX, offsetY, boardW, boardH } = getBoardMetrics();
+function drawTileBody(tile, x, y, s, depth, isSel, shadow, isBad) {
+  const press = tile.press;
+  const lift = depth * (1 - 0.62 * press);
+  const sink = depth * 0.62 * press;
+  let sx = 1, sy = 1;
+  if (tile.pop > 0) { const b = 1 + 0.1 * Math.sin(tile.pop * Math.PI); sx = b; sy = b; }
+  if (tile.squash > 0) { sx *= 1 + 0.1 * tile.squash; sy *= 1 - 0.1 * tile.squash; }
+  if (tile.scale < 1) { sx *= tile.scale; sy *= tile.scale; }
+  let wob = 0;
+  if (tile.wobble > 0) wob = Math.sin(tile.wobble * 60) * s * 0.07 * (tile.wobble / 0.4);
+  const cx = x + s / 2 + wob, by = y + s + depth;
+  ctx.save();
+  if (sx !== 1 || sy !== 1) {
+    ctx.translate(cx, by);
+    ctx.scale(sx, sy);
+    ctx.translate(-cx, -by);
+  }
+  const k = s / TILE_REF;
+  const left = x + wob;
+  // Contact shadow
+  if (shadow && shadow.__m) {
+    ctx.globalAlpha = 0.55 - press * 0.2;
+    const m = shadow.__m * k;
+    ctx.drawImage(shadow, left - m + s * 0.03, y + depth * 0.9 - m + s * 0.05, (TILE_REF + shadow.__m * 2) * k, (TILE_REF + shadow.__m * 2) * k);
+    ctx.globalAlpha = 1;
+  }
+  const material = isBad ? 'bad' : (isSel ? 'gold' : (tile.frozen ? 'ice' : 'maple'));
+  // Side band (the block's thickness), shrinks as the tile is pressed in
+  ctx.drawImage(getSprite('side-' + material), left, y + sink + lift, s, s);
+  // Top face
+  ctx.drawImage(getSprite(material + '-' + (material === 'maple' ? tile.grain : 0)), left, y + sink, s, s);
+
+  // Bonus tag (2L / 2W / 3W) or ice tag
+  if (tile.mult || tile.frozen) {
+    const label = tile.frozen ? '2W' : MULT_TAGS[tile.mult];
+    const color = tile.frozen ? '#3b8fbf' : MULT_COLORS[tile.mult];
+    const fs = Math.max(13, Math.round(s * 0.2));
+    const tw = fs * 1.5, th = fs * 1.12, inset = s * 0.05;
+    ctx.fillStyle = color;
+    rr(ctx, left + inset, y + sink + inset, tw, th, th * 0.32);
+    ctx.fill();
+    ctx.fillStyle = '#fff8ea';
+    ctx.font = '800 ' + fs + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, left + inset + tw / 2, y + sink + inset + th / 2 + 0.5);
+  }
+  ctx.restore();
+}
+
+function drawTileGlyph(tile, x, y, s, depth, letterFont, ptsFont, isSel) {
+  const sink = depth * 0.62 * tile.press;
+  let sc = 1;
+  if (tile.pop > 0) sc = 1 + 0.1 * Math.sin(tile.pop * Math.PI);
+  if (tile.scale < 1) sc *= tile.scale;
+  let wob = 0;
+  if (tile.wobble > 0) wob = Math.sin(tile.wobble * 60) * s * 0.07 * (tile.wobble / 0.4);
+  const cx = x + s / 2 + wob;
+  // Tagged tiles nudge the letter down a touch so it never meets the tag
+  const cy = y + sink + s / 2 + s * ((tile.mult || tile.frozen) ? 0.07 : 0.02);
+  ctx.save();
+  if (sc !== 1 || tile.squash > 0) {
+    const by = y + s + depth;
+    ctx.translate(cx, by);
+    ctx.scale(sc * (1 + 0.1 * tile.squash), sc * (1 - 0.1 * tile.squash));
+    ctx.translate(-cx, -by);
+  }
+  // Letterpress: pale lip under a deep ink letter
+  ctx.font = letterFont;
+  ctx.fillStyle = tile.frozen && !isSel ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 250, 235, 0.75)';
+  ctx.fillText(tile.char, cx, cy + 1.5);
+  ctx.fillStyle = tile.frozen && !isSel ? '#173c55' : '#2a170c';
+  ctx.fillText(tile.char, cx, cy);
+  ctx.font = ptsFont;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = tile.frozen && !isSel ? '#2c6386' : (isSel ? '#7a4a0a' : '#8a5a35');
+  ctx.fillText(String(LETTER_POINTS[tile.char] || 1), x + s * 0.92 + wob, y + sink + s * 0.92);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.restore();
+}
+
+function drawPath(cellSize, offsetX, offsetY, tSize) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < selectedPath.length; i++) {
+    const p = selectedPath[i];
+    const tile = grid[p.r]?.[p.c];
+    const cx = offsetX + p.c * cellSize + cellSize / 2;
+    const cy = tileCenterY(tile, p.r, cellSize, offsetY);
+    if (i === 0) ctx.moveTo(cx, cy);
+    else ctx.lineTo(cx, cy);
+  }
+  const bad = lastInvalid && lastInvalid.t > 0;
+  ctx.strokeStyle = bad ? 'rgba(142, 36, 18, 0.35)' : 'rgba(210, 69, 43, 0.28)';
+  ctx.lineWidth = tSize * 0.3;
+  ctx.stroke();
+  ctx.strokeStyle = bad ? 'rgba(142, 36, 18, 0.85)' : 'rgba(210, 69, 43, 0.85)';
+  ctx.lineWidth = tSize * 0.12;
+  ctx.stroke();
+  // Head marker pulses on the last letter
+  const last = selectedPath[selectedPath.length - 1];
+  const lt = grid[last.r]?.[last.c];
+  const hx = offsetX + last.c * cellSize + cellSize / 2;
+  const hy = tileCenterY(lt, last.r, cellSize, offsetY);
+  const pulse = 0.5 + 0.5 * Math.sin(animPulse * 2.4);
+  ctx.strokeStyle = 'rgba(210, 69, 43, ' + (0.35 + 0.4 * pulse) + ')';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(hx, hy, tSize * (0.42 + 0.05 * pulse), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGhost(g) {
+  if (g.delay > 0) {
+    // Hold in place, glowing, during the hit-stop
+    drawGhostAt(g, g.x0, g.y0, 1, 0, 1);
+    return;
+  }
+  const t = Math.min(1, g.t);
+  const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  // Quadratic bezier from the tile, over an arc, to the target
+  const u = 1 - e;
+  const x = u * u * g.x0 + 2 * u * e * g.cx + e * e * g.tx;
+  const y = u * u * g.y0 + 2 * u * e * g.cy + e * e * g.ty;
+  const scale = 1 - e * (1 - g.endScale);
+  const alpha = g.toScore ? (t > 0.85 ? (1 - t) / 0.15 : 1) : Math.max(0, 1 - t * 1.1);
+  drawGhostAt(g, x, y, scale, g.spin * e, alpha);
+}
+
+function drawGhostAt(g, x, y, scale, rot, alpha) {
+  const s = g.s * scale;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  ctx.drawImage(getSprite('gold-0'), -s / 2, -s / 2, s, s);
+  ctx.font = '800 ' + Math.max(8, Math.round(s * 0.54)) + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#2a170c';
+  ctx.fillText(g.char, 0, s * 0.02);
+  if (g.flash > 0) {
+    ctx.globalAlpha = alpha * g.flash * 0.8;
+    ctx.fillStyle = '#fffbe8';
+    rr(ctx, -s / 2, -s / 2, s, s, s * 0.16);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ── Word interaction ──
+function getGridPosFromCoords(x, y, innerOnly = false) {
+  const { cellSize, offsetX, offsetY, boardW, boardH } = boardM;
   if (x < offsetX || x > offsetX + boardW || y < offsetY || y > offsetY + boardH) return null;
   const c = Math.floor((x - offsetX) / cellSize);
   const r = Math.floor((y - offsetY) / cellSize);
-  if (r >= 0 && r < ROWS && c >= 0 && c < COLS) return { r, c };
-  return null;
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+  if (innerOnly) {
+    // While dragging, only the middle of a tile counts, so diagonals are easy to hit
+    const dx = x - (offsetX + c * cellSize + cellSize / 2);
+    const dy = y - (offsetY + r * cellSize + cellSize / 2);
+    if (dx * dx + dy * dy > (cellSize * 0.42) * (cellSize * 0.42)) return null;
+  }
+  return { r, c };
 }
 
 function unprojectPointer(clientX, clientY) {
@@ -1034,10 +1990,25 @@ function unprojectPointer(clientX, clientY) {
   return { x: rawX - lastShakeX, y: rawY - lastShakeY };
 }
 
+function clearInvalidFlash() {
+  if (lastInvalid) {
+    lastInvalid = null;
+    selectedPath = [];
+    updatePreviewWord();
+  }
+}
+
+function popTile(pos) {
+  const t = grid[pos.r]?.[pos.c];
+  if (t) t.pop = 1;
+}
+
 function appendOrSelectTile(pos, { fromTap = false } = {}) {
   if (!pos || !grid[pos.r]?.[pos.c]) return;
+  clearInvalidFlash();
   if (selectedPath.length === 0) {
     selectedPath = [pos];
+    popTile(pos);
     playWordSound('drag', 0);
     updatePreviewWord();
     return;
@@ -1048,6 +2019,7 @@ function appendOrSelectTile(pos, { fromTap = false } = {}) {
       if (selectedPath.length >= 3) submitSelectedWord();
       else {
         selectedPath.pop();
+        playWordSound('undo');
         updatePreviewWord();
       }
     }
@@ -1059,23 +2031,31 @@ function appendOrSelectTile(pos, { fromTap = false } = {}) {
   if (dr <= 1 && dc <= 1) {
     if (existingIdx !== -1) {
       selectedPath = selectedPath.slice(0, existingIdx + 1);
-      playWordSound('drag', selectedPath.length - 1);
+      playWordSound('undo');
       updatePreviewWord();
     } else {
       selectedPath.push(pos);
+      popTile(pos);
       playWordSound('drag', selectedPath.length - 1);
       updatePreviewWord();
     }
   } else if (fromTap) {
     selectedPath = [pos];
+    popTile(pos);
     playWordSound('drag', 0);
     updatePreviewWord();
   }
 }
 
+function canPlay() {
+  return gameState === 'PLAYING' && !isPaused;
+}
+
 canvas.addEventListener('pointerdown', e => {
-  if (gameState !== 'PLAYING') return;
+  if (!canPlay()) return;
   getAudioContext();
+  const nextMode = e.pointerType === 'touch' ? 'touch' : 'mouse';
+  if (nextMode !== inputMode) { inputMode = nextMode; updatePreviewWord(); }
   showCursor = false;
   const pt = unprojectPointer(e.clientX, e.clientY);
   const pos = getGridPosFromCoords(pt.x, pt.y);
@@ -1088,16 +2068,18 @@ canvas.addEventListener('pointerdown', e => {
     appendOrSelectTile(pos, { fromTap: true });
   } else if (selectedPath.length > 0) {
     selectedPath = [];
+    lastInvalid = null;
+    playWordSound('undo');
     updatePreviewWord();
   }
 }, _wbListenerOpts);
 
 canvas.addEventListener('pointermove', e => {
-  if (!isDragging || gameState !== 'PLAYING') return;
+  if (!isDragging || !canPlay()) return;
   const dist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
   if (dist > 10) draggedMulti = true;
   const pt = unprojectPointer(e.clientX, e.clientY);
-  const pos = getGridPosFromCoords(pt.x, pt.y);
+  const pos = getGridPosFromCoords(pt.x, pt.y, true);
   if (!pos || !grid[pos.r][pos.c]) return;
 
   const lastPos = selectedPath[selectedPath.length - 1];
@@ -1111,28 +2093,33 @@ canvas.addEventListener('pointermove', e => {
     const existingIdx = selectedPath.findIndex(p => p.r === pos.r && p.c === pos.c);
     if (existingIdx !== -1) {
       selectedPath = selectedPath.slice(0, existingIdx + 1);
-      playWordSound('drag', selectedPath.length - 1);
-      updatePreviewWord();
+      playWordSound('undo');
     } else {
       selectedPath.push(pos);
+      popTile(pos);
       playWordSound('drag', selectedPath.length - 1);
-      updatePreviewWord();
     }
+    cursorPos = { r: pos.r, c: pos.c };
+    updatePreviewWord();
   }
 }, _wbListenerOpts);
 
-window.addEventListener('pointerup', () => {
+function endDrag() {
   if (!isDragging) return;
   isDragging = false;
-  if (draggedMulti) {
+  if (draggedMulti && canPlay()) {
     submitSelectedWord();
+  } else {
+    updatePreviewWord();
   }
-}, _wbListenerOpts);
+}
+window.addEventListener('pointerup', endDrag, _wbListenerOpts);
+window.addEventListener('pointercancel', () => { isDragging = false; updatePreviewWord(); }, _wbListenerOpts);
 
 const previewBarEl = document.querySelector('.bottom-preview-bar');
 if (previewBarEl) {
   previewBarEl.addEventListener('click', () => {
-    if (gameState !== 'PLAYING') return;
+    if (!canPlay()) return;
     if (selectedPath.length >= 3) submitSelectedWord();
   }, _wbListenerOpts);
 }
@@ -1143,7 +2130,7 @@ function calculateWordScore(path) {
   let wordChars = '';
 
   for (const p of path) {
-    const tile = grid[p.r][p.c];
+    const tile = grid[p.r]?.[p.c];
     if (!tile) continue;
     wordChars += tile.char;
     let letterScore = LETTER_POINTS[tile.char] || 1;
@@ -1159,33 +2146,68 @@ function calculateWordScore(path) {
   return { word: wordChars, score: total, wordMultiplier };
 }
 
+function fmt(n) {
+  const v = Math.round(Number(n) || 0);
+  try { return v.toLocaleString('en-US'); } catch (_) { return String(v); }
+}
+
+function placeholderText() {
+  if (inputMode === 'keyboard') return 'Arrow keys move, Space picks a letter';
+  if (inputMode === 'touch') return 'Drag across letters to spell a word';
+  return 'Drag across letters, then let go';
+}
+
 function updatePreviewWord() {
   const previewEl = document.getElementById('previewWord');
   const badgeEl = document.getElementById('wordBonusBadge');
   const previewBar = document.querySelector('.bottom-preview-bar');
+  if (!previewEl || !badgeEl) return;
   if (selectedPath.length === 0) {
-    previewEl.textContent = 'Drag or tap letters to spell (Arrows + Space)';
+    previewEl.textContent = placeholderText();
     previewEl.className = 'spelled-word-text is-placeholder';
-    badgeEl.innerText = '';
+    badgeEl.textContent = '';
+    badgeEl.className = 'word-val-badge';
     if (previewBar) previewBar.classList.remove('can-submit');
     return;
   }
 
   const info = calculateWordScore(selectedPath);
-  const isValid = DICTIONARY.has(info.word);
+  if (lastInvalid) {
+    previewEl.textContent = info.word;
+    previewEl.className = 'spelled-word-text is-bad';
+    badgeEl.textContent = 'Not a word';
+    badgeEl.className = 'word-val-badge';
+    if (previewBar) previewBar.classList.remove('can-submit');
+    return;
+  }
+  const isValid = info.word.length >= 3 && DICTIONARY.has(info.word);
   previewEl.textContent = info.word;
   previewEl.className = 'spelled-word-text ' + (isValid ? 'is-valid' : 'is-draft');
   if (previewBar) previewBar.classList.toggle('can-submit', isValid);
 
   if (isValid) {
-    let tag = '+' + info.score + ' PTS';
-    if (info.wordMultiplier > 1) tag += ' (x' + info.wordMultiplier + ')';
-    if (comboStreak > 0) tag += ' [' + (comboStreak + 1) + 'x COMBO]';
-    tag += ' — SUBMIT';
-    badgeEl.innerText = tag;
+    let tag = '+' + fmt(info.score);
+    if (!isDragging) tag += inputMode === 'keyboard' ? ' · Enter' : (inputMode === 'touch' ? ' · Tap' : ' · Click');
+    badgeEl.textContent = tag;
+    badgeEl.className = 'word-val-badge is-score';
   } else {
-    badgeEl.innerText = info.word.length >= 3 ? '(Not in dictionary)' : '';
+    badgeEl.textContent = info.word.length >= 3 ? 'Not a word yet' : '';
+    badgeEl.className = 'word-val-badge';
   }
+}
+
+function scoreTarget() {
+  const el = document.getElementById('scoreEl');
+  if (el && typeof el.getBoundingClientRect === 'function') {
+    try {
+      const r = el.getBoundingClientRect();
+      if (r && r.width > 0) {
+        const cr = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+        return { x: r.left - (cr.left || 0) + r.width / 2, y: r.top - (cr.top || 0) + r.height / 2 };
+      }
+    } catch (_) {}
+  }
+  return { x: width / 2, y: 40 };
 }
 
 function submitSelectedWord() {
@@ -1196,56 +2218,78 @@ function submitSelectedWord() {
   }
 
   const info = calculateWordScore(selectedPath);
+  const { cellSize, offsetX, offsetY } = boardM;
+  const tSize = cellSize * 0.9;
   if (DICTIONARY.has(info.word)) {
-    // Valid word verified against curated dictionary!
+    // Valid word
     comboStreak++;
     wordsFoundCount++;
     if (info.word.length >= bestWordFound.length) bestWordFound = info.word;
     score += info.score;
-    document.getElementById('scoreEl').innerText = score;
+    scoreCountDelay = 0.5;
 
     playWordSound('valid', comboStreak);
-    addTrauma(0.18 + selectedPath.length * 0.03);
+    addHitStop(0.06);
+    addTrauma(Math.min(0.55, 0.12 + selectedPath.length * 0.04 + (info.wordMultiplier > 1 ? 0.1 : 0)));
+    if (selectedPath.length >= 6) flashAlpha = 0.6;
 
-    const { cellSize, offsetX, offsetY } = getBoardMetrics();
+    const target = scoreTarget();
     let avgX = 0, avgY = 0;
-    let thawedAny = false;
-    for (const p of selectedPath) {
+    let thawAt = null;
+    selectedPath.forEach((p, i) => {
+      const tile = grid[p.r][p.c];
       const cx = offsetX + p.c * cellSize + cellSize / 2;
-      const cy = offsetY + p.r * cellSize + cellSize / 2;
+      const cy = tileCenterY(tile, p.r, cellSize, offsetY);
       avgX += cx; avgY += cy;
-      spawnSparks(cx, cy, grid[p.r][p.c]?.frozen ? '#7dd3fc' : '#f5c542', 12);
+      if (tile) {
+        ghosts.push({
+          char: tile.char, s: tSize,
+          x0: cx, y0: cy,
+          cx: cx + (target.x - cx) * 0.25, cy: Math.min(cy, target.y) - cellSize * 1.6,
+          tx: target.x, ty: target.y,
+          t: 0, dur: 0.5 + i * 0.02, delay: 0.06 + i * 0.045,
+          endScale: 0.28, spin: (cosmeticRand() - 0.5) * 1.6, flash: 1, toScore: true
+        });
+        if (tile.frozen) spawnShards(cx, cy, 10);
+      }
+      spawnChips(cx, cy, 6, ['#f4dcaa', '#e7c085', '#c58e52']);
+      spawnSparks(cx, cy, '#f2b632', 6);
       grid[p.r][p.c] = null;
 
-      // Thaw orthogonally adjacent Frozen 2x ice gems
+      // Melt ice on tiles that touch a used letter
       for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const nr = p.r + dr, nc = p.c + dc;
         if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc]?.frozen) {
           grid[nr][nc].frozen = false;
-          thawedAny = true;
+          grid[nr][nc].pop = 1;
           const fx = offsetX + nc * cellSize + cellSize / 2;
           const fy = offsetY + nr * cellSize + cellSize / 2;
-          spawnSparks(fx, fy, '#bae6fd', 10);
-          spawnFloatingText(fx, fy - 12, 'THAWED!', '#7dd3fc');
+          spawnShards(fx, fy, 12);
+          if (!thawAt) thawAt = { x: fx, y: fy };
         }
       }
+    });
+    if (thawAt) {
+      playWordSound('thaw');
+      spawnFloatingText(thawAt.x, thawAt.y - cellSize * 0.4, 'Ice melted', '#c6ecfb', 17);
     }
-    if (thawedAny) playWordSound('thaw');
     avgX /= selectedPath.length;
     avgY /= selectedPath.length;
 
-    spawnFloatingText(avgX, avgY, '+' + info.score + ' ' + info.word + '!', '#f5c542');
+    const big = Math.min(38, 22 + info.word.length * 2);
+    spawnFloatingText(avgX, avgY, '+' + fmt(info.score), '#f2b632', big);
+    if (comboStreak > 1) spawnFloatingText(avgX, avgY + big * 0.95, 'Streak x' + (1 + (comboStreak - 1) * 0.5), '#f8ead0', 16);
 
-    if (score > highScore) {
-      highScore = score;
-      try {
-        if (window.NexoraSDK && NexoraSDK.storage) NexoraSDK.storage.set('word_block_best', highScore);
-      } catch (_) {}
+    saveBestIfBeaten();
+    if (!hintDone) {
+      hintDone = true;
+      store.set('word_block_hint_done', true);
     }
 
+    selectedPath = [];
+    lastInvalid = null;
     applyFallingGravityAndRefill();
 
-    // Mode Progression
     if (gameMode === 'PUZZLE') {
       movesRemaining--;
       updateHud();
@@ -1254,27 +2298,29 @@ function submitSelectedWord() {
       } else if (movesRemaining <= 0) {
         handlePuzzleGameOver();
       }
+    } else {
+      updateHud();
     }
   } else {
-    // Invalid Word Buzzer
+    // Not a word: the tiles shake and the thread turns red for a moment
     comboStreak = 0;
     playWordSound('invalid');
-    addTrauma(0.15);
-    const { cellSize, offsetX, offsetY } = getBoardMetrics();
+    addHitStop(0.04);
+    addTrauma(0.12);
     for (const p of selectedPath) {
-      const cx = offsetX + p.c * cellSize + cellSize / 2;
-      const cy = offsetY + p.r * cellSize + cellSize / 2;
-      spawnSparks(cx, cy, '#ef4444', 6);
+      const tile = grid[p.r]?.[p.c];
+      if (tile) tile.wobble = 0.4;
     }
+    lastInvalid = { t: 0.45 };
+    updatePreviewWord();
+    return;
   }
 
-  selectedPath = [];
   updatePreviewWord();
 }
 
-function applyFallingGravityAndRefill() {
+function applyFallingGravityAndRefill(rand = rng) {
   const newTiles = [];
-  // Slide tiles down
   for (let c = 0; c < COLS; c++) {
     let emptyCount = 0;
     for (let r = ROWS - 1; r >= 0; r--) {
@@ -1286,34 +2332,77 @@ function applyFallingGravityAndRefill() {
         grid[r][c] = null;
       }
     }
-    // Drop in fresh tiles from top to replenish grid
+    // Drop fresh tiles in from above the tray
     for (let i = 0; i < emptyCount; i++) {
       const r = emptyCount - 1 - i;
-      const mult = randomMultiplier();
-      const fresh = {
-        char: randomLetter(),
-        mult,
-        frozen: !mult && Math.random() < 0.08,
-        currentY: -1 - i * 1.2,
-        targetY: r,
-        scale: 0.2
-      };
+      const mult = randomMultiplier(rand);
+      const fresh = makeTile(randomLetter(rand), mult, !mult && rand() < 0.08, r, -1 - i * 1.05 - c * 0.05);
       grid[r][c] = fresh;
       newTiles.push(fresh);
     }
   }
-  ensureVowelBalance(newTiles.length ? newTiles : null);
+  ensureVowelBalance(newTiles.length ? newTiles : null, rand);
+  hintPath = null;
 }
 
-// Mode Transitions
+// ── Level end, game over and the result sheets ──
+let pendingEnd = null;
+let sheetCount = null;
+let sheetOpenAt = 0;
+
+function isOpen(id) {
+  const el = document.getElementById(id);
+  return Boolean(el && el.classList.contains('active'));
+}
+
+function blurActive() {
+  try {
+    const a = document.activeElement;
+    if (a && a !== document.body && typeof a.blur === 'function') a.blur();
+  } catch (_) {}
+}
+
+function focusEl(id) {
+  const el = document.getElementById(id);
+  if (!el || typeof el.focus !== 'function') return;
+  try { el.focus({ preventScroll: true }); } catch (_) { try { el.focus(); } catch (__) {} }
+}
+
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function openSheet(id, primaryId, scoreId) {
+  ['levelCompleteModal', 'gameOverModal', 'pauseModal'].forEach(m => {
+    if (m !== id) document.getElementById(m)?.classList.remove('active');
+  });
+  document.getElementById(id)?.classList.add('active');
+  sheetOpenAt = performance.now();
+  sheetCount = { id: scoreId, to: score, t: 0 };
+  setText(scoreId, '0');
+  focusEl(primaryId);
+}
+
+function celebrateIfBest(badgeId) {
+  const badge = document.getElementById(badgeId);
+  // Only a run that beats an earlier score counts as a new best
+  const isBest = bestAtRunStart > 0 && score > bestAtRunStart;
+  if (badge) badge.classList.toggle('show', isBest);
+  if (isBest && !celebratedBest) {
+    celebratedBest = true;
+    playWordSound('newBest');
+    spawnConfetti(80);
+  }
+}
+
 function handlePuzzleLevelWon() {
   gameState = 'LEVEL_CLEAR';
+  isDragging = false;
   playWordSound('levelWin');
-  addTrauma(0.4);
-
-  const modal = document.getElementById('levelCompleteModal');
-  document.getElementById('lcDesc').innerText = 'Level ' + puzzleLevel + ' Target of ' + targetScore + ' cleared! Total Score: ' + score;
-  modal.classList.add('active');
+  addTrauma(0.35);
+  addHitStop(0.08);
+  spawnConfetti(36);
 
   if (window.NexoraSDK) {
     NexoraSDK.gameplayStop?.();
@@ -1321,75 +2410,192 @@ function handlePuzzleLevelWon() {
       NexoraSDK.levelComplete({ level: puzzleLevel, score });
     }
   }
+  pendingEnd = { t: 0.85, fn: showLevelSheet };
+}
+
+function showLevelSheet() {
+  setText('lcRibbon', 'Level ' + puzzleLevel);
+  setText('lcTitle', 'Level cleared');
+  const spare = movesRemaining;
+  let desc = spare > 0 ? 'Goal reached with ' + spare + (spare === 1 ? ' move' : ' moves') + ' to spare.' : 'Goal reached on the last move.';
+  if (bestWordFound) desc += ' Longest word: ' + bestWordFound + '.';
+  setText('lcDesc', desc);
+  setText('lcBest', fmt(bestForMode()));
+  setText('nextLevelBtn', 'Next level');
+  openSheet('levelCompleteModal', 'nextLevelBtn', 'lcScore');
+  celebrateIfBest('lcNewBest');
 }
 
 function handlePuzzleGameOver() {
   gameState = 'GAMEOVER';
   gameOverAt = performance.now();
-  playWordSound('invalid');
-  addTrauma(0.3);
-
-  const modal = document.getElementById('gameOverModal');
-  document.getElementById('goTitle').innerText = 'OUT OF MOVES!';
-  document.getElementById('goDesc').innerText = 'You fell short of the ' + targetScore + ' point target. Final Score: ' + score;
-  modal.classList.add('active');
+  isDragging = false;
+  playWordSound('gameOver');
+  addTrauma(0.25);
 
   const GAME_ID = 'word-block';
   if (window.NexoraSDK) {
     NexoraSDK.gameplayStop?.();
     NexoraSDK.gameOver?.({ score, gameId: GAME_ID });
   }
+  pendingEnd = { t: 0.75, fn: () => showGameOverSheet('moves') };
 }
 
 function handleTimedGameOver() {
   gameState = 'GAMEOVER';
   gameOverAt = performance.now();
-  playWordSound('invalid');
-  addTrauma(0.3);
-
-  const modal = document.getElementById('gameOverModal');
-  document.getElementById('goTitle').innerText = 'TIME EXPIRED!';
-  document.getElementById('goDesc').innerText = 'Great spelling rush! You scored ' + score + ' points in 60 seconds.';
-  modal.classList.add('active');
+  isDragging = false;
+  selectedPath = [];
+  updatePreviewWord();
+  playWordSound('gameOver');
+  addTrauma(0.25);
 
   const GAME_ID = 'word-block';
   if (window.NexoraSDK) {
     NexoraSDK.gameplayStop?.();
     NexoraSDK.gameOver?.({ score, gameId: GAME_ID });
   }
+  pendingEnd = { t: 0.6, fn: () => showGameOverSheet('time') };
 }
 
-// --- HUD Updates ---
+function showGameOverSheet(kind) {
+  if (kind === 'time') {
+    setText('goRibbon', 'Timed');
+    setText('goTitle', "Time's up");
+    let desc = wordsFoundCount + (wordsFoundCount === 1 ? ' word' : ' words') + ' in 60 seconds.';
+    if (bestWordFound) desc += ' Longest: ' + bestWordFound + '.';
+    setText('goDesc', desc);
+  } else {
+    setText('goRibbon', 'Level ' + puzzleLevel);
+    setText('goTitle', 'Out of moves');
+    const short = Math.max(0, targetScore - score);
+    let desc = short > 0 ? fmt(short) + ' points short of the goal.' : 'So close.';
+    if (bestWordFound) desc += ' Longest word: ' + bestWordFound + '.';
+    setText('goDesc', desc);
+  }
+  setText('goBest', fmt(bestForMode()));
+  openSheet('gameOverModal', 'playAgainBtn', 'goScore');
+  celebrateIfBest('goNewBest');
+}
+
+// ── HUD ──
+function setMeter(p, timed, low) {
+  const meter = document.getElementById('goalMeter');
+  const fill = document.getElementById('goalFill');
+  if (meter) {
+    meter.classList.toggle('is-timed', !!timed);
+    meter.classList.toggle('is-low', !!low);
+  }
+  if (fill && fill.style && typeof fill.style.setProperty === 'function') {
+    fill.style.setProperty('--p', String(Math.max(0, Math.min(1, p))));
+  }
+}
+
+function popEl(el) {
+  if (!el) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+}
+
+let lastMovesShown = null;
 function updateHud() {
-  document.getElementById('scoreEl').innerText = score;
+  const movesEl = document.getElementById('movesEl');
+  const card = document.getElementById('movesCard');
   if (gameMode === 'PUZZLE') {
-    document.getElementById('statGoalLabel').innerText = 'TARGET:';
-    document.getElementById('goalEl').innerText = targetScore;
-    document.getElementById('subStatEl').innerText = 'LEVEL ' + puzzleLevel + ' • ' + movesRemaining + ' MOVES LEFT';
+    setText('subStatEl', 'Level ' + puzzleLevel);
+    setText('goalEl', 'Goal ' + fmt(targetScore));
+    setText('statGoalLabel', 'Moves');
+    const span = Math.max(1, targetScore - levelStartScore);
+    setMeter((displayScore - levelStartScore) / span, false, false);
+    if (movesEl) movesEl.textContent = String(movesRemaining);
+    if (card) card.classList.toggle('is-low', movesRemaining <= 3 && gameState === 'PLAYING');
+    if (lastMovesShown !== null && lastMovesShown !== movesRemaining) popEl(movesEl);
+    lastMovesShown = movesRemaining;
   } else {
-    document.getElementById('statGoalLabel').innerText = 'TIME:';
-    document.getElementById('goalEl').innerText = timeRemaining + 's';
-    document.getElementById('subStatEl').innerText = 'TIMED RUSH • 60 SECONDS';
+    setText('subStatEl', 'Timed');
+    setText('goalEl', timedBest > 0 ? 'Best ' + fmt(timedBest) : 'No best yet');
+    setText('statGoalLabel', 'Time');
+    setMeter(timeRemaining / 60, true, timeRemaining <= 10);
+    if (movesEl) movesEl.textContent = String(timeRemaining);
+    if (card) card.classList.toggle('is-low', timeRemaining <= 10 && gameState === 'PLAYING');
+    lastMovesShown = null;
   }
 }
 
-// --- Buttons & Controls ---
-document.getElementById('modeBtn').addEventListener('click', () => {
-  if (gameMode === 'PUZZLE') {
-    gameMode = 'TIMED';
-    document.getElementById('modeBtn').innerText = 'Timed Rush';
-  } else {
-    gameMode = 'PUZZLE';
-    document.getElementById('modeBtn').innerText = 'Puzzle Mode';
+function updateScoreCounter(dt) {
+  if (displayScore > score) {
+    displayScore = score;
+    setText('scoreEl', fmt(displayScore));
+    updateHud();
   }
-  startNewGame();
+  if (displayScore < score) {
+    if (scoreCountDelay > 0) {
+      scoreCountDelay -= dt;
+    } else {
+      const startedNow = !updateScoreCounter.counting;
+      updateScoreCounter.counting = true;
+      const step = Math.max(1, Math.ceil((score - displayScore) * Math.min(1, dt * 7)));
+      displayScore = Math.min(score, displayScore + step);
+      const el = document.getElementById('scoreEl');
+      if (el) el.textContent = fmt(displayScore);
+      if (startedNow) popEl(el);
+      playWordSound('score', Math.min(40, Math.floor(displayScore / 25)));
+      if (gameMode === 'PUZZLE') updateHud();
+    }
+  } else {
+    updateScoreCounter.counting = false;
+  }
+
+  if (pendingEnd && !isPaused) {
+    pendingEnd.t -= dt;
+    if (pendingEnd.t <= 0) {
+      const fn = pendingEnd.fn;
+      pendingEnd = null;
+      fn();
+    }
+  }
+
+  if (sheetCount) {
+    sheetCount.t = Math.min(1, sheetCount.t + dt / 0.7);
+    const e = 1 - Math.pow(1 - sheetCount.t, 3);
+    setText(sheetCount.id, fmt(Math.round(sheetCount.to * e)));
+    if (sheetCount.t >= 1) sheetCount = null;
+  }
+}
+updateScoreCounter.counting = false;
+
+// ── Buttons & controls ──
+function onTap(id, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', fn, _wbListenerOpts);
+}
+
+function updateTitle() {
+  setText('modeBtn', gameMode === 'TIMED' ? 'Mode: Timed' : 'Mode: Moves');
+  const best = bestForMode();
+  setText('titleBest', best > 0 ? 'Best ' + fmt(best) : '');
+}
+
+onTap('modeBtn', () => {
+  gameMode = gameMode === 'PUZZLE' ? 'TIMED' : 'PUZZLE';
+  store.set('word_block_mode', gameMode);
+  getAudioContext();
+  playWordSound('ui');
+  updateTitle();
+  updateHud();
 });
 
-document.getElementById('shuffleBtn').addEventListener('click', () => {
-  if (gameState !== 'PLAYING') return;
+onTap('muteBtn', toggleUserMute);
+onTap('soundBtn', toggleUserMute);
+
+function shuffleBoard() {
+  if (!canPlay()) return;
+  getAudioContext();
   if (gameMode === 'PUZZLE') {
     if (movesRemaining <= 1) {
-      spawnFloatingText(width / 2, height * 0.42, 'NEED >1 MOVE TO SHUFFLE', '#ef4444');
+      spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * 0.45, 'Not enough moves to shuffle', '#ff9a80', 19);
+      playWordSound('invalid');
       return;
     }
     movesRemaining--;
@@ -1397,54 +2603,101 @@ document.getElementById('shuffleBtn').addEventListener('click', () => {
     const now = performance.now();
     if (now < shuffleCooldownUntil) {
       const waitSec = Math.ceil((shuffleCooldownUntil - now) / 1000);
-      spawnFloatingText(width / 2, height * 0.42, 'SHUFFLE READY IN ' + waitSec + 's', '#ef4444');
+      spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * 0.45, 'Shuffle ready in ' + waitSec + 's', '#ff9a80', 19);
+      playWordSound('invalid');
       return;
     }
     shuffleCooldownUntil = now + 4000;
   }
   comboStreak = 0;
   selectedPath = [];
+  lastInvalid = null;
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      if (grid[r][c]) {
-        grid[r][c].char = randomLetter();
-        grid[r][c].mult = randomMultiplier();
-        grid[r][c].scale = 0.4;
+      const t = grid[r][c];
+      if (t) {
+        t.char = randomLetter();
+        t.mult = randomMultiplier();
+        // Tiles hop out of their slots and drop back in
+        t.currentY = t.targetY - 0.35 - cosmeticRand() * 0.35;
+        t.vy = -2 - cosmeticRand() * 2;
+        t.pop = 1;
       }
     }
   }
   ensureVowelBalance();
+  hintPath = null;
   updateHud();
   updatePreviewWord();
-  addTrauma(0.18);
-  playWordSound('drag', 4);
-  spawnFloatingText(width / 2, height * 0.36, gameMode === 'PUZZLE' ? 'SHUFFLED (-1 MOVE)' : 'BOARD SHUFFLED', '#f5c542');
-});
+  addTrauma(0.16);
+  playWordSound('shuffle');
+  spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * 0.5, gameMode === 'PUZZLE' ? 'Shuffled, 1 move used' : 'Shuffled', '#f8ead0', 20);
+}
+onTap('shuffleBtn', shuffleBoard);
 
-document.getElementById('resetBtn').addEventListener('click', startNewGame);
-document.getElementById('playAgainBtn').addEventListener('click', () => {
+onTap('playAgainBtn', () => {
+  playWordSound('ui');
   document.getElementById('gameOverModal').classList.remove('active');
   startNewGame();
 });
 
-document.getElementById('nextLevelBtn').addEventListener('click', () => {
+onTap('nextLevelBtn', () => {
+  if (gameState !== 'LEVEL_CLEAR') return;
+  playWordSound('ui');
   document.getElementById('levelCompleteModal').classList.remove('active');
   puzzleLevel++;
   movesRemaining = Math.max(10, 16 - puzzleLevel);
+  levelStartScore = score;
   targetScore = score + 400 + puzzleLevel * 150;
   comboStreak = 0;
   selectedPath = [];
+  lastInvalid = null;
+  pendingEnd = null;
+  sheetCount = null;
   initializeGrid();
   gameState = 'PLAYING';
+  blurActive();
   updateHud();
   updatePreviewWord();
   window.NexoraSDK?.gameplayStart?.();
 });
 
+onTap('goMenuBtn', () => { playWordSound('ui'); enterTitle(); });
+onTap('menuBtn', () => { playWordSound('ui'); enterTitle(); });
+onTap('resumeBtn', () => { playWordSound('ui'); closePause(); });
+onTap('resetBtn', () => { playWordSound('ui'); startNewGame(); });
+onTap('pauseBtn', () => { getAudioContext(); openPause(false); });
+
+function startTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (gameMode !== 'TIMED') return;
+  timerInterval = setInterval(() => {
+    if (gameState !== 'PLAYING' || isPaused || document.hidden || (window.NexoraSDK && window.NexoraSDK.isPaused)) return;
+    timeRemaining--;
+    if (timeRemaining <= 10 && timeRemaining > 0) {
+      playWordSound('tick');
+      popEl(document.getElementById('movesEl'));
+    }
+    updateHud();
+    if (timeRemaining <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      handleTimedGameOver();
+    }
+  }, 1000);
+}
+
+function closeAllSheets() {
+  ['gameOverModal', 'levelCompleteModal', 'pauseModal'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+  ['lcNewBest', 'goNewBest'].forEach(id => document.getElementById(id)?.classList.remove('show'));
+}
+
 function startNewGame() {
   resetChallengeSeedIfPresent();
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   score = 0;
+  displayScore = 0;
+  scoreCountDelay = 0;
   comboStreak = 0;
   bestWordFound = '';
   wordsFoundCount = 0;
@@ -1452,101 +2705,453 @@ function startNewGame() {
   puzzleLevel = 1;
   movesRemaining = 15;
   targetScore = 400;
+  levelStartScore = 0;
   timeRemaining = 60;
+  isPaused = false;
+  autoPaused = false;
+  pendingEnd = null;
+  sheetCount = null;
+  lastInvalid = null;
+  lastMovesShown = null;
+  bestAtRunStart = bestForMode();
+  celebratedBest = false;
+  ghosts.length = 0;
+  floatingScores.length = 0;
+  demo.path = null;
   gameState = 'PLAYING';
   selectedPath = [];
-  showCursor = false;
-  document.getElementById('gameOverModal').classList.remove('active');
-  document.getElementById('levelCompleteModal').classList.remove('active');
+  isDragging = false;
+  showCursor = inputMode === 'keyboard';
+  closeAllSheets();
   const startMod = document.getElementById('startModal');
   if (startMod) startMod.classList.remove('active');
+  document.body.classList.remove('state-title');
+  blurActive();
 
   initializeGrid();
+  setText('scoreEl', '0');
   updateHud();
   updatePreviewWord();
+  measureLayout(false);
+  hintClock = 0;
   if (!IS_PREVIEW && window.NexoraSDK && typeof NexoraSDK.gameplayStart === 'function') {
     NexoraSDK.gameplayStart();
   }
-
-  if (gameMode === 'TIMED') {
-    timerInterval = setInterval(() => {
-      if (gameState !== 'PLAYING' || document.hidden || (window.NexoraSDK && window.NexoraSDK.isPaused)) return;
-      timeRemaining--;
-      updateHud();
-      if (timeRemaining <= 0) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        handleTimedGameOver();
-      }
-    }, 1000);
-  }
+  startTimer();
 }
 
-document.getElementById('startGameBtn').addEventListener('click', () => {
+function enterTitle() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStop?.();
+  gameState = 'START';
+  isPaused = false;
+  autoPaused = false;
+  pendingEnd = null;
+  sheetCount = null;
+  isDragging = false;
+  lastInvalid = null;
+  selectedPath = [];
+  ghosts.length = 0;
+  closeAllSheets();
+  document.getElementById('startModal')?.classList.add('active');
+  document.body.classList.add('state-title');
+  initializeGrid(cosmeticRand);
+  demo.path = null;
+  demo.wait = 1.2;
+  updateTitle();
+  updatePreviewWord();
+  measureLayout(false);
+  focusEl('startGameBtn');
+}
+
+onTap('startGameBtn', () => {
   getAudioContext();
+  playWordSound('ui');
   startNewGame();
 });
 
+// ── Pause ──
+function openPause(auto) {
+  if (isPaused || IS_PREVIEW || gameState !== 'PLAYING') return;
+  isPaused = true;
+  autoPaused = !!auto;
+  isDragging = false;
+  document.getElementById('pauseModal')?.classList.add('active');
+  window.NexoraSDK?.gameplayStop?.();
+  if (!auto) {
+    playWordSound('ui');
+    focusEl('resumeBtn');
+  }
+}
+
+function closePause() {
+  if (!isPaused) return;
+  isPaused = false;
+  autoPaused = false;
+  document.getElementById('pauseModal')?.classList.remove('active');
+  blurActive();
+  lastTime = null;
+  getAudioContext();
+  if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
+}
+
+// ── Keyboard ──
 window.addEventListener('keydown', (e) => {
-  if (document.getElementById('startModal')?.classList.contains('active')) {
-    if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
-      e.preventDefault();
+  const code = e.code || '';
+  const key = (e.key || '').toLowerCase();
+  const active = document.activeElement;
+  const onButton = Boolean(active && active.tagName === 'BUTTON');
+  const confirmKey = !e.repeat && (code === 'Space' || code === 'Enter');
+
+  if (key === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey) {
+    toggleUserMute();
+    if (e.preventDefault) e.preventDefault();
+    return;
+  }
+
+  if (isOpen('startModal')) {
+    if (confirmKey && (!onButton || active.id === 'startGameBtn')) {
+      if (e.preventDefault) e.preventDefault();
+      inputMode = 'keyboard';
       document.getElementById('startGameBtn').click();
     }
     return;
   }
-  if (document.getElementById('levelCompleteModal')?.classList.contains('active')) {
-    if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
-      e.preventDefault();
+  if (isOpen('pauseModal')) {
+    if ((code === 'Escape' || key === 'p') && !e.repeat) {
+      if (e.preventDefault) e.preventDefault();
+      closePause();
+    } else if (confirmKey && !onButton) {
+      if (e.preventDefault) e.preventDefault();
+      closePause();
+    }
+    return;
+  }
+  if (isOpen('levelCompleteModal')) {
+    if (confirmKey && !onButton && performance.now() - sheetOpenAt > 250) {
+      if (e.preventDefault) e.preventDefault();
       document.getElementById('nextLevelBtn').click();
     }
     return;
   }
-  if (document.getElementById('gameOverModal')?.classList.contains('active') && performance.now() - gameOverAt > 120) {
-    if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
-      e.preventDefault();
+  if (isOpen('gameOverModal') && performance.now() - gameOverAt > 120) {
+    if (confirmKey && !onButton && performance.now() - sheetOpenAt > 250) {
+      if (e.preventDefault) e.preventDefault();
       document.getElementById('playAgainBtn').click();
     }
     return;
   }
   if (gameState !== 'PLAYING') return;
-  if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
-    e.preventDefault();
+
+  if ((code === 'Escape' || key === 'p') && !e.repeat) {
+    if (e.preventDefault) e.preventDefault();
+    if (code === 'Escape' && selectedPath.length > 0) {
+      selectedPath = [];
+      lastInvalid = null;
+      playWordSound('undo');
+      updatePreviewWord();
+      return;
+    }
+    openPause(false);
+    return;
+  }
+  if (isPaused) return;
+
+  if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') {
+    if (e.preventDefault) e.preventDefault();
+    if (inputMode !== 'keyboard') { inputMode = 'keyboard'; updatePreviewWord(); }
     showCursor = true;
-    if (e.code === 'ArrowUp') cursorPos.r = (cursorPos.r + ROWS - 1) % ROWS;
-    if (e.code === 'ArrowDown') cursorPos.r = (cursorPos.r + 1) % ROWS;
-    if (e.code === 'ArrowLeft') cursorPos.c = (cursorPos.c + COLS - 1) % COLS;
-    if (e.code === 'ArrowRight') cursorPos.c = (cursorPos.c + 1) % COLS;
-  } else if (e.code === 'Space' && !e.repeat) {
-    e.preventDefault();
+    if (code === 'ArrowUp') cursorPos.r = (cursorPos.r + ROWS - 1) % ROWS;
+    if (code === 'ArrowDown') cursorPos.r = (cursorPos.r + 1) % ROWS;
+    if (code === 'ArrowLeft') cursorPos.c = (cursorPos.c + COLS - 1) % COLS;
+    if (code === 'ArrowRight') cursorPos.c = (cursorPos.c + 1) % COLS;
+    playWordSound('score', 0);
+  } else if (code === 'Space' && !e.repeat) {
+    if (e.preventDefault) e.preventDefault();
+    if (inputMode !== 'keyboard') { inputMode = 'keyboard'; updatePreviewWord(); }
     showCursor = true;
     getAudioContext();
     appendOrSelectTile({ r: cursorPos.r, c: cursorPos.c }, { fromTap: true });
-  } else if (e.code === 'Enter' && !e.repeat) {
-    e.preventDefault();
+  } else if (code === 'Enter' && !e.repeat) {
+    if (e.preventDefault) e.preventDefault();
     if (selectedPath.length >= 3) submitSelectedWord();
-  } else if (e.code === 'Backspace' && !e.repeat) {
+  } else if (code === 'Backspace' && !e.repeat) {
     if (selectedPath.length > 0) {
-      e.preventDefault();
-      selectedPath.pop();
-      updatePreviewWord();
+      if (e.preventDefault) e.preventDefault();
+      if (lastInvalid) clearInvalidFlash();
+      else {
+        selectedPath.pop();
+        playWordSound('undo');
+        updatePreviewWord();
+      }
     }
-  } else if (e.code === 'Escape' && !e.repeat) {
-    if (selectedPath.length > 0) {
-      selectedPath = [];
-      updatePreviewWord();
-    }
+  } else if (key === 's' && !e.repeat && !e.ctrlKey && !e.metaKey) {
+    if (e.preventDefault) e.preventDefault();
+    shuffleBoard();
   }
 }, _wbListenerOpts);
 
-// Boot Game (populate crisp letterpress board behind Start modal gate)
+// ── Title-screen demo: the board spells words by itself ──
+const demo = { path: null, idx: 0, t: 0, wait: 1.6 };
+function boardSettled() {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = grid[r]?.[c];
+    if (t && t.currentY < t.targetY) return false;
+  }
+  return true;
+}
+
+function updateDemo(dt) {
+  if (lastInvalid) { lastInvalid.t -= dt; if (lastInvalid.t <= 0) clearInvalidFlash(); }
+  if (!boardSettled()) return;
+  if (!demo.path) {
+    demo.wait -= dt;
+    if (demo.wait > 0) return;
+    const path = findWordPath(4, 5) || findWordPath(3, 4);
+    if (!path) {
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const t = grid[r][c];
+        if (t) { t.char = randomLetter(cosmeticRand); t.pop = 1; }
+      }
+      demo.wait = 1;
+      return;
+    }
+    demo.path = path;
+    demo.idx = 0;
+    demo.t = 0;
+    selectedPath = [];
+    return;
+  }
+  demo.t += dt;
+  if (demo.idx < demo.path.length) {
+    if (demo.t >= 0.17) {
+      demo.t = 0;
+      const p = demo.path[demo.idx++];
+      selectedPath.push(p);
+      popTile(p);
+    }
+  } else if (demo.t >= 0.6) {
+    demoClear();
+    demo.path = null;
+    demo.wait = 1.5;
+  }
+}
+
+function demoClear() {
+  const { cellSize, offsetX, offsetY } = boardM;
+  selectedPath.forEach((p, i) => {
+    const tile = grid[p.r]?.[p.c];
+    const cx = offsetX + p.c * cellSize + cellSize / 2;
+    const cy = tileCenterY(tile, p.r, cellSize, offsetY);
+    if (tile) {
+      ghosts.push({
+        char: tile.char, s: cellSize * 0.9,
+        x0: cx, y0: cy, cx: cx, cy: cy - cellSize * 2.2,
+        tx: cx + (cosmeticRand() - 0.5) * cellSize, ty: cy - cellSize * 3.2,
+        t: 0, dur: 0.7, delay: i * 0.05, endScale: 0.6, spin: (cosmeticRand() - 0.5) * 2, flash: 1, toScore: false
+      });
+    }
+    spawnChips(cx, cy, 4, ['#f4dcaa', '#e7c085', '#c58e52']);
+    spawnSparks(cx, cy, '#f2b632', 4);
+    grid[p.r][p.c] = null;
+  });
+  selectedPath = [];
+  applyFallingGravityAndRefill(cosmeticRand);
+}
+
+// ── First-play hints, drawn on the board ──
+function updateHint(dt) {
+  if (lastInvalid && gameState !== 'START') {
+    lastInvalid.t -= dt;
+    if (lastInvalid.t <= 0) clearInvalidFlash();
+  }
+  const want = gameState === 'PLAYING' && !hintDone && !IS_PREVIEW;
+  if (want) hintClock += dt;
+  const show = want && hintClock > 0.9;
+  hintAlpha += ((show ? 1 : 0) - hintAlpha) * Math.min(1, dt * 5);
+  if (show && !hintPath && boardSettled()) hintPath = findWordPath(3, 4);
+}
+
+function drawPill(text, x, y, maxW) {
+  ctx.font = '700 15px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  const tw = Math.min(ctx.measureText(text).width, maxW - 28);
+  const w = tw + 28, h = 36;
+  ctx.fillStyle = 'rgba(42, 20, 9, 0.92)';
+  rr(ctx, x - w / 2, y - h / 2, w, h, 18);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(242, 182, 50, 0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#f8ead0';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 0.5, maxW - 28);
+}
+
+function drawHint(cellSize, offsetX, offsetY, tSize) {
+  if (hintAlpha < 0.02) return;
+  const { boardW, boardH, pad } = boardM;
+  ctx.save();
+  ctx.globalAlpha = hintAlpha;
+  const centerX = offsetX + boardW / 2;
+  const roomAbove = offsetY - pad - 46 > (sideLayout ? 4 : _hudBottom);
+  let labelY = offsetY - pad - 26;
+  if (!roomAbove) {
+    // No room above the board: put the label on the half of the board away from the demo path
+    let avgR = 3;
+    if (hintPath && hintPath.length) avgR = hintPath.reduce((a, p) => a + p.r, 0) / hintPath.length;
+    labelY = avgR >= 2.5 ? offsetY + cellSize * 0.5 : offsetY + boardH - cellSize * 0.5;
+  }
+  const maxW = Math.max(200, boardW + pad * 2);
+
+  if (inputMode === 'keyboard') {
+    drawPill(boardW > 380 ? 'Arrow keys move, Space picks a letter, Enter plays the word' : 'Arrows move, Space picks, Enter plays', centerX, labelY, maxW);
+    ctx.restore();
+    return;
+  }
+
+  if (hintPath && hintPath.length) {
+    const cycle = 2.8;
+    const ph = (hintClock % cycle) / cycle;
+    const pts = hintPath.map(p => ({ x: offsetX + p.c * cellSize + cellSize / 2, y: offsetY + p.r * cellSize + cellSize / 2 }));
+    // How far along the word the finger is (0..1)
+    const along = ph < 0.2 ? 0 : (ph > 0.75 ? 1 : (ph - 0.2) / 0.55);
+    const seg = along * (pts.length - 1);
+    const si = Math.min(pts.length - 2, Math.floor(seg));
+    const sf = seg - si;
+    const fx = pts.length > 1 ? pts[si].x + (pts[si + 1].x - pts[si].x) * sf : pts[0].x;
+    const fy = pts.length > 1 ? pts[si].y + (pts[si + 1].y - pts[si].y) * sf : pts[0].y;
+    const fade = ph > 0.88 ? (1 - ph) / 0.12 : (ph < 0.08 ? ph / 0.08 : 1);
+    ctx.globalAlpha = hintAlpha * fade;
+    // Trail
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(242, 182, 50, 0.85)';
+    ctx.lineWidth = tSize * 0.12;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i <= si; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+    // Fingertip (touch) or pointer (mouse)
+    if (inputMode === 'touch') {
+      ctx.fillStyle = 'rgba(255, 250, 235, 0.55)';
+      ctx.beginPath();
+      ctx.arc(fx, fy, tSize * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(42, 23, 12, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else {
+      ctx.save();
+      ctx.translate(fx, fy);
+      const a = tSize * 0.42;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, a);
+      ctx.lineTo(a * 0.26, a * 0.76);
+      ctx.lineTo(a * 0.46, a * 1.12);
+      ctx.lineTo(a * 0.6, a * 1.05);
+      ctx.lineTo(a * 0.42, a * 0.7);
+      ctx.lineTo(a * 0.72, a * 0.7);
+      ctx.closePath();
+      ctx.fillStyle = '#fff8ea';
+      ctx.fill();
+      ctx.strokeStyle = '#2a170c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = hintAlpha;
+  }
+  drawPill(inputMode === 'touch' ? 'Drag across letters to spell a word' : 'Drag across letters, then let go', centerX, labelY, maxW);
+  ctx.restore();
+}
+
+
+// ── Nexora SDK integration, pause & teardown ──
+function hydrateSaved() {
+  const hs = Number(store.get('word_block_best', 0)) || 0;
+  if (hs > highScore) highScore = hs;
+  const tb = Number(store.get('word_block_best_timed', 0)) || 0;
+  if (tb > timedBest) timedBest = tb;
+  userMuted = store.get('word_block_sound_off', false) === true;
+  hintDone = hintDone || store.get('word_block_hint_done', false) === true;
+  applyMute();
+  updateTitle();
+  updateHud();
+}
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  try { NexoraSDK.storage.onStateLoaded(hydrateSaved); } catch (_) {}
+}
+window.addEventListener('nexora:state_hydrated', hydrateSaved, _wbListenerOpts);
+
+function externalPause() {
+  if (gameState === 'PLAYING') openPause(true);
+  window.NexoraSDK?.gameplayStop?.();
+}
+function externalResume() {
+  lastTime = null;
+  if (isPaused && autoPaused) closePause();
+  else if (gameState === 'PLAYING' && !isPaused) window.NexoraSDK?.gameplayStart?.();
+}
+
+window.addEventListener('nexora:pause', externalPause, _wbListenerOpts);
+window.addEventListener('nexora:resume', externalResume, _wbListenerOpts);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) externalPause();
+}, _wbListenerOpts);
+
+if (window.NexoraSDK) {
+  NexoraSDK.init?.();
+  sdkMuted = Boolean(NexoraSDK.isMuted);
+  isMuted = sdkMuted || userMuted;
+  NexoraSDK.onMuteChange?.((m) => { setMute(m); });
+  NexoraSDK.onMute?.((m) => { setMute(m); });
+  NexoraSDK.onPause?.(() => { externalPause(); });
+  NexoraSDK.onResume?.(() => { externalResume(); });
+  NexoraSDK.onRestart?.(() => { startNewGame(); });
+  NexoraSDK.onDestroy?.(() => { destroyWordBlock(); });
+  NexoraSDK.onChallenge?.(() => { startNewGame(); });
+}
+
+window.addEventListener('message', e => {
+  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
+  if (!e.data) return;
+  if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE' || e.data === 'NEXORA_SDK_MUTE_TOGGLE') {
+    setMute(!!(e.data?.payload?.isMuted ?? e.data?.muted ?? e.data?.payload?.muted));
+  } else if (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME') {
+    externalPause();
+  } else if (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME') {
+    externalResume();
+  } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
+    destroyWordBlock();
+  }
+}, _wbListenerOpts);
+
+// ── Boot: the board drops in behind the title ──
+if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
+  NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
+} else {
+  let _wbResizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (_wbResizeRaf) cancelAnimationFrame(_wbResizeRaf);
+    _wbResizeRaf = requestAnimationFrame(resize);
+  }, { passive: true, signal: _wbAbortController.signal });
+}
+updateSoundUI();
+updateTitle();
 if (IS_PREVIEW) {
   document.body.classList.add('preview-mode');
+  document.body.classList.remove('state-title');
+  resize();
   startNewGame();
+  for (const row of grid) for (const t of row) { if (t) { t.currentY = t.targetY; t.vy = 0; } }
   selectedPath = [{ r: 1, c: 1 }, { r: 1, c: 2 }, { r: 2, c: 3 }, { r: 3, c: 3 }];
 } else {
-  initializeGrid();
   gameState = 'START';
+  resize();
+  initializeGrid(cosmeticRand);
   updateHud();
   updatePreviewWord();
 }
@@ -1568,6 +3173,9 @@ rafId = requestAnimationFrame(gameLoop);
         }, false);
         canvas.addEventListener('contextrestored', () => {
           isGraphicsLost = false;
+          bgKey = '';
+          trayDpr = 0;
+          tileSpriteDpr = 0;
           if (typeof resize === 'function') { resize(); }
           if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
             NexoraSDK.graphics.clearAllGlowSprites();
