@@ -36,8 +36,12 @@ export function createSqliteD1(migrations = listMigrationFiles()) {
       },
       async run() {
         queries.push(normalized);
+        // Real D1 counts rows that triggers write in meta.changes too (an INSERT that fires a
+        // counter trigger reports 2), so the harness does the same instead of SQLite's own count.
+        const before = Number(sqlite.prepare('SELECT total_changes() AS n').get().n || 0);
         const info = sqlite.prepare(normalized).run(...params);
-        return { success: true, meta: { changes: Number(info.changes || 0), last_row_id: Number(info.lastInsertRowid || 0) } };
+        const after = Number(sqlite.prepare('SELECT total_changes() AS n').get().n || 0);
+        return { success: true, meta: { changes: after - before, last_row_id: Number(info.lastInsertRowid || 0) } };
       }
     };
   };

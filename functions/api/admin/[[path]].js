@@ -85,7 +85,7 @@ export async function onRequest(context) {
     const origin = new URL(req.url).origin;
     await purgeEdgeCacheUrls(env, [...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin)]);
     const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
-    return jsonResponse({ ok: Number(res?.meta?.changes || 0) === 1, action, game: publicGame(row) });
+    return jsonResponse({ ok: Number(res?.meta?.changes || 0) > 0, action, game: publicGame(row) });
   }
 
   return jsonResponse({ error: 'Not found.' }, 404);

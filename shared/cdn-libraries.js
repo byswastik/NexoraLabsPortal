@@ -7,6 +7,9 @@
  *
  *   classic <script src>: Phaser 3, p5.js 1.x, Matter.js 0.x, Howler.js 2.x → /vendor/classic/…
  *   ES module URLs: three.js core, OrbitControls, GLTFLoader → the bare names our import map serves
+ *   game portal SDKs (Poki, CrazyGames, GameDistribution) → small local stand-ins in /vendor/classic/
+ *     that answer every call at once and never show an ad, so a game made for those portals still
+ *     starts here, and NexoraPlay keeps its promise of no video ads inside games.
  *
  * Only exact library files on jsDelivr, unpkg, cdnjs and esm.sh are touched; anything else is left
  * as it is (the validators then warn about or refuse it). Used by the browser validator and by the
@@ -53,6 +56,27 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   }
 ];
 
+// Ad and analytics SDKs that games written for web portals load. The stand-ins resolve every
+// promise straight away (an ad break ends at once, a rewarded break grants the reward) and send
+// nothing anywhere.
+export const PORTAL_SDK_SHIMS = [
+  {
+    name: 'Poki SDK',
+    file: '/vendor/classic/poki-sdk-shim.js',
+    patterns: [new RegExp(String.raw`(?:https?:)?\/\/game-cdn\.poki\.com\/scripts\/v2\/poki-sdk(?:-[a-z0-9]+)?\.js`, 'gi')]
+  },
+  {
+    name: 'CrazyGames SDK',
+    file: '/vendor/classic/crazygames-sdk-shim.js',
+    patterns: [new RegExp(String.raw`(?:https?:)?\/\/sdk\.crazygames\.com\/crazygames-sdk-v[0-9]\.js`, 'gi')]
+  },
+  {
+    name: 'GameDistribution SDK',
+    file: '/vendor/classic/gamedistribution-sdk-shim.js',
+    patterns: [new RegExp(String.raw`(?:https?:)?\/\/html5\.api\.gamedistribution\.com\/main\.min\.js`, 'gi')]
+  }
+];
+
 const THREE_VERSION = String.raw`(?:@0\.[0-9]+(?:\.[0-9]+)?|@latest)?`;
 const THREE_BASE = String.raw`${CDN_HOSTS}three${THREE_VERSION}`;
 
@@ -89,12 +113,12 @@ export const VENDORED_MODULES = [
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.sh|three\/examples\/jsm)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.sh|three\/examples\/jsm|poki\.com|crazygames\.com|gamedistribution\.com)/i.test(html)) {
     return { html, swapped: [] };
   }
   let out = html;
   const swapped = [];
-  for (const lib of VENDORED_CLASSIC_LIBRARIES) {
+  for (const lib of [...VENDORED_CLASSIC_LIBRARIES, ...PORTAL_SDK_SHIMS]) {
     for (const re of lib.patterns) {
       re.lastIndex = 0;
       if (re.test(out)) {

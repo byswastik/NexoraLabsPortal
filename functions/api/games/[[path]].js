@@ -339,7 +339,7 @@ async function handlePublish(context) {
           file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null
         )
         .run();
-      if (Number(res?.meta?.changes || 0) === 1) {
+      if (Number(res?.meta?.changes || 0) > 0) {
         id = candidate;
         break;
       }
@@ -567,7 +567,7 @@ async function handleLike(context, id) {
     .prepare('INSERT OR IGNORE INTO game_likes (game_id, voter_hash, created_at) VALUES (?, ?, ?)')
     .bind(id, voterHash, Date.now())
     .run();
-  const added = Number(ins?.meta?.changes || 0) === 1;
+  const added = Number(ins?.meta?.changes || 0) > 0;
   if (added) {
     await db.prepare('UPDATE games SET likes = likes + 1 WHERE id = ?').bind(id).run();
   }
@@ -595,7 +595,7 @@ async function handleReport(context, id) {
     .prepare('INSERT OR IGNORE INTO game_reports (game_id, ip_hash, reason, created_at) VALUES (?, ?, ?, ?)')
     .bind(id, ipHash, reason, Date.now())
     .run();
-  if (Number(ins?.meta?.changes || 0) !== 1) {
+  if (Number(ins?.meta?.changes || 0) === 0) {
     return jsonResponse({ ok: true, duplicate: true });
   }
   const count = await db.prepare('SELECT COUNT(*) AS n FROM game_reports WHERE game_id = ?').bind(id).first();
@@ -669,7 +669,7 @@ async function handleScore(context, id) {
     )
     .bind(`u:${id}`, day, deviceId, name, score, now)
     .run();
-  const improved = Number(res?.meta?.changes || 0) === 1;
+  const improved = Number(res?.meta?.changes || 0) > 0;
   if (improved) {
     await purgeEdgeCacheUrls(env, [`${gameCacheUrls(new URL(req.url).origin, id).board}?day=${day}`]);
   }

@@ -110,6 +110,8 @@ export function promptInstall() {
   }
 }
 
+const MIN_SESSIONS_BEFORE_PROMPT = 3;
+
 export function evaluatePromptTrigger() {
   if (isStandaloneMode() || isPromptActive) return;
   if (document.getElementById('pwa-install-modal')) return;
@@ -133,12 +135,14 @@ export function evaluatePromptTrigger() {
 
   // Do not interrupt active gameplay
   const isGameplay = document.body.classList.contains('on-game-page') || 
-                     (typeof window !== 'undefined' && window.location.pathname.startsWith('/game/'));
+                     (typeof window !== 'undefined' && /^\/(?:game|g|cartridge|c)\//.test(window.location.pathname));
   if (isGameplay) return;
 
-  if (deferredPrompt && sessionCount >= 1) {
+  // Only offer the install after a few visits: a first-time visitor came to play, not to install.
+  if (sessionCount < MIN_SESSIONS_BEFORE_PROMPT) return;
+  if (deferredPrompt) {
     showCustomPwaPrompt();
-  } else if (isIosSafari() && sessionCount >= 1 && !iosSheetShown) {
+  } else if (isIosSafari() && !iosSheetShown) {
     showIosSafariSheet();
   }
 }

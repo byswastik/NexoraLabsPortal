@@ -459,12 +459,11 @@ async function run() {
     });
     await step('Phone: menu', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      const toggle = m.locator('#mobile-menu-btn, [aria-label*="menu" i]').first();
-      if (await toggle.count()) {
-        await toggle.click();
-        await m.waitForTimeout(500);
-      }
+      await m.locator('#header-vault-btn').click();
+      await m.waitForTimeout(500);
+      const open = await m.evaluate(() => document.getElementById('sidebar-node')?.classList.contains('open'));
       await shot(m, 'phone-menu');
+      if (!open) throw new Error('the menu drawer did not open');
     });
   } finally {
     if (browser) await browser.close().catch(() => {});
