@@ -86,7 +86,7 @@ export const TRANSLATIONS = {
       theater: "Theater",
       lights_out: "Lights Out",
       share: "Share",
-      back_to_dashboard: "Back to Dashboard",
+      back_to_dashboard: "All games",
       timer: "Timer"
     },
     modals: {
@@ -106,7 +106,7 @@ export const TRANSLATIONS = {
     },
     common: {
       play_now: "Play Now",
-      back_to_dashboard: "Back to Dashboard",
+      back_to_dashboard: "All games",
       search_placeholder: "Search instant games...",
       command_palette_placeholder: "Search games, genres, creators...",
       all_games: "All Games",
@@ -140,7 +140,7 @@ export const TRANSLATIONS = {
         "2-player": "2-Player"
       },
       player_controls: {
-        game_controls: "Game Controls",
+        game_controls: "How to play",
         keyboard_touch_optimized: "Keyboard & Touch Optimized",
         desktop_keyboard: "Desktop Keyboard",
         touchscreen_mobile: "Touchscreen & Mobile",
@@ -241,7 +241,7 @@ export const TRANSLATIONS = {
       offline_vault: "Offline Vault"
     },
     player: {
-      quick_play: "QUICK PLAY",
+      quick_play: "More games",
       touch_hud: "TouchHUD",
       favorite_title: "Save to My Collection",
       like_title: "Rate: Positive",
@@ -275,7 +275,7 @@ export const TRANSLATIONS = {
       favorites_title: "My Saved Games | {site}",
       favorites_desc: "Your personal collection of saved instant browser games on {site}.",
       breadcrumb_home: "Home",
-      breadcrumb_back: "Back to Dashboard",
+      breadcrumb_back: "All games",
       kid_safe_badge: "Kid-Safe • Rated Everyone",
       by_creator: "By {creator}",
       category_label: "Category:",
