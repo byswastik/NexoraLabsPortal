@@ -5,7 +5,7 @@
   <!-- Core Layout Maps (Multi-Locale Reciprocal hreflang Matrix) -->
   <url>
     <loc>https://nexoraplay.pages.dev/</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/" />
@@ -20,7 +20,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/privacy</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/privacy" />
@@ -35,7 +35,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/terms</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/terms" />
@@ -50,7 +50,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/about</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/about" />
@@ -65,7 +65,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/contact</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/contact" />
@@ -80,7 +80,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/dmca</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/dmca" />
@@ -95,7 +95,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/category/arcade</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/category/arcade" />
@@ -110,7 +110,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/category/action</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/category/action" />
@@ -125,7 +125,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/category/puzzle</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/category/puzzle" />
@@ -140,7 +140,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/category/racing</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/category/racing" />
@@ -155,7 +155,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/2-player</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/2-player" />
@@ -170,7 +170,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/arcade</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/arcade" />
@@ -185,7 +185,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/runner</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/runner" />
@@ -200,7 +200,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/shooter</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/shooter" />
@@ -215,7 +215,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/strategy</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/strategy" />
@@ -230,7 +230,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/board</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/board" />
@@ -245,7 +245,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/puzzle</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/puzzle" />
@@ -275,7 +275,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/physics</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/physics" />
@@ -290,7 +290,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/racing</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/racing" />
@@ -320,7 +320,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/word</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/word" />
@@ -335,7 +335,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/casual</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/casual" />
@@ -350,7 +350,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/sports</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/sports" />
@@ -365,7 +365,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/tag/action</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/tag/action" />
@@ -380,7 +380,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/neon-drift-3d</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/neon-drift-3d" />
@@ -400,7 +400,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/neon-knight</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/neon-knight" />
@@ -420,7 +420,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/draw-to-smash</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/draw-to-smash" />
@@ -440,7 +440,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/pixel-gridiron</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/pixel-gridiron" />
@@ -460,7 +460,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/neon-chess</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/neon-chess" />
@@ -480,7 +480,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/retro-blocks</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/retro-blocks" />
@@ -500,7 +500,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/laser-path</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/laser-path" />
@@ -520,7 +520,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/cyber-rogue</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/cyber-rogue" />
@@ -540,7 +540,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/glitch-dungeon</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/glitch-dungeon" />
@@ -560,7 +560,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/grid-overload</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/grid-overload" />
@@ -580,7 +580,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/synthwave-tennis</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/synthwave-tennis" />
@@ -600,7 +600,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/cyber-drifter-2099</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/cyber-drifter-2099" />
@@ -620,7 +620,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/quantum-pinball</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/quantum-pinball" />
@@ -640,7 +640,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/stickman-rope</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/stickman-rope" />
@@ -660,7 +660,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/water-sort</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/water-sort" />
@@ -680,7 +680,7 @@
   </url>
   <url>
     <loc>https://nexoraplay.pages.dev/game/word-block</loc>
-    <lastmod>2025-02-15</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/game/word-block" />

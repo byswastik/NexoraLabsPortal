@@ -5,11 +5,12 @@
  *  - Executes untrusted HTML strictly inside `<iframe id="nexora-cartridge-frame"
  *    sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer">` ('null' origin),
  *    loaded through /games/shared/cartridge-host.html so the portal's CSP does not block it.
- *  - Displays permanent "Air-Gapped Sandbox — Offline Safe (Never enter passwords)" header pill.
+ *  - Displays a permanent "Sandboxed game: never type a password here" pill.
  *  - Injects local offline `/vendor/` importmap + strict CSP + PostMessage touch/gamepad/mute bridge.
  *  - Provides 1-click Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 .nxcart fallback),
  *    Save to Vault, Mute, Restart, Touch Controls, and Fullscreen.
- *  - Renders "Trending Official Flagships" row below the stage to drive organic discovery.
+ *  - Renders a "More games" row below the stage: games made with the same AI tool when there are
+ *    enough, otherwise the starter games.
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
@@ -36,9 +37,11 @@ import {
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
-import { getGame, getGameHtml, countPlay, likeGame, reportGame, submitScore, toolLabel } from '../creator/gamesApi.js';
+import { getGame, getGameHtml, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
+import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
+import { mountSponsorSlot } from '../components/SponsorSlot.js';
 import {
   renderCreatorPanel,
   refreshBoard,
@@ -98,6 +101,8 @@ export class CartridgePlayView {
     this._onGamepadConnected = null;
     this._onGamepadDisconnected = null;
     this._thumbTimer = null;
+    this._thumbTimerLate = null;
+    this._latestCover = '';
     this._lastPadState = {};
     // Set when the page shows a published creator game (`/g/:id`).
     this.creatorGame = null;
@@ -237,7 +242,7 @@ export class CartridgePlayView {
           </section>
 
           <section class="glass-panel related-section-card">
-            <h2 class="player-section-heading">Trending Official Flagships</h2>
+            <h2 class="player-section-heading">More games to play</h2>
             <div class="related-scroller" id="cartridge-flagships-grid">
               ${flagshipCardsHtml}
             </div>
@@ -265,7 +270,7 @@ export class CartridgePlayView {
 
           <div class="cartridge-sandbox-pill" id="cartridge-sandbox-pill" role="status">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
-            <span>Air-Gapped Sandbox — Offline Safe (Never enter passwords)</span>
+            <span>Sandboxed game: never type a password here</span>
           </div>
         </div>
 
@@ -276,7 +281,7 @@ export class CartridgePlayView {
               class="game-iframe"
               sandbox="allow-scripts allow-pointer-lock"
               referrerpolicy="no-referrer"
-              title="${escapeAttribute(this.cartridge.title)} — Air-Gapped AI Cartridge"
+              title="${escapeAttribute(this.cartridge.title)}, game"
             ></iframe>
 
             <div class="cartridge-touch-overlay hidden" id="cartridge-touch-overlay" aria-label="Virtual Touch Controls">
@@ -362,6 +367,10 @@ export class CartridgePlayView {
         </div>
 
         ${game ? renderCreatorPanel(game, { challenge: this.challenge }) : ''}
+        ${game ? `
+        <div class="player-ad-wrap">
+          <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="Sponsor"></div>
+        </div>` : ''}
         ${canPublish ? `
           <section class="glass-panel creator-publish-nudge">
             <div>
@@ -374,8 +383,8 @@ export class CartridgePlayView {
 
         <section class="glass-panel related-section-card">
           <div class="controls-card-header">
-            <h2 class="player-section-heading">Trending Official Flagships</h2>
-            <a href="/" data-link class="player-tag">Explore All Games</a>
+            <h2 class="player-section-heading" id="cartridge-more-heading">More games to play</h2>
+            <a href="/explore" data-link class="player-tag" id="cartridge-more-link">See all games</a>
           </div>
           <div class="related-scroller" id="cartridge-flagships-grid">
             ${flagshipCardsHtml}
@@ -415,8 +424,8 @@ export class CartridgePlayView {
       );
     } else {
       updatePageSEO(
-        `${this.cartridge.title} | BYOG AI Cartridge Deck — NexoraPlay`,
-        `Play ${this.cartridge.title} inside NexoraPlay's offline Air-Gapped AI Cartridge Sandbox.`
+        `${this.cartridge.title}: play your AI game | NexoraPlay`,
+        `Play ${this.cartridge.title} in NexoraPlay's locked-down sandbox. It runs in your browser and never sees your accounts.`
       );
     }
 
@@ -487,14 +496,23 @@ export class CartridgePlayView {
         if (this.isMuted) {
           postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
         }
-        if (this.isSavedLocally && this.cartridge?.id && !this.cartridge.thumbnail) {
-          clearTimeout(this._thumbTimer);
-          this._thumbTimer = setTimeout(() => {
-            postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
-          }, 900);
+        // Take a picture a moment in, once the game has drawn something, and again a few
+        // seconds later when play is under way. The latest one becomes the cover on publish.
+        clearTimeout(this._thumbTimer);
+        clearTimeout(this._thumbTimerLate);
+        this._thumbTimer = setTimeout(() => {
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
+        }, 900);
+        this._thumbTimerLate = setTimeout(() => {
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
+        }, 4500);
+      } else if (data.type === 'NEXORA_CARTRIDGE_THUMB' && typeof data.payload?.dataUrl === 'string') {
+        const dataUrl = data.payload.dataUrl;
+        if (!/^data:image\/(?:webp|jpeg|png);base64,/.test(dataUrl) || dataUrl.length > 140000) return;
+        this._latestCover = dataUrl;
+        if (this.isSavedLocally && this.cartridge?.id) {
+          updateCartridgeThumbnail(this.cartridge.id, dataUrl).catch(() => {});
         }
-      } else if (data.type === 'NEXORA_CARTRIDGE_THUMB' && data.payload?.dataUrl && this.isSavedLocally && this.cartridge?.id) {
-        updateCartridgeThumbnail(this.cartridge.id, data.payload.dataUrl).catch(() => {});
       }
     };
     window.addEventListener('message', this._messageHandler);
@@ -676,7 +694,9 @@ export class CartridgePlayView {
     const touchBtn = document.getElementById('cartridge-touch-btn');
     const touchOverlay = document.getElementById('cartridge-touch-overlay');
     const isCoarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-    if (isCoarsePointer && touchOverlay && touchBtn) {
+    // Most AI games already read taps and drags; only lay the pad over games that don't.
+    const gameHandlesTouch = /touchstart|pointerdown|ontouch|pointermove|touchmove/i.test(String(this.cartridge?.html || ''));
+    if (isCoarsePointer && !gameHandlesTouch && touchOverlay && touchBtn) {
       this.touchPadVisible = true;
       touchOverlay.classList.remove('hidden');
       touchBtn.setAttribute('aria-pressed', 'true');
@@ -764,7 +784,23 @@ export class CartridgePlayView {
     }
   }
 
+  /** Swaps the starter-game row for games made with the same AI tool, when there are enough. */
+  async _loadMoreFromTool(game) {
+    const res = await listGames({ tool: game.tool, sort: 'popular' }).catch(() => null);
+    const more = (res?.games || []).filter(g => g.id !== game.id).slice(0, 6);
+    const grid = document.getElementById('cartridge-flagships-grid');
+    if (more.length < 2 || !grid || !grid.isConnected) return;
+    grid.className = 'cartridge-more-grid';
+    grid.innerHTML = renderCreatorGrid(more);
+    const heading = document.getElementById('cartridge-more-heading');
+    if (heading) heading.textContent = `More made with ${toolLabel(game.tool)}`;
+    const link = document.getElementById('cartridge-more-link');
+    if (link) link.setAttribute('href', `/made-with/${encodeURIComponent(game.tool)}`);
+  }
+
   _initCreatorGame(game) {
+    mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
+    this._loadMoreFromTool(game);
     const likeBtn = document.getElementById('cartridge-like-btn');
     if (likeBtn) {
       likeBtn.addEventListener('click', async () => {
@@ -792,7 +828,7 @@ export class CartridgePlayView {
     if (editBtn) {
       editBtn.addEventListener('click', async () => {
         const { GameDetailsSheet } = await import('../creator/GameDetailsSheet.js');
-        const result = await new GameDetailsSheet().open({ mode: 'edit', game });
+        const result = await new GameDetailsSheet().open({ mode: 'edit', game, cover: this._latestCover || '' });
         if (!result) return;
         if (result.action === 'deleted') {
           showToast('Game deleted');
@@ -810,9 +846,22 @@ export class CartridgePlayView {
 
     const runBestEl = () => document.getElementById('creator-run-best');
     const challengeBtn = document.getElementById('creator-challenge-btn');
+    // The server only takes a score with a ticket it signed when this run started.
+    let ticket = null;
+    let ticketAt = 0;
+    const freshTicket = async () => {
+      if (ticket && Date.now() - ticketAt < 5 * 60 * 60 * 1000) return ticket;
+      const res = await startRun(game.id).catch(() => null);
+      if (res?.ok && typeof res.ticket === 'string') {
+        ticket = res.ticket;
+        ticketAt = Date.now();
+      }
+      return ticket;
+    };
+    freshTicket();
     this.scoreTracker = new ScoreTracker({
       gameId: game.id,
-      submit: (score, opts) => submitScore(game.id, { score, name: getPlayerName() }, opts),
+      submit: async (score, opts) => submitScore(game.id, { score, name: getPlayerName(), ticket: await freshTicket() }, opts),
       onRunBest: (score) => {
         const el = runBestEl();
         if (el) el.textContent = formatScore(score);
@@ -862,7 +911,8 @@ export class CartridgePlayView {
       const result = await new GameDetailsSheet().open({
         mode: 'publish',
         html: this.cartridge.html,
-        title: this.cartridge.title
+        title: this.cartridge.title,
+        cover: this._latestCover || ''
       });
       if (!result || result.action !== 'published' || !result.game) return;
       const link = `${window.location.origin}/g/${encodeURIComponent(result.game.id)}`;
@@ -893,6 +943,7 @@ export class CartridgePlayView {
       this._onVisibility = null;
     }
     clearTimeout(this._thumbTimer);
+    clearTimeout(this._thumbTimerLate);
     if (Array.isArray(this._blobImportUrls)) {
       this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
       this._blobImportUrls = [];

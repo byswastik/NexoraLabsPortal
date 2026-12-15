@@ -4,7 +4,11 @@
     "/api/*",
     "/c/*",
     "/g/*",
-    "/u/*"
+    "/u/*",
+    "/made-with/*",
+    "/sitemap-games.xml",
+    "/explore",
+    "/advertise"
   ],
   "exclude": []
 }

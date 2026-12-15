@@ -2186,7 +2186,7 @@ export const TRANSLATIONS = {
 
 const EXTENDED_TRANSLATIONS = {
   en: {
-    navigation: { home: "Home", ai_lab: "AI Lab", made_with_ai: "Made with AI", my_games: "My games" },
+    navigation: { home: "Home", ai_lab: "Add a game", made_with_ai: "Made with AI", my_games: "My games" },
     header: { prefs: "Preferences", prefs_aria: "Theme, Language & Audio Preferences", profile: "Profile", daily: "Daily", search_short: "Search", command_palette_aria: "Open quick search and command palette" },
     mobile_nav: { daily: "Daily", two_player: "2-Player", ai_lab: "AI Lab", gallery: "Gallery" },
     common: {
@@ -2213,6 +2213,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Save Choices"
     },
     footer: {
+      advertise: "Advertise",
       tagline: "A home for the games you make with AI. Free, no account.",
       privacy: "Privacy",
       terms: "Terms",
@@ -2327,7 +2328,7 @@ const EXTENDED_TRANSLATIONS = {
     }
   },
   es: {
-    navigation: { home: "Inicio", ai_lab: "Lab IA", made_with_ai: "Hecho con IA", my_games: "Mis juegos" },
+    navigation: { home: "Inicio", ai_lab: "Añadir juego", made_with_ai: "Hecho con IA", my_games: "Mis juegos" },
     header: { prefs: "Preferencias", prefs_aria: "Preferencias de Tema, Idioma y Audio", profile: "Perfil", daily: "Diario", search_short: "Buscar", command_palette_aria: "Abrir búsqueda rápida y paleta de comandos" },
     mobile_nav: { daily: "Diario", two_player: "2 Jugadores", ai_lab: "Lab IA", gallery: "Galería" },
     common: {
@@ -2354,6 +2355,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Guardar Opciones"
     },
     footer: {
+      advertise: "Publicidad",
       tagline: "Sin anuncios invasivos. Juego instantáneo HTML5 y WebGL.",
       privacy: "Privacidad",
       terms: "Términos",
@@ -2468,7 +2470,7 @@ const EXTENDED_TRANSLATIONS = {
     }
   },
   'pt-br': {
-    navigation: { home: "Início", ai_lab: "Lab IA", made_with_ai: "Feito com IA", my_games: "Meus jogos" },
+    navigation: { home: "Início", ai_lab: "Adicionar jogo", made_with_ai: "Feito com IA", my_games: "Meus jogos" },
     header: { prefs: "Preferências", prefs_aria: "Preferências de Tema, Idioma e Áudio", profile: "Perfil", daily: "Diário", search_short: "Buscar", command_palette_aria: "Abrir busca rápida e paleta de comandos" },
     mobile_nav: { daily: "Diário", two_player: "2 Jogadores", ai_lab: "Lab IA", gallery: "Galeria" },
     common: {
@@ -2495,6 +2497,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Salvar Opções"
     },
     footer: {
+      advertise: "Anuncie",
       tagline: "Zero anúncios invasivos. Jogo instantâneo HTML5 e WebGL.",
       privacy: "Privacidade",
       terms: "Termos",
@@ -2609,7 +2612,7 @@ const EXTENDED_TRANSLATIONS = {
     }
   },
   de: {
-    navigation: { home: "Start", ai_lab: "KI-Labor", made_with_ai: "Mit KI gemacht", my_games: "Meine Spiele" },
+    navigation: { home: "Start", ai_lab: "Spiel hinzufügen", made_with_ai: "Mit KI gemacht", my_games: "Meine Spiele" },
     header: { prefs: "Optionen", prefs_aria: "Design-, Sprach- & Audio-Optionen", profile: "Profil", daily: "Täglich", search_short: "Suche", command_palette_aria: "Schnellsuche und Befehlspalette öffnen" },
     mobile_nav: { daily: "Täglich", two_player: "2 Spieler", ai_lab: "KI-Labor", gallery: "Galerie" },
     common: {
@@ -2636,6 +2639,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Auswahl Speichern"
     },
     footer: {
+      advertise: "Werben",
       tagline: "Keine nervige Werbung. Sofort spielbare HTML5- & WebGL-Spiele.",
       privacy: "Datenschutz",
       terms: "Nutzungsbedingungen",
@@ -2750,7 +2754,7 @@ const EXTENDED_TRANSLATIONS = {
     }
   },
   fr: {
-    navigation: { home: "Accueil", ai_lab: "Lab IA", made_with_ai: "Créés avec l'IA", my_games: "Mes jeux" },
+    navigation: { home: "Accueil", ai_lab: "Ajouter un jeu", made_with_ai: "Créés avec l'IA", my_games: "Mes jeux" },
     header: { prefs: "Préférences", prefs_aria: "Préférences de Thème, Langue et Audio", profile: "Profil", daily: "Quotidien", search_short: "Rechercher", command_palette_aria: "Ouvrir la recherche rapide et palette de commandes" },
     mobile_nav: { daily: "Quotidien", two_player: "2 Joueurs", ai_lab: "Lab IA", gallery: "Galerie" },
     common: {
@@ -2777,6 +2781,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Enregistrer"
     },
     footer: {
+      advertise: "Publicité",
       tagline: "Zéro pub intrusive. Jeux instantanés HTML5 & WebGL.",
       privacy: "Confidentialité",
       terms: "Conditions",
@@ -2891,7 +2896,7 @@ const EXTENDED_TRANSLATIONS = {
     }
   },
   tr: {
-    navigation: { home: "Ana Sayfa", ai_lab: "YZ Lab", made_with_ai: "Yapay zekâyla yapılan", my_games: "Oyunlarım" },
+    navigation: { home: "Ana Sayfa", ai_lab: "Oyun ekle", made_with_ai: "Yapay zekâyla yapılan", my_games: "Oyunlarım" },
     header: { prefs: "Tercihler", prefs_aria: "Tema, Dil ve Ses Tercihleri", profile: "Profil", daily: "Günlük", search_short: "Ara", command_palette_aria: "Hızlı arama ve komut paletini aç" },
     mobile_nav: { daily: "Günlük", two_player: "2 Oyunculu", ai_lab: "YZ Lab", gallery: "Galeri" },
     common: {
@@ -2918,6 +2923,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Seçimleri Kaydet"
     },
     footer: {
+      advertise: "Reklam",
       tagline: "Reklamsız. Anında oynanan HTML5 ve WebGL oyunlar.",
       privacy: "Gizlilik",
       terms: "Koşullar",
@@ -3032,7 +3038,7 @@ const EXTENDED_TRANSLATIONS = {
     }
   },
   ar: {
-    navigation: { home: "الرئيسية", ai_lab: "مختبر AI", made_with_ai: "صُنعت بالذكاء الاصطناعي", my_games: "ألعابي" },
+    navigation: { home: "الرئيسية", ai_lab: "أضف لعبة", made_with_ai: "صُنعت بالذكاء الاصطناعي", my_games: "ألعابي" },
     header: { prefs: "التفضيلات", prefs_aria: "تفضيلات المظهر واللغة والصوت", profile: "الملف", daily: "اليومي", search_short: "بحث", command_palette_aria: "فتح البحث السريع ولوحة الأوامر" },
     mobile_nav: { daily: "اليومي", two_player: "لاعبان", ai_lab: "مختبر AI", gallery: "المعرض" },
     common: {
@@ -3059,6 +3065,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "حفظ الاختيارات"
     },
     footer: {
+      advertise: "أعلن معنا",
       tagline: "بلا إعلانات مزعجة. ألعاب HTML5 وWebGL فورية.",
       privacy: "الخصوصية",
       terms: "الشروط",
@@ -3173,7 +3180,7 @@ const EXTENDED_TRANSLATIONS = {
     }
   },
   ja: {
-    navigation: { home: "ホーム", ai_lab: "AIラボ", made_with_ai: "AIで作ったゲーム", my_games: "マイゲーム" },
+    navigation: { home: "ホーム", ai_lab: "ゲームを追加", made_with_ai: "AIで作ったゲーム", my_games: "マイゲーム" },
     header: { prefs: "設定", prefs_aria: "テーマ・言語・音声設定", profile: "プロフィール", daily: "デイリー", search_short: "検索", command_palette_aria: "クイック検索・コマンドパレットを開く" },
     mobile_nav: { daily: "デイリー", two_player: "2人対戦", ai_lab: "AIラボ", gallery: "ギャラリー" },
     common: {
@@ -3200,6 +3207,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "設定を保存"
     },
     footer: {
+      advertise: "広告掲載",
       tagline: "広告なし・即時プレイ。HTML5 & WebGLアーケード。",
       privacy: "プライバシー",
       terms: "利用規約",

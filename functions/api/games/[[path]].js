@@ -1,7 +1,7 @@
 /**
  * Cloudflare Pages Function: `/api/games/*` — creator games.
  *
- *  GET    /api/games?sort=new|popular&tool=&page=   public gallery (approved games only)
+ *  GET    /api/games?sort=new|popular&tool=&page=&q=   public gallery (approved games only; q searches names and makers)
  *  POST   /api/games                                publish a game (creator key required)
  *  POST   /api/games/mine                           list the caller's own games (creator key)
  *  GET    /api/games/:id                            game details
@@ -12,7 +12,8 @@
  *  POST   /api/games/:id/like                       like once per device
  *  POST   /api/games/:id/report                     report; 3 reports take it out of the gallery for review
  *  GET    /api/games/:id/board                      today's top scores (UTC day)
- *  POST   /api/games/:id/score                      submit a score reported by the game
+ *  POST   /api/games/:id/run                        signed run ticket (needed to send a score)
+ *  POST   /api/games/:id/score                      submit a score reported by the game, with its run ticket
  *
  * Free-tier rules: every read that can be cached is cached at the edge, plays are sampled once a
  * game is popular, and the server never compresses big files (the browser sends them compressed).
@@ -23,6 +24,7 @@ import {
   corsHeadersForOrigin,
   enforceEdgeSecrets,
   getClientIp,
+  getRunHmacSecret,
   hashClientIp,
   isAllowedOrigin,
   jsonResponse,
@@ -40,6 +42,8 @@ import {
   DEVICE_ID_RE,
   EXACT_PLAY_COUNT_LIMIT,
   GALLERY_CACHE_SECONDS,
+  BROWSER_NO_STORE_COPY,
+  forBrowser,
   GAME_ID_LENGTH,
   GAME_ID_RE,
   GAME_META_CACHE_SECONDS,
@@ -47,6 +51,7 @@ import {
   GAME_TOOLS,
   MAX_GAME_HTML_BYTES,
   MAX_GAME_REQUEST_BYTES,
+  parseCoverDataUrl,
   MAX_GAME_SCORE,
   MAX_GAMES_PER_CREATOR,
   MAX_GAMES_TOTAL,
@@ -54,6 +59,9 @@ import {
   MAX_PUBLISHES_PER_HOUR,
   MAX_REPORTS_PER_HOUR,
   MAX_SCORE_POSTS_PER_HOUR,
+  MAX_RUN_TICKETS_PER_HOUR,
+  checkRunTicket,
+  signRunTicket,
   MAX_SERVER_COMPRESS_BYTES,
   MAX_UPDATES_PER_HOUR,
   PLAY_SAMPLE_RATE,
@@ -137,9 +145,10 @@ async function rateLimit(db, req, env, scope, maxPerHour) {
   }
 }
 
-async function purgeGame(env, origin, id, { gallery = false } = {}) {
+async function purgeGame(env, origin, id, { gallery = false, creatorId = '' } = {}) {
   const urls = Object.values(gameCacheUrls(origin, id));
   if (gallery) urls.push(...galleryCacheUrls(origin));
+  if (creatorId) urls.push(`${origin}/api/creators/${encodeURIComponent(creatorId)}`);
   await purgeEdgeCacheUrls(env, urls);
 }
 
@@ -193,6 +202,25 @@ async function prepareGameFile(parsed) {
   return { ok: true, html: check.html, byteSize: utf8.byteLength, stored, buildHash };
 }
 
+/** Saves a cover from the request if it is a real small picture; returns true when one was saved. */
+async function saveCoverIfValid(db, id, rawCover, now) {
+  const cover = parseCoverDataUrl(rawCover);
+  if (!cover) return false;
+  try {
+    await db
+      .prepare(
+        'INSERT INTO game_covers (game_id, mime, bytes, updated_at) VALUES (?, ?, ?, ?) ' +
+        'ON CONFLICT(game_id) DO UPDATE SET mime = excluded.mime, bytes = excluded.bytes, updated_at = excluded.updated_at'
+      )
+      .bind(id, cover.mime, cover.bytes, now)
+      .run();
+    await db.prepare('UPDATE games SET cover_version = cover_version + 1 WHERE id = ?').bind(id).run();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function prefixMagic(raw) {
   const out = new Uint8Array(raw.byteLength + 4);
   out.set([0x4e, 0x58, 0x5a, 0x31], 0);
@@ -243,18 +271,35 @@ async function handleGallery(context) {
   const toolRaw = (url.searchParams.get('tool') || '').toLowerCase();
   const tool = GAME_TOOLS.includes(toolRaw) ? toolRaw : '';
   const page = Math.min(MAX_PAGE, Math.max(0, Math.floor(Number(url.searchParams.get('page')) || 0)));
+  // A search word: letters, digits and spaces only, so LIKE wildcards and odd input never reach SQL.
+  const q = String(url.searchParams.get('q') || '')
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N} ]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 48);
   const cacheKey = `${url.origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}${page ? `&page=${page}` : ''}`;
 
-  const cached = await matchEdgeCache(env, cacheKey);
+  // Searches are not edge cached: the key space is unbounded. They are cheap indexed reads
+  // over approved games only, and each is capped at one page.
+  const cached = q ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
-    const h = new Headers(cached.headers);
-    h.set('X-Cache', 'HIT');
-    return new Response(cached.body, { status: cached.status, headers: h });
+    return forBrowser(cached, { 'X-Cache': 'HIT' });
   }
 
   const order = sort === 'popular' ? 'plays DESC, likes DESC, listed_at DESC' : 'listed_at DESC';
-  const where = tool ? "visibility = 'listed' AND status = 'active' AND tool = ?" : "visibility = 'listed' AND status = 'active'";
-  const binds = tool ? [tool, PAGE_SIZE + 1, page * PAGE_SIZE] : [PAGE_SIZE + 1, page * PAGE_SIZE];
+  const clauses = ["visibility = 'listed'", "status = 'active'"];
+  const filterBinds = [];
+  if (tool) {
+    clauses.push('tool = ?');
+    filterBinds.push(tool);
+  }
+  if (q) {
+    clauses.push('(title LIKE ? OR author LIKE ?)');
+    filterBinds.push(`%${q}%`, `%${q}%`);
+  }
+  const where = clauses.join(' AND ');
+  const binds = [...filterBinds, PAGE_SIZE + 1, page * PAGE_SIZE];
   let rows = [];
   try {
     const res = await db
@@ -270,13 +315,15 @@ async function handleGallery(context) {
     ok: true,
     sort,
     tool: tool || null,
+    q: q || null,
     page,
     hasMore: rows.length > PAGE_SIZE,
     games: rows.slice(0, PAGE_SIZE).map(publicGame)
   };
+  if (q) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
   const cacheControl = `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cacheControl }));
-  return jsonResponse(body, 200, { 'Cache-Control': cacheControl, 'X-Cache': 'MISS' });
+  return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
 }
 
 /* ------------------------------------------------------------------ publish */
@@ -339,7 +386,7 @@ async function handlePublish(context) {
           file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null
         )
         .run();
-      if (Number(res?.meta?.changes || 0) === 1) {
+      if (Number(res?.meta?.changes || 0) > 0) {
         id = candidate;
         break;
       }
@@ -348,9 +395,11 @@ async function handlePublish(context) {
     }
   }
   if (!id) return jsonResponse({ error: 'Unable to save the game. Please try again.' }, 503);
+  await saveCoverIfValid(db, id, parsed.cover, now);
 
   if (visibility === 'listed') {
-    await purgeEdgeCacheUrls(env, galleryCacheUrls(new URL(req.url).origin));
+    const origin = new URL(req.url).origin;
+    await purgeEdgeCacheUrls(env, [...galleryCacheUrls(origin), `${origin}/api/creators/${encodeURIComponent(identity.creatorId)}`]);
   }
 
   const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
@@ -390,16 +439,14 @@ async function handleGetGame(context, id) {
   const { meta: cacheKey } = gameCacheUrls(origin, id);
   const cached = await matchEdgeCache(env, cacheKey);
   if (cached) {
-    const h = new Headers(cached.headers);
-    h.set('X-Cache', 'HIT');
-    return new Response(cached.body, { status: cached.status, headers: h });
+    return forBrowser(cached, { 'X-Cache': 'HIT' });
   }
   const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   if (!row || row.status !== 'active') return jsonResponse({ error: 'Game not found.' }, 404);
   const body = { ok: true, game: publicGame(row) };
   const cc = `public, max-age=${GAME_META_CACHE_SECONDS}, s-maxage=${GAME_META_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cc }));
-  return jsonResponse(body, 200, { 'Cache-Control': cc, 'X-Cache': 'MISS' });
+  return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
 }
 
 async function handlePayload(context, id) {
@@ -430,6 +477,35 @@ async function handlePayload(context, id) {
   };
   const res = new Response(bytes, { status: 200, headers });
   if (immutable) await putEdgeCache(context, cacheKey, res);
+  return res;
+}
+
+async function handleCover(context, id) {
+  const { request: req, env } = context;
+  const { db, error } = dbOrError(env);
+  if (error) return error;
+  const url = new URL(req.url);
+  const cacheKey = `${url.origin}/api/games/${encodeURIComponent(id)}/cover?v=${encodeURIComponent(url.searchParams.get('v') || '')}`;
+  const cached = await matchEdgeCache(env, cacheKey);
+  if (cached) return cached;
+  const row = await db
+    .prepare('SELECT c.mime, c.bytes, g.status, g.cover_version FROM game_covers c JOIN games g ON g.id = c.game_id WHERE c.game_id = ?')
+    .bind(id)
+    .first();
+  if (!row || row.status !== 'active') return jsonResponse({ error: 'No cover.' }, 404);
+  const versioned = url.searchParams.get('v') === String(row.cover_version);
+  const res = new Response(toUint8(row.bytes), {
+    status: 200,
+    headers: {
+      'Content-Type': ['image/webp', 'image/jpeg', 'image/png'].includes(row.mime) ? row.mime : 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': versioned
+        ? `public, max-age=${GAME_PAYLOAD_CACHE_SECONDS}, s-maxage=${GAME_PAYLOAD_CACHE_SECONDS}, immutable`
+        : 'public, max-age=300'
+    }
+  });
+  if (versioned) await putEdgeCache(context, cacheKey, res.clone());
   return res;
 }
 
@@ -481,8 +557,9 @@ async function handleUpdate(context, id) {
   } catch (_) {
     return jsonResponse({ error: 'Unable to save the game.' }, 503);
   }
+  await saveCoverIfValid(db, id, parsed.cover, now);
 
-  await purgeGame(env, new URL(req.url).origin, id, { gallery: true });
+  await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
   const fresh = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   return jsonResponse({ ok: true, game: publicGame(fresh) });
 }
@@ -507,7 +584,7 @@ async function handleDelete(context, id) {
   } catch (_) {
     return jsonResponse({ error: 'Unable to delete the game.' }, 503);
   }
-  await purgeGame(env, new URL(req.url).origin, id, { gallery: true });
+  await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
   return jsonResponse({ ok: true, deleted: id });
 }
 
@@ -567,7 +644,7 @@ async function handleLike(context, id) {
     .prepare('INSERT OR IGNORE INTO game_likes (game_id, voter_hash, created_at) VALUES (?, ?, ?)')
     .bind(id, voterHash, Date.now())
     .run();
-  const added = Number(ins?.meta?.changes || 0) === 1;
+  const added = Number(ins?.meta?.changes || 0) > 0;
   if (added) {
     await db.prepare('UPDATE games SET likes = likes + 1 WHERE id = ?').bind(id).run();
   }
@@ -584,7 +661,7 @@ async function handleReport(context, id) {
   const { parsed, error: bodyErr } = await readJson(req, SMALL_BODY_BYTES);
   if (bodyErr) return bodyErr;
 
-  const game = await db.prepare("SELECT id, visibility FROM games WHERE id = ? AND status = 'active'").bind(id).first();
+  const game = await db.prepare("SELECT id, visibility, creator_id FROM games WHERE id = ? AND status = 'active'").bind(id).first();
   if (!game) return jsonResponse({ error: 'Game not found.' }, 404);
   const limited = await rateLimit(db, req, env, 'game-report', MAX_REPORTS_PER_HOUR);
   if (limited) return limited;
@@ -595,7 +672,7 @@ async function handleReport(context, id) {
     .prepare('INSERT OR IGNORE INTO game_reports (game_id, ip_hash, reason, created_at) VALUES (?, ?, ?, ?)')
     .bind(id, ipHash, reason, Date.now())
     .run();
-  if (Number(ins?.meta?.changes || 0) !== 1) {
+  if (Number(ins?.meta?.changes || 0) === 0) {
     return jsonResponse({ ok: true, duplicate: true });
   }
   const count = await db.prepare('SELECT COUNT(*) AS n FROM game_reports WHERE game_id = ?').bind(id).first();
@@ -607,7 +684,7 @@ async function handleReport(context, id) {
     .prepare(`UPDATE games SET report_count = ?${delist ? ", visibility = 'pending'" : ''} WHERE id = ?`)
     .bind(reports, id)
     .run();
-  if (delist) await purgeGame(env, new URL(req.url).origin, id, { gallery: true });
+  if (delist) await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: game.creator_id || '' });
   return jsonResponse({ ok: true, reports, sentToReview: reports >= REPORT_DELIST_THRESHOLD });
 }
 
@@ -621,7 +698,7 @@ async function handleBoard(context, id) {
   const day = utcDay();
   const cacheKey = `${gameCacheUrls(origin, id).board}?day=${day}`;
   const cached = await matchEdgeCache(env, cacheKey);
-  if (cached) return cached;
+  if (cached) return forBrowser(cached);
   const res = await db
     .prepare('SELECT player_name, score, achieved_at FROM best_daily_scores WHERE game_id = ? AND seed = ? ORDER BY score DESC, achieved_at ASC LIMIT 10')
     .bind(`u:${id}`, day)
@@ -633,12 +710,33 @@ async function handleBoard(context, id) {
   };
   const cc = `public, max-age=${BOARD_CACHE_SECONDS}, s-maxage=${BOARD_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cc }));
-  return jsonResponse(body, 200, { 'Cache-Control': cc });
+  return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY });
+}
+
+async function handleRun(context, id) {
+  const { request: req, env } = context;
+  const guard = guardMutation(req, env) || enforceEdgeSecrets(req, env, { runHmac: true });
+  if (guard) return guard;
+  const { db, error } = dbOrError(env);
+  if (error) return error;
+  const { parsed, error: bodyErr } = await readJson(req, SMALL_BODY_BYTES);
+  if (bodyErr) return bodyErr;
+  const deviceId = typeof parsed.deviceId === 'string' ? parsed.deviceId.trim() : '';
+  if (!DEVICE_ID_RE.test(deviceId)) return jsonResponse({ error: 'Invalid deviceId.' }, 400);
+
+  const game = await db.prepare("SELECT id FROM games WHERE id = ? AND status = 'active' AND has_scores = 1").bind(id).first();
+  if (!game) return jsonResponse({ error: 'This game has no score board.' }, 404);
+  const limited = await rateLimit(db, req, env, 'game-run', MAX_RUN_TICKETS_PER_HOUR);
+  if (limited) return limited;
+
+  const issuedAt = Date.now();
+  const ticket = await signRunTicket(getRunHmacSecret(env, req), id, deviceId, issuedAt);
+  return jsonResponse({ ok: true, ticket, issuedAt });
 }
 
 async function handleScore(context, id) {
   const { request: req, env } = context;
-  const guard = guardMutation(req, env);
+  const guard = guardMutation(req, env) || enforceEdgeSecrets(req, env, { runHmac: true });
   if (guard) return guard;
   const { db, error } = dbOrError(env);
   if (error) return error;
@@ -652,6 +750,8 @@ async function handleScore(context, id) {
   const deviceId = typeof parsed.deviceId === 'string' ? parsed.deviceId.trim() : '';
   if (!DEVICE_ID_RE.test(deviceId)) return jsonResponse({ error: 'Invalid deviceId.' }, 400);
   const name = cleanName(parsed.name, 'Player').slice(0, 24);
+  const ticketProblem = await checkRunTicket(getRunHmacSecret(env, req), parsed.ticket, id, deviceId);
+  if (ticketProblem) return jsonResponse({ error: ticketProblem }, 403);
 
   const game = await db.prepare("SELECT id FROM games WHERE id = ? AND status = 'active' AND has_scores = 1").bind(id).first();
   if (!game) return jsonResponse({ error: 'This game has no score board.' }, 404);
@@ -669,7 +769,7 @@ async function handleScore(context, id) {
     )
     .bind(`u:${id}`, day, deviceId, name, score, now)
     .run();
-  const improved = Number(res?.meta?.changes || 0) === 1;
+  const improved = Number(res?.meta?.changes || 0) > 0;
   if (improved) {
     await purgeEdgeCacheUrls(env, [`${gameCacheUrls(new URL(req.url).origin, id).board}?day=${day}`]);
   }
@@ -718,11 +818,13 @@ export async function onRequest(context) {
     if (parts.length === 2) {
       const action = parts[1];
       if (action === 'payload' && method === 'GET') return await handlePayload(context, id);
+      if (action === 'cover' && method === 'GET') return await handleCover(context, id);
       if (action === 'board' && method === 'GET') return await handleBoard(context, id);
       if (method === 'POST') {
         if (action === 'play') return await handlePlay(context, id);
         if (action === 'like') return await handleLike(context, id);
         if (action === 'report') return await handleReport(context, id);
+        if (action === 'run') return await handleRun(context, id);
         if (action === 'score') return await handleScore(context, id);
       }
     }

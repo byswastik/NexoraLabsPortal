@@ -103,7 +103,7 @@ and retry the deployment.
 | Static headers, CSP and caching | `public/_headers` |
 | SPA rewrites and old-slug redirects | `public/_redirects` |
 | Paths that run Functions | `public/_routes.json` (`/api/*`, `/c/*`, `/g/*`, `/u/*`) |
-| D1 schema | `migrations/0001` to `0005` (apply with `npx wrangler d1 migrations apply nexoraplay-db --remote`) |
+| D1 schema | `migrations/0001` to `0007` (apply with `npx wrangler d1 migrations apply nexoraplay-db --remote`) |
 | Secrets the Functions read | `RUN_HMAC_SECRET`, `RATE_LIMIT_SALT`, `ADMIN_TOKEN` (24+ characters) |
 | Build-time public value | `VITE_PUBLIC_CONTACT_EMAIL` |
 | Plain setting | `AUTO_APPROVE_LISTINGS` in `wrangler.toml` `[vars]` |

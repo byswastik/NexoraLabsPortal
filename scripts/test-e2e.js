@@ -1146,7 +1146,7 @@ async function runE2ESuite() {
     } finally {
       globalThis.document = prevDoc;
     }
-    runner.assert(mountedHtml.includes('nexora-supporter-btn') && headChildren.some(n => n.id === 'nexora-ad-zero-cls-styles'), 'T3.15: [F15 + F16] mountBannerAd injects zero-CLS styles and theme-native Supporter card');
+    runner.assert(mountedHtml.includes('data-sponsor-id="house-advertise"') && mountedHtml.includes('href="/advertise"') && headChildren.some(n => n.id === 'nexora-ad-zero-cls-styles'), 'T3.15: [F15 + F16] mountBannerAd injects zero-CLS styles and, with no sponsor booked, the house banner that sells the slot');
 
     // Test 16: F16 (Supporter Markup) + F17 (Zero-CLS Sizing)
     const jsDesktopHeight90 = adContainerSrc.includes('height: 90px') && adContainerSrc.includes('min-height: 90px');

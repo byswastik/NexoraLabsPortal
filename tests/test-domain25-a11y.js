@@ -441,19 +441,19 @@ try {
       localStorage.setItem('nexora_consent_v1', JSON.stringify({ analytics: false, advertising: false, ts: Date.now() }));
     });
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.header-nav-links a[href="/category/arcade"]');
+    await page.waitForSelector('.header-nav-links a[href="/explore"]');
 
     // Cold load must NOT steal focus onto heading/mount
     const coldActiveTag = await page.evaluate(() => document.activeElement?.tagName);
     assert.strictEqual(coldActiveTag, 'BODY', 'Initial cold load does not steal active focus from document flow');
 
-    // Navigate via SPA link in header quick categories
-    await page.click('.header-nav-links a[href="/category/arcade"]');
+    // Navigate via the header's Made with AI link
+    await page.click('.header-nav-links a[href="/explore"]');
     await page.waitForFunction(() => {
       const mount = document.getElementById('app-viewport-mount');
       const h1 = mount?.querySelector('h1[tabindex="-1"]');
       const liveText = document.getElementById('nexora-live-polite')?.textContent || '';
-      return window.location.pathname === '/category/arcade' && h1 && liveText.includes('Navigated to');
+      return window.location.pathname === '/explore' && h1 && liveText.includes('Navigated to');
     });
 
     const afterNav = await page.evaluate(() => {

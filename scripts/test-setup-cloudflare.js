@@ -29,6 +29,6 @@ check('returns null for missing database or bad output', () => {
 check('wrangler.toml declares the launch settings the guide relies on', () => {
   assert.match(toml, /^name = "nexoraplay"$/m);
   assert.match(toml, /AUTO_APPROVE_LISTINGS = "(true|false)"/);
-  assert.ok(toml.includes('ADMIN_TOKEN') && toml.includes('0001..0005'));
+  assert.ok(toml.includes('ADMIN_TOKEN') && toml.includes('0001..0007'));
 });
 console.log(`\n${passed}/5 setup checks passed`);

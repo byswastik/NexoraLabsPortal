@@ -68,6 +68,7 @@
 
   .brand-wordmark {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-size: 1.15rem;
     font-weight: 800;
     letter-spacing: -0.03em;
@@ -814,6 +815,7 @@
 
   .footer-brand-title {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-weight: 800;
     font-size: 1.05rem;
     letter-spacing: -0.02em;
@@ -852,6 +854,7 @@
 
   .footer-col-title {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-weight: 700;
     font-size: 0.88rem;
     color: var(--text-high);
@@ -1044,6 +1047,7 @@
 
   .prerender-title {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-size: clamp(1.65rem, 3vw, 2.2rem);
     font-weight: 800;
     color: var(--text-high);
@@ -1075,6 +1079,7 @@
 
   .prerender-surface h2 {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-size: 1.3rem;
     font-weight: 700;
     color: var(--text-high);
@@ -1118,6 +1123,7 @@
 
   .prerender-pillar-card h3 {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-size: 1rem;
     font-weight: 700;
     color: var(--accent-primary);
@@ -1175,6 +1181,7 @@
 
   .prerender-card-title {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-size: 1rem;
     font-weight: 700;
     color: var(--text-high);
@@ -1230,6 +1237,7 @@
     background: var(--accent-primary);
     color: #ffffff;
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-weight: 700;
     border-radius: var(--radius-pill);
     text-decoration: none;
@@ -1293,6 +1301,7 @@
 
   .prerender-faq-item h3 {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-size: 1rem;
     color: var(--accent-primary);
     margin-bottom: 6px;
@@ -1311,6 +1320,7 @@
 
   .prerender-related-heading {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-size: 1.3rem;
     color: var(--text-high);
     margin-bottom: 16px;

@@ -1269,7 +1269,10 @@ try {
     const redirects = fs.readFileSync(path.join(ROOT_DIR, 'public/_redirects'), 'utf8');
     assert.ok(redirects.includes('/manifest.json') && redirects.includes('/manifest.webmanifest'));
     assert.ok(!/\/category\/(?:arcade|action|puzzle|racing)\s+301/i.test(redirects));
-    assert.ok(redirects.includes('/cartridge/*') && redirects.includes('/index.html'));
+    // SPA rewrites must target `/`: Pages answers a rewrite to /index.html with a 308 to the home page.
+    assert.ok(/^\/cartridge\/\*\s+\/\s+200\s*$/m.test(redirects));
+    assert.ok(/^\/me\s+\/\s+200\s*$/m.test(redirects));
+    assert.ok(!/^\S+\s+\/index\.html\s+200\s*$/m.test(redirects));
 
     const notFoundHtml = fs.readFileSync(path.join(ROOT_DIR, 'public/404.html'), 'utf8');
     assert.ok(notFoundHtml.includes('noindex, nofollow'));

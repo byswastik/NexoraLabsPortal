@@ -501,7 +501,7 @@ export class GamePlayerView {
             <div class="quick-play-title">${rgTitle}</div>
             <div class="quick-play-meta">
               <span class="quick-play-cat">${rgCat}</span>
-              <span class="quick-play-rating">${escapeHtml(honestMeta.badge)}</span>
+              ${honestMeta.badge ? `<span class="quick-play-rating">${escapeHtml(honestMeta.badge)}</span>` : ''}
             </div>
           </div>
         </a>
@@ -781,14 +781,12 @@ export class GamePlayerView {
           </aside>
         </div>
 
-        ${MONETIZATION_CONFIG?.partnerSlot?.enabled && /^https:\/\//i.test(String(MONETIZATION_CONFIG?.partnerSlot?.url || '').trim()) ? `
-        <!-- Clean Zero-CLS Advertisement Slot -->
+        <!-- Sponsor banner: a labelled link, never video or a third-party ad script -->
         <div class="player-ad-wrap">
-          <div id="nexora-banner-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" data-game-id="${this.game ? escapeHtml(this.game.id) : 'portal'}" data-creator-id="${this.game ? escapeHtml(this.game.creator || '') : ''}" role="region" aria-label="NexoraPlay Supporter &amp; Partner Slot">
+          <div id="nexora-banner-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" data-game-id="${this.game ? escapeHtml(this.game.id) : 'portal'}" data-creator-id="${this.game ? escapeHtml(this.game.creator || '') : ''}" role="region" aria-label="Sponsor">
             <!-- Mounted dynamically with contain: layout size by mountBannerAd() -->
           </div>
         </div>
-        ` : ''}
 
         <!-- Graphical Controls Diagram -->
         ${controlsMarkup}
@@ -1053,9 +1051,9 @@ export class GamePlayerView {
       this.iframeElement.addEventListener('load', this.iframeLoadHandler);
     }
 
-    // Dynamically mount Zero-CLS partner slot only when enabled
-    const slot = document.getElementById('nexora-banner-slot') || document.getElementById('aads-banner-slot');
-    if (slot && !slot.dataset.nexoraMounted && MONETIZATION_CONFIG?.partnerSlot?.enabled) {
+    // Mount the zero-CLS sponsor banner below the game
+    const slot = document.getElementById('nexora-banner-slot');
+    if (slot && !slot.dataset.nexoraMounted) {
       slot.dataset.nexoraMounted = 'true';
       mountBannerAd(slot, { gameId: this.game?.id, creatorId: this.game?.creator });
     }
@@ -3497,10 +3495,7 @@ export class GamePlayerView {
     if ((Array.isArray(gameObj.tags) && gameObj.tags.includes('2-player')) || Number(gameObj.players) >= 2) {
       return { badge: '2P', ariaSuffix: ', 2-Player' };
     }
-    if (gameObj.featured || ['neon-drift-3d', 'neon-knight', 'draw-to-smash', 'grid-overload', 'cyber-drifter-2099'].includes(gameObj.id)) {
-      return { badge: '60FPS', ariaSuffix: ', 60FPS arcade' };
-    }
-    return { badge: 'OFFLINE', ariaSuffix: ', Offline ready' };
+    return { badge: '', ariaSuffix: '' };
   }
 
   async _requestRunToken() {

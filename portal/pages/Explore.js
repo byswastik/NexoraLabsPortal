@@ -1,12 +1,20 @@
 /**
  * `/explore`: the public gallery of games people made with AI tools.
  * Only games a person approved appear here (see /admin). Sort by new or popular, filter by tool.
+ * `/made-with/:tool` is the same view opened on one tool, with that tool's heading and words
+ * (shared with the edge Function that prerenders the page for search engines).
  */
 
 import { updatePageSEO } from '../metadata/seo-manager.js';
+import { renderSponsorMarkup, trackSponsorElement } from '../components/SponsorSlot.js';
+import { pickCampaign } from '../../shared/sponsor-campaigns.js';
+
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { GAME_TOOLS, listGames } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
+import { toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
+
+const SPONSOR_TILE_AFTER = 6;
 
 export class ExploreView {
   constructor(params, router) {
@@ -14,7 +22,7 @@ export class ExploreView {
     this.router = router;
     const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
     this.sort = q.get('sort') === 'popular' ? 'popular' : 'new';
-    const tool = q.get('tool') || '';
+    const tool = String(params?.tool || q.get('tool') || '').toLowerCase();
     this.tool = GAME_TOOLS.some(t => t.id === tool) ? tool : '';
     this.page = 1;
     this.games = [];
@@ -26,8 +34,8 @@ export class ExploreView {
     return `
       <div class="page-container creator-page">
         <header class="creator-page-head">
-          <h1>Games people made with AI</h1>
-          <p>Every game here was made by someone with Claude, ChatGPT, Gemini, Cursor or another AI tool. Players can report anything that breaks the rules.</p>
+          <h1 id="explore-heading">${escapeHtml(this._heading())}</h1>
+          <p id="explore-intro">${escapeHtml(this._intro())}</p>
           <a class="btn-cyber" href="/" data-link>Add your game</a>
         </header>
 
@@ -57,11 +65,29 @@ export class ExploreView {
     `;
   }
 
+  _heading() {
+    return this.tool ? toolPageHeading(this.tool) : 'Games people made with AI';
+  }
+
+  _intro() {
+    return this.tool
+      ? toolPage(this.tool).intro
+      : 'Every game here was made by someone with Claude, ChatGPT, Gemini, Cursor or another AI tool. Play any of them free in your browser, with no download and no account.';
+  }
+
+  _updateSeo() {
+    if (this.tool) {
+      updatePageSEO(toolPageTitle(this.tool), toolPage(this.tool).intro);
+    } else {
+      updatePageSEO(
+        'Games made with AI: play free browser games by creators | NexoraPlay',
+        'Play free browser games people made with Claude, ChatGPT, Gemini, Cursor and other AI tools. No download, no account.'
+      );
+    }
+  }
+
   async init() {
-    updatePageSEO(
-      'Games made with AI: play free browser games by creators | NexoraPlay',
-      'Play free browser games people made with Claude, ChatGPT, Gemini, Cursor and other AI tools. No download, no account.'
-    );
+    this._updateSeo();
     this._onClick = (e) => {
       const sortBtn = e.target.closest('[data-sort]');
       const toolBtn = e.target.closest('.creator-filter-chip[data-tool]');
@@ -72,6 +98,11 @@ export class ExploreView {
       } else if (toolBtn) {
         this.tool = toolBtn.dataset.tool;
         this._syncControls();
+        const heading = document.getElementById('explore-heading');
+        const intro = document.getElementById('explore-intro');
+        if (heading) heading.textContent = this._heading();
+        if (intro) intro.textContent = this._intro();
+        this._updateSeo();
         this._reload();
       } else if (e.target.closest('#explore-more-btn')) {
         this._loadPage(this.page + 1);
@@ -86,10 +117,10 @@ export class ExploreView {
     document.querySelectorAll('.creator-filter-chip[data-tool]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tool === this.tool)));
     const q = new URLSearchParams();
     if (this.sort !== 'new') q.set('sort', this.sort);
-    if (this.tool) q.set('tool', this.tool);
     const qs = q.toString();
+    const path = this.tool ? `/made-with/${this.tool}` : '/explore';
     try {
-      window.history.replaceState(window.history.state, '', `/explore${qs ? `?${qs}` : ''}`);
+      window.history.replaceState(window.history.state, '', `${path}${qs ? `?${qs}` : ''}`);
     } catch (_) {}
   }
 
@@ -128,7 +159,16 @@ export class ExploreView {
           <a href="/" data-link class="btn-cyber">Add your game</a>
         </div>`;
     } else {
-      target.innerHTML = `<div class="ugc-grid">${this.games.map(g => renderCreatorGameCard(g)).join('')}</div>`;
+      const cards = this.games.map(g => renderCreatorGameCard(g));
+      // One labelled sponsor tile after the sixth game, only once the gallery has enough games
+      // that it never crowds them out.
+      if (cards.length > SPONSOR_TILE_AFTER) {
+        if (this._sponsor === undefined) this._sponsor = pickCampaign('gallery-tile');
+        const tile = renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' });
+        if (tile) cards.splice(SPONSOR_TILE_AFTER, 0, `<div class="ugc-card sponsor-tile-wrap">${tile}</div>`);
+      }
+      target.innerHTML = `<div class="ugc-grid">${cards.join('')}</div>`;
+      trackSponsorElement(target.querySelector('[data-sponsor-id]'));
     }
     document.getElementById('explore-more-wrap')?.classList.toggle('hidden', !this.hasMore);
   }

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky Hopper</title>
+<style>html,body{margin:0;height:100%;background:#0e1726;color:#e8f0ff;font-family:system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%}#hud{position:fixed;top:12px;left:16px;font-weight:700;font-size:20px}
+#msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:none}</style></head>
+<body><canvas id="c"></canvas><div id="hud">Score 0</div><div id="msg">Tap or press Space to hop</div>
+<script>
+// Small AI-style game used by the playthrough audit. It reports a score when the run ends.
+const c=document.getElementById('c'),x=c.getContext('2d'),hud=document.getElementById('hud'),msg=document.getElementById('msg');
+let W,H,y,vy,pipes=[],score=0,alive=false,t=0;
+function size(){W=c.width=innerWidth;H=c.height=innerHeight}addEventListener('resize',size);size();
+function reset(){y=H/2;vy=0;pipes=[];score=0;alive=true;msg.textContent=''}
+function hop(){if(!alive)reset();vy=-7}
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();hop()}});addEventListener('pointerdown',hop);
+function end(){alive=false;msg.textContent='Score '+score+'. Tap to try again';
+  if(window.NexoraCartridge&&NexoraCartridge.reportScore)NexoraCartridge.reportScore(score);}
+(function loop(){t++;x.fillStyle='#0e1726';x.fillRect(0,0,W,H);
+ if(alive){vy+=0.4;y+=vy;if(t%60===0)score++;if(t%90===0)pipes.push({x:W,gap:H*0.3+Math.random()*H*0.4});
+  for(const p of pipes){p.x-=3;if(!p.passed&&p.x<W*0.25){p.passed=true;score++}
+   if(p.x<W*0.25+20&&p.x+50>W*0.25&&(y<p.gap-90||y>p.gap+90))end()}
+  if(y>H||y<0)end()}
+ x.fillStyle='#34d399';for(const p of pipes){x.fillRect(p.x,0,50,p.gap-90);x.fillRect(p.x,p.gap+90,50,H)}
+ x.fillStyle='#fbbf24';x.beginPath();x.arc(W*0.25,y||H/2,14,0,7);x.fill();hud.textContent='Score '+score;
+ requestAnimationFrame(loop)})();
+</script></body></html>

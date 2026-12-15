@@ -11,13 +11,15 @@
  *    which is why the portal offers a key backup file.
  */
 
-import { base64UrlToBytes, bytesToBase64Url, sha256Base64Url, stripControlAndMarkup, containsBlockedName } from './edge-security.js';
+import { base64UrlToBytes, bytesToBase64Url, sha256Base64Url, stripControlAndMarkup, containsBlockedName, hmacSha256Base64Url, verifyHmacSha256Base64Url } from './edge-security.js';
 
 export const MAX_GAME_HTML_BYTES = 512 * 1024;
 /** Raw (uncompressed) HTML the server will compress itself. Bigger games must be sent compressed. */
 export const MAX_SERVER_COMPRESS_BYTES = 128 * 1024;
 /** JSON request ceiling: base64url of a compressed game plus metadata. */
-export const MAX_GAME_REQUEST_BYTES = Math.ceil((MAX_GAME_HTML_BYTES * 4) / 3) + 8 * 1024;
+/** Largest cover picture, after base64 decoding. The browser sends a 480 px wide frame. */
+export const MAX_COVER_BYTES = 96 * 1024;
+export const MAX_GAME_REQUEST_BYTES = Math.ceil((MAX_GAME_HTML_BYTES * 4) / 3) + Math.ceil((MAX_COVER_BYTES * 4) / 3) + 8 * 1024;
 
 export const GAME_ID_LENGTH = 10;
 export const CREATOR_ID_LENGTH = 12;
@@ -47,6 +49,43 @@ export const MAX_GAMES_TOTAL = 40000;
 export const MAX_GAMES_PER_CREATOR = 200;
 export const MAX_GAME_SCORE = 1_000_000_000;
 
+/*
+ * Run tickets for user-game scores.
+ *
+ * A score is only taken with a ticket the server signed when the run started. The ticket binds
+ * the game, the device and the start time, so a script can't post a score for a game it never
+ * opened, can't reuse another device's run, and can't post the moment it opens the page. It needs
+ * no database write. Scores still come from code the creator wrote, so this raises the cost of
+ * cheating; it can't make a browser game impossible to cheat.
+ */
+export const MAX_RUN_TICKETS_PER_HOUR = 120;
+export const MIN_RUN_MS = 3000;
+export const MAX_RUN_MS = 6 * 60 * 60 * 1000;
+const RUN_TICKET_RE = /^v1\.([A-Za-z0-9_-]{4,40})\.([A-Za-z0-9_-]{8,64})\.(\d{13})\.([A-Za-z0-9_-]{40,64})$/;
+
+function runTicketMessage(gameId, deviceId, issuedAt) {
+  return `ugc-run|${gameId}|${deviceId}|${issuedAt}`;
+}
+
+export async function signRunTicket(secret, gameId, deviceId, issuedAt) {
+  const sig = await hmacSha256Base64Url(secret, runTicketMessage(gameId, deviceId, issuedAt));
+  return `v1.${gameId}.${deviceId}.${issuedAt}.${sig}`;
+}
+
+/** Returns '' when the ticket is good for this game, device and moment, otherwise the reason. */
+export async function checkRunTicket(secret, ticket, gameId, deviceId, now = Date.now()) {
+  const m = typeof ticket === 'string' ? RUN_TICKET_RE.exec(ticket) : null;
+  if (!m) return 'Start a run before sending a score.';
+  const [, tGame, tDevice, tIssued, sig] = m;
+  if (tGame !== gameId || tDevice !== deviceId) return 'This run belongs to another game or device.';
+  const ok = await verifyHmacSha256Base64Url(secret, runTicketMessage(tGame, tDevice, tIssued), sig);
+  if (!ok) return 'This run ticket is not valid.';
+  const age = now - Number(tIssued);
+  if (age < MIN_RUN_MS) return 'That run was too short to count.';
+  if (age > MAX_RUN_MS) return 'This run is too old. Start a new one.';
+  return '';
+}
+
 /** Plays are counted exactly up to this number, then sampled 1 in 10 to save free-tier writes. */
 export const EXACT_PLAY_COUNT_LIMIT = 1000;
 export const PLAY_SAMPLE_RATE = 10;
@@ -55,6 +94,22 @@ export const GALLERY_CACHE_SECONDS = 60;
 export const GAME_META_CACHE_SECONDS = 60;
 export const GAME_PAYLOAD_CACHE_SECONDS = 86400;
 export const BOARD_CACHE_SECONDS = 20;
+
+/**
+ * Lists, game details and boards change when someone publishes, likes, edits or scores, and the
+ * edge copy is purged then. Browsers must not keep their own copy, or a creator would not see
+ * their own new game or like. So the edge keeps `s-maxage`, and the browser always asks again
+ * (cheap: the edge answers).
+ */
+export const BROWSER_NO_STORE_COPY = 'no-cache';
+
+/** Returns `res` with headers telling the browser to ask again each time. */
+export function forBrowser(res, extra = {}) {
+  const h = new Headers(res.headers);
+  h.set('Cache-Control', BROWSER_NO_STORE_COPY);
+  for (const [k, v] of Object.entries(extra)) h.set(k, v);
+  return new Response(res.body, { status: res.status, headers: h });
+}
 
 const MAGIC_NXZ1 = [0x4e, 0x58, 0x5a, 0x31];
 
@@ -186,6 +241,37 @@ export function toUint8(payload) {
 }
 
 /** Public JSON shape of a game row. Never includes the payload or the key hash. */
+/**
+ * Reads a `data:image/...;base64,...` cover from a request. Returns { mime, bytes } only when the
+ * bytes really are a WebP, JPEG or PNG (checked by their first bytes, not the label) and small
+ * enough; anything else returns null so a bad cover never blocks publishing.
+ */
+export function parseCoverDataUrl(raw) {
+  if (typeof raw !== 'string' || raw.length > Math.ceil((MAX_COVER_BYTES * 4) / 3) + 40) return null;
+  const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(raw);
+  if (!m) return null;
+  let bytes;
+  try {
+    bytes = base64UrlToBytes(m[2].replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+  } catch (_) {
+    return null;
+  }
+  if (!bytes || bytes.byteLength < 64 || bytes.byteLength > MAX_COVER_BYTES) return null;
+  const b = bytes;
+  const isWebp = b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+    b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+  const isJpeg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  const isPng = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  const mime = isWebp ? 'image/webp' : isJpeg ? 'image/jpeg' : isPng ? 'image/png' : '';
+  if (!mime) return null;
+  return { mime, bytes };
+}
+
+export function coverUrlFor(row) {
+  const v = Number(row?.cover_version) || 0;
+  return v > 0 ? `/api/games/${encodeURIComponent(row.id)}/cover?v=${v}` : null;
+}
+
 export function publicGame(row) {
   if (!row) return null;
   return {
@@ -205,12 +291,13 @@ export function publicGame(row) {
     createdAt: Number(row.created_at) || 0,
     updatedAt: Number(row.updated_at) || 0,
     listedAt: row.listed_at ? Number(row.listed_at) : null,
+    cover: coverUrlFor(row),
     url: `/g/${row.id}`
   };
 }
 
 export const PUBLIC_GAME_COLUMNS =
-  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at';
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version';
 
 export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);

@@ -731,7 +731,7 @@ try {
 
     assert.strictEqual(frameAttrs.sandbox, 'allow-scripts allow-pointer-lock');
     assert.strictEqual(frameAttrs.referrerPolicy, 'no-referrer');
-    assert.ok(frameAttrs.pillText.includes('Air-Gapped Sandbox'));
+    assert.ok(frameAttrs.pillText.includes('never type a password'));
     assert.strictEqual(frameAttrs.report.origin, 'null');
     assert.strictEqual(frameAttrs.report.parentDocumentBlocked, true);
     assert.strictEqual(frameAttrs.report.localStorageBlocked, true);

@@ -22,14 +22,6 @@ function highlightText(text, query) {
  * @param {Object} [options] - Rendering options
  * @returns {string} HTML string for the game card
  */
-const FLAGSHIP_60FPS_IDS = new Set([
-  'neon-drift-3d',
-  'neon-knight',
-  'draw-to-smash',
-  'grid-overload',
-  'cyber-drifter-2099'
-]);
-
 function getCardHonestMeta(game, cardSize = '1x1') {
   if (typeof localStorage !== 'undefined' && game?.id) {
     try {
@@ -50,12 +42,8 @@ function getCardHonestMeta(game, cardSize = '1x1') {
     const label2p = typeof i18n !== 'undefined' ? i18n.t('common.players_2p') : '2P';
     return { isRating: false, text: label2p, aria: `, ${label2p}`, title: label2p };
   }
-  if (game?.featured || cardSize === '2x2' || FLAGSHIP_60FPS_IDS.has(game?.id)) {
-    const label60 = typeof i18n !== 'undefined' ? i18n.t('common.fps_badge') : '60FPS';
-    return { isRating: false, text: label60, aria: `, ${label60}`, title: label60 };
-  }
-  const labelOff = typeof i18n !== 'undefined' ? i18n.t('common.offline_badge') : 'Offline';
-  return { isRating: false, text: labelOff, aria: `, ${labelOff}`, title: labelOff };
+  // No filler badges: a card shows a chip only for a real player rating or 2-player support.
+  return { isRating: false, text: '', aria: '', title: '' };
 }
 
 export function renderGameCard(game, options = {}) {
@@ -127,10 +115,10 @@ export function renderGameCard(game, options = {}) {
             <div class="card-info-title" title="${safeTitleAttr}">${displayTitle}</div>
             <div class="card-info-meta">
               <span class="card-genre-pill">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>
-              <span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
+              ${honestMeta.text ? `<span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
                 ${honestMeta.isRating ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>' : ''}
                 <span>${escapeHtml(honestMeta.text)}</span>
-              </span>
+              </span>` : ''}
             </div>
           </div>
         </div>
@@ -163,7 +151,7 @@ export function renderGameCardMobile(game) {
         <div class="mobile-card-title">${escapeHtml(game.title)}</div>
         <div class="mobile-card-meta">
           <span class="mobile-card-category">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>
-          <span class="mobile-card-rating">${honestMeta.isRating ? `★ ${escapeHtml(honestMeta.text)}` : escapeHtml(honestMeta.text)}</span>
+          ${honestMeta.text ? `<span class="mobile-card-rating">${honestMeta.isRating ? `★ ${escapeHtml(honestMeta.text)}` : escapeHtml(honestMeta.text)}</span>` : ''}
         </div>
       </div>
       <div class="mobile-card-play-btn" aria-hidden="true">

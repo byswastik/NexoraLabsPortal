@@ -4,7 +4,8 @@
  * Strictly zero programmatic ad networks (zero AdSense, zero A-ADS, zero pop-unders).
  * Revenue paths supported cleanly on a static Cloudflare Pages edge deployment:
  *   1. Offline Ed25519 Supporter Keys (`NXGOLD-...` issued via Supporter checkout or manual minting)
- *   2. Optional Direct Brand Sponsorships (`partnerSlot` banner / `sponsoredTile` 1x1 card)
+ *   2. Optional Direct Brand Sponsorships (`partnerSlot` banner / `sponsoredTile` 1x1 card).
+ *      New sponsors and affiliates go in shared/sponsor-campaigns.js, which picks and counts them.
  *   3. Multi-portal Web Game Syndication (`poki`, `crazygames`, `gamepix`, `itch`, `syndicate`)
  */
 

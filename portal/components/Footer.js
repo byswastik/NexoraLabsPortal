@@ -60,6 +60,7 @@ export function renderFooter() {
           <ul class="footer-link-list">
             <li><a href="/about" data-link class="footer-link">${escapeHtml(i18n.t('footer.about'))}</a></li>
             <li><a href="/contact" data-link class="footer-link">${escapeHtml(i18n.t('footer.contact'))}</a></li>
+            <li><a href="/advertise" data-link class="footer-link">${escapeHtml(i18n.t('footer.advertise'))}</a></li>
             <li><a href="/create" data-link class="footer-link">${escapeHtml(i18n.t('navigation.ai_lab'))}</a></li>
           </ul>
         </div>

@@ -53,7 +53,7 @@ await runCheck('DEF-36-02: Header.js, Sidebar.js and MobileNav.js render Arabic 
     const headerHtml = renderHeader('', '/');
     assert(headerHtml.includes('class="brand-logo-link" dir="ltr"'), 'Header brand wordmark must isolate dir="ltr" in RTL');
     assert(headerHtml.includes('الرئيسية'), 'Header must render localized Arabic Home label');
-    assert(headerHtml.includes('مختبر AI'), 'Header must render localized Arabic AI Lab label');
+    assert(headerHtml.includes('أضف لعبة'), 'Header must render the localized Arabic Add a game label');
     assert(!headerHtml.includes('>Home<'), 'Arabic header must not render untranslated English Home');
 
     const sidebarHtml = renderSidebar('/');

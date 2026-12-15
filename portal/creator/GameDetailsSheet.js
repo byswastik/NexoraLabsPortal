@@ -43,10 +43,12 @@ export class GameDetailsSheet {
     this._busy = false;
   }
 
-  open({ mode = 'publish', html = '', title = '', game = null } = {}) {
+  open({ mode = 'publish', html = '', title = '', game = null, cover = '' } = {}) {
     this.mode = mode;
     this.html = html;
     this.game = game;
+    // A frame captured from the running game, used as the gallery and link-preview picture.
+    this.cover = typeof cover === 'string' && cover.startsWith('data:image/') ? cover : '';
     this.replacementHtml = null;
     this.defaultTitle = title || game?.title || '';
     this._render();
@@ -84,6 +86,12 @@ export class GameDetailsSheet {
         ${isEdit ? '' : `
           <p class="creator-sheet-lede">You get a link anyone can open and play. Nothing to install, no account needed.</p>
         `}
+        ${this._coverToSend() ? `
+          <figure class="creator-sheet-cover">
+            <img src="${escapeAttribute(this._coverToSend())}" alt="" width="160" height="90">
+            <figcaption>Cover picture, taken from your game</figcaption>
+          </figure>
+        ` : ''}
 
         <label class="creator-field">
           <span class="creator-field-label">Game name</span>
@@ -254,7 +262,8 @@ export class GameDetailsSheet {
 
     if (this.mode === 'edit') {
       this._setBusy(true, 'Saving…');
-      const res = await updateGame(this.game.id, { ...fields, ...(html ? { html } : {}) });
+      const cover = this._coverToSend();
+      const res = await updateGame(this.game.id, { ...fields, ...(html ? { html } : {}), ...(cover ? { cover } : {}) });
       this._setBusy(false, 'Save changes');
       if (!res.ok) {
         this._status(res.error, 'error');
@@ -265,13 +274,20 @@ export class GameDetailsSheet {
     }
 
     this._setBusy(true, 'Publishing…');
-    const res = await publishGame({ html, ...fields });
+    const res = await publishGame({ html, ...fields, cover: this._coverToSend() });
     this._setBusy(false, 'Publish');
     if (!res.ok) {
       this._status(res.error, 'error');
       return;
     }
     this.close({ action: 'published', game: res.game });
+  }
+
+  /** The captured cover, sent on publish, and on edit only when the game has none yet. */
+  _coverToSend() {
+    if (!this.cover) return '';
+    if (this.mode === 'edit' && this.game?.cover) return '';
+    return this.cover;
   }
 
   async _onDelete() {

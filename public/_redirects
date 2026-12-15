@@ -1,8 +1,10 @@
 # NexoraPlay Edge Redirects & SPA Rewrites (Cloudflare Pages)
 # 1. Legacy archived slugs redirect permanently (301) to closest real successor /game/<slug> (avoids Soft 404s)
 # 2. Legacy /manifest.json redirects cleanly to /manifest.webmanifest
-# 3. Dynamic non-prerendered SPA routes rewrite (200) to /index.html while missing static files
+# 3. Dynamic non-prerendered SPA routes rewrite (200) to / while missing static files
 #    (e.g. /games/active/missing/index.html) serve public/404.html with HTTP 404.
+#    Never rewrite to /index.html: Pages answers that with a 308 to the home page, which sent
+#    /explore, /me and /create to the home page and made /cartridge/* and /legal/* 404.
 
 /game/subway-runner              /game/neon-knight                  301
 /game/suika-merge                /game/draw-to-smash                301
@@ -51,44 +53,43 @@
 /manifest.json                   /manifest.webmanifest              301
 
 # Dynamic SPA routes without pre-rendered static directories (served alongside public/404.html)
-/cartridge/*                     /index.html                        200
-/es/cartridge/*                  /index.html                        200
-/pt-br/cartridge/*               /index.html                        200
-/de/cartridge/*                  /index.html                        200
-/fr/cartridge/*                  /index.html                        200
-/tr/cartridge/*                  /index.html                        200
-/ar/cartridge/*                  /index.html                        200
-/ja/cartridge/*                  /index.html                        200
+/cartridge/*                     /                        200
+/es/cartridge/*                  /                        200
+/pt-br/cartridge/*               /                        200
+/de/cartridge/*                  /                        200
+/fr/cartridge/*                  /                        200
+/tr/cartridge/*                  /                        200
+/ar/cartridge/*                  /                        200
+/ja/cartridge/*                  /                        200
 
-/category/offline-ready          /index.html                        200
-/es/category/offline-ready       /index.html                        200
-/pt-br/category/offline-ready    /index.html                        200
-/de/category/offline-ready       /index.html                        200
-/fr/category/offline-ready       /index.html                        200
-/tr/category/offline-ready       /index.html                        200
-/ar/category/offline-ready       /index.html                        200
-/ja/category/offline-ready       /index.html                        200
+/category/offline-ready          /                        200
+/es/category/offline-ready       /                        200
+/pt-br/category/offline-ready    /                        200
+/de/category/offline-ready       /                        200
+/fr/category/offline-ready       /                        200
+/tr/category/offline-ready       /                        200
+/ar/category/offline-ready       /                        200
+/ja/category/offline-ready       /                        200
 
-/legal/*                         /index.html                        200
-/es/legal/*                      /index.html                        200
-/pt-br/legal/*                   /index.html                        200
-/de/legal/*                      /index.html                        200
-/fr/legal/*                      /index.html                        200
-/tr/legal/*                      /index.html                        200
-/ar/legal/*                      /index.html                        200
-/ja/legal/*                      /index.html                        200
+/legal/*                         /                        200
+/es/legal/*                      /                        200
+/pt-br/legal/*                   /                        200
+/de/legal/*                      /                        200
+/fr/legal/*                      /                        200
+/tr/legal/*                      /                        200
+/ar/legal/*                      /                        200
+/ja/legal/*                      /                        200
 
 # /create has no pre-rendered page, so a direct load or refresh needs the SPA shell too.
-/create                          /index.html                        200
-/es/create                       /index.html                        200
-/pt-br/create                    /index.html                        200
-/de/create                       /index.html                        200
-/fr/create                       /index.html                        200
-/tr/create                       /index.html                        200
-/ar/create                       /index.html                        200
-/ja/create                       /index.html                        200
+/create                          /                        200
+/es/create                       /                        200
+/pt-br/create                    /                        200
+/de/create                       /                        200
+/fr/create                       /                        200
+/tr/create                       /                        200
+/ar/create                       /                        200
+/ja/create                       /                        200
 
 # Creator games: gallery, "my games" and moderation are client-side pages.
-/explore                         /index.html                        200
-/me                              /index.html                        200
-/admin                           /index.html                        200
+/me                              /                        200
+/admin                           /                        200

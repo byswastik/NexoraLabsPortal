@@ -1,13 +1,15 @@
 /**
  * Cloudflare Pages Function: `/g/:id` — a creator game's own page.
- * Serves the app shell with the game's title and description for link previews.
+ * Serves the app shell with the game's title, description, cover picture and VideoGame structured
+ * data for link previews and search engines, plus a short plain-HTML version of the page (title,
+ * maker, how to play, more games made with the same tool) for crawlers that do not run scripts.
  * Gallery games are indexable; unlisted games are not.
  */
 
-import { GAME_ID_RE, GAME_META_CACHE_SECONDS } from '../../shared/games-core.js';
-import { notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { GAME_ID_RE, GAME_META_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
+import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
 
-const TOOL_NAMES = {
+export const TOOL_NAMES = {
   claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', cursor: 'Cursor',
   antigravity: 'Antigravity', grok: 'Grok', copilot: 'Copilot', other: 'AI'
 };
@@ -20,22 +22,79 @@ export async function onRequestGet(context) {
   if (!db) return notFoundShell(context, 'Games are not available on this server yet.');
 
   const row = await db
-    .prepare('SELECT title, author, tool, description, visibility, status FROM games WHERE id = ?')
+    .prepare('SELECT id, title, author, tool, description, creator_id, visibility, status, plays, likes, created_at, updated_at, cover_version FROM games WHERE id = ?')
     .bind(id)
     .first();
   if (!row || row.status !== 'active') return notFoundShell(context, 'This game was deleted or never existed.');
 
+  const listed = row.visibility === 'listed';
   const tool = TOOL_NAMES[row.tool] || 'AI';
   const title = `${row.title} by ${row.author} | Made with ${tool} | NexoraPlay`;
   const description = row.description
     ? row.description
     : `Play "${row.title}", a game ${row.author} made with ${tool}. Free, in your browser, no install.`;
   const origin = new URL(context.request.url).origin;
+  const pageUrl = `${origin}/g/${id}`;
+  const cover = coverUrlFor(row);
+  const image = cover ? `${origin}${cover}` : undefined;
+
+  let more = [];
+  if (listed) {
+    try {
+      const res = await db
+        .prepare("SELECT id, title, author FROM games WHERE visibility = 'listed' AND status = 'active' AND tool = ? AND id != ? ORDER BY plays DESC, listed_at DESC LIMIT 8")
+        .bind(row.tool, id)
+        .all();
+      more = res?.results || [];
+    } catch (_) {
+      more = [];
+    }
+  }
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: row.title,
+    url: pageUrl,
+    description,
+    ...(image ? { image } : {}),
+    author: { '@type': 'Person', name: row.author, url: `${origin}/u/${row.creator_id}` },
+    publisher: { '@type': 'Organization', name: 'NexoraPlay', url: origin },
+    genre: 'Browser game',
+    gamePlatform: ['Web browser', 'Desktop', 'Mobile'],
+    applicationCategory: 'Game',
+    operatingSystem: 'Any',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    dateCreated: new Date(Number(row.created_at) || Date.now()).toISOString(),
+    dateModified: new Date(Number(row.updated_at) || Date.now()).toISOString(),
+    keywords: `AI game, made with ${tool}, ${tool} game, HTML5 game, free online game`,
+    interactionStatistic: [
+      { '@type': 'InteractionCounter', interactionType: 'https://schema.org/PlayAction', userInteractionCount: Number(row.plays) || 0 },
+      { '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: Number(row.likes) || 0 }
+    ]
+  };
+
+  const e = escapeHtmlAttr;
+  const prerender = `
+    <article class="prerender-page">
+      <h1>${e(row.title)}</h1>
+      <p>A free browser game by <a href="/u/${e(row.creator_id)}">${e(row.author)}</a>, made with ${e(tool)}.</p>
+      ${row.description ? `<p>${e(row.description)}</p>` : ''}
+      <p><a href="/g/${e(id)}">Play ${e(row.title)}</a> · ${Number(row.plays) || 0} plays · ${Number(row.likes) || 0} likes</p>
+      ${more.length ? `<h2>More games made with ${e(tool)}</h2><ul>${more.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)}</li>`).join('')}</ul>` : ''}
+      <p><a href="/made-with/${e(row.tool)}">All games made with ${e(tool)}</a> · <a href="/explore">Browse every AI game</a></p>
+    </article>`;
+
   return serveShell(context, {
-    cacheKey: `${origin}/g/${id}`,
+    cacheKey: pageUrl,
     cacheControl: `public, max-age=${GAME_META_CACHE_SECONDS}, s-maxage=${GAME_META_CACHE_SECONDS}`,
     title,
     description,
-    robots: row.visibility === 'listed' ? 'index, follow' : 'noindex, nofollow'
+    robots: listed ? 'index, follow, max-image-preview:large' : 'noindex, nofollow',
+    image,
+    ogType: 'website',
+    jsonLd: listed ? jsonLd : undefined,
+    prerender
   });
 }

@@ -537,10 +537,29 @@ function buildPostMessageBridgeScript(safeTitleJson) {
         try {
           var canvas = document.querySelector('canvas');
           if (canvas && canvas.width > 0 && canvas.height > 0) {
+            var source = canvas;
+            var maxWidth = 480;
+            if (canvas.width > maxWidth) {
+              try {
+                var scaled = document.createElement('canvas');
+                scaled.width = maxWidth;
+                scaled.height = Math.max(1, Math.round(canvas.height * (maxWidth / canvas.width)));
+                var sctx = scaled.getContext('2d');
+                sctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+                var px = sctx.getImageData(0, 0, scaled.width, scaled.height).data;
+                var first = px[0] + px[1] + px[2];
+                var varied = false;
+                for (var p = 0; p < px.length; p += 4 * 97) {
+                  if (Math.abs(px[p] + px[p + 1] + px[p + 2] - first) > 24) { varied = true; break; }
+                }
+                if (!varied) return;
+                source = scaled;
+              } catch (_) { source = canvas; }
+            }
             var dataUrl = '';
-            try { dataUrl = canvas.toDataURL('image/webp', 0.72); } catch (_) {}
-            if (!dataUrl || !dataUrl.startsWith('data:image/')) {
-              try { dataUrl = canvas.toDataURL('image/png'); } catch (_) {}
+            try { dataUrl = source.toDataURL('image/webp', 0.78); } catch (_) {}
+            if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+              try { dataUrl = source.toDataURL('image/jpeg', 0.8); } catch (_) {}
             }
             if (dataUrl && dataUrl.length > 256) {
               window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_THUMB', payload: { dataUrl: dataUrl } }, '*');

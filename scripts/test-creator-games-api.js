@@ -11,8 +11,11 @@ import { onRequestGet as creatorGet } from '../functions/api/creators/[[id]].js'
 import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
 import { onRequestGet as gamePageGet } from '../functions/g/[[id]].js';
 import { onRequestGet as creatorPageGet } from '../functions/u/[[id]].js';
+import { onRequestGet as madeWithGet } from '../functions/made-with/[[tool]].js';
+import { onRequestGet as exploreGet } from '../functions/explore/index.js';
+import { onRequestGet as sitemapGet } from '../functions/sitemap-games.xml.js';
 import { bytesToBase64Url } from '../shared/edge-security.js';
-import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT } from '../shared/games-core.js';
+import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT, signRunTicket } from '../shared/games-core.js';
 import { createEdgeCache, createSqliteD1 } from './lib/edge-test-harness.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
@@ -332,24 +335,56 @@ await check('moderator removal hides the game and its file', async () => {
   assert.equal(db.sqlite.prepare('SELECT length(payload) AS n FROM games WHERE id = ?').get(id).n, 0);
 });
 
+// A run that started ten seconds ago, signed with the test secret, so score checks don't wait.
+async function ticketFor(id, deviceId, ageMs = 10000) {
+  return signRunTicket(env.RUN_HMAC_SECRET, id, deviceId, Date.now() - ageMs);
+}
+async function postScore(id, body, ageMs) {
+  return call('POST', [id, 'score'], { ...body, ticket: await ticketFor(id, body.deviceId, ageMs) }, { ip: nextIp() });
+}
+
 await check('daily board keeps each device\'s best score and only works for games that report scores', async () => {
   freshEnv();
   const noScores = (await publish()).json.game.id;
-  let r = await call('POST', [noScores, 'score'], { score: 10, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  let r = await postScore(noScores, { score: 10, deviceId: 'device-aaaa-1111', name: 'Ana' });
   assert.equal(r.res.status, 404);
 
   const id = (await publish({ hasScores: true })).json.game.id;
-  await call('POST', [id, 'score'], { score: 120, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
-  const low = await call('POST', [id, 'score'], { score: 50, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  await postScore(id, { score: 120, deviceId: 'device-aaaa-1111', name: 'Ana' });
+  const low = await postScore(id, { score: 50, deviceId: 'device-aaaa-1111', name: 'Ana' });
   assert.equal(low.json.improved, false);
-  await call('POST', [id, 'score'], { score: 300, deviceId: 'device-bbbb-2222', name: 'Ben' }, { ip: nextIp() });
-  r = await call('POST', [id, 'score'], { score: 1.5, deviceId: 'device-bbbb-2222', name: 'Ben' }, { ip: nextIp() });
+  await postScore(id, { score: 300, deviceId: 'device-bbbb-2222', name: 'Ben' });
+  r = await postScore(id, { score: 1.5, deviceId: 'device-bbbb-2222', name: 'Ben' });
   assert.equal(r.res.status, 400);
   const board = await call('GET', [id, 'board']);
   assert.deepEqual(board.json.scores.map(s => [s.name, s.score]), [['Ben', 300], ['Ana', 120]]);
-  await call('POST', [id, 'score'], { score: 900, deviceId: 'device-aaaa-1111', name: 'Ana' }, { ip: nextIp() });
+  await postScore(id, { score: 900, deviceId: 'device-aaaa-1111', name: 'Ana' });
   const again = await call('GET', [id, 'board']);
   assert.equal(again.json.scores[0].score, 900, 'board cache is refreshed after a better score');
+});
+
+await check('scores need a run ticket the server signed for this game, device and a real run', async () => {
+  freshEnv();
+  const id = (await publish({ hasScores: true })).json.game.id;
+  const other = (await publish({ hasScores: true })).json.game.id;
+  const dev = 'device-cccc-3333';
+  const start = await call('POST', [id, 'run'], { deviceId: dev }, { ip: nextIp() });
+  assert.equal(start.res.status, 200);
+  assert.match(start.json.ticket, /^v1\./);
+  const tooSoon = await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: start.json.ticket }, { ip: nextIp() });
+  assert.equal(tooSoon.res.status, 403, 'a score the instant the run starts is refused');
+  const none = await call('POST', [id, 'score'], { score: 5, deviceId: dev }, { ip: nextIp() });
+  assert.equal(none.res.status, 403, 'no ticket, no score');
+  const otherGame = await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: await ticketFor(other, dev) }, { ip: nextIp() });
+  assert.equal(otherGame.res.status, 403, 'a ticket from another game is refused');
+  const otherDevice = await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: await ticketFor(id, 'device-dddd-4444') }, { ip: nextIp() });
+  assert.equal(otherDevice.res.status, 403, 'a ticket from another device is refused');
+  const forged = (await ticketFor(id, dev)).slice(0, -4) + 'AAAA';
+  assert.equal((await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: forged }, { ip: nextIp() })).res.status, 403, 'a tampered ticket is refused');
+  assert.equal((await postScore(id, { score: 5, deviceId: dev }, 7 * 3600 * 1000)).res.status, 403, 'a run older than six hours is refused');
+  assert.equal((await postScore(id, { score: 5, deviceId: dev })).res.status, 200, 'a real run is taken');
+  const noBoard = (await publish()).json.game.id;
+  assert.equal((await call('POST', [noBoard, 'run'], { deviceId: dev }, { ip: nextIp() })).res.status, 404, 'no tickets for games without a board');
 });
 
 await check('creator page lists only gallery games and the creator name', async () => {
@@ -374,7 +409,7 @@ await check('owner delete removes the game, its likes, reports and scores; other
   const id = (await publish({ hasScores: true })).json.game.id;
   await call('POST', [id, 'like'], { deviceId: 'device-aaaa-1111' }, { ip: nextIp() });
   await call('POST', [id, 'report'], { reason: 'x' }, { ip: nextIp() });
-  await call('POST', [id, 'score'], { score: 5, deviceId: 'device-aaaa-1111' }, { ip: nextIp() });
+  await postScore(id, { score: 5, deviceId: 'device-aaaa-1111' });
   assert.equal((await call('DELETE', [id], { creatorKey: KEY_B })).res.status, 403);
   assert.equal((await call('DELETE', [id], { creatorKey: KEY_A })).res.status, 200);
   for (const [table, col, val] of [['games', 'id', id], ['game_likes', 'game_id', id], ['game_reports', 'game_id', id], ['best_daily_scores', 'game_id', `u:${id}`]]) {
@@ -398,7 +433,7 @@ await check('no database bound answers 503 instead of pretending to save', async
   assert.equal(r.res.status, 503);
 });
 
-const SHELL = '<!doctype html><html><head><title>NexoraPlay</title><meta name="description" content="x"><meta property="og:title" content="x"><meta property="og:url" content="x"><link rel="canonical" href="x"><meta name="robots" content="index, follow"></head><body><div id="app"></div></body></html>';
+const SHELL = '<!doctype html><html><head><title>NexoraPlay</title><meta name="description" content="x"><meta property="og:title" content="x"><meta property="og:url" content="x"><meta property="og:image" content="x"><link rel="canonical" href="x"><meta name="robots" content="index, follow"><script type="application/ld+json" id="seo-schema-dynamic"></script></head><body><div id="app"><main class="shell-content-skeleton"><div></div></main></div></body></html>';
 const ASSETS = { fetch: async (req) => new URL(req.url).pathname === '/' ? new Response(SHELL, { status: 200 }) : new Response('<h1>404</h1>', { status: 200 }) };
 
 await check('game page shell carries the game title for link previews; unlisted games are not indexed', async () => {
@@ -414,9 +449,15 @@ await check('game page shell carries the game title for link previews; unlisted 
   assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
   assert.match(html, /og:url" content="https:\/\/nexoraplay.pages.dev\/g\//);
   assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+  assert.doesNotMatch(html, /"@type":"VideoGame"/, 'unlisted games get no structured data');
+  assert.match(html, /<h1>Quiet<\/h1>/, "crawler text uses the cleaned title");
   res = await page(listed);
   html = await res.text();
-  assert.match(html, /<meta name="robots" content="index, follow"/);
+  assert.match(html, /<meta name="robots" content="index, follow/);
+  assert.match(html, /"@type":"VideoGame"/);
+  assert.match(html, /"name":"Loud Game"/);
+  assert.match(html, /<h1>Loud Game<\/h1>/);
+  assert.match(html, /og:image" content="https:\/\/nexoraplay.pages.dev\/assets\/logos\/og-image.png"/);
   res = await page('zzzzzzzzzz');
   assert.equal(res.status, 404);
   res = await page('../etc');
@@ -431,6 +472,124 @@ await check('creator page shell names the creator and is only indexed when they 
   const html = await res.text();
   assert.match(html, /<title>Sas's games \| NexoraPlay<\/title>/);
   assert.match(html, /noindex, nofollow/);
+});
+
+// A 1x1 WebP, padded past the 64-byte floor with an unknown chunk the decoder skips.
+const WEBP = (() => {
+  const body = Buffer.from('UklGRjIAAABXRUJQVlA4ICYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==', 'base64');
+  const pad = Buffer.concat([Buffer.from('JUNK'), Buffer.from([40, 0, 0, 0]), Buffer.alloc(40)]);
+  const out = Buffer.concat([body, pad]);
+  out.writeUInt32LE(out.length - 8, 4);
+  return out;
+})();
+
+await check('a cover picture is checked, stored, served and used for link previews', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  env.ASSETS = ASSETS;
+  const cover = `data:image/webp;base64,${WEBP.toString('base64')}`;
+  const pub = await publish({ requestListing: true, cover });
+  assert.equal(pub.res.status, 201);
+  const game = pub.json.game;
+  assert.match(game.cover, /^\/api\/games\/[^/]+\/cover\?v=1$/);
+  const img = await gamesRoute(ctx('GET', [game.id, 'cover'], undefined, { query: '?v=1' }));
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('Content-Type'), 'image/webp');
+  assert.equal(img.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.deepEqual(Buffer.from(await img.arrayBuffer()), WEBP);
+  const html = await (await gamePageGet({ request: new Request(`${ORIGIN}/g/${game.id}`), env, params: { id: game.id }, waitUntil() {} })).text();
+  assert.match(html, new RegExp(`og:image" content="${ORIGIN.replace(/\./g, '\\.')}/api/games/${game.id}/cover\\?v=1"`));
+
+  // A file labelled as a picture that is really HTML is dropped, and publishing still works.
+  const fake = `data:image/png;base64,${Buffer.from('<html><script>alert(1)</script>' + ' '.repeat(80)).toString('base64')}`;
+  const pub2 = await publish({ cover: fake });
+  assert.equal(pub2.res.status, 201);
+  assert.equal(pub2.json.game.cover, null);
+
+  // Replacing the cover bumps its version; deleting the game removes the picture.
+  const upd = await call('PUT', [game.id], { creatorKey: KEY_A, cover }, { ip: nextIp() });
+  assert.equal(upd.res.status, 200);
+  assert.match(upd.json.game.cover, /\?v=2$/);
+  const del = await call('DELETE', [game.id], { creatorKey: KEY_A }, { ip: nextIp() });
+  assert.equal(del.res.status, 200);
+  const gone = await gamesRoute(ctx('GET', [game.id, 'cover'], undefined, { query: '?v=3' }));
+  assert.equal(gone.status, 404);
+});
+
+await check('the gallery searches names and makers, and ignores LIKE wildcards', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  await publish({ title: 'Comet Hop', requestListing: true });
+  await publish({ title: 'Lava Run', requestListing: true });
+  const q = async term => (await call('GET', [], undefined, { query: `?q=${encodeURIComponent(term)}` })).json;
+  let body = await q('comet');
+  assert.deepEqual(body.games.map(g => g.title), ['Comet Hop']);
+  assert.equal(body.q, 'comet');
+  body = await q('sas');
+  assert.equal(body.games.length, 2, 'matches the maker name too');
+  body = await q('%_');
+  assert.equal(body.q, null, 'wildcards are stripped, so an all-symbol search is no search');
+  body = await q('zzz');
+  assert.equal(body.games.length, 0);
+});
+
+// The real built shell is the prerendered home page: app viewport with the home hero inside.
+const HOME_SHELL = SHELL.replace(
+  '<div id="app"><main class="shell-content-skeleton"><div></div></main></div>',
+  '<div id="app"><main class="main-viewport"><nav><a href="/" class="header-nav-pill active" aria-current="page">Home</a></nav><div id="app-viewport-mount" tabindex="-1"><div class="page-container"><h1 class="byog-hero-title">Your AI made a game.</h1><div class="x"></div></div></div><div id="portal-footer-mount"></div></main></div>'
+);
+const HOME_ASSETS = { fetch: async (req) => new URL(req.url).pathname === '/' ? new Response(HOME_SHELL, { status: 200 }) : new Response('<h1>404</h1>', { status: 200 }) };
+
+await check('tool pages, the gallery page and game pages replace the home content with their own crawlable text', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  env.ASSETS = HOME_ASSETS;
+  const a = (await publish({ title: 'Comet Hop', tool: 'claude', requestListing: true })).json.game.id;
+  await publish({ title: 'Gem Dash', tool: 'gemini', requestListing: true });
+  const req = path => ({ request: new Request(`${ORIGIN}${path}`), env, waitUntil() {} });
+
+  let res = await madeWithGet({ ...req('/made-with/claude'), params: { tool: ['claude'] } });
+  let html = await res.text();
+  assert.equal(res.status, 200);
+  assert.match(html, /<title>Games made with Claude: play free in your browser \| NexoraPlay<\/title>/);
+  assert.match(html, /<h1>Games made with Claude<\/h1>/);
+  assert.match(html, new RegExp(`<a href="/g/${a}">Comet Hop</a>`));
+  assert.doesNotMatch(html, /Gem Dash/, 'only that tool\'s games');
+  assert.doesNotMatch(html, /byog-hero-title/, 'home content is gone');
+  assert.doesNotMatch(html, /aria-current="page">Home/);
+  assert.match(html, /"@type":"CollectionPage"/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/nexoraplay.pages.dev\/made-with\/claude"/);
+  assert.match(html, /<div id="portal-footer-mount">/, 'the layout around the content is kept');
+
+  res = await madeWithGet({ ...req('/made-with/grok'), params: { tool: ['grok'] } });
+  assert.match(await res.text(), /noindex, follow/, 'an empty tool page is not indexed');
+  res = await madeWithGet({ ...req('/made-with/nope'), params: { tool: ['nope'] } });
+  assert.equal(res.status, 404);
+
+  html = await (await exploreGet({ ...req('/explore'), params: {} })).text();
+  assert.match(html, /<h1>Games people made with AI<\/h1>/);
+  assert.match(html, /Comet Hop/);
+  assert.match(html, /Gem Dash/);
+  assert.match(html, /href="\/made-with\/gemini"/);
+
+  html = await (await gamePageGet({ ...req(`/g/${a}`), params: { id: a } })).text();
+  assert.match(html, /<h1>Comet Hop<\/h1>/);
+  assert.doesNotMatch(html, /byog-hero-title/);
+});
+
+await check('the live sitemap lists the gallery, tool pages with games, approved games with covers, and makers', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const cover = `data:image/webp;base64,${WEBP.toString('base64')}`;
+  const listed = (await publish({ title: 'Comet & Hop', requestListing: true, cover })).json;
+  const hidden = (await publish({ title: 'Secret' })).json.game.id;
+  const res = await sitemapGet({ request: new Request(`${ORIGIN}/sitemap-games.xml`), env, params: {}, waitUntil() {} });
+  const xml = await res.text();
+  assert.match(res.headers.get('Content-Type'), /application\/xml/);
+  assert.match(xml, /<loc>https:\/\/nexoraplay.pages.dev\/explore<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/nexoraplay.pages.dev\/made-with\/claude<\/loc>/);
+  assert.doesNotMatch(xml, /made-with\/gemini/);
+  assert.match(xml, new RegExp(`/g/${listed.game.id}</loc>`));
+  assert.match(xml, /<image:loc>https:\/\/nexoraplay.pages.dev\/api\/games\/[^<]+\/cover\?v=1<\/image:loc>/);
+  assert.match(xml, /<image:title>Comet &amp; Hop<\/image:title>/);
+  assert.match(xml, new RegExp(`/u/${listed.creatorId}</loc>`));
+  assert.doesNotMatch(xml, new RegExp(hidden), 'unlisted games stay out');
 });
 
 console.log(`\nSUMMARY: ${passed} creator games API checks passed.`);
