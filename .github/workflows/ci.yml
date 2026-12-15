@@ -114,6 +114,45 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  games-review:
+    name: Built-in games review (screenshots, desktop and phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Play every built-in game
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/games-review.js
+
+      - name: Upload Game Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: games-review-screenshots
+          path: games-review-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Frame-rate gates need a real GPU. GitHub's hosted runners have none, so this
   # job is expected to fail there. It is kept (not skipped) so the gates still
   # run on any machine with a GPU, and so their results stay visible.
