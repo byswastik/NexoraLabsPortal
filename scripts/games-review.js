@@ -82,31 +82,44 @@ async function measureFps(page) {
   })).catch(() => ({ fps: 0, p95: 0 }));
 }
 
-/** How much of the main canvas is actually drawn (not one flat colour), as a rough "is anything there" check. */
-async function canvasFill(page) {
-  return page.evaluate(() => {
-    const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
-    if (!c) return { canvas: false };
-    try {
-      const probe = document.createElement('canvas');
-      probe.width = 48; probe.height = 27;
-      const ctx = probe.getContext('2d');
-      ctx.drawImage(c, 0, 0, 48, 27);
-      const d = ctx.getImageData(0, 0, 48, 27).data;
-      const colours = new Set();
-      for (let i = 0; i < d.length; i += 4) colours.add(`${d[i] >> 4},${d[i + 1] >> 4},${d[i + 2] >> 4}`);
-      return { canvas: true, w: c.width, h: c.height, colours: colours.size };
-    } catch (e) {
-      return { canvas: true, w: c.width, h: c.height, colours: -1 };
-    }
-  }).catch(() => ({ canvas: false }));
+/** Whether the screen shows a real picture: a flat or empty frame compresses to a tiny JPEG. */
+async function screenDetail(page) {
+  const buf = await page.screenshot({ type: 'jpeg', quality: 60 }).catch(() => null);
+  return buf ? Math.round(buf.length / 1024) : 0;
 }
 
 /** Presses the usual "start" inputs, then plays with the keys the game lists. */
+const START_WORDS = /^(play|start|launch|enter|serve|dive|descend|race|begin|tap to play|new game|continue)/i;
+
+/** Presses the game's own start button when one is visible, the way a player would. */
+async function pressStart(page, { touch = false } = {}) {
+  const handle = await page.evaluateHandle((pattern) => {
+    const re = new RegExp(pattern, 'i');
+    return [...document.querySelectorAll('button, [role="button"], a')].find(el => {
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return r.width > 20 && r.height > 14 && style.visibility !== 'hidden' && style.display !== 'none'
+        && Number(style.opacity) > 0.2 && re.test((el.textContent || '').trim());
+    }) || null;
+  }, START_WORDS.source).catch(() => null);
+  const el = handle && handle.asElement();
+  if (!el) return false;
+  const box = await el.boundingBox().catch(() => null);
+  if (!box) return false;
+  if (touch) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2).catch(() => {});
+  else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2).catch(() => {});
+  return true;
+}
+
 async function play(page, game, { touch = false } = {}) {
   const box = page.viewportSize();
   const cx = box.width / 2;
   const cy = box.height / 2;
+  if (await pressStart(page, { touch })) {
+    await page.waitForTimeout(700);
+    await pressStart(page, { touch });
+    await page.waitForTimeout(500);
+  }
   if (touch) {
     await page.touchscreen.tap(cx, cy).catch(() => {});
     await page.waitForTimeout(500);
@@ -154,11 +167,11 @@ async function reviewGame(browser, game) {
   await p.goto(`${ORIGIN}${game.src}`, { waitUntil: 'load' });
   await p.waitForTimeout(1800);
   await shot(p, `${game.id}-title`);
-  result.title_fill = await canvasFill(p);
+  result.title_kb = await screenDetail(p);
   await play(p, game);
   await p.waitForTimeout(600);
   await shot(p, `${game.id}-play`);
-  result.play_fill = await canvasFill(p);
+  result.play_kb = await screenDetail(p);
   result.fps = await measureFps(p);
   await desk.close();
 
@@ -176,7 +189,7 @@ async function reviewGame(browser, game) {
   await phone.close();
 
   result.problems = problems;
-  const drew = result.play_fill?.canvas !== false && (result.play_fill?.colours ?? 0) !== 1;
+  const drew = result.play_kb > 12;
   result.ok = problems.length === 0 && drew;
   return result;
 }
@@ -193,7 +206,7 @@ async function main() {
     try {
       const r = await reviewGame(browser, game);
       results.push(r);
-      log(`${r.ok ? 'OK  ' : 'BAD '} ${game.id}  fps=${r.fps?.fps} p95=${r.fps?.p95}ms  colours title=${r.title_fill?.colours} play=${r.play_fill?.colours}${r.problems.length ? `  problems: ${r.problems.slice(0, 3).join(' | ')}` : ''}`);
+      log(`${r.ok ? 'OK  ' : 'BAD '} ${game.id}  fps=${r.fps?.fps} p95=${r.fps?.p95}ms  detail title=${r.title_kb}KB play=${r.play_kb}KB${r.problems.length ? `  problems: ${r.problems.slice(0, 3).join(' | ')}` : ''}`);
     } catch (err) {
       results.push({ id: game.id, ok: false, problems: [String(err.message || err)] });
       log(`BAD  ${game.id}  ${String(err.message || err).split('\n')[0]}`);
