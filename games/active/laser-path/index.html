@@ -2,20 +2,41 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Prism Logic</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
-  * {
+  :root {
+    --walnut: #3b2417;
+    --walnut-deep: #22140c;
+    --walnut-edge: #120a06;
+    --brass: #d6ad62;
+    --brass-hi: #f6dc9c;
+    --brass-lo: #8a6430;
+    --ivory: #f7eedd;
+    --ivory-soft: rgba(247, 238, 221, 0.74);
+    --plum: #2a1636;
+    --panel: rgba(34, 20, 12, 0.9);
+    --panel-line: rgba(214, 173, 98, 0.5);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Noto Serif', 'Times New Roman', serif;
+    --sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  *, *::before, *::after {
     margin: 0; padding: 0; box-sizing: border-box;
     user-select: none; -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
   body, html {
     width: 100%; height: 100%; overflow: hidden;
-    background: radial-gradient(circle at 50% 35%, #1d2d47 0%, #111b2e 68%, #0a101d 100%);
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-    color: #f1f5f9; touch-action: none;
+    background: radial-gradient(circle at 50% 40%, #4a2d1b 0%, #2a180e 62%, #150b06 100%);
+    font-family: var(--sans);
+    color: var(--ivory); touch-action: none;
   }
   body, canvas {
     touch-action: none;
@@ -26,337 +47,660 @@
     display: block; width: 100%; height: 100%;
     position: absolute; top: 0; left: 0; z-index: 1;
   }
-
-  /* HUD Top Stack (never overlaps banner on narrow mobile) */
-  #hud-stack {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    width: max-content; max-width: calc(100vw - 12px);
-    z-index: 10; pointer-events: none;
+  button {
+    font-family: var(--sans);
+    cursor: pointer; border: 0; background: none; color: inherit;
   }
-  #hud-dock {
-    display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap;
-    max-width: 100%;
-    background: rgba(18, 28, 46, 0.94);
-    border: 1px solid rgba(217, 169, 98, 0.42);
-    border-radius: 20px;
-    padding: 8px 16px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  button:focus { outline: none; }
+  button:focus-visible { outline: 3px solid rgba(246, 220, 156, 0.85); outline-offset: 3px; }
+
+  /* ── HUD ──────────────────────────────────────────── */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l));
+    pointer-events: none;
+    transition: opacity 0.4s var(--ease-out), transform 0.5s var(--ease-out);
+  }
+  .hud-left, .hud-right { display: flex; gap: 8px; align-items: flex-start; }
+  .hud-block {
     pointer-events: auto;
+    display: inline-flex; flex-direction: column; align-items: flex-start;
+    min-width: 70px; min-height: 56px; padding: 6px 13px 7px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(64, 40, 25, 0.94), rgba(36, 21, 12, 0.94));
+    border: 1px solid var(--panel-line);
+    box-shadow: 0 1px 0 rgba(246, 220, 156, 0.18) inset, 0 8px 20px rgba(0, 0, 0, 0.42);
+    text-align: left; color: var(--ivory);
+    transition: transform 0.12s var(--ease-out), border-color 0.2s;
   }
-  .hud-stat {
-    display: flex; flex-direction: column; align-items: center; min-width: 48px;
-  }
+  button.hud-block:hover { border-color: var(--brass-hi); }
+  button.hud-block:active { transform: scale(0.95); }
   .hud-label {
-    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
-    color: rgba(226, 232, 240, 0.68); text-transform: uppercase; white-space: nowrap;
+    font-size: 13px; font-weight: 700; color: var(--ivory-soft); line-height: 1.15;
   }
-  .hud-val {
-    font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
-    color: #f8fafc; white-space: nowrap;
+  .hud-num {
+    font-size: 24px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums; color: var(--ivory);
+    display: inline-block; transform-origin: 30% 70%; white-space: nowrap;
   }
-  .hud-val.cyan { color: #67e8f9; }
-  .hud-val.gold { color: #fbbf24; }
-  .hud-val.green { color: #4ade80; }
-  .hud-sep { width: 1px; height: 24px; background: rgba(217, 169, 98, 0.22); flex-shrink: 0; }
-
-  /* Simulation Trigger Bar */
-  .hud-btn {
-    background: linear-gradient(135deg, #d97706, #b45309);
-    border: 1px solid rgba(254, 243, 199, 0.32);
-    border-radius: 999px;
-    color: #fff; font-size: 12px; font-weight: 800;
-    min-height: 44px; padding: 8px 16px; cursor: pointer; letter-spacing: 0.04em;
-    box-shadow: 0 4px 14px rgba(180, 83, 9, 0.35);
-    transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
+  .hud-num small { font-size: 14px; font-weight: 700; color: var(--ivory-soft); margin-left: 2px; }
+  .hud-num.gold { color: var(--brass-hi); }
+  .hud-best { font-size: 13px; font-weight: 600; color: var(--ivory-soft); line-height: 1.2; white-space: nowrap; }
+  .hud-best b { color: var(--brass-hi); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .hud-num.pop { animation: numPop 0.42s var(--ease-back); }
+  .hud-crystals.full .hud-num { color: #ffe9a8; }
+  @keyframes numPop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.32); color: #fff6d6; }
+    100% { transform: scale(1); }
+  }
+  .icon-btn {
+    pointer-events: auto;
+    width: 56px; height: 56px; border-radius: 16px;
     display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, rgba(64, 40, 25, 0.94), rgba(36, 21, 12, 0.94));
+    border: 1px solid var(--panel-line);
+    box-shadow: 0 1px 0 rgba(246, 220, 156, 0.18) inset, 0 8px 20px rgba(0, 0, 0, 0.42);
+    color: var(--brass-hi);
+    transition: transform 0.12s var(--ease-out), border-color 0.2s, background 0.2s;
   }
-  .hud-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.48);
-  }
-  .hud-btn:active { transform: translateY(1px); }
-  .hud-btn.active-sim {
-    background: linear-gradient(135deg, #10b981, #059669);
-    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45);
-  }
+  .icon-btn svg { width: 24px; height: 24px; }
+  .icon-btn:hover { border-color: var(--brass-hi); }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn .ico-off { display: none; }
+  .icon-btn.is-off .ico-on { display: none; }
+  .icon-btn.is-off .ico-off { display: block; }
+  .icon-btn.is-off { color: rgba(247, 238, 221, 0.5); }
 
-  /* Bottom Inventory Dock */
-  #toolbox-dock {
-    position: absolute; bottom: 14px; left: 50%;
+  #level-banner {
+    position: absolute; z-index: 9; left: 50%;
+    top: calc(74px + var(--safe-t));
     transform: translateX(-50%);
-    display: flex; gap: 10px; align-items: center;
-    background: rgba(18, 28, 46, 0.94);
-    border: 1px solid rgba(217, 169, 98, 0.38);
+    font-family: var(--serif); font-size: 17px; font-weight: 700; font-style: italic;
+    color: var(--ivory); white-space: nowrap; max-width: calc(100vw - 24px);
+    overflow: hidden; text-overflow: ellipsis;
+    padding: 4px 16px; pointer-events: none;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    transition: opacity 0.4s var(--ease-out);
+  }
+  #level-banner .lb-num { font-style: normal; color: var(--brass-hi); margin-right: 6px; }
+
+  /* ── Bottom bar: tools + fire ─────────────────────── */
+  #bottom-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: flex; justify-content: center; align-items: flex-end; gap: 12px;
+    padding: 0 calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));
+    pointer-events: none;
+    transition: opacity 0.4s var(--ease-out), transform 0.5s var(--ease-out);
+  }
+  #toolbox-dock {
+    display: flex; gap: 8px; align-items: center;
+    padding: 8px;
     border-radius: 20px;
-    padding: 8px 14px;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
-    z-index: 10; pointer-events: auto;
-    max-width: 96vw; overflow-x: auto;
+    background: linear-gradient(180deg, rgba(64, 40, 25, 0.95), rgba(32, 19, 11, 0.96));
+    border: 1px solid var(--panel-line);
+    box-shadow: 0 1px 0 rgba(246, 220, 156, 0.18) inset, 0 12px 30px rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+    max-width: calc(100vw - 24px); overflow-x: auto;
   }
   .tool-item {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    width: 62px; height: 60px; flex-shrink: 0;
-    background: rgba(30, 44, 68, 0.85);
-    border: 1px solid rgba(217, 169, 98, 0.28);
-    border-radius: 12px; cursor: grab;
-    transition: all 0.15s ease; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    width: 64px; height: 64px; flex-shrink: 0;
+    background: radial-gradient(circle at 50% 30%, rgba(90, 58, 36, 0.9), rgba(44, 26, 15, 0.95));
+    border: 1px solid rgba(214, 173, 98, 0.32);
+    border-radius: 14px; cursor: grab; position: relative; color: var(--ivory);
+    transition: transform 0.15s var(--ease-out), border-color 0.15s, background 0.15s, opacity 0.25s;
+    touch-action: none;
   }
-  .tool-item:hover {
-    background: rgba(44, 64, 96, 0.9);
-    border-color: rgba(251, 191, 36, 0.65);
-    transform: translateY(-2px);
+  .tool-item:hover { border-color: rgba(246, 220, 156, 0.8); transform: translateY(-2px); }
+  .tool-item:active { transform: translateY(1px) scale(0.96); }
+  .tool-item.empty { opacity: 0.35; cursor: not-allowed; }
+  .tool-item.empty:hover { transform: none; border-color: rgba(214, 173, 98, 0.32); }
+  .tool-item.absent { display: none; }
+  .tool-item.armed {
+    border-color: var(--brass-hi);
+    background: radial-gradient(circle at 50% 30%, rgba(150, 108, 52, 0.95), rgba(70, 44, 22, 0.95));
+    transform: translateY(-3px);
+    box-shadow: 0 0 0 2px rgba(246, 220, 156, 0.35), 0 8px 18px rgba(0, 0, 0, 0.45);
   }
-  .tool-item.empty {
-    opacity: 0.35; cursor: not-allowed; pointer-events: none;
+  .tool-item.deny { animation: toolDeny 0.32s ease; }
+  @keyframes toolDeny {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
   }
-  .tool-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
-  .tool-name { font-size: 9px; font-weight: 700; color: #cbd5e1; text-transform: uppercase; }
+  .tool-icon { width: 30px; height: 30px; display: block; }
+  .tool-name { font-size: 13px; font-weight: 700; color: var(--ivory-soft); line-height: 1; }
   .tool-count {
-    position: absolute; top: -4px; right: -4px;
-    background: #d97706; color: #fff; font-size: 10px; font-weight: 800;
-    width: 18px; height: 18px; border-radius: 50%;
+    position: absolute; top: -6px; right: -6px;
+    min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px;
+    background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+    color: #2a1608; font-size: 13px; font-weight: 800;
     display: flex; align-items: center; justify-content: center;
-    border: 1.5px solid #0f172a;
+    border: 2px solid #22140c; font-variant-numeric: tabular-nums;
+  }
+  .tool-count.pop { animation: numPop 0.36s var(--ease-back); }
+
+  .fire-btn {
+    pointer-events: auto;
+    min-width: 150px; min-height: 64px; padding: 0 22px;
+    border-radius: 20px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 18px; font-weight: 800; color: #2a1608;
+    background: linear-gradient(180deg, #fbe3a6 0%, #e2b866 48%, #b9873e 100%);
+    border: 1px solid rgba(255, 244, 214, 0.75);
+    box-shadow: 0 5px 0 #6e4a1f, 0 14px 26px rgba(0, 0, 0, 0.45);
+    transition: transform 0.1s var(--ease-out), box-shadow 0.1s, background 0.2s;
+    flex-shrink: 0;
+  }
+  .fire-btn:hover { filter: brightness(1.06); }
+  .fire-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #6e4a1f, 0 6px 14px rgba(0, 0, 0, 0.4); }
+  .fire-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #fff 0%, #ff8a7a 40%, #b3261e 100%);
+    box-shadow: 0 0 0 3px rgba(42, 22, 8, 0.25);
+  }
+  .fire-btn.active-sim {
+    color: var(--ivory);
+    background: linear-gradient(180deg, #5a3a24 0%, #3a2416 100%);
+    border-color: var(--panel-line);
+    box-shadow: 0 5px 0 #160c06, 0 14px 26px rgba(0, 0, 0, 0.45);
+  }
+  .fire-btn.active-sim .fire-dot {
+    background: radial-gradient(circle at 50% 50%, #fff 0%, #fff3c4 35%, #ffb347 70%, rgba(255, 179, 71, 0) 100%);
+    box-shadow: 0 0 14px 4px rgba(255, 214, 120, 0.7);
+    animation: dotPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes dotPulse { 50% { transform: scale(1.25); } }
+  .fire-btn.nudge { animation: fireNudge 1.4s ease-in-out infinite; }
+  @keyframes fireNudge {
+    0%, 100% { box-shadow: 0 5px 0 #6e4a1f, 0 14px 26px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(246, 220, 156, 0.6); }
+    50% { box-shadow: 0 5px 0 #6e4a1f, 0 14px 26px rgba(0, 0, 0, 0.45), 0 0 0 10px rgba(246, 220, 156, 0); }
   }
 
-  /* Rotate & Delete floating actions */
+  /* ── Floating actions for the selected piece ─────── */
   #component-actions {
     position: absolute; display: none; z-index: 20; pointer-events: auto;
-    gap: 8px; transform: translate(-50%, -50%);
+    gap: 10px; transform: translate(-50%, -100%);
+    animation: actionsIn 0.22s var(--ease-back);
   }
+  @keyframes actionsIn { from { opacity: 0; transform: translate(-50%, -80%) scale(0.85); } }
+  #component-actions.below { transform: translate(-50%, 0); animation: none; }
   .action-btn {
-    width: 44px; height: 44px; border-radius: 50%;
-    background: rgba(18, 28, 46, 0.94);
-    border: 1px solid rgba(251, 191, 36, 0.55);
-    color: #fbbf24; font-size: 18px; font-weight: 800;
+    width: 50px; height: 50px; border-radius: 50%;
+    background: linear-gradient(180deg, rgba(70, 44, 27, 0.97), rgba(36, 21, 12, 0.97));
+    border: 1px solid rgba(246, 220, 156, 0.6);
+    color: var(--brass-hi);
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-    transition: all 0.12s ease;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+    transition: transform 0.12s var(--ease-out), background 0.15s;
   }
-  .action-btn:hover {
-    background: #d97706; color: #fff; transform: scale(1.08);
-  }
-  .action-btn.del:hover {
-    background: #ef4444; border-color: #ef4444; color: #fff;
-  }
+  .action-btn svg { width: 22px; height: 22px; }
+  .action-btn:hover { background: linear-gradient(180deg, #8a6430, #5a3d1c); color: #fff; }
+  .action-btn:active { transform: scale(0.88); }
+  .action-btn.del:hover { background: linear-gradient(180deg, #a8402f, #6e2418); }
 
-  /* Overlay Screen Modal */
+  /* ── World hint ───────────────────────────────────── */
+  #world-hint {
+    position: absolute; z-index: 15; left: 0; top: 0;
+    transform: translate(-50%, -100%);
+    padding: 9px 16px; border-radius: 14px;
+    background: rgba(247, 238, 221, 0.95); color: #2a1608;
+    font-size: 15px; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    pointer-events: none; opacity: 0;
+    transition: opacity 0.35s var(--ease-out);
+  }
+  #world-hint::after {
+    content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -8px;
+    border: 8px solid transparent; border-bottom: 0; border-top-color: rgba(247, 238, 221, 0.95);
+  }
+  #world-hint.show { opacity: 1; animation: hintBob 1.6s ease-in-out infinite; }
+  #world-hint kbd {
+    font-family: var(--sans); font-weight: 800; font-size: 13px;
+    padding: 1px 7px; border-radius: 6px; margin: 0 1px;
+    background: #2a1608; color: var(--brass-hi);
+  }
+  @keyframes hintBob { 50% { margin-top: -5px; } }
+
+  #toast {
+    position: absolute; z-index: 16; left: 50%; bottom: calc(110px + var(--safe-b));
+    transform: translate(-50%, 12px); opacity: 0;
+    max-width: calc(100vw - 32px);
+    padding: 9px 18px; border-radius: 14px;
+    background: rgba(28, 16, 9, 0.92); border: 1px solid var(--panel-line);
+    color: var(--ivory); font-size: 15px; font-weight: 600; text-align: center;
+    pointer-events: none;
+    transition: opacity 0.3s var(--ease-out), transform 0.4s var(--ease-out);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ── Overlays ─────────────────────────────────────── */
   .modal-overlay {
     position: absolute; inset: 0; z-index: 50;
-    background: rgba(10, 16, 28, 0.78);
-    display: none; align-items: center; justify-content: center; padding: 12px;
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+    background: radial-gradient(circle at 50% 45%, rgba(20, 10, 6, 0.42), rgba(10, 5, 3, 0.78));
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.3s var(--ease-out), visibility 0s linear 0.3s;
     overflow-y: auto;
   }
-  .modal-overlay.active { display: flex; }
-  .modal-card {
-    background: linear-gradient(155deg, rgba(26, 39, 62, 0.97), rgba(15, 23, 42, 0.98));
-    border: 1px solid rgba(217, 169, 98, 0.45);
-    border-radius: 24px; padding: 28px 32px; text-align: center;
-    max-width: 440px; width: 94%; max-height: calc(100vh - 14px); overflow-y: auto;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  .modal-overlay.active {
+    opacity: 1; visibility: visible; pointer-events: auto;
+    transition: opacity 0.3s var(--ease-out), visibility 0s;
   }
-  .modal-icon { font-size: 34px; margin-bottom: 6px; line-height: 1.1; }
-  .modal-title {
-    font-size: 26px; font-weight: 900; letter-spacing: -0.02em;
-    color: #f8fafc; margin-bottom: 8px;
+  .sheet {
+    position: relative; text-align: center;
+    width: min(420px, 100%); max-height: 100%; overflow-y: auto;
+    padding: 26px 26px 22px; border-radius: 26px;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(246, 220, 156, 0.16), rgba(246, 220, 156, 0) 60%),
+      linear-gradient(180deg, #4a2e1c 0%, #2c1a0f 100%);
+    border: 1px solid rgba(246, 220, 156, 0.55);
+    box-shadow: 0 2px 0 rgba(246, 220, 156, 0.2) inset, 0 30px 70px rgba(0, 0, 0, 0.6);
+    transform: translateY(18px) scale(0.96);
+    transition: transform 0.45s var(--ease-back);
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px;
   }
-  .modal-subtitle {
-    font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 18px;
+  .modal-overlay.active .sheet { transform: none; }
+  .sheet-title {
+    font-family: var(--serif); font-size: 32px; font-weight: 700; line-height: 1.1;
+    color: var(--ivory); letter-spacing: -0.01em;
   }
-  .modal-tip {
-    margin-bottom: 16px; font-size: 12px; color: #fcd34d;
-    background: rgba(217, 119, 6, 0.14); padding: 9px 14px;
-    border-radius: 12px; border: 1px solid rgba(217, 169, 98, 0.35);
+  .sheet-sub { font-size: 15px; color: var(--ivory-soft); line-height: 1.45; }
+  .result-row { display: flex; gap: 10px; margin: 4px 0; }
+  .result {
+    flex: 1; padding: 10px 8px; border-radius: 16px;
+    background: rgba(18, 10, 5, 0.45); border: 1px solid rgba(214, 173, 98, 0.25);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
   }
-  .primary-btn {
-    background: linear-gradient(135deg, #f59e0b, #d97706);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 9999px; color: #fff;
-    font-size: 15px; font-weight: 800; min-height: 46px; padding: 12px 34px;
-    cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase;
-    box-shadow: 0 6px 22px rgba(217, 119, 6, 0.42);
-    transition: all 0.15s ease; font-family: inherit;
-    display: inline-flex; align-items: center; justify-content: center;
+  .result-label { font-size: 13px; font-weight: 700; color: var(--ivory-soft); }
+  .result-val { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ivory); }
+  .result-val.gold { color: var(--brass-hi); }
+  .gain { font-size: 15px; font-weight: 700; color: var(--brass-hi); }
+  .newbest {
+    display: none; align-self: center;
+    padding: 6px 16px; border-radius: 999px;
+    background: linear-gradient(90deg, #ff8a7a, #ffe08a, #8affc1, #8ac8ff, #d59cff);
+    color: #2a1608; font-weight: 800; font-size: 15px;
   }
-  .primary-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 28px rgba(217, 119, 6, 0.6);
-  }
-  .primary-btn:active { transform: translateY(1px); }
+  .newbest.show { display: inline-block; animation: newBestIn 0.7s var(--ease-back) both, shine 2.4s linear 0.7s infinite; background-size: 200% 100%; }
+  @keyframes newBestIn { from { transform: scale(0.3) rotate(-8deg); opacity: 0; } }
+  @keyframes shine { to { background-position: 200% 0; } }
+  .stars { display: flex; justify-content: center; gap: 8px; margin-bottom: 2px; }
+  .star { width: 44px; height: 44px; color: rgba(246, 220, 156, 0.18); }
+  .star svg { width: 100%; height: 100%; display: block; }
+  .star.on { color: #ffd97a; animation: starIn 0.5s var(--ease-back) both; filter: drop-shadow(0 0 8px rgba(255, 210, 110, 0.65)); }
+  .star:nth-child(2).on { animation-delay: 0.14s; }
+  .star:nth-child(3).on { animation-delay: 0.28s; }
+  @keyframes starIn { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
 
-  /* Level Indicator Banner */
-  #level-banner {
-    font-size: 11px; font-weight: 800; letter-spacing: 0.1em;
-    color: #e2e8f0; text-transform: uppercase;
-    background: rgba(18, 28, 46, 0.88); padding: 5px 14px;
-    border-radius: 999px; border: 1px solid rgba(217, 169, 98, 0.3);
-    pointer-events: none; white-space: nowrap; max-width: calc(100vw - 16px);
-    overflow: hidden; text-overflow: ellipsis;
+  .btn-primary, .btn-play {
+    min-height: 60px; padding: 0 28px; border-radius: 20px;
+    font-size: 20px; font-weight: 800; color: #2a1608;
+    background: linear-gradient(180deg, #fbe3a6 0%, #e2b866 48%, #b9873e 100%);
+    border: 1px solid rgba(255, 244, 214, 0.8);
+    box-shadow: 0 5px 0 #6e4a1f, 0 14px 26px rgba(0, 0, 0, 0.4);
+    transition: transform 0.1s var(--ease-out), box-shadow 0.1s, filter 0.15s;
+  }
+  .btn-primary:hover, .btn-play:hover { filter: brightness(1.06); }
+  .btn-primary:active, .btn-play:active { transform: translateY(4px); box-shadow: 0 1px 0 #6e4a1f, 0 6px 12px rgba(0, 0, 0, 0.4); }
+  .btn-secondary {
+    min-height: 56px; padding: 0 20px; border-radius: 18px;
+    font-size: 17px; font-weight: 700; color: var(--ivory);
+    background: rgba(18, 10, 5, 0.4); border: 1px solid rgba(214, 173, 98, 0.45);
+    transition: transform 0.1s var(--ease-out), background 0.15s, border-color 0.15s;
+  }
+  .btn-secondary:hover { background: rgba(214, 173, 98, 0.16); border-color: var(--brass-hi); }
+  .btn-secondary:active { transform: scale(0.96); }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row > * { flex: 1; }
+
+  /* ── Title screen: the bench stays alive behind it ── */
+  .title-screen {
+    background: radial-gradient(ellipse at 50% 50%, rgba(10, 5, 3, 0) 30%, rgba(10, 5, 3, 0.55) 100%);
+    flex-direction: column; justify-content: space-between;
+    pointer-events: none;
+  }
+  .title-screen.active { pointer-events: none; }
+  .title-screen.active .title-top,
+  .title-screen.active .title-actions,
+  .title-screen.active .title-corner { pointer-events: auto; }
+  .title-top {
+    margin-top: 4vh; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transform: translateY(-20px); opacity: 0;
+    transition: transform 0.8s var(--ease-out), opacity 0.8s var(--ease-out);
+  }
+  .title-screen.active .title-top { transform: none; opacity: 1; }
+  .logo {
+    position: relative; display: flex; align-items: center; gap: 0.18em;
+    font-family: var(--serif); font-weight: 700; line-height: 0.95;
+    font-size: clamp(54px, 10vw, 112px); letter-spacing: -0.02em;
+    color: var(--ivory);
+    text-shadow: 0 2px 0 #8a6430, 0 4px 0 #5a3d1c, 0 12px 28px rgba(0, 0, 0, 0.7);
+  }
+  .logo-word { display: inline-block; }
+  .logo-word.italic { font-style: italic; color: var(--brass-hi); }
+  .logo-prism { width: 0.78em; height: 0.78em; display: inline-block; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+  .logo-prism .beam-in { animation: beamIn 3.2s ease-in-out infinite; }
+  .logo-prism .spec { animation: specGlow 3.2s ease-in-out infinite; }
+  @keyframes beamIn { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+  @keyframes specGlow { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+  .tagline {
+    font-size: 18px; font-weight: 600; color: var(--ivory);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    text-align: center; max-width: 34ch;
+  }
+  .title-actions {
+    margin-bottom: 4vh; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    transform: translateY(24px); opacity: 0;
+    transition: transform 0.8s var(--ease-out) 0.15s, opacity 0.8s var(--ease-out) 0.15s;
+  }
+  .title-screen.active .title-actions { transform: none; opacity: 1; }
+  .btn-play {
+    width: 260px; min-height: 76px; font-size: 30px; border-radius: 24px;
+    font-family: var(--serif); letter-spacing: 0.01em;
+    animation: playBreath 2.6s ease-in-out infinite;
+  }
+  @keyframes playBreath {
+    0%, 100% { box-shadow: 0 6px 0 #6e4a1f, 0 16px 30px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(246, 220, 156, 0.45); }
+    50% { box-shadow: 0 6px 0 #6e4a1f, 0 16px 30px rgba(0, 0, 0, 0.45), 0 0 0 14px rgba(246, 220, 156, 0); }
+  }
+  .btn-play:active { animation: none; }
+  .title-sub { display: flex; gap: 10px; }
+  .btn-ghost {
+    min-height: 56px; min-width: 120px; padding: 0 18px; border-radius: 18px;
+    font-size: 17px; font-weight: 700; color: var(--ivory);
+    background: rgba(26, 15, 8, 0.72); border: 1px solid rgba(214, 173, 98, 0.45);
+    transition: transform 0.1s var(--ease-out), background 0.15s, border-color 0.15s;
+  }
+  .btn-ghost:hover { background: rgba(70, 44, 22, 0.85); border-color: var(--brass-hi); }
+  .btn-ghost:active { transform: scale(0.95); }
+  .title-corner {
+    position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r));
   }
 
-  @media (max-width: 560px) {
-    #hud-stack { top: 8px; gap: 5px; }
-    #hud-dock { gap: 6px; padding: 6px 10px; border-radius: 16px; }
-    .hud-stat { min-width: 44px; }
-    .hud-label { font-size: 8px; letter-spacing: 0.05em; }
-    .hud-val { font-size: 13px; }
-    .hud-sep { height: 16px; }
-    .hud-btn { min-height: 44px; font-size: 11px; padding: 8px 12px; }
-    #level-banner { font-size: 10px; padding: 4px 12px; }
-    #toolbox-dock { bottom: 8px; gap: 4px; padding: 6px 8px; max-width: calc(100vw - 12px); box-sizing: border-box; }
-    .tool-item { width: 46px; height: 48px; }
-    .tool-icon { font-size: 17px; }
-    .tool-name { font-size: 8px; }
-    .tool-count { top: 2px; right: 2px; width: 16px; height: 16px; font-size: 9px; }
+  body.state-title #hud, body.state-title #level-banner { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+  body.state-title #bottom-bar { opacity: 0; transform: translateY(18px); }
+  body.state-title #bottom-bar * { pointer-events: none; }
+
+  /* ── Level select ─────────────────────────────────── */
+  .level-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 4px 0 6px;
   }
-  @media (max-height: 440px) {
-    .modal-overlay { padding: 6px; }
-    .modal-card { padding: 14px 16px; border-radius: 16px; }
-    .modal-icon { font-size: 22px; margin-bottom: 2px; }
-    .modal-title { font-size: 18px; margin-bottom: 4px; }
-    .modal-subtitle { font-size: 11px; line-height: 1.3; margin-bottom: 8px; }
-    .modal-tip { font-size: 10px; padding: 5px 10px; margin-bottom: 10px; }
-    .primary-btn { min-height: 44px; font-size: 13px; padding: 8px 24px; }
+  .level-btn {
+    position: relative; aspect-ratio: 1 / 1; min-height: 56px; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: radial-gradient(circle at 50% 30%, rgba(96, 62, 38, 0.95), rgba(44, 26, 15, 0.95));
+    border: 1px solid rgba(214, 173, 98, 0.4);
+    color: var(--ivory); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums;
+    transition: transform 0.1s var(--ease-out), border-color 0.15s;
   }
-  @media (max-height: 280px) {
-    .modal-card { padding: 10px 14px; max-height: calc(100vh - 12px); overflow-y: auto; }
-    .modal-icon, .modal-tip { display: none; }
-    .modal-subtitle { margin-bottom: 8px; }
-    .primary-btn { min-height: 44px; padding: 8px 24px; }
+  .level-btn:hover { border-color: var(--brass-hi); }
+  .level-btn:active { transform: scale(0.94); }
+  .level-btn .lv-stars { font-size: 13px; letter-spacing: 1px; color: rgba(246, 220, 156, 0.28); line-height: 1; }
+  .level-btn .lv-stars b { color: #ffd97a; font-weight: 400; }
+  .level-btn.current { border-color: var(--brass-hi); box-shadow: 0 0 0 2px rgba(246, 220, 156, 0.4); }
+  .level-btn.locked { opacity: 0.4; cursor: not-allowed; }
+  .level-btn.locked:active { transform: none; }
+  .level-btn .lock { width: 16px; height: 16px; color: var(--ivory-soft); }
+
+  /* ── Phone ────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    #hud { gap: 6px; padding-left: calc(8px + var(--safe-l)); padding-right: calc(8px + var(--safe-r)); }
+    .hud-left, .hud-right { gap: 6px; }
+    .hud-block { min-width: 60px; padding: 6px 10px 7px; border-radius: 14px; }
+    .hud-num { font-size: 21px; }
+    .hud-num small { font-size: 13px; }
+    .icon-btn { width: 56px; height: 56px; border-radius: 14px; }
+    #level-banner { font-size: 15px; top: calc(76px + var(--safe-t)); }
+    #bottom-bar { flex-direction: column-reverse; align-items: center; gap: 10px; }
+    .fire-btn { min-width: 210px; min-height: 60px; }
+    #toolbox-dock { gap: 6px; padding: 6px; border-radius: 18px; }
+    .tool-item { width: 58px; height: 60px; }
+    .tool-icon { width: 26px; height: 26px; }
+    .action-btn { width: 56px; height: 56px; }
+    .sheet { padding: 22px 18px 18px; }
+    .sheet-title { font-size: 28px; }
+    .btn-play { width: min(280px, 80vw); }
+    .tagline { font-size: 16px; }
   }
-  body.preview-mode #hud-stack,
-  body.preview-mode #toolbox-dock,
+  @media (max-width: 360px) {
+    .hud-block { min-width: 54px; padding: 5px 8px 6px; }
+    .hud-best { display: none; }
+  }
+  @media (pointer: coarse) {
+    .action-btn { width: 56px; height: 56px; }
+  }
+  @media (max-height: 520px) {
+    #level-banner { display: none; }
+    .title-top { margin-top: 0; gap: 4px; }
+    .logo { font-size: clamp(40px, 14vh, 76px); }
+    .tagline { font-size: 15px; }
+    .title-actions { margin-bottom: 0; gap: 8px; }
+    .btn-play { min-height: 60px; font-size: 24px; width: 220px; }
+    .sheet { padding: 14px 18px; gap: 6px; }
+    .sheet-title { font-size: 24px; }
+    .star { width: 32px; height: 32px; }
+    .result-val { font-size: 22px; }
+    .result { padding: 6px; }
+    .btn-primary { min-height: 56px; font-size: 18px; }
+    #toast { bottom: calc(84px + var(--safe-b)); }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .hud-block { min-height: 56px; padding: 5px 11px 6px; }
+    .hud-num { font-size: 20px; }
+    .hud-best { display: none; }
+    #bottom-bar {
+      top: calc(72px + var(--safe-t)); flex-direction: row;
+      justify-content: space-between; align-items: flex-end;
+    }
+    #toolbox-dock {
+      align-self: center; display: grid; grid-template-columns: repeat(2, 60px); gap: 6px; padding: 6px;
+      max-height: 100%; overflow-y: auto;
+    }
+    .tool-item { width: 60px; height: 58px; }
+    .tool-icon { width: 24px; height: 24px; }
+    .fire-btn { min-width: 128px; min-height: 64px; flex-direction: column; gap: 4px; padding: 8px 14px; font-size: 16px; }
+    .title-corner { top: calc(8px + var(--safe-t)); }
+    #toast { bottom: calc(16px + var(--safe-b)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-play, .fire-btn.nudge, .fire-btn.active-sim .fire-dot, #world-hint.show, .newbest.show, .logo-prism .beam-in, .logo-prism .spec { animation: none; }
+    .sheet, .title-top, .title-actions { transition: opacity 0.2s linear; }
+  }
+
+  body.preview-mode #hud,
+  body.preview-mode #bottom-bar,
   body.preview-mode #level-banner,
   body.preview-mode #component-actions,
+  body.preview-mode #world-hint,
+  body.preview-mode #toast,
   body.preview-mode .modal-overlay,
   body.preview-mode .modal-overlay.active {
     display: none;
   }
-  .tool-item.armed {
-    border-color: #fbbf24;
-    background: rgba(251, 191, 36, 0.22);
-    transform: translateY(-2px);
-  }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 </head>
-<body>
+<body class="state-title">
 <canvas id="gameCanvas"></canvas>
 
-<!-- Top HUD Stack -->
-<div id="hud-stack">
-  <div id="hud-dock">
-    <div class="hud-stat">
-      <div class="hud-label">LEVEL</div>
-      <div class="hud-val cyan" id="lvlEl">1 / 15</div>
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-left">
+    <button class="hud-block" id="hudLevelBtn" type="button" aria-label="Choose a level">
+      <span class="hud-label">Level</span>
+      <span class="hud-num" id="lvlEl">1<small>/15</small></span>
+    </button>
+    <div class="hud-block">
+      <span class="hud-label">Score</span>
+      <span class="hud-num gold" id="scoreEl">0</span>
+      <span class="hud-best">Best <b id="bestEl">0</b></span>
     </div>
-    <div class="hud-sep"></div>
-    <div class="hud-stat">
-      <div class="hud-label">SCORE</div>
-      <div class="hud-val gold" id="scoreEl">0</div>
+    <div class="hud-block hud-crystals" id="crystalBlock">
+      <span class="hud-label">Crystals</span>
+      <span class="hud-num" id="targetEl">0/1</span>
     </div>
-    <div class="hud-sep"></div>
-    <div class="hud-stat">
-      <div class="hud-label">TARGETS</div>
-      <div class="hud-val green" id="targetEl">0 / 1</div>
-    </div>
-    <div class="hud-sep"></div>
-    <button class="hud-btn" id="laserToggleBtn">⚡ FIRE LASER</button>
-    <button class="hud-btn" id="resetLevelBtn" style="background:rgba(255,255,255,0.1);box-shadow:none;border-color:rgba(217,169,98,0.35);">↺ RESET</button>
   </div>
-  <div id="level-banner">STAGE 1: FIRST REFLECTION</div>
+  <div class="hud-right">
+    <button class="icon-btn" id="resetLevelBtn" type="button" aria-label="Restart level">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    </button>
+    <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause">
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+    </button>
+  </div>
 </div>
+<div id="level-banner"><span class="lb-num">Level 1</span>First Reflection</div>
 
-<!-- Floating Action Ring for Selected Component -->
+<!-- Rotate and remove buttons for the selected piece -->
 <div id="component-actions">
-  <button class="action-btn" id="rotateLeftBtn" title="Rotate Counter-Clockwise">↺</button>
-  <button class="action-btn" id="rotateRightBtn" title="Rotate Clockwise">↻</button>
-  <button class="action-btn del" id="deleteBtn" title="Return to Inventory">✖</button>
+  <button class="action-btn" id="rotateLeftBtn" type="button" title="Turn left" aria-label="Turn left">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>
+  </button>
+  <button class="action-btn" id="rotateRightBtn" type="button" title="Turn right" aria-label="Turn right">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>
+  </button>
+  <button class="action-btn del" id="deleteBtn" type="button" title="Put back" aria-label="Put the piece back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
 </div>
 
-<!-- Bottom Inventory Toolbox Dock -->
-<div id="toolbox-dock">
-  <div class="tool-item" id="tool-mirror" data-type="mirror">
-    <span class="tool-icon">🪞</span>
-    <span class="tool-name">Mirror</span>
-    <span class="tool-count" id="count-mirror">3</span>
+<div id="world-hint" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Bottom: pieces and the laser switch -->
+<div id="bottom-bar">
+  <div id="toolbox-dock">
+    <button class="tool-item" id="tool-mirror" type="button" data-type="mirror" aria-label="Mirror">
+      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="13" y="3" width="6" height="26" rx="2" fill="#8a6430"/><rect x="14.6" y="5" width="2.8" height="22" rx="1" fill="#eef4ff"/><path d="M15 6l2 0-1 9z" fill="#fff" opacity=".9"/></svg>
+      <span class="tool-name">Mirror</span>
+      <span class="tool-count" id="count-mirror">3</span>
+    </button>
+    <button class="tool-item" id="tool-prism" type="button" data-type="prism" aria-label="Prism">
+      <svg class="tool-icon" viewBox="0 0 32 32"><path d="M16 4 29 27H3z" fill="rgba(220,236,255,.35)" stroke="#f3f7ff" stroke-width="2" stroke-linejoin="round"/><path d="M16 4 20 27H12z" fill="rgba(255,255,255,.35)"/><path d="M24 20l6-3M24.5 22l6 0M24 24l6 3" stroke-width="1.6" stroke-linecap="round" stroke="#ff6b5e"/></svg>
+      <span class="tool-name">Prism</span>
+      <span class="tool-count" id="count-prism">1</span>
+    </button>
+    <button class="tool-item" id="tool-filter-red" type="button" data-type="filter" data-color="red" aria-label="Red filter">
+      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#ff5a4e" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/></svg>
+      <span class="tool-name">Red</span>
+      <span class="tool-count" id="count-filter-red">0</span>
+    </button>
+    <button class="tool-item" id="tool-filter-green" type="button" data-type="filter" data-color="green" aria-label="Green filter">
+      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#6ee77a" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/></svg>
+      <span class="tool-name">Green</span>
+      <span class="tool-count" id="count-filter-green">0</span>
+    </button>
+    <button class="tool-item" id="tool-filter-blue" type="button" data-type="filter" data-color="blue" aria-label="Blue filter">
+      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#5ab4ff" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/></svg>
+      <span class="tool-name">Blue</span>
+      <span class="tool-count" id="count-filter-blue">0</span>
+    </button>
+    <button class="tool-item" id="tool-portal" type="button" data-type="portal" aria-label="Portal">
+      <svg class="tool-icon" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="#1b0f24" stroke="#d6ad62" stroke-width="3"/><path d="M16 9a7 7 0 0 1 7 7M16 23a7 7 0 0 1-7-7" stroke="#c9a8ff" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>
+      <span class="tool-name">Portal</span>
+      <span class="tool-count" id="count-portal">0</span>
+    </button>
   </div>
-  <div class="tool-item" id="tool-prism" data-type="prism">
-    <span class="tool-icon">💎</span>
-    <span class="tool-name">Prism</span>
-    <span class="tool-count" id="count-prism">1</span>
+  <button class="fire-btn" id="laserToggleBtn" type="button"><span class="fire-dot"></span><span id="laserLabel">Fire laser</span></button>
+</div>
+
+<!-- Title screen -->
+<div id="startModal" class="modal-overlay title-screen active">
+  <div class="title-top">
+    <h1 class="logo" aria-label="Prism Logic">
+      <span class="logo-word" aria-hidden="true">Prism</span>
+      <svg class="logo-prism" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="lgGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".5" stop-color="#d9e8ff" stop-opacity=".28"/><stop offset="1" stop-color="#b5c8ff" stop-opacity=".5"/></linearGradient>
+        </defs>
+        <path class="beam-in" d="M-40 62 L40 52" stroke="#fff8e6" stroke-width="5" stroke-linecap="round"/>
+        <g class="spec" stroke-width="4.5" stroke-linecap="round">
+          <path d="M62 50 L150 26" stroke="#ff5a4e"/>
+          <path d="M62 53 L150 48" stroke="#ffd15a"/>
+          <path d="M62 56 L150 70" stroke="#6ee77a"/>
+          <path d="M62 59 L150 92" stroke="#5ab4ff"/>
+        </g>
+        <path d="M50 8 L92 88 L8 88 Z" fill="url(#lgGlass)" stroke="#fff6dc" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M50 8 L62 88 L38 88 Z" fill="#fff" opacity=".22"/>
+      </svg>
+      <span class="logo-word italic" aria-hidden="true">Logic</span>
+    </h1>
+    <p class="tagline">Bend the light with mirrors and prisms until every crystal glows.</p>
   </div>
-  <div class="tool-item" id="tool-filter-red" data-type="filter" data-color="red">
-    <span class="tool-icon" style="color:#ef4444;">🔴</span>
-    <span class="tool-name">Red Flt</span>
-    <span class="tool-count" id="count-filter-red">0</span>
+  <div class="title-actions">
+    <button class="btn-play" id="startBtn" type="button">Play</button>
+    <div class="title-sub">
+      <button class="btn-ghost" id="levelsBtn" type="button">Levels</button>
+      <button class="btn-ghost" id="endlessStartBtn" type="button">Endless</button>
+    </div>
   </div>
-  <div class="tool-item" id="tool-filter-green" data-type="filter" data-color="green">
-    <span class="tool-icon" style="color:#22c55e;">🟢</span>
-    <span class="tool-name">Grn Flt</span>
-    <span class="tool-count" id="count-filter-green">0</span>
-  </div>
-  <div class="tool-item" id="tool-filter-blue" data-type="filter" data-color="blue">
-    <span class="tool-icon" style="color:#38bdf8;">🔵</span>
-    <span class="tool-name">Blu Flt</span>
-    <span class="tool-count" id="count-filter-blue">0</span>
-  </div>
-  <div class="tool-item" id="tool-portal" data-type="portal">
-    <span class="tool-icon">🌀</span>
-    <span class="tool-name">Portal</span>
-    <span class="tool-count" id="count-portal">0</span>
+  <div class="title-corner">
+    <button class="icon-btn" id="muteBtn" type="button" aria-label="Sound on or off">
+      <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
+    </button>
   </div>
 </div>
 
-<!-- Start Screen Modal -->
-<div id="startModal" class="modal-overlay active">
-  <div class="modal-card">
-    <div class="modal-icon">💎⚡</div>
-    <h1 class="modal-title">Prism Logic</h1>
-    <div class="modal-subtitle">
-      Route laser beams across the optical bench! Place mirrors, split light with prisms, and match crystal target colors.
-    </div>
-    <div class="modal-tip">
-      🖱️ Drag pieces onto the board &bull; ↺ Tap to Rotate &bull; ⚡ FIRE LASER
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
-      <button class="primary-btn" id="startBtn">CAMPAIGN (15)</button>
-      <button class="primary-btn" id="endlessStartBtn" style="background:linear-gradient(135deg,#0284c7,#0369a1);box-shadow:0 6px 22px rgba(2,132,199,0.4);">∞ ENDLESS OPTICS</button>
-    </div>
+<!-- Level select -->
+<div id="levelModal" class="modal-overlay">
+  <div class="sheet">
+    <h2 class="sheet-title">Levels</h2>
+    <div class="level-grid" id="levelGrid"></div>
+    <button class="btn-secondary" id="levelCloseBtn" type="button">Back</button>
   </div>
 </div>
 
-<!-- Level Complete Modal -->
+<!-- Level complete -->
 <div id="winModal" class="modal-overlay">
-  <div class="modal-card">
-    <div id="winStarsEl" style="font-size:28px;letter-spacing:6px;color:#fbbf24;margin-bottom:4px;">★★★</div>
-    <div class="modal-title" style="color:#4ade80;">LEVEL COMPLETE</div>
-    <div class="modal-subtitle" id="winSubtitle">
-      All crystal targets lit up cleanly!
+  <div class="sheet">
+    <div class="stars" id="winStarsEl">
+      <span class="star"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg></span>
+      <span class="star"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg></span>
+      <span class="star"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg></span>
     </div>
-    <div style="font-size:16px; font-weight:800; color:#facc15; margin-bottom:16px;" id="winScoreEl">
-      LEVEL SCORE: +1,500
+    <h2 class="sheet-title" id="winTitle">Level solved</h2>
+    <p class="sheet-sub" id="winSubtitle">Solved with 2 pieces. Par is 2.</p>
+    <div class="result-row">
+      <div class="result"><span class="result-label">Score</span><span class="result-val" id="winScoreEl">0</span></div>
+      <div class="result"><span class="result-label">Best</span><span class="result-val gold" id="winBestEl">0</span></div>
     </div>
-    <button class="primary-btn" id="nextLevelBtn">NEXT LEVEL</button>
+    <div class="gain" id="winGainEl">+1,700 this level</div>
+    <div class="newbest" id="winNewBest">New best!</div>
+    <button class="btn-primary" id="nextLevelBtn" type="button">Next level</button>
+    <button class="btn-secondary" id="winReplayBtn" type="button">Replay level</button>
   </div>
 </div>
 
-<!-- Victory / Game Complete Modal -->
+<!-- All levels solved -->
 <div id="victoryModal" class="modal-overlay">
-  <div class="modal-card">
-    <div class="modal-icon">🏆</div>
-    <div class="modal-title" style="color:#facc15;">MASTER OF OPTICS</div>
-    <div class="modal-subtitle">
-      You solved all 15 optical puzzles with precision! Continue into Endless Procedural Optics or replay the campaign.
+  <div class="sheet">
+    <h2 class="sheet-title">All 15 levels solved</h2>
+    <p class="sheet-sub" id="victorySub">Every crystal is glowing. Try Endless for new puzzles.</p>
+    <div class="result-row">
+      <div class="result"><span class="result-label">Score</span><span class="result-val" id="finalScoreEl">0</span></div>
+      <div class="result"><span class="result-label">Best</span><span class="result-val gold" id="finalBestEl">0</span></div>
     </div>
-    <div style="font-size:18px; font-weight:800; color:#38bdf8; margin-bottom:16px;" id="finalScoreEl">
-      TOTAL SCORE: 0
+    <div class="newbest" id="finalNewBest">New best!</div>
+    <button class="btn-primary" id="replayBtn" type="button">Play again</button>
+    <button class="btn-secondary" id="endlessVictoryBtn" type="button">Endless</button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pauseModal" class="modal-overlay">
+  <div class="sheet">
+    <h2 class="sheet-title">Paused</h2>
+    <button class="btn-primary" id="resumeBtn" type="button">Resume</button>
+    <div class="btn-row">
+      <button class="btn-secondary" id="pauseRestartBtn" type="button">Restart</button>
+      <button class="btn-secondary" id="pauseLevelsBtn" type="button">Levels</button>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
-      <button class="primary-btn" id="endlessVictoryBtn" style="background:linear-gradient(135deg,#0284c7,#0369a1);">∞ ENDLESS OPTICS</button>
-      <button class="primary-btn" id="replayBtn">PLAY AGAIN</button>
-    </div>
+    <button class="btn-secondary" id="soundBtn" type="button">Sound: On</button>
   </div>
 </div>
 
@@ -364,16 +708,58 @@
 
 let isGraphicsLost = false;
     let __nexoraDestroyed = false;
-// --- Safe Storage & High Score ---
-let highScore = 0;
-try {
-  highScore = Number(window.NexoraSDK?.storage?.get('laser_path_highscore', 0)) || 0;
-} catch(e) {}
+// ── Storage (NexoraSDK storage with an in-memory fallback) ─────────────
+const _lpMemStore = new Map();
+const store = {
+  get(key, fallback) {
+    if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.get === 'function') {
+      try { return NexoraSDK.storage.get(key, fallback); } catch (_) {}
+    }
+    return _lpMemStore.has(key) ? _lpMemStore.get(key) : fallback;
+  },
+  set(key, val) {
+    _lpMemStore.set(key, val);
+    if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.set === 'function') {
+      try { NexoraSDK.storage.set(key, val); } catch (_) {}
+    }
+  }
+};
 
-// --- Procedural Web Audio API ---
+let highScore = Number(store.get('laser_path_highscore', 0)) || 0;
+let userMuted = store.get('laser_path_sound_off', false) === true;
+let unlockedLevels = Math.max(1, Math.min(15, Number(store.get('laser_path_unlocked', 1)) || 1));
+let levelStars = (() => {
+  const raw = store.get('laser_path_stars', null);
+  const out = [];
+  for (let i = 0; i < 15; i++) out.push(Array.isArray(raw) ? Math.max(0, Math.min(3, Number(raw[i]) || 0)) : 0);
+  return out;
+})();
+let hintsDone = store.get('laser_path_hints_done', false) === true;
+
+// ── Small helpers ──────────────────────────────────────────────────────
+function $(id) { return document.getElementById(id); }
+function setClass(el, cls, on) {
+  if (!el || !el.classList) return;
+  if (on) el.classList.add(cls); else el.classList.remove(cls);
+}
+function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+const REDUCE_MOTION = (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || Boolean(window.NexoraSDK?.prefersReducedMotion);
+let inputMode = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'touch' : 'mouse';
+
+// Game flow: 'title' → 'playing' → 'solving' → 'won' (or 'victory')
+let gameState = 'title';
+let isPaused = false;
+let autoPaused = false;
+
+// ── Procedural Web Audio ───────────────────────────────────────────────
 let audioCtx = null;
 let audioDest = null;
-let isMuted = Boolean(window.NexoraSDK?.isMuted);
+let _lpMaster = null;
+let sdkMuted = Boolean(window.NexoraSDK?.isMuted);
+let isMuted = sdkMuted || userMuted;
 
 function getAudioContext() {
   if (!audioCtx) {
@@ -381,12 +767,15 @@ function getAudioContext() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
         audioCtx = new AudioContextClass();
+        _lpMaster = audioCtx.createGain();
+        _lpMaster.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime);
         audioDest = audioCtx.createDynamicsCompressor();
-        audioDest.threshold.setValueAtTime(-12, audioCtx.currentTime);
+        audioDest.threshold.setValueAtTime(-14, audioCtx.currentTime);
         audioDest.knee.setValueAtTime(8, audioCtx.currentTime);
         audioDest.ratio.setValueAtTime(4, audioCtx.currentTime);
-        audioDest.attack.setValueAtTime(0.005, audioCtx.currentTime);
-        audioDest.release.setValueAtTime(0.05, audioCtx.currentTime);
+        audioDest.attack.setValueAtTime(0.004, audioCtx.currentTime);
+        audioDest.release.setValueAtTime(0.12, audioCtx.currentTime);
+        _lpMaster.connect(audioDest);
         audioDest.connect(audioCtx.destination);
         if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
           NexoraSDK.registerAudioContext(audioCtx);
@@ -394,17 +783,53 @@ function getAudioContext() {
       }
     } catch(e) {}
   }
-  if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !(window.NexoraSDK && NexoraSDK.isMuted)) {
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isPaused) {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
+}
+
+function applyMute() {
+  isMuted = sdkMuted || userMuted;
+  if (audioCtx && _lpMaster && audioCtx.state !== 'closed') {
+    try { _lpMaster.gain.setTargetAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime, 0.03); } catch (_) {}
+  }
+  if (audioCtx && audioCtx.state !== 'closed') {
+    if (isMuted && audioCtx.state === 'running' && sdkMuted) audioCtx.suspend().catch(() => {});
+    else if (!isMuted && !isPaused && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  updateSoundUI();
+}
+
+// Portal mute (NEXORA_SDK_MUTE_TOGGLE / NexoraSDK.onMute)
+function setMute(muted) {
+  sdkMuted = !!muted;
+  if (window.NexoraSDK && NexoraSDK.audio && typeof NexoraSDK.audio.setMuted === 'function') {
+    try { NexoraSDK.audio.setMuted(sdkMuted); } catch (_) {}
+  }
+  applyMute();
+}
+
+// In-game sound switch, remembered between visits
+function toggleUserMute() {
+  userMuted = !userMuted;
+  store.set('laser_path_sound_off', userMuted);
+  getAudioContext();
+  applyMute();
+  if (!userMuted) playSound('ui');
+}
+
+function updateSoundUI() {
+  const b = $('soundBtn');
+  if (b) b.textContent = userMuted ? 'Sound: Off' : 'Sound: On';
+  setClass($('muteBtn'), 'is-off', userMuted);
 }
 
 let _lpNoiseBuf = null, _lpNoiseCtx = null;
 function getOpticsNoiseBuffer(ctx) {
   if (_lpNoiseBuf && _lpNoiseCtx === ctx) return _lpNoiseBuf;
   _lpNoiseCtx = ctx;
-  const len = Math.floor(ctx.sampleRate * 0.16);
+  const len = Math.floor(ctx.sampleRate * 0.5);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const ch = buf.getChannelData(0);
   for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
@@ -412,109 +837,123 @@ function getOpticsNoiseBuffer(ctx) {
   return buf;
 }
 
-function playSound(type) {
-  if (isMuted || (window.NexoraSDK && NexoraSDK.isMuted)) return;
+// One enveloped oscillator voice, optionally through a filter
+function voice(type, f0, f1, t0, dur, vol, filterType, filterHz, q) {
+  const ctx = audioCtx;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  let f = null;
+  osc.type = type;
+  osc.frequency.setValueAtTime(f0, t0);
+  if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur * 0.85);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.012, dur * 0.2));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  if (filterType) {
+    f = ctx.createBiquadFilter();
+    f.type = filterType;
+    f.frequency.setValueAtTime(filterHz || 2000, t0);
+    if (q) f.Q.setValueAtTime(q, t0);
+    osc.connect(f); f.connect(g);
+  } else {
+    osc.connect(g);
+  }
+  g.connect(_lpMaster || audioDest || ctx.destination);
+  osc.onended = () => {
+    try { osc.disconnect(); } catch (_) {}
+    try { if (f) f.disconnect(); } catch (_) {}
+    try { g.disconnect(); } catch (_) {}
+  };
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+  return { osc, g, f };
+}
+
+// A short band of noise (clicks, glass ticks, whooshes)
+function noiseBurst(t0, dur, vol, bpHz, q, sweepTo) {
+  const ctx = audioCtx;
+  const src = ctx.createBufferSource();
+  src.buffer = getOpticsNoiseBuffer(ctx);
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(bpHz, t0);
+  if (sweepTo) bp.frequency.exponentialRampToValueAtTime(sweepTo, t0 + dur);
+  bp.Q.setValueAtTime(q || 2, t0);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(bp); bp.connect(g); g.connect(_lpMaster || audioDest || ctx.destination);
+  src.onended = () => { try { src.disconnect(); bp.disconnect(); g.disconnect(); } catch (_) {} };
+  src.start(t0); src.stop(t0 + dur + 0.02);
+}
+
+// Bell-like glass tone with a few inharmonic partials
+function glassBell(freq, t0, dur, vol) {
+  voice('sine', freq, freq, t0, dur, vol);
+  voice('sine', freq * 2.76, freq * 2.76, t0, dur * 0.45, vol * 0.32);
+  voice('sine', freq * 5.4, freq * 5.4, t0, dur * 0.2, vol * 0.12);
+}
+
+const CRYSTAL_NOTES = [659.25, 783.99, 880.0, 987.77, 1174.66, 1318.51];
+
+function playSound(type, arg) {
+  if (isMuted || (window.NexoraSDK && NexoraSDK.isMuted) || IS_PREVIEW) return;
+  if (gameState === 'title' && type !== 'ui') return;
   const ctx = getAudioContext();
   if (!ctx || ctx.state === 'closed') return;
-  const dest = audioDest || ctx.destination;
-  const now = ctx.currentTime;
-  const bindDone = (node, gain) => {
-    node.onended = () => {
-      try { node.disconnect(); } catch (_) {}
-      try { gain.disconnect(); } catch (_) {}
-    };
-  };
+  const now = ctx.currentTime + 0.005;
 
   try {
-    if (type === 'snap') {
-      // Tactile brass mount detent + glass chime
-      const nBuf = getOpticsNoiseBuffer(ctx);
-      if (nBuf) {
-        const src = ctx.createBufferSource();
-        src.buffer = nBuf;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass'; bp.frequency.setValueAtTime(1600, now); bp.Q.setValueAtTime(3.0, now);
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.0001, now);
-        ng.gain.linearRampToValueAtTime(0.09, now + 0.003);
-        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-        src.connect(bp); bp.connect(ng); ng.connect(dest);
-        src.onended = () => { try { src.disconnect(); bp.disconnect(); ng.disconnect(); } catch(_){} };
-        src.start(now); src.stop(now + 0.05);
-      }
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(580, now);
-      osc.frequency.exponentialRampToValueAtTime(920, now + 0.06);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.09, now + 0.003);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
-      osc.connect(gain); gain.connect(dest);
-      bindDone(osc, gain);
-      osc.start(now); osc.stop(now + 0.085);
+    if (type === 'ui') {
+      voice('triangle', 880, 640, now, 0.07, 0.06);
+      noiseBurst(now, 0.03, 0.04, 2600, 3);
+    } else if (type === 'pick') {
+      // Lift a piece off the bench
+      voice('sine', 520, 820, now, 0.09, 0.07);
+      noiseBurst(now, 0.04, 0.05, 1900, 3);
+    } else if (type === 'snap') {
+      // Brass foot meets the bench, glass rings faintly
+      voice('triangle', 190, 110, now, 0.09, 0.12, 'lowpass', 900);
+      noiseBurst(now, 0.045, 0.07, 1200, 2.5);
+      glassBell(1568, now + 0.01, 0.32, 0.045);
     } else if (type === 'rotate') {
-      // Precision brass ratchet click
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(720, now);
-      osc.frequency.exponentialRampToValueAtTime(980, now + 0.035);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.07, now + 0.002);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-      osc.connect(gain); gain.connect(dest);
-      bindDone(osc, gain);
-      osc.start(now); osc.stop(now + 0.05);
-    } else if (type === 'laser') {
-      // Warm optical shutter hum
-      const osc = ctx.createOscillator();
-      const lp = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(196, now);
-      osc.frequency.exponentialRampToValueAtTime(294, now + 0.16);
-      lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.08, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-      osc.connect(lp); lp.connect(gain); gain.connect(dest);
-      osc.onended = () => { try { osc.disconnect(); lp.disconnect(); gain.disconnect(); } catch(_){} };
-      osc.start(now); osc.stop(now + 0.23);
+      // One detent of the brass turntable
+      noiseBurst(now, 0.022, 0.09, 3400, 7);
+      voice('triangle', 1500, 1150, now, 0.035, 0.035);
+    } else if (type === 'remove') {
+      voice('sine', 720, 280, now, 0.16, 0.07);
+      noiseBurst(now, 0.12, 0.04, 2400, 1.5, 700);
+    } else if (type === 'deny') {
+      voice('triangle', 240, 200, now, 0.09, 0.07, 'lowpass', 1200);
+      voice('triangle', 200, 170, now + 0.1, 0.11, 0.06, 'lowpass', 1200);
+    } else if (type === 'laserOn') {
+      // Shutter opens, the beam hums up
+      noiseBurst(now, 0.05, 0.07, 2200, 4);
+      voice('sawtooth', 110, 220, now, 0.42, 0.05, 'lowpass', 1400, 4);
+      voice('sine', 880, 1760, now + 0.03, 0.34, 0.03);
+      voice('sine', 1320, 2640, now + 0.08, 0.3, 0.018);
+    } else if (type === 'laserOff') {
+      voice('sine', 740, 220, now, 0.2, 0.05);
+      noiseBurst(now, 0.04, 0.05, 1800, 4);
     } else if (type === 'crystal') {
-      // Harmonic chime
-      [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const t0 = now + idx * 0.04;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, t0);
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(0.1, t0 + 0.003);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
-        osc.connect(gain);
-        gain.connect(dest);
-        bindDone(osc, gain);
-        osc.start(t0);
-        osc.stop(t0 + 0.455);
-      });
+      const n = CRYSTAL_NOTES[Math.max(0, Math.min(CRYSTAL_NOTES.length - 1, arg || 0))];
+      glassBell(n, now, 1.1, 0.11);
+      glassBell(n * 1.5, now + 0.06, 0.8, 0.05);
+      noiseBurst(now, 0.25, 0.025, 7000, 1.2, 11000);
+    } else if (type === 'portal') {
+      voice('sine', 320, 960, now, 0.16, 0.05);
+      voice('sine', 960, 320, now + 0.08, 0.16, 0.04);
     } else if (type === 'win') {
-      // Grand chord
-      [261.63, 329.63, 392.00, 523.25, 659.25].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const t0 = now + idx * 0.06;
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, t0);
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(0.14, t0 + 0.003);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.8);
-        osc.connect(gain);
-        gain.connect(dest);
-        bindDone(osc, gain);
-        osc.start(t0);
-        osc.stop(t0 + 0.805);
+      // Rising chord, then a shimmer as the light runs down the path
+      const chord = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+      chord.forEach((f, i) => {
+        voice('triangle', f, f, now + i * 0.07, 1.3, 0.085);
+        voice('sine', f * 2, f * 2, now + i * 0.07, 0.7, 0.025);
       });
+      noiseBurst(now + 0.25, 0.9, 0.03, 6000, 0.8, 12000);
+      voice('sine', 130.81, 130.81, now, 1.2, 0.09, 'lowpass', 600);
+    } else if (type === 'newbest') {
+      [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => glassBell(f, now + i * 0.09, 0.9, 0.07));
     }
   } catch(e) {}
 }
@@ -561,53 +1000,29 @@ function destroyLaserPath() {
 
 if (window.NexoraSDK) {
   NexoraSDK.init?.();
-  isMuted = Boolean(NexoraSDK.isMuted);
-  const _onLpMute = (m) => {
-    isMuted = !!m;
-    if (audioCtx) {
-      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
-      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    }
-  };
+  sdkMuted = Boolean(NexoraSDK.isMuted);
+  isMuted = sdkMuted || userMuted;
+  const _onLpMute = (m) => { setMute(m); };
   NexoraSDK.onMuteChange?.(_onLpMute);
   NexoraSDK.onMute?.(_onLpMute);
-  NexoraSDK.onPause?.(() => {
-    isLaserActive = false;
-    syncLaserToggleUI?.();
-    window.NexoraSDK?.gameplayStop?.();
-  });
-  NexoraSDK.onResume?.(() => {
-    lastTime = null;
-    window.NexoraSDK?.gameplayStart?.();
-  });
+  NexoraSDK.onPause?.(() => { externalPause(); });
+  NexoraSDK.onResume?.(() => { externalResume(); });
   NexoraSDK.onRestart?.(() => {
     resetChallengeSeedIfPresent();
-    document.getElementById('startModal')?.classList.remove('active');
-    document.getElementById('winModal')?.classList.remove('active');
-    document.getElementById('victoryModal')?.classList.remove('active');
-    score = 0;
-    loadLevel(0, false);
-    window.NexoraSDK?.gameplayStart?.();
+    startRun(0, false);
   });
-  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); score = 0; loadLevel(0); window.NexoraSDK?.gameplayStart?.(); });
+  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); startRun(0, false); });
   NexoraSDK.onDestroy?.(destroyLaserPath);
 }
 window.addEventListener('message', (e) => {
-  if (e.source !== undefined && e.source !== window.parent) return; // only the portal may control this game
+  if (!e || (e.source !== undefined && e.source !== window.parent)) return; // only the portal may control this game
   if (!e.data || typeof e.data !== 'object') return;
   if (e.data.type === 'NEXORA_SDK_MUTE_TOGGLE') {
-    isMuted = !!(e.data?.payload?.isMuted ?? e.data?.isMuted ?? e.data?.muted);
-    if (audioCtx) {
-      if (isMuted && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
-      else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    }
+    setMute(!!(e.data?.payload?.isMuted ?? e.data?.isMuted ?? e.data?.muted));
   } else if (e.data.type === 'NEXORA_PAUSE_GAME') {
-    isLaserActive = false;
-    syncLaserToggleUI?.();
-    window.NexoraSDK?.gameplayStop?.();
+    externalPause();
   } else if (e.data.type === 'NEXORA_RESUME_GAME') {
-    lastTime = null;
-    window.NexoraSDK?.gameplayStart?.();
+    externalResume();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME') {
     destroyLaserPath();
   }
@@ -622,17 +1037,84 @@ let isDestroyed = false;
 let rafId = null;
 let lastShakeX = 0, lastShakeY = 0;
 
+// Free space around the HUD and the bottom bar, measured from the real layout
+let layoutPad = { top: 112, bottom: 104, left: 8, right: 8 };
+let viewportCache = null;
+const BENCH_FRAME = 16; // walnut and brass frame around the glass plate, in screen px
+
+function isShortLandscape() {
+  const W = window.innerWidth || cw || 800, H = window.innerHeight || ch || 600;
+  return H <= 520 && W > H;
+}
+
+function refreshLayout() {
+  const W = window.innerWidth || cw || 800, H = window.innerHeight || ch || 600;
+  const short = isShortLandscape();
+  const narrow = W <= 600;
+  const pad = {
+    top: short ? 74 : (narrow ? 114 : 112),
+    bottom: short ? 10 : (narrow ? 172 : 104),
+    left: short ? 160 : 8,
+    right: short ? 150 : 8
+  };
+  const hud = $('hud'), banner = $('level-banner'), bar = $('bottom-bar');
+  const dock = $('toolbox-dock'), fire = $('laserToggleBtn');
+  const hudBottom = hud ? (Number(hud.offsetTop) || 0) + (Number(hud.offsetHeight) || 0) : 0;
+  if (hudBottom > 30 && hudBottom < H * 0.3) {
+    if (banner && banner.style) banner.style.top = `${Math.round(hudBottom + 2)}px`;
+    pad.top = hudBottom + (short ? 4 : 34);
+  }
+  if (short) {
+    const dr = dock && dock.getBoundingClientRect ? dock.getBoundingClientRect() : null;
+    const fr = fire && fire.getBoundingClientRect ? fire.getBoundingClientRect() : null;
+    if (dr && dr.right > 0 && dr.right < W * 0.4) pad.left = dr.right + 6;
+    if (fr && fr.left > W * 0.6 && fr.left < W) pad.right = W - fr.left + 6;
+  } else {
+    const barTop = bar ? Number(bar.offsetTop) : NaN;
+    if (Number.isFinite(barTop) && barTop > H * 0.5 && barTop < H) pad.bottom = H - barTop + 6;
+  }
+  layoutPad = pad;
+  viewportCache = null;
+}
+
+// The bench is 1000 x 600 units. On tall screens it is turned a quarter so it fills the phone.
 function getStageViewport() {
   const safeCw = Math.max(320, cw || window.innerWidth || 800);
   const safeCh = Math.max(240, ch || window.innerHeight || 600);
-  const topPad = safeCw < 540 ? 96 : 84;
-  const botPad = safeCw < 540 ? 86 : 84;
-  const availH = Math.max(140, safeCh - topPad - botPad);
-  const availW = Math.max(200, safeCw - 24);
-  const scale = Math.min(availW / VW, availH / VH);
-  const ox = (safeCw - VW * scale) / 2;
-  const oy = topPad + (availH - VH * scale) / 2;
-  return { scale, ox, oy };
+  if (viewportCache && viewportCache.cw === safeCw && viewportCache.ch === safeCh) return viewportCache;
+  const availW = Math.max(200, safeCw - layoutPad.left - layoutPad.right - BENCH_FRAME * 2);
+  const availH = Math.max(140, safeCh - layoutPad.top - layoutPad.bottom - BENCH_FRAME * 2);
+  const s0 = Math.min(availW / VW, availH / VH);
+  const s1 = Math.min(availW / VH, availH / VW);
+  const rot = s1 > s0 * 1.12;
+  const scale = rot ? s1 : s0;
+  const bw = (rot ? VH : VW) * scale;
+  const bh = (rot ? VW : VH) * scale;
+  const ox = layoutPad.left + BENCH_FRAME + (availW - bw) / 2;
+  const oy = layoutPad.top + BENCH_FRAME + (availH - bh) / 2;
+  viewportCache = { scale, ox, oy, rot, bw, bh, cw: safeCw, ch: safeCh };
+  return viewportCache;
+}
+
+function toScreen(vx, vy) {
+  const v = getStageViewport();
+  return v.rot
+    ? { x: v.ox + (VH - vy) * v.scale, y: v.oy + vx * v.scale }
+    : { x: v.ox + vx * v.scale, y: v.oy + vy * v.scale };
+}
+
+function toBench(sx, sy) {
+  const v = getStageViewport();
+  return v.rot
+    ? { x: (sy - v.oy) / v.scale, y: VH - (sx - v.ox) / v.scale }
+    : { x: (sx - v.ox) / v.scale, y: (sy - v.oy) / v.scale };
+}
+
+function applyBenchTransform(c) {
+  const v = getStageViewport();
+  c.translate(v.ox, v.oy);
+  c.scale(v.scale, v.scale);
+  if (v.rot) { c.translate(VH, 0); c.rotate(Math.PI / 2); }
 }
 
 let selectedComponent = null;
@@ -640,11 +1122,11 @@ let hoveredComponent = null;
 
 function resizeCanvas() {
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true, maxDpr: 2 });
     cw = m.width;
     ch = m.height;
   } else {
-    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
     cw = window.innerWidth;
     ch = window.innerHeight;
     const targetW = Math.max(1, Math.round(cw * dpr));
@@ -657,6 +1139,7 @@ function resizeCanvas() {
     }
     ctx.setTransform(targetW / cw, 0, 0, targetH / ch, 0, 0);
   }
+  refreshLayout();
   if (typeof selectedComponent !== 'undefined' && selectedComponent) showActionMenu(selectedComponent);
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
@@ -672,24 +1155,40 @@ resizeCanvas();
 
 // --- Game Feel Polish Systems ---
 let screenTrauma = 0;
+let hitStopTimer = 0;
+let flashAlpha = 0, flashColor = '255, 244, 214';
 let particles = [];
 let floatingTexts = [];
+const MAX_PARTICLES = 420;
 
 function triggerTrauma(amount) {
   screenTrauma = Math.min(1.0, screenTrauma + amount);
 }
 
-function addFloatText(x, y, text, color = '#38bdf8') {
+function hitStop(seconds) {
+  hitStopTimer = Math.max(hitStopTimer, seconds);
+}
+
+function flashScreen(alpha, rgb) {
+  if (REDUCE_MOTION) alpha *= 0.4;
+  flashAlpha = Math.max(flashAlpha, alpha);
+  if (rgb) flashColor = rgb;
+}
+
+function addFloatText(x, y, text, color = '#f6dc9c', size = 22) {
+  if (floatingTexts.length > 10) floatingTexts.shift();
   floatingTexts.push({
-    x, y, text, color,
+    x, y, text, color, size,
     life: 1.0,
-    vy: -40,
-    scale: 1.2
+    vy: -46,
+    scale: 0.4
   });
 }
 
-function spawnParticles(x, y, count, color = '#38bdf8', speed = 80) {
+// kind: 'spark' (round glow), 'shard' (spinning glass sliver), 'dust' (slow mote)
+function spawnParticles(x, y, count, color = '#f6dc9c', speed = 80, kind = 'spark') {
   for (let i = 0; i < count; i++) {
+    if (particles.length >= MAX_PARTICLES) particles.shift();
     const angle = cosmeticRand() * Math.PI * 2;
     const spd = (cosmeticRand() * 0.7 + 0.3) * speed;
     particles.push({
@@ -697,22 +1196,35 @@ function spawnParticles(x, y, count, color = '#38bdf8', speed = 80) {
       vx: Math.cos(angle) * spd,
       vy: Math.sin(angle) * spd,
       color,
-      size: cosmeticRand() * 3 + 1.5,
+      kind,
+      rot: cosmeticRand() * Math.PI * 2,
+      vr: (cosmeticRand() - 0.5) * 14,
+      size: kind === 'shard' ? cosmeticRand() * 5 + 4 : cosmeticRand() * 2.4 + 1.2,
       life: 1.0,
-      decay: cosmeticRand() * 1.5 + 1.0
+      decay: kind === 'shard' ? cosmeticRand() * 0.8 + 0.7 : cosmeticRand() * 1.5 + 1.2
     });
   }
 }
 
+// Slow dust motes that drift over the bench and catch the light
+const motes = [];
+for (let i = 0; i < 46; i++) {
+  motes.push({
+    x: cosmeticRand() * VW, y: cosmeticRand() * VH,
+    vx: (cosmeticRand() - 0.5) * 6, vy: (cosmeticRand() - 0.5) * 5,
+    r: cosmeticRand() * 1.4 + 0.5, ph: cosmeticRand() * Math.PI * 2
+  });
+}
+
 // --- Color Helpers ---
 const COLOR_MAP = {
-  white: { hex: '#ffffff', glow: 'rgba(255,255,255,0.7)', rgb: [255, 255, 255] },
-  red: { hex: '#ef4444', glow: 'rgba(239,68,68,0.7)', rgb: [239, 68, 68] },
-  green: { hex: '#22c55e', glow: 'rgba(34,197,94,0.7)', rgb: [34, 197, 94] },
-  blue: { hex: '#38bdf8', glow: 'rgba(56,189,248,0.7)', rgb: [56, 189, 248] },
-  yellow: { hex: '#facc15', glow: 'rgba(250,204,21,0.7)', rgb: [250, 204, 21] },
-  cyan: { hex: '#06b6d4', glow: 'rgba(6,182,212,0.7)', rgb: [6, 182, 212] },
-  magenta: { hex: '#ec4899', glow: 'rgba(236,72,153,0.7)', rgb: [236, 72, 153] }
+  white: { hex: '#fff7e6', glow: 'rgba(255,240,210,0.75)', rgb: [255, 247, 230], soft: 'rgba(255,240,210,' },
+  red: { hex: '#ff5a4e', glow: 'rgba(255,90,78,0.75)', rgb: [255, 90, 78], soft: 'rgba(255,90,78,' },
+  green: { hex: '#6ee77a', glow: 'rgba(110,231,122,0.75)', rgb: [110, 231, 122], soft: 'rgba(110,231,122,' },
+  blue: { hex: '#5ab4ff', glow: 'rgba(90,180,255,0.75)', rgb: [90, 180, 255], soft: 'rgba(90,180,255,' },
+  yellow: { hex: '#ffd15a', glow: 'rgba(255,209,90,0.75)', rgb: [255, 209, 90], soft: 'rgba(255,209,90,' },
+  cyan: { hex: '#5ae6ff', glow: 'rgba(90,230,255,0.75)', rgb: [90, 230, 255], soft: 'rgba(90,230,255,' },
+  magenta: { hex: '#ff6bd0', glow: 'rgba(255,107,208,0.75)', rgb: [255, 107, 208], soft: 'rgba(255,107,208,' }
 };
 
 // --- Game State & Level Progression ---
@@ -726,6 +1238,17 @@ let levelCompleteTriggered = false;
 let armedToolType = null;
 let armedToolColor = null;
 let hintPulseTime = 0;
+let levelStartScore = 0;      // score when this level began (restart puts it back)
+let displayScore = 0;         // HUD count-up value
+let beamReveal = 0;           // how far the beam has travelled since the laser was switched on
+let solveTimer = 0;           // time since every crystal lit up
+let crystalsChimed = 0;       // crystals lit this level (raises the chime pitch)
+let runBestCelebrated = false;
+let bestAtRunStart = 0;
+let lastLevelGain = 0;
+let lastLevelStars = 0;
+let hasRotatedOnce = false;
+let titleTime = 0;
 
 // Optical Components on Board
 let emitters = [];
@@ -748,7 +1271,7 @@ const LEVELS = [
   // 1
   {
     name: "First Reflection",
-    desc: "Position the mirror to deflect the ruby laser into the energy crystal.",
+    desc: "Turn a mirror so the red beam reaches the crystal.",
     emitters: [{ x: 0.2, y: 0.5, angle: 0, color: 'red' }],
     targets: [{ x: 0.6, y: 0.2, color: 'red', charge: 0, required: 1.0 }],
     walls: [{ x1: 0.45, y1: 0.4, x2: 0.45, y2: 0.8 }],
@@ -758,7 +1281,7 @@ const LEVELS = [
   // 2
   {
     name: "Corner Pocket",
-    desc: "Navigate around the obsidian thermal barrier using dual mirror specular angles.",
+    desc: "Bounce the beam around the walls and back to the left.",
     emitters: [{ x: 0.2, y: 0.75, angle: 0, color: 'blue' }],
     targets: [{ x: 0.2, y: 0.25, color: 'blue', charge: 0, required: 1.0 }],
     walls: [
@@ -770,8 +1293,8 @@ const LEVELS = [
   },
   // 3
   {
-    name: "Prismatic Dispersion",
-    desc: "A pure white laser enters the prism and refracts into distinct spectral frequencies.",
+    name: "Split the Light",
+    desc: "A prism splits white light into red, green and blue.",
     emitters: [{ x: 0.15, y: 0.5, angle: 0, color: 'white' }],
     targets: [
       { x: 0.8, y: 0.3, color: 'red', charge: 0, required: 1.0 },
@@ -784,8 +1307,8 @@ const LEVELS = [
   },
   // 4
   {
-    name: "Filter Isolation",
-    desc: "Disperse the white beam with the prism, then purify Red and Green rays cleanly with chromatic filters.",
+    name: "Color Filters",
+    desc: "A filter only lets its own color through.",
     emitters: [{ x: 0.14, y: 0.5, angle: 0, color: 'white' }],
     targets: [
       { x: 0.85, y: 0.30, color: 'red', charge: 0, required: 1.0 },
@@ -797,8 +1320,8 @@ const LEVELS = [
   },
   // 5
   {
-    name: "Quantum Warp",
-    desc: "Route the laser into Portal A to instantly transmit the beam across the chamber via Portal B.",
+    name: "Portals",
+    desc: "Light that enters one portal leaves from its twin.",
     emitters: [{ x: 0.15, y: 0.25, angle: 0, color: 'green' }],
     targets: [{ x: 0.85, y: 0.8, color: 'green', charge: 0, required: 1.0 }],
     walls: [
@@ -809,8 +1332,8 @@ const LEVELS = [
   },
   // 6
   {
-    name: "RGB Spectrum Triad",
-    desc: "Split white light into three component rays and route each to its isolated receptor chamber.",
+    name: "Three Colors",
+    desc: "Send red, green and blue each to its own crystal.",
     emitters: [{ x: 0.15, y: 0.5, angle: 0, color: 'white' }],
     targets: [
       { x: 0.85, y: 0.2, color: 'red', charge: 0, required: 1.0 },
@@ -826,8 +1349,8 @@ const LEVELS = [
   },
   // 7
   {
-    name: "Total Internal Reflection",
-    desc: "Precision reflection angles around a zig-zag barrier corridor.",
+    name: "Zig-Zag",
+    desc: "Weave the beam through the gaps between the walls.",
     emitters: [{ x: 0.1, y: 0.2, angle: Math.PI / 4, color: 'blue' }],
     targets: [{ x: 0.9, y: 0.8, color: 'blue', charge: 0, required: 1.0 }],
     walls: [
@@ -839,8 +1362,8 @@ const LEVELS = [
   },
   // 8
   {
-    name: "The Aperture Gate",
-    desc: "Teleport between isolated chambers with portals while using filters to purify the beam.",
+    name: "Through the Wall",
+    desc: "Get blue light to the far side of the wall.",
     emitters: [{ x: 0.15, y: 0.8, angle: -Math.PI / 4, color: 'white' }],
     targets: [{ x: 0.85, y: 0.2, color: 'blue', charge: 0, required: 1.0 }],
     walls: [
@@ -851,8 +1374,8 @@ const LEVELS = [
   },
   // 9
   {
-    name: "Dual Dispersion Cascade",
-    desc: "Two emitters must be combined or routed independently to illuminate every crystal.",
+    name: "Crossed Lasers",
+    desc: "Each crystal wants the other laser's color.",
     emitters: [
       { x: 0.1, y: 0.3, angle: 0, color: 'red' },
       { x: 0.1, y: 0.7, angle: 0, color: 'blue' }
@@ -869,8 +1392,8 @@ const LEVELS = [
   },
   // 10
   {
-    name: "Prism & Portals",
-    desc: "Disperse white light, then transmit one beam into a sealed vault via optical relay portal.",
+    name: "Prism and Portals",
+    desc: "One color has to reach the closed corner.",
     emitters: [{ x: 0.1, y: 0.5, angle: 0, color: 'white' }],
     targets: [
       { x: 0.55, y: 0.2, color: 'red', charge: 0, required: 1.0 },
@@ -885,8 +1408,8 @@ const LEVELS = [
   },
   // 11
   {
-    name: "Refraction Labyrinth",
-    desc: "Reflect and bend light around interlocking slate barriers.",
+    name: "The Box",
+    desc: "Find the way into the walled box.",
     emitters: [{ x: 0.1, y: 0.15, angle: 0, color: 'green' }],
     targets: [{ x: 0.5, y: 0.5, color: 'green', charge: 0, required: 1.0 }],
     walls: [
@@ -900,8 +1423,8 @@ const LEVELS = [
   },
   // 12
   {
-    name: "Chromatic Prism Array",
-    desc: "Multiple crystal targets requiring pure red, green, and blue beams across divided zones.",
+    name: "Color Zones",
+    desc: "Three crystals, three colors, one narrow gap.",
     emitters: [{ x: 0.1, y: 0.5, angle: 0, color: 'white' }],
     targets: [
       { x: 0.35, y: 0.15, color: 'red', charge: 0, required: 1.0 },
@@ -917,8 +1440,8 @@ const LEVELS = [
   },
   // 13
   {
-    name: "Sub-Atomic Deflection",
-    desc: "Tight optical precision is required to bounce beams between narrow energy slit walls.",
+    name: "Narrow Shelves",
+    desc: "Bounce the beam up between the shelves.",
     emitters: [{ x: 0.08, y: 0.85, angle: -Math.PI / 3, color: 'red' }],
     targets: [{ x: 0.92, y: 0.15, color: 'red', charge: 0, required: 1.0 }],
     walls: [
@@ -931,8 +1454,8 @@ const LEVELS = [
   },
   // 14
   {
-    name: "The Prism Core",
-    desc: "Route white light through sequential prisms and filter gates.",
+    name: "Through the Gap",
+    desc: "Split the light, then thread it through the gap.",
     emitters: [{ x: 0.1, y: 0.5, angle: 0, color: 'white' }],
     targets: [
       { x: 0.85, y: 0.25, color: 'red', charge: 0, required: 1.0 },
@@ -948,8 +1471,8 @@ const LEVELS = [
   },
   // 15
   {
-    name: "Grand Master Optics",
-    desc: "The ultimate optical synchronization! Prisms, filters, portals, and mirrors across 4 resonant crystals.",
+    name: "Everything at Once",
+    desc: "Two lasers, four crystals, every piece you have.",
     emitters: [
       { x: 0.08, y: 0.3, angle: 0, color: 'white' },
       { x: 0.08, y: 0.7, angle: 0, color: 'blue' }
@@ -1006,7 +1529,8 @@ function generateEndlessOpticsLevel(round) {
 
   const parVal = usePrism ? 3 : targetsSpec.length + 1;
   return {
-    name: `Endless Sector ${round}`,
+    name: `Puzzle ${round}`,
+    desc: 'A new puzzle every round.',
     par: parVal,
     emitters: emittersSpec,
     targets: targetsSpec,
@@ -1037,9 +1561,14 @@ function loadLevel(idx, endless = isEndlessMode) {
   const totalInv = Object.values(lvl.inventory).reduce((a, b) => a + (b || 0), 0);
   currentLevelPar = lvl.par || Math.max(1, Math.min(totalInv, lvl.targets.length + (lvl.walls.length > 0 ? 1 : 0)));
   levelCompleteTriggered = false;
+  levelStartScore = score;
+  beamReveal = 0;
+  solveTimer = 0;
+  crystalsChimed = 0;
+  hasRotatedOnce = false;
 
   // Clone emitters & scale coordinates in aspect-locked virtual bench [VW x VH]
-  isLaserActive = Boolean(IS_PREVIEW);
+  isLaserActive = false;
   syncLaserToggleUI();
   emitters = lvl.emitters.map(e => ({
     x: e.x * VW, y: e.y * VH,
@@ -1055,8 +1584,10 @@ function loadLevel(idx, endless = isEndlessMode) {
     charge: 0,
     required: t.required,
     glowAnim: 0,
+    bloom: 0,
     hitThisFrame: false,
-    hasChimed: false
+    hasChimed: false,
+    awarded: false
   }));
 
   // Walls
@@ -1069,24 +1600,62 @@ function loadLevel(idx, endless = isEndlessMode) {
   components = [];
   selectedComponent = null;
   hoveredComponent = null;
+  draggedComponent = null;
+  draggedToolType = null;
+  isRotating = false;
   armedToolType = null;
   armedToolColor = null;
   document.querySelectorAll('.tool-item.armed').forEach(el => el.classList.remove('armed'));
   hideActionMenu();
 
-  // Reset inventory
+  // Reset inventory; pieces this level never uses are hidden
+  levelInventory = { ...lvl.inventory };
   inventory = { ...lvl.inventory };
   updateInventoryUI();
 
   // Update HUD
-  document.getElementById('lvlEl').innerText = isEndlessMode ? `∞ ${endlessRound}` : `${currentLevelIdx + 1} / ${LEVELS.length}`;
-  document.getElementById('scoreEl').innerText = score;
-  document.getElementById('targetEl').innerText = `0 / ${targets.length}`;
-  document.getElementById('level-banner').innerText = isEndlessMode
-    ? `ENDLESS OPTICS #${endlessRound} (PAR ${currentLevelPar})`
-    : `STAGE ${currentLevelIdx + 1}: ${lvl.name.toUpperCase()} • PAR ${currentLevelPar}`;
+  const lvlEl = $('lvlEl');
+  if (lvlEl) lvlEl.innerHTML = isEndlessMode ? `${endlessRound}` : `${currentLevelIdx + 1}<small>/${LEVELS.length}</small>`;
+  const lvlLabel = document.querySelector('#hudLevelBtn .hud-label');
+  if (lvlLabel) lvlLabel.textContent = isEndlessMode ? 'Endless' : 'Level';
+  displayScore = score;
+  const scoreEl = $('scoreEl');
+  if (scoreEl) scoreEl.textContent = fmt(score);
+  const bestEl = $('bestEl');
+  if (bestEl) bestEl.textContent = fmt(highScore);
+  lastCrystalCount = -1;
+  updateCrystalHUD(0);
+  const banner = $('level-banner');
+  if (banner) {
+    banner.innerHTML = isEndlessMode
+      ? `<span class="lb-num">Endless ${endlessRound}</span>${lvl.name}`
+      : `<span class="lb-num">Level ${currentLevelIdx + 1}</span>${lvl.name}`;
+  }
+  currentLevelDesc = lvl.desc || '';
+  refreshLayout();
+}
 
-  addFloatText(VW * 0.5, VH * 0.45, isEndlessMode ? `ENDLESS #${endlessRound}` : `STAGE ${currentLevelIdx + 1}`, '#fde68a');
+let levelInventory = {};
+let currentLevelDesc = '';
+let lastCrystalCount = -1;
+
+function updateCrystalHUD(lit) {
+  if (lit === lastCrystalCount) return;
+  const el = $('targetEl');
+  if (el) {
+    el.textContent = `${lit}/${targets.length}`;
+    if (lastCrystalCount >= 0 && lit > lastCrystalCount) popEl(el);
+  }
+  setClass($('crystalBlock'), 'full', targets.length > 0 && lit >= targets.length);
+  lastCrystalCount = lit;
+}
+
+// Restart a CSS pop animation on a HUD number
+function popEl(el) {
+  if (!el || !el.classList || REDUCE_MOTION) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
 }
 
 function updateInventoryUI() {
@@ -1095,12 +1664,11 @@ function updateInventoryUI() {
     const parent = document.getElementById(`tool-${key}`);
     if (el && parent) {
       const count = inventory[key] || 0;
-      el.innerText = count;
-      if (count <= 0) {
-        parent.classList.add('empty');
-      } else {
-        parent.classList.remove('empty');
-      }
+      const prev = el.textContent;
+      el.textContent = count;
+      if (prev !== '' && String(prev) !== String(count)) popEl(el);
+      setClass(parent, 'empty', count <= 0);
+      setClass(parent, 'absent', (levelInventory[key] || 0) <= 0 && count <= 0);
     }
   }
 }
@@ -1163,16 +1731,20 @@ function traceOptics(dt) {
       dx, dy,
       color: em.color,
       intensity: 1.0,
-      depth: 0
+      depth: 0,
+      d0: 0
     });
   }
 
   const MAX_DEPTH = 32;
   const MAX_DIST = VW * 2.5;
+  const fxOn = dt > 0 && gameState !== 'title';
+  const fxRate = Math.min(1, dt * 26); // keeps the bench sparkle steady at any refresh rate
 
   while (queue.length > 0) {
     const ray = queue.shift();
     if (ray.depth > MAX_DEPTH || ray.intensity < 0.05) continue;
+    if ((ray.d0 || 0) > beamReveal) continue; // the beam has not got this far yet
 
     let closestHit = null;
     let hitType = null;
@@ -1300,15 +1872,23 @@ function traceOptics(dt) {
 
     const endX = closestHit ? closestHit.x : ray.ox + ray.dx * MAX_DIST;
     const endY = closestHit ? closestHit.y : ray.oy + ray.dy * MAX_DIST;
+    const segLen = Math.hypot(endX - ray.ox, endY - ray.oy);
+    const rayD0 = ray.d0 || 0;
+    const reached = rayD0 + segLen <= beamReveal;
 
     activeRays.push({
       x1: ray.ox, y1: ray.oy,
       x2: endX, y2: endY,
       color: ray.color,
-      intensity: ray.intensity
+      intensity: ray.intensity,
+      d0: rayD0,
+      len: segLen,
+      hit: hitType
     });
 
-    if (!closestHit) continue;
+    if (!closestHit || !reached) continue;
+    const qBefore = queue.length;
+    const sparkle = fxOn && cosmeticRand() < fxRate;
 
     // React to Hit Types
     if (hitType === 'mirror') {
@@ -1325,7 +1905,7 @@ function traceOptics(dt) {
       const rx = ray.dx - 2 * dot * nx;
       const ry = ray.dy - 2 * dot * ny;
 
-      spawnParticles(endX, endY, 2, ray.color, 45);
+      if (sparkle) spawnParticles(endX, endY, 1, COLOR_MAP[ray.color].hex, 40);
 
       queue.push({
         ox: endX + rx * 0.5,
@@ -1336,11 +1916,10 @@ function traceOptics(dt) {
         depth: ray.depth + 1
       });
     } else if (hitType === 'prism') {
-      // Prism Refraction & Dispersion!
-      spawnParticles(endX, endY, 4, '#ffffff', 50);
+      if (sparkle) spawnParticles(endX, endY, 1, '#fff7e6', 45);
 
       if (ray.color === 'white') {
-        // Splits into RED, GREEN, BLUE diverging beams!
+        // White light splits into red, green and blue
         const baseAngle = Math.atan2(ray.dy, ray.dx);
         const dispersionAngles = [
           { color: 'red', offset: -0.25 },
@@ -1360,7 +1939,7 @@ function traceOptics(dt) {
           });
         }
       } else {
-        // Monochromatic beam refracts slightly
+        // A single color only bends a little
         const baseAngle = Math.atan2(ray.dy, ray.dx) + 0.18;
         queue.push({
           ox: endX + Math.cos(baseAngle) * 3,
@@ -1375,7 +1954,7 @@ function traceOptics(dt) {
     } else if (hitType === 'filter') {
       // Passes if color matches or absorbs
       if (ray.color === hitObj.filterColor || ray.color === 'white') {
-        spawnParticles(endX, endY, 3, hitObj.filterColor, 35);
+        if (sparkle) spawnParticles(endX, endY, 1, COLOR_MAP[hitObj.filterColor].hex, 30);
         queue.push({
           ox: endX + ray.dx * 2,
           oy: endY + ray.dy * 2,
@@ -1384,16 +1963,18 @@ function traceOptics(dt) {
           intensity: ray.intensity * 0.95,
           depth: ray.depth + 1
         });
-      } else {
-        // Absorbed with spark puff
-        spawnParticles(endX, endY, 5, '#64748b', 30);
+      } else if (sparkle) {
+        // Absorbed: a faint wisp of smoke-colored sparks
+        spawnParticles(endX, endY, 2, '#8a7a6a', 26);
       }
     } else if (hitType === 'portal') {
       // Find matching portal pair
       const otherPortal = components.find(c => c.type === 'portal' && c !== hitObj && c.portalId === hitObj.portalId);
       if (otherPortal) {
-        spawnParticles(endX, endY, 5, '#38bdf8', 60);
-        spawnParticles(otherPortal.x, otherPortal.y, 5, '#f59e0b', 60);
+        if (sparkle) {
+          spawnParticles(endX, endY, 2, '#c9a8ff', 50);
+          spawnParticles(otherPortal.x, otherPortal.y, 2, '#f6dc9c', 50);
+        }
 
         // Exit along other portal's angle
         const exitA = otherPortal.angle;
@@ -1410,25 +1991,36 @@ function traceOptics(dt) {
         });
       }
     } else if (hitType === 'target') {
-      // Resonates target if color matches!
+      // A crystal fills up when it gets its own color
       const matches = (ray.color === hitObj.color) || (hitObj.color === 'white');
       if (matches) {
         hitObj.hitThisFrame = true;
         hitObj.charge = Math.min(hitObj.required, hitObj.charge + dt * 0.85);
         hitObj.glowAnim += dt * 4;
-        spawnParticles(endX, endY, 2, ray.color, 55);
+        if (sparkle) spawnParticles(endX, endY, 1, COLOR_MAP[ray.color].hex, 50);
 
         if (hitObj.charge >= hitObj.required && !hitObj.hasChimed) {
           hitObj.hasChimed = true;
-          playSound('crystal');
-          triggerTrauma(0.2);
-          addFloatText(hitObj.x, hitObj.y - 30, '+500 HARMONY', COLOR_MAP[hitObj.color].hex);
-          score += 500;
-          document.getElementById('scoreEl').innerText = score;
+          hitObj.bloom = 1;
+          if (gameState === 'playing') {
+            playSound('crystal', crystalsChimed);
+            crystalsChimed++;
+            triggerTrauma(0.16);
+            hitStop(0.05);
+            spawnParticles(hitObj.x, hitObj.y, 14, COLOR_MAP[hitObj.color].hex, 150, 'shard');
+            spawnParticles(hitObj.x, hitObj.y, 10, '#fff7e6', 110);
+            if (!hitObj.awarded) {
+              hitObj.awarded = true;
+              score += 500;
+              addFloatText(hitObj.x, hitObj.y - 40, '+500', COLOR_MAP[hitObj.color].hex);
+            }
+          }
         }
       }
     }
+    for (let qi = qBefore; qi < queue.length; qi++) queue[qi].d0 = rayD0 + segLen;
   }
+
 
   // Decay crystal charge cleanly when laser moves off target
   for (const t of targets) {
@@ -1444,7 +2036,30 @@ let draggedToolType = null;
 let draggedToolColor = null;
 let draggedComponent = null;
 let dragOffset = { x: 0, y: 0 };
+let dragMoved = false;
 let isRotating = false;
+let dialTickStep = 0;
+let dragGhost = null;          // screen position of a piece being dragged out of the dock
+let toolPressAt = null;
+
+const ROT_STEP = Math.PI / 8;  // 22.5 degree steps for buttons and keys
+
+function canPlay() {
+  return gameState === 'playing' && !isPaused && !IS_PREVIEW;
+}
+
+// True when a pointer event started on game UI (buttons, panels, menus) rather than the bench
+function isUiEvent(e) {
+  const t = e && e.target;
+  if (!t || typeof t.closest !== 'function') return false;
+  return !!t.closest('#component-actions, #hud, #toolbox-dock, #laserToggleBtn, .modal-overlay');
+}
+
+function noteInput(e) {
+  if (!e) return;
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') inputMode = 'touch';
+  else if (e.pointerType === 'mouse' && inputMode !== 'keyboard') inputMode = 'mouse';
+}
 
 function nextPortalPairId() {
   for (let pid = 1; pid <= 16; pid++) {
@@ -1452,6 +2067,12 @@ function nextPortalPairId() {
     if (countForId < 2) return pid;
   }
   return 1;
+}
+
+function clearArmed() {
+  armedToolType = null;
+  armedToolColor = null;
+  document.querySelectorAll('.tool-item.armed').forEach(item => item.classList.remove('armed'));
 }
 
 function placeComponentAt(type, filterColor, vx, vy) {
@@ -1466,6 +2087,9 @@ function placeComponentAt(type, filterColor, vx, vy) {
     x: Math.max(28, Math.min(VW - 28, vx)),
     y: Math.max(28, Math.min(VH - 28, vy)),
     angle: 0,
+    dispAngle: 0,
+    pop: 0,
+    lift: 0,
     size: 56,
     portalId: type === 'portal' ? nextPortalPairId() : 1
   };
@@ -1473,17 +2097,41 @@ function placeComponentAt(type, filterColor, vx, vy) {
   selectedComponent = newComp;
   showActionMenu(newComp);
   playSound('snap');
-  spawnParticles(newComp.x, newComp.y, 8, '#38bdf8', 60);
+  triggerTrauma(0.05);
+  spawnParticles(newComp.x, newComp.y, 10, '#f6dc9c', 70, 'dust');
   return newComp;
 }
 
-// Inventory touch/pointer start (supports both drag-to-bench and tap-to-place!)
+function componentAt(mx, my) {
+  const v = getStageViewport();
+  const minR = (inputMode === 'touch' ? 30 : 20) / Math.max(0.1, v.scale);
+  for (let i = components.length - 1; i >= 0; i--) {
+    const c = components[i];
+    if (Math.hypot(c.x - mx, c.y - my) < Math.max(c.size * 0.65, minR)) return c;
+  }
+  return null;
+}
+
+function onBench(mx, my) {
+  return mx >= 0 && mx <= VW && my >= 0 && my <= VH;
+}
+
+// Inventory: press to pick a piece up and drag it onto the bench, or tap to arm it and tap the bench
 document.querySelectorAll('.tool-item').forEach(el => {
   el.addEventListener('pointerdown', (e) => {
+    if (e && e.target && e.target !== el && typeof el.contains === 'function' && !el.contains(e.target)) return;
+    noteInput(e);
+    if (!canPlay()) return;
     const type = el.dataset.type;
     const color = el.dataset.color || null;
     const invKey = color ? `filter-${color}` : type;
-    if ((inventory[invKey] || 0) <= 0) return;
+    if ((inventory[invKey] || 0) <= 0) {
+      playSound('deny');
+      setClass(el, 'deny', false);
+      void el.offsetWidth;
+      setClass(el, 'deny', true);
+      return;
+    }
 
     draggedToolType = type;
     draggedToolColor = color;
@@ -1491,8 +2139,11 @@ document.querySelectorAll('.tool-item').forEach(el => {
     armedToolColor = color;
     document.querySelectorAll('.tool-item.armed').forEach(item => item.classList.remove('armed'));
     el.classList.add('armed');
-    e.preventDefault();
-  });
+    toolPressAt = { x: e.clientX || 0, y: e.clientY || 0 };
+    dragGhost = null;
+    playSound('pick');
+    if (e.preventDefault) e.preventDefault();
+  }, _lpSigOpts);
 });
 
 function unprojectPointer(clientX, clientY) {
@@ -1502,57 +2153,48 @@ function unprojectPointer(clientX, clientY) {
   const unp = (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function')
     ? NexoraSDK.unprojectPoint(rawX, rawY)
     : { x: rawX - lastShakeX, y: rawY - lastShakeY };
-  const { scale, ox, oy } = getStageViewport();
-  return { x: (unp.x - ox) / scale, y: (unp.y - oy) / scale };
+  return toBench(unp.x, unp.y);
 }
 
 window.addEventListener('pointerdown', (e) => {
-  const pt = unprojectPointer(e.clientX, e.clientY);
+  if (!e) return;
+  noteInput(e);
+  if (!canPlay() || isUiEvent(e)) return;
+  const pt = unprojectPointer(e.clientX || 0, e.clientY || 0);
   const mx = pt.x;
   const my = pt.y;
 
-  if (e.target.closest('#component-actions') || e.target.closest('#hud-dock') || e.target.closest('#toolbox-dock') || e.target.closest('.modal-overlay')) {
-    return;
-  }
-
-  // Check if grabbing selected component's smooth circular rotation dial handle
+  // Grabbing the turning knob of the selected piece
   if (selectedComponent) {
+    const v = getStageViewport();
     const dialDist = selectedComponent.size * 0.85;
     const kx = selectedComponent.x + Math.cos(selectedComponent.angle) * dialDist;
     const ky = selectedComponent.y + Math.sin(selectedComponent.angle) * dialDist;
-    if (Math.hypot(kx - mx, ky - my) < 22) {
+    const knobR = Math.max(22, (inputMode === 'touch' ? 28 : 18) / Math.max(0.1, v.scale));
+    if (Math.hypot(kx - mx, ky - my) < knobR) {
       isRotating = true;
+      dialTickStep = Math.round(selectedComponent.angle / (Math.PI / 16));
       playSound('rotate');
       return;
     }
   }
 
-  // Check if clicked an existing component
-  let clicked = null;
-  for (let i = components.length - 1; i >= 0; i--) {
-    const c = components[i];
-    const dist = Math.hypot(c.x - mx, c.y - my);
-    if (dist < c.size * 0.65) {
-      clicked = c;
-      break;
-    }
-  }
-
+  const clicked = componentAt(mx, my);
   if (clicked) {
     selectedComponent = clicked;
     draggedComponent = clicked;
+    dragMoved = false;
     dragOffset.x = clicked.x - mx;
     dragOffset.y = clicked.y - my;
+    // Bring it to the top of the pile
+    const idx = components.indexOf(clicked);
+    if (idx >= 0 && idx !== components.length - 1) { components.splice(idx, 1); components.push(clicked); }
     showActionMenu(clicked);
-    playSound('snap');
-  } else if (armedToolType && !draggedToolType && mx >= 0 && mx <= VW && my >= 0 && my <= VH) {
+    playSound('pick');
+  } else if (armedToolType && !draggedToolType && onBench(mx, my)) {
     placeComponentAt(armedToolType, armedToolColor, mx, my);
     const leftInv = inventory[armedToolColor ? `filter-${armedToolColor}` : armedToolType] || 0;
-    if (leftInv <= 0) {
-      armedToolType = null;
-      armedToolColor = null;
-      document.querySelectorAll('.tool-item.armed').forEach(item => item.classList.remove('armed'));
-    }
+    if (leftInv <= 0) clearArmed();
   } else if (!draggedToolType) {
     selectedComponent = null;
     hideActionMenu();
@@ -1560,36 +2202,68 @@ window.addEventListener('pointerdown', (e) => {
 }, _lpSigOpts);
 
 window.addEventListener('pointermove', (e) => {
-  const pt = unprojectPointer(e.clientX, e.clientY);
+  if (!e) return;
+  const sx = e.clientX || 0, sy = e.clientY || 0;
+  const pt = unprojectPointer(sx, sy);
   const mx = pt.x;
   const my = pt.y;
 
+  if (!canPlay()) return;
   if (isRotating && selectedComponent) {
     selectedComponent.angle = Math.atan2(my - selectedComponent.y, mx - selectedComponent.x);
+    selectedComponent.dispAngle = selectedComponent.angle;
+    hasRotatedOnce = true;
+    const step = Math.round(selectedComponent.angle / (Math.PI / 16));
+    if (step !== dialTickStep) { dialTickStep = step; playSound('rotate'); }
     showActionMenu(selectedComponent);
   } else if (draggedComponent) {
-    draggedComponent.x = Math.max(28, Math.min(VW - 28, mx + dragOffset.x));
-    draggedComponent.y = Math.max(28, Math.min(VH - 28, my + dragOffset.y));
+    const nx = Math.max(28, Math.min(VW - 28, mx + dragOffset.x));
+    const ny = Math.max(28, Math.min(VH - 28, my + dragOffset.y));
+    if (Math.hypot(nx - draggedComponent.x, ny - draggedComponent.y) > 0.5) dragMoved = true;
+    draggedComponent.x = nx;
+    draggedComponent.y = ny;
+    draggedComponent.lift = 1;
     showActionMenu(draggedComponent);
+  } else if (draggedToolType) {
+    if (toolPressAt && Math.hypot(sx - toolPressAt.x, sy - toolPressAt.y) > 8) dragGhost = { x: sx, y: sy };
+  } else if (inputMode !== 'touch' && canvas && canvas.style) {
+    hoveredComponent = componentAt(mx, my);
+    const cursor = hoveredComponent ? 'grab' : (armedToolType && onBench(mx, my) ? 'copy' : '');
+    if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
   }
 }, _lpSigOpts);
 
 window.addEventListener('pointerup', (e) => {
-  const pt = unprojectPointer(e.clientX, e.clientY);
+  if (!e) return;
+  const pt = unprojectPointer(e.clientX || 0, e.clientY || 0);
   const mx = pt.x;
   const my = pt.y;
 
   if (draggedToolType) {
-    if (mx >= 0 && mx <= VW && my >= 0 && my <= VH) {
+    if (canPlay() && dragGhost && onBench(mx, my)) {
       placeComponentAt(draggedToolType, draggedToolColor, mx, my);
-      armedToolType = null;
-      armedToolColor = null;
-      document.querySelectorAll('.tool-item.armed').forEach(item => item.classList.remove('armed'));
+      clearArmed();
     }
     draggedToolType = null;
     draggedToolColor = null;
   }
+  if (draggedComponent) {
+    draggedComponent.lift = 0;
+    if (dragMoved) {
+      playSound('snap');
+      spawnParticles(draggedComponent.x, draggedComponent.y, 6, '#f6dc9c', 50, 'dust');
+    }
+  }
+  dragGhost = null;
+  toolPressAt = null;
+  isRotating = false;
+  draggedComponent = null;
+}, _lpSigOpts);
 
+window.addEventListener('pointercancel', () => {
+  if (draggedComponent) draggedComponent.lift = 0;
+  draggedToolType = null;
+  dragGhost = null;
   isRotating = false;
   draggedComponent = null;
 }, _lpSigOpts);
@@ -1601,580 +2275,1259 @@ const rotRightBtn = document.getElementById('rotateRightBtn');
 const delBtn = document.getElementById('deleteBtn');
 
 function showActionMenu(comp) {
-  const { scale, ox, oy } = getStageViewport();
+  if (!actionMenu || !comp || IS_PREVIEW) return;
+  const v = getStageViewport();
+  const p = toScreen(comp.x, comp.y);
+  const reach = comp.size * 0.95 * v.scale + 10;
+  const W = cw || window.innerWidth || 800;
+  const below = p.y - reach - 60 < layoutPad.top - 30;
   actionMenu.style.display = 'flex';
-  actionMenu.style.left = `${ox + comp.x * scale}px`;
-  actionMenu.style.top = `${oy + (comp.y - comp.size * 0.95) * scale}px`;
+  actionMenu.style.left = `${Math.max(96, Math.min(W - 96, p.x))}px`;
+  actionMenu.style.top = `${below ? p.y + reach : p.y - reach}px`;
+  setClass(actionMenu, 'below', below);
 }
 
 function hideActionMenu() {
-  actionMenu.style.display = 'none';
+  if (actionMenu) actionMenu.style.display = 'none';
 }
 
-rotLeftBtn.addEventListener('click', () => {
-  if (selectedComponent) {
-    selectedComponent.angle -= Math.PI / 8; // 22.5 deg steps
-    playSound('rotate');
-    spawnParticles(selectedComponent.x, selectedComponent.y, 4, '#38bdf8', 40);
-  }
-});
+function rotateSelected(dir) {
+  if (!selectedComponent || !canPlay()) return;
+  selectedComponent.angle += ROT_STEP * dir;
+  hasRotatedOnce = true;
+  playSound('rotate');
+  spawnParticles(selectedComponent.x, selectedComponent.y, 3, '#f6dc9c', 40, 'dust');
+}
 
-rotRightBtn.addEventListener('click', () => {
-  if (selectedComponent) {
-    selectedComponent.angle += Math.PI / 8;
-    playSound('rotate');
-    spawnParticles(selectedComponent.x, selectedComponent.y, 4, '#38bdf8', 40);
-  }
-});
+function removeSelected() {
+  if (!selectedComponent || !canPlay()) return;
+  const idx = components.indexOf(selectedComponent);
+  if (idx === -1) return;
+  const comp = components[idx];
+  const invKey = comp.filterColor ? `filter-${comp.filterColor}` : comp.type;
+  inventory[invKey] = (inventory[invKey] || 0) + 1;
+  updateInventoryUI();
+  components.splice(idx, 1);
+  spawnParticles(comp.x, comp.y, 10, '#f6dc9c', 60, 'dust');
+  playSound('remove');
+  selectedComponent = null;
+  hideActionMenu();
+}
 
-delBtn.addEventListener('click', () => {
-  if (selectedComponent) {
-    const idx = components.indexOf(selectedComponent);
-    if (idx !== -1) {
-      const comp = components[idx];
-      const invKey = comp.filterColor ? `filter-${comp.filterColor}` : comp.type;
-      inventory[invKey] = (inventory[invKey] || 0) + 1;
-      updateInventoryUI();
-      components.splice(idx, 1);
-      spawnParticles(comp.x, comp.y, 10, '#ef4444', 50);
-      playSound('snap');
-      selectedComponent = null;
-      hideActionMenu();
-    }
-  }
-});
+// Click helper that ignores clicks aimed at other elements (mock events included)
+function onTap(id, fn) {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('click', (ev) => {
+    const t = ev && ev.target;
+    if (!t) return;
+    if (t !== el && !(typeof el.contains === 'function' && el.contains(t))) return;
+    if (ev.stopPropagation) ev.stopPropagation();
+    fn(ev);
+  }, _lpSigOpts);
+}
 
-// HUD Buttons
+onTap('rotateLeftBtn', () => rotateSelected(-1));
+onTap('rotateRightBtn', () => rotateSelected(1));
+onTap('deleteBtn', () => removeSelected());
+
+// Laser switch
 const laserBtn = document.getElementById('laserToggleBtn');
 function syncLaserToggleUI() {
   if (!laserBtn) return;
-  if (isLaserActive) {
-    laserBtn.classList.add('active-sim');
-    laserBtn.innerText = '⚡ BEAM ONLINE';
-  } else {
-    laserBtn.classList.remove('active-sim');
-    laserBtn.innerText = '⚡ FIRE LASER';
-  }
+  setClass(laserBtn, 'active-sim', isLaserActive);
+  const label = $('laserLabel');
+  if (label) label.textContent = isLaserActive ? 'Laser on' : 'Fire laser';
 }
-laserBtn.addEventListener('click', () => {
+let laserOnAt = 0;
+function toggleLaser() {
+  if (!canPlay()) return;
   isLaserActive = !isLaserActive;
   syncLaserToggleUI();
-  if (isLaserActive) playSound('laser');
-});
+  if (isLaserActive) {
+    beamReveal = 0;
+    laserOnAt = performance.now();
+    playSound('laserOn');
+    triggerTrauma(0.06);
+    for (const em of emitters) spawnParticles(em.x + Math.cos(em.angle) * 22, em.y + Math.sin(em.angle) * 22, 8, COLOR_MAP[em.color].hex, 90);
+  } else {
+    playSound('laserOff');
+  }
+}
+onTap('laserToggleBtn', () => toggleLaser());
 
-document.getElementById('resetLevelBtn').addEventListener('click', () => {
+function restartLevel() {
+  if (gameState !== 'playing' && gameState !== 'won') return;
+  setClass($('winModal'), 'active', false);
+  score = levelStartScore;
+  gameState = 'playing';
   loadLevel(currentLevelIdx);
-});
+  playSound('remove');
+  window.NexoraSDK?.gameplayStart?.();
+}
+onTap('resetLevelBtn', () => { if (canPlay()) restartLevel(); });
 
-// --- Level Completion & Modals ---
-function checkLevelComplete() {
-  if (levelCompleteTriggered) return;
-  const allCharged = targets.length > 0 && targets.every(t => t.charge >= t.required);
-  if (allCharged) {
-    levelCompleteTriggered = true;
-    playSound('win');
-    triggerTrauma(0.35);
+// --- Run flow ---
+function hideAllModals() {
+  ['startModal', 'levelModal', 'winModal', 'victoryModal', 'pauseModal'].forEach(id => setClass($(id), 'active', false));
+}
 
-    const usedCount = components.length;
-    const stars = usedCount <= currentLevelPar ? 3 : (usedCount <= currentLevelPar + 1 ? 2 : 1);
-    const efficiencyBonus = stars === 3 ? 500 : (stars === 2 ? 250 : 0);
-    const levelBonus = 1000 + (currentLevelIdx + 1) * 200 + efficiencyBonus;
-    score += levelBonus;
-    document.getElementById('scoreEl').innerText = score;
-
-    // Report to NexoraSDK
-    if (window.NexoraSDK) {
-      NexoraSDK.gameplayStop?.();
-      if (typeof NexoraSDK.levelComplete === 'function') {
-        NexoraSDK.levelComplete({ level: currentLevelIdx + 1, score });
-      }
-      if (score > highScore) {
-        highScore = score;
-        NexoraSDK.storage?.set('laser_path_highscore', highScore);
-      }
-    }
-
-    setTimeout(() => {
-      if (isEndlessMode || currentLevelIdx + 1 < LEVELS.length) {
-        const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-        const starsEl = document.getElementById('winStarsEl');
-        if (starsEl) starsEl.innerText = starStr;
-        const subEl = document.getElementById('winSubtitle');
-        if (subEl) subEl.innerText = `Cleared with ${usedCount} piece${usedCount === 1 ? '' : 's'} (Par ${currentLevelPar})!`;
-        document.getElementById('winScoreEl').innerText = `STAGE BONUS: +${levelBonus} PTS`;
-        document.getElementById('winModal').classList.add('active');
-      } else {
-        document.getElementById('finalScoreEl').innerText = `TOTAL ARCHIVE SCORE: ${score}`;
-        document.getElementById('victoryModal').classList.add('active');
-        window.NexoraSDK?.gameOver?.({ score, gameId: 'laser-path' });
-      }
-    }, 800);
+function focusEl(id) {
+  const el = $(id);
+  if (el && typeof el.focus === 'function') {
+    try { el.focus({ preventScroll: true }); } catch (_) { try { el.focus(); } catch (__) {} }
   }
 }
 
-document.getElementById('startBtn').addEventListener('click', () => {
-  getAudioContext();
-  resetChallengeSeedIfPresent();
-  document.getElementById('startModal').classList.remove('active');
-  score = 0;
-  loadLevel(0, false);
-  window.NexoraSDK?.gameplayStart?.();
-});
+let toastTimer = null;
+function showToast(text, ms) {
+  const t = $('toast');
+  if (!t || !text || IS_PREVIEW) return;
+  t.textContent = text;
+  setClass(t, 'show', true);
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => setClass(t, 'show', false), ms || 3200);
+}
 
-document.getElementById('endlessStartBtn').addEventListener('click', () => {
+function startRun(levelIdx, endless) {
   getAudioContext();
-  resetChallengeSeedIfPresent();
-  document.getElementById('startModal').classList.remove('active');
+  hideAllModals();
+  isPaused = false;
+  autoPaused = false;
+  setClass(document.body, 'state-title', false);
   score = 0;
-  loadLevel(0, true);
+  displayScore = 0;
+  runBestCelebrated = false;
+  bestAtRunStart = highScore;
+  gameState = 'playing';
+  particles = [];
+  floatingTexts = [];
+  loadLevel(Math.max(0, levelIdx | 0), !!endless);
+  if (!(currentLevelIdx === 0 && !isEndlessMode && !hintsDone)) showToast(currentLevelDesc);
+  playSound('ui');
   window.NexoraSDK?.gameplayStart?.();
-});
+}
 
-document.getElementById('nextLevelBtn').addEventListener('click', () => {
-  document.getElementById('winModal').classList.remove('active');
+function nextLevel() {
+  if (gameState !== 'won') return;
+  setClass($('winModal'), 'active', false);
+  gameState = 'playing';
   loadLevel(currentLevelIdx + 1, isEndlessMode);
+  showToast(currentLevelDesc);
+  playSound('ui');
   window.NexoraSDK?.gameplayStart?.();
-});
+}
 
-document.getElementById('endlessVictoryBtn').addEventListener('click', () => {
-  document.getElementById('victoryModal').classList.remove('active');
-  loadLevel(0, true);
-  window.NexoraSDK?.gameplayStart?.();
-});
+function replayLevel() {
+  if (gameState !== 'won') return;
+  restartLevel();
+}
 
-document.getElementById('replayBtn').addEventListener('click', () => {
-  resetChallengeSeedIfPresent();
-  document.getElementById('victoryModal').classList.remove('active');
-  score = 0;
-  loadLevel(0, false);
-  window.NexoraSDK?.gameplayStart?.();
-});
+// --- Level complete: the light runs along the path, then the result card ---
+function checkLevelComplete() {
+  if (levelCompleteTriggered || gameState !== 'playing' || isPaused) return;
+  const allCharged = targets.length > 0 && targets.every(t => t.charge >= t.required);
+  if (!allCharged) return;
+  levelCompleteTriggered = true;
+  gameState = 'solving';
+  solveTimer = 0;
+  selectedComponent = null;
+  draggedComponent = null;
+  isRotating = false;
+  clearArmed();
+  hideActionMenu();
+
+  playSound('win');
+  triggerTrauma(0.42);
+  hitStop(0.08);
+  flashScreen(0.32);
+  for (const t of targets) {
+    t.bloom = 1;
+    spawnParticles(t.x, t.y, 18, COLOR_MAP[t.color].hex, 190, 'shard');
+  }
+
+  const usedCount = components.length;
+  const stars = usedCount <= currentLevelPar ? 3 : (usedCount <= currentLevelPar + 1 ? 2 : 1);
+  const efficiencyBonus = stars === 3 ? 500 : (stars === 2 ? 250 : 0);
+  const levelBonus = 1000 + (currentLevelIdx + 1) * 200 + efficiencyBonus;
+  score += levelBonus;
+  lastLevelGain = score - levelStartScore;
+  lastLevelStars = stars;
+  lastUsedCount = usedCount;
+
+  if (!isEndlessMode) {
+    levelStars[currentLevelIdx] = Math.max(levelStars[currentLevelIdx] || 0, stars);
+    store.set('laser_path_stars', levelStars.slice());
+    const nextUnlock = Math.min(LEVELS.length, currentLevelIdx + 2);
+    if (nextUnlock > unlockedLevels) {
+      unlockedLevels = nextUnlock;
+      store.set('laser_path_unlocked', unlockedLevels);
+    }
+    if (currentLevelIdx === 0 && !hintsDone) {
+      hintsDone = true;
+      store.set('laser_path_hints_done', true);
+    }
+  }
+
+  lastWasNewBest = score > highScore;
+  if (lastWasNewBest) {
+    highScore = score;
+    store.set('laser_path_highscore', highScore);
+  }
+
+  // Report to NexoraSDK
+  if (window.NexoraSDK) {
+    NexoraSDK.gameplayStop?.();
+    if (typeof NexoraSDK.levelComplete === 'function') {
+      NexoraSDK.levelComplete({ level: currentLevelIdx + 1, score });
+    }
+  }
+}
+let lastUsedCount = 0;
+let lastWasNewBest = false;
+let resultCount = null;
+
+function setStars(containerId, n) {
+  const box = $(containerId);
+  if (!box || !box.querySelectorAll) return;
+  const stars = box.querySelectorAll('.star');
+  stars.forEach((s, i) => setClass(s, 'on', false));
+  if (box.offsetWidth !== undefined) void box.offsetWidth;
+  stars.forEach((s, i) => setClass(s, 'on', i < n));
+}
+
+function celebrateNewBest() {
+  if (runBestCelebrated) return false;
+  runBestCelebrated = true;
+  setTimeout(() => { if (!__nexoraDestroyed) playSound('newbest'); }, 420);
+  const palette = ['#ff5a4e', '#ffd15a', '#6ee77a', '#5ab4ff', '#d59cff', '#fff7e6'];
+  for (let i = 0; i < 6; i++) spawnParticles(VW * (0.2 + i * 0.12), VH * 0.5, 10, palette[i], 260, 'shard');
+  flashScreen(0.2);
+  return true;
+}
+
+function showLevelResult() {
+  const finished = !isEndlessMode && currentLevelIdx + 1 >= LEVELS.length;
+  if (finished) {
+    gameState = 'victory';
+    const fs = $('finalScoreEl'); if (fs) fs.textContent = fmt(score);
+    const fb = $('finalBestEl'); if (fb) fb.textContent = fmt(highScore);
+    const nb = $('finalNewBest');
+    setClass(nb, 'show', false);
+    if (lastWasNewBest) { setClass(nb, 'show', true); celebrateNewBest(); }
+    setClass($('victoryModal'), 'active', true);
+    focusEl('replayBtn');
+    window.NexoraSDK?.gameOver?.({ score, gameId: 'laser-path' });
+    return;
+  }
+  gameState = 'won';
+  setStars('winStarsEl', lastLevelStars);
+  const title = $('winTitle');
+  if (title) title.textContent = isEndlessMode ? `Puzzle ${endlessRound} solved` : `Level ${currentLevelIdx + 1} solved`;
+  const sub = $('winSubtitle');
+  if (sub) sub.textContent = `You used ${lastUsedCount} piece${lastUsedCount === 1 ? '' : 's'}. Par is ${currentLevelPar}.`;
+  const gain = $('winGainEl');
+  if (gain) gain.textContent = `+${fmt(lastLevelGain)} this level`;
+  const best = $('winBestEl');
+  if (best) best.textContent = fmt(highScore);
+  const nb = $('winNewBest');
+  setClass(nb, 'show', false);
+  if (lastWasNewBest) {
+    setClass(nb, 'show', true);
+    celebrateNewBest();
+  }
+  resultCount = { from: levelStartScore, to: score, t: 0 };
+  const sc = $('winScoreEl'); if (sc) sc.textContent = fmt(levelStartScore);
+  const next = $('nextLevelBtn');
+  if (next) next.textContent = isEndlessMode ? 'Next puzzle' : 'Next level';
+  setClass($('winModal'), 'active', true);
+  focusEl('nextLevelBtn');
+}
+
+onTap('startBtn', () => startRun(0, false));
+onTap('endlessStartBtn', () => startRun(0, true));
+onTap('nextLevelBtn', () => nextLevel());
+onTap('winReplayBtn', () => replayLevel());
+onTap('endlessVictoryBtn', () => startRun(0, true));
+onTap('replayBtn', () => { resetChallengeSeedIfPresent(); startRun(0, false); });
+onTap('muteBtn', () => toggleUserMute());
+onTap('soundBtn', () => toggleUserMute());
+
+// --- Pause ---
+function openPause(auto) {
+  if (isPaused || IS_PREVIEW) return;
+  if (gameState !== 'playing' && gameState !== 'solving') return;
+  isPaused = true;
+  autoPaused = !!auto;
+  draggedComponent = null;
+  draggedToolType = null;
+  dragGhost = null;
+  isRotating = false;
+  hideActionMenu();
+  updateSoundUI();
+  setClass($('pauseModal'), 'active', true);
+  focusEl('resumeBtn');
+  window.NexoraSDK?.gameplayStop?.();
+  if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+}
+
+function closePause() {
+  if (!isPaused) return;
+  isPaused = false;
+  autoPaused = false;
+  setClass($('pauseModal'), 'active', false);
+  setClass($('levelModal'), 'active', false);
+  lastTime = null;
+  getAudioContext();
+  if (selectedComponent) showActionMenu(selectedComponent);
+  if (gameState === 'playing') window.NexoraSDK?.gameplayStart?.();
+}
+
+function externalPause() {
+  lastTime = null;
+  if (gameState === 'playing' || gameState === 'solving') openPause(true);
+  else window.NexoraSDK?.gameplayStop?.();
+}
+
+function externalResume() {
+  lastTime = null;
+  if (isPaused && autoPaused) closePause();
+}
+
+onTap('pauseBtn', () => { playSound('ui'); openPause(false); });
+onTap('resumeBtn', () => { closePause(); playSound('ui'); });
+onTap('pauseRestartBtn', () => { closePause(); restartLevel(); });
+onTap('pauseLevelsBtn', () => openLevelSelect('pause'));
+
+window.addEventListener('nexora:pause', externalPause, _lpSigOpts);
+window.addEventListener('nexora:resume', externalResume, _lpSigOpts);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) externalPause();
+  else lastTime = null;
+}, _lpSigOpts);
+
+// --- Level select ---
+let levelSelectFrom = 'title';
+function buildLevelGrid() {
+  const grid = $('levelGrid');
+  if (!grid || typeof document.createElement !== 'function') return;
+  grid.innerHTML = '';
+  for (let i = 0; i < LEVELS.length; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'level-btn';
+    const locked = i + 1 > unlockedLevels;
+    if (locked) {
+      b.classList.add('locked');
+      b.setAttribute('aria-label', `Level ${i + 1}, locked`);
+      b.innerHTML = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    } else {
+      const st = levelStars[i] || 0;
+      b.setAttribute('aria-label', `Level ${i + 1}, ${st} of 3 stars`);
+      b.innerHTML = `<span>${i + 1}</span><span class="lv-stars"><b>${'★'.repeat(st)}</b>${'★'.repeat(3 - st)}</span>`;
+    }
+    if (!isEndlessMode && i === currentLevelIdx && gameState !== 'title') b.classList.add('current');
+    b.addEventListener('click', (ev) => {
+      if (ev && ev.target && ev.target !== b && !(typeof b.contains === 'function' && b.contains(ev.target))) return;
+      if (locked) { playSound('deny'); return; }
+      setClass($('levelModal'), 'active', false);
+      setClass($('pauseModal'), 'active', false);
+      isPaused = false;
+      startRun(i, false);
+    }, _lpSigOpts);
+    grid.appendChild(b);
+  }
+}
+
+function openLevelSelect(from) {
+  levelSelectFrom = from || 'title';
+  if (levelSelectFrom === 'hud') {
+    if (!canPlay()) return;
+    openPause(false);
+  }
+  buildLevelGrid();
+  setClass($('pauseModal'), 'active', false);
+  setClass($('levelModal'), 'active', true);
+  playSound('ui');
+  const grid = $('levelGrid');
+  const first = grid && grid.querySelector ? grid.querySelector('.level-btn.current') || grid.querySelector('.level-btn:not(.locked)') : null;
+  if (first && typeof first.focus === 'function') { try { first.focus({ preventScroll: true }); } catch (_) {} }
+}
+
+function closeLevelSelect() {
+  setClass($('levelModal'), 'active', false);
+  if (levelSelectFrom === 'pause') { setClass($('pauseModal'), 'active', true); focusEl('resumeBtn'); }
+  else if (levelSelectFrom === 'hud') closePause();
+  else focusEl('startBtn');
+}
+
+onTap('levelsBtn', () => openLevelSelect('title'));
+onTap('hudLevelBtn', () => openLevelSelect('hud'));
+onTap('levelCloseBtn', () => closeLevelSelect());
+
+// --- Keyboard ---
+function isModalOpen(id) {
+  const el = $(id);
+  return !!(el && el.classList && el.classList.contains('active'));
+}
+
+const TOOL_KEYS = ['mirror', 'prism', 'filter-red', 'filter-green', 'filter-blue', 'portal'];
+function armToolByKey(n) {
+  const visible = TOOL_KEYS.filter(k => (levelInventory[k] || 0) > 0);
+  const key = visible[n];
+  if (!key) return;
+  const el = $(`tool-${key}`);
+  if ((inventory[key] || 0) <= 0) { playSound('deny'); return; }
+  armedToolType = key.startsWith('filter-') ? 'filter' : key;
+  armedToolColor = key.startsWith('filter-') ? key.slice(7) : null;
+  document.querySelectorAll('.tool-item.armed').forEach(item => item.classList.remove('armed'));
+  setClass(el, 'armed', true);
+  playSound('pick');
+}
 
 window.addEventListener('keydown', (e) => {
-  if (e.repeat || (e.code !== 'Space' && e.code !== 'Enter')) return;
-  if (document.getElementById('startModal')?.classList.contains('active')) {
-    e.preventDefault();
-    document.getElementById('startBtn').click();
-  } else if (document.getElementById('winModal')?.classList.contains('active')) {
-    e.preventDefault();
-    document.getElementById('nextLevelBtn').click();
-  } else if (document.getElementById('victoryModal')?.classList.contains('active')) {
-    e.preventDefault();
-    document.getElementById('replayBtn').click();
-  }
-});
+  if (!e) return;
+  const key = String(e.key || '').toLowerCase();
+  const code = e.code || '';
+  const isConfirm = code === 'Space' || code === 'Enter' || key === ' ' || key === 'enter';
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (key !== 'tab' && key !== 'shift') inputMode = 'keyboard';
+  const active = document.activeElement;
+  const onButton = !!(active && active.tagName === 'BUTTON');
 
-// --- Pre-cached Slate & Brushed-Brass Optical Breadboard ---
+  if (key === 'm' && !e.repeat) { toggleUserMute(); if (e.preventDefault) e.preventDefault(); return; }
+
+  if (isModalOpen('levelModal')) {
+    if (key === 'escape') { if (e.preventDefault) e.preventDefault(); closeLevelSelect(); }
+    return;
+  }
+  if (isModalOpen('pauseModal')) {
+    if (key === 'escape' || key === 'p' || (isConfirm && !onButton)) {
+      if (e.preventDefault) e.preventDefault();
+      if (!e.repeat) { closePause(); playSound('ui'); }
+    }
+    return;
+  }
+  if (isConfirm && !e.repeat) {
+    if (isModalOpen('startModal') && !onButton) { if (e.preventDefault) e.preventDefault(); startRun(0, false); return; }
+    if (isModalOpen('winModal') && !onButton) { if (e.preventDefault) e.preventDefault(); nextLevel(); return; }
+    if (isModalOpen('victoryModal') && !onButton) { if (e.preventDefault) e.preventDefault(); resetChallengeSeedIfPresent(); startRun(0, false); return; }
+  }
+  if (gameState !== 'playing' && gameState !== 'solving') return;
+
+  if ((key === 'escape' || key === 'p') && !e.repeat) { if (e.preventDefault) e.preventDefault(); openPause(false); return; }
+  if (!canPlay()) return;
+
+  if ((code === 'Space' || key === ' ' || key === 'f') && !e.repeat) {
+    if (e.preventDefault) e.preventDefault();
+    toggleLaser();
+  } else if (key === 'q' || key === 'arrowleft' && e.shiftKey) {
+    if (e.preventDefault) e.preventDefault();
+    rotateSelected(-1);
+  } else if (key === 'e' || key === 'arrowright' && e.shiftKey) {
+    if (e.preventDefault) e.preventDefault();
+    rotateSelected(1);
+  } else if ((key === 'delete' || key === 'backspace' || key === 'x') && !e.repeat) {
+    if (e.preventDefault) e.preventDefault();
+    removeSelected();
+  } else if (key === 'r' && !e.repeat) {
+    if (e.preventDefault) e.preventDefault();
+    restartLevel();
+  } else if (key === 'tab' && components.length > 0) {
+    if (e.preventDefault) e.preventDefault();
+    const idx = components.indexOf(selectedComponent);
+    const n = components.length;
+    selectedComponent = components[(idx + (e.shiftKey ? n - 1 : 1) + n) % n] || components[0];
+    showActionMenu(selectedComponent);
+    playSound('rotate');
+  } else if (selectedComponent && (key === 'arrowleft' || key === 'arrowright' || key === 'arrowup' || key === 'arrowdown')) {
+    if (e.preventDefault) e.preventDefault();
+    const stepPx = 12;
+    let dx = key === 'arrowleft' ? -stepPx : (key === 'arrowright' ? stepPx : 0);
+    let dy = key === 'arrowup' ? -stepPx : (key === 'arrowdown' ? stepPx : 0);
+    // Arrows follow the screen, so swap them when the bench is turned on a tall phone
+    if (getStageViewport().rot) { const t = dx; dx = dy; dy = -t; }
+    selectedComponent.x = Math.max(28, Math.min(VW - 28, selectedComponent.x + dx));
+    selectedComponent.y = Math.max(28, Math.min(VH - 28, selectedComponent.y + dy));
+    showActionMenu(selectedComponent);
+  } else if (/^[1-6]$/.test(key) && !e.repeat) {
+    armToolByKey(Number(key) - 1);
+  }
+}, _lpSigOpts);
+
+// --- First-play hints, shown in the world where they matter ---
+const worldHintEl = $('world-hint');
+let hintKey = '';
+let hintShownAt = 0;
+
+function currentHint() {
+  if (hintsDone || IS_PREVIEW || gameState !== 'playing' || isPaused || isEndlessMode || currentLevelIdx !== 0) return null;
+  if (components.length === 0) return 'place';
+  if (!isLaserActive && !hasRotatedOnce) return 'turn';
+  if (!isLaserActive) return 'fire';
+  if (performance.now() - laserOnAt > 2200) return 'aim';
+  return null;
+}
+
+function hintText(step) {
+  const kb = inputMode === 'keyboard';
+  const touch = inputMode === 'touch';
+  if (step === 'place') return kb ? 'Press <kbd>1</kbd> for a mirror, then click the ring' : 'Drag a mirror onto the glowing ring';
+  if (step === 'turn') return kb ? '<kbd>Q</kbd> <kbd>E</kbd> turn the mirror' : 'Drag the gold knob to turn the mirror';
+  if (step === 'fire') return kb ? '<kbd>Space</kbd> fires the laser' : (touch ? 'Tap Fire laser' : 'Click Fire laser');
+  if (step === 'aim') return kb ? 'Turn with <kbd>Q</kbd> <kbd>E</kbd> until the beam reaches the crystal' : 'Turn the mirror until the beam reaches the crystal';
+  return '';
+}
+
+function hintAnchor(step) {
+  if (step === 'place') return { x: 300, y: 300 - 44 };
+  if (step === 'turn') { const c = selectedComponent || components[0]; return c ? { x: c.x, y: c.y - 70 } : null; }
+  if (step === 'fire') { const em = emitters[0]; return em ? { x: em.x, y: em.y - 34 } : null; }
+  if (step === 'aim') { const t = targets[0]; return t ? { x: t.x, y: t.y - 44 } : null; }
+  return null;
+}
+
+function updateWorldHint() {
+  if (!worldHintEl) return;
+  const step = currentHint();
+  setClass(laserBtn, 'nudge', step === 'fire');
+  const key = step ? `${step}:${inputMode}` : '';
+  if (!step) {
+    if (hintKey) { setClass(worldHintEl, 'show', false); hintKey = ''; }
+    return;
+  }
+  if (key !== hintKey) {
+    worldHintEl.innerHTML = hintText(step);
+    hintKey = key;
+    hintShownAt = performance.now();
+    setClass(worldHintEl, 'show', true);
+  }
+  const a = hintAnchor(step);
+  if (!a) return;
+  let p = toScreen(a.x, a.y);
+  if (getStageViewport().rot) p = { x: p.x, y: p.y - 34 * getStageViewport().scale };
+  const W = cw || window.innerWidth || 800;
+  worldHintEl.style.left = `${Math.max(150, Math.min(W - 150, p.x))}px`;
+  worldHintEl.style.top = `${Math.max(layoutPad.top, p.y)}px`;
+}
+
+// --- Pre-cached walnut desk and brass-framed velvet bench (redrawn only on resize) ---
 let benchCacheCanvas = null;
-let benchCacheW = 0, benchCacheH = 0;
+let benchCacheKey = '';
+
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  if (typeof c.roundRect === 'function') { c.roundRect(x, y, w, h, r); return; }
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
 
 function getBenchCache() {
   const w = Math.max(1, Math.round(cw));
   const h = Math.max(1, Math.round(ch));
-  if (benchCacheCanvas && benchCacheW === w && benchCacheH === h) {
-    return benchCacheCanvas;
-  }
-  benchCacheW = w;
-  benchCacheH = h;
+  const v = getStageViewport();
+  const dpr = Math.max(1, Math.min(2, (canvas.width || w) / w));
+  const key = `${w}x${h}@${dpr}:${Math.round(v.ox)},${Math.round(v.oy)},${Math.round(v.bw)},${Math.round(v.bh)},${v.rot}`;
+  if (benchCacheCanvas && benchCacheKey === key) return benchCacheCanvas;
+  benchCacheKey = key;
   const off = document.createElement('canvas');
-  off.width = w;
-  off.height = h;
-  const octx = off.getContext('2d');
+  off.width = Math.round(w * dpr);
+  off.height = Math.round(h * dpr);
+  const o = off.getContext('2d');
+  if (!o) return null;
+  o.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  // Rich Lit Gunmetal-Slate Optical Breadboard Surface
-  const bg = octx.createRadialGradient(w * 0.5, h * 0.46, 36, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-  bg.addColorStop(0, '#2e466e');
-  bg.addColorStop(0.55, '#1b2c49');
-  bg.addColorStop(1, '#101a2e');
-  octx.fillStyle = bg;
-  octx.fillRect(0, 0, w, h);
-
-  // Subtle Engraved Optical Drafting Grid
-  const step = 40;
-  octx.strokeStyle = 'rgba(186, 214, 247, 0.12)';
-  octx.lineWidth = 1;
-  for (let x = 0; x < w; x += step) {
-    octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, h); octx.stroke();
+  // Walnut desk: warm base, long grain, plank seams
+  const base = o.createLinearGradient(0, 0, 0, h);
+  base.addColorStop(0, '#4a2c1a');
+  base.addColorStop(0.5, '#3b2215');
+  base.addColorStop(1, '#2a170d');
+  o.fillStyle = base;
+  o.fillRect(0, 0, w, h);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const plankH = 150;
+  for (let py = -plankH * 0.3; py < h; py += plankH) {
+    const shade = rnd() * 0.12 - 0.06;
+    o.fillStyle = shade > 0 ? `rgba(120, 72, 40, ${shade})` : `rgba(10, 4, 2, ${-shade})`;
+    o.fillRect(0, py, w, plankH);
+    for (let i = 0; i < 26; i++) {
+      const gy = py + rnd() * plankH;
+      const amp = 2 + rnd() * 6;
+      const freq = 0.004 + rnd() * 0.01;
+      const ph = rnd() * 6.28;
+      o.strokeStyle = rnd() > 0.5 ? `rgba(20, 9, 4, ${0.08 + rnd() * 0.16})` : `rgba(150, 96, 56, ${0.04 + rnd() * 0.08})`;
+      o.lineWidth = 0.6 + rnd() * 1.6;
+      o.beginPath();
+      for (let x = 0; x <= w + 20; x += 20) {
+        const y = gy + Math.sin(x * freq + ph) * amp + Math.sin(x * freq * 3.1 + ph) * amp * 0.25;
+        if (x === 0) o.moveTo(x, y); else o.lineTo(x, y);
+      }
+      o.stroke();
+    }
+    o.fillStyle = 'rgba(8, 3, 1, 0.55)';
+    o.fillRect(0, py + plankH - 2, w, 2);
+    o.fillStyle = 'rgba(160, 104, 60, 0.12)';
+    o.fillRect(0, py + plankH, w, 1);
   }
-  for (let y = 0; y < h; y += step) {
-    octx.beginPath(); octx.moveTo(0, y); octx.lineTo(w, y); octx.stroke();
-  }
+  // Lamp light from above, dark corners
+  const lamp = o.createRadialGradient(w * 0.5, h * 0.3, 10, w * 0.5, h * 0.4, Math.max(w, h) * 0.75);
+  lamp.addColorStop(0, 'rgba(255, 214, 150, 0.16)');
+  lamp.addColorStop(0.5, 'rgba(255, 190, 120, 0.04)');
+  lamp.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  o.fillStyle = lamp;
+  o.fillRect(0, 0, w, h);
+  const vig = o.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(1, 'rgba(0, 0, 0, 0.6)');
+  o.fillStyle = vig;
+  o.fillRect(0, 0, w, h);
 
-  // Machined M6 Breadboard Bore Dots at Grid Intersections
-  octx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-  for (let x = step; x < w - 16; x += step) {
-    for (let y = step; y < h - 16; y += step) {
-      octx.beginPath();
-      octx.arc(x, y, 2, 0, Math.PI * 2);
-      octx.fill();
+  // Brass frame with a soft drop shadow
+  const f = BENCH_FRAME;
+  const fx = v.ox - f, fy = v.oy - f, fw = v.bw + f * 2, fh = v.bh + f * 2;
+  o.save();
+  o.shadowColor = 'rgba(0, 0, 0, 0.6)';
+  o.shadowBlur = 28;
+  o.shadowOffsetY = 12;
+  roundRectPath(o, fx, fy, fw, fh, 16);
+  o.fillStyle = '#6e4a1f';
+  o.fill();
+  o.restore();
+  const brass = o.createLinearGradient(fx, fy, fx + fw * 0.3, fy + fh);
+  brass.addColorStop(0, '#f6dc9c');
+  brass.addColorStop(0.35, '#c99a4c');
+  brass.addColorStop(0.6, '#8a6430');
+  brass.addColorStop(1, '#d6ad62');
+  roundRectPath(o, fx, fy, fw, fh, 16);
+  o.fillStyle = brass;
+  o.fill();
+  roundRectPath(o, fx + 1.5, fy + 1.5, fw - 3, fh - 3, 15);
+  o.strokeStyle = 'rgba(255, 244, 214, 0.55)';
+  o.lineWidth = 1.2;
+  o.stroke();
+  roundRectPath(o, v.ox - 3, v.oy - 3, v.bw + 6, v.bh + 6, 8);
+  o.fillStyle = '#3d2a12';
+  o.fill();
+  // Screw heads in the corners
+  [[fx + f * 0.5, fy + f * 0.5], [fx + fw - f * 0.5, fy + f * 0.5], [fx + f * 0.5, fy + fh - f * 0.5], [fx + fw - f * 0.5, fy + fh - f * 0.5]].forEach(([sx, sy], i) => {
+    const sg = o.createRadialGradient(sx - 1.5, sy - 1.5, 0.5, sx, sy, 5);
+    sg.addColorStop(0, '#fff3cf');
+    sg.addColorStop(1, '#8a6430');
+    o.fillStyle = sg;
+    o.beginPath(); o.arc(sx, sy, 4.6, 0, Math.PI * 2); o.fill();
+    o.strokeStyle = 'rgba(60, 36, 10, 0.8)';
+    o.lineWidth = 1.2;
+    o.beginPath();
+    const a = 0.6 + i * 0.7;
+    o.moveTo(sx - Math.cos(a) * 3.2, sy - Math.sin(a) * 3.2);
+    o.lineTo(sx + Math.cos(a) * 3.2, sy + Math.sin(a) * 3.2);
+    o.stroke();
+  });
+
+  // Velvet plate: deep plum with a soft sheen and fine pile
+  const pg = o.createRadialGradient(v.ox + v.bw * 0.45, v.oy + v.bh * 0.35, 10, v.ox + v.bw * 0.5, v.oy + v.bh * 0.5, Math.max(v.bw, v.bh) * 0.8);
+  pg.addColorStop(0, '#3e2250');
+  pg.addColorStop(0.55, '#2a1636');
+  pg.addColorStop(1, '#170b1f');
+  roundRectPath(o, v.ox, v.oy, v.bw, v.bh, 6);
+  o.fillStyle = pg;
+  o.fill();
+  o.save();
+  roundRectPath(o, v.ox, v.oy, v.bw, v.bh, 6);
+  o.clip();
+  const pile = Math.min(5000, Math.round(v.bw * v.bh / 40));
+  for (let i = 0; i < pile; i++) {
+    const px = v.ox + rnd() * v.bw, py = v.oy + rnd() * v.bh;
+    o.fillStyle = rnd() > 0.5 ? 'rgba(255, 220, 255, 0.035)' : 'rgba(0, 0, 0, 0.09)';
+    o.fillRect(px, py, 1, 1);
+  }
+  const sheen = o.createLinearGradient(v.ox, v.oy, v.ox + v.bw, v.oy + v.bh);
+  sheen.addColorStop(0, 'rgba(255, 200, 255, 0.05)');
+  sheen.addColorStop(0.45, 'rgba(255, 200, 255, 0)');
+  sheen.addColorStop(0.55, 'rgba(255, 200, 255, 0.035)');
+  sheen.addColorStop(1, 'rgba(0, 0, 0, 0.1)');
+  o.fillStyle = sheen;
+  o.fillRect(v.ox, v.oy, v.bw, v.bh);
+  // Fine stitched guide grid every 50 bench units, with tiny mounting holes
+  o.save();
+  applyBenchTransform(o);
+  o.strokeStyle = 'rgba(246, 220, 156, 0.055)';
+  o.lineWidth = 1 / Math.max(0.2, v.scale);
+  for (let gx = 50; gx < VW; gx += 50) { o.beginPath(); o.moveTo(gx, 0); o.lineTo(gx, VH); o.stroke(); }
+  for (let gy = 50; gy < VH; gy += 50) { o.beginPath(); o.moveTo(0, gy); o.lineTo(VW, gy); o.stroke(); }
+  for (let gx = 100; gx < VW; gx += 100) {
+    for (let gy = 100; gy < VH; gy += 100) {
+      o.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      o.beginPath(); o.arc(gx, gy, 2.6, 0, Math.PI * 2); o.fill();
+      o.fillStyle = 'rgba(246, 220, 156, 0.12)';
+      o.beginPath(); o.arc(gx - 0.6, gy - 0.6, 1.2, 0, Math.PI * 2); o.fill();
     }
   }
-
-  // Warm Brushed-Brass Optical Bench Frame Bezel & Ruler Ticks
-  const inset = Math.min(w, h) * 0.035;
-  octx.strokeStyle = 'rgba(245, 196, 114, 0.42)';
-  octx.lineWidth = 2.5;
-  if (octx.roundRect) {
-    octx.beginPath();
-    octx.roundRect(inset, inset, w - inset * 2, h - inset * 2, 18);
-    octx.stroke();
+  o.restore();
+  // Inner shadow along the frame edge
+  const edge = 18;
+  const sides = [
+    [v.ox, v.oy, v.bw, edge, 0, 1], [v.ox, v.oy + v.bh - edge, v.bw, edge, 0, -1],
+    [v.ox, v.oy, edge, v.bh, 1, 0], [v.ox + v.bw - edge, v.oy, edge, v.bh, -1, 0]
+  ];
+  for (const [sx, sy, sw, sh, dx, dy] of sides) {
+    const g = o.createLinearGradient(
+      dx < 0 ? sx + sw : sx, dy < 0 ? sy + sh : sy,
+      dx > 0 ? sx + sw : (dx < 0 ? sx : sx), dy > 0 ? sy + sh : (dy < 0 ? sy : sy)
+    );
+    g.addColorStop(0, 'rgba(0, 0, 0, 0.45)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    o.fillStyle = g;
+    o.fillRect(sx, sy, sw, sh);
   }
-  // Corner Brass Optical Clamps
-  octx.fillStyle = 'rgba(217, 169, 98, 0.45)';
-  [[inset + 6, inset + 6], [w - inset - 6, inset + 6], [inset + 6, h - inset - 6], [w - inset - 6, h - inset - 6]].forEach(([cx, cy]) => {
-    octx.beginPath(); octx.arc(cx, cy, 4, 0, Math.PI * 2); octx.fill();
-  });
+  o.restore();
 
   benchCacheCanvas = off;
   return benchCacheCanvas;
 }
 
 // --- Main Drawing Routines ---
+let renderTime = 0;
+
 function drawGrid() {
   const cached = getBenchCache();
   if (cached) {
     ctx.drawImage(cached, 0, 0, cw, ch);
+  } else {
+    ctx.fillStyle = '#2a1636';
+    ctx.fillRect(0, 0, cw, ch);
   }
+}
+
+// Light falls from the top of the screen, so shadows point toward the screen's bottom
+function shadowDir() {
+  return getStageViewport().rot ? { x: 1, y: 0 } : { x: 0, y: 1 };
 }
 
 function drawEmitters() {
   for (const em of emitters) {
     const cData = COLOR_MAP[em.color] || COLOR_MAP.white;
 
-    // Subtle standby alignment sightline before laser activation
+    // Faint aiming line while the laser is off
     if (!isLaserActive) {
       ctx.save();
-      ctx.strokeStyle = cData.glow;
-      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = cData.soft + '0.35)';
       ctx.lineWidth = 1.5;
-      ctx.setLineDash([6, 8]);
+      ctx.setLineDash([5, 9]);
+      ctx.lineDashOffset = -renderTime * 30;
       ctx.beginPath();
-      ctx.moveTo(em.x, em.y);
-      ctx.lineTo(em.x + Math.cos(em.angle) * 140, em.y + Math.sin(em.angle) * 140);
+      ctx.moveTo(em.x + Math.cos(em.angle) * 26, em.y + Math.sin(em.angle) * 26);
+      ctx.lineTo(em.x + Math.cos(em.angle) * 150, em.y + Math.sin(em.angle) * 150);
       ctx.stroke();
       ctx.restore();
     }
 
+    const sd = shadowDir();
     ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.beginPath();
+    ctx.ellipse(em.x + sd.x * 6, em.y + sd.y * 6, 26, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.translate(em.x, em.y);
     ctx.rotate(em.angle);
 
-    // Emitter Brass & Gunmetal Housing
-    const bodyGrad = ctx.createLinearGradient(-18, -16, -18, 16);
-    bodyGrad.addColorStop(0, '#334155');
-    bodyGrad.addColorStop(0.5, '#1e293b');
-    bodyGrad.addColorStop(1, '#0f172a');
+    // Walnut barrel with brass bands
+    const bodyGrad = ctx.createLinearGradient(0, -15, 0, 15);
+    bodyGrad.addColorStop(0, '#7a4a2a');
+    bodyGrad.addColorStop(0.45, '#4a2a17');
+    bodyGrad.addColorStop(1, '#22120a');
     ctx.fillStyle = bodyGrad;
-    ctx.strokeStyle = '#d9a962';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(-18, -15, 36, 30, 7);
-    ctx.fill(); ctx.stroke();
-
-    // Brushed-Brass Aperture Collar
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(11, -11, 6, 22);
-
-    // Crisp Lens Flare Halo & Cross-Glint on Aperture (zero shadowBlur)
-    const apertureHalo = ctx.createRadialGradient(17, 0, 2, 17, 0, 22);
-    apertureHalo.addColorStop(0, cData.glow);
-    apertureHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = apertureHalo;
-    ctx.beginPath();
-    ctx.arc(17, 0, 22, 0, Math.PI * 2);
+    roundRectPath(ctx, -24, -14, 42, 28, 7);
     ctx.fill();
-
-    // Crystal Emitter Lens
-    ctx.fillStyle = cData.hex;
-    ctx.beginPath();
-    ctx.arc(16, 0, 7.5, -Math.PI / 2, Math.PI / 2);
-    ctx.fill();
-
-    // Specular Cross-Star Lens Flare
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.strokeStyle = 'rgba(246, 220, 156, 0.7)';
     ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(19, -8); ctx.lineTo(19, 8);
-    ctx.moveTo(13, 0); ctx.lineTo(25, 0);
     ctx.stroke();
+    const band = ctx.createLinearGradient(0, -15, 0, 15);
+    band.addColorStop(0, '#fbe3a6');
+    band.addColorStop(0.5, '#c99a4c');
+    band.addColorStop(1, '#7a5426');
+    ctx.fillStyle = band;
+    ctx.fillRect(-16, -15, 5, 30);
+    roundRectPath(ctx, 12, -12, 10, 24, 3);
+    ctx.fill();
+    // Base mount
+    ctx.fillStyle = '#2a170d';
+    ctx.fillRect(-20, 12, 30, 5);
 
+    // Lens
+    const on = isLaserActive;
+    const pulse = 0.85 + 0.15 * Math.sin(renderTime * 9);
+    const lensR = 7.5;
+    if (on) {
+      ctx.globalCompositeOperation = 'lighter';
+      const halo = ctx.createRadialGradient(22, 0, 1, 22, 0, 34);
+      halo.addColorStop(0, cData.soft + (0.75 * pulse) + ')');
+      halo.addColorStop(1, cData.soft + '0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(22, 0, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    const lens = ctx.createRadialGradient(21, -2, 1, 22, 0, lensR);
+    lens.addColorStop(0, '#ffffff');
+    lens.addColorStop(0.45, on ? cData.hex : cData.soft + '0.55)');
+    lens.addColorStop(1, on ? cData.soft + '0.9)' : 'rgba(30, 16, 24, 0.95)');
+    ctx.fillStyle = lens;
+    ctx.beginPath(); ctx.arc(22, 0, lensR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fbe3a6';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    if (on) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.7 * pulse})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(22, -14); ctx.lineTo(22, 14);
+      ctx.moveTo(10, 0); ctx.lineTo(36, 0);
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+    }
     ctx.restore();
   }
 }
 
 function drawWalls() {
-  ctx.save();
+  const sd = shadowDir();
   for (const w of walls) {
-    // Soft shadow under wall bar
-    ctx.strokeStyle = 'rgba(2, 6, 23, 0.55)';
-    ctx.lineWidth = 16;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(w.x1, w.y1 + 3);
-    ctx.lineTo(w.x2, w.y2 + 3);
-    ctx.stroke();
+    const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+    const ang = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
+    const mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2;
+    // Shadow
+    ctx.save();
+    ctx.translate(mx + sd.x * 6, my + sd.y * 6);
+    ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    roundRectPath(ctx, -len / 2 - 8, -9, len + 16, 18, 9);
+    ctx.fill();
+    ctx.restore();
 
-    // Slate Metal Body
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.moveTo(w.x1, w.y1);
-    ctx.lineTo(w.x2, w.y2);
-    ctx.stroke();
-
-    // Brushed Highlight Ridge
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(217, 169, 98, 0.45)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Brass End Rivets
-    [ [w.x1, w.y1], [w.x2, w.y2] ].forEach(([ex, ey]) => {
-      ctx.fillStyle = '#d97706';
-      ctx.beginPath();
-      ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    // Dark slate bar with a beveled top
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(ang);
+    const g = ctx.createLinearGradient(0, -8, 0, 8);
+    g.addColorStop(0, '#6b6470');
+    g.addColorStop(0.25, '#3d3842');
+    g.addColorStop(1, '#16131a');
+    ctx.fillStyle = g;
+    roundRectPath(ctx, -len / 2 - 7, -7.5, len + 14, 15, 5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-len / 2, -5.5); ctx.lineTo(len / 2, -5.5); ctx.stroke();
+    // Brass end caps
+    for (const ex of [-len / 2 - 3, len / 2 + 3]) {
+      const cg = ctx.createRadialGradient(ex - 1.5, -2, 0.5, ex, 0, 7);
+      cg.addColorStop(0, '#fff0c4');
+      cg.addColorStop(1, '#8a6430');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(ex, 0, 6.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   }
-  ctx.restore();
 }
 
 function drawTargets() {
   for (const tgt of targets) {
+    const cData = COLOR_MAP[tgt.color] || COLOR_MAP.white;
+    const pct = clamp01(tgt.charge / tgt.required);
+    const full = pct >= 1;
+    const R = tgt.radius;
+    const sd = shadowDir();
     ctx.save();
     ctx.translate(tgt.x, tgt.y);
 
-    const cData = COLOR_MAP[tgt.color];
-    const pct = tgt.charge / tgt.required;
-
-    // Soft bloom halo when energized (zero shadowBlur)
-    if (pct > 0.05) {
-      const halo = ctx.createRadialGradient(0, 0, tgt.radius * 0.4, 0, 0, tgt.radius * (1.4 + pct * 0.6));
-      halo.addColorStop(0, cData.glow);
-      halo.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(0, 0, tgt.radius * (1.4 + pct * 0.6), 0, Math.PI * 2);
-      ctx.fill();
+    // Brass setting with a shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath(); ctx.arc(sd.x * 5, sd.y * 5, R + 7, 0, Math.PI * 2); ctx.fill();
+    const ring = ctx.createLinearGradient(-R, -R, R, R);
+    ring.addColorStop(0, '#fbe3a6');
+    ring.addColorStop(0.5, '#a87a3a');
+    ring.addColorStop(1, '#5e3f18');
+    ctx.fillStyle = ring;
+    ctx.beginPath(); ctx.arc(0, 0, R + 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a0c14';
+    ctx.beginPath(); ctx.arc(0, 0, R + 1.5, 0, Math.PI * 2); ctx.fill();
+    // Small color mark so the wanted color is clear even before it glows
+    ctx.fillStyle = cData.hex;
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + Math.PI / 4;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * (R + 3.8), Math.sin(a) * (R + 3.8), 1.8, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Outer Brushed-Brass Bezel Ring
-    ctx.strokeStyle = 'rgba(217, 169, 98, 0.55)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(0, 0, tgt.radius + 2, 0, Math.PI * 2);
-    ctx.stroke();
+    // Glow from inside when charged
+    if (pct > 0.02) {
+      ctx.globalCompositeOperation = 'lighter';
+      const breathe = full ? 0.85 + 0.15 * Math.sin(renderTime * 3 + tgt.x * 0.01) : 1;
+      const gr = R * (1.6 + pct * 1.2) * breathe;
+      const halo = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, gr);
+      halo.addColorStop(0, cData.soft + (0.55 * pct) + ')');
+      halo.addColorStop(1, cData.soft + '0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(0, 0, gr, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
 
-    // Charge Progress Arc
+    // Faceted gem: six facets lit from the top left
+    const r = R * 0.82;
+    const [cr, cg2, cb] = cData.rgb;
+    const lit = 0.28 + pct * 0.72;
+    for (let i = 0; i < 6; i++) {
+      const a1 = -Math.PI / 2 + i * Math.PI / 3;
+      const a2 = a1 + Math.PI / 3;
+      const mid = (a1 + a2) / 2;
+      const light = 0.55 + 0.45 * Math.cos(mid - (-Math.PI * 0.75));
+      const k = lit * (0.45 + light * 0.75);
+      ctx.fillStyle = `rgb(${Math.min(255, Math.round(cr * k + 18))}, ${Math.min(255, Math.round(cg2 * k + 10))}, ${Math.min(255, Math.round(cb * k + 20))})`;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
+      ctx.lineTo(Math.cos(a2) * r, Math.sin(a2) * r);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Table facet on top
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.12 + pct * 0.3})`;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 3;
+      const px = Math.cos(a) * r * 0.45, py = Math.sin(a) * r * 0.45;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.25 + pct * 0.4})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Glint
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.beginPath(); ctx.arc(-r * 0.32, -r * 0.4, 2.2, 0, Math.PI * 2); ctx.fill();
+    if (full) {
+      ctx.globalCompositeOperation = 'lighter';
+      const tw = 0.5 + 0.5 * Math.sin(renderTime * 5 + tgt.y);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 * tw})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.32, -r * 0.4 - 9 * tw); ctx.lineTo(-r * 0.32, -r * 0.4 + 9 * tw);
+      ctx.moveTo(-r * 0.32 - 9 * tw, -r * 0.4); ctx.lineTo(-r * 0.32 + 9 * tw, -r * 0.4);
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // Charge ring
     if (pct > 0) {
       ctx.strokeStyle = cData.hex;
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(0, 0, tgt.radius + 2, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+      ctx.arc(0, 0, R + 3.8, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
       ctx.stroke();
     }
 
-    // Inner Crystal Facets (Octagon)
-    ctx.fillStyle = pct >= 1.0 ? cData.hex : 'rgba(24, 36, 58, 0.94)';
-    ctx.strokeStyle = cData.hex;
-    ctx.lineWidth = 2.2;
-
-    const r = tgt.radius * 0.68;
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      const px = Math.cos(a) * r;
-      const py = Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+    // Shockwave when it lights
+    if (tgt.bloom > 0) {
+      const b = 1 - tgt.bloom;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = cData.soft + (tgt.bloom * 0.8) + ')';
+      ctx.lineWidth = 3 + tgt.bloom * 5;
+      ctx.beginPath(); ctx.arc(0, 0, R + 6 + easeOutCubic(b) * 70, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
     }
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-
-    // Inner Jewel Specular Cut
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 0.55);
-    ctx.lineTo(r * 0.45, -r * 0.1);
-    ctx.lineTo(0, r * 0.25);
-    ctx.lineTo(-r * 0.45, -r * 0.1);
-    ctx.closePath();
-    ctx.fill();
-
     ctx.restore();
   }
 }
 
-function drawComponents() {
+function drawPieceBody(comp, isSelected) {
+  const S = comp.size;
+  if (comp.type === 'mirror') {
+    const halfL = S * 0.5;
+    // Brass turntable foot
+    const foot = ctx.createRadialGradient(-3, -3, 1, 0, 0, 15);
+    foot.addColorStop(0, '#fbe3a6');
+    foot.addColorStop(1, '#7a5426');
+    ctx.fillStyle = foot;
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+    // Back of the mirror: dark brass
+    ctx.fillStyle = '#5a3d1c';
+    roundRectPath(ctx, -6, -halfL, 8, S, 3);
+    ctx.fill();
+    // Silvered glass face (the side the normal points to)
+    const face = ctx.createLinearGradient(0, -halfL, 0, halfL);
+    face.addColorStop(0, '#e9f1ff');
+    face.addColorStop(0.5, '#a9b8d0');
+    face.addColorStop(1, '#eef4ff');
+    ctx.fillStyle = face;
+    roundRectPath(ctx, 0, -halfL + 1, 5, S - 2, 2);
+    ctx.fill();
+    // Moving sheen across the glass
+    const sh = ((renderTime * 0.35 + comp.x * 0.003) % 1.6) - 0.3;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillRect(0.6, -halfL + S * Math.max(0, Math.min(0.9, sh)), 2.2, S * 0.1);
+    ctx.strokeStyle = isSelected ? '#fbe3a6' : 'rgba(246, 220, 156, 0.75)';
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, -6, -halfL, 11, S, 3);
+    ctx.stroke();
+  } else if (comp.type === 'prism') {
+    const r = S * 0.56;
+    const pts = [0, 1, 2].map(i => ({ x: Math.cos(i * Math.PI * 2 / 3) * r, y: Math.sin(i * Math.PI * 2 / 3) * r }));
+    const glass = ctx.createLinearGradient(-r, -r, r, r);
+    glass.addColorStop(0, 'rgba(235, 244, 255, 0.55)');
+    glass.addColorStop(0.5, 'rgba(180, 200, 255, 0.16)');
+    glass.addColorStop(1, 'rgba(220, 200, 255, 0.4)');
+    ctx.fillStyle = glass;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.closePath();
+    ctx.fill();
+    // Inner facets
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const p of pts) { ctx.moveTo(0, 0); ctx.lineTo(p.x * 0.98, p.y * 0.98); }
+    ctx.stroke();
+    // Rainbow fringe along one edge
+    const rb = ctx.createLinearGradient(pts[1].x, pts[1].y, pts[2].x, pts[2].y);
+    rb.addColorStop(0, 'rgba(255, 90, 78, 0.8)');
+    rb.addColorStop(0.35, 'rgba(255, 209, 90, 0.8)');
+    rb.addColorStop(0.65, 'rgba(110, 231, 122, 0.8)');
+    rb.addColorStop(1, 'rgba(90, 180, 255, 0.8)');
+    ctx.strokeStyle = rb;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(pts[1].x * 0.86, pts[1].y * 0.86); ctx.lineTo(pts[2].x * 0.86, pts[2].y * 0.86); ctx.stroke();
+    // Polished edges
+    ctx.strokeStyle = isSelected ? '#fbe3a6' : 'rgba(255, 250, 238, 0.9)';
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x * 0.7, pts[0].y * 0.7); ctx.lineTo(pts[1].x * 0.45, pts[1].y * 0.45); ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
+  } else if (comp.type === 'filter') {
+    const halfL = S * 0.5;
+    const cData = COLOR_MAP[comp.filterColor] || COLOR_MAP.white;
+    const tint = ctx.createLinearGradient(-6, 0, 6, 0);
+    tint.addColorStop(0, cData.soft + '0.95)');
+    tint.addColorStop(0.5, cData.soft + '0.55)');
+    tint.addColorStop(1, cData.soft + '0.85)');
+    ctx.fillStyle = tint;
+    roundRectPath(ctx, -5.5, -halfL, 11, S, 3);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.fillRect(-3.5, -halfL + 4, 2, S - 8);
+    ctx.strokeStyle = isSelected ? '#fbe3a6' : 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.2;
+    roundRectPath(ctx, -5.5, -halfL, 11, S, 3);
+    ctx.stroke();
+    const clamp = ctx.createLinearGradient(-8, 0, 8, 0);
+    clamp.addColorStop(0, '#fbe3a6');
+    clamp.addColorStop(1, '#8a6430');
+    ctx.fillStyle = clamp;
+    roundRectPath(ctx, -8, -halfL - 3, 16, 6, 2); ctx.fill();
+    roundRectPath(ctx, -8, halfL - 3, 16, 6, 2); ctx.fill();
+  } else if (comp.type === 'portal') {
+    const pColor = comp.portalId === 1 ? '201, 168, 255' : '255, 209, 90';
+    const ringR = S * 0.46;
+    const ring = ctx.createLinearGradient(-ringR, -ringR, ringR, ringR);
+    ring.addColorStop(0, '#fbe3a6');
+    ring.addColorStop(1, '#6e4a1f');
+    ctx.fillStyle = ring;
+    ctx.beginPath(); ctx.arc(0, 0, ringR + 5, 0, Math.PI * 2); ctx.fill();
+    const well = ctx.createRadialGradient(0, 0, 2, 0, 0, ringR);
+    well.addColorStop(0, `rgba(${pColor}, 0.9)`);
+    well.addColorStop(0.4, 'rgba(40, 18, 52, 0.95)');
+    well.addColorStop(1, 'rgba(14, 6, 18, 1)');
+    ctx.fillStyle = well;
+    ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.fill();
+    // Swirl
+    ctx.save();
+    ctx.rotate(renderTime * (comp.portalId === 1 ? 2.2 : -2.2));
+    ctx.strokeStyle = `rgba(${pColor}, 0.75)`;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR * (0.35 + i * 0.2), i * 2.1, i * 2.1 + 1.9);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // Exit direction
+    ctx.strokeStyle = '#fff7e6';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ringR + 4, 0); ctx.lineTo(ringR + 13, 0);
+    ctx.moveTo(ringR + 13, 0); ctx.lineTo(ringR + 8, -4.5);
+    ctx.moveTo(ringR + 13, 0); ctx.lineTo(ringR + 8, 4.5);
+    ctx.stroke();
+    // Pair number so twins are easy to match
+    ctx.fillStyle = '#2a1608';
+    ctx.beginPath(); ctx.arc(-ringR - 1, -ringR - 1, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgb(${pColor})`;
+    ctx.font = '800 10px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(comp.portalId), -ringR - 1, -ringR - 0.5);
+  }
+}
+
+function drawComponents(dt) {
+  const sd = shadowDir();
   for (const comp of components) {
+    const isSelected = (comp === selectedComponent) && gameState === 'playing';
+    // Ease the drawn angle toward the real one, and grow in when placed
+    if (comp.dispAngle === undefined) comp.dispAngle = comp.angle;
+    comp.dispAngle += (comp.angle - comp.dispAngle) * Math.min(1, dt * 18);
+    if (comp.pop === undefined) comp.pop = 1;
+    comp.pop = Math.min(1, comp.pop + dt * 4.5);
+    comp.liftAnim = (comp.liftAnim || 0) + ((comp.lift || 0) - (comp.liftAnim || 0)) * Math.min(1, dt * 14);
+    const scl = (REDUCE_MOTION ? 1 : easeOutBack(comp.pop)) * (1 + comp.liftAnim * 0.08);
+    const sOff = 5 + comp.liftAnim * 9;
+
+    // Shadow on the velvet
+    ctx.save();
+    ctx.translate(comp.x + sd.x * sOff, comp.y + sd.y * sOff);
+    ctx.rotate(comp.dispAngle);
+    ctx.scale(scl, scl);
+    ctx.globalAlpha = 0.38 - comp.liftAnim * 0.1;
+    ctx.fillStyle = '#000';
+    if (comp.type === 'mirror' || comp.type === 'filter') {
+      roundRectPath(ctx, -7, -comp.size * 0.5, 13, comp.size, 4); ctx.fill();
+    } else if (comp.type === 'prism') {
+      const r = comp.size * 0.56;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, comp.size * 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
     ctx.save();
     ctx.translate(comp.x, comp.y);
-    ctx.rotate(comp.angle);
 
-    const isSelected = (comp === selectedComponent);
-
-    // Selection Halo + Smooth Drag-Dial Rotation Knob
+    // Selection ring and the turning knob
     if (isSelected) {
       const dialR = comp.size * 0.85;
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.arc(0, 0, dialR, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // Rotation drag dial handle at +X axis (rotates with component!)
-      ctx.fillStyle = '#38bdf8';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(dialR, 0, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    if (comp.type === 'mirror') {
-      const halfL = comp.size * 0.5;
-      // Brass Mirror Housing
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = isSelected ? '#fbbf24' : '#d9a962';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(-5, -halfL, 10, comp.size, 3);
-      ctx.fill(); ctx.stroke();
-
-      // Polished Silver Optical Reflective Face
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(-1.5, -halfL + 3, 3.5, comp.size - 6);
-
-      // Normal indicator tick
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+      ctx.save();
+      ctx.rotate(renderTime * 0.4);
+      ctx.strokeStyle = 'rgba(246, 220, 156, 0.7)';
       ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(13, 0); ctx.stroke();
-
-    } else if (comp.type === 'prism') {
-      // Chamfered Crystal Prismatic Triangle
-      const r = comp.size * 0.56;
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
-      ctx.strokeStyle = isSelected ? '#fbbf24' : '#cbd5e1';
-      ctx.lineWidth = 2.5;
-
-      ctx.beginPath();
-      for (let i = 0; i < 3; i++) {
-        const a = (i * Math.PI * 2) / 3;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      // Chromatic Internal Caustics
-      ctx.fillStyle = 'rgba(103, 232, 249, 0.25)';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
-      ctx.fill();
-
-    } else if (comp.type === 'filter') {
-      const halfL = comp.size * 0.5;
-      const cData = COLOR_MAP[comp.filterColor];
-
-      ctx.fillStyle = cData.glow;
-      ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.roundRect(-6, -halfL - 2, 12, comp.size + 4, 4);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      ctx.fillStyle = cData.hex;
-      ctx.beginPath();
-      ctx.roundRect(-3.5, -halfL, 7, comp.size, 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // Top/bottom brass end clamps
-      ctx.fillStyle = '#d97706';
-      ctx.fillRect(-5, -halfL - 2, 10, 4);
-      ctx.fillRect(-5, halfL - 2, 10, 4);
-
-    } else if (comp.type === 'portal') {
-      const pColor = comp.portalId === 1 ? '#38bdf8' : '#fbbf24';
-      const pGlow = comp.portalId === 1 ? 'rgba(56, 189, 248, 0.32)' : 'rgba(251, 191, 36, 0.32)';
-      ctx.fillStyle = pGlow;
-      ctx.beginPath();
-      ctx.arc(0, 0, comp.size * 0.56, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = pColor;
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, comp.size * 0.42, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-      ctx.fill();
-
-      // Portal Direction Arrow
-      ctx.strokeStyle = '#fff';
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, dialR, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.rotate(comp.dispAngle);
+      ctx.strokeStyle = 'rgba(246, 220, 156, 0.55)';
       ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(comp.size * 0.3, 0); ctx.lineTo(dialR - 9, 0); ctx.stroke();
+      const kp = 1 + (isRotating ? 0.25 : 0.1 * Math.sin(renderTime * 5));
+      const knob = ctx.createRadialGradient(dialR - 2, -2, 1, dialR, 0, 10 * kp);
+      knob.addColorStop(0, '#fff6dc');
+      knob.addColorStop(0.6, '#e2b866');
+      knob.addColorStop(1, '#8a6430');
+      ctx.fillStyle = knob;
+      ctx.beginPath(); ctx.arc(dialR, 0, 9 * kp, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2a1608';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.lineTo(comp.size * 0.35, 0);
-      ctx.lineTo(comp.size * 0.25, -5);
-      ctx.moveTo(comp.size * 0.35, 0);
-      ctx.lineTo(comp.size * 0.25, 5);
+      ctx.moveTo(dialR - 3, -3.5); ctx.lineTo(dialR - 3, 3.5);
+      ctx.moveTo(dialR + 0.5, -4); ctx.lineTo(dialR + 0.5, 4);
+      ctx.moveTo(dialR + 4, -3.5); ctx.lineTo(dialR + 4, 3.5);
       ctx.stroke();
+      ctx.restore();
     }
 
+    ctx.rotate(comp.dispAngle);
+    ctx.scale(scl, scl);
+    drawPieceBody(comp, isSelected);
     ctx.restore();
   }
+}
+
+// Point on a beam segment a given distance from where it starts
+function beamPoint(ray, dist) {
+  const t = ray.len > 0 ? Math.max(0, Math.min(1, dist / ray.len)) : 0;
+  return { x: ray.x1 + (ray.x2 - ray.x1) * t, y: ray.y1 + (ray.y2 - ray.y1) * t };
 }
 
 function drawRays() {
+  if (activeRays.length === 0) return;
   ctx.save();
   ctx.lineCap = 'round';
+  ctx.globalCompositeOperation = 'lighter';
+  const solving = gameState === 'solving' || gameState === 'won' || gameState === 'victory';
+  const boost = solving ? 1 + 0.6 * Math.exp(-solveTimer * 1.6) : 1;
   for (const ray of activeRays) {
     const cData = COLOR_MAP[ray.color] || COLOR_MAP.white;
+    const shown = Math.min(ray.len, beamReveal - ray.d0);
+    if (shown <= 0) continue;
+    const end = shown < ray.len ? beamPoint(ray, shown) : { x: ray.x2, y: ray.y2 };
+    const flick = 1 + 0.06 * Math.sin(renderTime * 31 + ray.d0 * 0.05);
+    const k = ray.intensity * boost * flick;
 
-    // Outer Wide Optical Bloom (zero shadowBlur)
-    ctx.strokeStyle = cData.glow;
-    ctx.globalAlpha = 0.22;
-    ctx.lineWidth = 20 * ray.intensity;
-    ctx.beginPath();
-    ctx.moveTo(ray.x1, ray.y1);
-    ctx.lineTo(ray.x2, ray.y2);
+    ctx.strokeStyle = cData.soft + '0.08)';
+    ctx.lineWidth = 34 * k;
+    ctx.beginPath(); ctx.moveTo(ray.x1, ray.y1); ctx.lineTo(end.x, end.y); ctx.stroke();
+
+    ctx.strokeStyle = cData.soft + '0.22)';
+    ctx.lineWidth = 12 * k;
     ctx.stroke();
 
-    // Mid Saturated Beam
-    ctx.strokeStyle = cData.hex;
-    ctx.globalAlpha = 0.9;
-    ctx.lineWidth = 6 * ray.intensity;
-    ctx.beginPath();
-    ctx.moveTo(ray.x1, ray.y1);
-    ctx.lineTo(ray.x2, ray.y2);
+    ctx.strokeStyle = cData.soft + '0.85)';
+    ctx.lineWidth = 4.2 * k;
     ctx.stroke();
 
-    // Hot White Specular Core
-    ctx.strokeStyle = '#ffffff';
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 2.2 * ray.intensity;
-    ctx.beginPath();
-    ctx.moveTo(ray.x1, ray.y1);
-    ctx.lineTo(ray.x2, ray.y2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1.5 * k;
     ctx.stroke();
 
-    // Endpoint Lens Flare Spark
-    ctx.fillStyle = '#ffffff';
-    ctx.globalAlpha = 0.85;
-    ctx.beginPath();
-    ctx.arc(ray.x2, ray.y2, 3.2 * ray.intensity, 0, Math.PI * 2);
-    ctx.fill();
+    // Light pooling where the beam lands, and the leading tip while it travels
+    const poolR = shown < ray.len ? 22 : 28;
+    const pool = ctx.createRadialGradient(end.x, end.y, 0, end.x, end.y, poolR * k);
+    pool.addColorStop(0, cData.soft + (shown < ray.len ? '0.85)' : '0.45)'));
+    pool.addColorStop(1, cData.soft + '0)');
+    ctx.fillStyle = pool;
+    ctx.beginPath(); ctx.arc(end.x, end.y, poolR * k, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // The solve pulse: bright light racing down every path
+  if (solving && solveTimer < 2.2) {
+    for (const lag of [0, 0.32]) {
+      const P = (solveTimer - lag) * 1700;
+      if (P <= 0) continue;
+      for (const ray of activeRays) {
+        if (P < ray.d0 || P > ray.d0 + ray.len + 140) continue;
+        const head = Math.min(ray.len, P - ray.d0);
+        const tail = Math.max(0, head - 140);
+        const a = beamPoint(ray, tail), b = beamPoint(ray, head);
+        const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+        g.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        g.addColorStop(1, `rgba(255, 255, 255, ${lag ? 0.55 : 0.95})`);
+        ctx.strokeStyle = g;
+        ctx.lineWidth = lag ? 6 : 9;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        if (P - ray.d0 <= ray.len) {
+          const glow = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 26);
+          glow.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+          glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(b.x, b.y, 26, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
   }
   ctx.restore();
 }
@@ -2185,6 +3538,10 @@ function drawParticles(dt) {
     const p = particles[i];
     p.x += p.vx * dt;
     p.y += p.vy * dt;
+    const drag = p.kind === 'dust' ? 3.2 : (p.kind === 'shard' ? 1.6 : 2.2);
+    p.vx -= p.vx * Math.min(1, drag * dt);
+    p.vy -= p.vy * Math.min(1, drag * dt);
+    if (p.kind === 'shard') { p.vy += 140 * dt; p.rot += p.vr * dt; }
     p.life -= p.decay * dt;
 
     if (p.life <= 0) {
@@ -2192,49 +3549,186 @@ function drawParticles(dt) {
       continue;
     }
 
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.life;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-    ctx.fill();
+    const a = clamp01(p.life);
+    if (p.kind === 'shard') {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.moveTo(0, -p.size); ctx.lineTo(p.size * 0.35, 0); ctx.lineTo(0, p.size); ctx.lineTo(-p.size * 0.35, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.fillRect(-0.5, -p.size * 0.7, 1, p.size * 0.6);
+      ctx.restore();
+    } else {
+      ctx.globalCompositeOperation = p.kind === 'dust' ? 'source-over' : 'lighter';
+      ctx.globalAlpha = p.kind === 'dust' ? a * 0.55 : a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * (p.kind === 'dust' ? 1.4 : 0.6 + a * 0.6), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawMotes(dt) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const m of motes) {
+    m.x += m.vx * dt; m.y += m.vy * dt; m.ph += dt;
+    if (m.x < 0) m.x += VW; else if (m.x > VW) m.x -= VW;
+    if (m.y < 0) m.y += VH; else if (m.y > VH) m.y -= VH;
+    const tw = 0.5 + 0.5 * Math.sin(m.ph * 1.3);
+    ctx.fillStyle = `rgba(255, 236, 200, ${0.05 + tw * 0.12})`;
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
 
 function drawFloatingTexts(dt) {
+  const fvp = getStageViewport();
+  const rot = fvp.rot;
+  // Keep popups readable on small screens: never smaller than ~16 CSS px
+  const minUnits = 16 / Math.max(0.05, fvp.scale || 1);
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '800 15px "Inter", system-ui, sans-serif';
 
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
     const ft = floatingTexts[i];
     ft.y += ft.vy * dt;
-    ft.life -= dt * 1.2;
+    ft.vy *= Math.max(0, 1 - dt * 1.5);
+    ft.life -= dt * 0.9;
+    ft.scale = Math.min(1, ft.scale + dt * 5);
 
     if (ft.life <= 0) {
       floatingTexts.splice(i, 1);
       continue;
     }
 
-    ctx.globalAlpha = ft.life;
-    ctx.strokeStyle = 'rgba(10, 15, 28, 0.85)';
-    ctx.lineWidth = 3.2;
-    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.save();
+    ctx.translate(ft.x, ft.y);
+    if (rot) ctx.rotate(-Math.PI / 2);
+    const s = REDUCE_MOTION ? 1 : easeOutBack(ft.scale);
+    ctx.scale(s, s);
+    ctx.globalAlpha = clamp01(ft.life * 1.8);
+    ctx.font = `800 ${Math.max(ft.size, minUnits).toFixed(1)}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(26, 12, 6, 0.9)';
+    ctx.lineWidth = 5;
+    ctx.strokeText(ft.text, 0, 0);
     ctx.fillStyle = ft.color;
-    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.fillText(ft.text, 0, 0);
+    ctx.restore();
   }
+  ctx.restore();
+}
+
+// Level 1 helpers drawn in the world: a glowing ring where the first mirror goes
+function drawPlacementRing(dt) {
+  if (hintsDone || gameState !== 'playing' || isEndlessMode || currentLevelIdx !== 0 || components.length > 0) return;
+  hintPulseTime += dt * 3;
+  const hAlpha = 0.35 + 0.3 * Math.sin(hintPulseTime);
+  ctx.save();
+  ctx.strokeStyle = `rgba(246, 220, 156, ${hAlpha})`;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([7, 7]);
+  ctx.lineDashOffset = -hintPulseTime * 6;
+  ctx.beginPath();
+  ctx.arc(300, 300, 32 + Math.sin(hintPulseTime) * 4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Screen-space: a ghost mirror sliding from the dock to the ring (mouse and touch players)
+function drawDragHintGhost() {
+  if (currentHint() !== 'place' || inputMode === 'keyboard') return;
+  const tool = $('tool-mirror');
+  if (!tool || !tool.getBoundingClientRect) return;
+  const r = tool.getBoundingClientRect();
+  if (!(r.width > 0)) return;
+  const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  const to = toScreen(300, 300);
+  const cyc = (renderTime % 2.4) / 2.4;
+  const t = clamp01(cyc / 0.7);
+  const e = 1 - Math.pow(1 - t, 3);
+  const x = from.x + (to.x - from.x) * e;
+  const y = from.y + (to.y - from.y) * e - Math.sin(e * Math.PI) * 40;
+  const fade = cyc < 0.08 ? cyc / 0.08 : (cyc > 0.85 ? (1 - cyc) / 0.15 : 1);
+  const v = getStageViewport();
+  ctx.save();
+  ctx.globalAlpha = 0.6 * fade;
+  ctx.translate(x, y);
+  if (v.rot) ctx.rotate(Math.PI / 2);
+  ctx.scale(v.scale, v.scale);
+  drawPieceBody({ type: 'mirror', size: 56, x: 0, y: 0, portalId: 1 }, false);
+  ctx.restore();
+  // A fingertip / cursor dot
+  ctx.save();
+  ctx.globalAlpha = 0.85 * fade;
+  ctx.fillStyle = 'rgba(247, 238, 221, 0.9)';
+  ctx.strokeStyle = 'rgba(42, 22, 8, 0.6)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x + 14, y + 16, inputMode === 'touch' ? 13 : 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+// Screen-space: the piece being dragged out of the dock
+function drawDragGhost() {
+  if (!dragGhost || !draggedToolType) return;
+  const v = getStageViewport();
+  const b = unprojectPointer(dragGhost.x, dragGhost.y);
+  const over = onBench(b.x, b.y);
+  ctx.save();
+  ctx.globalAlpha = over ? 0.85 : 0.55;
+  ctx.translate(dragGhost.x, dragGhost.y);
+  if (v.rot) ctx.rotate(Math.PI / 2);
+  ctx.scale(v.scale * 1.08, v.scale * 1.08);
+  drawPieceBody({ type: draggedToolType, filterColor: draggedToolColor, size: 56, x: 0, y: 0, portalId: nextPortalPairId() }, true);
   ctx.restore();
 }
 
 // --- Main Simulation Loop ---
 let lastTime = null;
+let lastScoreSeen = 0;
+let lastBestSeen = -1;
 
-window.addEventListener('nexora:resume', () => { lastTime = null; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+function updateHud(dt) {
+  const scoreEl = $('scoreEl');
+  if (score !== lastScoreSeen) {
+    if (score > lastScoreSeen) popEl(scoreEl);
+    lastScoreSeen = score;
+  }
+  if (displayScore !== score) {
+    const diff = score - displayScore;
+    const step = Math.max(1, Math.abs(diff) * Math.min(1, dt * 9));
+    displayScore += Math.sign(diff) * Math.min(Math.abs(diff), Math.ceil(step));
+    if (scoreEl) scoreEl.textContent = fmt(displayScore);
+  }
+  if (highScore !== lastBestSeen) {
+    const bestEl = $('bestEl');
+    if (bestEl) bestEl.textContent = fmt(highScore);
+    lastBestSeen = highScore;
+  }
+  let lit = 0;
+  for (const t of targets) if (t.charge >= t.required) lit++;
+  if (gameState !== 'title') updateCrystalHUD(lit);
+  if (resultCount && gameState === 'won') {
+    resultCount.t += dt;
+    const k = easeOutCubic(clamp01(resultCount.t / 0.8));
+    const el = $('winScoreEl');
+    if (el) el.textContent = fmt(resultCount.from + (resultCount.to - resultCount.from) * k);
+    if (k >= 1) resultCount = null;
+  }
+}
 
 function gameLoop(time) {
-      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (isGraphicsLost || __nexoraDestroyed) return;
   if (isDestroyed) return;
 
   // Clamped dt physics (0 <= dt <= 0.05s)
@@ -2243,14 +3737,22 @@ function gameLoop(time) {
   const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05));
   lastTime = time;
 
+  // Pause freezes the bench; hit-stop freezes it for a few frames on big moments
+  let simDt = isPaused ? 0 : dt;
+  if (hitStopTimer > 0 && !isPaused) {
+    hitStopTimer = Math.max(0, hitStopTimer - dt);
+    simDt = 0;
+  }
+  if (!isPaused) renderTime += dt;
+
   // Screen Trauma Decay
   if (screenTrauma > 0) {
-    screenTrauma = Math.max(0, screenTrauma - dt * 1.5);
+    screenTrauma = Math.max(0, screenTrauma - dt * 1.6);
   }
 
-  // Camera Shake (skipped when prefers-reduced-motion active)
-  const reduceShake = Boolean(window.NexoraSDK?.prefersReducedMotion);
-  const shakeMagnitude = reduceShake ? 0 : screenTrauma * screenTrauma * 14;
+  // Camera Shake, scaled by trauma squared (skipped when prefers-reduced-motion active)
+  const reduceShake = REDUCE_MOTION || Boolean(window.NexoraSDK?.prefersReducedMotion);
+  const shakeMagnitude = reduceShake || isPaused ? 0 : screenTrauma * screenTrauma * 16;
   const shakeX = shakeMagnitude > 0 ? (cosmeticRand() - 0.5) * 2 * shakeMagnitude : 0;
   const shakeY = shakeMagnitude > 0 ? (cosmeticRand() - 0.5) * 2 * shakeMagnitude : 0;
   lastShakeX = shakeX;
@@ -2259,9 +3761,24 @@ function gameLoop(time) {
     NexoraSDK.juice.setShakeTransform(shakeX, shakeY);
   }
 
+  // Title screen: the bench keeps working, the prism slowly turns on its foot
+  if (gameState === 'title') {
+    titleTime += dt;
+    for (const c of components) if (c.type === 'prism') c.angle += dt * 0.35;
+  }
+
   // Ray Optics Simulation
-  traceOptics(dt);
+  if (isLaserActive && simDt > 0) beamReveal = Math.min(1e6, beamReveal + simDt * 2600);
+  for (const t of targets) if (t.bloom > 0) t.bloom = Math.max(0, t.bloom - simDt * 1.3);
+  traceOptics(simDt);
   checkLevelComplete();
+  if (gameState === 'solving' && !isPaused) {
+    solveTimer += dt;
+    if (solveTimer >= 1.35) showLevelResult();
+  } else if ((gameState === 'won' || gameState === 'victory') && !isPaused) {
+    solveTimer += dt;
+  }
+  if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
 
   // Render Frame
   ctx.clearRect(0, 0, cw, ch);
@@ -2270,66 +3787,69 @@ function gameLoop(time) {
 
   drawGrid();
 
-  // Transform into aspect-independent optical bench space [VW x VH]
-  const { scale, ox, oy } = getStageViewport();
+  // Transform into the bench space [VW x VH] (turned a quarter on tall screens)
   ctx.save();
-  ctx.translate(ox, oy);
-  ctx.scale(scale, scale);
-
-  // Subtle Bench Chamber Border
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 0, VW, VH);
-
+  applyBenchTransform(ctx);
   drawWalls();
+  drawComponents(dt);
   drawRays();
   drawEmitters();
   drawTargets();
-  drawComponents();
-  // Subtle Stage 1 Hint Pulse when beam active or awaiting placement
-  if (!IS_PREVIEW && currentLevelIdx === 0 && !isEndlessMode && components.length === 0) {
-    hintPulseTime += dt * 3;
-    const hAlpha = 0.25 + 0.25 * Math.sin(hintPulseTime);
-    ctx.save();
-    ctx.strokeStyle = `rgba(251, 191, 36, ${hAlpha})`;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.arc(600, 300, 30 + Math.sin(hintPulseTime) * 4, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+  drawPlacementRing(simDt);
+  drawParticles(simDt);
+  drawMotes(isPaused ? 0 : dt);
+  drawFloatingTexts(simDt);
+  ctx.restore();
+
+  drawDragHintGhost();
+  drawDragGhost();
+  ctx.restore();
+
+  if (flashAlpha > 0.004) {
+    ctx.fillStyle = `rgba(${flashColor}, ${flashAlpha})`;
+    ctx.fillRect(0, 0, cw, ch);
   }
-  drawParticles(dt);
-  drawFloatingTexts(dt);
 
-  ctx.restore();
-  ctx.restore();
-
-  // Target resonance count update
-  const chargedCount = targets.filter(t => t.charge >= t.required).length;
-  document.getElementById('targetEl').innerText = `${chargedCount} / ${targets.length}`;
+  updateHud(dt);
+  updateWorldHint();
 
   notifyGameReadyOnce();
   rafId = requestAnimationFrame(gameLoop);
 }
 
-// Start loop
-loadLevel(0);
-if (IS_PREVIEW) {
-  document.body.classList.add('preview-mode');
-  document.getElementById('startModal')?.classList.remove('active');
+// Title screen scene: white light through a slowly turning prism, lighting three crystals
+function setupTitleScene() {
+  gameState = 'title';
+  setClass(document.body, 'state-title', true);
+  loadLevel(2, false);
+  emitters = [{ x: 120, y: 200, angle: 0, color: 'white' }];
+  targets = [
+    { x: 840, y: 159, color: 'red' },
+    { x: 840, y: 282, color: 'green' },
+    { x: 840, y: 421, color: 'blue' }
+  ].map(t => ({ ...t, radius: 26, charge: 0, required: 1.0, glowAnim: 0, bloom: 0, hitThisFrame: false, hasChimed: false, awarded: false }));
+  walls = [];
   components.push({
-    type: 'mirror',
-    filterColor: null,
-    x: VW * 0.30,
-    y: VH * 0.5,
-    angle: Math.PI * 0.31,
-    size: 56,
-    portalId: 1
+    type: 'prism', filterColor: null,
+    x: 360, y: 200,
+    angle: 0, dispAngle: 0, pop: 1, lift: 0,
+    size: 56, portalId: 1
   });
   isLaserActive = true;
+  beamReveal = 0;
   syncLaserToggleUI();
 }
+
+// Start loop
+setupTitleScene();
+if (IS_PREVIEW) {
+  document.body.classList.add('preview-mode');
+  setClass(document.body, 'state-title', false);
+  document.getElementById('startModal')?.classList.remove('active');
+  beamReveal = 1e6;
+  for (const t of targets) t.charge = t.required;
+}
+updateSoundUI();
 rafId = requestAnimationFrame(gameLoop);
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
