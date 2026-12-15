@@ -694,7 +694,9 @@ export class CartridgePlayView {
     const touchBtn = document.getElementById('cartridge-touch-btn');
     const touchOverlay = document.getElementById('cartridge-touch-overlay');
     const isCoarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-    if (isCoarsePointer && touchOverlay && touchBtn) {
+    // Most AI games already read taps and drags; only lay the pad over games that don't.
+    const gameHandlesTouch = /touchstart|pointerdown|ontouch|pointermove|touchmove/i.test(String(this.cartridge?.html || ''));
+    if (isCoarsePointer && !gameHandlesTouch && touchOverlay && touchBtn) {
       this.touchPadVisible = true;
       touchOverlay.classList.remove('hidden');
       touchBtn.setAttribute('aria-pressed', 'true');

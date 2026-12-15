@@ -1526,6 +1526,15 @@
     border: 2px solid transparent;
   }
 
+  /* A phone held upright gets a tall stage: AI games size themselves to the frame. */
+  @media (max-width: 640px) and (orientation: portrait) {
+    .iframe-container.cartridge-iframe-container {
+      aspect-ratio: auto;
+      height: min(68svh, 600px);
+      max-height: none;
+    }
+  }
+
   body.gold-cabinet-unlocked .cartridge-iframe-container {
     border-color: var(--accent-amber);
     box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25), var(--shadow-card);
