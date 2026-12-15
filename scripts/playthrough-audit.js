@@ -354,6 +354,35 @@ async function run() {
       return href;
     });
 
+    await step('Sponsor banner sits under a published game, labelled and counted', async () => {
+      await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      const banner = page.locator('#cartridge-sponsor-slot [data-sponsor-id]');
+      await banner.scrollIntoViewIfNeeded({ timeout: 6000 });
+      await page.waitForTimeout(400);
+      await shot(page, 'game-sponsor-banner');
+      const href = await banner.getAttribute('href');
+      const text = await banner.innerText();
+      expect(href, 'no sponsor banner under the game');
+      const stats = await (await fetch(`${ORIGIN}/api/sponsor/stats`)).json().catch(() => ({}));
+      return `href=${href} text="${text.replace(/\s+/g, ' ').slice(0, 80)}" stats views=${stats.bannerViews} clicks=${stats.bannerClicks}`;
+    });
+
+    await step('Advertise page and tool landing pages render', async () => {
+      await page.goto(`${ORIGIN}/advertise`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(600);
+      await shot(page, 'advertise', { fullPage: true });
+      const body = await page.locator('body').innerText();
+      expect(body.includes('Advertise on NexoraPlay'), 'advertise page heading missing');
+      await page.goto(`${ORIGIN}/made-with/claude`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1000);
+      await shot(page, 'made-with-claude');
+      const tool = await page.locator('h1').first().innerText();
+      const raw = await (await fetch(`${ORIGIN}/made-with/claude`)).text();
+      expect(!raw.includes('byog-hero'), 'tool page HTML still carries the home page');
+      return `tool h1="${tool}"`;
+    });
+
     await step('Legal, about and 404 pages render', async () => {
       for (const p of ['/about', '/privacy', '/terms']) {
         await page.goto(`${ORIGIN}${p}`, { waitUntil: 'networkidle' });

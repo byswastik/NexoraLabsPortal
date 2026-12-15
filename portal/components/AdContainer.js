@@ -10,6 +10,7 @@
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from './Toast.js';
+import { mountSponsorSlot } from './SponsorSlot.js';
 
 export { MONETIZATION_CONFIG };
 
@@ -245,8 +246,9 @@ export async function mountBannerAd(target, options = {}) {
     return container;
   }
 
-  container.innerHTML = renderSupporterMarkup(isMobile);
-  bindSupporterEvents(container);
+  // No direct partner configured: show the sponsor banner (a paid sponsor, an affiliate, or the
+  // house banner that sells the slot), never a third-party ad script.
+  mountSponsorSlot(container, 'game-below', { isMobile });
   return container;
 }
 

@@ -36,6 +36,7 @@ export async function onRequestGet(context) {
   const e = escapeHtmlAttr;
   const newest = games.reduce((m, g) => Math.max(m, Number(g.updated_at) || 0), 0);
   const urls = [];
+  urls.push(`  <url><loc>${e(origin)}/advertise</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`);
   urls.push(`  <url><loc>${e(origin)}/explore</loc><lastmod>${isoDate(newest)}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`);
 
   const tools = new Map();

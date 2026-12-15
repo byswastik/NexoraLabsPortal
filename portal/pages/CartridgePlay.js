@@ -39,6 +39,7 @@ import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, countPlay, likeGame, reportGame, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
+import { mountSponsorSlot } from '../components/SponsorSlot.js';
 import {
   renderCreatorPanel,
   refreshBoard,
@@ -364,6 +365,10 @@ export class CartridgePlayView {
         </div>
 
         ${game ? renderCreatorPanel(game, { challenge: this.challenge }) : ''}
+        ${game ? `
+        <div class="player-ad-wrap">
+          <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="Sponsor"></div>
+        </div>` : ''}
         ${canPublish ? `
           <section class="glass-panel creator-publish-nudge">
             <div>
@@ -776,6 +781,7 @@ export class CartridgePlayView {
   }
 
   _initCreatorGame(game) {
+    mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
     const likeBtn = document.getElementById('cartridge-like-btn');
     if (likeBtn) {
       likeBtn.addEventListener('click', async () => {

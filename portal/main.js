@@ -105,6 +105,7 @@ const ROUTES = [
   { path: '/tag/:tag', loader: () => import('./pages/Tag.js').then(m => m.TagView) },
   { path: '/search', loader: () => import('./pages/Search.js').then(m => m.SearchView) },
   { path: '/favorites', loader: () => import('./pages/Favorites.js').then(m => m.FavoritesView) },
+  { path: '/advertise', loader: () => import('./pages/Advertise.js').then(m => m.AdvertiseView) },
   { path: '/create', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
   { path: '/privacy', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },
   { path: '/terms', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },

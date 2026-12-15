@@ -7,7 +7,8 @@
     "/u/*",
     "/made-with/*",
     "/sitemap-games.xml",
-    "/explore"
+    "/explore",
+    "/advertise"
   ],
   "exclude": []
 }

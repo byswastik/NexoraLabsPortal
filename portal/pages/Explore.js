@@ -6,10 +6,15 @@
  */
 
 import { updatePageSEO } from '../metadata/seo-manager.js';
+import { renderSponsorMarkup, trackSponsorElement } from '../components/SponsorSlot.js';
+import { pickCampaign } from '../../shared/sponsor-campaigns.js';
+
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { GAME_TOOLS, listGames } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
 import { toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
+
+const SPONSOR_TILE_AFTER = 6;
 
 export class ExploreView {
   constructor(params, router) {
@@ -154,7 +159,16 @@ export class ExploreView {
           <a href="/" data-link class="btn-cyber">Add your game</a>
         </div>`;
     } else {
-      target.innerHTML = `<div class="ugc-grid">${this.games.map(g => renderCreatorGameCard(g)).join('')}</div>`;
+      const cards = this.games.map(g => renderCreatorGameCard(g));
+      // One labelled sponsor tile after the sixth game, only once the gallery has enough games
+      // that it never crowds them out.
+      if (cards.length > SPONSOR_TILE_AFTER) {
+        if (this._sponsor === undefined) this._sponsor = pickCampaign('gallery-tile');
+        const tile = renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' });
+        if (tile) cards.splice(SPONSOR_TILE_AFTER, 0, `<div class="ugc-card sponsor-tile-wrap">${tile}</div>`);
+      }
+      target.innerHTML = `<div class="ugc-grid">${cards.join('')}</div>`;
+      trackSponsorElement(target.querySelector('[data-sponsor-id]'));
     }
     document.getElementById('explore-more-wrap')?.classList.toggle('hidden', !this.hasMore);
   }

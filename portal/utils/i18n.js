@@ -2213,6 +2213,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Save Choices"
     },
     footer: {
+      advertise: "Advertise",
       tagline: "A home for the games you make with AI. Free, no account.",
       privacy: "Privacy",
       terms: "Terms",
@@ -2354,6 +2355,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Guardar Opciones"
     },
     footer: {
+      advertise: "Publicidad",
       tagline: "Sin anuncios invasivos. Juego instantáneo HTML5 y WebGL.",
       privacy: "Privacidad",
       terms: "Términos",
@@ -2495,6 +2497,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Salvar Opções"
     },
     footer: {
+      advertise: "Anuncie",
       tagline: "Zero anúncios invasivos. Jogo instantâneo HTML5 e WebGL.",
       privacy: "Privacidade",
       terms: "Termos",
@@ -2636,6 +2639,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Auswahl Speichern"
     },
     footer: {
+      advertise: "Werben",
       tagline: "Keine nervige Werbung. Sofort spielbare HTML5- & WebGL-Spiele.",
       privacy: "Datenschutz",
       terms: "Nutzungsbedingungen",
@@ -2777,6 +2781,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Enregistrer"
     },
     footer: {
+      advertise: "Publicité",
       tagline: "Zéro pub intrusive. Jeux instantanés HTML5 & WebGL.",
       privacy: "Confidentialité",
       terms: "Conditions",
@@ -2918,6 +2923,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "Seçimleri Kaydet"
     },
     footer: {
+      advertise: "Reklam",
       tagline: "Reklamsız. Anında oynanan HTML5 ve WebGL oyunlar.",
       privacy: "Gizlilik",
       terms: "Koşullar",
@@ -3059,6 +3065,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "حفظ الاختيارات"
     },
     footer: {
+      advertise: "أعلن معنا",
       tagline: "بلا إعلانات مزعجة. ألعاب HTML5 وWebGL فورية.",
       privacy: "الخصوصية",
       terms: "الشروط",
@@ -3200,6 +3207,7 @@ const EXTENDED_TRANSLATIONS = {
       save_choices: "設定を保存"
     },
     footer: {
+      advertise: "広告掲載",
       tagline: "広告なし・即時プレイ。HTML5 & WebGLアーケード。",
       privacy: "プライバシー",
       terms: "利用規約",

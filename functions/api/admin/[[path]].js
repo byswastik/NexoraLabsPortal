@@ -40,6 +40,18 @@ export async function onRequest(context) {
   const p = parts(context);
   const method = req.method.toUpperCase();
 
+  // Per-campaign banner numbers for a sponsor's report: last 90 days, by day and placement.
+  if (p.length === 1 && p[0] === 'sponsors' && method === 'GET') {
+    const campaign = new URL(req.url).searchParams.get('campaign') || '';
+    if (campaign && !/^[a-z0-9][a-z0-9-]{1,39}$/.test(campaign)) return jsonResponse({ error: 'Unknown campaign.' }, 400);
+    const since = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
+    const res = campaign
+      ? await db.prepare('SELECT day, campaign, placement, views, clicks FROM sponsor_stats WHERE campaign = ? AND day >= ? ORDER BY day DESC, placement').bind(campaign, since).all()
+      : await db.prepare('SELECT campaign, placement, SUM(views) AS views, SUM(clicks) AS clicks FROM sponsor_stats WHERE day >= ? GROUP BY campaign, placement ORDER BY views DESC').bind(since).all();
+    const rows = (res?.results || []).map(r => ({ ...r, views: Number(r.views) || 0, clicks: Number(r.clicks) || 0 }));
+    return jsonResponse({ ok: true, since, campaign: campaign || null, rows });
+  }
+
   if (p.length === 1 && p[0] === 'games' && method === 'GET') {
     const state = new URL(req.url).searchParams.get('state') === 'reported' ? 'reported' : 'pending';
     const sql = state === 'reported'
