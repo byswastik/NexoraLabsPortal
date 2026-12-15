@@ -516,7 +516,7 @@
     0%, 100% { scale: 1; }
     50% { scale: 1.035; }
   }
-  .title-secondary { display: flex; gap: 12px; }
+  .title-secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 100%; }
   .btn-ghost {
     min-height: 48px;
     padding: 0 24px;
@@ -550,7 +550,8 @@
     font-weight: 800;
   }
   .shared-puzzle-pill.show { display: inline-block; }
-  @media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+  /* Only real landscape screens get the side-by-side title; a small portrait frame keeps the column. */
+  @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
     .title-screen {
       flex-direction: row;
       justify-content: space-between;
@@ -562,7 +563,9 @@
     .logo { font-size: clamp(40px, 7vw, 64px); }
     .logo-underline { width: 100%; height: 16px; }
     .tagline { font-size: 15px; }
-    .title-actions { width: 32%; min-width: 210px; gap: 10px; }
+    .title-actions { width: 36%; min-width: 0; gap: 10px; }
+    .title-secondary { gap: 8px; }
+    .btn-ghost { padding: 0 14px; }
     .btn-play { min-height: 62px; font-size: 26px; }
     .title-mute { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); }
   }
