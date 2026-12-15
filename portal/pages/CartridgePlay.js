@@ -9,7 +9,8 @@
  *  - Injects local offline `/vendor/` importmap + strict CSP + PostMessage touch/gamepad/mute bridge.
  *  - Provides 1-click Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 .nxcart fallback),
  *    Save to Vault, Mute, Restart, Touch Controls, and Fullscreen.
- *  - Renders "Trending Official Flagships" row below the stage to drive organic discovery.
+ *  - Renders a "More games" row below the stage: games made with the same AI tool when there are
+ *    enough, otherwise the starter games.
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
@@ -36,7 +37,8 @@ import {
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
-import { getGame, getGameHtml, countPlay, likeGame, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
+import { getGame, getGameHtml, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
+import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
 import { mountSponsorSlot } from '../components/SponsorSlot.js';
@@ -240,7 +242,7 @@ export class CartridgePlayView {
           </section>
 
           <section class="glass-panel related-section-card">
-            <h2 class="player-section-heading">Trending Official Flagships</h2>
+            <h2 class="player-section-heading">More games to play</h2>
             <div class="related-scroller" id="cartridge-flagships-grid">
               ${flagshipCardsHtml}
             </div>
@@ -381,8 +383,8 @@ export class CartridgePlayView {
 
         <section class="glass-panel related-section-card">
           <div class="controls-card-header">
-            <h2 class="player-section-heading">Trending Official Flagships</h2>
-            <a href="/" data-link class="player-tag">Explore All Games</a>
+            <h2 class="player-section-heading" id="cartridge-more-heading">More games to play</h2>
+            <a href="/explore" data-link class="player-tag" id="cartridge-more-link">See all games</a>
           </div>
           <div class="related-scroller" id="cartridge-flagships-grid">
             ${flagshipCardsHtml}
@@ -780,8 +782,23 @@ export class CartridgePlayView {
     }
   }
 
+  /** Swaps the starter-game row for games made with the same AI tool, when there are enough. */
+  async _loadMoreFromTool(game) {
+    const res = await listGames({ tool: game.tool, sort: 'popular' }).catch(() => null);
+    const more = (res?.games || []).filter(g => g.id !== game.id).slice(0, 6);
+    const grid = document.getElementById('cartridge-flagships-grid');
+    if (more.length < 2 || !grid || !grid.isConnected) return;
+    grid.className = 'cartridge-more-grid';
+    grid.innerHTML = renderCreatorGrid(more);
+    const heading = document.getElementById('cartridge-more-heading');
+    if (heading) heading.textContent = `More made with ${toolLabel(game.tool)}`;
+    const link = document.getElementById('cartridge-more-link');
+    if (link) link.setAttribute('href', `/made-with/${encodeURIComponent(game.tool)}`);
+  }
+
   _initCreatorGame(game) {
     mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
+    this._loadMoreFromTool(game);
     const likeBtn = document.getElementById('cartridge-like-btn');
     if (likeBtn) {
       likeBtn.addEventListener('click', async () => {
