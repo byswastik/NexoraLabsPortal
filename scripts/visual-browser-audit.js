@@ -128,6 +128,9 @@ async function installApiFixtures(context) {
       }
       return json({ ok: true });
     }
+    // Sponsor view and click counts are sampled at random (1 in 10 views), so without this the
+    // audit failed on a 404 from the Functions-less preview server only now and then.
+    if (parts[1] === 'sponsor' && parts[2] === 'event') return route.fulfill({ status: 204, body: '' });
     // Everything else (scores, runs, cartridge shares) is not part of the creator fixtures:
     // let it reach the preview server exactly as it did before the fixtures existed.
     return route.continue();
