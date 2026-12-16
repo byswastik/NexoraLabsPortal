@@ -3779,7 +3779,7 @@ function draw() {
   updateCamera(ddt);
   if (IS_PREVIEW && player && W > 0 && H > 0) {
     // Lets the card-picture recorder frame the hero up close
-    window.__nexoraCardFocus = { nx: worldToScreenX(player.x + player.w / 2) / W, ny: worldToScreenY(player.y + player.h / 2) / H, frame: 0.55 };
+    window.__nexoraCardFocus = { nx: worldToScreenX(player.x + player.w / 2) / W, ny: worldToScreenY(player.y + player.h / 2) / H, frame: 0.36 };
   }
   X.setTransform(C.width / Math.max(1, W), 0, 0, C.height / Math.max(1, H), 0, 0);
   if (offX > 1 || offY > 1) X.drawImage(getBackdrop(), 0, 0, W, H);

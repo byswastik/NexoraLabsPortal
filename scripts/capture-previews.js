@@ -142,7 +142,7 @@ function cardCropFor(focus) {
   const ok = focus && Number.isFinite(focus.nx) && Number.isFinite(focus.ny)
     && focus.nx > -0.1 && focus.nx < 1.1 && focus.ny > -0.1 && focus.ny < 1.1;
   if (!ok) return { frame: 0.78, nx: 0.5, ny: 0.5 };
-  const frame = Math.min(0.78, Math.max(0.4, Number(focus.frame) || 0.55));
+  const frame = Math.min(0.78, Math.max(0.3, Number(focus.frame) || 0.55));
   return { frame, nx: focus.nx, ny: focus.ny };
 }
 
@@ -378,8 +378,8 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
       viewport: { width: 480, height: 360 },
       // Card pictures are cut from a screenshot of this page; at 2x the 800x600 picture is
       // drawn from real pixels instead of being scaled up from about 370x280.
-      // Close-up games keep about half the frame, so they are shot at 3x to stay sharp.
-      deviceScaleFactor: CLOSE_UP_CARD_GAMES.has(game.id) ? 3 : 2,
+      // Close-up games keep about a third of the frame, so they are shot at 4x to stay sharp.
+      deviceScaleFactor: CLOSE_UP_CARD_GAMES.has(game.id) ? 4 : 2,
       recordVideo: { dir: tempDir, size: { width: 360, height: 270 } }
     });
     // Hide all menus/HUDs via ?preview=1 + [data-preview-mode="true"] BEFORE first paint so video has 0 Start Menu / button-bar frames

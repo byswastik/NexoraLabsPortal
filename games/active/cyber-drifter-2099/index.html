@@ -3109,7 +3109,7 @@ function render(alpha = 1, frameDt = 1/60) {
   drawKeyHint(px, py, dt);
   if (IS_PREVIEW && width > 0 && height > 0) {
     // Lets the card-picture recorder frame the car up close
-    window.__nexoraCardFocus = { nx: ((px - cam.x) * cam.zoom + width / 2) / width, ny: ((py - cam.y) * cam.zoom + height / 2) / height, frame: 0.5 };
+    window.__nexoraCardFocus = { nx: ((px - cam.x) * cam.zoom + width / 2) / width, ny: ((py - cam.y) * cam.zoom + height / 2) / height, frame: 0.38 };
   }
 
   updateHud(dt);

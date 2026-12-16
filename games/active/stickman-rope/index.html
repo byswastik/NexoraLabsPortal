@@ -2963,7 +2963,7 @@ function drawGame() {
   ctx.translate(-camX, -camY);
   if (IS_PREVIEW && player && W > 0 && H > 0) {
     // Lets the card-picture recorder frame the swinger up close
-    window.__nexoraCardFocus = { nx: (player.x - camX) * cs / W, ny: (player.y - camY) * cs / H, frame: 0.55 };
+    window.__nexoraCardFocus = { nx: (player.x - camX) * cs / W, ny: (player.y - camY) * cs / H, frame: 0.4 };
   }
   const viewL = camX - 80, viewR = camX + W / cs + 80;
   const colTop = camY - 140;
