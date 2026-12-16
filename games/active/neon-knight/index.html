@@ -703,6 +703,12 @@ function measureControlsTop() {
   return 0;
 }
 
+// Score with thousands commas. Written out by hand because the first toLocaleString call
+// loads the browser's number-formatting data, which cost the opening frame about 12 ms.
+function fmtInt(n) {
+  return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
 function resize() {
   const w = window.innerWidth || 800;
   const h = window.innerHeight || 600;
@@ -778,7 +784,7 @@ let highScore = parseInt(Storage.get('neon_knight_highscore', 0), 10) || 0;
 const titleBest = document.getElementById('titleBest');
 function showBest() {
   hudHigh.innerText = highScore;
-  if (titleBest) titleBest.textContent = highScore > 0 ? 'Best score ' + highScore.toLocaleString('en-US') : '';
+  if (titleBest) titleBest.textContent = highScore > 0 ? 'Best score ' + fmtInt(highScore) : '';
 }
 showBest();
 function _hydrateHighScore() {
@@ -2146,7 +2152,7 @@ function gameOver() {
     Storage.set('neon_knight_highscore', highScore);
     showBest();
   }
-  bestScoreVal.textContent = highScore.toLocaleString('en-US');
+  bestScoreVal.textContent = fmtInt(highScore);
   if (endCard && endCard.classList) endCard.classList.toggle('best', endIsBest);
   playSound('gameOver');
   triggerScreenShake(0.35);
@@ -2188,7 +2194,7 @@ function tickEnd(dt) {
   if (endAnim.active) {
     endAnim.t = Math.min(1, endAnim.t + dt / 0.9);
     const e = 1 - Math.pow(1 - endAnim.t, 3);
-    finalScoreVal.textContent = Math.round(endAnim.from + (endAnim.to - endAnim.from) * e).toLocaleString('en-US');
+    finalScoreVal.textContent = fmtInt(endAnim.from + (endAnim.to - endAnim.from) * e);
     if (endAnim.t >= 1) endAnim.active = false;
   }
 }
@@ -4507,7 +4513,7 @@ function tickHud(dt) {
     const diff = score - hudState.shown;
     const step = Math.max(1, Math.abs(diff) * Math.min(1, dt * 9));
     hudState.shown = Math.abs(diff) <= step ? score : hudState.shown + Math.sign(diff) * Math.round(step);
-    hudScore.textContent = hudState.shown.toLocaleString('en-US');
+    hudScore.textContent = fmtInt(hudState.shown);
   }
   if (score > hudState.lastScore && hudScore.classList) {
     hudScore.classList.remove('pop');
@@ -4536,7 +4542,7 @@ function tickHud(dt) {
     if (hudGate) hudGate.textContent = castleHp + '/3';
   }
   if (wave !== hudState.wave) { hudState.wave = wave; hudWave.textContent = String(wave); }
-  if (highScore !== hudState.best) { hudState.best = highScore; hudHigh.textContent = highScore.toLocaleString('en-US'); }
+  if (highScore !== hudState.best) { hudState.best = highScore; hudHigh.textContent = fmtInt(highScore); }
 }
 
 
