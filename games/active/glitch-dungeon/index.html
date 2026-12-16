@@ -3668,7 +3668,7 @@ function drawKeycap(x, y, label, w) {
   X.fillText(label, x, y + 3);
 }
 function drawKeyHints(dt) {
-  const show = state === 'play' && inputMode === 'keyboard' && !hintsDone && currentRoom === 0;
+  const show = !IS_PREVIEW && state === 'play' && inputMode === 'keyboard' && !hintsDone && currentRoom === 0;
   hintMoveA += ((show && !hintMoveDone ? 1 : 0) - hintMoveA) * Math.min(1, dt * 8);
   hintJumpA += ((show && hintMoveDone && !hintJumpDone ? 1 : 0) - hintJumpA) * Math.min(1, dt * 8);
   if (hintMoveA < 0.02 && hintJumpA < 0.02) return;
