@@ -924,23 +924,38 @@ export async function initTougeWebGL(options = {}) {
 
   // Image-based reflections for paint and glass, baked once from the sky.
   // Applied per material (car paint, glass, trim) so the road stays matte.
+  // The bake renders a cube map plus blur passes, which is slow on machines
+  // without a fast GPU, so it runs shortly after the game is ready instead of
+  // holding up the first frame. Materials that want it are collected in envMats.
   let envTarget = null;
-  try {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envScene = new THREE.Scene();
-    const envSky = createSkyDome(THREE, true);
-    envSky.material.uniforms.uTime.value = 18;
-    envScene.add(envSky);
-    const envGroundGeo = new THREE.CircleGeometry(300, 24);
-    envGroundGeo.rotateX(-Math.PI / 2);
-    const envGround = new THREE.Mesh(envGroundGeo, new THREE.MeshBasicMaterial({ color: '#241c2e' }));
-    envGround.position.y = -6;
-    envScene.add(envGround);
-    envTarget = pmrem.fromScene(envScene, 0.02, 0.1, 1000);
-    pmrem.dispose();
-    disposeObjectTree(envScene);
-  } catch (_) {
-    envTarget = null;
+  let envTex = null;
+  const envMats = new Set();
+  const withEnv = (mat) => { envMats.add(mat); if (envTex) mat.envMap = envTex; return mat; };
+  function bakeEnvironment() {
+    if (destroyed || envTarget) return;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      const envSky = createSkyDome(THREE, true);
+      envSky.material.uniforms.uTime.value = 18;
+      envScene.add(envSky);
+      const envGroundGeo = new THREE.CircleGeometry(300, 24);
+      envGroundGeo.rotateX(-Math.PI / 2);
+      const envGround = new THREE.Mesh(envGroundGeo, new THREE.MeshBasicMaterial({ color: '#241c2e' }));
+      envGround.position.y = -6;
+      envScene.add(envGround);
+      envTarget = pmrem.fromScene(envScene, 0.02, 0.1, 1000);
+      pmrem.dispose();
+      disposeObjectTree(envScene);
+    } catch (_) {
+      envTarget = null;
+    }
+    if (!envTarget || destroyed) return;
+    envTex = envTarget.texture;
+    for (const mat of envMats) {
+      mat.envMap = envTex;
+      mat.needsUpdate = true;
+    }
   }
 
   // Curved road ribbons rebuilt each frame from the track: asphalt, painted
@@ -1114,11 +1129,10 @@ export async function initTougeWebGL(options = {}) {
   const shadowTex = makeRadialTexture(THREE, [
     [0, 'rgba(0,0,0,0.92)'], [0.5, 'rgba(0,0,0,0.62)'], [0.78, 'rgba(0,0,0,0.22)'], [1, 'rgba(0,0,0,0)']
   ], 64);
-  const envTex = envTarget ? envTarget.texture : null;
-  const carDetailMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.4, envMap: envTex, envMapIntensity: 0.6 });
-  const carGlassMat = new THREE.MeshStandardMaterial({ color: '#0a111d', roughness: 0.05, metalness: 0.92, envMap: envTex, envMapIntensity: 1.7 });
+  const carDetailMat = withEnv(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.4, envMapIntensity: 0.6 }));
+  const carGlassMat = withEnv(new THREE.MeshStandardMaterial({ color: '#0a111d', roughness: 0.05, metalness: 0.92, envMapIntensity: 1.7 }));
   const carLampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  const trafficTrimMat = new THREE.MeshStandardMaterial({ color: '#151922', roughness: 0.45, metalness: 0.45, envMap: envTex });
+  const trafficTrimMat = withEnv(new THREE.MeshStandardMaterial({ color: '#151922', roughness: 0.45, metalness: 0.45 }));
   const carShadowMat = new THREE.MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
@@ -1186,21 +1200,19 @@ export async function initTougeWebGL(options = {}) {
       }
       playerModelMesh = null;
     }
-    playerPaintMat = new THREE.MeshPhysicalMaterial({
+    playerPaintMat = withEnv(new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(carColor || '#f8f9fa'),
       metalness: 0.45,
       roughness: 0.3,
       clearcoat: 1.0,
       clearcoatRoughness: 0.08,
-      envMap: envTex,
       envMapIntensity: 1.1
-    });
-    playerAccentMat = new THREE.MeshStandardMaterial({
+    }));
+    playerAccentMat = withEnv(new THREE.MeshStandardMaterial({
       color: new THREE.Color(accentColor || '#ff007f'),
       metalness: 0.35,
-      roughness: 0.32,
-      envMap: envTex
-    });
+      roughness: 0.32
+    }));
     const visual = makeCarVisual(carTypeFor(carId), playerPaintMat, playerAccentMat, '#ff2238');
     playerModelMesh = visual.group;
     playerGlowMat = visual.glowMat;
@@ -1340,12 +1352,11 @@ export async function initTougeWebGL(options = {}) {
   const trafficColorPalette = ['#d9a441', '#3b82c4', '#c2413b', '#2f8f5b', '#7c4dbd', '#e5e7eb', '#1f2937', '#e07a2f'];
   const trafficTypes = ['coupe', 'van', 'gt', 'coupe', 'wedge', 'van', 'coupe'];
   for (let i = 0; i < MAX_TRAFFIC_POOL; i++) {
-    const paint = new THREE.MeshStandardMaterial({
+    const paint = withEnv(new THREE.MeshStandardMaterial({
       color: new THREE.Color(trafficColorPalette[(i * 3) % trafficColorPalette.length]),
       metalness: 0.4,
-      roughness: 0.36,
-      envMap: envTex
-    });
+      roughness: 0.36
+    }));
     const visual = makeCarVisual(trafficTypes[i % trafficTypes.length], paint, trafficTrimMat, '#ff1a2e');
     visual.group.visible = false;
     scene.add(visual.group);
@@ -2133,6 +2144,8 @@ export async function initTougeWebGL(options = {}) {
   };
 
   window.__tougeWebGL = api;
+  // Reflections arrive a moment after the first frames (see bakeEnvironment).
+  setTimeout(bakeEnvironment, 900);
   return api;
 }
 

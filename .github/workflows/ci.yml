@@ -158,7 +158,20 @@ jobs:
       - name: Record fresh card pictures and hover clips
         if: always()
         continue-on-error: true
-        run: node scripts/capture-previews.js
+        run: |
+          ids=$(node --input-type=module -e "import { GAMES_DATABASE } from './portal/metadata/games-db.js'; console.log(GAMES_DATABASE.map(g => g.id).join(' '))")
+          for id in $ids; do
+            node scripts/capture-previews.js --only=$id || echo "capture failed for $id"
+          done
+          # Pull-request runs print the large card pictures into the log for review.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            for f in public/thumbs/*-lg.webp; do
+              n=$(basename "$f" .webp)
+              echo "=====INLINE-JPEG card-$n BEGIN====="
+              base64 -w 2000 "$f"
+              echo "=====INLINE-JPEG card-$n END====="
+            done
+          fi
 
       - name: Upload card pictures and hover clips
         if: always()

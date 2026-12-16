@@ -3432,14 +3432,14 @@ function buildPaperCache(w, h) {
 
   // Watercolour sky wash, then three painted hill layers (hazy far, sage middle, meadow near)
   const sky = pctx.createLinearGradient(0, sy, 0, sy + sh * 0.58);
-  sky.addColorStop(0, 'rgba(146, 194, 236, 0.24)');
+  sky.addColorStop(0, 'rgba(120, 182, 238, 0.42)');
   sky.addColorStop(1, 'rgba(146, 194, 236, 0)');
   pctx.fillStyle = sky;
   pctx.fillRect(sx, sy, sw, sh * 0.6);
   const hills = [
-    { hl: makeHill(rnd, sy + sh * 0.6, sh * 0.07), fill: 'rgba(132, 166, 212, 0.17)', edge: 'rgba(98, 132, 186, 0.24)' },
-    { hl: makeHill(rnd, sy + sh * 0.72, sh * 0.06), fill: 'rgba(150, 194, 140, 0.20)', edge: 'rgba(98, 150, 96, 0.28)' },
-    { hl: makeHill(rnd, sy + sh * 0.86, sh * 0.045), fill: 'rgba(122, 180, 108, 0.22)', edge: 'rgba(72, 128, 64, 0.30)' }
+    { hl: makeHill(rnd, sy + sh * 0.6, sh * 0.07), fill: 'rgba(124, 160, 214, 0.34)', edge: 'rgba(86, 122, 182, 0.4)' },
+    { hl: makeHill(rnd, sy + sh * 0.72, sh * 0.06), fill: 'rgba(128, 188, 116, 0.46)', edge: 'rgba(78, 140, 74, 0.5)' },
+    { hl: makeHill(rnd, sy + sh * 0.86, sh * 0.045), fill: 'rgba(96, 170, 80, 0.62)', edge: 'rgba(56, 116, 50, 0.6)' }
   ];
   for (let i = 0; i < hills.length; i++) {
     const L = hills[i];
@@ -3458,7 +3458,7 @@ function buildPaperCache(w, h) {
       const hTop = L.hl.baseY - L.hl.amp * 1.2;
       const hz = pctx.createLinearGradient(0, hTop, 0, L.hl.baseY + sh * 0.1);
       hz.addColorStop(0, 'rgba(252, 248, 237, 0)');
-      hz.addColorStop(1, 'rgba(252, 248, 237, 0.28)');
+      hz.addColorStop(1, 'rgba(252, 248, 237, 0.14)');
       pctx.fillStyle = hz;
       pctx.fillRect(sx, hTop, sw, sy + sh - hTop);
     }
@@ -3668,7 +3668,7 @@ function buildLightLayer(w, h) {
     g.transform(1, 0, skew / h, 1, 0, 0);
     const gr = g.createLinearGradient(0, 0, ww, 0);
     gr.addColorStop(0, 'rgba(255, 226, 168, 0)');
-    gr.addColorStop(0.5, 'rgba(255, 226, 168, 0.11)');
+    gr.addColorStop(0.5, 'rgba(255, 226, 168, 0.06)');
     gr.addColorStop(1, 'rgba(255, 226, 168, 0)');
     g.fillStyle = gr;
     g.fillRect(0, 0, ww, h);
@@ -3683,7 +3683,7 @@ function buildLightLayer(w, h) {
   g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'source-over';
   const hot = g.createRadialGradient(w * 0.08, 0, 0, w * 0.08, 0, Math.max(w, h) * 0.5);
-  hot.addColorStop(0, 'rgba(255, 232, 180, 0.1)');
+  hot.addColorStop(0, 'rgba(255, 232, 180, 0.06)');
   hot.addColorStop(1, 'rgba(255, 232, 180, 0)');
   g.fillStyle = hot;
   g.fillRect(0, 0, w, h);
@@ -5135,7 +5135,9 @@ function drawAtmosphere(c, dt) {
     const ox = (Math.sin(artTime * 0.55) * 5 + Math.sin(artTime * 1.31) * 1.5) * sway;
     const oy = Math.cos(artTime * 0.43) * 3 * sway;
     const p = art.shade.pad;
+    c.globalAlpha = 0.45; // a hint of leaf shade, not a smudge over the sky
     c.drawImage(art.shade.cv, -p + ox, -p + oy, W + p * 2, H + p * 2);
+    c.globalAlpha = 1;
   }
   if (art.vignette) c.drawImage(art.vignette.cv, 0, 0, W, H);
   c.restore();
