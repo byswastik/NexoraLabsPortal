@@ -1734,6 +1734,7 @@
     let driftScoreTimer = 0;
     let driftStreak = 0;
     function spawnScore(text, color, x, y) {
+      if (isPreviewMode) return; // the gallery preview shows the drive, not score pop-ups
       floatingScores.push({
         text: String(text),
         color: color || '#ffd700',
