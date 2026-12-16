@@ -1142,12 +1142,16 @@
   }
 
   const ENEMY_ART = {
-    swarmer: { r: 12, ext: 2.1, draw: drawJelly },
-    crawler: { r: 16, ext: 1.9, draw: drawCrab },
-    goliath: { r: 26, ext: 1.7, draw: drawNautilus },
-    leviathan: { r: 36, ext: 1.9, draw: drawManta }
+    swarmer: { r: 12, ext: 2.25, draw: drawJelly, glow: 'rgba(255, 110, 190, 0.75)', glowA: 0.5 },
+    crawler: { r: 16, ext: 2.0, draw: drawCrab, glow: 'rgba(190, 120, 255, 0.7)', glowA: 0.3 },
+    goliath: { r: 26, ext: 1.8, draw: drawNautilus, glow: 'rgba(255, 190, 90, 0.7)', glowA: 0.3 },
+    leviathan: { r: 36, ext: 2.0, draw: drawManta, glow: 'rgba(130, 120, 255, 0.75)', glowA: 0.42 }
   };
+  const ENEMY_VIS = 1.15;
+  const PEARL_GLOW = ['rgba(255, 245, 220, 0.6)', 'rgba(120, 205, 255, 0.6)', 'rgba(255, 130, 190, 0.6)', 'rgba(255, 210, 90, 0.7)'];   // drawn a little larger than the hit circle for readability
 
+  // Each frame gets a dark outline and a cool rim light from the surface (top-left),
+  // so every creature reads clearly against the busy sea floor.
   function buildEnemySheet(type) {
     const art = ENEMY_ART[type];
     const half = art.r * art.ext;
@@ -1155,10 +1159,46 @@
     const c = makeCanvas(cell * ANIM_FRAMES, cell * 2);
     const g = c.getContext('2d');
     if (!g) return null;
-    for (let row = 0; row < 2; row++) {
-      for (let f = 0; f < ANIM_FRAMES; f++) {
-        g.setTransform(SS, 0, 0, SS, f * cell + cell / 2, row * cell + cell / 2);
-        art.draw(g, art.r, (f / ANIM_FRAMES) * TAU);
+    const tmp = makeCanvas(cell, cell), dark = makeCanvas(cell, cell), lite = makeCanvas(cell, cell);
+    const tg = tmp.getContext('2d'), dg = dark.getContext('2d'), lg = lite.getContext('2d');
+    const O = 2.5; // outline thickness in sheet pixels
+    for (let f = 0; f < ANIM_FRAMES; f++) {
+      const ph = (f / ANIM_FRAMES) * TAU;
+      if (!tg || !dg || !lg) {
+        for (let row = 0; row < 2; row++) {
+          g.setTransform(SS, 0, 0, SS, f * cell + cell / 2, row * cell + cell / 2);
+          art.draw(g, art.r, ph);
+        }
+        continue;
+      }
+      tg.setTransform(1, 0, 0, 1, 0, 0);
+      tg.clearRect(0, 0, cell, cell);
+      tg.setTransform(SS, 0, 0, SS, cell / 2, cell / 2);
+      art.draw(tg, art.r, ph);
+      tg.setTransform(1, 0, 0, 1, 0, 0);
+      for (let k = 0; k < 2; k++) {
+        const sg = k ? lg : dg;
+        sg.setTransform(1, 0, 0, 1, 0, 0);
+        sg.globalCompositeOperation = 'source-over';
+        sg.clearRect(0, 0, cell, cell);
+        sg.drawImage(tmp, 0, 0);
+        sg.globalCompositeOperation = 'source-in';
+        sg.fillStyle = k ? 'rgba(200, 250, 255, 1)' : 'rgba(2, 10, 16, 1)';
+        sg.fillRect(0, 0, cell, cell);
+        sg.globalCompositeOperation = 'source-over';
+      }
+      for (let row = 0; row < 2; row++) {
+        const bx = f * cell, by = row * cell;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 0.75;
+        for (let d = 0; d < 8; d++) {
+          const a = (d / 8) * TAU;
+          g.drawImage(dark, bx + Math.cos(a) * O, by + Math.sin(a) * O);
+        }
+        g.globalAlpha = 0.6;
+        g.drawImage(lite, bx - O * 0.9, by - O * 0.9);
+        g.globalAlpha = 1;
+        g.drawImage(tmp, bx, by);
       }
     }
     // Second row becomes a white silhouette for hit flashes
@@ -1167,6 +1207,8 @@
     g.fillStyle = 'rgba(255, 255, 255, 0.94)';
     g.fillRect(0, cell, cell * ANIM_FRAMES, cell);
     g.globalCompositeOperation = 'source-over';
+    // the scratch canvases are not needed after the sheet is built
+    tmp.width = 0; dark.width = 0; lite.width = 0;
     return { c, cell, half };
   }
 
@@ -1198,6 +1240,8 @@
     });
   }
 
+  // Plain sand tile: grain, ripples and pebbles only. Rocks, coral and kelp are
+  // placed across the world one by one (see buildWorldProps) so nothing repeats.
   function buildSeabed() {
     const T = 512;
     const c = makeCanvas(T * SS, T * SS);
@@ -1205,133 +1249,586 @@
     if (!g) return c;
     g.setTransform(SS, 0, 0, SS, 0, 0);
     const rnd = seededRand(1337);
-    g.fillStyle = '#0d3038';
+    g.fillStyle = '#0f343a';
     g.fillRect(0, 0, T, T);
-    // Sand grain
-    for (let i = 0; i < 1400; i++) {
+    // Sand grain (wrapped so the tile edges meet)
+    for (let i = 0; i < 2600; i++) {
       const v = rnd();
-      g.fillStyle = v < 0.5 ? 'rgba(120, 170, 150, 0.10)' : 'rgba(0, 20, 26, 0.22)';
-      g.fillRect(rnd() * T, rnd() * T, 1 + rnd() * 2, 1 + rnd() * 2);
+      g.fillStyle = v < 0.45 ? 'rgba(150, 200, 175, 0.09)' : (v < 0.9 ? 'rgba(0, 20, 26, 0.20)' : 'rgba(230, 210, 160, 0.10)');
+      const x = rnd() * T, y = rnd() * T, sz = 1 + rnd() * 2;
+      g.fillRect(x, y, sz, sz);
     }
-    const wrapDraw = (x, y, reach, fn) => {
-      for (let ox = -T; ox <= T; ox += T) {
-        for (let oy = -T; oy <= T; oy += T) {
-          const px = x + ox, py = y + oy;
-          if (px + reach < 0 || px - reach > T || py + reach < 0 || py - reach > T) continue;
-          g.save(); g.translate(px, py); fn(); g.restore();
-        }
-      }
-    };
-    // Sand ripples (seamless: sine with whole periods across the tile)
-    g.lineWidth = 2;
-    for (let row = 0; row < 9; row++) {
-      const y0 = row * (T / 9) + 20;
-      g.strokeStyle = row % 2 ? 'rgba(140, 200, 180, 0.07)' : 'rgba(0, 18, 24, 0.25)';
-      g.beginPath();
-      for (let x = 0; x <= T; x += 8) {
-        const y = y0 + Math.sin((x / T) * TAU * 3 + row) * 6 + Math.sin((x / T) * TAU * 7 + row * 2) * 2;
-        if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-    // Rocks with top-left light and a cast shadow
-    for (let i = 0; i < 6; i++) {
-      const x = rnd() * T, y = rnd() * T, rr = 14 + rnd() * 24;
-      const pts = [];
-      const n = 9;
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * TAU;
-        const rad = rr * (0.7 + rnd() * 0.4);
-        pts.push(Math.cos(a) * rad, Math.sin(a) * rad * 0.8);
-      }
-      wrapDraw(x, y, rr * 1.6, () => {
-        g.fillStyle = 'rgba(0, 10, 14, 0.45)';
+    // Sand ripples: lit crest + shaded trough (seamless: whole sine periods across the tile)
+    for (let row = 0; row < 11; row++) {
+      const y0 = row * (T / 11) + 14;
+      const ph = row * 1.7;
+      for (let pass = 0; pass < 2; pass++) {
+        g.strokeStyle = pass ? 'rgba(160, 215, 190, 0.08)' : 'rgba(0, 16, 22, 0.28)';
+        g.lineWidth = pass ? 1.6 : 3;
         g.beginPath();
-        for (let k = 0; k < pts.length; k += 2) { const px = pts[k] + 6, py = pts[k + 1] + 8; if (k === 0) g.moveTo(px, py); else g.lineTo(px, py); }
-        g.closePath(); g.fill();
-        const rg = g.createLinearGradient(-rr, -rr, rr, rr);
-        rg.addColorStop(0, '#4f7c7a');
-        rg.addColorStop(1, '#183a40');
-        g.fillStyle = rg;
-        g.beginPath();
-        for (let k = 0; k < pts.length; k += 2) { if (k === 0) g.moveTo(pts[k], pts[k + 1]); else g.lineTo(pts[k], pts[k + 1]); }
-        g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(160, 210, 200, 0.25)'; g.lineWidth = 1.5; g.stroke();
-      });
-    }
-    // Branching coral fans
-    const coralCols = ['#ff7a59', '#ff9ec0', '#ffb347'];
-    const branch = (rf, len, ang, depth, width) => {
-      g.lineWidth = width;
-      g.beginPath(); g.moveTo(0, 0);
-      const ex = Math.cos(ang) * len, ey = Math.sin(ang) * len;
-      g.lineTo(ex, ey); g.stroke();
-      if (depth <= 0) { g.beginPath(); g.arc(ex, ey, width * 0.9, 0, TAU); g.fill(); return; }
-      g.save(); g.translate(ex, ey);
-      branch(rf, len * 0.72, ang - 0.45 - rf() * 0.2, depth - 1, width * 0.72);
-      branch(rf, len * 0.72, ang + 0.4 + rf() * 0.2, depth - 1, width * 0.72);
-      g.restore();
-    };
-    const coralFan = (seedA) => {
-      for (let st = 0; st < 3; st++) branch(seededRand(seedA + st * 97), 18 + st * 3, -Math.PI / 2 + (st - 1) * 0.7, 3, 4.5);
-    };
-    for (let i = 0; i < 5; i++) {
-      const x = rnd() * T, y = rnd() * T;
-      const col = coralCols[i % coralCols.length];
-      const seedA = Math.floor(rnd() * 1e6);
-      wrapDraw(x, y, 70, () => {
-        g.lineCap = 'round';
-        g.globalAlpha = 0.85;
-        g.strokeStyle = 'rgba(0, 10, 14, 0.4)'; g.fillStyle = 'rgba(0, 10, 14, 0.4)';
-        g.save(); g.translate(5, 7); coralFan(seedA); g.restore();
-        g.strokeStyle = col; g.fillStyle = col;
-        coralFan(seedA);
-        g.globalAlpha = 1;
-      });
-    }
-    // Seagrass tufts
-    for (let i = 0; i < 10; i++) {
-      const x = rnd() * T, y = rnd() * T;
-      const blades = 5 + Math.floor(rnd() * 5);
-      const lean = (rnd() - 0.5) * 0.6;
-      const lens = [];
-      for (let b = 0; b < blades; b++) lens.push(14 + rnd() * 18, (rnd() - 0.5) * 10);
-      wrapDraw(x, y, 40, () => {
-        g.lineCap = 'round';
-        for (let b = 0; b < blades; b++) {
-          const len = lens[b * 2], off = lens[b * 2 + 1];
-          g.strokeStyle = b % 2 ? '#3f9f74' : '#2d7a5a';
-          g.lineWidth = 2.6;
-          g.beginPath(); g.moveTo(off, 0);
-          g.quadraticCurveTo(off + lean * len, -len * 0.6, off + lean * len * 1.6 + (b % 3 - 1) * 4, -len);
-          g.stroke();
+        for (let x = 0; x <= T; x += 8) {
+          const y = y0 + (pass ? -2 : 1) + Math.sin((x / T) * TAU * 3 + ph) * 6 + Math.sin((x / T) * TAU * 7 + ph * 2) * 2;
+          if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
         }
-      });
+        g.stroke();
+      }
     }
-    // Shells, starfish and urchins
-    for (let i = 0; i < 12; i++) {
-      const x = rnd() * T, y = rnd() * T, kind = i % 3, rot = rnd() * TAU;
-      wrapDraw(x, y, 16, () => {
-        g.rotate(rot);
-        if (kind === 0) {
-          g.fillStyle = '#e8c9a0';
-          g.beginPath(); g.moveTo(0, -6); g.lineTo(6, 4); g.lineTo(-6, 4); g.closePath(); g.fill();
-          g.strokeStyle = 'rgba(120, 80, 40, 0.6)'; g.lineWidth = 1;
-          for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(0, -5); g.lineTo(k * 4, 4); g.stroke(); }
-        } else if (kind === 1) {
-          g.fillStyle = 'rgba(255, 140, 90, 0.85)';
-          g.beginPath();
-          for (let k = 0; k < 10; k++) { const rr = k % 2 ? 2.6 : 7; const a = (k / 10) * TAU; if (k === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-          g.closePath(); g.fill();
-        } else {
-          g.strokeStyle = '#10141f'; g.lineWidth = 1.2;
-          for (let k = 0; k < 14; k++) { const a = (k / 14) * TAU; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); g.stroke(); }
-          g.fillStyle = '#2a2140';
-          g.beginPath(); g.arc(0, 0, 4.5, 0, TAU); g.fill();
-        }
-      });
+    // Pebbles with a lit top and a contact shadow
+    for (let i = 0; i < 60; i++) {
+      const x = rnd() * (T - 12) + 6, y = rnd() * (T - 12) + 6, r = 1.4 + rnd() * 2.6;
+      g.fillStyle = 'rgba(0, 10, 14, 0.4)';
+      g.beginPath(); g.ellipse(x + 1.2, y + 1.6, r, r * 0.75, 0, 0, TAU); g.fill();
+      g.fillStyle = rnd() < 0.5 ? '#4d6f68' : '#6a7f70';
+      g.beginPath(); g.ellipse(x, y, r, r * 0.75, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(220, 245, 230, 0.35)';
+      g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.3, r * 0.4, r * 0.25, -0.5, 0, TAU); g.fill();
     }
     return c;
+  }
+
+  // Large soft light and dark sand patches; tiled on a different period from the sand
+  // so the floor never shows a visible grid.
+  const MOTTLE_WORLD = 1430;
+  function buildMottle() {
+    const N = 64, L = 8;
+    const c = makeCanvas(N, N);
+    const g = c.getContext('2d');
+    if (!g || typeof g.createImageData !== 'function' || typeof g.putImageData !== 'function') return c;
+    const rnd = seededRand(777);
+    const lat = new Float32Array(L * L);
+    for (let i = 0; i < lat.length; i++) lat[i] = rnd() * 2 - 1;
+    const img = g.createImageData(N, N);
+    const d = img.data;
+    if (!d) return c;
+    const sm = (u) => u * u * (3 - 2 * u);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const fx = (x / N) * L, fy = (y / N) * L;
+        const ix = Math.floor(fx), iy = Math.floor(fy);
+        const ux = sm(fx - ix), uy = sm(fy - iy);
+        const x1 = (ix + 1) % L, y1 = (iy + 1) % L;
+        const a = lat[iy * L + ix], b = lat[iy * L + x1], cc = lat[y1 * L + ix], dd = lat[y1 * L + x1];
+        const v = (a + (b - a) * ux) + ((cc + (dd - cc) * ux) - (a + (b - a) * ux)) * uy;
+        const o = (y * N + x) * 4;
+        if (v > 0) { d[o] = 120; d[o + 1] = 196; d[o + 2] = 170; d[o + 3] = Math.min(255, v * 40); }
+        else { d[o] = 0; d[o + 1] = 12; d[o + 2] = 18; d[o + 3] = Math.min(255, -v * 95); }
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // Animated caustics: toroidal cell-edge pattern, loops in space and time.
+  // Frames are baked one per rendered frame so the game never stalls at start.
+  const CAU_N = 128, CAU_FRAMES = 12, CAU_WORLD = 380, CAU_NP = 22;
+  const cauPts = new Float32Array(CAU_NP * 4), cauFx = new Float32Array(CAU_NP), cauFy = new Float32Array(CAU_NP);
+  (function seedCaustics() {
+    const rnd = seededRand(4242);
+    for (let i = 0; i < CAU_NP; i++) { cauPts[i * 4] = rnd() * CAU_N; cauPts[i * 4 + 1] = rnd() * CAU_N; cauPts[i * 4 + 2] = 3 + rnd() * 6; cauPts[i * 4 + 3] = rnd() * TAU; }
+  })();
+  function buildCausticFrame(f) {
+    const c = makeCanvas(CAU_N, CAU_N);
+    const g = c.getContext('2d');
+    if (!g || typeof g.createImageData !== 'function' || typeof g.putImageData !== 'function') return c;
+    const img = g.createImageData(CAU_N, CAU_N);
+    const d = img.data;
+    if (!d) return c;
+    const half = CAU_N / 2;
+    const ph = (f / CAU_FRAMES) * TAU;
+    for (let i = 0; i < CAU_NP; i++) {
+      const dir = (i % 2) ? 1 : -1;
+      cauFx[i] = cauPts[i * 4] + Math.cos(ph * dir + cauPts[i * 4 + 3]) * cauPts[i * 4 + 2];
+      cauFy[i] = cauPts[i * 4 + 1] + Math.sin(ph * dir + cauPts[i * 4 + 3]) * cauPts[i * 4 + 2];
+    }
+    for (let y = 0; y < CAU_N; y++) {
+      for (let x = 0; x < CAU_N; x++) {
+        let f1 = 1e9, f2 = 1e9;
+        for (let i = 0; i < CAU_NP; i++) {
+          let dx = Math.abs(x - cauFx[i]) % CAU_N; if (dx > half) dx = CAU_N - dx;
+          let dy = Math.abs(y - cauFy[i]) % CAU_N; if (dy > half) dy = CAU_N - dy;
+          const dd = dx * dx + dy * dy;
+          if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+        }
+        const e = Math.sqrt(f2) - Math.sqrt(f1);
+        let v = Math.exp(-e * 0.6);
+        v *= v;
+        const o = (y * CAU_N + x) * 4;
+        d[o] = 205; d[o + 1] = 255; d[o + 2] = 238; d[o + 3] = Math.min(255, v * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // Smooth closed blob through jittered points (used by rocks and mounds)
+  function blobPath(g, pts, ox, oy, sc) {
+    const n = pts.length / 2;
+    const mx = (pts[(n - 1) * 2] + pts[0]) / 2, my = (pts[(n - 1) * 2 + 1] + pts[1]) / 2;
+    g.beginPath();
+    g.moveTo(ox + mx * sc, oy + my * sc);
+    for (let k = 0; k < n; k++) {
+      const x = pts[k * 2], y = pts[k * 2 + 1];
+      const nx = pts[((k + 1) % n) * 2], ny = pts[((k + 1) % n) * 2 + 1];
+      g.quadraticCurveTo(ox + x * sc, oy + y * sc, ox + ((x + nx) / 2) * sc, oy + ((y + ny) / 2) * sc);
+    }
+    g.closePath();
+  }
+
+  function buildRock(seed, rr) {
+    const rnd = seededRand(seed);
+    const ext = rr * 1.7;
+    return buildSimple(ext * 2, ext * 2, (g) => {
+      const n = 11, pts = [];
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * TAU, rad = rr * (0.72 + rnd() * 0.38);
+        pts.push(Math.cos(a) * rad, Math.sin(a) * rad * 0.82);
+      }
+      // soft cast shadow away from the surface light (down-right)
+      for (let sh = 0; sh < 4; sh++) {
+        g.fillStyle = 'rgba(0, 8, 12, ' + (0.2 - sh * 0.04) + ')';
+        blobPath(g, pts, rr * 0.16 + sh * 2, rr * 0.24 + sh * 2.6, 1 + sh * 0.05);
+        g.fill();
+      }
+      const rg = g.createRadialGradient(-rr * 0.38, -rr * 0.42, rr * 0.08, 0, 0, rr * 1.15);
+      rg.addColorStop(0, '#8db3a8');
+      rg.addColorStop(0.42, '#46716d');
+      rg.addColorStop(1, '#142f36');
+      g.fillStyle = rg;
+      blobPath(g, pts, 0, 0, 1);
+      g.fill();
+      g.save();
+      blobPath(g, pts, 0, 0, 1);
+      g.clip();
+      // moss on the lit top
+      for (let m = 0; m < 7; m++) {
+        const a = -Math.PI * 0.75 + (rnd() - 0.5) * 1.8, d = rr * (0.3 + rnd() * 0.6);
+        g.fillStyle = m % 2 ? 'rgba(96, 168, 98, 0.32)' : 'rgba(150, 200, 110, 0.22)';
+        g.beginPath(); g.ellipse(Math.cos(a) * d, Math.sin(a) * d, rr * (0.18 + rnd() * 0.2), rr * (0.1 + rnd() * 0.12), rnd() * TAU, 0, TAU); g.fill();
+      }
+      // cracks
+      g.strokeStyle = 'rgba(8, 26, 30, 0.55)'; g.lineWidth = 1.2; g.lineCap = 'round';
+      for (let k = 0; k < 3; k++) {
+        let x = (rnd() - 0.5) * rr, y = (rnd() - 0.5) * rr * 0.8;
+        g.beginPath(); g.moveTo(x, y);
+        for (let j = 0; j < 3; j++) { x += (rnd() - 0.5) * rr * 0.5; y += (rnd() - 0.3) * rr * 0.4; g.lineTo(x, y); }
+        g.stroke();
+      }
+      // lit rim on the top-left edge
+      g.strokeStyle = 'rgba(215, 250, 235, 0.38)'; g.lineWidth = 3;
+      blobPath(g, pts, -1.5, -1.8, 1);
+      g.stroke();
+      // ambient occlusion at the bottom-right
+      g.strokeStyle = 'rgba(0, 10, 14, 0.45)'; g.lineWidth = 5;
+      blobPath(g, pts, 2.5, 3, 1);
+      g.stroke();
+      g.restore();
+      g.strokeStyle = 'rgba(4, 18, 22, 0.7)'; g.lineWidth = 1.3;
+      blobPath(g, pts, 0, 0, 1);
+      g.stroke();
+    });
+  }
+
+  // Branching coral fan, base at the sprite centre, growing up-screen
+  function buildCoral(seed, col, hi, dark) {
+    const E = 62;
+    return buildSimple(E * 2, E * 2, (g) => {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const fan = (wAdd, wMul, ox, oy, tips) => {
+        for (let st = 0; st < 3; st++) {
+          const rf = seededRand(seed + st * 97);
+          const branch = (len, ang, depth, width) => {
+            const ex = Math.cos(ang) * len, ey = Math.sin(ang) * len;
+            g.lineWidth = width * wMul + wAdd;
+            g.beginPath(); g.moveTo(ox, oy); g.quadraticCurveTo(ox + ex * 0.5 + Math.sin(ang * 3) * 2, oy + ey * 0.5, ox + ex, oy + ey); g.stroke();
+            if (depth <= 0) {
+              if (tips) { g.beginPath(); g.arc(ox + ex, oy + ey, width * 0.95 * wMul + wAdd * 0.5, 0, TAU); g.fill(); }
+              return;
+            }
+            g.save(); g.translate(ex, ey);
+            branch(len * 0.72, ang - 0.42 - rf() * 0.22, depth - 1, width * 0.72);
+            branch(len * 0.72, ang + 0.38 + rf() * 0.22, depth - 1, width * 0.72);
+            g.restore();
+          };
+          branch(17 + st * 3, -Math.PI / 2 + (st - 1) * 0.72, 3, 4.6);
+        }
+      };
+      g.strokeStyle = 'rgba(0, 8, 12, 0.32)'; g.fillStyle = 'rgba(0, 8, 12, 0.32)';
+      fan(2, 1, 6, 8, true);
+      g.strokeStyle = dark; g.fillStyle = dark;
+      fan(2.2, 1, 0, 0, true);
+      g.strokeStyle = col; g.fillStyle = col;
+      fan(0, 1, 0, 0, true);
+      g.strokeStyle = hi; g.fillStyle = hi;
+      fan(0, 0.38, -0.8, -0.9, true);
+      g.fillStyle = dark;
+      g.beginPath(); g.ellipse(0, 1, 7, 4, 0, 0, TAU); g.fill();
+    });
+  }
+
+  function buildBrainCoral(seed, r, col, groove) {
+    const rnd = seededRand(seed);
+    return buildSimple(r * 3, r * 3, (g) => {
+      const pts = [];
+      for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU, rad = r * (0.86 + rnd() * 0.18); pts.push(Math.cos(a) * rad, Math.sin(a) * rad * 0.86); }
+      for (let sh = 0; sh < 3; sh++) { g.fillStyle = 'rgba(0, 8, 12, ' + (0.22 - sh * 0.06) + ')'; blobPath(g, pts, 4 + sh * 2, 6 + sh * 2, 1 + sh * 0.04); g.fill(); }
+      const bg = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.1);
+      bg.addColorStop(0, '#fff1d6'); bg.addColorStop(0.35, col); bg.addColorStop(1, groove);
+      g.fillStyle = bg; blobPath(g, pts, 0, 0, 1); g.fill();
+      g.save(); blobPath(g, pts, 0, 0, 1); g.clip();
+      g.strokeStyle = groove; g.lineWidth = 1.6; g.lineCap = 'round'; g.globalAlpha = 0.7;
+      for (let k = 0; k < 9; k++) {
+        let x = (rnd() - 0.5) * r * 1.6, y = (rnd() - 0.5) * r * 1.4, a = rnd() * TAU;
+        g.beginPath(); g.moveTo(x, y);
+        for (let j = 0; j < 7; j++) { a += (rnd() - 0.5) * 2.2; x += Math.cos(a) * r * 0.22; y += Math.sin(a) * r * 0.22; g.lineTo(x, y); }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.strokeStyle = 'rgba(255, 245, 225, 0.4)'; g.lineWidth = 2.5;
+      blobPath(g, pts, -1.2, -1.4, 1); g.stroke();
+      g.restore();
+    });
+  }
+
+  function buildAnemone(col, tip) {
+    const R = 22;
+    return buildSimple(R * 2.6, R * 2.6, (g) => {
+      g.lineCap = 'round';
+      g.fillStyle = 'rgba(0, 8, 12, 0.3)';
+      g.beginPath(); g.arc(4, 6, R * 0.85, 0, TAU); g.fill();
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < 18; k++) {
+          const a = (k / 18) * TAU + (pass ? 0.17 : 0);
+          const L = R * (pass ? 0.72 : 1);
+          const cx = Math.cos(a + 0.25) * L * 0.6, cy = Math.sin(a + 0.25) * L * 0.6;
+          const ex = Math.cos(a) * L, ey = Math.sin(a) * L;
+          g.strokeStyle = 'rgba(40, 0, 30, 0.55)'; g.lineWidth = 5;
+          g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+          g.strokeStyle = col; g.lineWidth = 3.2;
+          g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+          g.fillStyle = tip;
+          g.beginPath(); g.arc(ex, ey, 2.2, 0, TAU); g.fill();
+        }
+      }
+      const cg = g.createRadialGradient(-2, -2, 1, 0, 0, R * 0.3);
+      cg.addColorStop(0, '#fff3f8'); cg.addColorStop(1, col);
+      g.fillStyle = cg;
+      g.beginPath(); g.arc(0, 0, R * 0.28, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(60, 0, 40, 0.6)';
+      g.beginPath(); g.arc(0, 0, R * 0.09, 0, TAU); g.fill();
+    });
+  }
+
+  function buildDecal(kind, seed) {
+    const rnd = seededRand(seed);
+    return buildSimple(28, 28, (g) => {
+      g.fillStyle = 'rgba(0, 8, 12, 0.35)';
+      g.beginPath(); g.ellipse(1.5, 2.5, 8, 6, 0, 0, TAU); g.fill();
+      if (kind === 0) { // scallop shell
+        const sg = g.createLinearGradient(0, -7, 0, 6);
+        sg.addColorStop(0, '#fff0d8'); sg.addColorStop(1, '#c99a6a');
+        g.fillStyle = sg;
+        g.beginPath(); g.moveTo(0, 6); g.arc(0, 0, 7.5, Math.PI * 1.05, Math.PI * 1.95); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(120, 70, 30, 0.6)'; g.lineWidth = 0.9;
+        for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(0, 6); g.lineTo(k * 2.2, -6 + Math.abs(k) * 0.6); g.stroke(); }
+        g.fillStyle = '#d8a878'; g.fillRect(-2.5, 5, 5, 2.2);
+      } else if (kind === 1) { // starfish
+        g.fillStyle = rnd() < 0.5 ? '#ff7f50' : '#e8566a';
+        g.strokeStyle = 'rgba(90, 20, 10, 0.6)'; g.lineWidth = 1; g.lineJoin = 'round';
+        g.beginPath();
+        for (let k = 0; k < 10; k++) { const rr = k % 2 ? 2.8 : 8.5; const a = (k / 10) * TAU - Math.PI / 2; if (k === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+        g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = 'rgba(255, 230, 200, 0.6)';
+        for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU - Math.PI / 2; for (let j = 1; j <= 2; j++) { g.beginPath(); g.arc(Math.cos(a) * j * 2.6, Math.sin(a) * j * 2.6, 0.7, 0, TAU); g.fill(); } }
+      } else if (kind === 2) { // sea urchin
+        g.strokeStyle = '#140f22'; g.lineWidth = 1.1;
+        for (let k = 0; k < 18; k++) { const a = (k / 18) * TAU, L = 7 + rnd() * 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke(); }
+        g.fillStyle = '#3a2a5c'; g.beginPath(); g.arc(0, 0, 4.2, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(200, 170, 255, 0.5)'; g.beginPath(); g.arc(-1.3, -1.3, 1.4, 0, TAU); g.fill();
+      } else if (kind === 3) { // sand dollar
+        g.fillStyle = '#d9cdb0'; g.beginPath(); g.arc(0, 0, 6.5, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(120, 100, 70, 0.7)'; g.lineWidth = 0.9;
+        for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU - Math.PI / 2; g.beginPath(); g.ellipse(Math.cos(a) * 3, Math.sin(a) * 3, 2.2, 0.8, a, 0, TAU); g.stroke(); }
+      } else { // pebble cluster
+        for (let k = 0; k < 4; k++) {
+          const x = (rnd() - 0.5) * 10, y = (rnd() - 0.5) * 8, r = 1.8 + rnd() * 2.4;
+          g.fillStyle = k % 2 ? '#7d8d80' : '#5c766e';
+          g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, TAU); g.fill();
+          g.fillStyle = 'rgba(230, 250, 240, 0.4)';
+          g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, TAU); g.fill();
+        }
+      }
+    });
+  }
+
+  function buildVent() {
+    return buildSimple(60, 60, (g) => {
+      const vg = g.createRadialGradient(0, 0, 3, 0, 0, 24);
+      vg.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+      vg.addColorStop(0.35, 'rgba(20, 30, 34, 0.9)');
+      vg.addColorStop(0.7, 'rgba(70, 90, 86, 0.75)');
+      vg.addColorStop(1, 'rgba(70, 90, 86, 0)');
+      g.fillStyle = vg;
+      g.beginPath(); g.arc(0, 0, 24, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(200, 235, 220, 0.3)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(-1, -1, 10, Math.PI * 0.9, Math.PI * 1.8); g.stroke();
+      g.fillStyle = 'rgba(255, 170, 80, 0.35)';
+      g.beginPath(); g.arc(0, 0, 4, 0, TAU); g.fill();
+    });
+  }
+
+  // Foreground frond: a big, soft, out-of-focus kelp leaf that drifts past close to the lens
+  function buildFrond(seed) {
+    const rnd = seededRand(seed);
+    return buildSimple(240, 70, (g) => {
+      const L = 110;
+      for (let pass = 0; pass < 3; pass++) {
+        const w = 26 - pass * 7;
+        g.fillStyle = pass === 0 ? 'rgba(4, 24, 22, 0.35)' : (pass === 1 ? 'rgba(10, 46, 36, 0.55)' : 'rgba(26, 78, 58, 0.5)');
+        g.beginPath();
+        g.moveTo(-L, 0);
+        g.bezierCurveTo(-L * 0.4, -w, L * 0.4, -w * 0.9 - rnd() * 4, L, -2);
+        g.bezierCurveTo(L * 0.4, w * 0.9 + rnd() * 4, -L * 0.4, w, -L, 0);
+        g.fill();
+      }
+      g.strokeStyle = 'rgba(120, 190, 150, 0.22)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(0, -3, L * 0.95, -2); g.stroke();
+    });
+  }
+
+  // World layout of every decorative prop (built once; plain data, no canvases)
+  const PROP_ROCK = 0, PROP_CORAL = 1, PROP_BRAIN = 2, PROP_ANEMONE = 3, PROP_DECAL = 4, PROP_VENT = 5, PROP_KELP = 6, PROP_GRASS = 7;
+  let worldProps = null;
+  function buildWorldProps() {
+    if (worldProps) return worldProps;
+    const rnd = seededRand(20241);
+    const list = [];
+    const lo = -260, hi = WORLD_SIZE + 260;
+    const add = (kind, count, variants, sMin, sMax) => {
+      for (let i = 0; i < count; i++) {
+        list.push({ kind, x: lo + rnd() * (hi - lo), y: lo + rnd() * (hi - lo), v: Math.floor(rnd() * variants), s: sMin + rnd() * (sMax - sMin), rot: rnd() * TAU, ph: rnd() * TAU, n: 4 + Math.floor(rnd() * 4) });
+      }
+    };
+    add(PROP_DECAL, 240, 5, 0.8, 1.3);
+    add(PROP_VENT, 14, 1, 0.8, 1.2);
+    add(PROP_ROCK, 100, 6, 0.75, 1.35);
+    add(PROP_BRAIN, 26, 3, 0.8, 1.2);
+    add(PROP_GRASS, 140, 1, 0.7, 1.3);
+    add(PROP_ANEMONE, 44, 3, 0.7, 1.15);
+    add(PROP_CORAL, 80, 6, 0.8, 1.35);
+    add(PROP_KELP, 40, 2, 0.85, 1.3);
+    // Flat props sit under the caustics; tall props sway above them. Each list is
+    // sorted back (top) to front (bottom) so nearer props overlap farther ones.
+    const flat = [], tall = [];
+    for (let i = 0; i < list.length; i++) {
+      const k = list[i].kind;
+      (k === PROP_DECAL || k === PROP_VENT || k === PROP_ROCK || k === PROP_BRAIN ? flat : tall).push(list[i]);
+    }
+    flat.sort((a, b) => (a.kind === PROP_DECAL ? 0 : 1) - (b.kind === PROP_DECAL ? 0 : 1) || a.y - b.y);
+    tall.sort((a, b) => a.y - b.y);
+    worldProps = { flat, tall };
+    return worldProps;
+  }
+
+  // ── Your submarine, pre-rendered once (hull, pods, tower, dome) ──
+  const SUB_VIS = 1.45;   // drawn larger than its hit circle so it reads clearly
+  const SUB_RES = 3;      // sprite pixels per world unit
+  function buildSubSprite() {
+    const r = 16, W2 = r * 3.2, H2 = r * 2.4;
+    const c = makeCanvas(W2 * SUB_RES, H2 * SUB_RES);
+    const g = c.getContext('2d');
+    if (!g) return { c, w: W2, h: H2 };
+    g.setTransform(SUB_RES, 0, 0, SUB_RES, (W2 * SUB_RES) / 2, (H2 * SUB_RES) / 2);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    const capsule = (x, y, w, h, rad) => {
+      g.beginPath();
+      g.moveTo(x + rad, y);
+      g.lineTo(x + w - rad, y); g.quadraticCurveTo(x + w, y, x + w, y + rad);
+      g.lineTo(x + w, y + h - rad); g.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      g.lineTo(x + rad, y + h); g.quadraticCurveTo(x, y + h, x, y + h - rad);
+      g.lineTo(x, y + rad); g.quadraticCurveTo(x, y, x + rad, y);
+      g.closePath();
+    };
+    // side ballast pods
+    for (let side = -1; side <= 1; side += 2) {
+      const pg = g.createLinearGradient(0, side * r * 0.55, 0, side * r * 1.02);
+      pg.addColorStop(0, side < 0 ? '#ffd968' : '#e8940e');
+      pg.addColorStop(1, side < 0 ? '#c97a08' : '#7a3e02');
+      g.fillStyle = pg; g.strokeStyle = '#2e1c00'; g.lineWidth = 1.8;
+      capsule(-r * 0.95, side * r * 0.78 - r * 0.22, r * 1.55, r * 0.44, r * 0.22);
+      g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(90, 45, 0, 0.6)'; g.lineWidth = 1;
+      for (let k = 0; k < 3; k++) { const x = -r * 0.55 + k * r * 0.4; g.beginPath(); g.moveTo(x, side * r * 0.6); g.lineTo(x, side * r * 0.96); g.stroke(); }
+      g.fillStyle = '#3a2400';
+      g.beginPath(); g.arc(r * 0.5, side * r * 0.78, r * 0.1, 0, TAU); g.fill();
+    }
+    // main hull
+    const hg = g.createLinearGradient(0, -r * 0.76, 0, r * 0.76);
+    hg.addColorStop(0, '#fff4b8');
+    hg.addColorStop(0.28, '#ffd34a');
+    hg.addColorStop(0.62, '#f2a114');
+    hg.addColorStop(1, '#9c5204');
+    g.fillStyle = hg; g.strokeStyle = '#2e1c00'; g.lineWidth = 2.2;
+    capsule(-r * 1.22, -r * 0.74, r * 2.32, r * 1.48, r * 0.74);
+    g.fill(); g.stroke();
+    g.save();
+    capsule(-r * 1.22, -r * 0.74, r * 2.32, r * 1.48, r * 0.74);
+    g.clip();
+    // panel seams and rivets
+    g.strokeStyle = 'rgba(110, 56, 0, 0.5)'; g.lineWidth = 1.1;
+    const seams = [-0.78, -0.05, 0.22];
+    for (let k = 0; k < seams.length; k++) { g.beginPath(); g.moveTo(r * seams[k], -r * 0.8); g.lineTo(r * seams[k], r * 0.8); g.stroke(); }
+    g.fillStyle = '#7a4200';
+    for (let k = 0; k < seams.length; k++) for (let j = -2; j <= 2; j++) { g.beginPath(); g.arc(r * seams[k] + 2, j * r * 0.26, 0.75, 0, TAU); g.fill(); }
+    // warning stripe near the tail
+    g.fillStyle = 'rgba(60, 30, 0, 0.55)';
+    g.fillRect(-r * 1.1, -r * 0.8, r * 0.16, r * 1.6);
+    g.fillStyle = 'rgba(255, 245, 200, 0.5)';
+    g.fillRect(-r * 0.94, -r * 0.8, r * 0.05, r * 1.6);
+    // belly shade and top rim light
+    g.strokeStyle = 'rgba(70, 30, 0, 0.45)'; g.lineWidth = 4;
+    capsule(-r * 1.2, -r * 0.7, r * 2.32, r * 1.48, r * 0.74); g.stroke();
+    g.strokeStyle = 'rgba(255, 255, 235, 0.85)'; g.lineWidth = 1.8;
+    capsule(-r * 1.24, -r * 0.79, r * 2.32, r * 1.48, r * 0.74); g.stroke();
+    g.restore();
+    // hatch near the tail
+    g.fillStyle = '#d18a0e'; g.strokeStyle = '#4a2c00'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(-r * 0.86, r * 0.36, r * 0.15, 0, TAU); g.fill(); g.stroke();
+    // conning tower with periscope
+    g.strokeStyle = '#2e1c00'; g.lineWidth = 3.2;
+    g.beginPath(); g.moveTo(-r * 0.42, -r * 0.02); g.lineTo(-r * 0.98, -r * 0.08); g.stroke();
+    g.strokeStyle = '#8a8a80'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-r * 0.42, -r * 0.02); g.lineTo(-r * 0.98, -r * 0.08); g.stroke();
+    const tg = g.createRadialGradient(-r * 0.42, -r * 0.18, 1, -r * 0.3, 0, r * 0.5);
+    tg.addColorStop(0, '#fff6c8'); tg.addColorStop(0.5, '#ffcf3a'); tg.addColorStop(1, '#c47406');
+    g.fillStyle = tg; g.strokeStyle = '#2e1c00'; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(-r * 0.3, 0, r * 0.46, r * 0.33, 0, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(40, 20, 0, 0.75)';
+    g.beginPath(); g.ellipse(-r * 0.2, 0, r * 0.16, r * 0.12, 0, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255, 255, 240, 0.7)';
+    g.beginPath(); g.ellipse(-r * 0.42, -r * 0.17, r * 0.18, r * 0.07, -0.3, 0, TAU); g.fill();
+    // glass dome
+    g.fillStyle = '#6b3c00';
+    g.beginPath(); g.arc(r * 0.58, 0, r * 0.47, 0, TAU); g.fill();
+    const dg = g.createRadialGradient(r * 0.46, -r * 0.18, 1, r * 0.58, 0, r * 0.42);
+    dg.addColorStop(0, '#f2feff'); dg.addColorStop(0.45, '#86dcef'); dg.addColorStop(1, '#14526e');
+    g.fillStyle = dg;
+    g.beginPath(); g.arc(r * 0.58, 0, r * 0.39, 0, TAU); g.fill();
+    g.strokeStyle = '#ffd86a'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(r * 0.58, 0, r * 0.43, Math.PI * 1.05, Math.PI * 1.7); g.stroke();
+    g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    g.beginPath(); g.ellipse(r * 0.47, -r * 0.17, r * 0.15, r * 0.07, -0.6, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    g.beginPath(); g.arc(r * 0.72, r * 0.14, r * 0.05, 0, TAU); g.fill();
+    // headlamp housing
+    g.fillStyle = '#2e1c00';
+    g.beginPath(); g.arc(r * 1.1, 0, r * 0.2, 0, TAU); g.fill();
+    g.fillStyle = '#fffbe0';
+    g.beginPath(); g.arc(r * 1.12, 0, r * 0.12, 0, TAU); g.fill();
+    // white silhouette for hurt flashes
+    const f = makeCanvas(c.width, c.height);
+    const fg = f.getContext('2d');
+    if (fg) {
+      fg.drawImage(c, 0, 0);
+      fg.globalCompositeOperation = 'source-in';
+      fg.fillStyle = '#ffffff';
+      fg.fillRect(0, 0, f.width, f.height);
+      fg.globalCompositeOperation = 'source-over';
+    }
+    return { c, flash: f, w: W2, h: H2 };
+  }
+
+  // Foam wake: recent stern positions (fixed ring buffer, no allocation)
+  const WAKE_N = 26;
+  const wakeBuf = new Float32Array(WAKE_N * 3); // x, y, age
+  let wakeHead = 0, wakeAcc = 0, lastDrawT = 0;
+  function resetWake() { for (let i = 0; i < WAKE_N; i++) wakeBuf[i * 3 + 2] = 99; }
+  resetWake();
+  const levelBurst = { t: 0, x: 0, y: 0 };
+
+  // Fish schools glide just above the floor (slight parallax) and cast faint shadows
+  const FISH_PAR = 1.07, SCHOOLS = 4, PER_SCHOOL = 11;
+  const schools = [];
+  const fishOff = new Float32Array(SCHOOLS * PER_SCHOOL * 3);
+  (function seedSchools() {
+    const r = seededRand(555);
+    for (let i = 0; i < SCHOOLS; i++) {
+      schools.push({ x: 0, y: 0, a: r() * TAU, spd: 34 + r() * 26, ph: r() * TAU, placed: false, rx: r(), ry: r() });
+      for (let k = 0; k < PER_SCHOOL; k++) {
+        const o = (i * PER_SCHOOL + k) * 3;
+        fishOff[o] = (r() - 0.5) * 70; fishOff[o + 1] = (r() - 0.5) * 46; fishOff[o + 2] = r() * TAU;
+      }
+    }
+  })();
+  // Out-of-focus kelp fronds drifting past close to the lens (screen edges only)
+  const FROND_N = 9;
+  const fronds = new Float32Array(FROND_N * 5); // u, v, rot, variant, scale
+  (function seedFronds() {
+    const r = seededRand(808);
+    for (let i = 0; i < FROND_N; i++) {
+      fronds[i * 5] = r(); fronds[i * 5 + 1] = r(); fronds[i * 5 + 2] = r() * TAU;
+      fronds[i * 5 + 3] = Math.floor(r() * 3); fronds[i * 5 + 4] = 1.5 + r() * 0.9;
+    }
+  })();
+  function screenXform(x, y, rot, sx, sy) {
+    const c = Math.cos(rot), s = Math.sin(rot);
+    ctx.setTransform(BSX * c * sx, BSY * s * sx, -BSX * s * sy, BSY * c * sy, BSX * x, BSY * y);
+  }
+  function drawSchools(S, t, dt, shakeX, shakeY) {
+    const camPX = camera.x * FISH_PAR, camPY = camera.y * FISH_PAR;
+    const mx = W / 2 + 260, my = H / 2 + 260;
+    const frame = Math.floor(t * 7) % 2;
+    for (let i = 0; i < SCHOOLS; i++) {
+      const sc = schools[i];
+      if (!sc.placed) { sc.x = camPX + (sc.rx - 0.5) * W * 1.6; sc.y = camPY + (sc.ry - 0.5) * H * 1.6; sc.placed = true; }
+      sc.a += Math.sin(t * 0.23 + sc.ph) * 0.35 * dt;
+      sc.x += Math.cos(sc.a) * sc.spd * dt;
+      sc.y += Math.sin(sc.a) * sc.spd * dt;
+      let rx = sc.x - camPX, ry = sc.y - camPY;
+      if (rx < -mx) sc.x += mx * 2; else if (rx > mx) sc.x -= mx * 2;
+      if (ry < -my) sc.y += my * 2; else if (ry > my) sc.y -= my * 2;
+      rx = sc.x - camPX + W / 2 + shakeX; ry = sc.y - camPY + H / 2 + shakeY;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < PER_SCHOOL; k++) {
+          const o = (i * PER_SCHOOL + k) * 3;
+          const wig = Math.sin(t * 2 + fishOff[o + 2]) * 4;
+          const ca = Math.cos(sc.a), sa = Math.sin(sc.a);
+          const fx = rx + fishOff[o] * ca - (fishOff[o + 1] + wig) * sa;
+          const fy = ry + fishOff[o] * sa + (fishOff[o + 1] + wig) * ca;
+          if (fx < -30 || fx > W + 30 || fy < -30 || fy > H + 30) continue;
+          const head = sc.a + Math.cos(t * 2 + fishOff[o + 2]) * 0.15;
+          if (pass === 0) {
+            screenXform(fx + 16, fy + 24, head, 1, 1);
+            ctx.globalAlpha = 0.25;
+            ctx.drawImage(S.shadow, -10, -4, 20, 8);
+          } else {
+            screenXform(fx, fy, head, 0.85, 0.85);
+            ctx.globalAlpha = 0.5;
+            ctx.drawImage(S.fish[(frame + k) % 2], -15, -8, 30, 16);
+          }
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawFronds(S, t) {
+    const FW = Math.max(1800, W + 700), FH = Math.max(1800, H + 700);
+    const par = 1.5;
+    for (let i = 0; i < FROND_N; i++) {
+      let sx = (fronds[i * 5] * FW - camera.x * par) % FW; if (sx < 0) sx += FW;
+      let sy = (fronds[i * 5 + 1] * FH - camera.y * par) % FH; if (sy < 0) sy += FH;
+      sx -= (FW - W) / 2; sy -= (FH - H) / 2;
+      const ex = Math.abs(sx - W / 2) / (W / 2), ey = Math.abs(sy - H / 2) / (H / 2);
+      const edge = Math.max(ex, ey);
+      const a = Math.min(1, Math.max(0, (edge - 0.62) / 0.3)) * 0.8;
+      if (a <= 0.01) continue;
+      const img = S.fronds[fronds[i * 5 + 3]];
+      if (!img || !img.width) continue;
+      const sc = fronds[i * 5 + 4] * Math.max(0.5, Math.min(1, Math.min(W, H) / 760));
+      screenXform(sx, sy, fronds[i * 5 + 2] + Math.sin(t * 0.7 + i) * 0.12, sc, sc);
+      ctx.globalAlpha = a;
+      ctx.drawImage(img, -120, -35, 240, 70);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function ensureSprites() {
@@ -1344,6 +1841,103 @@
       leviathan: buildEnemySheet('leviathan')
     };
     s.seabed = buildSeabed();
+    s.mottle = buildMottle();
+    s.cauFrames = [];
+    s.cauFade = 0;
+    s.cau = makeCanvas(CAU_N, CAU_N);
+    s.rocks = [];
+    for (let i = 0; i < 6; i++) s.rocks.push(buildRock(9001 + i * 31, 16 + i * 4));
+    const coralSet = [
+      ['#ff7a59', '#ffc2a8', '#7a2414'], ['#ff9ec0', '#ffe0ec', '#7a2048'], ['#ffb347', '#ffe6b0', '#7a4a08'],
+      ['#c88cff', '#efdcff', '#4a1f78'], ['#5fe0c8', '#d4fff4', '#105a50'], ['#ff6f91', '#ffd0dc', '#701830']
+    ];
+    s.corals = [];
+    for (let i = 0; i < coralSet.length; i++) s.corals.push(buildCoral(5000 + i * 113, coralSet[i][0], coralSet[i][1], coralSet[i][2]));
+    s.brains = [buildBrainCoral(61, 15, '#d9a86a', '#6a3a18'), buildBrainCoral(62, 19, '#b9d07a', '#3a5a1a'), buildBrainCoral(63, 13, '#e88a9a', '#6a2030')];
+    s.anemones = [buildAnemone('#ff7ab8', '#fff0f8'), buildAnemone('#ffa94d', '#fff3d6'), buildAnemone('#8fe3ff', '#f0ffff')];
+    s.decals = [];
+    for (let i = 0; i < 5; i++) s.decals.push(buildDecal(i, 300 + i));
+    s.vent = buildVent();
+    s.fronds = [buildFrond(11), buildFrond(12), buildFrond(13)];
+    s.sub = buildSubSprite();
+    s.clam = buildSimple(64, 48, (g) => {
+      g.fillStyle = 'rgba(0, 8, 12, 0.4)';
+      g.beginPath(); g.ellipse(5, 9, 25, 14, 0, 0, TAU); g.fill();
+      for (let half = 0; half < 2; half++) {
+        const top = half === 0;
+        const cg = g.createLinearGradient(0, top ? -16 : 0, 0, top ? 0 : 18);
+        cg.addColorStop(0, top ? '#9fe0e8' : '#3b8f9f');
+        cg.addColorStop(1, top ? '#2f7a8a' : '#0f3a46');
+        g.fillStyle = cg; g.strokeStyle = '#0b2a33'; g.lineWidth = 2;
+        g.beginPath();
+        if (top) g.ellipse(0, -2, 23, 13, 0, Math.PI, TAU); else g.ellipse(0, 6, 23, 12, 0, 0, Math.PI);
+        g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = top ? 'rgba(220, 255, 255, 0.45)' : 'rgba(0, 20, 28, 0.5)'; g.lineWidth = 1.2;
+        for (let k = -3; k <= 3; k++) {
+          g.beginPath();
+          if (top) { g.moveTo(0, -2); g.lineTo(k * 6.4, -2 - Math.sqrt(Math.max(0, 1 - (k * 6.4 / 23) ** 2)) * 12); }
+          else { g.moveTo(0, 6); g.lineTo(k * 6.4, 6 + Math.sqrt(Math.max(0, 1 - (k * 6.4 / 23) ** 2)) * 11); }
+          g.stroke();
+        }
+      }
+      g.fillStyle = 'rgba(255, 190, 210, 0.85)';
+      g.beginPath(); g.ellipse(0, 2, 19, 4.2, 0, 0, TAU); g.fill();
+    });
+    const fish = (flick) => buildSimple(30, 16, (g) => {
+      const fg = g.createLinearGradient(0, -5, 0, 5);
+      fg.addColorStop(0, '#d8f4ff'); fg.addColorStop(0.5, '#7fb8d0'); fg.addColorStop(1, '#2c5a70');
+      g.fillStyle = '#2c5a70';
+      g.beginPath(); g.moveTo(-6, 0); g.lineTo(-13, -5 + flick); g.lineTo(-12, 0); g.lineTo(-13, 5 + flick); g.closePath(); g.fill();
+      g.fillStyle = fg;
+      g.beginPath(); g.ellipse(1, 0, 9, 3.6, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      g.fillRect(-4, -1.6, 9, 0.9);
+      g.fillStyle = '#0a1a22';
+      g.beginPath(); g.arc(6.5, -0.6, 1, 0, TAU); g.fill();
+    });
+    s.fish = [fish(-2), fish(2)];
+    const streak = (col) => buildSimple(120, 32, (g) => {
+      g.save();
+      g.translate(-8, 0);
+      g.scale(4.6, 1);
+      const sg = g.createRadialGradient(0, 0, 0, 0, 0, 12);
+      sg.addColorStop(0, col);
+      sg.addColorStop(0.35, col.replace(/[\d.]+\)$/, '0.35)'));
+      sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = sg;
+      g.beginPath(); g.arc(0, 0, 12, 0, TAU); g.fill();
+      g.restore();
+    });
+    s.boltGlow = streak('rgba(120, 230, 255, 0.9)');
+    s.boltGlowGold = streak('rgba(255, 200, 80, 0.9)');
+    s.sparkle = buildSimple(40, 40, (g) => {
+      for (let k = 0; k < 2; k++) {
+        g.save(); g.rotate(k * Math.PI / 2);
+        const lg = g.createLinearGradient(-18, 0, 18, 0);
+        lg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        lg.addColorStop(0.5, 'rgba(255, 255, 255, 1)');
+        lg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        g.fillStyle = lg;
+        g.beginPath(); g.moveTo(-18, 0); g.lineTo(0, -1.8); g.lineTo(18, 0); g.lineTo(0, 1.8); g.closePath(); g.fill();
+        g.restore();
+      }
+      const cg = g.createRadialGradient(0, 0, 0, 0, 0, 7);
+      cg.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      cg.addColorStop(1, 'rgba(255, 250, 220, 0)');
+      g.fillStyle = cg;
+      g.beginPath(); g.arc(0, 0, 7, 0, TAU); g.fill();
+    });
+    s.rays = buildSimple(300, 300, (g) => {
+      const n = 14;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * TAU, w = 0.07 + (k % 3) * 0.035, L = 150 * (0.7 + (k % 2) * 0.3);
+        const rg = g.createRadialGradient(0, 0, 10, 0, 0, L);
+        rg.addColorStop(0, 'rgba(255, 236, 170, 0.9)');
+        rg.addColorStop(1, 'rgba(255, 220, 120, 0)');
+        g.fillStyle = rg;
+        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, L, a - w, a + w); g.closePath(); g.fill();
+      }
+    });
     s.shadow = buildSimple(64, 32, (g) => {
       g.scale(1, 0.5);
       const sg = g.createRadialGradient(0, 0, 0, 0, 0, 32);
@@ -1439,16 +2033,25 @@
     const g = screenFx.getContext('2d');
     if (g) {
       const R = Math.hypot(w, h) * 0.55;
-      const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.22, w / 2, h / 2, R);
-      vg.addColorStop(0, 'rgba(2, 10, 18, 0)');
-      vg.addColorStop(0.55, 'rgba(2, 10, 18, 0.38)');
-      vg.addColorStop(1, 'rgba(2, 8, 16, 0.82)');
       g.clearRect(0, 0, w, h);
+      // Blue-green water haze thickens with distance from your sub...
+      const hz = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.18, w / 2, h / 2, R);
+      hz.addColorStop(0, 'rgba(26, 92, 104, 0)');
+      hz.addColorStop(0.5, 'rgba(26, 92, 104, 0.16)');
+      hz.addColorStop(1, 'rgba(22, 78, 92, 0.34)');
+      g.fillStyle = hz;
+      g.fillRect(0, 0, w, h);
+      // ...and the deep water swallows the far edges
+      const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, R * 1.04);
+      vg.addColorStop(0, 'rgba(2, 10, 18, 0)');
+      vg.addColorStop(0.6, 'rgba(2, 12, 20, 0.3)');
+      vg.addColorStop(1, 'rgba(1, 6, 14, 0.8)');
       g.fillStyle = vg;
       g.fillRect(0, 0, w, h);
+      // Surface light from above
       const tg = g.createLinearGradient(0, 0, 0, h);
-      tg.addColorStop(0, 'rgba(90, 200, 210, 0.10)');
-      tg.addColorStop(0.35, 'rgba(90, 200, 210, 0)');
+      tg.addColorStop(0, 'rgba(110, 215, 220, 0.14)');
+      tg.addColorStop(0.4, 'rgba(110, 215, 220, 0)');
       g.fillStyle = tg;
       g.fillRect(0, 0, w, h);
     }
@@ -2437,6 +3040,7 @@
 
       emitParticles(player.x, player.y, '#ffd24a', 30, 260, 4);
       emitRing(player.x, player.y, '#ffd24a', 220, 0.55);
+      levelBurst.t = 1; levelBurst.x = player.x; levelBurst.y = player.y;
       emitRing(player.x, player.y, '#fff4dc', 120, 0.4);
       if (attractMode) { autoUpgrade(); return; }
       SoundSys.levelup();
@@ -2732,8 +3336,11 @@
 
     buildGrid();
     player.update(dt);
-    camera.x = player.x;
-    camera.y = player.y;
+    // Eased camera that leads a little in the direction you are moving
+    const lead = reduceMotion ? 0.1 : 0.22;
+    const ck = 1 - Math.exp(-dt * 6);
+    camera.x += (player.x + player.vx * lead - camera.x) * ck;
+    camera.y += (player.y + player.vy * lead - camera.y) * ck;
 
     spawnEnemies(dt);
 
@@ -2885,68 +3492,90 @@
     ctx.closePath();
   }
 
-  function drawSub(p, t) {
-    const r = p.radius;
+  function drawWake(S, p, dt) {
     const speed = Math.hypot(p.vx, p.vy);
-    const stretch = Math.min(0.12, speed / 1800) + p.hurtT * 0.12;
-    const bob = Math.sin(t * 3) * 1.5;
-    // shadow on the sea floor
-    worldXform(p.x + 8, p.y + 14, 0, 1, 1);
-    ctx.globalAlpha = 0.8;
-    ctx.drawImage(SPR.shadow, -26, -13, 52, 26);
-    ctx.globalAlpha = (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0) ? 0.55 : 1;
-    worldXform(p.x - Math.cos(p.angle) * p.recoil * 2, p.y + bob - Math.sin(p.angle) * p.recoil * 2, p.angle, 1 + stretch, 1 - stretch * 0.7);
-    // tail fins
-    ctx.fillStyle = '#d98a0b'; ctx.strokeStyle = '#3a2400'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-r * 0.9, -r * 0.45); ctx.lineTo(-r * 1.45, -r * 0.95); ctx.lineTo(-r * 1.3, -r * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-r * 0.9, r * 0.45); ctx.lineTo(-r * 1.45, r * 0.95); ctx.lineTo(-r * 1.3, r * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // propeller
-    const blade = Math.sin(p.propSpin) * r * 0.6;
-    ctx.strokeStyle = '#4a3a20'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-r * 1.42, -blade); ctx.lineTo(-r * 1.42, blade); ctx.stroke();
-    ctx.globalAlpha *= 0.35;
-    ctx.beginPath(); ctx.moveTo(-r * 1.42, -Math.cos(p.propSpin) * r * 0.6); ctx.lineTo(-r * 1.42, Math.cos(p.propSpin) * r * 0.6); ctx.stroke();
-    ctx.globalAlpha = (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0) ? 0.55 : 1;
-    // hull
-    const hg = ctx.createLinearGradient(0, -r * 0.75, 0, r * 0.75);
-    hg.addColorStop(0, '#ffe58a');
-    hg.addColorStop(0.45, '#ffc12e');
-    hg.addColorStop(1, '#c47406');
-    ctx.fillStyle = hg;
-    ctx.strokeStyle = '#3a2400';
-    ctx.lineWidth = 2.4;
-    rrect(-r * 1.2, -r * 0.74, r * 2.25, r * 1.48, r * 0.74);
-    ctx.fill(); ctx.stroke();
-    // deck stripe and rivets
-    ctx.fillStyle = 'rgba(160, 90, 0, 0.45)';
-    ctx.fillRect(-r * 1.0, -r * 0.1, r * 1.5, r * 0.2);
-    ctx.fillStyle = '#7a4a00';
-    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(-r * 0.85 + k * r * 0.36, r * 0.48, 1.2, 0, TAU); ctx.fill(); }
-    // conning tower
-    ctx.fillStyle = '#ffd65a';
-    ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.05, r * 0.42, r * 0.3, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#3a2400';
-    ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.05, 2, 0, TAU); ctx.fill();
-    // glass dome
-    const dg = ctx.createRadialGradient(r * 0.48, -r * 0.18, 1, r * 0.55, 0, r * 0.42);
-    dg.addColorStop(0, '#e9fdff');
-    dg.addColorStop(0.5, '#7fd6ea');
-    dg.addColorStop(1, '#1f6f8c');
-    ctx.fillStyle = dg;
-    ctx.strokeStyle = '#7a4a00';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.arc(r * 0.55, 0, r * 0.4, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.beginPath(); ctx.ellipse(r * 0.45, -r * 0.16, r * 0.14, r * 0.07, -0.6, 0, TAU); ctx.fill();
-    // headlamp
-    ctx.fillStyle = '#fff6d0';
-    ctx.beginPath(); ctx.arc(r * 1.02, 0, 2.6, 0, TAU); ctx.fill();
-    if (p.hurtT > 0) {
-      ctx.globalAlpha = p.hurtT * 0.8;
-      ctx.fillStyle = '#ffffff';
-      rrect(-r * 1.2, -r * 0.74, r * 2.25, r * 1.48, r * 0.74);
-      ctx.fill();
+    for (let i = 0; i < WAKE_N; i++) wakeBuf[i * 3 + 2] += dt;
+    wakeAcc += dt;
+    if (wakeAcc > 0.035) {
+      wakeAcc = 0;
+      if (speed > 40) {
+        wakeHead = (wakeHead + 1) % WAKE_N;
+        const k = wakeHead * 3, back = p.radius * SUB_VIS * 1.45;
+        wakeBuf[k] = p.x - Math.cos(p.angle) * back;
+        wakeBuf[k + 1] = p.y - Math.sin(p.angle) * back;
+        wakeBuf[k + 2] = 0;
+      }
     }
+    const dot = getDot('rgba(190, 245, 255, 0.55)');
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < WAKE_N; i++) {
+      const age = wakeBuf[i * 3 + 2];
+      if (age > 0.9) continue;
+      const u = age / 0.9;
+      const d = 10 + u * 34;
+      ctx.globalAlpha = (1 - u) * (1 - u) * 0.42;
+      ctx.drawImage(dot, wakeBuf[i * 3] - d / 2, wakeBuf[i * 3 + 1] - d / 2, d, d);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSub(p, t) {
+    const S = SPR;
+    const r = p.radius;
+    const V = SUB_VIS;
+    const speed = Math.hypot(p.vx, p.vy);
+    const stretch = Math.min(0.1, speed / 2000) + p.hurtT * 0.12;
+    const bob = Math.sin(t * 3) * 1.5;
+    const tilt = Math.sin(t * 1.7) * 0.03;
+    const blink = (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0) ? 0.55 : 1;
+    // soft shadow on the sea floor, cast away from the surface light
+    worldXform(p.x + 12, p.y + 20, p.angle, 1, 1);
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(S.shadow, -r * V * 1.5, -r * V * 0.75, r * V * 3, r * V * 1.5);
+    const cx = p.x - Math.cos(p.angle) * p.recoil * 2, cy = p.y + bob - Math.sin(p.angle) * p.recoil * 2;
+    worldXform(cx, cy, p.angle + tilt, V * (1 + stretch), V * (1 - stretch * 0.7));
+    ctx.globalAlpha = blink;
+    // tail fins
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#d98a0b'; ctx.strokeStyle = '#2e1c00'; ctx.lineWidth = 1.8;
+    const fin = Math.sin(t * 6) * r * 0.05;
+    ctx.beginPath(); ctx.moveTo(-r * 0.95, -r * 0.42); ctx.lineTo(-r * 1.55, -r * 0.98 - fin); ctx.lineTo(-r * 1.38, -r * 0.18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r * 0.95, r * 0.42); ctx.lineTo(-r * 1.55, r * 0.98 + fin); ctx.lineTo(-r * 1.38, r * 0.18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // propeller: hub, two blades and a motion disc
+    const blade = Math.sin(p.propSpin) * r * 0.62, blade2 = Math.cos(p.propSpin) * r * 0.62;
+    ctx.fillStyle = 'rgba(220, 240, 255, 0.16)';
+    ctx.beginPath(); ctx.ellipse(-r * 1.5, 0, r * 0.12, r * 0.64, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#3e3220'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-r * 1.5, -blade); ctx.lineTo(-r * 1.5, blade); ctx.stroke();
+    ctx.globalAlpha = blink * 0.4;
+    ctx.beginPath(); ctx.moveTo(-r * 1.5, -blade2); ctx.lineTo(-r * 1.5, blade2); ctx.stroke();
+    ctx.globalAlpha = blink;
+    ctx.fillStyle = '#5a4a30';
+    ctx.beginPath(); ctx.arc(-r * 1.42, 0, r * 0.14, 0, TAU); ctx.fill();
+    // hull sprite
+    const sub = S.sub;
+    if (sub && sub.c && sub.c.width) {
+      ctx.drawImage(sub.c, -sub.w / 2, -sub.h / 2, sub.w, sub.h);
+      if (p.hurtT > 0 && sub.flash && sub.flash.width) {
+        ctx.globalAlpha = Math.min(1, p.hurtT * 0.9);
+        ctx.drawImage(sub.flash, -sub.w / 2, -sub.h / 2, sub.w, sub.h);
+      }
+    }
+    // lights: blinking pod lamps, lens glow, engine glow
+    ctx.globalCompositeOperation = 'lighter';
+    const on = (Math.sin(t * 4) > 0.2) ? 1 : 0.25;
+    ctx.globalAlpha = blink * on * 0.9;
+    ctx.drawImage(getDot('rgba(255, 70, 70, 0.9)'), r * 0.42 - 6, -r * 0.78 - 6, 12, 12);
+    ctx.globalAlpha = blink * (1.25 - on) * 0.9;
+    ctx.drawImage(getDot('rgba(80, 255, 150, 0.9)'), r * 0.42 - 6, r * 0.78 - 6, 12, 12);
+    ctx.globalAlpha = blink * (0.75 + Math.sin(t * 11) * 0.05);
+    ctx.drawImage(getDot('rgba(255, 244, 200, 0.95)'), r * 1.12 - 11, -11, 22, 22);
+    if (speed > 30) {
+      ctx.globalAlpha = blink * Math.min(0.5, speed / 500);
+      ctx.drawImage(getDot('rgba(140, 230, 255, 0.7)'), -r * 1.5 - 12, -12, 24, 24);
+    }
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
 
@@ -3014,8 +3643,165 @@
     ctx.textBaseline = 'alphabetic';
   }
 
+  function drawFlatProps(S, list, t, vx0, vx1, vy0, vy1) {
+    for (let i = 0; i < list.length; i++) {
+      const pr = list[i];
+      if (pr.x < vx0 - 90 || pr.x > vx1 + 90 || pr.y < vy0 - 90 || pr.y > vy1 + 90) continue;
+      let img = null, rot = 0;
+      if (pr.kind === PROP_DECAL) { img = S.decals[pr.v]; rot = pr.rot; }
+      else if (pr.kind === PROP_ROCK) img = S.rocks[pr.v];
+      else if (pr.kind === PROP_BRAIN) img = S.brains[pr.v % S.brains.length];
+      else if (pr.kind === PROP_VENT) img = S.vent;
+      if (!img || !img.width) continue;
+      const w = (img.width / SS) * pr.s, h = (img.height / SS) * pr.s;
+      if (rot) { worldXform(pr.x, pr.y, rot, pr.s, pr.s); ctx.drawImage(img, -w / pr.s / 2, -h / pr.s / 2, w / pr.s, h / pr.s); worldBase(); }
+      else ctx.drawImage(img, pr.x - w / 2, pr.y - h / 2, w, h);
+      if (pr.kind === PROP_VENT) {
+        // warm glow and a column of bubbles rising toward you
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.28 + Math.sin(t * 2.3 + pr.ph) * 0.1;
+        ctx.drawImage(getDot('rgba(255, 170, 90, 0.6)'), pr.x - 22, pr.y - 22, 44, 44);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.lineWidth = 1.3;
+        for (let k = 0; k < 6; k++) {
+          const u = (t * 0.42 + k / 6 + pr.ph) % 1;
+          const bx = pr.x + Math.sin(u * 9 + k * 2) * 5 * u + u * 8, by = pr.y - u * 54;
+          const br = 1.4 + u * 4;
+          ctx.globalAlpha = (1 - u) * 0.85;
+          ctx.strokeStyle = 'rgba(215, 250, 255, 0.9)';
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.fillRect(bx - br * 0.45, by - br * 0.5, Math.max(1, br * 0.35), Math.max(1, br * 0.3));
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function drawCaustics(S, t, vx0, vx1, vy0, vy1) {
+    const frames = S.cauFrames, cau = S.cau;
+    if (!frames || !cau || !cau.width) return;
+    if (frames.length < CAU_FRAMES) { frames.push(buildCausticFrame(frames.length)); return; }
+    if (S.cauFade < 1) S.cauFade = Math.min(1, S.cauFade + 0.02);
+    const cg = S.cauCtx || (S.cauCtx = cau.getContext('2d'));
+    if (!cg) return;
+    const speed = reduceMotion ? 1.2 : 3;
+    const fpos = (t * speed) % CAU_FRAMES;
+    const fa = Math.floor(fpos), fb = (fa + 1) % CAU_FRAMES, fr = fpos - fa;
+    cg.setTransform(1, 0, 0, 1, 0, 0);
+    cg.globalCompositeOperation = 'source-over';
+    cg.globalAlpha = 1;
+    cg.clearRect(0, 0, CAU_N, CAU_N);
+    cg.globalCompositeOperation = 'lighter';
+    cg.globalAlpha = 1 - fr;
+    if (frames[fa] && frames[fa].width) cg.drawImage(frames[fa], 0, 0);
+    cg.globalAlpha = fr;
+    if (frames[fb] && frames[fb].width) cg.drawImage(frames[fb], 0, 0);
+    cg.globalAlpha = 1;
+    cg.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'lighter';
+    for (let layer = 0; layer < 2; layer++) {
+      const size = layer ? CAU_WORLD * 1.41 : CAU_WORLD;
+      const ox = layer ? -t * 5 : t * 7, oy = layer ? t * 6 : t * 4;
+      ctx.globalAlpha = (layer ? 0.16 : 0.27) * S.cauFade;
+      const x0 = Math.floor((vx0 - ox) / size) * size + ox;
+      const y0 = Math.floor((vy0 - oy) / size) * size + oy;
+      for (let x = x0; x < vx1; x += size) {
+        for (let y = y0; y < vy1; y += size) ctx.drawImage(cau, x, y, size, size);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  const KELP_COLS = [['#1d5a3a', '#2f9460', 'rgba(170, 240, 190, 0.45)'], ['#4a4a14', '#8a8a2c', 'rgba(240, 240, 170, 0.4)']];
+  function drawTallProps(S, list, t, vx0, vx1, vy0, vy1) {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < list.length; i++) {
+      const pr = list[i];
+      if (pr.x < vx0 - 130 || pr.x > vx1 + 130 || pr.y < vy0 - 130 || pr.y > vy1 + 130) continue;
+      if (pr.kind === PROP_CORAL) {
+        const img = S.corals[pr.v];
+        if (!img || !img.width) continue;
+        const sway = Math.sin(t * 1.1 + pr.ph) * 0.05 + Math.sin(t * 2.3 + pr.ph * 2) * 0.015;
+        worldXform(pr.x, pr.y, sway, pr.s, pr.s * (1 + Math.sin(t * 1.4 + pr.ph) * 0.02));
+        const w = img.width / SS;
+        ctx.drawImage(img, -w / 2, -w / 2, w, w);
+      } else if (pr.kind === PROP_ANEMONE) {
+        const img = S.anemones[pr.v];
+        if (!img || !img.width) continue;
+        const pulse = 1 + Math.sin(t * 2 + pr.ph) * 0.05;
+        worldXform(pr.x, pr.y, pr.rot + Math.sin(t * 0.9 + pr.ph) * 0.1, pr.s * pulse, pr.s * pulse);
+        const w = img.width / SS;
+        ctx.drawImage(img, -w / 2, -w / 2, w, w);
+      } else if (pr.kind === PROP_KELP) {
+        worldBase();
+        const col = KELP_COLS[pr.v];
+        const n = pr.n + 2;
+        for (let pass = 0; pass < 4; pass++) {
+          for (let b = 0; b < n; b++) {
+            const ang = pr.rot + (b / n) * TAU * 0.55 - 0.9;
+            const L = (58 + ((b * 37 + pr.n * 11) % 44)) * pr.s;
+            const sw = Math.sin(t * 1.3 + pr.ph + b * 0.8) * 0.35;
+            const ca = Math.cos(ang), sa = Math.sin(ang), cb = Math.cos(ang + sw), sb = Math.sin(ang + sw);
+            const mx = pr.x + ca * L * 0.55 - sa * sw * 18, my = pr.y + sa * L * 0.55 + ca * sw * 18;
+            const ex = pr.x + cb * L, ey = pr.y + sb * L;
+            const ox = pass === 0 ? 5 : 0, oy = pass === 0 ? 7 : 0;
+            if (pass === 3) {
+              ctx.strokeStyle = col[2]; ctx.lineWidth = 1.4;
+              ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+              continue;
+            }
+            const wd = (pass === 1 ? 7.5 : 5.5) * pr.s;
+            const px = -sa * wd, py = ca * wd;
+            ctx.fillStyle = pass === 0 ? 'rgba(0, 8, 12, 0.3)' : (pass === 1 ? col[0] : col[1]);
+            ctx.beginPath();
+            ctx.moveTo(pr.x + ox + px * 0.5, pr.y + oy + py * 0.5);
+            ctx.quadraticCurveTo(mx + ox + px, my + oy + py, ex + ox, ey + oy);
+            ctx.quadraticCurveTo(mx + ox - px, my + oy - py, pr.x + ox - px * 0.5, pr.y + oy - py * 0.5);
+            ctx.closePath();
+            ctx.fill();
+            if (pass === 2) {
+              ctx.fillStyle = '#c9b45a';
+              ctx.beginPath(); ctx.arc(mx, my, 2.4 * pr.s, 0, TAU); ctx.fill();
+            }
+          }
+        }
+        ctx.fillStyle = '#2a2412';
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, 5 * pr.s, 0, TAU); ctx.fill();
+      } else if (pr.kind === PROP_GRASS) {
+        worldBase();
+        const blades = pr.n + 2;
+        const lean = Math.sin(pr.rot) * 0.5;
+        for (let b = 0; b < blades; b++) {
+          const len = (14 + ((b * 23 + pr.n * 7) % 18)) * pr.s;
+          const off = (b - blades / 2) * 3.2;
+          const sw = Math.sin(t * 1.8 + pr.ph + b * 0.6) * 5;
+          ctx.strokeStyle = b % 2 ? '#3f9f74' : '#2a7556';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(pr.x + off, pr.y);
+          ctx.quadraticCurveTo(pr.x + off + lean * len, pr.y - len * 0.6, pr.x + off + lean * len * 1.6 + sw, pr.y - len);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(190, 255, 210, 0.35)';
+        ctx.lineWidth = 1;
+        for (let b = 0; b < blades; b += 2) {
+          const len = (14 + ((b * 23 + pr.n * 7) % 18)) * pr.s;
+          const off = (b - blades / 2) * 3.2 - 0.6;
+          const sw = Math.sin(t * 1.8 + pr.ph + b * 0.6) * 5;
+          ctx.beginPath(); ctx.moveTo(pr.x + off, pr.y - len * 0.2);
+          ctx.quadraticCurveTo(pr.x + off + lean * len, pr.y - len * 0.6, pr.x + off + lean * len * 1.6 + sw, pr.y - len);
+          ctx.stroke();
+        }
+      }
+    }
+    worldBase();
+  }
+
   function draw(now) {
     const t = (now || performance.now()) * 0.001;
+    const fdt = Math.min(0.05, Math.max(0, t - lastDrawT));
+    lastDrawT = t;
     BSX = canvas.width / W; BSY = canvas.height / H;
     if (!isFinite(BSX) || BSX <= 0) BSX = 1;
     if (!isFinite(BSY) || BSY <= 0) BSY = 1;
@@ -3037,7 +3823,7 @@
     const vx0 = camera.x - W / 2 - 60, vx1 = camera.x + W / 2 + 60;
     const vy0 = camera.y - H / 2 - 60, vy1 = camera.y + H / 2 + 60;
 
-    // Sea floor
+    // Sea floor: sand tile, big soft patches, flat props, moving caustics, then swaying props
     worldBase();
     const T = 512;
     if (S.seabed && S.seabed.width) {
@@ -3045,6 +3831,17 @@
         for (let y = Math.floor(vy0 / T) * T; y < vy1; y += T) ctx.drawImage(S.seabed, x, y, T, T);
       }
     }
+    if (S.mottle && S.mottle.width) {
+      const M = MOTTLE_WORLD;
+      for (let x = Math.floor(vx0 / M) * M; x < vx1; x += M) {
+        for (let y = Math.floor(vy0 / M) * M; y < vy1; y += M) ctx.drawImage(S.mottle, x, y, M, M);
+      }
+    }
+    const props = buildWorldProps();
+    drawFlatProps(S, props.flat, t, vx0, vx1, vy0, vy1);
+    drawCaustics(S, t, vx0, vx1, vy0, vy1);
+    drawTallProps(S, props.tall, t, vx0, vx1, vy0, vy1);
+    worldBase();
     // Beyond the arena: a dark trench
     ctx.fillStyle = 'rgba(2, 9, 15, 0.82)';
     if (vx0 < 0) ctx.fillRect(vx0, vy0, -vx0, vy1 - vy0);
@@ -3056,6 +3853,8 @@
     ctx.setLineDash([18, 14]);
     ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
     ctx.setLineDash([]);
+    drawSchools(S, t, fdt, shakeX, shakeY);
+    worldBase();
 
     // Shrines and the arrow that points to them
     for (let i = 0; i < relicShrines.length; i++) {
@@ -3086,9 +3885,7 @@
           ctx.stroke();
         }
         // Giant clam holding a glowing pearl
-        ctx.fillStyle = '#3b7f8f'; ctx.strokeStyle = '#0b2a33'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(sh.x, sh.y + 6, 22, 12, 0, 0, Math.PI); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(sh.x, sh.y - 2, 22, 12, 0, Math.PI, TAU); ctx.fill(); ctx.stroke();
+        if (S.clam && S.clam.width) ctx.drawImage(S.clam, sh.x - 32, sh.y - 24, 64, 48);
         worldXform(sh.x, sh.y + 1 + Math.sin(t * 3) * 2, 0, 1.3, 1.3);
         const pear = S.pearls[3];
         ctx.drawImage(pear, -pear.width / SS / 2, -pear.height / SS / 2, pear.width / SS, pear.height / SS);
@@ -3140,6 +3937,27 @@
       const w = img.width / SS;
       ctx.drawImage(img, g.x - w / 2, g.y - w / 2 + Math.sin(g.bob) * 2, w, w);
     }
+    // Pearl shimmer: soft breathing halo and an occasional star glint
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < GEM_POOL_SIZE; i++) {
+      const g = gemPool[i];
+      if (!g.active || g.x < vx0 || g.x > vx1 || g.y < vy0 || g.y > vy1) continue;
+      const by = g.y + Math.sin(g.bob) * 2;
+      const hw = 14 + g.tier * 7;
+      ctx.globalAlpha = 0.18 + 0.12 * Math.sin(t * 3 + i * 1.3);
+      ctx.drawImage(getDot(PEARL_GLOW[g.tier]), g.x - hw, by - hw, hw * 2, hw * 2);
+      const tw = Math.sin(t * 2.6 + i * 2.39);
+      if (tw > 0.82) {
+        const k = (tw - 0.82) / 0.18;
+        const sw = (10 + g.tier * 5) * (0.6 + k * 0.6);
+        ctx.globalAlpha = k;
+        worldXform(g.x - 2, by - 2, t * 1.5 + i, 1, 1);
+        ctx.drawImage(S.sparkle, -sw, -sw, sw * 2, sw * 2);
+        worldBase();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
 
     // Magnets
     for (let i = 0; i < magnets.length; i++) {
@@ -3160,6 +3978,21 @@
     }
     worldBase();
 
+    // Bioluminescent glow under each creature
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
+      const e = enemyPool[i];
+      if (!e.active || e.x < vx0 || e.x > vx1 || e.y < vy0 || e.y > vy1) continue;
+      const art = ENEMY_ART[e.type];
+      if (!art) continue;
+      const sp = e.spawnT < 1 ? e.spawnT : 1;
+      const d = e.radius * (e.isElite ? 6 : 4.2) * sp;
+      ctx.globalAlpha = art.glowA * (0.75 + 0.25 * Math.sin(e.phase * 0.8)) + (e.hitFlash > 0 ? 0.3 : 0);
+      ctx.drawImage(getDot(art.glow), e.x - d / 2, e.y - d / 2, d, d);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
     // Swarm bodies (sprite sheets, hit flash row, pop-in, squash on hit)
     for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
       const e = enemyPool[i];
@@ -3168,7 +4001,7 @@
       if (!sheet) continue;
       const f = Math.floor(e.phase) % ANIM_FRAMES;
       const row = e.hitFlash > 0 ? 1 : 0;
-      const sp = e.spawnT < 1 ? Math.max(0.05, easeOutBack(e.spawnT)) : 1;
+      const sp = (e.spawnT < 1 ? Math.max(0.05, easeOutBack(e.spawnT)) : 1) * ENEMY_VIS;
       const sq = e.hitFlash > 0 ? 0.16 : 0;
       worldXform(e.x, e.y, e.heading, sp * (1 - sq), sp * (1 + sq));
       ctx.drawImage(sheet.c, f * sheet.cell, row * sheet.cell, sheet.cell, sheet.cell, -sheet.half, -sheet.half, sheet.half * 2, sheet.half * 2);
@@ -3210,11 +4043,27 @@
       if (!bm.active) continue;
       const img = bm.evolved ? S.starGold : S.star;
       const w = img.width / SS;
+      worldBase();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(getDot(bm.evolved ? 'rgba(255, 210, 80, 0.8)' : 'rgba(255, 140, 80, 0.7)'), bm.x - w * 1.2, bm.y - w * 1.2, w * 2.4, w * 2.4);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
       worldXform(bm.x, bm.y, bm.spin, 1, 1);
       ctx.drawImage(img, -w / 2, -w / 2, w, w);
     }
 
-    // Harpoons
+    // Harpoons: a light streak trailing each shot, then the bolt itself
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < bulletPool.length; i++) {
+      const b = bulletPool[i];
+      if (!b.active) continue;
+      worldXform(b.x, b.y, b.angle, 1, 1);
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(b.evolved ? S.boltGlowGold : S.boltGlow, -62, -16, 120, 32);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
     for (let i = 0; i < bulletPool.length; i++) {
       const b = bulletPool[i];
       if (!b.active) continue;
@@ -3225,6 +4074,8 @@
 
     // The sub and its Bubble Shield
     if (player && gameState !== 'GAMEOVER') {
+      drawWake(S, player, gameState === 'PLAY' || attractMode ? fdt : 0);
+      worldBase();
       drawSub(player, t);
       worldBase();
       if (player.weapons.orbital.level > 0) {
@@ -3236,6 +4087,15 @@
         ctx.strokeStyle = ev ? 'rgba(255, 220, 120, 0.18)' : 'rgba(190, 240, 255, 0.14)';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(player.x, player.y, orbRadius, 0, TAU); ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.45;
+        const glowDot = getDot(ev ? 'rgba(255, 220, 120, 0.7)' : 'rgba(120, 230, 255, 0.6)');
+        for (let i = 0; i < orbCount; i++) {
+          const a = player.orbitalAngle + (i * TAU / orbCount);
+          ctx.drawImage(glowDot, player.x + Math.cos(a) * orbRadius - w, player.y + Math.sin(a) * orbRadius - w, w * 2, w * 2);
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
         for (let i = 0; i < orbCount; i++) {
           const a = player.orbitalAngle + (i * TAU / orbCount);
           const wob = 1 + Math.sin(t * 9 + i) * 0.06;
@@ -3305,13 +4165,21 @@
       ctx.drawImage(getDot(p.color), p.x - d / 2, p.y - d / 2, d, d);
     }
 
-    // Light from the surface, drifting slowly
+    // Foreground fronds pass in front, out of focus, only near the screen edges
+    ctx.globalCompositeOperation = 'source-over';
+    drawFronds(S, t);
+    ctx.globalCompositeOperation = 'lighter';
+
+    // God rays from the surface, drifting and breathing slowly
     screenBase();
-    ctx.globalAlpha = 0.09;
-    for (let k = 0; k < 4; k++) {
-      const sx = ((k * 0.31 + 0.12) * W - camera.x * 0.08 + Math.sin(t * 0.3 + k * 1.7) * 30) % (W + 200);
-      const x = sx < -100 ? sx + W + 200 : sx;
-      ctx.setTransform(BSX * 1.6, 0, BSX * -0.45, BSY * (H / 300), BSX * x, 0);
+    for (let k = 0; k < 6; k++) {
+      const span = W + 300;
+      let x = ((k * 0.23 + 0.08) * span - camera.x * 0.12 + Math.sin(t * 0.27 + k * 1.7) * 40) % span;
+      if (x < 0) x += span;
+      x -= 150;
+      ctx.globalAlpha = 0.07 + 0.06 * (0.5 + 0.5 * Math.sin(t * 0.6 + k * 2.1));
+      const wide = 1.3 + (k % 3) * 0.45;
+      ctx.setTransform(BSX * wide, 0, BSX * -0.42, BSY * (H / 300), BSX * x, 0);
       ctx.drawImage(S.shaft, -45, 0, 90, 420);
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -3327,10 +4195,29 @@
       ctx.globalCompositeOperation = 'lighter';
       worldXform(player.x, player.y, 0, 1, 1);
       ctx.globalAlpha = 0.55;
-      ctx.drawImage(S.pool, -110, -110, 220, 220);
-      worldXform(player.x + Math.cos(player.angle) * 14, player.y + Math.sin(player.angle) * 14, player.angle, 1, 1);
-      ctx.globalAlpha = 0.32 + Math.sin(t * 11) * 0.015;
-      ctx.drawImage(S.lamp, -140, -140, 280, 280);
+      ctx.drawImage(S.pool, -130, -130, 260, 260);
+      const nose = player.radius * SUB_VIS * 1.1;
+      worldXform(player.x + Math.cos(player.angle) * nose, player.y + Math.sin(player.angle) * nose, player.angle, 1, 1);
+      ctx.globalAlpha = 0.36 + Math.sin(t * 11) * 0.015;
+      ctx.drawImage(S.lamp, -170, -170, 340, 340);
+      ctx.globalAlpha = 0.22;
+      ctx.drawImage(S.lamp, -95, -95, 190, 190);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+    }
+
+    // Level-up burst: a pillar of light and turning rays around your sub
+    if (levelBurst.t > 0) {
+      levelBurst.t = Math.max(0, levelBurst.t - fdt / 1.1);
+      const k = levelBurst.t, grow = 1 - k;
+      ctx.globalCompositeOperation = 'lighter';
+      worldXform(levelBurst.x, levelBurst.y, reduceMotion ? 0 : t * 0.7, 0.5 + easeOutCubic(grow) * 1.3, 0.5 + easeOutCubic(grow) * 1.3);
+      ctx.globalAlpha = k * 0.85;
+      ctx.drawImage(S.rays, -150, -150, 300, 300);
+      worldBase();
+      const pd = 120 + grow * 260;
+      ctx.globalAlpha = k * 0.6;
+      ctx.drawImage(getDot('rgba(255, 230, 150, 0.8)'), levelBurst.x - pd / 2, levelBurst.y - pd / 2, pd, pd);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
     }
@@ -3593,6 +4480,8 @@
     runKills = 0;
     camera.x = player.x; camera.y = player.y;
     lastCamX = camera.x; lastCamY = camera.y;
+    resetWake();
+    levelBurst.t = 0;
   }
 
   function startAttract() {

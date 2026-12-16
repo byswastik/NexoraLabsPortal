@@ -102,6 +102,10 @@ function fixtureGame(i) {
   };
 }
 const FIXTURE_GAMES = FIXTURE_TITLES.map((_, i) => fixtureGame(i));
+// The first screenshots show the site as a visitor sees it on launch day: no player games yet,
+// so no made-up titles, plays or likes. The gallery fixtures are switched on only for the
+// creator-flow steps further down.
+let creatorFixturesListed = false;
 
 async function installApiFixtures(context) {
   const payload = Buffer.concat([Buffer.from('NXZ1'), zlib.deflateRawSync(Buffer.from(FIXTURE_GAME_HTML))]);
@@ -109,7 +113,7 @@ async function installApiFixtures(context) {
     const url = new URL(route.request().url());
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     const parts = url.pathname.split('/').filter(Boolean); // api, games, :id, :action
-    if (parts[1] === 'games' && parts.length === 2) return json({ ok: true, hasMore: false, games: FIXTURE_GAMES });
+    if (parts[1] === 'games' && parts.length === 2) return json({ ok: true, hasMore: false, games: creatorFixturesListed ? FIXTURE_GAMES : [] });
     if (parts[1] === 'games' && parts[2] === 'mine') return json({ ok: true, games: [] });
     if (parts[1] === 'creators' && parts[2]) {
       const games = FIXTURE_GAMES.filter(g => g.creatorId === parts[2]);
@@ -203,10 +207,14 @@ async function runVisualAudit() {
     console.log('[STEP 1] Booting Homepage (Night theme 1440x900)...');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#home-game-grid .game-card', { timeout: 10000 });
-    // The "fresh from creators" row fills in after the gallery request; wait so later hovers
-    // don't race the layout shift it causes.
-    await page.waitForSelector('#home-fresh-track .ugc-card', { timeout: 10000 });
+    // With no player games yet, the "Made with AI by players" row stays hidden instead of
+    // showing an empty shelf or stand-in games.
     await page.waitForTimeout(700);
+    assert.strictEqual(
+      await page.locator('#home-fresh-strip').evaluate(el => el.classList.contains('hidden')),
+      true,
+      'With no player games the "Made with AI by players" row must stay hidden'
+    );
     assert.strictEqual(
       await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
       'oled',
@@ -468,6 +476,7 @@ async function runVisualAudit() {
     // 12f. Bring-your-own-game flow: paste code on the home page, land on the private play page,
     // open the publish sheet. Then the gallery and a published game page with its daily board.
     console.log('[STEP 10f] Capturing paste-to-play and publish sheet...');
+    creatorFixturesListed = true;
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#byog-hero', { timeout: 10000 });
     await page.click('#byog-hero-paste-toggle');
@@ -528,6 +537,7 @@ async function runVisualAudit() {
       deviceScaleFactor: 2
     });
     await installApiFixtures(mobileContext);
+    creatorFixturesListed = false; // launch-day home on the phone too
     const mobilePage = await mobileContext.newPage();
     attachErrorListeners(mobilePage, 'mobile');
 

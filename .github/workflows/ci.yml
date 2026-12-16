@@ -153,6 +153,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # Game art changes often, so card pictures and hover clips are re-recorded from the
+      # current games here. The files are reviewed by eye before they are committed.
+      - name: Record fresh card pictures and hover clips
+        if: always()
+        continue-on-error: true
+        run: node scripts/capture-previews.js
+
+      - name: Upload card pictures and hover clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-card-media
+          path: |
+            public/thumbs/
+            public/previews/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Frame-rate gates need a real GPU. GitHub's hosted runners have none, so this
   # job is expected to fail there. It is kept (not skipped) so the gates still
   # run on any machine with a GPU, and so their results stay visible.
