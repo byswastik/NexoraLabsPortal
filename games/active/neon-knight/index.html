@@ -1215,6 +1215,7 @@ let reqId = null;
 let engine = null;
 let gameState = 'START'; // START, PLAYING, GAMEOVER, DESTROYED
 let readyEmitted = false;
+let parallaxDue = false;
 
 // One class on <body> says which screen is up, so CSS can show the right pieces.
 function setScreen(name) {
@@ -2815,7 +2816,9 @@ function buildLayers() {
   g.clearRect(0, 0, wc.width, wc.height);
   g.setTransform(pixScale, 0, 0, pixScale, pad * dpr, pad * dpr);
   paintWorld(g, pad / viewScale);
-  buildParallaxLayers();
+  // The distant hills, foreground and fog are the slowest layers to paint. On the very first
+  // frame they are left for the next one, so the game can say it is ready sooner.
+  if (readyEmitted) buildParallaxLayers(); else parallaxDue = true;
 
   const skyRes = Math.min(dpr, 1.5);
   const sc = ensureLayer('sky', screenW * skyRes, screenH * skyRes);
@@ -4695,6 +4698,7 @@ function draw(alpha = 1, frameDt = 1/60) {
   const dt = Math.min(0.05, Math.max(0, frameDt || 1 / 60));
   animTime += dt;
   if (!layersReady || pixiBaked !== wantPixi()) buildLayers();
+  else if (parallaxDue && readyEmitted) { parallaxDue = false; buildParallaxLayers(); }
   player.squash += (1 - player.squash) * Math.min(1, dt * 12);
   if (gameState === 'GAMEOVER') player.deathT += dt; else player.deathT = 0;
   for (let i = 0; i < enemies.length; i++) {
