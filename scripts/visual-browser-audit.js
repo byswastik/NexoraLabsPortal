@@ -146,7 +146,7 @@ async function installApiFixtures(context) {
 // Boot timeline of the Touge game frame: its touge:* marks and every long task, so a slow
 // start shows which phase held the page (module load, glTF, shader builds, first frame).
 async function logTougeBootTimeline(page, label) {
-  const frame = page.frames().find((f) => /neon-drift-3d/.test(f.url()));
+  const frame = page.frames().find((f) => /\/games\/active\/neon-drift-3d\//.test(f.url()));
   if (!frame) { console.log(`  [touge boot ${label}] game frame not found`); return; }
   const data = await frame.evaluate(() => ({
     marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('touge:')).map((m) => `${m.name.slice(6)}@${Math.round(m.startTime)}`),

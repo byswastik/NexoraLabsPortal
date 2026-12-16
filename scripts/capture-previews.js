@@ -385,6 +385,8 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
     // Hide all menus/HUDs via ?preview=1 + [data-preview-mode="true"] BEFORE first paint so video has 0 Start Menu / button-bar frames
     await context.addInitScript(() => {
       try {
+        // Card pictures show the 3D version of Touge even though this browser renders on the CPU.
+        window.__NEXORA_FORCE_WEBGL = true;
         document.documentElement.setAttribute('data-preview-mode', 'true');
         const injectPreviewCss = () => {
           if (document.getElementById('nexora-preview-hide-ui')) return;

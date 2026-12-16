@@ -4600,8 +4600,29 @@
       markFrameRenderedAndReady();
     }
 
-    // Hardware WebGL + Rapier3D + glTF 2.0 Upgrade (classic-script dynamic import)
-    if (typeof WebGLRenderingContext !== 'undefined' && !window.__NEXORA_DISABLE_WEBGL) {
+    // Hardware WebGL + Rapier3D + glTF 2.0 Upgrade (classic-script dynamic import).
+    // A computer with no usable graphics chip renders WebGL on the CPU: the 3D scene then
+    // takes many seconds to build its shaders and runs at a few frames a second, so those
+    // players get the full 2D track straight away. Tools that film the 3D scene on such a
+    // machine (card pictures) opt back in with window.__NEXORA_FORCE_WEBGL.
+    function tougeGpuIsSoftware() {
+      try {
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+        if (!gl) return true;
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const name = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || '');
+        const lose = gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(name);
+      } catch (err) {
+        return false;
+      }
+    }
+    const tougeUse3d = typeof WebGLRenderingContext !== 'undefined' && !window.__NEXORA_DISABLE_WEBGL &&
+      (window.__NEXORA_FORCE_WEBGL === true || !tougeGpuIsSoftware());
+    if (!tougeUse3d && !webglBootSettled) webglBootSettled = true;
+    if (tougeUse3d) {
       import('./touge-webgl.mjs')
         .then((mod) => (mod && mod.default ? mod.default : null))
         .then((api) => {
