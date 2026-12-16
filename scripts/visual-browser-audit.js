@@ -393,7 +393,16 @@ async function runVisualAudit() {
     console.log('[STEP 8] Testing GamePlayer Stage (/game/neon-drift-3d)...');
     await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
     try {
-      await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
+      // The same check as a visible-element wait (laid out, not hidden), polled on a timer:
+      // while software-rendered WebGL loads in the frame, the page can go a long time
+      // between animation frames, and a frame-paced wait then never gets to look.
+      await page.waitForFunction(() => {
+        const f = document.getElementById('nexora-game-frame');
+        if (!f || !f.isConnected) return false;
+        const r = f.getBoundingClientRect();
+        const cs = getComputedStyle(f);
+        return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+      }, null, { timeout: 10000, polling: 250 });
     } catch (err) {
       const state = await page.evaluate(() => {
         const f = document.getElementById('nexora-game-frame');

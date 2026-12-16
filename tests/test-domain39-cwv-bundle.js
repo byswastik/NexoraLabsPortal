@@ -333,6 +333,18 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       const bootMs = readyAt - t0;
 
       console.log(`  SPA route iframe mount ${mountMs.toFixed(1)} ms; Aegis Rampart boot ${bootMs.toFixed(1)} ms (limit 150)`);
+      // Where the boot time goes, measured on the parent's clock: when the frame started
+      // loading, when its HTML arrived, when its scripts finished, and when it said ready.
+      const split = await page.evaluate((t0) => {
+        const f = document.getElementById('nexora-game-frame');
+        let nav = null;
+        try { nav = f && f.contentWindow.performance.getEntriesByType('navigation')[0]; } catch (_) {}
+        if (!nav) return null;
+        const offset = f.contentWindow.performance.timeOrigin - performance.timeOrigin;
+        const at = (v) => (v ? Math.round(offset + v - t0) : null);
+        return { frameStart: at(1), htmlEnd: at(nav.responseEnd), domInteractive: at(nav.domInteractive), domContentLoaded: at(nav.domContentLoadedEventEnd), ready: Math.round(window.__cwvTest.readyAt - t0) };
+      }, t0).catch(() => null);
+      if (split) console.log(`  Aegis Rampart boot split (ms after click): ${JSON.stringify(split)}`);
       assert.ok(bootMs <= 150, `SPA game boot time (${bootMs.toFixed(1)} ms) must be <= 150 ms (GEMINI.md Rule 11)`);
       await ctx.close();
     }
