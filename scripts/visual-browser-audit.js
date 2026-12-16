@@ -392,7 +392,27 @@ async function runVisualAudit() {
     // 10. GamePlayer Stage (/game/neon-drift-3d)
     console.log('[STEP 8] Testing GamePlayer Stage (/game/neon-drift-3d)...');
     await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
+    try {
+      await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
+    } catch (err) {
+      const state = await page.evaluate(() => {
+        const f = document.getElementById('nexora-game-frame');
+        const r = f ? f.getBoundingClientRect() : null;
+        const cs = f ? getComputedStyle(f) : null;
+        const overlay = document.getElementById('player-loading-overlay');
+        return {
+          url: location.pathname,
+          title: document.title,
+          frame: f ? { w: r.width, h: r.height, display: cs.display, visibility: cs.visibility, opacity: cs.opacity, src: f.getAttribute('src') } : null,
+          overlay: overlay ? overlay.innerText.slice(0, 160) : null,
+          bodyClass: document.body.className,
+          main: (document.querySelector('main') || document.body).innerText.slice(0, 300)
+        };
+      }).catch(e => ({ evalError: String(e) }));
+      console.log('  Game frame not visible; page state: ' + JSON.stringify(state));
+      await printInlinePreview(page, '08-gameplayer-stage-stuck').catch(() => {});
+      throw err;
+    }
     await page.waitForTimeout(1200);
     brokenImages.push(...await collectBrokenImages(page, 'desktop-gameplayer'));
     await page.screenshot({ path: path.join(screenshotsDir, '08-gameplayer-stage.png') });
