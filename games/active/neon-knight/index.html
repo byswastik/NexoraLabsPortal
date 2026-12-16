@@ -2814,11 +2814,10 @@ function buildLayers() {
   if (!g) return;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, wc.width, wc.height);
-  g.setTransform(pixScale, 0, 0, pixScale, pad * dpr, pad * dpr);
-  paintWorld(g, pad / viewScale);
-  // The distant hills, foreground and fog are the slowest layers to paint. On the very first
-  // frame they are left for the next one, so the game can say it is ready sooner.
-  if (readyEmitted) buildParallaxLayers(); else parallaxDue = true;
+  // The castle, distant hills, foreground and fog are the slowest layers to paint. On the very
+  // first frame only the sky is painted and they follow on the next frame, so the game can say
+  // it is ready sooner; the title menu covers that single frame.
+  if (readyEmitted) paintDetailLayers(); else parallaxDue = true;
 
   const skyRes = Math.min(dpr, 1.5);
   const sc = ensureLayer('sky', screenW * skyRes, screenH * skyRes);
@@ -3246,6 +3245,20 @@ function makeCloudTexture() {
   g.fillStyle = cut;
   g.fillRect(0, 60, 320, 36);
   g.globalCompositeOperation = 'source-over';
+}
+
+function paintDetailLayers() {
+  const wc = layers.world;
+  const g = wc && wc.getContext && wc.getContext('2d');
+  if (g && wc.width > 0) {
+    const pad = layers.pad;
+    const dpr = dprUsed;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, wc.width, wc.height);
+    g.setTransform(pixScale, 0, 0, pixScale, pad * dpr, pad * dpr);
+    paintWorld(g, pad / viewScale);
+  }
+  buildParallaxLayers();
 }
 
 function buildParallaxLayers() {
@@ -4699,7 +4712,7 @@ function draw(alpha = 1, frameDt = 1/60) {
   const dt = Math.min(0.05, Math.max(0, frameDt || 1 / 60));
   animTime += dt;
   if (!layersReady || pixiBaked !== wantPixi()) buildLayers();
-  else if (parallaxDue && readyEmitted) { parallaxDue = false; buildParallaxLayers(); }
+  else if (parallaxDue && readyEmitted) { parallaxDue = false; paintDetailLayers(); }
   player.squash += (1 - player.squash) * Math.min(1, dt * 12);
   if (gameState === 'GAMEOVER') player.deathT += dt; else player.deathT = 0;
   for (let i = 0; i < enemies.length; i++) {
