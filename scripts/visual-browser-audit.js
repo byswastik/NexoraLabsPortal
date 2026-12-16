@@ -143,6 +143,19 @@ async function installApiFixtures(context) {
 
 // For agents that can read CI logs but not download artifacts: with NEXORA_AUDIT_INLINE=1 the
 // listed screenshots are re-captured as small JPEGs and printed as base64 between markers.
+// Boot timeline of the Touge game frame: its touge:* marks and every long task, so a slow
+// start shows which phase held the page (module load, glTF, shader builds, first frame).
+async function logTougeBootTimeline(page, label) {
+  const frame = page.frames().find((f) => /neon-drift-3d/.test(f.url()));
+  if (!frame) { console.log(`  [touge boot ${label}] game frame not found`); return; }
+  const data = await frame.evaluate(() => ({
+    marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('touge:')).map((m) => `${m.name.slice(6)}@${Math.round(m.startTime)}`),
+    longTasks: (window.__auditLongTasks || []).map((t) => `${Math.round(t[0])}+${Math.round(t[1])}`),
+    now: Math.round(performance.now())
+  })).catch((e) => ({ error: String(e).slice(0, 160) }));
+  console.log(`  [touge boot ${label}] ${JSON.stringify(data)}`);
+}
+
 async function printInlinePreview(page, name) {
   if (process.env.NEXORA_AUDIT_INLINE !== '1') return;
   const buf = await page.screenshot({ type: 'jpeg', quality: 55 });
@@ -391,6 +404,15 @@ async function runVisualAudit() {
 
     // 10. GamePlayer Stage (/game/neon-drift-3d)
     console.log('[STEP 8] Testing GamePlayer Stage (/game/neon-drift-3d)...');
+    // Long tasks in every frame from here on, read back by logTougeBootTimeline.
+    await page.addInitScript(() => {
+      try {
+        window.__auditLongTasks = [];
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) window.__auditLongTasks.push([e.startTime, e.duration]);
+        }).observe({ type: 'longtask', buffered: true });
+      } catch (_) {}
+    });
     await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
     try {
       // The same check as a visible-element wait (laid out, not hidden), polled on a timer:
@@ -419,10 +441,12 @@ async function runVisualAudit() {
         };
       }).catch(e => ({ evalError: String(e) }));
       console.log('  Game frame not visible; page state: ' + JSON.stringify(state));
+      await logTougeBootTimeline(page, 'stuck');
       await printInlinePreview(page, '08-gameplayer-stage-stuck').catch(() => {});
       throw err;
     }
     await page.waitForTimeout(1200);
+    await logTougeBootTimeline(page, 'ready');
     brokenImages.push(...await collectBrokenImages(page, 'desktop-gameplayer'));
     await page.screenshot({ path: path.join(screenshotsDir, '08-gameplayer-stage.png') });
     capturedCount++;

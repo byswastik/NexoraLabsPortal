@@ -1,5 +1,7 @@
 const THREE_URL = '/vendor/three.module.min.js';
 const GLTF_URL = '/vendor/GLTFLoader.js';
+// Boot timeline marks (touge:*) so a slow start can be read from the page's performance entries.
+const bootMark = (name) => { try { performance.mark('touge:' + name); } catch (_) {} };
 
 const ROAD_HALF_WIDTH = 7.4;
 const RIBBON_STEPS = 54;
@@ -806,6 +808,7 @@ export async function initTougeWebGL(options = {}) {
     ]);
     THREE = threeMod;
     GLTFLoader = gltfMod.GLTFLoader;
+    bootMark('imports');
   } catch (_) {
     return null;
   }
@@ -887,6 +890,7 @@ export async function initTougeWebGL(options = {}) {
     }
   };
 
+  bootMark(isSoftwareGpu ? 'renderer-software' : 'renderer');
   applyPixelRatio();
   renderer.setSize(window.innerWidth || 1280, window.innerHeight || 720, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -964,6 +968,61 @@ export async function initTougeWebGL(options = {}) {
   let envTex = null;
   const envMats = new Set();
   const withEnv = (mat) => { envMats.add(mat); if (envTex) mat.envMap = envTex; return mat; };
+  // Shader programs are built ahead of the first frame, a few per task. Without this the
+  // first render builds every program in one go, which takes seconds on a slow or
+  // software GPU and freezes the page while it happens.
+  const materialsOf = (obj) => (Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []));
+  const drawable = (obj) => !!(obj.isMesh || obj.isPoints || obj.isLine || obj.isSprite);
+  function collectObjectsUsing(mat) {
+    const found = [];
+    scene.traverse((obj) => { if (drawable(obj) && materialsOf(obj).includes(mat)) found.push(obj); });
+    return found;
+  }
+  function precompileObjects(objs) {
+    for (const obj of objs) {
+      try {
+        renderer.compile(obj, camera, scene);
+        // Reading the uniforms waits for this one program to finish linking, so the
+        // cost lands here, inside this task, instead of in a later frame.
+        for (const mat of materialsOf(obj)) {
+          const program = renderer.properties.get(mat).currentProgram;
+          if (program) program.getUniforms();
+        }
+      } catch (_) {}
+    }
+  }
+  const yieldTask = () => new Promise((resolve) => {
+    try {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+      channel.port2.postMessage(0);
+    } catch (_) {
+      setTimeout(resolve, 0);
+    }
+  });
+  async function precompileStaged(roots) {
+    // One object per distinct material and draw kind: that covers each program once.
+    const groups = new Map();
+    for (const root of roots) {
+      if (!root) continue;
+      root.traverse((obj) => {
+        if (!drawable(obj)) return;
+        const kind = obj.isInstancedMesh ? 'i' : obj.isSkinnedMesh ? 's' : obj.isPoints ? 'p' : obj.isLine ? 'l' : obj.isSprite ? 'r' : 'm';
+        const key = kind + materialsOf(obj).map((m) => m.uuid).join(',');
+        if (!groups.has(key)) groups.set(key, obj);
+      });
+    }
+    let sliceStart = performance.now();
+    for (const obj of groups.values()) {
+      if (destroyed) return;
+      precompileObjects([obj]);
+      // Give the page a turn whenever a slice has run for more than a frame.
+      if (performance.now() - sliceStart > 12) {
+        await yieldTask();
+        sliceStart = performance.now();
+      }
+    }
+  }
   function bakeEnvironment() {
     if (destroyed || envTarget) return;
     try {
@@ -984,11 +1043,21 @@ export async function initTougeWebGL(options = {}) {
       envTarget = null;
     }
     if (!envTarget || destroyed) return;
+    bootMark('env-baked');
     envTex = envTarget.texture;
-    for (const mat of envMats) {
+    // Each reflective material gets a new shader program. They are switched over one per
+    // task and built before their next frame, so a slow GPU never stalls on all at once.
+    const pending = [...envMats];
+    const next = () => {
+      if (destroyed) return;
+      const mat = pending.shift();
+      if (!mat) { bootMark('env-applied'); return; }
       mat.envMap = envTex;
       mat.needsUpdate = true;
-    }
+      precompileObjects(collectObjectsUsing(mat));
+      setTimeout(next, 0);
+    };
+    next();
   }
 
   // Curved road ribbons rebuilt each frame from the track: asphalt, painted
@@ -1114,6 +1183,7 @@ export async function initTougeWebGL(options = {}) {
     loadGlb('./assets/gt-proto.glb'),
     loadGlb('./assets/alpine-props.glb')
   ]);
+  bootMark('glb');
 
   if (ae86Raw) {
     assetTemplates.ae86 = normalizeModelToTarget(THREE, ae86Raw, 2.05, 4.35);
@@ -2166,6 +2236,11 @@ export async function initTougeWebGL(options = {}) {
       webglCanvas = null;
     }
   }
+
+  bootMark('built');
+  await precompileStaged([scene, ...Object.values(assetTemplates)]);
+  if (destroyed) return null;
+  bootMark('compiled');
 
   const api = {
     ready: true,
