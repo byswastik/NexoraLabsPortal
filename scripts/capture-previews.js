@@ -349,7 +349,9 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
   try {
     context = await browser.newContext({
       viewport: { width: 480, height: 360 },
-      deviceScaleFactor: 1,
+      // Card pictures are cut from a screenshot of this page; at 2x the 800x600 picture is
+      // drawn from real pixels instead of being scaled up from about 370x280.
+      deviceScaleFactor: 2,
       recordVideo: { dir: tempDir, size: { width: 360, height: 270 } }
     });
     // Hide all menus/HUDs via ?preview=1 + [data-preview-mode="true"] BEFORE first paint so video has 0 Start Menu / button-bar frames
