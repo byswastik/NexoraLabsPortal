@@ -2275,6 +2275,65 @@ function starPath(g, x, y, ro, ri) {
     g.closePath();
 }
 
+// A dim arcade around the cabinet: soft lights from other machines, ceiling spots and a glossy floor
+function paintArcadeRoom(g) {
+    let seed = 91;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const floorY = height * 0.78;
+    // Ceiling spotlights falling on the cabinet
+    for (const fx of [0.5, 0.18, 0.82]) {
+        const cx = width * fx;
+        const cone = g.createLinearGradient(0, 0, 0, floorY);
+        cone.addColorStop(0, fx === 0.5 ? 'rgba(150, 170, 255, 0.12)' : 'rgba(255, 120, 200, 0.06)');
+        cone.addColorStop(1, 'rgba(150, 170, 255, 0)');
+        g.fillStyle = cone;
+        g.beginPath();
+        g.moveTo(cx - width * 0.03, 0);
+        g.lineTo(cx + width * 0.03, 0);
+        g.lineTo(cx + width * 0.2, floorY);
+        g.lineTo(cx - width * 0.2, floorY);
+        g.closePath();
+        g.fill();
+    }
+    // Out-of-focus lights from machines further back
+    const cols = ['255, 90, 180', '90, 200, 255', '255, 190, 80', '150, 110, 255'];
+    for (let i = 0; i < 46; i++) {
+        let x = rnd() * width;
+        const y = height * (0.12 + rnd() * 0.62);
+        // Keep them off the table itself
+        if (Math.abs(x - width / 2) < Math.min(width * 0.22, 260)) x = x < width / 2 ? x - width * 0.22 : x + width * 0.22;
+        const r = 6 + rnd() * 26;
+        const col = cols[Math.floor(rnd() * cols.length)];
+        const a = 0.05 + rnd() * 0.1;
+        const b = g.createRadialGradient(x, y, 0, x, y, r);
+        b.addColorStop(0, `rgba(${col}, ${a})`);
+        b.addColorStop(0.7, `rgba(${col}, ${a * 0.6})`);
+        b.addColorStop(1, `rgba(${col}, 0)`);
+        g.fillStyle = b;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    // Glossy floor with a coloured spill from the table
+    const floor = g.createLinearGradient(0, floorY, 0, height);
+    floor.addColorStop(0, 'rgba(10, 12, 34, 0.9)');
+    floor.addColorStop(1, 'rgba(3, 4, 12, 1)');
+    g.fillStyle = floor;
+    g.fillRect(0, floorY, width, height - floorY);
+    g.fillStyle = 'rgba(150, 170, 255, 0.08)';
+    g.fillRect(0, floorY, width, 1);
+    const spill = g.createRadialGradient(width / 2, floorY + 10, 0, width / 2, floorY + 10, width * 0.4);
+    spill.addColorStop(0, 'rgba(90, 120, 255, 0.16)');
+    spill.addColorStop(0.5, 'rgba(255, 90, 170, 0.05)');
+    spill.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = spill;
+    g.fillRect(0, floorY, width, height - floorY);
+    // Dark edges
+    const vig = g.createRadialGradient(width / 2, height * 0.5, Math.min(width, height) * 0.3, width / 2, height * 0.5, Math.max(width, height) * 0.8);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, width, height);
+}
+
 function getPlayfieldCache() {
     const key = `${width}|${height}|${scaleX.toFixed(4)}|${offsetX.toFixed(2)}|${offsetY.toFixed(2)}|${cacheDpr()}`;
     if (playfieldCacheCanvas && playfieldCacheKey === key) return playfieldCacheCanvas;
@@ -2294,6 +2353,7 @@ function getPlayfieldCache() {
     room.addColorStop(1, '#04050c');
     g.fillStyle = room;
     g.fillRect(0, 0, width, height);
+    paintArcadeRoom(g);
 
     // Everything else is painted in table units
     g.setTransform(dpr * scaleX, 0, 0, dpr * scaleY, dpr * offsetX, dpr * offsetY);

@@ -2706,24 +2706,43 @@ function paintBackdrop(g) {
     g.beginPath(); g.arc(rx - rv * 0.2, ry - rv * 0.2, rv * 0.6, 0, Math.PI * 2); g.fill();
   });
 
-  // Recessed well: smoked glass over a dark felt back
+  // Recessed well: deep smoked glass with a faint tile for every cell
   const well = g.createLinearGradient(0, BOARD_Y, 0, BOARD_Y + BOARD_H);
-  well.addColorStop(0, '#1b1719');
-  well.addColorStop(0.6, '#131014');
-  well.addColorStop(1, '#0d0a0c');
+  well.addColorStop(0, '#1f1a26');
+  well.addColorStop(0.55, '#16121c');
+  well.addColorStop(1, '#0e0b12');
   g.fillStyle = well;
   g.fillRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
-  for (let c = 0; c < COLS; c += 2) {
-    g.fillStyle = 'rgba(255, 240, 220, 0.014)';
-    g.fillRect(BOARD_X + c * CELL_SIZE, BOARD_Y, CELL_SIZE, BOARD_H);
-  }
-  g.fillStyle = 'rgba(255, 236, 210, 0.11)';
-  const dot = Math.max(1, CELL_SIZE * 0.06);
-  for (let r = 1; r < ROWS; r++) {
-    for (let c = 1; c < COLS; c++) {
-      g.fillRect(BOARD_X + c * CELL_SIZE - dot / 2, BOARD_Y + r * CELL_SIZE - dot / 2, dot, dot);
+  const lampIn = g.createRadialGradient(BOARD_X + BOARD_W * 0.5, BOARD_Y + BOARD_H * 0.15, 0, BOARD_X + BOARD_W * 0.5, BOARD_Y + BOARD_H * 0.35, BOARD_H * 0.75);
+  lampIn.addColorStop(0, 'rgba(255, 210, 160, 0.09)');
+  lampIn.addColorStop(1, 'rgba(255, 210, 160, 0)');
+  g.fillStyle = lampIn;
+  g.fillRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
+  const inset = Math.max(1, CELL_SIZE * 0.08);
+  const tr = Math.max(1, CELL_SIZE * 0.14);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const tx = BOARD_X + c * CELL_SIZE + inset, ty = BOARD_Y + r * CELL_SIZE + inset, ts = CELL_SIZE - inset * 2;
+      pathRound(g, tx, ty, ts, ts, tr);
+      g.fillStyle = (r + c) % 2 ? 'rgba(255, 240, 225, 0.028)' : 'rgba(255, 240, 225, 0.04)';
+      g.fill();
+      g.fillStyle = 'rgba(255, 244, 230, 0.05)';
+      g.fillRect(tx + tr * 0.5, ty, ts - tr, Math.max(1, CELL_SIZE * 0.03));
     }
   }
+  // A soft diagonal reflection across the glass
+  g.save();
+  g.beginPath();
+  g.rect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
+  g.clip();
+  const refl = g.createLinearGradient(BOARD_X, BOARD_Y, BOARD_X + BOARD_W, BOARD_Y + BOARD_W);
+  refl.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  refl.addColorStop(0.42, 'rgba(255, 255, 255, 0)');
+  refl.addColorStop(0.5, 'rgba(255, 255, 255, 0.045)');
+  refl.addColorStop(0.62, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = refl;
+  g.fillRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
+  g.restore();
   // Inner shadow along the top and sides of the recess
   const inTop = g.createLinearGradient(0, BOARD_Y, 0, BOARD_Y + CELL_SIZE * 1.4);
   inTop.addColorStop(0, 'rgba(0, 0, 0, 0.6)');

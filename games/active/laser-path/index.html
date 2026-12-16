@@ -2931,9 +2931,9 @@ function getBenchCache() {
 
   // Velvet plate: deep plum with a soft sheen and fine pile
   const pg = o.createRadialGradient(v.ox + v.bw * 0.45, v.oy + v.bh * 0.35, 10, v.ox + v.bw * 0.5, v.oy + v.bh * 0.5, Math.max(v.bw, v.bh) * 0.8);
-  pg.addColorStop(0, '#3e2250');
-  pg.addColorStop(0.55, '#2a1636');
-  pg.addColorStop(1, '#170b1f');
+  pg.addColorStop(0, '#4d2a66');
+  pg.addColorStop(0.5, '#311a42');
+  pg.addColorStop(1, '#180b22');
   roundRectPath(o, v.ox, v.oy, v.bw, v.bh, 6);
   o.fillStyle = pg;
   o.fill();
@@ -2953,6 +2953,32 @@ function getBenchCache() {
   sheen.addColorStop(1, 'rgba(0, 0, 0, 0.1)');
   o.fillStyle = sheen;
   o.fillRect(v.ox, v.oy, v.bw, v.bh);
+  // Warm pool of lamp light on the velvet, brightest near the top
+  const pool = o.createRadialGradient(v.ox + v.bw * 0.5, v.oy + v.bh * 0.18, 4, v.ox + v.bw * 0.5, v.oy + v.bh * 0.42, Math.max(v.bw, v.bh) * 0.62);
+  pool.addColorStop(0, 'rgba(255, 196, 150, 0.16)');
+  pool.addColorStop(0.45, 'rgba(220, 140, 200, 0.06)');
+  pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  o.fillStyle = pool;
+  o.fillRect(v.ox, v.oy, v.bw, v.bh);
+  // Faint engraved rosette in the middle of the plate
+  {
+    const cx = v.ox + v.bw * 0.5, cy = v.oy + v.bh * 0.5;
+    const rr = Math.min(v.bw, v.bh) * 0.42;
+    o.save();
+    o.strokeStyle = 'rgba(246, 220, 156, 0.05)';
+    o.lineWidth = 1;
+    for (const f2 of [1, 0.78, 0.5, 0.22]) { o.beginPath(); o.arc(cx, cy, rr * f2, 0, Math.PI * 2); o.stroke(); }
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12;
+      o.beginPath();
+      o.moveTo(cx + Math.cos(a) * rr * 0.22, cy + Math.sin(a) * rr * 0.22);
+      o.lineTo(cx + Math.cos(a) * rr * (i % 2 ? 0.78 : 1), cy + Math.sin(a) * rr * (i % 2 ? 0.78 : 1));
+      o.stroke();
+    }
+    o.strokeStyle = 'rgba(0, 0, 0, 0.12)';
+    o.beginPath(); o.arc(cx + 1, cy + 1, rr, 0, Math.PI * 2); o.stroke();
+    o.restore();
+  }
   // Fine stitched guide grid every 50 bench units, with tiny mounting holes
   o.save();
   applyBenchTransform(o);
@@ -3164,6 +3190,17 @@ function drawTargets() {
       ctx.beginPath(); ctx.arc(Math.cos(a) * (R + 3.8), Math.sin(a) * (R + 3.8), 1.8, 0, Math.PI * 2); ctx.fill();
     }
 
+    // A soft breathing halo in the wanted colour, so an unlit crystal still reads as a gem
+    {
+      ctx.globalCompositeOperation = 'lighter';
+      const idle = 0.16 + 0.06 * Math.sin(renderTime * 2 + tgt.x * 0.02);
+      const ih = ctx.createRadialGradient(0, 0, R * 0.6, 0, 0, R * 2.6);
+      ih.addColorStop(0, cData.soft + idle + ')');
+      ih.addColorStop(1, cData.soft + '0)');
+      ctx.fillStyle = ih;
+      ctx.beginPath(); ctx.arc(0, 0, R * 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
     // Glow from inside when charged
     if (pct > 0.02) {
       ctx.globalCompositeOperation = 'lighter';
@@ -3180,7 +3217,7 @@ function drawTargets() {
     // Faceted gem: six facets lit from the top left
     const r = R * 0.82;
     const [cr, cg2, cb] = cData.rgb;
-    const lit = 0.28 + pct * 0.72;
+    const lit = 0.42 + pct * 0.58;
     for (let i = 0; i < 6; i++) {
       const a1 = -Math.PI / 2 + i * Math.PI / 3;
       const a2 = a1 + Math.PI / 3;
@@ -3478,24 +3515,43 @@ function drawRays() {
     const flick = 1 + 0.06 * Math.sin(renderTime * 31 + ray.d0 * 0.05);
     const k = ray.intensity * boost * flick;
 
-    ctx.strokeStyle = cData.soft + '0.08)';
-    ctx.lineWidth = 34 * k;
+    ctx.strokeStyle = cData.soft + '0.035)';
+    ctx.lineWidth = 80 * k;
     ctx.beginPath(); ctx.moveTo(ray.x1, ray.y1); ctx.lineTo(end.x, end.y); ctx.stroke();
 
-    ctx.strokeStyle = cData.soft + '0.22)';
-    ctx.lineWidth = 12 * k;
+    ctx.strokeStyle = cData.soft + '0.1)';
+    ctx.lineWidth = 36 * k;
     ctx.stroke();
 
-    ctx.strokeStyle = cData.soft + '0.85)';
-    ctx.lineWidth = 4.2 * k;
+    ctx.strokeStyle = cData.soft + '0.28)';
+    ctx.lineWidth = 14 * k;
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 1.5 * k;
+    ctx.strokeStyle = cData.soft + '0.9)';
+    ctx.lineWidth = 5.4 * k;
     ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 2 * k;
+    ctx.stroke();
+
+    // Dust caught in the beam: bright specks drifting along it
+    if (!REDUCE_MOTION && shown > 40) {
+      const dx = end.x - ray.x1, dy = end.y - ray.y1;
+      const n = Math.min(14, Math.floor(shown / 46));
+      for (let i = 0; i < n; i++) {
+        const t = ((i * 0.618 + renderTime * 0.09 + ray.d0 * 0.001) % 1);
+        const off = Math.sin(i * 12.9 + renderTime * 1.7) * 7;
+        const px = ray.x1 + dx * t - dy / shown * off;
+        const py = ray.y1 + dy * t + dx / shown * off;
+        const tw = 0.4 + 0.6 * Math.abs(Math.sin(renderTime * 2.3 + i * 1.9));
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.5 * tw})`;
+        ctx.beginPath(); ctx.arc(px, py, 1.1 + tw * 0.9, 0, Math.PI * 2); ctx.fill();
+      }
+    }
 
     // Light pooling where the beam lands, and the leading tip while it travels
-    const poolR = shown < ray.len ? 22 : 28;
+    const poolR = shown < ray.len ? 26 : 38;
     const pool = ctx.createRadialGradient(end.x, end.y, 0, end.x, end.y, poolR * k);
     pool.addColorStop(0, cData.soft + (shown < ray.len ? '0.85)' : '0.45)'));
     pool.addColorStop(1, cData.soft + '0)');
