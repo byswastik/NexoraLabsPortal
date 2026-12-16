@@ -495,6 +495,15 @@ async function runVisualAudit() {
 
     // 12f. Bring-your-own-game flow: paste code on the home page, land on the private play page,
     // open the publish sheet. Then the gallery and a published game page with its daily board.
+    // The gallery as it looks on launch day, before any player has published a game.
+    console.log('[STEP 10f-0] Capturing the empty player gallery...');
+    await page.goto(`${baseUrl}/explore`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(screenshotsDir, '21a-explore-empty.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 21a-explore-empty.png');
+    await printInlinePreview(page, '21a-explore-empty');
+
     console.log('[STEP 10f] Capturing paste-to-play and publish sheet...');
     creatorFixturesListed = true;
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
