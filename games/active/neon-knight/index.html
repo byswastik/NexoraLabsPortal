@@ -4657,6 +4657,7 @@ function drawHints(dt) {
 // ── Centre-screen banner for waves and the boss ────────────────────
 const banner = { text: '', sub: '', color: '#f3e3c3', t: 0, dur: 2.2, active: false };
 function showBanner(text, sub, color) {
+  if (isPreviewMode) return; // the gallery preview shows play, not wave titles
   banner.text = text; banner.sub = sub || ''; banner.color = color || '#f3e3c3';
   banner.t = 0; banner.active = true;
 }

@@ -166,7 +166,13 @@ async function publish(page, { title, author, tool, description, listed }) {
   if (listed) await page.check('#creator-sheet-form input[name="requestListing"]', { force: true });
   await shot(page, `publish-sheet-${tool}`);
   await page.click('#creator-sheet-submit');
-  await page.waitForURL(/\/g\/[a-z0-9]+/i, { timeout: 15000 });
+  try {
+    await page.waitForURL(/\/g\/[a-z0-9]+/i, { timeout: 15000 });
+  } catch (err) {
+    const status = await page.locator('#creator-sheet-status').textContent({ timeout: 1000 }).catch(() => '(sheet closed)');
+    await shot(page, `publish-stuck-${tool}`).catch(() => {});
+    throw new Error(`Publish did not reach the game page. Sheet status: "${status}". URL: ${page.url()}. ${err.message.split('\n')[0]}`);
+  }
   await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
   return new URL(page.url()).pathname.split('/').pop();
 }

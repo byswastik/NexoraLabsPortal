@@ -3588,7 +3588,7 @@
   }
 
   function drawHints(t) {
-    if (!hint.on || !player || gameState !== 'PLAY') return;
+    if (IS_PREVIEW || !hint.on || !player || gameState !== 'PLAY') return;
     const a = Math.max(0, Math.min(1, hint.alpha));
     if (a <= 0.01) return;
     worldBase();

@@ -929,7 +929,12 @@ export class CartridgePlayView {
       });
       if (!result || result.action !== 'published' || !result.game) return;
       const link = `${window.location.origin}/g/${encodeURIComponent(result.game.id)}`;
-      const copied = await copyText(link);
+      // A clipboard write can stay pending (a permission prompt, or focus inside the game
+      // frame), so it never holds up the move to the game's public page.
+      const copied = await Promise.race([
+        copyText(link),
+        new Promise(resolve => setTimeout(() => resolve(false), 700))
+      ]);
       showToast(copied ? 'Published. Link copied.' : 'Published.');
       if (firstTime) {
         setTimeout(() => {

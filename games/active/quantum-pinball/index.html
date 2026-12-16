@@ -683,7 +683,7 @@ function playSound(type) {
         }
         if (window.NexoraSDK && NexoraSDK.juice) {
             NexoraSDK.juice.addTrauma(type === 'bumper' ? 0.16 : 0.11);
-            if (bumperStreak > 1 && typeof ball !== 'undefined' && ball && typeof toScreen === 'function') {
+            if ((bumperStreak === 3 || bumperStreak === 5 || (bumperStreak >= 10 && bumperStreak % 5 === 0)) && typeof ball !== 'undefined' && ball && typeof toScreen === 'function') {
                 const sbp = toScreen(ball.x, ball.y);
                 spawnPinballPopup(sbp.x, sbp.y - 26, `${bumperStreak}x BUMPER!`, '#fbbf24');
             }
@@ -814,7 +814,7 @@ function playSound(type) {
 let lastPopupAt = 0;
 let popupLane = 0;
 function spawnPinballPopup(sx, sy, txt, col) {
-    if (attractMode || !window.NexoraSDK || !NexoraSDK.juice) return;
+    if (attractMode || IS_PREVIEW || !window.NexoraSDK || !NexoraSDK.juice) return;
     const now = performance.now();
     if (now - lastPopupAt < 380) popupLane = (popupLane + 1) % 3;
     else popupLane = 0;

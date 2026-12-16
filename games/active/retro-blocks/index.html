@@ -2078,7 +2078,7 @@ function resetGame() {
   shownScore = -1;
   shownLines = -1;
   shownLevel = -1;
-  if (!hintsDone) startHints();
+  if (!hintsDone && !IS_PREVIEW) startHints();
 
   gameState = 'PLAYING';
   updateHud();

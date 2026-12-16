@@ -1282,6 +1282,7 @@ function addPopup(text, x, y, color = '#d9f93b', size = 22) {
 }
 
 function showBanner(title, sub, color) {
+  if (IS_PREVIEW) return; // the gallery preview shows the rally, not point titles
   banner = { title, sub: sub || '', color, t: 0, dur: 1.55 };
 }
 
