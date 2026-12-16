@@ -75,6 +75,14 @@ export function renderGameCard(game, options = {}) {
     badgeHtml = `<div class="card-badge badge-hot">${hotTxt}</div>`;
   }
 
+  // Built-in games ship a sharp 800x600 picture beside the 400x300 one; let wide and
+  // high-density screens pick it.
+  const thumbSrc = String(game.thumbnail || '');
+  const lgMatch = /^\/thumbs\/([a-z0-9-]+)\.webp$/.exec(thumbSrc);
+  const srcsetAttr = lgMatch
+    ? ` srcset="${escapeAttribute(thumbSrc)} 400w, /thumbs/${lgMatch[1]}-lg.webp 800w" sizes="${cardSize === '2x2' ? '(max-width: 640px) 100vw, 460px' : '(max-width: 640px) 50vw, 230px'}"`
+    : '';
+
   const sizeClass = `game-card--${cardSize}`;
   const isAboveFold = staggerIndex < 16;
   const loadingAttr = isAboveFold ? 'eager' : 'lazy';
@@ -98,7 +106,7 @@ export function renderGameCard(game, options = {}) {
 
           <div class="card-media-box">
             <img class="card-thumbnail"
-                 src="${escapeHtml(game.thumbnail)}"
+                 src="${escapeHtml(game.thumbnail)}"${srcsetAttr}
                  alt="${safeTitleAttr}"
                  width="400"
                  height="300"
