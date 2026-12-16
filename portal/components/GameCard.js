@@ -38,7 +38,9 @@ function getCardHonestMeta(game, cardSize = '1x1') {
       }
     } catch (_) {}
   }
-  if ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2) {
+  // A 1x1 card already shows 2-player support as its corner badge, so the chip only
+  // carries it on featured cards, whose corner says "Featured".
+  if (cardSize === '2x2' && ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2)) {
     const label2p = typeof i18n !== 'undefined' ? i18n.t('common.players_2p') : '2P';
     return { isRating: false, text: label2p, aria: `, ${label2p}`, title: label2p };
   }
