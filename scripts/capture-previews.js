@@ -134,20 +134,43 @@ function isValidWebm(buf) {
   );
 }
 
+// Games whose hero is small on screen publish window.__nexoraCardFocus in preview
+// mode ({ nx, ny, frame }: hero position as a fraction of the viewport and the
+// share of the frame to keep). The card picture is then cut around the hero,
+// so the character fills the card the way store key art does.
+function cardCropFor(focus) {
+  const ok = focus && Number.isFinite(focus.nx) && Number.isFinite(focus.ny)
+    && focus.nx > -0.1 && focus.nx < 1.1 && focus.ny > -0.1 && focus.ny < 1.1;
+  if (!ok) return { frame: 0.78, nx: 0.5, ny: 0.5 };
+  const frame = Math.min(0.78, Math.max(0.4, Number(focus.frame) || 0.55));
+  return { frame, nx: focus.nx, ny: focus.ny };
+}
+
+const CLOSE_UP_CARD_GAMES = new Set(['glitch-dungeon', 'stickman-rope', 'cyber-drifter-2099']);
+
+async function readCardFocus(page) {
+  return page.evaluate(() => {
+    const f = window.__nexoraCardFocus;
+    return f ? { nx: f.nx, ny: f.ny, frame: f.frame } : null;
+  }).catch(() => null);
+}
+
 async function encodeCroppedWebp(helperPage, pngBuffer, width, height, maxBytes) {
   const b64 = pngBuffer.toString('base64');
+  const crop = cardCropFor(pngBuffer.cardFocus);
   const qualities = [0.85, 0.78, 0.70, 0.62, 0.54, 0.45];
 
   for (const quality of qualities) {
     const webpBase64 = await helperPage.evaluate(
-      ({ b64, width, height, quality }) => {
+      ({ b64, width, height, quality, crop }) => {
         return new Promise((resolve, reject) => {
           const img = new Image();
           img.onload = () => {
-            const cropW = Math.round(img.width * 0.78);
-            const cropH = Math.round(img.height * 0.78);
-            const cropX = Math.round((img.width - cropW) / 2);
-            const cropY = Math.round((img.height - cropH) / 2);
+            const cropW = Math.round(img.width * crop.frame);
+            const cropH = Math.round(img.height * crop.frame);
+            // Centre on the hero, then keep the cut inside the screenshot
+            const cropX = Math.round(Math.min(img.width - cropW, Math.max(0, crop.nx * img.width - cropW / 2)));
+            const cropY = Math.round(Math.min(img.height - cropH, Math.max(0, crop.ny * img.height - cropH / 2)));
 
             const canvas = document.createElement('canvas');
             canvas.width = width;
@@ -164,7 +187,7 @@ async function encodeCroppedWebp(helperPage, pngBuffer, width, height, maxBytes)
           img.src = 'data:image/png;base64,' + b64;
         });
       },
-      { b64, width, height, quality }
+      { b64, width, height, quality, crop }
     );
 
     const outBuf = Buffer.from(webpBase64, 'base64');
@@ -281,7 +304,9 @@ async function simulateActiveGameplayAndCaptureMidFrame(page, durationScale = 1.
       await page.keyboard.down('KeyD');
       await page.mouse.click(240, 180);
       await wait(90);
+      const focus = await readCardFocus(page);
       midActionPng = await page.screenshot({ type: 'png' });
+      midActionPng.cardFocus = focus;
       await page.keyboard.up('KeyD');
     },
     async () => {
@@ -332,7 +357,9 @@ async function simulateActiveGameplayAndCaptureMidFrame(page, durationScale = 1.
   await page.keyboard.up('KeyW').catch(() => {});
 
   if (!midActionPng) {
+    const focus = await readCardFocus(page);
     midActionPng = await page.screenshot({ type: 'png' });
+    midActionPng.cardFocus = focus;
   }
   return midActionPng;
 }
@@ -351,7 +378,8 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
       viewport: { width: 480, height: 360 },
       // Card pictures are cut from a screenshot of this page; at 2x the 800x600 picture is
       // drawn from real pixels instead of being scaled up from about 370x280.
-      deviceScaleFactor: 2,
+      // Close-up games keep about half the frame, so they are shot at 3x to stay sharp.
+      deviceScaleFactor: CLOSE_UP_CARD_GAMES.has(game.id) ? 3 : 2,
       recordVideo: { dir: tempDir, size: { width: 360, height: 270 } }
     });
     // Hide all menus/HUDs via ?preview=1 + [data-preview-mode="true"] BEFORE first paint so video has 0 Start Menu / button-bar frames
