@@ -854,7 +854,40 @@ export async function initTougeWebGL(options = {}) {
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftwareGpu ? 1.5 : 2));
+  // Resolution governor: on a slow GPU (old laptop, phone in power saving, software
+  // rendering) the drawing size drops step by step until frames come back under budget,
+  // and climbs back once the device keeps up. The 2D HUD stays at full sharpness.
+  const basePixelRatio = () => Math.min(window.devicePixelRatio || 1, isSoftwareGpu ? 1.5 : 2);
+  let resScale = 1;
+  let slowFrames = 0;
+  let fastFrames = 0;
+  let lastFrameAt = 0;
+  const applyPixelRatio = () => renderer.setPixelRatio(Math.max(0.35, basePixelRatio() * resScale));
+  const governResolution = () => {
+    const now = performance.now();
+    const gap = lastFrameAt ? now - lastFrameAt : 16;
+    lastFrameAt = now;
+    if (document.hidden) { slowFrames = 0; fastFrames = 0; return; } // a hidden tab is not load
+    // Only a run of slow frames lowers the drawing size: one long gap after a pause is
+    // cleared by the next quick frame. Very slow frames count triple so a struggling
+    // device recovers within a second or two instead of twelve long frames.
+    if (gap > 45) { slowFrames += gap > 400 ? 3 : 1; fastFrames = 0; } else if (gap < 22) { fastFrames++; slowFrames = 0; }
+    if (slowFrames >= 12 && resScale > 0.5) {
+      resScale = Math.max(0.5, resScale * 0.8);
+      slowFrames = 0;
+      applyPixelRatio();
+      renderer.setSize(Math.max(1, window.innerWidth || 1280), Math.max(1, window.innerHeight || 720), false);
+      updatePointScale();
+    } else if (fastFrames >= 240 && resScale < 1) {
+      resScale = Math.min(1, resScale / 0.8);
+      fastFrames = 0;
+      applyPixelRatio();
+      renderer.setSize(Math.max(1, window.innerWidth || 1280), Math.max(1, window.innerHeight || 720), false);
+      updatePointScale();
+    }
+  };
+
+  applyPixelRatio();
   renderer.setSize(window.innerWidth || 1280, window.innerHeight || 720, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -1649,7 +1682,7 @@ export async function initTougeWebGL(options = {}) {
     if (destroyed) return;
     const w = Math.max(1, window.innerWidth || 1280);
     const h = Math.max(1, window.innerHeight || 720);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftwareGpu ? 1.5 : 2));
+    applyPixelRatio();
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -2099,6 +2132,7 @@ export async function initTougeWebGL(options = {}) {
     nearRidge.position.copy(camera.position);
     valleyFloor.position.set(camera.position.x, camera.position.y - 10, camera.position.z);
 
+    governResolution();
     renderer.render(scene, camera);
   }
 

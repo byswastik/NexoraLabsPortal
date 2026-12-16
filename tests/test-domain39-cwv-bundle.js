@@ -332,6 +332,7 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       const readyAt = await page.evaluate(() => window.__cwvTest.readyAt);
       const bootMs = readyAt - t0;
 
+      console.log(`  SPA route iframe mount ${mountMs.toFixed(1)} ms; Aegis Rampart boot ${bootMs.toFixed(1)} ms (limit 150)`);
       assert.ok(bootMs <= 150, `SPA game boot time (${bootMs.toFixed(1)} ms) must be <= 150 ms (GEMINI.md Rule 11)`);
       await ctx.close();
     }
