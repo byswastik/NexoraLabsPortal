@@ -380,6 +380,11 @@
     top: 50%;
     bottom: auto;
     transform: translateY(-50%);
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(5, 10, 20, 0.86);
+    border: 1px solid rgba(255, 196, 37, 0.22);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
   }
   .layout-side #playbook.show {
     animation: sideIn 0.32s cubic-bezier(0.2, 1.1, 0.3, 1) both;
@@ -3061,16 +3066,16 @@ function buildCrowdCache(w, h, seed, far) {
       }
       // A few fans hold up foam fingers, scarves or signs
       const prop = crowdHash(col + 17, r + 23, seed);
-      if (prop < 0.035) {
+      if (prop < 0.02) {
         c.fillStyle = '#ffc425';
         c.fillRect(cx + 3, y - 3, 3, 7);
         c.fillRect(cx + 3.6, y - 6, 1.6, 3);
-      } else if (prop < 0.06) {
+      } else if (prop < 0.032) {
         c.fillStyle = '#f5f7fb';
         c.fillRect(cx - 7, y - 2.5, 14, 5.5);
         c.fillStyle = '#1d4ed8';
         c.fillRect(cx - 5.5, y - 0.6, 11, 1.6);
-      } else if (prop < 0.085) {
+      } else if (prop < 0.06) {
         c.fillStyle = jersey === '#ffc425' ? '#1d4ed8' : '#ffc425';
         c.fillRect(cx - 5, y + 8.5, 10, 1.6);
       }
@@ -3081,9 +3086,9 @@ function buildCrowdCache(w, h, seed, far) {
   if (far === 'top') g = c.createLinearGradient(0, 0, 0, h);
   else if (far === 'left') g = c.createLinearGradient(0, 0, w, 0);
   else g = c.createLinearGradient(w, 0, 0, 0);
-  g.addColorStop(0, 'rgba(4, 8, 16, 0.62)');
-  g.addColorStop(0.65, 'rgba(4, 8, 16, 0.18)');
-  g.addColorStop(1, 'rgba(255, 236, 200, 0.05)');
+  g.addColorStop(0, 'rgba(4, 8, 16, 0.7)');
+  g.addColorStop(0.65, 'rgba(4, 8, 16, 0.32)');
+  g.addColorStop(1, 'rgba(4, 8, 16, 0.08)');
   c.fillStyle = g;
   c.fillRect(0, 0, w, h);
   return off;
