@@ -2742,8 +2742,113 @@ function draw(alpha = 1, frameDt = 0) {
         NexoraSDK.juice.draw(ctx);
         NexoraSDK.juice.restoreCamera(ctx);
     }
+    drawSidePanels(t);
     drawHints(frameDt);
     notifyGameReadyOnce();
+}
+
+// --- Side panels: what the table is asking for, shown in the room beside the cabinet ---
+function drawSidePanel(x, y, w, h) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    roundRectPath(ctx, x + 3, y + 5, w, h, 16);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(12, 14, 38, 0.82)';
+    roundRectPath(ctx, x, y, w, h, 16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(160, 178, 255, 0.28)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.fillRect(x + 14, y + 1, w - 28, 1);
+}
+function drawSidePanels(t) {
+    if (!isGameRunning) return;
+    const cab = 12 * scaleX;
+    const gutter = offsetX - cab;
+    if (gutter < 230 || height < 420) return;
+    const pw = Math.min(230, gutter - 40);
+    const ph = 214;
+    const px = (gutter - pw) / 2;
+    const py = Math.max(110, height * 0.5 - ph / 2);
+    ctx.save();
+    drawSidePanel(px, py, pw, ph);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#c9d2ff';
+    ctx.font = "800 13px 'Plus Jakarta Sans', Inter, sans-serif";
+    ctx.fillText('Table goals', px + 18, py + 24);
+    const rows = [
+        { label: 'Light A B C', y: py + 66 },
+        { label: 'Spell PIN', y: py + 118 },
+        { label: 'Multiplier', y: py + 170 }
+    ];
+    ctx.font = "700 12px 'Plus Jakarta Sans', Inter, sans-serif";
+    rows.forEach(r => {
+        ctx.fillStyle = 'rgba(200, 210, 255, 0.62)';
+        ctx.fillText(r.label, px + 18, r.y - 14);
+        ctx.fillStyle = 'rgba(160, 178, 255, 0.1)';
+        ctx.fillRect(px + 18, r.y + 20, pw - 36, 1);
+    });
+    const pulse = 0.6 + 0.4 * Math.sin(t * 6);
+    // A B C lamps
+    rollovers.forEach((ro, i) => {
+        const cx = px + 30 + i * 34, cy = rows[0].y + 6;
+        ctx.fillStyle = ro.lit ? '#5fd4ff' : 'rgba(60, 74, 120, 0.7)';
+        ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+        if (ro.lit) glowScreen(cx, cy, 26, '#4fc3ff', 0.55);
+        ctx.fillStyle = ro.lit ? '#06223a' : 'rgba(200, 210, 255, 0.55)';
+        ctx.textAlign = 'center';
+        ctx.font = "800 11px 'Plus Jakarta Sans', Inter, sans-serif";
+        ctx.fillText(ro.label, cx, cy + 0.5);
+    });
+    // P I N tiles
+    dropTargets.forEach((tg, i) => {
+        const cx = px + 30 + i * 34, cy = rows[1].y + 6;
+        ctx.fillStyle = tg.hit ? '#ff5a48' : 'rgba(90, 40, 46, 0.75)';
+        roundRectPath(ctx, cx - 11, cy - 11, 22, 22, 5);
+        ctx.fill();
+        if (tg.hit) glowScreen(cx, cy, 24, '#ff6a50', 0.5);
+        ctx.fillStyle = tg.hit ? '#fff6e0' : 'rgba(255, 190, 180, 0.5)';
+        ctx.textAlign = 'center';
+        ctx.font = "800 11px 'Plus Jakarta Sans', Inter, sans-serif";
+        ctx.fillText(tg.letter, cx, cy + 0.5);
+    });
+    // Multiplier ladder
+    MULT_TIERS.forEach((m, i) => {
+        const cx = px + 32 + i * 42, cy = rows[2].y + 6;
+        const on = i <= multTierIdx;
+        const cur = i === multTierIdx;
+        ctx.fillStyle = on ? (cur ? '#ffb347' : 'rgba(255, 150, 70, 0.55)') : 'rgba(70, 60, 80, 0.6)';
+        roundRectPath(ctx, cx - 16, cy - 11, 32, 22, 7);
+        ctx.fill();
+        if (cur && i > 0) glowScreen(cx, cy, 30 * pulse + 10, '#ff9a40', 0.4);
+        ctx.fillStyle = on ? '#2a1404' : 'rgba(220, 210, 230, 0.5)';
+        ctx.textAlign = 'center';
+        ctx.font = "800 11px 'Plus Jakarta Sans', Inter, sans-serif";
+        ctx.fillText(m + '×', cx, cy + 0.5);
+    });
+    // Right: best score to beat
+    const rx = offsetX + boardW * scaleX + cab + (gutter - pw) / 2;
+    const rh = 92;
+    const ry = py + (ph - rh) / 2;
+    drawSidePanel(rx, ry, pw, rh);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#c9d2ff';
+    ctx.font = "800 13px 'Plus Jakarta Sans', Inter, sans-serif";
+    ctx.fillText('Best to beat', rx + 18, ry + 26);
+    ctx.fillStyle = score > highScore && highScore > 0 ? '#ffd166' : '#ffffff';
+    ctx.font = "800 28px 'Plus Jakarta Sans', Inter, sans-serif";
+    ctx.fillText(highScore > 0 ? formatScore(Math.max(highScore, score)) : '-', rx + 18, ry + 60);
+    ctx.restore();
+}
+function glowScreen(x, y, r, color, intensity) {
+    const spr = getGlowSprite(color);
+    if (!spr) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = intensity;
+    ctx.drawImage(spr, x - r, y - r, r * 2, r * 2);
+    ctx.restore();
 }
 
 // --- In-world control hints ---

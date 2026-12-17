@@ -148,9 +148,21 @@
     padding: 0 6px 0 18px;
     pointer-events: auto;
   }
+  /* Wide screens: the move list is a full column beside the board, mirroring the player cards */
   body.layout-side .bottom-hud {
-    left: auto; width: var(--side-w); max-width: none; margin: 0;
+    left: auto; right: var(--side-right, 12px); width: var(--card-w, var(--side-w)); max-width: none; margin: 0;
+    top: var(--side-top, 76px); bottom: var(--side-bottom, 10px); height: auto;
+    flex-direction: column; align-items: stretch; gap: 10px; padding: 16px 14px 14px;
   }
+  body.layout-side .moves-label { font-size: 14px; color: var(--ink-2); padding-left: 4px; }
+  body.layout-side .history-text {
+    flex: 1; min-height: 0; white-space: normal; overflow-x: hidden; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 2px; font-size: 14px;
+  }
+  body.layout-side .chip-btn { width: 100%; }
+  .mv-row { display: grid; grid-template-columns: 32px 1fr 1fr; align-items: center; padding: 5px 8px; border-radius: 8px; }
+  .mv-row:nth-child(odd) { background: rgba(255, 240, 220, 0.045); }
+  .mv-empty { color: var(--ink-3); padding: 4px; }
   .moves-label { flex: none; font-size: 13px; font-weight: 700; color: var(--ink-3); letter-spacing: 0.04em; }
   .history-text {
     flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -1466,7 +1478,15 @@ function computeLayout() {
     if (botY < topY + cardH + 8) botY = topY + cardH + 8;
     L.topCard = { x: cardX, y: topY, w: cardW, h: cardH, compact: false };
     L.bottomCard = { x: cardX, y: botY, w: cardW, h: cardH, compact: false };
-    try { document.documentElement.style.setProperty('--side-w', colW + 'px'); } catch (_) {}
+    const rightX = L.offsetX + board + pad + M;
+    try {
+      const st = document.documentElement.style;
+      st.setProperty('--side-w', colW + 'px');
+      st.setProperty('--card-w', cardW + 'px');
+      st.setProperty('--side-right', Math.max(8, Math.round(W - rightX - cardW)) + 'px');
+      st.setProperty('--side-top', Math.round(topY) + 'px');
+      st.setProperty('--side-bottom', Math.max(8, Math.round(H - (botY + cardH))) + 'px');
+    } catch (_) {}
   } else {
     const framed = board + 2 * pad;
     const blockH = framed + 2 * (stripH + stripGap);
@@ -1478,8 +1498,10 @@ function computeLayout() {
       L.bottomCard = { x: L.offsetX - pad, y: L.offsetY + board + pad + stripGap, w: framed, h: stripH, compact: true };
     }
   }
+  const sideChanged = !layout || layout.side !== side;
   layout = L;
   if (document.body) setClass(document.body, 'layout-side', side);
+  if (sideChanged && typeof moveHistory !== 'undefined') updateHistoryHud();
 }
 
 function resize() {
@@ -3269,6 +3291,34 @@ function updateScoreHud() {
 function updateHistoryHud() {
   const el = $('historyText');
   if (!el) return;
+  if (layout.side) {
+    el.textContent = '';
+    if (moveHistory.length === 0) {
+      const e = document.createElement('span');
+      e.className = 'mv-empty';
+      e.textContent = 'No moves yet';
+      el.appendChild(e);
+      return;
+    }
+    const lastPly = moveHistory.length - 1;
+    for (let i = 0; i <= lastPly; i += 2) {
+      const row = document.createElement('div');
+      row.className = 'mv-row';
+      const n = document.createElement('span');
+      n.className = 'mv-num';
+      n.textContent = `${i / 2 + 1}.`;
+      row.appendChild(n);
+      for (let j = i; j <= Math.min(i + 1, lastPly); j++) {
+        const mv = document.createElement('span');
+        if (j === lastPly) mv.className = 'mv-last';
+        mv.textContent = moveHistory[j];
+        row.appendChild(mv);
+      }
+      el.appendChild(row);
+    }
+    el.scrollTop = el.scrollHeight;
+    return;
+  }
   if (moveHistory.length === 0) { el.textContent = 'No moves yet'; return; }
   const keep = layout.side ? 2 : (width < 520 ? 4 : 8);
   let start = Math.max(0, moveHistory.length - keep);

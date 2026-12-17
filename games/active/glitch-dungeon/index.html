@@ -2691,8 +2691,17 @@ function getFarLayer() {
   haze.addColorStop(1, 'rgba(150, 108, 70, 0.16)');
   c.fillStyle = haze;
   c.fillRect(0, 120, LW, GH - 120);
-  c.fillStyle = 'rgba(8, 5, 4, 0.28)';
+  c.fillStyle = 'rgba(8, 5, 4, 0.42)';
   c.fillRect(0, 0, LW, GH);
+  // the far hall sits in cool gloom, so the warm room in front reads as nearer
+  c.globalCompositeOperation = 'source-atop';
+  const cool = c.createLinearGradient(0, 0, 0, GH);
+  cool.addColorStop(0, 'rgba(30, 46, 74, 0.34)');
+  cool.addColorStop(0.7, 'rgba(26, 36, 58, 0.2)');
+  cool.addColorStop(1, 'rgba(20, 24, 34, 0.1)');
+  c.fillStyle = cool;
+  c.fillRect(0, 0, LW, GH);
+  c.globalCompositeOperation = 'source-over';
   farLayerCanvas = off;
   return off;
 }
@@ -2804,7 +2813,7 @@ function getShadowMap() {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = 'source-over';
   c.clearRect(0, 0, GW / 4, GH / 4);
-  c.fillStyle = 'rgba(5, 3, 2, 0.52)';
+  c.fillStyle = 'rgba(5, 3, 2, 0.62)';
   c.fillRect(0, 0, GW / 4, GH / 4);
   c.globalCompositeOperation = 'destination-out';
   for (const t of torches) {
@@ -3009,6 +3018,16 @@ function drawShaft() {
 // ── Dynamic pieces ────────────────────────────────────────────────
 function drawTorch(t) {
   const f = Math.sin(animT * 13 + t.flameTime) * 0.5 + Math.sin(animT * 21.7 + t.flameTime * 2) * 0.35;
+  // years of soot licked up the wall above the flame
+  X.save();
+  X.translate(t.x, t.y - 34);
+  X.scale(1, 2.1);
+  const soot = X.createRadialGradient(0, 0, 0, 0, 0, 16);
+  soot.addColorStop(0, 'rgba(6, 4, 3, 0.42)');
+  soot.addColorStop(1, 'rgba(6, 4, 3, 0)');
+  X.fillStyle = soot;
+  X.beginPath(); X.arc(0, 0, 16, 0, Math.PI * 2); X.fill();
+  X.restore();
   // iron sconce
   X.fillStyle = '#1d1a17';
   X.fillRect(t.x - 2.5, t.y + 3, 5, 16);
@@ -3050,7 +3069,7 @@ function drawTorchLight(t) {
   const f = Math.sin(animT * 13 + t.flameTime) * 0.5 + Math.sin(animT * 21.7 + t.flameTime * 2) * 0.35;
   const ign = torchIgnite();
   const r = (150 + f * 10) * (0.8 + 0.2 * ign);
-  X.globalAlpha = (0.34 + f * 0.04) * ign;
+  X.globalAlpha = (0.4 + f * 0.05) * ign;
   X.drawImage(getWarmGlow(), t.x - r, t.y - 6 - r, r * 2, r * 2);
   // hot core right around the flame
   X.globalAlpha = (0.3 + f * 0.06) * ign;
