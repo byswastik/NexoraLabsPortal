@@ -936,7 +936,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
-    max-width: 620px;
+    max-width: 780px;
     padding: 40px 48px 112px;
   }
 
@@ -981,7 +981,7 @@
     font-size: 1.05rem;
     line-height: 1.55;
     color: rgba(255, 255, 255, 0.88);
-    max-width: 46ch;
+    max-width: 52ch;
   }
 
   .home-play-btn {
@@ -1190,7 +1190,7 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    height: 176px;
+    height: 196px;
     padding: 16px 18px;
     border-radius: var(--radius-lg);
     overflow: hidden;
@@ -1244,17 +1244,17 @@
 
   .home-kind-fan {
     position: absolute;
-    top: 14px;
-    inset-inline-end: 12px;
-    width: 160px;
-    height: 104px;
+    top: 8px;
+    inset-inline-end: 10px;
+    width: 150px;
+    height: 96px;
     z-index: -1;
   }
 
   .home-kind-card {
     position: absolute;
-    width: 96px;
-    height: 72px;
+    width: 88px;
+    height: 66px;
     object-fit: cover;
     border: 2px solid rgba(255, 255, 255, 0.9);
     border-radius: 10px;
@@ -1463,7 +1463,7 @@
       font-size: 0.92rem;
       display: -webkit-box;
       -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       overflow: hidden;
     }
 
@@ -1496,7 +1496,7 @@
     }
 
     .home-kind {
-      height: 150px;
+      height: 168px;
     }
 
     .home-kind-fan {
