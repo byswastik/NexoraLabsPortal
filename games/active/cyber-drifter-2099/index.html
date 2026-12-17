@@ -14,6 +14,8 @@
     --ink: #1d0b1a;
     --cream: #fff4e0;
     --gold: #ffd166;
+    --nx-game-accent: #ffd166;
+    --nx-game-accent-ink: #1d0b1a;
     --orange: #ff8a3d;
     --pink: #ef476f;
     --nitro: #3ad1e8;
@@ -383,6 +385,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body class="on-title">
@@ -2170,6 +2173,7 @@ function startGame(opts) {
   pausedBy = null;
   endShown = false;
   showScreen('startScreen', false);
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   showScreen('gameOverScreen', false);
   showScreen('pauseScreen', false);
   setBodyClass('on-title', false);
@@ -2243,6 +2247,7 @@ function goToTitle() {
   endShown = false;
   for (const k in input) input[k] = false;
   showScreen('pauseScreen', false);
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   showScreen('gameOverScreen', false);
   showScreen('startScreen', true);
   setBodyClass('on-play', false);
@@ -2769,6 +2774,25 @@ function finishRace() {
     setBodyClass('on-play', false);
     setBodyClass('on-over', true);
     endShown = true;
+    const shared = window.NexoraScreens;
+    const goEl = document.getElementById('gameOverScreen');
+    if (goEl && goEl.classList) goEl.classList.toggle('nx-replaced', Boolean(shared));
+    if (shared) {
+      const podium = order.slice(0, 3).map((w, i) => ordinal(i + 1) + ' ' + (w ? w.name : '')).join(', ');
+      shared.end({
+        outcome: place === 1 ? 'win' : 'over',
+        kicker: (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).name,
+        title: place === 1 ? 'You win' : ordinal(place) + ' place',
+        line: 'Podium: ' + podium,
+        stars: place === 1 ? 3 : place === 2 ? 2 : 1,
+        score: finalDistance, scoreLabel: 'Drift score', best: prevBestScore, newBest: newBestScore,
+        stats: [['Race time', finalSum.toFixed(2) + 's'], ['Best time', bestTime > 0 ? bestTime.toFixed(2) + 's' : '--']],
+        tip: place > 1 ? 'Finish first for three stars' : (newBestTime ? 'New best time on this track' : ''),
+        primary: { label: 'Race again', run: () => restartBtn.click() },
+        secondary: [{ label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
+      });
+      return;
+    }
     focusEl(restartBtn);
   };
   pendingFinishTimers.push(setTimeout(fillEnd, 1150));

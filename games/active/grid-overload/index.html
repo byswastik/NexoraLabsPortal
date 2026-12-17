@@ -13,6 +13,8 @@
     --sand: #f3d9a4;
     --cream: #fff4dc;
     --coral: #ff6f4f;
+    --nx-game-accent: #ffc12e;
+    --nx-game-accent-ink: #03101a;
     --coral-dark: #b8381f;
     --sun: #ffc83d;
     --kelp: #4fc08d;
@@ -386,6 +388,7 @@
   .hidden, .screen-overlay.hidden { display: none; }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body>
 <div id="game-wrapper">
@@ -4494,6 +4497,26 @@
       if (gameState !== 'GAMEOVER' || __nexoraDestroyed) return;
       showEl($('gameOverScreen'));
       endCount.on = true;
+      const shared = window.NexoraScreens;
+      $('gameOverScreen').classList.toggle('nx-replaced', Boolean(shared));
+      if (shared) {
+        shared.end({
+          outcome: 'over',
+          kicker: 'Survived ' + fmtTime(player.survivalTime),
+          title: isNewBest ? 'You beat your best' : 'The swarm got you',
+          line: 'Reached level ' + player.level + ' before the hull gave out.',
+          stars: shared.starsFor(player.survivalTime, 120, 300),
+          score: player.score, best: prevBest, newBest: isNewBest,
+          stats: [['Time', fmtTime(player.survivalTime)], ['Level', String(player.level)], ['Defeated', fmt(runKills)]],
+          tip: player.survivalTime < 300 ? (player.survivalTime < 120 ? 'Last 2 minutes for two stars' : 'Last 5 minutes for three stars') : '',
+          primary: { label: 'Dive again', run: () => $('restartBtn').click() }
+        });
+        if (isNewBest) {
+          const cols = ['#ffd24a', '#ff6f4f', '#8fd8ff', '#7dffb0', '#ff9ec7'];
+          for (let i = 0; i < 5; i++) emitChunks(camera.x + (cosmeticRand() - 0.5) * W * 0.6, camera.y - H * 0.1, cols[i], 12, 420);
+        }
+        return;
+      }
       if (inputMode === 'keys') focusEl($('restartBtn'));
       if (isNewBest) {
         SoundSys.newBest();
@@ -4608,6 +4631,7 @@
     endCount.on = false;
 
     hideEl(document.getElementById('startScreen'));
+    if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
     hideEl(document.getElementById('gameOverScreen'));
     hideEl(document.getElementById('levelUpScreen'));
     hideEl(document.getElementById('pauseMenu'));

@@ -8,6 +8,8 @@
 <style>
   :root {
     --ball: #d9f93b;
+    --nx-game-accent: #d9f93b;
+    --nx-game-accent-ink: #0a1030;
     --ball-deep: #a3c614;
     --ink: #0a1030;
     --navy: #0d1640;
@@ -605,6 +607,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body>
 <div id="arena-wrapper">
@@ -1417,6 +1420,7 @@ function startMatch() {
   serveBall(true);
 
   document.getElementById('modal-start').classList.remove('active');
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   document.getElementById('modal-over').classList.remove('active');
   document.getElementById('modal-pause')?.classList.remove('active');
   document.getElementById('deskmateBadge')?.classList.toggle('visible', gameMode === '2p');
@@ -1524,6 +1528,7 @@ function triggerMatchOver(p1Won) {
 
   const finalScore = p1Score * 100 + maxRally * 20;
   const solo = gameMode !== '2p';
+  const prevBest = highScore;
   let isNewBest = false;
   if (solo && finalScore > highScore) {
     isNewBest = highScore > 0 || finalScore > 0;
@@ -1544,6 +1549,24 @@ function triggerMatchOver(p1Won) {
   setBodyState('over');
   updateScoreboard();
   overFocusTimer = 0.45;
+  const shared = window.NexoraScreens;
+  document.getElementById('modal-over').classList.toggle('nx-replaced', Boolean(shared));
+  if (shared) {
+    overFocusTimer = 0;
+    const margin = p1Score - p2Score;
+    shared.end({
+      outcome: gameMode === '2p' ? 'over' : humanWon ? 'win' : 'lose',
+      kicker: `Final score ${p1Score} - ${p2Score}`,
+      title: winnerEl ? winnerEl.textContent.replace(/!$/, '') : (humanWon ? 'You win' : 'Computer wins'),
+      line: statsEl ? statsEl.textContent : '',
+      stars: solo && humanWon ? (margin >= 5 ? 3 : margin >= 3 ? 2 : 1) : (solo ? 0 : undefined),
+      score: solo ? finalScore : undefined, best: solo ? prevBest : undefined, newBest: solo && isNewBest,
+      stats: [['Longest rally', String(maxRally)], ['Smashes', String(smashCount)]],
+      tip: solo && (!humanWon || margin < 5) ? 'Win by five points for three stars' : '',
+      primary: { label: 'Rematch', run: () => document.getElementById('btn-rematch').click() },
+      secondary: [{ label: 'Menu', run: () => document.getElementById('btn-menu')?.click() }]
+    });
+  }
 
   if (window.NexoraSDK) {
     if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
@@ -1557,6 +1580,7 @@ function showTitle() {
   pausedBy = null;
   banner = null;
   rallyCount = 0;
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   document.getElementById('modal-over').classList.remove('active');
   document.getElementById('modal-pause')?.classList.remove('active');
   document.getElementById('modal-start').classList.add('active');

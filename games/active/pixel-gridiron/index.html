@@ -8,6 +8,8 @@
 <style>
   :root {
     --gold: #ffc425;
+    --nx-game-accent: #ffc425;
+    --nx-game-accent-ink: #0b1d3a;
     --gold-dk: #b37f00;
     --navy: #0b1d3a;
     --navy-2: #13294b;
@@ -966,6 +968,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body class="on-title">
 <svg width="0" height="0" class="svg-defs" aria-hidden="true" focusable="false">
@@ -2297,6 +2300,7 @@ function endGame() {
   finalYardsEl.textContent = totalPassYards;
 
   const isNewBest = score > highScore && score > 0;
+  const prevBest = highScore;
   if (score > highScore) {
     highScore = score;
     Storage.set('pixel_gridiron_highscore', highScore);
@@ -2313,7 +2317,23 @@ function endGame() {
   }
 
   showEl(gameoverModal, true);
-  try { goAgainBtn.focus({ preventScroll: true }); } catch (_) {}
+  const shared = window.NexoraScreens;
+  gameoverModal.classList.toggle('nx-replaced', Boolean(shared));
+  if (shared) {
+    shared.end({
+      outcome: 'over',
+      kicker: 'Final whistle',
+      title: totalTouchdowns > 0 ? `${totalTouchdowns} ${totalTouchdowns === 1 ? 'touchdown' : 'touchdowns'} in ${MAX_DRIVES} drives` : 'No touchdowns this game',
+      line: `${totalPassYards} passing yards.`,
+      stars: totalTouchdowns >= 3 ? 3 : totalTouchdowns >= 2 ? 2 : totalTouchdowns >= 1 ? 1 : 0,
+      score, best: prevBest, newBest: isNewBest,
+      stats: [['Touchdowns', String(totalTouchdowns)], ['Pass yards', String(totalPassYards)]],
+      tip: totalTouchdowns < 3 ? 'Score 3 touchdowns for three stars' : '',
+      primary: { label: 'Play again', run: () => goAgainBtn.click() }
+    });
+  } else {
+    try { goAgainBtn.focus({ preventScroll: true }); } catch (_) {}
+  }
 
   try {
     if (window.NexoraSDK) {
@@ -2343,6 +2363,7 @@ function restartGame() {
   screenTrauma = 0;
   celebrateTimer = 0;
   gameTimers.length = 0;
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   showEl(gameoverModal, false);
   showEl(pauseMenu, false);
   showEl(titleScreen, false);

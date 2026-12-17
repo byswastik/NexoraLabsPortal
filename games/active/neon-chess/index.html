@@ -15,6 +15,8 @@
     --ink-2: #d3bd9e;
     --ink-3: #a68e72;
     --brass: #ecc679;
+    --nx-game-accent: #ecc679;
+    --nx-game-accent-ink: #1b120a;
     --brass-deep: #c8963f;
     --panel: rgba(28, 19, 13, 0.8);
     --line: rgba(255, 228, 190, 0.14);
@@ -383,6 +385,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body class="on-title">
 <canvas id="chessCanvas"></canvas>
@@ -3199,6 +3202,17 @@ function revealResult() {
   }
   const t = $('goTitle'); if (t) t.textContent = title;
   const s = $('goSubtitle'); if (s) s.textContent = sub;
+  {
+    const youWon = snd === 'win' && vsAI;
+    const diffStars = { Novice: 1, Intermediate: 2, Master: 3 }[aiDifficulty] || 1;
+    resultView = {
+      title, sub,
+      outcome: snd === 'win' ? 'win' : snd === 'lose' ? 'lose' : 'over',
+      kicker: r.kind === 'time' ? 'Puzzle rush' : vsAI ? `Against the computer, ${LEVEL_NAMES[aiDifficulty] || 'Hard'}` : 'Two players',
+      stars: r.kind === 'time' ? (puzzlesSolved > 0 ? (puzzlesSolved >= 6 ? 3 : puzzlesSolved >= 3 ? 2 : 1) : 0) : youWon ? diffStars : null,
+      tip: youWon && diffStars < 3 ? 'Beat the Hard computer for three stars' : r.kind === 'time' && puzzlesSolved < 6 ? 'Solve 6 puzzles for three stars' : ''
+    };
+  }
   const sc = $('goScore'); if (sc) sc.textContent = fmt(score);
   const bs = $('goBest'); if (bs) bs.textContent = fmt(highScore);
   setClass($('goNewBest'), 'show', resultIsNewBest);
@@ -3216,9 +3230,27 @@ function isResultOpen() {
   const m = $('gameOverModal');
   return !!(m && m.classList && m.classList.contains('active'));
 }
+let resultView = null;
 function openResultModal() {
   setClass($('gameOverModal'), 'active', true);
   setClass(document.body, 'result-open', true);
+  const shared = window.NexoraScreens;
+  setClass($('gameOverModal'), 'nx-replaced', Boolean(shared && resultView));
+  if (shared && resultView) {
+    shared.end({
+      outcome: resultView.outcome,
+      kicker: resultView.kicker,
+      title: resultView.title,
+      line: resultView.sub,
+      stars: typeof resultView.stars === 'number' ? resultView.stars : undefined,
+      score, scoreLabel: 'Points', best: highScore, newBest: resultIsNewBest,
+      tip: resultView.tip,
+      primary: { label: 'Play again', run: () => $('goPlayAgainBtn')?.click() },
+      secondary: [{ label: 'See the board', key: 'Escape', run: () => $('goViewBtn')?.click() }],
+      escape: () => $('goViewBtn')?.click()
+    });
+    return;
+  }
   try { $('goPlayAgainBtn')?.focus?.({ preventScroll: true }); } catch (_) {}
 }
 function showResult() {
@@ -3227,6 +3259,7 @@ function showResult() {
   openResultModal();
 }
 function hideResult() {
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   setClass($('gameOverModal'), 'active', false);
   setClass(document.body, 'result-open', false);
   blurActive();

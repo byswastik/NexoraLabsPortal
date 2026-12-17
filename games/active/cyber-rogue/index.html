@@ -12,6 +12,8 @@
     --safe-b: env(safe-area-inset-bottom, 0px);
     --safe-l: env(safe-area-inset-left, 0px);
     --gold: #f0c05a;
+    --nx-game-accent: #f0c05a;
+    --nx-game-accent-ink: #22160d;
     --gold-soft: #d9b87a;
     --bronze: #b8742c;
     --ink: #22160d;
@@ -423,6 +425,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body class="state-title">
 <div id="game-wrapper">
@@ -2290,7 +2293,21 @@
       startCountUp('final-score', score);
       setNewBest('go-newbest', isNewBest);
       showScreen('gameoverModal', true);
-      focusEl('btn-restart');
+      const shared = window.NexoraScreens;
+      document.getElementById('gameoverModal').classList.toggle('nx-replaced', Boolean(shared));
+      if (shared) {
+        shared.end({
+          outcome: 'lose',
+          kicker: 'Run over',
+          title: `Fallen on floor ${floorNumber}`,
+          line: reason,
+          stars: shared.starsFor(floorNumber, 4, 8),
+          score, best: runStartBest, newBest: isNewBest,
+          stats: [['Floor', String(floorNumber)]],
+          tip: floorNumber < 8 ? 'Reach floor 8 for three stars' : '',
+          primary: { label: 'New run', run: () => document.getElementById('btn-restart').click() }
+        });
+      } else focusEl('btn-restart');
       endReadyAt = performance.now() + 250;
       if (isNewBest && !celebratedBest) celebrateBest();
     });
@@ -2341,7 +2358,22 @@
       const showBest = isNewBest && !celebratedBest;
       setNewBest('vic-newbest', showBest);
       showScreen('victoryModal', true);
-      focusEl('btn-next');
+      const shared = window.NexoraScreens;
+      document.getElementById('victoryModal').classList.toggle('nx-replaced', Boolean(shared));
+      if (shared) {
+        const hpLeft = player.maxHp > 0 ? player.hp / player.maxHp : 0;
+        shared.end({
+          outcome: 'win',
+          kicker: wasBoss ? 'Final floor' : `Floor ${floorNumber}`,
+          title: wasBoss ? 'The Overlord falls' : 'Floor cleared',
+          line: wasBoss ? 'You beat the final floor. Keep going as deep as you dare.' : 'Next floor: +200 points and one health back.',
+          stars: hpLeft >= 0.99 ? 3 : hpLeft >= 0.5 ? 2 : 1,
+          score, best: runStartBest, newBest: showBest,
+          stats: [['Health left', `${player.hp} / ${player.maxHp}`]],
+          tip: hpLeft < 0.99 ? 'Clear a floor without losing health for three stars' : '',
+          primary: { label: 'Next floor', run: () => document.getElementById('btn-next').click() }
+        });
+      } else focusEl('btn-next');
       endReadyAt = performance.now() + 250;
       if (showBest) celebrateBest();
       else SoundSys.fanfare();
@@ -2351,6 +2383,7 @@
 
   window.proceedNextFloor = function() {
     if (gameState !== 'VICTORY') return;
+    if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true); 
     showScreen('victoryModal', false);
     blurActive();
     floorNumber++;
@@ -2805,6 +2838,7 @@
     player.shieldBashCooldown = 0; player.leapCooldown = 0; player.spearCooldown = 0;
     if (!IS_PREVIEW) initAudio();
     resetChallengeSeedIfPresent();
+    if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true); 
     ['menuModal', 'gameoverModal', 'victoryModal', 'altarModal', 'pauseModal'].forEach(id => showScreen(id, false));
     blurActive();
     laterQueue.length = 0;
