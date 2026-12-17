@@ -167,7 +167,8 @@ async function publish(page, { title, author, tool, description, listed }) {
   await shot(page, `publish-sheet-${tool}`);
   await page.click('#creator-sheet-submit');
   try {
-    await page.waitForURL(/\/g\/[a-z0-9]+/i, { timeout: 15000 });
+    // Game ids are base64url, so they can start with _ or -.
+    await page.waitForURL(/\/g\/[A-Za-z0-9_-]{10}(?:[/?#]|$)/, { timeout: 15000 });
   } catch (err) {
     const status = await page.locator('#creator-sheet-status').textContent({ timeout: 1000 }).catch(() => '(sheet closed)');
     await shot(page, `publish-stuck-${tool}`).catch(() => {});
