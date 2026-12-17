@@ -1465,7 +1465,7 @@ function computeLayout() {
   const cell = Math.max(10, side ? dCell : sCell);
   const board = cell * 8;
   const pad = Math.max(6, Math.round(cell * 0.19));
-  const L = { cellSize: cell, boardSize: board, framePad: pad, side, topCard: null, bottomCard: null, offsetX: 0, offsetY: 0 };
+  const L = { cellSize: cell, boardSize: board, framePad: pad, side, topCard: null, bottomCard: null, offsetX: 0, offsetY: 0, ins, topBar, botBar };
   L.offsetX = Math.round(ins.l + (W - ins.l - ins.r - board) / 2);
   if (side) {
     L.offsetY = Math.round(ins.t + (H - ins.t - ins.b - board) / 2);
@@ -2640,12 +2640,18 @@ function drawHint(now) {
   const c = ctx;
   const L = layout;
   c.font = `700 15px ${UI_FONT}`;
-  const tw = c.measureText(hintText).width;
-  const w = Math.min(L.boardSize - 16, tw + 52), h = 42;
-  const x = L.offsetX + L.boardSize / 2 - w / 2;
-  const y = L.offsetY + L.boardSize / 2 - h / 2 + Math.sin(now * 0.003) * 2 + (1 - hintAlpha) * 8;
+  // The hint never sits on the squares: beside the board in the side layout,
+  // in the free band above or below the name strips when stacked.
+  const slot = hintSlot(c, L);
+  if (!slot) return;
+  const lines = slot.lines;
+  const lineH = 19;
+  const h = Math.max(42, lines.length * lineH + 20);
+  const w = slot.w;
+  const x = slot.cx - w / 2;
+  const y = slot.cy - h / 2 + Math.sin(now * 0.003) * 2 + (1 - hintAlpha) * 6;
   c.globalAlpha = hintAlpha;
-  roundRectPath(c, x, y, w, h, 21);
+  roundRectPath(c, x, y, w, h, lines.length > 1 ? 16 : 21);
   c.fillStyle = 'rgba(22, 14, 9, 0.88)';
   c.fill();
   c.lineWidth = 1.2;
@@ -2668,8 +2674,53 @@ function drawHint(now) {
   c.fillStyle = '#f5ead8';
   c.textAlign = 'left';
   c.textBaseline = 'middle';
-  c.fillText(hintText, x + 38, y + h / 2 + 0.5);
+  const top = y + h / 2 - (lines.length - 1) * lineH / 2 + 0.5;
+  for (let i = 0; i < lines.length; i++) c.fillText(lines[i], x + 38, top + i * lineH);
   c.globalAlpha = 1;
+}
+
+function wrapHint(c, text, maxW) {
+  const words = text.split(' ');
+  const out = [];
+  let cur = '';
+  for (const wd of words) {
+    const t = cur ? cur + ' ' + wd : wd;
+    if (cur && c.measureText(t).width > maxW) { out.push(cur); cur = wd; } else cur = t;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function hintSlot(c, L) {
+  const ins = L.ins || { t: 0, r: 0, b: 0, l: 0 };
+  const W = Math.max(1, width), H = Math.max(1, height);
+  const tw = c.measureText(hintText).width;
+  const pad = L.framePad || 0;
+  if (L.side && L.topCard && L.bottomCard) {
+    const colL = ins.l + 12, colR = L.offsetX - pad - 12;
+    const colW = colR - colL;
+    if (colW < 120) return null;
+    const lines = tw + 52 <= colW ? [hintText] : wrapHint(c, hintText, colW - 52);
+    let lw = 0;
+    for (const ln of lines) lw = Math.max(lw, c.measureText(ln).width);
+    const gapTop = L.topCard.y + L.topCard.h, gapBot = L.bottomCard.y;
+    return { cx: L.topCard.x + L.topCard.w / 2, cy: (gapTop + gapBot) / 2, w: Math.min(colW, lw + 52), lines };
+  }
+  const maxW = Math.min(W - ins.l - ins.r - 24, L.boardSize + 2 * pad);
+  const lines = tw + 52 <= maxW ? [hintText] : wrapHint(c, hintText, maxW - 52);
+  let lw = 0;
+  for (const ln of lines) lw = Math.max(lw, c.measureText(ln).width);
+  const need = Math.max(42, lines.length * 19 + 20) + 12;
+  const cx = L.offsetX + L.boardSize / 2;
+  const topBar = L.topBar || 0;
+  const botBar = L.botBar || 0;
+  const belowTop = L.bottomCard ? L.bottomCard.y + L.bottomCard.h : L.offsetY + L.boardSize + pad;
+  const belowBot = H - botBar;
+  const aboveBot = L.topCard ? L.topCard.y : L.offsetY - pad;
+  const w = Math.min(maxW, lw + 52);
+  if (belowBot - belowTop >= need) return { cx, cy: (belowTop + belowBot) / 2, w, lines };
+  if (aboveBot - topBar >= need) return { cx, cy: (topBar + aboveBot) / 2, w, lines };
+  return null;
 }
 
 // --- Player Input, Keyboard & Dual-Gamepad Cursor Navigation (DEF-38-09) ---

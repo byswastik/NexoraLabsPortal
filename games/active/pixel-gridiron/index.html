@@ -249,7 +249,10 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 8px;
-    padding: 0 2px;
+    padding: 7px 12px 8px;
+    border-radius: 12px;
+    background: rgba(5, 10, 20, 0.84);
+    border: 1px solid rgba(255, 196, 37, 0.2);
   }
   .play-title {
     font-size: 14px;
@@ -387,16 +390,19 @@
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
   }
   .layout-side #playbook.show {
-    animation: sideIn 0.32s cubic-bezier(0.2, 1.1, 0.3, 1) both;
+    animation: sideIn 0.24s cubic-bezier(0.2, 1.1, 0.3, 1) both;
   }
   @keyframes sideIn {
-    0% { opacity: 0; margin-left: -24px; }
+    0% { opacity: 0.4; margin-left: -24px; }
     100% { opacity: 1; margin-left: 0; }
   }
   .layout-side .play-head {
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
+    padding: 0 2px;
+    background: none;
+    border: 0;
   }
   .layout-side #hint {
     text-align: left;
@@ -3362,32 +3368,8 @@ function drawField(t) {
   ctx.fill();
   ctx.restore();
 
-  // Goalpost at the back of the far end zone (casts a shadow on the grass)
-  const postBaseY = FB.endzoneTop + 4;
-  const postW = Math.min(110, fw * 0.2);
-  const postH = Math.min(42, FB.endzoneTop * 0.55);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(W / 2 + 6, postBaseY + 6);
-  ctx.lineTo(W / 2 + 6, postBaseY + 18);
-  ctx.moveTo(W / 2 - postW / 2 + 6, postBaseY + 18);
-  ctx.lineTo(W / 2 + postW / 2 + 6, postBaseY + 18);
-  ctx.stroke();
-  ctx.strokeStyle = '#ffd23f';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(W / 2, postBaseY + 2);
-  ctx.lineTo(W / 2, postBaseY - postH * 0.35);
-  ctx.moveTo(W / 2 - postW / 2, postBaseY - postH * 0.35);
-  ctx.lineTo(W / 2 + postW / 2, postBaseY - postH * 0.35);
-  ctx.moveTo(W / 2 - postW / 2, postBaseY - postH * 0.35);
-  ctx.lineTo(W / 2 - postW / 2, postBaseY - postH);
-  ctx.moveTo(W / 2 + postW / 2, postBaseY - postH * 0.35);
-  ctx.lineTo(W / 2 + postW / 2, postBaseY - postH);
-  ctx.stroke();
-  ctx.lineCap = 'butt';
+  // No goalpost: it stood in the band under the score chip, and only its
+  // ends showed around the chip, which read as a stray line.
 
   // Orange pylons at each goal line corner
   ctx.fillStyle = '#ff7a1a';

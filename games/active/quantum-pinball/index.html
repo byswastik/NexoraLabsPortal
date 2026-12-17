@@ -684,8 +684,10 @@ function playSound(type) {
         if (window.NexoraSDK && NexoraSDK.juice) {
             NexoraSDK.juice.addTrauma(type === 'bumper' ? 0.16 : 0.11);
             if ((bumperStreak === 3 || bumperStreak === 5 || (bumperStreak >= 10 && bumperStreak % 5 === 0)) && typeof ball !== 'undefined' && ball && typeof toScreen === 'function') {
-                const sbp = toScreen(ball.x, ball.y);
-                spawnPinballPopup(sbp.x, sbp.y - 26, `${bumperStreak}x BUMPER!`, '#fbbf24');
+                // Streaks show in the clear band between the A B C lamps and the top
+                // bumper, so they never land on the logo or on the point pops.
+                const sbp = toScreen(180, 107);
+                if (!attractMode && !IS_PREVIEW) NexoraSDK.juice.spawnScore(sbp.x, sbp.y, `${bumperStreak}× bumper streak`, '#fbbf24');
             }
         }
     } else if (type === 'wall') {

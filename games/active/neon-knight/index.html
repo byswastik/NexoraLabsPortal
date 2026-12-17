@@ -712,7 +712,9 @@ function fmtInt(n) {
 function resize() {
   const w = window.innerWidth || 800;
   const h = window.innerHeight || 600;
-  viewScale = Math.max(0.6, Math.min(1, Math.min(w / 640, h / 480)));
+  // Upright phones get a closer view (a 520-unit arena instead of 640), so the
+  // knight and the foes are about a fifth larger on a small screen.
+  viewScale = Math.max(w / h < 0.8 ? 0.75 : 0.6, Math.min(1, Math.min(w / 640, h / 480)));
   screenW = w;
   screenH = h;
   const lw = w / viewScale;
@@ -4632,13 +4634,19 @@ function drawHints(dt) {
   ctx.translate(ox, oy);
   ctx.scale(inv, inv);
   const cx = 0;
-  const y = -36 - (1 - a) * 10 + bob;
+  // High enough that "Dodged" and other pop text rising off the knight pass underneath
+  const y = -78 - (1 - a) * 10 + bob;
   ctx.globalAlpha = a;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   if (inputMode === 'touch') {
     ctx.font = '700 16px Georgia, "Palatino Linotype", serif';
+    const bw = ctx.measureText(cur.touch).width + 30;
+    ctx.fillStyle = 'rgba(27, 16, 32, 0.82)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - bw / 2, y - 17, bw, 34, 17); else ctx.rect(cx - bw / 2, y - 17, bw, 34);
+    ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = '#1b1020';
     ctx.strokeText(cur.touch, cx, y);
     ctx.fillStyle = '#f6e7c8';
@@ -4669,6 +4677,8 @@ function drawHints(dt) {
   ctx.beginPath();
   ctx.moveTo(px - 6, y + 20); ctx.lineTo(px + 6, y + 20); ctx.lineTo(px, y + 27);
   ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = a * 0.5;
+  ctx.fillRect(px - 1, y + 27, 2, 30);
   ctx.globalAlpha = 1;
   ctx.restore();
 }

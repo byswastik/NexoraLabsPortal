@@ -2367,7 +2367,7 @@ function updateGame(dt) {
       spawnSparks(br.x, br.y, '#ffd86b', 20, 260);
       spawnShock(br.x, br.y, '#ffc94a', br.radius);
       spawnPopup(br.x, br.y - 34, ringCombo > 1 ? `Chain x${ringCombo}` : 'Boost', '#ffd86b');
-      if (ringCombo > 1) { showCombo(ringCombo); showStunt(`Ring chain x${ringCombo}`, 'gold', 1); }
+      if (ringCombo > 1) showCombo(ringCombo); // the HUD chip and the pop at the ring already say it
       else showStunt('Speed boost!', null, 0);
     }
   }

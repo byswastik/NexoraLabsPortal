@@ -1095,6 +1095,7 @@ function boxOf(id) {
 const layoutRegion = { x: 0, y: 0, w: 1, h: 1 };
 let sideLayout = false;
 let _hudBottom = 96;
+let _trayTop = 0;
 function measureLayout(snap) {
   let x0 = 10, y0 = 10, x1 = width - 10, y1 = height - 10;
   if (!document.body.classList.contains('preview-mode')) {
@@ -1119,6 +1120,7 @@ function measureLayout(snap) {
       y0 = hud && hud.bottom < height * 0.4 ? hud.bottom + 4 : Math.min(96, height * 0.15);
       y1 = tray && tray.top > height * 0.6 ? tray.top - 4 : height - Math.min(84, height * 0.14);
       _hudBottom = y0;
+      _trayTop = y1;
     }
   }
   layoutRegion.x = x0;
@@ -3004,8 +3006,34 @@ function drawHint(cellSize, offsetX, offsetY, tSize) {
   }
   const maxW = Math.max(200, boardW + pad * 2);
 
+  // Text labels never cover the tiles when there is free space off the board:
+  // a gutter beside the board first, then the band below it, then above.
+  const offBoard = (lines) => {
+    ctx.font = '700 15px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    let lw = 0;
+    for (const ln of lines) lw = Math.max(lw, ctx.measureText(ln).width);
+    const gutter = offsetX - pad - 12;
+    if (!sideLayout && gutter >= lw + 56) {
+      drawCard(lines, (offsetX - pad) / 2, offsetY + boardH / 2, lw + 36);
+      return true;
+    }
+    const one = lines.join(' ');
+    if (roomAbove) {
+      drawPill(one, centerX, labelY, maxW);
+      return true;
+    }
+    const below = (_trayTop || height) - (offsetY + boardH + pad);
+    if (below >= 44 && ctx.measureText(one).width + 28 <= maxW) {
+      drawPill(one, centerX, offsetY + boardH + pad + below / 2, maxW);
+      return true;
+    }
+    return false;
+  };
+
   if (inputMode === 'keyboard') {
-    drawPill(boardW > 380 ? 'Arrow keys move, Space picks a letter, Enter plays the word' : 'Arrows move, Space picks, Enter plays', centerX, labelY, maxW);
+    if (!offBoard(['Arrow keys move,', 'Space picks a letter,', 'Enter plays the word'])) {
+      drawPill(boardW > 380 ? 'Arrow keys move, Space picks a letter, Enter plays the word' : 'Arrows move, Space picks, Enter plays', centerX, labelY, maxW);
+    }
     ctx.restore();
     return;
   }
@@ -3064,8 +3092,25 @@ function drawHint(cellSize, offsetX, offsetY, tSize) {
     }
     ctx.globalAlpha = hintAlpha;
   }
-  drawPill(inputMode === 'touch' ? 'Drag across letters to spell a word' : 'Drag across letters, then let go', centerX, labelY, maxW);
+  const dragLines = inputMode === 'touch' ? ['Drag across letters', 'to spell a word'] : ['Drag across letters,', 'then let go'];
+  if (!offBoard(dragLines)) drawPill(inputMode === 'touch' ? 'Drag across letters to spell a word' : 'Drag across letters, then let go', centerX, labelY, maxW);
   ctx.restore();
+}
+
+function drawCard(lines, cx, cy, w) {
+  const lineH = 22;
+  const h = lines.length * lineH + 22;
+  ctx.fillStyle = 'rgba(42, 20, 9, 0.92)';
+  rr(ctx, cx - w / 2, cy - h / 2, w, h, 16);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(242, 182, 50, 0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#f8ead0';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const top = cy - (lines.length - 1) * lineH / 2 + 0.5;
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], cx, top + i * lineH);
 }
 
 

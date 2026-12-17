@@ -245,6 +245,9 @@
   .title-line {
     margin-top: 14px; font-size: 17px; font-weight: 600; color: #eadbb8;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+    /* A dark band so the line stays readable over the busy board behind it */
+    display: inline-block; padding: 6px 16px 7px; border-radius: 999px;
+    background: rgba(24, 14, 6, 0.74);
     opacity: 0; animation: fadeUp 0.7s ease 0.45s forwards;
   }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -699,6 +702,7 @@
     L.ox = L.cx - L.boardW / 2;
     L.oy = L.cy - L.boardH / 2;
     L.top = best.y;
+    L.bar = bar && bar.width > 0 ? { l: bar.left - wx, t: bar.top - wy, b: bar.bottom - wy } : null;
     layoutVersion++;
     releaseRenderCaches();
   }
@@ -3519,6 +3523,22 @@
     }
   }
 
+  // Skill hints sit beside the skill bar when there is room there, so they
+  // point at the buttons and never cover the top row of tiles.
+  const _spot = { x: 0, y: 0 };
+  function barSpot(text, fallbackY) {
+    _spot.x = L.cx; _spot.y = fallbackY;
+    const b = L.bar;
+    if (!b) return _spot;
+    const fs = Math.max(14, Math.round(15 * Math.min(1.25, Math.max(0.9, L.s))));
+    ctx.font = `700 ${fs}px 'Plus Jakarta Sans', system-ui, sans-serif`;
+    const w = (ctx.measureText ? ctx.measureText(text).width : text.length * fs * 0.55) + fs * 1.4;
+    if (b.l - 20 >= w && b.b - b.t < GH * 0.3) {
+      _spot.x = b.l - 14 - w / 2;
+      _spot.y = (b.t + b.b) / 2;
+    }
+    return _spot;
+  }
   function drawPill(text, x, y, alpha, accent) {
     if (alpha <= 0.01) return;
     const fs = Math.max(14, Math.round(15 * Math.min(1.25, Math.max(0.9, L.s))));
@@ -3885,17 +3905,29 @@
       const how = selectedAbility === 'bash' ? 'Pick a monster next to you'
         : (selectedAbility === 'leap' ? 'Pick a lit tile 2 or 3 steps away' : 'Pick a target up to 4 tiles away');
       const cancel = inputMode === 'kbd' ? ' (Esc to cancel)' : '';
-      drawPill(how + cancel, L.cx, boardTop, 1);
+      const sp = barSpot(how + cancel, boardTop);
+      drawPill(how + cancel, sp.x, sp.y, 1);
       return;
     }
     if (pa.mt < 1) return;
     if (!hintsSeen.move) {
       const txt = inputMode === 'touch' ? 'Tap a lit tile to move' : (inputMode === 'kbd' ? 'W A S D or arrow keys to move' : 'Click a lit tile to move');
-      drawPill(txt, pa.dx, aboveHero, hintA);
       if (inputMode === 'touch') {
-        tileToPxInto(player.c + 1 < COLS ? player.c + 1 : player.c - 1, player.r, _p);
-        drawFinger(_p.x, _p.y, t);
+        // Point at the lowest open tile next to the hero, so the hand hangs
+        // below the hero and never covers the label above it.
+        let bx = 0, by = -Infinity;
+        const ns = hexNeighbors(player.c, player.r);
+        for (let i = 0; i < ns.length; i++) {
+          const n = ns[i];
+          const ty = grid[n.r][n.c].type;
+          if (ty !== 0 && ty !== 5) continue;
+          if (enemies.some(e => e.hp > 0 && e.c === n.c && e.r === n.r)) continue;
+          tileToPxInto(n.c, n.r, _p);
+          if (_p.y > by) { by = _p.y; bx = _p.x; }
+        }
+        if (by > -Infinity) drawFinger(bx, by, t);
       }
+      drawPill(txt, pa.dx, aboveHero, hintA);
       return;
     }
     if (!hintsSeen.attack) {
@@ -3907,7 +3939,8 @@
     }
     if (!hintsSeen.ability && turnCount >= 5 && player.energy > 0) {
       const txt = inputMode === 'kbd' ? 'Press 1, 2 or 3 to use a skill' : 'Try Bash, Leap or Throw below';
-      drawPill(txt, L.cx, boardTop, 0.85);
+      const sp = barSpot(txt, boardTop);
+      drawPill(txt, sp.x, sp.y, 0.85);
       return;
     }
     // A short reminder when standing in a danger tile

@@ -160,7 +160,7 @@
   .logo-mark .m3 { grid-column: 2; grid-row: 2; }
   .logo-mark .m4 { grid-column: 3; grid-row: 2; }
   .logo-word {
-    font-size: clamp(50px, 13vw, 108px);
+    font-size: clamp(50px, 13vw, 92px); /* stays inside the well, clear of the Hold and Next panels */
     color: var(--cream);
     text-shadow: 0 2px 0 #f2cd8c, 0 4px 0 #c98e3d, 0 7px 0 #8e5b23, 0 10px 0 #5b3612, 0 20px 32px rgba(0, 0, 0, 0.75);
   }
@@ -629,8 +629,10 @@ function playRegion() {
   return { x: 0, y: 0, w: VW, h: VH };
 }
 
+let hintRegion = null;
 function computeLayout() {
   const reg = playRegion();
+  hintRegion = reg;
   const padX = Math.max(6, Math.min(28, reg.w * 0.03));
   const padY = Math.max(6, Math.min(22, reg.h * 0.022));
   let c = Math.max(8, Math.min(46, Math.floor((reg.h - padY * 2) / ROWS)));
@@ -2873,12 +2875,36 @@ function drawHint() {
   let tw = ctx.measureText(text).width;
   const maxW = Math.min(VW - 24, BOARD_W * 1.3) - fs * 1.6;
   if (tw > maxW) { fs = Math.max(13, fs * maxW / tw); ctx.font = `700 ${fs}px ${FONT_UI}`; tw = ctx.measureText(text).width; }
-  const padX = fs * 0.8;
-  const w = tw + padX * 2;
-  const h = fs * 2.1;
-  const cx = BOARD_X + BOARD_W / 2;
+  let padX = fs * 0.8;
+  let w = tw + padX * 2;
+  let h = fs * 2.1;
   const bob = REDUCE_MOTION ? 0 : Math.sin(elapsed * 3) * 3;
-  const cy = BOARD_Y + BOARD_H * 0.66 + bob;
+  // Keep the hint off the well when there is room: under the level gauge on
+  // wide screens, in the gap under the board on phones.
+  let cx = BOARD_X + BOARD_W / 2;
+  let cy = BOARD_Y + BOARD_H * 0.66 + bob;
+  const gr = getGaugeRect();
+  const sideTop = gr.y + gr.h + SIDE_GAP;
+  const sideBot = BOARD_Y + BOARD_H;
+  const reg = hintRegion || (hintRegion = playRegion());
+  const belowTop = BOARD_Y + BOARD_H + Math.max(6, CELL_SIZE * 0.3);
+  const belowBot = reg.y + reg.h;
+  if (w <= SIDE_W && sideBot - sideTop >= h + 12) {
+    cx = gr.x + SIDE_W / 2;
+    cy = sideTop + Math.min(sideBot - sideTop, h * 3) / 2 + bob;
+  } else if (belowBot - belowTop >= h + 4) {
+    cy = (belowTop + belowBot) / 2 + bob * 0.5;
+  } else if (w > SIDE_W && SIDE_W >= 96 && sideBot - sideTop >= h + 12) {
+    // A slightly smaller pill still fits the side column
+    fs = 13;
+    ctx.font = `700 ${fs}px ${FONT_UI}`;
+    tw = ctx.measureText(text).width;
+    padX = fs * 0.8; w = tw + padX * 2; h = fs * 2.1;
+    if (w <= SIDE_W) {
+      cx = gr.x + SIDE_W / 2;
+      cy = sideTop + Math.min(sideBot - sideTop, h * 3) / 2 + bob;
+    }
+  }
   ctx.globalAlpha = easeOutCubic(hintFade) * 0.96;
   pathRound(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
   ctx.fillStyle = 'rgba(22, 13, 7, 0.86)';

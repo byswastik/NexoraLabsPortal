@@ -425,6 +425,8 @@
     border: 2px solid #2a1606;
     border-radius: 8px;
   }
+  /* The left button sits at the screen edge, so its tag grows rightward */
+  #tbL.hint::after { left: 0; transform: none; }
   @keyframes tHint {
     0%, 100% { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(255, 180, 58, 0.55); }
     50% { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 0 12px rgba(255, 180, 58, 0); }
@@ -434,11 +436,11 @@
   @media (orientation: portrait) and (max-aspect-ratio: 4/5) {
     #hud {
       position: fixed;
-      top: max(calc(var(--safe-t) + 8px), calc(50vh - 31.25vw - 58px));
+      top: max(calc(var(--safe-t) + 8px), calc(50vh - 46.875vw - 58px));
     }
     .title-screen {
       display: grid;
-      grid-template-rows: 1fr 62.5vw 1fr;
+      grid-template-rows: 1fr 93.75vw 1fr;
       justify-items: center;
       background: none;
     }
@@ -625,6 +627,8 @@ function easeInCubic(t) { return t * t * t; }
 const REDUCE_MOTION = (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || Boolean(window.NexoraSDK && window.NexoraSDK.prefersReducedMotion);
 
 let W = 0, H = 0, GW = 640, GH = 400, scale = 1, offX = 0, offY = 0;
+const PORTRAIT_ZOOM = 1.5;
+let portraitZoom = false, panX = 0, panSnap = true, panRoom = -1;
 let state = 'title'; // 'title' (attract demo behind the title), 'play', 'gameover', 'destroyed'
 // Attract demo: the hero walks the first room, then falls for the collapsing floor
 const DEMO_ROOMS = [0, 1];
@@ -1150,9 +1154,13 @@ function resize() {
     }
     X.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
   }
-  scale = Math.min(W / GW, H / GH);
+  // Phones held upright: the room is wider than the screen, so show it
+  // 1.5x larger and let the camera follow the hero sideways (panX).
+  portraitZoom = !/(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '') && W / Math.max(1, H) < 0.8;
+  scale = portraitZoom ? Math.min(W / GW * PORTRAIT_ZOOM, H * 0.6 / GH) : Math.min(W / GW, H / GH);
   offX = (W - GW * scale) / 2;
   offY = (H - GH * scale) / 2;
+  panSnap = true;
   if (typeof measureHudBand === 'function') measureHudBand();
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
@@ -3802,13 +3810,27 @@ function updateCamera(ddt) {
   camLook += (look - camLook) * Math.min(1, ddt * 2.4);
 }
 // World point to screen (CSS px), used by screen-space effects that follow the hero
-function worldToScreenX(wx) { return offX + ((wx - GW / 2 - camX) * CAM_ZOOM + GW / 2) * scale; }
+function worldToScreenX(wx) { return offX + panX + ((wx - GW / 2 - camX) * CAM_ZOOM + GW / 2) * scale; }
+function updatePan(ddt) {
+  const spare = Math.max(0, (GW * scale - W) / 2);
+  if (!portraitZoom || spare < 1 || !player) { panX = 0; return; }
+  const px = player.x + player.w / 2;
+  const lead = camLead * W * 0.16;
+  let target = W / 2 - (offX + px * scale) - lead;
+  target = Math.max(-spare, Math.min(spare, target));
+  if (panSnap || panRoom !== currentRoom) {
+    panX = target; panSnap = false; panRoom = currentRoom;
+  } else {
+    panX += (target - panX) * Math.min(1, ddt * 4);
+  }
+}
 function worldToScreenY(wy) { return offY + ((wy - GH / 2 - camY) * CAM_ZOOM + GH / 2) * scale; }
 function draw() {
   const nowT = animT;
   const ddt = Math.min(0.05, Math.max(0, nowT - lastDrawT));
   lastDrawT = nowT;
   updateCamera(ddt);
+  updatePan(ddt);
   if (IS_PREVIEW && player && W > 0 && H > 0) {
     // Lets the card-picture recorder frame the hero up close, aimed a little above the
     // hero so the stone floor fills the bottom of the card instead of the dark pit
@@ -3826,7 +3848,7 @@ function draw() {
     shakeX = (cosmeticRand() - 0.5) * 2 * mag;
     shakeY = (cosmeticRand() - 0.5) * 2 * mag;
   }
-  X.translate(offX + shakeX * scale, offY + shakeY * scale);
+  X.translate(offX + panX + shakeX * scale, offY + shakeY * scale);
   X.scale(scale, scale);
   X.beginPath();
   X.rect(0, 0, GW, GH);
@@ -3949,12 +3971,13 @@ function draw() {
 
   // ── Screen-space layers ──
   const sw = GW * scale, sh = GH * scale;
-  X.drawImage(getVignette(), offX, offY, sw, sh);
+  const ox = offX + panX;
+  X.drawImage(getVignette(), ox, offY, sw, sh);
 
   if (flashT > 0) {
     X.globalAlpha = Math.min(0.5, flashT * (REDUCE_MOTION ? 1.2 : 2.6));
     X.fillStyle = flashColor;
-    X.fillRect(offX, offY, sw, sh);
+    X.fillRect(ox, offY, sw, sh);
     X.globalAlpha = 1;
   }
 
@@ -3966,13 +3989,13 @@ function draw() {
     const maxR = Math.hypot(sw, sh);
     X.fillStyle = '#0e0a07';
     X.beginPath();
-    X.rect(offX, offY, sw, sh);
+    X.rect(ox, offY, sw, sh);
     X.arc(cx, cy, Math.max(1, maxR * t), 0, Math.PI * 2, true);
     X.fill('evenodd');
     // a warm rim on the opening edge
     X.save();
     X.beginPath();
-    X.rect(offX, offY, sw, sh);
+    X.rect(ox, offY, sw, sh);
     X.clip();
     X.globalAlpha = 0.75 * (1 - t);
     X.strokeStyle = '#ffc56a';
@@ -3998,14 +4021,14 @@ function draw() {
     X.strokeStyle = 'rgba(14, 10, 7, 0.9)';
     X.lineWidth = 4;
     const roomLabel = `Room ${currentRoom + 1}`;
-    X.strokeText(roomLabel, offX + sw / 2, cy - nameSize * 0.95);
+    X.strokeText(roomLabel, W / 2, cy - nameSize * 0.95);
     X.fillStyle = '#ffb43a';
-    X.fillText(roomLabel, offX + sw / 2, cy - nameSize * 0.95);
+    X.fillText(roomLabel, W / 2, cy - nameSize * 0.95);
     X.font = `800 ${nameSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
     X.lineWidth = 6;
-    X.strokeText(ROOM_NAMES[currentRoom] || '', offX + sw / 2, cy);
+    X.strokeText(ROOM_NAMES[currentRoom] || '', W / 2, cy);
     X.fillStyle = '#f3e3c3';
-    X.fillText(ROOM_NAMES[currentRoom] || '', offX + sw / 2, cy);
+    X.fillText(ROOM_NAMES[currentRoom] || '', W / 2, cy);
     X.globalAlpha = 1;
     X.lineJoin = 'miter';
   }
