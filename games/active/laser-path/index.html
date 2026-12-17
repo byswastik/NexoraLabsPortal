@@ -3076,12 +3076,17 @@ function getBenchCache() {
       // spectrum fan on the wood
       const cols = ['255, 70, 70', '255, 160, 60', '255, 230, 90', '90, 220, 120', '80, 170, 255', '160, 100, 255'];
       o.globalCompositeOperation = 'lighter';
+      const fanEnd = Math.min(px + ps * 1.6, fx - 10);
       cols.forEach((cc, i) => {
-        o.fillStyle = `rgba(${cc}, 0.07)`;
+        const fg = o.createLinearGradient(px + ps * 0.3, 0, fanEnd, 0);
+        fg.addColorStop(0, `rgba(${cc}, 0.16)`);
+        fg.addColorStop(0.6, `rgba(${cc}, 0.08)`);
+        fg.addColorStop(1, `rgba(${cc}, 0)`);
+        o.fillStyle = fg;
         o.beginPath();
         o.moveTo(px + ps * 0.3, py + ps * 0.1);
-        o.lineTo(px + ps * 1.6, py + ps * (0.55 + i * 0.12));
-        o.lineTo(px + ps * 1.6, py + ps * (0.67 + i * 0.12));
+        o.lineTo(fanEnd, py + ps * (0.55 + i * 0.12));
+        o.lineTo(fanEnd, py + ps * (0.67 + i * 0.12));
         o.closePath(); o.fill();
       });
       o.globalCompositeOperation = 'source-over';
