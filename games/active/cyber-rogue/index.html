@@ -3933,7 +3933,13 @@
     if (!hintsSeen.attack) {
       const foe = enemies.find(e => e.hp > 0 && hexDistance(e.c, e.r, player.c, player.r) === 1);
       if (foe) {
-        drawPill(inputMode === 'touch' ? 'Tap a monster next to you to strike' : 'Move into a monster to strike it', foe.anim.dx, Math.max(safeTop, foe.anim.dy - (FIG[foe.type].head + 30) * L.s), hintA, 'rgba(255, 120, 90, 0.8)');
+        // Label above the monster, unless the hero stands above it or the top
+        // edge would push the label down onto the hero: then hang it below.
+        const fy = foe.anim.dy;
+        const above = fy - (FIG[foe.type].head + 30) * L.s;
+        const below = fy + R * 0.95;
+        const y = (pa.dy < fy - 2 || above < safeTop) ? below : above;
+        drawPill(inputMode === 'touch' ? 'Tap a monster next to you to strike' : 'Move into a monster to strike it', foe.anim.dx, y, hintA, 'rgba(255, 120, 90, 0.8)');
         return;
       }
     }
