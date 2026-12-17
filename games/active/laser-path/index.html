@@ -2965,7 +2965,7 @@ function getBenchCache() {
     const cx = v.ox + v.bw * 0.5, cy = v.oy + v.bh * 0.5;
     const rr = Math.min(v.bw, v.bh) * 0.42;
     o.save();
-    o.strokeStyle = 'rgba(246, 220, 156, 0.05)';
+    o.strokeStyle = 'rgba(246, 220, 156, 0.085)';
     o.lineWidth = 1;
     for (const f2 of [1, 0.78, 0.5, 0.22]) { o.beginPath(); o.arc(cx, cy, rr * f2, 0, Math.PI * 2); o.stroke(); }
     for (let i = 0; i < 24; i++) {
@@ -2982,7 +2982,7 @@ function getBenchCache() {
   // Fine stitched guide grid every 50 bench units, with tiny mounting holes
   o.save();
   applyBenchTransform(o);
-  o.strokeStyle = 'rgba(246, 220, 156, 0.055)';
+  o.strokeStyle = 'rgba(246, 220, 156, 0.075)';
   o.lineWidth = 1 / Math.max(0.2, v.scale);
   for (let gx = 50; gx < VW; gx += 50) { o.beginPath(); o.moveTo(gx, 0); o.lineTo(gx, VH); o.stroke(); }
   for (let gy = 50; gy < VH; gy += 50) { o.beginPath(); o.moveTo(0, gy); o.lineTo(VW, gy); o.stroke(); }
@@ -2990,11 +2990,39 @@ function getBenchCache() {
     for (let gy = 100; gy < VH; gy += 100) {
       o.fillStyle = 'rgba(0, 0, 0, 0.35)';
       o.beginPath(); o.arc(gx, gy, 2.6, 0, Math.PI * 2); o.fill();
-      o.fillStyle = 'rgba(246, 220, 156, 0.12)';
+      o.fillStyle = 'rgba(246, 220, 156, 0.22)';
       o.beginPath(); o.arc(gx - 0.6, gy - 0.6, 1.2, 0, Math.PI * 2); o.fill();
     }
   }
   o.restore();
+  // Brass corner brackets holding the velvet down
+  {
+    const L = Math.max(18, Math.min(42, Math.min(v.bw, v.bh) * 0.07));
+    const t = Math.max(3, L * 0.16);
+    const corners = [[v.ox, v.oy, 1, 1], [v.ox + v.bw, v.oy, -1, 1], [v.ox, v.oy + v.bh, 1, -1], [v.ox + v.bw, v.oy + v.bh, -1, -1]];
+    for (const [cx, cy, sx, sy] of corners) {
+      o.save();
+      o.translate(cx, cy);
+      o.scale(sx, sy);
+      o.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      o.shadowBlur = 6;
+      o.shadowOffsetY = 2 * sy;
+      const bg = o.createLinearGradient(0, 0, L, L);
+      bg.addColorStop(0, '#f6dc9c');
+      bg.addColorStop(0.5, '#b8873f');
+      bg.addColorStop(1, '#7a5424');
+      o.fillStyle = bg;
+      o.beginPath();
+      o.moveTo(0, 0); o.lineTo(L, 0); o.lineTo(L, t); o.quadraticCurveTo(t * 1.4, t * 1.4, t, L); o.lineTo(0, L); o.closePath();
+      o.fill();
+      o.shadowColor = 'transparent';
+      o.fillStyle = 'rgba(60, 36, 10, 0.75)';
+      o.beginPath(); o.arc(t * 1.15, t * 1.15, Math.max(1.2, t * 0.42), 0, Math.PI * 2); o.fill();
+      o.fillStyle = 'rgba(255, 243, 207, 0.85)';
+      o.beginPath(); o.arc(t * 1.05, t * 1.05, Math.max(0.6, t * 0.18), 0, Math.PI * 2); o.fill();
+      o.restore();
+    }
+  }
   // Inner shadow along the frame edge
   const edge = 18;
   const sides = [
@@ -3013,6 +3041,96 @@ function getBenchCache() {
   }
   o.restore();
 
+  // Engraved measuring scale along the brass frame: a tick every 25 units, longer every 100
+  {
+    o.save();
+    const tk = (len) => Math.max(1.5, Math.min(f * 0.55, len));
+    o.strokeStyle = 'rgba(70, 42, 12, 0.55)';
+    o.lineWidth = 1;
+    const sxScale = v.bw / Math.max(1, v.rot ? VH : VW);
+    const syScale = v.bh / Math.max(1, v.rot ? VW : VH);
+    const stepX = 25 * sxScale, stepY = 25 * syScale;
+    if (stepX > 4) {
+      for (let i = 1, x = v.ox + stepX; x < v.ox + v.bw - 2; i++, x += stepX) {
+        const len = tk(i % 4 === 0 ? f * 0.55 : f * 0.28);
+        o.beginPath(); o.moveTo(x, fy + f - 3); o.lineTo(x, fy + f - 3 - len); o.stroke();
+        o.beginPath(); o.moveTo(x, fy + fh - f + 3); o.lineTo(x, fy + fh - f + 3 + len); o.stroke();
+      }
+    }
+    if (stepY > 4) {
+      for (let i = 1, y = v.oy + stepY; y < v.oy + v.bh - 2; i++, y += stepY) {
+        const len = tk(i % 4 === 0 ? f * 0.55 : f * 0.28);
+        o.beginPath(); o.moveTo(fx + f - 3, y); o.lineTo(fx + f - 3 - len, y); o.stroke();
+        o.beginPath(); o.moveTo(fx + fw - f + 3, y); o.lineTo(fx + fw - f + 3 + len, y); o.stroke();
+      }
+    }
+    o.restore();
+  }
+  // Props on the desk when there is room beside the bench: a glass prism throwing a
+  // small spectrum on the wood, and a brass loupe
+  {
+    const room = fx - 24;
+    if (room > 120 && h > 360) {
+      const px = fx * 0.5, py = fy + fh * 0.72, ps = Math.min(64, room * 0.36);
+      o.save();
+      // spectrum fan on the wood
+      const cols = ['255, 70, 70', '255, 160, 60', '255, 230, 90', '90, 220, 120', '80, 170, 255', '160, 100, 255'];
+      o.globalCompositeOperation = 'lighter';
+      cols.forEach((cc, i) => {
+        o.fillStyle = `rgba(${cc}, 0.07)`;
+        o.beginPath();
+        o.moveTo(px + ps * 0.3, py + ps * 0.1);
+        o.lineTo(px + ps * 1.6, py + ps * (0.55 + i * 0.12));
+        o.lineTo(px + ps * 1.6, py + ps * (0.67 + i * 0.12));
+        o.closePath(); o.fill();
+      });
+      o.globalCompositeOperation = 'source-over';
+      // prism body
+      o.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      o.shadowBlur = 14; o.shadowOffsetY = 6;
+      o.beginPath();
+      o.moveTo(px, py - ps * 0.55); o.lineTo(px + ps * 0.5, py + ps * 0.35); o.lineTo(px - ps * 0.5, py + ps * 0.35); o.closePath();
+      const pgl = o.createLinearGradient(px - ps * 0.5, py - ps * 0.5, px + ps * 0.5, py + ps * 0.35);
+      pgl.addColorStop(0, 'rgba(230, 245, 255, 0.55)');
+      pgl.addColorStop(0.5, 'rgba(160, 200, 230, 0.25)');
+      pgl.addColorStop(1, 'rgba(210, 230, 255, 0.45)');
+      o.fillStyle = pgl; o.fill();
+      o.shadowColor = 'transparent';
+      o.strokeStyle = 'rgba(255, 255, 255, 0.6)'; o.lineWidth = 1.2; o.stroke();
+      o.beginPath(); o.moveTo(px, py - ps * 0.55); o.lineTo(px + ps * 0.06, py + ps * 0.35);
+      o.strokeStyle = 'rgba(255, 255, 255, 0.35)'; o.stroke();
+      o.restore();
+    }
+    const roomR = w - (fx + fw) - 24;
+    if (roomR > 120 && h > 360) {
+      const lx = fx + fw + roomR * 0.5 + 12, ly = fy + fh * 0.3, lr = Math.min(30, roomR * 0.18);
+      o.save();
+      o.shadowColor = 'rgba(0, 0, 0, 0.5)'; o.shadowBlur = 12; o.shadowOffsetY = 6;
+      // handle
+      o.save();
+      o.translate(lx, ly); o.rotate(0.75);
+      const hg = o.createLinearGradient(0, -lr * 0.18, 0, lr * 0.18);
+      hg.addColorStop(0, '#5a3416'); hg.addColorStop(0.5, '#8a5428'); hg.addColorStop(1, '#3a200c');
+      o.fillStyle = hg;
+      roundRectPath(o, lr * 0.95, -lr * 0.17, lr * 1.9, lr * 0.34, lr * 0.17);
+      o.fill();
+      o.restore();
+      // brass ring
+      o.beginPath(); o.arc(lx, ly, lr, 0, Math.PI * 2);
+      const rg = o.createLinearGradient(lx - lr, ly - lr, lx + lr, ly + lr);
+      rg.addColorStop(0, '#f6dc9c'); rg.addColorStop(0.5, '#b8873f'); rg.addColorStop(1, '#6e4a1f');
+      o.fillStyle = rg; o.fill();
+      o.shadowColor = 'transparent';
+      // lens
+      o.beginPath(); o.arc(lx, ly, lr * 0.8, 0, Math.PI * 2);
+      const lg = o.createRadialGradient(lx - lr * 0.3, ly - lr * 0.3, 1, lx, ly, lr * 0.8);
+      lg.addColorStop(0, 'rgba(255, 250, 235, 0.35)'); lg.addColorStop(1, 'rgba(120, 80, 50, 0.25)');
+      o.fillStyle = lg; o.fill();
+      o.beginPath(); o.arc(lx - lr * 0.25, ly - lr * 0.25, lr * 0.32, Math.PI * 1.05, Math.PI * 1.6);
+      o.strokeStyle = 'rgba(255, 255, 255, 0.7)'; o.lineWidth = 1.6; o.stroke();
+      o.restore();
+    }
+  }
   benchCacheCanvas = off;
   return benchCacheCanvas;
 }

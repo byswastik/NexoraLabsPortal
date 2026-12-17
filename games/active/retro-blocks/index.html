@@ -2604,6 +2604,16 @@ function getGaugeRect() {
   return { x: hold.x, y: top, w: SIDE_W, h: Math.max(0, h) };
 }
 
+// Run stats under the Next queue: 4-line clears, T-spins and the live combo
+function getStatsRect() {
+  const next = getNextRect();
+  const top = next.y + next.h + SIDE_GAP;
+  const rowH = Math.round(panelLabelSize() * 1.9);
+  const h = Math.round(panelLabelSize() + 18 + rowH * 3 + 6);
+  if (VH < 420 || SIDE_W < 70 || top + h > BOARD_Y + BOARD_H) return { x: next.x, y: top, w: SIDE_W, h: 0, rowH };
+  return { x: next.x, y: top, w: SIDE_W, h, rowH };
+}
+
 function drawPanel(g, r, label) {
   g.save();
   g.shadowColor = 'rgba(0, 0, 0, 0.5)';
@@ -2755,6 +2765,8 @@ function paintBackdrop(g) {
   drawPanel(g, getNextRect(), 'Next');
   const gr = getGaugeRect();
   if (gr.h > CELL_SIZE * 4) drawPanel(g, gr, SIDE_W >= 70 ? 'Level up' : '');
+  const st = getStatsRect();
+  if (st.h > 0) drawPanel(g, st, 'This run');
 }
 
 function ensureBackdrop() {
@@ -3151,17 +3163,38 @@ function render() {
     const by0 = gr.y + (SIDE_W >= 70 ? lbl + 4 : 12);
     const bh = gr.y + gr.h - 14 - by0 - (SIDE_W >= 70 ? panelLabelSize() + 8 : 0);
     if (bh > 20) {
-      pathRound(ctx, bx, by0, barW, bh, barW / 2);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.fill();
-      const fh = bh * gaugeShown;
-      if (fh > 1) {
-        const fg = ctx.createLinearGradient(0, by0 + bh - fh, 0, by0 + bh);
-        fg.addColorStop(0, '#ffe2a1');
-        fg.addColorStop(1, '#e08a2e');
-        pathRound(ctx, bx, by0 + bh - fh, barW, fh, barW / 2);
-        ctx.fillStyle = fg;
+      // Ten lamps, one per line in this level, lit from the bottom up
+      const segW = Math.max(barW * 1.9, Math.min(gr.w * 0.62, barW * 3.4));
+      const sx = gr.x + gr.w / 2 - segW / 2;
+      const gap = Math.max(2, bh * 0.012);
+      const segH = (bh - gap * 9) / 10;
+      const lit = gaugeShown * 10;
+      for (let i = 0; i < 10; i++) {
+        const sy = by0 + bh - (i + 1) * segH - i * gap;
+        const rr = Math.min(segH / 2, Math.max(2, c * 0.18));
+        pathRound(ctx, sx, sy, segW, segH, rr);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
         ctx.fill();
+        ctx.strokeStyle = 'rgba(231, 183, 102, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        const amt = clamp01(lit - i);
+        if (amt > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.35 + amt * 0.65;
+          ctx.shadowColor = 'rgba(255, 176, 80, 0.85)';
+          ctx.shadowBlur = c * 0.5 * amt;
+          const fg = ctx.createLinearGradient(0, sy, 0, sy + segH);
+          fg.addColorStop(0, '#fff0c4');
+          fg.addColorStop(0.45, '#ffc062');
+          fg.addColorStop(1, '#d9782a');
+          pathRound(ctx, sx + 1.5, sy + 1.5, segW - 3, segH - 3, Math.max(1, rr - 1.5));
+          ctx.fillStyle = fg;
+          ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.45 * amt})`;
+          ctx.fillRect(sx + segW * 0.18, sy + segH * 0.2, segW * 0.4, Math.max(1, segH * 0.12));
+        }
       }
       if (SIDE_W >= 70) {
         ctx.fillStyle = '#fff3dc';
@@ -3172,6 +3205,32 @@ function render() {
         ctx.fillText(`${left} ${left === 1 ? 'line' : 'lines'}`, gr.x + gr.w / 2, gr.y + gr.h - 12);
       }
     }
+  }
+
+  const st = getStatsRect();
+  if (st.h > 0) {
+    const rows = [
+      [st.w >= 130 ? '4-line clears' : '4-lines', String(tetrisesCount)],
+      ['T-spins', String(tspinsCount)],
+      ['Combo', combo > 1 ? 'x' + combo : '-']
+    ];
+    const fs = Math.max(11, Math.round(panelLabelSize() * 0.82));
+    ctx.textBaseline = 'middle';
+    rows.forEach(([label, value], i) => {
+      const ry = st.y + lbl + 4 + st.rowH * (i + 0.5);
+      if (i > 0) {
+        ctx.fillStyle = 'rgba(231, 183, 102, 0.12)';
+        ctx.fillRect(st.x + 12, ry - st.rowH / 2, st.w - 24, 1);
+      }
+      ctx.font = `600 ${fs}px ${FONT_UI}`;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#bfa888';
+      ctx.fillText(label, st.x + 12, ry);
+      ctx.font = `800 ${Math.round(fs * 1.25)}px ${FONT_UI}`;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = value === '-' || value === '0' ? '#7d6a52' : '#ffe2a1';
+      ctx.fillText(value, st.x + st.w - 12, ry);
+    });
   }
 
   // Particles: block shards and sparks

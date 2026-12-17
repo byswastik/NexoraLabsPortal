@@ -410,7 +410,7 @@
 
   /* ---------- Title ---------- */
   .title-screen {
-    background: radial-gradient(70% 55% at 50% 22%, rgba(251, 246, 234, 0.55), rgba(251, 246, 234, 0) 70%);
+    background: radial-gradient(56% 36% at 50% 18%, rgba(251, 246, 234, 0.34), rgba(251, 246, 234, 0) 72%);
     justify-content: space-between;
     padding-top: max(34px, env(safe-area-inset-top));
     padding-bottom: max(28px, env(safe-area-inset-bottom));
@@ -3349,6 +3349,84 @@ function makeHill(rnd, baseY, amp) {
 function hillY(hl, x) {
   return hl.baseY - hl.amp * (0.6 * Math.sin(x * hl.k1 + hl.p1) + 0.4 * Math.sin(x * hl.k2 + hl.p2));
 }
+// Painted countryside on the hills: a cottage, a windmill and meadow flowers, all behind the play
+function drawCountryside(pctx, sx, sy, sw, sh, hills) {
+  const ds = Math.max(0.6, Math.min(1.15, sw / 900));
+  const rnd = seededRand(777 + Math.round(sw) * 3);
+  pctx.save();
+  pctx.lineJoin = 'round';
+  pctx.lineCap = 'round';
+  const ink = 'rgba(52, 44, 40, 0.62)';
+  // Cottage on the far left of the middle hills
+  const hx = sx + sw * 0.12, hy = hillY(hills[1].hl, sx + sw * 0.12) + 4 * ds;
+  const hw = 34 * ds, hh = 22 * ds;
+  pctx.fillStyle = 'rgba(250, 236, 206, 0.95)';
+  pctx.fillRect(hx - hw / 2, hy - hh, hw, hh);
+  pctx.fillStyle = 'rgba(206, 74, 52, 0.85)';
+  pctx.beginPath();
+  pctx.moveTo(hx - hw * 0.62, hy - hh + 1); pctx.lineTo(hx, hy - hh - 18 * ds); pctx.lineTo(hx + hw * 0.62, hy - hh + 1);
+  pctx.closePath(); pctx.fill();
+  pctx.strokeStyle = ink; pctx.lineWidth = 1.3;
+  pctx.stroke();
+  pctx.strokeRect(hx - hw / 2, hy - hh, hw, hh);
+  pctx.fillStyle = 'rgba(88, 130, 196, 0.8)';
+  pctx.fillRect(hx - hw * 0.32, hy - hh * 0.72, hw * 0.22, hh * 0.32);
+  pctx.fillStyle = 'rgba(120, 70, 40, 0.85)';
+  pctx.fillRect(hx + hw * 0.1, hy - hh * 0.62, hw * 0.2, hh * 0.62);
+  pctx.strokeRect(hx - hw * 0.32, hy - hh * 0.72, hw * 0.22, hh * 0.32);
+  pctx.fillStyle = 'rgba(140, 120, 110, 0.7)';
+  pctx.fillRect(hx + hw * 0.22, hy - hh - 13 * ds, 5 * ds, 9 * ds);
+  pctx.strokeStyle = 'rgba(160, 160, 170, 0.35)';
+  pctx.lineWidth = 2;
+  pctx.beginPath();
+  pctx.moveTo(hx + hw * 0.24, hy - hh - 15 * ds);
+  pctx.bezierCurveTo(hx + hw * 0.1, hy - hh - 26 * ds, hx + hw * 0.5, hy - hh - 30 * ds, hx + hw * 0.32, hy - hh - 42 * ds);
+  pctx.stroke();
+  // Windmill on the far hills, right of centre
+  const mx = sx + sw * 0.7, my = hillY(hills[0].hl, sx + sw * 0.7) + 3 * ds;
+  const mh = 40 * ds;
+  pctx.fillStyle = 'rgba(236, 226, 206, 0.92)';
+  pctx.beginPath();
+  pctx.moveTo(mx - 9 * ds, my); pctx.lineTo(mx - 5 * ds, my - mh); pctx.lineTo(mx + 5 * ds, my - mh); pctx.lineTo(mx + 9 * ds, my);
+  pctx.closePath(); pctx.fill();
+  pctx.strokeStyle = ink; pctx.lineWidth = 1.2; pctx.stroke();
+  pctx.fillStyle = 'rgba(150, 86, 60, 0.8)';
+  pctx.beginPath(); pctx.arc(mx, my - mh, 6 * ds, Math.PI, 0); pctx.fill(); pctx.stroke();
+  const hub = { x: mx, y: my - mh + 2 * ds };
+  for (let k = 0; k < 4; k++) {
+    const a = 0.4 + k * Math.PI / 2;
+    const ex = hub.x + Math.cos(a) * 26 * ds, ey = hub.y + Math.sin(a) * 26 * ds;
+    const nx = -Math.sin(a) * 4.5 * ds, ny = Math.cos(a) * 4.5 * ds;
+    pctx.fillStyle = 'rgba(255, 250, 238, 0.8)';
+    pctx.beginPath();
+    pctx.moveTo(hub.x + Math.cos(a) * 6 * ds, hub.y + Math.sin(a) * 6 * ds);
+    pctx.lineTo(ex, ey); pctx.lineTo(ex + nx, ey + ny);
+    pctx.lineTo(hub.x + Math.cos(a) * 6 * ds + nx, hub.y + Math.sin(a) * 6 * ds + ny);
+    pctx.closePath(); pctx.fill(); pctx.stroke();
+  }
+  pctx.fillStyle = ink;
+  pctx.beginPath(); pctx.arc(hub.x, hub.y, 2 * ds, 0, TAU); pctx.fill();
+  // Meadow flowers and grass flicks along the near hill
+  const near = hills[2].hl;
+  const cols = ['rgba(232, 72, 84, 0.85)', 'rgba(255, 206, 64, 0.9)', 'rgba(250, 250, 255, 0.92)', 'rgba(170, 110, 230, 0.8)'];
+  const n = Math.round(sw / 26);
+  for (let i = 0; i < n; i++) {
+    const fx = sx + rnd() * sw;
+    const fy = hillY(near, fx) + 6 + rnd() * (sh * 0.12);
+    if (fy > sy + sh - 6) continue;
+    pctx.strokeStyle = 'rgba(40, 104, 40, 0.6)';
+    pctx.lineWidth = 1;
+    pctx.beginPath();
+    pctx.moveTo(fx, fy + 6); pctx.quadraticCurveTo(fx - 2, fy + 2, fx - 4, fy - 2);
+    pctx.moveTo(fx, fy + 6); pctx.quadraticCurveTo(fx + 2, fy + 1, fx + 5, fy - 1);
+    pctx.stroke();
+    if (rnd() < 0.55) {
+      pctx.fillStyle = cols[i % cols.length];
+      pctx.beginPath(); pctx.arc(fx, fy - 1, 2.2 * ds, 0, TAU); pctx.fill();
+    }
+  }
+  pctx.restore();
+}
 function buildPaperCache(w, h) {
   if (!w || !h || __nexoraDestroyed) return;
   if (!paperCacheCanvas) paperCacheCanvas = document.createElement('canvas');
@@ -3432,14 +3510,33 @@ function buildPaperCache(w, h) {
 
   // Watercolour sky wash, then three painted hill layers (hazy far, sage middle, meadow near)
   const sky = pctx.createLinearGradient(0, sy, 0, sy + sh * 0.58);
-  sky.addColorStop(0, 'rgba(120, 182, 238, 0.42)');
+  sky.addColorStop(0, 'rgba(84, 156, 232, 0.62)');
+  sky.addColorStop(0.55, 'rgba(128, 186, 240, 0.34)');
   sky.addColorStop(1, 'rgba(146, 194, 236, 0)');
   pctx.fillStyle = sky;
   pctx.fillRect(sx, sy, sw, sh * 0.6);
+  // Watercolour blooms: pigment pooled in soft patches, darker at the dried rim
+  const brnd = seededRand(9001 + Math.round(sw));
+  for (let i = 0; i < 9; i++) {
+    const bx = sx + sw * (0.04 + brnd() * 0.92), by = sy + sh * (0.04 + brnd() * 0.34);
+    const br = sw * (0.05 + brnd() * 0.07);
+    const bg = pctx.createRadialGradient(bx, by, br * 0.2, bx, by, br);
+    bg.addColorStop(0, 'rgba(70, 140, 226, 0.10)');
+    bg.addColorStop(0.82, 'rgba(70, 140, 226, 0.16)');
+    bg.addColorStop(1, 'rgba(70, 140, 226, 0)');
+    pctx.fillStyle = bg;
+    pctx.beginPath(); pctx.ellipse(bx, by, br * 1.5, br * 0.8, 0, 0, TAU); pctx.fill();
+  }
+  const dusk = pctx.createLinearGradient(0, sy + sh * 0.42, 0, sy + sh * 0.64);
+  dusk.addColorStop(0, 'rgba(255, 196, 140, 0)');
+  dusk.addColorStop(0.6, 'rgba(255, 196, 140, 0.22)');
+  dusk.addColorStop(1, 'rgba(255, 196, 140, 0)');
+  pctx.fillStyle = dusk;
+  pctx.fillRect(sx, sy + sh * 0.42, sw, sh * 0.22);
   const hills = [
-    { hl: makeHill(rnd, sy + sh * 0.6, sh * 0.07), fill: 'rgba(124, 160, 214, 0.34)', edge: 'rgba(86, 122, 182, 0.4)' },
-    { hl: makeHill(rnd, sy + sh * 0.72, sh * 0.06), fill: 'rgba(128, 188, 116, 0.46)', edge: 'rgba(78, 140, 74, 0.5)' },
-    { hl: makeHill(rnd, sy + sh * 0.86, sh * 0.045), fill: 'rgba(96, 170, 80, 0.62)', edge: 'rgba(56, 116, 50, 0.6)' }
+    { hl: makeHill(rnd, sy + sh * 0.6, sh * 0.07), fill: 'rgba(104, 140, 206, 0.46)', edge: 'rgba(62, 98, 168, 0.55)' },
+    { hl: makeHill(rnd, sy + sh * 0.72, sh * 0.06), fill: 'rgba(110, 178, 96, 0.62)', edge: 'rgba(52, 118, 52, 0.7)' },
+    { hl: makeHill(rnd, sy + sh * 0.86, sh * 0.045), fill: 'rgba(78, 158, 64, 0.8)', edge: 'rgba(34, 96, 34, 0.8)' }
   ];
   for (let i = 0; i < hills.length; i++) {
     const L = hills[i];
@@ -3458,7 +3555,7 @@ function buildPaperCache(w, h) {
       const hTop = L.hl.baseY - L.hl.amp * 1.2;
       const hz = pctx.createLinearGradient(0, hTop, 0, L.hl.baseY + sh * 0.1);
       hz.addColorStop(0, 'rgba(252, 248, 237, 0)');
-      hz.addColorStop(1, 'rgba(252, 248, 237, 0.14)');
+      hz.addColorStop(1, 'rgba(252, 248, 237, 0.06)');
       pctx.fillStyle = hz;
       pctx.fillRect(sx, hTop, sw, sy + sh - hTop);
     }
@@ -3470,17 +3567,19 @@ function buildPaperCache(w, h) {
     const tx = sx + sw * (0.06 + rnd() * 0.88);
     const ty = hillY(mid, tx);
     const tr = 5 + rnd() * 6;
-    pctx.strokeStyle = 'rgba(70, 72, 84, 0.24)';
+    pctx.strokeStyle = 'rgba(70, 60, 48, 0.5)';
     pctx.beginPath();
     pctx.moveTo(tx, ty + 2);
     pctx.lineTo(tx, ty - tr * 1.6);
     pctx.stroke();
-    pctx.fillStyle = 'rgba(104, 160, 96, 0.22)';
+    pctx.fillStyle = 'rgba(72, 146, 70, 0.55)';
     pctx.beginPath();
     pctx.arc(tx, ty - tr * 2.2, tr, 0, TAU);
     pctx.fill();
     pctx.stroke();
   }
+
+  drawCountryside(pctx, sx, sy, sw, sh, hills);
 
   // Engineering graph rules, printed over the wash
   const minor = 24;
@@ -3521,9 +3620,14 @@ function buildPaperCache(w, h) {
   pctx.lineCap = 'round';
   pctx.lineJoin = 'round';
   const sunX = sx + sw * 0.86, sunY = sy + sh * 0.27, sunR = 22 * ds;
-  pctx.fillStyle = 'rgba(255, 200, 80, 0.2)';
+  const sunGlow = pctx.createRadialGradient(sunX, sunY, sunR * 0.6, sunX, sunY, sunR * 3.2);
+  sunGlow.addColorStop(0, 'rgba(255, 214, 120, 0.4)');
+  sunGlow.addColorStop(1, 'rgba(255, 214, 120, 0)');
+  pctx.fillStyle = sunGlow;
+  pctx.beginPath(); pctx.arc(sunX, sunY, sunR * 3.2, 0, TAU); pctx.fill();
+  pctx.fillStyle = 'rgba(255, 190, 60, 0.62)';
   pctx.beginPath(); pctx.arc(sunX, sunY, sunR * 1.05, 0, TAU); pctx.fill();
-  pctx.strokeStyle = 'rgba(64, 66, 80, 0.2)';
+  pctx.strokeStyle = 'rgba(150, 92, 20, 0.55)';
   pctx.lineWidth = 1.3;
   pctx.beginPath(); roughEllipsePath(pctx, sunX, sunY, sunR, sunR, 11, 1.2); pctx.stroke();
   pctx.beginPath();
@@ -3534,7 +3638,10 @@ function buildPaperCache(w, h) {
   }
   pctx.stroke();
   const cX = sx + sw * 0.27, cY = sy + sh * 0.24;
-  pctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  pctx.fillStyle = 'rgba(112, 150, 206, 0.28)';
+  pctx.beginPath(); pctx.ellipse(cX, cY + 3 * ds, 42 * ds, 7 * ds, 0, 0, TAU); pctx.fill();
+  pctx.strokeStyle = 'rgba(64, 74, 104, 0.42)';
+  pctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
   pctx.beginPath();
   pctx.moveTo(cX - 40 * ds, cY);
   pctx.arc(cX - 24 * ds, cY, 16 * ds, Math.PI, Math.PI * 1.8);
@@ -3588,7 +3695,7 @@ function buildPaperCache(w, h) {
   }
   // Warm window light on the top-left, cooler shade bottom-right
   const sunWash = pctx.createRadialGradient(sx + sw * 0.12, sy + sh * 0.05, 10, sx + sw * 0.12, sy + sh * 0.05, sw * 0.7);
-  sunWash.addColorStop(0, 'rgba(255, 250, 230, 0.5)');
+  sunWash.addColorStop(0, 'rgba(255, 250, 230, 0.22)');
   sunWash.addColorStop(1, 'rgba(255, 250, 230, 0)');
   pctx.fillStyle = sunWash;
   pctx.fillRect(sx, sy, sw, sh);
@@ -4412,18 +4519,36 @@ framePacer = new NexoraEngine({
       const inkLeftPct = Math.max(0, Math.round((inkRemaining / Math.max(1, maxInkBudget)) * 100));
       const badgeX = Math.max(54, Math.min(W - 54, tip.x + 18));
       const badgeY = Math.max(78, tip.y - 22);
-      ctx.fillStyle = 'rgba(253, 249, 239, 0.92)';
-      ctx.strokeStyle = '#1d4ed8';
+      // Ink readout: a drop and the share of ink left, with a tiny gauge under it
+      const low = inkLeftPct < 30;
+      const inkCol = low ? '#b91c1c' : '#1e3a8a';
+      ctx.fillStyle = 'rgba(40, 26, 10, 0.16)';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(badgeX - 33, badgeY - 11, 70, 26, 9) : ctx.rect(badgeX - 33, badgeY - 11, 70, 26);
+      ctx.fill();
+      ctx.fillStyle = '#fffaf0';
+      ctx.strokeStyle = inkCol;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(badgeX - 36, badgeY - 12, 72, 22, 11) : ctx.rect(badgeX - 36, badgeY - 12, 72, 22);
+      ctx.roundRect ? ctx.roundRect(badgeX - 35, badgeY - 13, 70, 26, 9) : ctx.rect(badgeX - 35, badgeY - 13, 70, 26);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = inkLeftPct >= 30 ? '#1e3a8a' : '#b91c1c';
-      ctx.font = '800 11px system-ui, sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = low ? '#dc2626' : '#2563eb';
+      ctx.beginPath();
+      ctx.moveTo(badgeX - 24, badgeY - 9);
+      ctx.bezierCurveTo(badgeX - 20, badgeY - 3, badgeX - 18, badgeY, badgeX - 18, badgeY + 2);
+      ctx.arc(badgeX - 24, badgeY + 2, 6, 0, Math.PI);
+      ctx.bezierCurveTo(badgeX - 30, badgeY, badgeX - 28, badgeY - 3, badgeX - 24, badgeY - 9);
+      ctx.fill();
+      ctx.fillStyle = inkCol;
+      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`-${Math.round(currentStrokeLen)} · ${inkLeftPct}%`, badgeX, badgeY - 1);
+      ctx.fillText(`${inkLeftPct}%`, badgeX - 12, badgeY - 2);
+      ctx.fillStyle = 'rgba(30, 58, 138, 0.15)';
+      ctx.fillRect(badgeX - 12, badgeY + 6, 40, 3);
+      ctx.fillStyle = low ? '#dc2626' : '#2563eb';
+      ctx.fillRect(badgeX - 12, badgeY + 6, 40 * inkLeftPct / 100, 3);
       ctx.restore();
     }
 
@@ -5135,7 +5260,7 @@ function drawAtmosphere(c, dt) {
     const ox = (Math.sin(artTime * 0.55) * 5 + Math.sin(artTime * 1.31) * 1.5) * sway;
     const oy = Math.cos(artTime * 0.43) * 3 * sway;
     const p = art.shade.pad;
-    c.globalAlpha = 0.45; // a hint of leaf shade, not a smudge over the sky
+    c.globalAlpha = 0.28; // a hint of leaf shade, not a smudge over the sky
     c.drawImage(art.shade.cv, -p + ox, -p + oy, W + p * 2, H + p * 2);
     c.globalAlpha = 1;
   }
