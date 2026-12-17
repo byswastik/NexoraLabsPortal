@@ -3486,6 +3486,81 @@
     const c = Math.cos(rot), s = Math.sin(rot);
     ctx.setTransform(BSX * c * sx, BSY * s * sx, -BSX * s * sy, BSY * c * sy, BSX * (x + offX), BSY * (y + offY));
   }
+  // ── Sun shafts and depth falloff (screen space, cached per size) ──
+  let waterLightCache = null, waterLightKey = '';
+  function buildWaterLight() {
+    const sc = Math.max(1, Math.min(2, BSX || 1)) * 0.5;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(W * sc)); c.height = Math.max(1, Math.round(H * sc));
+    const g = c.getContext('2d');
+    g.setTransform(sc, 0, 0, sc, 0, 0);
+    // Shafts fan down from a bright patch of surface above the top left
+    const ox = W * 0.22, oy = -H * 0.35;
+    let seed = 11;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const a = 0.32 + i * 0.13 + (rnd() - 0.5) * 0.06;
+      const spread = 0.025 + rnd() * 0.035;
+      const len = H * (1.25 + rnd() * 0.5);
+      const grad = g.createLinearGradient(ox, oy, ox + Math.cos(a) * len, oy + Math.sin(a) * len);
+      const peak = (0.05 + rnd() * 0.05).toFixed(3);
+      grad.addColorStop(0, 'rgba(200, 255, 240, 0)');
+      grad.addColorStop(0.32, `rgba(200, 255, 240, ${peak})`);
+      grad.addColorStop(1, 'rgba(200, 255, 240, 0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(ox, oy);
+      g.lineTo(ox + Math.cos(a - spread) * len, oy + Math.sin(a - spread) * len);
+      g.lineTo(ox + Math.cos(a + spread) * len, oy + Math.sin(a + spread) * len);
+      g.closePath();
+      g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+    const c2 = document.createElement('canvas');
+    c2.width = c.width; c2.height = c.height;
+    const g2 = c2.getContext('2d');
+    g2.setTransform(sc, 0, 0, sc, 0, 0);
+    return { rays: c, depth: c2, g2 };
+  }
+  function paintWaterDepth(g) {
+    // Deeper water at the edges keeps the eye on the sub
+    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.72);
+    vg.addColorStop(0, 'rgba(2, 16, 26, 0)');
+    vg.addColorStop(1, 'rgba(2, 16, 26, 0.5)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, W, H);
+    // A touch of surface light along the top edge
+    const top = g.createLinearGradient(0, 0, 0, H * 0.3);
+    top.addColorStop(0, 'rgba(160, 235, 225, 0.12)');
+    top.addColorStop(1, 'rgba(160, 235, 225, 0)');
+    g.fillStyle = top;
+    g.fillRect(0, 0, W, H * 0.3);
+  }
+  function drawWaterLight(t) {
+    const key = W + 'x' + H + ':' + (BSX || 1).toFixed(2);
+    if (!waterLightCache || waterLightKey !== key || waterLightCache.rays.width === 0 || waterLightCache.depth.width === 0) {
+      if (waterLightCache) {
+        for (const old of [waterLightCache.rays, waterLightCache.depth]) {
+          const at = cacheCanvases.indexOf(old);
+          if (at >= 0) cacheCanvases.splice(at, 1);
+          old.width = 0; old.height = 0;
+        }
+      }
+      waterLightCache = buildWaterLight();
+      cacheCanvases.push(waterLightCache.rays, waterLightCache.depth);
+      paintWaterDepth(waterLightCache.g2);
+      waterLightCache.g2 = null;
+      waterLightKey = key;
+    }
+    screenBase();
+    ctx.drawImage(waterLightCache.depth, 0, 0, W, H);
+    const sway = Math.sin(t * 0.35) * W * 0.012;
+    ctx.globalAlpha = 0.85 + Math.sin(t * 0.9) * 0.15;
+    ctx.drawImage(waterLightCache.rays, sway, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+
   function worldBase() { ctx.setTransform(BSX, 0, 0, BSY, BSX * offX, BSY * offY); }
   function screenBase() { ctx.setTransform(BSX, 0, 0, BSY, 0, 0); }
   function easeOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
@@ -4229,6 +4304,9 @@
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
     }
+
+    // Sun shafts from the surface and a deeper blue toward the edges
+    drawWaterLight(t);
 
     // Marine snow
     screenBase();

@@ -2758,13 +2758,14 @@ function drawStickman(skin, x, y, angle, isSwinging) {
   ctx.restore();
 }
 
-function drawMesaLayer(off, step, baseY, amp, seed, fillCol, rimCol, strataCol) {
+function drawMesaLayer(off, step, baseY, amp, seed, fillCol, rimCol, strataCol, near) {
   const startIdx = Math.floor(off / step) - 2;
   const endIdx = startIdx + Math.ceil(W / step) + 5;
   const heightAt = (i) => {
     const hash = Math.abs(Math.sin((i + seed) * 12.9898) * 43758.5453) % 1;
     return ((((i % 3) + 3) % 3 === 0) ? 0.35 : 0.85) * amp * (0.55 + hash * 0.45);
   };
+  const hashAt = (i, k) => Math.abs(Math.sin((i + seed) * 78.233 + k * 37.719) * 24634.6345) % 1;
   ctx.beginPath();
   ctx.moveTo(-10, H + 10);
   for (let i = startIdx; i <= endIdx; i++) {
@@ -2778,16 +2779,44 @@ function drawMesaLayer(off, step, baseY, amp, seed, fillCol, rimCol, strataCol) 
   ctx.fillStyle = fillCol;
   ctx.fill();
 
-  // Rock strata, clipped to the mesas
+  ctx.save();
+  ctx.clip();
+  // Rock strata
   if (strataCol) {
-    ctx.save();
-    ctx.clip();
     ctx.fillStyle = strataCol;
     for (let k = 0; k < 5; k++) {
       ctx.fillRect(0, baseY - amp * 0.95 + k * amp * 0.26, W, Math.max(2, amp * 0.06));
     }
-    ctx.restore();
   }
+  // Volume: rock darkens toward its foot
+  const vol = ctx.createLinearGradient(0, baseY - amp, 0, H);
+  vol.addColorStop(0, 'rgba(255, 210, 160, 0.06)');
+  vol.addColorStop(0.55, 'rgba(30, 8, 26, 0.1)');
+  vol.addColorStop(1, 'rgba(24, 6, 20, 0.42)');
+  ctx.fillStyle = vol;
+  ctx.fillRect(0, baseY - amp, W, H - baseY + amp);
+  // Cliff faces: slopes that face the low sun catch light, the others fall into shade
+  ctx.lineWidth = Math.max(6, step * 0.12);
+  ctx.lineJoin = 'round';
+  const litFace = near ? 'rgba(255, 170, 96, 0.24)' : 'rgba(255, 196, 140, 0.18)';
+  for (let i = startIdx; i < endIdx; i++) {
+    const ex = i * step - off + step * 0.72, ey = baseY - heightAt(i);
+    const nx = (i + 1) * step - off, ny = baseY - heightAt(i + 1);
+    ctx.strokeStyle = ny > ey ? litFace : 'rgba(20, 4, 18, 0.32)';
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(nx, ny);
+    ctx.stroke();
+    // Erosion grooves down each plateau's face
+    const px = i * step - off, py = baseY - heightAt(i);
+    ctx.fillStyle = 'rgba(20, 4, 18, 0.16)';
+    for (let k = 0; k < 3; k++) {
+      const gx = px + step * (0.1 + hashAt(i, k) * 0.55);
+      const gh = (H - py) * (0.18 + hashAt(i, k + 5) * 0.32);
+      ctx.fillRect(gx, py + 4, 1.6, gh);
+    }
+  }
+  ctx.restore();
 
   // Sunlit rims along the plateaus
   ctx.strokeStyle = rimCol;
@@ -2800,6 +2829,30 @@ function drawMesaLayer(off, step, baseY, amp, seed, fillCol, rimCol, strataCol) 
     ctx.lineTo(wx + step * 0.72, wy);
   }
   ctx.stroke();
+
+  // Desert scrub and the odd cactus along the near plateaus
+  if (near) {
+    ctx.fillStyle = '#2a0f22';
+    for (let i = startIdx; i <= endIdx; i++) {
+      const wx = i * step - off, wy = baseY - heightAt(i);
+      for (let k = 0; k < 3; k++) {
+        if (hashAt(i, k + 11) < 0.35) continue;
+        const bx = wx + step * (0.08 + hashAt(i, k + 21) * 0.6);
+        const br = 3 + hashAt(i, k + 31) * 4;
+        ctx.beginPath();
+        ctx.ellipse(bx, wy + 1, br * 1.5, br, 0, Math.PI, 0);
+        ctx.fill();
+      }
+      if (hashAt(i, 41) > 0.72) {
+        const cx = wx + step * (0.2 + hashAt(i, 43) * 0.4), ch = 14 + hashAt(i, 47) * 10;
+        ctx.fillRect(cx - 2, wy - ch, 4, ch);
+        ctx.fillRect(cx - 8, wy - ch * 0.62, 6, 3);
+        ctx.fillRect(cx - 8, wy - ch * 0.9, 3, ch * 0.3);
+        ctx.fillRect(cx + 2, wy - ch * 0.48, 6, 3);
+        ctx.fillRect(cx + 5, wy - ch * 0.72, 3, ch * 0.26);
+      }
+    }
+  }
 }
 
 function drawBackdrop() {
@@ -2844,6 +2897,7 @@ function drawBackdrop() {
   ctx.stroke();
 
   // Three mesa layers for depth: hazy far, mid, dark near
+  drawMesaLayer(bgX * 0.025, 210, H * 0.74, H * 0.24, 47, 'rgba(178, 96, 112, 0.5)', 'rgba(255, 222, 176, 0.2)', null);
   drawMesaLayer(bgX * 0.05, 150, H * 0.8, H * 0.3, 3, '#8a4660', 'rgba(255, 214, 150, 0.32)', 'rgba(255, 190, 140, 0.06)');
   drawMesaLayer(bgX * 0.12, 115, H * 0.88, H * 0.32, 11, '#5c2648', 'rgba(251, 191, 36, 0.3)', 'rgba(20, 6, 18, 0.1)');
   const haze = ctx.createLinearGradient(0, H * 0.66, 0, H);
@@ -2851,7 +2905,7 @@ function drawBackdrop() {
   haze.addColorStop(1, 'rgba(253, 170, 110, 0.26)');
   ctx.fillStyle = haze;
   ctx.fillRect(0, H * 0.66, W, H * 0.34);
-  drawMesaLayer(bgX * 0.26, 100, H * 0.98, H * 0.24, 29, '#3d1730', 'rgba(253, 224, 71, 0.36)', 'rgba(255, 150, 90, 0.06)');
+  drawMesaLayer(bgX * 0.26, 100, H * 0.98, H * 0.24, 29, '#3d1730', 'rgba(253, 224, 71, 0.36)', 'rgba(255, 150, 90, 0.06)', true);
 
   const mist = ctx.createLinearGradient(0, H * 0.76, 0, H);
   mist.addColorStop(0, 'rgba(251, 146, 60, 0)');
@@ -2934,6 +2988,65 @@ function drawAnchorRing(n, isTarget, isPreview) {
       ctx.arc(x, n.y, rr, a0, a0 + 0.55);
     }
     ctx.stroke();
+  }
+}
+
+// The stone columns and saw chains hang from a steel gantry that runs along
+// the top of the course, so nothing floats in the sky
+function drawGantry(cs) {
+  const th = Math.max(10, Math.round(13 * cs));
+  const shadow = ctx.createLinearGradient(0, th, 0, th + 14);
+  shadow.addColorStop(0, 'rgba(26, 8, 24, 0.34)');
+  shadow.addColorStop(1, 'rgba(26, 8, 24, 0)');
+  ctx.fillStyle = shadow;
+  ctx.fillRect(0, th, W, 14);
+  ctx.fillStyle = '#2a1426';
+  ctx.fillRect(0, 0, W, th);
+  // Lattice that scrolls with the course
+  const cell = th * 1.6;
+  const shift = ((camX * cs) % cell + cell) % cell;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 2, W, th - 4);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(176, 108, 84, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = -shift - cell; x < W + cell; x += cell) {
+    ctx.moveTo(x, 2); ctx.lineTo(x + cell * 0.5, th - 2);
+    ctx.lineTo(x + cell, 2);
+  }
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#5a3330';
+  ctx.fillRect(0, 0, W, 2);
+  ctx.fillStyle = 'rgba(255, 214, 150, 0.4)';
+  ctx.fillRect(0, th - 2, W, 1.5);
+  // Bolted brackets where each column and chain meets the beam
+  const bw = 15 * cs;
+  ctx.fillStyle = '#3a1f22';
+  const plate = (sx) => {
+    if (sx < -bw * 2 || sx > W + bw * 2) return;
+    ctx.beginPath();
+    ctx.moveTo(sx - bw, th - 1);
+    ctx.lineTo(sx + bw, th - 1);
+    ctx.lineTo(sx + bw * 0.6, th + 6 * cs);
+    ctx.lineTo(sx - bw * 0.6, th + 6 * cs);
+    ctx.closePath();
+    ctx.fill();
+  };
+  for (const n of nodes) {
+    if (n.broken || n.moving) continue;
+    plate((n.x + (n.shakeX || 0) - camX) * cs);
+  }
+  for (const sw of saws) plate((sw.x - camX) * cs);
+  ctx.fillStyle = 'rgba(255, 214, 150, 0.55)';
+  for (const n of nodes) {
+    if (n.broken || n.moving) continue;
+    const sx = (n.x + (n.shakeX || 0) - camX) * cs;
+    if (sx < -bw || sx > W + bw) continue;
+    ctx.fillRect(sx - bw * 0.55, th + 1, 2, 2);
+    ctx.fillRect(sx + bw * 0.55 - 2, th + 1, 2, 2);
   }
 }
 
@@ -3373,6 +3486,8 @@ function drawGame() {
     ctx.globalAlpha = 1;
   }
   ctx.restore(); // world
+
+  drawGantry(cs);
 
   // Screen space: speed lines, sun motes, slow motion, vignette, hints
   if (spd > 650 && gameState === 'PLAY' && !reduceMotion) {

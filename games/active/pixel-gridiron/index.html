@@ -2974,47 +2974,144 @@ function updateAmbient(dt, t) {
 }
 
 // ── Gridiron Blitz Night Stadium Renderer ──────────────────────────
-const CROWD = ['#1d4ed8', '#ffc425', '#e8edf5', '#c81e1e', '#2a3a55', '#1d4ed8', '#ffc425'];
-function drawCrowdBlock(x0, y0, x1, y1, t, seed) {
-  if (x1 - x0 < 10 || y1 - y0 < 10) return;
-  const sx = 9, sy = 10;
-  const cols = Math.floor((x1 - x0) / sx);
-  const rows = Math.floor((y1 - y0) / sy);
-  // Seating tiers
-  ctx.fillStyle = '#0d1729';
-  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-  for (let r = 0; r < rows; r += 2) ctx.fillRect(x0, y0 + r * sy, x1 - x0, sy);
-  const amp = 0.8 + crowdHype * 4.5;
-  const speed = 6 + crowdHype * 8;
-  for (let c = 0; c < CROWD.length; c++) {
-    ctx.fillStyle = CROWD[c];
-    ctx.beginPath();
-    for (let r = 0; r < rows; r++) {
-      for (let col = 0; col < cols; col++) {
-        if ((col + 1) % 11 === 0) continue; // aisle
-        const h = (r * 31 + col * 17 + seed) % 23;
-        if (h % CROWD.length !== c || h === 22) continue;
-        const px = x0 + col * sx + 1;
-        const bob = Math.abs(Math.sin(t * speed + col * 0.45 + r * 0.9 + h)) * amp;
-        const py = y0 + r * sy + 2 - bob;
-        ctx.rect(px, py, 6, 6);
+// Fans are painted once into a cached picture per stand, then drawn in
+// section tiles that bob with the crowd's mood, so the stands look like
+// people in seats rather than coloured static.
+const CROWD = ['#1d4ed8', '#ffc425', '#e8edf5', '#c81e1e', '#2a3a55', '#1d4ed8', '#ffc425', '#1d4ed8'];
+const CROWD_SKIN = ['#8d5a3b', '#c98d63', '#5c3a24', '#e0b08a', '#a8714c', '#f1c9a5'];
+const CROWD_HAIR = ['#1a120c', '#3b2416', '#6b4a2b', '#0e0e10', '#a87a3d'];
+const CROWD_SX = 12, CROWD_SY = 15, CROWD_SECTION = 12, CROWD_GROUP = 4;
+const crowdCache = new Map();
+function crowdHash(a, b, c) {
+  let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0;
+  h = (h ^ (h >>> 13)) * 1274126177;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function buildCrowdCache(w, h, seed, far) {
+  const scale = Math.max(1, Math.min(2, (ctx.getTransform && ctx.getTransform().a) || 1));
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, Math.ceil(w * scale));
+  off.height = Math.max(1, Math.ceil(h * scale));
+  const c = off.getContext('2d');
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  const sx = CROWD_SX, sy = CROWD_SY;
+  const cols = Math.ceil(w / sx), rows = Math.ceil(h / sy);
+  // Concrete risers: each row is a step with a lit lip and a dark riser
+  for (let r = 0; r < rows; r++) {
+    const y = r * sy;
+    c.fillStyle = r % 2 ? '#111d33' : '#0f1a2e';
+    c.fillRect(0, y, w, sy);
+    c.fillStyle = 'rgba(160, 190, 235, 0.10)';
+    c.fillRect(0, y + sy - 4, w, 1);
+    c.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    c.fillRect(0, y + sy - 3, w, 3);
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const x = col * sx, y = r * sy;
+      if (col % CROWD_SECTION === CROWD_SECTION - 1) {
+        // Aisle stairs
+        c.fillStyle = '#18253d';
+        c.fillRect(x, y, sx, sy);
+        c.fillStyle = 'rgba(255, 196, 37, 0.32)';
+        c.fillRect(x + 1, y + sy - 4, sx - 2, 1);
+        c.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        c.fillRect(x + 1, y + 2, sx - 2, 1);
+        continue;
+      }
+      const rnd = crowdHash(col + seed * 101, r, seed);
+      // Seat back
+      c.fillStyle = '#1e3a6e';
+      c.fillRect(x + 1.5, y + 6, sx - 3, sy - 9);
+      if (rnd < 0.07) continue; // empty seat
+      const jersey = CROWD[Math.floor(crowdHash(col, r + seed * 7, 3) * CROWD.length)];
+      const skin = CROWD_SKIN[Math.floor(crowdHash(r, col, seed + 5) * CROWD_SKIN.length)];
+      const cx = x + sx / 2 + (rnd - 0.5) * 2;
+      // Torso with a soft lit top
+      c.fillStyle = jersey;
+      c.beginPath();
+      c.moveTo(cx - 4.6, y + sy - 3);
+      c.lineTo(cx - 4.2, y + 7.2);
+      c.quadraticCurveTo(cx, y + 5.2, cx + 4.2, y + 7.2);
+      c.lineTo(cx + 4.6, y + sy - 3);
+      c.closePath();
+      c.fill();
+      c.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      c.fillRect(cx - 3.6, y + 7, 7.2, 1.2);
+      c.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      c.fillRect(cx - 4.6, y + sy - 5, 9.2, 2);
+      // Head
+      c.fillStyle = skin;
+      c.beginPath();
+      c.arc(cx, y + 4.4, 2.7, 0, Math.PI * 2);
+      c.fill();
+      const look = crowdHash(col * 3, r * 5, seed + 9);
+      if (look < 0.22) {
+        // Team cap
+        c.fillStyle = look < 0.11 ? '#1d4ed8' : '#ffc425';
+        c.beginPath();
+        c.arc(cx, y + 3.9, 2.9, Math.PI, 0);
+        c.fill();
+        c.fillRect(cx - 0.5, y + 3.4, 4, 1.1);
+      } else {
+        c.fillStyle = CROWD_HAIR[Math.floor(look * 97) % CROWD_HAIR.length];
+        c.beginPath();
+        c.arc(cx, y + 3.8, 2.8, Math.PI * 1.05, Math.PI * 1.95);
+        c.fill();
+      }
+      // A few fans hold up foam fingers, scarves or signs
+      const prop = crowdHash(col + 17, r + 23, seed);
+      if (prop < 0.035) {
+        c.fillStyle = '#ffc425';
+        c.fillRect(cx + 3, y - 3, 3, 7);
+        c.fillRect(cx + 3.6, y - 6, 1.6, 3);
+      } else if (prop < 0.06) {
+        c.fillStyle = '#f5f7fb';
+        c.fillRect(cx - 7, y - 2.5, 14, 5.5);
+        c.fillStyle = '#1d4ed8';
+        c.fillRect(cx - 5.5, y - 0.6, 11, 1.6);
+      } else if (prop < 0.085) {
+        c.fillStyle = jersey === '#ffc425' ? '#1d4ed8' : '#ffc425';
+        c.fillRect(cx - 5, y + 8.5, 10, 1.6);
       }
     }
-    ctx.fill();
   }
-  // Heads catch the floodlights
-  ctx.fillStyle = 'rgba(255, 226, 190, 0.35)';
-  ctx.beginPath();
-  for (let r = 0; r < rows; r += 1) {
-    for (let col = (r % 2); col < cols; col += 2) {
-      if ((col + 1) % 11 === 0) continue;
-      const h = (r * 31 + col * 17 + seed) % 23;
-      const bob = Math.abs(Math.sin(t * speed + col * 0.45 + r * 0.9 + h)) * amp;
-      ctx.rect(x0 + col * sx + 2, y0 + r * sy - bob, 4, 2);
+  // Light falls off away from the field
+  let g;
+  if (far === 'top') g = c.createLinearGradient(0, 0, 0, h);
+  else if (far === 'left') g = c.createLinearGradient(0, 0, w, 0);
+  else g = c.createLinearGradient(w, 0, 0, 0);
+  g.addColorStop(0, 'rgba(4, 8, 16, 0.62)');
+  g.addColorStop(0.65, 'rgba(4, 8, 16, 0.18)');
+  g.addColorStop(1, 'rgba(255, 236, 200, 0.05)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+  return off;
+}
+function drawCrowdBlock(x0, y0, x1, y1, t, seed, far) {
+  if (x1 - x0 < 10 || y1 - y0 < 10) return;
+  const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0);
+  const key = w + 'x' + h + ':' + seed + ':' + (far || 'top') + ':' + ((ctx.getTransform && ctx.getTransform().a) || 1).toFixed(2);
+  let off = crowdCache.get(key);
+  if (!off) {
+    if (crowdCache.size > 12) crowdCache.clear();
+    off = buildCrowdCache(w, h, seed, far || 'top');
+    crowdCache.set(key, off);
+  }
+  ctx.fillStyle = '#070d19';
+  ctx.fillRect(x0, y0, w, h);
+  const k = off.width / w;
+  const tileW = CROWD_SX * CROWD_SECTION, tileH = CROWD_SY * CROWD_GROUP;
+  const amp = 0.35 + crowdHype * 3.2;
+  const speed = 3.2 + crowdHype * 6;
+  for (let ty = 0; ty < h; ty += tileH) {
+    const th = Math.min(tileH, h - ty);
+    for (let tx = 0, si = 0; tx < w; tx += tileW, si++) {
+      const tw = Math.min(tileW, w - tx);
+      const bob = Math.max(0, Math.sin(t * speed - si * 0.8 - ty * 0.02 + seed)) * amp;
+      ctx.drawImage(off, tx * k, ty * k, tw * k, th * k, x0 + tx, y0 + ty - bob, tw, th);
     }
   }
-  ctx.fill();
 }
 
 function drawFloodlight(x, y, s, t) {
@@ -3047,10 +3144,10 @@ function drawStadium(t) {
 
   const apron = Math.max(10, Math.min(46, FB.sideMargin * 0.32));
   // Stands behind the far end zone and along both sidelines
-  drawCrowdBlock(0, 0, W, FB.endzoneTop - 16, t, 3);
+  drawCrowdBlock(0, 0, W, FB.endzoneTop - 16, t, 3, 'top');
   if (fl - apron > 24) {
-    drawCrowdBlock(0, FB.endzoneTop - 16, fl - apron - 8, H, t, 7);
-    drawCrowdBlock(fr + apron + 8, FB.endzoneTop - 16, W, H, t, 13);
+    drawCrowdBlock(0, FB.endzoneTop - 16, fl - apron - 8, H, t, 7, 'left');
+    drawCrowdBlock(fr + apron + 8, FB.endzoneTop - 16, W, H, t, 13, 'right');
     // Padded wall in front of the stands
     ctx.fillStyle = '#13294b';
     ctx.fillRect(fl - apron - 8, FB.endzoneTop - 16, 8, H);
