@@ -434,6 +434,9 @@
 
   /* ── Phones ──────────────────────────────────────────── */
   @media (orientation: portrait) and (max-aspect-ratio: 4/5) {
+    /* Upright phones: a taller stage (16:15) so the room can be drawn 1.5x
+       larger, with the camera following the hero sideways. */
+    #dungeon-stage { aspect-ratio: 16 / 15; }
     #hud {
       position: fixed;
       top: max(calc(var(--safe-t) + 8px), calc(50vh - 46.875vw - 58px));
@@ -1156,8 +1159,10 @@ function resize() {
   }
   // Phones held upright: the room is wider than the screen, so show it
   // 1.5x larger and let the camera follow the hero sideways (panX).
-  portraitZoom = !/(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '') && W / Math.max(1, H) < 0.8;
-  scale = portraitZoom ? Math.min(W / GW * PORTRAIT_ZOOM, H * 0.6 / GH) : Math.min(W / GW, H / GH);
+  // The stage itself is never portrait (CSS gives it 16:15 on upright phones),
+  // so key off the same media query the CSS uses.
+  portraitZoom = !/(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '') && !!(portraitMQ && portraitMQ.matches);
+  scale = portraitZoom ? Math.min(W / GW * PORTRAIT_ZOOM, H / GH) : Math.min(W / GW, H / GH);
   offX = (W - GW * scale) / 2;
   offY = (H - GH * scale) / 2;
   panSnap = true;
