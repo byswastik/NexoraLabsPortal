@@ -1811,6 +1811,16 @@ function drawTube(i, mx, my, angle, alpha, layerCount, g, fx, selected, cursor) 
       bandPath(ctx, yLow, yHigh - 0.5, t, X);
       ctx.fillStyle = L.mystery ? '#5d534a' : L.color;
       ctx.fill();
+      // depth inside each band: lighter where light enters at the top, deeper below
+      const yBot = Math.min(yLow, g.h + g.r);
+      if (yBot - yHigh > 2) {
+        const dg = ctx.createLinearGradient(0, yHigh, 0, yBot);
+        dg.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+        dg.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+        dg.addColorStop(1, 'rgba(20, 8, 30, 0.16)');
+        ctx.fillStyle = dg;
+        ctx.fill();
+      }
       if (j > 0) {
         ctx.strokeStyle = 'rgba(30, 15, 5, 0.12)';
         ctx.lineWidth = 1;
@@ -1964,6 +1974,97 @@ function drawTube(i, mx, my, angle, alpha, layerCount, g, fx, selected, cursor) 
   ctx.restore();
 }
 
+function shelfGlassPath(c, cx, by, w, h, kind) {
+  const r = w / 2;
+  c.beginPath();
+  if (kind === 0) { // round-bottom flask
+    const nw = w * 0.22, rr = r;
+    c.moveTo(cx - nw, by - h);
+    c.lineTo(cx - nw, by - rr * 1.7);
+    c.arc(cx, by - rr, rr, Math.PI * 1.32, Math.PI * 1.68, true);
+    c.lineTo(cx + nw, by - h);
+    c.closePath();
+  } else if (kind === 1) { // conical flask
+    const nw = w * 0.16;
+    c.moveTo(cx - nw, by - h);
+    c.lineTo(cx - nw, by - h * 0.62);
+    c.lineTo(cx - r, by - 3);
+    c.quadraticCurveTo(cx - r, by, cx - r + 3, by);
+    c.lineTo(cx + r - 3, by);
+    c.quadraticCurveTo(cx + r, by, cx + r, by - 3);
+    c.lineTo(cx + nw, by - h * 0.62);
+    c.lineTo(cx + nw, by - h);
+    c.closePath();
+  } else if (kind === 2) { // apothecary bottle with shoulders
+    const nw = w * 0.2, sh = h * 0.7;
+    c.moveTo(cx - nw, by - h);
+    c.lineTo(cx - nw, by - sh - 5);
+    c.quadraticCurveTo(cx - r, by - sh, cx - r, by - sh + 8);
+    c.lineTo(cx - r, by - 2);
+    c.lineTo(cx + r, by - 2);
+    c.lineTo(cx + r, by - sh + 8);
+    c.quadraticCurveTo(cx + r, by - sh, cx + nw, by - sh - 5);
+    c.lineTo(cx + nw, by - h);
+    c.closePath();
+  } else { // beaker
+    c.moveTo(cx - r - 2, by - h * 0.7);
+    c.lineTo(cx - r, by - 2);
+    c.lineTo(cx + r, by - 2);
+    c.lineTo(cx + r, by - h * 0.7);
+    c.lineTo(cx + r + 3, by - h * 0.7 - 3);
+    c.closePath();
+  }
+}
+function drawShelfGlass(c, cx, by, w, h, kind, tint, fill) {
+  const top = kind === 3 ? by - h * 0.7 : by - h;
+  c.save();
+  // soft contact shadow on the shelf
+  c.fillStyle = 'rgba(90, 58, 30, 0.18)';
+  c.beginPath(); c.ellipse(cx + 2, by + 1, w * 0.55, 3, 0, 0, Math.PI * 2); c.fill();
+  // glass body tinted by the wall behind
+  shelfGlassPath(c, cx, by, w, h, kind);
+  c.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  c.fill();
+  // liquid inside, clipped to the glass
+  c.save();
+  shelfGlassPath(c, cx, by, w, h, kind);
+  c.clip();
+  const ly = by - (by - top) * fill;
+  const lg = c.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+  lg.addColorStop(0, tint);
+  lg.addColorStop(0.65, tint);
+  lg.addColorStop(1, 'rgba(40, 20, 10, 0.35)');
+  c.globalAlpha = 0.72;
+  c.fillStyle = lg;
+  c.fillRect(cx - w, ly, w * 2, by - ly + 2);
+  c.globalAlpha = 1;
+  c.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  c.fillRect(cx - w, ly, w * 2, 1.5);
+  c.restore();
+  // outline and highlights
+  shelfGlassPath(c, cx, by, w, h, kind);
+  c.strokeStyle = 'rgba(96, 70, 46, 0.45)';
+  c.lineWidth = 1.2;
+  c.lineJoin = 'round';
+  c.stroke();
+  c.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+  c.lineWidth = 2;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(cx - w * 0.3, by - (by - top) * 0.25);
+  c.lineTo(cx - w * 0.3, by - (by - top) * 0.55);
+  c.stroke();
+  // cork or rim on top
+  if (kind !== 3) {
+    const cw2 = w * (kind === 1 ? 0.4 : 0.5);
+    c.fillStyle = '#b98550';
+    c.fillRect(cx - cw2 / 2, top - 7, cw2, 8);
+    c.fillStyle = 'rgba(255, 230, 190, 0.5)';
+    c.fillRect(cx - cw2 / 2, top - 7, cw2, 2);
+  }
+  c.restore();
+}
+
 // Static backdrop: sunlit wall, window light, table, shelves. Cached per layout.
 function buildBackground(L) {
   const lastRack = L.rackY(L.rows - 1);
@@ -2017,32 +2118,20 @@ function buildBackground(L) {
   }
   c.restore();
 
-  // Faint shelf of old bottles high on the wall
+  // Shelf of lab glassware high on the wall: flasks and bottles with a little
+  // coloured liquid, drawn crisp but kept soft in tone so the play area stays clear.
   const shelfY = Math.max(64, Math.min(height * 0.2, (L.rowMouthY[0] || height * 0.3) - L.tubeW * 0.9));
-  c.save();
-  c.globalAlpha = 0.5;
-  try { c.filter = 'blur(1.5px)'; } catch (_) {}
-  const bottleColors = ['#a7c4b5', '#c9a98a', '#b8b3d6', '#d8b4a0', '#9fb8c8', '#c7c08f'];
-  let bx = 18;
+  const glassTints = ['#5fb39a', '#d98a5a', '#8f86d8', '#e0b04c', '#5f9fd0', '#d46f86', '#7fbf6a'];
+  let bx = 14;
   let bi = 0;
-  while (bx < width - 30) {
-    const bw = 22 + ((bi * 17) % 26);
-    const bh = 34 + ((bi * 29) % 38);
-    c.fillStyle = bottleColors[bi % bottleColors.length];
-    c.beginPath();
-    if (bi % 3 === 0) {
-      c.arc(bx + bw / 2, shelfY - bw / 2, bw / 2, 0, Math.PI * 2);
-      c.rect(bx + bw * 0.38, shelfY - bw - bh * 0.35, bw * 0.24, bh * 0.4);
-    } else {
-      c.rect(bx, shelfY - bh, bw, bh);
-      c.rect(bx + bw * 0.3, shelfY - bh - 9, bw * 0.4, 10);
-    }
-    c.fill();
-    bx += bw + 12 + ((bi * 13) % 22);
+  while (bx < width - 36) {
+    const kind = bi % 4;
+    const gw = kind === 1 ? 34 + ((bi * 7) % 10) : 24 + ((bi * 17) % 18);
+    const gh = 38 + ((bi * 29) % 34);
+    drawShelfGlass(c, bx + gw / 2, shelfY, gw, gh, kind, glassTints[(bi * 3) % glassTints.length], 0.35 + ((bi * 37) % 50) / 100);
+    bx += gw + 10 + ((bi * 13) % 20);
     bi++;
   }
-  try { c.filter = 'none'; } catch (_) {}
-  c.restore();
   c.fillStyle = '#b48a5f';
   c.fillRect(0, shelfY, width, 7);
   c.fillStyle = 'rgba(90, 58, 30, 0.25)';

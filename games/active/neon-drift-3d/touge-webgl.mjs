@@ -1233,7 +1233,9 @@ export async function initTougeWebGL(options = {}) {
     [0, 'rgba(0,0,0,0.92)'], [0.5, 'rgba(0,0,0,0.62)'], [0.78, 'rgba(0,0,0,0.22)'], [1, 'rgba(0,0,0,0)']
   ], 64);
   const carDetailMat = withEnv(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.4, envMapIntensity: 0.6 }));
-  const carGlassMat = withEnv(new THREE.MeshStandardMaterial({ color: '#0a111d', roughness: 0.05, metalness: 0.92, envMapIntensity: 1.7 }));
+  // Tinted glass, not a mirror: from the chase camera a fully metallic window reflected
+  // only the dark sky behind the car and read as a black hole in the bodywork.
+  const carGlassMat = withEnv(new THREE.MeshStandardMaterial({ color: '#33465f', emissive: '#1a2434', roughness: 0.12, metalness: 0.45, envMapIntensity: 1.5 }));
   const carLampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const trafficTrimMat = withEnv(new THREE.MeshStandardMaterial({ color: '#151922', roughness: 0.45, metalness: 0.45 }));
   const carShadowMat = new THREE.MeshBasicMaterial({

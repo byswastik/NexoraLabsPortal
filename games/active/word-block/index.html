@@ -1184,6 +1184,75 @@ function seeded(seed) {
 }
 
 let bgCache = null, bgKey = '';
+function drawLooseTile(o, x, y, s, ch, pts, rot) {
+  o.save();
+  o.translate(x, y);
+  o.rotate(rot);
+  o.shadowColor = 'rgba(20, 4, 0, 0.55)';
+  o.shadowBlur = s * 0.22;
+  o.shadowOffsetY = s * 0.1;
+  o.fillStyle = '#c9a46b';
+  rr(o, -s / 2, -s / 2 + s * 0.08, s, s, s * 0.14);
+  o.fill();
+  o.shadowColor = 'transparent';
+  const face = o.createLinearGradient(0, -s / 2, 0, s / 2);
+  face.addColorStop(0, '#f6e6c4');
+  face.addColorStop(1, '#e2c792');
+  o.fillStyle = face;
+  rr(o, -s / 2, -s / 2, s, s * 0.94, s * 0.14);
+  o.fill();
+  o.fillStyle = '#3a2412';
+  o.textAlign = 'center';
+  o.textBaseline = 'middle';
+  o.font = '800 ' + Math.round(s * 0.56) + 'px Georgia, "Times New Roman", serif';
+  o.fillText(ch, -s * 0.03, -s * 0.02);
+  o.font = '700 ' + Math.round(s * 0.2) + 'px system-ui, sans-serif';
+  o.fillText(String(pts), s * 0.3, s * 0.3);
+  // dim so it reads as set dressing, not as a tile in play
+  o.fillStyle = 'rgba(60, 20, 6, 0.28)';
+  rr(o, -s / 2, -s / 2, s, s * 1.02, s * 0.14);
+  o.fill();
+  o.restore();
+}
+function drawInkPot(o, x, y, s) {
+  o.save();
+  o.fillStyle = 'rgba(15, 3, 0, 0.45)';
+  o.beginPath(); o.ellipse(x + s * 0.12, y + s * 0.62, s * 0.62, s * 0.16, 0, 0, Math.PI * 2); o.fill();
+  const g = o.createLinearGradient(x - s * 0.55, 0, x + s * 0.55, 0);
+  g.addColorStop(0, '#1d2a3a'); g.addColorStop(0.35, '#3b5470'); g.addColorStop(1, '#0d141d');
+  o.fillStyle = g;
+  rr(o, x - s * 0.55, y - s * 0.2, s * 1.1, s * 0.8, s * 0.22);
+  o.fill();
+  o.fillStyle = '#111820';
+  o.fillRect(x - s * 0.22, y - s * 0.42, s * 0.44, s * 0.26);
+  o.fillStyle = '#2b1709';
+  o.fillRect(x - s * 0.26, y - s * 0.52, s * 0.52, s * 0.14);
+  o.strokeStyle = 'rgba(200, 225, 255, 0.45)';
+  o.lineWidth = 2; o.lineCap = 'round';
+  o.beginPath(); o.moveTo(x - s * 0.36, y - s * 0.05); o.lineTo(x - s * 0.36, y + s * 0.4); o.stroke();
+  o.restore();
+}
+function drawDeskPencil(o, x, y, len, rot) {
+  o.save();
+  o.translate(x, y);
+  o.rotate(rot);
+  const t = len * 0.075;
+  o.fillStyle = 'rgba(15, 3, 0, 0.4)';
+  o.fillRect(-len / 2 + 4, t * 0.7, len, t * 0.5);
+  o.fillStyle = '#e3a33a';
+  o.fillRect(-len / 2, -t / 2, len * 0.82, t);
+  o.fillStyle = 'rgba(255, 236, 190, 0.45)';
+  o.fillRect(-len / 2, -t / 2, len * 0.82, t * 0.3);
+  o.fillStyle = '#b9b2a6';
+  o.fillRect(-len / 2 - t * 0.6, -t / 2, t * 0.6, t);
+  o.fillStyle = '#d66b6b';
+  o.fillRect(-len / 2 - t * 1.4, -t / 2, t * 0.8, t);
+  o.fillStyle = '#efd2a4';
+  o.beginPath(); o.moveTo(len * 0.32, -t / 2); o.lineTo(len / 2, 0); o.lineTo(len * 0.32, t / 2); o.closePath(); o.fill();
+  o.fillStyle = '#2a2a2a';
+  o.beginPath(); o.moveTo(len * 0.45, -t * 0.15); o.lineTo(len / 2, 0); o.lineTo(len * 0.45, t * 0.15); o.closePath(); o.fill();
+  o.restore();
+}
 function getBackdrop() {
   const key = width + 'x' + height + '@' + dpr;
   if (bgCache && bgKey === key) return bgCache;
@@ -1226,6 +1295,44 @@ function getBackdrop() {
   for (let i = 0; i < dots; i++) {
     o.fillStyle = rand() < 0.5 ? 'rgba(255, 228, 196, 0.07)' : 'rgba(40, 6, 0, 0.09)';
     o.fillRect(rand() * w, rand() * h, 1 + rand() * 1.4, 1 + rand() * 1.4);
+  }
+
+  // Walnut desk across the lower part of the room, the tray rests on it
+  const deskY = h * 0.62;
+  const desk = o.createLinearGradient(0, deskY, 0, h);
+  desk.addColorStop(0, '#6e3d1f');
+  desk.addColorStop(0.4, '#57301a');
+  desk.addColorStop(1, '#2e170a');
+  o.fillStyle = desk;
+  o.fillRect(0, deskY, w, h - deskY);
+  o.lineWidth = 1.2;
+  for (let i = 0; i < 22; i++) {
+    const y = deskY + 6 + rand() * (h - deskY - 6);
+    o.strokeStyle = rand() < 0.5 ? 'rgba(255, 200, 150, 0.06)' : 'rgba(20, 6, 0, 0.22)';
+    o.beginPath();
+    o.moveTo(0, y);
+    o.bezierCurveTo(w * 0.3, y + (rand() - 0.5) * 10, w * 0.7, y + (rand() - 0.5) * 10, w, y + (rand() - 0.5) * 6);
+    o.stroke();
+  }
+  o.fillStyle = 'rgba(255, 214, 160, 0.32)';
+  o.fillRect(0, deskY, w, 2);
+  o.fillStyle = 'rgba(30, 8, 0, 0.45)';
+  o.fillRect(0, deskY + 2, w, 3);
+
+  // Loose type tiles, an ink pot and a pencil at the edges of the desk, well clear of the tray
+  if (w >= 760 && h >= 480) {
+    const side = Math.min(w * 0.16, 190);
+    const loose = [
+      [side * 0.42, deskY + (h - deskY) * 0.3, 'W', 4, -0.28],
+      [side * 0.95, deskY + (h - deskY) * 0.62, 'O', 1, 0.16],
+      [side * 0.38, deskY + (h - deskY) * 0.78, 'R', 1, 0.42],
+      [w - side * 0.5, deskY + (h - deskY) * 0.68, 'D', 2, -0.2],
+      [w - side * 1.02, deskY + (h - deskY) * 0.36, 'S', 1, 0.3]
+    ];
+    const ts = Math.max(34, Math.min(58, w * 0.036));
+    for (const [tx, ty, ch, pts, rot] of loose) drawLooseTile(o, tx, ty, ts, ch, pts, rot);
+    drawInkPot(o, w - side * 0.55, deskY + (h - deskY) * 0.22, ts * 0.9);
+    drawDeskPencil(o, side * 0.8, deskY + (h - deskY) * 0.08, ts * 3.2, -0.12);
   }
 
   // Reading-lamp glow

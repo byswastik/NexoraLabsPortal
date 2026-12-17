@@ -2940,6 +2940,31 @@ function getBenchCache() {
   o.save();
   roundRectPath(o, v.ox, v.oy, v.bw, v.bh, 6);
   o.clip();
+  // Crushed velvet: the pile lies in different directions, so broad patches catch
+  // the lamp light and others fall into shadow
+  {
+    const n = 38;
+    for (let i = 0; i < n; i++) {
+      const px = v.ox + rnd() * v.bw, py = v.oy + rnd() * v.bh;
+      const pr = Math.min(v.bw, v.bh) * (0.08 + rnd() * 0.16);
+      const lightPatch = rnd() > 0.45;
+      const mg = o.createRadialGradient(px, py, 0, px, py, pr);
+      mg.addColorStop(0, lightPatch ? 'rgba(196, 140, 236, 0.11)' : 'rgba(6, 0, 14, 0.22)');
+      mg.addColorStop(1, lightPatch ? 'rgba(196, 140, 236, 0)' : 'rgba(6, 0, 14, 0)');
+      o.fillStyle = mg;
+      o.save();
+      o.translate(px, py); o.rotate(rnd() * Math.PI); o.scale(1.8, 0.7); o.translate(-px, -py);
+      o.beginPath(); o.arc(px, py, pr, 0, Math.PI * 2); o.fill();
+      o.restore();
+    }
+    // Pile streaks brushed one way
+    o.lineWidth = 1;
+    for (let i = 0; i < 260; i++) {
+      const px = v.ox + rnd() * v.bw, py = v.oy + rnd() * v.bh, len = 6 + rnd() * 16;
+      o.strokeStyle = rnd() > 0.5 ? 'rgba(230, 190, 255, 0.05)' : 'rgba(0, 0, 0, 0.12)';
+      o.beginPath(); o.moveTo(px, py); o.lineTo(px + len * 0.92, py + len * 0.38); o.stroke();
+    }
+  }
   const pile = Math.min(5000, Math.round(v.bw * v.bh / 40));
   for (let i = 0; i < pile; i++) {
     const px = v.ox + rnd() * v.bw, py = v.oy + rnd() * v.bh;
@@ -3638,9 +3663,14 @@ function drawRays() {
     const flick = 1 + 0.06 * Math.sin(renderTime * 31 + ray.d0 * 0.05);
     const k = ray.intensity * boost * flick;
 
-    ctx.strokeStyle = cData.soft + '0.035)';
-    ctx.lineWidth = 80 * k;
+    // Light spilling onto the velvet on both sides of the beam
+    ctx.strokeStyle = cData.soft + '0.03)';
+    ctx.lineWidth = 150 * k;
     ctx.beginPath(); ctx.moveTo(ray.x1, ray.y1); ctx.lineTo(end.x, end.y); ctx.stroke();
+
+    ctx.strokeStyle = cData.soft + '0.045)';
+    ctx.lineWidth = 80 * k;
+    ctx.stroke();
 
     ctx.strokeStyle = cData.soft + '0.1)';
     ctx.lineWidth = 36 * k;
