@@ -1,0 +1,338 @@
+/**
+ * NexoraPlay shared game screens: one look for the end of a run, the level picker
+ * and the start card, across every built-in game.
+ *
+ * Each game keeps its own title art and its own rules. It hands this module the
+ * facts (score, best, stars, level) and what each button does; the module draws
+ * the card, plays the star and score animation, handles the keyboard and focus,
+ * and gives the focus back to the game when it closes.
+ *
+ *   NexoraScreens.end({ outcome: 'win', title: 'Level 4 cleared', score: 1820, best: 2400,
+ *                       stars: 2, stats: [['Moves', 14]], primary: { label: 'Next level', run },
+ *                       secondary: [{ label: 'Replay', run }, { label: 'Levels', run }] });
+ *   NexoraScreens.levels({ title: 'Pick a level', count: 15, unlocked: 6, stars: [3,2,3,1],
+ *                          current: 5, pick: (n) => {...}, close: () => {...} });
+ *   NexoraScreens.start({ title, line, keys: [['Arrows', 'Move']], play: {label, run}, more: [...] });
+ *   NexoraScreens.close();
+ *
+ * No inline styles: everything is class based (nexora-game-ui.css). The accent
+ * colour comes from the game through the --nx-game-accent custom property on <body>.
+ */
+(function (global) {
+  'use strict';
+  if (global.NexoraScreens) return;
+  const doc = global.document;
+  if (!doc) return;
+
+  const reduceMotion = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let root = null;
+  let lastFocus = null;
+  let keyHandler = null;
+  let timers = [];
+  let onCloseCb = null;
+
+  function el(tag, cls, text) {
+    const n = doc.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function later(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); return id; }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  function fmt(n) {
+    const v = Math.round(Number(n) || 0);
+    try { return v.toLocaleString(); } catch (_) { return String(v); }
+  }
+  function sfx(kind) {
+    try {
+      const a = global.NexoraSDK && global.NexoraSDK.audio;
+      if (!a || a.isMuted || !a.ctx || typeof a.ctx.createOscillator !== 'function') return;
+      const ctx = a.ctx;
+      const t = ctx.currentTime;
+      const notes = kind === 'star' ? [880, 1320] : kind === 'best' ? [660, 880, 1175] : [520];
+      notes.forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t + i * 0.07);
+        g.gain.setValueAtTime(0.0001, t + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.07, t + i * 0.07 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.07 + 0.22);
+        o.connect(g);
+        g.connect(a.masterGain || ctx.destination);
+        o.start(t + i * 0.07);
+        o.stop(t + i * 0.07 + 0.25);
+      });
+    } catch (_) { /* sound is a bonus, never a failure */ }
+  }
+
+  function starIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = doc.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M12 2.6l2.85 5.9 6.5.9-4.72 4.55 1.13 6.45L12 17.3l-5.76 3.1 1.13-6.45L2.65 9.4l6.5-.9z');
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function mount(kind, label) {
+    close(true);
+    lastFocus = doc.activeElement;
+    root = el('div', 'nx-screen nx-screen--' + kind);
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', label);
+    const card = el('div', 'nx-card');
+    root.appendChild(el('div', 'nx-scrim'));
+    root.appendChild(card);
+    (doc.body || doc.documentElement).appendChild(root);
+    // next frame so the entrance transition runs
+    global.requestAnimationFrame(() => { if (root) root.classList.add('is-open'); });
+    return card;
+  }
+
+  function buttons(card, primary, secondary) {
+    const row = el('div', 'nx-actions');
+    const all = [];
+    if (primary && primary.label) {
+      const b = el('button', 'nx-btn nx-btn--primary', primary.label);
+      b.type = 'button';
+      b.addEventListener('click', () => { close(); primary.run && primary.run(); });
+      row.appendChild(b);
+      all.push(b);
+    }
+    (secondary || []).forEach((s) => {
+      if (!s || !s.label) return;
+      const b = el('button', 'nx-btn', s.label);
+      b.type = 'button';
+      if (s.key) b.setAttribute('aria-keyshortcuts', s.key);
+      b.addEventListener('click', () => { close(); s.run && s.run(); });
+      row.appendChild(b);
+      all.push(b);
+    });
+    card.appendChild(row);
+    return all;
+  }
+
+  function trapKeys(focusables, onEnter, onEsc) {
+    keyHandler = (e) => {
+      if (!root) return;
+      if (e.key === 'Tab' && focusables.length) {
+        const i = focusables.indexOf(doc.activeElement);
+        const next = e.shiftKey ? (i <= 0 ? focusables.length - 1 : i - 1) : (i + 1) % focusables.length;
+        focusables[next].focus();
+        e.preventDefault();
+      } else if (e.key === 'Escape' && onEsc) {
+        e.preventDefault();
+        onEsc();
+      } else if ((e.key === 'Enter' || e.key === ' ') && onEnter && !focusables.includes(doc.activeElement)) {
+        e.preventDefault();
+        onEnter();
+      }
+      e.stopPropagation();
+    };
+    global.addEventListener('keydown', keyHandler, true);
+  }
+
+  /** End of a run or a level. */
+  function end(opts) {
+    const o = opts || {};
+    const outcome = o.outcome === 'lose' ? 'lose' : o.outcome === 'win' ? 'win' : 'over';
+    const card = mount('end', o.title || 'Run over');
+    root.classList.add('nx-outcome-' + outcome);
+    onCloseCb = o.onClose || null;
+
+    if (o.kicker) card.appendChild(el('p', 'nx-kicker', o.kicker));
+    card.appendChild(el('h2', 'nx-title', o.title || (outcome === 'win' ? 'Cleared' : 'Game over')));
+    if (o.line) card.appendChild(el('p', 'nx-line', o.line));
+
+    const starCount = typeof o.stars === 'number' ? Math.max(0, Math.min(3, Math.round(o.stars))) : null;
+    if (starCount !== null) {
+      const row = el('div', 'nx-stars');
+      row.setAttribute('role', 'img');
+      row.setAttribute('aria-label', starCount + ' of 3 stars');
+      const stars = [];
+      for (let i = 0; i < 3; i++) {
+        const s = el('span', 'nx-star' + (i === 1 ? ' nx-star--mid' : ''));
+        s.appendChild(starIcon());
+        row.appendChild(s);
+        stars.push(s);
+      }
+      card.appendChild(row);
+      stars.forEach((s, i) => {
+        if (i >= starCount) return;
+        if (reduceMotion) { s.classList.add('is-on'); return; }
+        later(() => { s.classList.add('is-on'); sfx('star'); }, 380 + i * 260);
+      });
+    }
+
+    const hasScore = typeof o.score === 'number' && isFinite(o.score);
+    let newBest = false;
+    if (hasScore) {
+      const box = el('div', 'nx-score');
+      box.appendChild(el('span', 'nx-score-label', o.scoreLabel || 'Score'));
+      const val = el('strong', 'nx-score-value', reduceMotion ? fmt(o.score) : '0');
+      box.appendChild(val);
+      if (typeof o.best === 'number' && isFinite(o.best)) {
+        newBest = o.score > 0 && o.score >= o.best && o.newBest !== false;
+        if (newBest) {
+          const badge = el('span', 'nx-best-badge', 'New best');
+          box.appendChild(badge);
+        } else {
+          box.appendChild(el('span', 'nx-best', 'Best ' + fmt(o.best)));
+        }
+      }
+      card.appendChild(box);
+      if (!reduceMotion && o.score > 0) {
+        const t0 = performance.now();
+        const dur = Math.min(1100, 400 + Math.log10(o.score + 1) * 180);
+        const tick = (now) => {
+          if (!root || !val.isConnected) return;
+          const k = Math.min(1, (now - t0) / dur);
+          val.textContent = fmt(o.score * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) global.requestAnimationFrame(tick);
+          else if (newBest) { box.classList.add('is-best'); sfx('best'); }
+        };
+        later(() => global.requestAnimationFrame(tick), starCount ? 300 : 120);
+      } else if (newBest) {
+        box.classList.add('is-best');
+      }
+    }
+
+    if (Array.isArray(o.stats) && o.stats.length) {
+      const dl = el('dl', 'nx-stats');
+      o.stats.slice(0, 4).forEach(([k, v]) => {
+        const d = el('div', 'nx-stat');
+        d.appendChild(el('dt', '', k));
+        d.appendChild(el('dd', '', v));
+        dl.appendChild(d);
+      });
+      card.appendChild(dl);
+    }
+    if (o.tip) card.appendChild(el('p', 'nx-tip', o.tip));
+
+    const btns = buttons(card, o.primary, o.secondary);
+    trapKeys(btns, () => btns[0] && btns[0].click(), o.escape ? () => { close(); o.escape(); } : null);
+    later(() => { if (btns[0]) btns[0].focus({ preventScroll: true }); }, reduceMotion ? 0 : 200);
+    if (outcome === 'win' && global.NexoraSDK && typeof global.NexoraSDK.happytime === 'function') {
+      try { global.NexoraSDK.happytime(); } catch (_) { /* optional */ }
+    }
+    return root;
+  }
+
+  /** Level picker: numbered tiles, stars under each cleared one, locks past the frontier. */
+  function levels(opts) {
+    const o = opts || {};
+    const count = Math.max(1, o.count | 0);
+    const unlocked = Math.max(1, Math.min(count, o.unlocked | 0 || 1));
+    const card = mount('levels', o.title || 'Pick a level');
+    onCloseCb = o.onClose || null;
+    card.appendChild(el('h2', 'nx-title', o.title || 'Pick a level'));
+    if (o.line) card.appendChild(el('p', 'nx-line', o.line));
+    const grid = el('ol', 'nx-level-grid');
+    const tiles = [];
+    for (let i = 1; i <= count; i++) {
+      const li = el('li');
+      const open = i <= unlocked;
+      const b = el('button', 'nx-level' + (open ? '' : ' is-locked') + (i === o.current ? ' is-current' : ''));
+      b.type = 'button';
+      const s = (o.stars && o.stars[i - 1]) | 0;
+      b.setAttribute('aria-label', 'Level ' + i + (open ? (s ? ', ' + s + ' of 3 stars' : '') : ', locked'));
+      b.appendChild(el('span', 'nx-level-num', open ? i : ''));
+      if (!open) b.appendChild(el('span', 'nx-level-lock'));
+      if (open) {
+        const st = el('span', 'nx-level-stars');
+        for (let k = 0; k < 3; k++) {
+          const dot = el('span', 'nx-mini-star' + (k < s ? ' is-on' : ''));
+          dot.appendChild(starIcon());
+          st.appendChild(dot);
+        }
+        b.appendChild(st);
+        b.addEventListener('click', () => { close(); o.pick && o.pick(i); });
+      } else {
+        b.disabled = true;
+      }
+      li.appendChild(b);
+      grid.appendChild(li);
+      if (open) tiles.push(b);
+    }
+    card.appendChild(grid);
+    const total = (o.stars || []).reduce((a, b) => a + (b | 0), 0);
+    card.appendChild(el('p', 'nx-level-total', total + ' of ' + count * 3 + ' stars'));
+    const back = buttons(card, null, o.close ? [{ label: o.closeLabel || 'Back', run: o.close }] : []);
+    const focusables = tiles.concat(back);
+    // Arrow keys move through the grid
+    grid.addEventListener('keydown', (e) => {
+      const i = tiles.indexOf(doc.activeElement);
+      if (i < 0) return;
+      const cols = Math.max(1, Math.round(grid.clientWidth / Math.max(1, tiles[0].offsetWidth + 10)));
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+      if (!step) return;
+      const n = Math.max(0, Math.min(tiles.length - 1, i + step));
+      tiles[n].focus();
+      e.preventDefault();
+    });
+    trapKeys(focusables, null, o.close ? () => { close(); o.close(); } : null);
+    const start = tiles[Math.min(tiles.length - 1, Math.max(0, (o.current || unlocked) - 1))];
+    later(() => { if (start) start.focus({ preventScroll: true }); }, reduceMotion ? 0 : 160);
+    return root;
+  }
+
+  /** Start card shown over the game's own title art. */
+  function start(opts) {
+    const o = opts || {};
+    const card = mount('start', o.title || 'Start');
+    onCloseCb = o.onClose || null;
+    if (o.kicker) card.appendChild(el('p', 'nx-kicker', o.kicker));
+    if (o.title) card.appendChild(el('h2', 'nx-title', o.title));
+    if (o.line) card.appendChild(el('p', 'nx-line', o.line));
+    if (Array.isArray(o.keys) && o.keys.length) {
+      const ul = el('ul', 'nx-keys');
+      o.keys.slice(0, 4).forEach(([k, v]) => {
+        const li = el('li');
+        li.appendChild(el('kbd', '', k));
+        li.appendChild(el('span', '', v));
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    }
+    if (typeof o.best === 'number' && o.best > 0) card.appendChild(el('p', 'nx-best', 'Best ' + fmt(o.best)));
+    const btns = buttons(card, o.play, o.more);
+    trapKeys(btns, () => btns[0] && btns[0].click(), null);
+    later(() => { if (btns[0]) btns[0].focus({ preventScroll: true }); }, reduceMotion ? 0 : 160);
+    return root;
+  }
+
+  function close(silent) {
+    clearTimers();
+    if (keyHandler) { global.removeEventListener('keydown', keyHandler, true); keyHandler = null; }
+    const n = root;
+    root = null;
+    if (n) {
+      n.classList.remove('is-open');
+      n.classList.add('is-closing');
+      setTimeout(() => n.remove(), reduceMotion ? 0 : 180);
+    }
+    const cb = onCloseCb;
+    onCloseCb = null;
+    if (!silent && cb) { try { cb(); } catch (_) { /* game callback */ } }
+    if (!silent && lastFocus && typeof lastFocus.focus === 'function' && lastFocus.isConnected) {
+      try { lastFocus.focus({ preventScroll: true }); } catch (_) { /* gone */ }
+    }
+    lastFocus = null;
+  }
+
+  /** Stars from a score and two thresholds, for games that rate by score. */
+  function starsFor(value, two, three, lowerIsBetter) {
+    if (!isFinite(value)) return 0;
+    if (lowerIsBetter) return value <= three ? 3 : value <= two ? 2 : 1;
+    return value >= three ? 3 : value >= two ? 2 : 1;
+  }
+
+  global.NexoraScreens = Object.freeze({
+    end, levels, start, close, starsFor,
+    isOpen: () => !!root
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -173,6 +173,29 @@ async function reviewGame(browser, game) {
   await shot(p, `${game.id}-play`);
   result.play_kb = await screenDetail(p);
   result.fps = await measureFps(p);
+  // Shared screens: show the game's own level picker and a sample end card, themed by the game.
+  const hasScreens = await p.evaluate(() => Boolean(window.NexoraScreens)).catch(() => false);
+  if (hasScreens) {
+    const openedLevels = await p.evaluate(() => {
+      if (typeof window.openLevelSelect !== 'function') return false;
+      window.openLevelSelect();
+      return window.NexoraScreens.isOpen();
+    }).catch(() => false);
+    if (openedLevels) {
+      await p.waitForTimeout(700);
+      await shot(p, `${game.id}-levels`);
+      await p.evaluate(() => window.NexoraScreens.close(true)).catch(() => {});
+    }
+    await p.evaluate(() => window.NexoraScreens.end({
+      outcome: 'win', kicker: 'Sample end card', title: 'Level complete', line: 'Cleared with time to spare',
+      stars: 3, score: 12480, best: 9020, newBest: true,
+      stats: [['Time', '1:42'], ['Combo', 'x8']],
+      primary: { label: 'Next level', run: () => {} },
+      secondary: [{ label: 'Replay', run: () => {} }]
+    })).catch(() => {});
+    await p.waitForTimeout(2200);
+    await shot(p, `${game.id}-end`);
+  }
   await desk.close();
 
   const phone = await browser.newContext({

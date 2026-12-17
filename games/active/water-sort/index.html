@@ -13,6 +13,8 @@
     --paper-2: #f6eddc;
     --line: rgba(110, 78, 45, 0.22);
     --teal: #0f766e;
+    --nx-game-accent: #0f766e;
+    --nx-game-accent-ink: #ffffff;
     --teal-deep: #0a524c;
     --amber: #d97706;
     --safe-t: env(safe-area-inset-top, 0px);
@@ -287,6 +289,10 @@
     visibility: hidden;
     transition: opacity 0.28s var(--ease-out), visibility 0s linear 0.28s;
   }
+  #modal-complete.is-replaced,
+  #modal-complete.is-replaced.active,
+  #modal-select.is-replaced,
+  #modal-select.is-replaced.active { opacity: 0; visibility: hidden; pointer-events: none; }
   .modal-overlay.active {
     opacity: 1;
     visibility: visible;
@@ -591,6 +597,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body class="state-title">
 <div id="canvas-container">
@@ -1337,6 +1344,7 @@ function canPour(i, j) {
 }
 
 function hideAllModals() {
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   ['modal-start', 'modal-complete', 'modal-select', 'modal-pause'].forEach(id => setClass($(id), 'active', false));
 }
 function isModalOpen(id) {
@@ -2689,6 +2697,7 @@ function handleWin() {
   const prevBestMoves = Number(store.get('best_moves_' + currentLevel, 0)) || 0;
   const movesRecord = prevBestMoves > 0 && levelMoves < prevBestMoves;
   if (!prevBestMoves || levelMoves < prevBestMoves) store.set('best_moves_' + currentLevel, levelMoves);
+  if (stars > (Number(store.get('stars_' + currentLevel, 0)) || 0)) store.set('stars_' + currentLevel, stars);
   const crossedBest = score > bestAtLevelStart && !crossedBestShown && bestAtLevelStart > 0;
   if (crossedBest) crossedBestShown = true;
 
@@ -2758,9 +2767,37 @@ function showCompleteSheet() {
   }
   const next = $('btn-next');
   if (next) next.textContent = currentLevel >= 25 ? 'Play again' : 'Next level';
+  const shared = window.NexoraScreens;
+  setClass($('modal-complete'), 'is-replaced', Boolean(shared));
   setClass($('modal-complete'), 'active', true);
   levelCompleteAt = performance.now();
   countUp = { from: w.scoreBefore, to: w.total, t: 0 };
+  if (shared) {
+    const lastLevel = currentLevel >= 25;
+    const bestNote = w.bestMoves && !w.movesRecord && w.bestMoves < levelMoves ? `Your best is ${w.bestMoves}` : (w.movesRecord ? 'Fewest moves yet' : 'Fewer moves earns more stars');
+    shared.end({
+      outcome: 'win',
+      kicker: lastLevel ? 'Every flask sorted' : `Level ${currentLevel} of 25`,
+      title: lastLevel ? 'All 25 levels done' : 'Level complete',
+      line: `Solved in ${levelMoves} ${levelMoves === 1 ? 'move' : 'moves'}`,
+      stars: w.stars,
+      score: w.total,
+      best: highScore,
+      newBest: w.newBest,
+      stats: [['Moves', String(levelMoves)], ['Level', `${currentLevel}/25`]],
+      tip: bestNote,
+      primary: { label: lastLevel ? 'Play again' : 'Next level', run: () => $('btn-next').click() },
+      secondary: [
+        { label: 'Replay level', run: () => $('btn-replay').click() },
+        { label: 'All levels', run: () => { setClass($('modal-complete'), 'active', false); openLevelSelect(); } }
+      ]
+    });
+    if (w.newBest) {
+      const confetti = ['#f5a524', '#ffd57a', '#ffffff', '#12a594'];
+      for (let k = 0; k < 60; k++) spawnParticles(width / 2 + (cosmeticRand() - 0.5) * 200, height * 0.3, confetti[k % 4], 1, 420, 2);
+    }
+    return;
+  }
   for (let i = 0; i < w.stars; i++) playSound('star', i, 0.2 + i * 0.18);
   if (w.newBest) {
     playSound('newbest', 0, 0.75);
@@ -2967,6 +3004,25 @@ function closePause() {
 }
 
 function openLevelSelect() {
+  const shared = window.NexoraScreens;
+  if (shared && typeof shared.levels === 'function') {
+    const stars = [];
+    for (let i = 1; i <= 25; i++) stars.push(Number(store.get('stars_' + i, 0)) || (i < maxUnlockedLevel ? 1 : 0));
+    shared.levels({
+      title: 'Pick a level',
+      line: 'Each new lab adds colors and tighter tubes.',
+      count: 25,
+      unlocked: maxUnlockedLevel,
+      stars,
+      current: gameState !== 'START' ? currentLevel : maxUnlockedLevel,
+      pick: (i) => { initAudio(); playSound('ui'); setClass($('modal-select'), 'active', false); resetChallengeSeedIfPresent(); startLevel(i); },
+      close: () => { playSound('ui'); closeLevelSelect(); },
+      closeLabel: 'Close'
+    });
+    setClass($('modal-select'), 'is-replaced', true);
+    setClass($('modal-select'), 'active', true);
+    return;
+  }
   const gridEl = $('level-grid-container');
   if (!gridEl) return;
   gridEl.innerHTML = '';
