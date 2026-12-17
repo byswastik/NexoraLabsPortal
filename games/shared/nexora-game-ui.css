@@ -96,6 +96,18 @@ button {
 }
 .nx-screen.is-open .nx-card { transform: none; }
 .nx-screen--levels .nx-card { width: min(560px, 100%); }
+/* Long level lists scroll inside the grid, so the title and the close
+   button stay on screen at any height. */
+.nx-screen--levels .nx-card { display: flex; flex-direction: column; overflow: hidden; }
+.nx-screen--levels .nx-card > * { flex: none; }
+.nx-screen--levels .nx-card > .nx-level-grid {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 10px -8px 0;
+  padding: 8px;
+  scrollbar-width: thin;
+}
 .nx-kicker {
   margin: 0 0 6px;
   font: 800 12px/1 var(--nx-font-display);
@@ -184,7 +196,7 @@ button {
   transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 .nx-score.is-best .nx-best-badge { opacity: 1; transform: none; }
-.nx-score.is-best .nx-score-value { color: var(--nx-gold); }
+.nx-score.is-best .nx-score-value { color: var(--nx-game-best, var(--nx-gold)); }
 
 .nx-stats {
   display: flex;
