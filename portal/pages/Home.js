@@ -114,7 +114,7 @@ function renderStage() {
           return `
           <a class="home-stage-slide${i === 0 ? ' is-active' : ''}" href="/game/${escapeAttribute(g.id)}" data-link data-index="${i}"
              role="group" aria-roledescription="slide" aria-label="${i + 1} of ${picks.length}: ${escapeAttribute(g.title)}"${i === 0 ? '' : ' aria-hidden="true" tabindex="-1"'}>
-            <img class="home-stage-img" ${i === 0 ? 'src' : 'data-src'}="/hero/${escapeAttribute(g.id)}.webp" data-fallback="${escapeAttribute(lgThumb(g))}" alt="" width="1600" height="900" decoding="async"${i === 0 ? ' fetchpriority="high"' : ''}>
+            <img class="home-stage-img" ${i === 0 ? '' : `src="/glow/${escapeAttribute(g.id)}.webp" `}${i === 0 ? 'src' : 'data-src'}="/hero/${escapeAttribute(g.id)}.webp" data-fallback="${escapeAttribute(lgThumb(g))}" alt="" width="1600" height="900" decoding="async"${i === 0 ? ' fetchpriority="high"' : ''}>
             <span class="home-stage-scrim" aria-hidden="true"></span>
             <span class="home-stage-copy">
               <span class="home-stage-kicker">${escapeHtml(kicker)}</span>
