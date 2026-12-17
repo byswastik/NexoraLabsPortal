@@ -479,21 +479,25 @@
   let W = window.innerWidth, H = window.innerHeight;
   let screenDirty = true;
 
+  let VIEW_ZOOM = 1;
   function resizeCanvas() {
     const wrap = document.getElementById('game-wrapper');
     const rect = wrap ? wrap.getBoundingClientRect() : canvas.getBoundingClientRect();
     const cssW = Math.max(1, Math.round(rect.width || window.innerWidth));
     const cssH = Math.max(1, Math.round(rect.height || window.innerHeight));
+    // On big screens the camera moves in closer, so the sub and the sea life stay a
+    // readable size instead of shrinking into a huge empty ocean. Phones keep 1:1.
+    VIEW_ZOOM = Math.max(1, Math.min(1.6, Math.min(cssW, cssH) / 560));
     if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
       const m = NexoraSDK.setupCanvas(canvas, { context: ctx, width: cssW, height: cssH, preserveCssSize: true, maxDpr: 2 });
-      W = m.cssWidth || m.width || cssW;
-      H = m.cssHeight || m.height || cssH;
+      W = (m.cssWidth || m.width || cssW) / VIEW_ZOOM;
+      H = (m.cssHeight || m.height || cssH) / VIEW_ZOOM;
     } else {
       const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
-      W = cssW;
-      H = cssH;
-      const targetW = Math.max(1, Math.round(W * dpr));
-      const targetH = Math.max(1, Math.round(H * dpr));
+      W = cssW / VIEW_ZOOM;
+      H = cssH / VIEW_ZOOM;
+      const targetW = Math.max(1, Math.round(cssW * dpr));
+      const targetH = Math.max(1, Math.round(cssH * dpr));
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
@@ -4333,7 +4337,8 @@
 
     // Touch stick
     if (joystick.active && gameState === 'PLAY') {
-      screenBase();
+      // The stick follows the finger in page pixels, so draw it without the camera zoom.
+      ctx.setTransform(BSX / VIEW_ZOOM, 0, 0, BSY / VIEW_ZOOM, 0, 0);
       const kx = joystick.originX + joystick.dx * joystick.maxRadius;
       const ky = joystick.originY + joystick.dy * joystick.maxRadius;
       ctx.fillStyle = 'rgba(4, 19, 28, 0.35)';

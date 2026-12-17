@@ -3350,6 +3350,60 @@ function hillY(hl, x) {
   return hl.baseY - hl.amp * (0.6 * Math.sin(x * hl.k1 + hl.p1) + 0.4 * Math.sin(x * hl.k2 + hl.p2));
 }
 // Painted countryside on the hills: a cottage, a windmill and meadow flowers, all behind the play
+function paintCloud(pctx, cx, cy, r, rnd) {
+  const puffs = [];
+  const n = 5 + Math.floor(rnd() * 3);
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    const px = cx + (t - 0.5) * r * 3.2 + (rnd() - 0.5) * r * 0.3;
+    const lift = Math.sin(t * Math.PI);
+    const pr = r * (0.48 + lift * 0.52) * (0.85 + rnd() * 0.3);
+    puffs.push([px, cy - lift * r * 0.55, pr]);
+  }
+  const base = cy + r * 0.32;
+  const trace = () => {
+    pctx.beginPath();
+    for (const [px, py, pr] of puffs) { pctx.moveTo(px + pr, py); pctx.arc(px, py, pr, 0, TAU); }
+    pctx.rect(cx - r * 1.75, base - r * 0.5, r * 3.5, r * 0.5);
+  };
+  pctx.save();
+  // Shadow cast on the paper
+  pctx.translate(r * 0.12, r * 0.18);
+  pctx.fillStyle = 'rgba(70, 96, 150, 0.10)';
+  trace(); pctx.fill();
+  pctx.restore();
+  pctx.save();
+  trace();
+  pctx.clip();
+  const body = pctx.createLinearGradient(0, cy - r * 1.2, 0, base);
+  body.addColorStop(0, 'rgba(255, 255, 255, 0.97)');
+  body.addColorStop(0.55, 'rgba(246, 244, 252, 0.95)');
+  body.addColorStop(1, 'rgba(196, 190, 226, 0.92)');
+  pctx.fillStyle = body;
+  pctx.fillRect(cx - r * 2.5, cy - r * 2, r * 5, r * 3);
+  // Sunlit rims on the upper right of each puff
+  for (const [px, py, pr] of puffs) {
+    const g = pctx.createRadialGradient(px + pr * 0.35, py - pr * 0.4, pr * 0.1, px, py, pr);
+    g.addColorStop(0, 'rgba(255, 250, 236, 0.9)');
+    g.addColorStop(1, 'rgba(255, 250, 236, 0)');
+    pctx.fillStyle = g;
+    pctx.beginPath(); pctx.arc(px, py, pr, 0, TAU); pctx.fill();
+  }
+  pctx.restore();
+  // Pencil line along the top only, broken like a quick sketch
+  pctx.save();
+  pctx.strokeStyle = 'rgba(70, 82, 118, 0.38)';
+  pctx.lineWidth = 1.2;
+  pctx.lineCap = 'round';
+  for (const [px, py, pr] of puffs) {
+    pctx.beginPath();
+    pctx.arc(px, py, pr, Math.PI * 1.08, Math.PI * (1.62 + rnd() * 0.3));
+    pctx.stroke();
+  }
+  pctx.strokeStyle = 'rgba(120, 112, 170, 0.28)';
+  pctx.beginPath(); pctx.moveTo(cx - r * 1.55, base); pctx.lineTo(cx + r * 1.6, base); pctx.stroke();
+  pctx.restore();
+}
 function drawCountryside(pctx, sx, sy, sw, sh, hills) {
   const ds = Math.max(0.6, Math.min(1.15, sw / 900));
   const rnd = seededRand(777 + Math.round(sw) * 3);
@@ -3510,22 +3564,17 @@ function buildPaperCache(w, h) {
 
   // Watercolour sky wash, then three painted hill layers (hazy far, sage middle, meadow near)
   const sky = pctx.createLinearGradient(0, sy, 0, sy + sh * 0.58);
-  sky.addColorStop(0, 'rgba(84, 156, 232, 0.62)');
-  sky.addColorStop(0.55, 'rgba(128, 186, 240, 0.34)');
-  sky.addColorStop(1, 'rgba(146, 194, 236, 0)');
+  sky.addColorStop(0, 'rgba(66, 140, 228, 0.78)');
+  sky.addColorStop(0.5, 'rgba(120, 182, 242, 0.48)');
+  sky.addColorStop(0.85, 'rgba(255, 214, 176, 0.32)');
+  sky.addColorStop(1, 'rgba(255, 214, 176, 0)');
   pctx.fillStyle = sky;
   pctx.fillRect(sx, sy, sw, sh * 0.6);
-  // Watercolour blooms: pigment pooled in soft patches, darker at the dried rim
+  // Painted cumulus clouds: soft white tops, lilac shaded bellies, a pencil edge on the sunny side
   const brnd = seededRand(9001 + Math.round(sw));
-  for (let i = 0; i < 9; i++) {
-    const bx = sx + sw * (0.04 + brnd() * 0.92), by = sy + sh * (0.04 + brnd() * 0.34);
-    const br = sw * (0.05 + brnd() * 0.07);
-    const bg = pctx.createRadialGradient(bx, by, br * 0.2, bx, by, br);
-    bg.addColorStop(0, 'rgba(70, 140, 226, 0.10)');
-    bg.addColorStop(0.82, 'rgba(70, 140, 226, 0.16)');
-    bg.addColorStop(1, 'rgba(70, 140, 226, 0)');
-    pctx.fillStyle = bg;
-    pctx.beginPath(); pctx.ellipse(bx, by, br * 1.5, br * 0.8, 0, 0, TAU); pctx.fill();
+  const cloudSpots = [[0.1, 0.12, 1.0], [0.42, 0.07, 0.8], [0.6, 0.2, 1.15], [0.95, 0.1, 0.75], [0.3, 0.36, 0.6]];
+  for (const [fx, fy, fsz] of cloudSpots) {
+    paintCloud(pctx, sx + sw * fx, sy + sh * fy, Math.min(sw, 1100) * 0.085 * fsz, brnd);
   }
   const dusk = pctx.createLinearGradient(0, sy + sh * 0.42, 0, sy + sh * 0.64);
   dusk.addColorStop(0, 'rgba(255, 196, 140, 0)');
@@ -3637,19 +3686,7 @@ function buildPaperCache(w, h) {
     pctx.lineTo(sunX + Math.cos(a) * sunR * 1.8, sunY + Math.sin(a) * sunR * 1.8);
   }
   pctx.stroke();
-  const cX = sx + sw * 0.27, cY = sy + sh * 0.24;
-  pctx.fillStyle = 'rgba(112, 150, 206, 0.28)';
-  pctx.beginPath(); pctx.ellipse(cX, cY + 3 * ds, 42 * ds, 7 * ds, 0, 0, TAU); pctx.fill();
   pctx.strokeStyle = 'rgba(64, 74, 104, 0.42)';
-  pctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  pctx.beginPath();
-  pctx.moveTo(cX - 40 * ds, cY);
-  pctx.arc(cX - 24 * ds, cY, 16 * ds, Math.PI, Math.PI * 1.8);
-  pctx.arc(cX, cY - 8 * ds, 22 * ds, Math.PI * 1.15, Math.PI * 1.9);
-  pctx.arc(cX + 26 * ds, cY, 15 * ds, Math.PI * 1.25, 0);
-  pctx.closePath();
-  pctx.fill();
-  pctx.stroke();
   pctx.beginPath();
   for (let k = 0; k < 3; k++) {
     const bx = sx + sw * (0.44 + k * 0.035), by = sy + sh * (0.19 + (k % 2) * 0.03), bs = (5 + k) * ds;
