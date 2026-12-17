@@ -21,6 +21,10 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PREVIEWS_DIR = path.join(ROOT_DIR, 'public', 'previews');
 const THUMBS_DIR = path.join(ROOT_DIR, 'public', 'thumbs');
+const HERO_DIR = path.join(ROOT_DIR, 'public', 'hero');
+// Wide home-page banner pictures: the whole 16:9 frame of a running game, no crop.
+const HERO_SIZE = { width: 1600, height: 900 };
+const HERO_MAX_BYTES = 170 * 1024;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -155,9 +159,9 @@ async function readCardFocus(page) {
   }).catch(() => null);
 }
 
-async function encodeCroppedWebp(helperPage, pngBuffer, width, height, maxBytes) {
+async function encodeCroppedWebp(helperPage, pngBuffer, width, height, maxBytes, cropOverride = null) {
   const b64 = pngBuffer.toString('base64');
-  const crop = cardCropFor(pngBuffer.cardFocus);
+  const crop = cropOverride || cardCropFor(pngBuffer.cardFocus);
   const qualities = [0.85, 0.78, 0.70, 0.62, 0.54, 0.45];
 
   for (const quality of qualities) {
@@ -364,6 +368,81 @@ async function simulateActiveGameplayAndCaptureMidFrame(page, durationScale = 1.
   return midActionPng;
 }
 
+// Runs in the page before first paint: hides menus, HUDs and touch pads for clean pictures.
+const hidePreviewUi = () => {
+  try {
+    // Card pictures show the 3D version of Touge even though this browser renders on the CPU.
+    window.__NEXORA_FORCE_WEBGL = true;
+    document.documentElement.setAttribute('data-preview-mode', 'true');
+    const injectPreviewCss = () => {
+      if (document.getElementById('nexora-preview-hide-ui')) return;
+      const style = document.createElement('style');
+      style.id = 'nexora-preview-hide-ui';
+      style.textContent = `
+        [data-preview-mode="true"] #hud,
+        [data-preview-mode="true"] #hud-layer,
+        [data-preview-mode="true"] #hud-stack,
+        [data-preview-mode="true"] #hud-dock,
+        [data-preview-mode="true"] #ui-hud,
+        [data-preview-mode="true"] .hud,
+        [data-preview-mode="true"] .hud-bar,
+        [data-preview-mode="true"] .hud-header,
+        [data-preview-mode="true"] .hud-dock,
+        [data-preview-mode="true"] .hud-panel,
+        [data-preview-mode="true"] .hud-top,
+        [data-preview-mode="true"] .hud-scoreboard,
+        [data-preview-mode="true"] .hud-pill,
+        [data-preview-mode="true"] .hud-buttons,
+        [data-preview-mode="true"] .hud-actions,
+        [data-preview-mode="true"] .hud-btn-group,
+        [data-preview-mode="true"] .hud-controls,
+        [data-preview-mode="true"] .hud-stats,
+        [data-preview-mode="true"] .hud-stats-group,
+        [data-preview-mode="true"] .stats-bar,
+        [data-preview-mode="true"] .top-bar,
+        [data-preview-mode="true"] .controls-bar,
+        [data-preview-mode="true"] #controls,
+        [data-preview-mode="true"] #control-panel,
+        [data-preview-mode="true"] #controls-dock,
+        [data-preview-mode="true"] .ability-bar,
+        [data-preview-mode="true"] #abilityBar,
+        [data-preview-mode="true"] .action-bar,
+        [data-preview-mode="true"] #action-bar,
+        [data-preview-mode="true"] #playbookOverlay,
+        [data-preview-mode="true"] #playSelect,
+        [data-preview-mode="true"] #fgOverlay,
+        [data-preview-mode="true"] #boss-bar,
+        [data-preview-mode="true"] #bossHud,
+        [data-preview-mode="true"] #nitro-container,
+        [data-preview-mode="true"] #gauntlet-pill,
+        [data-preview-mode="true"] #shared-challenge-banner,
+        [data-preview-mode="true"] #shared-puzzle-banner,
+        [data-preview-mode="true"] #mobile-controls,
+        [data-preview-mode="true"] #touch-thumbstick-zone,
+        [data-preview-mode="true"] #touchControls,
+        [data-preview-mode="true"] .touch-controls,
+        [data-preview-mode="true"] .mobile-controls,
+        [data-preview-mode="true"] .dpad,
+        [data-preview-mode="true"] .modal-overlay,
+        [data-preview-mode="true"] .overlay-modal,
+        [data-preview-mode="true"] .screen-overlay,
+        [data-preview-mode="true"] #start-modal,
+        [data-preview-mode="true"] #startModal,
+        [data-preview-mode="true"] #modal-start,
+        [data-preview-mode="true"] #overlay,
+        [data-preview-mode="true"] .overlay {
+          opacity: 0 !important;
+          visibility: hidden !important;
+          pointer-events: none !important;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    };
+    injectPreviewCss();
+    document.addEventListener('DOMContentLoaded', injectPreviewCss, { once: true });
+  } catch (_) {}
+};
+
 async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1.0) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), `nexora-preview-${game.id}-`));
   const webmDest = path.join(PREVIEWS_DIR, `${game.id}.webm`);
@@ -383,79 +462,7 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
       recordVideo: { dir: tempDir, size: { width: 360, height: 270 } }
     });
     // Hide all menus/HUDs via ?preview=1 + [data-preview-mode="true"] BEFORE first paint so video has 0 Start Menu / button-bar frames
-    await context.addInitScript(() => {
-      try {
-        // Card pictures show the 3D version of Touge even though this browser renders on the CPU.
-        window.__NEXORA_FORCE_WEBGL = true;
-        document.documentElement.setAttribute('data-preview-mode', 'true');
-        const injectPreviewCss = () => {
-          if (document.getElementById('nexora-preview-hide-ui')) return;
-          const style = document.createElement('style');
-          style.id = 'nexora-preview-hide-ui';
-          style.textContent = `
-            [data-preview-mode="true"] #hud,
-            [data-preview-mode="true"] #hud-layer,
-            [data-preview-mode="true"] #hud-stack,
-            [data-preview-mode="true"] #hud-dock,
-            [data-preview-mode="true"] #ui-hud,
-            [data-preview-mode="true"] .hud,
-            [data-preview-mode="true"] .hud-bar,
-            [data-preview-mode="true"] .hud-header,
-            [data-preview-mode="true"] .hud-dock,
-            [data-preview-mode="true"] .hud-panel,
-            [data-preview-mode="true"] .hud-top,
-            [data-preview-mode="true"] .hud-scoreboard,
-            [data-preview-mode="true"] .hud-pill,
-            [data-preview-mode="true"] .hud-buttons,
-            [data-preview-mode="true"] .hud-actions,
-            [data-preview-mode="true"] .hud-btn-group,
-            [data-preview-mode="true"] .hud-controls,
-            [data-preview-mode="true"] .hud-stats,
-            [data-preview-mode="true"] .hud-stats-group,
-            [data-preview-mode="true"] .stats-bar,
-            [data-preview-mode="true"] .top-bar,
-            [data-preview-mode="true"] .controls-bar,
-            [data-preview-mode="true"] #controls,
-            [data-preview-mode="true"] #control-panel,
-            [data-preview-mode="true"] #controls-dock,
-            [data-preview-mode="true"] .ability-bar,
-            [data-preview-mode="true"] #abilityBar,
-            [data-preview-mode="true"] .action-bar,
-            [data-preview-mode="true"] #action-bar,
-            [data-preview-mode="true"] #playbookOverlay,
-            [data-preview-mode="true"] #playSelect,
-            [data-preview-mode="true"] #fgOverlay,
-            [data-preview-mode="true"] #boss-bar,
-            [data-preview-mode="true"] #bossHud,
-            [data-preview-mode="true"] #nitro-container,
-            [data-preview-mode="true"] #gauntlet-pill,
-            [data-preview-mode="true"] #shared-challenge-banner,
-            [data-preview-mode="true"] #shared-puzzle-banner,
-            [data-preview-mode="true"] #mobile-controls,
-            [data-preview-mode="true"] #touch-thumbstick-zone,
-            [data-preview-mode="true"] #touchControls,
-            [data-preview-mode="true"] .touch-controls,
-            [data-preview-mode="true"] .mobile-controls,
-            [data-preview-mode="true"] .dpad,
-            [data-preview-mode="true"] .modal-overlay,
-            [data-preview-mode="true"] .overlay-modal,
-            [data-preview-mode="true"] .screen-overlay,
-            [data-preview-mode="true"] #start-modal,
-            [data-preview-mode="true"] #startModal,
-            [data-preview-mode="true"] #modal-start,
-            [data-preview-mode="true"] #overlay,
-            [data-preview-mode="true"] .overlay {
-              opacity: 0 !important;
-              visibility: hidden !important;
-              pointer-events: none !important;
-            }
-          `;
-          (document.head || document.documentElement).appendChild(style);
-        };
-        injectPreviewCss();
-        document.addEventListener('DOMContentLoaded', injectPreviewCss, { once: true });
-      } catch (_) {}
-    });
+    await context.addInitScript(hidePreviewUi);
     page = await context.newPage();
 
     const gameUrl = `${baseUrl}/games/active/${game.id}/index.html?preview=1`;
@@ -505,6 +512,30 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
     if (page) await page.close().catch(() => {});
     if (context) await context.close().catch(() => {});
     fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+// Home-page banner picture: the game running in a wide 16:9 window, whole frame, no zoom.
+async function captureHero(browser, helperPage, baseUrl, game) {
+  const dest = path.join(HERO_DIR, `${game.id}.webp`);
+  let context = null;
+  try {
+    context = await browser.newContext({
+      viewport: { width: 1280, height: 720 },
+      deviceScaleFactor: HERO_SIZE.width / 1280
+    });
+    await context.addInitScript(hidePreviewUi);
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}/games/active/${game.id}/index.html?preview=1`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForTimeout(250);
+    await triggerActiveGameplay(page);
+    await page.waitForTimeout(250);
+    const png = await simulateActiveGameplayAndCaptureMidFrame(page, 1.0);
+    const webp = await encodeCroppedWebp(helperPage, png, HERO_SIZE.width, HERO_SIZE.height, HERO_MAX_BYTES, { frame: 1, nx: 0.5, ny: 0.5 });
+    fs.writeFileSync(dest, webp);
+    return { id: game.id, bytes: webp.length };
+  } finally {
+    if (context) await context.close().catch(() => {});
   }
 }
 
@@ -569,6 +600,22 @@ async function main() {
   const targetGames = onlySet ? GAMES_DATABASE.filter((g) => onlySet.has(g.id)) : GAMES_DATABASE;
 
   console.log(`Serving ${ROOT_DIR} at ${baseUrl}`);
+
+  if (process.argv.includes('--hero')) {
+    fs.mkdirSync(HERO_DIR, { recursive: true });
+    try {
+      for (const game of targetGames) {
+        const stats = await captureHero(browser, helperPage, baseUrl, game);
+        console.log(`hero ${stats.id.padEnd(20)} ${(stats.bytes / 1024).toFixed(1)}KB`);
+      }
+    } finally {
+      await helperContext.close().catch(() => {});
+      await browser.close().catch(() => {});
+      await new Promise((resolve) => server.close(resolve));
+    }
+    return;
+  }
+
   console.log(`Capturing ${targetGames.length} games -> WebM previews & zoomed WebP thumbnails...`);
 
   try {
