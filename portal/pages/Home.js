@@ -68,9 +68,9 @@ function renderSponsoredGridTile(tile) {
 const STAGE = [
   { id: 'neon-drift-3d', line: 'Drift a classic coupe down misty mountain hairpins. Start the slide early and save nitro for the straights.' },
   { id: 'neon-knight', line: 'Hold the castle wall against waves of skeletons and bats, one night at a time.' },
-  { id: 'quantum-pinball', line: 'A brass and enamel pinball table. Light every lane and keep the ball alive.' },
-  { id: 'cyber-rogue', line: 'A turn-based dungeon on a hex board. Every step counts, because the monsters move when you do.' },
-  { id: 'synthwave-tennis', line: 'Clay-court tennis against the computer, or against a friend on the same keyboard.' }
+  { id: 'synthwave-tennis', line: 'Night tennis under the stadium lights, against the computer or a friend on the same keyboard.' },
+  { id: 'grid-overload', line: 'Steer a little submarine through a reef full of jellyfish. Your weapons fire on their own, so grab pearls and grow stronger.' },
+  { id: 'glitch-dungeon', line: 'Fifteen torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.' }
 ];
 
 // "Find your kind of game" tiles, each with a few of its games fanned out.
@@ -105,7 +105,7 @@ function renderStage() {
   return `
     <section class="home-stage" id="home-stage" aria-roledescription="carousel" aria-label="Featured games">
       <div class="home-stage-glow" aria-hidden="true">
-        ${picks.map((f, i) => `<img class="home-stage-glow-img${i === 0 ? ' is-active' : ''}" src="${escapeAttribute(f.game.thumbnail)}" alt="" width="400" height="300" decoding="async"${i === 0 ? '' : ' loading="lazy"'}>`).join('')}
+        ${picks.map((f, i) => `<img class="home-stage-glow-img${i === 0 ? ' is-active' : ''}" src="/glow/${escapeAttribute(f.game.id)}.webp" alt="" width="96" height="54" decoding="async">`).join('')}
       </div>
       <div class="home-stage-frame">
         ${picks.map((f, i) => {

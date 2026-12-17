@@ -4,7 +4,8 @@
     max-width: 1480px;
   }
 
-  /* A soft, blurred copy of the game's art glows behind the top of the page. */
+  /* A soft copy of the game's art glows behind the top of the page, from a tiny
+     pre-blurred picture (public/glow) stretched wide, so no CSS blur has to run. */
   .player-ambient {
     position: absolute;
     top: -70px;
@@ -20,7 +21,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(80px) saturate(1.5);
     transform: scale(1.2);
     opacity: 0.42;
   }

@@ -599,7 +599,7 @@ export class GamePlayerView {
         <div id="cinema-backdrop" class="cinema-backdrop"></div>
 
         <!-- Soft blurred copy of the game's art that lights the top of the page -->
-        ${this.game.thumbnail ? `<div class="player-ambient" aria-hidden="true"><img class="player-ambient-img" src="${escapeAttribute(this.game.thumbnail)}" alt="" width="400" height="300" decoding="async"></div>` : ''}
+        <div class="player-ambient" aria-hidden="true"><img class="player-ambient-img" src="/glow/${escapeAttribute(this.game.id)}.webp" alt="" width="96" height="54" decoding="async"></div>
 
         <!-- Back Navigation Row -->
         <div class="back-btn-container">

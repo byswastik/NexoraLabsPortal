@@ -846,7 +846,8 @@
     margin-bottom: 30px;
   }
 
-  /* A soft blurred copy of the showing game's art lights the top of the page. */
+  /* A soft copy of the showing game's art lights the top of the page. The picture is a
+     tiny pre-blurred one (public/glow), stretched, so no CSS blur has to run. */
   .home-stage-glow {
     position: absolute;
     top: -150px;
@@ -864,7 +865,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(72px) saturate(1.5);
     transform: scale(1.15);
     opacity: 0;
     transition: opacity 1100ms ease;
@@ -959,9 +959,8 @@
   .home-stage-kicker {
     padding: 5px 12px;
     border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    backdrop-filter: blur(10px);
+    background: rgba(10, 8, 20, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -1026,8 +1025,7 @@
     height: 40px;
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 50%;
-    background: rgba(8, 6, 16, 0.5);
-    backdrop-filter: blur(10px);
+    background: rgba(8, 6, 16, 0.6);
     color: #ffffff;
     cursor: pointer;
     transition: background-color 160ms ease;
@@ -1070,8 +1068,7 @@
     padding: 10px 12px 13px 10px;
     border: var(--border-glass);
     border-radius: var(--radius-md);
-    background: var(--bg-surface-glass);
-    backdrop-filter: blur(16px) saturate(1.4);
+    background: var(--bg-surface);
     box-shadow: var(--shadow-md);
     color: var(--text-high);
     font: inherit;
@@ -1083,7 +1080,7 @@
 
   .home-stage-pick:hover {
     transform: translateY(-3px);
-    background: var(--bg-surface);
+    background: var(--bg-surface-alt);
   }
 
   .home-stage-pick.is-active {
