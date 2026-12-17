@@ -64,12 +64,22 @@ function renderSponsoredGridTile(tile) {
   `;
 }
 
-// The first screen: one big featured game and three more beside it, so the page opens on games.
-const FEATURED = [
+// The first screen: a wide banner that turns through five games, with a strip to pick one.
+const STAGE = [
   { id: 'neon-drift-3d', line: 'Drift a classic coupe down misty mountain hairpins. Start the slide early and save nitro for the straights.' },
-  { id: 'neon-knight', line: 'Hold the castle wall against waves of skeletons and bats.' },
-  { id: 'draw-to-smash', line: 'Draw one line and let it fall on the egg.' },
-  { id: 'pixel-gridiron', line: 'Call the play, then run it in a fast pixel football match.' }
+  { id: 'neon-knight', line: 'Hold the castle wall against waves of skeletons and bats, one night at a time.' },
+  { id: 'quantum-pinball', line: 'A brass and enamel pinball table. Light every lane and keep the ball alive.' },
+  { id: 'cyber-rogue', line: 'A turn-based dungeon on a hex board. Every step counts, because the monsters move when you do.' },
+  { id: 'synthwave-tennis', line: 'Clay-court tennis against the computer, or against a friend on the same keyboard.' }
+];
+
+// "Find your kind of game" tiles, each with a few of its games fanned out.
+const KINDS = [
+  { id: 'racing', label: 'Racing', blurb: 'Drift, boost, chase the clock' },
+  { id: 'action', label: 'Action', blurb: 'Fight, dodge, survive' },
+  { id: 'puzzle', label: 'Puzzle', blurb: 'Think it through' },
+  { id: 'arcade', label: 'Arcade', blurb: 'Quick runs, high scores' },
+  { id: '2-player', label: '2 players', blurb: 'Play a friend on one screen' }
 ];
 
 function categoryLabel(game) {
@@ -77,45 +87,180 @@ function categoryLabel(game) {
   return i18n.t(`common.categories.${key}`) || game.category;
 }
 
-function renderFeatureSection() {
-  const picks = FEATURED.map(f => ({ ...f, game: GAMES_DATABASE.find(g => g.id === f.id) })).filter(f => f.game);
+function isTwoPlayer(g) {
+  return String(g.category || '').toLowerCase() === '2-player'
+    || (Array.isArray(g.tags) && g.tags.some(t => String(t).toLowerCase() === '2-player'))
+    || Number(g.players) >= 2;
+}
+
+function lgThumb(g) {
+  return String(g.thumbnail || '').replace(/\.webp$/, '-lg.webp');
+}
+
+const PLAY_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+
+function renderStage() {
+  const picks = STAGE.map(f => ({ ...f, game: GAMES_DATABASE.find(g => g.id === f.id) })).filter(f => f.game);
   if (!picks.length) return '';
-  const [main, ...side] = picks;
-  const g = main.game;
-  const bigThumb = String(g.thumbnail || '').replace(/\.webp$/, '-lg.webp');
   return `
-    <section class="home-feature" aria-labelledby="home-feature-title">
-      <a class="home-feature-main" href="/game/${escapeAttribute(g.id)}" data-link aria-label="Play ${escapeAttribute(g.title)}">
-        <img class="home-feature-img" src="${escapeAttribute(bigThumb)}" alt="" width="800" height="600" fetchpriority="high" decoding="async">
-        <span class="home-feature-scrim" aria-hidden="true"></span>
-        <span class="home-feature-copy">
-          <span class="home-feature-kicker">Featured · ${escapeHtml(categoryLabel(g))}</span>
-          <span class="home-feature-title" id="home-feature-title">${escapeHtml(g.title)}</span>
-          <span class="home-feature-line">${escapeHtml(main.line)}</span>
-          <span class="home-play-btn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-            Play now
-          </span>
-        </span>
-      </a>
-      <ul class="home-feature-side" aria-label="More featured games">
-        ${side.map(f => `
+    <section class="home-stage" id="home-stage" aria-roledescription="carousel" aria-label="Featured games">
+      <div class="home-stage-glow" aria-hidden="true">
+        ${picks.map((f, i) => `<img class="home-stage-glow-img${i === 0 ? ' is-active' : ''}" src="${escapeAttribute(f.game.thumbnail)}" alt="" width="400" height="300" decoding="async"${i === 0 ? '' : ' loading="lazy"'}>`).join('')}
+      </div>
+      <div class="home-stage-frame">
+        ${picks.map((f, i) => {
+          const g = f.game;
+          const kicker = [i === 0 ? 'Featured' : 'Top pick', categoryLabel(g), isTwoPlayer(g) ? '2 players' : ''].filter(Boolean).join(' · ');
+          return `
+          <a class="home-stage-slide${i === 0 ? ' is-active' : ''}" href="/game/${escapeAttribute(g.id)}" data-link data-index="${i}"
+             role="group" aria-roledescription="slide" aria-label="${i + 1} of ${picks.length}: ${escapeAttribute(g.title)}"${i === 0 ? '' : ' aria-hidden="true" tabindex="-1"'}>
+            <img class="home-stage-img" src="/hero/${escapeAttribute(g.id)}.webp" data-fallback="${escapeAttribute(lgThumb(g))}" alt="" width="1600" height="900" decoding="async"${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}>
+            <span class="home-stage-scrim" aria-hidden="true"></span>
+            <span class="home-stage-copy">
+              <span class="home-stage-kicker">${escapeHtml(kicker)}</span>
+              <span class="home-stage-title">${escapeHtml(g.title)}</span>
+              <span class="home-stage-line">${escapeHtml(f.line)}</span>
+              <span class="home-play-btn">${PLAY_ICON} Play now</span>
+            </span>
+          </a>`;
+        }).join('')}
+        <button type="button" class="home-stage-pause" id="home-stage-pause" aria-pressed="false" aria-label="Pause the banner">
+          <svg class="home-stage-pause-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          <svg class="home-stage-resume-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+      </div>
+      <div class="home-stage-rail" role="group" aria-label="Pick a featured game">
+        ${picks.map((f, i) => `
+          <button type="button" class="home-stage-pick${i === 0 ? ' is-active' : ''}" data-index="${i}" aria-label="Show ${escapeAttribute(f.game.title)}"${i === 0 ? ' aria-current="true"' : ''}>
+            <img class="home-stage-pick-img" src="${escapeAttribute(f.game.thumbnail)}" alt="" width="400" height="300" decoding="async" loading="eager">
+            <span class="home-stage-pick-copy">
+              <span class="home-stage-pick-title">${escapeHtml(f.game.title)}</span>
+              <span class="home-stage-pick-cat">${escapeHtml(categoryLabel(f.game))}</span>
+            </span>
+            <span class="home-stage-progress" aria-hidden="true"><span class="home-stage-progress-fill"></span></span>
+          </button>`).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderKinds() {
+  const tiles = KINDS.map(k => {
+    const games = GAMES_DATABASE.filter(g => k.id === '2-player' ? isTwoPlayer(g) : String(g.category || '').toLowerCase() === k.id);
+    return { ...k, games };
+  }).filter(k => k.games.length);
+  if (!tiles.length) return '';
+  return `
+    <section class="home-kinds" aria-labelledby="home-kinds-title">
+      <h2 class="home-kinds-title" id="home-kinds-title">Find your kind of game</h2>
+      <ul class="home-kinds-row">
+        ${tiles.map(k => `
           <li>
-            <a class="home-feature-tile" href="/game/${escapeAttribute(f.game.id)}" data-link>
-              <img class="home-feature-tile-img" src="${escapeAttribute(f.game.thumbnail)}" alt="" width="400" height="300" loading="eager" decoding="async">
-              <span class="home-feature-tile-copy">
-                <span class="home-feature-tile-title">${escapeHtml(f.game.title)}</span>
-                <span class="home-feature-tile-line">${escapeHtml(f.line)}</span>
-                <span class="home-feature-tile-cat">${escapeHtml(categoryLabel(f.game))}</span>
+            <a class="home-kind" data-kind="${escapeAttribute(k.id)}" href="/category/${escapeAttribute(k.id)}" data-link>
+              <span class="home-kind-fan" aria-hidden="true">
+                ${k.games.slice(0, 3).map(g => `<img class="home-kind-card" src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">`).join('')}
               </span>
-              <span class="home-feature-tile-play" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span class="home-kind-copy">
+                <span class="home-kind-label">${escapeHtml(k.label)}</span>
+                <span class="home-kind-blurb">${escapeHtml(k.blurb)}</span>
+                <span class="home-kind-count">${k.games.length} ${k.games.length === 1 ? 'game' : 'games'}</span>
               </span>
             </a>
           </li>`).join('')}
       </ul>
     </section>
   `;
+}
+
+// Turns the banner: advances when the active progress bar finishes its CSS animation,
+// so hovering, focusing or pausing (which pause the animation) also pause the turn.
+function initStage() {
+  const stage = document.getElementById('home-stage');
+  if (!stage) return () => {};
+  const slides = Array.from(stage.querySelectorAll('.home-stage-slide'));
+  const picks = Array.from(stage.querySelectorAll('.home-stage-pick'));
+  const glows = Array.from(stage.querySelectorAll('.home-stage-glow-img'));
+  const pauseBtn = document.getElementById('home-stage-pause');
+  let index = 0;
+
+  stage.querySelectorAll('.home-stage-img').forEach(img => {
+    img.addEventListener('error', () => {
+      const fb = img.getAttribute('data-fallback');
+      if (fb && img.getAttribute('src') !== fb) img.setAttribute('src', fb);
+    }, { once: true });
+  });
+
+  const show = (next) => {
+    const n = slides.length;
+    index = ((next % n) + n) % n;
+    slides.forEach((s, i) => {
+      const on = i === index;
+      s.classList.toggle('is-active', on);
+      if (on) { s.removeAttribute('aria-hidden'); s.removeAttribute('tabindex'); }
+      else { s.setAttribute('aria-hidden', 'true'); s.setAttribute('tabindex', '-1'); }
+    });
+    picks.forEach((p, i) => {
+      const on = i === index;
+      p.classList.toggle('is-active', on);
+      if (on) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
+    });
+    glows.forEach((g, i) => g.classList.toggle('is-active', i === index));
+  };
+
+  const onPick = (e) => {
+    const btn = e.target.closest('.home-stage-pick');
+    if (!btn) return;
+    show(Number(btn.dataset.index) || 0);
+  };
+  const onEnd = (e) => {
+    if (!e.target.classList || !e.target.classList.contains('home-stage-progress-fill')) return;
+    if (!e.target.closest('.home-stage-pick.is-active')) return;
+    show(index + 1);
+  };
+  const onKey = (e) => {
+    if (!e.target.closest('.home-stage-rail')) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    show(index + (e.key === 'ArrowRight' ? 1 : -1));
+    picks[index]?.focus();
+  };
+  const onPause = () => {
+    const paused = !stage.classList.contains('is-paused');
+    stage.classList.toggle('is-paused', paused);
+    pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    pauseBtn.setAttribute('aria-label', paused ? 'Play the banner' : 'Pause the banner');
+  };
+
+  // Swipe on touch screens; a swipe must not also open the game underneath.
+  let sx = 0, sy = 0, swiped = false;
+  const onTouchStart = (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; swiped = false; };
+  const onTouchEnd = (e) => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) { swiped = true; show(index + (dx < 0 ? 1 : -1)); }
+  };
+  const onClickCapture = (e) => {
+    if (swiped && e.target.closest('.home-stage-slide')) { e.preventDefault(); e.stopPropagation(); swiped = false; }
+  };
+
+  const frame = stage.querySelector('.home-stage-frame');
+  stage.addEventListener('click', onPick);
+  stage.addEventListener('animationend', onEnd);
+  stage.addEventListener('keydown', onKey);
+  pauseBtn?.addEventListener('click', onPause);
+  frame?.addEventListener('touchstart', onTouchStart, { passive: true });
+  frame?.addEventListener('touchend', onTouchEnd, { passive: true });
+  frame?.addEventListener('click', onClickCapture, true);
+
+  return () => {
+    stage.removeEventListener('click', onPick);
+    stage.removeEventListener('animationend', onEnd);
+    stage.removeEventListener('keydown', onKey);
+    pauseBtn?.removeEventListener('click', onPause);
+    frame?.removeEventListener('touchstart', onTouchStart);
+    frame?.removeEventListener('touchend', onTouchEnd);
+    frame?.removeEventListener('click', onClickCapture, true);
+  };
 }
 
 export class HomeView {
@@ -248,7 +393,9 @@ export class HomeView {
           <p class="home-intro-sub">No download and no account. Play ours, or give the game your AI made a home.</p>
         </div>
 
-        ${renderFeatureSection()}
+        ${renderStage()}
+
+        ${renderKinds()}
 
         <div class="section-title home-starter-title">
           <h2 class="section-title-group">All games</h2>
@@ -321,6 +468,7 @@ export class HomeView {
 
     this._bindLoadMore();
 
+    this._stageCleanup = initStage();
     this._heroCleanup = initHomeHero(this.router);
     loadFreshStrip();
 
@@ -583,6 +731,10 @@ export class HomeView {
   }
 
   unmount() {
+    if (typeof this._stageCleanup === 'function') {
+      this._stageCleanup();
+      this._stageCleanup = null;
+    }
     if (typeof this._heroCleanup === 'function') {
       this._heroCleanup();
       this._heroCleanup = null;

@@ -598,11 +598,14 @@ export class GamePlayerView {
         <!-- Cinema Lights-Out Ambient Backdrop (Inside page-container for matching stacking context) -->
         <div id="cinema-backdrop" class="cinema-backdrop"></div>
 
+        <!-- Soft blurred copy of the game's art that lights the top of the page -->
+        ${this.game.thumbnail ? `<div class="player-ambient" aria-hidden="true"><img class="player-ambient-img" src="${escapeAttribute(this.game.thumbnail)}" alt="" width="400" height="300" decoding="async"></div>` : ''}
+
         <!-- Back Navigation Row -->
         <div class="back-btn-container">
           <a href="/" data-link class="control-btn player-back-btn">
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            ${escapeHtml(i18n.t('hud.back_to_dashboard'))}
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            <span>${escapeHtml(i18n.t('hud.back_to_dashboard'))}</span>
           </a>
         </div>
 

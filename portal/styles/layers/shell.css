@@ -4,7 +4,6 @@
     flex-direction: column;
     min-height: 100vh;
     width: 100%;
-    background: var(--bg-canvas);
   }
 
   .main-viewport {
@@ -1467,8 +1466,8 @@
   }
 
   /* ── Night Arcade backdrop: two soft lights behind the page ──────────── */
+  /* No solid fill here: the page's own art glows sit behind this layer. */
   html[data-theme="oled"] .portal-container {
-    background-color: var(--bg-canvas);
     background-image:
       radial-gradient(1100px 560px at 10% -10%, rgba(139, 123, 255, 0.16), transparent 62%),
       radial-gradient(820px 460px at 100% -4%, rgba(255, 107, 139, 0.08), transparent 60%);
