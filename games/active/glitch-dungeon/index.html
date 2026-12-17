@@ -2440,6 +2440,19 @@ function getMasonryCache(k) {
     oc.closePath();
     oc.fill();
     oc.restore();
+    // cool gloom deepening into the opening, so the arch reads as a passage, not a painted outline
+    const recess = oc.createLinearGradient(0, spring - rad, 0, GH);
+    recess.addColorStop(0, 'rgba(6, 8, 14, 0.82)');
+    recess.addColorStop(0.55, 'rgba(10, 12, 20, 0.6)');
+    recess.addColorStop(1, 'rgba(14, 12, 12, 0.35)');
+    oc.fillStyle = recess;
+    oc.beginPath();
+    oc.moveTo(ax - rad, GH);
+    oc.lineTo(ax - rad, spring);
+    oc.arc(ax, spring, rad, Math.PI, 0);
+    oc.lineTo(ax + rad, GH);
+    oc.closePath();
+    oc.fill();
     // the wall's thickness (inner reveal), lit from the room side
     for (const side of [-1, 1]) {
       const ex = ax + side * rad;

@@ -2836,9 +2836,15 @@ function drawSidePanels(t) {
     ctx.fillStyle = '#c9d2ff';
     ctx.font = "800 13px 'Plus Jakarta Sans', Inter, sans-serif";
     ctx.fillText('Best to beat', rx + 18, ry + 26);
-    ctx.fillStyle = score > highScore && highScore > 0 ? '#ffd166' : '#ffffff';
-    ctx.font = "800 28px 'Plus Jakarta Sans', Inter, sans-serif";
-    ctx.fillText(highScore > 0 ? formatScore(Math.max(highScore, score)) : '-', rx + 18, ry + 60);
+    if (highScore > 0) {
+        ctx.fillStyle = score > highScore ? '#ffd166' : '#ffffff';
+        ctx.font = "800 28px 'Plus Jakarta Sans', Inter, sans-serif";
+        ctx.fillText(formatScore(Math.max(highScore, score)), rx + 18, ry + 60);
+    } else {
+        ctx.fillStyle = 'rgba(200, 210, 255, 0.62)';
+        ctx.font = "700 13px 'Plus Jakarta Sans', Inter, sans-serif";
+        ctx.fillText('This game sets your first best', rx + 18, ry + 60);
+    }
     ctx.restore();
 }
 function glowScreen(x, y, r, color, intensity) {
