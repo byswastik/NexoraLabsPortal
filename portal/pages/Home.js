@@ -114,7 +114,7 @@ function renderStage() {
           return `
           <a class="home-stage-slide${i === 0 ? ' is-active' : ''}" href="/game/${escapeAttribute(g.id)}" data-link data-index="${i}"
              role="group" aria-roledescription="slide" aria-label="${i + 1} of ${picks.length}: ${escapeAttribute(g.title)}"${i === 0 ? '' : ' aria-hidden="true" tabindex="-1"'}>
-            <img class="home-stage-img" src="/hero/${escapeAttribute(g.id)}.webp" data-fallback="${escapeAttribute(lgThumb(g))}" alt="" width="1600" height="900" decoding="async"${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}>
+            <img class="home-stage-img" ${i === 0 ? 'src' : 'data-src'}="/hero/${escapeAttribute(g.id)}.webp" data-fallback="${escapeAttribute(lgThumb(g))}" alt="" width="1600" height="900" decoding="async"${i === 0 ? ' fetchpriority="high"' : ''}>
             <span class="home-stage-scrim" aria-hidden="true"></span>
             <span class="home-stage-copy">
               <span class="home-stage-kicker">${escapeHtml(kicker)}</span>
@@ -158,7 +158,7 @@ function renderKinds() {
           <li>
             <a class="home-kind" data-kind="${escapeAttribute(k.id)}" href="/category/${escapeAttribute(k.id)}" data-link>
               <span class="home-kind-fan" aria-hidden="true">
-                ${k.games.slice(0, 3).map(g => `<img class="home-kind-card" src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">`).join('')}
+                ${k.games.slice(0, 3).map(g => `<img class="home-kind-card" src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" fetchpriority="low" decoding="async">`).join('')}
               </span>
               <span class="home-kind-copy">
                 <span class="home-kind-label">${escapeHtml(k.label)}</span>
@@ -183,16 +183,35 @@ function initStage() {
   const pauseBtn = document.getElementById('home-stage-pause');
   let index = 0;
 
-  stage.querySelectorAll('.home-stage-img').forEach(img => {
+  const stageImgs = Array.from(stage.querySelectorAll('.home-stage-img'));
+  stageImgs.forEach(img => {
     img.addEventListener('error', () => {
       const fb = img.getAttribute('data-fallback');
       if (fb && img.getAttribute('src') !== fb) img.setAttribute('src', fb);
     }, { once: true });
   });
 
+  // Only the first banner picture loads with the page; each later one is fetched
+  // just before its turn, so the first screen stays light.
+  const load = (i) => {
+    const img = stageImgs[i];
+    const src = img && img.getAttribute('data-src');
+    if (!src) return;
+    img.setAttribute('src', src);
+    img.removeAttribute('data-src');
+  };
+  const warmNext = () => load((index + 1) % stageImgs.length);
+  const first = stageImgs[0];
+  let warmTimer = 0;
+  const scheduleWarm = () => { warmTimer = setTimeout(warmNext, 1200); };
+  if (first && !first.complete) first.addEventListener('load', scheduleWarm, { once: true });
+  else scheduleWarm();
+
   const show = (next) => {
     const n = slides.length;
     index = ((next % n) + n) % n;
+    load(index);
+    load((index + 1) % n);
     slides.forEach((s, i) => {
       const on = i === index;
       s.classList.toggle('is-active', on);
@@ -253,6 +272,8 @@ function initStage() {
   frame?.addEventListener('click', onClickCapture, true);
 
   return () => {
+    clearTimeout(warmTimer);
+    first?.removeEventListener('load', scheduleWarm);
     stage.removeEventListener('click', onPick);
     stage.removeEventListener('animationend', onEnd);
     stage.removeEventListener('keydown', onKey);
