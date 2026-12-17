@@ -15,6 +15,8 @@
     --ink-2: #3a1c34;
     --cream: #fff4dc;
     --sun: #ffc94a;
+    --nx-game-accent: #ffc94a;
+    --nx-game-accent-ink: #2a1426;
     --sun-deep: #c2601f;
     --ember: #ff7a2f;
     --rose: #ffb4a0;
@@ -592,6 +594,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -1595,6 +1598,7 @@ function resetGame() {
   if (bestEl && bestEl.classList) bestEl.classList.remove('beaten');
   if (scoreEl && scoreEl.classList) scoreEl.classList.remove('gold');
   hideCombo();
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   showScreen(modalStart, false);
   showScreen(modalOver, false);
   showScreen(pauseMenuEl, false);
@@ -2562,7 +2566,21 @@ function showGameOver() {
   showScreen(modalOver, true);
   if (modalOver) void modalOver.offsetWidth;
   if (fill && fill.style && typeof fill.style.setProperty === 'function') fill.style.setProperty('--fill', String(ratio));
-  focusEl(btnRestart);
+  const shared = window.NexoraScreens;
+  if (modalOver && modalOver.classList) modalOver.classList.toggle('nx-replaced', Boolean(shared));
+  if (shared) {
+    shared.end({
+      outcome: 'over',
+      kicker: deathCause === 'saw' ? 'Hit a saw' : 'Fell into the canyon',
+      title: isNewBest ? 'New longest swing' : 'Run over',
+      line: note,
+      stars: shared.starsFor(score, 300, 800),
+      score, scoreLabel: 'Distance (m)', best: prevBest, newBest: isNewBest,
+      stats: [['Flips', String(totalFlips)], ['Rings', String(ringsHit)], ['Stage', String(stage)]],
+      tip: unlockNote,
+      primary: { label: 'Play again', run: () => btnRestart && btnRestart.click() }
+    });
+  } else focusEl(btnRestart);
 
   endCountT = 0;
   endCountShown = -1;

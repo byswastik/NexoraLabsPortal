@@ -544,8 +544,10 @@
     display: none;
     pointer-events: none;
   }
+  :root { --nx-game-accent: #f6c75b; --nx-game-accent-ink: #1d1206; }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body class="is-title">
@@ -2107,6 +2109,7 @@ function startQuest() {
   hudHigh.innerText = highScore;
 
   startModal.classList.remove('show');
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   gameOverModal.classList.remove('show');
   if (document.activeElement && typeof document.activeElement.blur === 'function') {
     try { document.activeElement.blur(); } catch (_) {}
@@ -2175,7 +2178,22 @@ function showEndCard() {
   setScreen('over');
   gameOverModal.classList.add('show');
   endAnim.from = 0; endAnim.to = score; endAnim.t = 0; endAnim.active = true;
-  focusEl(retryBtn);
+  const shared = window.NexoraScreens;
+  gameOverModal.classList.toggle('nx-replaced', Boolean(shared));
+  if (shared) {
+    shared.end({
+      outcome: 'lose',
+      kicker: isDailyGauntlet ? 'Daily gauntlet' : 'Wave ' + wave,
+      title: endTitle ? endTitle.textContent : 'The gate has fallen',
+      line: endLine ? endLine.textContent : '',
+      stars: shared.starsFor(wave, 5, 10),
+      score, best: highScore, newBest: endIsBest,
+      stats: [['Wave reached', String(wave)]],
+      tip: wave < 10 ? 'Block just before a hit lands to parry and stun' : '',
+      primary: { label: 'Play again', run: () => retryBtn && retryBtn.click() },
+      secondary: [{ label: 'Main menu', run: () => document.getElementById('menuBtn')?.click() }]
+    });
+  } else focusEl(retryBtn);
   if (endIsBest) {
     playSound('newBest');
     const cx = cw / 2, cy = Math.max(120, groundY * 0.45);
@@ -2208,6 +2226,7 @@ function showTitle() {
   projectiles = [];
   activeBoss = null;
   banner.active = false;
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   gameOverModal.classList.remove('show');
   startModal.classList.add('show');
   bossBarContainer.style.display = 'none';

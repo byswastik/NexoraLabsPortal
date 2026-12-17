@@ -14,6 +14,8 @@
     --cream: #fff3dc;
     --muted: #d6c2a4;
     --brass: #e7b766;
+    --nx-game-accent: #e7b766;
+    --nx-game-accent-ink: #2a1606;
     --brass-hi: #ffe2a1;
     --brass-lo: #9a6426;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -389,6 +391,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body class="on-title">
@@ -2052,6 +2055,22 @@ function showEndPanel() {
       spawnParticles(BOARD_X + Math.random() * BOARD_W, BOARD_Y - CELL_SIZE, colors[i % colors.length], 1, CELL_SIZE * 5, { gravity: CELL_SIZE * 16, size: CELL_SIZE * 0.32 });
     }
   }
+  const shared = window.NexoraScreens;
+  if (modal && modal.classList) modal.classList.toggle('nx-replaced', Boolean(shared));
+  if (shared) {
+    shared.end({
+      outcome: 'over',
+      kicker: `Level ${level}`,
+      title: isBest ? 'New best score' : 'Stack topped out',
+      line: isBest ? 'Your best run yet.' : 'The stack reached the top.',
+      stars: shared.starsFor(lines, 20, 50),
+      score, best: highScore, newBest: isBest,
+      stats: [['Lines', String(lines)], ['Level', String(level)], ['Fours', String(tetrisesCount)], ['T-spins', String(tspinsCount)]],
+      tip: lines < 50 ? (lines < 20 ? 'Clear 20 lines for two stars' : 'Clear 50 lines for three stars') : '',
+      primary: { label: 'Play again', run: () => document.getElementById('btn-restart').click() }
+    });
+    return;
+  }
   const btn = document.getElementById('btn-restart');
   if (btn && typeof btn.focus === 'function') {
     try { btn.focus({ preventScroll: true }); } catch (_) {}
@@ -2059,6 +2078,7 @@ function showEndPanel() {
 }
 
 function hideOverlays() {
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   ['start-modal', 'gameover-modal', 'pause-modal'].forEach(id => {
     const el = document.getElementById(id);
     if (el && el.classList) el.classList.remove('active');

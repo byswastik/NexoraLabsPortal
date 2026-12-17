@@ -11,6 +11,8 @@
     --stone: #2a221b;
     --parch: #f3e3c3;
     --amber: #ffb43a;
+    --nx-game-accent: #ffb43a;
+    --nx-game-accent-ink: #120d09;
     --ember: #e2621b;
     --moss: #9ad07a;
     --safe-t: env(safe-area-inset-top, 0px);
@@ -492,6 +494,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body>
 <div id="dungeon-stage">
@@ -652,6 +655,7 @@ const ROOM_NAMES = [
 ];
 function flash(color, amt) { flashColor = color; flashT = Math.max(flashT, amt); }
 // End-of-run tablet
+let endInfo = null;
 let endShowIn = 0, endScore = 0, endShown = -1, endCountT = -1, endNewBest = false, endCelebrated = false, endTickAcc = 0;
 let hudDim = false;
 let hudBandWorld = 40;
@@ -1800,6 +1804,7 @@ function completeRoom() {
     endNewBest = finalScore > prevBest;
     if (endNewBest) Storage.set('bestScore', finalScore);
     endScore = finalScore;
+    endInfo = { deaths, time: timeFormatted, rank, prevBest };
     endShown = -1;
     endCountT = -1;
     endCelebrated = false;
@@ -4109,6 +4114,22 @@ function showEndScreen() {
   goScr.classList.add('active');
   gameOverAt = performance.now();
   endCountT = 0;
+  const shared = window.NexoraScreens;
+  setClass(goScr, 'nx-replaced', Boolean(shared));
+  if (shared && endInfo) {
+    shared.end({
+      outcome: 'win',
+      kicker: 'Rank ' + endInfo.rank,
+      title: endInfo.deaths === 0 ? 'Flawless escape' : 'You escaped',
+      line: endInfo.deaths === 0 ? 'Not a single trap caught you.' : `${endInfo.deaths} ${endInfo.deaths === 1 ? 'fall' : 'falls'} on the way out.`,
+      stars: endInfo.deaths <= 2 ? 3 : endInfo.deaths <= 6 ? 2 : 1,
+      score: endScore, best: endInfo.prevBest, newBest: endNewBest,
+      stats: [['Time', endInfo.time], ['Deaths', String(endInfo.deaths)], ['Rank', endInfo.rank]],
+      tip: endInfo.deaths > 2 ? 'Escape with 2 deaths or fewer for three stars' : '',
+      primary: { label: 'Play again', run: () => $('btnAgain').click() }
+    });
+    return;
+  }
   const btn = $('btnAgain');
   try { if (btn && btn.focus) btn.focus({ preventScroll: true }); } catch (_) {}
 }
@@ -4176,6 +4197,7 @@ function startGame() {
   if (!hintsDone) { hintMoveDone = false; hintJumpDone = false; }
   hintMoveA = 0; hintJumpA = 0;
   timerDisp.textContent = '0:00.0';
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   titleScr.classList.remove('active');
   goScr.classList.remove('active');
   resize();

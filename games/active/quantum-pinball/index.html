@@ -21,6 +21,8 @@
     --cream: #f7ecd4;
     --ink: #1c1630;
     --red: #d62a33;
+    --nx-game-accent: #d62a33;
+    --nx-game-accent-ink: #fff3d2;
     --red-deep: #5e0a12;
     --gold: #f4b740;
   }
@@ -430,6 +432,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body>
@@ -1355,6 +1358,7 @@ function startGame() {
     isPaused = false;
     autoPaused = false;
     if (typeof hidePauseMenu === 'function') hidePauseMenu();
+    if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
     uiStart.classList.remove('active');
     uiOver.classList.remove('active');
     setBodyState('is-playing');
@@ -1498,7 +1502,7 @@ function spawnMultiball() {
 }
 
 // End screen: the final score counts up, and a new best gets a ribbon, fireworks and a fanfare.
-let endCountFrom = 0, endCountTo = 0, endCountT = 1, endIsBest = false;
+let endCountFrom = 0, endCountTo = 0, endCountT = 1, endIsBest = false, endPrevBest = 0;
 let endTimer = 0;
 function gameOver() {
     isGameRunning = false;
@@ -1507,6 +1511,7 @@ function gameOver() {
     rightInput = false;
     plungerCharging = false;
     const prevBest = highScore;
+    endPrevBest = prevBest;
     endIsBest = score > prevBest && score > 0;
     endCountFrom = 0;
     endCountTo = score;
@@ -1541,6 +1546,21 @@ function showEndScreen() {
     uiOver.classList.add('active');
     setBodyState('is-over');
     if (endIsBest) celebrateNewBest();
+    const shared = window.NexoraScreens;
+    uiOver.classList.toggle('nx-replaced', Boolean(shared));
+    if (shared) {
+        shared.end({
+            outcome: 'over',
+            kicker: 'All three balls drained',
+            title: endIsBest ? 'New table record' : 'Game over',
+            line: endIsBest ? 'The best score this table has seen from you.' : 'The table keeps playing while you decide.',
+            stars: shared.starsFor(endCountTo, 25000, 80000),
+            score: endCountTo, best: endPrevBest, newBest: endIsBest,
+            tip: 'Knock down every target to raise the multiplier',
+            primary: { label: 'Play again', run: () => restartBtn && restartBtn.click() }
+        });
+        return;
+    }
     try { if (restartBtn && typeof restartBtn.focus === 'function') restartBtn.focus({ preventScroll: true }); } catch (_) {}
 }
 

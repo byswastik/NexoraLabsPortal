@@ -12,6 +12,8 @@
     --cream: #fff3dc;
     --cream-dim: #eadbc6;
     --amber: #ffb547;
+    --nx-game-accent: #ffb547;
+    --nx-game-accent-ink: #150c20;
     --sunset: #ff7a3d;
     --hanko: #e0362c;
     --hanko-dark: #8f1d17;
@@ -588,6 +590,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body class="phase-title">
   <canvas id="gameCanvas"></canvas>
@@ -3082,6 +3085,7 @@
 
       const startModal = document.getElementById('start-modal');
       if (startModal) startModal.classList.remove('show');
+      if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
       const goModal = document.getElementById('gameover-modal');
       if (goModal) goModal.classList.remove('show');
       const shopModal = document.getElementById('shop-modal');
@@ -3141,6 +3145,23 @@
         if (gamePhase !== 'over' || isDestroyed) return;
         const goModal = document.getElementById('gameover-modal');
         if (goModal) goModal.classList.add('show');
+        const shared = window.NexoraScreens;
+        if (goModal) goModal.classList.toggle('nx-replaced', Boolean(shared));
+        if (shared) {
+          shared.end({
+            outcome: kind === 'finish' ? 'win' : 'lose',
+            kicker: kind === 'finish' ? `Down the mountain in ${raceElapsedSec.toFixed(1)} s` : 'Run over',
+            title: kind === 'finish' ? 'Finish' : 'Crashed',
+            line: sub ? sub.innerText : '',
+            stars: kind === 'finish' ? 3 : Math.min(2, shared.starsFor(finalDist, 400, 1000)),
+            score: finalDist, scoreLabel: 'Distance (m)', best: prevBest, newBest: isNewBest,
+            stats: [['Credits', '+' + earned]],
+            tip: kind === 'finish' ? '' : 'Reach the bottom of the pass for three stars',
+            primary: { label: 'Race again', run: () => document.getElementById('btn-play-again')?.click() }
+          });
+          if (isNewBest) { addParticles(W * 0.5, H * 0.3, '#ffb547', 36, 260); idleBackdropDirty = true; }
+          return;
+        }
         focusSoon('btn-play-again');
         // Count the distance up with an ease-out, then celebrate a new best.
         const startT = performance.now();
