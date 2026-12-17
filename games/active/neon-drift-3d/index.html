@@ -2161,8 +2161,8 @@
               finish: !!def.finish && s === Math.floor(count * 0.5),
               roadside,
               color: (Math.floor(segIndex / 3) % 2 === 0)
-                ? { road: def.boost ? '#1e3a5f' : '#2b313d', grass: def.bridge ? '#172554' : '#1e3c2f', curb: def.bridge ? '#f59e0b' : '#dc2626', strip: '#f8fafc' }
-                : { road: def.boost ? '#172e4d' : '#242934', grass: def.bridge ? '#1e3a8a' : '#264939', curb: '#f8fafc', strip: 'transparent' }
+                ? { road: def.boost ? '#1e3a5f' : '#2b313d', grass: def.bridge ? '#172554' : '#2f3d27', curb: def.bridge ? '#f59e0b' : '#dc2626', strip: '#f8fafc' }
+                : { road: def.boost ? '#172e4d' : '#242934', grass: def.bridge ? '#1e3a8a' : '#37462c', curb: '#f8fafc', strip: 'transparent' }
             });
             curElev = nextElev;
             segIndex++;
@@ -2214,11 +2214,13 @@
             finish: i === 1560,
             roadside,
             color: (Math.floor(i / 3) % 2 === 0)
-              ? { road: '#2b313d', grass: '#1e3c2f', curb: '#dc2626', strip: '#f8fafc' }
-              : { road: '#242934', grass: '#264939', curb: '#f8fafc', strip: 'transparent' }
+              ? { road: '#2b313d', grass: '#2f3d27', curb: '#dc2626', strip: '#f8fafc' }
+              : { road: '#242934', grass: '#37462c', curb: '#f8fafc', strip: 'transparent' }
           });
         }
       }
+
+      decorateSegments();
 
       // Initialize persistent Active Traffic AI fleet (36 cars)
       trafficCars.length = 0;
@@ -3316,6 +3318,145 @@
       ctx.fill();
     }
 
+    // Extra trees and rocks beyond the barriers, placed from the segment number so the same
+    // track always looks the same. Tunnels and bridges stay clear.
+    function sceneryHash(n) {
+      let h = (n * 374761393 + 668265263) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function decorateSegments() {
+      for (let i = 0; i < segments.length; i++) {
+        const seg = segments[i];
+        seg.scenery = null;
+        seg.rail = !seg.tunnel && !seg.bridge;
+        if (seg.tunnel || seg.bridge || i % 2 !== 0) continue;
+        const list = [];
+        for (let side = -1; side <= 1; side += 2) {
+          const h1 = sceneryHash(i * 2 + (side > 0 ? 1 : 0));
+          if (h1 < 0.18) continue;
+          const h2 = sceneryHash(i * 7 + side * 3 + 11);
+          const h3 = sceneryHash(i * 13 + side * 5 + 29);
+          const type = h2 < 0.08 ? 'rock' : (h2 < 0.36 ? 'maple' : 'pine');
+          list.push({ side, type, offset: side * (1.62 + h3 * 2.4), size: 0.72 + h2 * 0.65, tint: h3 });
+        }
+        seg.scenery = list.length ? list : null;
+      }
+    }
+
+    const MAPLE_COLORS = [['#7a1f1c', '#b8352a', '#e0603a'], ['#80421a', '#c06a22', '#eea040'], ['#6a2a1a', '#a84426', '#d87a3a']];
+    function renderScenery(obj, screenX, screenY, roadHalfW) {
+      // Sized from the road's half width on screen: a pine stands about two and a half lanes tall
+      const objW = roadHalfW * 0.95 * obj.size;
+      const objH = roadHalfW * 2.3 * obj.size;
+      if (objH < 3 || screenX < -objW || screenX > W + objW) return;
+      if (obj.type === 'rock') {
+        const rw = objW * 0.55, rh = objH * 0.16;
+        ctx.fillStyle = '#4a4246';
+        ctx.beginPath();
+        ctx.moveTo(screenX - rw, screenY);
+        ctx.lineTo(screenX - rw * 0.7, screenY - rh * 0.8);
+        ctx.lineTo(screenX - rw * 0.1, screenY - rh);
+        ctx.lineTo(screenX + rw * 0.6, screenY - rh * 0.7);
+        ctx.lineTo(screenX + rw, screenY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#7a6460';
+        ctx.beginPath();
+        ctx.moveTo(screenX - rw * 0.1, screenY - rh);
+        ctx.lineTo(screenX + rw * 0.6, screenY - rh * 0.7);
+        ctx.lineTo(screenX + rw * 0.2, screenY - rh * 0.3);
+        ctx.closePath();
+        ctx.fill();
+        return;
+      }
+      const trunkW = Math.max(1.5, objW * 0.08);
+      const trunkH = objH * (obj.type === 'maple' ? 0.34 : 0.22);
+      ctx.fillStyle = '#2e1c12';
+      ctx.fillRect(screenX - trunkW * 0.5, screenY - trunkH, trunkW, trunkH);
+      if (obj.type === 'maple') {
+        const pal = MAPLE_COLORS[Math.floor(obj.tint * MAPLE_COLORS.length) % MAPLE_COLORS.length];
+        const r = objW * 0.42;
+        const cy = screenY - trunkH - r * 0.75;
+        ctx.fillStyle = pal[0];
+        ctx.beginPath();
+        ctx.arc(screenX, cy, r, 0, Math.PI * 2);
+        ctx.arc(screenX - r * 0.62, cy + r * 0.3, r * 0.7, 0, Math.PI * 2);
+        ctx.arc(screenX + r * 0.62, cy + r * 0.3, r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+        if (objH > 14) {
+          ctx.fillStyle = pal[1];
+          ctx.beginPath();
+          ctx.arc(screenX + r * 0.18, cy - r * 0.12, r * 0.72, 0, Math.PI * 2);
+          ctx.arc(screenX + r * 0.68, cy + r * 0.22, r * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = pal[2];
+          ctx.beginPath();
+          ctx.arc(screenX + r * 0.34, cy - r * 0.34, r * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return;
+      }
+      // Pine: dark shaded tiers with a warm sunset edge on the right
+      const tiers = objH > 16 ? 4 : 1;
+      const foliageH = objH * 0.86;
+      const tierH = foliageH / (tiers === 1 ? 1 : 2.6);
+      for (let t = 0; t < tiers; t++) {
+        const k = tiers === 1 ? 0 : t / (tiers - 1);
+        const baseY = screenY - trunkH - (foliageH - tierH) * k;
+        const half = objW * 0.5 * (1 - k * 0.62);
+        const topY = baseY - tierH;
+        ctx.fillStyle = '#16301f';
+        ctx.beginPath();
+        ctx.moveTo(screenX, topY);
+        ctx.lineTo(screenX + half, baseY);
+        ctx.lineTo(screenX - half, baseY);
+        ctx.closePath();
+        ctx.fill();
+        if (tiers > 1) {
+          ctx.fillStyle = '#2a5236';
+          ctx.beginPath();
+          ctx.moveTo(screenX, topY);
+          ctx.lineTo(screenX + half, baseY);
+          ctx.lineTo(screenX + half * 0.15, baseY);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    // A steel crash barrier along each verge, with a post on every other segment
+    function renderRailSegment(x1, y1, w1, x2, y2, w2, side, post) {
+      const o = 1.3;
+      const h1 = w1 * 0.075, h2 = w2 * 0.075;
+      const ax = x1 + side * w1 * o, bx = x2 + side * w2 * o;
+      ctx.fillStyle = '#9aa3b4';
+      ctx.beginPath();
+      ctx.moveTo(ax, y1 - h1 * 1.9);
+      ctx.lineTo(bx, y2 - h2 * 1.9);
+      ctx.lineTo(bx, y2 - h2 * 1.25);
+      ctx.lineTo(ax, y1 - h1 * 1.25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#5b6274';
+      ctx.beginPath();
+      ctx.moveTo(ax, y1 - h1 * 1.25);
+      ctx.lineTo(bx, y2 - h2 * 1.25);
+      ctx.lineTo(bx, y2 - h2 * 0.9);
+      ctx.lineTo(ax, y1 - h1 * 0.9);
+      ctx.closePath();
+      ctx.fill();
+      if (post && h1 > 1) {
+        const pw = Math.max(1, w1 * 0.018);
+        ctx.fillStyle = '#3a3f4c';
+        ctx.fillRect(ax - pw * 0.5, y1 - h1 * 1.9, pw, h1 * 1.9);
+        if (h1 > 3) {
+          ctx.fillStyle = side > 0 ? '#ff7a2a' : '#ffd23a';
+          ctx.fillRect(ax - pw * 0.5, y1 - h1 * 1.75, pw, pw);
+        }
+      }
+    }
+
     // Roadside Scenery Object Renderer (zero per-frame gradient/save allocations)
     function renderRoadside(obj, screenX, screenY, scale) {
       const objW = 110 * scale * W * 0.5;
@@ -4305,7 +4446,7 @@
 
       // Paint base coastal grass floor once (halves full-width grass fillRect calls)
       const grassStartY = Math.floor(H * 0.54);
-      ctx.fillStyle = '#1e3c2f';
+      ctx.fillStyle = '#2f3d27';
       ctx.fillRect(0, grassStartY, W, H - grassStartY);
 
       // Render Back-to-Front
@@ -4337,7 +4478,7 @@
         }
 
         // Alternating lighter grass slice only
-        if (seg.color.grass !== '#1e3c2f') {
+        if (seg.color.grass !== '#2f3d27') {
           ctx.fillStyle = seg.color.grass;
           ctx.fillRect(0, p2.y, W, y1 - p2.y + 1);
         }
@@ -4378,10 +4519,39 @@
           );
         }
 
+        // White edge lines just inside the curbs
+        renderPolygon(
+          x1 - w1 * 0.93, y1,
+          x1 - w1 * 0.9, y1,
+          p2.x - p2.w * 0.9, p2.y,
+          p2.x - p2.w * 0.93, p2.y,
+          '#d9dbe0'
+        );
+        renderPolygon(
+          x1 + w1 * 0.9, y1,
+          x1 + w1 * 0.93, y1,
+          p2.x + p2.w * 0.93, p2.y,
+          p2.x + p2.w * 0.9, p2.y,
+          '#d9dbe0'
+        );
+
+        // Trees and rocks beyond the verge (the crash barriers are drawn in front of them below)
+        if (seg.scenery) {
+          for (let k = 0; k < seg.scenery.length; k++) {
+            const obj = seg.scenery[k];
+            renderScenery(obj, p1.x + obj.offset * p1.w, p1.y, p1.w);
+          }
+        }
+
         // Roadside Objects
-        if (seg.roadside) {
+        if (seg.roadside && seg.roadside.type !== 'guardrail') {
           const roadsideX = p1.x + seg.roadside.offset * p1.w;
           renderRoadside(seg.roadside, roadsideX, p1.y, p1.scale);
+        }
+        if (seg.rail) {
+          const post = (entry.segIdx & 1) === 0;
+          renderRailSegment(x1, y1, w1, p2.x, p2.y, p2.w, -1, post);
+          renderRailSegment(x1, y1, w1, p2.x, p2.y, p2.w, 1, post);
         }
 
         // Render Active Traffic AI cars located on this segment (O(1) bucket lookup)

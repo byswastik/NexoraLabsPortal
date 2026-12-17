@@ -1136,6 +1136,57 @@ function buildTrackBuffer() {
     tCtx.fillRect(rng() * WORLD_W, rng() * WORLD_H, 1.5 + rng() * 2.5, 1.5 + rng() * 2.5);
   }
 
+  // Broad light and dark patches, so the ground is not one flat colour
+  for (let i = 0; i < 46; i++) {
+    const gx = rng() * WORLD_W, gy = rng() * WORLD_H, gr = 70 + rng() * 190;
+    const light = rng() < 0.5;
+    const g = tCtx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    const a = 0.07 + rng() * 0.08;
+    g.addColorStop(0, light ? `rgba(${cfg.speck}, ${a})` : `rgba(20, 6, 12, ${a * 1.3})`);
+    g.addColorStop(1, light ? `rgba(${cfg.speck}, 0)` : 'rgba(20, 6, 12, 0)');
+    tCtx.fillStyle = g;
+    tCtx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+  }
+  if (cfg.blob !== 'water') {
+    // Dry tufts of grass, each a few short blades leaning away from the sun
+    tCtx.lineCap = 'round';
+    tCtx.lineWidth = 1.4;
+    const tuftCols = cfg.blob === 'mesa'
+      ? ['rgba(196, 150, 92, 0.55)', 'rgba(150, 120, 70, 0.5)', 'rgba(110, 120, 70, 0.5)']
+      : ['rgba(120, 170, 110, 0.5)', 'rgba(90, 140, 90, 0.5)', 'rgba(170, 190, 120, 0.45)'];
+    for (let i = 0; i < 900; i++) {
+      const tx = rng() * WORLD_W, ty = rng() * WORLD_H;
+      tCtx.strokeStyle = tuftCols[i % tuftCols.length];
+      tCtx.beginPath();
+      const blades = 3 + Math.floor(rng() * 3);
+      for (let k = 0; k < blades; k++) {
+        const ang = -Math.PI / 2 + (k - (blades - 1) / 2) * 0.38 + (rng() - 0.5) * 0.3;
+        const len = 4 + rng() * 5;
+        tCtx.moveTo(tx, ty);
+        tCtx.lineTo(tx + Math.cos(ang) * len, ty + Math.sin(ang) * len);
+      }
+      tCtx.stroke();
+    }
+  }
+  if (cfg.blob === 'mesa') {
+    // Sun-baked cracks in the clay
+    tCtx.strokeStyle = 'rgba(30, 10, 12, 0.22)';
+    tCtx.lineWidth = 1;
+    for (let i = 0; i < 70; i++) {
+      let cx = rng() * WORLD_W, cy = rng() * WORLD_H;
+      let ang = rng() * TAU;
+      tCtx.beginPath();
+      tCtx.moveTo(cx, cy);
+      for (let k = 0; k < 5; k++) {
+        ang += (rng() - 0.5) * 1.2;
+        cx += Math.cos(ang) * (6 + rng() * 10);
+        cy += Math.sin(ang) * (6 + rng() * 10);
+        tCtx.lineTo(cx, cy);
+      }
+      tCtx.stroke();
+    }
+  }
+
   // Terrain features: mesas (raised, long shadows), meadows, or harbour water
   const blobs = [];
   for (let tries = 0; tries < 260 && blobs.length < 7; tries++) {
@@ -1150,15 +1201,55 @@ function buildTrackBuffer() {
   }
   for (const b of blobs) {
     if (cfg.blob === 'mesa') {
-      tCtx.fillStyle = 'rgba(30, 8, 16, 0.32)';
-      tCtx.beginPath(); tCtx.ellipse(b.x + 26 * SUN_DX * 1.6, b.y + 26 * SUN_DY * 1.6, b.r * 1.04, b.r * 0.74, b.rot, 0, TAU); tCtx.fill();
+      // A flat-topped rock with a ragged rim, a banded cliff face on the near side and a long shadow
+      const N = 26;
+      const jag = [];
+      for (let k = 0; k < N; k++) jag.push(0.84 + rng() * 0.26 + (k % 3 === 0 ? 0.05 : 0));
+      const cosR = Math.cos(b.rot), sinR = Math.sin(b.rot);
+      const mesaPath = (scale, ox, oy) => {
+        tCtx.beginPath();
+        for (let k = 0; k < N; k++) {
+          const a = (k / N) * TAU;
+          const rx = Math.cos(a) * b.r * jag[k] * scale;
+          const ry = Math.sin(a) * b.r * 0.72 * jag[k] * scale;
+          const px = b.x + ox + rx * cosR - ry * sinR;
+          const py = b.y + oy + rx * sinR + ry * cosR;
+          if (k === 0) tCtx.moveTo(px, py); else tCtx.lineTo(px, py);
+        }
+        tCtx.closePath();
+      };
+      const cliff = 14 + b.r * 0.12;
+      tCtx.fillStyle = 'rgba(30, 8, 16, 0.34)';
+      mesaPath(1.02, SUN_DX * cliff * 2.6, SUN_DY * cliff * 2.6 + cliff);
+      tCtx.fill();
+      const bands = ['#4e2219', '#64301f', '#5a2a1c', '#723a25'];
+      for (let k = 0; k < bands.length; k++) {
+        tCtx.fillStyle = bands[k];
+        mesaPath(1 + (bands.length - k) * 0.004, 0, cliff * (1 - k / bands.length));
+        tCtx.fill();
+      }
       tCtx.fillStyle = cfg.blobCol;
-      tCtx.beginPath(); tCtx.ellipse(b.x, b.y, b.r, b.r * 0.72, b.rot, 0, TAU); tCtx.fill();
+      mesaPath(1, 0, 0);
+      tCtx.fill();
       tCtx.fillStyle = cfg.blobTop;
-      tCtx.beginPath(); tCtx.ellipse(b.x - b.r * 0.08, b.y - b.r * 0.08, b.r * 0.78, b.r * 0.54, b.rot, 0, TAU); tCtx.fill();
+      mesaPath(0.86, -b.r * 0.04, -b.r * 0.05);
+      tCtx.fill();
       tCtx.strokeStyle = cfg.blobStroke; tCtx.lineWidth = 2;
+      mesaPath(1, 0, 0);
+      tCtx.stroke();
+      tCtx.lineWidth = 1.5;
       for (let k = 1; k <= 2; k++) {
-        tCtx.beginPath(); tCtx.ellipse(b.x - b.r * 0.1, b.y - b.r * 0.1, b.r * (0.78 - k * 0.18), b.r * (0.54 - k * 0.13), b.rot, 0, TAU); tCtx.stroke();
+        mesaPath(0.86 - k * 0.2, -b.r * 0.06, -b.r * 0.07);
+        tCtx.stroke();
+      }
+      // Scrub on the top
+      for (let k = 0; k < 10; k++) {
+        const a = rng() * TAU, rr = Math.sqrt(rng()) * b.r * 0.62;
+        const sx = b.x + Math.cos(a) * rr, sy = b.y + Math.sin(a) * rr * 0.68;
+        tCtx.fillStyle = 'rgba(28, 8, 14, 0.3)';
+        tCtx.beginPath(); tCtx.ellipse(sx + 3, sy + 2, 4.5, 3, 0, 0, TAU); tCtx.fill();
+        tCtx.fillStyle = k % 2 ? cfg.shrubA : cfg.shrubB;
+        tCtx.beginPath(); tCtx.arc(sx, sy, 3.5 + rng() * 2, 0, TAU); tCtx.fill();
       }
     } else if (cfg.blob === 'water') {
       tCtx.fillStyle = '#c9b28c';
