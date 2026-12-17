@@ -11,6 +11,8 @@
     --walnut-deep: #22140c;
     --walnut-edge: #120a06;
     --brass: #d6ad62;
+    --nx-game-accent: #d6ad62;
+    --nx-game-accent-ink: #22140c;
     --brass-hi: #f6dc9c;
     --brass-lo: #8a6430;
     --ivory: #f7eedd;
@@ -523,6 +525,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body class="state-title">
 <canvas id="gameCanvas"></canvas>
@@ -2369,6 +2372,7 @@ onTap('resetLevelBtn', () => { if (canPlay()) restartLevel(); });
 
 // --- Run flow ---
 function hideAllModals() {
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   ['startModal', 'levelModal', 'winModal', 'victoryModal', 'pauseModal'].forEach(id => setClass($(id), 'active', false));
 }
 
@@ -2516,7 +2520,18 @@ function showLevelResult() {
     setClass(nb, 'show', false);
     if (lastWasNewBest) { setClass(nb, 'show', true); celebrateNewBest(); }
     setClass($('victoryModal'), 'active', true);
-    focusEl('replayBtn');
+    const sharedV = window.NexoraScreens;
+    setClass($('victoryModal'), 'nx-replaced', Boolean(sharedV));
+    if (sharedV) {
+      const total = levelStars.reduce((a, b) => a + (b || 0), 0);
+      sharedV.end({
+        outcome: 'win', kicker: `All ${LEVELS.length} rooms lit`, title: 'Every beam found its mark',
+        line: `${total} of ${LEVELS.length * 3} stars collected`,
+        stars: Math.max(1, Math.round(total / LEVELS.length)), score, best: highScore, newBest: lastWasNewBest,
+        primary: { label: 'Endless puzzles', run: () => $('endlessVictoryBtn').click() },
+        secondary: [{ label: 'Play from level 1', run: () => $('replayBtn').click() }]
+      });
+    } else focusEl('replayBtn');
     window.NexoraSDK?.gameOver?.({ score, gameId: 'laser-path' });
     return;
   }
@@ -2541,6 +2556,23 @@ function showLevelResult() {
   const next = $('nextLevelBtn');
   if (next) next.textContent = isEndlessMode ? 'Next puzzle' : 'Next level';
   setClass($('winModal'), 'active', true);
+  const shared = window.NexoraScreens;
+  setClass($('winModal'), 'nx-replaced', Boolean(shared));
+  if (shared) {
+    shared.end({
+      outcome: 'win',
+      kicker: isEndlessMode ? `Endless puzzle ${endlessRound}` : `Level ${currentLevelIdx + 1} of ${LEVELS.length}`,
+      title: isEndlessMode ? 'Puzzle solved' : 'Beam connected',
+      line: `You used ${lastUsedCount} piece${lastUsedCount === 1 ? '' : 's'}. Par is ${currentLevelPar}.`,
+      stars: lastLevelStars,
+      score, best: highScore, newBest: lastWasNewBest,
+      stats: [['This level', `+${fmt(lastLevelGain)}`], ['Pieces', `${lastUsedCount} / par ${currentLevelPar}`]],
+      tip: lastLevelStars < 3 ? 'Match par for three stars' : '',
+      primary: { label: isEndlessMode ? 'Next puzzle' : 'Next level', run: () => nextLevel() },
+      secondary: [{ label: 'Replay', run: () => replayLevel() }]
+    });
+    return;
+  }
   focusEl('nextLevelBtn');
 }
 
@@ -2645,10 +2677,31 @@ function openLevelSelect(from) {
     if (!canPlay()) return;
     openPause(false);
   }
-  buildLevelGrid();
   setClass($('pauseModal'), 'active', false);
   setClass($('levelModal'), 'active', true);
   playSound('ui');
+  const shared = window.NexoraScreens;
+  setClass($('levelModal'), 'nx-replaced', Boolean(shared));
+  if (shared) {
+    shared.levels({
+      title: 'Pick a level',
+      line: 'Bend the beam into every target. Fewer pieces earn more stars.',
+      count: LEVELS.length,
+      unlocked: unlockedLevels,
+      stars: LEVELS.map((_, i) => levelStars[i] || 0),
+      current: !isEndlessMode && gameState !== 'title' ? currentLevelIdx + 1 : unlockedLevels,
+      pick: (n) => {
+        setClass($('levelModal'), 'active', false);
+        setClass($('pauseModal'), 'active', false);
+        isPaused = false;
+        startRun(n - 1, false);
+      },
+      close: () => { playSound('ui'); closeLevelSelect(); },
+      closeLabel: levelSelectFrom === 'title' ? 'Back' : 'Back to game'
+    });
+    return;
+  }
+  buildLevelGrid();
   const grid = $('levelGrid');
   const first = grid && grid.querySelector ? grid.querySelector('.level-btn.current') || grid.querySelector('.level-btn:not(.locked)') : null;
   if (first && typeof first.focus === 'function') { try { first.focus({ preventScroll: true }); } catch (_) {} }

@@ -9,6 +9,14 @@
   :root {
     --paper: #fbf6ea;
     --paper-deep: #f1e6cd;
+    --nx-game-accent: #d6402a;
+    --nx-game-accent-ink: #fffdf3;
+    --nx-game-card: #fbf6ea;
+    --nx-game-card-2: #efe3c6;
+    --nx-game-text: #1c2a6e;
+    --nx-game-muted: #5d5548;
+    --nx-game-veil: 28, 42, 110;
+    --nx-game-lose: #9f2a19;
     --ink: #1c2a6e;
     --ink-soft: #3b4fb0;
     --ink-deep: #0f1745;
@@ -789,6 +797,7 @@
 </style>
 <script src="../../shared/vendor/matter.min.js"></script>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body class="state-title">
@@ -1131,6 +1140,7 @@ function blurActive() {
   } catch (_) {}
 }
 function hideAllEndScreens() {
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   hideOverlay('modal-victory');
   hideOverlay('modal-fail');
 }
@@ -3276,6 +3286,28 @@ function handleVictory() {
     if (stamp && stamp.classList) stamp.classList.toggle('show', isNewBest);
     showOverlay('modal-victory');
     victoryAt = performance.now();
+    const shared = window.NexoraScreens;
+    const vic = document.getElementById('modal-victory');
+    if (vic && vic.classList) vic.classList.toggle('nx-replaced', Boolean(shared));
+    if (shared) {
+      playSound('win');
+      celebrate(isNewBest ? 2 : 1);
+      shared.end({
+        outcome: 'win',
+        kicker: activeCustomPuzzle ? 'Custom level' : `Level ${currentLevelIdx + 1} of ${LEVEL_DEFS.length}`,
+        title: isLast ? 'Every egg cracked' : 'All eggs cracked',
+        line: activeCustomPuzzle ? (activeCustomPuzzle.name || 'Your own puzzle') : LEVEL_DEFS[currentLevelIdx].name,
+        stars,
+        score: levelRunScore,
+        best: activeCustomPuzzle ? undefined : levelBest[currentLevelIdx],
+        newBest: isNewBest,
+        stats: [['Ink saved', `${Math.round(inkRatio * 100)}%`], ['Total score', String(totalScore)]],
+        tip: stars < 3 ? 'Use less ink for three stars' : '',
+        primary: { label: activeCustomPuzzle ? 'Main levels' : (isLast ? 'All levels' : 'Next level'), run: () => document.getElementById('btn-next-level').click() },
+        secondary: [{ label: stars < 3 ? 'Try for 3 stars' : 'Replay level', run: () => document.getElementById('btn-replay-level').click() }]
+      });
+      return;
+    }
     focusButton('btn-next-level');
     playSound('win');
     celebrate(isNewBest ? 2 : 1);
@@ -3325,6 +3357,21 @@ function handleFailure() {
   scheduleTimeout(() => {
     if (gameState !== 'FAILED') return;
     showOverlay('modal-fail');
+    const shared = window.NexoraScreens;
+    const fail = document.getElementById('modal-fail');
+    if (fail && fail.classList) fail.classList.toggle('nx-replaced', Boolean(shared));
+    if (shared) {
+      shared.end({
+        outcome: 'lose',
+        kicker: activeCustomPuzzle ? 'Custom level' : `Level ${currentLevelIdx + 1}`,
+        title: 'The eggs win this round',
+        line: reason ? reason.textContent : 'Drop something heavier, or from higher up.',
+        tip: 'Heavy blocks dropped from higher up crack eggs best',
+        primary: { label: 'Try again', run: () => document.getElementById('btn-fail-retry').click() },
+        secondary: [{ label: 'Levels', run: () => document.getElementById('btn-fail-levels').click() }]
+      });
+      return;
+    }
     focusButton('btn-fail-retry');
   }, 900);
 }
@@ -5407,6 +5454,28 @@ document.getElementById('btn-close-levels').addEventListener('click', () => {
 });
 
 function openLevelSelect() {
+  const shared = window.NexoraScreens;
+  const lv = document.getElementById('modal-levels');
+  if (lv && lv.classList) lv.classList.toggle('nx-replaced', Boolean(shared));
+  if (shared) {
+    lv.classList.remove('hidden');
+    shared.levels({
+      title: 'Pick a level',
+      line: 'Spend less ink to earn more stars.',
+      count: LEVEL_DEFS.length,
+      unlocked: unlockedLevels,
+      stars: LEVEL_DEFS.map((_, i) => levelStars[i] || 0),
+      current: currentLevelIdx + 1,
+      pick: (n) => {
+        ['modal-levels', 'modal-start', 'modal-fail', 'modal-victory'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+        getAudioCtx();
+        createLevel(n - 1);
+      },
+      close: () => lv.classList.add('hidden'),
+      closeLabel: 'Close'
+    });
+    return;
+  }
   const container = document.getElementById('level-grid-container');
   container.innerHTML = '';
   for (let i = 0; i < LEVEL_DEFS.length; i++) {

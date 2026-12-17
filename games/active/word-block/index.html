@@ -16,6 +16,14 @@
     --walnut: #4a2814;
     --walnut-dark: #2a1409;
     --vermilion: #d2452b;
+    --nx-game-accent: #d2452b;
+    --nx-game-accent-ink: #fff6e6;
+    --nx-game-card: #f8ead0;
+    --nx-game-card-2: #ecd3a7;
+    --nx-game-text: #2a170c;
+    --nx-game-muted: #7a4f2e;
+    --nx-game-veil: 74, 40, 20;
+    --nx-game-lose: #8e2412;
     --vermilion-dark: #8e2412;
     --mustard: #f2b632;
     --sat: env(safe-area-inset-top, 0px);
@@ -367,6 +375,7 @@
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js"></script>
 </head>
 <body class="state-title">
 <canvas id="wordCanvas"></canvas>
@@ -2487,6 +2496,7 @@ function openSheet(id, primaryId, scoreId) {
     if (m !== id) document.getElementById(m)?.classList.remove('active');
   });
   document.getElementById(id)?.classList.add('active');
+  document.getElementById(id)?.classList.toggle('nx-replaced', Boolean(window.NexoraScreens) && id !== 'pauseModal');
   sheetOpenAt = performance.now();
   sheetCount = { id: scoreId, to: score, t: 0 };
   setText(scoreId, '0');
@@ -2533,6 +2543,19 @@ function showLevelSheet() {
   setText('nextLevelBtn', 'Next level');
   openSheet('levelCompleteModal', 'nextLevelBtn', 'lcScore');
   celebrateIfBest('lcNewBest');
+  if (window.NexoraScreens) {
+    window.NexoraScreens.end({
+      outcome: 'win',
+      kicker: 'Level ' + puzzleLevel,
+      title: 'Level cleared',
+      line: desc,
+      stars: spare >= 4 ? 3 : spare >= 1 ? 2 : 1,
+      score, best: bestForMode(), newBest: bestAtRunStart > 0 && score > bestAtRunStart,
+      stats: [['Moves left', String(spare)], ['Words', String(wordsFoundCount)]],
+      tip: spare < 4 ? 'Finish with 4 moves to spare for three stars' : '',
+      primary: { label: 'Next level', run: () => document.getElementById('nextLevelBtn').click() }
+    });
+  }
 }
 
 function handlePuzzleGameOver() {
@@ -2585,6 +2608,19 @@ function showGameOverSheet(kind) {
   setText('goBest', fmt(bestForMode()));
   openSheet('gameOverModal', 'playAgainBtn', 'goScore');
   celebrateIfBest('goNewBest');
+  if (window.NexoraScreens) {
+    window.NexoraScreens.end({
+      outcome: kind === 'time' ? 'over' : 'lose',
+      kicker: kind === 'time' ? 'Timed run' : 'Level ' + puzzleLevel,
+      title: kind === 'time' ? "Time's up" : 'Out of moves',
+      line: document.getElementById('goDesc')?.textContent || '',
+      score, best: bestForMode(), newBest: bestAtRunStart > 0 && score > bestAtRunStart,
+      stats: [['Words', String(wordsFoundCount)], ['Longest', bestWordFound || '-']],
+      tip: kind === 'time' ? 'Long words score far more than short ones' : 'Rare letters like Q and Z are worth the most',
+      primary: { label: 'Play again', run: () => document.getElementById('playAgainBtn').click() },
+      secondary: [{ label: 'Menu', run: () => document.getElementById('goMenuBtn').click() }]
+    });
+  }
 }
 
 // ── HUD ──
@@ -2797,6 +2833,7 @@ function startTimer() {
 }
 
 function closeAllSheets() {
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   ['gameOverModal', 'levelCompleteModal', 'pauseModal'].forEach(id => document.getElementById(id)?.classList.remove('active'));
   ['lcNewBest', 'goNewBest'].forEach(id => document.getElementById(id)?.classList.remove('show'));
 }
