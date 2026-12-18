@@ -199,9 +199,81 @@ async function gridiron(browser) {
   await phone.close();
 }
 
+async function pinball(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e.message || e).slice(0, 160)));
+  await page.goto(`${ORIGIN}${GAME('quantum-pinball')}`, { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  const has = await page.evaluate(() => typeof MISSIONS !== 'undefined').catch(() => false);
+  if (!has) { log('PINBALL missions: no MISSIONS in the page'); await ctx.close(); return; }
+  log(`PINBALL fresh save: mission ${await page.evaluate(() => missionIdx + 1)} "${await page.evaluate(() => MISSIONS[missionIdx].text)}"`);
+  await shot(page, 'pinball-title-fresh');
+
+  // Three real games with the table's own demo flipper hands on the flippers
+  for (let g = 1; g <= 3; g++) {
+    const startIdx = await page.evaluate(() => missionIdx);
+    await page.evaluate(() => {
+      startGame();
+      if (!window.__nxHands) {
+        const orig = stepSimulation;
+        stepSimulation = (dt) => {
+          if (!attractMode && !isPaused) { runDemoFlippers(dt); leftInput = demoLeftInput; rightInput = demoRightInput; }
+          orig(dt);
+        };
+        window.__nxHands = true;
+      }
+    });
+    const t0 = Date.now();
+    let snapped = false;
+    let running = true;
+    while (Date.now() - t0 < 150000) {
+      await page.waitForTimeout(500);
+      running = await page.evaluate(() => isGameRunning).catch(() => false);
+      if (!snapped && g === 1 && Date.now() - t0 > 8000) { await shot(page, 'pinball-play'); snapped = true; }
+      if (!running) break;
+    }
+    const r = await page.evaluate(() => ({ idx: missionIdx, done: endMissions, best: highScore, text: MISSIONS[missionIdx].text }));
+    log(`PINBALL game ${g}: ${running ? 'STILL RUNNING after 150s' : 'played out'}, missions ${startIdx + 1} to ${r.idx + 1} (${r.done} done this game), best ${r.best}, now lit "${r.text}"`);
+    await page.waitForTimeout(1800);
+    if (g === 1) await shot(page, 'pinball-end');
+  }
+
+  // Every mission can be finished: fire each goal's event in a live game
+  await page.evaluate(() => { missionIdx = 0; startGame(); });
+  const walk = [];
+  for (let i = 0; i < 10; i++) {
+    const r = await page.evaluate(() => {
+      const m = MISSIONS[missionIdx];
+      const before = missionIdx;
+      if (m.kind === 'score') { score = m.need; updateHud(); }
+      else if (m.kind === 'mult') missionEvent('mult', m.need);
+      else for (let k = 0; k < m.need; k++) missionEvent(m.kind);
+      return { before: before + 1, after: missionIdx + 1, bar: document.getElementById('missionText')?.textContent };
+    });
+    walk.push(`${r.before}->${r.after}`);
+    if (i === 2) await shot(page, 'pinball-mission-done');
+  }
+  log(`PINBALL mission walk: ${walk.join(' ')}, table masters ${await page.evaluate(() => tableMasters)}`);
+  log(`PINBALL page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);
+  await ctx.close();
+
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const m = await phone.newPage();
+  await m.goto(`${ORIGIN}${GAME('quantum-pinball')}`, { waitUntil: 'load' });
+  await m.waitForTimeout(1500);
+  await m.evaluate(() => { missionIdx = 6; refreshMission(); });
+  await shot(m, 'pinball-phone-title');
+  await m.evaluate(() => { startGame(); missionCount = 4; missionIdx = 2; refreshMission(); });
+  await m.waitForTimeout(2500);
+  await shot(m, 'pinball-phone-play');
+  await phone.close();
+}
+
 const TOUR_NAME = (k) => ['first round', 'second round', 'round of 16', 'quarterfinal', 'semifinal', 'final'][k];
 
-const CHECKS = { tennis, gridiron };
+const CHECKS = { tennis, gridiron, pinball };
 
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });

@@ -257,6 +257,44 @@
   }
   .mult-chip.on { opacity: 1; scale: 1; }
   .hud-right { display: flex; align-items: flex-start; gap: 10px; }
+  .mission-bar {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 46%;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(8, 10, 28, 0.74);
+    border: 1px solid rgba(94, 200, 255, 0.35);
+    font-size: 14px;
+    font-weight: 700;
+    color: #efe3c8;
+    white-space: nowrap;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
+  }
+  .mission-tag { color: #5ec8ff; font-size: 12px; letter-spacing: 0.04em; }
+  .mission-text { overflow: hidden; text-overflow: ellipsis; }
+  .mission-prog { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .mission-prog:empty { display: none; }
+  .mission-bar.done { border-color: var(--gold); background: rgba(70, 44, 8, 0.85); }
+  .title-mission {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px 12px;
+    border-radius: 14px;
+    background: rgba(8, 10, 28, 0.7);
+    border: 1px solid rgba(244, 183, 64, 0.3);
+    max-width: min(92vw, 380px);
+    text-align: center;
+  }
+  .tm-rank { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #5ec8ff; }
+  .tm-text { font-size: 15px; font-weight: 600; color: #efe3c8; line-height: 1.35; }
+  .tm-text b { color: #fff3d2; }
+  .tm-bar { display: block; width: 100%; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+  .tm-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--gold); transition: width 0.4s ease; }
   .hud-balls { align-items: flex-end; }
   .pips { display: flex; align-items: center; gap: 7px; height: 30px; }
   .pip {
@@ -291,6 +329,10 @@
   @media (pointer: coarse) {
     .icon-btn { width: 56px; height: 56px; }
     .btn-small, .btn-card { min-height: 56px; }
+  }
+  @media (max-width: 640px) {
+    .hud { flex-wrap: wrap; row-gap: 8px; }
+    .mission-bar { order: 3; flex-basis: 100%; max-width: none; justify-content: center; padding: 5px 10px; font-size: 13px; }
   }
   @media (max-width: 520px) {
     .hud-block { padding: 7px 12px 8px; }
@@ -407,6 +449,7 @@
     .logo-grand { font-size: clamp(48px, 15vmin, 80px); }
     .logo-pinball { margin-top: 8px; font-size: 17px; }
     .tagline { margin-top: 10px; font-size: 14px; }
+    .title-mission { padding: 7px 14px 9px; gap: 4px; }
     .btn-play { min-height: 58px; font-size: 23px; }
     .title-bottom { gap: 10px; }
     .card { padding: 20px 22px 18px; }
@@ -442,6 +485,11 @@
     <span class="hud-label">Score</span>
     <span class="hud-score-row"><span id="scoreVal" class="hud-num">0</span><span id="multBadge" class="mult-chip">×1</span></span>
   </div>
+  <div id="missionBar" class="mission-bar" aria-live="polite">
+    <span class="mission-tag" id="missionTag">Mission 1</span>
+    <span class="mission-text" id="missionText">Light the A B C lanes</span>
+    <span class="mission-prog" id="missionProg"></span>
+  </div>
   <div class="hud-right">
     <div id="ballsDisplay" class="hud-block hud-balls">
       <span class="hud-label">Balls <span id="ballsVal" class="sr-only">3</span></span>
@@ -465,6 +513,11 @@
       <p class="tagline">Keep the ball in play and light up the table.</p>
     </div>
     <div class="title-bottom">
+      <div class="title-mission" id="titleMission">
+        <span class="tm-rank" id="tmRank">Rookie</span>
+        <span class="tm-text"><span id="tmStep">Mission 1 of 10:</span> <b id="tmGoal">Light the A B C lanes</b></span>
+        <span class="tm-bar" aria-hidden="true"><i id="tmFill"></i></span>
+      </div>
       <button id="startBtn" class="btn-play">Play</button>
       <div class="title-row">
         <span id="titleBest" class="best-chip"></span>
@@ -553,6 +606,29 @@ if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoa
 window.addEventListener('nexora:state:hydrated', _hydrateBestScore);
 window.addEventListener('nexora:state_hydrated', _hydrateBestScore);
 let bumperStreak = 0;
+
+// Missions: ten table goals played in order. The one that is lit counts during play;
+// finishing it pays a bonus and lights the next at once. Progress is saved between games.
+const MISSIONS = [
+    { text: 'Light the A B C lanes', kind: 'lanes', need: 1 },
+    { text: 'Drop the P I N targets', kind: 'targets', need: 1 },
+    { text: 'Hit the bumpers 15 times', kind: 'bumper', need: 15 },
+    { text: 'Make a skill shot', kind: 'skill', need: 1 },
+    { text: 'Reach the ×3 multiplier', kind: 'mult', need: 3 },
+    { text: 'Score 40,000 in one game', kind: 'score', need: 40000 },
+    { text: 'Light the lanes 3 times in one game', kind: 'lanes', need: 3 },
+    { text: 'Hit the slingshots 20 times', kind: 'sling', need: 20 },
+    { text: 'Reach the ×5 multiplier', kind: 'mult', need: 5 },
+    { text: 'Score 100,000 in one game', kind: 'score', need: 100000 }
+];
+const RANKS = ['Rookie', 'Rookie', 'Rookie', 'Regular', 'Regular', 'Regular', 'Pro', 'Pro', 'Ace', 'Ace'];
+let missionIdx = 0;
+let missionCount = 0;
+let missionsThisGame = 0;
+let tableMasters = 0;
+let endMissions = 0;
+missionIdx = Math.max(0, Math.min(MISSIONS.length - 1, Number(store.get('quantum_pinball_mission', 0)) || 0));
+tableMasters = Math.max(0, Number(store.get('quantum_pinball_masters', 0)) || 0);
 
 // --- Audio ---
 let audioCtx = null;
@@ -1230,7 +1306,66 @@ function formatScore(n) {
     return Math.max(0, Math.floor(n)).toLocaleString('en-US');
 }
 
+function missionEvent(kind, value) {
+    if (attractMode || IS_PREVIEW || !isGameRunning) return;
+    const m = MISSIONS[missionIdx];
+    if (!m || m.kind !== kind) return;
+    if (kind === 'mult' || kind === 'score') {
+        if (value < m.need) return;
+        missionCount = m.need;
+    } else {
+        missionCount += 1;
+    }
+    if (missionCount >= m.need) completeMission();
+    else refreshMission();
+}
+
+function completeMission() {
+    const bonus = 2500 + missionIdx * 1000;
+    score += bonus;
+    missionsThisGame += 1;
+    const sp = toScreen(180, 300);
+    spawnPinballPopup(sp.x, sp.y, `Mission complete +${formatScore(bonus)}`, '#fbbf24');
+    playSound('award');
+    lampShowTimer = 1.4;
+    addHitStop(0.06);
+    missionIdx += 1;
+    if (missionIdx >= MISSIONS.length) {
+        missionIdx = 0;
+        tableMasters += 1;
+        store.set('quantum_pinball_masters', tableMasters);
+        const tp = toScreen(180, 240);
+        spawnPinballPopup(tp.x, tp.y, 'Table master!', '#5ec8ff');
+    }
+    missionCount = 0;
+    store.set('quantum_pinball_mission', missionIdx);
+    const bar = document.getElementById('missionBar');
+    if (bar && bar.classList) {
+        bar.classList.add('done');
+        setTimeout(() => { if (bar.classList) bar.classList.remove('done'); }, 1200);
+    }
+    refreshMission();
+    // A goal the table already meets (a score or multiplier) completes straight away
+    const next = MISSIONS[missionIdx];
+    if (next.kind === 'score') missionEvent('score', score);
+    else if (next.kind === 'mult') missionEvent('mult', multiplier);
+}
+
+function refreshMission() {
+    const m = MISSIONS[missionIdx];
+    const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    set('missionTag', `Mission ${missionIdx + 1}`);
+    set('missionText', m.text);
+    set('missionProg', m.need > 1 && m.kind !== 'score' && m.kind !== 'mult' ? `${missionCount}/${m.need}` : '');
+    set('tmRank', RANKS[missionIdx] + (tableMasters > 0 ? `  ·  Table master ×${tableMasters}` : ''));
+    set('tmStep', `Mission ${missionIdx + 1} of ${MISSIONS.length}:`);
+    set('tmGoal', m.text);
+    const fill = document.getElementById('tmFill');
+    if (fill && fill.style) fill.style.width = `${Math.round(missionIdx / MISSIONS.length * 100)}%`;
+}
+
 function refreshMenus() {
+    refreshMission();
     if (titleBest) titleBest.textContent = highScore > 0 ? `Best ${formatScore(highScore)}` : '';
     const label = userMuted ? 'Sound: Off' : 'Sound: On';
     ['titleSoundBtn', 'pauseSoundBtn'].forEach(id => {
@@ -1316,6 +1451,7 @@ function updateHud() {
         if (multBadge.classList) multBadge.classList.toggle('on', multiplier > 1);
     }
     if (score < displayScore) displayScore = score;
+    if (MISSIONS[missionIdx].kind === 'score') missionEvent('score', score);
 }
 function tickHud(dt) {
     if (!isGameRunning && !uiOver.classList.contains('active')) return;
@@ -1341,6 +1477,8 @@ function resetTableState() {
     multTierIdx = 0;
     multiplier = MULT_TIERS[0];
     bumperStreak = 0;
+    missionCount = 0;
+    missionsThisGame = 0;
     dropTargets.forEach(t => { t.hit = false; t.flash = 0; });
     rollovers.forEach(r => { r.lit = false; });
     lines.forEach(l => { if (l.isSling) l.flash = 0; });
@@ -1514,6 +1652,7 @@ function gameOver() {
     plungerCharging = false;
     const prevBest = highScore;
     endPrevBest = prevBest;
+    endMissions = missionsThisGame;
     endIsBest = score > prevBest && score > 0;
     endCountFrom = 0;
     endCountTo = score;
@@ -1558,7 +1697,9 @@ function showEndScreen() {
             line: endIsBest ? 'The best score this table has seen from you.' : 'The table keeps playing while you decide.',
             stars: shared.starsFor(endCountTo, 25000, 80000),
             score: endCountTo, best: endPrevBest, newBest: endIsBest,
-            tip: 'Knock down every target to raise the multiplier',
+            tip: endMissions > 0
+                ? `Missions done this game: ${endMissions}. Next: ${MISSIONS[missionIdx].text}.`
+                : `Lit mission: ${MISSIONS[missionIdx].text}.`,
             primary: { label: 'Play again', run: () => restartBtn && restartBtn.click() }
         });
         return;
@@ -1629,6 +1770,7 @@ function resolveCircleCollision(b, c) {
             updateHud();
             c.highlight = 1.0;
             playSound('bumper');
+            missionEvent('bumper');
             // A harder hit shakes more and freezes a touch longer.
             const impact = Math.min(1, Math.abs(dot) / 900);
             if (window.NexoraSDK && NexoraSDK.juice && !attractMode) NexoraSDK.juice.addTrauma(0.06 * impact);
@@ -1699,6 +1841,7 @@ function resolveLineCollision(b, l, subDt = 1 / 480) {
                 score += pts;
                 updateHud();
                 playSound('sling');
+                missionEvent('sling');
                 addHitStop(0.025);
                 const sp = toScreen(b.x, b.y);
                 if (window.NexoraSDK && NexoraSDK.juice) {
@@ -1861,7 +2004,7 @@ function fixedStepPhysics(dtTotal) {
                     NexoraSDK.juice.burst(sp.x, sp.y, '#fb7185', 14);
                     spawnPinballPopup(sp.x + 38, sp.y, skillBonus > 0 ? `Skill shot +${pts}` : `${t.letter} +${pts}`, '#fda4af');
                 }
-                if (skillBonus > 0) skillShotTimer = 0;
+                if (skillBonus > 0) { skillShotTimer = 0; missionEvent('skill'); }
                 updateHud();
             }
         });
@@ -1875,6 +2018,7 @@ function fixedStepPhysics(dtTotal) {
                 playSound(isSkillB ? 'skillshot' : 'target');
                 if (isSkillB) {
                     skillShotTimer = 0;
+                    missionEvent('skill');
                     const sp = toScreen(r.x, r.y);
                     spawnPinballPopup(sp.x, sp.y + 24, `Skill shot +${pts}`, '#38bdf8');
                 }
@@ -1891,6 +2035,8 @@ function fixedStepPhysics(dtTotal) {
         dropTargets.forEach(t => { t.hit = false; t.flash = 1.0; });
         const sp = toScreen(140, 290);
         spawnPinballPopup(sp.x, sp.y, `All targets down! ×${multiplier}`, '#fbbf24');
+        missionEvent('targets');
+        missionEvent('mult', multiplier);
         if (!attractMode) lampShowTimer = 1.4;
         addHitStop(0.07);
         spawnMultiball();
@@ -1906,6 +2052,8 @@ function fixedStepPhysics(dtTotal) {
         spawnPinballPopup(sp.x, sp.y, `All lanes lit! ×${multiplier}`, '#38bdf8');
         if (!attractMode) lampShowTimer = 1.2;
         playSound('award');
+        missionEvent('lanes');
+        missionEvent('mult', multiplier);
         updateHud();
     }
 
