@@ -13,6 +13,7 @@
  *    enough, otherwise the starter games.
  */
 
+import { friendlyError } from '../utils/friendlyErrors.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
@@ -174,7 +175,7 @@ export class CartridgePlayView {
           savedLocally: false
         };
       }
-      return { error: decoded.error || cp('share_broken') };
+      return { error: decoded.error ? friendlyError(decoded.error) : cp('share_broken') };
     }
 
     // 2. Local IndexedDB vault lookup
@@ -197,7 +198,7 @@ export class CartridgePlayView {
         this.cartridgeId = id;
         return { cartridge: remote, savedLocally: false };
       }
-      return { error: remote.error || cp('not_found') };
+      return { error: remote.error ? friendlyError(remote.error) : cp('not_found') };
     }
 
     return { error: cp('no_game') };
@@ -226,7 +227,7 @@ export class CartridgePlayView {
         title: this.cartridge.title
       });
       if (!this.compiled.valid) {
-        this.loadError = this.compiled.error || cp('failed_check');
+        this.loadError = this.compiled.error ? friendlyError(this.compiled.error) : cp('failed_check');
       }
     }
 

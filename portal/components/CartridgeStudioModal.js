@@ -8,6 +8,7 @@
  * All copy comes from the `studio` namespace so the window follows the visitor's language.
  */
 
+import { friendlyError } from '../utils/friendlyErrors.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { showToast } from './Toast.js';
@@ -334,7 +335,7 @@ export class CartridgeStudioModal {
       if (name.endsWith('.nxcart')) {
         const parsed = parseCartridgeFile(text);
         if (!parsed.valid) {
-          this._setStatus(parsed.error || st('bad_file'), 'error');
+          this._setStatus(parsed.error ? friendlyError(parsed.error) : st('bad_file'), 'error');
           return;
         }
         const saved = await saveCartridge({ ...parsed.cartridge, source: 'nxcart-import' });
@@ -348,7 +349,7 @@ export class CartridgeStudioModal {
       const fallbackTitle = file.name.replace(/\.(html?|txt)$/i, '').replace(/[-_]+/g, ' ').trim() || st('default_title');
       const check = validateCartridgeHtml(text, { fallbackTitle });
       if (!check.valid) {
-        this._setStatus(check.error || st('not_html'), 'error');
+        this._setStatus(check.error ? friendlyError(check.error) : st('not_html'), 'error');
         return;
       }
       const saved = await saveCartridge({

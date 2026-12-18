@@ -7,6 +7,7 @@
  * only in this browser until the person publishes it.
  */
 
+import { friendlyError } from '../utils/friendlyErrors.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
 import { announcer } from '../utils/a11y.js';
@@ -67,7 +68,7 @@ async function copyToClipboard(text) {
 async function ingest(html, fallbackTitle, router, setStatus) {
   const check = validateCartridgeHtml(html, { fallbackTitle: fallbackTitle || ct('my_game') });
   if (!check.valid) {
-    setStatus(check.error || ct('not_playable'), 'error');
+    setStatus(check.error ? friendlyError(check.error) : ct('not_playable'), 'error');
     return false;
   }
   try {

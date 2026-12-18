@@ -9,6 +9,7 @@
  * scores in user games are self-reported and only for fun.
  */
 
+import { friendlyError } from '../utils/friendlyErrors.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES, canCompress } from './gamesApi.js';
@@ -204,7 +205,7 @@ export class GameDetailsSheet {
       if (!check.valid) {
         this.replacementHtml = null;
         if (nameEl) nameEl.textContent = '';
-        this._status(check.error || pt('not_html'), 'error');
+        this._status(check.error ? friendlyError(check.error) : pt('not_html'), 'error');
         return;
       }
       this.replacementHtml = check.sanitizedHtml;
