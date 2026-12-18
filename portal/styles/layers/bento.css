@@ -1623,15 +1623,16 @@
     }
 
     .home-intro-sub {
-      font-size: 0.88rem;
+      font-size: 0.84rem;
     }
 
     .home-stage {
       margin-bottom: 22px;
     }
 
+    /* games first on a phone: the banner leaves room for the picks and the grid on the first screen */
     .home-stage-frame {
-      height: clamp(380px, 64vh, 520px);
+      height: clamp(280px, 44vh, 360px);
     }
 
     .home-stage-scrim {
@@ -1646,14 +1647,14 @@
     }
 
     .home-stage-title {
-      font-size: clamp(2rem, 1.4rem + 3vw, 2.6rem);
+      font-size: clamp(1.7rem, 1.2rem + 2.6vw, 2.2rem);
     }
 
     .home-stage-line {
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       display: -webkit-box;
       -webkit-box-orient: vertical;
-      -webkit-line-clamp: 3;
+      -webkit-line-clamp: 2;
       overflow: hidden;
     }
 
