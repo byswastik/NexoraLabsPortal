@@ -367,6 +367,12 @@
     touch-action: manipulation;
   }
   .btn-small:hover { background: rgba(48, 28, 52, 0.85); border-color: rgba(246, 231, 200, 0.55); }
+  .rampart-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
+  .rampart-row { display: flex; gap: 6px; }
+  .rampart-row .btn-small { min-height: 40px; min-width: 44px; padding: 0 12px; font-size: 15px; font-weight: 800; }
+  .rampart-row .btn-small.on { color: #1b1020; background: #e9b65a; border-color: #f6d27a; }
+  .rampart-row .btn-small:disabled { opacity: 0.35; cursor: default; }
+  .rampart-line { margin: 0; font-size: 15px; font-weight: 600; color: #f3e3c3; text-shadow: 0 2px 0 rgba(27, 16, 32, 0.85); }
   .btn-small:active { transform: translateY(2px) scale(0.98); }
   .title-best {
     margin-top: 14px;
@@ -381,6 +387,7 @@
   .title-screen.show .title-rule { animation: titleFade 0.6s 0.2s ease-out both; }
   .title-screen.show .btn-play { animation: titleFade 0.5s 0.32s ease-out both, playBreath 2.6s 1.2s ease-in-out infinite; }
   .title-screen.show .title-row,
+  .title-screen.show .rampart-pick,
   .title-screen.show .title-best { animation: titleFade 0.5s 0.45s ease-out both; }
   @keyframes titleDrop { from { opacity: 0; transform: translateY(-18px) scale(0.96); } to { opacity: 1; transform: none; } }
   @keyframes titleFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -392,6 +399,8 @@
     .title-line { margin-bottom: 12px; }
     .btn-play { min-height: 58px; }
     .title-row { margin-top: 10px; }
+    .rampart-pick { margin-top: 8px; gap: 4px; }
+    .rampart-row .btn-small { min-height: 34px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .title-screen.show .title-word, .title-screen.show .title-line, .title-screen.show .title-rule,
@@ -594,6 +603,16 @@
       <div class="title-rule" aria-hidden="true"></div>
       <p class="title-line">Hold the castle gate against the night.</p>
       <button class="btn-play" id="startBtn" type="button" onclick="window.knightGame && window.knightGame.startQuest()">Play</button>
+      <div class="rampart-pick">
+        <div class="rampart-row" role="group" aria-label="Start at rampart">
+          <button class="btn-small" id="rampart-0" type="button">1</button>
+          <button class="btn-small" id="rampart-1" type="button">2</button>
+          <button class="btn-small" id="rampart-2" type="button">3</button>
+          <button class="btn-small" id="rampart-3" type="button">4</button>
+          <button class="btn-small" id="rampart-4" type="button">5</button>
+        </div>
+        <p class="rampart-line" id="rampartLine">Start at the Outer Wall</p>
+      </div>
       <div class="title-row">
         <button class="btn-small" id="daily-gauntlet-btn" type="button" onclick="window.knightGame && window.knightGame.startDailyGauntlet()">Daily challenge</button>
         <button class="btn-small" id="titleSoundBtn" type="button" aria-pressed="true">Sound: On</button>
@@ -1523,6 +1542,22 @@ let killStreak = 0;
 let streakTimer = 0;
 let bgScroll = 0;
 
+// Five ramparts of five waves, each ending with the Gatekeeper. Beating him opens the next
+// rampart as a starting point on the title. Each rampart sends a different mix of foes.
+const RAMPARTS = [
+  { name: 'Outer Wall', mix: [0.4, 0.75], speed: 1, hp: 1, note: 'Skeletons, gargoyles and archers' },
+  { name: 'Bell Tower', mix: [0.3, 0.55], speed: 1.05, hp: 1.1, note: 'Archers line the tower' },
+  { name: 'Old Bridge', mix: [0.25, 0.75], speed: 1.15, hp: 1.15, note: 'Gargoyles swoop low' },
+  { name: 'Keep Gate', mix: [0.58, 0.8], speed: 1.15, hp: 1.35, note: 'Heavy shield walls' },
+  { name: 'Crown Hall', mix: [0.36, 0.68], speed: 1.25, hp: 1.5, note: 'Everything, faster' }
+];
+function rampartOf(w) { return Math.min(RAMPARTS.length - 1, Math.floor((w - 1) / 5)); }
+let rampartOpen = Math.max(0, Math.min(RAMPARTS.length - 1, parseInt(Storage.get('aegis_rampart_open', 0), 10) || 0));
+let rampartPick = Math.max(0, Math.min(rampartOpen, parseInt(Storage.get('aegis_rampart_pick', 0), 10) || 0));
+let runStartWave = 1;
+let rampartsHeldRun = 0;
+let rampartOpenedRun = false;
+
 // Characters are drawn at KS (bosses at BS) times their base art size, and their hitboxes
 // match, so the knight and his foes read clearly on a laptop and on a phone.
 const KS = 1.5;
@@ -1987,11 +2022,13 @@ function spawnWaveEnemies() {
 
   // Regular Rampart Foes (seeded deterministically in Daily Gauntlet mode)
   const count = 2 + Math.min(6, Math.floor(wave * 0.8));
+  const rp = RAMPARTS[rampartOf(wave)];
+  const firstNew = enemies.length;
   for (let i = 0; i < count; i++) {
     const roll = nextWaveRand();
     const spawnX = cw + 80 + i * 140;
 
-    if (roll < 0.4) {
+    if (roll < rp.mix[0]) {
       // Shielded Skeleton Warrior
       enemies.push({
         id: ++entityId,
@@ -2006,7 +2043,7 @@ function spawnWaveEnemies() {
         hasShield: true,
         staggerTimer: 0
       });
-    } else if (roll < 0.75) {
+    } else if (roll < rp.mix[1]) {
       // Shadow Gargoyle (Reachable flight height with swoop telegraph)
       // keep the flyer clear of the standing knight but below the HUD on short screens
       const gAlt = Math.max(groundY - 192 - nextWaveRand() * 90, Math.min(groundY - 192, 70));
@@ -2042,6 +2079,12 @@ function spawnWaveEnemies() {
         staggerTimer: 0
       });
     }
+  }
+  for (let i = firstNew; i < enemies.length; i++) {
+    const en = enemies[i];
+    en.vx *= rp.speed;
+    en.maxHp = Math.round(en.maxHp * rp.hp);
+    en.hp = en.maxHp;
   }
 }
 
@@ -2096,6 +2139,10 @@ function startQuest() {
     gauntletPrng = null;
   }
   syncGauntletHud();
+  runStartWave = isDailyGauntlet ? 1 : rampartPick * 5 + 1;
+  wave = runStartWave;
+  rampartsHeldRun = 0;
+  rampartOpenedRun = false;
 
   player.x = 140;
   player.y = groundY - player.height;
@@ -2113,7 +2160,7 @@ function startQuest() {
   hudState.shown = 0;
   hudState.lastScore = 0;
   hudScore.textContent = '0';
-  hudWave.textContent = '1';
+  hudWave.textContent = String(wave);
   if (hudHp) hudHp.innerText = String(player.hp);
   if (hudGate) hudGate.innerText = `${castleHp}/3`;
   hudHigh.innerText = highScore;
@@ -2134,7 +2181,7 @@ function startQuest() {
   resetHintsForRun();
   playSound('start');
   spawnWaveEnemies();
-  showBanner(isDailyGauntlet ? 'Daily challenge' : 'Wave 1', 'Keep them away from the gate', '#f3e3c3');
+  showBanner(isDailyGauntlet ? 'Daily challenge' : RAMPARTS[rampartOf(wave)].name, isDailyGauntlet ? 'Keep them away from the gate' : `Wave ${wave}: ${RAMPARTS[rampartOf(wave)].note.toLowerCase()}`, '#f3e3c3');
 }
 
 let endShown = false;
@@ -2193,13 +2240,13 @@ function showEndCard() {
   if (shared) {
     shared.end({
       outcome: 'lose',
-      kicker: isDailyGauntlet ? 'Daily gauntlet' : 'Wave ' + wave,
+      kicker: isDailyGauntlet ? 'Daily gauntlet' : `${RAMPARTS[rampartOf(wave)].name}, wave ${wave}`,
       title: endTitle ? endTitle.textContent : 'The gate has fallen',
       line: endLine ? endLine.textContent : '',
-      stars: shared.starsFor(wave, 5, 10),
+      stars: shared.starsFor(wave - runStartWave + 1, 5, 10),
       score, best: highScore, newBest: endIsBest,
-      stats: [['Wave reached', String(wave)]],
-      tip: wave < 10 ? 'Block just before a hit lands to parry and stun' : '',
+      stats: isDailyGauntlet ? [['Wave reached', String(wave)]] : [['Wave reached', String(wave)], ['Ramparts held', String(rampartsHeldRun)], ['Ramparts open', `${rampartOpen + 1} of ${RAMPARTS.length}`]],
+      tip: rampartOpenedRun ? `${RAMPARTS[rampartOpen].name} is open: start there from the title` : (wave < 10 ? 'Block just before a hit lands to parry and stun' : ''),
       primary: { label: 'Play again', run: () => retryBtn && retryBtn.click() },
       secondary: [{ label: 'Main menu', run: () => document.getElementById('menuBtn')?.click() }]
     });
@@ -2243,6 +2290,7 @@ function showTitle() {
   player.hp = player.maxHp;
   player.isDashing = false; player.isParrying = false; player.isPlunging = false;
   attractTimer = 0.8;
+  refreshRamparts();
   setScreen('title');
   focusEl(document.getElementById('startBtn'));
 }
@@ -2334,7 +2382,18 @@ function killEnemy(en, i) {
   if (isBoss) {
     activeBoss = null;
     bossBarContainer.style.display = 'none';
-    showBanner('Gatekeeper defeated', '+' + pts + ' points', '#f6c75b');
+    const held = Math.min(RAMPARTS.length, Math.floor(wave / 5));
+    rampartsHeldRun++;
+    if (!isDailyGauntlet && held < RAMPARTS.length && held > rampartOpen) {
+      rampartOpen = held;
+      rampartOpenedRun = true;
+      Storage.set('aegis_rampart_open', rampartOpen);
+    }
+    if (wave <= RAMPARTS.length * 5) {
+      const nextName = held < RAMPARTS.length ? RAMPARTS[held].name : '';
+      showBanner(RAMPARTS[held - 1].name + ' held', nextName ? `+${pts} points. Next: ${nextName}` : `+${pts} points. Every rampart held`, '#f6c75b');
+      playSound('newBest');
+    } else showBanner('Gatekeeper defeated', '+' + pts + ' points', '#f6c75b');
     waveBreak = 2.4;
   }
   enemies.splice(i, 1);
@@ -2742,7 +2801,8 @@ function update(dt) {
       castleHp++;
       if (hudGate) hudGate.innerText = `${castleHp}/3`;
     }
-    showBanner('Wave ' + wave, healed > 0 ? '+' + healed + ' health' : 'Here they come', '#f3e3c3');
+    const enteringRampart = !isDailyGauntlet && wave <= RAMPARTS.length * 5 && (wave - 1) % 5 === 0;
+    showBanner(enteringRampart ? RAMPARTS[rampartOf(wave)].name : 'Wave ' + wave, enteringRampart ? `Wave ${wave}: ${RAMPARTS[rampartOf(wave)].note.toLowerCase()}` : (healed > 0 ? '+' + healed + ' health' : 'Here they come'), '#f3e3c3');
     playSound('wave');
     spawnWaveEnemies();
   }
@@ -4887,6 +4947,31 @@ function draw(alpha = 1, frameDt = 1/60) {
 }
 
 // ── Main Game Loop (NexoraEngine 120Hz Fixed-Timestep) ─────────────
+function refreshRamparts() {
+  for (let i = 0; i < RAMPARTS.length; i++) {
+    const b = document.getElementById('rampart-' + i);
+    if (!b) continue;
+    b.disabled = i > rampartOpen;
+    if (b.classList) b.classList.toggle('on', i === rampartPick);
+    if (b.setAttribute) b.setAttribute('aria-label', `${RAMPARTS[i].name}${i > rampartOpen ? ', locked' : ''}`);
+  }
+  const line = document.getElementById('rampartLine');
+  if (line) line.textContent = rampartOpen === 0 ? `Beat the Gatekeeper on wave 5 to open the Bell Tower` : `Start at the ${RAMPARTS[rampartPick].name}, wave ${rampartPick * 5 + 1}`;
+}
+for (let i = 0; i < RAMPARTS.length; i++) {
+  const b = document.getElementById('rampart-' + i);
+  if (!b) continue;
+  b.addEventListener('click', () => {
+    if (i > rampartOpen) return;
+    rampartPick = i;
+    Storage.set('aegis_rampart_pick', i);
+    initAudio();
+    playSound('ui');
+    refreshRamparts();
+  });
+}
+refreshRamparts();
+
 window.knightGame = {
   startQuest,
   retryRun,
