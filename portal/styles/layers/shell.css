@@ -1015,7 +1015,7 @@
     }
 
     /* The bottom bar already offers Install, so the header keeps its room for search. */
-    body:not(.on-game-page) .pwa-install-pill {
+    body:not(.on-game-page) #header-install-btn {
       display: none;
     }
   }

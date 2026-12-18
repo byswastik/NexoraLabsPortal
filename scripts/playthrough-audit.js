@@ -516,6 +516,14 @@ async function run() {
       await shot(m, 'phone-home-full', { fullPage: true });
       const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow <= 1, `page is ${overflow}px wider than the screen`);
+      // The bottom bar offers Install on phones, so the header pill should leave its room to search.
+      const pill = await m.evaluate(() => {
+        const b = document.getElementById('header-install-btn');
+        if (!b) return { found: false };
+        return { found: true, display: getComputedStyle(b).display, cls: b.className, body: document.body.className };
+      });
+      expect(!pill.found || pill.display === 'none', `phone header still shows Install: ${JSON.stringify(pill)}`);
+      return `header install pill: ${JSON.stringify(pill)}`;
     });
     await step('Phone: play a published game', async () => {
       await m.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
