@@ -15,14 +15,14 @@ const GAME_RE = /^[a-z0-9-]{1,48}$/;
 const MAX_GOALS_PER_GAME = 200;
 const CHANGE_EVENT = 'nexora:stars-changed';
 
-/** Star totals that open a new road title, lowest first. */
+/** Star totals that open a new road title, lowest first. `id` keys the localized title (star_road.titles.*). */
 export const STAR_MILESTONES = [
-  { stars: 10, title: 'Trail starter' },
-  { stars: 30, title: 'Road runner' },
-  { stars: 60, title: 'Star chaser' },
-  { stars: 100, title: 'Star collector' },
-  { stars: 160, title: 'Constellation' },
-  { stars: 240, title: 'Night sky' }
+  { stars: 10, id: 'trail', title: 'Trail starter' },
+  { stars: 30, id: 'runner', title: 'Road runner' },
+  { stars: 60, id: 'chaser', title: 'Star chaser' },
+  { stars: 100, id: 'collector', title: 'Star collector' },
+  { stars: 160, id: 'constellation', title: 'Constellation' },
+  { stars: 240, id: 'night', title: 'Night sky' }
 ];
 
 function emptyRoad() {

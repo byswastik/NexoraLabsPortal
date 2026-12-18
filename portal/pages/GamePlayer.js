@@ -880,10 +880,10 @@ export class GamePlayerView {
   /** The Star Road count for this game, beside its title. Built-in games only. */
   _starsChipMarkup() {
     const road = StarRoad.forGame(this.game?.id);
-    const text = road.stars > 0 ? `${road.stars}/${road.max} stars` : 'Stars to earn';
-    return `<span class="player-stars-chip${road.stars > 0 ? '' : ' player-stars-chip--new'}" id="player-stars-chip" title="Stars count toward your Star Road">
+    const text = road.stars > 0 ? i18n.t('star_road.chip_count', { stars: road.stars, max: road.max }) : i18n.t('star_road.chip_new');
+    return `<span class="player-stars-chip${road.stars > 0 ? '' : ' player-stars-chip--new'}" id="player-stars-chip" title="${escapeAttribute(i18n.t('star_road.chip_title'))}">
       <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-      <span id="player-stars-text">${text}</span>
+      <span id="player-stars-text">${escapeHtml(text)}</span>
     </span>`;
   }
 
@@ -893,7 +893,7 @@ export class GamePlayerView {
     if (!chip || !label) return;
     const road = StarRoad.forGame(this.game?.id);
     if (road.stars > 0) {
-      label.textContent = `${road.stars}/${road.max} stars`;
+      label.textContent = i18n.t('star_road.chip_count', { stars: road.stars, max: road.max });
       chip.classList.remove('player-stars-chip--new');
     }
   }
@@ -2900,10 +2900,9 @@ export class GamePlayerView {
             if (xp > 0 && typeof window.addPlayerXp === 'function') window.addPlayerXp(xp);
             const passed = StarRoad.milestone(before).next;
             const reached = passed && total >= passed.stars ? passed : null;
-            const starWord = added === 1 ? 'star' : 'stars';
             const line = reached
-              ? `${reached.title}: ${total} stars on your Star Road`
-              : `+${added} ${starWord}. ${total} on your Star Road`;
+              ? i18n.t('star_road.toast_title', { title: i18n.t(`star_road.titles.${reached.id}`), total })
+              : i18n.t('star_road.toast_added', { count: added, total });
             showToast(line, { icon: 'star' });
             this._refreshStarsChip();
           }

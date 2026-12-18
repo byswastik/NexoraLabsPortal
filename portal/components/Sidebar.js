@@ -25,9 +25,10 @@ export const AVATAR_SVGS = [
 function starRoadLine() {
   let total = 0;
   try { total = StarRoad.total(); } catch (_) { total = 0; }
-  if (total <= 0) return 'Star Road: earn your first star';
+  if (total <= 0) return i18n.t('star_road.menu_first');
   const { current } = StarRoad.milestone(total);
-  return `${total} star${total === 1 ? '' : 's'} on your Star Road${current ? ` · ${current.title}` : ''}`;
+  const line = i18n.t('star_road.menu_total', { count: total });
+  return current ? `${line} · ${i18n.t(`star_road.titles.${current.id}`)}` : line;
 }
 
 export function renderSidebar(activePath = '/') {

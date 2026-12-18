@@ -67,9 +67,9 @@ export function renderGameCard(game, options = {}) {
   const honestMeta = getCardHonestMeta(game, cardSize);
   const road = game?.id ? StarRoad.forGame(game.id) : { stars: 0, max: 0 };
   const starsHtml = road.stars > 0
-    ? `<span class="card-stars-chip" title="Stars on your Star Road"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>${road.stars}/${road.max}</span></span>`
+    ? `<span class="card-stars-chip" title="${escapeAttribute(i18n.t('star_road.card_title'))}"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>${road.stars}/${road.max}</span></span>`
     : '';
-  const starsAria = road.stars > 0 ? `, ${road.stars} of ${road.max} stars earned` : '';
+  const starsAria = road.stars > 0 ? i18n.t('star_road.card_aria', { stars: road.stars, max: road.max }) : '';
 
   let badgeHtml = '';
   if (cardSize === '2x2') {

@@ -7,6 +7,8 @@
  * - Bidirectional (RTL) ergonomics for Arabic
  */
 
+import { PAGE_TRANSLATIONS } from './i18n-pages.js';
+
 export const SUPPORTED_LOCALES = {
   en: { code: 'en', name: 'English', dir: 'ltr', flag: '🇺🇸', label: 'EN' },
   es: { code: 'es', name: 'Español', dir: 'ltr', flag: '🇪🇸', label: 'ES' },
@@ -3371,6 +3373,12 @@ function deepMergeTranslations(target, source) {
 for (const loc of Object.keys(EXTENDED_TRANSLATIONS)) {
   if (TRANSLATIONS[loc]) {
     deepMergeTranslations(TRANSLATIONS[loc], EXTENDED_TRANSLATIONS[loc]);
+  }
+}
+
+for (const loc of Object.keys(PAGE_TRANSLATIONS)) {
+  if (TRANSLATIONS[loc]) {
+    deepMergeTranslations(TRANSLATIONS[loc], PAGE_TRANSLATIONS[loc]);
   }
 }
 

@@ -66,22 +66,10 @@ function renderSponsoredGridTile(tile) {
 }
 
 // The first screen: a wide banner that turns through five games, with a strip to pick one.
-const STAGE = [
-  { id: 'neon-drift-3d', line: 'Drift a classic coupe down misty mountain hairpins. Start the slide early and save nitro for the straights.' },
-  { id: 'neon-knight', line: 'Hold the castle wall against waves of skeletons and bats, one night at a time.' },
-  { id: 'synthwave-tennis', line: 'Night tennis under the stadium lights, against the computer or a friend on the same keyboard.' },
-  { id: 'grid-overload', line: 'Steer a little submarine through a reef full of jellyfish. Your weapons fire on their own, so grab pearls and grow stronger.' },
-  { id: 'glitch-dungeon', line: 'Fifteen torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.' }
-];
+const STAGE = ['neon-drift-3d', 'neon-knight', 'synthwave-tennis', 'grid-overload', 'glitch-dungeon'].map(id => ({ id }));
 
 // "Find your kind of game" tiles, each with a few of its games fanned out.
-const KINDS = [
-  { id: 'racing', label: 'Racing', blurb: 'Drift, boost, chase the clock' },
-  { id: 'action', label: 'Action', blurb: 'Fight, dodge, survive' },
-  { id: 'puzzle', label: 'Puzzle', blurb: 'Think it through' },
-  { id: 'arcade', label: 'Arcade', blurb: 'Quick runs, high scores' },
-  { id: '2-player', label: '2 players', blurb: 'Play a friend on one screen' }
-];
+const KINDS = ['racing', 'action', 'puzzle', 'arcade', '2-player'].map(id => ({ id }));
 
 function categoryLabel(game) {
   const key = String(game.category || '').toLowerCase();
@@ -98,41 +86,45 @@ function lgThumb(g) {
   return String(g.thumbnail || '').replace(/\.webp$/, '-lg.webp');
 }
 
+const hp = (key, params) => i18n.t(`home_page.${key}`, params);
+const sr = (key, params) => i18n.t(`star_road.${key}`, params);
+const roadTitle = (m) => (m ? i18n.t(`star_road.titles.${m.id}`) : '');
+
 const PLAY_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
 function renderStage() {
   const picks = STAGE.map(f => ({ ...f, game: GAMES_DATABASE.find(g => g.id === f.id) })).filter(f => f.game);
   if (!picks.length) return '';
   return `
-    <section class="home-stage" id="home-stage" aria-roledescription="carousel" aria-label="Featured games">
+    <section class="home-stage" id="home-stage" aria-roledescription="carousel" aria-label="${escapeAttribute(hp('stage_label'))}">
       <div class="home-stage-glow" aria-hidden="true">
         ${picks.map((f, i) => `<img class="home-stage-glow-img${i === 0 ? ' is-active' : ''}" src="/glow/${escapeAttribute(f.game.id)}.webp" alt="" width="96" height="54" decoding="async">`).join('')}
       </div>
       <div class="home-stage-frame">
         ${picks.map((f, i) => {
           const g = f.game;
-          const kicker = [i === 0 ? 'Featured' : 'Top pick', categoryLabel(g), isTwoPlayer(g) ? '2 players' : ''].filter(Boolean).join(' · ');
+          const kicker = [hp(i === 0 ? 'featured' : 'top_pick'), categoryLabel(g), isTwoPlayer(g) ? hp('two_players') : ''].filter(Boolean).join(' · ');
           return `
           <a class="home-stage-slide${i === 0 ? ' is-active' : ''}" href="/game/${escapeAttribute(g.id)}" data-link data-index="${i}"
-             role="group" aria-roledescription="slide" aria-label="${i + 1} of ${picks.length}: ${escapeAttribute(g.title)}"${i === 0 ? '' : ' aria-hidden="true" tabindex="-1"'}>
+             role="group" aria-roledescription="slide" aria-label="${escapeAttribute(hp('stage_slide', { n: i + 1, total: picks.length, title: g.title }))}"${i === 0 ? '' : ' aria-hidden="true" tabindex="-1"'}>
             <img class="home-stage-img" ${i === 0 ? '' : `src="/glow/${escapeAttribute(g.id)}.webp" `}${i === 0 ? 'src' : 'data-src'}="/hero/${escapeAttribute(g.id)}.webp" data-fallback="${escapeAttribute(lgThumb(g))}" alt="" width="1600" height="900" decoding="async"${i === 0 ? ' fetchpriority="high"' : ''}>
             <span class="home-stage-scrim" aria-hidden="true"></span>
             <span class="home-stage-copy">
               <span class="home-stage-kicker">${escapeHtml(kicker)}</span>
               <span class="home-stage-title">${escapeHtml(g.title)}</span>
-              <span class="home-stage-line">${escapeHtml(f.line)}</span>
-              <span class="home-play-btn">${PLAY_ICON} Play now</span>
+              <span class="home-stage-line">${escapeHtml(hp(`lines.${g.id}`))}</span>
+              <span class="home-play-btn">${PLAY_ICON} ${escapeHtml(hp('play_now'))}</span>
             </span>
           </a>`;
         }).join('')}
-        <button type="button" class="home-stage-pause" id="home-stage-pause" aria-pressed="false" aria-label="Pause the banner">
+        <button type="button" class="home-stage-pause" id="home-stage-pause" aria-pressed="false" aria-label="${escapeAttribute(hp('pause_banner'))}">
           <svg class="home-stage-pause-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
           <svg class="home-stage-resume-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         </button>
       </div>
-      <div class="home-stage-rail" role="group" aria-label="Pick a featured game">
+      <div class="home-stage-rail" role="group" aria-label="${escapeAttribute(hp('stage_rail'))}">
         ${picks.map((f, i) => `
-          <button type="button" class="home-stage-pick${i === 0 ? ' is-active' : ''}" data-index="${i}" aria-label="Show ${escapeAttribute(f.game.title)}"${i === 0 ? ' aria-current="true"' : ''}>
+          <button type="button" class="home-stage-pick${i === 0 ? ' is-active' : ''}" data-index="${i}" aria-label="${escapeAttribute(hp('stage_show', { title: f.game.title }))}"${i === 0 ? ' aria-current="true"' : ''}>
             <img class="home-stage-pick-img" src="${escapeAttribute(f.game.thumbnail)}" alt="" width="400" height="300" decoding="async" loading="eager">
             <span class="home-stage-pick-copy">
               <span class="home-stage-pick-title">${escapeHtml(f.game.title)}</span>
@@ -153,7 +145,7 @@ function renderKinds() {
   if (!tiles.length) return '';
   return `
     <section class="home-kinds" aria-labelledby="home-kinds-title">
-      <h2 class="home-kinds-title" id="home-kinds-title">Find your kind of game</h2>
+      <h2 class="home-kinds-title" id="home-kinds-title">${escapeHtml(hp('kinds_title'))}</h2>
       <ul class="home-kinds-row">
         ${tiles.map(k => `
           <li>
@@ -162,9 +154,9 @@ function renderKinds() {
                 ${k.games.slice(0, 3).map(g => `<img class="home-kind-card" src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" fetchpriority="low" decoding="async">`).join('')}
               </span>
               <span class="home-kind-copy">
-                <span class="home-kind-label">${escapeHtml(k.label)}</span>
-                <span class="home-kind-blurb">${escapeHtml(k.blurb)}</span>
-                <span class="home-kind-count">${k.games.length} ${k.games.length === 1 ? 'game' : 'games'}</span>
+                <span class="home-kind-label">${escapeHtml(hp(`kinds.${k.id}.label`))}</span>
+                <span class="home-kind-blurb">${escapeHtml(hp(`kinds.${k.id}.blurb`))}</span>
+                <span class="home-kind-count">${escapeHtml(hp('games_count', { count: k.games.length }))}</span>
               </span>
             </a>
           </li>`).join('')}
@@ -188,15 +180,15 @@ function renderStarRoad() {
     return `
     <section class="star-road star-road--new" aria-labelledby="star-road-title">
       <div class="star-road-copy">
-        <h2 class="star-road-title" id="star-road-title">${star}<span>Star Road</span></h2>
-        <p class="star-road-line">Every game here has stages, tracks or levels worth up to three stars. Earn them anywhere and they add up to one road.</p>
+        <h2 class="star-road-title" id="star-road-title">${star}<span>${escapeHtml(sr('name'))}</span></h2>
+        <p class="star-road-line">${escapeHtml(sr('intro'))}</p>
       </div>
       <ul class="star-road-games">
         ${starters.map(g => `
           <li><a class="star-road-game" href="/game/${escapeAttribute(g.id)}" data-link>
             <img src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">
             <span class="star-road-game-name">${escapeHtml(g.title)}</span>
-            <span class="star-road-game-stars">Start here</span>
+            <span class="star-road-game-stars">${escapeHtml(sr('start_here'))}</span>
           </a></li>`).join('')}
       </ul>
     </section>`;
@@ -209,28 +201,28 @@ function renderStarRoad() {
   return `
     <section class="star-road" aria-labelledby="star-road-title">
       <div class="star-road-copy">
-        <h2 class="star-road-title" id="star-road-title">${star}<span>Star Road</span><span class="star-road-total">${total}</span></h2>
-        <p class="star-road-line">${current ? `${escapeHtml(current.title)}. ` : ''}${next ? `${next.stars - total} more for ${escapeHtml(next.title)}.` : 'Every title on the road is yours.'}</p>
-        <div class="star-road-bar" role="progressbar" aria-label="Stars to the next title" aria-valuemin="${from}" aria-valuemax="${next ? next.stars : total}" aria-valuenow="${total}">
+        <h2 class="star-road-title" id="star-road-title">${star}<span>${escapeHtml(sr('name'))}</span><span class="star-road-total">${total}</span></h2>
+        <p class="star-road-line">${current ? `${escapeHtml(roadTitle(current))}. ` : ''}${escapeHtml(next ? sr('more_for', { count: next.stars - total, title: roadTitle(next) }) : sr('all_titles'))}</p>
+        <div class="star-road-bar" role="progressbar" aria-label="${escapeAttribute(sr('progress_label'))}" aria-valuemin="${from}" aria-valuemax="${next ? next.stars : total}" aria-valuenow="${total}">
           <span class="star-road-bar-fill" data-pct="${pct}"></span>
         </div>
-        ${unplayed.length ? `<p class="star-road-hint">${unplayed.length} ${unplayed.length === 1 ? 'game has' : 'games have'} stars you have not looked for yet.</p>` : ''}
+        ${unplayed.length ? `<p class="star-road-hint">${escapeHtml(sr('hint', { count: unplayed.length }))}</p>` : ''}
       </div>
       <ul class="star-road-games">
         ${played.slice(0, 6).map(r => {
           const g = byId.get(r.id);
           return `
-          <li><a class="star-road-game" href="/game/${escapeAttribute(g.id)}" data-link aria-label="${escapeAttribute(g.title)}, ${r.stars} of ${r.max} stars">
+          <li><a class="star-road-game" href="/game/${escapeAttribute(g.id)}" data-link aria-label="${escapeAttribute(sr('game_aria', { title: g.title, stars: r.stars, max: r.max }))}">
             <img src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">
             <span class="star-road-game-name">${escapeHtml(g.title)}</span>
             <span class="star-road-game-stars">${star}${r.stars}/${r.max}</span>
           </a></li>`;
         }).join('')}
         ${unplayed.slice(0, Math.max(0, 6 - Math.min(6, played.length))).map(g => `
-          <li><a class="star-road-game star-road-game--new" href="/game/${escapeAttribute(g.id)}" data-link aria-label="${escapeAttribute(g.title)}, no stars yet">
+          <li><a class="star-road-game star-road-game--new" href="/game/${escapeAttribute(g.id)}" data-link aria-label="${escapeAttribute(sr('no_stars_aria', { title: g.title }))}">
             <img src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">
             <span class="star-road-game-name">${escapeHtml(g.title)}</span>
-            <span class="star-road-game-stars">No stars yet</span>
+            <span class="star-road-game-stars">${escapeHtml(sr('no_stars'))}</span>
           </a></li>`).join('')}
       </ul>
     </section>`;
@@ -311,7 +303,7 @@ function initStage() {
     const paused = !stage.classList.contains('is-paused');
     stage.classList.toggle('is-paused', paused);
     pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
-    pauseBtn.setAttribute('aria-label', paused ? 'Play the banner' : 'Pause the banner');
+    pauseBtn.setAttribute('aria-label', hp(paused ? 'resume_banner' : 'pause_banner'));
   };
 
   // Swipe on touch screens; a swipe must not also open the game underneath.
@@ -474,8 +466,8 @@ export class HomeView {
     return `
       <div class="page-container home-page">
         <div class="home-intro">
-          <h1 class="home-intro-title">Free games, right in your browser</h1>
-          <p class="home-intro-sub">No download and no account. Play ours, or give the game your AI made a home.</p>
+          <h1 class="home-intro-title">${escapeHtml(hp('intro_title'))}</h1>
+          <p class="home-intro-sub">${escapeHtml(hp('intro_sub'))}</p>
         </div>
 
         ${renderStage()}
@@ -487,8 +479,8 @@ export class HomeView {
         ${renderStarRoad()}
 
         <div class="section-title home-starter-title">
-          <h2 class="section-title-group">All games</h2>
-          <span class="section-meta-count">${GAMES_DATABASE.length} games, free to play</span>
+          <h2 class="section-title-group">${escapeHtml(hp('all_games'))}</h2>
+          <span class="section-meta-count">${escapeHtml(hp('all_games_meta', { count: GAMES_DATABASE.length }))}</span>
         </div>
 
         ${filterPillsMarkup}
@@ -508,8 +500,8 @@ export class HomeView {
 
         <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
           <div class="section-title">
-            <h2 class="section-title-group" id="home-fresh-title">Made with AI by players</h2>
-            <a href="/explore" data-link class="player-tag">See all</a>
+            <h2 class="section-title-group" id="home-fresh-title">${escapeHtml(hp('fresh_title'))}</h2>
+            <a href="/explore" data-link class="player-tag">${escapeHtml(hp('see_all'))}</a>
           </div>
           <div class="ugc-row" id="home-fresh-track"></div>
         </section>
