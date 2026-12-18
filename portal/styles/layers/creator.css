@@ -976,6 +976,67 @@
     outline-offset: 2px;
   }
 
+  /* Phone gallery: the tool chips scroll in one row, games sit two to a row. */
+  @media (max-width: 640px) {
+    .creator-page {
+      gap: 14px;
+    }
+
+    .creator-page-head p {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+
+    .creator-filter-bar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .creator-seg {
+      align-self: flex-start;
+    }
+
+    .creator-tool-filter {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin-inline: -12px;
+      padding: 2px 12px 4px;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+
+    .creator-tool-filter::-webkit-scrollbar {
+      display: none;
+    }
+
+    .creator-filter-chip {
+      flex: 0 0 auto;
+      scroll-snap-align: start;
+      white-space: nowrap;
+    }
+
+    .ugc-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .ugc-card-body {
+      padding: 8px 10px 10px;
+    }
+
+    .ugc-card-title {
+      font-size: 0.9rem;
+    }
+
+    .ugc-card-meta {
+      font-size: 0.74rem;
+    }
+  }
+
   .creator-key-panel {
     display: flex;
     flex-direction: column;
