@@ -969,6 +969,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body class="on-title">
 <svg width="0" height="0" class="svg-defs" aria-hidden="true" focusable="false">
@@ -1216,6 +1217,7 @@ function getAudioBus(actx) {
   _audioBusCtx = actx;
   masterGain = actx.createGain();
   masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.9, actx.currentTime);
+  (window.NexoraFeelQ = window.NexoraFeelQ || []).push([actx, masterGain]);
   if (typeof actx.createDynamicsCompressor === 'function') {
     const comp = actx.createDynamicsCompressor();
     comp.threshold.setValueAtTime(-12, actx.currentTime);
@@ -1364,7 +1366,7 @@ function crowdSwell(level, hold) {
   } catch(_){}
 }
 
-function playSound(type, param) {
+function playSound(type, param) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || !audioCtx || audioCtx.state === 'closed') return;
   if (audioCtx.state === 'suspended' && !isMuted && !isPaused) audioCtx.resume().catch(() => {});
 

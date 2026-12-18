@@ -1,0 +1,192 @@
+/**
+ * Domain 42: shared game feel (music, impact layers, phone haptics).
+ * Loads games/shared/nexora-feel.js against a fake audio graph for every built-in game and
+ * checks that: every game loads and wires it, music plays only where the game has no score
+ * of its own, every mapped cue names a real call site, mute and pause stop new notes, and
+ * the shared end cards duck the music.
+ */
+
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FEEL_SRC = fs.readFileSync(path.join(ROOT, 'games/shared/nexora-feel.js'), 'utf8');
+const SCREENS_SRC = fs.readFileSync(path.join(ROOT, 'games/shared/nexora-screens.js'), 'utf8');
+const GAMES = fs.readdirSync(path.join(ROOT, 'games/active')).filter((d) => fs.existsSync(path.join(ROOT, 'games/active', d, 'index.html'))).sort();
+const OWN_MUSIC = new Set(['neon-drift-3d', 'retro-blocks']);
+
+let passed = 0;
+function check(name, fn) {
+  fn();
+  passed++;
+  console.log(`  ✔ [PASS] ${name}`);
+}
+
+function fakeAudio() {
+  const stats = { started: 0, connectedToMaster: 0 };
+  const param = () => ({
+    value: 1,
+    setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(v) { assert(v > 0, 'exponential ramps need a positive target'); },
+    setTargetAtTime() {}, cancelScheduledValues() {}
+  });
+  let master = null;
+  const node = (extra) => Object.assign({
+    connect(n) { if (n === master) stats.connectedToMaster++; return n; },
+    disconnect() {}
+  }, extra || {});
+  const ctx = {
+    state: 'running',
+    currentTime: 0,
+    sampleRate: 48000,
+    destination: node(),
+    createGain: () => node({ gain: param() }),
+    createOscillator: () => node({ type: 'sine', frequency: param(), detune: param(), start() { stats.started++; }, stop() {} }),
+    createBiquadFilter: () => node({ type: 'lowpass', frequency: param(), Q: param() }),
+    createDelay: () => node({ delayTime: param() }),
+    createBufferSource: () => node({ buffer: null, start() { stats.started++; }, stop() {} }),
+    createBuffer: (ch, len, rate) => { const d = new Float32Array(len); return { sampleRate: rate, getChannelData: () => d }; }
+  };
+  master = ctx.createGain();
+  return { ctx, master, stats };
+}
+
+function loadFeel(id, opts = {}) {
+  const vibrations = [];
+  const intervals = [];
+  const store = new Map();
+  const win = {
+    location: { pathname: `/games/active/${id}/index.html` },
+    navigator: { vibrate: (p) => { vibrations.push(p); return true; } },
+    matchMedia: () => ({ matches: opts.coarse !== false }),
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
+    setInterval: (fn) => { intervals.push(fn); return intervals.length; },
+    clearInterval: () => {},
+    document: { hidden: false, addEventListener() {} },
+    NexoraFeelQ: opts.queue || undefined
+  };
+  win.window = win;
+  vm.runInNewContext(FEEL_SRC, Object.assign(win, { globalThis: win }), { filename: 'nexora-feel.js' });
+  return { win, feel: win.NexoraFeel, vibrations, intervals, store };
+}
+
+console.log('=== DOMAIN 42: GAME FEEL (MUSIC, IMPACT LAYERS, HAPTICS) ===');
+
+check('Every built-in game loads nexora-feel.js deferred, after the shared screens', () => {
+  for (const id of GAMES) {
+    const html = fs.readFileSync(path.join(ROOT, 'games/active', id, 'index.html'), 'utf8');
+    const screens = html.indexOf('<script src="/games/shared/nexora-screens.js" defer></script>');
+    const feel = html.indexOf('<script src="/games/shared/nexora-feel.js" defer></script>');
+    assert(screens > 0 && feel > screens, `${id} must load nexora-feel.js deferred after nexora-screens.js`);
+  }
+});
+
+check('Every game hands its own context and master gain to the feel queue', () => {
+  for (const id of GAMES) {
+    const html = fs.readFileSync(path.join(ROOT, 'games/active', id, 'index.html'), 'utf8');
+    assert(/\(window\.NexoraFeelQ = window\.NexoraFeelQ \|\| \[\]\)\.push\(\[\w+, (masterGain|_masterGain|_lpMaster|master)\b/.test(html), `${id} must push [ctx, master] to NexoraFeelQ`);
+  }
+});
+
+check('Every mapped cue names a sound the game really plays', () => {
+  for (const id of GAMES) {
+    const { feel } = loadFeel(id);
+    const cues = feel._cues();
+    assert(cues && Object.keys(cues).length >= 5, `${id} needs a cue map`);
+    const html = fs.readFileSync(path.join(ROOT, 'games/active', id, 'index.html'), 'utf8');
+    for (const name of Object.keys(cues)) {
+      const used = html.includes(`'${name}'`) || new RegExp(`\\b${name}\\(`).test(html) || new RegExp(`\\.${name}\\(`).test(html);
+      assert(used, `${id}: cue "${name}" has no call site`);
+      assert(['tap', 'light', 'hit', 'big', 'win', 'lose'].includes(cues[name]), `${id}: bad kind for ${name}`);
+    }
+  }
+});
+
+check('Music starts on attach for every game without its own score, and stays off for the two that have one', () => {
+  for (const id of GAMES) {
+    const { feel, intervals } = loadFeel(id);
+    const a = fakeAudio();
+    feel.attach(a.ctx, a.master);
+    if (OWN_MUSIC.has(id)) {
+      assert.strictEqual(feel.playing, false, `${id} keeps its own music`);
+      assert.strictEqual(intervals.length, 0, `${id} must not start a second sequencer`);
+      continue;
+    }
+    assert.strictEqual(feel.playing, true, `${id} should have music`);
+    // play 40 seconds of song time: drums, bass, pad, arp and lead all schedule without throwing
+    for (let t = 0; t < 40; t += 0.04) { a.ctx.currentTime = t; intervals[0](); }
+    assert(a.stats.started > 150, `${id} music scheduled only ${a.stats.started} voices in 40 s`);
+    assert(a.stats.connectedToMaster >= 1, `${id} music must route through the game's master gain`);
+  }
+});
+
+check('A queued attach made before the file loads still starts the music', () => {
+  const a = fakeAudio();
+  const { feel } = loadFeel('water-sort', { queue: [[a.ctx, a.master]] });
+  assert.strictEqual(feel.playing, true);
+});
+
+check('A suspended context (mute or pause) schedules no new notes', () => {
+  const { feel, intervals } = loadFeel('stickman-rope');
+  const a = fakeAudio();
+  feel.attach(a.ctx, a.master);
+  a.ctx.state = 'suspended';
+  const before = a.stats.started;
+  for (let t = 0; t < 5; t += 0.04) { a.ctx.currentTime = t; intervals[0](); }
+  feel.cue('crash');
+  assert.strictEqual(a.stats.started, before, 'nothing may be queued while the game is muted or paused');
+});
+
+check('Impact layers play on mapped cues and are rate limited', () => {
+  const { feel } = loadFeel('quantum-pinball');
+  const a = fakeAudio();
+  feel.attach(a.ctx, a.master);
+  const before = a.stats.started;
+  feel.cue('bumper');
+  const one = a.stats.started - before;
+  assert(one >= 2, 'a hit layers a transient and a body');
+  feel.cue('bumper');
+  assert.strictEqual(a.stats.started - before, one, 'a second hit in the same instant is dropped');
+  feel.cue('not-a-mapped-sound');
+  assert.strictEqual(a.stats.started - before, one, 'unmapped sounds add nothing');
+});
+
+check('Phones buzz on mapped moments; desktops and the off switch never buzz', () => {
+  const phone = loadFeel('neon-knight');
+  phone.feel.cue('hammerSlam');
+  phone.feel.cue('gameOver');
+  assert.strictEqual(phone.vibrations.length, 2);
+  assert(Array.isArray(phone.vibrations[0]), 'a heavy hit uses a pattern');
+  phone.feel.setHaptics(false);
+  phone.feel.cue('hammerSlam');
+  assert.strictEqual(phone.vibrations.length, 2);
+  assert.strictEqual(phone.store.get('nx_haptics'), '0');
+  const desk = loadFeel('neon-knight', { coarse: false });
+  desk.feel.cue('hammerSlam');
+  assert.strictEqual(desk.vibrations.length, 0);
+});
+
+check('The music switch is remembered and stops the song', () => {
+  const { feel, store } = loadFeel('laser-path');
+  const a = fakeAudio();
+  feel.attach(a.ctx, a.master);
+  feel.setMusic(false);
+  assert.strictEqual(feel.playing, false);
+  assert.strictEqual(store.get('nx_music'), '0');
+});
+
+check('The shared end cards duck the music while open and route chimes through the game', () => {
+  assert(/feel\(\)\.duck\(true\)/.test(SCREENS_SRC), 'mount must duck the music');
+  assert(/feel\(\)\.duck\(false\)/.test(SCREENS_SRC), 'close must bring it back');
+  assert(/f\.ui\(kind\)/.test(SCREENS_SRC), 'star and best chimes go through NexoraFeel.ui');
+  assert(/pressFeel\(\)/.test(SCREENS_SRC), 'card buttons give a tap');
+});
+
+check('The feel file stays free of samples, network calls and Math.random', () => {
+  assert(!/fetch\(|XMLHttpRequest|decodeAudioData|\.mp3|\.ogg|\.wav/.test(FEEL_SRC), 'no downloaded audio');
+  assert(!/Math\.random/.test(FEEL_SRC), 'cosmetic randomness is seeded');
+});
+
+console.log(`\nDomain 42: ${passed} checks passed.`);

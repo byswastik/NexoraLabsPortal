@@ -595,6 +595,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -857,6 +858,7 @@ function getAudioBus(ctx) {
   }
   masterGain = ctx.createGain();
   masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.9, ctx.currentTime);
+  (window.NexoraFeelQ = window.NexoraFeelQ || []).push([ctx, masterGain, sfx]);
   masterGain.connect(out);
   _audioBus = masterGain;
   return _audioBus;

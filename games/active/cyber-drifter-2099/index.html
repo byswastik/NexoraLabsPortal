@@ -386,6 +386,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body class="on-title">
@@ -543,6 +544,7 @@ function initAudio() {
     }
     masterGain = audioCtx.createGain();
     masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+    (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
     if (typeof audioCtx.createDynamicsCompressor === 'function') {
       const comp = audioCtx.createDynamicsCompressor();
       if (comp.threshold) comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
@@ -738,19 +740,19 @@ function playBoostChime() {
   playNoise(0.35, 0.08, 900, 3200, 0.8, 'bandpass');
 }
 
-function sfxClick() { playSynth(660, 'triangle', 0.06, 0.1, 120); }
+function sfxClick() { if (window.NexoraFeel) NexoraFeel.cue('sfxClick'); playSynth(660, 'triangle', 0.06, 0.1, 120); }
 function sfxPause(open) { playSynth(open ? 520 : 390, 'sine', 0.1, 0.12, open ? -160 : 160); }
 function sfxCountBeep() { playSynth(440, 'square', 0.16, 0.08); playSynth(880, 'sine', 0.12, 0.05); }
-function sfxGo() { playSynth(880, 'square', 0.36, 0.09); playSynth(1320, 'sine', 0.4, 0.08); }
-function sfxNitroStart() { playNoise(0.45, 0.13, 400, 2600, 0.9, 'bandpass'); playSynth(140, 'sawtooth', 0.3, 0.06, 160); }
-function sfxWallHit(power) {
+function sfxGo() { if (window.NexoraFeel) NexoraFeel.cue('sfxGo'); playSynth(880, 'square', 0.36, 0.09); playSynth(1320, 'sine', 0.4, 0.08); }
+function sfxNitroStart() { if (window.NexoraFeel) NexoraFeel.cue('sfxNitroStart'); playNoise(0.45, 0.13, 400, 2600, 0.9, 'bandpass'); playSynth(140, 'sawtooth', 0.3, 0.06, 160); }
+function sfxWallHit(power) { if (window.NexoraFeel) NexoraFeel.cue('sfxWallHit');
   const p = Math.min(1, power);
   playNoise(0.12 + p * 0.12, 0.08 + p * 0.16, 2400, 500, 0.9, 'bandpass');
   playSynth(95 + p * 30, 'triangle', 0.16, 0.08 + p * 0.14, -50);
   if (p > 0.35) playSynth(1800 + cosmeticRand() * 600, 'triangle', 0.09, 0.04 + p * 0.04, -900);
 }
-function sfxScrape() { playNoise(0.08, 0.05, 3000, 1800, 2.5, 'bandpass'); }
-function sfxRivalBump() { playSynth(160, 'triangle', 0.07, 0.1, -60); playNoise(0.06, 0.05, 1400, 600, 1, 'bandpass'); }
+function sfxScrape() { if (window.NexoraFeel) NexoraFeel.cue('sfxScrape'); playNoise(0.08, 0.05, 3000, 1800, 2.5, 'bandpass'); }
+function sfxRivalBump() { if (window.NexoraFeel) NexoraFeel.cue('sfxRivalBump'); playSynth(160, 'triangle', 0.07, 0.1, -60); playNoise(0.06, 0.05, 1400, 600, 1, 'bandpass'); }
 function sfxDriftBank(points) {
   const lift = Math.min(1, points / 1500);
   playSynth(660 + lift * 220, 'sine', 0.12, 0.09);
@@ -760,17 +762,17 @@ function sfxPosition(up) {
   if (up) { playSynth(587, 'triangle', 0.12, 0.11); playSynth(880, 'triangle', 0.18, 0.11, 0, 0.08); }
   else { playSynth(440, 'triangle', 0.14, 0.09); playSynth(330, 'triangle', 0.2, 0.09, 0, 0.09); }
 }
-function sfxLap(finalLap) {
+function sfxLap(finalLap) { if (window.NexoraFeel) NexoraFeel.cue('sfxLap');
   playSynth(784, 'triangle', 0.16, 0.14);
   playSynth(1047, 'triangle', 0.26, 0.14, 0, 0.1);
   if (finalLap) playSynth(1319, 'triangle', 0.32, 0.12, 0, 0.2);
 }
-function sfxFinish(place) {
+function sfxFinish(place) { if (window.NexoraFeel) NexoraFeel.cue('sfxFinish');
   const base = place === 1 ? [523.25, 659.25, 783.99, 1046.5] : [440, 523.25, 659.25, 783.99];
   base.forEach((f, i) => playSynth(f, i === 3 ? 'triangle' : 'sine', i === 3 ? 0.6 : 0.22, 0.16, 0, i * 0.12));
   if (place === 1) playNoise(0.9, 0.05, 6000, 2500, 0.6, 'highpass', 0.35);
 }
-function sfxNewBest() { [880, 1108.7, 1318.5, 1760].forEach((f, i) => playSynth(f, 'sine', 0.2, 0.09, 0, 0.55 + i * 0.07)); }
+function sfxNewBest() { if (window.NexoraFeel) NexoraFeel.cue('sfxNewBest'); [880, 1108.7, 1318.5, 1760].forEach((f, i) => playSynth(f, 'sine', 0.2, 0.09, 0, 0.55 + i * 0.07)); }
 
 // ── Nexora SDK Protocol Handshake ─────────────────────────────────────
 const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');

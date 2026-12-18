@@ -591,6 +591,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body class="phase-title">
   <canvas id="gameCanvas"></canvas>
@@ -928,6 +929,7 @@
             }
             masterGain = audioCtx.createGain();
             masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+            (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
             if (typeof audioCtx.createDynamicsCompressor === 'function') {
               const comp = audioCtx.createDynamicsCompressor();
               if (comp.threshold) comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
@@ -1124,7 +1126,7 @@
       } catch (_) {}
     }
 
-    function playUiClick(pitch = 1) {
+    function playUiClick(pitch = 1) { if (window.NexoraFeel) NexoraFeel.cue('playUiClick');
       playTone(620 * pitch, 'triangle', 0.05, 0.05);
       playTone(930 * pitch, 'sine', 0.06, 0.03, null, 0.025);
     }
@@ -1133,26 +1135,26 @@
       playTone(164, 'square', 0.32, 0.025, 420, 0.08);
       playNoise(0.35, 0.05, 600, 2400, 'bandpass', 0.9, 0.05);
     }
-    function playNitroWhoosh(tier) {
+    function playNitroWhoosh(tier) { if (window.NexoraFeel) NexoraFeel.cue('playNitroWhoosh');
       const t = Math.max(1, tier || 1);
       playNoise(0.42 + t * 0.06, 0.07 + t * 0.025, 380, 2600 + t * 700, 'bandpass', 1.4);
       playTone(150 + t * 50, 'sawtooth', 0.38, 0.045, 420 + t * 140);
       if (t >= 3) playTone(1046.5, 'triangle', 0.18, 0.035, null, 0.06);
     }
-    function playNearMiss() {
+    function playNearMiss() { if (window.NexoraFeel) NexoraFeel.cue('playNearMiss');
       playNoise(0.3, 0.11, 3200, 600, 'bandpass', 1.6);
       playTone(880, 'sine', 0.12, 0.04, 1320, 0.04);
     }
-    function playScrape() {
+    function playScrape() { if (window.NexoraFeel) NexoraFeel.cue('playScrape');
       playNoise(0.2, 0.07, 2600, 1400, 'bandpass', 3.5);
     }
-    function playCrashSound() {
+    function playCrashSound() { if (window.NexoraFeel) NexoraFeel.cue('playCrashSound');
       playNoise(0.9, 0.34, 2400, 140, 'lowpass', 0.8);
       playNoise(0.25, 0.12, 5200, 2600, 'highpass', 0.7, 0.03);
       playTone(110, 'sawtooth', 0.55, 0.22, 34);
       playTone(55, 'sine', 0.7, 0.3, 30);
     }
-    function playMilestone() {
+    function playMilestone() { if (window.NexoraFeel) NexoraFeel.cue('playMilestone');
       playTone(783.99, 'triangle', 0.12, 0.045);
       playTone(1174.66, 'triangle', 0.16, 0.04, null, 0.07);
     }
@@ -1161,12 +1163,12 @@
       playTone(base, 'triangle', 0.1, 0.045);
       playTone(base * 1.5, 'sine', 0.14, 0.035, null, 0.06);
     }
-    function playFinishFanfare() {
+    function playFinishFanfare() { if (window.NexoraFeel) NexoraFeel.cue('playFinishFanfare');
       const notes = [523.25, 659.25, 783.99, 1046.5];
       for (let i = 0; i < notes.length; i++) playTone(notes[i], 'triangle', 0.3, 0.07, null, i * 0.1);
       playTone(261.63, 'sawtooth', 0.7, 0.04, null, 0.3);
     }
-    function playNewBest() {
+    function playNewBest() { if (window.NexoraFeel) NexoraFeel.cue('playNewBest');
       const notes = [783.99, 987.77, 1174.66, 1567.98];
       for (let i = 0; i < notes.length; i++) playTone(notes[i], 'square', 0.16, 0.03, null, 0.25 + i * 0.08);
     }

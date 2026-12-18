@@ -603,6 +603,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body class="state-title">
 <div id="canvas-container">
@@ -825,6 +826,7 @@ function getAudioBus(ctx) {
   _audioBusCtx = ctx;
   _masterGain = ctx.createGain();
   _masterGain.gain.setValueAtTime(userMuted ? 0.0001 : 0.9, ctx.currentTime);
+  (window.NexoraFeelQ = window.NexoraFeelQ || []).push([ctx, _masterGain]);
   if (typeof ctx.createDynamicsCompressor === 'function') {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.setValueAtTime(-12, ctx.currentTime);
@@ -918,7 +920,7 @@ function clink(bus, t, base, vol) {
   }
 }
 
-function playSound(type, extra = 0, delay = 0) {
+function playSound(type, extra = 0, delay = 0) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || !audioCtx || audioCtx.state === 'closed') return;
   try {
     const t = audioCtx.currentTime + 0.005 + delay;

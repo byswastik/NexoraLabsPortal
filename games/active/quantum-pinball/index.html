@@ -433,6 +433,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body>
@@ -596,6 +597,7 @@ function getAudioContext() {
             if (typeof audioCtx.createGain === 'function') {
                 const master = audioCtx.createGain();
                 master.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+                (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, master]);
                 master.connect(_pinballAudioBus);
                 _pinballMaster = master;
                 _pinballAudioBus = master;
@@ -664,7 +666,7 @@ if (window.NexoraSDK) {
     });
 }
 let _qpLastWall = 0;
-function playSound(type) {
+function playSound(type) { if (window.NexoraFeel) NexoraFeel.cue(type);
     // The attract demo behind the menus stays silent and does not shake the camera.
     if (attractMode && type !== 'ui') return;
     let _m = false;

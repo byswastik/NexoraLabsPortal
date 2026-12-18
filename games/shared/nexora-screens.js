@@ -43,7 +43,15 @@
     const v = Math.round(Number(n) || 0);
     try { return v.toLocaleString(); } catch (_) { return String(v); }
   }
+  function feel() {
+    return global.NexoraFeel || null;
+  }
+
   function sfx(kind) {
+    const f = feel();
+    if (f && typeof f.ui === 'function') {
+      try { if (f.ui(kind)) return; } catch (_) { /* fall back to the SDK voice */ }
+    }
     try {
       const a = global.NexoraSDK && global.NexoraSDK.audio;
       if (!a || a.isMuted || !a.ctx || typeof a.ctx.createOscillator !== 'function') return;
@@ -88,9 +96,15 @@
     root.appendChild(el('div', 'nx-scrim'));
     root.appendChild(card);
     (doc.body || doc.documentElement).appendChild(root);
+    if (feel()) { try { feel().duck(true); } catch (_) { /* optional */ } }
     // next frame so the entrance transition runs
     global.requestAnimationFrame(() => { if (root) root.classList.add('is-open'); });
     return card;
+  }
+
+  function pressFeel() {
+    const f = feel();
+    if (f && typeof f.tap === 'function') { try { f.tap(); } catch (_) { /* optional */ } }
   }
 
   function buttons(card, primary, secondary) {
@@ -99,7 +113,7 @@
     if (primary && primary.label) {
       const b = el('button', 'nx-btn nx-btn--primary', primary.label);
       b.type = 'button';
-      b.addEventListener('click', () => { close(); primary.run && primary.run(); });
+      b.addEventListener('click', () => { pressFeel(); close(); primary.run && primary.run(); });
       row.appendChild(b);
       all.push(b);
     }
@@ -108,7 +122,7 @@
       const b = el('button', 'nx-btn', s.label);
       b.type = 'button';
       if (s.key) b.setAttribute('aria-keyshortcuts', s.key);
-      b.addEventListener('click', () => { close(); s.run && s.run(); });
+      b.addEventListener('click', () => { pressFeel(); close(); s.run && s.run(); });
       row.appendChild(b);
       all.push(b);
     });
@@ -250,7 +264,7 @@
           st.appendChild(dot);
         }
         b.appendChild(st);
-        b.addEventListener('click', () => { close(); o.pick && o.pick(i); });
+        b.addEventListener('click', () => { pressFeel(); close(); o.pick && o.pick(i); });
       } else {
         b.disabled = true;
       }
@@ -310,6 +324,7 @@
     if (keyHandler) { global.removeEventListener('keydown', keyHandler, true); keyHandler = null; }
     const n = root;
     root = null;
+    if (n && feel()) { try { feel().duck(false); } catch (_) { /* optional */ } }
     if (n) {
       n.classList.remove('is-open');
       n.classList.add('is-closing');

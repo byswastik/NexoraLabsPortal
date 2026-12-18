@@ -392,6 +392,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body class="on-title">
@@ -832,6 +833,8 @@ function initAudio() {
         musicGain = audioCtx.createGain();
 
         masterGain.gain.setValueAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime);
+
+        (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
         sfxGain.gain.setValueAtTime(0.7, audioCtx.currentTime);
         musicGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
 
@@ -996,7 +999,7 @@ function triggerAirSweep(type, f0, f1, q, dur, vol, delay = 0) {
 }
 
 // Procedural sound effects: walnut/resin clicks, felt thumps and warm chiptune chords
-function playSfx(type, extra = 0) {
+function playSfx(type, extra = 0) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || !audioCtx || isDemo()) return;
   try {
     if (type === 'move') {

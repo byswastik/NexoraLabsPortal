@@ -426,6 +426,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body class="state-title">
 <div id="game-wrapper">
@@ -815,6 +816,7 @@
         audioCtx = new AC();
         masterGain = audioCtx.createGain();
         masterGain.gain.setValueAtTime(isMuted ? 0.0001 : MASTER_VOL, audioCtx.currentTime);
+        (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain, SoundSys]);
         if (typeof audioCtx.createDynamicsCompressor === 'function') {
           const comp = audioCtx.createDynamicsCompressor();
           comp.threshold.setValueAtTime(-12, audioCtx.currentTime);

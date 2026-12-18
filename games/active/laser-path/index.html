@@ -526,6 +526,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body class="state-title">
 <canvas id="gameCanvas"></canvas>
@@ -772,6 +773,7 @@ function getAudioContext() {
         audioCtx = new AudioContextClass();
         _lpMaster = audioCtx.createGain();
         _lpMaster.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+        (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, _lpMaster]);
         audioDest = audioCtx.createDynamicsCompressor();
         audioDest.threshold.setValueAtTime(-14, audioCtx.currentTime);
         audioDest.knee.setValueAtTime(8, audioCtx.currentTime);
@@ -899,7 +901,7 @@ function glassBell(freq, t0, dur, vol) {
 
 const CRYSTAL_NOTES = [659.25, 783.99, 880.0, 987.77, 1174.66, 1318.51];
 
-function playSound(type, arg) {
+function playSound(type, arg) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || (window.NexoraSDK && NexoraSDK.isMuted) || IS_PREVIEW) return;
   if (gameState === 'title' && type !== 'ui') return;
   const ctx = getAudioContext();

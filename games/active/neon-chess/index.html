@@ -386,6 +386,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body class="on-title">
 <canvas id="chessCanvas"></canvas>
@@ -569,6 +570,7 @@ function getAudioBus(ctx) {
   _audioBusCtx = ctx;
   _masterGain = ctx.createGain();
   _masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.9, ctx.currentTime);
+  (window.NexoraFeelQ = window.NexoraFeelQ || []).push([ctx, _masterGain]);
   if (typeof ctx.createDynamicsCompressor === 'function') {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.setValueAtTime(-12, ctx.currentTime);
@@ -707,7 +709,7 @@ function _bell(ctx, bus, freq, t, vol, dur = 0.9) {
   _tone(ctx, bus, 'triangle', freq * 0.5, freq * 0.5, t, dur * 0.7, vol * 0.25, 900);
 }
 
-function playChessSound(type) {
+function playChessSound(type) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || __nexoraDestroyed) return;
   const ctx = getAudioContext();
   if (!ctx || ctx.state === 'closed') return;

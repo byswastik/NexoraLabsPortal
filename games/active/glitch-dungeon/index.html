@@ -495,6 +495,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body>
 <div id="dungeon-stage">
@@ -748,6 +749,7 @@ function initAudio() {
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
       masterGain.gain.setValueAtTime(isMuted ? 0 : 0.75, audioCtx.currentTime);
+      (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
       if (typeof audioCtx.createDynamicsCompressor === 'function') {
         const comp = audioCtx.createDynamicsCompressor();
         comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
@@ -822,12 +824,12 @@ function playTone(freq, dur, type = 'sine', vol = 0.15, slide = null, cutoff = 2
   } catch(e){}
 }
 
-function sfxJump() {
+function sfxJump() { if (window.NexoraFeel) NexoraFeel.cue('sfxJump');
   playTone(360, 0.12, 'triangle', 0.13, 710, 2200);
   playFilteredNoise({ dur: 0.09, filterType: 'bandpass', freqStart: 850, freqEnd: 1950, q: 1.5, vol: 0.075 });
 }
 
-function sfxLand(k = 0) {
+function sfxLand(k = 0) { if (window.NexoraFeel) NexoraFeel.cue('sfxLand');
   // Heavier landings thump lower and louder
   playTone(155 - k * 50, 0.075 + k * 0.06, 'triangle', 0.1 + k * 0.08, 50, 480);
   playFilteredNoise({ dur: 0.055 + k * 0.06, filterType: 'bandpass', freqStart: 540 - k * 180, freqEnd: 200, q: 1.8, vol: 0.1 + k * 0.08 });
@@ -840,13 +842,13 @@ function sfxFootstep() {
   playTone(104 + cosmeticRand() * 18, 0.04, 'triangle', 0.055, 42, 360);
 }
 
-function sfxDeath() {
+function sfxDeath() { if (window.NexoraFeel) NexoraFeel.cue('sfxDeath');
   playTone(310, 0.15, 'triangle', 0.19, 64, 900);
   playFilteredNoise({ dur: 0.18, filterType: 'lowpass', freqStart: 620, freqEnd: 130, vol: 0.2, attack: 0.006 });
   playTone(122, 0.22, 'triangle', 0.2, 38, 460, 0.08);
 }
 
-function sfxDoor(streak = 0) {
+function sfxDoor(streak = 0) { if (window.NexoraFeel) NexoraFeel.cue('sfxDoor');
   const baseFreq = 440 * Math.pow(1.05946, Math.min(streak, 14));
   playTone(baseFreq, 0.12, 'triangle', 0.15);
   playTone(baseFreq * 1.25, 0.12, 'triangle', 0.15, null, 2200, 0.09);
@@ -855,7 +857,7 @@ function sfxDoor(streak = 0) {
   playFilteredNoise({ dur: 0.22, filterType: 'bandpass', freqStart: 420, freqEnd: 260, q: 6, vol: 0.05, attack: 0.03 });
 }
 
-function sfxTrap() {
+function sfxTrap() { if (window.NexoraFeel) NexoraFeel.cue('sfxTrap');
   playFilteredNoise({ dur: 0.12, filterType: 'lowpass', freqStart: 820, freqEnd: 240, vol: 0.2, attack: 0.004 });
 }
 
@@ -865,7 +867,7 @@ function sfxTorchCrackle() {
   playTone(170 + cosmeticRand() * 30, 0.03, 'triangle', 0.022, 85, 420);
 }
 
-function sfxSpring() {
+function sfxSpring() { if (window.NexoraFeel) NexoraFeel.cue('sfxSpring');
   playTone(280, 0.25, 'sine', 0.18, 920);
 }
 
@@ -880,13 +882,13 @@ function sfxGravity(up) {
   playTone(up ? 180 : 520, 0.32, 'sine', 0.1, up ? 520 : 170, 1600);
 }
 // Wooden plank snapping
-function sfxSnap() {
+function sfxSnap() { if (window.NexoraFeel) NexoraFeel.cue('sfxSnap');
   playFilteredNoise({ dur: 0.05, filterType: 'highpass', freqStart: 1800, vol: 0.16, attack: 0.002 });
   playTone(240, 0.09, 'square', 0.05, 90, 900);
   playFilteredNoise({ dur: 0.16, filterType: 'bandpass', freqStart: 700, freqEnd: 300, q: 2.4, vol: 0.08, attack: 0.01 });
 }
 // Stone floor giving way: crack then a low rumble
-function sfxCrumble() {
+function sfxCrumble() { if (window.NexoraFeel) NexoraFeel.cue('sfxCrumble');
   playFilteredNoise({ dur: 0.06, filterType: 'highpass', freqStart: 1400, vol: 0.14, attack: 0.002 });
   playFilteredNoise({ dur: 0.42, filterType: 'lowpass', freqStart: 520, freqEnd: 90, vol: 0.22, attack: 0.02 });
   playTone(70, 0.4, 'triangle', 0.14, 42, 300, 0.03);
@@ -916,7 +918,7 @@ function sfxShy() {
   playTone(1175, 0.09, 'triangle', 0.06, null, 3000, 0.11);
 }
 // Crusher hitting bottom
-function sfxSlam() {
+function sfxSlam() { if (window.NexoraFeel) NexoraFeel.cue('sfxSlam');
   playTone(62, 0.38, 'triangle', 0.22, 36, 260);
   playFilteredNoise({ dur: 0.26, filterType: 'lowpass', freqStart: 700, freqEnd: 80, vol: 0.24, attack: 0.003 });
 }
@@ -933,7 +935,7 @@ function sfxStart() {
   playTone(196, 0.5, 'sine', 0.06, null, 1400, 0.02);
 }
 // Menu click: short wooden knock
-function sfxUi() {
+function sfxUi() { if (window.NexoraFeel) NexoraFeel.cue('sfxUi');
   uiSfx = true;
   playTone(660, 0.05, 'triangle', 0.08, 520, 2400);
   playFilteredNoise({ dur: 0.03, filterType: 'bandpass', freqStart: 1800, q: 2.5, vol: 0.05 });
@@ -951,7 +953,7 @@ function sfxTick(t) {
 }
 
 // Escape fanfare: rising brass-like arpeggio with a low drum
-function sfxVictory() {
+function sfxVictory() { if (window.NexoraFeel) NexoraFeel.cue('sfxVictory');
   const notes = [392, 494, 587, 784];
   for (let i = 0; i < notes.length; i++) {
     playTone(notes[i], 0.22, 'sawtooth', 0.07, null, 1500, i * 0.11);
@@ -962,7 +964,7 @@ function sfxVictory() {
 }
 
 // New best: sparkling bell cascade
-function sfxNewBest() {
+function sfxNewBest() { if (window.NexoraFeel) NexoraFeel.cue('sfxNewBest');
   const notes = [1047, 1319, 1568, 2093, 1568, 2093];
   for (let i = 0; i < notes.length; i++) {
     playTone(notes[i], 0.32, 'sine', 0.09, null, 5200, i * 0.075);

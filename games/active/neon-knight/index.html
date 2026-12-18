@@ -548,6 +548,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body class="is-title">
@@ -820,6 +821,7 @@ function getAudioBus(ctx) {
   _audioBusCtx = ctx;
   _masterGain = ctx.createGain();
   _masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.9, ctx.currentTime);
+  (window.NexoraFeelQ = window.NexoraFeelQ || []).push([ctx, _masterGain]);
   if (typeof ctx.createDynamicsCompressor === 'function') {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.setValueAtTime(-12, ctx.currentTime);
@@ -941,7 +943,7 @@ function nkTone(bus, f0, f1, dur, vol, type, delay, lp) {
   osc.stop(t0 + dur + 0.02);
 }
 
-function playSound(type, param) {
+function playSound(type, param) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || !audioCtx || audioCtx.state === 'closed') return;
   if (audioCtx.state === 'suspended' && !isMuted) audioCtx.resume().catch(() => {});
 

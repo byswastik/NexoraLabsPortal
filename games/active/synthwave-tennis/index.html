@@ -608,6 +608,7 @@
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
 <body>
 <div id="arena-wrapper">
@@ -877,6 +878,7 @@ function initAudio() {
         audioCtx = new AudioClass();
         masterGain = audioCtx.createGain();
         masterGain.gain.setValueAtTime(isMuted ? 0.0001 : MASTER_LEVEL, audioCtx.currentTime);
+        (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
         if (typeof audioCtx.createDynamicsCompressor === 'function') {
           const comp = audioCtx.createDynamicsCompressor();
           comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
@@ -1000,7 +1002,7 @@ function crowdSwell(level, hold) {
   } catch (_) {}
 }
 
-function playSound(type, extra = 0) {
+function playSound(type, extra = 0) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || !audioCtx || !masterGain) return;
   if (gameState === 'START' && !UI_SOUNDS[type]) return; // the title rally plays silently
   try {

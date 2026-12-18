@@ -798,6 +798,7 @@
 <script src="../../shared/vendor/matter.min.js"></script>
 <script src="/games/shared/nexora-sdk.js"></script>
 <script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 <script src="/games/shared/nexora-engine.js"></script>
 </head>
 <body class="state-title">
@@ -1212,6 +1213,7 @@ function getAudioCtx() {
       audioDest.release.setValueAtTime(0.05, audioCtx.currentTime);
       masterGain = audioCtx.createGain();
       masterGain.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+      (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
       audioDest.connect(masterGain);
       masterGain.connect(audioCtx.destination);
       // One shared second of white noise, reused by every paper / shell / blast texture.
@@ -1319,7 +1321,7 @@ function noise(ctx, dest, filterType, f0, f1, q, t0, dur, peak) {
 
 let comboStreak = 0;
 let lastClatterAt = 0;
-function playSound(type, param = 1) {
+function playSound(type, param = 1) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (!audioUnlocked || isMuted || userMuted || isPaused || (window.NexoraSDK && NexoraSDK.isMuted)) return;
   const ctx = getAudioCtx();
   if (!ctx || ctx.state === 'closed') return;
