@@ -1013,11 +1013,6 @@
     body.on-game-page .mobile-bottom-nav {
       display: none;
     }
-
-    /* The bottom bar already offers Install, so the header keeps its room for search. */
-    body:not(.on-game-page) #header-install-btn {
-      display: none;
-    }
   }
 
   /* ── Prerendered SEO Routes (Legal, Category, Tag, Game) ─────────────── */
@@ -1355,6 +1350,14 @@
 }
 
 @layer utilities {
+  /* The phone header rules below live in this layer, so this one must too.
+     The bottom bar already offers Install on phones; the header keeps that room for search. */
+  @media (max-width: 768px) {
+    body:not(.on-game-page) #header-install-btn {
+      display: none;
+    }
+  }
+
   /* ── Header Search Bar & Compact Desktop/Mobile Width Polish ──────────── */
   @media (max-width: 1520px) {
     .search-container {

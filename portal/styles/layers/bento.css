@@ -639,6 +639,10 @@
     margin-top: 10px;
   }
 
+  .search-page #search-grid:empty {
+    display: none;
+  }
+
   .search-page .search-creator-results {
     margin-top: 8px;
   }
