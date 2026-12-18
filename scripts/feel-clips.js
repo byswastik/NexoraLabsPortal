@@ -206,7 +206,8 @@ async function recordGame(browser, game) {
   const info = await page.evaluate(async () => {
     const clip = window.__nxClip || { cues: [], notes: ['init script did not run'] };
     const feel = window.NexoraFeel;
-    const music = feel ? { has: feel.hasMusic && feel.hasMusic(), playing: feel.playing && feel.playing() } : null;
+    const val = (v) => (typeof v === 'function' ? v() : v);
+    const music = feel ? { has: val(feel.hasMusic), playing: val(feel.playing) } : null;
     const ctxState = clip.rec ? clip.rec.stream.getAudioTracks().map(t => t.readyState).join(',') : '';
     if (!clip.rec) return { started: 0, audio: '', music, cues: clip.cues, notes: clip.notes };
     clip.notes.push(`recorder ${clip.rec.state}, track ${ctxState}, ${clip.chunks.length} chunks`);
