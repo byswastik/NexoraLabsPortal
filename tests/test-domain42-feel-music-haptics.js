@@ -67,7 +67,7 @@ function loadFeel(id, opts = {}) {
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
     setInterval: (fn) => { intervals.push(fn); return intervals.length; },
     clearInterval: () => {},
-    document: { hidden: false, addEventListener() {} },
+    document: opts.doc || { hidden: false, addEventListener() {} },
     NexoraFeelQ: opts.queue || undefined
   };
   win.window = win;
@@ -203,6 +203,71 @@ check('Phones: no page bounce, no long-press menu or image sheet on the play fie
   assert(/overscroll-behavior:\s*none/.test(css), 'html and body stop the swipe bounce');
   assert(/canvas\s*\{[^}]*-webkit-touch-callout:\s*none/.test(css), 'canvas has no long-press callout');
   assert(/addEventListener\('contextmenu'[\s\S]{0,120}CANVAS[\s\S]{0,40}preventDefault/.test(SCREENS_SRC), 'long press on a canvas opens no menu');
+});
+
+function fakeDoc(soundId, soundText, inRow) {
+  const byId = new Map();
+  const mk = (tag) => {
+    const n = {
+      tagName: tag.toUpperCase(), id: '', textContent: '', attrs: {}, children: [], parentNode: null, listeners: {},
+      classList: {
+        set: new Set(),
+        contains(c) { return this.set.has(c); },
+        toggle(c, on) { if (on === undefined ? !this.set.has(c) : on) this.set.add(c); else this.set.delete(c); }
+      },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      removeAttribute(k) { delete this.attrs[k]; },
+      addEventListener(t, fn) { this.listeners[t] = fn; },
+      appendChild(c) { c.parentNode = this; this.children.push(c); if (c.id) byId.set(c.id, c); return c; },
+      insertBefore(c, ref) {
+        c.parentNode = this;
+        const i = ref ? this.children.indexOf(ref) : -1;
+        if (i < 0) this.children.push(c); else this.children.splice(i, 0, c);
+        if (c.id) byId.set(c.id, c);
+        const walk = (x) => { if (x.id) byId.set(x.id, x); x.children.forEach(walk); };
+        walk(c);
+        return c;
+      },
+      cloneNode() { const c = mk(tag); c.classList.set = new Set(n.classList.set); c.attrs = Object.assign({}, n.attrs); return c; },
+      get nextSibling() { const p = this.parentNode; return p ? p.children[p.children.indexOf(this) + 1] || null : null; }
+    };
+    return n;
+  };
+  const menu = mk('div');
+  const holder = inRow ? menu.appendChild(mk('div')) : menu;
+  if (inRow) holder.classList.set.add('setting-row');
+  const sound = mk('button');
+  sound.id = soundId; sound.textContent = soundText;
+  holder.appendChild(sound);
+  return {
+    menu, sound,
+    doc: { hidden: false, readyState: 'complete', addEventListener() {}, getElementById: (id) => byId.get(id) || null, createElement: mk }
+  };
+}
+
+check('Every game with its own song gets a Music switch beside its Sound button, and it works', () => {
+  const ids = (FEEL_SRC.match(/SOUND_BUTTONS = \[([^\]]+)\]/) || [])[1];
+  assert(ids, 'the Sound button list is in the feel file');
+  const list = ids.split(',').map((x) => x.trim().replace(/'/g, ''));
+  GAMES.filter((g) => !OWN_MUSIC.has(g)).forEach((g) => {
+    const html = fs.readFileSync(path.join(ROOT, 'games/active', g, 'index.html'), 'utf8');
+    assert(list.some((id) => html.includes(`id="${id}"`)), `${g} has a Sound button the Music switch can sit beside`);
+  });
+  const a = fakeDoc('pause-sound', 'Sound: On', false);
+  const { feel } = loadFeel('stickman-rope', { doc: a.doc });
+  const btn = a.doc.getElementById('nx-music-btn');
+  assert(btn && a.sound.nextSibling === btn, 'Music sits right after Sound');
+  assert(btn.textContent === 'Music: On' && btn.attrs['aria-pressed'] === 'true', 'it starts on: ' + btn.textContent);
+  btn.listeners.click({ stopPropagation() {} });
+  assert(btn.textContent === 'Music: Off' && feel.musicOn === false, 'a tap turns the music off');
+  const b = fakeDoc('soundBtn', 'On', true);
+  loadFeel('neon-chess', { doc: b.doc });
+  const row = b.menu.children[1];
+  assert(row && row.classList.contains('setting-row') && row.children[0].textContent === 'Music', 'a settings row game gets its own Music row');
+  assert(row.children[1].textContent === 'On' && row.children[1].classList.contains('on'), 'the row toggle reads On');
+  const c = fakeDoc('btn-sound', 'Sound: On', false);
+  loadFeel('retro-blocks', { doc: c.doc });
+  assert(!c.doc.getElementById('nx-music-btn'), 'games with their own score get no second music switch');
 });
 
 console.log(`\nDomain 42: ${passed} checks passed.`);

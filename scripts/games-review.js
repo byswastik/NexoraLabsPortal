@@ -209,6 +209,23 @@ async function reviewGame(browser, game) {
   await play(m, game, { touch: true });
   await m.waitForTimeout(500);
   await shot(m, `${game.id}-phone`);
+  // The pause menu on a phone, where the Music switch sits beside Sound.
+  const paused = await m.evaluate(() => {
+    const seen = (el) => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const btn = [...document.querySelectorAll('button, [role="button"]')]
+      .find((b) => seen(b) && /^pause$/i.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
+    if (!btn) return 'no pause button';
+    btn.click();
+    return 'opened';
+  }).catch((e) => String(e.message || e));
+  await m.waitForTimeout(700);
+  result.music = await m.evaluate(() => {
+    const b = document.getElementById('nx-music-btn');
+    if (!b) return 'none';
+    return b.getClientRects().length ? `shown "${b.textContent.trim()}"` : 'hidden';
+  }).catch(() => 'unknown');
+  result.pause = paused;
+  await shot(m, `${game.id}-pause`);
   await phone.close();
 
   result.problems = problems;
@@ -229,7 +246,7 @@ async function main() {
     try {
       const r = await reviewGame(browser, game);
       results.push(r);
-      log(`${r.ok ? 'OK  ' : 'BAD '} ${game.id}  fps=${r.fps?.fps} p95=${r.fps?.p95}ms  detail title=${r.title_kb}KB play=${r.play_kb}KB${r.problems.length ? `  problems: ${r.problems.slice(0, 3).join(' | ')}` : ''}`);
+      log(`${r.ok ? 'OK  ' : 'BAD '} ${game.id}  fps=${r.fps?.fps} p95=${r.fps?.p95}ms  detail title=${r.title_kb}KB play=${r.play_kb}KB  pause=${r.pause} music=${r.music}${r.problems.length ? `  problems: ${r.problems.slice(0, 3).join(' | ')}` : ''}`);
     } catch (err) {
       results.push({ id: game.id, ok: false, problems: [String(err.message || err)] });
       log(`BAD  ${game.id}  ${String(err.message || err).split('\n')[0]}`);

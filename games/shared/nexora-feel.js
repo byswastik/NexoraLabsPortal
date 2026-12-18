@@ -577,6 +577,59 @@
   };
   global.NexoraFeel = api;
 
+  // ---------- music switch ----------
+  // Every game's pause menu already has a "Sound" button. A "Music" button
+  // goes right after it, copied from it so it looks like the game's own.
+  const SOUND_BUTTONS = ['pauseSoundBtn', 'btn-pause-sound', 'btnPauseSound', 'pause-sound', 'btn-sound', 'soundBtn'];
+  function musicLabel(tpl, on) {
+    return tpl
+      .replace('Sound', 'Music').replace('sound', 'music')
+      .replace(/\b(On|Off)\b/, on ? 'On' : 'Off')
+      .replace(/\b(on|off)\b/, on ? 'on' : 'off');
+  }
+  function mountMusicSwitch() {
+    if (!doc || typeof doc.getElementById !== 'function' || !SONGS[ID] || doc.getElementById('nx-music-btn')) return null;
+    let sound = null;
+    for (const id of SOUND_BUTTONS) { sound = doc.getElementById(id); if (sound) break; }
+    if (!sound || !sound.parentNode) return null;
+    const row = sound.parentNode.classList && sound.parentNode.classList.contains('setting-row') ? sound.parentNode : null;
+    const btn = sound.cloneNode(false);
+    btn.id = 'nx-music-btn';
+    btn.removeAttribute('aria-label');
+    const isToggle = !!row; // a labelled row: the button only says On or Off
+    const tpl = isToggle ? 'On' : ((sound.textContent || 'Sound: On').trim() || 'Sound: On');
+    const paint = () => {
+      btn.textContent = isToggle ? (st.musicOn ? 'On' : 'Off') : musicLabel(tpl, st.musicOn);
+      btn.setAttribute('aria-pressed', st.musicOn ? 'true' : 'false');
+      if (isToggle) btn.classList.toggle('on', st.musicOn);
+    };
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMusic(!st.musicOn);
+      tap();
+      paint();
+    });
+    paint();
+    if (row) {
+      const r = row.cloneNode(false);
+      r.removeAttribute('id');
+      r.removeAttribute('hidden');
+      const label = doc.createElement('span');
+      label.textContent = 'Music';
+      r.appendChild(label);
+      r.appendChild(btn);
+      row.parentNode.insertBefore(r, row.nextSibling);
+    } else {
+      sound.parentNode.insertBefore(btn, sound.nextSibling);
+    }
+    return btn;
+  }
+  if (doc) {
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mountMusicSwitch);
+    else mountMusicSwitch();
+  }
+  api._mountMusicSwitch = mountMusicSwitch;
+
   const q = Array.isArray(global.NexoraFeelQ) ? global.NexoraFeelQ : [];
   global.NexoraFeelQ = { push: (args) => { try { attach.apply(null, args || []); } catch (_) { /* ignore */ } return 0; } };
   q.forEach((args) => global.NexoraFeelQ.push(args));
