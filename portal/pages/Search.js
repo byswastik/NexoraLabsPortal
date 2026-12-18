@@ -36,45 +36,74 @@ export class SearchView {
   }
 
   _renderEmptyState() {
+    const picks = GAMES_DATABASE.slice(0, 6).map(game => ({ game }));
     return `
-      <div class="glass-panel empty-state-panel">
-        <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true">
+      <div class="search-empty">
+        <svg class="search-empty-icon" viewBox="0 0 24 24" width="36" height="36" fill="currentColor" aria-hidden="true">
           <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
         </svg>
-        <h2 class="player-section-subhead">${escapeHtml(i18n.t('pages.search_empty_title'))}</h2>
-        <p class="player-sheet-body">${escapeHtml(i18n.t('pages.search_empty_desc'))}</p>
-        <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('common.back_to_home'))}</a>
+        <h2 class="search-empty-title">${escapeHtml(i18n.t('pages.search_empty_title'))}</h2>
+        <p class="search-empty-desc">${escapeHtml(i18n.t('pages.search_empty_desc'))}</p>
+      </div>
+      <h2 class="section-title search-suggest-title"><span>${escapeHtml(i18n.t('pages.search_suggest'))}</span></h2>
+      <div class="game-grid search-suggest-grid">
+        ${picks.map((p, i) => renderGameCard(p.game, { staggerIndex: i })).join('')}
       </div>
     `;
   }
 
+  /** Heading text for the current query and total count (built-in plus creator games found so far). */
+  _titleText(total) {
+    return this.query
+      ? i18n.t('pages.search_results', { count: total, query: this.query })
+      : i18n.t('common.all_games');
+  }
+
+  /**
+   * Keeps the heading, the count and the empty state true once both lookups are known.
+   * The empty state shows only when neither the built-in games nor the creator gallery matched,
+   * so the page never says "0 results" above a game it found.
+   */
+  _syncSummary() {
+    const total = this._builtInCount + (this._creatorCount || 0);
+    const title = document.getElementById('search-title-text');
+    const count = document.getElementById('search-count');
+    const empty = document.getElementById('search-empty');
+    if (title) title.textContent = this._titleText(total);
+    if (count) count.textContent = i18n.t('pages.games_count', { count: total });
+    if (!empty) return;
+    const settled = this._creatorCount !== null;
+    const showEmpty = this._builtInCount === 0 && settled && total === 0;
+    if (showEmpty && !empty.childElementCount) {
+      empty.innerHTML = this._renderEmptyState();
+      initGameCards(empty.querySelector('.search-suggest-grid'));
+    }
+    if (!showEmpty) empty.innerHTML = '';
+    empty.classList.toggle('hidden', !showEmpty);
+  }
+
   async render() {
     const results = fuzzySearch(this.query, GAMES_DATABASE);
-    const matchedGames = results.map(r => r.game);
-
-    const cardsMarkup = matchedGames.length > 0
-      ? this._renderResultCards(results)
-      : this._renderEmptyState();
-
-    const titleText = this.query
-      ? escapeHtml(i18n.t('pages.search_results', { count: matchedGames.length, query: this.query }))
-      : escapeHtml(i18n.t('common.all_games'));
+    this._builtInCount = results.length;
+    this._creatorCount = this.query.length < 2 ? 0 : null;
 
     return `
-      <div class="page-container">
+      <div class="page-container search-page">
         <h1 class="section-title">
-          <span>${titleText}</span>
-          <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: matchedGames.length }))}</span>
+          <span id="search-title-text">${escapeHtml(this._titleText(results.length))}</span>
+          <span class="section-meta-count" id="search-count">${escapeHtml(i18n.t('pages.games_count', { count: results.length }))}</span>
         </h1>
 
-        <div class="game-grid">
-          ${cardsMarkup}
+        <div class="game-grid" id="search-grid">
+          ${results.length > 0 ? this._renderResultCards(results) : ''}
         </div>
 
         <section class="search-creator-results hidden" id="search-creator-results" aria-live="polite">
           <h2 class="section-title"><span>Games people made with AI</span></h2>
           <div id="search-creator-grid"></div>
         </section>
+
+        <div class="search-empty-wrap hidden" id="search-empty" aria-live="polite"></div>
       </div>
     `;
   }
@@ -85,7 +114,8 @@ export class SearchView {
       viewport.scrollTop = 0;
     }
 
-    initGameCards(document.querySelector('.game-grid'));
+    initGameCards(document.getElementById('search-grid'));
+    this._syncSummary();
     this._loadCreatorResults();
 
     const searchTitle = this.query ? `Search: "${this.query}" | ${SITE_CONFIG.name}` : `Search Free Games Online | ${SITE_CONFIG.name}`;
@@ -115,18 +145,23 @@ export class SearchView {
     if (!section || !grid) return;
     if (this.query.length < 2) {
       section.classList.add('hidden');
+      grid.innerHTML = '';
+      this._creatorCount = 0;
+      this._syncSummary();
       return;
     }
     const res = await listGames({ sort: 'popular', q: this.query });
     if (token !== this._creatorToken) return;
     const games = res.ok && Array.isArray(res.games) ? res.games : [];
+    this._creatorCount = games.length;
     if (games.length === 0) {
       section.classList.add('hidden');
       grid.innerHTML = '';
-      return;
+    } else {
+      grid.innerHTML = renderCreatorGrid(games);
+      section.classList.remove('hidden');
     }
-    grid.innerHTML = renderCreatorGrid(games);
-    section.classList.remove('hidden');
+    this._syncSummary();
   }
 
   unmount() {
@@ -151,40 +186,29 @@ export class SearchView {
   updateSearch(newQuery) {
     this.query = (newQuery || '').trim().slice(0, 64);
     this.params.query = this.query;
-    const grid = document.querySelector('.game-grid');
-    const titleSpan = document.querySelector('.section-title span:first-child');
-    const matchesSpan = document.querySelector('.section-title span:last-child');
-
-    const results = fuzzySearch(this.query, GAMES_DATABASE);
-    const matchedGames = results.map(r => r.game);
-
-    if (titleSpan) {
-      titleSpan.textContent = this.query ? `Search Results: "${this.query}"` : 'All Games';
-    }
     if (typeof document !== 'undefined') {
       document.title = this.query ? `Search: "${this.query}" | ${SITE_CONFIG.name}` : `Search Free Games Online | ${SITE_CONFIG.name}`;
     }
-    if (matchesSpan) {
-      matchesSpan.textContent = `${matchedGames.length} games matching`;
-    }
 
+    const results = fuzzySearch(this.query, GAMES_DATABASE);
+    this._builtInCount = results.length;
+    // The creator gallery is asked again below; until it answers, the empty state waits.
+    this._creatorCount = this.query.length < 2 ? 0 : null;
+
+    const grid = document.getElementById('search-grid');
     if (grid) {
-      if (matchedGames.length > 0) {
-        grid.innerHTML = this._renderResultCards(results);
-      } else {
-        grid.innerHTML = this._renderEmptyState();
-      }
-
-      // Re-attach stagger + tilt animations for newly rendered cards
+      grid.innerHTML = results.length > 0 ? this._renderResultCards(results) : '';
       initGameCards(grid);
     }
+    this._syncSummary();
+
     clearTimeout(this._creatorSearchTimer);
     this._creatorSearchTimer = setTimeout(() => this._loadCreatorResults(), 250);
 
     announcer.announce(
       this.query
-        ? `${matchedGames.length} game${matchedGames.length === 1 ? '' : 's'} found for "${this.query}".`
-        : `Showing all ${matchedGames.length} games.`,
+        ? `${results.length} game${results.length === 1 ? '' : 's'} found for "${this.query}".`
+        : `Showing all ${results.length} games.`,
       'polite'
     );
   }

@@ -351,7 +351,17 @@ async function run() {
       await page.waitForTimeout(1000);
       await shot(page, 'search-hopper');
       const body = await page.locator('body').innerText();
-      return body.includes('Sky Hopper') ? 'found' : 'search does NOT find creator games';
+      if (!body.includes('Sky Hopper')) return 'search does NOT find creator games';
+      const heading = await page.locator('#search-title-text').innerText().catch(() => '');
+      expect(!/^0 /.test(heading.trim()), `search heading says "${heading}" above a game it found`);
+      const emptyShown = await page.locator('#search-empty:not(.hidden)').count();
+      expect(emptyShown === 0, 'search shows "no matching games" above a game it found');
+      await page.goto(`${ORIGIN}/search?q=zzqxv`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(800);
+      await shot(page, 'search-nothing');
+      const suggestions = await page.locator('#search-empty .search-suggest-grid .game-card').count();
+      expect(suggestions >= 3, `a search with no match offers games to try (got ${suggestions})`);
+      return `found; heading "${heading}"; empty search offers ${suggestions} games`;
     });
 
     await step('Bundled first-party game page plays', async () => {
