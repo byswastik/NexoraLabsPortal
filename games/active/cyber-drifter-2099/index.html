@@ -243,6 +243,19 @@
     transition: transform 0.1s var(--ease-out), background 0.15s, color 0.15s, border-color 0.15s;
   }
   .circuit-btn:hover, .chip-btn:hover { border-color: var(--gold); }
+  /* The cup: a medal dot for a podium finish, dimmed tracks still to open */
+  .circuit-btn { position: relative; }
+  .circuit-btn.medal-1::after, .circuit-btn.medal-2::after, .circuit-btn.medal-3::after {
+    content: ''; position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid rgba(29, 11, 26, 0.9);
+  }
+  .circuit-btn.medal-1::after { background: #fbbf24; }
+  .circuit-btn.medal-2::after { background: #e2e8f0; }
+  .circuit-btn.medal-3::after { background: #d97706; }
+  .circuit-btn.locked { opacity: 0.42; border-style: dashed; cursor: not-allowed; }
+  .circuit-btn.locked:hover { border-color: rgba(255, 244, 224, 0.28); }
+  .cup-line { margin-top: 10px; min-height: 20px; font-size: 14px; font-weight: 700; color: rgba(255, 244, 224, 0.78); pointer-events: none; }
+  .cup-line.nudge { color: var(--gold); }
   .circuit-btn:active, .chip-btn:active { transform: scale(0.94); }
   .circuit-btn.selected { background: var(--cream); color: var(--ink); border-color: var(--cream); }
   .circuit-btn:focus-visible, .chip-btn:focus-visible, .btn-secondary:focus-visible, .btn-text:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
@@ -343,7 +356,8 @@
     .sun-disc { left: 50%; top: -48%; width: clamp(110px, 34vw, 160px); }
     .tagline { font-size: 16px; margin: 14px 0 18px; }
     .btn-play { width: 100%; }
-    .title-row { margin-top: 16px; }
+    .title-row { margin-top: 16px; gap: 6px; }
+    .circuit-btn { padding: 0 12px; font-size: 14px; }
     .glass-card { padding: 20px 18px; }
     .podium { height: 140px; }
     .podium-col { width: 84px; }
@@ -443,7 +457,11 @@
       <button type="button" class="circuit-btn selected" data-circuit="canyon">Canyon</button>
       <button type="button" class="circuit-btn" data-circuit="alpine">Alpine</button>
       <button type="button" class="circuit-btn" data-circuit="harbor">Harbor</button>
+      <button type="button" class="circuit-btn" data-circuit="vineyard">Vineyard</button>
+      <button type="button" class="circuit-btn" data-circuit="salt">Salt Flats</button>
+      <button type="button" class="circuit-btn" data-circuit="docks">Night Docks</button>
     </div>
+    <div class="cup-line" id="cupLine" aria-live="polite"></div>
     <div class="title-meta">
       <span id="titleBest" class="title-best"></span>
       <button type="button" id="titleSoundBtn" class="chip-btn">Sound: On</button>
@@ -960,8 +978,39 @@ const CIRCUITS = {
     shoulder: '#8d8175', tarmac: '#262c38', groove: 'rgba(12, 16, 24, 0.26)',
     guideline: 'rgba(125, 211, 252, 0.6)', wallA: '#0ea5e9', wallB: '#f8fafc',
     props: ['palm', 'crate', 'palm', 'tree', 'crate']
+  },
+  vineyard: {
+    name: 'Vineyard Esses', seed: 41,
+    groundA: '#5b5a2e', groundB: '#4c4b27', groundC: '#33321b',
+    speck: '236, 226, 170', blob: 'meadow', blobCol: '#6b6a35', blobTop: '#7d7c40', blobStroke: 'rgba(240, 236, 190, 0.12)',
+    shrubA: '#3d5a22', shrubB: '#6d8a35',
+    shoulder: '#9a7b56', tarmac: '#2b2a33', groove: 'rgba(16, 14, 22, 0.28)',
+    guideline: 'rgba(254, 240, 138, 0.6)', wallA: '#7e22ce', wallB: '#f5f3ff',
+    props: ['tree', 'tree', 'rock', 'tree', 'pine']
+  },
+  salt: {
+    name: 'Salt Flats', seed: 53,
+    groundA: '#b7a385', groundB: '#a89476', groundC: '#7d6c54',
+    speck: '255, 250, 236', blob: 'mesa', blobCol: '#cbbb9c', blobTop: '#ddd0b5', blobStroke: 'rgba(255, 252, 240, 0.3)',
+    shrubA: '#6e7a4a', shrubB: '#93a160',
+    shoulder: '#d7c7a6', tarmac: '#30313b', groove: 'rgba(16, 16, 24, 0.26)',
+    guideline: 'rgba(251, 146, 60, 0.7)', wallA: '#ea580c', wallB: '#fff7ed',
+    props: ['rock', 'cactus', 'rock', 'rock', 'cactus']
+  },
+  docks: {
+    name: 'Night Docks', seed: 67,
+    groundA: '#27324a', groundB: '#212a3f', groundC: '#141a29',
+    speck: '170, 190, 230', blob: 'water', blobCol: '#123a5a', blobTop: '#1a4f78', blobStroke: 'rgba(180, 215, 255, 0.35)',
+    shrubA: '#1f3d3a', shrubB: '#2e5a52',
+    shoulder: '#5b6475', tarmac: '#1d212b', groove: 'rgba(8, 10, 16, 0.3)',
+    guideline: 'rgba(250, 204, 21, 0.7)', wallA: '#facc15', wallB: '#1f2937',
+    props: ['crate', 'crate', 'palm', 'crate', 'tree']
   }
 };
+// The cup: tracks open one after another. A podium (top 3) opens the next
+// one, and rivals get a little quicker on each later track.
+const CUP_ORDER = ['canyon', 'alpine', 'harbor', 'vineyard', 'salt', 'docks'];
+const CUP_PACE = { canyon: 1, alpine: 1, harbor: 1.015, vineyard: 1.03, salt: 1.045, docks: 1.06 };
 CIRCUITS.canyon.pts = [
   { x: 320, y: 310 }, { x: 640, y: 200 }, { x: 1020, y: 210 }, { x: 1360, y: 360 },
   { x: 1500, y: 640 }, { x: 1390, y: 940 }, { x: 1080, y: 1120 }, { x: 790, y: 1030 },
@@ -976,6 +1025,23 @@ CIRCUITS.harbor.pts = [
   { x: 240, y: 340 }, { x: 560, y: 190 }, { x: 920, y: 260 }, { x: 1260, y: 190 },
   { x: 1490, y: 420 }, { x: 1440, y: 790 }, { x: 1180, y: 1090 }, { x: 850, y: 920 },
   { x: 560, y: 1100 }, { x: 230, y: 980 }, { x: 190, y: 690 }, { x: 340, y: 520 }
+];
+CIRCUITS.vineyard.pts = [
+  { x: 240, y: 300 }, { x: 520, y: 190 }, { x: 760, y: 330 }, { x: 1000, y: 190 },
+  { x: 1260, y: 300 }, { x: 1480, y: 520 }, { x: 1300, y: 760 }, { x: 1460, y: 1010 },
+  { x: 1180, y: 1120 }, { x: 880, y: 980 }, { x: 600, y: 1110 }, { x: 300, y: 1040 },
+  { x: 180, y: 760 }, { x: 380, y: 560 }
+];
+CIRCUITS.salt.pts = [
+  { x: 220, y: 420 }, { x: 420, y: 210 }, { x: 900, y: 180 }, { x: 1360, y: 220 },
+  { x: 1500, y: 470 }, { x: 1460, y: 800 }, { x: 1290, y: 1080 }, { x: 1040, y: 1110 },
+  { x: 860, y: 960 }, { x: 660, y: 1110 }, { x: 300, y: 1080 }, { x: 170, y: 800 }
+];
+CIRCUITS.docks.pts = [
+  { x: 260, y: 260 }, { x: 600, y: 200 }, { x: 650, y: 520 }, { x: 900, y: 600 },
+  { x: 1110, y: 440 }, { x: 1160, y: 240 }, { x: 1450, y: 260 }, { x: 1490, y: 620 },
+  { x: 1320, y: 930 }, { x: 1440, y: 1110 }, { x: 1020, y: 1130 }, { x: 700, y: 1010 },
+  { x: 400, y: 1120 }, { x: 170, y: 880 }, { x: 250, y: 560 }
 ];
 
 const WORLD_W = 1700;
@@ -1675,7 +1741,44 @@ function refreshBestLabels() {
   const name = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).name;
   if (tb) tb.textContent = bestLapTime > 0 ? name + ' · best lap ' + bestLapTime.toFixed(2) + 's' : name;
 }
-function _hydrateBestLap() { refreshBestLabels(); }
+function placeKey(id) { return 'cyber_drifter_place_' + id; }
+function bestPlace(id) { const v = parseInt(store.get(placeKey(id), 0), 10); return v >= 1 && v <= 4 ? v : 0; }
+function trackOpen(id) {
+  const i = CUP_ORDER.indexOf(id);
+  if (i <= 0) return i === 0;
+  const prev = bestPlace(CUP_ORDER[i - 1]);
+  if (prev >= 1 && prev <= 3) return true;
+  // A track already raced on (a saved best lap) stays open
+  return (parseFloat(store.get('cyber_drifter_best_lap_' + id, 0)) || 0) > 0;
+}
+function cupLineText() {
+  const open = CUP_ORDER.filter(trackOpen).length;
+  const podiums = CUP_ORDER.filter((id) => { const b = bestPlace(id); return b >= 1 && b <= 3; }).length;
+  const wins = CUP_ORDER.filter((id) => bestPlace(id) === 1).length;
+  if (open < CUP_ORDER.length) {
+    const next = CUP_ORDER[open];
+    const prev = CUP_ORDER[open - 1];
+    return 'Finish top 3 on ' + CIRCUITS[prev].name + ' to open ' + CIRCUITS[next].name;
+  }
+  return 'Cup: ' + wins + ' of ' + CUP_ORDER.length + ' tracks won, ' + podiums + ' podiums';
+}
+function refreshCup(hint) {
+  document.querySelectorAll('.circuit-btn').forEach((btn) => {
+    const id = btn.dataset.circuit;
+    const open = trackOpen(id);
+    const place = bestPlace(id);
+    btn.classList.toggle('locked', !open);
+    btn.setAttribute('aria-disabled', open ? 'false' : 'true');
+    for (let m = 1; m <= 3; m++) btn.classList.toggle('medal-' + m, place === m);
+    btn.title = open ? (place ? 'Best finish: ' + ordinal(place) : CIRCUITS[id].name) : 'Locked';
+  });
+  const line = document.getElementById('cupLine');
+  if (line) {
+    line.textContent = hint || cupLineText();
+    line.classList.toggle('nudge', !!hint);
+  }
+}
+function _hydrateBestLap() { refreshBestLabels(); refreshCup(); }
 if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
   NexoraSDK.storage.onStateLoaded(_hydrateBestLap);
 }
@@ -1714,7 +1817,8 @@ function makeAiCar(def, slotIdx) {
 }
 
 function spawnRivals() {
-  rivals = RIVAL_DEFS.map((def) => makeAiCar(def, def.slot));
+  const pace = CUP_PACE[selectedCircuitId] || 1;
+  rivals = RIVAL_DEFS.map((def) => makeAiCar(Object.assign({}, def, { baseSpeed: def.baseSpeed * pace }), def.slot));
 }
 
 function ordinal(rank) {
@@ -1973,8 +2077,15 @@ document.querySelectorAll('.circuit-btn').forEach((btn) => {
   btn.addEventListener('click', (ev) => {
     if (ev && ev.target && ev.target !== btn) return;
     if (gameState !== 'START') return;
+    if (!trackOpen(btn.dataset.circuit)) {
+      initAudio(); sfxClick();
+      const i = CUP_ORDER.indexOf(btn.dataset.circuit);
+      refreshCup('Finish top 3 on ' + CIRCUITS[CUP_ORDER[i - 1]].name + ' to open ' + CIRCUITS[btn.dataset.circuit].name);
+      return;
+    }
     if (btn.dataset.circuit !== selectedCircuitId) { initAudio(); sfxClick(); }
     selectCircuit(btn.dataset.circuit);
+    refreshCup();
   }, { signal: gameEventsAc.signal });
 });
 
@@ -2220,6 +2331,7 @@ function startGame(opts) {
   clearSkidMarks();
   playerPosRank = computeRank();
   refreshBestLabels();
+  refreshCup();
   resetHud();
   countdownLights = 0;
   greenTimer = 0;
@@ -2260,6 +2372,7 @@ function goToTitle() {
   setEngineVolume(0.0001, 0.2);
   updateTouchHints();
   resetAttract();
+  refreshCup();
   focusEl(startBtn);
 }
 
@@ -2724,6 +2837,15 @@ function finishRace() {
   if (newBestTime) store.set(bestKey('time'), finalSum.toFixed(2));
   if (newBestScore) store.set(bestKey('score'), String(finalDistance));
 
+  // The cup: save the best finish here and see if it opened the next track
+  const cupIdx = CUP_ORDER.indexOf(selectedCircuitId);
+  const nextId = cupIdx >= 0 ? CUP_ORDER[cupIdx + 1] : null;
+  const nextWasOpen = nextId ? trackOpen(nextId) : true;
+  const prevPlace = bestPlace(selectedCircuitId);
+  if (!prevPlace || place < prevPlace) store.set(placeKey(selectedCircuitId), String(place));
+  const opened = nextId && !nextWasOpen && trackOpen(nextId) ? nextId : null;
+  const cupDone = !nextId && place === 1 && prevPlace !== 1;
+
   // The car rolls on under autopilot while the podium shows
   const n = TRACK_WAYPOINTS.length;
   demoCar = {
@@ -2789,9 +2911,16 @@ function finishRace() {
         stars: place === 1 ? 3 : place === 2 ? 2 : 1,
         score: finalDistance, scoreLabel: 'Drift score', best: prevBestScore, newBest: newBestScore,
         stats: [['Race time', finalSum.toFixed(2) + 's'], ['Best time', bestTime > 0 ? bestTime.toFixed(2) + 's' : '--']],
-        tip: place > 1 ? 'Finish first for three stars' : (newBestTime ? 'New best time on this track' : ''),
-        primary: { label: 'Race again', run: () => restartBtn.click() },
-        secondary: [{ label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
+        tip: opened ? 'New track open: ' + CIRCUITS[opened].name
+          : (cupDone ? 'You won the last track of the cup'
+          : (nextId && !trackOpen(nextId) ? 'Finish top 3 to open ' + CIRCUITS[nextId].name
+          : (place > 1 ? 'Finish first for three stars' : (newBestTime ? 'New best time on this track' : '')))),
+        primary: opened
+          ? { label: 'Next track', run: () => goToNextTrack(opened) }
+          : { label: 'Race again', run: () => restartBtn.click() },
+        secondary: opened
+          ? [{ label: 'Race again', run: () => restartBtn.click() }, { label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
+          : [{ label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
       });
       return;
     }
@@ -2803,6 +2932,15 @@ function finishRace() {
     if (typeof NexoraSDK.gameplayStop === 'function') NexoraSDK.gameplayStop();
     if (typeof NexoraSDK.gameOver === 'function') NexoraSDK.gameOver({ score: finalDistance, xp: xpEarned, gameId: 'cyber-drifter-2099' });
   }
+}
+
+function goToNextTrack(id) {
+  if (gameState !== 'FINISHED' || !trackOpen(id)) return;
+  sfxClick();
+  goToTitle();
+  selectCircuit(id);
+  refreshCup();
+  startGame({ countdown: true });
 }
 
 // ── Camera & sunset top-down rendering ────────────────────────────────
@@ -3236,6 +3374,7 @@ function render(alpha = 1, frameDt = 1/60) {
 
 document.body.style.background = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).groundC;
 refreshBestLabels();
+refreshCup();
 updateSoundLabels();
 if (IS_PREVIEW) {
   document.body.classList.add('preview-mode');

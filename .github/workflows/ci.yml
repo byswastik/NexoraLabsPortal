@@ -223,6 +223,11 @@ jobs:
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: node scripts/feel-clips.js
 
+      - name: Race the drift cup's six tracks
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/drift-tracks.js
+
       - name: Upload clips
         if: always()
         uses: actions/upload-artifact@v4
