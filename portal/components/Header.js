@@ -750,7 +750,7 @@ export function initHeader(routerInstance) {
         it.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
       });
     }
-    if (searchInput) searchInput.placeholder = i18n.t('header.search_placeholder') || 'Search instant games...';
+    if (searchInput) searchInput.placeholder = i18n.t('header.search_placeholder') ;
     document.querySelectorAll('.header-nav-pill[data-nav-i18n]').forEach(pill => {
       const key = pill.getAttribute('data-nav-i18n');
       if (key) pill.textContent = i18n.t(key) || pill.textContent;
