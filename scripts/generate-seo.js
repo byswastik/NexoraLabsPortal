@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { minifyGamesUnlessReadable } from './minify-games.js';
 import { GAMES_DATABASE, TAGS_METADATA, getTagDetails } from '../portal/metadata/games-db.js';
 import { SITE_CONFIG } from '../site.config.js';
 import { generateGameSchema, normalizeCanonical } from '../portal/metadata/seo-manager.js';
@@ -222,6 +223,7 @@ function syncGamesDirectory() {
     copyFolderRecursiveSync(path.join(gamesSrc, 'active'), path.join(gamesDest, 'active'));
     copyFolderRecursiveSync(path.join(gamesSrc, 'shared'), path.join(gamesDest, 'shared'));
     injectNoindexToIframeGames(path.join(gamesDest, 'active'));
+    minifyGamesUnlessReadable(path.join(gamesDest, 'active'), path.join(gamesDest, 'shared'));
     console.log('[ Games Sync ] games/active and games/shared mirrored to /dist/games (templates excluded, noindex active).');
   } catch (err) {
     console.error('Failed to mirror games directory to dist:', err);
