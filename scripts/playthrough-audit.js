@@ -372,6 +372,8 @@ async function run() {
       await page.waitForTimeout(700);
       await shot(page, 'star-road-toast');
       const toast = await page.locator('.toast, [role="status"]').allInnerTexts().catch(() => []);
+      const chipText = (await page.locator('#player-stars-text').first().innerText().catch(() => '')).trim();
+      expect(/^3\/\d+ stars$/.test(chipText), `game page star chip reads "${chipText}" after a 3-star report`);
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(800);
       const road = page.locator('.star-road').first();
@@ -382,7 +384,7 @@ async function run() {
       expect(total.trim() === '3', `Star Road total is "${total}" after a 3-star report`);
       const chip = await page.locator('.card-stars-chip').count();
       expect(chip >= 1, 'no star chip on the game card');
-      return `toast="${toast.join(' | ').slice(0, 80)}" total=${total} chips=${chip}`;
+      return `toast="${toast.join(' | ').slice(0, 80)}" page chip="${chipText}" total=${total} chips=${chip}`;
     });
 
     await step('No placeholder ad under a published game when no sponsor is booked', async () => {

@@ -98,6 +98,7 @@
     --accent-amber: #d97706;
     --accent-emerald: #059669;
     --accent-play: #f59e0b;
+    --star-ink: #92400e; /* star counts as text: dark amber, readable on light surfaces */
     --accent-play-hover: #fbbf24;
     --on-play: #1a1000;
 
@@ -152,6 +153,7 @@
     --accent-amber: #ffc53d;
     --accent-emerald: #3ee0a1;
     --accent-play: #ffc53d;
+    --star-ink: #ffc53d;
     --accent-play-hover: #ffd76e;
     --on-play: #1a1000;
 

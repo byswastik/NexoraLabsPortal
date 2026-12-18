@@ -716,6 +716,7 @@ export class GamePlayerView {
                   <span class="player-category-chip">
                     ${escapeHtml(this.game.category)}
                   </span>
+                  ${this._starsChipMarkup()}
                 </div>
 
                 <!-- System Rating Buttons -->
@@ -875,6 +876,27 @@ export class GamePlayerView {
     `;
   }
 
+
+  /** The Star Road count for this game, beside its title. Built-in games only. */
+  _starsChipMarkup() {
+    const road = StarRoad.forGame(this.game?.id);
+    const text = road.stars > 0 ? `${road.stars}/${road.max} stars` : 'Stars to earn';
+    return `<span class="player-stars-chip${road.stars > 0 ? '' : ' player-stars-chip--new'}" id="player-stars-chip" title="Stars count toward your Star Road">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+      <span id="player-stars-text">${text}</span>
+    </span>`;
+  }
+
+  _refreshStarsChip() {
+    const chip = document.getElementById('player-stars-chip');
+    const label = document.getElementById('player-stars-text');
+    if (!chip || !label) return;
+    const road = StarRoad.forGame(this.game?.id);
+    if (road.stars > 0) {
+      label.textContent = `${road.stars}/${road.max} stars`;
+      chip.classList.remove('player-stars-chip--new');
+    }
+  }
   init() {
     if (!this.game || this._isDisposed || this.isMounting) return;
     this.isMounting = true;
@@ -2881,6 +2903,7 @@ export class GamePlayerView {
               ? `${reached.title}: ${total} stars on your Star Road`
               : `+${added} ${starWord}. ${total} on your Star Road`;
             showToast(line);
+            this._refreshStarsChip();
           }
         }
         break;
