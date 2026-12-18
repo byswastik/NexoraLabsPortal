@@ -2397,6 +2397,7 @@ function endGame() {
   // Season: beat this week's total to move on; winning the final banks a title
   const played = foe();
   const won = score > played.target;
+  const tied = !won && score === played.target && score > 0;
   let champion = false;
   if (won) {
     if (seasonWeek >= SEASON.length - 1) { champion = true; seasonTitles += 1; seasonWeek = 0; Storage.set('pixel_gridiron_titles', seasonTitles); }
@@ -2429,7 +2430,7 @@ function endGame() {
     shared.end({
       outcome: won ? 'win' : 'lose',
       kicker: `${played.week}  ·  ${score} - ${played.target} ${played.short}`,
-      title: champion ? 'Season champions' : won ? `You beat the ${played.name}` : `The ${played.name} win`,
+      title: champion ? 'Season champions' : won ? `You beat the ${played.name}` : tied ? `Level with the ${played.name}` : `The ${played.name} win`,
       line: `${tds}, ${totalPassYards} passing yards.`,
       stars: totalTouchdowns >= 3 ? 3 : totalTouchdowns >= 2 ? 2 : totalTouchdowns >= 1 ? 1 : 0,
       goal: 'week-' + (SEASON.indexOf(played) + 1), goalCount: SEASON.length,
@@ -2437,7 +2438,8 @@ function endGame() {
       stats: [['Touchdowns', String(totalTouchdowns)], ['Pass yards', String(totalPassYards)]],
       tip: champion ? `Titles won: ${seasonTitles}. A new season starts in week 1.`
         : won ? `Next: ${next.week === 'Final' ? 'the final' : next.week} against the ${next.name}. Beat ${next.target}.`
-          : `Score more than ${played.target} to beat the ${played.short}.`,
+          : tied ? `A tie does not move you on. One more score beats the ${played.short}.`
+            : `Score more than ${played.target} to beat the ${played.short}.`,
       primary: { label: champion ? 'New season' : won ? 'Next game' : 'Try again', run: () => goAgainBtn.click() }
     });
   } else {
