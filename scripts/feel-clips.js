@@ -30,7 +30,9 @@ const ONLY = (process.env.GAMES || '').split(',').map(s => s.trim()).filter(Bool
 const PORT = Number(process.env.FEEL_CLIPS_PORT || 8812);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const SIZE = { width: 960, height: 540 };
-const PLAY_MS = 14000;
+const PLAY_MS = Number(process.env.PLAY_MS || 14000);
+/** A racing clip runs long enough to show more than one lap. */
+const PLAY_MS_FOR = { 'cyber-drifter-2099': 34000 };
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
@@ -128,7 +130,46 @@ const PLANS = {
       if (i % 6 === 0) await page.keyboard.press('1').catch(() => {});
     }
   },
+  // Drives like a player would: follows the racing line, drifts through tight corners and uses nitro
+  // on straights. Reads the game's own track and car, and only presses the same inputs the keys do.
   'cyber-drifter-2099': async (page, until) => {
+    const ok = await page.evaluate(() => {
+      /* global car, input, TRACK_WAYPOINTS, nitroCharge, gameState */
+      if (typeof car === 'undefined' || typeof input === 'undefined' || typeof TRACK_WAYPOINTS === 'undefined') return false;
+      let idx = 0;
+      window.__nxPilot = setInterval(() => {
+        const n = TRACK_WAYPOINTS.length;
+        if (!n) return;
+        let best = Infinity;
+        for (let k = -6; k <= 12; k++) {
+          const j = (idx + k + n) % n;
+          const w = TRACK_WAYPOINTS[j];
+          const d = (w.x - car.x) ** 2 + (w.y - car.y) ** 2;
+          if (d < best) { best = d; idx = j; }
+        }
+        const look = Math.min(9, 4 + Math.round(car.speed / 120));
+        const t = TRACK_WAYPOINTS[(idx + look) % n];
+        const far = TRACK_WAYPOINTS[(idx + look + 8) % n];
+        let diff = Math.atan2(t.y - car.y, t.x - car.x) - car.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        let bend = Math.atan2(far.y - t.y, far.x - t.x) - Math.atan2(t.y - car.y, t.x - car.x);
+        while (bend > Math.PI) bend -= Math.PI * 2;
+        while (bend < -Math.PI) bend += Math.PI * 2;
+        input.accel = true;
+        input.left = diff < -0.06;
+        input.right = diff > 0.06;
+        input.drift = Math.abs(bend) > 0.55 && car.speed > 200;
+        input.brake = Math.abs(diff) > 1.1 && car.speed > 260;
+        input.nitro = Math.abs(bend) < 0.15 && Math.abs(diff) < 0.12 && nitroCharge > 40;
+      }, 16);
+      return true;
+    }).catch(() => false);
+    if (!ok) return PLANS.default(page, until);
+    while (Date.now() < until) await page.waitForTimeout(250);
+    await page.evaluate(() => clearInterval(window.__nxPilot)).catch(() => {});
+  },
+  'cyber-drifter-2099-keys': async (page, until) => {
     await page.keyboard.down('ArrowUp');
     let i = 0;
     while (Date.now() < until) {
@@ -202,7 +243,7 @@ async function recordGame(browser, game) {
   }
   await page.waitForTimeout(400);
   const plan = PLANS[game.id] || PLANS.default;
-  await plan(page, Date.now() + PLAY_MS);
+  await plan(page, Date.now() + (PLAY_MS_FOR[game.id] || PLAY_MS));
   await page.waitForTimeout(600);
 
   const info = await page.evaluate(async () => {
@@ -210,6 +251,10 @@ async function recordGame(browser, game) {
     const feel = window.NexoraFeel;
     const val = (v) => (typeof v === 'function' ? v() : v);
     const music = feel ? { has: val(feel.hasMusic), playing: val(feel.playing) } : null;
+    try {
+      /* global currentLap, playerPosRank, driftScore */
+      if (typeof currentLap !== 'undefined') clip.notes.push(`lap ${currentLap}, place ${typeof playerPosRank !== 'undefined' ? playerPosRank : '?'}, drift points ${typeof driftScore !== 'undefined' ? Math.round(driftScore) : '?'}`);
+    } catch (_) { /* other games */ }
     const tracks = [];
     for (const t of clip.tracks) {
       if (t.rec.state !== 'inactive') {
