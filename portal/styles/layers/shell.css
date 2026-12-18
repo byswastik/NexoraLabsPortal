@@ -990,6 +990,11 @@
     body.on-game-page .mobile-bottom-nav {
       display: none;
     }
+
+    /* The bottom bar already offers Install, so the header keeps its room for search. */
+    body:not(.on-game-page) .pwa-install-pill {
+      display: none;
+    }
   }
 
   /* ── Prerendered SEO Routes (Legal, Category, Tag, Game) ─────────────── */

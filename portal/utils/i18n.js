@@ -40,7 +40,7 @@ export function normalizeLocaleCode(raw) {
 export const TRANSLATIONS = {
   en: {
     navigation: {
-      dashboard: "Dashboard",
+      dashboard: "Home",
       collection: "Collection",
       arcade: "Arcade",
       action: "Action",
@@ -184,7 +184,7 @@ export const TRANSLATIONS = {
       error_boundary: {
         title: "Interface Sync Error",
         desc: "We encountered a fault while rendering this interface. Your high scores and progress remain secure.",
-        return_btn: "Return to Dashboard"
+        return_btn: "Back to home"
       }
     },
     sidebar: {
@@ -201,7 +201,7 @@ export const TRANSLATIONS = {
       instant_play: "INSTANT PLAY",
       ready: "READY",
       status: "STATUS",
-      install_app: "Install Offline App",
+      install_app: "Install the app",
       privacy: "Privacy",
       terms: "Terms",
       about: "About",
@@ -308,7 +308,7 @@ export const TRANSLATIONS = {
   },
   es: {
     navigation: {
-      dashboard: "Panel",
+      dashboard: "Inicio",
       collection: "Colección",
       arcade: "Arcade",
       action: "Acción",
@@ -452,7 +452,7 @@ export const TRANSLATIONS = {
       error_boundary: {
         title: "Error de Sincronización",
         desc: "Ocurrió un problema al renderizar la interfaz. Tus puntuaciones y progreso están seguros.",
-        return_btn: "Volver al Panel"
+        return_btn: "Volver al inicio"
       }
     },
     sidebar: {
@@ -844,7 +844,7 @@ export const TRANSLATIONS = {
   },
   de: {
     navigation: {
-      dashboard: "Übersicht",
+      dashboard: "Startseite",
       collection: "Sammlung",
       arcade: "Arcade",
       action: "Action",
@@ -988,7 +988,7 @@ export const TRANSLATIONS = {
       error_boundary: {
         title: "Synchronisierungsfehler",
         desc: "Beim Laden der Benutzeroberfläche ist ein Fehler aufgetreten. Ihre Daten sind sicher.",
-        return_btn: "Zurück zur Übersicht"
+        return_btn: "Zurück zur Startseite"
       }
     },
     sidebar: {
@@ -1112,7 +1112,7 @@ export const TRANSLATIONS = {
   },
   fr: {
     navigation: {
-      dashboard: "Tableau de Bord",
+      dashboard: "Accueil",
       collection: "Collection",
       arcade: "Arcade",
       action: "Action",
@@ -1256,7 +1256,7 @@ export const TRANSLATIONS = {
       error_boundary: {
         title: "Erreur de Synchronisation",
         desc: "Une erreur est survenue lors de l'affichage. Vos données restent sécurisées.",
-        return_btn: "Retour au Tableau de Bord"
+        return_btn: "Retour à l'accueil"
       }
     },
     sidebar: {
@@ -1648,7 +1648,7 @@ export const TRANSLATIONS = {
   },
   ar: {
     navigation: {
-      dashboard: "لوحة التحكم",
+      dashboard: "الرئيسية",
       collection: "المجموعة",
       arcade: "آركيد",
       action: "أكشن",
@@ -1916,7 +1916,7 @@ export const TRANSLATIONS = {
   },
   ja: {
     navigation: {
-      dashboard: "ダッシュボード",
+      dashboard: "ホーム",
       collection: "コレクション",
       arcade: "アーケード",
       action: "アクション",
@@ -2060,7 +2060,7 @@ export const TRANSLATIONS = {
       error_boundary: {
         title: "同期エラー",
         desc: "インターフェースの読み込み中にエラーが発生しました。スコアと記録は安全に保管されています。",
-        return_btn: "ダッシュボードに戻る"
+        return_btn: "ホームに戻る"
       }
     },
     sidebar: {
