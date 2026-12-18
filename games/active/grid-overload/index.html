@@ -118,7 +118,7 @@
   #hp-val { font-size: 20px; min-width: 44px; text-align: right; }
   .score-plate { text-align: right; min-width: 120px; }
   .time-plate { text-align: right; }
-  #time-val { font-size: 22px; color: var(--sand); }
+  #time-val { font-size: 22px; color: var(--sand); white-space: nowrap; }
   #pause-btn {
     pointer-events: auto; position: relative;
     width: 48px; height: 48px; border-radius: 14px;
@@ -220,7 +220,7 @@
   .depth-row { display: flex; gap: 6px; }
   .depth-row .chip-btn { min-height: 40px; min-width: 44px; padding: 0 12px; }
   .depth-row .chip-btn.on { background: var(--sun); color: var(--ink); border-color: var(--sun); }
-  .depth-row .chip-btn:disabled { opacity: 0.35; cursor: default; }
+  .depth-row .chip-btn:disabled { cursor: default; background: rgba(3, 16, 26, 0.88); color: rgba(243, 217, 164, 0.42); border-color: rgba(243, 217, 164, 0.14); }
   .depth-line { margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(3, 20, 28, 0.72); font-size: 15px; font-weight: 700; color: var(--cream); }
 
   /* Level up */
@@ -421,7 +421,7 @@
         <div id="weapons-tray"></div>
       </div>
       <div class="hud-right">
-        <div class="hud-plate time-plate"><span class="hud-title">Time</span><span id="time-val" class="hud-val">0:00</span></div>
+        <div class="hud-plate time-plate"><span class="hud-title" id="time-label">Time</span><span id="time-val" class="hud-val">0:00</span></div>
         <div class="hud-plate score-plate"><span class="hud-title">Score</span><span id="score-val" class="hud-val">0</span></div>
         <button type="button" id="pause-btn" aria-label="Pause"><span></span><span></span></button>
       </div>
@@ -4416,7 +4416,7 @@
   // ── HUD ────────────────────────────────────────────────────────────
   const hudEls = Object.create(null);
   function $(id) { return hudEls[id] || (hudEls[id] = document.getElementById(id)); }
-  const hudCache = { hpW: -1, hpTxt: '', low: null, lvl: -1, xpW: -1, time: '', score: '' };
+  const hudCache = { hpW: -1, hpTxt: '', low: null, lvl: -1, xpW: -1, time: '', timeLabel: '', score: '' };
   let shownScore = 0;
   let lvlPop = 0;
   let lastScorePopAt = 0;
@@ -4430,7 +4430,7 @@
   }
   function resetHudCache() {
     hudCache.hpW = -1; hudCache.hpTxt = ''; hudCache.low = null; hudCache.lvl = -1;
-    hudCache.xpW = -1; hudCache.time = ''; hudCache.score = '';
+    hudCache.xpW = -1; hudCache.time = ''; hudCache.timeLabel = ''; hudCache.score = '';
   }
   function hudHurt() {
     const el = $('health-plate');
@@ -4455,8 +4455,10 @@
     }
     const xpW = Math.round(Math.min(100, (player.xp / player.xpNext) * 100) * 2) / 2;
     if (xpW !== hudCache.xpW) { hudCache.xpW = xpW; const el = $('xp-bar-fill'); if (el) el.style.width = xpW + '%'; }
-    const tt = gameState === 'PLAY' && !depthCleared ? fmtTime(player.survivalTime) + ' / ' + fmtTime(DEPTHS[depthRun].goal) : fmtTime(player.survivalTime);
+    const tt = fmtTime(player.survivalTime);
     if (tt !== hudCache.time) { hudCache.time = tt; const el = $('time-val'); if (el) el.textContent = tt; }
+    const tl = gameState === 'PLAY' && !depthCleared ? 'Goal ' + fmtTime(DEPTHS[depthRun].goal) : 'Time';
+    if (tl !== hudCache.timeLabel) { hudCache.timeLabel = tl; const el = $('time-label'); if (el) el.textContent = tl; }
     // Score counts up rather than jumping
     const diff = player.score - shownScore;
     if (diff > 0) shownScore += Math.max(1, Math.ceil(diff * 0.2));
