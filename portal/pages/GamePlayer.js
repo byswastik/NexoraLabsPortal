@@ -553,7 +553,7 @@ export class GamePlayerView {
               <span>${escapeHtml(this.game.controls.touch || 'Touchscreen Tap / Swipe')}</span>
             </div>
             <div class="controls-touch-summary">
-              ${escapeHtml(this.game.controls.summary || 'Tap or drag on the canvas to interact.')}
+              ${escapeHtml(this.game.controls.summary || i18n.t('player.tap_drag'))}
             </div>
           </div>
         </div>
@@ -616,15 +616,15 @@ export class GamePlayerView {
             <span class="challenge-banner-icon">🎯</span>
             <div>
               <div id="challenge-banner-title" class="challenge-banner-title">
-                CHALLENGE MODE: BEAT ${escapeHtml(sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival').toUpperCase())}'S SCORE!
+                ${escapeHtml(i18n.t('player.challenge_title', { name: sanitizeNickname(this.challenge.challenger, 24, i18n.t('player.rival')) }))}
               </div>
               <div class="challenge-banner-sub">
-                Target Record: <strong class="challenge-target-val">${this.challenge.targetScore.toLocaleString()} PTS</strong> • Seed: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
+                ${escapeHtml(i18n.t('player.challenge_target'))}: <strong class="challenge-target-val">${escapeHtml(i18n.t('player.points', { score: this.challenge.targetScore.toLocaleString(i18n.currentLocale || undefined) }))}</strong> • ${escapeHtml(i18n.t('player.challenge_seed'))}: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
               </div>
             </div>
           </div>
           <span id="challenge-status-badge" class="challenge-status-badge ${challengeBadgeClass}">
-            ${this.challenge.status === 'VERIFIED' ? (this._challengeAlreadyConsumed ? '🔁 COMPLETED CHALLENGE' : '⚡ SIGNED CHALLENGE') : this.challenge.status === 'TAMPERED' ? '⚠️ UNVERIFIED RECORD' : this.challenge.status === 'EXPIRED' ? '⏳ EXPIRED CHALLENGE' : 'VERIFYING RECORD...'}
+            ${escapeHtml(i18n.t(this.challenge.status === 'VERIFIED' ? (this._challengeAlreadyConsumed ? 'player.badge_done' : 'player.badge_signed') : this.challenge.status === 'TAMPERED' ? 'player.badge_unverified' : this.challenge.status === 'EXPIRED' ? 'player.badge_expired' : 'player.badge_verifying'))}
           </span>
         </div>
         ` : ''}
@@ -734,7 +734,7 @@ export class GamePlayerView {
               </div>
 
               <div class="control-group">
-                <button class="control-btn control-btn--icon" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-mute-btn" title="${escapeAttribute(i18n.t('player.t_mute'))}" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" id="volume-icon" width="15" height="15" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.mute'))}</span>
                 </button>
@@ -746,15 +746,15 @@ export class GamePlayerView {
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.timer'))}</span>
                 </button>
-                <button class="control-btn control-btn--primary" id="ctrl-fs-btn" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="${escapeAttribute(i18n.t('hud.fullscreen'))}" aria-pressed="false">
+                <button class="control-btn control-btn--primary" id="ctrl-fs-btn" title="${escapeAttribute(i18n.t('player.t_fs'))}" aria-label="${escapeAttribute(i18n.t('hud.fullscreen'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.fullscreen'))}</span>
                 </button>
-                <button class="control-btn control-btn--icon" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-theater-btn" title="${escapeAttribute(i18n.t('player.t_theater'))}" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.theater'))}</span>
                 </button>
-                <button class="control-btn control-btn--icon" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-cinema-btn" title="${escapeAttribute(i18n.t('player.t_lights'))}" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" id="cinema-icon" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.lights_out'))}</span>
                 </button>
@@ -764,7 +764,7 @@ export class GamePlayerView {
                   <span>${escapeHtml(i18n.t('player.touch_hud'))}</span>
                 </button>
                 ` : ''}
-                <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="${escapeAttribute(i18n.t('hud.share'))}">
+                <button class="control-btn" id="ctrl-share-btn" title="${escapeAttribute(i18n.t('player.t_share'))}" aria-label="${escapeAttribute(i18n.t('hud.share'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.share'))}</span>
                 </button>
@@ -1267,7 +1267,7 @@ export class GamePlayerView {
         fsBtn.classList.toggle('active', isFs);
         fsBtn.setAttribute('aria-pressed', String(isFs));
         const label = fsBtn.querySelector('span');
-        if (label) label.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+        if (label) label.textContent = isFs ? i18n.t('player.exit_fullscreen') : i18n.t('hud.fullscreen');
       }
     };
     document.addEventListener('fullscreenchange', this.onFullscreenChanged);
@@ -1309,7 +1309,7 @@ export class GamePlayerView {
             const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
             if (targetBtn && typeof targetBtn.focus === 'function') {
               targetBtn.focus();
-              showToast('Game focus released. Keyboard controls focused.');
+              showToast(i18n.t('player.focus_released'));
             }
           }
         }
@@ -1634,7 +1634,7 @@ export class GamePlayerView {
     if (targets.length > 0) {
       this._setCouchHudFocus(targets[0]);
     }
-    showToast('Gamepad HUD: D-Pad select • A press • B resume game');
+    showToast(i18n.t('player.pad_menu'));
   }
 
   _exitCouchHudMode(restoreFrameFocus = true) {
@@ -1976,7 +1976,7 @@ export class GamePlayerView {
           currentFavs.push(this.game.id);
           favoriteBtn.classList.add('active');
           favoriteBtn.setAttribute('aria-pressed', 'true');
-          showToast(`Saved to My Collection`);
+          showToast(i18n.t('player.saved'));
           analytics.trackFavorite(this.game.id, true);
         }
         this._safeStorageSet('nexora_favorites', JSON.stringify(currentFavs));
@@ -2219,7 +2219,7 @@ export class GamePlayerView {
         this._speedrunPausedAt = 0;
       }
       this._startSpeedrunLoop();
-      showToast('⏱️ Speedrun Split Timer Activated');
+      showToast(i18n.t('player.timer_on'));
     } else {
       if (hud) hud.classList.add('hidden');
       if (this.speedrunRaf) {
@@ -2275,9 +2275,9 @@ export class GamePlayerView {
       fsBtn.classList.add('active');
       fsBtn.setAttribute('aria-pressed', 'true');
       const label = fsBtn.querySelector('span');
-      if (label) label.textContent = 'Collapse';
+      if (label) label.textContent = i18n.t('player.exit_fullscreen');
     }
-    showToast('Expanded Viewport Engaged (Tap Exit Fullscreen or Esc to exit)');
+    showToast(i18n.t('player.expanded'));
   }
 
   _exitPseudoFullscreen(container) {
@@ -2311,10 +2311,10 @@ export class GamePlayerView {
       theaterBtn.classList.toggle('active', isTheater);
       theaterBtn.setAttribute('aria-pressed', String(isTheater));
       const label = theaterBtn.querySelector('span');
-      if (label) label.textContent = isTheater ? 'Exit Theater' : 'Theater';
+      if (label) label.textContent = isTheater ? i18n.t('player.exit_theater') : i18n.t('hud.theater');
     }
 
-    showToast(isTheater ? 'Theater Mode: Full-Bleed Viewport Engaged' : 'Standard Viewport Restored');
+    showToast(i18n.t(isTheater ? 'player.theater_on' : 'player.theater_off'));
     this.focusGameFrame();
   }
 
@@ -2328,10 +2328,10 @@ export class GamePlayerView {
       cinemaBtn.classList.toggle('active', isCinema);
       cinemaBtn.setAttribute('aria-pressed', String(isCinema));
       const label = cinemaBtn.querySelector('span');
-      if (label) label.textContent = isCinema ? 'Lights On' : 'Lights Out';
+      if (label) label.textContent = isCinema ? i18n.t('player.lights_on') : i18n.t('hud.lights_out');
     }
 
-    showToast(isCinema ? 'Cinema Lights Out: Ambilight ON' : 'Cinema Lights: Restored');
+    showToast(i18n.t(isCinema ? 'player.lights_dim_toast' : 'player.lights_on_toast'));
     this.focusGameFrame();
   }
 
@@ -2405,22 +2405,22 @@ export class GamePlayerView {
     }
 
     const badge = document.getElementById('challenge-status-badge');
-    if (!badge || badge.textContent.includes('CRUSHED')) return;
+    if (!badge || badge.classList.contains('status-crushed')) return;
 
     badge.classList.remove('status-verified', 'status-consumed', 'status-tampered', 'status-expired', 'status-verifying', 'status-crushed');
     if (this.challenge.status === 'VERIFIED') {
       if (alreadyConsumed) {
-        badge.textContent = '🔁 COMPLETED CHALLENGE';
+        badge.textContent = i18n.t('player.badge_done');
         badge.classList.add('status-consumed');
       } else {
-        badge.textContent = '⚡ SIGNED CHALLENGE';
+        badge.textContent = i18n.t('player.badge_signed');
         badge.classList.add('status-verified');
       }
     } else if (this.challenge.status === 'EXPIRED') {
-      badge.textContent = '⏳ EXPIRED CHALLENGE';
+      badge.textContent = i18n.t('player.badge_expired');
       badge.classList.add('status-expired');
     } else {
-      badge.textContent = '⚠️ UNVERIFIED RECORD';
+      badge.textContent = i18n.t('player.badge_unverified');
       badge.classList.add('status-tampered');
     }
   }
@@ -2657,7 +2657,7 @@ export class GamePlayerView {
             this._isGraphicsContextLost = true;
             this._lastContextLostToastAt = now;
             analytics.trackWebGLContextLoss(this.game?.id, data.payload);
-            showToast('⚠️ Graphics device reset by browser. Restoring...');
+            showToast(i18n.t('player.gfx_reset'));
           }
         }
         break;
@@ -2679,7 +2679,7 @@ export class GamePlayerView {
           if (this._isGraphicsContextLost || (now - this._lastContextRestoredToastAt) > 500) {
             this._isGraphicsContextLost = false;
             this._lastContextRestoredToastAt = now;
-            showToast('✅ Graphics restored.');
+            showToast(i18n.t('player.gfx_back'));
           }
         }
         break;
@@ -2694,7 +2694,7 @@ export class GamePlayerView {
             const muteBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
             if (muteBtn && typeof muteBtn.focus === 'function') {
               muteBtn.focus();
-              showToast('Game focus released. Keyboard controls focused.');
+              showToast(i18n.t('player.focus_released'));
             }
             break;
           }
@@ -2727,7 +2727,7 @@ export class GamePlayerView {
               const muteBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
               if (muteBtn && typeof muteBtn.focus === 'function') {
                 muteBtn.focus();
-                showToast('Game focus released. Keyboard controls focused.');
+                showToast(i18n.t('player.focus_released'));
               }
             }
           } else if (shiftKey && !ctrlKey && !metaKey && !altKey && typeof key === 'string') {
@@ -3269,17 +3269,17 @@ export class GamePlayerView {
           if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
             navigator.clipboard.writeText(portalShareUrl)
               .then(() => {
-                showToast('Challenge link copied! Share it with a friend.');
+                showToast(i18n.t('player.challenge_copied'));
                 replyToFrame(true);
               })
               .catch(() => {
                 const ok = fallbackTextareaCopy(portalShareUrl);
-                showToast(ok ? 'Challenge link copied!' : 'Challenge link ready in address bar!');
+                showToast(i18n.t(ok ? 'player.challenge_copied_short' : 'player.challenge_in_bar'));
                 replyToFrame(ok);
               });
           } else {
             const ok = fallbackTextareaCopy(portalShareUrl);
-            showToast(ok ? 'Challenge link copied!' : 'Challenge link ready in address bar!');
+            showToast(i18n.t(ok ? 'player.challenge_copied_short' : 'player.challenge_in_bar'));
             replyToFrame(ok);
           }
         }
@@ -3366,19 +3366,19 @@ export class GamePlayerView {
         this.challenge.alreadyClaimed = true;
         this._challengeAlreadyConsumed = true;
       }
-      const safeChallenger = sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival');
+      const safeChallenger = sanitizeNickname(this.challenge.challenger, 24, i18n.t('player.rival'));
       const badge = document.getElementById('challenge-status-badge');
       const title = document.getElementById('challenge-banner-title');
       if (badge) {
-        badge.textContent = '🏆 CHALLENGE CRUSHED!';
+        badge.textContent = i18n.t('player.badge_won');
         badge.classList.remove('status-verified', 'status-consumed', 'status-tampered', 'status-expired', 'status-verifying');
         badge.classList.add('status-crushed');
       }
       if (title) {
-        title.textContent = `VICTORY! YOU BEAT ${safeChallenger.toUpperCase()}'S ${this.challenge.targetScore.toLocaleString()} PTS!`;
+        title.textContent = i18n.t('player.victory_title', { name: safeChallenger, score: this.challenge.targetScore.toLocaleString(i18n.currentLocale || undefined) });
         title.classList.add('is-victory');
       }
-      showToast(`🎯 CHALLENGE VICTORY! You beat ${safeChallenger}'s record with ${scoreVal} PTS!`);
+      showToast(i18n.t('player.victory_toast', { name: safeChallenger, score: Number(scoreVal).toLocaleString(i18n.currentLocale || undefined) }));
     }
 
     const gameId = this.game.id;
@@ -3517,7 +3517,7 @@ export class GamePlayerView {
       this.highScoreToastTimeout = setTimeout(() => {
         this.highScoreToastTimeout = null;
         if (this._isDisposed) return;
-        showToast(`🏆 New High Score: ${scoreVal}!`);
+        showToast(i18n.t('player.new_best', { score: Number(scoreVal).toLocaleString(i18n.currentLocale || undefined) }));
       }, 500);
     }
 
