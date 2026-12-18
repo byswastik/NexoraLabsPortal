@@ -359,6 +359,10 @@
     text-transform: capitalize;
   }
 
+  .player-tool-chip {
+    text-transform: none;
+  }
+
   .player-stars-chip {
     display: inline-flex;
     align-items: center;
@@ -1587,6 +1591,29 @@
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
+  }
+
+  /* Phone: the creator game bar stays one row, Share keeps its icon only. */
+  @media (max-width: 640px) {
+    .cartridge-control-bar .control-group-divider {
+      display: none;
+    }
+
+    .cartridge-control-bar #cartridge-share-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .cartridge-control-bar #cartridge-share-btn > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   }
 
   @media (max-width: 640px) {

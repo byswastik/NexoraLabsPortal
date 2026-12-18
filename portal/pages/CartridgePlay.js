@@ -316,8 +316,8 @@ export class CartridgePlayView {
             <div class="control-bar-header">
               <div class="player-title-row">
                 <h1 class="player-game-title">${safeTitle}</h1>
-                <span class="player-category-chip">${game ? escapeHtml(`Made with ${toolLabel(game.tool)}`) : 'AI Cartridge'}</span>
-                <span class="player-category-chip">${kb} KB</span>
+                <span class="player-category-chip player-tool-chip">${game ? escapeHtml(`Made with ${toolLabel(game.tool)}`) : 'AI Cartridge'}</span>
+                ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}
               </div>
               ${game
                 ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>by ${safeAuthor}</a>`
@@ -369,9 +369,11 @@ export class CartridgePlayView {
                   ${ICONS.flag}<span class="sr-only">${escapeHtml(i18n.t('pocket_hud.report_btn'))}</span>
                 </button>
               ` : ''}
-              <button type="button" id="cartridge-studio-switch-btn" class="control-btn control-btn--icon" title="Open the Studio">
-                ${ICONS.plus}<span class="sr-only">Open the Studio</span>
-              </button>
+              ${!game || isOwner ? `
+                <button type="button" id="cartridge-studio-switch-btn" class="control-btn control-btn--icon" title="Open the Studio">
+                  ${ICONS.plus}<span class="sr-only">Open the Studio</span>
+                </button>
+              ` : ''}
               <button type="button" id="cartridge-fullscreen-btn" class="control-btn control-btn--icon control-btn--fs" title="Fullscreen">
                 ${ICONS.fullscreen}<span class="sr-only">Fullscreen</span>
               </button>
