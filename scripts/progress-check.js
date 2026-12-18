@@ -62,8 +62,11 @@ function tennisBot() {
   clearInterval(window.__nxBot);
   let aim = 0;
   window.__nxBot = setInterval(() => {
-    const target = ball.vz < 0 && roundState === 'LIVE' ? ball.x : 0;
-    aim += (target - aim) * 0.12;
+    // reads where the ball will cross the baseline, a little late and a little off
+    const target = ball.vz < 0 && roundState === 'LIVE'
+      ? ball.x + ball.vx * (ball.z - player1.z) / Math.abs(ball.vz) + Math.sin(ball.z * 0.013) * 30
+      : 0;
+    aim += (target - aim) * 0.08;
     keys.ArrowLeft = player1.x > aim + 16;
     keys.ArrowRight = player1.x < aim - 16;
   }, 16);
@@ -145,8 +148,9 @@ async function gridiron(browser) {
   page.on('pageerror', e => errors.push(String(e.message || e).slice(0, 160)));
   await page.goto(`${ORIGIN}${GAME('pixel-gridiron')}`, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
-  const has = await page.evaluate(() => typeof SEASON !== 'undefined').catch(() => false);
-  if (!has) { log('GRIDIRON season: no SEASON in the page'); await ctx.close(); return; }
+  const has = await page.waitForFunction(() => typeof SEASON !== 'undefined' && typeof foe === 'function', null, { timeout: 10000 })
+    .then(() => 'yes').catch(e => String(e.message || e).split('\n')[0]);
+  if (has !== 'yes') { log(`GRIDIRON season: not ready (${has}); page errors: ${errors.join(' | ') || 'none'}`); await ctx.close(); return; }
   log(`GRIDIRON fresh save: week ${await page.evaluate(() => seasonWeek + 1)}, ${await page.evaluate(() => foe().name)}`);
   await shot(page, 'gridiron-title-fresh');
   const card = () => page.evaluate(() => {
@@ -228,14 +232,14 @@ async function pinball(browser) {
     const t0 = Date.now();
     let snapped = false;
     let running = true;
-    while (Date.now() - t0 < 150000) {
+    while (Date.now() - t0 < 75000) {
       await page.waitForTimeout(500);
       running = await page.evaluate(() => isGameRunning).catch(() => false);
       if (!snapped && g === 1 && Date.now() - t0 > 8000) { await shot(page, 'pinball-play'); snapped = true; }
       if (!running) break;
     }
-    const r = await page.evaluate(() => ({ idx: missionIdx, done: endMissions, best: highScore, text: MISSIONS[missionIdx].text }));
-    log(`PINBALL game ${g}: ${running ? 'STILL RUNNING after 150s' : 'played out'}, missions ${startIdx + 1} to ${r.idx + 1} (${r.done} done this game), best ${r.best}, now lit "${r.text}"`);
+    const r = await page.evaluate(() => ({ idx: missionIdx, done: isGameRunning ? missionsThisGame : endMissions, score, balls: ballsLeft, text: MISSIONS[missionIdx].text }));
+    log(`PINBALL game ${g}: ${running ? `still going after 75s (${r.balls} balls left)` : 'played out'}, missions ${startIdx + 1} to ${r.idx + 1} (${r.done} done this game), score ${r.score}, now lit "${r.text}"`);
     await page.waitForTimeout(1800);
     if (g === 1) await shot(page, 'pinball-end');
   }

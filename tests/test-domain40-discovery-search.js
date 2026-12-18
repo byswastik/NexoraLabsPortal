@@ -251,6 +251,8 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
 
     // 4c. /tag/arcade count persistence across Back navigation
     await spaNav('/tag/arcade');
+    // the home grid can still be on the page for a moment after the route changes
+    await page.waitForFunction(() => location.pathname === '/tag/arcade' && !document.querySelector('#home-game-grid'));
     await page.waitForSelector('.game-grid .game-card');
     const tagArcadeCount = await page.$$eval('.game-grid .game-card', els => els.length);
     assert.strictEqual(tagArcadeCount, 11, '/tag/arcade must show all 11 arcade-tagged games');

@@ -196,7 +196,7 @@ jobs:
   feel-clips:
     name: Feel clips (short gameplay clips with sound)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     continue-on-error: true
 
     steps:
