@@ -51,7 +51,7 @@ console.log(`✓ All ${requiredKeys.length} required keys verified across all 8 
 
 // 4. Shorthand lookups
 i18n.setLocale('es');
-assert.strictEqual(i18n.t('dashboard'), 'Panel');
+assert.strictEqual(i18n.t('dashboard'), 'Inicio');
 assert.strictEqual(i18n.t('game_over'), 'Fin del Juego');
 assert.strictEqual(i18n.t('try_again'), 'Intentar de Nuevo');
 console.log('✓ Shorthand flat key lookups validated.');
