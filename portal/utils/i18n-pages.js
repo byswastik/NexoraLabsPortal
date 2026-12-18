@@ -354,6 +354,15 @@ export const PAGE_TRANSLATIONS = {
       "removed": "Removed \"{title}\"",
       "link_copied": "Link copied",
       "too_big_for_link": "This game is too big for a link, so a backup file was downloaded for you to send instead."
+    },
+    "bookmark": {
+      "title": "Like NexoraPlay? Bookmark it",
+      "sub": "Every game here is free, with no pop-ups. A bookmark brings you straight back.",
+      "cta_short": "BOOKMARK",
+      "cta": "BOOKMARK (Ctrl+D)",
+      "aria": "Bookmark NexoraPlay",
+      "toast_copied": "Link copied. Press Ctrl+D to bookmark it.",
+      "toast_press": "Press Ctrl+D (Cmd+D on Mac) to bookmark NexoraPlay."
     }
   },
   "es": {
@@ -707,6 +716,15 @@ export const PAGE_TRANSLATIONS = {
       "removed": "Quitado «{title}»",
       "link_copied": "Enlace copiado",
       "too_big_for_link": "Este juego es demasiado grande para un enlace, así que se descargó una copia para que la envíes."
+    },
+    "bookmark": {
+      "title": "¿Te gusta NexoraPlay? Guárdalo en marcadores",
+      "sub": "Todos los juegos son gratis y sin ventanas emergentes. Un marcador te trae de vuelta al instante.",
+      "cta_short": "MARCADOR",
+      "cta": "MARCADOR (Ctrl+D)",
+      "aria": "Guardar NexoraPlay en marcadores",
+      "toast_copied": "Enlace copiado. Pulsa Ctrl+D para guardarlo.",
+      "toast_press": "Pulsa Ctrl+D (Cmd+D en Mac) para guardar NexoraPlay."
     }
   },
   "pt-br": {
@@ -1060,6 +1078,15 @@ export const PAGE_TRANSLATIONS = {
       "removed": "\"{title}\" removido",
       "link_copied": "Link copiado",
       "too_big_for_link": "Este jogo é grande demais para um link, então baixamos uma cópia para você enviar."
+    },
+    "bookmark": {
+      "title": "Curtiu o NexoraPlay? Salve nos favoritos",
+      "sub": "Todos os jogos são grátis e sem pop-ups. Um favorito traz você de volta na hora.",
+      "cta_short": "FAVORITAR",
+      "cta": "FAVORITAR (Ctrl+D)",
+      "aria": "Salvar NexoraPlay nos favoritos",
+      "toast_copied": "Link copiado. Pressione Ctrl+D para salvar.",
+      "toast_press": "Pressione Ctrl+D (Cmd+D no Mac) para salvar o NexoraPlay."
     }
   },
   "de": {
@@ -1413,6 +1440,15 @@ export const PAGE_TRANSLATIONS = {
       "removed": "„{title}“ entfernt",
       "link_copied": "Link kopiert",
       "too_big_for_link": "Dieses Spiel ist zu groß für einen Link, deshalb wurde eine Sicherungsdatei zum Verschicken heruntergeladen."
+    },
+    "bookmark": {
+      "title": "Gefällt dir NexoraPlay? Setz ein Lesezeichen",
+      "sub": "Alle Spiele sind kostenlos und ohne Pop-ups. Mit einem Lesezeichen bist du sofort wieder da.",
+      "cta_short": "LESEZEICHEN",
+      "cta": "LESEZEICHEN (Strg+D)",
+      "aria": "NexoraPlay als Lesezeichen speichern",
+      "toast_copied": "Link kopiert. Drücke Strg+D für ein Lesezeichen.",
+      "toast_press": "Drücke Strg+D (Cmd+D am Mac), um NexoraPlay zu speichern."
     }
   },
   "fr": {
@@ -1766,6 +1802,15 @@ export const PAGE_TRANSLATIONS = {
       "removed": "« {title} » retiré",
       "link_copied": "Lien copié",
       "too_big_for_link": "Ce jeu est trop gros pour un lien, alors une sauvegarde a été téléchargée pour que tu l'envoies."
+    },
+    "bookmark": {
+      "title": "Vous aimez NexoraPlay ? Ajoutez-le aux favoris",
+      "sub": "Tous les jeux sont gratuits, sans pop-ups. Un favori vous ramène ici en un clic.",
+      "cta_short": "FAVORIS",
+      "cta": "FAVORIS (Ctrl+D)",
+      "aria": "Ajouter NexoraPlay aux favoris",
+      "toast_copied": "Lien copié. Appuyez sur Ctrl+D pour l'ajouter aux favoris.",
+      "toast_press": "Appuyez sur Ctrl+D (Cmd+D sur Mac) pour ajouter NexoraPlay aux favoris."
     }
   },
   "tr": {
@@ -2119,6 +2164,15 @@ export const PAGE_TRANSLATIONS = {
       "removed": "\"{title}\" kaldırıldı",
       "link_copied": "Bağlantı kopyalandı",
       "too_big_for_link": "Bu oyun bir bağlantı için çok büyük, bu yüzden göndermen için bir yedek dosya indirildi."
+    },
+    "bookmark": {
+      "title": "NexoraPlay'i sevdin mi? Yer imlerine ekle",
+      "sub": "Buradaki tüm oyunlar ücretsiz ve açılır pencere yok. Bir yer imi seni hemen geri getirir.",
+      "cta_short": "YER İMİ",
+      "cta": "YER İMİ (Ctrl+D)",
+      "aria": "NexoraPlay'i yer imlerine ekle",
+      "toast_copied": "Bağlantı kopyalandı. Yer imi için Ctrl+D'ye bas.",
+      "toast_press": "NexoraPlay'i kaydetmek için Ctrl+D'ye (Mac'te Cmd+D) bas."
     }
   },
   "ar": {
@@ -2472,6 +2526,15 @@ export const PAGE_TRANSLATIONS = {
       "removed": "أُزيلت \"{title}\"",
       "link_copied": "نُسخ الرابط",
       "too_big_for_link": "هذه اللعبة أكبر من أن تُرسل برابط، لذا نُزّل ملف احتياطي لترسله بدلًا منه."
+    },
+    "bookmark": {
+      "title": "هل أعجبك NexoraPlay؟ أضفه إلى المفضلة",
+      "sub": "كل الألعاب هنا مجانية وبلا نوافذ منبثقة. الإشارة المرجعية تعيدك فورًا.",
+      "cta_short": "المفضلة",
+      "cta": "المفضلة (Ctrl+D)",
+      "aria": "أضف NexoraPlay إلى المفضلة",
+      "toast_copied": "تم نسخ الرابط. اضغط Ctrl+D لإضافته إلى المفضلة.",
+      "toast_press": "اضغط Ctrl+D (أو Cmd+D على Mac) لإضافة NexoraPlay إلى المفضلة."
     }
   },
   "ja": {
@@ -2825,6 +2888,15 @@ export const PAGE_TRANSLATIONS = {
       "removed": "「{title}」を削除しました",
       "link_copied": "リンクをコピーしました",
       "too_big_for_link": "このゲームはリンクにするには大きすぎるため、送れるようにバックアップファイルをダウンロードしました。"
+    },
+    "bookmark": {
+      "title": "NexoraPlayが気に入ったらブックマーク",
+      "sub": "ここのゲームはすべて無料、ポップアップもありません。ブックマークすればすぐ戻れます。",
+      "cta_short": "ブックマーク",
+      "cta": "ブックマーク (Ctrl+D)",
+      "aria": "NexoraPlayをブックマーク",
+      "toast_copied": "リンクをコピーしました。Ctrl+Dでブックマークできます。",
+      "toast_press": "Ctrl+D(MacはCmd+D)でNexoraPlayをブックマークできます。"
     }
   }
 };

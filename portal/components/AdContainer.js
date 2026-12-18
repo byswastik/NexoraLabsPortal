@@ -10,6 +10,7 @@
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from './Toast.js';
+import { i18n } from '../utils/i18n.js';
 import { mountSponsorSlot, hasLiveBanner } from './SponsorSlot.js';
 
 export { MONETIZATION_CONFIG };
@@ -152,18 +153,20 @@ export function renderPartnerSlotMarkup(isMobile = false, gameId = 'portal') {
 }
 
 /**
- * Renders the theme-native NexoraPlay Gold Supporter / Bookmark slot (zero inline style attributes).
+ * Renders the house slot that asks players to bookmark NexoraPlay (zero inline style attributes).
  */
+const bm = (key) => i18n.t(`bookmark.${key}`);
+
 export function renderSupporterMarkup(isMobile = false) {
   const supporter = MONETIZATION_CONFIG.supporter || {};
   const checkoutUrl = String(supporter.checkoutUrl || '').trim();
-  const label = escapeHtml(supporter.label || 'NexoraPlay Gold Supporter • Keep the Arcade 100% Pop-Up Free');
-  const subtext = escapeHtml(supporter.subtext || 'Unlock the Gold Cabinet BYOG frame offline via Ed25519 Supporter Key or bookmark NexoraPlay.');
+  const label = escapeHtml(bm('title'));
+  const subtext = escapeHtml(bm('sub'));
 
   if (/^https:\/\//i.test(checkoutUrl)) {
     const cta = escapeHtml(isMobile ? 'GOLD KEY' : (supporter.ctaText || 'Unlock Gold Key'));
     return `
-      <a href="${escapeAttribute(checkoutUrl)}" target="_blank" rel="noopener noreferrer" class="nexora-supporter-banner" id="nexora-supporter-btn" aria-label="NexoraPlay Gold Supporter">
+      <a href="${escapeAttribute(checkoutUrl)}" target="_blank" rel="noopener noreferrer" class="nexora-supporter-banner" id="nexora-supporter-btn" aria-label="${escapeAttribute(bm('title'))}">
         <div class="nexora-slot-main">
           <div class="nexora-slot-icon">
             ${getBookmarkIconSvg(isMobile ? 16 : 20)}
@@ -179,7 +182,7 @@ export function renderSupporterMarkup(isMobile = false) {
   }
 
   return `
-    <div class="nexora-supporter-banner" id="nexora-supporter-btn" role="button" aria-label="Bookmark NexoraPlay" tabindex="0">
+    <div class="nexora-supporter-banner" id="nexora-supporter-btn" role="button" aria-label="${escapeAttribute(bm('aria'))}" tabindex="0">
       <div class="nexora-slot-main">
         <div class="nexora-slot-icon">
           ${getBookmarkIconSvg(isMobile ? 16 : 20)}
@@ -189,7 +192,7 @@ export function renderSupporterMarkup(isMobile = false) {
           <span class="nexora-slot-subtext">${subtext}</span>
         </div>
       </div>
-      <span class="nexora-slot-cta">${isMobile ? 'BOOKMARK' : 'BOOKMARK (Ctrl+D)'}</span>
+      <span class="nexora-slot-cta">${escapeHtml(isMobile ? bm('cta_short') : bm('cta'))}</span>
     </div>
   `;
 }
@@ -207,12 +210,12 @@ export function bindSupporterEvents(container) {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(window.location.origin);
-        showToast('Portal link copied! Press Ctrl+D to bookmark!');
+        showToast(bm('toast_copied'));
       } else {
-        showToast('Press Ctrl+D (Cmd+D on Mac) to bookmark NexoraPlay!');
+        showToast(bm('toast_press'));
       }
     } catch (_) {
-      showToast('Press Ctrl+D to bookmark NexoraPlay!');
+      showToast(bm('toast_press'));
     }
   };
 
