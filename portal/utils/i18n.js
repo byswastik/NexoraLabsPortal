@@ -2210,7 +2210,7 @@ const EXTENDED_TRANSLATIONS = {
       analytics_title: "Performance & Analytics",
       analytics_desc: "Optional anonymous frame rate and load diagnostics to improve games.",
       ads_title: "Direct Sponsor & Partner Cards",
-      ads_desc: "NexoraPlay loads zero third-party ad trackers. Toggle optional static sponsor tiles.",
+      ads_desc: "NexoraPlay uses no ad trackers from other companies. Sponsor tiles are plain pictures you can switch off.",
       reject_all: "Reject All",
       save_choices: "Save Choices"
     },
@@ -2224,7 +2224,7 @@ const EXTENDED_TRANSLATIONS = {
       dmca: "DMCA",
       cookies: "Cookie Settings",
       offline_vault: "Plays offline",
-      copyright: "© {year} {site}. Free instant browser games."
+      copyright: "© {year} {site}. Free browser games."
     },
     pages: {
       category_title: "{cat} Games",
@@ -2236,11 +2236,11 @@ const EXTENDED_TRANSLATIONS = {
       games_count: "{count} game",
       games_count_plural: "{count} games",
       tag_title: "#{tag} Games",
-      tag_subtitle: "Curated HTML5 titles tagged #{tag}. Zero installs, zero pop-ups.",
+      tag_subtitle: "Free #{tag} games that play right in your browser. No download, no pop-ups.",
       tag_empty_title: "No games found for #{tag}",
-      tag_empty_desc: "Browse our full arcade lineup from the home page.",
-      search_title: "Search Arcade",
-      search_placeholder: "Search games, genres, mechanics...",
+      tag_empty_desc: "See every game on the home page.",
+      search_title: "Search",
+      search_placeholder: "Search games",
       search_results: "{count} result for \"{query}\"",
       search_results_plural: "{count} results for \"{query}\"",
       search_empty_title: "No matching games found",
@@ -2248,13 +2248,13 @@ const EXTENDED_TRANSLATIONS = {
       search_suggest: "Try one of these",
       search_clear: "Clear Search",
       favorites_title: "Favorite Games",
-      favorites_subtitle: "Your personal shelf of saved arcade favorites synced locally.",
+      favorites_subtitle: "Games you saved, kept in this browser.",
       favorites_empty_title: "No Favorites Yet",
-      favorites_empty_desc: "Tap the heart button inside any game to build your personal quick-launch shelf.",
+      favorites_empty_desc: "Tap the star on any game to keep it here.",
       explore_games: "Explore Games",
       not_found_title: "Page Not Found",
-      not_found_desc: "That arcade cabinet wasn't found. Jump right into one of these top playable titles:",
-      recommended_games: "Recommended Arcade Hits",
+      not_found_desc: "We couldn't find that page. Try one of these games instead.",
+      recommended_games: "Games to try",
       back_home: "Back to Home"
     },
     legal: {
@@ -2276,20 +2276,20 @@ const EXTENDED_TRANSLATIONS = {
       erase_fail: "Unable to reach leaderboard service right now. Please try again later."
     },
     leaderboard: {
-      title: "Global Leaderboard",
-      daily_tab: "Daily Seed ({seed})",
+      title: "Top scores",
+      daily_tab: "Today ({seed})",
       all_time_tab: "All-Time",
       your_rank: "Your Rank",
-      offline_503: "Leaderboard temporarily unavailable (503). Your score is saved locally — tap Retry to sync.",
-      retry_btn: "Retry Sync",
-      empty_title: "Be the First Challenger",
-      empty_desc: "Complete a run to set the opening benchmark on this board.",
-      par_targets: "Arcade Par Targets",
+      offline_503: "The score board is offline right now. Your score is saved on this device. Tap Retry to send it.",
+      retry_btn: "Retry",
+      empty_title: "No scores yet",
+      empty_desc: "Finish a run to put the first score on this board.",
+      par_targets: "Score targets",
       bronze: "Bronze",
       silver: "Silver",
       gold: "Gold",
       local_only: "Saved locally",
-      score_submitted: "Score verified on leaderboard!",
+      score_submitted: "Score saved to the board.",
       rank_label: "Rank"
     },
     reviews: {
@@ -2305,11 +2305,11 @@ const EXTENDED_TRANSLATIONS = {
       verified_count: "{count} player reviews"
     },
     reset_modal: {
-      title: "Reset Local Arcade Data?",
+      title: "Reset your progress on this browser?",
       desc: "This permanently clears your local XP, badges, quests, saved progress, and high scores on this browser.",
       confirm_btn: "Yes, Reset Everything",
       cancel_btn: "Cancel",
-      done_toast: "Local arcade profile reset cleanly."
+      done_toast: "Your progress on this browser was reset."
     },
     pocket_hud: {
       back: "Back",
@@ -2319,8 +2319,8 @@ const EXTENDED_TRANSLATIONS = {
       exit_fullscreen: "Exit Fullscreen",
       reload: "Restart",
       report_btn: "Report",
-      report_prompt: "Describe why you are reporting this custom cartridge (spam, malicious, inappropriate):",
-      report_sent: "Report submitted to moderation review.",
+      report_prompt: "Why are you reporting this game? For example spam, harmful or not suitable.",
+      report_sent: "Thanks. We'll look at this game.",
       report_failed: "Could not submit report right now.",
       portrait_mode: "Theater Backdrop",
       next_up: "Up Next",
@@ -2328,7 +2328,7 @@ const EXTENDED_TRANSLATIONS = {
       touch_controls: "Touch Controls"
     },
     share: {
-      score_zero_cta: "CHALLENGE A FRIEND",
+      score_zero_cta: "Challenge a friend",
       theme_label: "Card Theme",
       theme_unlocked: "Unlocked at Lv.{lvl}",
       theme_locked: "Unlock at Lv.{lvl}"
