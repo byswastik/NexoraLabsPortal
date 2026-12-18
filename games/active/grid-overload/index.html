@@ -216,6 +216,12 @@
   .chip-btn:hover { background: rgba(13, 58, 74, 0.9); }
   .chip-btn:active { transform: scale(0.95); }
   .title-best { font-size: 15px; font-weight: 700; color: var(--sand); font-variant-numeric: tabular-nums; }
+  .depth-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
+  .depth-row { display: flex; gap: 6px; }
+  .depth-row .chip-btn { min-height: 40px; min-width: 44px; padding: 0 12px; }
+  .depth-row .chip-btn.on { background: var(--sun); color: var(--ink); border-color: var(--sun); }
+  .depth-row .chip-btn:disabled { opacity: 0.35; cursor: default; }
+  .depth-line { margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(3, 20, 28, 0.72); font-size: 15px; font-weight: 700; color: var(--cream); }
 
   /* Level up */
   .lvl-head {
@@ -360,6 +366,8 @@
     .logo-bottom { font-size: clamp(30px, 10vh, 60px); }
     .title-line { margin-bottom: 12px; font-size: 15px; }
     .title-row { margin-top: 12px; }
+    .depth-pick { margin-top: 10px; gap: 4px; }
+    .depth-row .chip-btn { min-height: 34px; }
     .btn-play { min-height: 56px; font-size: 22px; }
     .lvl-head { font-size: 32px; }
     .lvl-sub { margin: 2px 0 10px; }
@@ -428,6 +436,16 @@
     </div>
     <p class="title-line">Steer your little sub. It fires on its own.</p>
     <button type="button" class="btn-play" id="startBtn">Play</button>
+    <div class="depth-pick">
+      <div class="depth-row" role="group" aria-label="Dive depth">
+        <button type="button" class="chip-btn" id="depth-0">1</button>
+        <button type="button" class="chip-btn" id="depth-1">2</button>
+        <button type="button" class="chip-btn" id="depth-2">3</button>
+        <button type="button" class="chip-btn" id="depth-3">4</button>
+        <button type="button" class="chip-btn" id="depth-4">5</button>
+      </div>
+      <p class="depth-line" id="depthLine">Shallows: last 2:00 to open the Kelp Forest</p>
+    </div>
     <div class="title-row">
       <button type="button" class="chip-btn" id="title-sound">Sound: On</button>
       <span class="title-best" id="title-best"></span>
@@ -2917,6 +2935,19 @@
   let magnets = [];
   let spawnTimer = 0;
   let waveDifficulty = 1.0;
+  // Five dives, each deeper and busier from the start. Lasting a dive's time opens the next.
+  const DEPTHS = [
+    { name: 'Shallows', goal: 120, diff: 1.0 },
+    { name: 'Kelp Forest', goal: 180, diff: 2.4 },
+    { name: 'Coral Shelf', goal: 240, diff: 3.6 },
+    { name: 'Twilight Zone', goal: 300, diff: 4.8 },
+    { name: 'Abyss', goal: 360, diff: 6.2 }
+  ];
+  let depthOpen = Math.max(0, Math.min(DEPTHS.length - 1, parseInt(Storage.get('swarm_depth_open', 0), 10) || 0));
+  let depthPick = Math.max(0, Math.min(depthOpen, parseInt(Storage.get('swarm_depth_pick', 0), 10) || 0));
+  let depthRun = 0;
+  let depthCleared = false;
+  let depthOpenedRun = false;
   let hitStopTimer = 0;
   let gameState = 'START';
   let pausedBy = null;
@@ -3267,6 +3298,20 @@
     if (!attractMode) callout('Shrine nearby: stand in it', '#8fd8ff');
   }
 
+  function clearDepth() {
+    depthCleared = true;
+    const next = depthRun + 1;
+    if (next < DEPTHS.length && next > depthOpen) {
+      depthOpen = next;
+      depthOpenedRun = true;
+      Storage.set('swarm_depth_open', depthOpen);
+    }
+    callout(next < DEPTHS.length ? `${DEPTHS[depthRun].name} cleared! ${DEPTHS[next].name} is open` : 'The Abyss is cleared!', '#ffd24a');
+    if (SoundSys.newBest) SoundSys.newBest();
+    emitRing(player.x, player.y, '#ffd24a', 240, 0.7);
+    emitParticles(player.x, player.y, '#ffd24a', 30, 300, 4);
+  }
+
   // ── Swarm Spawning ─────────────────────────────────────────────────
   function spawnEnemies(dt) {
     spawnTimer -= dt;
@@ -3323,6 +3368,7 @@
       spawnMiniBossEvent(nextMiniBossAt);
       nextMiniBossAt += 30;
     }
+    if (!attractMode && !depthCleared && player.survivalTime >= DEPTHS[depthRun].goal) clearDepth();
     if (player.survivalTime >= nextShrineAt) {
       spawnRelicShrineEvent();
       nextShrineAt += 28;
@@ -4409,7 +4455,7 @@
     }
     const xpW = Math.round(Math.min(100, (player.xp / player.xpNext) * 100) * 2) / 2;
     if (xpW !== hudCache.xpW) { hudCache.xpW = xpW; const el = $('xp-bar-fill'); if (el) el.style.width = xpW + '%'; }
-    const tt = fmtTime(player.survivalTime);
+    const tt = gameState === 'PLAY' && !depthCleared ? fmtTime(player.survivalTime) + ' / ' + fmtTime(DEPTHS[depthRun].goal) : fmtTime(player.survivalTime);
     if (tt !== hudCache.time) { hudCache.time = tt; const el = $('time-val'); if (el) el.textContent = tt; }
     // Score counts up rather than jumping
     const diff = player.score - shownScore;
@@ -4504,14 +4550,17 @@
       if (shared) {
         shared.end({
           outcome: 'over',
-          kicker: 'Survived ' + fmtTime(player.survivalTime),
-          title: isNewBest ? 'You beat your best' : 'The swarm got you',
-          line: 'Reached level ' + player.level + ' before the hull gave out.',
-          stars: shared.starsFor(player.survivalTime, 120, 300),
+          kicker: DEPTHS[depthRun].name + ', survived ' + fmtTime(player.survivalTime),
+          title: isNewBest ? 'You beat your best' : (depthCleared ? DEPTHS[depthRun].name + ' cleared' : 'The swarm got you'),
+          line: depthOpenedRun ? `The ${DEPTHS[depthOpen].name} is open.` : (depthCleared ? 'Reached level ' + player.level + ' and lasted the dive.' : `${fmtTime(Math.max(0, DEPTHS[depthRun].goal - player.survivalTime))} short of clearing the ${DEPTHS[depthRun].name}.`),
+          stars: depthCleared ? (player.survivalTime >= DEPTHS[depthRun].goal * 1.5 ? 3 : 2) : (player.survivalTime >= DEPTHS[depthRun].goal * 0.5 ? 1 : 0),
           score: player.score, best: prevBest, newBest: isNewBest,
           stats: [['Time', fmtTime(player.survivalTime)], ['Level', String(player.level)], ['Defeated', fmt(runKills)]],
-          tip: player.survivalTime < 300 ? (player.survivalTime < 120 ? 'Last 2 minutes for two stars' : 'Last 5 minutes for three stars') : '',
-          primary: { label: 'Dive again', run: () => $('restartBtn').click() }
+          tip: depthCleared ? (player.survivalTime < DEPTHS[depthRun].goal * 1.5 ? `Last ${fmtTime(DEPTHS[depthRun].goal * 1.5)} for three stars` : '') : `Last ${fmtTime(DEPTHS[depthRun].goal)} to clear the dive`,
+          primary: depthOpenedRun
+            ? { label: 'Dive deeper', run: () => { depthPick = depthRun + 1; Storage.set('swarm_depth_pick', depthPick); refreshDepths(); $('restartBtn').click(); } }
+            : { label: 'Dive again', run: () => $('restartBtn').click() },
+          secondary: depthOpenedRun ? [{ label: 'Same dive', run: () => $('restartBtn').click() }] : undefined
         });
         if (isNewBest) {
           const cols = ['#ffd24a', '#ff6f4f', '#8fd8ff', '#7dffb0', '#ff9ec7'];
@@ -4626,6 +4675,10 @@
     }
 
     resetWorld();
+    depthRun = depthPick;
+    depthCleared = false;
+    depthOpenedRun = false;
+    waveDifficulty = DEPTHS[depthRun].diff;
     spawnTimer = 0.5;
     hitStopTimer = 0;
     pausedBy = null;
@@ -4648,6 +4701,7 @@
     renderWeaponsTray();
     emitRing(player.x, player.y, '#fff4dc', 120, 0.5);
     emitBubbles(player.x, player.y, 12, 30);
+    if (!IS_PREVIEW) callout(`${DEPTHS[depthRun].name}: last ${fmtTime(DEPTHS[depthRun].goal)}`, '#8fd8ff');
     if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
 
     gameLoopId = requestAnimationFrame(loop);
@@ -4672,6 +4726,30 @@
     startGame();
   });
   wireButton('title-sound', () => toggleMute());
+  function refreshDepths() {
+    for (let i = 0; i < DEPTHS.length; i++) {
+      const b = document.getElementById('depth-' + i);
+      if (!b) continue;
+      b.disabled = i > depthOpen;
+      if (b.classList) b.classList.toggle('on', i === depthPick);
+      if (b.setAttribute) b.setAttribute('aria-label', DEPTHS[i].name + (i > depthOpen ? ', locked' : ''));
+    }
+    const line = document.getElementById('depthLine');
+    const d = DEPTHS[depthPick];
+    if (line) line.textContent = depthPick + 1 < DEPTHS.length && depthPick === depthOpen
+      ? `${d.name}: last ${fmtTime(d.goal)} to open the ${DEPTHS[depthPick + 1].name}`
+      : `${d.name}: last ${fmtTime(d.goal)}`;
+  }
+  for (let i = 0; i < DEPTHS.length; i++) {
+    wireButton('depth-' + i, () => {
+      if (i > depthOpen || gameState !== 'START') return;
+      depthPick = i;
+      Storage.set('swarm_depth_pick', i);
+      SoundSys.click();
+      refreshDepths();
+    });
+  }
+  refreshDepths();
   wireButton('pause-btn', () => { if (gameState === 'PLAY') pauseGame('user'); });
   wireButton('pause-resume', () => resumeGame());
   wireButton('pause-restart', () => { if (gameState !== 'PAUSED') return; SoundSys.click(); startGame(); });
