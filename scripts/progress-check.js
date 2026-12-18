@@ -141,32 +141,45 @@ async function tennis(browser) {
   await phone.close();
 }
 
+/** Games wrapped in a closure get a test hook so the check can read and drive their state. */
+const HOOKS = { 'pixel-gridiron': 'window.gridironGame = {', 'neon-knight': 'window.knightGame = {' };
+async function hookGames(ctx) {
+  await ctx.route(/\/games\/active\/(pixel-gridiron|neon-knight)\/index\.html/, async (route) => {
+    const res = await route.fetch();
+    const id = route.request().url().includes('pixel-gridiron') ? 'pixel-gridiron' : 'neon-knight';
+    const body = (await res.text()).replace(HOOKS[id], `window.__nxEval = (c) => eval(c);\n${HOOKS[id]}`);
+    await route.fulfill({ response: res, body });
+  });
+}
+const ge = (page, code) => page.evaluate((c) => window.__nxEval(c), code);
+
 async function gridiron(browser) {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  await hookGames(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.message || e).slice(0, 160)));
   await page.goto(`${ORIGIN}${GAME('pixel-gridiron')}`, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
-  const has = await page.waitForFunction(() => typeof SEASON !== 'undefined' && typeof foe === 'function', null, { timeout: 10000 })
+  const has = await page.waitForFunction(() => window.__nxEval && window.__nxEval("typeof SEASON !== 'undefined' && typeof foe === 'function'"), null, { timeout: 10000 })
     .then(() => 'yes').catch(e => String(e.message || e).split('\n')[0]);
   if (has !== 'yes') { log(`GRIDIRON season: not ready (${has}); page errors: ${errors.join(' | ') || 'none'}`); await ctx.close(); return; }
-  log(`GRIDIRON fresh save: week ${await page.evaluate(() => seasonWeek + 1)}, ${await page.evaluate(() => foe().name)}`);
+  log(`GRIDIRON fresh save: week ${await ge(page, 'seasonWeek + 1')}, ${await ge(page, 'foe().name')}`);
   await shot(page, 'gridiron-title-fresh');
   const card = () => page.evaluate(() => {
     const t = (sel) => (document.querySelector(sel)?.textContent || '').trim();
     return { kicker: t('.nx-kicker'), title: t('.nx-title'), tip: t('.nx-tip'), primary: t('.nx-btn--primary') };
   });
-  const press = () => page.evaluate(() => { const b = document.querySelector('.nx-btn--primary'); if (b) b.click(); });
+  const press = () => ge(page, `const b = document.querySelector('.nx-btn--primary'); if (b) b.click();`);
 
   // A loss first: the season must not move
-  await page.evaluate(() => startGame());
+  await ge(page, `startGame()`);
   await page.waitForTimeout(1200);
   await shot(page, 'gridiron-week1-play');
-  await page.evaluate(() => { score = 3; totalTouchdowns = 0; endGame(); });
+  await ge(page, `score = 3; totalTouchdowns = 0; endGame();`);
   await page.waitForTimeout(1500);
   const lost = await card();
-  log(`GRIDIRON loss card: "${lost.kicker}" / "${lost.title}" / "${lost.tip}" / button "${lost.primary}", week now ${await page.evaluate(() => seasonWeek + 1)}`);
+  log(`GRIDIRON loss card: "${lost.kicker}" / "${lost.title}" / "${lost.tip}" / button "${lost.primary}", week now ${await ge(page, 'seasonWeek + 1')}`);
   await shot(page, 'gridiron-loss-end');
   await press();
   await page.waitForTimeout(800);
@@ -174,9 +187,9 @@ async function gridiron(browser) {
   // Then win every week and follow the card's main button
   const walk = [];
   for (let i = 0; i < 6; i++) {
-    const f = await page.evaluate(() => ({ name: foe().name, target: foe().target, jersey: TEAM.away.jersey, pocket: pocketMax }));
+    const f = await ge(page, `({ name: foe().name, target: foe().target, jersey: TEAM.away.jersey, pocket: pocketMax })`);
     if (i === 1 || i === 5) await shot(page, `gridiron-week${i + 1}-play`);
-    await page.evaluate((t) => { score = t + 4; totalTouchdowns = Math.ceil((t + 4) / 7); endGame(); }, f.target);
+    await ge(page, `score = ${f.target} + 4; totalTouchdowns = Math.ceil((${f.target} + 4) / 7); endGame();`);
     await page.waitForTimeout(1500);
     const c = await card();
     walk.push(`${f.name} (beat ${f.target}, kit ${f.jersey}, pocket ${f.pocket}s): "${c.title}" / "${c.tip}" / button "${c.primary}"`);
@@ -185,19 +198,20 @@ async function gridiron(browser) {
     await page.waitForTimeout(900);
   }
   log(`GRIDIRON season walk: ${walk.join('; ')}`);
-  log(`GRIDIRON after the walk: titles ${await page.evaluate(() => seasonTitles)}, week ${await page.evaluate(() => seasonWeek + 1)}`);
+  log(`GRIDIRON after the walk: titles ${await ge(page, 'seasonTitles')}, week ${await ge(page, 'seasonWeek + 1')}`);
   log(`GRIDIRON page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);
   await ctx.close();
 
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await hookGames(phone);
   const m = await phone.newPage();
   await m.addInitScript(() => { try { localStorage.setItem('pixel_gridiron_week', '3'); } catch (_) {} });
   await m.goto(`${ORIGIN}${GAME('pixel-gridiron')}`, { waitUntil: 'load' });
   await m.waitForTimeout(1500);
-  await m.evaluate(() => { seasonWeek = 3; seasonTitles = 1; refreshSeason(); });
+  await ge(m, `seasonWeek = 3; seasonTitles = 1; refreshSeason();`);
   await m.waitForTimeout(300);
   await shot(m, 'gridiron-phone-title');
-  await m.evaluate(() => startGame());
+  await ge(m, `startGame()`);
   await m.waitForTimeout(1500);
   await shot(m, 'gridiron-phone-play');
   await phone.close();
@@ -336,9 +350,60 @@ async function blocks(browser) {
   await phone.close();
 }
 
+async function aegis(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  await hookGames(ctx);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e.message || e).slice(0, 160)));
+  await page.goto(`${ORIGIN}${GAME('neon-knight')}`, { waitUntil: 'load' });
+  const ready = await page.waitForFunction(() => window.__nxEval && window.__nxEval("typeof RAMPARTS !== 'undefined'"), null, { timeout: 10000 })
+    .then(() => 'yes').catch(e => String(e.message || e).split('\n')[0]);
+  if (ready !== 'yes') { log(`AEGIS ramparts: not ready (${ready}); page errors: ${errors.join(' | ') || 'none'}`); await ctx.close(); return; }
+  await page.waitForTimeout(1200);
+  log(`AEGIS fresh save: ramparts open ${await ge(page, 'rampartOpen + 1')}, title line "${await ge(page, "document.getElementById('rampartLine').textContent")}"`);
+  await shot(page, 'aegis-title-fresh');
+  // Hold each rampart: play into its boss wave, beat the Gatekeeper, check what opens
+  const walk = [];
+  for (let k = 0; k < 5; k++) {
+    await ge(page, `rampartPick = ${k}; startQuest();`);
+    await page.waitForTimeout(1600);
+    const st = await ge(page, `({ wave, name: RAMPARTS[rampartOf(wave)].name, banner: banner.text + ' / ' + banner.sub, foes: enemies.map(e => e.type[0]).join('') })`);
+    if (k === 0 || k === 3) await shot(page, `aegis-rampart${k + 1}-start`);
+    await ge(page, `wave = ${k * 5 + 5}; enemies = []; projectiles = []; activeBoss = null; spawnWaveEnemies();`);
+    await page.waitForTimeout(1200);
+    const boss = await ge(page, `activeBoss ? activeBoss.hp : 0`);
+    await ge(page, `killEnemy(activeBoss, enemies.indexOf(activeBoss));`);
+    await page.waitForTimeout(600);
+    const after = await ge(page, `({ open: rampartOpen + 1, banner: banner.text + ' / ' + banner.sub })`);
+    if (k === 0) await shot(page, 'aegis-rampart-held');
+    walk.push(`${st.name} from wave ${st.wave} (${st.banner}; foes ${st.foes}), boss hp ${boss}: "${after.banner}", open ${after.open}`);
+  }
+  log(`AEGIS rampart walk: ${walk.join('; ')}`);
+  await ge(page, `player.hp = 0; castleHp = 0; gameOver();`);
+  await page.waitForTimeout(2500);
+  await shot(page, 'aegis-end');
+  log(`AEGIS end card: "${await page.evaluate(() => (document.querySelector('.nx-kicker')?.textContent || '').trim())}" / tip "${await page.evaluate(() => (document.querySelector('.nx-tip')?.textContent || '').trim())}"`);
+  await ge(page, `showTitle();`);
+  await page.waitForTimeout(800);
+  await shot(page, 'aegis-title-open');
+  log(`AEGIS page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);
+  await ctx.close();
+
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await hookGames(phone);
+  const m = await phone.newPage();
+  await m.goto(`${ORIGIN}${GAME('neon-knight')}`, { waitUntil: 'load' });
+  await m.waitForTimeout(1500);
+  await ge(m, `rampartOpen = 3; rampartPick = 2; refreshRamparts();`);
+  await m.waitForTimeout(300);
+  await shot(m, 'aegis-phone-title');
+  await phone.close();
+}
+
 const TOUR_NAME = (k) => ['first round', 'second round', 'round of 16', 'quarterfinal', 'semifinal', 'final'][k];
 
-const CHECKS = { blocks, tennis, gridiron, pinball };
+const CHECKS = { blocks, aegis, tennis, gridiron, pinball };
 
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });
