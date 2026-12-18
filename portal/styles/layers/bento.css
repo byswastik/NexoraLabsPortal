@@ -1903,6 +1903,10 @@
      The banner above already gives the top games a big stage, so
      the grid below keeps every tile the same size instead of repeating
      them as giant cards. */
+  .home-page > .home-kinds {
+    margin-top: 40px;
+  }
+
   .home-page .game-grid .game-card {
     grid-column: span 1;
     grid-row: span 1;
@@ -1931,30 +1935,9 @@
     }
   }
 
-  /* Phones: games come first, like a games shelf. A short banner, then the full grid,
-     then the kinds band and the Star Road. Only the visual order changes; the markup,
-     and so the reading and tab order for the grid, stays the same as on a desktop. */
+  /* Phones: a short banner so the game grid under it reaches the first screen. */
   @media (max-width: 720px) {
-    .home-page {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .home-page > * {
-      order: 20;
-      min-width: 0;
-    }
-
-    .home-page > .home-intro { order: 1; }
-    .home-page > .home-stage { order: 2; }
-    .home-page > .discovery-shelves-container { order: 3; }
-    .home-page > .home-starter-title { order: 4; }
-    .home-page > .bento-filter-bar { order: 5; }
-    .home-page > #home-game-grid { order: 6; }
-    .home-page > .load-more-wrapper { order: 7; }
-    .home-page > .home-kinds { order: 8; margin-top: 26px; }
-    .home-page > .star-road { order: 9; }
-    .home-page > .home-fresh-strip { order: 10; }
+    .home-page > .home-kinds { margin-top: 26px; }
 
     .home-intro-sub {
       display: none;

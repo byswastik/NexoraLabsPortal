@@ -474,10 +474,6 @@ export class HomeView {
 
         ${shelvesMarkup}
 
-        ${renderKinds()}
-
-        ${renderStarRoad()}
-
         <div class="section-title home-starter-title">
           <h2 class="section-title-group">${escapeHtml(hp('all_games'))}</h2>
           <span class="section-meta-count">${escapeHtml(hp('all_games_meta', { count: GAMES_DATABASE.length }))}</span>
@@ -497,6 +493,10 @@ export class HomeView {
             </button>
           </div>
         ` : ''}
+
+        ${renderKinds()}
+
+        ${renderStarRoad()}
 
         <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
           <div class="section-title">
