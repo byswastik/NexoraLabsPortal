@@ -536,34 +536,42 @@ function buildPostMessageBridgeScript(safeTitleJson) {
       requestAnimationFrame(function () {
         try {
           var canvas = document.querySelector('canvas');
-          if (canvas && canvas.width > 0 && canvas.height > 0) {
-            var source = canvas;
-            var maxWidth = 480;
-            if (canvas.width > maxWidth) {
-              try {
-                var scaled = document.createElement('canvas');
-                scaled.width = maxWidth;
-                scaled.height = Math.max(1, Math.round(canvas.height * (maxWidth / canvas.width)));
-                var sctx = scaled.getContext('2d');
-                sctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
-                var px = sctx.getImageData(0, 0, scaled.width, scaled.height).data;
-                var first = px[0] + px[1] + px[2];
-                var varied = false;
-                for (var p = 0; p < px.length; p += 4 * 97) {
-                  if (Math.abs(px[p] + px[p + 1] + px[p + 2] - first) > 24) { varied = true; break; }
-                }
-                if (!varied) return;
-                source = scaled;
-              } catch (_) { source = canvas; }
+          if (!canvas || !(canvas.width > 0) || !(canvas.height > 0)) return;
+          // Draw the frame at cover size, then measure how much of it is more than one flat
+          // colour, so the portal can keep the most telling frame instead of the latest one.
+          var maxWidth = 480;
+          var w = Math.min(maxWidth, canvas.width);
+          var h = Math.max(1, Math.round(canvas.height * (w / canvas.width)));
+          var source = canvas;
+          var detail = -1;
+          try {
+            var scaled = document.createElement('canvas');
+            scaled.width = w;
+            scaled.height = h;
+            var sctx = scaled.getContext('2d');
+            sctx.drawImage(canvas, 0, 0, w, h);
+            var px = sctx.getImageData(0, 0, w, h).data;
+            var buckets = {};
+            var samples = 0;
+            var best = 0;
+            for (var p = 0; p < px.length; p += 4 * 29) {
+              var key = (px[p] >> 5) * 64 + (px[p + 1] >> 5) * 8 + (px[p + 2] >> 5);
+              var n = (buckets[key] || 0) + 1;
+              buckets[key] = n;
+              if (n > best) best = n;
+              samples++;
             }
-            var dataUrl = '';
-            try { dataUrl = source.toDataURL('image/webp', 0.78); } catch (_) {}
-            if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
-              try { dataUrl = source.toDataURL('image/jpeg', 0.8); } catch (_) {}
-            }
-            if (dataUrl && dataUrl.length > 256) {
-              window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_THUMB', payload: { dataUrl: dataUrl } }, '*');
-            }
+            detail = samples > 0 ? 1 - best / samples : 0;
+            if (detail < 0.004) return;
+            source = scaled;
+          } catch (_) { source = canvas; }
+          var dataUrl = '';
+          try { dataUrl = source.toDataURL('image/webp', 0.78); } catch (_) {}
+          if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+            try { dataUrl = source.toDataURL('image/jpeg', 0.8); } catch (_) {}
+          }
+          if (dataUrl && dataUrl.length > 256) {
+            window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_THUMB', payload: { dataUrl: dataUrl, detail: detail } }, '*');
           }
         } catch (_) {}
       });

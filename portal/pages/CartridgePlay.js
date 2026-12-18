@@ -112,8 +112,8 @@ export class CartridgePlayView {
     this._gamepadRaf = null;
     this._onGamepadConnected = null;
     this._onGamepadDisconnected = null;
-    this._thumbTimer = null;
-    this._thumbTimerLate = null;
+    this._thumbTimers = [];
+    this._coverDetail = 0;
     this._latestCover = '';
     this._lastPadState = {};
     // Set when the page shows a published creator game (`/g/:id`).
@@ -511,20 +511,21 @@ export class CartridgePlayView {
         if (this.isMuted) {
           postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
         }
-        // Take a picture a moment in, once the game has drawn something, and again a few
-        // seconds later when play is under way. The latest one becomes the cover on publish.
-        clearTimeout(this._thumbTimer);
-        clearTimeout(this._thumbTimerLate);
-        this._thumbTimer = setTimeout(() => {
+        // Take pictures through the first fifteen seconds. Each comes with a detail score,
+        // and the most detailed frame becomes the cover on publish.
+        (this._thumbTimers || []).forEach(clearTimeout);
+        this._thumbTimers = [900, 2500, 4500, 8000, 15000].map(ms => setTimeout(() => {
           postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
-        }, 900);
-        this._thumbTimerLate = setTimeout(() => {
-          postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
-        }, 4500);
+        }, ms));
       } else if (data.type === 'NEXORA_CARTRIDGE_THUMB' && typeof data.payload?.dataUrl === 'string') {
         const dataUrl = data.payload.dataUrl;
         if (!/^data:image\/(?:webp|jpeg|png);base64,/.test(dataUrl) || dataUrl.length > 140000) return;
+        const raw = Number(data.payload.detail);
+        const detail = Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0;
+        // A later frame wins unless it is clearly plainer than the best one so far.
+        if (this._latestCover && detail < (this._coverDetail || 0) * 0.85) return;
         this._latestCover = dataUrl;
+        this._coverDetail = Math.max(detail, this._coverDetail || 0);
         if (this.isSavedLocally && this.cartridge?.id) {
           updateCartridgeThumbnail(this.cartridge.id, dataUrl).catch(() => {});
         }
@@ -962,8 +963,8 @@ export class CartridgePlayView {
       document.removeEventListener('visibilitychange', this._onVisibility);
       this._onVisibility = null;
     }
-    clearTimeout(this._thumbTimer);
-    clearTimeout(this._thumbTimerLate);
+    (this._thumbTimers || []).forEach(clearTimeout);
+    this._thumbTimers = [];
     if (Array.isArray(this._blobImportUrls)) {
       this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
       this._blobImportUrls = [];
