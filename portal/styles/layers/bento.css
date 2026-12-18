@@ -1696,8 +1696,16 @@
       display: none;
     }
 
+    .home-kind-label {
+      position: relative;
+      z-index: 1;
+      font-size: 1.12rem;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+    }
+
     .home-kind-fan {
-      transform: scale(0.6);
+      top: 6px;
+      transform: scale(0.46);
       transform-origin: top right;
     }
   }
