@@ -2904,7 +2904,7 @@ export class GamePlayerView {
             const line = reached
               ? `${reached.title}: ${total} stars on your Star Road`
               : `+${added} ${starWord}. ${total} on your Star Road`;
-            showToast(line);
+            showToast(line, { icon: 'star' });
             this._refreshStarsChip();
           }
         }

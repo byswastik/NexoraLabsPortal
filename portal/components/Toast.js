@@ -9,7 +9,12 @@ import { getPortalHostAudioContext, isUiSoundActive } from '../utils/audioSynth.
 
 const MAX_TOASTS = 2;
 
-export function showToast(message, { announce = true } = {}) {
+const ICON_PATHS = {
+  info: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z',
+  star: 'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'
+};
+
+export function showToast(message, { announce = true, icon = 'info' } = {}) {
   // 1. Ensure Toast Container exists in DOM (decorative only; screen reader speech routes through announcer singleton)
   let container = document.getElementById('nexora-toast-container');
   if (!container) {
@@ -42,7 +47,7 @@ export function showToast(message, { announce = true } = {}) {
 
   // 3. Create the Toast Node matching active Sunlit / OLED design tokens
   const toast = document.createElement('div');
-  toast.className = 'toast';
+  toast.className = icon === 'star' ? 'toast toast--star' : 'toast';
   toast.setAttribute('title', 'Click to dismiss');
 
   let dismissed = false;
@@ -71,7 +76,7 @@ export function showToast(message, { announce = true } = {}) {
   iconSvg.setAttribute('height', '16');
   iconSvg.setAttribute('fill', 'currentColor');
   const iconPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  iconPath.setAttribute('d', 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z');
+  iconPath.setAttribute('d', ICON_PATHS[icon] || ICON_PATHS.info);
   iconSvg.appendChild(iconPath);
 
   const msgSpan = document.createElement('span');
