@@ -53,30 +53,32 @@ function startServer() {
   return new Promise(resolve => server.listen(PORT, '127.0.0.1', () => resolve(server)));
 }
 
-/** Runs in the page before any game code: mirrors everything sent to the speakers into a recorder. */
+/**
+ * Runs in the page before any game code: mirrors everything sent to the speakers into a recorder.
+ * A page can hold more than one audio context (the shared SDK makes its own), so each gets one.
+ */
 function tapAudio() {
   const connect = AudioNode.prototype.connect;
   const taps = new Map();
-  window.__nxClip = { started: 0, chunks: [], rec: null, cues: [], notes: [] };
+  window.__nxClip = { tracks: [], cues: [], notes: [] };
   AudioNode.prototype.connect = function (dest, ...rest) {
     const out = connect.call(this, dest, ...rest);
     try {
       if (typeof AudioDestinationNode !== 'undefined' && dest instanceof AudioDestinationNode) {
         const ctx = this.context;
         let tap = taps.get(ctx);
-        if (!tap && !window.__nxClip.rec) {
+        if (!tap) {
           tap = ctx.createMediaStreamDestination();
           taps.set(ctx, tap);
           const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
           const rec = new MediaRecorder(tap.stream, type ? { mimeType: type, audioBitsPerSecond: 128000 } : {});
-          rec.ondataavailable = e => { if (e.data && e.data.size) window.__nxClip.chunks.push(e.data); };
+          const track = { rec, chunks: [], bytes: 0, started: Date.now() };
+          rec.ondataavailable = e => { if (e.data && e.data.size) { track.chunks.push(e.data); track.bytes += e.data.size; } };
           rec.onerror = e => window.__nxClip.notes.push('recorder error ' + String(e.error && e.error.name));
-          window.__nxClip.notes.push(`recording ${type || 'default'} from a ${ctx.state} context`);
           rec.start(250);
-          window.__nxClip.rec = rec;
-          window.__nxClip.started = Date.now();
+          window.__nxClip.tracks.push(track);
         }
-        if (tap) connect.call(this, tap);
+        connect.call(this, tap);
       }
     } catch (e) { window.__nxClip.notes.push(String(e && e.message || e).slice(0, 160)); }
     return out;
@@ -204,49 +206,59 @@ async function recordGame(browser, game) {
   await page.waitForTimeout(600);
 
   const info = await page.evaluate(async () => {
-    const clip = window.__nxClip || { cues: [], notes: ['init script did not run'] };
+    const clip = window.__nxClip || { tracks: [], cues: [], notes: ['init script did not run'] };
     const feel = window.NexoraFeel;
     const val = (v) => (typeof v === 'function' ? v() : v);
     const music = feel ? { has: val(feel.hasMusic), playing: val(feel.playing) } : null;
-    const ctxState = clip.rec ? clip.rec.stream.getAudioTracks().map(t => t.readyState).join(',') : '';
-    if (!clip.rec) return { started: 0, audio: '', music, cues: clip.cues, notes: clip.notes };
-    clip.notes.push(`recorder ${clip.rec.state}, track ${ctxState}, ${clip.chunks.length} chunks`);
-    if (clip.rec.state !== 'inactive') {
-      await new Promise(resolve => { clip.rec.onstop = resolve; clip.rec.stop(); setTimeout(resolve, 3000); });
+    const tracks = [];
+    for (const t of clip.tracks) {
+      if (t.rec.state !== 'inactive') {
+        await new Promise(resolve => { t.rec.onstop = resolve; t.rec.stop(); setTimeout(resolve, 3000); });
+      }
+      const blob = new Blob(t.chunks, { type: 'audio/webm' });
+      const b64 = await new Promise(resolve => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(',')[1] || '');
+        r.readAsDataURL(blob);
+      });
+      tracks.push({ started: t.started, audio: b64 });
     }
-    const blob = new Blob(clip.chunks, { type: 'audio/webm' });
-    const b64 = await new Promise(resolve => {
-      const r = new FileReader();
-      r.onload = () => resolve(String(r.result).split(',')[1] || '');
-      r.readAsDataURL(blob);
-    });
-    return { started: clip.started, audio: b64, music, cues: clip.cues, notes: clip.notes };
-  }).catch(err => ({ started: 0, audio: '', error: String(err.message || err) }));
+    return { tracks, music, cues: clip.cues, notes: clip.notes };
+  }).catch(err => ({ tracks: [], error: String(err.message || err) }));
 
   const video = page.video();
   await ctx.close();
   const videoPath = video ? await video.path() : null;
-  const audioPath = path.join(dir, 'audio.webm');
-  if (info.audio) fs.writeFileSync(audioPath, Buffer.from(info.audio, 'base64'));
-  const delayMs = info.started ? Math.max(0, info.started - videoStart) : 0;
+  // Opus makes a silent track tiny; keep only tracks that carry sound.
+  const tracks = (info.tracks || []).map((t, i) => {
+    const file = path.join(dir, `audio-${i}.webm`);
+    fs.writeFileSync(file, Buffer.from(t.audio, 'base64'));
+    return { file, bytes: fs.statSync(file).size, delayMs: Math.max(0, t.started - videoStart) };
+  }).filter(t => t.bytes > 12000);
   const counts = {};
   for (const c of info.cues || []) counts[c] = (counts[c] || 0) + 1;
   const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
-  const loud = !info.audio ? 'no audio captured' : hasFfmpeg ? describeLoudness(audioPath) : `${Math.round(info.audio.length * 0.75 / 1024)}KB recorded`;
+  const sound = tracks.length
+    ? tracks.map(t => `${Math.round(t.bytes / 1024)}KB from ${(t.delayMs / 1000).toFixed(1)}s${hasFfmpeg ? ` (${describeLoudness(t.file)})` : ''}`).join(' + ')
+    : `none (${(info.tracks || []).length} silent tracks)`;
   let joined = null;
   if (hasFfmpeg && videoPath) {
     joined = path.join(outDir, `clip-${game.id}.mp4`);
     const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', videoPath];
-    if (info.audio) args.push('-i', audioPath, '-filter_complex', `[1:a]adelay=${delayMs}|${delayMs},apad[a]`, '-map', '0:v', '-map', '[a]', '-shortest');
-    args.push('-vf', 'scale=720:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
-    if (info.audio) args.push('-c:a', 'aac', '-b:a', '128k');
-    args.push(joined);
+    tracks.forEach(t => args.push('-i', t.file));
+    if (tracks.length) {
+      const legs = tracks.map((t, i) => `[${i + 1}:a]adelay=${t.delayMs}|${t.delayMs}[a${i}]`).join(';');
+      const mix = tracks.length > 1 ? `${tracks.map((_, i) => `[a${i}]`).join('')}amix=inputs=${tracks.length}:normalize=0,apad[a]` : '[a0]apad[a]';
+      args.push('-filter_complex', `${legs};${mix}`, '-map', '0:v', '-map', '[a]', '-shortest', '-c:a', 'aac', '-b:a', '128k');
+    }
+    args.push('-vf', 'scale=720:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', joined);
     execFileSync('ffmpeg', args, { stdio: 'inherit' });
   }
-  log(`CLIP ${game.id}: sound ${loud}, audio starts at ${(delayMs / 1000).toFixed(1)}s, music ${JSON.stringify(info.music)}, cues ${JSON.stringify(counts)}, notes ${JSON.stringify((info.notes || []).slice(0, 4))}${info.error ? `, failed: ${info.error.slice(0, 200)}` : ''}${errors.length ? `, errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  log(`CLIP ${game.id}: sound ${sound}, music ${JSON.stringify(info.music)}, cues ${JSON.stringify(counts)}${info.notes && info.notes.length ? `, notes ${JSON.stringify(info.notes.slice(0, 3))}` : ''}${info.error ? `, failed: ${info.error.slice(0, 200)}` : ''}${errors.length ? `, errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
   if (INLINE) {
-    // Without ffmpeg on the runner, the picture and the sound are printed separately and joined later.
-    const files = joined ? [[`clip-${game.id}.mp4`, joined]] : [[`video-${game.id}.webm`, videoPath], [`audio-${game.id}-at${delayMs}ms.webm`, info.audio ? audioPath : null]];
+    // Without ffmpeg on the runner, the picture and each sound track are printed separately and joined later.
+    const files = joined ? [[`clip-${game.id}.mp4`, joined]]
+      : [[`video-${game.id}.webm`, videoPath], ...tracks.map((t, i) => [`audio-${game.id}-${i}-at${t.delayMs}ms.webm`, t.file])];
     for (const [name, file] of files) {
       if (!file || !fs.existsSync(file)) continue;
       log(`=====INLINE-JPEG ${name} BEGIN=====`);
