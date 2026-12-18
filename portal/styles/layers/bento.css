@@ -1312,6 +1312,12 @@
     font-size: 0.8rem;
   }
 
+  .star-road-game--new .star-road-game-stars {
+    color: var(--text-dim);
+    font-family: inherit;
+    font-weight: 600;
+  }
+
   .star-road-game-stars svg {
     width: 12px;
     height: 12px;

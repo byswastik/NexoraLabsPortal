@@ -226,6 +226,12 @@ function renderStarRoad() {
             <span class="star-road-game-stars">${star}${r.stars}/${r.max}</span>
           </a></li>`;
         }).join('')}
+        ${unplayed.slice(0, Math.max(0, 6 - Math.min(6, played.length))).map(g => `
+          <li><a class="star-road-game star-road-game--new" href="/game/${escapeAttribute(g.id)}" data-link aria-label="${escapeAttribute(g.title)}, no stars yet">
+            <img src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">
+            <span class="star-road-game-name">${escapeHtml(g.title)}</span>
+            <span class="star-road-game-stars">No stars yet</span>
+          </a></li>`).join('')}
       </ul>
     </section>`;
 }
