@@ -712,6 +712,29 @@
     border-radius: 999px;
   }
 
+  .profile-stars-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 2px 0 4px;
+    padding: 7px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    color: var(--star-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .profile-stars-link:hover {
+    background: var(--bg-surface-alt);
+  }
+
+  .profile-stars-link:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   .scoreboard-container {
     margin-top: 8px;
   }
