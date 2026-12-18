@@ -470,6 +470,13 @@ export class GamePlayerView {
     } catch (_) {}
   }
 
+  /** The plain one-line pitch in the player's language; the catalog text is English only. */
+  _gameLine() {
+    const key = `home_page.lines.${this.game?.id}`;
+    const line = i18n.t(key);
+    return line && line !== key ? line : (this.game?.description || '');
+  }
+
   async render() {
     if (!this.game) {
       return `
@@ -801,7 +808,7 @@ export class GamePlayerView {
             <div>
               <h2 class="player-section-heading">${escapeHtml(i18n.t('common.player_controls.about_game').toUpperCase())}</h2>
               <p class="player-sheet-body">
-                ${escapeHtml(this.game.description)}
+                ${escapeHtml(this._gameLine())}
               </p>
               ${this.game.howToPlay ? `
               <h3 class="player-section-subhead">${escapeHtml(i18n.t('common.player_controls.how_to_play').toUpperCase())}</h3>
@@ -950,8 +957,8 @@ export class GamePlayerView {
 
     // Dynamically update Search Engine Optimization tags & structured schema JSON-LD
     updatePageSEO(
-      `${this.game.title} - Play Free Online (Instant Play) | NexoraPlay`,
-      `Play ${this.game.title} for free instantly on NexoraPlay. A high-performance HTML5 game with instant play and no downloads. Mobile-optimized, ultra-smooth responsive controls.`,
+      i18n.t('seo.game_title', { title: this.game.title, site: 'NexoraPlay' }),
+      i18n.t('seo.game_desc', { title: this.game.title, site: 'NexoraPlay', desc: this._gameLine() }),
       this.game.thumbnail,
       generateGameSchema(this.game)
     );

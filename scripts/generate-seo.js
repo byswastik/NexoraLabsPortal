@@ -402,7 +402,17 @@ function injectDynamicSchema(html, schema) {
   return html.replace('</head>', `  ${scriptTag}\n</head>`);
 }
 
-function applyMetaReplacements(html, { title, desc, canonical, image = null, robots = null }, locale = 'en') {
+// Search results show about 155 characters of a description; cut longer ones at a word.
+function clampMetaDescription(text, max = 158) {
+  const value = String(text || '').trim();
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:·-]+$/, '')}…`;
+}
+
+function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image = null, robots = null }, locale = 'en') {
+  const desc = clampMetaDescription(fullDesc);
   const isRtl = locale === 'ar';
   const dir = isRtl ? 'rtl' : 'ltr';
 
@@ -818,7 +828,11 @@ async function generatePreRenderedRoutes() {
       const homeLabel = i18n.t('seo.breadcrumb_home');
 
       const title = i18n.t('seo.game_title', { title: game.title, site: SITE_CONFIG.name });
-      const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: game.description });
+      // The home page's one-line pitch for each game is written in every language; the catalog text is English only.
+      const lineKey = `home_page.lines.${game.id}`;
+      const localLine = i18n.t(lineKey);
+      const gameLine = localLine && localLine !== lineKey ? localLine : game.description;
+      const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: gameLine });
       const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
 
       const q1 = i18n.t('seo.faq_q1', { title: game.title });

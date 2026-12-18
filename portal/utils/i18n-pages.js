@@ -22,7 +22,18 @@ export const PAGE_TRANSLATIONS = {
         "neon-knight": "Hold the castle wall against waves of skeletons and bats, one night at a time.",
         "synthwave-tennis": "Night tennis under the stadium lights, against the computer or a friend on the same keyboard.",
         "grid-overload": "Steer a little submarine through a reef full of jellyfish. Your weapons fire on their own, so grab pearls and grow stronger.",
-        "glitch-dungeon": "Fifteen torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out."
+        "glitch-dungeon": "Fifteen torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
+        "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Fifteen stages of physics puzzles.",
+        "pixel-gridiron": "Retro football: read the defense, throw to an open receiver and dodge your way to a touchdown.",
+        "neon-chess": "Chess against the computer or a friend on one screen, plus checkmate-in-one puzzles to solve.",
+        "retro-blocks": "Falling-block puzzle: turn and drop the pieces to clear lines, and chain big clears for more points.",
+        "laser-path": "Place mirrors and color splitters to guide laser beams into the matching targets, level by level.",
+        "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters to reach the final boss.",
+        "cyber-drifter-2099": "Drift a small rally car around three sunset tracks. Long drifts fill your nitro so you can pass rivals.",
+        "quantum-pinball": "Classic pinball with bumpers, drop targets and rollover lights. Keep the ball alive and chase the high score.",
+        "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",
+        "water-sort": "Pour colored liquid between tubes until each tube holds one color. Calm, quick puzzles.",
+        "word-block": "Trace a path through letter tiles to spell words. Longer words score more points."
       },
       "kinds_title": "Find your kind of game",
       "kinds": {
@@ -464,7 +475,18 @@ export const PAGE_TRANSLATIONS = {
         "neon-knight": "Defiende la muralla del castillo de oleadas de esqueletos y murciélagos, noche tras noche.",
         "synthwave-tennis": "Tenis nocturno bajo los focos del estadio, contra la máquina o contra un amigo en el mismo teclado.",
         "grid-overload": "Guía un pequeño submarino por un arrecife lleno de medusas. Tus armas disparan solas: recoge perlas y hazte más fuerte.",
-        "glitch-dungeon": "Quince salas iluminadas con antorchas donde el suelo, los puentes y hasta las puertas pueden engañarte. Encuentra la salida real."
+        "glitch-dungeon": "Quince salas iluminadas con antorchas donde el suelo, los puentes y hasta las puertas pueden engañarte. Encuentra la salida real.",
+        "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Quince fases de puzles de física.",
+        "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
+        "neon-chess": "Ajedrez contra el ordenador o un amigo en la misma pantalla, y puzles de mate en uno.",
+        "retro-blocks": "Puzle de bloques que caen: gira y suelta las piezas para hacer líneas y encadena grandes jugadas.",
+        "laser-path": "Coloca espejos y divisores de color para llevar los láseres a su objetivo, nivel a nivel.",
+        "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta hasta el jefe final.",
+        "cyber-drifter-2099": "Derrapa con un pequeño coche de rally en tres circuitos al atardecer. Los derrapes largos llenan el nitro.",
+        "quantum-pinball": "Pinball clásico con bumpers, dianas y luces. Mantén viva la bola y busca el récord.",
+        "stickman-rope": "Balancéate por un cañón con un gancho, aprovecha el viento, esquiva sierras y desbloquea capas.",
+        "water-sort": "Pasa líquido de colores entre tubos hasta que cada uno tenga un solo color. Puzles tranquilos y rápidos.",
+        "word-block": "Traza un camino entre letras para formar palabras. Las palabras largas dan más puntos."
       },
       "kinds_title": "Encuentra tu tipo de juego",
       "kinds": {
@@ -906,7 +928,18 @@ export const PAGE_TRANSLATIONS = {
         "neon-knight": "Defenda a muralha do castelo contra ondas de esqueletos e morcegos, uma noite de cada vez.",
         "synthwave-tennis": "Tênis noturno sob as luzes do estádio, contra o computador ou um amigo no mesmo teclado.",
         "grid-overload": "Guie um pequeno submarino por um recife cheio de águas-vivas. Suas armas atiram sozinhas: pegue pérolas e fique mais forte.",
-        "glitch-dungeon": "Quinze salas iluminadas por tochas onde o chão, as pontes e até as portas podem enganar você. Encontre a saída de verdade."
+        "glitch-dungeon": "Quinze salas iluminadas por tochas onde o chão, as pontes e até as portas podem enganar você. Encontre a saída de verdade.",
+        "draw-to-smash": "Desenhe uma forma, deixe cair e use para esmagar os ovos malvados. Quinze fases de quebra-cabeças de física.",
+        "pixel-gridiron": "Futebol americano retrô: leia a defesa, lance para um recebedor livre e drible até o touchdown.",
+        "neon-chess": "Xadrez contra o computador ou um amigo na mesma tela, e desafios de mate em um lance.",
+        "retro-blocks": "Quebra-cabeça de blocos que caem: gire e solte as peças para fechar linhas e emende jogadas grandes.",
+        "laser-path": "Posicione espelhos e divisores de cor para levar os lasers até o alvo certo, fase por fase.",
+        "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte até o chefe final.",
+        "cyber-drifter-2099": "Faça drift com um carrinho de rali em três pistas ao pôr do sol. Drifts longos enchem o nitro.",
+        "quantum-pinball": "Pinball clássico com bumpers, alvos e luzes. Mantenha a bola em jogo e busque o recorde.",
+        "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas.",
+        "water-sort": "Passe líquido colorido entre tubos até cada um ter uma só cor. Quebra-cabeças calmos e rápidos.",
+        "word-block": "Trace um caminho pelas letras para formar palavras. Palavras longas valem mais pontos."
       },
       "kinds_title": "Encontre o seu tipo de jogo",
       "kinds": {
@@ -1348,7 +1381,18 @@ export const PAGE_TRANSLATIONS = {
         "neon-knight": "Halte die Burgmauer gegen Wellen von Skeletten und Fledermäusen, Nacht für Nacht.",
         "synthwave-tennis": "Nachttennis unter Stadionlicht, gegen den Computer oder einen Freund an derselben Tastatur.",
         "grid-overload": "Steuere ein kleines U-Boot durch ein Riff voller Quallen. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker.",
-        "glitch-dungeon": "Fünfzehn fackelbeleuchtete Räume, in denen Boden, Brücken und sogar Türen lügen können. Finde den echten Ausgang."
+        "glitch-dungeon": "Fünfzehn fackelbeleuchtete Räume, in denen Boden, Brücken und sogar Türen lügen können. Finde den echten Ausgang.",
+        "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Fünfzehn Physik-Rätsel.",
+        "pixel-gridiron": "Retro-Football: lies die Verteidigung, wirf zum freien Receiver und weiche bis zum Touchdown aus.",
+        "neon-chess": "Schach gegen den Computer oder einen Freund am selben Bildschirm, dazu Matt-in-eins-Aufgaben.",
+        "retro-blocks": "Fallende Blöcke: drehe und setze die Teile, um Reihen zu leeren, und verkette große Abräumer.",
+        "laser-path": "Stelle Spiegel und Farbteiler auf, um Laser in die passenden Ziele zu lenken, Level für Level.",
+        "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring bis zum Endgegner.",
+        "cyber-drifter-2099": "Drifte mit einem kleinen Rallyeauto über drei Strecken im Abendlicht. Lange Drifts füllen das Nitro.",
+        "quantum-pinball": "Klassischer Flipper mit Bumpern, Fallzielen und Lichtern. Halte die Kugel im Spiel und jag den Rekord.",
+        "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei.",
+        "water-sort": "Gieß farbige Flüssigkeit zwischen Röhrchen um, bis jedes nur eine Farbe hat. Ruhige, schnelle Rätsel.",
+        "word-block": "Zieh einen Pfad durch Buchstaben, um Wörter zu bilden. Lange Wörter bringen mehr Punkte."
       },
       "kinds_title": "Finde deine Art von Spiel",
       "kinds": {
@@ -1790,7 +1834,18 @@ export const PAGE_TRANSLATIONS = {
         "neon-knight": "Tiens le rempart du château face aux vagues de squelettes et de chauves-souris, une nuit après l'autre.",
         "synthwave-tennis": "Du tennis de nuit sous les projecteurs, contre l'ordinateur ou un ami sur le même clavier.",
         "grid-overload": "Pilote un petit sous-marin dans un récif plein de méduses. Tes armes tirent toutes seules : ramasse des perles et deviens plus fort.",
-        "glitch-dungeon": "Quinze salles éclairées à la torche où le sol, les ponts et même les portes peuvent te mentir. Trouve la vraie sortie."
+        "glitch-dungeon": "Quinze salles éclairées à la torche où le sol, les ponts et même les portes peuvent te mentir. Trouve la vraie sortie.",
+        "draw-to-smash": "Dessinez une forme, laissez-la tomber et écrasez les méchants œufs. Quinze niveaux de puzzles physiques.",
+        "pixel-gridiron": "Football américain rétro : lisez la défense, lancez au receveur démarqué et esquivez jusqu'au touchdown.",
+        "neon-chess": "Les échecs contre l'ordinateur ou un ami sur le même écran, avec des problèmes de mat en un coup.",
+        "retro-blocks": "Blocs qui tombent : tournez et posez les pièces pour faire des lignes, et enchaînez les gros combos.",
+        "laser-path": "Placez miroirs et séparateurs de couleur pour guider les lasers vers les bonnes cibles, niveau après niveau.",
+        "cyber-rogue": "Combats au tour par tour sur une grille hexagonale. Frappez, poussez au bouclier et sautez jusqu'au boss.",
+        "cyber-drifter-2099": "Driftez avec une petite voiture de rallye sur trois circuits au coucher du soleil. Les longs drifts remplissent la nitro.",
+        "quantum-pinball": "Flipper classique avec bumpers, cibles et lumières. Gardez la bille en jeu et battez le record.",
+        "stickman-rope": "Balancez-vous dans un canyon au grappin, profitez du vent, évitez les scies et débloquez des capes.",
+        "water-sort": "Versez les liquides colorés d'un tube à l'autre jusqu'à une seule couleur par tube. Des puzzles calmes et rapides.",
+        "word-block": "Tracez un chemin entre les lettres pour former des mots. Les mots longs rapportent plus."
       },
       "kinds_title": "Trouve ton genre de jeu",
       "kinds": {
@@ -2232,7 +2287,18 @@ export const PAGE_TRANSLATIONS = {
         "neon-knight": "Kale surunu iskelet ve yarasa dalgalarına karşı her gece yeniden savun.",
         "synthwave-tennis": "Stadyum ışıkları altında gece tenisi; bilgisayara ya da aynı klavyedeki bir arkadaşına karşı.",
         "grid-overload": "Küçük bir denizaltıyı denizanalarıyla dolu bir resifte yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen.",
-        "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği on beş meşaleli oda. Gerçek çıkışı bul."
+        "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği on beş meşaleli oda. Gerçek çıkışı bul.",
+        "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. On beş fizik bulmacası.",
+        "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
+        "neon-chess": "Bilgisayara ya da aynı ekrandaki bir arkadaşa karşı satranç, ayrıca tek hamlede mat bulmacaları.",
+        "retro-blocks": "Düşen bloklar: parçaları çevirip bırakarak sıraları temizle, büyük temizlemeleri peş peşe getir.",
+        "laser-path": "Lazerleri doğru hedefe yönlendirmek için ayna ve renk ayırıcı yerleştir, seviye seviye ilerle.",
+        "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it ve son boss'a kadar canavarların üstünden atla.",
+        "cyber-drifter-2099": "Küçük bir ralli arabasıyla gün batımındaki üç pistte drift at. Uzun driftler nitronu doldurur.",
+        "quantum-pinball": "Tamponlar, hedefler ve ışıklarla klasik langırt. Topu oyunda tut, rekoru kovala.",
+        "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",
+        "water-sort": "Renkli sıvıları tüpler arasında aktar, her tüpte tek renk kalsın. Sakin ve kısa bulmacalar.",
+        "word-block": "Harflerin üzerinden yol çizerek kelime kur. Uzun kelimeler daha çok puan getirir."
       },
       "kinds_title": "Sana uygun oyunu bul",
       "kinds": {
@@ -2674,7 +2740,18 @@ export const PAGE_TRANSLATIONS = {
         "neon-knight": "احمِ سور القلعة من موجات الهياكل العظمية والخفافيش، ليلة بعد ليلة.",
         "synthwave-tennis": "تنس ليلي تحت أضواء الملعب، ضد الكمبيوتر أو ضد صديق على لوحة المفاتيح نفسها.",
         "grid-overload": "قُد غواصة صغيرة عبر شعاب مليئة بقناديل البحر. أسلحتك تطلق وحدها، فاجمع اللآلئ وازدد قوة.",
-        "glitch-dungeon": "خمس عشرة غرفة تضيئها المشاعل، قد تخدعك فيها الأرض والجسور وحتى الأبواب. اعثر على المخرج الحقيقي."
+        "glitch-dungeon": "خمس عشرة غرفة تضيئها المشاعل، قد تخدعك فيها الأرض والجسور وحتى الأبواب. اعثر على المخرج الحقيقي.",
+        "draw-to-smash": "ارسم شكلًا ودعه يسقط لتحطم البيض الشرير. خمس عشرة مرحلة من ألغاز الفيزياء.",
+        "pixel-gridiron": "كرة قدم أمريكية بطابع قديم: اقرأ الدفاع ومرّر لزميل حر وراوغ حتى الهدف.",
+        "neon-chess": "شطرنج ضد الكمبيوتر أو صديق على الشاشة نفسها، مع ألغاز كش مات في نقلة واحدة.",
+        "retro-blocks": "ألغاز الكتل المتساقطة: أدر القطع وأسقطها لتمسح الصفوف واصنع مسحات كبيرة متتالية.",
+        "laser-path": "ضع المرايا ومقسمات الألوان لتوجّه أشعة الليزر إلى أهدافها، مستوى بعد مستوى.",
+        "cyber-rogue": "معارك بالأدوار على شبكة سداسية. اطعن وادفع بالدرع واقفز فوق الوحوش حتى الزعيم الأخير.",
+        "cyber-drifter-2099": "انجرف بسيارة رالي صغيرة على ثلاث حلبات وقت الغروب. الانجراف الطويل يملأ النيترو.",
+        "quantum-pinball": "بينبول كلاسيكي بالمصدات والأهداف والأضواء. أبقِ الكرة في اللعب وطارد أعلى نتيجة.",
+        "stickman-rope": "تأرجح عبر وادٍ بحبل خطاف، واستغل الريح، وتجنب المناشير، وافتح عباءات جديدة.",
+        "water-sort": "انقل السوائل الملونة بين الأنابيب حتى يحمل كل أنبوب لونًا واحدًا. ألغاز هادئة وسريعة.",
+        "word-block": "ارسم مسارًا بين الحروف لتكوّن كلمات. الكلمات الأطول تعطي نقاطًا أكثر."
       },
       "kinds_title": "اعثر على نوع اللعبة الذي يناسبك",
       "kinds": {
@@ -3116,7 +3193,18 @@ export const PAGE_TRANSLATIONS = {
         "neon-knight": "押し寄せるガイコツとコウモリから、一晩ずつ城壁を守り抜こう。",
         "synthwave-tennis": "スタジアムのライトの下でナイターテニス。コンピューターとも、同じキーボードで友だちとも対戦できる。",
         "grid-overload": "クラゲだらけのサンゴ礁で小さな潜水艦を操縦。武器は自動で撃つので、真珠を集めて強くなろう。",
-        "glitch-dungeon": "床も橋も扉さえもウソをつく、たいまつに照らされた15の部屋。本当の出口を見つけよう。"
+        "glitch-dungeon": "床も橋も扉さえもウソをつく、たいまつに照らされた15の部屋。本当の出口を見つけよう。",
+        "draw-to-smash": "形を描いて落とし、悪いタマゴをつぶそう。物理パズルが15ステージ。",
+        "pixel-gridiron": "レトロなアメフト。守備を読んでフリーのレシーバーへ投げ、かわしてタッチダウンを狙おう。",
+        "neon-chess": "コンピューターや同じ画面の友だちとチェス。1手詰めのパズルも遊べます。",
+        "retro-blocks": "落ちものブロックパズル。ピースを回して置き、列を消して大きな連続消しを狙おう。",
+        "laser-path": "鏡や色の分光器を置いて、レーザーを同じ色のゴールへ導こう。ステージごとに難しくなります。",
+        "cyber-rogue": "六角マスのターン制バトル。突き、盾で押し、モンスターを飛び越えてボスを目指そう。",
+        "cyber-drifter-2099": "小さなラリーカーで夕暮れの3コースをドリフト。長いドリフトでニトロがたまります。",
+        "quantum-pinball": "バンパーやターゲット、ライトがそろった定番ピンボール。ボールを落とさずハイスコアを狙おう。",
+        "stickman-rope": "フックロープで渓谷をスイング。風に乗り、回転ノコギリをよけて新しいマントを手に入れよう。",
+        "water-sort": "色のついた液体を試験管に移し替えて、1本ずつ同じ色にそろえよう。手軽で落ち着くパズル。",
+        "word-block": "文字タイルをなぞって単語を作ろう。長い単語ほど高得点です。"
       },
       "kinds_title": "好きなジャンルを見つけよう",
       "kinds": {
