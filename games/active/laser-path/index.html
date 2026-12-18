@@ -2567,6 +2567,7 @@ function showLevelResult() {
       title: isEndlessMode ? 'Puzzle solved' : 'Beam connected',
       line: `You used ${lastUsedCount} piece${lastUsedCount === 1 ? '' : 's'}. Par is ${currentLevelPar}.`,
       stars: lastLevelStars,
+      goal: isEndlessMode ? undefined : 'level-' + (currentLevelIdx + 1), goalCount: LEVELS.length,
       score, best: highScore, newBest: lastWasNewBest,
       stats: [['This level', `+${fmt(lastLevelGain)}`], ['Pieces', `${lastUsedCount} / par ${currentLevelPar}`]],
       tip: lastLevelStars < 3 ? 'Match par for three stars' : '',

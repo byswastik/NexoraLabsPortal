@@ -2577,6 +2577,7 @@ function showGameOver() {
       title: isNewBest ? 'New longest swing' : 'Run over',
       line: note,
       stars: shared.starsFor(score, 300, 800),
+      goal: 'run', goalCount: 1,
       score, scoreLabel: 'Distance (m)', best: prevBest, newBest: isNewBest,
       stats: [['Flips', String(totalFlips)], ['Rings', String(ringsHit)], ['Stage', String(stage)]],
       tip: unlockNote,

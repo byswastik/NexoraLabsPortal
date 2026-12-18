@@ -1731,6 +1731,7 @@ function triggerMatchOver(p1Won) {
       title: winnerEl ? winnerEl.textContent.replace(/!$/, '') : (humanWon ? 'You win' : 'Computer wins'),
       line: statsEl ? statsEl.textContent : '',
       stars: solo && humanWon ? (margin >= 5 ? 3 : margin >= 3 ? 2 : 1) : (solo ? 0 : undefined),
+      goal: tour ? 'round-' + (TOUR.indexOf(tourMatch) + 1) : solo ? 'exhibition' : undefined, goalCount: TOUR.length + 1,
       score: solo ? finalScore : undefined, best: solo ? prevBest : undefined, newBest: solo && isNewBest,
       stats: [['Longest rally', String(maxRally)], ['Smashes', String(smashCount)]],
       tip: tour ? tourTip : solo && (!humanWon || margin < 5) ? 'Win by five points for three stars' : '',

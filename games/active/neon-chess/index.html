@@ -3212,6 +3212,7 @@ function revealResult() {
       outcome: snd === 'win' ? 'win' : snd === 'lose' ? 'lose' : 'over',
       kicker: r.kind === 'time' ? 'Puzzle rush' : vsAI ? `Against the computer, ${LEVEL_NAMES[aiDifficulty] || 'Hard'}` : 'Two players',
       stars: r.kind === 'time' ? (puzzlesSolved > 0 ? (puzzlesSolved >= 6 ? 3 : puzzlesSolved >= 3 ? 2 : 1) : 0) : youWon ? diffStars : null,
+      goal: r.kind === 'time' ? 'puzzle-rush' : youWon ? 'computer' : undefined,
       tip: youWon && diffStars < 3 ? 'Beat the Hard computer for three stars' : r.kind === 'time' && puzzlesSolved < 6 ? 'Solve 6 puzzles for three stars' : ''
     };
   }
@@ -3245,6 +3246,7 @@ function openResultModal() {
       title: resultView.title,
       line: resultView.sub,
       stars: typeof resultView.stars === 'number' ? resultView.stars : undefined,
+      goal: resultView.goal, goalCount: 2,
       score, scoreLabel: 'Points', best: highScore, newBest: resultIsNewBest,
       tip: resultView.tip,
       primary: { label: 'Play again', run: () => $('goPlayAgainBtn')?.click() },

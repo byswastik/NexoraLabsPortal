@@ -2791,6 +2791,7 @@ function showCompleteSheet() {
       title: lastLevel ? 'All 25 levels done' : 'Level complete',
       line: `Solved in ${levelMoves} ${levelMoves === 1 ? 'move' : 'moves'}`,
       stars: w.stars,
+      goal: 'level-' + currentLevel, goalCount: 25,
       score: w.total,
       best: highScore,
       newBest: w.newBest,

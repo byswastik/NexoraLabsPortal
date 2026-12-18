@@ -17,7 +17,8 @@ export const XP_AWARDS = {
   ROUND_COMPLETED: 20,        // Max 10 rounds/day/game counted
   NEW_PERSONAL_BEST: 50,      // When player beats highscore
   ACTIVE_PLAY_MINUTE: 10,     // Max 60 mins/day counted
-  QUEST_DEFAULT: 50           // Daily quest reward
+  QUEST_DEFAULT: 50,          // Daily quest reward
+  STAR_EARNED: 10             // Each new Star Road star (only beats of a stored best count)
 };
 
 export const XP_LIMITS = {

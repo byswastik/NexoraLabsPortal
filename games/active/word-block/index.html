@@ -2552,6 +2552,7 @@ function showLevelSheet() {
       title: 'Level cleared',
       line: desc,
       stars: spare >= 4 ? 3 : spare >= 1 ? 2 : 1,
+      goal: puzzleLevel <= 30 ? 'level-' + puzzleLevel : undefined, goalCount: 30,
       score, best: bestForMode(), newBest: bestAtRunStart > 0 && score > bestAtRunStart,
       stats: [['Moves left', String(spare)], ['Words', String(wordsFoundCount)]],
       tip: spare < 4 ? 'Finish with 4 moves to spare for three stars' : '',

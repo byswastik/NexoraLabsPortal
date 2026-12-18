@@ -3156,6 +3156,7 @@
             title: kind === 'finish' ? 'Finish' : 'Crashed',
             line: sub ? sub.innerText : '',
             stars: kind === 'finish' ? 3 : Math.min(2, shared.starsFor(finalDist, 400, 1000)),
+            goal: 'descent', goalCount: 1,
             score: finalDist, scoreLabel: 'Distance (m)', best: prevBest, newBest: isNewBest,
             stats: [['Credits', '+' + earned]],
             tip: kind === 'finish' ? '' : 'Reach the bottom of the pass for three stars',

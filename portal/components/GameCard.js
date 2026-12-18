@@ -10,6 +10,7 @@ import { triggerStarBurst } from '../utils/confetti.js';
 import { escapeHtml, escapeAttribute, safeHighlight } from '../utils/escapeHtml.js';
 import { announcer } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
+import { StarRoad } from '../utils/starRoad.js';
 
 function highlightText(text, query) {
   return safeHighlight(text, query);
@@ -64,6 +65,11 @@ export function renderGameCard(game, options = {}) {
   }
 
   const honestMeta = getCardHonestMeta(game, cardSize);
+  const road = game?.id ? StarRoad.forGame(game.id) : { stars: 0, max: 0 };
+  const starsHtml = road.stars > 0
+    ? `<span class="card-stars-chip" title="Stars on your Star Road"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>${road.stars}/${road.max}</span></span>`
+    : '';
+  const starsAria = road.stars > 0 ? `, ${road.stars} of ${road.max} stars earned` : '';
 
   let badgeHtml = '';
   if (cardSize === '2x2') {
@@ -101,7 +107,7 @@ export function renderGameCard(game, options = {}) {
          style="--stagger-delay: ${delay}ms;"
          data-stagger-delay="${delay}" data-game-id="${safeIdAttr}" data-card-size="${cardSize}" data-category="${safeCatAttr}">
       <a href="/game/${safeIdAttr}" class="game-card-link" data-link
-         aria-label="${safeTitleAttr}, ${safeCatAttr} game${escapeAttribute(honestMeta.aria)}">
+         aria-label="${safeTitleAttr}, ${safeCatAttr} game${escapeAttribute(honestMeta.aria)}${starsAria}">
         <div class="card-thumbnail-wrapper">
           <div class="thumbnail-skeleton"></div>
           ${badgeHtml}
@@ -129,6 +135,7 @@ export function renderGameCard(game, options = {}) {
                 ${honestMeta.isRating ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>' : ''}
                 <span>${escapeHtml(honestMeta.text)}</span>
               </span>` : ''}
+              ${starsHtml}
             </div>
           </div>
         </div>

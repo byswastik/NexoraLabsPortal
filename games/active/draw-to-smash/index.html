@@ -3301,6 +3301,7 @@ function handleVictory() {
         line: activeCustomPuzzle ? (activeCustomPuzzle.name || 'Your own puzzle') : LEVEL_DEFS[currentLevelIdx].name,
         stars,
         score: levelRunScore,
+        goal: activeCustomPuzzle ? undefined : 'level-' + (currentLevelIdx + 1), goalCount: LEVEL_DEFS.length,
         best: activeCustomPuzzle ? undefined : levelBest[currentLevelIdx],
         newBest: isNewBest,
         stats: [['Ink saved', `${Math.round(inkRatio * 100)}%`], ['Total score', String(totalScore)]],

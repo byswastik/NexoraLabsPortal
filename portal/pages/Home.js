@@ -11,6 +11,7 @@ import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Prefetcher } from '../utils/prefetcher.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { StarRoad } from '../utils/starRoad.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { renderHomeHero, initHomeHero, loadFreshStrip } from '../creator/homeHero.js';
 
@@ -170,6 +171,63 @@ function renderKinds() {
       </ul>
     </section>
   `;
+}
+
+const STAR_PATH = '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>';
+const STAR_ROAD_STARTERS = ['water-sort', 'retro-blocks', 'cyber-drifter-2099'];
+
+// Star Road: one star count across every built-in game, kept on this device.
+function renderStarRoad() {
+  const byId = new Map(GAMES_DATABASE.map(g => [g.id, g]));
+  const played = StarRoad.games().filter(r => byId.has(r.id) && r.max > 0);
+  const total = played.reduce((a, r) => a + r.stars, 0);
+  const star = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">${STAR_PATH}</svg>`;
+
+  if (!total) {
+    const starters = STAR_ROAD_STARTERS.map(id => byId.get(id)).filter(Boolean);
+    return `
+    <section class="star-road star-road--new" aria-labelledby="star-road-title">
+      <div class="star-road-copy">
+        <h2 class="star-road-title" id="star-road-title">${star}<span>Star Road</span></h2>
+        <p class="star-road-line">Every game here has stages, tracks or levels worth up to three stars. Earn them anywhere and they add up to one road.</p>
+      </div>
+      <ul class="star-road-games">
+        ${starters.map(g => `
+          <li><a class="star-road-game" href="/game/${escapeAttribute(g.id)}" data-link>
+            <img src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">
+            <span class="star-road-game-name">${escapeHtml(g.title)}</span>
+            <span class="star-road-game-stars">Start here</span>
+          </a></li>`).join('')}
+      </ul>
+    </section>`;
+  }
+
+  const { current, next } = StarRoad.milestone(total);
+  const from = current ? current.stars : 0;
+  const pct = next ? Math.max(4, Math.min(100, Math.round(((total - from) / (next.stars - from)) * 100))) : 100;
+  const unplayed = GAMES_DATABASE.filter(g => !played.some(r => r.id === g.id));
+  return `
+    <section class="star-road" aria-labelledby="star-road-title">
+      <div class="star-road-copy">
+        <h2 class="star-road-title" id="star-road-title">${star}<span>Star Road</span><span class="star-road-total">${total}</span></h2>
+        <p class="star-road-line">${current ? `${escapeHtml(current.title)}. ` : ''}${next ? `${next.stars - total} more for ${escapeHtml(next.title)}.` : 'Every title on the road is yours.'}</p>
+        <div class="star-road-bar" role="progressbar" aria-label="Stars to the next title" aria-valuemin="${from}" aria-valuemax="${next ? next.stars : total}" aria-valuenow="${total}">
+          <span class="star-road-bar-fill" data-pct="${pct}"></span>
+        </div>
+        ${unplayed.length ? `<p class="star-road-hint">${unplayed.length} ${unplayed.length === 1 ? 'game has' : 'games have'} stars you have not looked for yet.</p>` : ''}
+      </div>
+      <ul class="star-road-games">
+        ${played.slice(0, 6).map(r => {
+          const g = byId.get(r.id);
+          return `
+          <li><a class="star-road-game" href="/game/${escapeAttribute(g.id)}" data-link aria-label="${escapeAttribute(g.title)}, ${r.stars} of ${r.max} stars">
+            <img src="${escapeAttribute(g.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">
+            <span class="star-road-game-name">${escapeHtml(g.title)}</span>
+            <span class="star-road-game-stars">${star}${r.stars}/${r.max}</span>
+          </a></li>`;
+        }).join('')}
+      </ul>
+    </section>`;
 }
 
 // Turns the banner: advances when the active progress bar finishes its CSS animation,
@@ -418,6 +476,8 @@ export class HomeView {
 
         ${renderKinds()}
 
+        ${renderStarRoad()}
+
         <div class="section-title home-starter-title">
           <h2 class="section-title-group">All games</h2>
           <span class="section-meta-count">${GAMES_DATABASE.length} games, free to play</span>
@@ -462,6 +522,12 @@ export class HomeView {
 
     const grid = document.querySelector('.game-grid');
     if (grid) initGameCards(grid);
+
+    const roadFill = document.querySelector('.star-road-bar-fill');
+    if (roadFill) {
+      const pct = Math.max(0, Math.min(100, Number(roadFill.dataset.pct) || 0));
+      roadFill.style.setProperty('--road-fill', String(pct / 100));
+    }
 
     const recentTrack = document.getElementById('shelf-recent-track');
     if (recentTrack) initGameCards(recentTrack);

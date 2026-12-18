@@ -2432,6 +2432,7 @@ function endGame() {
       title: champion ? 'Season champions' : won ? `You beat the ${played.name}` : `The ${played.name} win`,
       line: `${tds}, ${totalPassYards} passing yards.`,
       stars: totalTouchdowns >= 3 ? 3 : totalTouchdowns >= 2 ? 2 : totalTouchdowns >= 1 ? 1 : 0,
+      goal: 'week-' + (SEASON.indexOf(played) + 1), goalCount: SEASON.length,
       score, best: prevBest, newBest: isNewBest,
       stats: [['Touchdowns', String(totalTouchdowns)], ['Pass yards', String(totalPassYards)]],
       tip: champion ? `Titles won: ${seasonTitles}. A new season starts in week 1.`

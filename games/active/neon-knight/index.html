@@ -2244,6 +2244,7 @@ function showEndCard() {
       title: endTitle ? endTitle.textContent : 'The gate has fallen',
       line: endLine ? endLine.textContent : '',
       stars: shared.starsFor(wave - runStartWave + 1, 5, 10),
+      goal: isDailyGauntlet ? undefined : 'rampart-' + (rampartPick + 1), goalCount: RAMPARTS.length,
       score, best: highScore, newBest: endIsBest,
       stats: isDailyGauntlet ? [['Wave reached', String(wave)]] : [['Wave reached', String(wave)], ['Ramparts held', String(rampartsHeldRun)], ['Ramparts open', `${rampartOpen + 1} of ${RAMPARTS.length}`]],
       tip: rampartOpenedRun ? `${RAMPARTS[rampartOpen].name} is open: start there from the title` : (wave < 10 ? 'Block just before a hit lands to parry and stun' : ''),

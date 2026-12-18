@@ -1696,6 +1696,7 @@ function showEndScreen() {
             title: endIsBest ? 'New table record' : 'Game over',
             line: endIsBest ? 'The best score this table has seen from you.' : 'The table keeps playing while you decide.',
             stars: shared.starsFor(endCountTo, 25000, 80000),
+            goal: 'table', goalCount: 1,
             score: endCountTo, best: endPrevBest, newBest: endIsBest,
             tip: endMissions > 0
                 ? `Missions done this game: ${endMissions}. Next: ${MISSIONS[missionIdx].text}.`

@@ -6375,6 +6375,15 @@
       this._postToParent('NEXORA_GAME_XP', { xp: numXp, score: numXp, gameId: resolvedGameId });
     }
 
+    /** Star Road: best stars (0 to 3) for one named goal, such as 'level-4' or 'track-2'. */
+    reportStars(goal, stars, goalCount) {
+      const key = typeof goal === 'string' ? goal : '';
+      if (!/^[a-z0-9-]{1,24}$/.test(key)) return;
+      const n = Math.max(0, Math.min(3, Math.round(Number(stars) || 0)));
+      const count = Math.max(1, Math.min(200, Math.floor(Number(goalCount) || 1)));
+      this._postToParent('NEXORA_STARS', { goal: key, stars: n, goalCount: count, gameId: this.gameId });
+    }
+
     levelComplete(opts = {}, maybeScore = undefined) {
       const isObj = typeof opts === 'object' && opts !== null;
       let level = 1;

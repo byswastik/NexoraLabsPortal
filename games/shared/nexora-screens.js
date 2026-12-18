@@ -8,7 +8,7 @@
  * and gives the focus back to the game when it closes.
  *
  *   NexoraScreens.end({ outcome: 'win', title: 'Level 4 cleared', score: 1820, best: 2400,
- *                       stars: 2, stats: [['Moves', 14]], primary: { label: 'Next level', run },
+ *                       stars: 2, goal: 'level-4', stats: [['Moves', 14]], primary: { label: 'Next level', run },
  *                       secondary: [{ label: 'Replay', run }, { label: 'Levels', run }] });
  *   NexoraScreens.levels({ title: 'Pick a level', count: 15, unlocked: 6, stars: [3,2,3,1],
  *                          current: 5, pick: (n) => {...}, close: () => {...} });
@@ -163,6 +163,13 @@
     if (o.line) card.appendChild(el('p', 'nx-line', o.line));
 
     const starCount = typeof o.stars === 'number' ? Math.max(0, Math.min(3, Math.round(o.stars))) : null;
+    // Star Road: a named goal with stars goes to the portal, which keeps the best per goal.
+    if (starCount !== null && typeof o.goal === 'string' && /^[a-z0-9-]{1,24}$/.test(o.goal)) {
+      const sdk = global.NexoraSDK;
+      if (sdk && typeof sdk.reportStars === 'function') {
+        try { sdk.reportStars(o.goal, starCount, o.goalCount); } catch (_) { /* portal is optional */ }
+      }
+    }
     if (starCount !== null) {
       const row = el('div', 'nx-stars');
       row.setAttribute('role', 'img');

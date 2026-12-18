@@ -2909,6 +2909,7 @@ function finishRace() {
         title: place === 1 ? 'You win' : ordinal(place) + ' place',
         line: 'Podium: ' + podium,
         stars: place === 1 ? 3 : place === 2 ? 2 : 1,
+        goal: 'track-' + String(selectedCircuitId).toLowerCase(), goalCount: Object.keys(CIRCUITS).length,
         score: finalDistance, scoreLabel: 'Drift score', best: prevBestScore, newBest: newBestScore,
         stats: [['Race time', finalSum.toFixed(2) + 's'], ['Best time', bestTime > 0 ? bestTime.toFixed(2) + 's' : '--']],
         tip: opened ? 'New track open: ' + CIRCUITS[opened].name

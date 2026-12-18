@@ -4126,6 +4126,7 @@ function showEndScreen() {
       title: endInfo.deaths === 0 ? 'Flawless escape' : 'You escaped',
       line: endInfo.deaths === 0 ? 'Not a single trap caught you.' : `${endInfo.deaths} ${endInfo.deaths === 1 ? 'fall' : 'falls'} on the way out.`,
       stars: endInfo.deaths <= 2 ? 3 : endInfo.deaths <= 6 ? 2 : 1,
+      goal: 'escape', goalCount: 1,
       score: endScore, best: endInfo.prevBest, newBest: endNewBest,
       stats: [['Time', endInfo.time], ['Deaths', String(endInfo.deaths)], ['Rank', endInfo.rank]],
       tip: endInfo.deaths > 2 ? 'Escape with 2 deaths or fewer for three stars' : '',

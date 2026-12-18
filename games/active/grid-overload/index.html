@@ -4556,6 +4556,7 @@
           title: isNewBest ? 'You beat your best' : (depthCleared ? DEPTHS[depthRun].name + ' cleared' : 'The swarm got you'),
           line: depthOpenedRun ? `The ${DEPTHS[depthOpen].name} is open.` : (depthCleared ? 'Reached level ' + player.level + ' and lasted the dive.' : `${fmtTime(Math.max(0, DEPTHS[depthRun].goal - player.survivalTime))} short of clearing the ${DEPTHS[depthRun].name}.`),
           stars: depthCleared ? (player.survivalTime >= DEPTHS[depthRun].goal * 1.5 ? 3 : 2) : (player.survivalTime >= DEPTHS[depthRun].goal * 0.5 ? 1 : 0),
+          goal: 'depth-' + (depthRun + 1), goalCount: DEPTHS.length,
           score: player.score, best: prevBest, newBest: isNewBest,
           stats: [['Time', fmtTime(player.survivalTime)], ['Level', String(player.level)], ['Defeated', fmt(runKills)]],
           tip: depthCleared ? (player.survivalTime < DEPTHS[depthRun].goal * 1.5 ? `Last ${fmtTime(DEPTHS[depthRun].goal * 1.5)} for three stars` : '') : `Last ${fmtTime(DEPTHS[depthRun].goal)} to clear the dive`,

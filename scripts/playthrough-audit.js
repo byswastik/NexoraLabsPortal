@@ -364,6 +364,27 @@ async function run() {
       return href;
     });
 
+    await step('Star Road: stars from a game reach the home page', async () => {
+      const frame = page.frames().find(f => f.url().includes('/games/active/'));
+      expect(frame, 'no built-in game frame on the game page');
+      await frame.waitForFunction(() => !!window.NexoraSDK, null, { timeout: 8000 });
+      await frame.evaluate(() => window.NexoraSDK.reportStars('level-1', 3, 10));
+      await page.waitForTimeout(700);
+      await shot(page, 'star-road-toast');
+      const toast = await page.locator('.toast, [role="status"]').allInnerTexts().catch(() => []);
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(800);
+      const road = page.locator('.star-road').first();
+      await road.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForTimeout(700);
+      await shot(page, 'star-road-home');
+      const total = await page.locator('.star-road-total').first().innerText().catch(() => '');
+      expect(total.trim() === '3', `Star Road total is "${total}" after a 3-star report`);
+      const chip = await page.locator('.card-stars-chip').count();
+      expect(chip >= 1, 'no star chip on the game card');
+      return `toast="${toast.join(' | ').slice(0, 80)}" total=${total} chips=${chip}`;
+    });
+
     await step('No placeholder ad under a published game when no sponsor is booked', async () => {
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);

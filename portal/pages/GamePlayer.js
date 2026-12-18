@@ -41,6 +41,7 @@ import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
 import { announcer, isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
+import { StarRoad } from '../utils/starRoad.js';
 
 function computeDailySeed4(gameId = 'nx') {
   const dayUtc = new Date().toISOString().slice(0, 10);
@@ -2855,6 +2856,31 @@ export class GamePlayerView {
           const xp = clampGameXp(data.payload?.xp ?? data.xp ?? 15);
           if (xp > 0 && typeof window.addPlayerXp === 'function') {
             window.addPlayerXp(xp);
+          }
+        }
+        break;
+      case 'NEXORA_STARS':
+      case GAME_TO_PORTAL.STARS:
+        {
+          const now = performance.now();
+          if (now - (this._lastStarsTime || 0) < 800) break;
+          this._lastStarsTime = now;
+          const p = data.payload || data;
+          const gameId = this.game?.id;
+          if (!gameId) break;
+          const before = StarRoad.total();
+          const added = StarRoad.record(gameId, p.goal, p.stars, p.goalCount);
+          if (added > 0) {
+            const total = before + added;
+            const xp = clampGameXp(added * XP_AWARDS.STAR_EARNED);
+            if (xp > 0 && typeof window.addPlayerXp === 'function') window.addPlayerXp(xp);
+            const passed = StarRoad.milestone(before).next;
+            const reached = passed && total >= passed.stars ? passed : null;
+            const starWord = added === 1 ? 'star' : 'stars';
+            const line = reached
+              ? `${reached.title}: ${total} stars on your Star Road`
+              : `+${added} ${starWord}. ${total} on your Star Road`;
+            showToast(line);
           }
         }
         break;
